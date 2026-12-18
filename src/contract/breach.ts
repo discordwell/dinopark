@@ -409,6 +409,8 @@ export type BreachEvent =
   | { readonly kind: 'memberWaits'; readonly member: MemberId; readonly station: SiteCell }
   /** R80: `armed` whether you wake with a rifle; no rifle is heard by a player who has none. */
   | { readonly kind: 'reloaded'; readonly at: SiteCell | 'door'; readonly armed: boolean }
+  /** R89: a truce pack (`LevelPack.truce`) on the route has noticed you: it lifts its head and looks at you for `seconds` from `at` toward `toward`, then eats. */
+  | { readonly kind: 'animalLooks'; readonly pack: PackId; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */
   | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R91: the second death the same way: what did it is fed and lets you be for `seconds`. */
@@ -420,6 +422,16 @@ export type BreachEvent =
   | { readonly kind: 'doorOpen' }
   /** R90: use pressed at the strongpoint's door while it is barred: a locked door. */
   | { readonly kind: 'doorBarred' }
+  /**
+   * R95(d): use pressed at the door of a refuge with no power, or inside one, and entering one (it saves
+   * all the same: a dead click and its dead lamp's blink). `relay`: the relay it waits for (R74, R95(a)),
+   * null for a station dark from the start (R60) or a command center you did not sit in (R39).
+   */
+  | { readonly kind: 'stationDead'; readonly station: SiteCell; readonly relay: RelayId | null }
+  /** R95(d): use pressed at a relay that is already on. */
+  | { readonly kind: 'relayAlreadyOn'; readonly relay: RelayId }
+  /** R95(d): use pressed inside a lit station, whose rack you emptied coming in (it refills each time you come in, r83). */
+  | { readonly kind: 'rackEmpty'; readonly station: SiteCell }
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
   | { readonly kind: 'headlineCall'; readonly from: Vec2 }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }

@@ -129,10 +129,18 @@ await driveBuild(3600, async (page, url) => {
       const [dx, dy] = what === 'l' ? [-px, 0] : what === 'r' ? [px, 0] : what === 'u' ? [0, -px] : [0, px]
       // A drag looks only while the pointer is free; once locked, a press would fire instead.
       await page.evaluate(() => document.exitPointerLock())
-      await page.mouse.move(cx, cy)
-      await page.mouse.down()
-      await page.mouse.move(cx + dx, cy + dy, { steps: 8 })
-      await page.mouse.up()
+      // A drag that leaves the page is lost past its edge (l150 from the centre turned about 110
+      // degrees), so a long turn goes as several drags that each stay on the page.
+      const drags = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / (cy * 0.8)))
+      for (let i = 0; i < drags; i++) {
+        if (i > 0) await page.evaluate(() => document.exitPointerLock())
+        await page.mouse.move(cx, cy)
+        await page.mouse.down()
+        await page.mouse.move(cx + dx / drags, cy + dy / drags, { steps: 8 })
+        await page.mouse.up()
+        // Each drag is taken by the tick after it.
+        if (i < drags - 1) await page.evaluate(() => window.__dino!.step(1 / 30))
+      }
       // The look is taken by the next tick.
       await page.evaluate(() => window.__dino!.step(1 / 30))
       await shot(move)

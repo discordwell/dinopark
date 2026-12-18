@@ -14,7 +14,7 @@ export const ADVISOR_CSS = `
 .dp-advisor{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px;pointer-events:auto;max-width:min(620px,calc(100% - 24px));z-index:4}
 .dp-advisor .face{width:52px;height:52px;flex:none}
 .dp-advisor .face svg{width:100%;height:100%;display:block}
-.dp-advisor .say{position:relative;background:#fff5d5;color:#123849;font:600 15px/1.35 system-ui,sans-serif;padding:9px 14px;border-radius:14px;border:2px solid #123849;box-shadow:2px 3px 0 rgba(6,60,68,.34);margin-bottom:6px;transition:opacity .25s}
+.dp-advisor .say{position:relative;background:#fff5d5;color:#123849;font:600 15px/1.35 system-ui,sans-serif;padding:9px 14px;border-radius:14px;border:2px solid #123849;box-shadow:2px 3px 0 rgba(6,60,68,.34);margin-bottom:6px;transition:opacity .25s;text-wrap:balance}
 .dp-advisor .say::before{content:"";position:absolute;left:-9px;bottom:12px;border:7px solid transparent;border-right-color:#123849;border-left:0}
 .dp-advisor .say.react{background:#ffe467}
 .dp-advisor .say.long{font-size:14px}

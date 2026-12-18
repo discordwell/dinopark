@@ -14,18 +14,18 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FEEDING, FOOTFALLS, HAND_LAMP, LAMP_LEAD, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { waitOrCome } from '../breach/party.ts'
-import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, holdSecondsOf, refugeDark, relayInReach } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
-import { parkEntities, penNumber } from './builderView.ts'
+import { meadowOf, parkEntities, penNumber } from './builderView.ts'
 import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
@@ -354,7 +354,7 @@ function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
   const m = level.cellWorldMetres
   const lamps = walkLamps(level, park)
   const rigs = level.relays.map((r): RelayRig => {
-    const box = centreOf(r.cell, m)
+    const box = r.box
     const first = lamps.find((l) => l.key === `lamp:${r.lamps[0]}`) ?? lamps.find((l) => l.relay === r.id)
     if (!first) return { facing: 0, cable: null }
     const dx = first.at.x - box.x
@@ -451,10 +451,11 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
-  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk) }
+  // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, walk: park.walk, ...(plan ? { plan } : {}) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, ...(plan ? { plan } : {}) }
 }
 
 /**
@@ -586,6 +587,27 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
  */
+/**
+ * R89, a night never empty: an animal eating near you is heard eating (the sound lane's `animal.feed`,
+ * in its own size), every FEEDING.everySeconds while you are within FEEDING.metres, so a feeding pack
+ * by the route is heard before it is seen, and its chewing stopping is its look up. A kind eating
+ * together is one voice, its nearest animal's: six compies on a carcass chewing at once stacked
+ * six cues in one moment (seed-2 thrill, relay 0).
+ */
+function feeding(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+  const k = Math.floor(seconds / FEEDING.everySeconds)
+  if (seconds - k * FEEDING.everySeconds >= WARNING.momentWindow) return []
+  const nearest = new Map<string, { e: EntityView; metres: number }>()
+  for (const e of entities) {
+    if (e.clip !== 'eat' || !e.key.startsWith('actor:')) continue
+    const metres = Math.hypot(e.at.x - player.x, e.at.z - player.z)
+    if (metres > FEEDING.metres) continue
+    const best = nearest.get(e.asset)
+    if (!best || metres < best.metres) nearest.set(e.asset, { e, metres })
+  }
+  return [...nearest.values()].map(({ e }) => ({ key: `feed:${e.asset}:${k}`, cue: { sound: 'animal.feed', at: e.at, volume: FEEDING.volume } }))
+}
+
 function footfalls(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
   const out: OpeningMoment[] = []
   for (const e of entities) {
@@ -740,7 +762,8 @@ export function promptOf(act: BreachAct): Prompt | null {
     return level.ending.containOffered ? { text, key: 'choose', options, stakes: containStakes(act.park.ipo.valuationM, nightFacts(act)) } : { text, key: 'choose', options }
   }
   if (b.holding) {
-    const of = 'relay' in b.holding.target ? HOLDS.relaySeconds : HOLDS.containSeconds
+    const target = b.holding.target
+    const of = 'relay' in target ? holdSecondsOf(level.relays.find((r) => r.id === target.relay) ?? { kind: 'moment' }) : HOLDS.containSeconds
     const what = 'relay' in b.holding.target ? 'Restoring the relay' : 'Dropping the gate'
     return { text: `${what}: ${Math.floor(b.holding.seconds)} of ${of} s`, key: 'interact', options: [] }
   }
@@ -790,7 +813,7 @@ function mapOf(act: BreachAct): MapView | null {
   for (const p of level.packs) markers.push({ kind: 'pack', ...at(p.cell), label: '' })
   level.relays.forEach((r, i) => {
     const done = b.relaysOn[i] ?? false
-    markers.push({ kind: done ? 'relayOn' : 'relay', ...at(r.cell), label: String(i + 1), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / HOLDS.relaySeconds) })
+    markers.push({ kind: done ? 'relayOn' : 'relay', ...at(r.cell), label: String(i + 1), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)) })
   })
   for (const s of level.stations) {
     const waiting = b.waiting.find((w) => w.station === s.cell)?.members ?? []
@@ -965,7 +988,7 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
     actors.reduce<Actor | null>((best, a) => (best === null || Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < Math.hypot(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
-    return r ? centreOf(r.cell, level.cellWorldMetres) : null
+    return r ? r.box : null
   } })
 }
 
@@ -1123,7 +1146,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const rigs = relayRigs(level, park)
   level.relays.forEach((r, i) => {
     const lit = b.relaysOn[i] ?? false
-    const at = on(centreOf(r.cell, m))
+    const at = on(r.box)
     const facing = rigs[i]?.facing ?? 0
     entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing }))
     entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing }))
@@ -1141,7 +1164,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const c of level.closedCenters ?? []) {
     const cells = buildingCells('bunker', c.corner)
     const centre = cellsCentre(cells, m)
-    const door = centreOf(doorwayOf(level, `center:${c.corner}`, c.door), m)
+    const door = centreOf(c.step, m)
     const doorCell = centreOf(c.door, m)
     const gap = { x: (doorCell.x + door.x) / 2, z: (doorCell.z + door.z) / 2 }
     const inside = b.player.inside !== null && cells.includes(b.player.inside)
@@ -1190,7 +1213,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       entities.push(entity(`${key}:blood`, 'fx.blood', ahead(LOOK.memberAhead, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'relayOn') {
       const r = level.relays.find((x) => x.id === e.relay)
-      if (r) entities.push(entity(`${key}:spark`, 'fx.spark', on(centreOf(r.cell, m), assetSpec('relay.box').size[1]), { clip: 'on' }))
+      if (r) entities.push(entity(`${key}:spark`, 'fx.spark', on(r.box, assetSpec('relay.box').size[1]), { clip: 'on' }))
     } else if (e.kind === 'charge') {
       const a = b.actors.find((x) => x.id === e.actor)
       if (a) entities.push(entity(`${key}:dust`, 'fx.dust', on(a.at, assetSpec('fx.dust').size[1] / 2), { clip: 'charge' }))
@@ -1273,12 +1296,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: true,
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds), ...feeding(entities, b.player.at, seconds)],
     glints,
     opening: null,
     holds: level.relays.flatMap((r, i) => {
-      const share = Math.min(1, (b.relayProgress[i] ?? 0) / HOLDS.relaySeconds)
-      return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(centreOf(r.cell, m), assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
+      const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
+      return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     ...(killedBy === undefined ? {} : { killedBy }),
     ...refusedOf(act, happened),

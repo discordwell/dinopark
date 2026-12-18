@@ -8,10 +8,11 @@ import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CellKind } from '../../contract/level.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FEEDING, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -423,6 +424,39 @@ describe('the truce on screen', () => {
     expect(steps(FOOTFALLS['animal.diplodocus'].metres + 10)).toBe(0)
   })
 
+  test('R89: an animal eating near you is heard eating, every few seconds, and not from far off', () => {
+    const b = act.breach
+    const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
+    const eater = (metres: number) => ({ id: actorId(0), kind: 'diplodocus' as const, at: { x: b.player.at.x + metres, z: b.player.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: null, pen: null, cause: null })
+    const heard = (metres: number) => {
+      const keys = new Set<string>()
+      for (let tick = 0; tick < 300; tick++) {
+        const v = breachView(withBreach({ tick: tickOf(3000 + tick), actors: [eater(metres)], attention: [ignoring] }), [])
+        for (const m of v.moments) if (m.cue.sound === 'animal.feed') keys.add(m.key)
+      }
+      return keys.size
+    }
+    expect(heard(10)).toBeGreaterThanOrEqual(3)
+    expect(heard(FEEDING.metres + 10)).toBe(0)
+  })
+
+  test('R89, found playing seed-2 thrill: a pack eating together is one voice, the nearest, not one chew per animal at once', () => {
+    const b = act.breach
+    const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
+    const compy = (i: number) => ({ id: actorId(i), kind: 'compy' as const, at: { x: b.player.at.x + 6 + i * 0.5, z: b.player.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null })
+    const six = [0, 1, 2, 3, 4, 5].map(compy)
+    let most = 0
+    let from: Vec2 | null = null
+    for (let tick = 0; tick < 300; tick++) {
+      const v = breachView(withBreach({ tick: tickOf(3000 + tick), actors: six, attention: six.map(() => ignoring) }), [])
+      const feeds = v.moments.filter((m) => m.cue.sound === 'animal.feed')
+      most = Math.max(most, feeds.length)
+      if (feeds[0]) from = feeds[0].cue.at ?? null
+    }
+    expect(most).toBe(1)
+    expect(from).toMatchObject({ x: six[0]!.at.x })
+  })
+
   test('R77: the member who stepped in lies where they fell, the animals on them, their eyes off you; the body stays', () => {
     const b = act.breach
     const body = { x: b.player.at.x + 1, z: b.player.at.z }
@@ -604,7 +638,7 @@ describe('dark stations', () => {
   test('R39, art/doors: a spare command center is shut until you are at its door, and open while you are at it or inside', () => {
     const corner = cellAt(12, 2)!
     const door = cellAt(12, 3)!
-    const lvl = { ...level, closedCenters: [{ corner, door }] }
+    const lvl = { ...level, closedCenters: [{ corner, door, step: cellAt(12, 4)! }] }
     const m = lvl.cellWorldMetres
     const doorCentre = cellCentreWorld(door, m)
     const gap = { x: doorCentre.x, z: doorCentre.z + m / 2 }

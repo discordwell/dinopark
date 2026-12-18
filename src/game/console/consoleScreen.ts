@@ -12,6 +12,7 @@ import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { alarmId, cellAt, cellX, cellY } from '../../core/ids.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
+import { moveNote, seriesBCard } from '../builder/danger.ts'
 import { createPanel, esc, money, mountOverlay, namedLine } from '../builder/panels.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createTopDownScene, type CellMark, type GroundLabel, type TopDownScene } from '../builder/topDownScene.ts'
@@ -119,14 +120,21 @@ export const mountConsole: MountConsole = (host) => {
   const right = createPanel(host.overlay, 'dp-right', onAction)
   left.el.classList.add('dp-console')
 
+  /** The newest move of the value and until when it is said; moves already made when the screen opened are not said again. */
+  let moved: { move: NonNullable<ConsoleView['moves']>[number]; until: number } | null = null
+  let movesSeen = -1
+  let clock = 0
   const topHtml = (v: ConsoleView) =>
     [
       `<div class="row"><span class="emblem" aria-hidden="true">${emblem[24]}</span><span class="round">${v.dayProgress !== null ? `Day ${v.day} of ${v.lastDay}` : v.day === 0 ? 'Opening week' : `Day ${v.day} of ${v.lastDay} done`}</span>`,
       v.dayProgress === null ? '' : `<div class="dp-bar"><div style="width:${(v.dayProgress * 100).toFixed(1)}%"></div></div>`,
       ...(v.dayProgress === null ? [] : SPEEDS.map((s) => `<button data-action="speed" data-speed="${s}" class="${v.speed === s ? 'on' : ''}">${SPEED_LABEL[s]}</button>`)),
       // Cash stays on the bar once the park opens, as in the builder (the fourth stranger lost it at opening).
+      // Named once, where they first appear (the builder's bar); here the day's controls need the room.
       `<span class="fig"><b class="m">${money(v.cashM)}</b></span>`,
       `<span class="fig">Value <b>${money(v.valuationM)}</b><span class="dim"> / ${money(v.gate.targetM)}</span></span>`,
+      // R93: the value never moves without its cause, said beside it when it moves.
+      moved && clock < moved.until ? `<span class="fig note">${moveNote(moved.move)}</span>` : '',
       '</div>',
     ].join(' ')
 
@@ -212,7 +220,14 @@ export const mountConsole: MountConsole = (host) => {
       follow(view)
       scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, arriving: view.guests.length > 0, opening: view.opening, meadow: view.meadow, reframe: `day ${view.day}`, commandCenters: view.commandCenters })
       top.set(topHtml(view))
-      const leftBody = leftHtml(view)
+      clock += frameSeconds
+      const moves = view.moves ?? []
+      if (moves.length > movesSeen) {
+        if (movesSeen >= 0) moved = { move: moves[moves.length - 1]!, until: clock + ADVISOR_TIMING.ownerLineSeconds }
+        movesSeen = moves.length
+      }
+      // R93: Series B is a moment with its money, above the sirens.
+      const leftBody = (view.seriesB ? seriesBCard(view.seriesB) : '') + leftHtml(view)
       left.set(leftBody)
       left.el.hidden = leftBody === ''
       right.set(rightHtml(view))

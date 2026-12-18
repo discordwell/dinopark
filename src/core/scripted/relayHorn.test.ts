@@ -17,7 +17,7 @@ import { lineOfSight } from '../geom/ray.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
 import { huntsBySight } from '../breach/sight.ts'
-import { relayInReach } from '../breach/power.ts'
+import { holdSecondsOf, relayInReach } from '../breach/power.ts'
 import { startBreach } from '../breach/start.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
@@ -56,13 +56,13 @@ function cases(): Case[] {
       const start = startBreach(park, risk, level)
       const hunters = start.actors.filter((a) => a.pack !== null && huntsBySight(a.kind))
       for (const relay of level.relays) {
-        const box = cellCentreWorld(relay.cell, m)
+        const box = relay.box
         if (!hunters.some((a) => distance(a.at, box) <= TRUCE.noise.relay.cells * m)) continue
         const colliders = levelColliders(level)
         const at = spotsBy(level, box).find((p) => hunters.every((a) => distance(a.at, p) > HUNTER_SIGHT.darkMetres || !lineOfSight(colliders, a.at, p)))
         if (at === undefined) continue
         const yaw = Math.atan2(-(box.x - at.x), -(box.z - at.z))
-        const relayProgress = level.relays.map((r) => (r.id === relay.id ? HOLDS.relaySeconds - 1 / TICK_HZ : 0))
+        const relayProgress = level.relays.map((r) => (r.id === relay.id ? holdSecondsOf(r) - 1 / TICK_HZ : 0))
         const breach: BreachState = { ...start, phase: 'crossing', opening: null, relayProgress, withYou: [], party: [], player: { ...start.player, at, yaw } }
         const act: BreachAct = { version: 1, seed: seedOf(seed), act: 'breach', park, risk, level, breach }
         if (relayInReach(level, breach)?.id !== relay.id) continue

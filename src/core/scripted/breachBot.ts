@@ -485,14 +485,14 @@ function tourGoal(level: BreachLevel, b: BreachState): Goal {
     if ('relay' in w) {
       if (b.relaysOn[w.relay] || !needed.includes(w.relay)) continue
       const relay = level.relays.find((r) => r.id === w.relay)
-      if (relay) return { at: cellCentreWorld(relay.cell, level.cellWorldMetres), why: 'relay', cell: relay.cell }
+      if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
     } else if ((b.waiting.find((s) => s.station === w.station)?.members.length ?? 0) > 0) {
       return { at: cellCentreWorld(w.station, level.cellWorldMetres), why: 'station', cell: w.station }
     }
   }
   // Relays the way out needs that the tour does not list, if any.
   const off = level.relays.find((r) => !b.relaysOn[r.id] && needed.includes(r.id))
-  if (off) return { at: cellCentreWorld(off.cell, level.cellWorldMetres), why: 'relay', cell: off.cell }
+  if (off) return { at: off.box, why: 'relay', cell: off.cell }
   return strongpoint
 }
 
@@ -665,7 +665,8 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
   if (coming && comes(b, coming)) return shoot(act, coming, skill)
   const crowd = walkOffClock(level, b, crowded, p.companionShare)
   if (crowd) return crowd
-  const at = cellCentreWorld(cell, level.cellWorldMetres)
+  // R95(a): a relay's box stands on its pad, in a corner of its cell.
+  const at = why === 'relay' ? (level.relays.find((r) => r.cell === cell)?.box ?? cellCentreWorld(cell, level.cellWorldMetres)) : cellCentreWorld(cell, level.cellWorldMetres)
   // Section 9's beat 4: armed, the script fights the relay's pack from range before it holds use, as
   // the bots do (R87 leaves that choice to an armed player).
   const guard = why === 'relay' && b.rounds > 0 ? guardOf(level, b, cell) : null
@@ -730,9 +731,11 @@ export function nextBreachStep(
   // R53: unarmed, it makes for the nearest staffed station first, for the rifle; R74: where that
   // station waits for a relay's power (the roll call says which), for that relay first.
   const armory = b.armed ? null : nearestRefuge(level, b, lit, p, false)
-  const power = b.armed || armory !== null ? undefined : level.stations.find((s) => s.poweredBy !== undefined && !b.relaysOn[s.poweredBy])?.poweredBy
+  // The relay first on the tour first (R95(a): the lead relay's station is the first rifle's).
+  const waitingFor = level.stations.flatMap((s) => (s.poweredBy !== undefined && !b.relaysOn[s.poweredBy] ? [s.poweredBy] : []))
+  const power = b.armed || armory !== null || waitingFor.length === 0 ? undefined : Math.min(...waitingFor)
   const powerRelay = power === undefined ? undefined : level.relays.find((r) => r.id === power)
-  const goal = b.phase === 'contain' ? null : (armory ?? (powerRelay ? ({ at: cellCentreWorld(powerRelay.cell, level.cellWorldMetres), why: 'relay', cell: powerRelay.cell } as const) : null) ?? tourGoal(level, b))
+  const goal = b.phase === 'contain' ? null : (armory ?? (powerRelay ? ({ at: powerRelay.box, why: 'relay', cell: powerRelay.cell } as const) : null) ?? tourGoal(level, b))
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
@@ -768,7 +771,9 @@ export function nextBreachStep(
     if (b.player.inside !== null) return out(IDLE_INPUT)
     const refuge = nearestRefuge(level, b, stations, p, false)
     if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
-    return out(backOff(level, b, search))
+    // Away from the searchers as they come, not from the box: a box on a pad in a corner of its cell
+    // leaves the player at it with no way that is away from it (found by relayHorn.test after R95(a)).
+    return out(backOff(level, b, searchersAt(b) ?? search))
   }
 
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
@@ -833,12 +838,13 @@ export function nextBreachStep(
 
 /**
  * R59: the site cells a sneaking player keeps out of: the cells round every hunter pack still
- * feeding, one deep in the dark and two deep where its cell is lit (it sees you twice as far there).
+ * feeding but R89's truce pack, one deep in the dark and two deep where its cell is lit (it sees you twice as far there).
  */
 function hunterCells(level: BreachLevel, b: BreachState): SiteCell[] {
   const out = new Set<SiteCell>()
   for (const pack of level.packs) {
-    if (!huntsBySight(pack.species)) continue
+    // R89: the pack on the way that looks and lets you pass is walked past, as the opening's pair taught.
+    if (!huntsBySight(pack.species) || pack.truce === true) continue
     if (!b.actors.some((a) => a.pack === pack.id && a.mode === 'feeding')) continue
     const lit = litAt(level, b.relaysOn, cellCentreWorld(pack.cell, level.cellWorldMetres))
     const x = pack.cell % SITE.width
@@ -873,6 +879,13 @@ function searchedNear(b: BreachState): Vec2 | null {
     if (distance(a.searchAt, b.player.at) <= HUNTER_SIGHT.litMetres + RELAY_SEARCH.circleMetres) return a.searchAt
   }
   return null
+}
+
+/** R87: where the packs searching a relay near you are, on average; null if none is. */
+function searchersAt(b: BreachState): Vec2 | null {
+  const near = b.actors.filter((a) => a.mode === 'search' && a.searchAt !== undefined && distance(a.searchAt, b.player.at) <= HUNTER_SIGHT.litMetres + RELAY_SEARCH.circleMetres)
+  if (near.length === 0) return null
+  return { x: near.reduce((s, a) => s + a.at.x, 0) / near.length, z: near.reduce((s, a) => s + a.at.z, 0) / near.length }
 }
 
 /** R59: the nearest animal warning you by its own sight, if any. */
