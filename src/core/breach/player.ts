@@ -9,6 +9,7 @@ import { BITE } from '../data/opening.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle } from '../geom/move.ts'
+import { collidersIn } from '../geom/colliders.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 
 /** One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. */
@@ -83,8 +84,32 @@ function walkAboveGround(level: BreachLevel, from: Vec2, delta: Vec2, use: boole
     const tunnel = level.tunnels.find((t) => t.open && (t.hatch === cell || t.labDoor === cell))
     if (tunnel) return { at: from, underground: tunnel.pen }
   }
-  const { position } = moveCircle(levelColliders(level), from, delta, PLAYER.radius)
+  const { position } = moveCircle(levelColliders(level), from, roundPosts(level, from, delta), PLAYER.radius)
   return { at: clampToBounds(level, position), underground: null }
+}
+
+/**
+ * The feel lane, round one (PLAYER.postMetres): a step that would take you into a post is turned along the post's
+ * edge, keeping its length, so a runner slides round a post as fast as he ran at it; only a step straight at its
+ * middle stops there. Walls and boxes slide as moveCircle slides.
+ */
+function roundPosts(level: BreachLevel, from: Vec2, delta: Vec2): Vec2 {
+  const metres = length(delta)
+  if (metres === 0) return delta
+  const reach = metres + PLAYER.postMetres + PLAYER.radius
+  const posts = collidersIn(levelColliders(level), { min: { x: from.x - reach, z: from.z - reach }, max: { x: from.x + reach, z: from.z + reach } }, (c) => c.blocksMove && c.shape.kind === 'circle' && c.shape.radius <= PLAYER.postMetres)
+  let step = delta
+  for (const { shape } of posts) {
+    if (shape.kind !== 'circle' || distance(add(from, step), shape.center) >= shape.radius + PLAYER.radius) continue
+    const out = sub(from, shape.center)
+    const gap = length(out)
+    if (gap === 0) continue
+    const normal = scale(out, 1 / gap)
+    const along = sub(step, scale(normal, dot(step, normal)))
+    const side = length(along)
+    if (side > 1e-9) step = scale(along, metres / side)
+  }
+  return step
 }
 
 /**
