@@ -20,7 +20,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BRASS, BREACH_HUD, NIGHT_PRINT, RELAY_LOOK, WITNESS } from '../../core/data/look.ts'
+import { BRASS, BREACH_HUD, NIGHT_PRINT, RELAY_LOOK } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
@@ -34,15 +34,13 @@ const HELP_ABOVE = BRASS.bottom + 2 * (BRASS.pad + BRASS.height) + BRASS.rowGap 
 const CSS = `
 .fp-hud{--copy:#dce4e2;--dim:rgba(220,228,226,.28);--red:#ff1506;position:absolute;inset:0;pointer-events:none;font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--copy);text-shadow:0 0 2px #000,0 1px 0 #000}
 body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:5px 12px;border-radius:2px;color:var(--copy,#dce4e2);font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 2px #000,0 1px 0 #000;bottom:${(100 * HELP_ABOVE) / NIGHT_PRINT.rows}vh}
-.fp-hud .fade{transition:opacity ${BREACH_HUD.fadeSeconds}s linear;opacity:0}
-.fp-hud .fade.shown{transition:none;opacity:1}
 .fp-hud .corner{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-.fp-hud .members b{display:block;margin-bottom:6px;white-space:pre}
-.fp-hud .faces{display:flex;gap:6px}
-.fp-hud .members i{display:block;width:${BREACH_HUD.facePixels}px;height:${BREACH_HUD.facePixels}px;border-radius:50%}
-.fp-hud .members i svg{display:block;width:100%;height:100%}
-.fp-hud .members .changed{outline:2px solid var(--red);outline-offset:2px;opacity:1}
-.fp-hud .members u{display:block;margin-top:6px;text-decoration:none;color:var(--red);min-height:1.3em}
+.fp-hud .faces{display:flex;gap:calc(var(--face) / 6)}
+.fp-hud .faces i{display:block;width:var(--face);height:var(--face);border-radius:50%}
+.fp-hud .faces i svg{display:block;width:100%;height:100%}
+/* Round fifteen (05): a man spent is a face gone dark. */
+.fp-hud .faces .dead,.fp-hud .faces .culled{filter:brightness(${BREACH_HUD.faceDark})}
+.fp-hud .faces .changed{outline:2px solid var(--red);outline-offset:2px}
 .fp-hud .board{display:flex;gap:7px;font-size:10px}
 .fp-hud .board span{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
 .fp-hud .board i{display:block;width:${BREACH_HUD.boardLampPixels}px;height:${BREACH_HUD.boardLampPixels}px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #000}
@@ -95,7 +93,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="dying" hidden></div>
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
-    <div class="corner"><div class="members fade"><b></b><div class="faces"></div><u></u></div><div class="board" hidden></div></div>
+    <div class="corner"><div class="faces" hidden></div><div class="board" hidden></div></div>
     <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="hold" hidden><i></i></div>
@@ -103,7 +101,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    dying: q('.dying'), wake: q('.wake'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), who: q('.members u'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    dying: q('.dying'), wake: q('.wake'), near: q('.near'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
     corner: q('.corner'), board: q('.board'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -116,9 +114,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const show = (node: HTMLElement, visible: boolean) => {
     if (node.hidden === !visible) return
     node.hidden = !visible
-  }
-  const shown = (node: HTMLElement, on: boolean) => {
-    if (node.classList.contains('shown') !== on) node.classList.toggle('shown', on)
   }
 
   const opening = createOpeningHud(root)
@@ -151,19 +146,15 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         if (el.board.classList.contains('big') !== jobs.big) el.board.classList.toggle('big', jobs.big)
         set(el.board, jobs.lamps.map((l) => `<span${l.done ? ' class="done"' : ''}><i></i>${l.board}</span>`).join(''))
       }
-      show(el.members, jobs === null || !jobs.big || now.members)
-      shown(el.members, now.members)
-      // art/night-life (the coordinator, 2026-12-18): the row's one label reads YOUR DETAIL 4/6 ALIVE, and nothing more
-      // ("There's way too much text"). A cross on every one lost, culled or dead; a patch on the hurt.
-      const rows = hud.detail.map((d) => (now.untold.has(d.member) ? { ...d, state: 'withYou' as const } : d))
-      const { label, faces } = detailStatus(rows)
-      set(el.label, label)
-      set(el.faces, rows.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
-      // R116: the one spent, by the name the row has; no other word.
-      set(el.who, hud.detail.filter((d) => now.changed.has(d.member)).map((d) => d.name).join(' '))
+      // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
+      const px = root.clientHeight / NIGHT_PRINT.rows
+      const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
+      if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
+      const { faces } = detailStatus(hud.detail)
+      show(el.faces, hud.detail.length > 0)
+      set(el.faces, hud.detail.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
 
       // Round fifteen (05): the brass row, in print pixels, up while armed; a dry trigger rings its empty places red.
-      const px = root.clientHeight / NIGHT_PRINT.rows
       const brass = brassRow(hud.rounds, hud.roundsMax, now.dry)
       show(el.ammo, brass !== null || hud.flares > 0)
       const bottom = `${Math.round(BRASS.bottom * px)}px`
@@ -205,56 +196,42 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   }
 }
 
-/** What the fading marks show this frame. */
+/** What the marks show this frame. */
 export interface MarksNow {
   /** A dry trigger was pulled within BREACH_HUD.ammoSeconds: the brass row's empty places ring red. */
   readonly dry: boolean
-  readonly members: boolean
-  /** The members whose state just changed, outlined while the marks show. */
+  /** The members whose face just went dark, outlined for BREACH_HUD.detailSeconds. */
   readonly changed: ReadonlySet<number>
-  /** A member spent for you, drawn with his living face while the eye is still turned to him (WITNESS.holdUntilSeconds). */
-  readonly untold: ReadonlySet<number>
   /**
    * Faces came back and none was lost: a reload brought back the men who fell since the save, or (R129 (2)) the night
-   * was lost and begins again at the door, whole. The row shows so, nobody outlined.
+   * was lost and begins again at the door, whole. Nobody outlined.
    */
   readonly again: boolean
 }
 
 /**
- * When the marks show: the brass row's dry ring for BREACH_HUD.ammoSeconds after a dry trigger; the detail, your lives (R116), while the map is up in your hands, and for
- * BREACH_HUD.detailSeconds when a member is lost (R80: a stranger tied every face that showed
- * unasked to the death before it), that one outlined. A member spent for you keeps his living face
- * while the eye is turned to him (witness.ts) and is crossed as it turns back. R129 (6): the view's rows
- * cross out each one the opening takes as it takes him (src/core/view/cuts.ts), so the row starts whole and
- * shows at each, the claw's man first. R129 (1): one lost for good when you go down is crossed as the view
- * comes back (the kept last sight still holds the row as it was), and stays up, named, while the waking's line stands
- * (`woke`, WAKE_READ). Faces that come back (a reload's, or R129
- * (2)'s night begun again at the door, whole) show the row (`again`). A row that first appears is no loss.
- * Presentation state only, kept from the frames; the first frame raises nothing.
+ * Round fifteen (05, "the faces row as the count of men"): the row is up all night, one face a man, and a face goes
+ * dark the frame its man is spent (05 rule 3: he steps in, in view), outlined for BREACH_HUD.detailSeconds so the
+ * change is seen. R129 (6): the opening takes the cut's cull one at a time (src/core/view/cuts.ts), the claw's man
+ * first, so the cull is dark from the night's first step. R129 (1): one lost for good when you go down goes dark as the
+ * view comes back and stays outlined while the waking's line stands (`woke`, WAKE_READ). Faces that come back (R129
+ * (2)'s night begun again at the door, whole) are `again`. The brass row's dry ring for BREACH_HUD.ammoSeconds after a
+ * dry trigger. Presentation state only, kept from the frames; the first frame raises nothing.
  */
 export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number, woke?: boolean): MarksNow } {
   let dryLeft = 0
-  let membersLeft = 0
+  let outlineLeft = 0
   let lastStates: Map<number, string> | null = null
-  let lastReloads = 0
   let changed = new Set<number>()
   let again = false
-  // The members just spent for you before your eyes, and the seconds since.
-  let spent = new Set<number>()
-  let spentAgo = 0
   return {
     frame(view, frameSeconds, woke = false) {
       const hud = view.hud
       dryLeft -= frameSeconds
-      membersLeft -= frameSeconds
+      outlineLeft -= frameSeconds
       if (view.sounds.some((s) => s.sound === 'rifle.dry')) dryLeft = BREACH_HUD.ammoSeconds
       const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
-      spentAgo += frameSeconds
-      // R129 (1): a man a death costs is crossed as the view comes back, though his body is in view where you wake.
-      const reloaded = lastStates !== null && hud.reloads > lastReloads
-      lastReloads = hud.reloads
       if (lastStates !== null) {
         const before = lastStates
         const now = new Set([...states].filter(([m, s]) => lost(s) && before.has(m) && !lost(before.get(m))).map(([m]) => m))
@@ -262,26 +239,21 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         if (now.size > 0) {
           changed = now
           again = false
-          // Only one whose fall is in view now (his scene, src/core/view/firstPersonView.ts) keeps his face while the eye is on him.
-          spent = reloaded ? new Set() : new Set([...now].filter((m) => view.entities.some((e) => e.key === `member:${m}`)))
-          spentAgo = 0
-          membersLeft = BREACH_HUD.detailSeconds
+          outlineLeft = BREACH_HUD.detailSeconds
         } else if (back) {
           changed = new Set()
           again = true
-          membersLeft = BREACH_HUD.detailSeconds
+          outlineLeft = BREACH_HUD.detailSeconds
         }
       }
       lastStates = states
-      // Round fourteen (WAKE_READ): while a plain waking's line stands, the row stays up with the man it cost marked.
-      if (woke && changed.size > 0) membersLeft = Math.max(membersLeft, frameSeconds)
-      if (membersLeft <= 0) {
+      // Round fourteen (WAKE_READ): while a plain waking's line stands, the man it cost stays outlined.
+      if (woke && changed.size > 0) outlineLeft = Math.max(outlineLeft, frameSeconds)
+      if (outlineLeft <= 0) {
         changed = new Set()
         again = false
       }
-      const untold = new Set(spentAgo < WITNESS.holdUntilSeconds ? spent : [])
-      const mapUp = view.entities.some((e) => e.key === 'held:map')
-      return { dry: dryLeft > 0, members: (membersLeft > 0 || mapUp) && hud.detail.length > 0, changed, untold, again }
+      return { dry: dryLeft > 0, changed, again }
     },
   }
 }
