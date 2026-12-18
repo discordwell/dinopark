@@ -299,7 +299,7 @@ if (mode === 'port') {
     const mean = (xs: readonly number[]): number => Math.round((1000 * xs.reduce((a, b) => a + b, 0)) / Math.max(1, xs.length)) / 1000
     const pl = (r: (typeof per)['first']) => ({ cost: mean(r.cost), lost: r.lost, dry: r.dry, quiet: Math.round(median(r.quiet)), idle: mean(r.idle), men: median(r.men), min: Math.round(10 * median(r.min)) / 10, causes: r.causes })
     console.log(JSON.stringify({
-      park: x.park, builder: x.builder, seed: x.seed, served: median(rows.served), servedMin: Math.min(...rows.served), own: median(rows.own), want: median(rows.want),
+      park: x.park, builder: x.builder, seed: x.seed, nights, served: median(rows.served), servedMin: Math.min(...rows.served), own: median(rows.own), want: median(rows.want),
       tour: median(rows.tour), gapS: median(rows.gapS), jobs: median(rows.jobs), rounds: median(rows.rounds), skilled: pl(per.skilled), first: pl(per.first),
     }))
   }
@@ -320,7 +320,9 @@ if (mode === 'port') {
   // nights of 100; (d) the least any park is served; (e) the longest quiet stretch (median a park).
   type Row = { park: string; builder: string; seed: number; served: number; servedMin: number; own: number; want: number; tour: number; gapS: number
     skilled: { cost: number; lost: number; quiet: number; idle: number; men: number; min: number }; first: Row['skilled'] }
-  const rows: Row[] = argv.slice(1).filter((a) => !a.startsWith('--')).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Row))
+  // First nights lost are counted out of 100 (a file of 50 nights a park counts each twice).
+  const rows: Row[] = argv.slice(1).filter((a) => !a.startsWith('--')).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Row & { nights?: number }))
+    .map((r) => { const k = 100 / (r.nights ?? Number(opt('--nights', '100'))); return { ...r, skilled: { ...r.skilled, lost: r.skilled.lost * k }, first: { ...r.first, lost: r.first.lost * k } } })
   const of = (b: string): Row[] => rows.filter((r) => r.builder === b).sort((x, y) => x.seed - y.seed)
   const [fol, opt_, car] = [of('follower'), of('optimiser'), of('careful')]
   const q = (xs: readonly number[], f: number): number => { const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(f * (s.length - 1)))]! }
