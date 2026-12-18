@@ -26,7 +26,7 @@ import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsKept, lostLines, ownerMoment, shownGain, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, MEND_NOW, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, LAST_NIGHT, MEND_NOW, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -536,10 +536,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const met = ROUNDS.map((_, i) => m.park.record.filter((r) => r.round === i).at(-1)?.met ?? false)
     const counted = m.park.record.filter((r) => r.round === ICE_AGE.round).at(-1)?.guests ?? 0
     const rounds = ROUNDS.map((r, i) => `<span class="${met[i] ? 'met' : 'missed'}" title="${esc(LETTER[r.partyId].from)}: ${met[i] ? 'met' : 'missed'}">${seal(r.partyId)}</span>`).join('')
-    const key = `last:${counted}:${met.join()}`
+    const lost = m.park.fallen.map((f) => f.name)
+    const key = `last:${counted}:${met.join()}:${lost.join()}`
     if (letter.el.dataset.key === key) return
     letter.el.dataset.key = key
-    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(LAST_CARD.title)}</strong><div class="says">${esc(LAST_CARD.says)}</div>` +
+    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(LAST_CARD.title)}</strong><div class="says">${esc(LAST_CARD.says)}</div><div class="note">${esc(LAST_NIGHT(lost))}</div>` +
       `<div class="guests">${guestsMark}${counted} <em>${esc(GUESTS_A_DAY)}</em></div><div class="rounds">${rounds}</div>` +
       `<button class="go" data-action="close">${esc(LAST_CARD.button)} &#9656;</button>`)
   }

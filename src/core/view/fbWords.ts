@@ -187,6 +187,11 @@ export const BROKEN_LABEL = 'Broken in the night'
 
 /** The last card, after the bell on a park whose night is behind it (round fourteen, step 3). */
 export const LAST_CARD = { title: 'The float is done', says: 'The park is yours to build on.', button: 'Back to the park' } as const
+/**
+ * The last card's one line of the night (stranger L: "It did not mention the night, the dead or the pens"):
+ * the lost by name, as the map's signs name them.
+ */
+export const LAST_NIGHT = (names: readonly string[]): string => (names.length === 0 ? 'Nobody was lost in the night.' : `The night took ${names.join(', ')}.`)
 
 /** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
 export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'
