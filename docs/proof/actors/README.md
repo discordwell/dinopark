@@ -151,7 +151,13 @@ rest is the rules' (asked of gameplay with these numbers, R113).
 - [18, he stays](18-fallen-stays-game.png). Sprawling park, first-timer night: a member who died
   taking a hit lies where `Hit.fell` put him, here 20 and 27 s after their hits; you walk back past them.
 - For the hit's window the drawn eye turns to the member falling (src/game/fp/witness.ts), since the
-  hit lands toward what struck, often behind you. Tested in witness.test.ts; not yet photographed.
+  hit lands toward what struck, often behind you. Sprawling park, first-timer night under rule 139, the
+  headline striking from behind while you face the strongpoint:
+  [25, before](25-hit-before-facing-the-strongpoint-game.png),
+  [26, 0.3 s: turned to him stepping in](26-hit-turned-to-him-stepping-in-game.png),
+  [27, 0.7 s: he falls](27-hit-he-falls-game.png),
+  [28, 2.2 s: the eye given back, YOUR DETAIL 4/6 ALIVE](28-hit-the-eye-given-back-game.png). The
+  hands are out of the frame while it plays.
 
 ## Round two: the staged moments are seen
 
