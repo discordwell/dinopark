@@ -76,6 +76,8 @@ for (const name of parks) {
       const standing = act.park.detail.some((d) => !b.dead.includes(d.id) && !act.level.detail.culled.includes(d.id) && !b.waiting.some((w) => w.members.includes(d.id)))
       if (b.opening === null && !standing) keep('last', state)
       if (againAt !== null && b.tick >= againAt) keep('again', state)
+      if (afterAt !== null && b.tick >= afterAt) keep('after', act)
+      if (homeAt !== null && b.tick >= homeAt) keep('home-after', act)
       const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
       mind = step.mind
       const next = advanceGame(state, { act: 'breach', input: step.input })
