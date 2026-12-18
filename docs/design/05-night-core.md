@@ -445,7 +445,7 @@ of mechanics, creatures, levels, interface or look is recreated.
    raptors to 22 (26 before section 9 item 11), follower 14 to 27, optimiser 12 to 26, the reference
    parks 0 to 11 to 13 (*sim*); on parks from the real cut, every one of 183 (*core*). No park here is
    made "a little bit easier". A Series-A park owns no hunter, and a shooter needs raptors. The core
-   holds this as a switch (`BAND_05.onlyAdds`, off: the pull both ways); it plays alike either way on
+   holds this as one switch, `HELD_05.bandOnlyAdds` (src/core/data/held.ts; off: the pull both ways), which `bandOf` reads; it plays alike either way on
    every scripted park, whose own raptors are all below the middle.
 5. **Six less the cull, and a cut-off man at a built station** (over R116). He is never drawn, so he
    is not the man behind glass the owner's judge ruled out. In the owner's sentence, finding lives is

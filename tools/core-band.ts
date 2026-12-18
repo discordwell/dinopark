@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { BAND_05 } from '../src/core/data/frontBack.ts'
+import { ALL_05, HELD_05 } from '../src/core/data/held.ts'
 import { bandOf, siteOf, type Band, type BandSite, type StepKind } from '../src/core/frontback/band.ts'
 import { cutOf, type CutPark } from '../src/core/frontback/cut.ts'
 import { playGame } from '../src/core/frontback/play.ts'
@@ -29,6 +30,8 @@ for (const kv of opt('--set', '').split(',').filter(Boolean)) {
   if (!(k in BAND_05)) throw new Error(`--set: BAND_05 has no ${k}`)
   ;(BAND_05 as Record<string, unknown>)[k] = v.includes('/') ? v.split('/').map(Number) : Number(v)
 }
+// --held 05: the owner's held decisions taken 05's way (ALL_05; for the band, decision 4: it only adds); without it, HELD_05.
+const HELD = opt('--held', '') === '05' ? ALL_05 : HELD_05
 const SEEDS = Number(opt('--seeds', '100'))
 const ROOT = new URL('../', import.meta.url)
 const PARKS = new URL('docs/design/round-3/research/parks/', ROOT)
@@ -144,7 +147,7 @@ function compare(name: string, G: unknown, site: BandSite, S: Sim): string {
   let diff = ''
   for (let seed = 1; seed <= SEEDS; seed++) {
     const s = S.makeNight(G, seed)
-    const b = bandOf(site, seed)
+    const b = bandOf(site, seed, HELD)
     served.push(b.served); tours.push(b.tourM); rounds.push(b.rounds)
     const n = simNightOf(S, G as SimPark, site, b, seed)
     const night = (x: SimNight) => ({ jobs: x.jobs.map((j) => [j.node, j.name]), k: x.K, tour: x.tour, served: x.served, rounds: x.rounds, racks: [...x.racks],
@@ -155,7 +158,7 @@ function compare(name: string, G: unknown, site: BandSite, S: Sim): string {
       diff = `seed ${seed}: ${fields.map((f) => `${f} sim ${JSON.stringify(sim[f])} core ${JSON.stringify(core[f])}`).join('; ')}`
     }
   }
-  const b1 = bandOf(site, 1)
+  const b1 = bandOf(site, 1, HELD)
   return `${name.padEnd(17)} jobs ${b1.k}/${b1.jobs.length}  tour ${median(tours)} m  served ${median(served)}  rounds ${median(rounds)}  (medians of ${SEEDS})  ${diff ? `DIFFERS ${diff}` : `equal to sim on all ${SEEDS} seeds`}`
 }
 
@@ -231,7 +234,7 @@ if (mode === 'port') {
     const cut = cuts.get(name)!
     const site = siteOf(cut)
     console.log(compare(name, S.load(name), site, S))
-    const b = bandOf(site, 1)
+    const b = bandOf(site, 1, HELD)
     console.log(`  seed 1 jobs: ${b.jobs.map((j) => `${j.name} @${j.node}`).join(', ')}; lit cells ${site.lit.size}; stations ${cut.stations.map((s) => `${s.building === null ? 'cut' : 'built'}@${s.cell}`).join(' ')}`)
   }
   console.log(`\nsim.mjs's own table on these files: node ${S.run} --seeds ${SEEDS}`)
@@ -251,7 +254,7 @@ if (mode === 'port') {
     const firstDiff: string[] = []
     for (let seed = 1; seed <= SEEDS; seed++) {
       const a = S.makeNight(S.load(name), seed).jobs.map((j) => `${j.name}@${j.node}`)
-      const b = bandOf(site, seed).jobs.map((j) => `${j.name}@${j.node}`)
+      const b = bandOf(site, seed, HELD).jobs.map((j) => `${j.name}@${j.node}`)
       if (same(a, b)) jobsEqual++
       if (same(a.map((x) => x.split('@')[0]), b.map((x) => x.split('@')[0]))) namesEqual++
       else if (!firstDiff.length) firstDiff.push(`seed ${seed}: sim ${a.join(', ')} | core ${b.join(', ')}`)
@@ -281,7 +284,7 @@ if (mode === 'port') {
     const fresh = () => ({ cost: [] as number[], lost: 0, sirenLost: 0, sirens: 0, woke: 0, homeKills: 0, menLost: 0, sirenMen: 0, dry: 0, quiet: [] as number[], idle: [] as number[], men: [] as number[], min: [] as number[], left: [] as number[], causes: {} as Record<string, number> })
     const per = { skilled: fresh(), first: fresh() }
     for (let seed = 1; seed <= nights; seed++) {
-      const b = bandOf(site, seed)
+      const b = bandOf(site, seed, HELD)
       rows.served.push(b.served); rows.own.push(b.own); rows.want.push(Math.round(b.own + BAND_05.pull * (b.middle - b.own)))
       rows.tour.push(b.tourM); rows.gapS.push(b.gapS); rows.jobs.push(b.jobs.length); rows.rounds.push(b.rounds)
       const N = simNightOf(S, G, site, b, seed)
@@ -314,7 +317,7 @@ if (mode === 'port') {
   const S = await sim(new URL('file:///nowhere/'))
   const cut = cutOf(builder in PARK_OF ? PARK_OF[builder as keyof typeof PARK_OF]() : playGame(Number(gs), builder).park)
   const site = siteOf(cut)
-  const b = bandOf(site, Number(ns))
+  const b = bandOf(site, Number(ns), HELD)
   const E = S.evening(simNightOf(S, S.load(fileOf(builder, cut) as object), site, b, Number(ns)), S.PLAYERS[who ?? 'first'], Number(ns))
   console.log(`served ${b.served} own ${b.own} tour ${b.tourM} k ${b.k}/${b.jobs.length} rounds ${b.rounds} racks ${[...b.racks].map(([n, v]) => `${n}:${v}`).join(' ')} men ${b.men} packs ${b.packs.map((p) => `${p.kind[0]}${p.size}@${p.node}${site.lit.has(p.node) ? 'L' : ''}${p.held ? 'h' : ''}`).join(' ')}`)
   for (const e of (E.first as unknown as { events: { t: number; text: string }[] }).events) if (e.text) console.log(`${(e.t / 60).toFixed(1).padStart(5)} ${e.text}`)
@@ -371,7 +374,7 @@ if (mode === 'port') {
     for (const player of ['follower', 'optimiser', 'careful'] as const) {
       const cut = cutOf(playGame(seed, player).park)
       const site = siteOf(cut)
-      const b = bandOf(site, seed)
+      const b = bandOf(site, seed, HELD)
       const want = Math.round(b.own + BAND_05.pull * (b.middle - b.own))
       const inPlay = b.packs.filter((p) => p.kind !== 'door' && !p.held)
       const sum = (k: string): number => inPlay.filter((p) => p.kind === k).reduce((t, p) => t + p.size, 0)
@@ -401,7 +404,7 @@ if (mode === 'port') {
   const parts = new Map<PlayerName, { own: number; middle: number }[]>(players.map((p) => [p, []]))
   for (let seed = 1; seed <= n; seed++) {
     for (const player of players) {
-      const b = bandOf(siteOf(cutOf(playGame(seed, player).park)), seed)
+      const b = bandOf(siteOf(cutOf(playGame(seed, player).park)), seed, HELD)
       served.get(player)!.push(b.served)
       parts.get(player)!.push({ own: b.own, middle: b.middle })
     }

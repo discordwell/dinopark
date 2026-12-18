@@ -70,6 +70,22 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     if (plain) expect(a.racks.get(armouryCell)!).toBeGreaterThanOrEqual(Math.min(BAND_05.rifleHolds, 2 * a.racks.get(plain.cell)! - 1))
   })
 
+  // 05 decision 4, held for the owner (Addendum 12): one switch, HELD_05.bandOnlyAdds. On every scripted park
+  // the park's own raptors are below the middle, so a walk made long (few raptors a metre) shows the difference.
+  it('serves fewer than the park\'s own raptors only while the band may pull both ways (HELD_05.bandOnlyAdds)', () => {
+    const c = cutOf(playGame(1, 'follower').park)
+    const s = siteOf(c)
+    const saved = BAND_05.metresPerRaptor
+    ;(BAND_05 as { metresPerRaptor: number }).metresPerRaptor = 10_000
+    try {
+      const both = bandOf(s, 1, { bandOnlyAdds: false }), adds = bandOf(s, 1, { bandOnlyAdds: true })
+      expect(both.own).toBeGreaterThan(2)
+      expect(bandOf(s, 1)).toEqual(both)
+      expect(both.served).toBeLessThan(both.own)
+      expect(adds.served).toBeGreaterThanOrEqual(adds.own)
+    } finally { (BAND_05 as { metresPerRaptor: number }).metresPerRaptor = saved }
+  })
+
   // Round six's finding: racks held more than the rifle's 12, and a player picking one up saw the rest
   // spent (the follower's seed 33: "+10 rounds, 3 left spent"); 45 of the follower's 60 parks had such a rack.
   it('puts no more on a rack than the rifle holds: the rest goes on along the walk, and by the door only when every rack is full', () => {

@@ -15,7 +15,9 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
+import type { Held05 } from '../../contract/level.ts'
 import { BAND_05 as B } from '../data/frontBack.ts'
+import { HELD_05 } from '../data/held.ts'
 import { SPECIES } from '../data/species.ts'
 import type { CutPark } from './cut.ts'
 import { H, W } from './park.ts'
@@ -148,8 +150,11 @@ const metres = (a: number, b: number): number => B.cellM * Math.hypot(col(a) - c
 
 interface Paths { readonly dist: Map<number, number>; readonly prev: Map<number, number> }
 
-/** The band of the park at the cut, for one night's seed. */
-export function bandOf(site: BandSite, seed: number): Band {
+/**
+ * The band of the park at the cut, for one night's seed. `held` is the owner's held decisions (Addendum 12):
+ * 05 decision 4, the band only adds, is `HELD_05.bandOnlyAdds`; the night passes its level's.
+ */
+export function bandOf(site: BandSite, seed: number, held: Pick<Held05, 'bandOnlyAdds'> = HELD_05): Band {
   const cache = new Map<number, Paths>()
   const paths = (from: number): Paths => {
     const hit = cache.get(from)
@@ -281,7 +286,7 @@ export function bandOf(site: BandSite, seed: number): Band {
   const ownAll = packs.filter((p) => p.kind === 'own')
   const own = ownAll.reduce((s, p) => s + p.size, 0)
   const middle = Math.round(chosen.tour / B.metresPerRaptor)
-  const want = Math.max(B.onlyAdds ? own : 0, Math.round(own + B.pull * (middle - own)))
+  const want = Math.max(held.bandOnlyAdds ? own : 0, Math.round(own + B.pull * (middle - own)))
   const counted = (): number => packs.reduce((s, p) => s + (p.kind === 'door' || p.held ? 0 : p.size), 0)
   // Pacing: a raptor beside every stretch of a likely walk; the spacing widens if that is more than the band wants.
   const ends = [start, ...jobs.map((j) => j.node), ...stations.map((s) => s.node), exit]
