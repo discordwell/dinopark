@@ -325,6 +325,17 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     expect(out.events).toContainEqual({ kind: 'actChanged', from: 'breach', to: 'ending' })
   })
 
+  it('R97 (economy, 2026-12-18): choosing contain records its first tick, kept when chosen again', () => {
+    const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true] }), 14, 10)
+    const inside = breachOf(play(before, faceEast, (a) => a.breach.phase !== 'crossing', 10 * TICK_HZ).state)
+    expect(inside.breach.containFrom).toBeUndefined()
+    const chose = breachOf(step(inside, { ...IDLE_INPUT, choose: 'contain' }).state)
+    expect(chose.breach.phase).toBe('contain')
+    expect(chose.breach.containFrom).toBe(chose.breach.tick)
+    const again = breachOf(step({ ...chose, breach: { ...chose.breach, phase: 'atStrongpoint', tick: (chose.breach.tick + 300) as never } }, { ...IDLE_INPUT, choose: 'contain' }).state)
+    expect(again.breach.containFrom).toBe(chose.breach.tick)
+  })
+
   it('r92: any other park escapes as it reaches the strongpoint', () => {
     const noLine: BreachLevel = { ...level, ending: { ...level.ending, containOffered: false } }
     const before = placed(startAct(noLine, { phase: 'crossing', relaysOn: [true] }), 14, 10)

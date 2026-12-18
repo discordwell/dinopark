@@ -29,6 +29,8 @@ import { meadowOf, parkEntities, penNumber } from './builderView.ts'
 import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
+import { nightFacts } from '../breach/ending.ts'
+import { containStakes } from '../ratings/stakes.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
 export const LOOK = {
@@ -732,7 +734,9 @@ export function promptOf(act: BreachAct): Prompt | null {
   }
   if (b.phase === 'atStrongpoint') {
     const options = level.ending.containOffered ? (['contain', 'escape'] as const) : (['escape'] as const)
-    return { text: level.ending.containOffered ? 'Contain the park, or escape by helicopter' : 'Escape by helicopter', key: 'choose', options }
+    const text = level.ending.containOffered ? 'Contain the park, or escape by helicopter' : 'Escape by helicopter'
+    // R97: the stakes on the choice's card, as numbers.
+    return level.ending.containOffered ? { text, key: 'choose', options, stakes: containStakes(act.park.ipo.valuationM, nightFacts(act)) } : { text, key: 'choose', options }
   }
   if (b.holding) {
     const target = b.holding.target

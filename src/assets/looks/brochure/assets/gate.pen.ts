@@ -25,7 +25,7 @@ import {
 export default define('gate.pen', (press, variant) => {
   const m = new Cut(press)
   const reinforced = m.night && variant >= 100
-  const structure = press.night ? ink : sea
+  const structure = sea
   for (const x of [-3.36, 3.36]) {
     m.box(structure, x, 2.7, 0, 1.26, 5.4, 1.26)
     if (m.night) m.surface = tile.fence
@@ -38,11 +38,13 @@ export default define('gate.pen', (press, variant) => {
     m.post(red, x, 5.77, 0.26, 0.24, 0.32, 0.19, 6)
     m.surface = tile.enamel
     if (m.night) for (const sign of [-1, 1]) {
-      if (reinforced) {
-        m.surface = tile.leaflet
-        m.panel(red, x, 3.43, sign * .76, 1.29, 1.95)
-      } else m.box(red, x, 3.43, sign * 0.72, 1.29, 1.95, 0.085)
-      m.at([x, 3.44, sign * 0.77], sign < 0 ? Math.PI : 0, () => numberPlate(m, variant, 1.26, 1.37))
+      m.at([x*.972,3.44,sign*.77], sign < 0 ? PI : 0, () => {
+        if (reinforced) {
+          m.surface = tile.leaflet
+          m.panel([blue, red, gold, sea][penNumber(variant)%4]!, 0, -.01, -.01, 1.29, 1.95)
+        } else m.box(red, 0, -.01, -.05, 1.29, 1.95, .085)
+        numberPlate(m, variant, 1.26, 1.37)
+      }, 1, x > 0 ? -.129 : .048)
     }
     m.surface = tile.enamel
     m.label(stripe, x, 1.37, 0.76, 1.21, 0.3)
@@ -141,8 +143,9 @@ function doors(press: Press, open: boolean) {
     m.at([s * 2.64, 0, .19], yaw, () => {
       // Riveted kick plate, barred top, continuous band at a person's chest.
       const x = -s * 1.32
-      m.surface = tile.leaflet
+      m.surface = tile.hatch
       m.box('#31424c', x, 1, 0, 2.57, 1.63, .17)
+      m.surface = tile.leaflet
       for (let j = 1; j <= 4; j++) {
         m.panel('#9caaa5', -s * j * .52, 3.05, 0, .103, 2.46)
         m.at([-s * j * .52, 3.05, 0], PI / 2, () => m.panel(cream, 0, 0, 0, .13, 2.46))

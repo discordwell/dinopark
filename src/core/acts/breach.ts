@@ -207,7 +207,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
     if (!level.ending.containOffered || input.choose === 'escape') return end(act, b, 'escape', events)
-    if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' } }
+    if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' }, containFrom: b.containFrom ?? b.tick }
   } else if (b.phase === 'contain') {
     const held = holdContain(act.park, level, b, input, events)
     if (held === 'contained') return end(act, b, 'contain', events)

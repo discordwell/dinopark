@@ -16,6 +16,13 @@ export const OPERATIONS = {
    */
   secondsPerDay: 10,
   /**
+   * A siren comes at least this many seconds of the day's running clock after the one before, and a
+   * day's first no sooner after the day begins, so the last decision has a few seconds of quiet
+   * before the next, across a day's end too. With 10 s days the rolled times put one siren within a
+   * second of the last (round five, `pnpm play:node arc`); a day fits three at this spacing.
+   */
+  sirenQuietSeconds: 3,
+  /**
    * r48 as amended (R94): the week shows the console at least once, on its likeliest pen. It was
    * two, so a park of gentle animals met two sirens whatever its owner chose; past the first, the
    * sirens a week brings are the park's own.

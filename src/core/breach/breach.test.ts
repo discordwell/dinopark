@@ -15,7 +15,7 @@ import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { sharePercent } from './ending.ts'
+import { founderShare } from '../ratings/stakes.ts'
 import { reload, resolveHits } from './hits.ts'
 import { movePlayer } from './player.ts'
 import { startBreach } from './start.ts'
@@ -145,11 +145,12 @@ describe('stations, relays and the ending', () => {
     expect(held.breach.hits).toEqual([])
   })
 
-  test('the share: 100% contain, 35% escape, less 10 per death, never below 5% (r94)', () => {
-    expect(sharePercent('contain', 0)).toBe(FOUNDER_SHARE.containPercent)
-    expect(sharePercent('escape', 0)).toBe(FOUNDER_SHARE.escapePercent)
-    expect(sharePercent('escape', 2)).toBe(15)
-    expect(sharePercent('escape', 4)).toBe(FOUNDER_SHARE.floorPercent)
-    expect(sharePercent('contain', 3)).toBe(70)
+  test('the share: contain whole, escape its share, less 10 per death, never below 5% (r94, R97)', () => {
+    const share = (ending: 'contain' | 'escape', deathsOnWay: number) => founderShare({ ending, containTried: ending === 'contain', deathsOnWay, deathsContaining: 0 })
+    expect(share('contain', 0)).toBe(FOUNDER_SHARE.containPercent)
+    expect(share('escape', 0)).toBe(FOUNDER_SHARE.escapePercent)
+    expect(share('escape', 2)).toBe(FOUNDER_SHARE.escapePercent - 2 * FOUNDER_SHARE.perDeathPercent)
+    expect(share('escape', 20)).toBe(FOUNDER_SHARE.floorPercent)
+    expect(share('contain', 3)).toBe(FOUNDER_SHARE.containPercent - 3 * FOUNDER_SHARE.perDeathPercent)
   })
 })

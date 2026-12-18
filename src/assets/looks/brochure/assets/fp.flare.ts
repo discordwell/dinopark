@@ -80,9 +80,9 @@ export default define('fp.flare', (press) => {
     flame.rotation.z = t * 13
   })
 }, (clip, t) => {
-  if (!clip || clip === 'idle') return []
+  if (!clip) return []
   const tube = new Group()
   placeFlare(tube, clip, t)
   const p = tube.localToWorld(new Vector3(0, 0, tipZ))
-  return [[p.x, p.y, p.z, eventPower.flare]]
+  return [[p.x, p.y, p.z, eventPower.flare, undefined, 'flare']]
 })

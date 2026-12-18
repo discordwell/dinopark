@@ -480,3 +480,112 @@ Series B and its bridge round adds little, so a careful player who only just mis
 twice. The advisor's first-timer is offered contain on no seed: contain stays with the daring
 first-timer and the plan players. The first-timer's top tenth rings above two and a half gates. The nights of these parks were not run in this table (see the ready line for the gate's
 batch).
+
+## Round five: you get to decide contain vs escape (R97)
+
+"Yeah then you get to decide contain vs escape; only if you did well at the first part." The
+brief's premise was that contain, at 100% against 35%, is always the right choice for a skilled player
+who is offered it. Measured, it is not, but for a reason no card showed. Measured on lane/economy
+00f77af (night rules as on trunk 86aa560) with `node tools/play-node.ts choice all 1 30 4`
+(.audit/r5-choice-before.json; prices applied by `.audit/tools/price.ts`). Every scripted player and
+both profiles played the night. At the first arrival at the strongpoint with contain offered, the
+night was played on both ways from the same state: the choice the player made, then the other one.
+The scripted rule (gameplay's) contains with a member alive and a flare, and only when the persona's
+plan says contain (the thrill seeker). Five nights did not end within 90 minutes and are left out
+(asks/gameplay.md, 2026-12-18).
+
+**Who finishes a contain.** The headline waits at its pen and strikes as you come within 3 cells, and a
+flare carries 12 m, so each member on the contain walk is one strike.
+
+| At the strongpoint with | Arrivals | Contain finished | Deaths while containing, mean | Contain pays against escape, mean: r94 | R97 |
+|---|---|---|---|---|---|
+| three or more of the detail | 6 | 6 | 1.5 | x2.43 | x1.55 |
+| two | 33 | 18 | 1.7 | x2.10 | x1.26 |
+| one | 38 | 3 | 1.0 | x0.84 | x0.25 |
+| nobody | 60 | 0 | (gives up) | x1.00 | x0.20 |
+
+Under r94 the rules already punished a contain with one member, because a failed contain cost its
+deaths. A player with two or more members, though, gained twice the escape and more, so for them the
+card was a formality. It said nothing of the risk either: a failed contain paid the escape less 10
+points a death.
+
+**R97's three numbers** (FOUNDER_SHARE, src/core/data/breach.ts; the share is computed in
+src/core/ratings/stakes.ts):
+- **Escape pays 45%** for certain (was 35%). Against the whole value of a finished contain, this
+  narrows the gain with two members to 1.26 times the escape, and with three or more to 1.55. At 50%
+  it would be 1.09, too thin to be worth a member. At 35% it is 2.10, a formality.
+- **A death while containing costs 20 points**, twice the 10 points a death costs on the way out
+  (`containDeathTimes` 2, the ruling's word). A finished contain usually costs one or two members, so
+  its real pay is 60% to 80%, not the 100% shown for "nobody else lost".
+- **A failed contain pays 30%**, 15 points under the escape refused, less its deaths, with no floor,
+  so it stays under that escape when the escape is at its 5% floor.
+
+"Fails" and "while containing" are read from what the rules record. A contain counts as tried when
+it ended in contain, when the headline is left in its contain phase (you walked back with nobody),
+or when a death came after the strongpoint's save (you reloaded there from the contain walk). The
+deaths while containing are the ones after the last save (`nightFacts`, src/core/breach/ending.ts).
+Against the exact facts the measuring tool saw, the card's share agrees on 246 of 254 ended nights
+(.audit/r5-choice-after.json). The 8 that differ are all a lone member lost on the contain walk
+before a walk back, where the card counts that death once (10 points too generous). The exact fact,
+the tick contain was chosen, is asked of the gameplay lane.
+
+**The choice before and after**, the same nights (play does not depend on the prices). The last
+column is a player who reads the card and contains only with two or more of the detail:
+
+| Player, profile | Offered | Two or more at arrival | Took contain | Finished | Paid as played, median $M (r94 / R97) | The other choice would have paid (r94 / R97) | Wrong choice (r94 / R97) | Wrong if contains with two or more only (r94 / R97) |
+|---|---|---|---|---|---|---|---|---|
+| thrill seeker, skilled | 28 of 29 | 9 | 21 | 7 | 199 / 162 | 313 / 425 | 14 / 14 of 28 | 4 / 4 |
+| thrill seeker, first-timer | 29 of 30 | 1 | 5 | 1 | 70 / 74 | 70 / 0 | 1 / 4 of 29 | 0 / 0 |
+| twist-aware, skilled | 25 of 30 | 9 | 0 | 0 | 173 / 288 | 58 / 0 | 5 / 5 of 25 | 4 / 4 |
+| twist-aware, first-timer | 25 of 30 | 7 | 0 | 0 | 58 / 155 | 58 / 0 | 4 / 4 of 25 | 6 / 7 |
+| daring first-timer's park, skilled | 15 of 29 | 7 | 0 | 0 | 255 / 357 | 62 / 0 | 5 / 5 of 15 | 2 / 2 |
+| daring first-timer's park, first-timer | 15 of 28 | 6 | 0 | 0 | 58 / 153 | 58 / 0 | 5 / 5 of 15 | 1 / 1 |
+| careful, gentle, the advisor's first-timer, both followers | 0 of 30 each | | | | | | | |
+
+The thrill seeker's skilled player takes contain 21 times, mostly with one member, and loses money
+on 14 of them under either price. Under R97 the loss is larger: its median falls from $199M to $162M,
+and the escape it refused would have paid $425M. A player who reads the card and contains only with
+two or more members chooses wrong on 4 of 28: the two-member contains that failed. That is the
+gamble. When finished, a contain takes 1.4 to 1.7 minutes after the arrival (median). The night to
+the strongpoint takes 17.6 to 26.0 minutes.
+
+**The card** (`FirstPersonView.hud.prompt.stakes`, `ContainStakes` in src/contract/view.ts): three sums
+in $M of the founder's share, counted with the deaths so far and none after: `escapeM` (escape now),
+`containM` (contain, finished), `failM` (contain, failed). Each is present only on the choice when
+contain is offered. After a reload at the strongpoint from a contain that went wrong, `escapeM` is
+what that failed contain pays. Example, thrill seeker seed 9, skilled, IPO $1,455M, one death on the
+way, two of the detail: escape $509M, contain $1,310M, fails $291M. That night the contain was
+finished with one more death and paid $1,019M (70%). Asked of look in asks/look.md.
+
+**Who gets the choice (step 4).** "Did well" stays the IPO valuation at the bell against the contain
+line ($1,000M). That valuation is the danger built, less what the week cost in guests hurt, keepers
+hurt and animals shot. Offered over seeds 1 to 30: the thrill seeker 29, twist-aware 25, the daring
+first-timer 16, and the gentle first-timer, the advisor's first-timer, the careful park and the
+followers 0. The daring first-timer builds past the advisor's taste and is offered the choice 16
+times in 30, which is about half, so the line stays where it is. It is not moved for the advisor's
+follower.
+
+**Sirens a few seconds apart (step 5).** With 10-second days the rolled times put one siren right
+after another. Over seeds 1 to 30 (`pnpm play:node arc ... noNight`, .audit/r5-arc-before-30.txt),
+the shortest gap on the day's running clock was 0.0 s (thrill seeker, twist-aware, daring
+first-timer), and 41 of 250 gaps were under 3 s. A siren now comes at least 3 s of running clock after
+the one before it and after the day's start (`OPERATIONS.sirenQuietSeconds`), so a day's end does not
+break the rule either. A day holds three at that spacing. The careful park's shortest gap after the
+change: 3.0 s (.audit/r5-arc-careful-bridge2.txt).
+
+**The bridge round (step 5).** The careful park was sold after the bridge on 17 of 30 seeds because its
+scripted plan was all built in Series A and it spent $0 of the bridge. The advisor's follower, which
+rings lower (0.87 gates), spends $26M of its bridge where the advisor points and goes public on 27 of
+27. The bridge rule was never the problem. The careful plan now spends the bridge by the advisor's
+line with its own taste, plant-eaters only: $55M (its banked Series B and the bridge's $20M), and goes
+public after the bridge on 21 of 21, at 1.74 gates (p10 1.55, p90 2.01). What a bridge buys is the
+week's second chance to build. But money banked at the first bell counts at face value, and the same
+money spent on animals grows about threefold. So a careful player who just misses ends well above
+one who just makes it. That is a property of Series B banked, not of the bridge.
+
+**Not met.** One member cannot finish a contain (3 of 38), so contain belongs to the player who kept
+two of the detail. Whether one should be enough is the gameplay lane's to decide. The scripted thrill
+seeker still contains with one member and loses (gameplay's bot). Five nights never ended: a
+contain-walk death loop (thrill seeker seed 27, 543 deaths in 90 minutes) and four first-timer parks
+that never reach the strongpoint. These parks are not in `batch all`. The card's share is approximate
+in one case (above) until the choice's tick is recorded.
