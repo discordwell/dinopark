@@ -73,8 +73,14 @@ interface Row {
   readonly firstShot: number | null
   readonly kills: number
   readonly shots: number
-  /** R131 (4): for each lost night, seconds at a sprint from the door back to where you fell. */
+  /** R131 (4): for each lost night, seconds from the door back to where you fell, sprinting while it lasts, then walking. */
   readonly walksBack: readonly number[]
+}
+
+/** Seconds to cover `metres` sprinting while the sprint lasts, then walking (R131 (4), round thirteen: "the pace a person keeps"). */
+function paceSeconds(metres: number): number {
+  const sprinted = Math.min(metres, PLAYER.sprint * PLAYER.sprintSeconds)
+  return sprinted / PLAYER.sprint + (metres - sprinted) / PLAYER.walk
 }
 
 function play(park: string, act: BreachAct, profile: BreachProfile): Row {
@@ -106,10 +112,11 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
       if (e.kind === 'reloaded' && e.lost !== undefined) menLost++
       if (e.kind === 'reloaded' && e.nightLost === true) {
         nightsLost++
-        // R131 (4): the run back from the door to where you fell, on the nav grid at a sprint.
+        // R131 (4): the way back from the door to where you fell, on the nav grid, at the pace a person keeps:
+        // a sprint while it lasts (PLAYER.sprintSeconds), then a walk.
         const path = findPath(levelNav(state.level), cellCentreWorld(state.level.door, state.level.cellWorldMetres), b.player.at)
         const metres = path === null ? 0 : path.reduce((sum, p, i) => sum + (i === 0 ? 0 : distance(path[i - 1] as Vec2, p)), 0)
-        walksBack.push(Math.round(metres / PLAYER.sprint))
+        walksBack.push(Math.round(paceSeconds(metres)))
       }
     }
     if (next.state.act !== 'breach' && roundsLeft === null) roundsLeft = b.rounds
