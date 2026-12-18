@@ -284,13 +284,42 @@ export const MOVING_REACH = {
  * The night's HUD (src/game/fp/hud.ts). R114, round ten: at each errand's relay thrown the strongpoint's
  * board is shown under the faces row, its lamps numbered as on the door; round twelve: all night, each lamp
  * `boardLampPixels` across, a job done crossed out, and `boardBigPixels` for `boardSeconds` after the first take and
- * each job done. R121: the rounds stay in view while
- * armed, at `ammoRest` opacity between changes. Round twelve (stranger H, e-133 against e-155: "HOLD E only from the
+ * each job done. Round twelve (stranger H, e-133 against e-155: "HOLD E only from the
  * lever face"; on the build H played the words were up on all four faces, small and white over the box's and its
  * beacon's white leaflets a hand's breadth off): the help line sits on a dark plate of `promptPlate` opacity.
  * Round thirteen (R123): a hold waiting while a member stands in front of you keeps its bar at `holdWaits` opacity.
+ * Round fifteen (05): the faces row is up all night, each face `facePrint` print pixels across (13 of 180: a face reads
+ * at 320 x 180), a spent man's face dark at `faceDark` brightness and outlined for `detailSeconds`.
  */
-export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, ammoRest: 0.55, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+
+/**
+ * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
+ * (src/game/fp/brass.ts), the only ammunition display, up in full while armed. Drawn in the night print's own pixels
+ * (NIGHT_PRINT.rows high) so it reads at 320 x 180: each cartridge `width` by `height` (a copper tip of `tip` rows over
+ * a brass case and a dark rim), `gap` apart, in groups of `group` set `groupGap` apart so twelve count at a glance as
+ * four threes; a row holds `perRow` and a rifle that holds more stacks rows `rowGap` apart. A spent round leaves its
+ * place as a dim outline. The row lies on a dark plate (`plate` opacity, `pad` pixels round) so it reads in the dark
+ * and under the torch, its bottom `bottom` print pixels above the frame's. A dry trigger rings the empty places red
+ * for BREACH_HUD.ammoSeconds.
+ */
+export const BRASS = {
+  perRow: 12, group: 3, width: 3, height: 9, tip: 2, gap: 2, groupGap: 5, rowGap: 3, pad: 2, plate: 0.72, bottom: 5,
+  tipColour: '#c0703a', caseColour: '#e0b040', shineColour: '#fbe08a', rimColour: '#7a5418', emptyColour: 'rgba(220,228,226,.3)',
+} as const
+
+/**
+ * Round fifteen (05 section 2, src/core/view/jobs.ts): a relay not at a pen takes the shape of a station or the lab
+ * standing within `nearCells` site cells of its box. The shelter's door (src/game/fp/sockets.ts) in the top right
+ * corner, in print pixels: each socket `socket` square, `gap` apart, `columns` to a row, in a door `frame` thick with
+ * a header `header` tall for its H; a socket just filled is outlined for BREACH_HUD.boardSeconds. Empty sockets glow
+ * the world door's dead-lamp red, a filled one is lit white with its job's shape.
+ */
+export const JOB_PLACE = { nearCells: 1.5 } as const
+export const SOCKETS = {
+  socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
+  door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf',
+} as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -454,15 +483,8 @@ export const MAP_FACE = {
   clawLine: 0.45,
   tickCells: 1,
   tickGap: 0.3,
-  /**
-   * R114, round ten: each errand a blot `errandMark` notes in radius (smaller than the route's own, which
-   * leads), its number in the hand's blue ink beside it, `digitCells` notes tall, `digitGap` notes off the
-   * blot's left edge, its strokes `digitLine` of the route's width; the same numbers as the board.
-   */
-  errandMark: 0.75,
-  digitCells: 1.5,
-  digitGap: 0.3,
-  digitLine: 0.8,
+  /** Round fifteen (05 section 2): a job is inked as its place's shape (src/assets/firstperson/places.ts), `shapeCells` notes wide, no number. */
+  shapeCells: 2.6,
   /**
    * Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each", and took a far pen for the
    * first): while you stand within `penNearCells` site cells of a pen's gate, the number on that gate at night is

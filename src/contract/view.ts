@@ -8,7 +8,7 @@
  */
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
-import type { FenceTier, SpeciesId, Terrain } from './park.ts'
+import type { FenceTier, PackSpecies, SpeciesId, Terrain } from './park.ts'
 import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 import type { BreakdownLine, FearBand, GateReport, Moment, ValueChange, ValueGauge } from './ratings.ts'
 import type { ActName } from './game.ts'
@@ -126,6 +126,24 @@ export interface MapMarker {
   readonly board?: number
   /** A station that still holds its one flare (R18). */
   readonly flare?: boolean
+  /** Round fifteen (05 section 2): a job's place, the shape the map inks it with in place of a number. */
+  readonly shape?: PlaceShape
+}
+
+/**
+ * Round fifteen (05 section 2): the shape a job's place is drawn with, on the map in blue and in the shelter door's
+ * socket once pulled: the animal's outline at a pen, a station's sign, the lab's flask, a yard's gate, or (today's
+ * relay standing at none of them) the lever itself.
+ */
+export type PlaceShape = SpeciesId | PackSpecies | 'station' | 'lab' | 'yard' | 'lever'
+
+/**
+ * Round fifteen (05 sections 2 and 7.7): the night's jobs as the shelter's door counts them: `sockets` (K) on the door,
+ * and the M jobs, each with its place's shape and whether it is pulled. More jobs than sockets shows some may be left.
+ */
+export interface JobsView {
+  readonly sockets: number
+  readonly jobs: readonly { readonly shape: PlaceShape; readonly done: boolean }[]
 }
 
 /** What a site cell is on the breach map, under the markers. */
@@ -221,6 +239,8 @@ export interface HudView {
   /** A full-screen caption: "Saved", "Reloading at the north station". */
   readonly caption: string | null
   readonly reloads: number
+  /** Round fifteen (05 section 2): the shelter's door and its sockets, in a corner of the screen. Absent before there are jobs. */
+  readonly jobs?: JobsView
 }
 
 /** A moment of the opening that starts a sound once: `key` is the same on every frame that shows it and new for each time it happens. */

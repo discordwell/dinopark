@@ -1,26 +1,29 @@
+import { stripes } from '../works.ts'
 import { Cut, type V, define, instance, paper, cream, gold, ink, sea, blue, mint, flat } from '../kit.ts'
 
 // Keep the damage within one cell of the perimeter. The uprights and
 // stringers bow outwards, away from the tracks. Both end seams are intact.
 export default define('prop.repair', (press, variant) => {
   const m = new Cut(press)
+  const crew = variant >= 3 && variant < 6
+  if (crew) variant -= 3
   const wall = variant === 2
   const height = wall ? 4.38 : variant === 1 ? 3.78 : 2.9
 
   // A pair of prints across the scuffed bank, in the pen's own red earth.
-  m.disc('#c07a42', 0, 0.08, 0, 8.6, 5.7, 16, 0.21)
-  m.disc('#e9a85d', 0.28, 0.09, 0.38, 7.9, 5.1, 14, 0.26)
+  m.disc('#b35732', 0, 0.08, 0, 10.4, 6.1, 16, 0.12)
+  m.disc('#e1894b', 0.28, 0.09, 0.38, 9.3, 5.56, 14, 0.15)
   for (const s of [-1, 1]) {
-    m.at([1.34 * s, 0.1, s * 2.53], s * 0.2, () => {
-      m.disc('#91472b', 0, 0, 0, 1.12, 1.46, 8, 0.16)
+    m.at([-1.58 * s, 0.14, s * 2.24], s * 0.2, () => {
+      m.disc('#6f3526', 0, 0, 0, 1.12, 1.46, 8, 0.16)
       for (const i of [-1, 0, 1])
         m.tri(
-          '#91472b',
+          '#6f3526',
           [i * 0.66 - 0.47, 0.01, 0.28],
           [i * 0.66 + 0.47, 0.01, 0.28],
           [i * 1.58, 0.01, i ? 2.03 : 2.6],
         )
-    })
+    }, 1.26)
     if (wall) {
       // Broken coping, water visible through the stones.
       flat(m, sea, s * 7.69, 0.105, -2.28, 8.61, 3.34)
@@ -89,19 +92,19 @@ export default define('prop.repair', (press, variant) => {
       m.beam(ink, [-1.76, 0.1, 0], [-3.1, 0.05, -0.69], 0.102)
     })
   }
-  // Fresh lengths on trestles and a mallet left across them.
-  m.at([wall ? -4.3 : -7, 0.12, wall ? -4.96 : -3.9], -0.14, () => {
-    for (const x of [-2, 2]) {
-      for (const s of [-1, 1]) m.beam(ink, [x, 0, s * 1.27], [x, 1.73, 0], 0.32)
-      m.box('#a25b34', x, 1.28, 0, 0.48, 0.45, 2.36)
+  // The crew sets a folding barricade across the tear. The angled
+  // striped face reads from either of the two near sides of the plan.
+  if (crew) {
+    for (const x of [-6.3, 6.3]) {
+      for (const s of [-1, 1]) m.beam(ink, [x, 0.16, -2.6 + s * 1.74], [x, 3.7, -2.6], 0.52)
+      m.box(gold, x, 1.28, -2.6, 0.57, 0.48, 2.5)
     }
-    for (let i = -1; i <= 1; i++) m.box(i === 0 ? gold : paper, 0, 1.76, i * 0.63, 7.9, 0.47, 0.56)
-    m.at([0.45, 2.27, 0.06], 0.43, () => {
-      m.box('#a25b34', 0, 0, 0, 0.26, 0.26, 2.45)
-      m.box(ink, 0, 0, -1.02, 1.38, 0.56, 0.63)
-      m.box(blue, 0.7, 0, -1.02, 0.19, 0.61, 0.67)
-    })
-  })
+    m.at([0, 3.24, -2.08], 0, () => {
+      m.box(ink, 0, 0, 0, 16.4, 2.7, 0.34)
+      stripes(m, 0, 0, 0.19, 16, 2.22, 5)
+      m.panel(paper, 0, 1.17, 0.21, 16, 0.14)
+    }, 1, 0, -0.64)
+  }
   m.shadowShape((c) => {
     for (const s of [-1, 1])
       c.quad(
@@ -111,7 +114,7 @@ export default define('prop.repair', (press, variant) => {
         [s * 4, 0.9, wall ? 0.6 : 4],
         [s * 4, 0, wall ? 0.6 : 4],
       )
-    flat(c, ink, wall ? -4.3 : -7, 1.8, wall ? -4.96 : -3.9, 8, 2)
+    if (crew) flat(c, ink, 0, 3.24, -2.08, 16.4, 2)
   })
   return instance(m.finish())
 })
