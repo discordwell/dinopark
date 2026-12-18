@@ -71,6 +71,7 @@ export type SoundName =
   // Round six (sound lane, R136): a broken pen mended, in its turn at a day's end or now for money.
   | 'build.mend'
   | 'park.mammoths'
+  | 'ui.lost'
   | 'park.star' | 'park.starLost' | 'park.gasp' | 'day.stun' | 'day.lethal'
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'

@@ -348,7 +348,7 @@ function verdictOf(phrase: { readonly notes: readonly (readonly [number, number]
 }
 
 /** The cues this file voices. */
-export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'park.siren' | 'day.stun' | 'day.lethal'>
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
 
 /** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
 export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
@@ -361,6 +361,7 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'build.pen': (s) => penFence(into(s, D.pen.level)),
   'build.mend': (s) => mend(into(s, D.mend.level)),
   'park.mammoths': (s) => mammoths(into(s, D.mammoths.level)),
+  'ui.lost': (s) => bar(into(s, D.lost.level), D.lost.hz, D.lost.partials, D.lost.peak),
   'build.yard': (s) => yard(into(s, D.yard.level)),
   'build.station': (s) => station(into(s, D.station.level)),
   'build.control': (s) => control(into(s, D.control.level)),

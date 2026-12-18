@@ -346,6 +346,8 @@ export interface FbHand {
   readonly inspecting: number | null
   /** The advisor's line. */
   readonly line: string
+  /** R137 (round six): one of the lost's cards open, from their sign on the map. */
+  readonly lost?: boolean
 }
 
 /**
@@ -360,6 +362,7 @@ export function fbHandSounds(before: FbHand, after: FbHand, acted: boolean): Sou
   if (after.held !== null && after.held === before.held && after.turn !== before.turn) cues.push(cue('ui.turn'))
   if (after.held !== null && after.held === before.held && after.hover !== null && before.hover !== null && after.ok !== null && before.ok !== null && after.ok !== before.ok) cues.push(cue(after.ok ? 'hand.ok' : 'hand.no'))
   if (after.inspecting !== null && after.inspecting !== before.inspecting) cues.push(cue('ui.click'))
+  if (after.lost && !before.lost) cues.push(cue('ui.lost'))
   if (after.line !== before.line && after.line !== '') cues.push(cue('advisor.say'))
   return cues
 }

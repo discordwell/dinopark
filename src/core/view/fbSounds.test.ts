@@ -90,6 +90,11 @@ describe('the hand heard', () => {
     expect(fbHandSounds(holding, idle, false).map((c) => c.sound)).toEqual(['ui.click'])
     expect(fbHandSounds(holding, idle, true)).toEqual([])
   })
+  it('tolls once as one of the lost is opened from their sign, not the click of any other card (R137)', () => {
+    expect(fbHandSounds(idle, { ...idle, lost: true }, false).map((c) => c.sound)).toEqual(['ui.lost'])
+    expect(fbHandSounds({ ...idle, lost: true }, { ...idle, lost: true }, false)).toEqual([])
+    expect(fbHandSounds({ ...idle, lost: true }, idle, false)).toEqual([])
+  })
   it('hears the advisor say something new', () => {
     expect(fbHandSounds(idle, { ...idle, line: 'b' }, false).map((c) => c.sound)).toEqual(['advisor.say'])
   })

@@ -25,6 +25,8 @@ export interface BuilderFrame {
   readonly inspecting: number | null
   /** The advisor's line as the frame shows it. */
   readonly line: string
+  /** R137: one of the lost's cards open (their sign clicked). The screen's to set; absent, none. */
+  readonly lost?: boolean
   /** Where a site cell's middle is on the page, or null off the view (the screen's). */
   readonly screenAt: (cell: number) => { x: number; y: number } | null
 }
@@ -55,7 +57,7 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
   const later: { cue: SoundCue; due: number }[] = []
   return {
     frame({ flow, screenAt, ...ui }) {
-      const hand: FbHand = { held: keyOf(ui.held), turn: ui.turn, hover: ui.held ? ui.hover : null, ok: ui.held ? ui.ok : null, inspecting: ui.inspecting, line: ui.line }
+      const hand: FbHand = { held: keyOf(ui.held), turn: ui.turn, hover: ui.held ? ui.hover : null, ok: ui.held ? ui.ok : null, inspecting: ui.inspecting, line: ui.line, lost: ui.lost ?? false }
       const now = performance.now() / 1000
       if (now - lookedAt >= FB_SOUND.viewSeconds) {
         framed = framedBy(CELLS, screenAt, window.innerWidth, window.innerHeight) ?? framed

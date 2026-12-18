@@ -731,6 +731,11 @@ export const DAY_VOICES = {
     call: 0.5,
   },
   /**
+   * R137, round six: one of the lost's cards opened from their sign: a low bell tolled once, long, quiet;
+   * not a click (which every other card opens with) and nothing that rises.
+   */
+  lost: { level: 0.2, hz: 174.61, partials: [[0.5, 0.55, 3.4], [1, 1, 2.8], [1.19, 0.4, 1.9], [1.56, 0.28, 1.5], [2, 0.3, 1.2], [2.66, 0.15, 0.8]], peak: 0.6 },
+  /**
    * R138 (2), round six: the mammoths land on the Ice Age's ground at a day's end. Heavy feet coming in,
    * four, each lower than a pen set down; then the trumpet, rising and breaking, and a second one farther
    * off answering it (through a lowpass). The arc of the whole run ends on it, so it is the builder's
