@@ -184,10 +184,28 @@ export function newFbPark(mapSeed: number): FbPark {
   // The two buildings and their north doors on open ground, nearest the chosen column.
   const columns = Array.from({ length: seed.maxX + 1 - BUILDING_SIDE - START.labOffset }, (_, x) => x)
     .sort((a, b) => Math.abs(a - START.visitorCenterColumn) - Math.abs(b - START.visitorCenterColumn) || a - b)
+  // The visitor center's door must reach most of the seed parcel on foot, the lab's door among it:
+  // a ridge between them, or one boxing the gate in, would leave the first round no ground.
+  const reach = (from: number): Set<number> => {
+    const seen = new Set([from]), queue = [from]
+    while (queue.length) {
+      const c = queue.pop()!
+      for (const n of [c - 1, c + 1, c - W, c + W]) {
+        if (n < 0 || n >= N || seen.has(n) || (Math.abs(xOf(n) - xOf(c)) > 1) || xOf(n) > seed.maxX) continue
+        if (terrain[n] === 'ridge' || terrain[n] === 'water') continue
+        seen.add(n); queue.push(n)
+      }
+    }
+    return seen
+  }
+  let dry = 0
+  for (let c = 0; c < N; c++) if (xOf(c) <= seed.maxX && terrain[c] !== 'ridge' && terrain[c] !== 'water') dry++
   let vcx = -1
   for (const x of columns) {
     const vc = squareCells(cellOf(x, y), BUILDING_SIDE)!, lab = squareCells(cellOf(x + START.labOffset, y), BUILDING_SIDE)!
-    if ([...vc, ...lab, cellOf(x, y - 1), cellOf(x + START.labOffset, y - 1)].every(open)) { vcx = x; break }
+    if (![...vc, ...lab, cellOf(x, y - 1), cellOf(x + START.labOffset, y - 1)].every(open)) continue
+    const region = reach(cellOf(x, y - 1))
+    if (region.has(cellOf(x + START.labOffset, y - 1)) && region.size >= dry * START.gateReachShare) { vcx = x; break }
   }
   if (vcx < 0) vcx = START.visitorCenterColumn // the generator keeps the south rows dry; forest is cleared below
   const buildings: FbBuilding[] = [

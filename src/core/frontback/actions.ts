@@ -4,7 +4,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, MOVE, NAME_MAX,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_GROUND, FB_FENCE, FB_SPECIES, MOVE, NAME_MAX,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
@@ -67,6 +67,9 @@ export function cachedField(park: FbPark, mode: Mode): Field {
   return (f[mode] ??= fieldOf(park, mode))
 }
 
+/** A pen stands on open ground or forest (the trees stay inside its fence); a building on open ground only. */
+export const groundTakes = (t: string, isPen: boolean): boolean => t === 'open' || (isPen && t === 'forest' && FB_GROUND.penOnForest)
+
 /** The cells a footprint covers, or the first reason it cannot stand there. */
 function footprint(park: FbPark, corner: number, side: number, isPen: boolean, ignore: number): number[] | Refusal {
   if (corner < 0) return { code: 'off-site' }
@@ -74,7 +77,7 @@ function footprint(park: FbPark, corner: number, side: number, isPen: boolean, i
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
     if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
-    if (park.terrain[c] !== 'open') return { code: 'ground', cell: c }
+    if (!groundTakes(park.terrain[c]!, isPen)) return { code: 'ground', cell: c }
     if (park.kind[c] !== KIND.free && !(ignore >= 0 && park.owner[c] === ignore)) return { code: 'occupied', cell: c }
   }
   if (isPen) {
@@ -155,6 +158,24 @@ function standBuilding(draft: Draft, base: FbPark, b: FbBuilding, ignore: number
 
 /** The name the next animal gets until the player changes it. */
 export const defaultName = (id: number): string => ANIMAL_NAMES[id % ANIMAL_NAMES.length]!
+
+/** The park with one pen or building taken up and what only it used pruned: what a move starts from. */
+const lifts = new WeakMap<FbPark, Map<number, FbPark>>()
+export function lifted(park: FbPark, id: number): FbPark {
+  let m = lifts.get(park)
+  if (!m) { m = new Map(); lifts.set(park, m) }
+  let out = m.get(id)
+  if (!out) {
+    const draft = draftOf(park)
+    vacate(draft, id)
+    draft.pens = draft.pens.filter((p) => p.id !== id)
+    draft.buildings = draft.buildings.filter((b) => b.id !== id)
+    prune(draft)
+    out = draft
+    m.set(id, out)
+  }
+  return out
+}
 
 /** Applies one action. Never throws for a click a player could make; refuses with a reason instead. */
 export function act(park: FbPark, action: Action): Outcome {

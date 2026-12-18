@@ -97,6 +97,12 @@ export const FB_BUILDING: Readonly<Record<BuildingKind, { priceM: number; upkeep
   /** s.14's staff shelter is not one of 04 3.5's works: it spoils no view. */
   shelter: { priceM: 6, upkeepM: 0, works: false, round: 3 },
 }
+/** What ground takes what. [guess: the core lane's rule, not 04's; see core-account.md] */
+export const FB_GROUND = {
+  /** A pen may stand on forest: the trees stay inside its fence. Buildings need open ground. */
+  penOnForest: true,
+} as const
+
 /** Buildings are 2 by 2 with one door at the middle of the side they face. [draft E] */
 export const BUILDING_SIDE = 2
 
@@ -161,19 +167,24 @@ export interface FbRound {
 }
 
 export const ROUNDS: readonly FbRound[] = [
-  { name: 'Seed', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 30, guests: 160, days: 2, maxX: 14 },
-  { name: 'Series A', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 45, guests: 500, days: 3, maxX: 17 },
-  { name: 'Series B', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 55, guests: 950, days: 3, maxX: 20 },
-  { name: 'The licence', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 50, guests: 1100, days: 3, maxX: 23 },
-  { name: 'The headline', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 70, guests: 1400, days: 3, maxX: 26 },
-  { name: 'IPO', party: 'The underwriters', adds: 'The largest parcel', grantM: 70, guests: 1650, days: 4, maxX: 29 },
+  { name: 'Seed', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 25, guests: 100, days: 2, maxX: 15 },
+  { name: 'Series A', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 35, guests: 480, days: 2, maxX: 18 },
+  { name: 'Series B', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1000, days: 2, maxX: 21 },
+  { name: 'The licence', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 23 },
+  { name: 'The headline', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1400, days: 2, maxX: 26 },
+  { name: 'IPO', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1650, days: 3, maxX: 29 },
 ]
 
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
 export const BRIDGE = { days: 2, loanM: 10, nextGrantShare: 0.8, secondMissGrantShare: 0.5 } as const
 
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
-export const START = { visitorCenterColumn: 4, labOffset: 3 } as const
+export const START = {
+  visitorCenterColumn: 4,
+  labOffset: 3,
+  /** The share of the seed parcel's dry, ridge-free ground the gate must reach on foot. [guess] */
+  gateReachShare: 0.7,
+} as const
 
 /**
  * Default names for animals (04 10: "every animal has a name on its gate sign, one click to

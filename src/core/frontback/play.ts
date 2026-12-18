@@ -68,7 +68,7 @@ export function playGame(seed: number, player: PlayerName, onClick?: (park: FbPa
     const idle = unmet && n === 0
     const stuck = idle && sensibleClick(park) === null
     const noFit = stuck && !unlockedSpecies(park).some((s) => fitsAnywhere(park, s))
-    const poor = stuck && !noFit && !unlockedSpecies(park).some((s) => FB_SPECIES[s].priceM + 1 <= park.cashM)
+    const poor = stuck && !noFit
     phases.push({ round: park.round, day: park.day + 1, clicks: n, idle, stuck, noFit, poor, counted: r.counted, demand: ROUNDS[park.round]!.guests })
     const ran = runDay(park)
     days.push(ran.report)

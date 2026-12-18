@@ -10,7 +10,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { ACT, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, NOVELTY, ROUNDS, SCENE_BONUS, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
-import { act, cachedField, type Action, type PlaceableBuilding } from './actions.ts'
+import { act, cachedField, groundTakes, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { preview, reading } from './hand.ts'
 import {
   H, KIND, N, TURNS, W, buildingsOf, cheb, doorOf, endsOf, inParcel, isLane, maxXOf, penEnds, ringOf, sideOf, xOf, yOf,
@@ -85,14 +85,17 @@ interface Spot {
 }
 
 /** Every corner and turn a square of `side` could stand at, by the laying fields; estimates, the hand decides. */
-function spotsFor(park: FbPark, side: number, isPen: boolean, ignore = -1): Spot[] {
+function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1): Spot[] {
+  // A move is estimated on the park with the part taken up, so a pen that boxes the lab in can find
+  // the spots its own going frees.
+  const park = ignore >= 0 ? lifted(base, ignore) : base
   const maxX = maxXOf(park)
   const pathF = cachedField(park, 'path')
   const lanes = isPen && park.round >= STAR_ROUND.kept
   const laneF = lanes ? cachedField(park, 'lane') : null
   const keeper = lanes ? keeperSteps(park) : null
   const works = isPen && park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
-  const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && park.terrain[c] === 'open' && (park.kind[c] === KIND.free || (ignore >= 0 && park.owner[c] === ignore))
+  const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && groundTakes(park.terrain[c]!, isPen) && (park.kind[c] === KIND.free || (ignore >= 0 && park.owner[c] === ignore))
   const endOk = (c: number): boolean => c >= 0 && inParcel(park, c) && park.terrain[c] !== 'ridge' && park.kind[c] !== KIND.pen && park.kind[c] !== KIND.building
   const r = STARS.unspoiltCells
   const out: Spot[] = []
@@ -261,7 +264,7 @@ function moveToMeet(park: FbPark, section: SectionId, kind: PlaceableBuilding | 
 
 type Style = PlayerName
 
-function meetSection(park: FbPark, section: SectionId, style: Style): Action | null {
+function meetSection(park: FbPark, section: SectionId, style: Style, fallback = true): Action | null {
   const r = reading(park)
   const keepGuests = (gain: number, priceM: number): number => (style === 'follower' ? -priceM : gain * 10 - priceM)
   switch (section) {
@@ -291,7 +294,7 @@ function meetSection(park: FbPark, section: SectionId, style: Style): Action | n
         const near = opts.filter((a) => a.type === 'building' && covers(a.corner, unc) >= mostCover * 0.9)
         return best(park, near, (g, p) => g * 10 - p)?.action ?? null
       }
-      return best(park, opts, (g, p) => (style === 'follower' ? -p : g * 10 - p), 0, 3)?.action ?? moveToMeet(park, 's7', 'station') ?? moveToMeet(park, 's7', 'pen')
+      return best(park, opts, (g, p) => (style === 'follower' ? -p : g * 10 - p), 0, 3)?.action ?? (fallback ? moveToMeet(park, 's7', 'station') ?? moveToMeet(park, 's7', 'pen') : null)
     }
     case 's14': {
       const control = buildingsOf(park, 'control')[0]
@@ -301,25 +304,51 @@ function meetSection(park: FbPark, section: SectionId, style: Style): Action | n
         const d = centreDist(s.corner, cx, cy)
         return d < ACT.radiusCells ? Infinity : style === 'optimiser' ? 0 : d
       }, 60)
-      return best(park, opts, keepGuests, 0, style === 'optimiser' ? 16 : 4)?.action ?? moveToMeet(park, 's14', 'shelter') ?? moveToMeet(park, 's14', 'control')
+      return best(park, opts, keepGuests, 0, style === 'optimiser' ? 16 : 4)?.action ?? (fallback ? moveToMeet(park, 's14', 'shelter') ?? moveToMeet(park, 's14', 'control') : null)
     }
     case 's9': {
       const pen = largePens(park).find((p) => p.fence === 'wire')
-      return pen ? { type: 'fence', id: pen.id, fence: style === 'careful' ? 'moat' : 'electric' } : null
+      const a: Action | null = pen ? { type: 'fence', id: pen.id, fence: style === 'careful' ? 'moat' : 'electric' } : null
+      return a && act(park, a).ok ? a : null
     }
     case 's11': {
       const stations = buildingsOf(park, 'station')
-      if (!stations.length) return null
       const need = weaponsNeeded(park) - weaponsHeld(park)
+      const big = largePens(park)[0]
+      if (!stations.length || !big || need <= 0) return null
       const armoury = stations.find((s) => s.armoury)
       if (style === 'careful' && !armoury) {
-        const big = largePens(park)[0]!
         const near = [...stations].sort((a, b) => cheb(a.corner, big.corner) - cheb(b.corner, big.corner))[0]!
-        return { type: 'certify', id: near.id, weapons: need }
+        const a: Action = { type: 'certify', id: near.id, weapons: need }
+        if (act(park, a).ok) return a
       }
-      return { type: 'certify', id: (armoury ?? stations[0]!).id, weapons: need }
+      const a: Action = { type: 'certify', id: (armoury ?? stations[0]!).id, weapons: need }
+      return act(park, a).ok ? a : null
     }
   }
+}
+
+/**
+ * When neither a new part nor a move meets a section, the room has to come from a pen: sell the
+ * one whose ground lets the section be met for the fewest guests lost. Two clicks, planned as one.
+ */
+function sellToMeet(park: FbPark, section: SectionId, style: Style, memo: Memo): Action | null {
+  const r = reading(park)
+  let top: { sale: Action; place: Action; loss: number } | null = null
+  for (const pen of [...r.pens].sort((a, b) => a.guests - b.guests || a.pen.id - b.pen.id)) {
+    if (top && pen.guests >= top.loss) break
+    const sale: Action = { type: 'sell', id: pen.pen.id }
+    const sold = act(park, sale)
+    if (!sold.ok) continue
+    const place = meetSection(sold.park, section, style, false)
+    if (!place) continue
+    const p = preview(sold.park, place)
+    if (!p.ok || p.reading.breaches.includes(section)) continue
+    top = { sale, place, loss: pen.guests }
+  }
+  if (!top) return null
+  memo.next = top.place
+  return top.sale
 }
 
 // ------------------------------------------------------------------ the three players
@@ -371,7 +400,7 @@ function follower(park: FbPark, memo: Memo): Action | null {
     return true
   }
   switch (need.kind) {
-    case 'section': return key(need.section) ? meetSection(park, need.section, 'follower') : null
+    case 'section': return key(need.section) ? meetSection(park, need.section, 'follower') ?? sellToMeet(park, need.section, 'follower', memo) : null
     case 'bowl': {
       if (!key(`bowl${need.pen}`)) return null
       return feedPen(park, need.pen, 'follower') ?? movePen(park, need.pen, 2, 'follower')
@@ -402,20 +431,24 @@ function optimiser(park: FbPark, memo: Memo): Action | null {
   const r = reading(park)
   if (r.breaches.length) {
     const k = `${park.day}:${r.breaches[0]}:${park.buildings.length}:${park.pens.length}`
-    if (!memo.tried.has(k)) { memo.tried.add(k); const a = meetSection(park, r.breaches[0]!, 'optimiser'); if (a) return a }
+    if (!memo.tried.has(k)) { memo.tried.add(k); const a = meetSection(park, r.breaches[0]!, 'optimiser') ?? sellToMeet(park, r.breaches[0]!, 'optimiser', memo); if (a) return a }
   }
-  const ratio = landRatio(park)
+  // Short of the demand, a click that closes the gap on its own is worth most, the cheapest of
+  // them; otherwise the most guests the cash can buy now. Past the demand, guests per dollar,
+  // counting the ground, and only a good buy.
+  const gap = ROUNDS[park.round]!.guests - r.counted
+  const short = gap > 0
+  const perDollar = landRatio(park)
+  const ratio: Score = (g, p, a) => (short && g >= gap ? 100000 - p : short ? g + perDollar(g, p, a) : perDollar(g, p, a))
   const moves: Action[] = []
   for (const p of r.pens) if (p.stars < 3 && p.lack !== null) moves.push(...moveOptions(park, p.pen, 4, p.stars + 1))
   const yards: Action[] = []
   for (const h of r.pens.filter((p) => p.lack === 'bowl').slice(0, 2)) { const y = feedPen(park, h.pen.id, 'optimiser'); if (y) yards.push(y) }
   const top = topOf([
-    best(park, penOptions(park, unlockedSpecies(park), (s) => letterFence(park, s), 60), ratio),
+    best(park, penOptions(park, unlockedSpecies(park), (s) => letterFence(park, s), 60), ratio, 0, 24),
     best(park, moves, ratio),
     best(park, yards, ratio),
   ])
-  // Short of the demand, anything that adds guests is worth its price; past it, only a good buy.
-  const short = r.counted < ROUNDS[park.round]!.guests
   if (top && top.gain > 0 && (short || top.score >= FB_PLAYERS.optimiserMinRatio)) return top.action
   if (r.counted < ROUNDS[park.round]!.guests) return makeRoom(park, memo)
   return null
@@ -464,7 +497,7 @@ function careful(park: FbPark, memo: Memo): Action | null {
   const r = reading(park)
   if (r.breaches.length) {
     const k = `${park.day}:${r.breaches[0]}:${park.buildings.length}:${park.pens.length}`
-    if (!memo.tried.has(k)) { memo.tried.add(k); const a = meetSection(park, r.breaches[0]!, 'careful'); if (a) return a }
+    if (!memo.tried.has(k)) { memo.tried.add(k); const a = meetSection(park, r.breaches[0]!, 'careful') ?? sellToMeet(park, r.breaches[0]!, 'careful', memo); if (a) return a }
   }
   const fence = (s: SpeciesId): FenceKind => (FB_SPECIES[s].tags.includes('hunter') ? 'moat' : 'wire')
   const hungry = r.pens.find((p) => p.lack === 'bowl')
