@@ -67,7 +67,7 @@ export interface DayReport {
   readonly line: string
   /** Where it happened: the viewing point, or the pen's gate. */
   readonly cell: SiteCell
-  readonly moved: { readonly label: string; readonly value: number; readonly unit: 'percent' | 'seconds' | 'dollars' }
+  readonly moved: { readonly label: string; readonly value: number; readonly unit: 'percent' | 'seconds' | 'millions' }
 }
 
 /** What the player does at the console. One per tick at most; most ticks carry none. */
