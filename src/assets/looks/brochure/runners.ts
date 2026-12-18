@@ -79,7 +79,7 @@ function face(m: Cut, jaw: Cut, d: Runner) {
         [0, 0.01, 0.14, 0.08],
         [0.391, 0, 0.082, 0.043],
       ],
-      bib,
+      jaw.night ? (_, i) => (i === 0 || i === 3 ? mouth : bib) : bib,
       4,
     )
   } else {
@@ -388,11 +388,12 @@ export function runner(press: Press, d: Runner) {
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
-  const display = d.tiny ? warningDisplay([jaw, trunk]) : warningDisplay([jaw, trunk], head, d.sickle)
+  const display = d.tiny ? warningDisplay([jaw, trunk]) : warningDisplay([jaw, trunk], head, d.sickle, press.night)
   balance.add(trunk)
   trunk.add(head, tail)
   head.add(jaw)
   head.name = 'skull'
+  jaw.name = 'mandible'
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
   const legs = hindLegs(balance, press, d)
@@ -517,9 +518,38 @@ export function runner(press: Press, d: Runner) {
       head.rotation.set(-trunk.rotation.x + (d.sickle ? -0.12 : 0.055), 0, 0)
       jaw.rotation.x = 0.77 + 0.09 * Math.cos(a)
     }
+    if (press.night) {
+      // Keep the double sails upright, the wrist fans horizontal and
+      // the little pack's flag tail clear of its own outline.
+      if (warn) {
+        jaw.rotation.x += 0.21 * Math.sin(2 * a)
+        tail.rotation.y = (d.tiny ? -1.23 : rear ? 1.09 : -0.94) + 0.21 * breath
+        if (!d.sickle && !d.tiny) tail.rotation.x = 0.62
+        if (d.tiny) {
+          tail.rotation.x = 1.48
+          jaw.rotation.x -= 0.15
+        }
+      } else if (load || jump) {
+        tail.rotation.y -= 0.84 * load
+        tail.rotation.x += 1.22 * load
+        jaw.rotation.x += 0.36 * load
+        if (!d.tiny && !d.sickle) {
+          balance.position.y -= 0.28 * jump
+          trunk.rotation.x += 0.52 * jump
+          head.rotation.x -= 0.24 * jump
+        }
+        if (d.tiny) {
+          tail.rotation.y -= 0.95 * jump
+          trunk.rotation.x -= 0.35 * jump
+          head.rotation.x -= 0.158 * jump
+          jaw.rotation.x += 0.28 * jump
+          balance.position.y += 1.75 * jump
+        }
+      }
+    }
     const spread = warn
       ? (rear ? 1.28 : d.sickle ? 0.93 : 0.45) + 0.053 * breath
-      : 0.46 * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger
+      : (press.night ? 1.4 : 0.46) * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger
     flap(spread, 0.33 * swing, warn)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]

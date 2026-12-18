@@ -1,0 +1,474 @@
+{
+ "compy-0": [
+  1094,
+  10
+ ],
+ "compy-1": [
+  1528,
+  14
+ ],
+ "compy-2": [
+  1094,
+  10
+ ],
+ "compy-3": [
+  1094,
+  10
+ ],
+ "compy-4": [
+  1500,
+  13
+ ],
+ "compy-5": [
+  1094,
+  10
+ ],
+ "compy-6": [
+  1094,
+  10
+ ],
+ "compy-7": [
+  1500,
+  13
+ ],
+ "compy-8": [
+  1094,
+  10
+ ],
+ "compy-9": [
+  1094,
+  10
+ ],
+ "compy-10": [
+  1500,
+  13
+ ],
+ "compy-11": [
+  1094,
+  10
+ ],
+ "gallimimus-0": [
+  2510,
+  10
+ ],
+ "gallimimus-1": [
+  2944,
+  14
+ ],
+ "gallimimus-2": [
+  2510,
+  10
+ ],
+ "gallimimus-3": [
+  2510,
+  10
+ ],
+ "gallimimus-4": [
+  2944,
+  14
+ ],
+ "gallimimus-5": [
+  2510,
+  10
+ ],
+ "gallimimus-6": [
+  2510,
+  10
+ ],
+ "gallimimus-7": [
+  2916,
+  13
+ ],
+ "gallimimus-8": [
+  2510,
+  10
+ ],
+ "gallimimus-9": [
+  2510,
+  10
+ ],
+ "gallimimus-10": [
+  2944,
+  14
+ ],
+ "gallimimus-11": [
+  2510,
+  10
+ ],
+ "velociraptor-0": [
+  2203,
+  10
+ ],
+ "velociraptor-1": [
+  2637,
+  14
+ ],
+ "velociraptor-2": [
+  2203,
+  10
+ ],
+ "velociraptor-3": [
+  2203,
+  10
+ ],
+ "velociraptor-4": [
+  2637,
+  14
+ ],
+ "velociraptor-5": [
+  2203,
+  10
+ ],
+ "velociraptor-6": [
+  2203,
+  10
+ ],
+ "velociraptor-7": [
+  2609,
+  13
+ ],
+ "velociraptor-8": [
+  2203,
+  10
+ ],
+ "velociraptor-9": [
+  2203,
+  10
+ ],
+ "velociraptor-10": [
+  2609,
+  13
+ ],
+ "velociraptor-11": [
+  2203,
+  10
+ ],
+ "dilophosaurus-0": [
+  2255,
+  10
+ ],
+ "dilophosaurus-1": [
+  2689,
+  14
+ ],
+ "dilophosaurus-2": [
+  2255,
+  10
+ ],
+ "dilophosaurus-3": [
+  2255,
+  10
+ ],
+ "dilophosaurus-4": [
+  2661,
+  13
+ ],
+ "dilophosaurus-5": [
+  2255,
+  10
+ ],
+ "dilophosaurus-6": [
+  2255,
+  10
+ ],
+ "dilophosaurus-7": [
+  2661,
+  13
+ ],
+ "dilophosaurus-8": [
+  2255,
+  10
+ ],
+ "dilophosaurus-9": [
+  1402,
+  8
+ ],
+ "dilophosaurus-10": [
+  1808,
+  11
+ ],
+ "dilophosaurus-11": [
+  1402,
+  8
+ ],
+ "stegosaurus-0": [
+  1940,
+  10
+ ],
+ "stegosaurus-1": [
+  2374,
+  14
+ ],
+ "stegosaurus-2": [
+  1940,
+  10
+ ],
+ "stegosaurus-3": [
+  1940,
+  10
+ ],
+ "stegosaurus-4": [
+  2346,
+  13
+ ],
+ "stegosaurus-5": [
+  1940,
+  10
+ ],
+ "stegosaurus-6": [
+  1940,
+  10
+ ],
+ "stegosaurus-7": [
+  2374,
+  14
+ ],
+ "stegosaurus-8": [
+  1940,
+  10
+ ],
+ "stegosaurus-9": [
+  1940,
+  10
+ ],
+ "stegosaurus-10": [
+  2374,
+  14
+ ],
+ "stegosaurus-11": [
+  1940,
+  10
+ ],
+ "triceratops-0": [
+  1845,
+  10
+ ],
+ "triceratops-1": [
+  2279,
+  14
+ ],
+ "triceratops-2": [
+  1845,
+  10
+ ],
+ "triceratops-3": [
+  1845,
+  10
+ ],
+ "triceratops-4": [
+  2251,
+  13
+ ],
+ "triceratops-5": [
+  1845,
+  10
+ ],
+ "triceratops-6": [
+  1845,
+  10
+ ],
+ "triceratops-7": [
+  2251,
+  13
+ ],
+ "triceratops-8": [
+  1845,
+  10
+ ],
+ "triceratops-9": [
+  1845,
+  10
+ ],
+ "triceratops-10": [
+  2251,
+  13
+ ],
+ "triceratops-11": [
+  1845,
+  10
+ ],
+ "diplodocus-0": [
+  1972,
+  10
+ ],
+ "diplodocus-1": [
+  2406,
+  14
+ ],
+ "diplodocus-2": [
+  1972,
+  10
+ ],
+ "diplodocus-3": [
+  1972,
+  10
+ ],
+ "diplodocus-4": [
+  2378,
+  13
+ ],
+ "diplodocus-5": [
+  1972,
+  10
+ ],
+ "diplodocus-6": [
+  1690,
+  9
+ ],
+ "diplodocus-7": [
+  2096,
+  12
+ ],
+ "diplodocus-8": [
+  1690,
+  9
+ ],
+ "diplodocus-9": [
+  1690,
+  9
+ ],
+ "diplodocus-10": [
+  2096,
+  12
+ ],
+ "diplodocus-11": [
+  1690,
+  9
+ ],
+ "apex-0": [
+  2350,
+  10
+ ],
+ "apex-1": [
+  2784,
+  14
+ ],
+ "apex-2": [
+  2350,
+  10
+ ],
+ "apex-3": [
+  2350,
+  10
+ ],
+ "apex-4": [
+  2756,
+  13
+ ],
+ "apex-5": [
+  2350,
+  10
+ ],
+ "apex-6": [
+  2350,
+  10
+ ],
+ "apex-7": [
+  2756,
+  13
+ ],
+ "apex-8": [
+  2350,
+  10
+ ],
+ "apex-9": [
+  1366,
+  8
+ ],
+ "apex-10": [
+  1772,
+  11
+ ],
+ "apex-11": [
+  1366,
+  8
+ ],
+ "bite-0": [
+  6454,
+  25
+ ],
+ "bite-1": [
+  6454,
+  25
+ ],
+ "bite-2": [
+  6454,
+  25
+ ],
+ "bite-3": [
+  6454,
+  25
+ ],
+ "bite-4": [
+  6454,
+  25
+ ],
+ "bite-5": [
+  6454,
+  25
+ ],
+ "dome-0": [
+  7059,
+  18
+ ],
+ "dome-1": [
+  8730,
+  24
+ ],
+ "dome-2": [
+  9013,
+  26
+ ],
+ "dome-3": [
+  8806,
+  25
+ ],
+ "detail-0": [
+  5493,
+  25
+ ],
+ "detail-1": [
+  5493,
+  25
+ ],
+ "detail-2": [
+  5493,
+  25
+ ],
+ "detail-3": [
+  5493,
+  25
+ ],
+ "detail-4": [
+  5493,
+  25
+ ],
+ "detail-5": [
+  3292,
+  18
+ ],
+ "roster-0": [
+  1674,
+  14
+ ],
+ "roster-1": [
+  1686,
+  14
+ ],
+ "roster-2": [
+  1740,
+  14
+ ],
+ "roster-3": [
+  1736,
+  14
+ ],
+ "roster-4": [
+  1764,
+  14
+ ],
+ "roster-5": [
+  1694,
+  14
+ ]
+}

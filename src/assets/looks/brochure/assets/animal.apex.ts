@@ -5,6 +5,7 @@ import {
   gold,
   ink,
   animalRig,
+  ease,
   shadowStep,
   lemon,
   orange,
@@ -111,7 +112,16 @@ function skull(m: Cut) {
     for (let i = 0; i < 9; i++) {
       const z = 0.69 + i * 0.179,
         w = i < 3 ? 0.622 : i < 8 ? 0.55 : 0.39
-      tooth(m, s * w, -0.31 - 0.14 * Math.max(0, 1 - i / 4), z, -(i % 3 ? 0.32 : 0.42), 0.103)
+      const chipped = m.night && s < 0 && i === 6
+      tooth(
+        m,
+        s * w,
+        -0.31 - 0.14 * Math.max(0, 1 - i / 4),
+        z,
+        chipped ? -0.115 : -(i % 3 ? 0.32 : 0.42),
+        0.103,
+        m.night && s < 0 && i >= 5 && i <= 7 ? '#703834' : paper,
+      )
     }
   }
   for (let i = -2; i <= 2; i++) tooth(m, i * 0.151, -0.24, 2.29 - 0.03 * Math.abs(i), i % 2 ? -0.41 : -0.36, 0.086)
@@ -291,7 +301,17 @@ function tyrant(press: Press) {
     return [thigh, calf, foot]
   }
   const legs = twins(press, root, legParts())
-  const lengths: Record<string, number> = { idle: 4, walk: 1.72, run: 1.07, attack: 1.42, roar: 3, death: 2, eat: 2.7, warn: 2.8 }
+  const lengths: Record<string, number> = {
+    idle: 4,
+    walk: 1.72,
+    run: 1.07,
+    attack: 1.42,
+    roar: 3,
+    death: 2,
+    eat: 2.7,
+    warn: 2.8,
+    seize: 3.1,
+  }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
   rig.scale.x = 0.93
@@ -313,12 +333,28 @@ function tyrant(press: Press) {
     trunk.rotation.y = 0.029 * Math.sin(phase)
     tail.rotation.y = 0.19 * Math.sin(phase + 0.37)
     tail.rotation.x = 0.081 * Math.cos(phase)
+    head.rotation.order = 'XYZ'
     head.rotation.y = (press.night ? -0.355 : 0.12) + 0.17 * Math.sin(phase)
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
     const heave = trunk.position.y
-    if (clip === 'eat') {
+    if (clip === 'seize') {
+      // The subject stays broadside. Hoist by the saddle, let go and
+      // swivel just the head toward the witness before feeding.
+      const catchPrey = ease(t / 0.58)
+      const lift = ease((t - 0.59) / 0.36)
+      const release = ease((t - 0.98) / 0.21)
+      const stare = ease((t - 1.02) / 0.37) * (1 - ease((t - 2.49) / 0.42))
+      const feed = ease((t - 2.58) / 0.52)
+      const lean = 0.23 + 0.38 * (1 - ease(t / 0.27)) + 0.34 * catchPrey - 0.42 * lift + 0.75 * feed
+      trunk.rotation.set(lean, 0.25 * stare, 0)
+      trunk.position.y += 3.26 * (1 - Math.cos(lean))
+      trunk.position.z = -3.26 * Math.sin(lean)
+      tail.rotation.x = -lean - 0.14
+      head.rotation.set(0.27 - lean - 0.13 * lift + 0.25 * stare + 0.14 * feed, 1.27 * stare, 0, 'YXZ')
+      jaw.rotation.x = 0.79 - 0.55 * ease((t - 0.46) / 0.18) + 0.31 * release - 0.38 * ease((t - 1.22) / 0.17)
+    } else if (clip === 'eat') {
       // The trunk's origin is on the floor. Pitch it about the hips and
       // counterbalance with the tail, keeping the knees under the sockets.
       const dip = 0.902 + 0.038 * Math.cos(phase)
@@ -328,10 +364,26 @@ function tyrant(press: Press) {
       tail.rotation.x = -dip - 0.12
       head.rotation.set(-0.621, 0.15 * Math.sin(phase), 0)
       jaw.rotation.x = 0.17 - 0.09 * Math.cos(phase)
+    } else if (press.night && clip === 'run') {
+      // Counterbalance a forward rush over the hip sockets. The skull
+      // stays aimed at a person on foot, rather than sailing over them.
+      const lean = 0.61 + 0.035 * Math.sin(phase * 2)
+      trunk.rotation.y = 0
+      trunk.rotation.x = lean
+      trunk.position.y += 3.26 * (1 - Math.cos(lean))
+      trunk.position.z = -3.26 * Math.sin(lean)
+      tail.rotation.x = -lean + 0.12
+      head.rotation.set(-lean + 0.138, 0, 0)
+      jaw.rotation.x = 0.79 + 0.08 * Math.cos(phase * 2)
     } else if (warn) {
       trunk.rotation.y = 0
       head.rotation.set(0.345 + 0.035 * Math.cos(phase), 0, 0)
       jaw.rotation.x = 0.52 + 0.052 * Math.sin(phase)
+      if (press.night) {
+        jaw.rotation.x += 0.18 * Math.sin(phase * 2)
+        tail.rotation.y = 0.78 + 0.21 * Math.sin(phase)
+        tail.rotation.x = 0.2
+      }
     }
     legs((s, chain) => {
       const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
