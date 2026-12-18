@@ -144,7 +144,7 @@ function printShop(night: boolean) {
             vec4 foot=viewMatrix*transform*vec4(0.,3.1,0.,1.);
             float scale=clamp(.0095/projectionMatrix[1][1],1.,2.6);
             foot.xy+=vec2(position.x,position.y-3.1)*scale;
-            foot.z+=4.6;
+            foot.z+=4.6+position.z; // relief on the painted day plaques
             gl_Position=projectionMatrix*foot;
           }
         #endif

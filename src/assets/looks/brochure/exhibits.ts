@@ -16,6 +16,15 @@ const order: Resident[] = [
   'compy',
 ]
 
+/** Preserve the low two digits for penNumber. 101–199 are night gates. */
+export function penPlaque(species: Resident, number: number, unseen: boolean) {
+  return 200 + 100 * order.indexOf(species) + number + (unseen ? 800 : 0)
+}
+
+export function plaqueResident(variant: number) {
+  return order[(Math.floor(variant / 100) - 2) % order.length]!
+}
+
 type Square = { x: number; z: number; span: number; feeding?: { x: number; z: number } | null }
 
 // The high bits reserve cells for structures. A hand-fed diplodocus may

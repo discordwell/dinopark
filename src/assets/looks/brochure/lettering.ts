@@ -75,6 +75,16 @@ export function typeset(m: Cut, lines: string[], x: number, y: number, z: number
 // Stroke masters for the metal lettering on lintels. Coordinates in pairs, baseline 0, cap 8.
 // Keeping the letters in the cut lets the same sign lose power or hang askew without a new atlas.
 const strokes: Record<string, string> = {
+  0: '105061675818070110',
+  1: '16283830 1050',
+  2: '061858676554130060',
+  3: '085867655463615000 2454',
+  4: '50580363',
+  5: '6808045463615000',
+  6: '68180701105061635404',
+  7: '086820',
+  8: '14546361501001031405071858676554',
+  9: '10506167581807051464',
   A: '00284860 1353',
   B: '08005061635404 5465675808',
   C: '681807011060',

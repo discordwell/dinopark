@@ -48,3 +48,21 @@ export function penDisplay(
   // backwards or forwards in a walk. Leave the idle breath at full speed.
   return { facing, scale: Math.max(1, scale), walkRate: 1 / Math.sqrt(near * map) }
 }
+
+/** Local +Z is the pen. Move up to four stopped guests from the walk
+ * batch onto this deck in that same batch. Keep their outfits and clips. */
+export function deckPlace(
+  deck: { at: Point & { y: number }; facing: number; scale: number },
+  slot: 0 | 1 | 2 | 3,
+) {
+  const along = [-1.87, 1.48, -4.06, 3.82][slot]! * deck.scale
+  const forward = 1.66 * deck.scale
+  const c = Math.cos(deck.facing),
+    s = Math.sin(deck.facing)
+  return {
+    x: deck.at.x + along * c + forward * s,
+    y: deck.at.y + 2.69 * deck.scale,
+    z: deck.at.z + forward * c - along * s,
+    facing: deck.facing,
+  }
+}

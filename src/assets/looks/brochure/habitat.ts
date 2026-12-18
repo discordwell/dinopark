@@ -300,6 +300,11 @@ export function haunch(m: Cut) {
   )
 }
 
+export function browse(m: Cut) {
+  for (const x of [-1.21, 0.53, 1.31])
+    m.at([x, 0, 0], x, () => leaves(m, habitats.diplodocus, 7, 1.9, 1.83, 0.86))
+}
+
 export function feeder(m: Cut, species: Resident) {
   if (carnivore(species)) {
     m.lathe(
@@ -324,8 +329,7 @@ export function feeder(m: Cut, species: Resident) {
   }
   m.box(bark, 0, y, 0, 4.25, 0.28, 1.05)
   if (tall) {
-    for (const x of [-1.21, 0.53, 1.31])
-      m.at([x, y + 0.38, 0], x, () => leaves(m, habitats.diplodocus, 7, 1.9, 1.83, 0.86))
+    m.at([0, y + 0.38, 0], 0, () => browse(m))
   } else {
     for (const x of [-0.98, 0.98]) {
       m.at([x, y + 0.88, 0], 0.16, () => {

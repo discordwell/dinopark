@@ -170,6 +170,7 @@ export default define('ground.exhibit', (press, variant) => {
   // strip. A broad heel and three separated toes point along the stride.
   function tracks(x: number, z: number, n: number, stride: number, yaw: number) {
     m.surface = tile.paddock
+    const print = apex ? '#a8492e' : species === 'triceratops' ? '#94462a' : p.bed
     for (let i = 0; i < n; i++) {
       const sx = x + i * stride * Math.sin(yaw) + (i % 2 ? 1 : -1) * stride * 0.21
       const sz = z + i * stride * Math.cos(yaw)
@@ -179,10 +180,10 @@ export default define('ground.exhibit', (press, variant) => {
         sz,
         0.019,
         () => {
-          m.disc(apex ? '#a8492e' : p.bed, 0, 0, 0, 0.85, 1, 6)
+          m.disc(print, 0, 0, 0, 0.85, 1, 6)
           for (const s of [-1, 0, 1]) {
             m.tri(
-              apex ? '#a8492e' : p.bed,
+              print,
               [s * 0.62 - 0.42, 0, 0.29],
               [s * 0.62 + 0.42, 0, 0.29],
               [s * 1.46, 0, s ? 1.63 : 2.28],
