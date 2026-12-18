@@ -469,6 +469,23 @@ export const DOOR_LAMPS = {
   pitch: 0.64,
 } as const
 
+/**
+ * Round eight, "the strongpoint is a black wall from every side but its door": the flight deck's edge
+ * lamps (a helipad's edge lights, in the night's one colour), steady red at its four corners and the
+ * middle of each side, so the building is found and its size read from any approach: `corner` metres
+ * out from its middle at `height`, one frame pixel from `reach` in and two within `nearMetres`, fading
+ * out inside `doorMetres` where the door's bar and lamps are what you read.
+ */
+export const DECK_LAMPS = {
+  corner: 9.75,
+  height: 10.2,
+  reach: 150,
+  full: 120,
+  nearMetres: 90,
+  doorMetres: 16,
+  value: 1,
+} as const
+
 /** art/doors: a night heliconia off the forest is the lowered bed, this plus its day variant (0 to 2). */
 export const NIGHT_PLANTS = { heliconiaLow: 3 } as const
 

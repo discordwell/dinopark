@@ -24,7 +24,7 @@ import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
-import { doorLamps } from '../scene/door.ts'
+import { deckLamps, doorLamps } from '../scene/door.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
 import { walkNight } from '../scene/walkNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
@@ -185,7 +185,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow)
         const handLamps = view.lamps.filter((l) => l.key.startsWith('handlamp:')).map((l) => ({ ...l.at, phase: l.at.x * 0.37 }))
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
-        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors, doorLamps: doorLamps(view.entities), lead: lead(view) })
+        marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(eyePoints(view.glints), time)
       }
