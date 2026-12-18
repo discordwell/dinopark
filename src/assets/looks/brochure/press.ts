@@ -93,6 +93,10 @@ function printShop(night: boolean) {
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
         #ifndef NIGHT
+          // Expand the separation of the flat colours in depth only. These
+          // still sit between the recessed lawn and the ink at grade.
+          if (paint.w==${tile.paddock}.)
+            gl_Position.z-=max(0.,.139-6.*(world.y-transform[3].y))*projectionMatrix[2][2];
           // The enamel plate sits across the lintel. Read it upright from any
           // of the four gate orientations, growing only at map distance.
           if (paint.w==${tile.gateSign}. || paint.w==${tile.number}.) {
@@ -169,7 +173,11 @@ function printShop(night: boolean) {
           base=decal.rgb;
         }
         if(kind==${tile.paddock}) {
-          base+=.38*(texture2D(pen,world.xz/24.).r-.502);
+          #ifdef NIGHT
+            if(ink.r==0.) base=texture2D(pen,printUV).rgb;
+          #else
+            base+=.38*(texture2D(pen,world.xz/24.).r-.502);
+          #endif
         }
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit}) {
           base=texture2D(lawn,world.xz/12.).rgb;

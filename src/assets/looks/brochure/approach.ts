@@ -7,18 +7,19 @@ export function mosaic(m: Cut, radius: number) {
   const before = m.surface
   m.surface = m.night ? tile.leaflet : tile.enamel
   const edge = (i: number): V => {
-    const [x,z] = arc(i,16)
-    return [x*radius,0,z*radius]
+    const [x, z] = arc(i, 16)
+    return [x * radius, 0, z * radius]
   }
-  for (let i=0;i<16;i++) m.tri([red,gold,blue,gold][i%4]!,[0,0,0],edge(i),edge(i+1))
-  m.disc(paper,0,.003,0,radius*.76,radius*.76,12)
-  for (let i=-1; i<=1; i++) {
-    const p = (x: number,z: number): V => [radius*(x+i*.18),.007,radius*z]
-    const base = p(0,.55-Math.abs(i)*.21)
-    const crown = p(i*.344,-.66+Math.abs(i)*.26)
-    const u = p(i*.13-.135,-.15), v = p(i*.13+.135,-.15)
-    m.tri(i ? blue : red,base,u,crown)
-    m.tri(i ? '#13859c' : '#ff8d29',base,crown,v)
+  for (let i = 0; i < 16; i++) m.tri([red, gold, blue, gold][i % 4]!, [0, 0, 0], edge(i), edge(i + 1))
+  m.disc(paper, 0, 0.003, 0, radius * 0.76, radius * 0.76, 12)
+  for (let i = -1; i <= 1; i++) {
+    const p = (x: number, z: number): V => [radius * (x + i * 0.18), 0.007, radius * z]
+    const base = p(0, 0.55 - Math.abs(i) * 0.21)
+    const crown = p(i * 0.344, -0.66 + Math.abs(i) * 0.26)
+    const u = p(i * 0.13 - 0.135, -0.15),
+      v = p(i * 0.13 + 0.135, -0.15)
+    m.tri(i ? blue : red, base, u, crown)
+    m.tri(i ? '#13859c' : '#ff8d29', base, crown, v)
   }
   m.surface = before
 }
@@ -26,38 +27,50 @@ export function mosaic(m: Cut, radius: number) {
 /** The station plan moves the shell 1.44 m right to allow for the jeep.
  * Snap back to its cell centre. Do not shift a night door or the building. */
 export function servicePad(building: EntityView): EntityView {
-  const { x,z } = building.at
-  return { key: building.key + ':pad', asset: 'ground.service-road', variant: 16,
-    at: { x: 24*Math.floor(x/24)+12, y: .014, z: 24*Math.floor(z/24)+12 },
-    facing: 0, scale: 1, clip: null, clipTime: 0, length: null, tint: building.tint }
+  const { x, z } = building.at
+  return {
+    key: building.key + ':pad',
+    asset: 'ground.service-road',
+    variant: 16,
+    at: { x: 24 * Math.floor(x / 24) + 12, y: 0.014, z: 24 * Math.floor(z / 24) + 12 },
+    facing: 0,
+    scale: 1,
+    clip: null,
+    clipTime: 0,
+    length: null,
+    tint: building.tint,
+  }
 }
 
 /** Once on the original plan. N/E/S/W joints meet the road, walk or
  * building next door. Lab and hall already own two-cell aprons. */
 export function serviceApproaches(plan: readonly EntityView[]): EntityView[] {
   const pads: EntityView[] = []
-  const keys = new Set<string>(), junctions = new Set<string>()
-  const key = (x: number,z: number) => x + ',' + z
+  const keys = new Set<string>(),
+    junctions = new Set<string>()
+  const key = (x: number, z: number) => x + ',' + z
   for (const e of plan) {
-    const { x,z } = e.at
+    const { x, z } = e.at
     if (e.asset === 'building.bunker' || e.asset === 'building.strongpoint' || e.asset === 'station.security') {
       const pad = servicePad(e)
       pads.push(pad)
-      junctions.add(key(pad.at.x,pad.at.z))
+      junctions.add(key(pad.at.x, pad.at.z))
     } else if (e.asset === 'building.lab' || e.asset === 'building.visitor-center') {
-      for (const dx of [-12,12]) for (const dz of [-12,12]) keys.add(key(x+dx,z+dz))
-    } else if (e.asset === 'ground.service-road') junctions.add(key(x,z))
-    else if (e.asset === 'ground.path') keys.add(key(x,z))
+      for (const dx of [-12, 12]) for (const dz of [-12, 12]) keys.add(key(x + dx, z + dz))
+    } else if (e.asset === 'ground.service-road') junctions.add(key(x, z))
+    else if (e.asset === 'ground.path') keys.add(key(x, z))
   }
-  const result = plan.map(e => {
+  const result = plan.map((e) => {
     const road = e.asset === 'ground.service-road'
     if (!road && (e.asset !== 'ground.path' || !e.variant)) return e
-    const { x,z } = e.at
+    const { x, z } = e.at
     const joins = (k: string) => junctions.has(k) || (road && keys.has(k))
-    const mask = [key(x,z-24),key(x+24,z),key(x,z+24),key(x-24,z)].reduce(
-      (bits,k,i) => joins(k) ? bits | (1<<i) : bits, road ? 0 : e.variant ?? 0)
+    const mask = [key(x, z - 24), key(x + 24, z), key(x, z + 24), key(x - 24, z)].reduce(
+      (bits, k, i) => (joins(k) ? bits | (1 << i) : bits),
+      road ? 0 : (e.variant ?? 0),
+    )
     if (!road && mask === e.variant) return e
-    return { ...e, key: e.key+':join:'+mask, facing: 0, variant: mask }
+    return { ...e, key: e.key + ':join:' + mask, facing: 0, variant: mask }
   })
-  return [...result,...pads]
+  return [...result, ...pads]
 }
