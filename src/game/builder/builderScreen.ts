@@ -305,10 +305,11 @@ export const mountBuilder: MountBuilder = (host) => {
   const topHtml = (v: BuilderView) => {
     const blocked = v.advance.refusals.length > 0
     const notes = barNotes(figures.cash, figures.score, time)
-    const cash = figureHtml(figures.cash, notes.cash, `<b class="m">${money(v.cashM)}</b>`, moneyDelta)
+    // Each figure named where it first appears (round seven's blind judge: two unnamed dollar figures and a bare '/ $355.0M').
+    const cash = figureHtml(figures.cash, notes.cash, `<span class="dim">Cash</span> <b class="m">${money(v.cashM)}</b>`, moneyDelta)
     const score = v.demo
-      ? figureHtml(figures.score, notes.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
-      : figureHtml(figures.score, notes.score, `Value <b class="m">${money(v.gauge.valueM)}</b>${pendingHtml(v)}<span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
+      ? figureHtml(figures.score, notes.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)} goal</span>`, (d) => signed(d))
+      : figureHtml(figures.score, notes.score, `Value <b class="m">${money(v.gauge.valueM)}</b>${pendingHtml(v)}<span class="dim"> / ${money(v.gauge.targetM)} goal</span>`, moneyDelta)
     return [
       '<div class="row">',
       // Astra's emblem, the park's mark, heads the bar (ui/emblem.ts at 24 px).
