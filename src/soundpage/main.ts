@@ -1,8 +1,10 @@
 /**
- * Unit `soundpage`. sounds.html: every sound of the game to click and hear, and the scripted scenes;
+ * Unit `soundpage`. test/sounds.html (behind the test door): every sound of the game to click and hear, and the scripted scenes;
  * linked from nowhere in the game, like the look pages. `window.__render` renders any of them offline
  * for the sound tool (tools/sound/render.ts).
  */
+import { NIGHT_SOUNDS } from './night.ts'
+import { nightList } from './nightList.ts'
 import { LISTEN_FIRST, MEASURES, NIGHT_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { type Played, playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 
@@ -10,6 +12,8 @@ export interface RenderSpec {
   readonly sample?: string
   readonly scene?: string
   readonly part?: string
+  /** A row of the night's table (night.ts NIGHT_SOUNDS), by its id. */
+  readonly night?: string
   readonly timeline?: Timeline
   readonly sampleRate: number
   readonly seed: number
@@ -26,8 +30,13 @@ export interface Rendered {
   readonly played: Played
 }
 
-function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'timeline'>): Timeline {
+function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'night' | 'timeline'>): Timeline {
   if (spec.timeline) return spec.timeline
+  if (spec.night) {
+    const row = NIGHT_SOUNDS.find((r) => r.id === spec.night)
+    if (!row) throw new Error(`no night sound ${spec.night}`)
+    return row.make()
+  }
   if (spec.part) {
     const make = PARTS[spec.part]
     if (!make) throw new Error(`no part ${spec.part}: ${Object.keys(PARTS).join(', ')}`)
@@ -125,6 +134,7 @@ for (const item of NIGHT_FIRST) {
   night.append(b)
 }
 document.body.append(night)
+document.body.append(el('h2', 'Every sound of the night, measured'), ...nightList(play))
 document.body.append(el('h2', 'Scenes'))
 const scenes = el('div')
 scenes.className = 'row'

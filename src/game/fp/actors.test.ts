@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, HIT_READ, NOTICE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, HIT_READ, NOTICE, RISE, STEP_IN, WITNESS } from '../../core/data/look.ts'
 import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -36,56 +36,55 @@ function place(actors: ReturnType<typeof createActors>, e: EntityView): AssetIns
 describe('the night animals', () => {
   it('reads each pair from its own head, so two neighbours cannot trade eyes', () => {
     const actors = createActors()
-    // Two raptors side by side 10 m ahead (+Z), both facing you; only the right one has noticed you.
+    // Two raptors side by side 10 m ahead (+Z), both facing you; only the right one has noticed you and warns.
     const left = animal('actor:0', 'animal.velociraptor', -0.8, 10, Math.PI, 'idle')
     const right = animal('actor:1', 'animal.velociraptor', 0.8, 10, Math.PI, 'warn')
     actors.begin(view([{ key: 'actor:1', kind: 'marked' }]), 0)
     place(actors, left)
     place(actors, right)
-    const pairs = actors.pairs()
-    expect(pairs).toHaveLength(1)
-    const [pair] = pairs
-    expect(pair!.marked).toBe(true)
+    const [still, warning, ...rest] = actors.pairs()
+    expect(rest).toEqual([])
+    expect(still).toMatchObject({ still: true, marked: false })
+    expect(warning).toMatchObject({ marked: false })
+    expect(warning!.still).toBeUndefined()
     // Both eyes at the right raptor's head: right of the middle, at a raptor's head height, level.
-    for (const eye of [pair!.left, pair!.right]) {
+    for (const eye of [warning!.left, warning!.right]) {
       expect(eye.x).toBeGreaterThan(0.3)
       expect(eye.y).toBeGreaterThan(1.2)
     }
-    expect(Math.abs(pair!.left.y - pair!.right.y)).toBeLessThan(0.05)
-    // A new frame starts with none until the view names one again.
-    actors.begin(view([]), 0)
-    place(actors, right)
-    expect(actors.pairs()).toEqual([])
+    for (const eye of [still!.left, still!.right]) expect(eye.x).toBeLessThan(-0.3)
+    expect(Math.abs(warning!.left.y - warning!.right.y)).toBeLessThan(0.05)
   })
 
-  // Stranger J (round six, compact 8:00): "Fired 3 shots at two dark shapes by a box ... small feeders, not hunters. I
-  // could not tell them apart at 40 m." A compy at 15 m is a raptor at 40 m on the print; its eyes are its own tone.
-  it('shows a feeder facing you its own eyes, feeding, looking or warning, neither teal nor amber; one coming shows amber', () => {
-    const actors = createActors()
-    const facing = animal('actor:0', 'animal.compy', -0.5, 15, Math.PI, 'eat')
-    const away = animal('actor:1', 'animal.compy', 0.5, 15, 0, 'idle')
-    const raptor = animal('actor:2', 'animal.velociraptor', 3, 40, Math.PI, 'eat')
-    const dead = animal('actor:3', 'animal.compy', 1, 12, Math.PI, 'death')
-    actors.begin(view([]), 0)
-    for (const e of [facing, away, raptor, dead]) place(actors, e)
-    const [pair, ...rest] = actors.pairs()
-    expect(rest).toEqual([])
-    expect(pair).toMatchObject({ feeder: true, marked: false })
-    expect(pair!.left.x).toBeLessThan(0)
-    // Low: at a compy's head, under a raptor's.
-    expect(pair!.left.y).toBeLessThan(0.6)
-    actors.begin(view([{ key: 'actor:0', kind: 'look' }]), 0)
-    place(actors, { ...facing, clip: 'idle' })
-    expect(actors.pairs()).toMatchObject([{ feeder: true }])
-    // Found on the built page (compact, 200 s, compies under the deck at 10 and 15 m): a compy that has seen you warns,
-    // and its eyes were a raptor's amber.
-    actors.begin(view([{ key: 'actor:0', kind: 'marked' }]), 0)
-    place(actors, { ...facing, clip: 'warn' })
-    expect(actors.pairs()).toMatchObject([{ feeder: true }])
-    actors.begin(view([{ key: 'actor:0', kind: 'marked' }]), 0)
-    place(actors, { ...facing, clip: 'run' })
-    expect(actors.pairs()).toMatchObject([{ marked: true }])
-    expect(actors.pairs()[0]!.feeder).toBeUndefined()
+  // 05 rule 4 ("eyes show at 48 m"; the player counts pairs of eyes against the brass in the rifle): asleep or feeding a
+  // raptor facing you shows a dim pair, risen and warning teal, coming amber; turned away, past 48 m or a compy, none.
+  it('shows each raptor facing you within 48 m one pair: still feeding, teal risen, amber coming; compies none', () => {
+    const tone = (asset: AssetName, clip: EntityView['clip'], kind: Glint['kind'] | undefined, z = 30, facing = Math.PI) => {
+      const actors = createActors()
+      actors.begin(view(kind ? [{ key: 'actor:0', kind }] : []), 0)
+      place(actors, animal('actor:0', asset, 0, z, facing, clip))
+      const [pair, ...rest] = actors.pairs()
+      expect(rest).toEqual([])
+      return pair === undefined ? 'none' : pair.still ? 'still' : pair.marked ? 'coming' : 'look'
+    }
+    expect(tone('animal.velociraptor', 'eat', undefined)).toBe('still')
+    expect(tone('animal.dilophosaurus', 'idle', undefined, 47)).toBe('still')
+    expect(tone('animal.velociraptor', 'idle', 'look')).toBe('look')
+    expect(tone('animal.velociraptor', 'warn', 'marked')).toBe('look')
+    expect(tone('animal.velociraptor', 'walk', 'marked')).toBe('coming')
+    expect(tone('animal.velociraptor', 'attack', 'marked')).toBe('coming')
+    expect(tone('animal.velociraptor', 'eat', undefined, 49)).toBe('none')
+    expect(tone('animal.velociraptor', 'eat', undefined, 30, 0)).toBe('none')
+    expect(tone('animal.velociraptor', 'death', undefined, 10)).toBe('none')
+    // Stranger J (round six): "at 40 m small feeders look like raptors; I fired three rounds at feeders". Compies are
+    // dressing now (05 section 10): no pair of theirs is counted as a raptor's, coming or not.
+    expect(tone('animal.compy', 'eat', undefined, 15)).toBe('none')
+    expect(tone('animal.compy', 'run', 'marked', 15)).toBe('none')
+    expect(tone('animal.gallimimus', 'warn', 'marked', 15)).toBe('none')
+    // A large one keeps its warning and its charge (05 rules 8 and 9), and has no still pair.
+    expect(tone('animal.triceratops', 'warn', 'marked', 20)).toBe('look')
+    expect(tone('animal.triceratops', 'charge', 'marked', 20)).toBe('coming')
+    expect(tone('animal.triceratops', 'walk', undefined, 20)).toBe('none')
   })
 
   it('draws a warning animal back from the lens close in, and leaves one far off and one turned away where the rules stand them', () => {
@@ -335,7 +334,8 @@ describe('the night animals', () => {
     }
     const early = stage(0.1)
     expect(Math.hypot(early.x, early.z)).toBeGreaterThan(3.5)
-    for (const held of [0.45, 1, 1.25]) {
+    // Round seven (STEP_IN): he runs in first, so the leaper meets him after his run.
+    for (const held of [STEP_IN.runSeconds + 0.45, 1, 1.25]) {
       const contact = stage(held)
       expect(Math.hypot(contact.x, contact.z - 3.5)).toBeLessThan(2.2)
     }
@@ -343,6 +343,46 @@ describe('the night animals', () => {
     const after = stage(WITNESS.holdUntilSeconds)
     expect(after.x).toBeCloseTo(0)
     expect(after.z).toBeGreaterThan(2)
+  })
+
+  // 05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor with him." He was found already
+  // standing at his place, falling: he comes from beside you into the frame, and is never where your eye is.
+  it('runs the member spent for you in from beside you to his place, then takes the leaper and goes down there', () => {
+    const actors = createActors()
+    const member = place(actors, animal('member:2', 'person.detail', 0, -3.5, 0, 'death'))
+    const leaper = place(actors, animal('actor:7', 'animal.velociraptor', 0, -6, 0, 'leap'))
+    // You at the origin looking along -Z (yaw 0); his place 3.5 m ahead, a little to the right, facing you.
+    const stage = (seconds: number, yaw = 0) => {
+      actors.begin({ ...view([]), camera: { ...view([]).camera, yaw }, intercept: { member: 'member:2', by: 'actor:7', seconds } }, seconds)
+      leaper.setPose('leap', 0.3)
+      actors.placed(animal('actor:7', 'animal.velociraptor', 0, -6, 0, 'leap'), leaper)
+      member.root.position.set(0.6, 0, -3.5)
+      member.root.rotation.set(0, 0, 0)
+      member.setPose('death', seconds)
+      actors.placed({ ...animal('member:2', 'person.detail', 0.6, -3.5, 0, 'death'), clipTime: seconds }, member)
+      return { at: member.root.position.clone(), yaw: member.root.rotation.y }
+    }
+    const start = stage(0)
+    // Beside you, on his place's side, a little behind where you stood: not at the eye, not at his place.
+    expect(start.at.x).toBeCloseTo(STEP_IN.sideMetres)
+    expect(start.at.z).toBeCloseTo(STEP_IN.backMetres)
+    let last = start.at.z
+    for (let s = 1 / 24; s < STEP_IN.runSeconds; s += 1 / 24) {
+      // Turning the view does not carry him with it: he set off from where you were when his scene began.
+      const { at, yaw } = stage(s, s)
+      expect(at.z).toBeLessThan(last)
+      last = at.z
+      expect(Math.hypot(at.x, at.z)).toBeGreaterThan(0.5)
+      // He faces where he runs, ahead of you.
+      expect(Math.cos(yaw - Math.PI)).toBeGreaterThan(0.9)
+    }
+    // At his place from then on, facing you as he takes it, and down by the end of the hold.
+    for (const s of [STEP_IN.runSeconds, 1, WITNESS.holdUntilSeconds]) {
+      const { at, yaw } = stage(s)
+      expect(Math.hypot(at.x - 0.6, at.z + 3.5)).toBeLessThan(1e-9)
+      expect(yaw).toBeCloseTo(0)
+    }
+    expect(fallen([{ ...animal('member:2', 'person.detail', 0.6, -3.5, 0, 'death'), clipTime: 2 }], { member: 'member:2', by: 'actor:7', seconds: WITNESS.holdUntilSeconds }).length).toBeGreaterThan(1)
   })
 
   // Round three, step 5: a large one you walk near turns its head to follow you, so going round it is a decision.
@@ -456,6 +496,71 @@ describe('the night animals', () => {
     busy.setPose('walk', walking.clipTime)
     actors.placed(walking, busy)
     expect(busy.root.userData.mantle).toBe(false)
+  })
+
+  // 05 rule 4: "Stay in a raptor's sight a moment and it rises, shadows you and hisses; back off and it settles." The rise
+  // is the warning a player answers, so it is seen to rise, to follow you and to settle, not a jump from pose to pose.
+  it('rises into its warning, turns its body after you with its head ahead, and settles back to its food over seconds', () => {
+    const actors = createActors()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    made.push(a)
+    // As the entity layer draws it each frame: the rules' place, heading and pose, then the actors.
+    const frame = (now: number, clip: EntityView['clip'], facing: number, kind?: Glint['kind'], clipTime = 1.14) => {
+      const e = { ...animal('actor:0', 'animal.velociraptor', 0, 9, facing, clip), clipTime }
+      a.root.position.set(0, 0, 9)
+      a.root.rotation.set(0, facing, 0)
+      a.setPose(clip!, e.clipTime)
+      actors.begin(view(kind ? [{ key: 'actor:0', kind }] : []), now)
+      actors.placed(e, a)
+      a.root.updateMatrixWorld(true)
+      return { yaw: a.root.rotation.y, head: new Vector3().setFromMatrixPosition(a.root.getObjectByName('skull')!.matrixWorld) }
+    }
+    const pose = (clip: 'eat' | 'warn' | 'idle', facing: number) => {
+      const b = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      made.push(b)
+      // The same animal's own looking round and stance (LIFE, STANCE), as the actors gave it.
+      Object.assign(b.root.userData, { lifeSeed: a.root.userData.lifeSeed, stance: a.root.userData.stance })
+      // Where the actors drew it (one warning you is eased back from the lens).
+      b.root.position.copy(a.root.position)
+      b.root.rotation.set(0, facing, 0)
+      b.setPose(clip, 1.14)
+      b.root.updateMatrixWorld(true)
+      return new Vector3().setFromMatrixPosition(b.root.getObjectByName('skull')!.matrixWorld)
+    }
+    // Feeding, its head down, turned 90 degrees off you.
+    const away = Math.PI / 2
+    let t = 0
+    for (; t < 1; t += 1 / 24) frame(t, 'eat', away)
+    const eating = frame(t, 'eat', away).head
+    expect(eating.distanceTo(pose('eat', away))).toBeLessThan(1e-6)
+    // It rises: the first frame of its warning is still low, and it stands its full warning only after RISE.riseSeconds.
+    const first = frame((t += 1 / 24), 'warn', Math.PI, 'marked')
+    expect(first.head.y).toBeLessThan(pose('warn', Math.PI).y - 0.2)
+    // Its body has not come round at once: a walking turn, the head ahead of it.
+    expect(Math.abs(first.yaw - away)).toBeLessThan(0.2)
+    let risen = first
+    for (const end = t + RISE.riseSeconds; t < end + 1e-9; ) risen = frame((t += 1 / 24), 'warn', Math.PI, 'marked')
+    expect(risen.head.y).toBeGreaterThan(eating.y + 0.3)
+    for (const end = t + 1; t < end; ) risen = frame((t += 1 / 24), 'warn', Math.PI, 'marked')
+    expect(risen.yaw).toBeCloseTo(Math.PI, 6)
+    expect(risen.head.distanceTo(pose('warn', Math.PI))).toBeLessThan(1e-6)
+    // You back off out of its sight: its warning's clock runs back, and from that frame it stands down, watching you.
+    const warned = risen.head.y
+    let down = frame((t += 1 / 24), 'warn', Math.PI, 'marked', 1.1)
+    for (let c = 1.1; c > 0.3; c -= 1 / 24) down = frame((t += 1 / 24), 'warn', Math.PI, 'marked', c)
+    expect(down.head.y).toBeLessThan(warned - 0.2)
+    // Seen again, it rises again.
+    for (let c = 0.3; c < 0.8; c += 1 / 24) risen = frame((t += 1 / 24), 'warn', Math.PI, 'marked', c)
+    expect(risen.head.y).toBeCloseTo(pose('warn', Math.PI).y, 1)
+    // And settles: watching, then feeding, its head coming down over RISE.settleSeconds, not in a frame.
+    frame((t += 1 / 24), 'idle', Math.PI, 'look')
+    for (const end = t + 1; t < end; ) frame((t += 1 / 24), 'idle', Math.PI, 'look')
+    const lowering = frame((t += 1 / 24), 'eat', away)
+    expect(lowering.head.y).toBeGreaterThan(pose('eat', away).y + 0.1)
+    let settled = lowering
+    for (const end = t + RISE.settleSeconds + 1; t < end; ) settled = frame((t += 1 / 24), 'eat', away)
+    expect(settled.yaw).toBeCloseTo(away, 6)
+    expect(settled.head.distanceTo(pose('eat', away))).toBeLessThan(1e-6)
   })
 
   it('leaves spoor once at a clear broken side bay of each loose pen, never on the gate\'s edge, and lets a pushed-out grille take its bay', () => {
