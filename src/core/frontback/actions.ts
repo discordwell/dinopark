@@ -316,7 +316,7 @@ export function act(park: FbPark, action: Action): Outcome {
       const name = action.name.trim()
       if (!name || name.length > NAME_MAX) return refuse({ code: 'name' })
       const draft = draftOf(park)
-      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, name } : p))
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, name, named: true } : p))
       return finish(draft, 0, NONE)
     }
     case 'stake': {

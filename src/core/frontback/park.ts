@@ -32,6 +32,8 @@ export interface FbPen {
   readonly fence: FenceKind
   /** 04 10: every animal has a name on its gate sign. */
   readonly name: string
+  /** The player gave the name (a rename); absent for the name the game gave, and in saves from before it. */
+  readonly named?: true
 }
 
 export interface FbBuilding {
