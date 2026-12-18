@@ -59,5 +59,12 @@ function boxInReach(level: BreachLevel, player: Pick<BreachState['player'], 'at'
   return [...level.relays].filter((r) => which(r) && gap(r) <= PLAYER.useRangeMetres + 1e-9).sort((x, y) => gap(x) - gap(y) || x.id - y.id)[0] ?? null
 }
 
+/**
+ * R101 (the fifth stranger's careful park, 2026-12-18): "the first switch is safe". The lead relay is
+ * where a person learns the switch, so its coming on calls nothing: no horn. The horn's lesson (R87)
+ * belongs to the relays after it, when the player has a rifle and has seen the truce.
+ */
+export const hornsWhenOn = (relay: Pick<LevelRelay, 'kind'>): boolean => relay.kind !== 'lead'
+
 /** r77, R95(a): the seconds of held use that turn a relay on: the lead relay's are short. */
 export const holdSecondsOf = (relay: Pick<LevelRelay, 'kind'>): number => (relay.kind === 'lead' ? HOLDS.leadSeconds : HOLDS.relaySeconds)

@@ -424,7 +424,8 @@ export type BreachEvent =
   | { readonly kind: 'saved'; readonly at: SiteCell }
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
-  | { readonly kind: 'relayOn'; readonly relay: RelayId }
+  /** R101: `horn` false for the lead relay, which comes on quietly and calls nothing. */
+  | { readonly kind: 'relayOn'; readonly relay: RelayId; readonly horn: boolean }
   | { readonly kind: 'doorOpen' }
   /** R90: use pressed at the strongpoint's door while it is barred: a locked door. */
   | { readonly kind: 'doorBarred' }

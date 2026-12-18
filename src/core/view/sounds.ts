@@ -120,8 +120,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'holdProgress':
       return []
     // R87: a relay is loud when it comes on: Astra's horn on its box, the loudest sound in the night, heard from the box.
+    // R101: the lead relay has no horn; until the sound lane voices a breaker, it is a door's clunk at the box.
     case 'relayOn':
-      return [cue('relay.on', where(hearing?.relayAt?.(event.relay)), RELAY_LOOK.hornVolume)]
+      return event.horn ? [cue('relay.on', where(hearing?.relayAt?.(event.relay)), RELAY_LOOK.hornVolume)] : [cue('door.open', where(hearing?.relayAt?.(event.relay)), 0.6)]
     case 'doorOpen':
       return [cue('door.open')]
     case 'doorBarred':

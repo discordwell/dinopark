@@ -13,7 +13,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { fedAt, playerDied, reload, resolveHits } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, hornsWhenOn, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
@@ -97,7 +97,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R19: the relay you hold use at. R87: the hold is quiet; the tick it comes on, it is loud
   const relay = input.use ? relayInReach(level, b) : null
-  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= holdSecondsOf(relay) ? relay.box : null
+  // R101: the lead relay comes on quietly.
+  const comesOn = relay !== null && hornsWhenOn(relay) && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= holdSecondsOf(relay) ? relay.box : null
 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(player, shotFrom, flareThrown, comesOn)
@@ -360,7 +361,7 @@ function holdRelay(level: BreachLevel, given: BreachState, relay: LevelRelay | n
     return { ...b, relayProgress, holding: { target: { relay: relay.id }, seconds } }
   }
   const relaysOn = b.relaysOn.map((on, id) => on || id === relay.id)
-  events.push({ kind: 'relayOn', relay: relay.id })
+  events.push({ kind: 'relayOn', relay: relay.id, horn: hornsWhenOn(relay) })
   if (doorOpen(level, relaysOn) && !doorOpen(level, b.relaysOn)) events.push({ kind: 'doorOpen' })
   return { ...b, relaysOn, relayProgress, holding: null }
 }
