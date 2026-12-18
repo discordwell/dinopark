@@ -167,7 +167,13 @@ async function runDay(page: Page, label: string, answers: readonly (readonly [nu
         if (pen) await near(page, `${label}-siren`, pen.corner, sideOf(pen.species))
       }
       const pen = await page.evaluate(() => window.__fb!.waiting())
+      // Stranger I (039 to 041): the strip showed the whole day's count under the siren, then fell back after it.
+      const count = async (): Promise<number> => Number((await page.locator('.fb-strip .guests').innerText()).split('/')[0]!.replace(/\D/g, ''))
+      const under = await count()
       await press(page, 'answer', answers.find(([p]) => p === pen)?.[2] === 'lethal' ? 1 : 0)
+      await step(page, 0)
+      const after = await count()
+      check(after >= under, `${label}: the day's count stands still under the siren (${under}) and goes on from there (${after})`)
       sirens++
     } else await step(page, 0.25)
     if (i === 12) {

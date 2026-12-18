@@ -179,7 +179,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       case 'last':
         return { kind: beat.kind }
       case 'day':
-        return beat.waiting ? { kind: 'siren', siren: beat.waiting } : { kind: 'day', t: beat.t }
+        return beat.waiting ? { kind: 'siren', siren: beat.waiting, t: beat.t } : { kind: 'day', t: beat.t }
       case 'closing':
         return { kind: 'day', t: 1 }
       case 'verdict': {

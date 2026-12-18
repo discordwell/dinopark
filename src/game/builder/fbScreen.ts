@@ -42,7 +42,8 @@ export type FbPhase =
   /** `open`: after the bell, the night behind it: no party asks and no day runs (round fourteen). */
   | { readonly kind: 'build'; readonly open?: boolean }
   | { readonly kind: 'day'; readonly t: number }
-  | { readonly kind: 'siren'; readonly siren: Siren }
+  /** `t`: the share of the day run when the siren stopped it (the strip's count stands there). */
+  | { readonly kind: 'siren'; readonly siren: Siren; readonly t: number }
   | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: Stamp; readonly late: boolean; readonly counted: number; readonly demand: number; readonly byDay: number }
   | { readonly kind: 'end' }
   /** The last card, after the bell on a park whose night is behind it. */
@@ -452,7 +453,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const L = LETTER[f.party]
     // While the build goes on the number is what the next day will bring (stranger G's frames: 128 / 100
     // read as already met); while a day runs it counts up as the guests come in.
-    const counted = phase.kind === 'day' ? Math.round(f.bar.counted * Math.min(1, phase.t)) : f.bar.counted
+    // A siren stops the count where the day stood (stranger I, 039 to 041: 504 under the siren, then 277 after the stun).
+    const counted = phase.kind === 'day' || phase.kind === 'siren' ? Math.round(f.bar.counted * Math.min(1, phase.t)) : f.bar.counted
     const forecast = phase.kind === 'build'
     const key = `${f.party}:${f.bar.guests}:${counted}:${f.bar.demand}:${f.bar.deadline}:${forecast}`
     if (key === stripKey) return
