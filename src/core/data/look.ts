@@ -13,6 +13,14 @@
  * uniforms and shader functions (src/assets/looks/brochure/illumination.ts).
  * Colours are display values, 0 to 1.
  */
+/**
+ * Round eleven, the black meadow (the brief's step 6: "between lamps the lawn is a black field with a pool at your
+ * feet for minutes"): wet grass at a grazing look catches the mist bank's light. On the lawn's tiles, the
+ * mist's colour times `strength`, times (1 - cos of the look's angle to the ground) to the `grazing` power,
+ * patterned by the lawn's blades, faded in from `from` to `by` metres (the eye's own pool is nearer).
+ */
+export const LAWN_SHEEN = { strength: 0.4, grazing: 2.5, from: 3, by: 10 } as const
+
 export const NIGHT_PRINT = {
   /** The frame is drawn this many rows high, its width following the window, and scaled up with hard pixels. The look keeps 180 (320 x 180); the panel's other candidate was 270. */
   rows: 180,
