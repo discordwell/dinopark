@@ -133,7 +133,7 @@ try {
   }
   say(null)
   if (saving && !saving.works) tellNoSave()
-  door?.arm(app, canvas, say)
+  if (door) door.arm(app, (await import('./app/testDoor.ts')).noteOnPage())
   app.hooks.step(0)
   app.hooks.ready = true
 } catch (error) {
