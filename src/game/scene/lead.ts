@@ -1,6 +1,6 @@
 /**
- * R95(c), light leads: which light the night draws larger than its kind (LEAD), from the man's route
- * on the map you picked up. Before the route's relay is on, its dead red pair: from the map's spot it is
+ * R95(c), light leads; R126 (a), one lead: the next place to go, which the night marks with its one chevron
+ * (marks.ts), from the man's route on the map you picked up. Before the route's relay is on, its dead red pair: from the map's spot it is
  * the light to walk to. Once on, the panes of the station it woke, while you are unarmed (R122, round ten:
  * that station has the first rifle, and a player who stood at it dark still needs it); then the nearest relay
  * still dead, and once none is, the way out. Nothing before the map is in your hands.
@@ -13,10 +13,8 @@ export interface Lead {
   /** The stop's cell centre in world metres. */
   readonly x: number
   readonly z: number
-  /** The kind of mark it leads with. */
+  /** The kind of place it is, by the kind of light that place carries. */
   readonly kind: Signal
-  /** How near a mark must be to the centre, in metres, to be the stop's. */
-  readonly within: number
   /**
    * Where the edge chevron aims, world metres: the next bend of the walk to the stop (the map's `via`, routeLeg's
    * corners), or the stop itself when it is next or off the route. Round ten (gameplay's hand play on compact:
@@ -59,12 +57,11 @@ export function createLead(metres: number): (view: FirstPersonView) => Lead | nu
     const map = view.hud.map
     if (!map) return null
     const relay = map.route.find((s) => s.kind === 'relay')
-    const within = LEAD.withinCells * metres
     const eye = view.camera.at
     const before = (stop: Stop) => map.route[map.route.indexOf(stop) - 1]
-    if (relay && !relay.done) return { x: relay.x * metres, z: relay.y * metres, kind: 'fault', within, toward: wayOn(relay, eye, metres, before(relay)) }
+    if (relay && !relay.done) return { x: relay.x * metres, z: relay.y * metres, kind: 'fault', toward: wayOn(relay, eye, metres, before(relay)) }
     const station = map.route.find((s) => s.kind === 'station')
-    if (station && view.hud.roundsMax === 0) return { x: station.x * metres, z: station.y * metres, kind: 'staffed', within, toward: wayOn(station, eye, metres, before(station)) }
+    if (station && view.hud.roundsMax === 0) return { x: station.x * metres, z: station.y * metres, kind: 'staffed', toward: wayOn(station, eye, metres, before(station)) }
     // Round nine (stranger B: "the red diamond vanishes between switches for minutes; keep a marker for
     // the next switch on screen at any distance"): after the station, the nearest relay still dead, then
     // the way out.
@@ -73,8 +70,8 @@ export function createLead(metres: number): (view: FirstPersonView) => Lead | nu
       .filter((m) => m.kind === 'relay')
       .map((m) => ({ x: m.x * metres, z: m.y * metres }))
       .sort((a, b) => Math.hypot(a.x - ex, a.z - ez) - Math.hypot(b.x - ex, b.z - ez))[0]
-    if (dead) return { ...dead, kind: 'fault', within, toward: dead }
+    if (dead) return { ...dead, kind: 'fault', toward: dead }
     const goal = map.route.find((s) => s.kind === 'goal')
-    return goal ? { x: goal.x * metres, z: goal.y * metres, kind: 'rescue', within, toward: wayOn(goal, eye, metres, before(goal)) } : null
+    return goal ? { x: goal.x * metres, z: goal.y * metres, kind: 'rescue', toward: wayOn(goal, eye, metres, before(goal)) } : null
   }
 }

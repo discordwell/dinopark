@@ -6,6 +6,11 @@ import { seedOf } from '../ids.ts'
 import { scriptedInput } from '../scripted/run.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
+import { buildReferencePark } from '../../../tools/test-door/parks.ts'
+import { PLAYER } from '../data/breach.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { atTheDoor, cutAt } from '../testing/cut.ts'
+import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 
 /** What one screen says: how many of the help line, the advisor and a card's own button speak at once. */
 interface Moment {
@@ -101,4 +106,26 @@ describe('helpLine', () => {
     // the scripted player never is, so here the touch controls are named by the later lines.
     expect([...lines].join(' ')).toMatch(/[Hh]old Use/)
   }, 720_000)
+})
+
+describe('the hold at a relay, from every side', () => {
+  // Stranger F (docs/play/breach-f/README.md, R126 (d)): "HOLD E shows only from a metre away on one side". On the
+  // three reference nights it says Hold E wherever you stand within the hand's reach of a dead relay's box, on
+  // every side you can stand.
+  it.each(REFERENCE_PARK_NAMES)('says Hold E all round every relay of %s at the hand\'s reach', (name) => {
+    const door = atTheDoor(cutAt(buildReferencePark(name)).act)
+    const level = door.level
+    const blocks = level.geometry.colliders.filter((c) => c.blocksMove)
+    let spots = 0
+    for (const relay of level.relays)
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * 2 * Math.PI
+        const at = { x: relay.box.x + Math.cos(a) * (PLAYER.useRangeMetres - 0.2), z: relay.box.z + Math.sin(a) * (PLAYER.useRangeMetres - 0.2) }
+        if (blocks.some((c) => signedDistance(c.shape, at).distance < PLAYER.radius)) continue
+        spots++
+        const b = { ...door.breach, phase: 'crossing' as const, opening: null, player: { ...door.breach.player, at, walkedMetres: 100 } }
+        expect(helpLine({ ...door, breach: b }, IDLE_UI), `relay ${relay.id} from ${(k * 360) / 16} degrees`).toBe('Hold E')
+      }
+    expect(spots).toBeGreaterThan(level.relays.length * 12)
+  })
 })

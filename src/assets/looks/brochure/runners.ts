@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
-import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep } from './motion.ts'
+import { LEAP_READ, LIFE } from '../../../core/data/look.ts'
+import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export const dark = '#231e37'
 
@@ -394,6 +395,7 @@ export function runner(press: Press, d: Runner) {
   head.add(jaw)
   head.name = 'skull'
   jaw.name = 'mandible'
+  tail.name = 'tail'
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
   const legs = hindLegs(balance, press, d)
@@ -416,17 +418,23 @@ export function runner(press: Press, d: Runner) {
   lengths.warn = d.tiny ? 1.2 : d.sickle ? 1.8 : 2.4
   const model = animalRig(root, lengths, (clip, t, shadow) => {
     const warn = clip === 'warn'
-    display(warn)
     const period = lengths[clip] ?? 1,
       u = clip === 'death' || clip === 'leap' || clip === 'attack' ? clamp(t / period) : t / period,
       a = tau * u
+    // Lane/actors round four, step 2 (R125, LEAP_READ): at night the crouch is read before it is a crouch. The
+    // runner rears up in its warning with its eyes on you for the first part of the windup, above the hands
+    // and the rails, and only then coils, so the leap comes out of a shape already seen.
+    const into = clip === 'attack' ? 1 - u : 0
+    const rearing = press.night && !d.tiny && clip === 'attack' ? 1 - ease((into - LEAP_READ.rearShare) / LEAP_READ.coilShare) : 0
+    display(warn || rearing > 0.5)
     const running = clip === 'run',
       walking = clip === 'walk',
       moving = walking || running
     const stunned = clip === 'stunned'
     // The breach sends time REMAINING for windup and flight. An actor
     // killed by a round is held at timer zero. No horizontal root motion.
-    const load = clip === 'attack' ? ease((1 - u) * 1.37) : clip === 'leap' ? ease((u - 0.87) / 0.13) : 0
+    const coil = press.night && !d.tiny ? clamp((into - LEAP_READ.rearShare) / (1 - LEAP_READ.rearShare)) : into
+    const load = clip === 'attack' ? ease(coil * 1.37) : clip === 'leap' ? ease((u - 0.87) / 0.13) : 0
     const flight = clip === 'leap' ? clamp(1 - u) : 0
     const jump = 4 * flight * (1 - flight)
     const fall = clip === 'death' ? ease(1 - u) : 0
@@ -441,8 +449,9 @@ export function runner(press: Press, d: Runner) {
     // tip traces a second, slower arc when the snout goes down to feed.
     const dip = 0.205 * load + 0.105 * feed + 0.22 * stagger + 0.11 * fall
     const rear = d.sickle && press.night
-    const rise = warn && (d.tiny || rear) ? 0.093 : 0
-    const y = d.hip + rise - dip + (running ? 0.064 : walking ? 0.039 : 0.018) * breath + 0.61 * jump
+    const rise = (warn && (d.tiny || rear)) || rearing ? 0.093 * (warn ? 1 : rearing) : 0
+    // The leap's top is held high enough at night to be seen over the hands (LEAP_READ.lift).
+    const y = d.hip + rise - dip + (running ? 0.064 : walking ? 0.039 : 0.018) * breath + (0.61 + (press.night && d.sickle ? LEAP_READ.lift : 0)) * jump
     const z = -0.102 - 0.105 * load + 0.09 * peck
     balance.rotation.z = (fall * PI) / 2
     balance.position.y = (d.tiny ? 0.329 : 0.361) * fall + 0.043 * Math.sin(PI * fall)
@@ -546,6 +555,30 @@ export function runner(press: Press, d: Runner) {
           balance.position.y += 1.75 * jump
         }
       }
+    }
+    if (rearing > 0) {
+      // The warning's own stance (below), eased out as the coil takes over.
+      const upright = rear ? -0.91 : d.sickle ? -0.44 : -0.34
+      trunk.rotation.x += (upright - trunk.rotation.x) * rearing
+      head.rotation.x += (-trunk.rotation.x + (rear ? -0.055 : 0.055) - head.rotation.x) * rearing
+      jaw.rotation.x += ((rear ? 0.99 : 0.77) - jaw.rotation.x) * rearing
+      tail.rotation.x += ((rear ? 1.49 : 0.62) - tail.rotation.x) * rearing
+    }
+    if (press.night && (warn || clip === 'idle' || clip === 'eat')) {
+      // Lane/actors round four (LIFE): standing, it looks round in quick turns of the head, shifts its
+      // weight and flicks its tail; warning, it cocks its head at you, breathes hard and feints at you,
+      // the breast thrown forward with the jaws wide while the head stays level on you.
+      const alive = life(t)
+      if (warn) {
+        head.rotation.z += LIFE.warnGlance * alive.look
+        trunk.rotation.x += LIFE.warnBreath * breath + LIFE.feint * alive.feint
+        head.rotation.x -= LIFE.feint * alive.feint
+        jaw.rotation.x += 1.5 * LIFE.feint * alive.feint
+      } else head.rotation.y += (feed ? 0.5 : 1) * LIFE.glance * alive.look
+      // Head down at its food the roll would put the snout in the ground: half of it.
+      trunk.rotation.z += (feed ? 0.4 : 1) * LIFE.shift * alive.shift
+      trunk.rotation.y += 0.5 * LIFE.shift * alive.shift
+      tail.rotation.y += LIFE.flick * alive.flick
     }
     const spread = warn
       ? (rear ? 1.28 : d.sickle ? 0.93 : 0.45) + 0.053 * breath

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { AssetInstance } from '../../../contract/assets.ts'
-import { instance, type Cut, PI, tile, type Press, type V } from './ink.ts'
+import { LIFE } from '../../../core/data/look.ts'
+import { instance, type Cut, PI, tau, tile, type Press, type V } from './ink.ts'
 import { refresh } from './batches.ts'
 
 export const sides = [-1, 1]
@@ -35,6 +36,34 @@ export function knee(
   upper.rotation.x = hipOffset - line - angle(a, b)
   lower.rotation.x = kneeOffset - line + angle(b, a) - upper.rotation.x
   foot.rotation.x = pitch - upper.rotation.x - lower.rotation.x
+}
+
+const hash = (k: number) => {
+  const x = Math.sin(k * 12.9898 + 4.1414) * 43758.5453
+  return x - Math.floor(x)
+}
+
+/**
+ * Lane/actors round four, step 1 (LIFE): what keeps a standing animal from reading as a statue, as a pure
+ * function of the clip's absolute seconds (the view offsets each actor's clock, so a pack does not move in
+ * step). `look`: the head's turn, held and then snapped to the next, -1 to 1; `shift`: the weight going
+ * from foot to foot, -1 to 1; `flick`: the tail's flick, -1 to 1, mostly 0; `feint`: a warning's thrust
+ * at you, 0 to 1, mostly 0.
+ */
+export function life(t: number, slow = 1) {
+  const s = t / slow
+  const k = Math.floor(s / LIFE.lookSeconds)
+  const into = s - k * LIFE.lookSeconds
+  // One beat in three looks back ahead, so the head is not always away.
+  const at = (i: number) => (hash(i) < 0.33 ? 0 : 2 * hash(i + 0.5) - 1)
+  const look = at(k - 1) + (at(k) - at(k - 1)) * ease(into / LIFE.snapSeconds)
+  const shift = 0.65 * Math.sin((tau * s) / LIFE.shiftSeconds) + 0.35 * Math.sin((tau * s) / (LIFE.shiftSeconds * 1.73))
+  const f = (s / LIFE.flickSeconds) % 1
+  const flick = f < 0.28 ? Math.sin((tau * f) / 0.28) * Math.sin((PI * f) / 0.28) : 0
+  // A feint: out fast and back slower, once a beat, 0 to 1.
+  const g = (s / LIFE.feintSeconds) % 1
+  const feint = g < 0.08 ? ease(g / 0.08) : g < 0.3 ? 1 - ease((g - 0.08) / 0.22) : 0
+  return { look, shift, flick, feint }
 }
 
 export function step(phase: number, stance: number) {

@@ -250,8 +250,8 @@ follow it). Moving the cut back to the IPO needs the rounds below on screen. Sho
 Before those, from step 4's frames (docs/play/builder/13-seed-a/README.md), shortest first, each
 under an hour:
 
-- The breakout is not drawn: during a siren the animal stands in its pen, so a stranger cannot tell
-  why they must choose Stun or Lethal. Draw it at its fence or outside its gate while the card is up.
+- The breakout is drawn small: during a siren the animal stands outside its back gate (76ed5717),
+  but at the far zoom a stranger may miss it. Glide to it, or ring it, while the card is up.
 - "Bramble: ★★" (a star earned) does not say it is a pen's name: put the species' picture before it.
 - The strip's guests before a day are a forecast, and a stranger reads 128/100 as already met.
 - The R tile (the turn picture) does not say "turn".

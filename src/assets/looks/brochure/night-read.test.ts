@@ -86,7 +86,9 @@ it('seeks the hold in both directions on four sides of the case, retaining two d
   expect(half[0]).not.toEqual(rest[0])
   expect(half[1]).not.toEqual(rest[1])
   at('on',0,6)
-  at('hold',.82,5)
+  // Look lane, round eleven (stranger F's 165.jpg): a window lights for a whole sixth held, so all six only when the relay is on.
+  at('hold',.82,4)
+  at('hold',.99,5)
   expect(at('hold',.5,3)).toEqual(half)
   expect(at('dead',0,0)).toEqual(rest)
   box.dispose()
