@@ -271,3 +271,67 @@ Did I understand that the animals leave you alone? Not from the play. In A I saw
 14. **The strongpoint's sweep was never seen** in either park, nor the white light over it. → look.
 15. **The regulation sign stands at B's station** (`23`): "Regulations require a security station located within 500m of all public areas." The only words of the night I read with pleasure.
 16. **The careful park now misses the bell twice** and the card says "you keep no stake" before "Go to opening day". The night that follows is the same night. → economy (whether that is the ending it should be).
+
+## Against the four nights before, and the rulings (read after the above was written)
+
+After writing everything above I read rulings R79 to R98 and the earlier nights in `docs/play/first-night/` and this file. As said at the top, I had already seen the fourth night's notes; a few frame names of the second night also caught my eye while I copied frames.
+
+### The counts beside the fourth night's
+
+| | A, fourth | A, fifth | B, fourth | B, fifth |
+| --- | --- | --- | --- | --- |
+| Build | `5292b8d` (night `7522b8b`) | `2df22c1` | `5292b8d` | `2df22c1` |
+| Park | $2.82B public | $1.24B public | $378M public | $333M, sold |
+| Played, game time | 15 to 26 min (no clock) | 16.5 min from the bell | 15 to 17 min (no clock) | 14.7 min from the bell |
+| Map to the first thing switched on | never | 2:20 | never | 5:10 |
+| Map to a weapon in hand | never | 4:40 | never | never |
+| Map to the first person with me | never | 6:30 | never | never (one behind bars at 9:00) |
+| Map to where the night ends | its wall at about 28 min wall, no door | not reached | beside it on the map, not found | not reached |
+| Deaths | 0 | 1 (after a member died for me, unrecognised) | 1 | 3 |
+| Deaths seen coming | none to see | 1 of 1, faintly, on the red beat | 1 of 1, under a second before | 0 of 3 |
+| Warning before each death | none to see | hiss about 100 s and a sting 30 s before | hiss 10 s before | hiss 15, 15 and 5 s before |
+| Presses of E that did nothing | every one after the map | 0 | every one after the map | 4 |
+
+### Earlier findings, now
+
+From the second stranger's sixteen (the fullest list) and the fourth night's "still not met":
+
+| Earlier finding | Now | What I saw |
+| --- | --- | --- |
+| The opening works | same (good) | Both parks; a catch if you let go of W to hold E (my 1). |
+| Six grey faces outside, never explained | better | Six faces show in the dome only, four lit; none outside. |
+| The map: no "you are here", no facing | better | A dot and a wedge from the first look; I still turned the wrong way twice in A (my 8). |
+| Large mouse turns cut short (the tool) | gone | `hand.ts` turns as drags on the page now. |
+| The red post with a hanging arm | same | Gate arms still stop the walk (B, 12:00). |
+| The mast with a caged red lamp | gone | The relay is a box with a lightning plate on a mast; I knew it at once. |
+| Rails and fences wall off the walk | same | A long arched pen fence across my way in A (`13`). |
+| A figure in the dark is flowers | same | A jeep and a red-lamp post read as a person with a lamp (B). |
+| A red edge with nothing there | gone | Never saw one; the only red was the death beat. |
+| The white cross leads to the strongpoint | worse | Never saw the sweep or a light over it, in either park. |
+| The strongpoint's door does nothing | not met | Never reached it. |
+| Three deaths heard, never seen | better for sound, same for sight | Hisses loud (0.6 to 2.0, the death is 1.0) and 5 to 100 s before; seen once, faintly. |
+| The waking says nothing | better | B woke at the station after its second death, map and relay kept; still no word. |
+| Silence | better | Feeding, steps and calls heard often; still no animal seen in A in 14 minutes. |
+| Nothing found | gone in A, better in B | A: relay, rifle, member. B: a relay, no rifle, no member. |
+| The map's first look is a tangle | gone | The route was clean from the first frame (`05`). |
+| The camera goes inside a gate arm | same | Inside the relay box's leg in A (`.audit/night11/015`). |
+| The waking unexplained | better | See above. |
+
+### The rulings, as I lived them
+
+- **R79 (one goal you can see): half.** The plan was on the map at once, and A's lit panes were a staffed station, as written. The strongpoint's light "seen from all of it": never noticed in 30 minutes over two parks.
+- **R80 (see what kills you): once, faintly.** The red beat, yes. The turn to the animal I saw once, as a dark shape. Waking at the last station: B's second and third wakings were at the barred station, so "entering" counted though I never got in; the station.save I heard there I misread as a door.
+- **R81 (warning first): as written for sound.** Every death had its hiss, 5 to 100 s before. Never a pose or eyes. The map dropped by itself once in A, as written; I did not know why until I read this.
+- **R82 (the bite is the big one's): never seen.** Holding E from the tunnel picked the map up before I saw outside (my 2).
+- **R87 (loud when it comes on, then do not be there): misread.** The horn was the loudest thing, as written. I took the pack's hiss as coming for me and stood at the box to look; R87 says that was the one wrong thing to do. Nothing in the moment says "leave".
+- **R88 (the plan is a route): as written in A, broken or misread in B.** In A it took me relay, station, rifle. In B the station on the route stayed barred after the route's relay was on.
+- **R89 (the truce shown before it is needed): never noticed.** I skipped the bite (my 2), and no feeding animal stood near the route in A in 14 minutes.
+- **R90 (the strongpoint's door says what it needs): not reached.**
+- **R91 (no death twice the same way): as written for what stays.** The relay stayed on and the rifle stayed mine. In B, after the third death, the pack was hissing again the moment I woke.
+- **R77 (the first break lived through): it happened and I missed it** (my 10). Reading R77 now, A's hiss, member.shout, two member.die and the face in the frame at 12:25 were exactly that. The death two minutes later was "the second time nobody does".
+- **R95 (the world leads), part by part.** (a) The first relay seen from the map: B yes; A no, though it stood 5 m away. Its hold: about 15 s of game time in A; in B two holds of 7 and 9 s did not finish it. (b) From any side: no (my 4). (c) Light leads: yes in A: after the relay the station's two lit panes were the brightest thing ahead, and I walked to them. In B I never saw it happen. (d) Nothing answers E with nothing: half. The barred station answered with its locked sound. Its lamp did not blink and the map did not pulse that I saw; the relay's front gave nothing. (e) Not reached.
+- **R96 to R98: not part of the night.**
+
+### R95's measure
+
+Not met. The measure is a relay inside three minutes and a rifle inside eight, in both parks. Park A met it: relay at 2:20 and rifle at 4:40. Park B did not: relay at 5:10, about two minutes of it spent holding E on the side that does not ask, and no rifle in fifteen minutes. The B station the route leads to stayed barred after its relay was on, and the pack the relay woke killed me 15 s later at the box. I had no rules' positions in either park. I knew the rules' shapes from STATUS, which a stranger would not.
