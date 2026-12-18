@@ -6,9 +6,13 @@
 //   .audit/s4/table/<row>.wav     each render (git-ignored)
 //
 //   node tools/sound/table.ts [match]     only rows whose id has `match` (the .md and .json are then not written)
+//   node tools/sound/table.ts day [match] round five: the first half's sounds (src/soundpage/day.ts) into
+//                                         docs/proof/sound/day.json, day.md and day/<row>.png; `day cues` is
+//                                         every cue without the beds, its pairs and loudness ladder printed, nothing written
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { NIGHT_PROOF } from '../../src/core/data/sound.ts'
+import { BED_SECONDS, DAY_SOUNDS } from '../../src/soundpage/day.ts'
 import { fileOf, type NightSound, NIGHT_SOUNDS } from '../../src/soundpage/night.ts'
 import { spectrogram } from '../../src/soundpage/spectrogram.ts'
 import { bandPass, meter, wav } from './meter.ts'
@@ -137,20 +141,22 @@ export function louderThanDeserved(rows: readonly Row[], by = 3): { readonly id:
 
 const f = (x: number, d = 1): string => (Number.isFinite(x) ? x.toFixed(d) : '-inf')
 
-export function markdown(rows: readonly Row[]): string {
+export function markdown(rows: readonly Row[], half: 'night' | 'day' = 'night'): string {
   const lines = [
     '| row | tells | raised by | reach in the rules | deserves | length s | peak dBFS | RMS dB | LUFS | max | laptop max | band Hz | centre Hz | attack ms | nearest other (colour + shape dB) | picture |',
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows.map((r) => {
       const g = r.reading
       const n = nearest(rows, r)
-      return `| \`${r.id}\` | ${r.tells} | ${r.event} | ${r.reach} | ${r.deserves} | ${f(g.length, 2)} | ${f(g.peakDb)} | ${f(g.rmsDb)} | ${f(g.lufs)} | ${f(g.max)} | ${f(g.laptop)} | ${g.band} | ${Math.round(g.centreHz)} | ${Math.round(g.attack * 1000)} | ${n ? `\`${n.id}\` ${f(n.band)} + ${f(n.shape)}` : ''} | [png](night/${fileOf(r.id)}.png) |`
+      return `| \`${r.id}\` | ${r.tells} | ${r.event} | ${r.reach} | ${r.deserves} | ${f(g.length, 2)} | ${f(g.peakDb)} | ${f(g.rmsDb)} | ${f(g.lufs)} | ${f(g.max)} | ${f(g.laptop)} | ${g.band} | ${Math.round(g.centreHz)} | ${Math.round(g.attack * 1000)} | ${n ? `\`${n.id}\` ${f(n.band)} + ${f(n.shape)}` : ''} | [png](${half}/${fileOf(r.id)}.png) |`
     }),
   ]
   const pairs = confusedPairs(rows)
   const loud = louderThanDeserved(rows)
   return [
-    `Rendered by \`node tools/sound/table.ts\`: each row alone in the night's space, a placed one ${NIGHT_PROOF.aheadMetres} m ahead (heard at its own volume), at ${RATE} Hz. "deserves" is 1 (your life or a man's, a shot, the big one near) to 5 (your feet, the floor) (night.ts \`Deserves\`).`,
+    half === 'day'
+      ? `Rendered by \`node tools/sound/table.ts day\`: each cue alone in the day's space, unplaced (as the builder plays it at the middle of the screen), a pen with its animal; each bed for its first ${BED_SECONDS} s as the builder's park makes it, at ${RATE} Hz. "deserves" is 1 (a verdict, the round's moment) to 5 (the hand's ticks, the bed) (src/soundpage/day.ts).`
+      : `Rendered by \`node tools/sound/table.ts\`: each row alone in the night's space, a placed one ${NIGHT_PROOF.aheadMetres} m ahead (heard at its own volume), at ${RATE} Hz. "deserves" is 1 (your life or a man's, a shot, the big one near) to 5 (your feet, the floor) (night.ts \`Deserves\`).`,
     '',
     ...lines,
     '',
@@ -170,16 +176,17 @@ export function markdown(rows: readonly Row[]): string {
 }
 
 if (import.meta.main) {
-  const match = process.argv[2]
-  const pictures = join(root, 'docs/proof/sound/night')
-  const wavs = join(root, '.audit/s4/table')
+  const half = process.argv[2] === 'day' ? 'day' : 'night'
+  const match = half === 'day' ? process.argv[3] : process.argv[2]
+  const pictures = join(root, `docs/proof/sound/${half}`)
+  const wavs = join(root, half === 'day' ? '.audit/s5/table' : '.audit/s4/table')
   mkdirSync(pictures, { recursive: true })
   mkdirSync(wavs, { recursive: true })
-  const chosen = NIGHT_SOUNDS.filter((r) => !match || r.id.includes(match))
+  const chosen = (half === 'day' ? DAY_SOUNDS : NIGHT_SOUNDS).filter((r) => !match || (match === 'cues' ? !r.id.startsWith('bed:') : r.id.includes(match)))
   const rows: Row[] = await withRenderer(async (render) => {
     const out: Row[] = []
     for (const { make, ...row } of chosen) {
-      const { ints, floats } = await render({ night: row.id, sampleRate: RATE, seed: 1 })
+      const { ints, floats } = await render({ ...(half === 'day' ? { day: row.id } : { night: row.id }), sampleRate: RATE, seed: 1 })
       const reading = readingOf(floats, RATE)
       const mono = Float32Array.from(floats[0]!, (x, i) => (x + floats[1]![i]!) / 2)
       writeFileSync(join(pictures, `${fileOf(row.id)}.png`), png(spectrogram(mono, RATE)))
@@ -193,8 +200,10 @@ if (import.meta.main) {
   if (!match) {
     const kept = new Set(rows.map((r) => `${fileOf(r.id)}.png`))
     for (const name of readdirSync(pictures)) if (!kept.has(name)) rmSync(join(pictures, name))
-    writeFileSync(join(root, 'docs/proof/sound/night.json'), `${JSON.stringify(rows.map((r) => ({ ...r, reading: { ...r.reading, lufs: Number.isFinite(r.reading.lufs) ? r.reading.lufs : null } })), null, 1)}\n`)
-    writeFileSync(join(root, 'docs/proof/sound/night.md'), `# The night's sounds, measured\n\n${markdown(rows)}`)
-    console.log(markdown(rows).split('### ').slice(1).map((s) => `### ${s}`).join('\n'))
+    writeFileSync(join(root, `docs/proof/sound/${half}.json`), `${JSON.stringify(rows.map((r) => ({ ...r, reading: { ...r.reading, lufs: Number.isFinite(r.reading.lufs) ? r.reading.lufs : null } })), null, 1)}\n`)
+    if (half === 'night') writeFileSync(join(root, 'docs/proof/sound/night.md'), `# The night's sounds, measured\n\n${markdown(rows)}`)
+    // The day's table is a section of docs/proof/sound/day.md, between its markers, under the prose written by hand.
+    else writeFileSync(join(root, '.audit/s5/day-table.md'), markdown(rows, 'day'))
   }
+  if (!match || match === 'cues') console.log(markdown(rows, half).split('### ').slice(1).map((s) => `### ${s}`).join('\n'))
 }

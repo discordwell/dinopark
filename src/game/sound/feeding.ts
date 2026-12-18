@@ -1,5 +1,5 @@
 /**
- * Unit `shell`. R89, R91: the animals eating in the night, each a place (held.ts) heard while it eats:
+ * Unit `shell`. R89: the animals eating in the night, each a place (held.ts) heard while it eats:
  * a run of acts drawn at random (FEED in src/core/data/sound.ts), never on a beat, cut the moment
  * its head comes up. Which animals eat, and where, is the scene's (scene.ts `feeding`).
  */
