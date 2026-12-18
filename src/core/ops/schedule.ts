@@ -19,7 +19,7 @@ export const breachRoll = (seed: Seed, day: number, pen: PenId): number => penDa
 /**
  * Rolls each pen with `createRng(seed).fork('ops:day:<day>:pen:<id>')`; on the last day forces the
  * likeliest pens until there have been OPERATIONS.minBreaches. Pens waiting for a replacement skip.
- * Sorted by tick, then pen.
+ * Sorted by tick, then pen, and spaced by `OPERATIONS.sirenQuietSeconds`.
  */
 export function rollDay(seed: Seed, park: OpenPark, risk: RiskRecord, ops: OperationsState, day: number): { readonly tick: Tick; readonly pen: PenId }[] {
   const out: { tick: Tick; pen: PenId }[] = []
@@ -41,5 +41,18 @@ export function rollDay(seed: Seed, park: OpenPark, risk: RiskRecord, ops: Opera
       out.push({ tick: c.tick, pen: c.pen })
     }
   }
-  return out.sort((a, b) => a.tick - b.tick || a.pen - b.pen)
+  return quietBetween(out.sort((a, b) => a.tick - b.tick || a.pen - b.pen))
+}
+
+/**
+ * Each siren at least `OPERATIONS.sirenQuietSeconds` after the one before it and after the day's
+ * start, in order, and none past the day's last tick: pushed later where it came too soon, and
+ * earlier where that would pass the day's end. A day fits three at 10 s; a fourth comes sooner.
+ */
+function quietBetween(sirens: readonly { tick: Tick; pen: PenId }[]): { tick: Tick; pen: PenId }[] {
+  const quiet = OPERATIONS.sirenQuietSeconds * TICK_HZ
+  const ticks = sirens.map((s) => s.tick as number)
+  for (let i = 0; i < ticks.length; i++) ticks[i] = Math.max(ticks[i] as number, (i === 0 ? 0 : (ticks[i - 1] as number)) + quiet)
+  for (let i = ticks.length - 1; i >= 0; i--) ticks[i] = Math.min(ticks[i] as number, i === ticks.length - 1 ? TICKS_PER_DAY - 1 : (ticks[i + 1] as number) - quiet)
+  return sirens.map((s, i) => ({ tick: tickOf(Math.max(0, ticks[i] as number)), pen: s.pen }))
 }

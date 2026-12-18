@@ -190,6 +190,25 @@ describe('a day on the console (r46, r48, r49)', () => {
     expect(Math.min(...counts)).toBeLessThan(OPERATIONS.minBreaches)
   })
 
+  // Round five: with 10 s days a siren came within a second of the last, before its decision was read.
+  test('a siren comes a few seconds of the running clock after the last, across a day\'s end too', () => {
+    const quiet = OPERATIONS.sirenQuietSeconds * TICK_HZ
+    const ops = startOperations(seedOf(9), opening, thrillRisk, 1).ops
+    let gaps = 0
+    for (let seed = 0; seed < 40; seed++) {
+      let last = -quiet
+      for (let day = 1; day <= OPERATIONS.days; day++) {
+        for (const s of rollDay(seedOf(seed), opening, thrillRisk, ops, day)) {
+          const clock = (day - 1) * TICKS_PER_DAY + s.tick
+          expect(clock - last).toBeGreaterThanOrEqual(quiet)
+          last = clock
+          gaps++
+        }
+      }
+    }
+    expect(gaps).toBeGreaterThan(40)
+  })
+
   test('r48: after the fourth console breach, keepers catch the rest', () => {
     const { events, act } = step(dayWith([{ tick: 0, pen: 0 }, { tick: 0, pen: 1 }], OPERATIONS.maxConsoleBreaches - 1), null)
     expect(events.filter((e) => e.kind === 'siren')).toHaveLength(1)
