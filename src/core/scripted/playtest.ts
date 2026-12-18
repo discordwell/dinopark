@@ -4,7 +4,7 @@
  * what attacks on the way with the rifle (never a flare unless told), and finishes when the goal
  * is met. Every tick goes through `advanceBreach`, so the script plays the real rules.
  */
-import type { BreachEvent } from '../../contract/breach.ts'
+import type { BreachEvent, PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
@@ -25,6 +25,8 @@ export interface PlaytestEvent {
   readonly step: number
   /** `headline.walkedCells` when the event happened. */
   readonly walkedCells: number
+  /** Where you stood and looked when it happened (R125: from where a strike begins). */
+  readonly player: PlayerState
   readonly event: BreachEvent
 }
 
@@ -81,7 +83,7 @@ export function playScript(act: BreachAct, steps: readonly PlaytestStep[], maxTi
     ticks++
     for (const event of next.events) {
       if (event.kind === 'footstep' || event.kind === 'holdProgress') continue
-      events.push({ tick: next.state.breach.tick, step, walkedCells: next.state.breach.headline.walkedCells, event: event as BreachEvent })
+      events.push({ tick: next.state.breach.tick, step, walkedCells: next.state.breach.headline.walkedCells, player: next.state.breach.player, event: event as BreachEvent })
     }
     state = next.state
   }

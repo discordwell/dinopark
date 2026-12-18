@@ -135,6 +135,8 @@ function drawsFor(ctx: ParkRead, seed: Seed): LevelDraws {
 // ---------------------------------------------------------------- the cell graph (steps 3 and 4)
 
 const CELLS = SITE.width * SITE.height
+/** Every site cell, in index order. */
+const ALL_SITE_CELLS: readonly SiteCell[] = Array.from({ length: CELLS }, (_, i) => i as SiteCell)
 
 type Adjacency = readonly (readonly { readonly to: SiteCell; readonly cost: number }[])[]
 
@@ -714,8 +716,25 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const beyond = momentRelays.filter((r) => clear(r.cell)).sort((a, b) => count(a) - count(b) || walking(c, a.cell) - walking(c, b.cell) || a.id - b.id)
     return beyond[0]?.cell ?? c
   }
-  const place = (cell: SiteCell, species: PackSpecies, behaviour: LevelPack['behaviour'], strength: number, cause: Cause): void => {
-    packs.push({ id: packId(packs.length), cell: awayFromDoor(cell), species, behaviour, strength: clampStrength(strength), count: FODDER.packSize, cause })
+  /**
+   * PACK_SPAWNS.perRelayMax: a relay already feeding that many hunter packs sends the next to the relay
+   * with the fewest, the nearest on a tie; with every relay full, an escaped pen's own pack feeds outside
+   * its broken gate (round ten: seven hunter packs on the one clear relay of follower seed 34).
+   */
+  const hunters = (cell: SiteCell): number => packs.filter((p) => p.cell === cell && p.species !== 'compy').length
+  const unpiled = (c: SiteCell, gate: SiteCell | null): SiteCell => {
+    if (hunters(c) < PACK_SPAWNS.perRelayMax) return c
+    const room = momentRelays.filter((r) => clear(r.cell) && hunters(r.cell) < PACK_SPAWNS.perRelayMax).sort((a, b) => hunters(a.cell) - hunters(b.cell) || walking(c, a.cell) - walking(c, b.cell) || a.id - b.id)
+    if (room[0] !== undefined) return room[0].cell
+    if (gate === null) return c
+    // Its gate, or the walk cell nearest it out of the door's clear ground with room.
+    const fromGate = toward(gate)
+    const walk = ALL_SITE_CELLS.filter((x) => grid[x] === 'path' && clear(x) && hunters(x) < PACK_SPAWNS.perRelayMax && (fromGate[x] ?? Infinity) < Infinity)
+    return clear(gate) && hunters(gate) < PACK_SPAWNS.perRelayMax ? gate : (walk.sort((a, b) => (fromGate[a] as number) - (fromGate[b] as number) || a - b)[0] ?? c)
+  }
+  const place = (cell: SiteCell, species: PackSpecies, behaviour: LevelPack['behaviour'], strength: number, cause: Cause, gate: SiteCell | null = null): void => {
+    const at = species === 'compy' ? awayFromDoor(cell) : unpiled(awayFromDoor(cell), gate)
+    packs.push({ id: packId(packs.length), cell: at, species, behaviour, strength: clampStrength(strength), count: FODDER.packSize, cause })
   }
   const nearestRelay = (fromCell: SiteCell): LevelRelay | undefined =>
     [...momentRelays].sort((a, b) => walking(fromCell, a.cell) - walking(fromCell, b.cell) || a.id - b.id)[0]
@@ -734,7 +753,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const own = momentRelays.find((r) => r.pen === animal.pen && r.kind === 'exhibit') ?? nearestRelay(gateInside(park, pen).outside)
     if (!own) continue
     const strength = PACKS[species].strength + (ctx.facts.get(animal.pen)?.hungry ? PEN_FACTS.hungryStrength : 0)
-    for (let i = 0; i < n; i++) place(own.cell, species, 'feeding', strength, animal.cause ?? { kind: 'headline' })
+    for (let i = 0; i < n; i++) place(own.cell, species, 'feeding', strength, animal.cause ?? { kind: 'headline' }, gateInside(park, pen).outside)
   }
   const byDoor = [...momentRelays].sort((a, b) => walking(door, a.cell) - walking(door, b.cell) || a.id - b.id)
   for (let i = 0; i < huntingPacks && byDoor.length > 0; i++) place((byDoor[i % byDoor.length] as LevelRelay).cell, 'compy', 'hunting', compy, { kind: 'scatter' })

@@ -9,6 +9,8 @@ import type { SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
 import type { SpeciesId } from '../../../contract/park.ts'
 import type { Collider } from '../../geom/shapes.ts'
+import { lineOfSight } from '../../geom/ray.ts'
+import { levelColliders } from '../../../level/geometry.ts'
 import { FLARE, HEADLINE, LARGE } from '../../data/animals.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { flareId, penId, relayId, tickOf, viewId } from '../../ids.ts'
@@ -19,6 +21,7 @@ import { heldHome, spawnActors, startHeadline } from './spawn.ts'
 import { HOSTILE } from '../../../testing/attention.ts'
 import { corridorWithAnimal } from '../../../testing/levels.ts'
 import { IGNORING, stepAnimals } from './step.ts'
+import { distance } from '../../geom/vec2.ts'
 import { SPECIES, SPECIES_IDS } from '../../data/species.ts'
 import { FENCES } from '../../data/parts.ts'
 import { TRUCE } from '../../data/animals.ts'
@@ -258,11 +261,14 @@ describe("the headline's strikes (r88 to r91)", () => {
   const strikingFrom = (lvl: BreachLevel, p: PlayerState) => run(lvl, { player: p }, Math.ceil(first / 0.25), () => ({ walkedCells: 0.25 }))
 
   it('r91: breaking its line of sight for 5 seconds ends a strike', () => {
-    // A wall that hides you from every cell east of you, and blocks the way.
+    // Walls on every side hide you from every cell and block the way (R125: where one cell can see
+    // you the strike begins there, so only a closed room keeps it unseen).
     const p = at(corridorPoint(8, 10).x, corridorPoint(8, 10).z)
     const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: p.at.x + 1, z: 0 }, max: { x: p.at.x + 2, z: 20 * m } }, blocksMove: true, blocksSight: true }
     const west: Collider = { id: 'v', shape: { kind: 'box', min: { x: p.at.x - 2, z: 0 }, max: { x: p.at.x - 1, z: 20 * m } }, blocksMove: true, blocksSight: true }
-    const lvl: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: [wall, west] } }
+    const north: Collider = { id: 'n', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z - 2 }, max: { x: p.at.x + 2, z: p.at.z - 1 } }, blocksMove: true, blocksSight: true }
+    const south: Collider = { id: 's', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z + 1 }, max: { x: p.at.x + 2, z: p.at.z + 2 } }, blocksMove: true, blocksSight: true }
+    const lvl: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: [wall, west, north, south] } }
     const s = strikingFrom(lvl, p)
     expect(s.headline.phase).toBe('striking')
     const r = run(lvl, { player: p, headline: s.headline }, HEADLINE.loseSightSeconds * TICK_HZ + 1)
@@ -270,20 +276,33 @@ describe("the headline's strikes (r88 to r91)", () => {
     expect(r.headline).toMatchObject({ phase: 'away', strikeIndex: 1 })
   })
 
-  it('r89, section 5: a strike begins 4 to 6 cells from you, at a cell you cannot see when there is one', () => {
-    const p = at(corridorPoint(8, 10).x, corridorPoint(8, 10).z)
-    const open = strikingFrom(level, p)
-    const start = open.events.find((e) => e.kind === 'strikeStart')
-    if (start?.kind !== 'strikeStart') throw new Error('no strike')
-    const cells = Math.hypot(start.from.x - p.at.x, start.from.z - p.at.z) / m
-    expect(cells).toBeGreaterThanOrEqual(HEADLINE.strikeStartCells.min)
-    expect(cells).toBeLessThanOrEqual(HEADLINE.strikeStartCells.max)
-    // A wall west of you hides the cells behind it; the strike begins there.
+  it('r89, section 5, R125: a strike begins 4 to 6 cells from you, where turning shows it: a cell you can see ahead of you first', () => {
+    const cone = (HEADLINE.strikeConeDegrees * Math.PI) / 180
+    const bearing = (p: PlayerState, from: { x: number; z: number }) => {
+      const yaw = Math.atan2(-(from.x - p.at.x), -(from.z - p.at.z))
+      return Math.abs(Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)))
+    }
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const p = { ...at(corridorPoint(8, 10).x, corridorPoint(8, 10).z), yaw }
+      const open = strikingFrom(level, p)
+      const start = open.events.find((e) => e.kind === 'strikeStart')
+      if (start?.kind !== 'strikeStart') throw new Error('no strike')
+      const cells = Math.hypot(start.from.x - p.at.x, start.from.z - p.at.z) / m
+      expect(cells).toBeGreaterThanOrEqual(HEADLINE.strikeStartCells.min)
+      expect(cells).toBeLessThanOrEqual(HEADLINE.strikeStartCells.max)
+      // Section 5 began it at a cell you could not see, so it came from behind you (actors' measure: all 7 large strikes from 120 to 180 degrees behind).
+      expect(bearing(p, start.from)).toBeLessThanOrEqual(cone + 1e-9)
+      expect(lineOfSight(levelColliders(level), start.from, p.at)).toBe(true)
+    }
+    // A hedge hides every cell west of you, where you look: it begins at a cell you can see, behind the hedge's end or behind you.
+    const p = { ...at(corridorPoint(8, 10).x, corridorPoint(8, 10).z), yaw: Math.PI / 2 }
     const hedge: Collider = { id: 'h', shape: { kind: 'box', min: { x: p.at.x - 2 * m, z: 0 }, max: { x: p.at.x - 2 * m + 1, z: 20 * m } }, blocksMove: false, blocksSight: true }
-    const hidden = strikingFrom({ ...level, geometry: { ...level.geometry, colliders: [hedge] } }, p)
+    const lvl = { ...level, geometry: { ...level.geometry, colliders: [hedge] } }
+    const hidden = strikingFrom(lvl, p)
     const hiddenStart = hidden.events.find((e) => e.kind === 'strikeStart')
     if (hiddenStart?.kind !== 'strikeStart') throw new Error('no strike')
-    expect(hiddenStart.from.x).toBeLessThan(p.at.x - 2 * m)
+    expect(hiddenStart.from.x).toBeGreaterThan(p.at.x - 2 * m)
+    expect(lineOfSight(levelColliders(lvl), hiddenStart.from, p.at)).toBe(true)
   })
 
   it('r88: rifle fire does nothing to the headline, and its next strike uses the next distance', () => {
@@ -350,6 +369,25 @@ describe('large animals (r70, r71)', () => {
     const r = run(lvl, { actors: spawnActors(lvl), player: at(corridorPoint(11, 10).x, corridorPoint(11, 10).z) }, 10 * TICK_HZ)
     expect(r.events).toEqual([])
     expect(r.hits).toEqual([])
+  })
+
+  it('R126 (e): one that warns you off its ground first steps LARGE.plantMetres toward you, plants facing you, and is seen to', () => {
+    const lvl = withAnimal('triceratops', 'loose')
+    const p = at(penMiddle.x, penMiddle.z - (TRUCE.blunderMetres - 0.5))
+    const warnTicks = Math.floor(TRUCE.warnBeforeAttackSeconds * TICK_HZ) - 1
+    const r = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: p }, warnTicks)
+    expect(r.results.every((x) => x.attention[0]?.state === 'warning')).toBe(true)
+    const tri = r.actors[0]!
+    expect(tri.planted).toBe(LARGE.plantMetres)
+    expect(distance(penMiddle, tri.at)).toBeCloseTo(LARGE.plantMetres, 1)
+    expect(distance(tri.at, p.at)).toBeCloseTo(TRUCE.blunderMetres - 0.5 - LARGE.plantMetres, 1)
+    // Planted: it moves no more while it warns.
+    const at2 = r.results[Math.ceil((LARGE.plantMetres / LARGE.plantSpeed) * TICK_HZ) + 2]?.actors[0]?.at
+    expect(at2).toEqual(tri.at)
+    expect(r.hits).toEqual([])
+    // Leave its ground and it lets you go, and the plant goes with the warning.
+    const away = run(lvl, { actors: r.actors, attention: r.results.at(-1)!.attention, player: at(corridorPoint(11, 10).x, corridorPoint(11, 10).z) }, 2)
+    expect(away.actors[0]?.planted).toBeUndefined()
   })
 
   it('table 3.5: the stegosaurus swings at you within 1 cell and never chases', () => {

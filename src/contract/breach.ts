@@ -101,6 +101,17 @@ export interface Actor {
    * when the scene ends (COMPANION.sceneSeconds); else he died, and when the busy seconds end it comes on.
    */
   readonly busy?: { readonly seconds: number; readonly dies: boolean }
+  /**
+   * R125 (2026-12-18): seconds a hunting fodder animal has stood in your view without a break
+   * (FODDER.showSeconds); its pack may leap from anywhere once one has stood that long. Absent: 0.
+   */
+  readonly shown?: number
+  /**
+   * R126 (e) (round ten): a large animal that has noticed you (its sight clock running, or warning you
+   * off its ground) takes a step or two toward you and plants: the metres it has stepped so far, up to
+   * LARGE.plantMetres; at that it stands planted, facing you. Absent: not noticing you.
+   */
+  readonly planted?: number
 }
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'
@@ -274,6 +285,10 @@ export interface OpeningState {
   readonly deaths: number
   /** R100: use has been let go since the door was shut, so the next press is a new one. Absent: not yet. */
   readonly useLetGo?: boolean
+  /** Round ten (the brief's step 5): `sinceCut` when you first reached the door this try, where its prompt shows. Absent: not yet. */
+  readonly doorAt?: number
+  /** Round ten (OPENING.stillSeconds): when you first moved after the grab, seconds since the cut. */
+  readonly movedAt?: number
 }
 
 /** R91: a death of the player: what killed them (`headline` for the T. rex's strike) and where they stood. */

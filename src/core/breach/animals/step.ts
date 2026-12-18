@@ -15,7 +15,7 @@ import { COMPANION, HOLDS } from '../../data/breach.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
 import { moveCircle } from '../../geom/move.ts'
-import { distance, sub, type Vec2 } from '../../geom/vec2.ts'
+import { distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
@@ -47,6 +47,8 @@ interface Tick {
   readonly search: ReadonlyMap<ActorId, Vec2>
   /** R123: a member stepped in a moment ago: nothing lands on you. */
   readonly shielded: boolean
+  /** R125: the packs one of which has stood in your view `FODDER.showSeconds`: the rest may come from anywhere. */
+  readonly shownPacks: ReadonlySet<PackId>
 }
 
 /** R43: the truce's resting state. */
@@ -71,6 +73,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     scatter,
     search,
     shielded: input.shielded === true,
+    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && a.mode !== 'dead' && (a.shown ?? 0) >= FODDER.showSeconds - EPSILON).map((a) => a.pack as PackId)),
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
@@ -155,6 +158,10 @@ const scattering = (a: Actor): boolean => a.mode === 'flee' && a.timer > EPSILON
 /** A pack shares one attention; any other actor has its own. */
 const groupOf = (a: Actor): string => (a.pack === null ? `a${a.id}` : `p${a.pack}`)
 
+/** Round ten (TRUCE.heedSeconds): unarmed, a warning by a loud act (not a relay's call) is one you can heed. */
+const heeds = (input: AnimalTickInput, was: ActorAttention): boolean =>
+  input.unarmed === true && was.state === 'warning' && was.seconds > 0 && isNoise(was.by) && was.by !== 'relay'
+
 /** A loud act's kind, as an attention's cause (R54). */
 const isNoise = (by: ActorAttention['by']): by is NoiseKind => by === 'shot' || by === 'sprint' || by === 'flare' || by === 'relay'
 
@@ -184,7 +191,10 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     // R61, R73, R81: a warning that turns (a loud act's, or any cause's before its first hostility) counts down, then turns.
     if (was.state === 'warning' && was.seconds > EPSILON) {
       const turnsIn = was.seconds - TICK_SECONDS
-      return turnsIn > EPSILON ? { ...was, seconds: turnsIn, noticed } : { state: 'hostile', seconds: hostileFor(was.by), by: was.by, noticed }
+      if (turnsIn > EPSILON) return { ...was, seconds: turnsIn, noticed }
+      // Round ten (TRUCE.heedSeconds): unarmed, a loud act's warning heeded lapses.
+      if (heeds(input, was)) return { ...IGNORING, noticed }
+      return { state: 'hostile', seconds: hostileFor(was.by), by: was.by, noticed }
     }
     // R89: a truce pack that has noticed you only looks (`animalLooks`, below).
     if (noticed >= HUNTER_SIGHT.warnSeconds - EPSILON && !truce.has(groupOf(a))) return { state: 'warning', seconds: 0, by: 'sight', noticed }
@@ -212,8 +222,14 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     // one (R72), no plant-eater, no held exhibit.
     const hearers = alive.filter((a) => hears(a, noise.at, noise.cells) && huntsBySight(a.kind) && !(a.pack === null && heldAt(level, a)))
     const awake = [...new Set(hearers.map(groupOf))].filter((key) => inGroup(key).some((a) => attention[a.id]?.state !== 'ignoring'))
-    // Those already awake hear it: the hostile stay hostile and come again.
-    for (const key of awake) for (const a of inGroup(key)) if (attention[a.id]?.state === 'hostile') turn(a, seconds, noise.kind)
+    // Those already awake hear it: the hostile stay hostile and come again; unarmed, one warned by an
+    // earlier loud act that you kept on past TRUCE.heedSeconds turns now (round ten).
+    for (const key of awake) {
+      for (const a of inGroup(key)) {
+        const was = input.attention[a.id] ?? IGNORING
+        if (attention[a.id]?.state === 'hostile' || (noise.kind !== 'relay' && heeds(input, was) && (was.warned ?? 0) >= TRUCE.heedSeconds - EPSILON)) turn(a, seconds, noise.kind)
+      }
+    }
     if (noise.kind === 'relay') {
       // R87: the relay has come on. Every pack feeding at it, and the nearest other group that hears it
       // when none is awake (R73), comes to the relay, warning; the hostile stay hostile.
@@ -430,7 +446,17 @@ function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
   return { ...free, mode: 'dead', timer: 0 }
 }
 
+/** R125: what counts as standing in your view is counted only while it hunts you; back at its food it starts again. */
+const HUNTING_MODES: readonly Actor['mode'][] = ['alert', 'stalk', 'crouch', 'leap']
+
 function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
+  const next = fodderStep(t, given, alerted)
+  if (next.shown === undefined || HUNTING_MODES.includes(next.mode)) return next
+  const { shown: _gone, ...rest } = next
+  return rest
+}
+
+function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
   if (given.busy !== undefined) return busyWith(t, given, given.busy)
   // Round nine (FODDER.standoffSeconds): hunting you a minute without reaching you, it gives up.
@@ -489,11 +515,17 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const seen = !t.packSafe && (sees(t, a.at) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
-      if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON) {
-        return { ...a, mode: 'crouch', timer: FODDER.crouchSeconds, facing: yawTo(a.at, t.player.at) }
+      // R125: the first of its pack to leap has stood in your view first; after it, any may.
+      const shown = inView(t, a.at) ? (a.shown ?? 0) + dt : 0
+      const flank = a.pack !== null && t.shownPacks.has(a.pack)
+      if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && (flank || shown >= FODDER.showSeconds - EPSILON)) {
+        return { ...a, shown, mode: 'crouch', timer: FODDER.crouchSeconds, facing: yawTo(a.at, t.player.at) }
       }
-      const moved = t.packSafe ? a : walkTo(t, a, t.player.at, speedOf(a.kind))
-      return { ...moved, timer: unseen }
+      if (t.packSafe) return { ...a, shown, timer: unseen }
+      if (flank) return { ...walkTo(t, a, t.player.at, speedOf(a.kind)), shown, timer: unseen }
+      const { spot, inSight } = showSpot(t, a)
+      const moved = distance(a.at, spot) <= 0.25 ? a : walkTo(t, a, spot, inSight ? Math.min(FODDER.showSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      return { ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }
     }
     case 'crouch': {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt, facing: yawTo(a.at, t.player.at) }
@@ -518,6 +550,38 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   }
 }
 
+/** The signed angle from yaw `from` to yaw `to`, in (-pi, pi]. */
+function turnFrom(from: number, to: number): number {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from))
+}
+
+/** R125: it stands in your view: within `FODDER.stalkMetres`, `FODDER.viewDegrees` either side of your line of look, nothing between. */
+function inView(t: Tick, at: Vec2): boolean {
+  const gap = distance(at, t.player.at)
+  if (t.packSafe || gap > FODDER.stalkMetres + EPSILON || gap <= EPSILON) return false
+  return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (FODDER.viewDegrees * Math.PI) / 180 + EPSILON && sees(t, at)
+}
+
+/**
+ * R125: where the first of a pack to leap goes before it does: `FODDER.showMetres` in front of you,
+ * `FODDER.showDegrees` left of your line of look, its pack fanned from there; from outside your view it
+ * comes round, `FODDER.circleDegrees` of arc at a time. `inSight`: it is near enough the spot's bearing
+ * to walk the rest.
+ */
+function showSpot(t: Tick, a: Actor): { spot: Vec2; inSight: boolean } {
+  const p = t.player
+  const pack = a.pack === null ? undefined : t.level.packs.find((x) => x.id === a.pack)
+  const fan = pack === undefined ? 0 : (indexInPack(t.level, a) - (pack.count - 1) / 2) * COMPANION.fanDegrees
+  const want = p.yaw + ((FODDER.showDegrees + fan) * Math.PI) / 180
+  const now = yawTo(p.at, a.at)
+  const off = turnFrom(now, want)
+  const step = (FODDER.circleDegrees * Math.PI) / 180
+  const inSight = Math.abs(off) <= step + EPSILON
+  const yaw = inSight ? want : now + Math.sign(off) * step
+  const r = inSight ? FODDER.showMetres : Math.max(FODDER.showMetres, Math.min(distance(a.at, p.at), FODDER.circleMetres))
+  return { spot: { x: p.at.x - Math.sin(yaw) * r, z: p.at.z - Math.cos(yaw) * r }, inSight }
+}
+
 // ---------------------------------------------------------------- large animals (r70, r71, r82, section 5)
 
 function stepLarge(t: Tick, a: Actor): Actor {
@@ -534,14 +598,17 @@ function stepLarge(t: Tick, a: Actor): Actor {
   if (flare && a.mode !== 'rest') return { ...walkTo(t, a, flare.at, speedOf(a.kind)), mode: 'lured' }
   if (a.mode === 'lured') return { ...a, mode: 'home' }
 
+  if (a.mode !== 'wander' && a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
   const inTerritory = t.playerCell !== null && territoryOf(t.level, a).has(t.playerCell)
   const cells = distance(a.at, t.player.at) / t.level.cellWorldMetres
   const dt = TICK_SECONDS
   switch (a.mode) {
     case 'wander': {
       const att = attentionOf(t, a)
-      // R81: you on its ground, it stands and faces you, warning, until you go or it turns.
-      if (att.state === 'warning' && att.by === 'ground' && !t.safe) return { ...a, facing: yawTo(a.at, t.player.at) }
+      // R81: you on its ground, it faces you, warning, until you go or it turns; R59: a large hunter whose
+      // sight clock runs stops and faces you. R126 (e): first it steps toward you and plants.
+      if (!t.safe && ((att.state === 'warning' && att.by === 'ground') || (role.kind === 'large' && att.state === 'ignoring' && att.noticed > EPSILON))) return plantToward(t, a)
+      if (a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
       // R50: the gentle giant ignores you, loud or quiet; it stamps only on what blunders under it,
       // and (R81) only once its warning is done. The coordinator's ruling of 2026-12-17 13:15Z: warned
       // by the companion, it shadows you as the rest do; its stamp takes `LARGE.stampSeconds`.
@@ -554,8 +621,6 @@ function stepLarge(t: Tick, a: Actor): Actor {
       }
       // R55: warned, it shadows you through its ground.
       if (att.state === 'warning' && !t.safe && inTerritory) return shadow(t, a, LARGE.wanderSpeed)
-      // R59: a large hunter whose sight clock runs stops and faces you.
-      if (att.state === 'ignoring' && att.noticed > EPSILON && !t.safe) return { ...a, facing: yawTo(a.at, t.player.at) }
       if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a.at)) return wander(t, a, territoryOf(t.level, a))
       // R54, R81: it attacks only once hostile, which comes only after its warning.
       if (att.state !== 'hostile') return wander(t, a, territoryOf(t.level, a))
@@ -807,23 +872,27 @@ function newestFlare(t: Tick): Flare | null {
 const OPEN_GROUND: readonly CellKind[] = ['path', 'open', 'forest', 'emptyPen']
 
 /**
- * Section 5: the nearest walkable cell 4 to 6 cells from you that you cannot see; when you can see
- * every one, the nearest of them; ties go to the lower cell index.
+ * Section 5, R125: the nearest walkable cell 4 to 6 cells from you that you can see within
+ * `HEADLINE.strikeConeDegrees` of your line of look; failing that the nearest you can see; failing that
+ * the nearest; ties go to the lower cell index.
  */
 function strikeStart(t: Tick): Vec2 {
   const { level, player } = t
   const m = level.cellWorldMetres
   const { min, max } = HEADLINE.strikeStartCells
-  const ring: { at: Vec2; d: number; hidden: boolean }[] = []
+  const cone = (HEADLINE.strikeConeDegrees * Math.PI) / 180 + EPSILON
+  const ring: { at: Vec2; d: number; seen: boolean; ahead: boolean }[] = []
   level.grid.forEach((kind, c) => {
     if (!OPEN_GROUND.includes(kind)) return
     const at = cellCentreWorld(c as SiteCell, m)
     const d = distance(at, player.at) / m
     if (d < min - EPSILON || d > max + EPSILON) return
-    ring.push({ at, d, hidden: !lineOfSight(levelColliders(level), at, player.at) })
+    const seen = lineOfSight(levelColliders(level), at, player.at)
+    ring.push({ at, d, seen, ahead: seen && Math.abs(turnFrom(player.yaw, yawTo(player.at, at))) <= cone })
   })
-  const hidden = ring.filter((r) => r.hidden)
-  const pool = hidden.length > 0 ? hidden : ring
+  const ahead = ring.filter((r) => r.ahead)
+  const seen = ring.filter((r) => r.seen)
+  const pool = ahead.length > 0 ? ahead : seen.length > 0 ? seen : ring
   let best = pool[0]
   for (const r of pool) if (best && r.d < best.d - EPSILON) best = r
   return best?.at ?? penCentre(level, level.headline.pen)
@@ -845,6 +914,23 @@ function yawTo(a: Vec2, b: Vec2): number {
 function ahead(t: Tick, at: Vec2, facing: number, speed: number): Vec2 {
   const step = speed * TICK_SECONDS
   return moveCircle(levelColliders(t.level), at, { x: -Math.sin(facing) * step, z: -Math.cos(facing) * step }, t.level.geometry.agentRadius).position
+}
+
+/** R126 (e): a step or two toward you at LARGE.plantSpeed, LARGE.plantMetres in all, then planted, facing you. */
+function plantToward(t: Tick, a: Actor): Actor {
+  const done = a.planted ?? 0
+  const left = Math.min(LARGE.plantMetres - done, distance(a.at, t.player.at) - REACH.largeMetres - 0.5)
+  const facing = yawTo(a.at, t.player.at)
+  if (left <= EPSILON) return { ...a, facing, planted: LARGE.plantMetres }
+  const step = Math.min(left, LARGE.plantSpeed * TICK_SECONDS)
+  const at = moveCircle(levelColliders(t.level), a.at, scale(forward(facing), step), t.level.geometry.agentRadius).position
+  const moved = distance(a.at, at)
+  return { ...a, at, facing, planted: moved < step / 2 ? LARGE.plantMetres : done + step }
+}
+
+function withoutPlanted(a: Actor): Actor {
+  const { planted: _, ...rest } = a
+  return rest
 }
 
 function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {

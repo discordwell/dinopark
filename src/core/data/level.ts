@@ -79,6 +79,13 @@ export const PACK_SPAWNS = {
    */
   routeSeeCells: 1.5,
   routeGapCells: 5,
+  /**
+   * Round ten, step 7 (core's wide check: follower seeds 30 and 60 at the end of the game, five packs and
+   * four on one relay; a first-timer hid 47 minutes in the station beside one): no relay feeds more than
+   * `perRelayMax` hunter packs; one more goes to the relay with the fewest, the nearest on a tie, and with
+   * none left to its own pen's broken gate.
+   */
+  perRelayMax: 2,
 } as const
 
 /**
@@ -99,15 +106,19 @@ export const LEVEL_WORLD = {
    * dome (building.bunker's radius) in `domeSegments` straight pieces, open where its doorway is drawn,
    * |X| < `centerDoorHalfWidth` m on the side toward its door; the strongpoint by its drawn square
    * (building.strongpoint), its doorway `doorWidth` wide toward its door. An open pen gate (gate.pen,
-   * `open`) collides its two leaves and hanging arm: its full span less the passage |X| <
-   * `openGate.passageHalfWidth` m, from `openGate.fromMetres` inside the fence to `toMetres` outside it.
-   * The dome's doorway is 2 m each side (drawn 1.7): the walking grid (1 m cells, clear by the agent's
+   * `open`) collides where it is drawn (R126 (c), 2026-12-18): its piers along the fence line from
+   * `openGate.hingeAlong` to the gate's half span, `pierThickness` thick, and each leaf from its hinge
+   * (`hingeAlong` either side, `hingeOut` toward the walk) `leafMetres` long, swung `swingRadians` out
+   * toward the walk, `leafThickness` thick (src/assets/looks/brochure/assets/gate.pen.ts: hinged at
+   * +-2.72, 0.19, 2.72 long, swung 0.98 and 1.11 rad; the reinforced pair at +-2.64, 0.97 and 1.09).
+   * (It was a box each side from 3.1 m inside the fence to 3 m outside it, |X| > 0.85: a 1.7 m way
+   * through a gate drawn 2.6 m open, and 3 m of nothing drawn on the pen's side.) The dome's doorway is 2 m each side (drawn 1.7): the walking grid (1 m cells, clear by the agent's
    * radius from every point of a cell) closed 1.7 and sealed the careful park's spare center, so the
    * scripted player who went in for a save never came out (careful seed 13, round seven).
    */
   domeSegments: 24,
   centerDoorHalfWidth: 2,
-  openGate: { passageHalfWidth: 0.85, fromMetres: 3.1, toMetres: 3 },
+  openGate: { hingeAlong: 2.72, hingeOut: 0.19, leafMetres: 2.72, swingRadians: 1.11, leafThickness: 0.3, pierThickness: 0.6 },
   /**
    * Look's ask of 2026-12-18 01:06Z: what stands at a viewing point is solid where it is drawn. A
    * relay's case (relay.box, 1.4 by 0.9 m) is a circle of `relayCaseRadius` at its box point. A
