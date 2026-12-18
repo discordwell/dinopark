@@ -524,26 +524,15 @@ export const MAN_ROUTE = {
 } as const
 
 /**
- * R95(c), light leads: the next thing on the man's route draws larger than its kind, `scale` times
- * its mark (src/game/scene/lead.ts): before the relay is on, its dead red pair, so from the map's spot
- * it is the plainest light (the strongpoint's far sweep excepted); once on, the panes of the station
- * it woke, the brightest thing in view from the relay, while you are unarmed (R122). A mark counts as the
- * stop's within `withinCells` site cells of its cell's centre. Round ten: the edge chevron aims along the walk,
- * at its next bend, passing on to the one after within `bendCells` site cells of it.
- */
-export const LEAD = { bendCells: 0.75 } as const
-
-/**
  * R126 (a), one lead (2026-12-18, strangers E and F could not read "red and white ◆⚡, red and white ∨, a red
  * bracket, a lamp with a beam, red and white edge chevrons"): the night's one mark in the air is the lead's
  * chevron, in one `colour` (the paper's white: red is for what can hurt you), over the next place to go or at the
- * frame's edge, gone within `atMetres` of the place itself. The kinds of light in `unmarked` draw no mark at
+ * frame's edge, gone once something happens where you stand (round twelve: E's prompt, a door). The kinds of light in `unmarked` draw no mark at
  * night: their places cannot be used (a relay already on, the command center, the shut visitor center, the
  * strongpoint's searchlight, which was read as a station and as the way out).
  */
 export const ONE_LEAD = {
   colour: [0.94, 1, 0.97],
-  atMetres: 6,
   unmarked: ['live', 'command', 'visitor', 'rescue'],
 } as const
 
@@ -861,3 +850,14 @@ export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const
  * left out: it stops a walk on the cells its tiles are drawn on, and is seen, not met.
  */
 export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.5], reachMetres: 0.4 } as const
+
+/**
+ * Round twelve (R126 (a), 12:46Z: "the chevron stands only over the place where E or the door works"; the
+ * coordinator's 09:57Z: the lead goes the way a person can walk): the lead's way (src/core/view/way.ts) is the
+ * rules' nav grid from where you stand, ground off the walk dearer by `offWalkCost` (the careful player's), and
+ * it heads for the farthest point down that way you can walk straight to, at most `lookaheadMetres` on and at
+ * least `nearestMetres` (round a near corner, the way's next metres). The
+ * station's place is its cell, `stationReach` metres round its middle (you are in it once inside the cell). The way
+ * to a relay or the doorway ends `inset` metres inside the hand's reach, so the walk stops where the prompt shows.
+ */
+export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, stationReach: 5, inset: 0.5 } as const

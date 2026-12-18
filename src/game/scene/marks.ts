@@ -205,14 +205,23 @@ export function createMarks(print: NightPrint): Marks {
         }
       }
       // R126 (a), one lead: one chevron of one colour over the next place to go, the same chevron at the frame's edge
-      // when that place is out of view, and gone once you are at it (ONE_LEAD.atMetres), where the place's own light
-      // and its prompt take over. Round ten: it aims along the walk (lead.toward, the next bend), so walking at it
-      // keeps you on the way.
-      if (lead && Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z) > ONE_LEAD.atMetres) {
-        view.set(lead.toward.x, LEAD_POINTER.height, lead.toward.z).applyMatrix4(camera.matrixWorldInverse)
+      // when that place is out of view. Round twelve (R126's addition of 12:46Z, "the V stands only over the place
+      // where E or the door works"): the V stands over the place itself, and only while it is a straight walk away
+      // (lead.clear) and in the frame; on the way there the lead is the edge arrow alone, on the frame's border in
+      // the direction of the walk's next point (lead.toward), a compass that slides round the border as you turn and
+      // never hangs over a spot. It goes once something happens where you stand (lead.here: E's prompt, a door).
+      if (lead && !lead.here) {
+        view.set(lead.x, LEAD_POINTER.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
         projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-        const at = edgePointer(projected.x, projected.y, view.z >= 0)
-        count('chevron')
+        const over = lead.clear && view.z < 0 && Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1
+        let at: ReturnType<typeof edgePointer>
+        if (over) at = edgePointer(projected.x, projected.y)
+        else {
+          const aim = lead.clear ? lead : lead.toward
+          view.set(aim.x, camera.position.y, aim.z).applyMatrix4(camera.matrixWorldInverse)
+          at = compassPointer(Math.atan2(view.x, -view.z))
+        }
+        count(over ? 'chevron' : 'edgeArrow')
         const c = ONE_LEAD.colour
         const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
         // Behind you it beats (stranger C: a still chevron at the side "did not move when I turned 400 px, so for the
@@ -242,17 +251,25 @@ type Strike = (right: number, up: number, width: number, height: number, value: 
 
 /**
  * Round nine (stranger B: "keep a marker for the next switch on screen at any distance"); R126 (a): where the
- * lead's chevron sits, in the frame's device coordinates, and the way it points (a unit step in the same
- * coordinates). In the frame, `above` over its place, pointing down at it; off the frame, on the frame's edge
- * towards it; behind you, at the side you would turn to (`behind`).
+ * lead's V sits over its place in the frame, in the frame's device coordinates, `above` it and pointing down (a
+ * unit step in the same coordinates). Round twelve: off the frame or on the way, the lead is `compassPointer`.
  */
-export function edgePointer(ndcX: number, ndcY: number, behind: boolean): { x: number; y: number; ux: number; uy: number; behind: boolean } {
+export function edgePointer(ndcX: number, ndcY: number): { x: number; y: number; ux: number; uy: number; behind: boolean } {
+  return { x: ndcX, y: Math.min(ndcY + LEAD_POINTER.above, LEAD_POINTER.edgeY), ux: 0, uy: -1, behind: false }
+}
+
+/**
+ * Round twelve (stranger H: "the edge arrow flipped sides as I passed"): the edge arrow as a compass on the frame's
+ * border for a bearing (radians from straight ahead, positive to the right): straight ahead at the top's middle
+ * pointing up, to the right on the right edge pointing right, behind at the bottom's middle pointing down, and
+ * sliding round the border between, so walking past a place carries it down one side and it never jumps across.
+ * Past a quarter turn (`behind`) it beats.
+ */
+export function compassPointer(bearing: number): { x: number; y: number; ux: number; uy: number; behind: boolean } {
   const P = LEAD_POINTER
-  if (!behind && Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1, behind: false }
-  const [dx, dy] = behind ? [ndcX <= 0 ? 1 : -1, 0] : [ndcX, ndcY]
-  const d = Math.hypot(dx, dy) || 1
+  const [dx, dy] = [Math.sin(bearing), Math.cos(bearing)]
   const k = 1 / Math.max(Math.abs(dx) / P.edgeX, Math.abs(dy) / P.edgeY)
-  return { x: dx * k, y: dy * k, ux: dx / d, uy: dy / d, behind }
+  return { x: dx * k, y: dy * k, ux: dx, uy: dy, behind: Math.abs(bearing) > Math.PI / 2 }
 }
 
 /**
