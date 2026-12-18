@@ -5,6 +5,7 @@ import {
   gold,
   ink,
   animalRig,
+  ease,
   shadowStep,
   lemon,
   orange,
@@ -291,7 +292,7 @@ function tyrant(press: Press) {
     return [thigh, calf, foot]
   }
   const legs = twins(press, root, legParts())
-  const lengths: Record<string, number> = { idle: 4, walk: 1.72, run: 1.07, attack: 1.42, roar: 3, death: 2, eat: 2.7, warn: 2.8 }
+  const lengths: Record<string, number> = { idle: 4, walk: 1.72, run: 1.07, attack: 1.42, roar: 3, death: 2, eat: 2.7, warn: 2.8, seize: 3.1 }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
   rig.scale.x = 0.93
@@ -313,12 +314,28 @@ function tyrant(press: Press) {
     trunk.rotation.y = 0.029 * Math.sin(phase)
     tail.rotation.y = 0.19 * Math.sin(phase + 0.37)
     tail.rotation.x = 0.081 * Math.cos(phase)
+    head.rotation.order = 'XYZ'
     head.rotation.y = (press.night ? -0.355 : 0.12) + 0.17 * Math.sin(phase)
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
     const heave = trunk.position.y
-    if (clip === 'eat') {
+    if (clip === 'seize') {
+      // The subject stays broadside. Hoist by the saddle, let go and
+      // swivel just the head toward the witness before feeding.
+      const catchPrey = ease(t / .58)
+      const lift = ease((t - .59) / .36)
+      const release = ease((t - .98) / .21)
+      const stare = ease((t - 1.02) / .37) * (1 - ease((t - 2.49) / .42))
+      const feed = ease((t - 2.58) / .52)
+      const lean = .23 + .38 * (1 - ease(t / .27)) + .34 * catchPrey - .42 * lift + .75 * feed
+      trunk.rotation.set(lean, .25 * stare, 0)
+      trunk.position.y += 3.26 * (1 - Math.cos(lean))
+      trunk.position.z = -3.26 * Math.sin(lean)
+      tail.rotation.x = -lean - .14
+      head.rotation.set(.27 - lean - .13 * lift + .25 * stare + .14 * feed, 1.27 * stare, 0, 'YXZ')
+      jaw.rotation.x = .79 - .55 * ease((t - .46) / .18) + .31 * release - .38 * ease((t - 1.22) / .17)
+    } else if (clip === 'eat') {
       // The trunk's origin is on the floor. Pitch it about the hips and
       // counterbalance with the tail, keeping the knees under the sockets.
       const dip = 0.902 + 0.038 * Math.cos(phase)

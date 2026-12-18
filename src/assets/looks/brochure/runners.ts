@@ -388,7 +388,7 @@ export function runner(press: Press, d: Runner) {
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
-  const display = d.tiny ? warningDisplay([jaw, trunk]) : warningDisplay([jaw, trunk], head, d.sickle)
+  const display = d.tiny ? warningDisplay([jaw, trunk]) : warningDisplay([jaw, trunk], head, d.sickle, press.night)
   balance.add(trunk)
   trunk.add(head, tail)
   head.add(jaw)

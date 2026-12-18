@@ -4,7 +4,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { lookStock, nightDefaults, poseShadow, batchPack, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { detail as faces } from '../../assets/looks/brochure/ui/detail.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
-import { animalGaze, eyePairs, approachFace, type Gaze } from '../../assets/looks/brochure/index.ts'
+import { stageBite, animalGaze, eyePairs, approachFace, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { EYES, NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../../core/data/animals.ts'
 import { COMPANION, PLAYER } from '../../core/data/breach.ts'
@@ -67,12 +67,20 @@ export async function shoot(id:Subject,i:number){
     camera.rotation.set(pitch,yaw,0,'YXZ')
     put('ground.park',at.x,at.z)
     if(id==='bite')put('ground.path',at.x,at.z+11,'',0,0,.01,5)
+    const members=new Map<string,ReturnType<typeof put>>()
     for(const e of frame.set){
       const a=put(e.asset,e.at.x,e.at.z,e.clip??'',e.clipTime,e.facing,e.at.y,e.variant)
       a.root.scale.setScalar(e.scale)
+      members.set(e.key,a)
       if(e.asset==='bunker.console')lamps.push(...worldLights(a.root))
     }
-    for(const l of frame.lamps)lamps.push([l.at.x,P.lampHeight,l.at.z,P.power.walkLamp])
+    for(const l of frame.lamps)if(!l.key.startsWith('lamp:opening:pair'))lamps.push([l.at.x,P.lampHeight,l.at.z,P.power.walkLamp])
+    if(id==='bite'){
+      const mark={x:at.x,y:0,z:at.z+10}
+      const eyes=stageBite(members.get('opening:large')!,members.get('opening:small')!,mark,pi,clock)
+      if(eyes)points.push(eyes)
+      lamp(mark.x+3.2,mark.z+1.35)
+    }
   }else if(id==='detail'||id==='roster'||id==='tracks'){
     walk()
     lamp(-2,1.8)
