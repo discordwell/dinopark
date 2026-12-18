@@ -1,0 +1,186 @@
+/**
+ * The smallest honest bridge from the new builder's park to the night as it is today: an FbPark
+ * written as the old core's ParkState, then handed to the test door's `cutAt`, which supplies what
+ * the night cannot do without, values the park as the bell would and starts the breach. Works on a
+ * park at any round (after Seed and Series A as well as after the IPO).
+ *
+ * What maps and what does not:
+ * - pens keep their id, species and corner; wire, electric and moat are fence tiers 1, 2 and 3;
+ * - each seen pen gets a viewing platform on its front, the cell where guests stand (04 3.1);
+ * - the guest path and the keeper lane become the ordered walk, a tour from the visitor center's
+ *   door out along every branch and back (the order means nothing now; the night has no lane yet,
+ *   so the lane is walked like the path, or a station across the river would be cut off);
+ * - the control room is the command center (the first placed; the others are other centers), the
+ *   staff shelter the strongpoint, each station a station, each standing on the cell of its 2 by 2
+ *   footprint beside its door; armouries are not carried (the night has no s.11 yet);
+ * - the yards are not carried, and the lane only as walk: gameplay's 07:50Z ask names the lane as one
+ *   more kind of way and the yards as errand sites (`cutOf` gives them as data).
+ * - a park with no control room or no shelter (any before the licence) gets each on the free open
+ *   cell nearest the visitor center's door, unpaid, as the cut supplies what the night needs;
+ * - cash is the one funding round; the detail is the roster.
+ */
+import type { BuildAct, GameState } from '../../contract/game.ts'
+import type { Seed, SiteCell } from '../../contract/ids.ts'
+import type { FenceTier, ParkState, PenState, ViewState } from '../../contract/park.ts'
+import { ROSTER } from '../data/risk.ts'
+import { RULES_VERSION } from '../data/rules.ts'
+import { memberId, penId, viewId } from '../ids.ts'
+import { newRisk } from '../park/newPark.ts'
+import { cutAt, type Cut } from '../testing/cut.ts'
+import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
+import { reading } from './hand.ts'
+import { KIND, N, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
+
+const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
+
+const cell = (c: number): SiteCell => c as SiteCell
+
+/** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
+function doorSide(b: FbBuilding): SiteCell {
+  const door = doorOf(b)
+  const inside = squareCells(b.corner, BUILDING_SIDE)!
+  return cell(inside.find((c) => Math.abs((c % W) - (door % W)) + Math.abs(((c / W) | 0) - ((door / W) | 0)) === 1) ?? inside[0]!)
+}
+
+const neighbours4 = (c: number): number[] => {
+  const x = c % W, out: number[] = []
+  if (x > 0) out.push(c - 1)
+  if (x < W - 1) out.push(c + 1)
+  if (c - W >= 0) out.push(c - W)
+  if (c + W < N) out.push(c + W)
+  return out
+}
+
+/**
+ * The guest path and the keeper lane as one walk: a depth-first tour of a breadth-first tree over
+ * their cells from the visitor center's door, out along each branch and back. The night has no
+ * lane yet, and a station or yard the lane reaches across the river must stay reachable there, so
+ * the lane is walked like the path. Where the lane does not touch the path, the shortest run of
+ * free dry cells joins them.
+ */
+function tourOf(park: FbPark, root: number, spots: ReadonlyMap<number, number>): number[] {
+  const on = new Uint8Array(N)
+  for (let c = 0; c < N; c++) if (isPath(park.kind[c]!) || isLane(park.kind[c]!)) on[c] = 1
+  const joinable = (c: number): boolean => park.kind[c] === KIND.free && park.terrain[c] !== 'water'
+  // Join every part of the network to the visitor center's: grow from what is reached over free dry cells.
+  for (;;) {
+    const seen = new Int32Array(N).fill(-2)
+    const queue = [root]
+    seen[root] = -1
+    for (let i = 0; i < queue.length; i++) for (const n of neighbours4(queue[i]!)) if (on[n] && seen[n] === -2) { seen[n] = queue[i]!; queue.push(n) }
+    const missing = Array.from({ length: N }, (_, c) => c).filter((c) => on[c] && seen[c] === -2)
+    if (!missing.length) break
+    // The shortest run from the reached network to any cell not yet reached.
+    const from = new Int32Array(N).fill(-2)
+    const q = [...queue]
+    for (const c of q) from[c] = -1
+    let hit = -1
+    for (let i = 0; i < q.length && hit < 0; i++) {
+      for (const n of neighbours4(q[i]!)) {
+        if (from[n] !== -2) continue
+        if (on[n]) { from[n] = q[i]!; hit = n; break }
+        if (joinable(n)) { from[n] = q[i]!; q.push(n) }
+      }
+    }
+    if (hit < 0) break // a part no dry run can reach stays off the night's walk
+    for (let c = from[hit]!; c >= 0 && !on[c]; c = from[c]!) on[c] = 1
+  }
+  const children = new Map<number, number[]>()
+  const seen = new Uint8Array(N)
+  const queue = [root]
+  seen[root] = 1
+  for (let i = 0; i < queue.length; i++) {
+    for (const n of neighbours4(queue[i]!)) {
+      if (!on[n] || seen[n]) continue
+      seen[n] = 1
+      queue.push(n)
+      children.set(queue[i]!, [...(children.get(queue[i]!) ?? []), n])
+    }
+  }
+  const walk: number[] = []
+  const visit = (c: number, parent: number): void => {
+    walk.push(c)
+    // Two pens may face one spot: the walk steps off and back once more for each, since the old
+    // rules read a stop's moment as the run of walk cells on its spot (a glass tunnel's span).
+    const off = parent >= 0 ? parent : children.get(c)?.[0]
+    for (let i = 1; off !== undefined && i < (spots.get(c) ?? 0); i++) walk.push(off, c)
+    for (const k of children.get(c) ?? []) {
+      visit(k, c)
+      walk.push(c)
+    }
+  }
+  visit(root, -1)
+  return walk
+}
+
+/**
+ * A free open cell for a building the night needs and the park lacks, nearest the visitor center's
+ * door (the old core's follower finds no legal place on some young parks: its rules are not these).
+ */
+function freeNear(park: FbPark, from: number, taken: ReadonlySet<number>): SiteCell | null {
+  let bestCell = -1, bestD = Infinity
+  for (let c = 0; c < park.kind.length; c++) {
+    if (park.kind[c] !== KIND.free || park.terrain[c] !== 'open' || taken.has(c)) continue
+    const d = cheb(c, from)
+    if (d < bestD) { bestD = d; bestCell = c }
+  }
+  return bestCell >= 0 ? cell(bestCell) : null
+}
+
+/** The FbPark as the old core's ParkState, before the cut supplies anything. */
+export function parkStateOf(park: FbPark): ParkState {
+  const vc = buildingsOf(park, 'visitorCenter')[0]!
+  const lab = buildingsOf(park, 'lab')[0]!
+  const controls = buildingsOf(park, 'control')
+  const shelter = buildingsOf(park, 'shelter')[0]
+  const pens: PenState[] = park.pens.map((p) => ({ id: penId(p.id), species: p.species, corner: cell(p.corner), tier: TIER[p.fence], dve: 0 }))
+  let nextId = park.nextId
+  const views: ViewState[] = []
+  for (const r of reading(park).pens) {
+    if (!r.seen) continue
+    views.push({ id: viewId(nextId++), pen: penId(r.pen.id), kind: 'platform', cells: [cell(penEnds(r.pen).front)], dve: 0 })
+  }
+  const spots = new Map<number, number>()
+  for (const v of views) spots.set(v.cells[0]!, (spots.get(v.cells[0]!) ?? 0) + 1)
+  const walk = tourOf(park, doorOf(vc), spots).map(cell)
+  // The stops in the order the tour first reaches each view.
+  const firstAt = (v: ViewState): number => walk.indexOf(v.cells[0]!)
+  const stops = [...views].sort((a, b) => firstAt(a) - firstAt(b)).map((v) => v.id)
+  // A young park has no control room or shelter: the cut would place them by the old rules and finds no room on some sites.
+  const taken = new Set<number>()
+  const bunker = controls[0] ? doorSide(controls[0]) : freeNear(park, doorOf(vc), taken)
+  if (bunker !== null) taken.add(bunker)
+  const strongpoint = shelter ? doorSide(shelter) : freeNear(park, doorOf(vc), taken)
+  return {
+    version: 1,
+    rulesVersion: RULES_VERSION,
+    mapSeed: park.mapSeed,
+    terrain: park.terrain,
+    rounds: [{ kind: 'seed', amountM: Math.max(0, park.cashM), demoThrill: null }],
+    spentM: 0,
+    detail: ROSTER.map((name, i) => ({ id: memberId(i), name })),
+    visitorCenter: cell(vc.corner),
+    lab: cell(lab.corner),
+    bunker,
+    otherCenters: controls.slice(1).map(doorSide),
+    strongpoint,
+    stations: buildingsOf(park, 'station').map(doorSide),
+    pens,
+    views,
+    walk,
+    stops,
+    keeperTunnels: [],
+    operations: null,
+    ipo: null,
+    nextId,
+  }
+}
+
+/**
+ * The night on this park, cut now: the old core's `cutAt` on the park written as a ParkState, with
+ * what it had to supply (a command center, a strongpoint, stations for the old regulation's reach).
+ */
+export function nightOf(park: FbPark, seed: Seed): Cut {
+  const state: BuildAct = { version: 1, act: 'build', seed, park: parkStateOf(park), risk: newRisk(), round: 'seriesA' }
+  return cutAt(state as GameState)
+}
