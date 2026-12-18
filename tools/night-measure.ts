@@ -205,7 +205,7 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
     const nb = after.breach
     if (nb.armed && nb.rounds === 0 && !(b.armed && b.rounds === 0)) dry++
     const me = nb.player.at
-    const lit = litAt(level, nb.relaysOn, me)
+    const lit = litAt(level, me)
     for (const e of events) {
       if (e.kind === 'shot') {
         shots++

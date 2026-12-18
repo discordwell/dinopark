@@ -5,19 +5,20 @@
  */
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
-import type { BreachAct, GameState } from '../../contract/game.ts'
-import type { BreachLevel } from '../../contract/level.ts'
+import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
+import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { FLARE, FODDER, HEADLINE, RELAY_SEARCH, TRUCE } from '../data/animals.ts'
-import { AMMO, DOOR, GROUND, HOLDS, PLAYER } from '../data/breach.ts'
+import { FLARE, FODDER, HEADLINE } from '../data/animals.ts'
+import { AMMO, DOOR, GROUND, JOB, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { ALL_05 } from '../data/held.ts'
-import { actorId, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
+import { cellCentreWorld, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { nightLost, resolveHits } from './hits.ts'
+import { doorOpen, packsInEarshot, socketsOf } from './power.ts'
 import { movePlayer } from './player.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { HOSTILE } from '../../testing/attention.ts'
@@ -179,110 +180,122 @@ describe('R18 and R25: strikes come every 10 to 18 cells, and the list repeats f
   })
 })
 
-describe('R19: a relay is a stand, not a switch', () => {
+// 05 rules 6 and 7 (step 5), over R19, R28, R61, R87, R90, R95(a) and R115's holds: one kind of job, a short
+// pull from any side, red lamps for the packs in earshot that its horn calls one at a time, and the shelter's
+// door at K of M.
+describe('05 rules 6 and 7: jobs and the sockets', () => {
   const park = buildPark(PLANS.THRILL_SEEKER)
   const risk = riskOf(PLANS.THRILL_SEEKER)
-  const atRelay = (): BreachAct => {
-    const b = startBreach(park, risk, level)
-    return { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...b, actors: [], phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10) } } }
+  const box = corridorPoint(12, 10)
+  const actOn = (lvl: BreachLevel, over: Partial<BreachState> = {}): BreachAct => {
+    const b = startBreach(park, risk, lvl)
+    return { version: 1, seed: seedOf(1), act: 'breach', park, risk, level: lvl, breach: { ...b, phase: 'crossing', opening: null, player: { ...b.player, at: { x: box.x + 2, z: box.z } }, ...over } }
   }
-  const hold = (act: BreachAct, use: boolean, seconds: number): BreachAct => {
+  const atRelay = (): BreachAct => actOn(level, { actors: [], attention: [] })
+  const hold = (act: BreachAct, use: boolean | ((t: number) => FirstPersonInput), seconds: number) => {
     let state: GameState = act
-    for (let i = 0; i < Math.round(seconds * TICK_HZ); i++) state = advanceBreach(state as BreachAct, { ...IDLE_INPUT, use }).state
+    const events: (readonly GameEvent[])[] = []
+    for (let i = 0; i < Math.round(seconds * TICK_HZ); i++) {
+      const next = advanceBreach(state as BreachAct, typeof use === 'function' ? use(i) : { ...IDLE_INPUT, use })
+      if (!next.ok) throw new Error('refused')
+      events.push(next.events)
+      state = next.state
+    }
     if (state.act !== 'breach') throw new Error('left the breach')
-    return state
+    return { act: state, events }
   }
 
-  // R19 said 30 seconds; R27's tuning on the scripted profiles set 90; R28 set 45. R87: what you let go of runs down slowly.
-  // R115 (2026-12-18): letting go keeps all the progress (R87's slow running down is gone).
-  it('turning a relay on takes 45 seconds of holding use, and progress is kept whole when you let go', () => {
-    const seconds = HOLDS.relaySeconds
-    expect(seconds).toBe(45)
-    const half = hold(atRelay(), true, seconds / 2)
-    expect(half.breach.relaysOn[0]).toBe(false)
-    const away = hold(half, false, 5)
-    expect(away.breach.holding).toBeNull()
-    expect(HOLDS.relayFadePerSecond).toBe(0)
-    expect(away.breach.relayProgress[0]).toBeCloseTo(seconds / 2, 5)
-    const nearly = hold(away, true, seconds / 2 - 0.1)
-    expect(nearly.breach.relaysOn[0]).toBe(false)
-    const done = hold(nearly, true, 0.2)
-    expect(done.breach.relaysOn[0]).toBe(true)
+  it('a job is pulled by JOB.pullSeconds of use, and letting go keeps what was pulled (R115)', () => {
+    expect(JOB.pullSeconds).toBe(3)
+    const half = hold(atRelay(), true, JOB.pullSeconds / 2)
+    expect(half.act.breach.relaysOn[0]).toBe(false)
+    const away = hold(half.act, false, 5)
+    expect(away.act.breach.holding).toBeNull()
+    expect(away.act.breach.relayProgress[0]).toBeCloseTo(JOB.pullSeconds / 2, 5)
+    const nearly = hold(away.act, true, JOB.pullSeconds / 2 - 0.1)
+    expect(nearly.act.breach.relaysOn[0]).toBe(false)
+    const done = hold(nearly.act, true, 0.2)
+    expect(done.act.breach.relaysOn[0]).toBe(true)
   })
 
-  // R61 (amends R19): a relay wakes its own packs through a warning; others only within its noise.
-  // R87 (amends R61): the relay coming on calls them, warning, to search the relay; unseen, they never turn.
-  it('the moment it comes on, the relay\'s own pack warns and searches the relay, and with you unseen never turns; another pack sleeps', () => {
-    // A wall hides you from the relay's pack.
-    const relay = corridorPoint(12, 10)
-    const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: relay.x - 2.5 * m, z: 0 }, max: { x: relay.x - 2.5 * m + 1, z: 20 * m } }, blocksMove: false, blocksSight: true }
+  // Stranger K (docs/play/breach-k): "relays take E from one small spot; facing away the bar crawls". R132 (1)
+  // and the owner's side: the player may look round while pulling.
+  it('a pull runs at one speed from every side within reach, whatever way you face, and while you look round', () => {
+    const ticks = (a: BreachAct, each: (t: number) => FirstPersonInput): number => {
+      const r = hold(a, each, JOB.pullSeconds + 1)
+      return r.events.findIndex((e) => e.some((x) => x.kind === 'jobPulled')) + 1
+    }
+    const want = Math.round(JOB.pullSeconds * TICK_HZ)
+    for (let k = 0; k < 8; k++) {
+      const turn = (k * Math.PI) / 4
+      const from = { x: box.x + 1.8 * Math.sin(turn), z: box.z + 1.8 * Math.cos(turn) }
+      for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        const a = { ...atRelay(), breach: { ...atRelay().breach, player: { ...atRelay().breach.player, at: from, yaw } } }
+        expect(ticks(a, () => ({ ...IDLE_INPUT, use: true })), `side ${k}, yaw ${yaw}`).toBe(want)
+      }
+      const a = { ...atRelay(), breach: { ...atRelay().breach, player: { ...atRelay().breach.player, at: from } } }
+      expect(ticks(a, () => ({ ...IDLE_INPUT, use: true, yawDelta: 0.2, pitchDelta: 0.01 })), `side ${k}, looking round`).toBe(want)
+    }
+  })
+
+  // 05 rule 6: "The box shows a red lamp for each pack in earshot, and the horn calls them, one at a time."
+  it("the pull's horn calls each pack in earshot, nearest first, one a blast; a pack out of earshot sleeps", () => {
     const compies = level.packs[0]
     if (!compies) throw new Error('fixture changed')
-    // R72: the small ones never wake for a relay, so the relay's packs here are velociraptors.
-    const pack = { ...compies, species: 'velociraptor' as const }
-    const withOther = (x: number): BreachLevel => ({
-      ...level,
-      packs: [pack, { ...pack, id: 1 as typeof pack.id, cell: cell(x, 10), behaviour: 'hunting' }],
-      geometry: { ...level.geometry, colliders: [wall] },
-    })
-    const p = at(9, 10, { stance: 'crouch' })
-    const relayNoise = [{ kind: 'relay' as const, at: relay, cells: TRUCE.noise.relay.cells }]
-    const calm = (l: BreachLevel) => spawnActors(l).map(() => IGNORING)
-    const far = withOther(16)
-    let actors = spawnActors(far)
-    let attention: readonly ActorAttention[] = calm(far)
-    const first = stepAnimals(far, input({ actors, attention, player: p, noises: relayNoise }))
-    const own = (r: { attention: readonly ActorAttention[] }) => r.attention.filter((_, id) => actors[id]?.pack === pack.id)
-    expect(own(first).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
-    expect(first.actors.filter((a) => a.pack === pack.id).every((a) => a.mode === 'search')).toBe(true)
-    expect(first.events.some((e) => e.kind === 'packAlerted')).toBe(false)
-    // The other pack, 4 cells from the relay, past its noise, sleeps.
-    expect(first.attention.filter((_, id) => actors[id]?.pack === 1).every((a) => a.state === 'ignoring')).toBe(true)
-    actors = [...first.actors]
-    attention = first.attention
-    for (let t = 1; t < RELAY_SEARCH.seconds * TICK_HZ; t++) {
-      const r = stepAnimals(far, input({ actors, attention, player: p }))
-      expect(own(r).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
-      actors = [...r.actors]
-      attention = r.attention
+    const raptor = { ...compies, species: 'velociraptor' as const, behaviour: 'feeding' as const }
+    // Two packs within 48 m of the lever (one at it, one a cell east), one 3 cells off.
+    const lvl: BreachLevel = { ...level, packs: [raptor, { ...raptor, id: packId(1), cell: cell(13, 10) }, { ...raptor, id: packId(2), cell: cell(15, 10) }] }
+    const start = actOn(lvl, { attention: spawnActors(lvl).map(() => IGNORING) })
+    const lamps = packsInEarshot(start.breach, lvl.relays[0] as LevelRelay)
+    expect(lamps).toEqual([packId(0), packId(1)])
+    const pulled = hold(start, (t) => ({ ...IDLE_INPUT, use: t < JOB.pullSeconds * TICK_HZ }), JOB.pullSeconds + JOB.callGapSeconds * 3)
+    expect(pulled.events.flat().filter((e) => e.kind === 'jobPulled')).toEqual([{ kind: 'jobPulled', job: 0, at: lvl.relays[0]?.box, packs: 2, done: 1, needed: 1 }])
+    const blasts = pulled.events.flatMap((e, t) => (e.some((x) => x.kind === 'noise' && x.noise.kind === 'relay') ? [t] : []))
+    expect(blasts).toHaveLength(2)
+    expect((blasts[1] ?? 0) - (blasts[0] ?? 0)).toBe(Math.round(JOB.callGapSeconds * TICK_HZ))
+    // Each blast calls one pack, the nearest not yet called; past earshot nothing (the animals' side, you out of sight).
+    const hidden = { ...start.breach.player, inside: cell(10, 10) }
+    const blast = [{ kind: 'relay' as const, at: lvl.relays[0]?.box ?? box, cells: JOB.earshotMetres / m }]
+    const calledIn = (r: { actors: readonly Actor[] }) => [0, 1, 2].map((p) => r.actors.filter((x) => x.pack === p).every((x) => x.mode === 'search'))
+    const one = stepAnimals(lvl, input({ actors: start.breach.actors, attention: start.breach.attention, player: hidden, noises: blast }))
+    expect(calledIn(one)).toEqual([true, false, false])
+    const two = stepAnimals(lvl, input({ actors: one.actors, attention: one.attention, player: hidden, noises: blast }))
+    expect(calledIn(two)).toEqual([true, true, false])
+    const three = stepAnimals(lvl, input({ actors: two.actors, attention: two.attention, player: hidden, noises: blast }))
+    expect(calledIn(three)).toEqual([true, true, false])
+  })
+
+  it('the first job calls nothing (R101, 05 rule 1): no red lamp, no horn', () => {
+    const compies = level.packs[0]
+    if (!compies) throw new Error('fixture changed')
+    const lvl: BreachLevel = { ...level, relays: level.relays.map((r) => ({ ...r, kind: 'lead' as const })), packs: [{ ...compies, species: 'velociraptor' as const }] }
+    const start = actOn(lvl, { attention: spawnActors(lvl).map(() => IGNORING) })
+    expect(packsInEarshot(start.breach, lvl.relays[0] as LevelRelay)).toEqual([])
+    const pulled = hold(start, true, JOB.pullSeconds + 1)
+    expect(pulled.events.flat().find((e) => e.kind === 'jobPulled')).toMatchObject({ packs: 0 })
+    expect(pulled.events.flat().some((e) => e.kind === 'noise' && e.noise.kind === 'relay')).toBe(false)
+  })
+
+  // 05 rule 7: "The shelter's door opens at K sockets of M jobs, K = M − 2, in any order."
+  it("the shelter's door opens at K = M - 2 jobs, any K, with the last socket", () => {
+    const extra = (id: number, x: number, y: number): LevelRelay => ({ ...(level.relays[0] as LevelRelay), id: id as LevelRelay['id'], cell: cell(x, y), box: corridorPoint(x, y) })
+    const four: BreachLevel = { ...level, relays: [level.relays[0] as LevelRelay, extra(1, 9, 12), extra(2, 5, 12), extra(3, 14, 12)], doorRelays: undefined }
+    expect(socketsOf(four)).toBe(2)
+    for (const pair of [[0, 1], [2, 3], [3, 0]]) {
+      const on = (ids: readonly number[]) => four.relays.map((r) => ids.includes(r.id))
+      expect(doorOpen(four, on(pair.slice(0, 1)))).toBe(false)
+      expect(doorOpen(four, on(pair))).toBe(true)
     }
-    // R73: a pack within the relay's noise sleeps too: one act wakes one thing, the relay's own.
-    const near = withOther(14)
-    const hunted = stepAnimals(near, input({ actors: spawnActors(near), attention: calm(near), player: p, noises: relayNoise }))
-    expect(hunted.attention.filter((_, id) => spawnActors(near)[id]?.pack === 1).every((a) => a.state === 'ignoring')).toBe(true)
-  })
-
-  // R115 (2026-12-18) amends R87: "the horn sounds when a hold begins, what it wakes arrives while the hold runs".
-  it('R115: advanceBreach sounds the relay\'s horn the tick its hold begins, calling its packs, warning; the rest of the hold and its coming on are quiet', () => {
-    const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
-    const b = startBreach(park, risk, raptors)
-    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level: raptors, breach: { ...b, phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
-    const own = (s: GameState) => (s.act === 'breach' ? s.breach.attention.filter((_, id) => s.breach.actors[id]?.pack === level.packs[0]?.id) : [])
-    const started = advanceBreach(act, { ...IDLE_INPUT, use: true, crouch: true })
-    if (!started.ok || started.state.act !== 'breach') throw new Error('refused')
-    expect(started.state.breach.holding).not.toBeNull()
-    expect(started.events).toContainEqual({ kind: 'noise', noise: { kind: 'relay', at: corridorPoint(12, 10), cells: TRUCE.noise.relay.cells } })
-    expect(own(started.state).length).toBeGreaterThan(0)
-    expect(own(started.state).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
-    const next = advanceBreach(started.state as BreachAct, { ...IDLE_INPUT, use: true, crouch: true })
-    if (!next.ok || next.state.act !== 'breach') throw new Error('refused')
-    expect(next.events.some((e) => e.kind === 'noise')).toBe(false)
-    const last = advanceBreach({ ...act, breach: { ...act.breach, relayProgress: [HOLDS.relaySeconds - 1 / TICK_HZ] } }, { ...IDLE_INPUT, use: true, crouch: true })
-    if (!last.ok || last.state.act !== 'breach') throw new Error('refused')
-    expect(last.state.breach.relaysOn).toEqual([true])
-    expect(last.events.some((e) => e.kind === 'noise')).toBe(false)
-  })
-
-  // R95(b) overturns R87's facing rule (the fifth stranger, 2026-12-18: "Within reach of the box, use
-  // works ... from every side and when touching it, whatever way the player or the box faces").
-  it('R95(b): a relay in reach is held whichever way you face', () => {
-    const near = atRelay()
-    const box = corridorPoint(12, 10)
-    const at = { x: box.x + 2, z: box.z }
-    const facing = (yaw: number) => ({ ...near, breach: { ...near.breach, player: { ...near.breach.player, at, yaw } } })
-    // yaw 0 looks toward -z; the box lies toward -x, which is yaw pi/2; -pi/2 is your back to it.
-    expect(hold(facing(Math.PI / 2), true, 1).breach.holding).not.toBeNull()
-    expect(hold(facing(-Math.PI / 2), true, 1).breach.holding).not.toBeNull()
+    // Pulled through the rules: the second job fills the last socket.
+    const one = actOn(four, { actors: [], attention: [], relaysOn: [false, true, false, false], relayProgress: [0, JOB.pullSeconds, 0, 0] })
+    const pulled = hold(one, true, JOB.pullSeconds + 0.2).events.flat()
+    expect(pulled.find((e) => e.kind === 'jobPulled')).toMatchObject({ job: 0, done: 2, needed: 2 })
+    expect(pulled).toContainEqual({ kind: 'lastSocket', at: cellCentreWorld(four.strongpoint, m) })
+    expect(pulled).toContainEqual({ kind: 'doorOpen' })
+    // Look's ask (21:54Z): the order pulled and what each horn called, kept through a night begun again (R131).
+    const state = hold(one, true, JOB.pullSeconds + 0.2).act.breach
+    expect(state.pulls).toEqual([{ job: 0, packs: 0 }])
+    expect(nightLost({ ...state, hits: [{ tick: state.tick, cause: { kind: 'scatter' }, takenBy: 'player', died: true }] }, four).pulls).toEqual([{ job: 0, packs: 0 }])
   })
 })
 
@@ -316,13 +329,13 @@ describe('R129 (2): a lost night', () => {
 // R131 (2026-12-18): two strangers each lost their best progress to a restart ("18 minutes undone and
 // every relay red again"). A night that begins again keeps what was pulled.
 describe('R131: a night that begins again keeps what was pulled', () => {
-  it('a relay on stays on, one held part-way is as at the door, and a rifle once held is held with its first load', () => {
+  it('a job pulled stays pulled, one pulled part-way is as at the door, and a rifle once held is held with its first load', () => {
     const base = corridorBreachState(level)
-    const twoRelays = { ...base, relaysOn: [true, false], relayProgress: [HOLDS.relaySeconds, 3] }
+    const twoRelays = { ...base, relaysOn: [true, false], relayProgress: [JOB.pullSeconds, 1] }
     const died: BreachState = { ...twoRelays, armed: true, rounds: 0, firstLoad: 17, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
     const back = nightLost(died, level)
     expect(back.relaysOn).toEqual([true, false])
-    expect(back.relayProgress).toEqual([HOLDS.relaySeconds, base.save.snapshot.relayProgress[1] ?? 0])
+    expect(back.relayProgress).toEqual([JOB.pullSeconds, base.save.snapshot.relayProgress[1] ?? 0])
     expect([back.armed, back.rounds]).toEqual([true, 17])
     // Never armed: as at the door.
     const unarmed = nightLost({ ...died, armed: false, firstLoad: undefined }, level)
