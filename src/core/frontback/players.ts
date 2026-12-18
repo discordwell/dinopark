@@ -9,7 +9,7 @@
  * two laying fields narrows the cells worth asking about.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { ACT, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
+import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
 import { act, cachedField, groundTakes, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { preview, reading } from './hand.ts'
 import {
@@ -39,7 +39,8 @@ export type Need =
   | { readonly kind: 'section'; readonly section: SectionId }
   | { readonly kind: 'bowl'; readonly pen: number }
   | { readonly kind: 'animal'; readonly species: SpeciesId }
-  | { readonly kind: 'no-room'; readonly species: SpeciesId }
+  /** Nothing on offer fits anywhere; `sell` is the pen whose ground, freed, takes `species` for more guests (ADVISOR.namesSale), or null. */
+  | { readonly kind: 'no-room'; readonly species: SpeciesId; readonly sell: number | null }
   /** It fits, but no spot is within the cash yet: wait for the takings. */
   | { readonly kind: 'save'; readonly species: SpeciesId }
   | { readonly kind: 'eye'; readonly pen: number }
@@ -61,6 +62,8 @@ export interface Advice {
   readonly need: Need
   /** The click the follower makes for it; null for 'save', 'open' and a section or 'no-room' nothing can meet. */
   readonly click: Action | null
+  /** For a named sale: the pen the freed ground then takes, the second click of the two. */
+  readonly then?: Action
   /**
    * 04 8: the Ice Age project's next part where it fits, which the advisor names once the project is
    * open and nothing presses: the need has no click ('open', 'save', 'no-room'), or it is only a view
@@ -120,7 +123,11 @@ function adviceFor(park: FbPark): Omit<Advice, 'project'> {
       if (click) return { need: { kind: 'animal', species }, click }
     }
     const fits = ranked.find((s) => fitsAnywhere(park, s))
-    if (!fits && ranked[0]) return { need: { kind: 'no-room', species: ranked[0] }, click: null }
+    if (!fits && ranked[0]) {
+      const room = ADVISOR.namesSale ? saleForRoom(park, ranked) : null
+      if (room) return { need: { kind: 'no-room', species: room.species, sell: room.sale.id }, click: room.sale, then: room.place }
+      return { need: { kind: 'no-room', species: ranked[0], sell: null }, click: null }
+    }
     for (const p of r.pens) {
       if (p.lack !== 'eye') continue
       const click = movePen(park, p.pen.id, 3, 'follower')
@@ -137,6 +144,30 @@ function adviceFor(park: FbPark): Omit<Advice, 'project'> {
 }
 
 const count = (park: FbPark, s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
+
+/**
+ * The advisor's named sale (round three, step 5): when nothing on offer fits anywhere, the pen whose
+ * ground, sold and freed, takes the first animal of `ranked` that can stand there for the most guests
+ * gained, with the cash the sale leaves. Never a pen broken in the night (it mends), never at a loss.
+ */
+function saleForRoom(park: FbPark, ranked: readonly SpeciesId[]): { species: SpeciesId; sale: Action & { type: 'sell' }; place: Action } | null {
+  const now = reading(park).guests
+  const pens = reading(park).pens.filter((p) => !p.broken)
+  for (const species of ranked) {
+    let top: { sale: Action & { type: 'sell' }; place: Action; gain: number } | null = null
+    for (const p of pens) {
+      const sale = { type: 'sell', id: p.pen.id } as const
+      const sold = act(park, sale)
+      if (!sold.ok) continue
+      const choice = best(sold.park, penOptions(sold.park, [species], (s) => letterFence(sold.park, s), 20), (g) => g)
+      if (!choice) continue
+      const gain = reading(sold.park).guests + choice.gain - now
+      if (gain > 0 && (!top || gain > top.gain)) top = { sale, place: choice.action, gain }
+    }
+    if (top) return { species, sale: top.sale, place: top.place }
+  }
+  return null
+}
 
 // ------------------------------------------------------------------ the quick estimate
 
@@ -475,7 +506,9 @@ function follower(park: FbPark, memo: Memo): Action | null {
     case 'eye': return project ?? (key(`eye${need.pen}`) ? click : null)
     case 'animal': return click
     // "Nothing fits. Sell the pen that draws least to make room": only when the room pays; else the Ice Age's next part.
-    case 'no-room': return makeRoom(park, memo) ?? project
+    case 'no-room':
+      if (click && key(`room${need.sell}`)) { memo.next = advice(park).then ?? null; return click }
+      return makeRoom(park, memo) ?? project
     case 'save': case 'open': return project
   }
 }

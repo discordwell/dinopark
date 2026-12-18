@@ -113,6 +113,25 @@ describe('the cut inside it (04 8.2 to 8.4)', () => {
   })
 })
 
+describe('what the night reads once the Act is built (step 4)', () => {
+  it('gives the control room, every station, the armoury and the shelter, each with its door beside its own place', () => {
+    // The follower's park on seed 1 at its cut has a tyrannosaur, so an armoury (s.11).
+    const at = playGame(1, 'follower').park
+    expect(at.attack).not.toBeNull()
+    const cut = cutOf(at)
+    const kinds = cut.buildings.map((b) => b.kind)
+    for (const k of ['control', 'station', 'shelter'] as const) expect(kinds).toContain(k)
+    expect(cut.buildings.some((b) => b.kind === 'station' && b.armoury && b.weapons >= 3)).toBe(true)
+    expect(cut.buildings.filter((b) => b.occupied).map((b) => b.kind)).toEqual(['control'])
+    const W = cut.width
+    for (const b of cut.buildings) {
+      expect(b.cells).toHaveLength(4)
+      expect(b.cells).not.toContain(b.door)
+      expect(b.cells.some((c) => Math.abs((c % W) - (b.door % W)) + Math.abs(Math.floor(c / W) - Math.floor(b.door / W)) === 1)).toBe(true)
+    }
+  })
+})
+
 describe('the morning after (04 8.5)', () => {
   const night = (at: FbPark) => morningAfter(at, {
     ending: 'contain',
