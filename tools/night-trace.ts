@@ -1,4 +1,7 @@
-// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to|fb:player:rounds:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json]
+// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to|fb:player:rounds:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json] [night=<from>-<to>]
+// `night=` plays each park (reference or fb) on those night seeds, the park built once (tools/night-parks.ts);
+// without it a park's night seed is its own, as the test page has it. Each night also prints 05 section 8's
+// columns as tools/night-measure.ts reads them (the line `(05)`, and `oracle` in the JSON).
 // A scripted park is `careful:1-10` (a persona of src/core/scripted/personas.ts and its seeds, played to
 // the breach by its scripted builder). `json` adds one JSON line of the counts per night (for tables).
 // Round eight (R113, R115): one night on a reference park (built as the test page builds it, cut to the attack),
@@ -10,15 +13,15 @@
 // decide where they walk; the counts read the rules' state as the strangers could not.
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
+import { nightReader, playNight } from './night-measure.ts'
+import { nightOn, type ParkName } from './night-parks.ts'
 import { BAND_MEASURE, SCREEN_PROFILES, type BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
-import { advanceGame } from '../src/core/game.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
 import { distance, type Vec2 } from '../src/core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../src/core/ids.ts'
-import { FRESH_MIND, nextBreachStep, walkSecondsTo, type BotMind } from '../src/core/scripted/breachBot.ts'
+import { walkSecondsTo } from '../src/core/scripted/breachBot.ts'
 import { cutAt } from '../src/core/testing/cut.ts'
-import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { buildReferencePark } from './test-door/parks.ts'
 import { levelColliders, levelNav } from '../src/level/geometry.ts'
@@ -34,10 +37,13 @@ import type { PlayerName } from '../src/core/frontback/players.ts'
 const args = process.argv.slice(2)
 const quiet = args.includes('quiet') || args.includes('json')
 const json = args.includes('json')
-const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== 'quiet' && a !== 'json')
+const nightArg = args.find((a) => a.startsWith('night='))
+const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== 'quiet' && a !== 'json' && a !== nightArg)
+const nightRange = nightArg === undefined ? null : (nightArg.slice('night='.length).split('-').map(Number) as [number, number?])
+const nightSeeds = nightRange === null ? [null] : Array.from({ length: (nightRange[1] ?? nightRange[0]) - nightRange[0] + 1 }, (_, i) => nightRange[0] + i)
 
 /** The nights to play: a reference park cut to the attack, or a persona's park played to its breach. */
-function starts(spec: string): { readonly name: string; readonly start: () => BreachAct }[] {
+function starts(spec: string): { readonly name: string; readonly start: (nightSeed: number | null) => BreachAct }[] {
   if (spec === 'all') return REFERENCE_PARK_NAMES.flatMap(starts)
   // Round nine (step 5): `fb:<player>:<rounds>:<from>-<to>`, a park of the new builder (04) played by the core
   // lane's scripted player through that many rounds (6: to the end), converted to the night by `nightOf`.
@@ -46,12 +52,14 @@ function starts(spec: string): { readonly name: string; readonly start: () => Br
     const [, player, rounds, from, to] = fb as unknown as [string, PlayerName, string, string, string]
     return Array.from({ length: Number(to) - Number(from) + 1 }, (_, i) => Number(from) + i).map((seed) => ({
       name: `fb:${player}:${rounds}:${seed}`,
-      start: () => {
+      start: (nightSeed) => {
+        // Rounds 6 is the park at the cut, kept (night-parks.ts); an earlier round is played to once a night.
+        if (Number(rounds) >= 6 && nightSeed !== null) return nightOn(`six-${player}-${seed}` as ParkName, nightSeed)
         let at: FbPark | null = null
         const game = playGame(seed, player, (_p, _a, after) => {
           if (after.round >= Number(rounds) && at === null) at = after
         })
-        const cut = nightOf(at ?? game.park, seedOf(seed))
+        const cut = nightOf(at ?? game.park, seedOf(nightSeed ?? seed))
         if (cut.act.act !== 'breach') throw new Error(`${player} seed ${seed} gave no night`)
         return cut.act
       },
@@ -71,7 +79,8 @@ function starts(spec: string): { readonly name: string; readonly start: () => Br
   }
   return [{
     name: spec,
-    start: () => {
+    start: (nightSeed) => {
+      if (nightSeed !== null) return nightOn(spec as ParkName, nightSeed)
       return cutAt(buildReferencePark(spec as ReferenceParkName)).act
     },
   }]
@@ -84,7 +93,6 @@ const NEAR = BAND_MEASURE.nearMetres
 const STRETCH = BAND_MEASURE.quietSeconds
 /** Heard: an animal feeding this near (the view's FEEDING.metres) or any not ignoring you within NEAR. */
 const HEAR = BAND_MEASURE.hearMetres
-const NIGHT_TICKS_MAX = 60 * 60 * TICK_HZ
 
 const fmt = (n: number, d = 0): string => n.toFixed(d)
 const cellName = (b: BreachAct, at: Vec2): string => {
@@ -100,7 +108,7 @@ interface Loud {
   came: boolean
 }
 
-function trace(name: string, start: BreachAct, profile: BreachProfile): string {
+function trace(name: string, nightSeed: number | null, start: BreachAct, profile: BreachProfile): string {
   const level = start.level
   const colliders = levelColliders(level)
   levelNav(level)
@@ -112,9 +120,7 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
   ]
   const deathWalks: number[] = []
   let diedAt: Vec2 | null = null
-  let state: GameState = start
-  let mind: BotMind = FRESH_MIND
-  let tick = 0
+  const oracle = nightReader(start)
   let mapAt = -1
   let firstNear: number | null = null
   let lastPressure = -1
@@ -144,16 +150,14 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
   const strikes: string[] = []
   let detailHits = 0
   const seconds = (t: number): number => t / TICK_HZ
-  while (state.act === 'breach' && tick < NIGHT_TICKS_MAX) {
-    const act: BreachAct = state
+  const played = playNight(start, profile, (t) => {
+    oracle.read(t)
+    const { tick, mind } = t
+    const act: BreachAct = t.before
     const b: BreachState = act.breach
-    const step = nextBreachStep(act, NIGHT_PLAYERS[profile], 'escape', profile, mind)
-    mind = step.mind
-    const next = advanceGame(act, { act: 'breach', input: step.input })
-    if (!next.ok) throw new Error(JSON.stringify(next.refusal))
-    const events: readonly GameEvent[] = next.events
-    if (next.state.act === 'breach') {
-      const nb = next.state.breach
+    const events: readonly GameEvent[] = t.events
+    if (t.after.act === 'breach') {
+      const nb = t.after.breach
       lastRounds = nb.armed ? nb.rounds : null
       if (armedAt === null && nb.armed) armedAt = tick
       if (nb.armed && nb.rounds === 0 && !(b.armed && b.rounds === 0)) dry++
@@ -234,9 +238,9 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
         lines.push(`  ${fmt(seconds(tick)).padStart(5)} s ${cellName(act, me).padEnd(8)} relays ${nb.relaysOn.filter(Boolean).length}/${nb.relaysOn.length} ${nb.armed ? `rifle ${nb.rounds}` : 'unarmed'} deaths ${nb.reloads}${refuge}${nb.holding ? ' HOLDING' : ''} | nearest ${what} | in sight ${seen}${aim}`)
       }
     }
-    state = next.state
-    tick++
-  }
+  })
+  const state: GameState = played.final
+  const tick = played.ticks
   const ended = state.act === 'ending' ? state.card.ending : 'none'
   const out: string[] = []
   out.push(`== ${name} / ${profile}: ${ended}, ${fmt(seconds(tick) / 60, 1)} min, ${fmt(metres)} m, deaths ${state.act === 'ending' ? state.card.reloads : deaths}, detail hits ${detailHits}, map at ${fmt(seconds(mapAt))} s`)
@@ -251,6 +255,8 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
   const card = state.act === 'ending' ? state.card : null
   out.push(`  (d) detail dead ${card ? card.fates.filter((f) => f.fate === 'died').length : '?'}, detail hits ${detailHits}, player deaths ${card?.reloads ?? deaths}, rounds left ${roundsAtStrongpoint ?? lastRounds ?? 'never armed'} (at the strongpoint, before its refill); rifle at ${armedAt === null ? 'never' : `${fmt(seconds(armedAt))} s`}, first horn at ${firstHornAt === null ? 'never' : `${fmt(seconds(firstHornAt))} s`}, errands done unarmed ${errandsUnarmed}, ran dry ${dry} times, rounds given ${rackRounds}`)
   out.push(`  refuge: farthest point of the walk from a refuge ${fmt(refugeGap)} s at a walk; walks back after deaths [${deathWalks.map((x) => fmt(x)).join(', ')}] s; R115: holds ${holds}, let go ${letGo}, shots ${shots}, at stands ${shotsHolding}`)
+  const o = oracle.row(name, nightSeed ?? start.seed, profile === 'firstTimer' ? 'firstTimer' : 'skilled', state, tick)
+  out.push(`  (05) night seed ${o.nightSeed}: first shot ${o.firstShot === null ? 'never' : `${fmt(o.firstShot)} s`}, shots ${o.shots}, kills ${o.kills}, first night ${o.lostFirst ? 'lost' : 'kept'} (lost ${o.lostNights}), men lost ${o.menLost}, rounds at the shelter ${o.roundsAtShelter ?? '-'}, ran dry ${o.dry}, packs met ${o.packsMet} passed ${o.packsPassed}; minutes with nothing at stake ${fmt(100 * o.idleShare)}%, longest ${fmt(o.quietSeconds)} s, with a decision ${fmt(100 * o.decidedShare)}%`)
   if (json) {
     const horns = louds.filter((l) => l.what === 'relay')
     out.push(`JSON ${JSON.stringify({
@@ -258,6 +264,7 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
       a: firstNear === null ? null : seconds(firstNear), b: seconds(longestQuiet), horns: horns.length, hornsWoke: horns.filter((l) => l.woke.size > 0).length, hornsCame: horns.filter((l) => l.came).length,
       roundsLeft: roundsAtStrongpoint ?? lastRounds, armedAt: armedAt === null ? null : seconds(armedAt), errandsUnarmed,
       firstHornAt: firstHornAt === null ? null : seconds(firstHornAt), armedBeforeHorn: armedAt !== null && (firstHornAt === null || armedAt <= firstHornAt), dry, rackRounds, refugeGap, deathWalks, holds, letGo, shots, shotsAtStands: shotsHolding, strikes: strikes.length,
+      oracle: { ...o, perMinute: undefined },
     })}`)
   }
   if (!quiet) out.push(...lines)
@@ -266,6 +273,8 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
 }
 
 for (const { name, start } of starts(which)) {
-  const act = start()
-  for (const profile of profiles) console.log(trace(name, act, profile))
+  for (const nightSeed of nightSeeds) {
+    const act = start(nightSeed)
+    for (const profile of profiles) console.log(trace(nightSeed === null ? name : `${name}@${nightSeed}`, nightSeed, act, profile))
+  }
 }

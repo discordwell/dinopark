@@ -20,6 +20,7 @@ import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animal
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
+import { jobShapeOf, jobsOf } from './jobs.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
@@ -838,7 +839,7 @@ function mapOf(act: BreachAct): MapView | null {
     const done = b.relaysOn[i] ?? false
     // R114 (look's ask of 07:38Z): numbered as the strongpoint's board numbers it; the lead unnumbered.
     const board = boardNumberOf(level, r.id)
-    markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: board === null ? '' : String(board), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), ...(board === null ? {} : { board }) })
+    markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: board === null ? '' : String(board), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), ...(board === null ? {} : { board, shape: jobShapeOf(level, r.id) }) })
   })
   // R116: a station hands out nobody, so its mark carries no names.
   for (const s of level.stations) markers.push({ kind: 'station', ...at(s.cell), label: '', flare: !b.flaredStations.includes(s.cell) })
@@ -1454,6 +1455,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rollCall: rollCallEvent?.kind === 'rollCall' ? rollCallEvent.lines : atDoor ? level.rollCall : null,
     caption: captionOf(act, happened),
     reloads: b.reloads,
+    // Round fifteen (05 section 2): the shelter's door and its sockets.
+    ...(errands.length > 0 ? { jobs: jobsOf(act) } : {}),
   }
 
   return {

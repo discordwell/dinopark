@@ -72,6 +72,8 @@ const speciesName = (s: SpeciesId): string => SPECIES[s].name
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
   section: (n) => (n.kind === 'section' ? SECTIONS[n.section as SectionId].text : ''),
   bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane.` : ''),
+  // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
+  path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     ? `A ${speciesName(n.species).toLowerCase()} would make a scene of ${SCENE_NAME[n.scene.tag]}: ${Math.round(SCENE_BONUS * 100)}% more guests at each of its pens.`

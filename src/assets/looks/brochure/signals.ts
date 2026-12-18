@@ -52,10 +52,10 @@ export function signalPrint(kind: Signal, metres: number, time: number, strike: 
       break
     }
     case 'staffed':
-      // Let the glass carry the silhouettes at 15 m. Allow one extra
+      // Leave the upper shelf of brass clear at 20 m. Allow one extra
       // pixel at handover so rounding the pair cannot bridge the mullion.
       for (const s of [-1, 1])
-        bar(s * (n + 1 + .5*smooth((40-metres)/10)), 0, 2*n + 1, n + 1, false, smooth((metres-16)/7))
+        bar(s * (n + 1 + .5*smooth((40-metres)/10)), 0, 2*n + 1, n + 1, false, smooth((metres-16)/14)**2)
       break
     case 'command':
       for (const s of [-1, 1]) {

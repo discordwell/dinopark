@@ -17,25 +17,86 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 
 ## What the game must supply
 
+### The night's core
+
+[Both passes](../../../look-night-core.html) · [Review and costs](brochure/night-core/review.md) · [Kit exports](../../../src/assets/looks/brochure/index.ts) · [Poses and placement](../../../src/lookspage/night-core/photo.ts) · [Checks](../../../src/assets/looks/brochure/night-core.test.ts)
+
+These are the breach choices for [05](../../design/05-night-core.md). They supersede the old relay, mast, circuit, locker and duty-window instructions below. Leave every builder choice alone, including the uninked base plan. Use the new variants and ink only after the attack. The two new names have invisible builder pivots. The live view, level and rules still need wiring.
+
+**Placement and light.** Use the catalogue size at scale 1, Y up. Keep base centres, collision and approach facing together. Replace an instance when its variant changes, including on restore. Keep the lever, station and shelter independently keyed. Pose first, then take `worldLights(root)` once through the existing near-light and mark paths. Keep the nearest 16 limit. The red glass, brass, sockets and keys light themselves on the stock, with dark gaps even under the torch. No additional points, halos or screen lamps. The ten filled designs and the empty bezel share free strips of the existing night sheet.
+
+**Lever.** This is a redraw of `relay.box` in variants **10–14**. Zero retains the old breaker. Pass **10 + the number of packs the horn would call**, from 0 to 4. This lights that many red lenses from the left. Use the live count up to the pull and save the called count at the pull so the thrown box records that call. Drive the horn, response, filled socket and map cross from the same completion event. Keep the handle on its own moving root under the case. Omit `marker.relay`, the flashing lantern and the old progress pips.
+
+| State | Clip | Time on the 1 s track | What changes |
+|---|---|---|---|
+| Ready or released | `dead` | 0 | Amber handle up, arrows lit |
+| Holding E | `hold` | `share = clamp(heldSeconds / 3, 0, 1)` | Handle descends .78 m, reversible |
+| Pulled | `on` | 0 | Handle down and dim, steady white pilot above it, existing spill `[0, 2.07, -.075, 1.25]` |
+
+The base is 1.4 × .9 m, height 2.2 m. Face local +Z down the approach so the gaps remain visible. Here are the tested offsets in metres at grade, relative to the indicated parent's base in its outward +Z frame. Rotate the offsets with that frame. Keep the middle of the passage, the step and the line to the window clear.
+
+| Job | Parent | X | Z |
+|---|---|---:|---:|
+| Front | `gate.pen` with viewing deck centred 12 m out | 2.35 | 15.5 |
+| Back | `gate.keeper` | 2.6 | 2 |
+| Yard | `building.yard` | −4.48 | 13 |
+| Lab | `building.lab` | −2.4 | 9 |
+| Station | `station.security` | −3.65 | 3.1 |
+
+**Grip and keys.** The .31 × .214 m flat lit face centres on `[0, 1.52 − .78 × share, .439]`. For a game-drawn E use `leverGrip(share)` in case space, 4 mm proud of the face. For the physical plate place `prop.keycap` at that point plus `[0, −.104, .009]`, same yaw. Apply the slide once. Show E only within reach while usable, remove on completion. The key has a base pivot, +Z out, no clip or collision. **0 E, 1 M, 2 SHIFT, 3 W**. The plate is .208 m high and .026 m deep, .218 m across or .76 m for Shift. On other objects set the base .013 m out from the surface, .104 m below the required centre. Use at arm's reach on the door, map, stock or tunnel wall as needed.
+
+**Window.** `station.security` has its original base pivot, +Z out. Always use `staffed` at 0, including after taking the rack. Keep the three staffed fixtures and the single service pad. The far white pair now fades from 30 to 16 m so the upper shelf shows through at 20 m. Keep the opening at X −1.87 clear. The rack sits inside the room at X .85, facing through Z 2.016. Omit the old rifle offer, locker in the sightline, power feed and waiting silhouette. The game handles the cut-off man separately.
+
+| Window | Variant for n rifle rounds, 0–16 | At n = 0 |
+|---|---:|---:|
+| Station | 100 + n | 100 |
+| Armoury with gun and a shell | 124 + n | 124 |
+| Armoury with another shell available | 148 + n | 148 |
+| Armoury with bare hooks | 172 + n | 172 |
+
+Fill left to right, lower eight first. At pickup set n to zero even if the rifle couldn't hold the surplus. Keep it zero on subsequent visits. The armoury top shelf shows the next issue only. The game tracks the remaining shells and grants one per visit, one carried at a time. Select the corresponding top shelf independently of n. For the sight row call `rifleRound(ctx, x, y, live)` for each of twelve places, 5 × 13 pixels each. True gives pointed brass, false a hollow spent case. `heavyShell(ctx, x, y)` gives one blunt red 9 × 13 shell when carried. Both use integer top left in the native print. The proof groups rifle rounds in fours to match the shelf.
+
+**Door and corner.** Give `building.strongpoint` its existing base pivot with +Z out, the same draw hooks, roof, rescue mark, fixtures and passage. Pass `socketVariant(slots)` with **K** entries (1–6), a `JobShape` per completed job in pull order then `null` for every remaining hole. Preserve duplicates and save the order. Use `closed` at 0 until all K fill, then `open` at 0 with the same full array. Change collision on the same tick. Omit the old `doorLamps` overlay. The sockets stay on the fixed right jamb at Y 1.8, Z 9.997, starting at X 2.7 with pitch `min(.92, 4.7 / K)`. For the HUD call `socket(ctx, slots[i], x, y, 18)` at each integer top left, left to right, 19 px apart. Hollow red means needed, ivory with blue ink means collected.
+
+**Paper.** In `jobShapes` order the ten IDs are 1 gallimimus, 2 stegosaurus, 3 triceratops, 4 diplodocus, 5 dilophosaurus, 6 velociraptor, 7 tyrannosaurus, 8 station, 9 lab, 10 yard. The helper starts at 1, appends each ID in base 11 (0 empty), then adds 1024 to leave old masks intact. Both gates use the pen's species. On the held plan paint all **M** jobs at their actual places with `jobInk(ctx, shape, centreX, centreY, 16, done)` in 192 × 122 sheet pixels. The pale outline separates ink from paths. Set done per job ID, so pulling one gate crosses only that gate. Keep centres clear of folds and separate adjacent marks. See the [worked sheet](../../../src/lookspage/night-core/paper.ts). Mount `fp.map` 0 at the eye with Y +.10, run `idle` from 0 to .5 s and hold there. Replace the named `face` material with the live nearest-filtered plan. The map has its own hands.
+
+**Heavy gun.** Issue `fp.heavy` 0 from the armoury only. Mount at the camera's eye with `fp.hands` **1** at the same origin. Use the same clip and absolute seconds for both. Durations are `idle` 3.4, `walk` 1.08, `run` .66, `aim` 1.7, `fire` .37 and `reload` 1.64. Reload lifts one shell with the left hand, visible from .19 to .84 of the clip. The named `muzzle` child at gun-local `[0, .06, −.864]` faces down the bore with yaw π. Attach the flash there. Use a single timed muzzle spill as for the rifle, avoiding a second copy from the effect. Switch hands back to 0 for the rifle.
+
+**Matched cost.** The 22 m view with rifle and hands, four lamps up, sixteen rounds and five sockets went from **7,829 triangles in 20 calls** to **7,638 in 20** at both sizes. [Frame pair and per-asset maxima](brochure/night-core/review.md). No new texture bytes or lamp slots.
+
 ### The morning after
 
-[Photographs](../../../look-morning.html) · [Review and costs](brochure/morning/review.md) · [Placement helpers](../../../src/assets/looks/brochure/morning.ts) · [Day survey](../../../src/lookspage/morning/park.ts) · [On foot](../../../src/lookspage/morning/night.ts) · [Checks](../../../src/assets/looks/brochure/morning.test.ts)
+[Twelve pens](../../../look-morning2.html?days) · [Builder panels](brochure/morning2/panels-final.jpg) · [Review and costs](brochure/morning2/review.md) · [Survey](../../../src/lookspage/morning2/photo.ts) · [Earlier day and night plates](../../../look-morning.html) · [On foot](../../../src/lookspage/morning/night.ts) · [Placement](../../../src/assets/looks/brochure/morning.ts) · [Checks](../../../src/assets/looks/brochure/morning.test.ts)
 
-Use the helpers from [the kit](../../../src/assets/looks/brochure/index.ts) with placed `EntityView`s in world metres. All five new props are stills with a base pivot, null length and null clip. Keep them out of picking, routing, collision and the held piece. The game owns the records. The proof stages those records separately.
+Only the returned park supplies damage and names. In `fbScene.fbEntities` use the existing `reading(park).pens` by pen id and `park.fallen` by building id. A poor rating, an ordinary siren or an empty station alone never triggers these cuts. Keep the light, resident, name, guests, both gates, deck and connections. Import helpers from [the kit](../../../src/assets/looks/brochure/index.ts). Positions are world metres unless marked local. The repair, tracks, flowers and flag have base pivots, null clip and null length. Leave them out of routing, collision, picking and the held piece.
 
-**Builder and inspection.** Join `gateSigns(park)` by `s.pen` to the standing pen id. In `fbScene.gateSignEntity` retain the existing board key, lift, facing and [spacing pass](#signs-and-the-hand). Select its variant as follows.
+**Board.** Keep the `gateSignEntity` selection. Seat one `prop.sign.gate` at the front gate centre, base Y +5.15, gate yaw, scale 1, length null. Keep its key and the full numeric variant. Use `idle` for damage, a changed need, reload or rename. Award stars again only after mending.
 
 ```ts
-const variant = s.broken
-  ? brokenSign(s.species, s.name, s.lack)
-  : gateSign(s.species, s.name, s.stars, s.lack !== null)
+const variant = r.broken
+  ? brokenSign(r.pen.species, r.pen.name, r.lack)
+  : gateSign(r.pen.species, r.pen.name, r.stars, r.lack !== null)
 ```
 
-The fourth argument already defaults to true. Passing false keeps all earned stars and takes down the flag, including at one star in Seed. A broken sign tips to the right and empties every socket. Its need is independent of the stars, including `null` when everything is in place to mend. Use `idle` on loss, loading and renaming. Keep the normal award on earning stars again. Keep the entire numeric variant in cache keys.
+The tilted red strip and three hollow stars identify every broken pen. The disc carries the action. Cream crossed planks mean a missing walk or food (`path` or `bowl`). The gold hammer means seen and kept (`eye` or `null` in this round). A spoilt view can cost a third star and still allow repair. Keep the ordinary need pennant on both kinds of pen when due. No extra caption.
 
-* In `fbScreen` import `pennants as LACK_SVG` from [ui/pennants.ts](../../../src/assets/looks/brochure/ui/pennants.ts) in place of the three inline drawings. Use it on the card and advisor. Retain accessible names and use the same `LACK_LABEL` on gate focus or hover. No permanent caption. Use `glyph({tool:'building', building:'yard'})` for the yard and `glyph({tool:'turn'})` for the clockwise action from [ui/icons.ts](../../../src/assets/looks/brochure/ui/icons.ts). Keep the orientable front/back diagram for the actual heading. The new arrow describes the action and stays upright.
-* Only while `s.broken` is true, flat-map **one** continuous ungated fence run from `penEntities` through `repairPieces(run, first)` before batching the day plan. Supply the full 72, 96 or 120 m side, scale 1, +Z outward. Count `first` in 8 m bays from local −X, zero based. The default centres the tear. Match the night exit if known. With only the broken bit, use the east side for north/south fronts or south for east/west, choosing a clear stretch visible from the camera. The helper retains the two intact lengths around a 24 m `prop.repair` (wire 0, electric 1, heavy 2). Its heavy cut includes the lip of the moat. Omit any separate moat in those three bays. Keep both gates, deck, animal and working connections. Revert to the original run and upright board as soon as the core clears the bit at day end.
-* Join `cutOf(park).buildings` by id. Append `...wreathPieces(buildingEntity, b.fallen)` beside the actual placed station, including an armoury. Use the occupied lab or control room if the core assigns the names there. Pass the scaled building with its actual yaw. The helper faces the flowers towards the plan and brings them round the jamb when the door faces away. Each `prop.wreath` gets one `wreathName(name)` variant with up to eight characters in the gate lettering. Keep full names in inspection. An empty array draws nothing. Rebuild the stills on name, membership, placement or fence changes, including undo and reload. Keep ordinary daylight and guests throughout. Never anticipate a loss.
+**Inspection.** In `fbScreen` import `pennants as LACK_SVG` from [ui/pennants.ts](../../../src/assets/looks/brochure/ui/pennants.ts) for the card and advisor. Retain accessible names and use the same `LACK_LABEL` on gate focus or hover. Use `glyph({tool:'building', building:'yard'})` for the yard and `glyph({tool:'turn'})` for the clockwise action. Keep the orientable front/back diagram for the actual heading. The arrow describes the action and stays upright.
+
+**Fence.** Pass `r.seen && r.kept` alongside `r.broken` to `penEntities`. Only inside the current broken-side branch, replace `repairPieces(out.pop()!)` with `brokenRun(out.pop()!, mending)`. Pass one continuous 72, 96 or 120 m ungated side at scale 1, +Z out. For north or south fronts take the east side. For east or west fronts take the south side. Use all returned pieces once.
+
+* The helper replaces three 8 m bays, starting at bay 1 (zero based) from local −X on the east to clear the northern ponds, centred on the south. The intact lengths meet the 24 m `prop.repair` at its ends. Its base sits on the fence line, centre of the cut, same yaw. Wire, electric and heavy use 0, 1 and 2 while waiting. Add 3 for the striped crew barricade, giving 3, 4 and 5. The heavy cut includes its own moat lip. Skip any separate moat here.
+* The helper also sets `prop.trample` 0 at repair-local (0, .25, −16), same yaw, scale 1. Its prints run outwards across the torn bank. The small lift clears the day flowers. Refresh both board and repair when access changes. Restore the full side and upright board when the core clears the broken bit at day end.
+
+**Station.** In the existing loop replace `wreathPieces(drawn[0]!, names)` with `memorialPieces(drawn[0]!, names)`. Pass the actual placed, scaled building, including its yaw. Use the station or certified armoury, or the occupied control room or lab where the core assigned the names. Rebuild on loss, move, turn, undo and load. No names gives an empty list.
+
+* Each `prop.wreath` keeps its `wreathName(name)` variant. The helper spaces the flowers at the door or round the visible jamb, .05 above grade, facing π/4. The board fits eight characters. Keep the full name in inspection.
+* One still `prop.half-mast` 0 per affected building, scale 1, yaw π/4, sits at building base plus **world** (+13, seat × building.scale, −11). Seat is 3.36 for security including armoury, 3.64 for the bunker, 3.9 for the lab. The cream flag separates the black ribbon from roofs and trees.
+
+**First frame.** Call [`spaceSigns`](#signs-and-the-hand) on the live gate and scene roots after sync and on zoom, resize, move or variant changes. Without it Moss and Basil overlap. Check the actual palette. It [hides Fig and Rook](brochure/morning2/panels-first.jpg) even when all the signs fit the canvas. For the first returned view in `topDownScene.frameOn`, use the fit step (`openingIso(...).step + PLAN_LOOK.openingNearer`, clamped to the last step) with the existing target. Subtract `SCREEN_RIGHT * (paletteRightPx * halfHeight(step) / canvas.clientHeight)` from that target in X,Z. Supply the visible palette's right edge in CSS pixels from `fbScreen` (238 here, zero if hidden). This centres the park in the remaining space. Apply once on arrival or restore, leaving the player's pan and zoom alone. The [result](brochure/morning2/panels-final.jpg) also cleared the panels at 960 × 540.
+
+**Wide plan.** Use these two day optimisations together for both intact and damaged parks. At half-height ≥135 m set standing `fence.wire` to variant 81 before `planOf`, preserving its 8 m span pivot, lengths, yaws and scale. Append `:far` to each wire entity key so the instancing layer rebuilds on crossing the threshold. Use the original keys and variants up close. Keep the day plan cache aware of the threshold even without wire.
+
+After `layer.sync(day.park)` and the still `shadowPass`, keep `const ways = batchWays(stillRoot)` on the identity group for that layout. It joins the rigid day surfaces, service rails, repairs and tracks in world space. Reuse across frames and pans. Call `ways.dispose()` **before** the next layout sync that changes the stills, shadow rebuild, switch to close detail or teardown. It restores the sources. Rebuild only for a changed layout or distance band. Keep moving roots and boards separate. The [counts](#measured-limits) depend on these steps.
 
 **First person.** For a lethal interception only, use breach `person.detail` variant **12 + roster index** (12–17) from the first sample of `death`. Keep the original member key, `Hit.fell` position and facing, scale 1. In the actor pass keep `stageHit` and the R123 retiming. At the actual last pose the carried gun disappears. Supply `...fallenPieces(memberEntity)` in that same frame and each later view of the body. For the active witness use `fallShare(intercept.seconds) === 1` (2 s). Otherwise use `clipTime >= instance.clipLength('death')` (1.14 s). Keep the settled pose and pieces until rollback past the hit or night reset, including after another hit and on loading. The claw takes its victim away.
 
@@ -43,7 +104,9 @@ The helper places `prop.fall` at the member's yaw, Y +.021, and `prop.rifle` at 
 
 **Level and lighting.** At a loose pen choose one accepted `prop.spoor` from [Night life](#night-life), preferably the triceratops grille (2). Append `spoorLamp(spoorEntity)` once before culling. It places `prop.handlamp` on its side within the same reservation. Skip rejected spoor. Feed the fixture through the normal still light collection once with `assetLights` or `worldLights`. Its local tuple is `[-.09, .182, 0, 1.45, undefined, 'torch']`. Keep the existing nearest 16 limit. The battery stays on, with no post, signal, power feed or distant mark.
 
-**Project.** For each three-cell `cutOf(park).plots` entry use day `prop.plot` variant `13 + 10 * plot.part` in the core's zero-based order. The first keeps the mammoth prospect. The next six share the survey colour, alternating proposed basins and halls. Keep the centre, scale 1 and +Z to the walk. Clear meadow on the staked cells. Keep [the original plot](#signs-and-the-hand) variants 3, 4 and 5 for other sizes and on foot. The order depends only on parts placed. There is no indication of when play changes.
+**Project.** Replace both uses of `PLOT_SVG` in `fbScreen` with `icons.plot` from [ui/icons.ts](../../../src/assets/looks/brochure/ui/icons.ts). The tile and advisor share a striped survey stake, chalk line and earth. Use the existing `.ic` at 36 px or compact 28 px. Keep the next part's name and price. No counter, creature or forecast in the icon.
+
+For each three-cell `cutOf(park).plots` entry use day `prop.plot` variant `13 + 10 * plot.part` in the core's zero-based order. The first keeps the mammoth prospect. The next six share the survey colour, alternating proposed basins and halls. Keep the centre, scale 1 and +Z to the walk. Clear meadow on the staked cells. Keep [the original plot](#signs-and-the-hand) variants 3, 4 and 5 for other sizes and on foot. The order depends only on parts placed. There is no indication of when play changes.
 
 ### Front and back
 
@@ -844,7 +907,7 @@ atDraw(ray, tracerDraw())
 
 ## Measured limits
 
-Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbose --silent=false`. These are measured maxima per column across each kit asset's clips at time zero, both forms, all 32 path variants, all 16 terrain masks and representative scatter seeds. The first seven guest indices cover the four cuts. The crowd tests check all twelve outfits. Counts include nested instances and exclude frustum culling. An opaque draw is one visible stock mesh. The last column counts extra day geometry in the shared stencil pass. Each source adds zero texture bytes. The independent console and bunker interior use their own materials and fall outside these stock budgets.
+Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbose --silent=false`. These are measured maxima per column across each kit asset's clips at time zero, both forms, all 32 path variants, all 16 terrain masks and representative scatter seeds. The first seven guest indices cover the four cuts. The crowd tests check all twelve outfits. Counts include nested instances and exclude frustum culling. An opaque draw is one visible stock mesh. The last column counts extra day geometry in the shared stencil pass. Each source adds zero texture bytes. The independent console and bunker interior use their own materials and fall outside these stock budgets. The extra reload row samples the lifted shell at .82 s. Run `LOOK_COSTS=1 pnpm exec vitest run src/assets/looks/brochure/night-core.test.ts --silent=false` for that pose and the new lever, rack and socket variants.
 
 | Asset | Builder triangles | Breach triangles | Draws day/night | Extra day stencil |
 |---|---:|---:|---:|---:|
@@ -867,9 +930,12 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fence.light` | 180 | 198 | 1/1 | 8 |
 | `fence.service` | 286 | 180 | 1/1 | 2 |
 | `fence.wire` | 186 | 150 | 1/1 | 6 |
+| `fence.wire` 81 | 22 | 150 | 1/1 | 6 |
 | `fp.flare` | 317 | 317 | 2/2 | 0 |
 | `fp.hands` | 1618 | 1618 | 4/4 | 0 |
-| `fp.map` | 622 | 622 | 2/2 | 0 |
+| `fp.heavy` | 0 | 710 | 0/1 | 0 |
+| `fp.heavy` during reload | 0 | 806 | 0/2 | 0 |
+| `fp.map` | 622 | 472 | 2/2 | 0 |
 | `fp.rifle` | 872 | 872 | 2/2 | 0 |
 | `fx.blood` | 56 | 56 | 1/1 | 0 |
 | `fx.dust` | 528 | 528 | 2/2 | 0 |
@@ -923,19 +989,23 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.fall` | 79 | 79 | 1/1 | 0 |
 | `prop.flags` | 248 | 248 | 2/2 | 6 |
 | `prop.flowerbed` | 434 | 434 | 1/1 | 12 |
+| `prop.half-mast` | 108 | 108 | 1/1 | 4 |
 | `prop.handlamp` | 276 | 276 | 1/1 | 0 |
 | `prop.ices` | 440 | 358 | 1/1 | 12 |
 | `prop.jeep` | 1870 | 1870 | 1/1 | 24 |
+| `prop.keycap` | 0 | 56 | 0/1 | 0 |
 | `prop.lamp` | 338 | 338 | 2/2 | 22 |
 | `prop.left` | 410 | 420 | 1/1 | 12 |
 | `prop.parasol` | 324 | 324 | 1/1 | 12 |
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
-| `prop.repair` | 596 | 596 | 1/1 | 6 |
+| `prop.repair` 0–5 | 550 | 550 | 1/1 | 6 |
 | `prop.rifle` | 200 | 200 | 1/1 | 0 |
 | `prop.sign.exhibit` | 218 | 208 | 1/1 | 6 |
+| `prop.sign.gate` broken | 474 | 644 | 1/1 | 0 |
 | `prop.sign.pip` | 134 | 134 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
 | `prop.spoor` | 464 | 464 | 1/1 | 0 |
+| `prop.trample` | 127 | 127 | 1/1 | 0 |
 | `prop.welcome` | 176 | 176 | 1/1 | 8 |
 | `prop.wreath` | 769 | 769 | 1/1 | 26 |
 | `relay.box` | 336 | 270 | 2/2 | 14 |
@@ -949,7 +1019,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `vehicle.helicopter` | 1536 | 1484 | 3/3 | 88 |
 | `vehicle.shuttle` | 912 | 936 | 1/1 | 12 |
 
-The [morning survey](brochure/morning/review.md) at 273 m takes **335,830 triangles in 309 calls** before the attack and **336,247 in 312** with two repairs and one wreath. The variant tests include eight painted 8s on the card. The gate still peaks at 478 day triangles with the award and 644 on foot. The new stakes fit under the five-cell plot's 2,017 day and 2,147 night triangles. Each later day plot saves the board's draw.
+The [twelve-pen survey](brochure/morning2/review.md) at 1280 × 800, 273 m half-height, includes ten broken pens, three crews, one loss, the guests and both stencil passes. The same frame goes from **465,142 triangles in 905 calls** to **391,704 in 287** with distant wire, joined strips and revised art. Whole, the revised park uses **402,278 in 288**. The separate palette-adjusted framing takes **392,320 in 288**. The limits are 420,000 triangles and 313 calls. The breach column for day props measures catalogue requests only.
+
+The [earlier six-pen morning survey](brochure/morning/review.md) at 273 m takes **335,830 triangles in 309 calls** before the attack and **336,247 in 312** with two repairs and one wreath. The variant tests include eight painted 8s on the card. The gate still peaks at 478 day triangles with the award and 644 on foot. The new stakes fit under the five-cell plot's 2,017 day and 2,147 night triangles. Each later day plot saves the board's draw.
 
 The exhibit row covers all 252 seeds of all eight unreserved surveys. Run `node src/lookspage/day-pens/surveys.ts` to repeat it. The former high mark was 9,008 faces and 420 stencil triangles. Include `src/assets/looks/brochure/exhibits.test.ts` for the six placements per resident and `src/assets/looks/brochure/day-pen.test.ts` for both menus, pennants, clearance and variant 81. The busiest painted 88 with its pennant costs 538 triangles, three calls and 60 stencil triangles. The two day counters cost 2,219 and 2,131 triangles with 132 stencil triangles each. The native animal rows above remain the maxima. At 135 m half-height or beyond, a single builder resident costs at most 900 faces, one call and 128 stencil triangles.
 

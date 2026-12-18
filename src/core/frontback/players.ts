@@ -16,7 +16,7 @@ import {
   H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
-import { STAR_ROUND, breachesOf, keeperSteps, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
+import { STAR_ROUND, breachesOf, keeperSteps, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
 import { ICE_AGE_FROM, nextPart, onProjectGround } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
@@ -38,6 +38,8 @@ export const newMemo = (): Memo => ({ tried: new Set(), next: null })
 export type Need =
   | { readonly kind: 'section'; readonly section: SectionId }
   | { readonly kind: 'bowl'; readonly pen: number }
+  /** A pen broken in the night with no path to its front: it cannot mend until guests see it (R128 (3)). */
+  | { readonly kind: 'path'; readonly pen: number }
   /**
    * `scene`: the scene the animal would make where the click puts it, when one is a species short
    * (core rule 31: the headline's letter asks for a scene, so the advisor names one).
@@ -203,12 +205,17 @@ export function planGround(park: FbPark): Uint8Array | null {
 export const advise = (park: FbPark): Need => advice(park).need
 
 function adviceFor(park: FbPark): Omit<Advice, 'project'> {
-  // R128 (3): a broken pen that mends by itself counts as mended; one lacking its keeper is the first need.
+  // R128 (3): a broken pen that mends by itself counts as mended; one lacking its path or its keeper is the first need.
   const r = mendedReading(park)
   if (ADVISOR.countsMending) {
     for (const p of r.pens) {
-      if (!p.broken || p.lack !== 'bowl') continue
-      const click = feedPen(park, p.pen.id, 'follower') ?? movePen(park, p.pen.id, 2, 'follower')
+      if (!p.broken) continue
+      if (p.lack === 'path') {
+        const click = mendingMove(park, p.pen.id)
+        if (click) return { need: { kind: 'path', pen: p.pen.id }, click }
+      }
+      if (p.lack !== 'bowl') continue
+      const click = feedPen(park, p.pen.id, 'follower') ?? mendingMove(park, p.pen.id)
       if (click) return { need: { kind: 'bowl', pen: p.pen.id }, click }
     }
   }
@@ -637,6 +644,23 @@ function movePen(park: FbPark, penId: number, want: number, style: Style): Actio
   return r && r.gain > 0 ? r.action : null
 }
 
+/**
+ * A move that lets a broken pen mend: seen and kept, else at least seen, the cheapest the cash pays.
+ * A broken pen draws nobody until it mends, so `movePen`'s gain in guests never finds one.
+ */
+function mendingMove(park: FbPark, penId: number): Action | null {
+  const pen = park.pens.find((p) => p.id === penId)!
+  let seenOnly: Action | null = null
+  for (const a of moveOptions(park, pen, 8, 1)) {
+    const o = act(park, a)
+    if (!o.ok || o.priceM > park.cashM + 1e-9) continue
+    const r = readPark(o.park).pens.find((x) => x.pen.id === penId)!
+    if (r.seen && r.kept) return a
+    if (r.seen) seenOnly ??= a
+  }
+  return seenOnly
+}
+
 function follower(park: FbPark, memo: Memo): Action | null {
   const then = planned(park, memo)
   if (then) return then
@@ -651,6 +675,7 @@ function follower(park: FbPark, memo: Memo): Action | null {
   switch (need.kind) {
     case 'section': return key(need.section) ? click ?? sellToMeet(park, need.section, 'follower', memo) : null
     case 'bowl': return key(`bowl${need.pen}`) ? click : null
+    case 'path': return key(`path${need.pen}`) ? click : null
     case 'eye': return project ?? (key(`eye${need.pen}`) ? click : null)
     case 'animal': return click
     // "Nothing fits. Sell the pen that draws least to make room": only when the room pays; else the Ice Age's next part.
