@@ -1,4 +1,7 @@
+import { Group } from 'three'
+import { createEntityLayer } from '../../game/render/entities.ts'
 import {
+  escapeBay, loosePieces, type DayOrder, escapeWalks, scatterGuests, shadowPass, batchPack,
   commandGlow, commandReach, exhibitPieces, groundFields, lookStock, serviceApproaches,
 } from '../../assets/looks/brochure/index.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
@@ -106,8 +109,10 @@ export function expose(view: string, control: boolean) {
   glow.position.set(centre.x,.09,centre.z)
   stage.scene.add(glow)
   lookStock('builder').setGround(groundFields(site.width,site.height,entities))
-  const h = halfHeight(stepFor(wide ? 273 : Number(view.split('-')[1]) || 40))
-  const aim = wide ? at(360,240) : outside
+  const paired = watched || view==='unwatched'
+  const h = halfHeight(stepFor(wide ? 273 : paired ? 90 : Number(view.split('-')[1]) || 40))
+  const aim = wide ? at(360,240) : paired ? at(222,233) : view==='leaving' ? at(208,264) :
+    view==='crossing' ? at(267,249) : outside
   // Pin both extents so fitIso's lean cannot pan off the alarm.
   const { top, bottom }=PLAN_LOOK.openingRoom
   const opening=[-1,1].flatMap(s=>[-1,1].map(d=>{
@@ -134,7 +139,38 @@ export function expose(view: string, control: boolean) {
     scene.frame(time,{...frame,entities:[...entities,loose,alarm,...(wide?[team]:[])],
       marks:[{cell:cellAt(13,10)!,colour:0xff3b3b,opacity:.7}],
       labels:[{x:324,z:252,y:assetSpec(asset).size[1],text:name+' loose',kind:'alarm',lift:PLAN_LOOK.labelLift}]})
-  } else scene.frame(time,frame)
+  } else {
+    const route=[station, ...Array.from({length:6},(_,i)=>at(204+24*i,252))]
+    const finish:Record<string,number>={stun:.32,home:1.93,injured:.8,lethal:.91}
+    const age=finish[view]
+    const progress=age!==undefined?6:paired?.54:wide?4:({leaving:.52,crossing:3.2,arriving:5.92} as Record<string,number>)[view]
+    const order:DayOrder|undefined=progress===undefined?undefined:{
+      route, progress, seconds:progress+(age??0), rounds:view==='lethal'?'lethal':'stun',
+      member:view==='lethal'?null:1, early:watched?{center:centre,cells:3}:undefined,
+      result:age===undefined?undefined:{seconds:age,injured:view==='injured'},
+    }
+    const {exit,pieces}=escapeBay(entities,pen,outside)
+    const seconds=view==='scatter'?1.52 : order ? 1.14+order.seconds : time
+    const alarm=loosePieces({key:'alarm:0',species,exit,at:outside,halfHeight:h,seconds,order})
+    const fleeing=scatterGuests(guests,escapeWalks(meadow.walks),outside,seconds)
+    // The current Walker type restricts clip to idle/wave. Its runtime
+    // already accepts any guest clip. Widen Walker in the renderer lane.
+    scene.frame(time,{...frame,entities:order?pieces.filter(e=>e.key!=='jeep:1'):pieces,guests:fleeing as GuestView[]})
+    const actors=new Group()
+    stage.scene.add(actors)
+    createEntityLayer(actors,{packs:{'animal.gallimimus':batchPack,'animal.compy':batchPack}}).sync(alarm.pieces)
+    const shade=shadowPass([actors])
+    shade.update()
+    stage.scene.add(shade.mesh)
+    if (paired) {
+      const rule=commandReach({...centre,span:24,watchMetres:108},(x,z,r)=>{
+        if (x<r || z<r || x>720-r || z>480-r || z<121 || Math.abs(z-252)<10+r || Math.abs(z-276)<10+r) return false
+        if (pens.some(p=>x>p.x-r && x<p.x+p.span+r && z>p.z-r && z<p.z+p.span+r)) return false
+        return !entities.some(e=>(e.asset.startsWith('building.')||e.asset.startsWith('plant.')||e.asset.startsWith('station.')||e.asset==='ground.service-road')&&Math.hypot(e.at.x-x,e.at.z-z)<14+r)
+      },watched?[pen]:[])
+      if(rule) stage.scene.add(rule)
+    }
+  }
   stage.render()
   const { triangles,calls }=stage.renderer.info.render
   window.looseCount={triangles,calls}
