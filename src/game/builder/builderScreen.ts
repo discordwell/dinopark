@@ -324,7 +324,9 @@ export const mountBuilder: MountBuilder = (host) => {
       score,
       // R98: the next thing the player can do is the brightest thing on the bar. Shut, it is neither the next
       // action nor dead: it shows what it waits for as a small picture, still takes a click and says why (R78).
-      `<button data-action="advance" class="go${blocked ? ' shut' : ''}" aria-disabled="${blocked}" title="${esc(v.advance.refusals[0] ?? '')}">${blocked && v.advance.lacks ? `<span class="lacks">${glyph(v.advance.lacks)}</span>` : ''}${esc(v.advance.label)}</button>`,
+      // Open or shut it keeps one width (the picture's place is always there, a go mark when open), so it
+      // never moves under the pointer as it opens (the second first-timer; tools/first-half-check.ts).
+      `<button data-action="advance" class="go${blocked ? ' shut' : ''}" aria-disabled="${blocked}" title="${esc(v.advance.refusals[0] ?? '')}"><span class="lacks" aria-hidden="true">${blocked ? (v.advance.lacks ? glyph(v.advance.lacks) : '') : '&#9654;'}</span>${esc(v.advance.label)}</button>`,
       '</div>',
     ].join('')
   }

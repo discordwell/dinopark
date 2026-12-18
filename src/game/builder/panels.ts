@@ -48,9 +48,10 @@ export const PANEL_CSS = `
 .dp-panel button.on{background:var(--gold);color:var(--ink);border-color:var(--ink)}
 .dp-panel button.go{background:var(--gold);color:var(--ink);border-color:var(--ink);font-size:16px;box-shadow:0 0 0 0 rgba(255,185,40,.7);animation:dp-next 1.8s ease-in-out infinite}
 @keyframes dp-next{50%{box-shadow:0 0 0 6px rgba(255,185,40,0)}}
-.dp-panel button.go:disabled,.dp-panel button.go.shut{background:var(--stock);color:var(--ink);border-color:var(--rule);box-shadow:none;animation:none;font-weight:600}
+.dp-panel button.go:disabled,.dp-panel button.go.shut{background:var(--stock);color:var(--ink);border-color:var(--rule);box-shadow:none;animation:none}
 .dp-panel button.go .lacks{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin:-4px 8px -4px -4px;border-radius:50%;background:rgba(255,185,40,.35);vertical-align:middle}
 .dp-panel button.go .lacks .ic{width:20px;height:20px}
+.dp-panel button.go:not(.shut) .lacks{background:var(--ink);color:var(--gold);font-size:11px;padding-left:2px;box-sizing:border-box}
 .dp-panel .warn{color:#c0461b}
 .dp-panel .bad{color:var(--alert)}
 .dp-panel .ok{color:var(--leaf)}
