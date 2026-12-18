@@ -9,7 +9,8 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
-import { createActors } from './actors.ts'
+import { createActors, spoorStills } from './actors.ts'
+import { cellAt, penId } from '../../core/ids.ts'
 
 const made: AssetInstance[] = []
 afterEach(() => made.splice(0).forEach((a) => a.dispose()))
@@ -115,6 +116,31 @@ describe('the night animals', () => {
     const after = stage(1)
     expect(after.x).toBeCloseTo(0)
     expect(after.z).toBeGreaterThan(2)
+  })
+
+  it('leaves spoor once at a clear broken side bay of each loose pen, never on the gate\'s edge, and lets a pushed-out grille take its bay', () => {
+    const still = (key: string, asset: AssetName, x: number, z: number, facing = 0): EntityView => ({ ...animal(key, asset, x, z, facing, null) })
+    // A pen from x 0 to 24, z 0 to 24: gate and a broken bay on the south edge (+Z out), broken bays north and east.
+    const stills = [
+      still('pen:1:gate', 'gate.pen', 12, 24, 0),
+      still('pen:1:broken:south:0', 'fence.broken', 4, 24, 0),
+      still('pen:1:broken:north:0', 'fence.broken', 4, 0, Math.PI),
+      still('pen:1:broken:east:0', 'fence.broken', 24, 4, Math.PI / 2),
+      // A palm right outside the north bay.
+      still('tree:a', 'plant.areca', 4, -3),
+      still('ground:a', 'ground.park', 4, -3),
+    ]
+    const pens = (species: 'velociraptor' | 'triceratops' | 'gallimimus', state: 'loose' | 'held' = 'loose') =>
+      [{ pen: penId(1), species, state, cause: { kind: 'fence' as const, pen: penId(1) }, cells: [cellAt(0, 0)!] }]
+    const raptor = spoorStills(stills, pens('velociraptor')).filter((e) => e.asset === 'prop.spoor')
+    expect(raptor).toHaveLength(1)
+    // Not the gate's edge, not the north bay the palm blocks: the east one, 3.3 m out.
+    expect(raptor[0]).toMatchObject({ key: 'spoor:pen:1', variant: 1, at: { x: expect.closeTo(27.3), z: expect.closeTo(4) } })
+    const trike = spoorStills(stills, pens('triceratops'))
+    expect(trike.some((e) => e.key === 'pen:1:broken:east:0')).toBe(false)
+    expect(trike.find((e) => e.asset === 'prop.spoor')).toMatchObject({ variant: 2, at: { x: 24, z: 4 } })
+    expect(spoorStills(stills, pens('gallimimus')).some((e) => e.asset === 'prop.spoor')).toBe(false)
+    expect(spoorStills(stills, pens('velociraptor', 'held')).some((e) => e.asset === 'prop.spoor')).toBe(false)
   })
 })
 

@@ -11,9 +11,10 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { animalGaze, approachFace, breachChart, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { EYES } from '../../core/data/look.ts'
 
 type Species = keyof typeof EYES.assets
@@ -102,4 +103,46 @@ export function createActors(pens: SceneryView['pens'] = []): Actors {
     pairs: () => pairs,
     lights: () => (posted && post ? post.lights : []),
   }
+}
+
+/** Flat ground a drag may cross; water is blocked ground and stops it. */
+const CROSSABLE = (asset: string): boolean => asset.startsWith('ground.') && asset !== 'ground.water'
+
+/**
+ * art/night-life ("Level and scatter"): what the animals left, once per loose or headline pen, at the
+ * first of its broken side bays (never the gate's edge) where the kit's disc is clear of everything
+ * standing in the breach's stills (fixtures, doors, gates, plants, blocked ground) and of the discs
+ * already taken. The pen's own fence and ground do not count: the spoor lies just outside them. A
+ * triceratops' pushed-out grille takes the place of its bay, so that bay's wreck goes.
+ */
+export function spoorStills(stills: readonly EntityView[], pens: SceneryView['pens'] = []): EntityView[] {
+  const taken: { x: number; z: number; r: number }[] = []
+  const out: EntityView[] = []
+  const replaced = new Set<string>()
+  for (const pen of pens) {
+    if (pen.state === 'held') continue
+    const own = `pen:${pen.pen}:`
+    const gate = stills.find((e) => e.key === `${own}gate`)
+    const bays = stills.filter((e) => e.key.startsWith(`${own}broken:`) && (gate === undefined || Math.abs(Math.sin((e.facing - gate.facing) / 2)) > 0.1))
+    const clear = (at: Vec3, radius: number): boolean =>
+      taken.every((d) => Math.hypot(d.x - at.x, d.z - at.z) >= d.r + radius) &&
+      stills.every((e) => {
+        if (e.key.startsWith(own) || CROSSABLE(e.asset)) return true
+        const size = assetSpec(e.asset).size
+        if (size[1] * e.scale <= 0.1) return true
+        const reach = (e.length ?? Math.max(size[0], size[2]) * e.scale) / 2
+        return Math.hypot(e.at.x - at.x, e.at.z - at.z) >= reach + radius
+      })
+    for (const bay of bays) {
+      const placed = spoorPieces(`pen:${pen.pen}`, pen.species, bay.at, bay.facing, clear)
+      if (!placed.length) continue
+      const [spoor] = placed
+      const radius = spoor!.variant === 0 ? 3 : 3.6
+      taken.push({ x: spoor!.at.x, z: spoor!.at.z, r: radius })
+      if (spoor!.variant === 2) replaced.add(bay.key)
+      out.push(...placed)
+      break
+    }
+  }
+  return [...stills.filter((e) => !replaced.has(e.key)), ...out]
 }

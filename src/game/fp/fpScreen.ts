@@ -22,7 +22,7 @@ import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
-import { createActors } from './actors.ts'
+import { createActors, spoorStills } from './actors.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -63,8 +63,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
   // art/left, art/crowd, art/land: the day's walk life and meadow, as the night leaves them (walkNight.ts).
   // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
+  // art/night-life: what the animals left at a broken bay of each loose pen (actors.ts).
   const stillViews = breach
-    ? [...riverForms(scenery.entities), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])]
+    ? spoorStills([...riverForms(scenery.entities), ...arrivalScenery(scenery.entities), ...(scenery.plan?.meadow ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities) : [])], scenery.pens)
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
