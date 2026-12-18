@@ -9,20 +9,17 @@ export const deathsOf = (act: BreachAct): number => act.breach.hits.filter((h) =
 
 /**
  * R97: the night's facts for the founder's share, so far (the live choice's card) or at the end.
- * Approximate until the rules record the tick contain was chosen (asks/gameplay.md, 2026-12-18
- * 02:00Z): contain counts as tried when it ended in contain, when the headline is still in its
- * contain phase (you walked back to the strongpoint with nobody left), or when a death came after the
- * strongpoint's save (you reloaded there from the contain walk). The deaths while containing are
- * those after the last save, so a death before a walk-back, or before a station on the contain walk,
- * counts once, as a death on the way.
+ * Contain was tried when the rules recorded the tick it was first chosen (`containFrom`, kept through
+ * reloads); every death from that tick on is a death while containing, the rest are deaths on the
+ * way. The clock runs on through a reload, so a death before a walk back or a reload still counts
+ * where it fell.
  */
 export function nightFacts(act: BreachAct): Omit<NightFacts, 'ending'> {
-  const { breach: b, level } = act
+  const { breach: b } = act
   const deaths = deathsOf(act)
-  const afterSave = b.hits.filter((h) => h.died && h.tick > b.save.snapshot.tick).length
-  const containTried = b.ending?.kind === 'contain' || b.headline.phase === 'contain' || (b.save.at === level.strongpoint && afterSave > 0)
-  const deathsContaining = containTried ? afterSave : 0
-  return { containTried, deathsOnWay: deaths - deathsContaining, deathsContaining }
+  const from = b.containFrom
+  const deathsContaining = from === undefined ? 0 : b.hits.filter((h) => h.died && h.tick >= from).length
+  return { containTried: from !== undefined, deathsOnWay: deaths - deathsContaining, deathsContaining }
 }
 
 /**
