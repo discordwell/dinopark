@@ -6,6 +6,7 @@ import { residentOrder } from './exhibits.ts'
 import { readGate } from './signs.ts'
 import {
   gateSign,
+  brokenSign,
   handPreview,
   lookStock,
   sceneBanner,
@@ -93,6 +94,22 @@ it('extends just the feet under a crowded sign, undoing the change when space op
   b.dispose()
 })
 
+it('keeps the bolt of a tipped sign in place through spacing and removal', () => {
+  const a = make('prop.sign.gate', brokenSign('gallimimus', 'Rook', 'bowl'))
+  const b = make('prop.sign.gate', 2)
+  b.root.position.set(12, 0, 12)
+  const p = (a.root as Mesh).geometry.getAttribute('position')
+  const x = p.getX(0)
+  spaceSigns([a.root, b.root], 175, 900)
+  expect(p.getY(0)).toBeLessThan(0)
+  expect((p.getX(0) - x) * Math.cos(-0.23) - p.getY(0) * Math.sin(-0.23)).toBeCloseTo(0)
+  spaceSigns([a.root], 175, 900)
+  expect(p.getY(0)).toBeCloseTo(0)
+  expect(p.getX(0)).toBeCloseTo(x)
+  a.dispose()
+  b.dispose()
+})
+
 for (const night of [false, true])
   it('bounds all cuts in ' + (night ? 'breach' : 'builder') + ' without extra lights or shadows', () => {
     function measure(name: AssetName, variants: number[], limit: number, draws: number) {
@@ -111,7 +128,7 @@ for (const night of [false, true])
           .toArray()
           .forEach((d, i) => expect(d).toBeLessThanOrEqual(assetSpec(name).size[i]! + 0.005))
         if (name === 'prop.plot')
-          expect(Math.max(box.max.x, box.max.z, -box.min.x, -box.min.z)).toBeLessThan(v * 12)
+          expect(Math.max(box.max.x, box.max.z, -box.min.x, -box.min.z)).toBeLessThan((v % 10) * 12)
         a.dispose()
       }
       if (process.env.LOOK_COSTS) console.log(name, night ? 'night' : 'day', faces)
@@ -122,7 +139,7 @@ for (const night of [false, true])
       residentOrder.flatMap((animal) =>
         [0, 1, 2, 3].map((_, i) => gateSign(animal, '88888888', i as 0 | 1 | 2 | 3)),
       ),
-      800,
+      night ? 644 : 478,
       night ? 1 : 2,
     )
     measure(
@@ -131,7 +148,7 @@ for (const night of [false, true])
       1000,
       1,
     )
-    measure('prop.plot', [3, 4, 5], 2400, 2)
+    measure('prop.plot', [3, 4, 5, 13, 23, 33, 43, 53, 63, 73], night ? 2147 : 2017, 2)
   })
 
 it('submits the two elbows, quotes, stars and five rays together, or only a refusal', () => {
@@ -169,5 +186,27 @@ it('prints six different impressions even with the inks covered', () => {
   ]) {
     expect(svg).toContain('aria-hidden="true"')
     expect(svg).not.toMatch(/<(text|image|style|use)|\bid=|href|url\(|font/i)
+  }
+})
+
+it('hangs only what the round asks for, even after losing every star', () => {
+  const name = '????????'
+  for (const species of residentOrder) {
+    const plain = gateSign(species, name, 1, false)
+    expect(gateSign(species, name, 1)).toBe(gateSign(species, name, 1, true))
+    const bare = make('prop.sign.gate', plain)
+    const bowl = make('prop.sign.gate', gateSign(species, name, 1))
+    expect(cost(bare.root).faces).toBeLessThan(cost(bowl.root).faces)
+    bare.dispose()
+    bowl.dispose()
+    for (const [need, lack] of (['path', 'bowl', 'eye', null] as const).entries()) {
+      const v = brokenSign(species, name, lack)
+      expect(Number.isSafeInteger(v)).toBe(true)
+      expect(readGate(v)).toEqual({ animal: species, name, stars: 0, need, pennant: lack !== null })
+      const board = make('prop.sign.gate', v)
+      board.setPose('earn', 0.12)
+      expect(cost(board.root).calls).toBe(1)
+      board.dispose()
+    }
   }
 })
