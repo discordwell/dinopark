@@ -56,14 +56,15 @@ export function lever(m: Cut, packs: number) {
     m.panel('#85a39b', s * 0.374, 1.132, 0.25, 0.069, 0.904)
     for (const y of [0.61, 1.663]) m.panel(amber, s * 0.594, y, 0.177, 0.106, 0.061)
   }
-  // Small horn below the row. No red paint elsewhere on the box.
+  // Keep the whole horn below the raised handle, even looking down at
+  // the grip from inside reach. No red paint elsewhere on the box.
   m.surface = tile.leaflet
-  m.panel(cream, -0.159, 1.302, 0.184, 0.076, 0.09)
-  m.quad(cream, [-0.138, 1.26, 0.185], [-0.014, 1.2, 0.185], [-0.014, 1.41, 0.185], [-0.138, 1.35, 0.185])
+  m.panel(cream, -0.159, 1.218, 0.184, 0.076, 0.09)
+  m.quad(cream, [-0.138, 1.176, 0.185], [-0.014, 1.116, 0.185], [-0.014, 1.326, 0.185], [-0.138, 1.266, 0.185])
   for (const x of [0.074, 0.158])
     for (const s of [-1, 1])
       m.at(
-        [x, 1.304 + s * (x * 0.287 + 0.018), 0.184],
+        [x, 1.22 + s * (x * 0.287 + 0.018), 0.184],
         0,
         () => m.panel(cream, 0, 0, 0, 0.035, x * 0.64 + 0.047),
         1,
@@ -72,7 +73,7 @@ export function lever(m: Cut, packs: number) {
   m.surface = tile.lens
   const arrows = m.vertexCount
   for (const s of [-1, 1])
-    for (const y of [0.83, 1.03])
+    for (const y of [0.752, 0.952])
       m.at([s * 0.114, y, 0.17], 0, () => m.panel('#cbbf97', 0, 0, 0, 0.295, 0.071), 1, s * 0.585)
   const pilot = m.vertexCount
   m.panel('#1a2a2b', 0, 1.558, 0.192, 0.499, 0.21)
