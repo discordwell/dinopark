@@ -1,0 +1,730 @@
+{
+ "compy-0": [
+  1094,
+  10
+ ],
+ "compy-1": [
+  1528,
+  14
+ ],
+ "compy-2": [
+  1094,
+  10
+ ],
+ "compy-3": [
+  1094,
+  10
+ ],
+ "compy-4": [
+  1500,
+  13
+ ],
+ "compy-5": [
+  1094,
+  10
+ ],
+ "compy-6": [
+  1094,
+  10
+ ],
+ "compy-7": [
+  1500,
+  13
+ ],
+ "compy-8": [
+  1094,
+  10
+ ],
+ "compy-9": [
+  1094,
+  10
+ ],
+ "compy-10": [
+  1500,
+  13
+ ],
+ "compy-11": [
+  1094,
+  10
+ ],
+ "compy-12": [
+  1500,
+  13
+ ],
+ "compy-13": [
+  1534,
+  17
+ ],
+ "compy-14": [
+  2,
+  3
+ ],
+ "compy-15": [
+  1094,
+  10
+ ],
+ "compy-16": [
+  1500,
+  13
+ ],
+ "compy-17": [
+  1094,
+  10
+ ],
+ "gallimimus-0": [
+  2510,
+  10
+ ],
+ "gallimimus-1": [
+  2944,
+  14
+ ],
+ "gallimimus-2": [
+  2510,
+  10
+ ],
+ "gallimimus-3": [
+  2510,
+  10
+ ],
+ "gallimimus-4": [
+  2944,
+  14
+ ],
+ "gallimimus-5": [
+  2510,
+  10
+ ],
+ "gallimimus-6": [
+  2510,
+  10
+ ],
+ "gallimimus-7": [
+  2944,
+  14
+ ],
+ "gallimimus-8": [
+  2510,
+  10
+ ],
+ "gallimimus-9": [
+  2510,
+  10
+ ],
+ "gallimimus-10": [
+  2944,
+  14
+ ],
+ "gallimimus-11": [
+  2510,
+  10
+ ],
+ "gallimimus-12": [
+  2944,
+  14
+ ],
+ "gallimimus-13": [
+  2950,
+  17
+ ],
+ "gallimimus-14": [
+  2,
+  3
+ ],
+ "gallimimus-15": [
+  2510,
+  10
+ ],
+ "gallimimus-16": [
+  2944,
+  14
+ ],
+ "gallimimus-17": [
+  2510,
+  10
+ ],
+ "velociraptor-0": [
+  2203,
+  10
+ ],
+ "velociraptor-1": [
+  2637,
+  14
+ ],
+ "velociraptor-2": [
+  2203,
+  10
+ ],
+ "velociraptor-3": [
+  2203,
+  10
+ ],
+ "velociraptor-4": [
+  2637,
+  14
+ ],
+ "velociraptor-5": [
+  2203,
+  10
+ ],
+ "velociraptor-6": [
+  2203,
+  10
+ ],
+ "velociraptor-7": [
+  2609,
+  13
+ ],
+ "velociraptor-8": [
+  2203,
+  10
+ ],
+ "velociraptor-9": [
+  2203,
+  10
+ ],
+ "velociraptor-10": [
+  2609,
+  13
+ ],
+ "velociraptor-11": [
+  2203,
+  10
+ ],
+ "velociraptor-12": [
+  2609,
+  13
+ ],
+ "velociraptor-13": [
+  2643,
+  17
+ ],
+ "velociraptor-14": [
+  2,
+  3
+ ],
+ "velociraptor-15": [
+  2203,
+  10
+ ],
+ "velociraptor-16": [
+  2609,
+  13
+ ],
+ "velociraptor-17": [
+  2203,
+  10
+ ],
+ "dilophosaurus-0": [
+  2255,
+  10
+ ],
+ "dilophosaurus-1": [
+  2689,
+  14
+ ],
+ "dilophosaurus-2": [
+  2255,
+  10
+ ],
+ "dilophosaurus-3": [
+  2255,
+  10
+ ],
+ "dilophosaurus-4": [
+  2661,
+  13
+ ],
+ "dilophosaurus-5": [
+  2255,
+  10
+ ],
+ "dilophosaurus-6": [
+  2255,
+  10
+ ],
+ "dilophosaurus-7": [
+  2661,
+  13
+ ],
+ "dilophosaurus-8": [
+  2255,
+  10
+ ],
+ "dilophosaurus-9": [
+  2255,
+  10
+ ],
+ "dilophosaurus-10": [
+  2661,
+  13
+ ],
+ "dilophosaurus-11": [
+  2255,
+  10
+ ],
+ "dilophosaurus-12": [
+  2661,
+  13
+ ],
+ "dilophosaurus-13": [
+  2695,
+  17
+ ],
+ "dilophosaurus-14": [
+  2,
+  3
+ ],
+ "dilophosaurus-15": [
+  2255,
+  10
+ ],
+ "dilophosaurus-16": [
+  2661,
+  13
+ ],
+ "dilophosaurus-17": [
+  2255,
+  10
+ ],
+ "stegosaurus-0": [
+  1940,
+  10
+ ],
+ "stegosaurus-1": [
+  2374,
+  14
+ ],
+ "stegosaurus-2": [
+  1940,
+  10
+ ],
+ "stegosaurus-3": [
+  1940,
+  10
+ ],
+ "stegosaurus-4": [
+  2374,
+  14
+ ],
+ "stegosaurus-5": [
+  1940,
+  10
+ ],
+ "stegosaurus-6": [
+  1940,
+  10
+ ],
+ "stegosaurus-7": [
+  2374,
+  14
+ ],
+ "stegosaurus-8": [
+  1940,
+  10
+ ],
+ "stegosaurus-9": [
+  1940,
+  10
+ ],
+ "stegosaurus-10": [
+  2374,
+  14
+ ],
+ "stegosaurus-11": [
+  1940,
+  10
+ ],
+ "stegosaurus-12": [
+  2374,
+  14
+ ],
+ "stegosaurus-13": [
+  2380,
+  17
+ ],
+ "stegosaurus-14": [
+  2,
+  3
+ ],
+ "stegosaurus-15": [
+  1940,
+  10
+ ],
+ "stegosaurus-16": [
+  2374,
+  14
+ ],
+ "stegosaurus-17": [
+  1940,
+  10
+ ],
+ "triceratops-0": [
+  1845,
+  10
+ ],
+ "triceratops-1": [
+  2279,
+  14
+ ],
+ "triceratops-2": [
+  1845,
+  10
+ ],
+ "triceratops-3": [
+  1845,
+  10
+ ],
+ "triceratops-4": [
+  2251,
+  13
+ ],
+ "triceratops-5": [
+  1845,
+  10
+ ],
+ "triceratops-6": [
+  1845,
+  10
+ ],
+ "triceratops-7": [
+  2251,
+  13
+ ],
+ "triceratops-8": [
+  1845,
+  10
+ ],
+ "triceratops-9": [
+  1845,
+  10
+ ],
+ "triceratops-10": [
+  2251,
+  13
+ ],
+ "triceratops-11": [
+  1845,
+  10
+ ],
+ "triceratops-12": [
+  2251,
+  13
+ ],
+ "triceratops-13": [
+  2285,
+  17
+ ],
+ "triceratops-14": [
+  2,
+  3
+ ],
+ "triceratops-15": [
+  1845,
+  10
+ ],
+ "triceratops-16": [
+  2251,
+  13
+ ],
+ "triceratops-17": [
+  1845,
+  10
+ ],
+ "diplodocus-0": [
+  1972,
+  10
+ ],
+ "diplodocus-1": [
+  2406,
+  14
+ ],
+ "diplodocus-2": [
+  1972,
+  10
+ ],
+ "diplodocus-3": [
+  1972,
+  10
+ ],
+ "diplodocus-4": [
+  2378,
+  13
+ ],
+ "diplodocus-5": [
+  1972,
+  10
+ ],
+ "diplodocus-6": [
+  1972,
+  10
+ ],
+ "diplodocus-7": [
+  2378,
+  13
+ ],
+ "diplodocus-8": [
+  1972,
+  10
+ ],
+ "diplodocus-9": [
+  1972,
+  10
+ ],
+ "diplodocus-10": [
+  2378,
+  13
+ ],
+ "diplodocus-11": [
+  1972,
+  10
+ ],
+ "diplodocus-12": [
+  2378,
+  13
+ ],
+ "diplodocus-13": [
+  2412,
+  17
+ ],
+ "diplodocus-14": [
+  2,
+  3
+ ],
+ "diplodocus-15": [
+  1972,
+  10
+ ],
+ "diplodocus-16": [
+  2378,
+  13
+ ],
+ "diplodocus-17": [
+  1972,
+  10
+ ],
+ "apex-0": [
+  2350,
+  10
+ ],
+ "apex-1": [
+  2784,
+  14
+ ],
+ "apex-2": [
+  2350,
+  10
+ ],
+ "apex-3": [
+  2350,
+  10
+ ],
+ "apex-4": [
+  2756,
+  13
+ ],
+ "apex-5": [
+  2350,
+  10
+ ],
+ "apex-6": [
+  2350,
+  10
+ ],
+ "apex-7": [
+  2756,
+  13
+ ],
+ "apex-8": [
+  2350,
+  10
+ ],
+ "apex-9": [
+  2350,
+  10
+ ],
+ "apex-10": [
+  2756,
+  13
+ ],
+ "apex-11": [
+  2350,
+  10
+ ],
+ "apex-12": [
+  2756,
+  13
+ ],
+ "apex-13": [
+  2790,
+  17
+ ],
+ "apex-14": [
+  2,
+  3
+ ],
+ "apex-15": [
+  2350,
+  10
+ ],
+ "apex-16": [
+  2756,
+  13
+ ],
+ "apex-17": [
+  2350,
+  10
+ ],
+ "bite-0": [
+  6792,
+  26
+ ],
+ "bite-1": [
+  6792,
+  26
+ ],
+ "bite-2": [
+  6792,
+  26
+ ],
+ "bite-3": [
+  6792,
+  26
+ ],
+ "bite-4": [
+  6792,
+  27
+ ],
+ "bite-5": [
+  6792,
+  26
+ ],
+ "dome-0": [
+  7163,
+  18
+ ],
+ "dome-1": [
+  8925,
+  25
+ ],
+ "dome-2": [
+  8925,
+  25
+ ],
+ "dome-3": [
+  8925,
+  25
+ ],
+ "detail-0": [
+  5469,
+  24
+ ],
+ "detail-1": [
+  5469,
+  24
+ ],
+ "detail-2": [
+  5469,
+  24
+ ],
+ "detail-3": [
+  5469,
+  24
+ ],
+ "detail-4": [
+  5469,
+  24
+ ],
+ "detail-5": [
+  3268,
+  17
+ ],
+ "roster-0": [
+  1650,
+  13
+ ],
+ "roster-1": [
+  1662,
+  13
+ ],
+ "roster-2": [
+  1716,
+  13
+ ],
+ "roster-3": [
+  1712,
+  13
+ ],
+ "roster-4": [
+  1740,
+  13
+ ],
+ "roster-5": [
+  1670,
+  13
+ ],
+ "tracks-0": [
+  808,
+  6
+ ],
+ "tracks-1": [
+  658,
+  6
+ ],
+ "tracks-2": [
+  872,
+  6
+ ],
+ "tracks-3": [
+  545,
+  6
+ ],
+ "breakers-0": [
+  6145,
+  25
+ ],
+ "breakers-1": [
+  6145,
+  25
+ ],
+ "breakers-2": [
+  6197,
+  25
+ ],
+ "breakers-3": [
+  6197,
+  25
+ ],
+ "breakers-4": [
+  6287,
+  26
+ ],
+ "breakers-5": [
+  6287,
+  26
+ ],
+ "breakers-6": [
+  6382,
+  26
+ ],
+ "breakers-7": [
+  6382,
+  26
+ ],
+ "breakers-8": [
+  4780,
+  25
+ ],
+ "breakers-9": [
+  4780,
+  25
+ ],
+ "breakers-10": [
+  6414,
+  26
+ ],
+ "breakers-11": [
+  6414,
+  26
+ ]
+}
