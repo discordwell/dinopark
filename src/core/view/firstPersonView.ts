@@ -637,7 +637,17 @@ function truceMoments(b: BreachState): OpeningMoment[] {
   return out
 }
 
-const lastHit = (b: BreachState): Hit | null => b.hits.reduce<Hit | null>((last, h) => (h.tick <= b.tick && (!last || h.tick >= last.tick) ? h : last), null)
+/**
+ * R129 (2): the hits of this night. A night lost begins again whole and the hit log runs on for the card, but
+ * whoever fell in the night lost is alive again: neither his body nor his scene is this night's (stranger J: two
+ * members' bodies from before the restart lay by relay 4, and one who died again stood up on his old body).
+ */
+const tonight = (b: BreachState): readonly Hit[] => {
+  const begun = b.lostNights?.at(-1)
+  return begun === undefined ? b.hits : b.hits.filter((h) => h.tick > begun)
+}
+
+const lastHit = (b: BreachState): Hit | null => tonight(b).reduce<Hit | null>((last, h) => (h.tick <= b.tick && (!last || h.tick >= last.tick) ? h : last), null)
 
 function hitSecondsAgo(b: BreachState): number | null {
   const hit = lastHit(b)
@@ -655,7 +665,7 @@ function hitSecondsAgo(b: BreachState): number | null {
 function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number } | null {
   const length = WITNESS.holdUntilSeconds + WITNESS.outSeconds
   let scene: Hit | null = null
-  for (const hit of b.hits) {
+  for (const hit of tonight(b)) {
     if (hit.takenBy === 'player' || !hit.died || hit.tick > b.tick) continue
     // One landing inside the scene before it is that scene's: he lies where he fell, unwatched.
     if (scene === null || (hit.tick - scene.tick) / TICK_HZ > length) scene = hit
@@ -1229,7 +1239,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R108 (the coordinator's reading): a member who died taking a hit for you lies where he fell
   // (`Hit.fell`, frozen when written) for the rest of the night, the only time you see who was with you,
   // and then the place you pass again. The fall plays in the hit's window and stays at its last pose.
-  for (const h of b.hits) {
+  for (const h of tonight(b)) {
     if (h.takenBy === 'player' || !h.fell || h.tick > b.tick || entities.some((e) => e.key === `member:${h.takenBy}`)) continue
     entities.push(entity(`member:${h.takenBy}`, 'person.detail', on(h.fell.at), {
       facing: facingOfYaw(h.fell.yaw),
