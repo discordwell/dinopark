@@ -249,6 +249,13 @@ function printShop(night: boolean) {
             else if(kind==2) base=blades;
           #else
             base=ground(world.xz);
+            // Keep the same soil and stamps on the crest, with a step
+            // in value so its far edge reads against the flat behind it.
+            if(kind==${tile.summit} || kind==${tile.slope}) {
+              if(n.y>.92) base+=vec3(.061,.086,.057);
+              else if(dot(n,sun)>.27) base+=vec3(.024,.041,.031);
+              else base*=vec3(.88,.82,.86);
+            }
           #endif
         }
         if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
