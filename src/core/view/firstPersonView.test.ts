@@ -283,6 +283,46 @@ describe('the breach world', () => {
     expect(keyed(both, 'member:1')?.at.x).toBeCloseTo(p.at.x - 5)
   })
 
+  // Stranger J (2026-12-18, compact 11:50 and sprawling 16:00): "after the restart ... dead raptors from before the
+  // restart lay by relay 4" (the bodies of two members, whole again in the row); and a member who died again after
+  // it was staged on his old body, which stood up where he had fallen the night before and fell again there, while
+  // where he fell now nothing lay (a figure "gone 2.5 s later"). R129 (2): a night lost begins again whole; the hit
+  // log runs on for the card, but what lay on the ground lay in the night that was lost.
+  test('R129 (2): a night begun again draws nobody who fell in the night lost; one who falls again falls where he is', () => {
+    const p = act.breach.player
+    const before = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true, by: 'headline' as const, fell: { at: { x: p.at.x + 2, z: p.at.z - 3 }, yaw: 0 } }
+    const lost = tickOf(600)
+    const whole = { withYou: [memberId(0), memberId(1)], party: [], dead: [], lostNights: [lost] }
+    const after = breachView(withBreach({ tick: tickOf(700), hits: [before], ...whole }), [])
+    expect(after.entities.filter((e) => e.key.startsWith('member:'))).toEqual([])
+    // He dies again, elsewhere: his scene and his body are this night's, where he fell now.
+    const again = { ...before, tick: tickOf(900), fell: { at: { x: p.at.x - 4, z: p.at.z + 1 }, yaw: 0 } }
+    const scene = breachView(withBreach({ tick: tickOf(915), hits: [before, again], ...whole, withYou: [memberId(1)], dead: [memberId(0)] }), [])
+    expect(scene.intercept).toMatchObject({ member: 'member:0', seconds: 0.5 })
+    const bodies = scene.entities.filter((e) => e.key === 'member:0')
+    expect(bodies).toHaveLength(1)
+    expect(bodies[0]!.at.x).toBeCloseTo(again.fell.at.x)
+    expect(bodies[0]!.clipTime).toBeCloseTo(0.5)
+  })
+
+  // Stranger J (2026-12-18, compact relay 2, c16): "a standing figure with a flat red square for a head beside relay 2's
+  // box as I died": a member who lived a hit hung 1.4 m in front of the eye wherever it turned, facing you, with the
+  // hit's spray at his face. Round six: he steps in toward what struck him and faces it, not you.
+  test('r84, R123: one who lives a hit stands between you and what struck, facing it, wherever you look', () => {
+    const p = act.breach.player
+    const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: { x: p.at.x + 6, z: p.at.z }, facing: 0, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+    const hit = { tick: tickOf(75), cause: { kind: 'scatter' as const }, takenBy: memberId(1), died: false, by: actorId(0) }
+    for (const yaw of [0, 2]) {
+      const v = breachView(withBreach({ tick: tickOf(90), hits: [hit], actors: [raptor], player: { ...p, yaw } }), [])
+      const member = keyed(v, 'member:1')!
+      expect(member).toMatchObject({ asset: 'person.detail', clip: 'fire' })
+      expect(member.at.x).toBeCloseTo(p.at.x + 1.4)
+      expect(member.at.z).toBeCloseTo(p.at.z)
+      // Facing +X, the raptor.
+      expect(Math.sin(member.facing)).toBeCloseTo(1)
+    }
+  })
+
   // R108, R116: nobody of the detail is drawn waiting at a station, lit or dark.
   test('R116: no member stands at or in a station; a lit one shows its rifle on the rack and nobody on watch', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station

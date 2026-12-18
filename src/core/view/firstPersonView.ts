@@ -637,7 +637,17 @@ function truceMoments(b: BreachState): OpeningMoment[] {
   return out
 }
 
-const lastHit = (b: BreachState): Hit | null => b.hits.reduce<Hit | null>((last, h) => (h.tick <= b.tick && (!last || h.tick >= last.tick) ? h : last), null)
+/**
+ * R129 (2): the hits of this night. A night lost begins again whole and the hit log runs on for the card, but
+ * whoever fell in the night lost is alive again: neither his body nor his scene is this night's (stranger J: two
+ * members' bodies from before the restart lay by relay 4, and one who died again stood up on his old body).
+ */
+const tonight = (b: BreachState): readonly Hit[] => {
+  const begun = b.lostNights?.at(-1)
+  return begun === undefined ? b.hits : b.hits.filter((h) => h.tick > begun)
+}
+
+const lastHit = (b: BreachState): Hit | null => tonight(b).reduce<Hit | null>((last, h) => (h.tick <= b.tick && (!last || h.tick >= last.tick) ? h : last), null)
 
 function hitSecondsAgo(b: BreachState): number | null {
   const hit = lastHit(b)
@@ -655,7 +665,7 @@ function hitSecondsAgo(b: BreachState): number | null {
 function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number } | null {
   const length = WITNESS.holdUntilSeconds + WITNESS.outSeconds
   let scene: Hit | null = null
-  for (const hit of b.hits) {
+  for (const hit of tonight(b)) {
     if (hit.takenBy === 'player' || !hit.died || hit.tick > b.tick) continue
     // One landing inside the scene before it is that scene's: he lies where he fell, unwatched.
     if (scene === null || (hit.tick - scene.tick) / TICK_HZ > length) scene = hit
@@ -1248,7 +1258,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R108 (the coordinator's reading): a member who died taking a hit for you lies where he fell
   // (`Hit.fell`, frozen when written) for the rest of the night, the only time you see who was with you,
   // and then the place you pass again. The fall plays in the hit's window and stays at its last pose.
-  for (const h of b.hits) {
+  for (const h of tonight(b)) {
     if (h.takenBy === 'player' || !h.fell || h.tick > b.tick || entities.some((e) => e.key === `member:${h.takenBy}`)) continue
     entities.push(entity(`member:${h.takenBy}`, 'person.detail', on(h.fell.at), {
       facing: facingOfYaw(h.fell.yaw),
@@ -1258,10 +1268,20 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }))
   }
   // r84: one who takes a hit and lives appears in front of you and stops it, for the hit's window.
+  // Lane/actors round six (stranger J: "a standing figure with a flat red square for a head beside relay 2's box"):
+  // one who lives it steps in toward what struck him and faces it, firing (R123: he killed it), where the rules
+  // stood him (`Hit.fell`, where they write it) or toward the striker; on the screen he stays put once drawn and
+  // is not taken away while in view (fp/figures.ts createFigures). Before, he hung `memberAhead` in front of the eye,
+  // facing you, wherever you turned, and was gone at the end of the window while you looked at him.
   if (hit && ago !== null && hit.takenBy !== 'player' && !entities.some((e) => e.key === `member:${hit.takenBy}`)) {
     const large = hit.cause.kind === 'headline' || hit.cause.kind === 'fence' || hit.cause.kind === 'stun'
-    entities.push(entity(`member:${hit.takenBy}`, 'person.detail', ahead(hit.died ? COMPANION.stepInMetres : LOOK.memberAhead, 0), {
-      facing: facingOfYaw(b.player.yaw + Math.PI),
+    const struck = hit.by === 'headline' ? hl.at : hit.by === undefined ? null : (b.actors[hit.by]?.at ?? null)
+    const gap = struck === null ? 0 : Math.hypot(struck.x - b.player.at.x, struck.z - b.player.at.z)
+    const toward = (metres: number): Vec3 =>
+      struck === null || gap < 1e-6 ? ahead(metres, 0) : v3(b.player.at.x + ((struck.x - b.player.at.x) * metres) / gap, 0, b.player.at.z + ((struck.z - b.player.at.z) * metres) / gap)
+    const stood = hit.died ? ahead(COMPANION.stepInMetres, 0) : hit.fell ? on(hit.fell.at) : toward(Math.min(LOOK.memberAhead, gap / 2))
+    entities.push(entity(`member:${hit.takenBy}`, 'person.detail', stood, {
+      facing: !hit.died && struck !== null && Math.hypot(struck.x - stood.x, struck.z - stood.z) > 1e-6 ? facingToward({ x: struck.x - stood.x, z: struck.z - stood.z }) : facingOfYaw(b.player.yaw + Math.PI),
       clip: hit.died ? 'death' : large ? 'tackle' : 'fire',
       clipTime: ago,
       variant: hit.takenBy,

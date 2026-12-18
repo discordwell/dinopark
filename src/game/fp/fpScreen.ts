@@ -26,6 +26,7 @@ import { collarPoints, createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
+import { createFigures } from './figures.ts'
 import { createWitness } from './witness.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
@@ -103,6 +104,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
   const actors = createActors(scenery.animals)
+  // A member drawn for a hit he lived stays put, and is not taken away while you look at him (figures.ts, round six).
+  const figures = createFigures()
   const movingLights = createMovingLights()
   // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.
   const stillMarks = printer ? stillViews.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
@@ -230,7 +233,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       eyeGroup.visible = !unheld
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
-      moving.sync(breach ? fallen(inWorld, view.intercept) : inWorld, frameSeconds)
+      moving.sync(breach ? figures.sync(fallen(inWorld, view.intercept), view) : inWorld, frameSeconds)
       held.sync(arming(inEye, frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
