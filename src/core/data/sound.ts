@@ -313,6 +313,34 @@ export const DAY_BED = {
  * near (and come back slowly once it has gone), the park's own things heard broken once each, and far
  * calls that place the animals.
  */
+/**
+ * R89, R91, round three: an animal eating is a place, heard all the while it eats and from where it
+ * lies, not a sample every three seconds. Within `nearMetres` it plays whole; beyond, it falls as
+ * (near / distance) ^ `power`, about 7.5 dB a doubling, steeper than other sounds (6 dB), so a few
+ * steps away or toward it are heard; past `metres` it is not heard at all, and at most `voices` of
+ * the nearest eaters are (a pack eating together is one voice, its nearest animal). It comes in over
+ * `inSeconds` and is cut in `cutSeconds` the moment the animal lifts its head.
+ * What it does is a run of acts drawn by `weights`, never on a beat: a tear, a run of chews, a bone,
+ * a shift of its weight, a breath through the nose, a pause. A bigger animal is slower and lower
+ * (KINDS size: pace times 0.7 + size 0.6, pitch times 1.3 - size 0.5).
+ */
+export const FEED = {
+  nearMetres: 5,
+  power: 1.25,
+  metres: 90,
+  voices: 3,
+  level: 1.6,
+  inSeconds: 0.5,
+  cutSeconds: 0.03,
+  weights: { tear: 3, chew: 4, bone: 1, shift: 1, breath: 1.2, pause: 2.4 },
+  tear: { seconds: [0.25, 0.9], hz: 1300, q: 2.5, ripHz: [22, 60], level: [0.6, 1], give: 0.5, giveHz: 140 },
+  chew: { count: [2, 8], every: [0.24, 0.55], seconds: 0.12, hz: 420, q: 1.5, level: [0.45, 1] },
+  bone: { cracks: [1, 3], hz: 2800, gapSeconds: [0.04, 0.2], grindSeconds: 0.2, grindHz: 650, grind: 0.6 },
+  shift: { hz: 62, seconds: 0.4, thud: 0.9, scuffHz: 1700, scuffSeconds: 0.25, scuff: 0.35 },
+  breath: { seconds: [0.45, 1.1], hz: 520, q: 2, level: 0.35 },
+  pause: { seconds: [0.35, 2.6] },
+} as const
+
 export const NIGHT_BED = {
   /**
    * The floor: a very low rumble under everything, never quite gone, and the sea on the island's reef

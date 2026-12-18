@@ -115,3 +115,36 @@ describe('the day by the screen', () => {
     expect(off.pan).toBe(1)
   })
 })
+
+describe('an animal eating is a place (R89, R91)', () => {
+  const b = () => cut.breach
+  const eater = (over: Partial<(typeof cut.breach.actors)[number]>) => ({ ...b().actors[0]!, kind: 'tyrannosaurus', mode: 'feeding', pack: null, at: { x: b().player.at.x + 30, z: b().player.at.z }, ...over }) as (typeof cut.breach.actors)[number]
+  const night = (actors: typeof cut.breach.actors, attention: typeof cut.breach.attention = [], fed: typeof cut.breach.fed = undefined) =>
+    sceneOf({ ...cut, breach: { ...b(), opening: null, actors, attention, fed, headline: { ...b().headline, phase: 'away' } } }, null)
+  const feeding = (scene: ReturnType<typeof sceneOf>) => (scene.kind === 'night' ? (scene.feeding ?? []) : [])
+
+  it('hears one eating with its head down, from where it lies, and not once it looks up', () => {
+    const down = feeding(night([eater({})]))
+    expect(down).toHaveLength(1)
+    expect(down[0]!.at).toEqual(eater({}).at)
+    const looking = { state: 'ignoring', seconds: 0, by: null, noticed: 0.4 } as const
+    expect(feeding(night([eater({})], [looking]))).toEqual([])
+    expect(feeding(night([eater({ mode: 'stalk' })]))).toEqual([])
+  })
+
+  it('hears a pack eating as one voice, its nearest animal', () => {
+    const p = b().player.at
+    const pack = 3 as (typeof cut.breach.actors)[number]['pack']
+    const near = eater({ id: 0 as never, pack, kind: 'velociraptor', at: { x: p.x + 12, z: p.z } })
+    const far = eater({ id: 1 as never, pack, kind: 'velociraptor', at: { x: p.x + 20, z: p.z } })
+    const heard = feeding(night([far, near]))
+    expect(heard).toHaveLength(1)
+    expect(heard[0]!.at).toEqual(near.at)
+  })
+
+  it('hears what your death fed lying eating where it is (R91)', () => {
+    const lying = eater({ id: 0 as never, mode: 'rest' })
+    expect(feeding(night([lying]))).toEqual([])
+    expect(feeding(night([lying], [], [{ by: [0 as never], untilTick: (b().tick + 1000) as never }]))).toHaveLength(1)
+  })
+})

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { GameEvent } from '../../contract/game.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
+import { FEED } from '../../core/data/sound.ts'
+import { lawGain } from './held.ts'
 import { placeCue } from './sound.ts'
 
 const at = (x: number, z: number) => ({ x, y: 0, z })
@@ -34,10 +36,10 @@ describe('the warning hiss (R55, R59)', () => {
   })
 })
 
-describe('R91 heard', () => {
-  it('hears what killed you twice feeding where it is', () => {
-    const hearing = { actorAt: () => ({ x: 30, z: -4 }), packAt: () => null, armed: false }
-    const cues = soundsFor([{ kind: 'fed', by: [7, 'headline'], seconds: 180 }] as unknown as GameEvent[], hearing)
-    expect(cues).toEqual([{ sound: 'animal.feed', at: { x: 30, y: 0, z: -4 }, volume: 1 }])
+describe('an animal eating heard as you walk (R89, round three)', () => {
+  it('falls away faster than a cue: a doubling of the distance is more than 6 dB', () => {
+    const law = { nearMetres: FEED.nearMetres, power: FEED.power }
+    for (const metres of [10, 20, 40]) expect(20 * Math.log10(lawGain(law, metres) / lawGain(law, metres * 2))).toBeGreaterThan(6.5)
+    expect(lawGain(law, FEED.nearMetres / 2)).toBe(1)
   })
 })

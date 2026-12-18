@@ -43,7 +43,7 @@ Astra's photographs run 60 to 72% near-black. The walk is still 74 to 79%. Her p
 
 ## Not done
 
-- Exposed's route frames 003 and 004 (the road's bend south-west of the door) and 015 stay under 200 lit pixels: the new posts stand on the road's verge just outside those frames. Open meadow between walks has nothing of R102 to light it.
+- Exposed's route frames 003 and 004 (the road's bend south-west of the door) stay under 200 lit pixels (015 is the eye inside a wall, below): the new posts stand on the road's verge just outside those frames. Open meadow between walks has nothing of R102 to light it.
 - The supplied things of a park cut early are not marked in blue ink on the map: the rules' view does not say which were supplied (asked of gameplay and builder, 07:58Z).
 - The map's relay numbers wait for gameplay's board numbers (`MapMarker.board`, on lane/gameplay, not yet on main).
-- The black field south of the glass tunnel: not re-counted this round.
+- South of exposed's glass tunnel (the only reference park with one) the route frames 016 to 021 all carry the strongpoint's deck lamps and H at the end of the walk; frame 015 there is the tool's eye standing in the station's wall, not a dark field. The ground between the walk's edge lamps stays black.

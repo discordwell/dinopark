@@ -22,7 +22,8 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
 
 /**
  * What a driver reads of the sounds started (tools/proof/hand.ts `op=heard`): when a page sets
- * `window.__heard` to an array, each cue started is pushed to it by name, loudness and side.
+ * `window.__heard` to an array, each cue started is pushed to it by name, loudness and side, and each held
+ * sound (an animal eating) as it starts and as it stops (`animal.feed:stop`).
  */
 type HeardLog = { t: number; key: string; pan: number; gain: number }[]
 
@@ -44,16 +45,17 @@ export function createSoundPlayer(muted = false): SoundPlayer {
     if (context.state === 'suspended') void context.resume().catch(() => {})
   }
   for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
-  const log = (cue: SoundCue, heard: Heard): void => {
-    const heardLog = (window as unknown as { __heard?: HeardLog }).__heard
-    if (Array.isArray(heardLog)) heardLog.push({ t: performance.now(), key: cue.sound, pan: heard.pan, gain: heard.gain })
+  const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number }): void => {
+    const into = (window as unknown as { __heard?: HeardLog }).__heard
+    if (Array.isArray(into)) into.push({ t: performance.now(), key, pan: heard.pan, gain: heard.gain })
   }
+  const log = (cue: SoundCue, heard: Heard): void => heardLog(cue.sound, heard)
 
   return {
     play(cues, listener, scene) {
       if (context?.state !== 'running' || !engine) return
       const now = context.currentTime
-      engine.update(scene, listener, now)
+      for (const h of engine.update(scene, listener, now)) heardLog(h.key, h)
       for (const cue of cues) {
         const heard = engine.cue(cue, scene, listener, now)
         if (heard) log(cue, heard)
