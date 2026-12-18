@@ -68,9 +68,13 @@ export const ticketOf = (r: Refusal, park: FbPark, staking = false): string =>
 
 const speciesName = (s: SpeciesId): string => SPECIES[s].name
 
+/** Where s.11's armoury is made, said after the section. */
+export const ARMOURY_WHERE = 'Click a station to certify it.'
+
 /** The advisor's one line for the one need (04 10). `{name}` is a pen's animal's name. */
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
-  section: (n) => (n.kind === 'section' ? SECTIONS[n.section as SectionId].text : ''),
+  // s.11's armoury is certified from a station's own card: the line says where (stranger I, 278, 280).
+  section: (n) => (n.kind !== 'section' ? '' : n.section === 's11' ? `${SECTIONS.s11.text} ${ARMOURY_WHERE}` : SECTIONS[n.section as SectionId].text),
   bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane.` : ''),
   // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
   path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),

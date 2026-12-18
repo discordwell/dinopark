@@ -1,3 +1,4 @@
+import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
 import { FB_SPECIES, SECTIONS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
@@ -40,6 +41,15 @@ describe('the ground a held part fits on', () => {
     }
     expect(covered.size).toBeGreaterThan(0)
     expect(lit).toEqual(covered)
+  })
+})
+
+describe("s.11's line", () => {
+  // Stranger I (278, 280): the advisor quoted s.11 and the armoury was found only inside a station's card.
+  it('says where the armoury is certified', () => {
+    const line = NEED_LINE.section({ kind: 'section', section: 's11' } as never, () => '')
+    expect(line).toContain(SECTIONS.s11.text)
+    expect(line).toContain(ARMOURY_WHERE)
   })
 })
 
