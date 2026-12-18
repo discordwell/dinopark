@@ -23,9 +23,9 @@ import { STAR_ROUND } from '../src/core/frontback/rules.ts'
 import { hand } from '../src/core/frontback/view.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
-import { CUT_AFTER_ROUND, flowAct, flowReplay, type Step } from '../src/core/view/fbFlow.ts'
+import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
-import { ICE_AGE_LETTER, LANES_LAID, LETTER, MET_LATE, STAMP } from '../src/core/view/fbWords.ts'
+import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LETTER, MET_LATE, STAMP } from '../src/core/view/fbWords.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
 import { REGULATION } from '../src/core/data/regulation.ts'
@@ -33,7 +33,23 @@ import { driveBuild, root } from './drive.ts'
 import { certifyByClick, placeByClick, stakeByClick } from './fb-drive.ts'
 
 /** The run plays every round on screen: with no seed given, the first whose follower stands a tyrannosaur and certifies an armoury before the cut (seed 16 stopped doing so with R128). */
-const playsItAll = (seed: number): boolean => playFollower(seed, (f) => f.beat.kind === 'end').steps.some((s) => s.kind === 'act' && s.action.type === 'certify')
+/**
+ * The run the page is clicked through: the follower's, and once the Ice Age project opens its parts staked
+ * as the core's own players stake them, until the click that is the cut (04 8.3).
+ */
+function runFor(seed: number): Flow {
+  let run = playFollower(seed, (f) => f.beat.kind === 'end' || (f.beat.kind === 'build' && f.park.project))
+  for (let i = 0; i < ICE_AGE.parts.length && run.beat.kind === 'build'; i++) {
+    const click = stakeClick(run.park)
+    run = (click && flowAct(run, click)) ?? playFollower(seed, (f) => f.beat.kind === 'end', run)
+  }
+  return run.beat.kind === 'end' ? run : playFollower(seed, (f) => f.beat.kind === 'end', run)
+}
+/** Every round on screen is played: a tyrannosaur stands and an armoury is certified before the cut. */
+const playsItAll = (seed: number): boolean => {
+  const acts = runFor(seed).steps.flatMap((s) => (s.kind === 'act' ? [s.action] : []))
+  return acts.some((a) => a.type === 'certify') && acts.some((a) => a.type === 'pen' && FB_SPECIES[a.species].large)
+}
 const SEED = process.argv[3] ? Number(process.argv[3]) : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
 const out = process.argv[2] ?? join(root, 'shots', 'first-half')
 mkdirSync(out, { recursive: true })
@@ -218,14 +234,7 @@ await driveBuild(3600, async (page, url) => {
   check(await page.evaluate(() => document.getElementById('test-door-note') === null), 'no test door line')
 
   log(`2. Seed to ${ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
-  // The follower's run, and once the Ice Age project opens its parts staked as the core's own players
-  // stake them, until the click that is the cut (04 8.3): the run the page is clicked through.
-  let run = playFollower(SEED, (f) => f.beat.kind === 'end' || (f.beat.kind === 'build' && f.park.project))
-  for (let i = 0; i < ICE_AGE.parts.length && run.beat.kind === 'build'; i++) {
-    const click = stakeClick(run.park)
-    run = (click && flowAct(run, click)) ?? playFollower(SEED, (f) => f.beat.kind === 'end', run)
-  }
-  if (run.beat.kind !== 'end') run = playFollower(SEED, (f) => f.beat.kind === 'end', run)
+  const run = runFor(SEED)
   const staked = run.park.plots.length
   check(run.beat.kind === 'end', `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps, ${staked} part(s) of the Ice Age staked)`)
   const steps: readonly Step[] = run.steps.slice(1)
@@ -305,6 +314,9 @@ await driveBuild(3600, async (page, url) => {
         check(text.includes(LETTER[party].from) && (bridge || !text.includes(LETTER[next].from)), `${of}: the verdict is ${LETTER[party].from}'s, and nothing of the next party shows yet`)
         if (late) check(text.includes(STAMP.late) && text.includes(MET_LATE.split(',')[0]!), `${of}: a near miss is a card (${STAMP.late}) that says it is met tomorrow, a day late`)
         else if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
+        // The new date is on the card, in the stamp (not under it).
+        const due = `${BY_DAY} ${await page.evaluate(() => window.__fb!.park().deadline)}`
+        if (bridge) check(text.includes(due), `${of}: the card's stamp gives the new date (${due})`)
       }
       // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
       if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)

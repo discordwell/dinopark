@@ -5,7 +5,7 @@
  * ticket), a lack is the gate sign's pennant, and the words are as few as will do.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import type { PartyId, SectionId } from '../data/frontBack.ts'
+import type { PartyId, SectionId, Tag } from '../data/frontBack.ts'
 import { BRIDGE, FB_SPECIES, NEAR_MISS, ROUNDS, SCENE_BONUS, SECTIONS } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
 import type { Refusal } from '../frontback/actions.ts'
@@ -51,6 +51,9 @@ export const TAKEN_BY: Readonly<Record<Kind, string>> = {
   [KIND.plot]: 'STAKED HERE',
 }
 
+/** A scene's name in the advisor's words, by the tag its three species share (04 3.6). */
+export const SCENE_NAME: Readonly<Record<Tag, string>> = { hunter: 'hunters', grazer: 'grazers', large: 'giants', small: 'small ones', jurassic: 'the Jurassic', cretaceous: 'the Cretaceous' }
+
 export const ticketOf = (r: Refusal, park: FbPark): string =>
   r.code === 'occupied' ? TAKEN_BY[park.kind[r.cell] as Kind] : REFUSAL_TICKET[r.code](r)
 
@@ -60,7 +63,10 @@ const speciesName = (s: SpeciesId): string => SPECIES[s].name
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
   section: (n) => (n.kind === 'section' ? SECTIONS[n.section as SectionId].text : ''),
   bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane.` : ''),
-  animal: (n) => (n.kind === 'animal' ? `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.` : ''),
+  // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
+  animal: (n) => (n.kind !== 'animal' ? '' : n.scene
+    ? `A ${speciesName(n.species).toLowerCase()} would make a scene of ${SCENE_NAME[n.scene.tag]}: ${Math.round(SCENE_BONUS * 100)}% more guests at each of its pens.`
+    : `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.`),
   'no-room': () => 'No room left here. Move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
   eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
@@ -97,6 +103,9 @@ export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string
  */
 export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string =>
   `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Met tomorrow, a day late, for $${NEAR_MISS.feeM}M; ${BRIDGE.columns} more columns are ours for the day.`
+
+/** Under a bridge's or a near miss's stamp, before the round's new date. */
+export const BY_DAY = 'by day'
 
 /** Under MET on the card the day after a near miss, and the day's line. */
 export const MET_LATE = `a day late, $${NEAR_MISS.feeM}M`

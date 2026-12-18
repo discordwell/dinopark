@@ -37,4 +37,10 @@ describe('the words table (R118 (1))', () => {
     expect(DAY_END.running(day, 1100)).toContain('the Act')
     expect(DAY_END.running({ ...day, counted: 1232 }, 1100)).toBe('Day 6: 1232 guests of 1100.')
   })
+
+  it("names the scene an animal would make when the advisor's need carries one", () => {
+    const need = { kind: 'animal', species: 'velociraptor', scene: { tag: 'hunter', have: 2, need: 3 } } as const
+    expect(NEED_LINE.animal(need, () => '')).toContain('scene of hunters')
+    expect(NEED_LINE.animal({ kind: 'animal', species: 'velociraptor' }, () => '')).toContain('pull them in')
+  })
 })

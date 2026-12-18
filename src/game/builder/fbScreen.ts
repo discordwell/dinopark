@@ -26,7 +26,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BUTTON, ICE_AGE_LETTER, ICE_AGE_PART, MET_LATE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, MET_LATE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, MOVE, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -122,12 +122,12 @@ const CSS = `
 .fb-pal .turn svg{width:50px;height:50px}
 .fb-pal .turn b{font-weight:700}
 .fb-pal.many{width:230px}
-.fb-pal.many .dp-tile{min-height:36px}
-.fb-pal.many .dp-tile .ic{width:30px;height:30px}
+.fb-pal.many .dp-tile{min-height:32px}
+.fb-pal.many .dp-tile .ic{width:28px;height:28px}
 .fb-pal.many .dp-tile .nm{flex-direction:row;align-items:center;gap:6px}
 .fb-pal.many .turn{margin-top:4px;padding:3px 8px}
-.fb-pal.many .turn .pic{width:40px;height:40px}
-.fb-pal.many .turn svg{width:38px;height:38px}
+.fb-pal.many .turn .pic{width:34px;height:34px}
+.fb-pal.many .turn svg{width:32px;height:32px}
 .fb-pal .turn kbd{font:700 12px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
 .fb-letter{left:50%;top:50%;transform:translate(-50%,-58%) scale(1.5);width:352px;height:174px;padding:0;border:0;border-radius:0;background:none;box-shadow:1px 5px 0 #03263355;font:16px Arial,sans-serif}
 .fb-letter>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -454,9 +454,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const L = LETTER[party]
     // The ask's number with its unit (stranger G read the bare 440 as guests in all, and as a second goal).
     const guests = p.kind === 'verdict' ? `${p.counted} <span>/ ${p.demand} ${esc(PER_DAY)}</span>` : `${m.frame.letter.guests} <em>${esc(GUESTS_A_DAY)}</em>`
-    const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}${p.late ? `<small>${esc(MET_LATE)}</small>` : ''}</div>` : ''
-    // A bridge's card carries the round's new date: the change of the date is seen on it, never only on the strip.
-    const byDay = p.kind === 'verdict' ? (p.stamp === 'bridge' || p.stamp === 'late' ? p.byDay : null) : m.frame.letter.byDay
+    // A bridge's card and a near miss's carry the round's new date in the stamp itself: the change of the date is
+    // seen on the card, never only on the strip (the date's own tile sat under the stamp: round thirteen's r2-late).
+    const moved = p.kind === 'verdict' && (p.stamp === 'bridge' || p.stamp === 'late')
+    const under = p.kind !== 'verdict' ? '' : moved ? `${BY_DAY} ${p.byDay}` : p.late ? MET_LATE : ''
+    const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}${under ? `<small>${esc(under)}</small>` : ''}</div>` : ''
+    const byDay = p.kind === 'verdict' ? null : m.frame.letter.byDay
     const day = byDay === null ? '' : `<div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>`
     // The Ministry's letter carries the Act's sections that come in with it, each stamped (04 6: "notices arrive
     // as stamped letters"; no letter gives a reason). s.7 is the owner's sentence, word for word.
