@@ -882,7 +882,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // Runs measured in steps, a relay's hold counted as the steps it takes (an empty hold is an empty minute too).
   type Run = { cells: { c: SiteCell; at: number }[]; steps: number }
   /** The tour's longest run of cells with no life in sight (`others`' packs, the held animals at home), and where on it to put a pack. */
-  const quietest = (others: readonly LevelPack[]): { steps: number; spot: SiteCell | undefined } => {
+  const quietest = (others: readonly LevelPack[], may: (c: SiteCell) => boolean = () => true): { steps: number; spot: SiteCell | undefined } => {
     const alive = (c: SiteCell): boolean =>
       others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) || homes.some((h) => cellsApart(h, c) <= PACK_SPAWNS.routeSeeCells)
     let best: Run = { cells: [], steps: 0 }
@@ -900,7 +900,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const middle = best.steps / 2
     const spot = best.cells
       .map(({ c, at }, i) => ({ c, at, i }))
-      .filter(({ c }) => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
+      .filter(({ c }) => may(c) && Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
       // On the walk where it can be, else on the ground the tour crosses (an open pen, a meadow).
       .sort((a, b) => Number(grid[b.c] === 'path') - Number(grid[a.c] === 'path') || Math.abs(a.at - middle) - Math.abs(b.at - middle) || a.i - b.i)[0]?.c
     return { steps: best.steps, spot }
@@ -913,8 +913,11 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // Round nine (R113 (b), 2026-12-18): a long walk between errands gets something on it, not another
   // errand: a lab raptor pack feeding under the truce (R89: it looks and lets you pass) in the middle of
   // each run of BAND.quietSteps or more with no life in sight, the longest first, at most BAND.quietPacksMax.
+  // Out of earshot of every relay: it is something to pass, not one more hunter at a stand (a first-timer
+  // held at a relay with one beside it died there thirteen times a night).
+  const offStands = (c: SiteCell): boolean => !relays.some((r) => cellsApart(r.cell, c) <= BAND.earshotCells)
   for (let k = 0; k < BAND.quietPacksMax; k++) {
-    const { steps, spot } = quietest(packs)
+    const { steps, spot } = quietest(packs, offStands)
     if (steps < BAND.quietSteps || spot === undefined) break
     packs.push({ id: packId(packs.length), cell: spot, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: FODDER.packSize, cause: { kind: 'feeding', site: 'lab', view: null }, truce: true })
   }

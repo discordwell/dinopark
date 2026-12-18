@@ -12,7 +12,7 @@ import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
-import { fedAt, fedOneTick, playerDied, reload, resolveHits } from '../breach/hits.ts'
+import { fedAt, fedOneTick, playerDied, reload, resolveHits, shielded } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, hornsWhenOn, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -95,7 +95,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = { ...b, player, rounds, flares, nextId }
 
   // ---- R19: the relay you hold use at. R115: the horn sounds the tick the hold begins (R87 had it when it came on)
-  const relay = input.use ? relayInReach(level, b) : null
+  // R123: in the moments after a member steps in the hold lets go by itself, keeping what was held.
+  const shield = shielded(b)
+  const relay = input.use && !shield ? relayInReach(level, b) : null
   // R101: the lead relay comes on quietly.
   const comesOn = relay !== null && hornsWhenOn(relay) && !(b.relaysOn[relay.id] ?? false) && (b.relayProgress[relay.id] ?? 0) <= HOLD_EPSILON ? relay.box : null
 
@@ -150,6 +152,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace: doorGrace || waking,
     ...(fed.size > 0 ? { fed } : {}),
     lit,
+    ...(shield ? { shielded: true } : {}),
   })
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })

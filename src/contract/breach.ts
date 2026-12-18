@@ -95,6 +95,12 @@ export interface Actor {
    * FODDER.standoffCooldownSeconds back to 0, while it lets you be. Absent: 0.
    */
   readonly standoff?: number
+  /**
+   * R123 (2026-12-18): busy with the member who stepped in between you and it: it stands on his far side,
+   * facing him, in mode `feeding`, for `seconds` more, and lets you be. `dies`: he killed it, and it drops
+   * when the scene ends (COMPANION.sceneSeconds); else he died, and when the busy seconds end it comes on.
+   */
+  readonly busy?: { readonly seconds: number; readonly dies: boolean }
 }
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'
@@ -510,6 +516,11 @@ export interface AnimalTickInput {
   readonly fed?: ReadonlySet<ActorId | 'headline'>
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
+  /**
+   * R123 (2026-12-18): a member stepped in within COMPANION.sceneSeconds + busySeconds: nothing lands on
+   * you (a leap is spent beside you, the headline does not strike). Absent: false.
+   */
+  readonly shielded?: boolean
 }
 
 export interface AnimalTickResult {

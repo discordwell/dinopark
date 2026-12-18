@@ -45,8 +45,8 @@ interface Tick {
   readonly scatter: ReadonlyMap<ActorId, Noise>
   /** R87: the hunters a relay that came on this tick calls to it, and where it stands. */
   readonly search: ReadonlyMap<ActorId, Vec2>
-  /** The packs whose leap has landed on you this tick (one pounce, one life). */
-  readonly pounced: Set<PackId>
+  /** R123: a member stepped in a moment ago: nothing lands on you. */
+  readonly shielded: boolean
 }
 
 /** R43: the truce's resting state. */
@@ -70,7 +70,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     heard,
     scatter,
     search,
-    pounced: new Set(),
+    shielded: input.shielded === true,
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
@@ -417,8 +417,22 @@ function fleeing(t: Tick, a: Actor, then: Actor['mode']): Actor {
   return a.timer - TICK_SECONDS <= EPSILON ? { ...a, at, mode: then, timer: 0 } : { ...a, at, timer: a.timer - TICK_SECONDS }
 }
 
+/** R123: whether a hit can land on you this tick: none has yet, and no member stepped in a moment ago. */
+const open = (t: Tick): boolean => !t.shielded && t.hits.length === 0
+
+/** R123: busy with the member who stepped in: it stays on him; he killed it, it drops as the scene ends; else, done, it comes on. */
+function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
+  const seconds = busy.seconds - TICK_SECONDS
+  if (seconds > EPSILON) return { ...a, busy: { ...busy, seconds } }
+  const { busy: _done, ...free } = a
+  if (!busy.dies) return { ...free, mode: 'stalk', timer: 0, facing: yawTo(a.at, t.player.at) }
+  t.events.push({ kind: 'actorDown', actor: a.id })
+  return { ...free, mode: 'dead', timer: 0 }
+}
+
 function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
+  if (given.busy !== undefined) return busyWith(t, given, given.busy)
   // Round nine (FODDER.standoffSeconds): hunting you a minute without reaching you, it gives up.
   const was = given.standoff ?? 0
   const hunting = (given.mode === 'stalk' || given.mode === 'crouch' || given.mode === 'leap') && attentionOf(t, given).state === 'hostile'
@@ -490,12 +504,12 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const step = FODDER.leapSpeed * dt
       const at = moveCircle(levelColliders(t.level), a.at, { x: -Math.sin(a.facing) * step, z: -Math.cos(a.facing) * step }, t.level.geometry.agentRadius).position
       if (!t.packSafe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
-        // R77: one pounce never costs more than one life: a leap after its pack's first this tick, or
-        // after a member stepped in, is spent, and the leaper lands beside you.
+        // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
+        // in the moments after a member stepped in, is spent, and the leaper lands beside you.
         if (!land(t, a, false)) return { ...a, at, mode: 'stalk', timer: 0 }
-        // r84: whoever takes the hit, the leaper is spent: a member kills it, or you reload.
-        t.events.push({ kind: 'actorDown', actor: a.id })
-        return { ...a, at, mode: 'dead', timer: 0 }
+        // R123: whoever takes the hit, the leaper lives on: a member takes it on him (resolveHits makes
+        // it busy with him), or you reload.
+        return { ...a, at, mode: 'feeding', timer: 0 }
       }
       return a.timer - dt <= EPSILON ? { ...a, at, mode: 'stalk', timer: 0 } : { ...a, at, timer: a.timer - dt }
     }
@@ -682,11 +696,12 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   return a.pack === null ? stepLarge(t, a) : stepFodder(t, a, alerted)
 }
 
-/** A hit lands on you, unless it is spent: once a leap of the same pack has landed this tick. Returns whether it landed. */
+/**
+ * A hit lands on you, unless it is spent: once a hit has landed this tick, or a member stepped in a
+ * moment ago (R123: one seen life at a time). Returns whether it landed.
+ */
 function land(t: Tick, a: Actor, large: boolean): boolean {
-  if (t.safe) return false
-  if (a.pack !== null && t.pounced.has(a.pack)) return false
-  if (a.pack !== null) t.pounced.add(a.pack)
+  if (t.safe || !open(t)) return false
   const cause = a.cause ?? (a.pen === null ? null : { kind: 'fence' as const, pen: a.pen })
   if (!cause) return true
   t.hits.push({ by: a.id, at: a.at, cause, large })
@@ -745,7 +760,7 @@ function stepStrike(t: Tick, h: HeadlineState): HeadlineState {
   const moved: HeadlineState = seen
     ? { ...h, ...walkPoint(t, h.at, p.at, speed), unseenFor }
     : { ...h, at: ahead(t, h.at, h.facing, speed), unseenFor }
-  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON) return moved
+  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t)) return moved
   t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
   // r84, r91: a member stops it, or you die and reload the save, which restores the headline too.
   return endStrike(t, moved, 'member')
@@ -765,7 +780,7 @@ function stepContain(t: Tick, h: HeadlineState): HeadlineState {
   const near = !t.safe && distance(t.player.at, gate) / t.level.cellWorldMetres <= HOLDS.containStrikeCells + EPSILON
   if (!near) return { ...h, ...walkPoint(t, h.at, home, speed) }
   const moved = { ...h, ...walkPoint(t, h.at, t.player.at, speed) }
-  if (!reaches(t, moved.at)) return moved
+  if (!reaches(t, moved.at) || !open(t)) return moved
   t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
   return { ...moved, at: home }
 }

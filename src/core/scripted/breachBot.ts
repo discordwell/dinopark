@@ -535,7 +535,8 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | n
   for (const actor of b.actors) {
     if (actor.mode === 'dead' || actor.rounds <= 0) continue
     const d = distance(b.player.at, actor.at)
-    const hostile = comes(b, actor)
+    // R123: one busy with the member who stepped in comes on when it is done: shoot it while it is busy.
+    const hostile = comes(b, actor) || actor.busy?.dies === false
     if (d > (hostile ? range : reach)) continue
     if (!hostile && !(feeding && actor.mode === 'feeding')) continue
     if (!lineOfSight(colliders, b.player.at, actor.at)) continue

@@ -3,7 +3,7 @@
  * you, who stops the threat and dies 65% (fodder) or 85% (large, headline) of the time; with no
  * member, the player dies and reloads.
  */
-import type { ActorAttention, AnimalTickResult, BreachEvent, BreachState, FedAnimals, Hit, PlayerDeath } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickResult, BreachEvent, BreachState, FedAnimals, Hit, PlayerDeath } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, MemberId } from '../../contract/ids.ts'
 import { COMPANION, DETAIL_BREACH, PLAYER, RELOAD, SECOND_DEATH } from '../data/breach.ts'
@@ -38,17 +38,41 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
     const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
     const died = roll < chance
-    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell: fellAt(level, next, landing.at) } : {}) }
+    const fell = fellAt(level, next, landing.at)
+    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell } : {}) }
     events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
     hitThisTick.add(member)
     next = {
       ...next,
+      actors: landing.by === 'headline' ? next.actors : next.actors.map((a) => (a.id === landing.by ? onMember(level, next, a, fell.at, died) : a)),
       hits: [...next.hits, hit],
       withYou: died ? next.withYou.filter((m) => m !== member) : next.withYou,
       dead: died ? [...next.dead, member] : next.dead,
     }
   }
   return { state: next, events }
+}
+
+/**
+ * R123: a pack animal that struck is busy with the member who stepped in: `COMPANION.busyMetres` beyond
+ * where he falls, on his far side from you, facing him. If he died it is busy with him for the scene and
+ * the busy seconds, then comes on; if he lived he killed it, and it drops as the scene ends.
+ */
+function onMember(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, died: boolean): Actor {
+  if (a.pack === null) return a
+  const out = sub(fell, b.player.at)
+  const gap = Math.hypot(out.x, out.z)
+  const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
+  const at = moveCircle(levelColliders(level), fell, scale(dir, COMPANION.busyMetres), level.geometry.agentRadius).position
+  const back = sub(fell, at)
+  const seconds = died ? COMPANION.sceneSeconds + COMPANION.busySeconds : COMPANION.sceneSeconds
+  return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds, dies: !died } }
+}
+
+/** R123: whether a member stepped in within the scene and the busy seconds before `tick`: nothing lands on you then. */
+export function shielded(b: Pick<BreachState, 'hits' | 'tick'>): boolean {
+  const last = b.hits.findLast((h) => h.takenBy !== 'player')
+  return last !== undefined && b.tick - last.tick < Math.round((COMPANION.sceneSeconds + COMPANION.busySeconds) * TICK_HZ)
 }
 
 /**
