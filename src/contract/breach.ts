@@ -101,6 +101,11 @@ export interface Actor {
    * when the scene ends (COMPANION.sceneSeconds); else he died, and when the busy seconds end it comes on.
    */
   readonly busy?: { readonly seconds: number; readonly dies: boolean }
+  /**
+   * R125 (2026-12-18): seconds a hunting fodder animal has stood in your view without a break
+   * (FODDER.showSeconds); its pack may leap from anywhere once one has stood that long. Absent: 0.
+   */
+  readonly shown?: number
 }
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'

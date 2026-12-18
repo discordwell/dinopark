@@ -34,6 +34,22 @@ export const FODDER = {
    */
   standoffSeconds: 60,
   standoffCooldownSeconds: 30,
+  /**
+   * R125 (2026-12-18, "what jumps at you is seen jumping"): the first of a pack to leap first stands in
+   * your view `showSeconds` (within `stalkMetres` of you, in your line of look's `viewDegrees` either
+   * side, nothing between), then crouches. It comes round to `showMetres` in front of you, `showDegrees`
+   * to the left of your line of look (the rifle and the flare hand fill the frame's bottom middle and
+   * right), its pack fanned `COMPANION.fanDegrees` apart from there; out of your view it circles at its
+   * speed, `circleDegrees` of arc at a time and no farther out than `circleMetres`; inside it, at
+   * `showSpeed`, a walk. Once one has stood that long the rest may come from anywhere (the flank).
+   */
+  showSeconds: 2,
+  showMetres: 6.5,
+  showDegrees: 25,
+  viewDegrees: 35,
+  circleDegrees: 50,
+  circleMetres: 14,
+  showSpeed: 3.5,
 } as const
 
 /** r70, table 3.7: large animals. */
@@ -76,8 +92,13 @@ export const HEADLINE = {
   strikeDraws: 12,
   callCells: 3,
   loseSightSeconds: 5,
-  /** Section 5: a strike begins at the nearest walkable cell this many cells away that you cannot see. */
+  /**
+   * Section 5: a strike begins at the nearest walkable cell this many cells away. R125 (2026-12-18): from
+   * where turning shows it: a cell you can see within `strikeConeDegrees` of your line of look first, then
+   * any you can see, and only when there is none one you cannot (section 5 had it start unseen).
+   */
   strikeStartCells: { min: 4, max: 6 },
+  strikeConeDegrees: 60,
 } as const
 
 /**

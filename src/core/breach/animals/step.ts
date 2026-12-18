@@ -47,6 +47,8 @@ interface Tick {
   readonly search: ReadonlyMap<ActorId, Vec2>
   /** R123: a member stepped in a moment ago: nothing lands on you. */
   readonly shielded: boolean
+  /** R125: the packs one of which has stood in your view `FODDER.showSeconds`: the rest may come from anywhere. */
+  readonly shownPacks: ReadonlySet<PackId>
 }
 
 /** R43: the truce's resting state. */
@@ -71,6 +73,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     scatter,
     search,
     shielded: input.shielded === true,
+    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && a.mode !== 'dead' && (a.shown ?? 0) >= FODDER.showSeconds - EPSILON).map((a) => a.pack as PackId)),
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
@@ -430,7 +433,17 @@ function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
   return { ...free, mode: 'dead', timer: 0 }
 }
 
+/** R125: what counts as standing in your view is counted only while it hunts you; back at its food it starts again. */
+const HUNTING_MODES: readonly Actor['mode'][] = ['alert', 'stalk', 'crouch', 'leap']
+
 function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
+  const next = fodderStep(t, given, alerted)
+  if (next.shown === undefined || HUNTING_MODES.includes(next.mode)) return next
+  const { shown: _gone, ...rest } = next
+  return rest
+}
+
+function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
   if (given.busy !== undefined) return busyWith(t, given, given.busy)
   // Round nine (FODDER.standoffSeconds): hunting you a minute without reaching you, it gives up.
@@ -489,11 +502,17 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const seen = !t.packSafe && (sees(t, a.at) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
-      if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON) {
-        return { ...a, mode: 'crouch', timer: FODDER.crouchSeconds, facing: yawTo(a.at, t.player.at) }
+      // R125: the first of its pack to leap has stood in your view first; after it, any may.
+      const shown = inView(t, a.at) ? (a.shown ?? 0) + dt : 0
+      const flank = a.pack !== null && t.shownPacks.has(a.pack)
+      if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && (flank || shown >= FODDER.showSeconds - EPSILON)) {
+        return { ...a, shown, mode: 'crouch', timer: FODDER.crouchSeconds, facing: yawTo(a.at, t.player.at) }
       }
-      const moved = t.packSafe ? a : walkTo(t, a, t.player.at, speedOf(a.kind))
-      return { ...moved, timer: unseen }
+      if (t.packSafe) return { ...a, shown, timer: unseen }
+      if (flank) return { ...walkTo(t, a, t.player.at, speedOf(a.kind)), shown, timer: unseen }
+      const { spot, inSight } = showSpot(t, a)
+      const moved = distance(a.at, spot) <= 0.25 ? a : walkTo(t, a, spot, inSight ? Math.min(FODDER.showSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      return { ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }
     }
     case 'crouch': {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt, facing: yawTo(a.at, t.player.at) }
@@ -516,6 +535,38 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     default:
       return a
   }
+}
+
+/** The signed angle from yaw `from` to yaw `to`, in (-pi, pi]. */
+function turnFrom(from: number, to: number): number {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from))
+}
+
+/** R125: it stands in your view: within `FODDER.stalkMetres`, `FODDER.viewDegrees` either side of your line of look, nothing between. */
+function inView(t: Tick, at: Vec2): boolean {
+  const gap = distance(at, t.player.at)
+  if (t.packSafe || gap > FODDER.stalkMetres + EPSILON || gap <= EPSILON) return false
+  return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (FODDER.viewDegrees * Math.PI) / 180 + EPSILON && sees(t, at)
+}
+
+/**
+ * R125: where the first of a pack to leap goes before it does: `FODDER.showMetres` in front of you,
+ * `FODDER.showDegrees` left of your line of look, its pack fanned from there; from outside your view it
+ * comes round, `FODDER.circleDegrees` of arc at a time. `inSight`: it is near enough the spot's bearing
+ * to walk the rest.
+ */
+function showSpot(t: Tick, a: Actor): { spot: Vec2; inSight: boolean } {
+  const p = t.player
+  const pack = a.pack === null ? undefined : t.level.packs.find((x) => x.id === a.pack)
+  const fan = pack === undefined ? 0 : (indexInPack(t.level, a) - (pack.count - 1) / 2) * COMPANION.fanDegrees
+  const want = p.yaw + ((FODDER.showDegrees + fan) * Math.PI) / 180
+  const now = yawTo(p.at, a.at)
+  const off = turnFrom(now, want)
+  const step = (FODDER.circleDegrees * Math.PI) / 180
+  const inSight = Math.abs(off) <= step + EPSILON
+  const yaw = inSight ? want : now + Math.sign(off) * step
+  const r = inSight ? FODDER.showMetres : Math.max(FODDER.showMetres, Math.min(distance(a.at, p.at), FODDER.circleMetres))
+  return { spot: { x: p.at.x - Math.sin(yaw) * r, z: p.at.z - Math.cos(yaw) * r }, inSight }
 }
 
 // ---------------------------------------------------------------- large animals (r70, r71, r82, section 5)
@@ -807,23 +858,27 @@ function newestFlare(t: Tick): Flare | null {
 const OPEN_GROUND: readonly CellKind[] = ['path', 'open', 'forest', 'emptyPen']
 
 /**
- * Section 5: the nearest walkable cell 4 to 6 cells from you that you cannot see; when you can see
- * every one, the nearest of them; ties go to the lower cell index.
+ * Section 5, R125: the nearest walkable cell 4 to 6 cells from you that you can see within
+ * `HEADLINE.strikeConeDegrees` of your line of look; failing that the nearest you can see; failing that
+ * the nearest; ties go to the lower cell index.
  */
 function strikeStart(t: Tick): Vec2 {
   const { level, player } = t
   const m = level.cellWorldMetres
   const { min, max } = HEADLINE.strikeStartCells
-  const ring: { at: Vec2; d: number; hidden: boolean }[] = []
+  const cone = (HEADLINE.strikeConeDegrees * Math.PI) / 180 + EPSILON
+  const ring: { at: Vec2; d: number; seen: boolean; ahead: boolean }[] = []
   level.grid.forEach((kind, c) => {
     if (!OPEN_GROUND.includes(kind)) return
     const at = cellCentreWorld(c as SiteCell, m)
     const d = distance(at, player.at) / m
     if (d < min - EPSILON || d > max + EPSILON) return
-    ring.push({ at, d, hidden: !lineOfSight(levelColliders(level), at, player.at) })
+    const seen = lineOfSight(levelColliders(level), at, player.at)
+    ring.push({ at, d, seen, ahead: seen && Math.abs(turnFrom(player.yaw, yawTo(player.at, at))) <= cone })
   })
-  const hidden = ring.filter((r) => r.hidden)
-  const pool = hidden.length > 0 ? hidden : ring
+  const ahead = ring.filter((r) => r.ahead)
+  const seen = ring.filter((r) => r.seen)
+  const pool = ahead.length > 0 ? ahead : seen.length > 0 ? seen : ring
   let best = pool[0]
   for (const r of pool) if (best && r.d < best.d - EPSILON) best = r
   return best?.at ?? penCentre(level, level.headline.pen)
