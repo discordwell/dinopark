@@ -114,3 +114,51 @@ They played as the same night twice in a different order. Both used the same ope
 13. Running into a tree or a fence stops you dead, with no slide along it (`n1-055`, `n2-145`). Owner: gameplay.
 14. The mouse turn per drag varies a lot in one session (250 px went from about 90° to about 15°), which made aiming at a marker slow. Owner: browser/gameplay. This may be the low frame rate.
 15. The rifle raises itself near pens and animals with no target in view (`n2-128`). I took it to mean danger, but it only ever came to nothing. Owner: gameplay.
+
+## Against this morning's verdicts and R113 to R119
+
+I wrote this after the verdict above was committed (8aaf726f). I read the first ten lines and the five changes of `breach-a` and `breach-b`, and R113 to R119. R119 is not in the build I played (a44c42a8). It is on `main` now.
+
+### Stranger A (compact and exposed)
+
+| A's finding | Me |
+|---|---|
+| 1. No ending; never learned what opens the strongpoint door; rifle not needed | **Met too.** I never saw the strongpoint at all. |
+| 2. Never short of anything; the detail counter never moved | **Never short: met too. Counter: opposite.** Mine fell 6 to 2 and 6 to 0, and I never died. |
+| 3. 5 A marks, all from sound or a distant mark; a killer seen once | **Met too**, and worse: in 40 minutes I never saw a living killer. |
+| 4. One shot; the rifle at minute 15 (compact) | **One shot: met too. Rifle: opposite in compact** (5:22), but never came in sprawling. |
+| 5. Compact B 17%, L 46% | Compact B 24%, L 27%: more bored, less lost. |
+| 6. Best: T. rex biting a raptor at the map; a raptor leaping at the face; the relay lever and `relay.on` | **Met the first** (`n1-010`). **Did not meet the leap.** **Met `relay.on`**, as relief rather than reward. |
+| 7. Worst: door lamps that never change; death with no word; holding E while nothing moves | **Lamps: did not meet** (never reached the door). **No word: met in the tunnel catch** (`n1-006`). **Holding: met** (30 to 40 s). |
+| Change 1: say the goal at the map, a lamp per relay | **Not met.** No words, and no count I could read. |
+| Change 2: a hold fills a bar and is loud | **Met.** The bar fills, and `relay.on` plays at 2.5. |
+| Change 3: a member appears, takes the hit, portrait crossed | **Half met.** Portraits crossed; one face for one frame (`n2-119`). The rest happened off-screen. |
+| Change 4: raptors across open ground to shoot | **Not met.** |
+| Change 5: light the walk; relays drawn with a lightning mark | **Relay mark: met** (red diamond and bolt). **Walk: not met** (black rain, `n1-028`). |
+
+### Stranger B (sprawling and exposed)
+
+| B's finding | Me |
+|---|---|
+| 1. Two switches each, no ending | **Met too** (2 and 3 relays). |
+| 2. Never short; on sprawling nothing to take a blow from | **Never short: met. Sprawling: opposite.** A pack killed three guards there at 1005 s. |
+| 3. Two A marks, none on sprawling | **Opposite:** 4 A marks on sprawling (mild ones). |
+| 4. The rifle for nothing, or for making things worse; four shots | **Met: for nothing.** One shot. |
+| 5. Sprawling B 21%, L 66% | Sprawling B 20%, L 21%: about as bored, far less lost. |
+| 6. Best: the T. rex at the door; the six-lamp board; the pack in flare light | **Met the first. Did not meet the others** (no board, and I never threw a flare). |
+| 7. Worst: holding E up to a minute; 20 min of dark lawns with no animal on sprawling; misreading the map arrow | **Holding: met** (38 s at most). **Lawns: met** (11 min with no animal). **Arrow: opposite.** The red map arrow read at once for me. |
+| Change 1: an animal between you and the goal within a minute, and between every two switches | **Not met.** In sprawling, the next animal after the door came at 750 s. In compact, packs were only heard. |
+| Change 2: the map says what opens the way out, with a count | **Not met.** |
+| Change 3: the bar fills in a few seconds, the same everywhere, from any side | **Bar: met. A few seconds, the same everywhere: not met** (3 s, 7 s, 17 s, 32 s, 38 s). **Any side: not met** (facing away does nothing, `n1-017`). |
+| Change 4: a readable arrow, and the next switch's marker always on screen | **Mostly met:** the arrow is readable and a chevron is always on screen. **Opposite near the box:** the marker vanishes, and the chevron reads as decoration when its target is behind you. |
+| Change 5: the rifle out of the tunnel, the first animal shootable | **Not met.** |
+
+### R113 to R119
+
+- **R113, the animals are where you have to go: not met as written.** (a) An animal in view within 30 m inside two minutes: only the opening's big dinosaur at the door, in both parks. (b) No stretch over 90 s without an animal: broken in sprawling (about 650 s), kept in compact only by sound (a feeding loop, hisses). (c) A loud errand brings fodder: once (sprawling relay 2, heard only). (d) The detail spent was 4 and 6 against "three to five", I was killed 0 times against "one to three", and I ended a night with 23 of 24 rounds, which is the ammunition left unspent that the ruling forbids.
+- **R114, the map says what the night asks: misread.** I saw the blue ink rings and lines, and a ringed mark that may have been a tick. I read them as "places of interest" and could not answer the minute-two question from the map. I never noticed numbers on the posts or the map. I never noticed the strongpoint board shown where the faces row is when a relay was thrown.
+- **R115, a hold is a stand: half met.** Progress is kept when you let go: met. Once, a hold brought a pack (sprawling relay 2): met. But three compact holds of 7, 32 and 38 s brought nothing and were not cut short. I never noticed a horn at the start of a hold, only `relay.on` at the end.
+- **R116, the detail is with you from the door: met as written.** They were lives from the start and I never had to find one. But "in the moment the actors lane stages" I saw only once, for one frame (`n2-119`). Every other death I only heard and counted.
+- **R117, raptors every night: met by ear, never by eye.** Packs hissed and chittered in both parks, and I found their dead. I never saw a living one.
+- **R118, six readings for the screens: never noticed.** It is about the builder's day and wording. I saw no control-room glow at night, and no advisor line.
+- **R119, a waking says where: not in my build.** I met its opposite: the tunnel catch sent me back to the tunnel mouth with no line at all (`n1-006`). I never died, so I can't speak to the door or station waking.
