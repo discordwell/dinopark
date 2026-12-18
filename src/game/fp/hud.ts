@@ -175,13 +175,12 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         }
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
-      // Round fifteen (05): the brass row, in print pixels, up while armed; a dry trigger rings its empty places red.
-      const brass = brassRow(hud.rounds, hud.roundsMax, now.dry)
-      show(el.ammo, brass !== null || hud.flares > 0)
+      const { brass, flares } = ammoOf(hud, now.dry)
+      show(el.ammo, brass !== null || flares > 0)
       const bottom = `${Math.round(BRASS.bottom * px)}px`
       if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
-      set(el.flares, '<i></i>'.repeat(hud.flares))
+      set(el.flares, '<i></i>'.repeat(flares))
 
       show(el.hold, hud.hold !== null)
       // R123: a hold a member's step in front of you stops waits with its progress, dimmed, and goes on when it can.
@@ -285,6 +284,16 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
 }
 
 /** Degrees clockwise from straight ahead to the entity keyed `key` (0 ahead, 90 to the right), or null when it is not in the view. */
+/**
+ * The ammunition under the sight: round fifteen (05), the brass row in print pixels while armed (a dry trigger rings its
+ * empty places red) and the flares beside it. Round sixteen (the four strangers at a real frame rate: "the 24-round
+ * brass plate covering the bottom of the held map"): both are down while the map is up, as the rifle is.
+ */
+export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof brassRow>; flares: number } {
+  if ((hud.map?.raisedSeconds ?? 0) > 0) return { brass: null, flares: 0 }
+  return { brass: brassRow(hud.rounds, hud.roundsMax, dry), flares: hud.flares }
+}
+
 /**
  * The headline's tell: the bearing of the red edge, or null for none. The second stranger's night: two
  * minutes of red with nothing in a full turn taught nothing; it shows only while the hunting headline
