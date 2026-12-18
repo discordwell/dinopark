@@ -41,7 +41,6 @@ function base(lvl: BreachLevel, over: Partial<AnimalTickInput>): AnimalTickInput
     walkedCells: 0,
     doorGrace: false,
     lit: false,
-    companion: null,
     ...over,
   }
 }

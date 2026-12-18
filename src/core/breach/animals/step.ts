@@ -5,7 +5,7 @@
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
-import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, FallOn, Flare, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
@@ -45,9 +45,8 @@ interface Tick {
   readonly scatter: ReadonlyMap<ActorId, Noise>
   /** R87: the hunters a relay that came on this tick calls to it, and where it stands. */
   readonly search: ReadonlyMap<ActorId, Vec2>
-  /** R77: the packs whose leap has landed on you this tick (one pounce, one life), and where a member stepped in this tick. */
+  /** The packs whose leap has landed on you this tick (one pounce, one life). */
   readonly pounced: Set<PackId>
-  steppedIn: Vec2 | null
 }
 
 /** R43: the truce's resting state. */
@@ -72,7 +71,6 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     scatter,
     search,
     pounced: new Set(),
-    steppedIn: null,
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
@@ -90,29 +88,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   }
   const actors = input.actors.map((a) => stepActor(t, a, alerted))
   const headline = stepHeadline(t, input.headline)
-  return { actors, attention, headline, activeFlares: t.flares, hits: t.hits, events: t.events, fallOn: fallOnAfter(t, actors) }
-}
-
-/**
- * R77: the fall-on one tick on, or begun this tick where a member stepped in: the animals the break
- * turned within its radius of the body, and every one crouched or leaping at you, fall on the member.
- */
-function fallOnAfter(t: Tick, actors: readonly Actor[]): FallOn | null {
-  const was = t.input.stepIn?.fallOn ?? null
-  const body = t.steppedIn
-  if (body === null) return was === null ? null : { ...was, seconds: Math.max(0, was.seconds - TICK_SECONDS) }
-  const m = t.level.cellWorldMetres
-  const falls = actors.filter(
-    (a) => a.mode !== 'dead' && ((attentionOf(t, a).by === 'companion' && distance(a.at, body) / m <= COMPANION.breakCells + EPSILON) || a.mode === 'crouch' || a.mode === 'leap'),
-  )
-  return { at: body, seconds: COMPANION.fallOnSeconds, actors: falls.map((a) => a.id) }
-}
-
-/** R77: an animal falling on the member who stepped in: it goes to the body and stays there, its back to you. */
-function fallingOn(t: Tick, a: Actor, body: Vec2): Actor {
-  const mode = a.pack === null ? 'wander' : 'feeding'
-  const moved = distance(a.at, body) <= REACH.fodderMetres ? a : walkTo(t, a, body, speedOf(a.kind))
-  return { ...moved, mode, timer: 0, facing: yawTo(moved.at, body) }
+  return { actors, attention, headline, activeFlares: t.flares, hits: t.hits, events: t.events }
 }
 
 // ---------------------------------------------------------------- the truce (R43, R54, R59)
@@ -170,9 +146,6 @@ function truceGroups(level: BreachLevel): ReadonlySet<string> {
   return set
 }
 
-/** R50: an animal of a gentle species (the diplodocus), which never turns on you. */
-const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
-
 /** R72: a compy or gallimimus, which no loud act turns on you. */
 const small = (a: Actor): boolean => (SMALL.kinds as readonly string[]).includes(a.kind)
 
@@ -191,9 +164,8 @@ const isNoise = (by: ActorAttention['by']): by is NoiseKind => by === 'shot' || 
  * it stays while it sees you. R72: a loud act scatters the small ones that hear it and turns none of
  * them. R73: one act wakes one thing: of the hunters that hear it, the nearest group (a pack, or a loose
  * tyrannosaurus) warns and turns hostile `TRUCE.wakeWarnSeconds` later, unless one that hears it is
- * already awake, which it keeps hostile; a pack you shoot turns at once. R55: a warning lasts only
- * while the companion clock is past its first mark, and holds every animal that sees you; its break
- * makes every animal within its radius hostile, the small ones too. R87: a relay's hold is quiet; the
+ * already awake, which it keeps hostile; a pack you shoot turns at once. (R108 retired R55's companion
+ * clock: nothing warns or turns by it.) R87: a relay's hold is quiet; the
  * relay coming on calls its packs to it (`search`), warning, to the noise and not to you.
  */
 function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorAttention[]; heard: Set<ActorId>; scatter: Map<ActorId, Noise>; search: Map<ActorId, Vec2> } {
@@ -268,12 +240,6 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     if (nearest === undefined) continue
     for (const a of inGroup(groupOf(nearest))) attention[a.id] = { state: 'warning', seconds: TRUCE.wakeWarnSeconds, by: noise.kind, noticed: attention[a.id]?.noticed ?? 0 }
   }
-  const signal = input.companion
-  if (signal?.stage === 'break') {
-    // R55: every animal within its radius comes, a pack as one, the small ones too; R50: not the gentle giant.
-    const near = new Set(alive.filter((a) => hears(a, signal.at, COMPANION.breakCells) && !gentle(a)).map(groupOf))
-    for (const a of alive) if (near.has(groupOf(a))) turn(a, COMPANION.hostileSeconds, 'companion')
-  }
   // R81: a large animal you come up to on its ground, or into a held one's pen, warns, then turns;
   // leave before it turns and it lets you go.
   const hidden = input.player.inside !== null || input.player.underground !== null
@@ -289,16 +255,6 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     if (was.state === 'hostile' || was.by === 'ground') continue
     const shown = was.state === 'warning' ? (input.attention[a.id]?.warned ?? 0) : 0
     attention[a.id] = { state: 'warning', seconds: Math.max(TICK_SECONDS, TRUCE.warnBeforeAttackSeconds - shown), by: 'ground', noticed: was.noticed }
-  }
-  if (signal?.stage === 'warning') {
-    const colliders = levelColliders(level)
-    const reach = sightMetres(input.player, input.lit)
-    for (const a of input.actors) {
-      const was = attention[a.id]
-      if (a.mode === 'dead' || was === undefined || was.state !== 'ignoring') continue
-      if (!(COMPANION.responders as readonly string[]).includes(a.kind)) continue
-      if (distance(a.at, signal.at) <= reach + EPSILON && lineOfSight(colliders, a.at, signal.at)) attention[a.id] = { ...was, state: 'warning', by: 'companion' }
-    }
   }
   // R91: an animal fed by a second death the same way lets you be: it hears, sees and comes for nothing.
   const fed = input.fed
@@ -330,7 +286,6 @@ function warnFirst(was: ActorAttention, now: ActorAttention): ActorAttention {
 /** R81: how long a cause keeps an animal hostile once it has turned. */
 function hostileFor(by: ActorAttention['by']): number {
   if (by === 'sight') return HUNTER_SIGHT.hostileForSeconds
-  if (by === 'companion') return COMPANION.hostileSeconds
   if (by === 'ground') return TRUCE.groundHostileSeconds
   if (by !== null && isNoise(by)) return TRUCE.noise[by].seconds
   return 0
@@ -411,7 +366,7 @@ function packsAlerted(t: Tick): PackId[] {
   const out = new Set<PackId>()
   for (const a of t.input.actors) {
     // R81: only a pack that has turned (its warning shown) comes, so its chitter means they are coming.
-    if (a.pack === null || (a.mode !== 'feeding' && a.mode !== 'search') || fallingOnNow(t, a) || attentionOf(t, a).state !== 'hostile') continue
+    if (a.pack === null || (a.mode !== 'feeding' && a.mode !== 'search') || attentionOf(t, a).state !== 'hostile') continue
     // R72: a small one you shoot scatters with the rest that heard the shot; it does not come for you.
     if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || noticesYou(t, a)) out.add(a.pack)
   }
@@ -694,16 +649,8 @@ function territoryOf(level: BreachLevel, a: Actor): ReadonlySet<SiteCell> {
 
 // ---------------------------------------------------------------- actors
 
-/** R77: this animal is eating the member who stepped in (a shot at it ends that). */
-function fallingOnNow(t: Tick, a: Actor): boolean {
-  const fall = t.input.stepIn?.fallOn
-  return fall !== null && fall !== undefined && fall.seconds > EPSILON && fall.actors.includes(a.id) && a.id !== t.input.shotHit
-}
-
 function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.mode === 'dead') return a
-  const fall = t.input.stepIn?.fallOn
-  if (fall && fallingOnNow(t, a)) return fallingOn(t, a, fall.at)
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
@@ -718,24 +665,13 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   return a.pack === null ? stepLarge(t, a) : stepFodder(t, a, alerted)
 }
 
-/**
- * A hit lands on you, unless it is spent (R77): once a member has stepped in this tick, or once a
- * leap of the same pack has landed this tick. At the first break, before anyone has, the first hit
- * by an animal the break turned is a member's step in front of you. Returns whether it landed.
- */
+/** A hit lands on you, unless it is spent: once a leap of the same pack has landed this tick. Returns whether it landed. */
 function land(t: Tick, a: Actor, large: boolean): boolean {
   if (t.safe) return false
-  if (t.steppedIn !== null || (a.pack !== null && t.pounced.has(a.pack))) return false
+  if (a.pack !== null && t.pounced.has(a.pack)) return false
   if (a.pack !== null) t.pounced.add(a.pack)
   const cause = a.cause ?? (a.pen === null ? null : { kind: 'fence' as const, pen: a.pen })
   if (!cause) return true
-  if (t.input.stepIn?.armed && attentionOf(t, a).by === 'companion') {
-    const gap = distance(a.at, t.player.at)
-    const toward = gap <= EPSILON ? t.player.at : { x: t.player.at.x + ((a.at.x - t.player.at.x) / gap) * COMPANION.stepInMetres, z: t.player.at.z + ((a.at.z - t.player.at.z) / gap) * COMPANION.stepInMetres }
-    t.steppedIn = toward
-    t.hits.push({ by: a.id, at: a.at, cause, large, stepIn: toward })
-    return true
-  }
   t.hits.push({ by: a.id, at: a.at, cause, large })
   return true
 }

@@ -568,8 +568,10 @@ describe('the companion at a station (R62)', () => {
     const you = { ...act.breach.player, at: door, inside: null, underground: null }
     const member = memberId(0)
     const on = act.breach.relaysOn.map(() => true)
-    const withHim = breachView(withBreach({ player: you, relaysOn: on, withYou: [member], party: [{ member, at: { x: door.x - 1, z: door.z }, facing: 0, next: 1 }], waiting: [] }), [])
-    expect(withHim.hud.prompt).toMatchObject({ text: 'Wait here', key: 'press' })
+    // Edited by the gameplay lane, 2026-12-18 (R108, told look in asks/look.md): use at a station's door
+    // no longer leaves the detail there, so with a member with you it offers nothing.
+    const withHim = breachView(withBreach({ player: you, relaysOn: on, withYou: [member], party: [], waiting: [] }), [])
+    expect(withHim.hud.prompt).toBeNull()
     const left = breachView(withBreach({ player: you, relaysOn: on, withYou: [], party: [], waiting: [{ station: st.cell, members: [member] }] }), [])
     expect(left.hud.prompt).toMatchObject({ text: 'Come with me', key: 'press' })
     expect(helpLine({ ...act, breach: { ...act.breach, phase: 'crossing', player: you, relaysOn: on, withYou: [], party: [], waiting: [{ station: st.cell, members: [member] }] } }, IDLE_UI)).toBe('E: Come with me')

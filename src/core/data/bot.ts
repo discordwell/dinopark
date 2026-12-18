@@ -41,8 +41,6 @@ export const BOT = {
   backOffMetres: 4,
   /** R62: a gawker stops to look at small ones feeding once they are this near, world metres, well inside a hunter's dark sight (18 m). */
   gawkMetres: 12,
-  /** R62: walking off the companion clock, it walks on until the clock has run back to this many seconds. */
-  crowdedUntilSeconds: 0.5,
 } as const
 
 /**
@@ -78,8 +76,6 @@ export const BREACH_PROFILES = {
     retreatAfterDeaths: 0,
     /** R59: deaths before it sneaks: walks round hunters' feeding grounds and backs off when one warns. */
     sneaksAfterDeaths: 0,
-    /** R55, R62: it steps away from a member once the companion clock passes this share of its first mark (1: once the animals hiss). */
-    companionShare: 0.5,
     /** R62: seconds it stops to look (map up) the first time each pack of small ones feeds in plain view within `BOT.gawkMetres`, until they first hiss at it with a member beside it. */
     gawkSeconds: 0,
     /** R54, R62, R87: deaths before it opens fire from range on the packs feeding at a relay (where no hold goes unseen) rather than walk in among them. */
@@ -98,7 +94,6 @@ export const BREACH_PROFILES = {
     drySeconds: 1,
     retreatAfterDeaths: 1,
     sneaksAfterDeaths: 1,
-    companionShare: 1,
     gawkSeconds: 8,
     openFireAfterDeaths: 1,
   },
