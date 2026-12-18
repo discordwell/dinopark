@@ -21,9 +21,10 @@ import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, type Light } fro
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { CLOSED_CENTER, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { CLOSED_CENTER, HAND_LAMP, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
+import type { HandLamp } from './marks.ts'
 
 const P = NIGHT_PRINT
 const f = (n: number) => n.toFixed(4)
@@ -190,14 +191,26 @@ export function createMovingLights(which: (asset: string) => boolean = (a) => MO
   return (entities) =>
     entities.flatMap((e) => {
       if (!which(e.asset)) return []
-      const state = [e.asset, e.clip, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length,
-        e.asset === 'vehicle.helicopter' ? e.clipTime : 0].join('|')
+      // A moving tail, and (R102) the hand-lamp walking behind an unpowered station's shutters.
+      const timed = e.asset === 'vehicle.helicopter' || (e.asset === 'station.security' && e.clip === 'unpowered')
+      const state = [e.asset, e.clip, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length, timed ? e.clipTime : 0].join('|')
       const cached = memo.get(e.key)
       if (cached?.state === state) return cached.points
       const points = entityLights(e)
       memo.set(e.key, { state, points })
       return points
     })
+}
+
+/**
+ * R102: the hand-lamp behind each unpowered station's shutters, where the station's own 'torch' light
+ * is this frame (its 5 s walk), so the mark (marks.ts) sits on the lamp the cage and slots show.
+ */
+export function handLamps(entities: readonly EntityView[]): HandLamp[] {
+  return entities.flatMap((e) =>
+    e.asset === 'station.security' && e.clip === 'unpowered'
+      ? entityLights(e).filter((l) => l[5] === 'torch').map(([x, y, z]) => ({ x, y, z, phase: e.at.x * HAND_LAMP.phasePerMetre }))
+      : [])
 }
 
 const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security'])

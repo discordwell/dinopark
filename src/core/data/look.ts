@@ -156,10 +156,14 @@ export const LEFT_NIGHT = { pavingY: 0.02, clearMetres: 1.5 } as const
 
 export const HAND_LAMP = {
   at: [0.85, 1.95, 1.9],
-  halfWidth: 1.4,
-  sweepSeconds: 9,
-  wander: 0.3,
-  wanderRate: 2.7,
+  /**
+   * R102: the mark sits on the station's own 'torch' light (its 5 s walk behind the shutters), and fades
+   * in from `nearFrom` to `nearFull` metres, so up close the lit cage and slots carry the lamp.
+   */
+  nearFrom: 11,
+  nearFull: 22,
+  /** Radians of flicker phase per metre east, so two stations' lamps never flicker in step. */
+  phasePerMetre: 0.37,
   full: 30,
   reach: 60,
   gapsNear: 3,
