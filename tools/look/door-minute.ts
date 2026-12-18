@@ -1,5 +1,5 @@
 // Usage: node tools/look/door-minute.ts <out dir> [--parks compact,sprawling,exposed,<state>.json] [--every seconds] [--map]
-// Round nine's first minute outside the door, on the test door's reference parks (public/test/parks):
+// Round nine's first minute outside the door, on the test door's reference parks (built as the test page builds them at load):
 // each park cut to the night as the test page cuts it (cutAt, atTheDoor) and the map taken. Then frames
 // from the built game at 960x540: at the door, the eye turned (window.__fpEye) to the eight compass
 // points; and the man walked in the rules along the line the map draws (manRoute, routeLeg), forward
@@ -21,7 +21,8 @@ import type { SiteCell } from '../../src/contract/ids.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
-import { decodeSave } from '../../src/core/save.ts'
+import { isReferencePark } from '../../src/core/testing/referenceParks.ts'
+import { buildReferencePark } from '../test-door/parks.ts'
 import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
 import { manRoute, routeLeg } from '../../src/core/view/firstPersonView.ts'
@@ -47,9 +48,8 @@ async function outside(name: string): Promise<BreachAct> {
   // A name ending .json is a night already at the door, saved in .audit/look-states (a park cut early, say).
   const at = async (): Promise<BreachAct> => {
     if (name.endsWith('.json')) return JSON.parse(await readFile(join(root, '.audit', 'look-states', name), 'utf8')) as BreachAct
-    const save = decodeSave(await readFile(join(root, 'public', 'test', 'parks', `${name}.json`), 'utf8'))
-    if (!save.ok) throw new Error(`${name}: ${save.reason}`)
-    return atTheDoor(cutAt(save.game).act)
+    if (!isReferencePark(name)) throw new Error(`${name}: not a reference park`)
+    return atTheDoor(cutAt(buildReferencePark(name)).act)
   }
   let state: GameState = await at()
   for (let i = 0; state.act === 'breach' && state.breach.opening !== null; i++) {
