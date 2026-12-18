@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import type { JobsView } from '../../contract/view.ts'
+import { SOCKETS } from '../../core/data/look.ts'
+import { createSockets, doorPicture } from './sockets.ts'
+
+const lit = (svg: string) => svg.split(`fill="${SOCKETS.lit}"`).length - 1
+const empty = (svg: string) => svg.split(`fill="${SOCKETS.empty}"`).length - 1
+const jobs = (done: readonly boolean[], sockets = done.length): JobsView => ({ sockets, jobs: done.map((d, i) => ({ shape: i % 2 ? 'lab' : 'triceratops', done: d })) })
+
+describe('the shelter door\'s sockets (05 section 2)', () => {
+  it('draws K sockets, a job pulled filling the next with its shape, no words', () => {
+    const door = doorPicture(5, ['lab', 'triceratops'])
+    expect(lit(door.svg)).toBe(2)
+    expect(empty(door.svg)).toBe(3)
+    expect(door.svg).not.toMatch(/<text/)
+  })
+
+  it('fills in the order the jobs are pulled, the one just filled outlined for a while', () => {
+    const sockets = createSockets(3)
+    expect(sockets.frame(undefined, 0.1)).toBeNull()
+    expect(lit(sockets.frame(jobs([false, false, false]), 0.1)!.svg)).toBe(0)
+    const one = sockets.frame(jobs([false, false, true]), 0.1)!
+    expect(lit(one.svg)).toBe(1)
+    expect(one.svg).toContain('#ff1506')
+    expect(sockets.frame(jobs([false, false, true]), 3)!.svg).not.toContain('#ff1506')
+    const two = sockets.frame(jobs([true, false, true]), 0.1)!
+    expect(lit(two.svg)).toBe(2)
+    // A night begun again empties them.
+    expect(lit(sockets.frame(jobs([false, false, false]), 0.1)!.svg)).toBe(0)
+  })
+
+  it('a door first seen mid-night marks no socket as just filled', () => {
+    expect(createSockets(3).frame(jobs([true, false, true]), 0.1)!.svg).not.toContain('#ff1506')
+  })
+
+  it('shows more ink than sockets as K sockets only', () => {
+    const sockets = createSockets(3)
+    const door = sockets.frame(jobs([true, true, true, true, false, false, false], 5), 0.1)!
+    expect(lit(door.svg) + empty(door.svg)).toBe(5)
+  })
+})
