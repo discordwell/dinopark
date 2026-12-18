@@ -84,18 +84,23 @@ export async function placeByClick(page: Page, action: Extract<Action, { type: '
 
 /** Where `cell` is on the page; while it is off the view or under a panel, the wheel out over the middle, as a person would look for it. */
 async function inView(page: Page, cell: number): Promise<{ x: number; y: number }> {
+  let last = 'off the page'
   for (let tries = 0; tries < 10; tries++) {
     const at = await page.evaluate((c) => window.__fb!.screenAt(c), cell)
     const size = page.viewportSize() ?? { width: 960, height: 540 }
     if (at && at.x > 0 && at.y > 0 && at.x < size.width && at.y < size.height) {
-      const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x as number, y as number)?.tagName ?? '', [at.x, at.y])
+      const hit = await page.evaluate(([x, y]) => {
+        const el = document.elementFromPoint(x as number, y as number)
+        return el ? `${el.tagName}${el.className ? `.${String(el.className).split(' ').join('.')}` : ''}` : ''
+      }, [at.x, at.y])
       if (hit === 'CANVAS') return at
-    }
+      last = `under ${hit} at (${Math.round(at.x)}, ${Math.round(at.y)})`
+    } else last = at ? `off the page at (${Math.round(at.x)}, ${Math.round(at.y)})` : 'off the page'
     await page.mouse.move(size.width / 2, size.height / 2)
     await page.mouse.wheel(0, 240)
     await page.evaluate(() => window.__fb!.step(0.6))
   }
-  throw new Error(`cell (${xOf(cell)}, ${yOf(cell)}) stays off the view`)
+  throw new Error(`cell (${xOf(cell)}, ${yOf(cell)}) stays off the view: ${last}`)
 }
 
 /** A part of the Ice Age project staked as a person does it: its tile, then a click where its square goes. */
