@@ -13,6 +13,7 @@ export interface Staff {
   size: V
   hat: (m: Cut) => void
   gear: (m: Cut) => void
+  dispatch?: boolean
   rifle?: T.Mesh
   beard?: boolean
 }
@@ -20,7 +21,7 @@ const boot = '#242838'
 const cloth = '#3a6874'
 export function staff(press: Press, kit: Staff) {
   const { skin, hair, trousers, shirt, accent, rifle } = kit
-  const keeper = !rifle
+  const keeper = !rifle && !kit.dispatch
   const root = new T.Group(),
     figure = new T.Group(),
     pelvis = new T.Group()

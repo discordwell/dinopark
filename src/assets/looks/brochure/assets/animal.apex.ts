@@ -311,6 +311,7 @@ function tyrant(press: Press) {
     eat: 2.7,
     warn: 2.8,
     seize: 3.1,
+    stunned: 2.4,
   }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
@@ -364,6 +365,21 @@ function tyrant(press: Press) {
       tail.rotation.x = -dip - 0.12
       head.rotation.set(-0.621, 0.15 * Math.sin(phase), 0)
       jaw.rotation.x = 0.17 - 0.09 * Math.cos(phase)
+    } else if (clip === 'stunned') {
+      // Knees give and the muzzle nods. Stay upright for the ride home.
+      trunk.position.y = -0.93 + 0.08 * Math.cos(phase)
+      trunk.rotation.x = 0.38
+      trunk.position.z = -0.89
+      tail.rotation.x = -0.42
+      head.rotation.set(0.13, 0.14 * Math.sin(phase), 0.07)
+      jaw.rotation.x = 0.17
+    } else if (!press.night && clip === 'run') {
+      const lean = 0.24 + 0.04 * Math.sin(phase * 2)
+      trunk.rotation.x = lean
+      trunk.position.y += 3.26 * (1 - Math.cos(lean))
+      trunk.position.z = -3.26 * Math.sin(lean)
+      tail.rotation.x = -lean
+      jaw.rotation.x = 0.56 + 0.14 * Math.cos(phase)
     } else if (press.night && clip === 'run') {
       // Counterbalance a forward rush over the hip sockets. The skull
       // stays aimed at a person on foot, rather than sailing over them.

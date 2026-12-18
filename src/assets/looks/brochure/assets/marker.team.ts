@@ -1,3 +1,4 @@
+import { outcome, relayArrow } from '../day-marks.ts'
 import { define, mapFace, stamp, Cut, arc, gold, ink, instance, paper, tile } from '../kit.ts'
 
 // The star and pointed shoulders from the station, filled with Marsh's helmet blue.
@@ -12,8 +13,12 @@ const shield = [
   [-1.5, 1.04],
 ] as const
 
-export default define('marker.team', (press) => {
+export default define('marker.team', (press, variant) => {
   const m = new Cut(press)
+  if (!press.night) {
+    if (variant >= 1 && variant <= 3) return outcome(m, variant)
+    if (variant === 4) return relayArrow(m)
+  }
   stamp(m, shield, ink, 1, 0.19, 0)
   stamp(m, shield, paper, 0.91, 0.33, 0.19)
   stamp(m, shield, '#217be1', 0.79, 0.41, 0.33)

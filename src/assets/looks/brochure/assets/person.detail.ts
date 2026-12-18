@@ -22,6 +22,7 @@ export default define('person.detail', (press, variant) => {
   const [skin, hair, accent, width, height] = roster[v]!
   const metal = '#282839',
     steel = '#697983'
+  const dispatch = !press.night && variant >= 6 && variant < 12
   const gun = new Cut(press)
   gun.box(metal, 0, 0, 0.077, 0.078, 0.099, 0.31)
   gun.box(steel, 0, 0.034, 0.058, 0.08, 0.023, 0.336)
@@ -43,7 +44,8 @@ export default define('person.detail', (press, variant) => {
     shirt: sea,
     trousers: ink,
     beard: v === 3 || v === 5,
-    rifle: gun.finish(),
+    dispatch,
+    rifle: dispatch ? undefined : gun.finish(),
     hat(m) {
       if (v === 0) {
         m.post(hair, 0, 0.1, 0, 0.148, 0.092, 0.13)
@@ -132,6 +134,8 @@ export default define('person.detail', (press, variant) => {
         m.box(steel, -0.178, 0.52, 0.138, 0.016, 0.234, 0.018)
         m.panel(gold, -0.146, 0.389, 0.194, 0.062, 0.019)
         if (v === 3) m.post(ink, 0, 0.481, 0, 0.154, 0.09, 0.148)
+      } else if (dispatch) {
+        m.panel(accent, 0, 0.23, 0.166, 0.34, 0.11)
       } else if (v === 1 || v === 5) {
         for (const s of sides) {
           m.box(steel, s * 0.046, 0.21, 0.174, 0.079, 0.161, 0.059)

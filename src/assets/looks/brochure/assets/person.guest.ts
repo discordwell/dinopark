@@ -97,17 +97,27 @@ export default define('person.guest', (press, variant) => {
     return { s, arm, leg }
   })
   figure.scale.set(0.91, 0.9, 0.76)
-  return instance(root, { idle: 2, walk: 0.92, run: 0.58, death: 1, wave: 1.4, panic: 0.62 }, (clip, t) => {
-    const running = clip === 'run' || clip === 'panic'
+  return instance(root, { idle: 2, walk: 0.92, run: 0.58, death: 1, wave: 1.4, panic: 0.62, flee: 0.48 }, (clip, t) => {
+    const flee = clip === 'flee'
+    const running = flee || clip === 'run' || clip === 'panic'
     const walking = running || clip === 'walk'
-    const stride = walking ? Math.sin((tau * t) / (clip === 'panic' ? 0.62 : running ? 0.58 : 0.92)) : 0
+    const stride = walking ? Math.sin((tau * t) / (flee ? 0.48 : clip === 'panic' ? 0.62 : running ? 0.58 : 0.92)) : 0
     const fall = clip === 'death' ? Math.min(1, Math.max(0, t)) : 0
-    figure.rotation.x = fall * PI * 0.5 + (running ? 0.14 : 0)
-    figure.position.y = fall * 0.22
+    figure.rotation.x = fall * PI * 0.5 + (flee ? 0.32 : running ? 0.14 : 0)
+    figure.position.y = flee ? 0.06 + 0.09 * stride * stride : fall * 0.22
     torso.position.y = -0.06 * stride * stride
     torso.rotation.y = 0.14 * stride
     torso.rotation.z = press.night ? 0.012 : 0.018 * (1 - fall) * Math.sin(PI * t)
     for (const { s, arm, leg } of limbs) {
+      // One hand up to keep the hat, the other flung out for balance.
+      // Counter-rotate the legs under the forward lean.
+      if (flee) {
+        leg.rotation.x = -0.32 + s * stride * 1.01
+        leg.position.y = 0.78 - 0.16 * stride * stride
+        arm.rotation.x = s === 1 ? -0.39 : 0.26 + 0.87 * stride
+        arm.rotation.z = s === 1 ? 2.72 + 0.18 * stride : -1.32 + 0.41 * stride
+        continue
+      }
       leg.rotation.x = s * (running ? 0.76 : 0.44) * stride
       leg.position.y = 0.78 - 0.063 * stride * stride
       arm.rotation.x = -s * (running ? 0.94 : 0.54) * stride - 0.13
