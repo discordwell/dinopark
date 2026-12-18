@@ -55,9 +55,9 @@ export type SoundName =
   | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card' | 'ui.place'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
-  | 'relay.on' | 'door.open' | 'station.save' | 'station.refill'
+  | 'relay.on' | 'door.open' | 'door.barred' | 'station.save' | 'station.refill'
   | 'step.walk' | 'step.sprint'
-  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'pack.chitter'
+  | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.die' | 'player.die' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {

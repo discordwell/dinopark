@@ -8,7 +8,7 @@ import type { ScreenView } from '../../contract/view.ts'
 import { HUNTER_SIGHT } from '../../core/data/animals.ts'
 import { OPENING } from '../../core/data/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { GROWTH } from '../../core/data/sound.ts'
+import { DAY_BED, GROWTH } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import type { AnimalKind } from './voices.ts'
@@ -21,7 +21,8 @@ export interface HeardAnimal {
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
-export type DayPart = 'tune' | 'breeze' | 'birds' | 'crowd' | 'calls'
+/** `park` is the day's bed whole without the tune. */
+export type DayPart = 'tune' | 'breeze' | 'birds' | 'crowd' | 'calls' | 'events' | 'shore' | 'park'
 export type NightPart = 'floor' | 'wind' | 'insects' | 'calls'
 
 export type SoundScene =
@@ -29,7 +30,17 @@ export type SoundScene =
    * The first half: the park by day. `growth` 0 to 1 brings the tune's layers in; `guests` on the
    * walk make the crowd; `pens` are where a far call can come from, about `centre` across `span` metres.
    */
-  | { readonly kind: 'day'; readonly growth: number; readonly guests: number; readonly pens: readonly HeardAnimal[]; readonly centre: Vec2; readonly span: number; readonly solo?: DayPart }
+  | {
+      readonly kind: 'day'
+      readonly growth: number
+      readonly guests: number
+      readonly pens: readonly HeardAnimal[]
+      readonly centre: Vec2
+      readonly span: number
+      /** How near the view is to the island's shore, 0 to 1: the waves are heard as much. */
+      readonly coast: number
+      readonly solo?: DayPart
+    }
   /** The cut's first second: the dome before the claw. Whatever was playing goes on (the tune, mid-phrase). */
   | { readonly kind: 'hold' }
   /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
@@ -85,7 +96,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     const site = view?.screen === 'builder' ? view.view.site : null
     const metres = site ? site.cellWorldMetres : 0
     const centre = site ? { x: (site.width * metres) / 2, z: (site.height * metres) / 2 } : { x: 0, z: 0 }
-    return { kind: 'day', growth: growthOf(game.act, pens.length, guests), guests, pens, centre, span: site ? site.width * metres : 1 }
+    return { kind: 'day', growth: growthOf(game.act, pens.length, guests), guests, pens, centre, span: site ? site.width * metres : 1, coast: DAY_BED.shore.guess }
   }
   const { breach: b, level } = game
   const o = b.opening
