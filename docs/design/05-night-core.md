@@ -286,6 +286,58 @@ version gave did not hold at 100 (the engineer's review) and are dropped.
    the follower first-timer loses 23 (*sim*).
 10. **Stakes and decisions are counted strictly** (section 8).
 
+### What the measurement on real parks changed (core round six, 2026-12-18)
+
+Measured on parks from the real cut, not the design round's files: 60 seeds of each scripted
+builder's six-round park (`playGame(seed, builder)`, the game's seed) and the three reference parks,
+each with 100 night seeds, each night `bandOf(siteOf(cutOf(park)), seed)` played by `sim.mjs`'s
+skilled player and first-timer (`node tools/core-band.ts cost`, then `sum`). Cost is section 5's: men
+lost plus 4 a lost night, the mean of 100 first attempts. *core* marks these figures.
+
+Why the order failed. A careful park moats its hunters (own raptors 0.7 on the mean, against the
+follower's 9.0 and the optimiser's 7.4) and builds more stations (4.8 against 3.9 and 3.9). Its amount
+was the least (22.4 against 25.6 and 24.7), but the pacing places a raptor beside every 45 s of every
+likely walk, and the likely walks run between every pair of jobs, stations and doors: on seeds 13, 50
+and 60 it was served 33, 33 and 30 against 24, 22 and 19 wanted, 19, 17 and 17 of them beside no part
+of the walk, with none of its own to hold back. It was served more than the optimiser's park on 25 of
+60 seeds, by up to 12 (*core*). Not the amount, the pull or the jobs (4 of 6 on all three). The
+design round's careful park overshot too (own 0, five built stations, 26 served against 22 wanted);
+one park a builder hid it. In cost the order held in the median (first-timer careful 2.76, follower
+2.84, optimiser 2.96); what failed was the spread between parks of one builder (first nights lost 1
+to 83 of 100; over 20 on 19, 24 and 24 parks of 60).
+
+11. **The count fits.** Rule 12 said "spaced wider until the count fits", and item 4 stops the
+    spacing at 45 s; past it, a park with none of its own to hold was served more than its amount.
+    Now, still over after its own packs sleep, the walk's raptors farthest from it are not placed.
+    Served (`core-band order`): careful median 24 to 22 (17 to 28), optimiser 25 to 24, follower 26
+    to 25; careful over the optimiser on 25 to 15 of 60 seeds, by up to 12 to 4, and beyond the
+    band's amounts on 21 to 0. First-timer cost medians careful 2.76 to 2.52, optimiser 2.96 to 2.82,
+    follower 2.84 to 2.83; first nights lost over 20 on 19, 24, 24 to 15, 20, 25 parks of 60; the
+    careful first-timer's longest quiet stretch 127 to 141 s (median of parks).
+12. **Rounds 1.6 a raptor** (was 1.1). Against item 11 alone: first-timer cost medians careful 2.52
+    to 2.10, optimiser 2.82 to 2.45, follower 2.83 to 2.61; careful cheaper than the optimiser on 37
+    to 42 of 60 seeds paired, the optimiser cheaper than the follower on 31 to 33; first nights lost
+    over 20 on 15, 20, 25 to 5, 15, 19 parks of 60, and under 3 on 3, 1, 2 to 8, 1, 4; the
+    first-timer runs dry on 59 to 61 nights of 100 (median of parks; 70 to 74 before); quiet
+    stretches 133, 114 and 120 s (127, 111 and 120 before both items). Reference parks, first-timer
+    first nights lost: compact 18 to 12, sprawling 13 to 10, exposed 2 to 3. Beyond 1.6 the racks
+    overflow the rifle's 12 and little changes (2.0: over 20 on 4, 11, 18). On the design round's
+    files `sim.mjs` now meets 94 of 127 (103 with item 11 alone, 106 before): with more rounds the
+    skilled player ends with more than 4 on three parks and nights run short of their minutes.
+
+What is not met on parks from the real cut, with both items (*core*): the order holds in the
+median (2.10, 2.45, 2.61) but not on four seeds in five paired (42 and 33 of 60): the optimiser's and
+the follower's parks are the same in what rule 12 reads (wire raptors out, dilophosaurs on a tie, the
+tyrannosaur behind electric; own lower on 30 of 60, equal on 15), and a park's cost is a property of
+its ground (1.06 the spread between parks of one builder) that the band's terms explain little of
+(none correlates above 0.5). The gap is met (0.51, target 2.0). The first-timer loses more than 20
+first nights of 100 on 39 parks of 180, and fewer than 3 on 13: the spread of one builder's parks
+(0 to 81) is wider than the window. The least any park is served is 17 (reference 24). Section 12's
+"Rule 12 pulls halfway" is a fixed point, so the pull stays a half: a pull of 0.4 with
+rounds at 1.3 brings the parks over 20 down to 21 of 180 and keeps the median order, and a middle of
+one raptor per 50 m with rounds at 1.5 to 13 of 180 but puts the careful park's median over the
+optimiser's (1.78 against 1.74); both lengthen the careful quiet stretch by 30 to 40 s.
+
 ## 10. Kept, reworked, deleted
 
 Parts as numbered in `round-3/research/inventory.md` section 1.
@@ -390,9 +442,11 @@ of mechanics, creatures, levels, interface or look is recreated.
 3. **The band is a formula tuned offline** (the engineer, over the conversion judge, B, C and E). It does not keep the
    order by itself (section 9), so the order and the gap are targets.
 4. **The pull is a half,** for "a little bit". On all six parks it only adds: careful from its own 0
-   raptors to 26, follower 14 to 27, optimiser 12 to 26, the reference parks 0 to 11 to 13 (*sim*).
-   No park here is made "a little bit easier". A Series-A park owns no hunter, and a shooter needs
-   raptors.
+   raptors to 22 (26 before section 9 item 11), follower 14 to 27, optimiser 12 to 26, the reference
+   parks 0 to 11 to 13 (*sim*); on parks from the real cut, every one of 183 (*core*). No park here is
+   made "a little bit easier". A Series-A park owns no hunter, and a shooter needs raptors. The core
+   holds this as a switch (`BAND_05.onlyAdds`, off: the pull both ways); it plays alike either way on
+   every scripted park, whose own raptors are all below the middle.
 5. **Six less the cull, and a cut-off man at a built station** (over R116). He is never drawn, so he
    is not the man behind glass the owner's judge ruled out. In the owner's sentence, finding lives is
    the cost of "cowboy moves"; here it is the cut's cull, and a Series-A park has no life to find.
