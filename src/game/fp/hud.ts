@@ -63,7 +63,6 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
 .fp-hud .hold{position:absolute;left:50%;top:calc(50% + 30px);width:240px;height:10px;margin-left:-122px;background:rgba(0,0,0,.6);border:2px solid var(--copy);box-shadow:0 0 0 1px #000}
 .fp-hud .hold i{display:block;height:100%;background:var(--copy)}
-.fp-hud .hold.waits{opacity:${BREACH_HUD.holdWaits}}
 /* Round eleven (R126 (d), stranger F's 165.jpg): the bar in the parts the relay box's windows light in, so the two agree. */
 .fp-hud .hold::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 calc(${100 / RELAY_LOOK.windows}% - 2px),#000 calc(${100 / RELAY_LOOK.windows}% - 2px) ${100 / RELAY_LOOK.windows}%)}
 .fp-hud .choose{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:14px;pointer-events:auto}
@@ -185,8 +184,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.flares, '<i></i>'.repeat(flares))
 
       show(el.hold, hud.hold !== null)
-      // R123: a hold a member's step in front of you stops waits with its progress, dimmed, and goes on when it can.
-      if (el.hold.classList.contains('waits') !== (hud.holdWaits === true)) el.hold.classList.toggle('waits', hud.holdWaits === true)
       const width = `${Math.round((hud.hold ?? 0) * 100)}%`
       if (el.holdBar.style.width !== width) el.holdBar.style.width = width
 
