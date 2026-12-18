@@ -17,6 +17,7 @@ import { BREACH_HUD, EYES, FEEDING, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NI
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { penCells } from '../park/footprint.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
@@ -376,25 +377,17 @@ describe('the truce on screen', () => {
     const glints = (attention: { state: 'warning' | 'ignoring' | 'hostile'; by: 'sight' | null; noticed: number }, mode: 'feeding' | 'stalk' | 'dead' = 'feeding', facing = 0) =>
       breachView(withBreach({ actors: [{ ...raptor, mode, facing }], attention: [{ seconds: 0, ...attention }] }), []).glints
     expect(glints({ state: 'ignoring', by: null, noticed: 0 })).toEqual([])
-    expect(glints({ state: 'ignoring', by: null, noticed: 0.5 }).map((g) => g.kind)).toEqual(['look', 'look'])
-    const warned = glints({ state: 'warning', by: 'sight', noticed: HUNTER_SIGHT.warnSeconds })
-    expect(warned.map((g) => g.kind)).toEqual(['marked', 'marked'])
-    // At its head, on the side toward you, one either side of its snout.
-    for (const g of warned) {
-      expect(g.at.y).toBeCloseTo(EYES.assets['animal.velociraptor'].warn[1])
-      expect(g.at.x).toBeLessThan(raptor.at.x)
-    }
-    expect(warned[0]!.at.z).not.toBeCloseTo(warned[1]!.at.z)
+    expect(glints({ state: 'ignoring', by: null, noticed: 0.5 })).toEqual([{ key: 'actor:0', kind: 'look' }])
+    // One pair per animal, named by its key: the renderer reads it from that animal's own head.
+    expect(glints({ state: 'warning', by: 'sight', noticed: HUNTER_SIGHT.warnSeconds })).toEqual([{ key: 'actor:0', kind: 'marked' }])
     // Hostile and coming for you, its eyes stay on you; walking away from you (yaw 0 faces -z, you are at -x), none.
-    expect(glints({ state: 'hostile', by: 'sight', noticed: 5 }, 'stalk', Math.PI / 2).map((g) => g.kind)).toEqual(['marked', 'marked'])
+    expect(glints({ state: 'hostile', by: 'sight', noticed: 5 }, 'stalk', Math.PI / 2)).toEqual([{ key: 'actor:0', kind: 'marked' }])
     expect(glints({ state: 'hostile', by: 'sight', noticed: 5 }, 'stalk', -Math.PI / 2)).toEqual([])
     expect(glints({ state: 'hostile', by: 'sight', noticed: 5 }, 'dead')).toEqual([])
-    // The diplodocus lowers its head into place as it warns: no eyes until it settles, then at its raised skull.
+    // The diplodocus lowering its head into place as it warns keeps its eyes: the pins follow the skull down.
     const diplo = { ...raptor, kind: 'diplodocus' as const, pack: null, mode: 'wander' as const, facing: -Math.PI / 2, at: { x: b.player.at.x + 20, z: b.player.at.z } }
-    const settled = (after: number) =>
-      breachView(withBreach({ actors: [diplo], attention: [{ state: 'warning', seconds: 0, by: 'companion', noticed: 0 }], companion: { ...b.companion, seconds: COMPANION.warnSeconds + after, stage: 'warning' } }), []).glints
-    expect(settled(EYES.assets['animal.diplodocus'].settleSeconds / 2)).toEqual([])
-    expect(settled(EYES.assets['animal.diplodocus'].settleSeconds + 0.1).map((g) => g.at.y)).toEqual([expect.closeTo(EYES.assets['animal.diplodocus'].warn[1]), expect.closeTo(EYES.assets['animal.diplodocus'].warn[1])])
+    const warned = breachView(withBreach({ actors: [diplo], attention: [{ state: 'warning', seconds: 0, by: 'companion', noticed: 0 }], companion: { ...b.companion, seconds: COMPANION.warnSeconds + 0.2, stage: 'warning' } }), []).glints
+    expect(warned).toEqual([{ key: 'actor:0', kind: 'marked' }])
   })
 
   // The sound lane's finding (2026-12-17): a pack shadowing you hissed about four times a second, each animal on its own clock.
@@ -432,11 +425,22 @@ describe('the truce on screen', () => {
     expect(cues).toEqual(['animal.roar', 'animal.call', 'animal.call'])
   })
 
+  test('art/night-life: a tyrant charging you runs on a moving clock, though the rules hold its timer at 0', () => {
+    const b = act.breach
+    const rex = { id: actorId(0), kind: 'tyrannosaurus' as const, at: { x: b.player.at.x + 9, z: b.player.at.z }, facing: -Math.PI / 2, mode: 'charge' as const, timer: 0, rounds: 1, pack: null, pen: null, cause: null }
+    const hostile = { state: 'hostile' as const, seconds: 5, by: 'sight' as const, noticed: 5 }
+    const at = (tick: number) => keyed(breachView(withBreach({ tick: tickOf(tick), actors: [rex], attention: [hostile] }), []), 'actor:0')!
+    expect(at(3000).clip).toBe('run')
+    expect(at(3010).clipTime - at(3000).clipTime).toBeCloseTo(10 / TICK_HZ)
+  })
+
   test('R50: the diplodocus stamps as its swing ends, and its footfalls are heard near it', () => {
     const b = act.breach
-    const diplo = { id: actorId(0), kind: 'diplodocus' as const, at: { x: b.player.at.x + 5, z: b.player.at.z }, facing: 0, mode: 'swing' as const, timer: LARGE.swingSeconds - 0.2, rounds: 1, pack: null, pen: null, cause: null }
+    const diplo = { id: actorId(0), kind: 'diplodocus' as const, at: { x: b.player.at.x + 5, z: b.player.at.z }, facing: 0, mode: 'swing' as const, timer: LARGE.stampSeconds / 2, rounds: 1, pack: null, pen: null, cause: null }
     const ignoring = { state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 }
-    expect(keyed(breachView(withBreach({ actors: [diplo], attention: [ignoring] }), []), 'actor:0')).toMatchObject({ clip: 'attack', clipTime: expect.closeTo((STAMP.clipSeconds * 0.2) / LARGE.swingSeconds) })
+    expect(keyed(breachView(withBreach({ actors: [diplo], attention: [ignoring] }), []), 'actor:0')).toMatchObject({ clip: 'attack', clipTime: expect.closeTo(STAMP.clipSeconds / 2) })
+    // art/night-life: the stamp (LARGE.stampSeconds, not a tail's swing) is played whole, from its first tick: it stood frozen for half of it.
+    expect(keyed(breachView(withBreach({ actors: [{ ...diplo, timer: LARGE.stampSeconds }], attention: [ignoring] }), []), 'actor:0')?.clipTime).toBeCloseTo(0)
     // The rules' swing is played across the stamp, so its foot lands as the swing ends however long it is.
     expect(keyed(breachView(withBreach({ actors: [{ ...diplo, timer: 0 }], attention: [ignoring] }), []), 'actor:0')?.clipTime).toBeCloseTo(STAMP.clipSeconds)
     const steps = (metres: number) => {

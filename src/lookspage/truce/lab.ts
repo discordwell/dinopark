@@ -23,13 +23,7 @@ export async function lab(warn: boolean) {
     return { ...e, clip: 'warn' as const, clipTime: companion.seconds - COMPANION.warnSeconds }
   })
   // The only glints at this beat belong to the two lab packs.
-  const glints = warn ? entities.flatMap(e => {
-    if (e.clip !== 'warn') return []
-    const c = Math.cos(e.facing), s = Math.sin(e.facing)
-    return [-0.05, 0.05].map(x => ({ kind: 'marked' as const, at: {
-      x: e.at.x + c * x + s * 0.06, y: 0.63, z: e.at.z - s * x + c * 0.06,
-    } }))
-  }) : frame.glints
+  const glints = warn ? entities.filter(e => e.clip === 'warn').map(e => ({ key: e.key, kind: 'marked' as const })) : frame.glints
   screen.draw({ ...frame, entities, glints }, 8)
   stage.render()
   window.__viewerReady = true

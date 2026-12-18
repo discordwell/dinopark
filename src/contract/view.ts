@@ -219,9 +219,9 @@ export interface FirstPersonView {
    */
   readonly moments: readonly OpeningMoment[]
   /**
-   * R54, R55, R59: the eyes of the animals that look at you, as points in the dark: `look` while a
+   * R54, R55, R59: the eyes of the animals that look at you, a level pair in the dark: `look` while a
    * hunter's sight clock runs (it has looked up from its food), `marked` once it warns or comes for
-   * you. An animal that ignores you shows none. The animal is the meter.
+   * you. An animal that ignores you, feeds or is dead shows none. The animal is the meter.
    */
   readonly glints: readonly Glint[]
   /** R41, R51: the opening scene while it plays; null otherwise. */
@@ -241,8 +241,12 @@ export interface FirstPersonView {
   readonly refused?: { readonly waitingFor: readonly { readonly x: number; readonly y: number }[]; readonly lamp?: string }
 }
 
+/**
+ * The eyes of one animal on you (docs/art/looks/brochure.md, Night life): its entity's key, so the
+ * renderer reads the pair from that animal's own posed head and two neighbours cannot trade eyes.
+ */
 export interface Glint {
-  readonly at: Vec3
+  readonly key: string
   readonly kind: 'look' | 'marked'
 }
 
