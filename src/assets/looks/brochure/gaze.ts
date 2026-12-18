@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fogGLSL } from './illumination.ts'
 import { tile } from './ink.ts'
 import { EYES, NIGHT_PRINT } from '../../../core/data/look.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
@@ -58,7 +59,7 @@ export function approachFace(asset: AssetInstance, name: Species, gap: number) {
   }
   const offset = relief[name] ?? 0
   const contact = name === 'animal.diplodocus' ? 6 : name === 'animal.apex' || name === 'animal.triceratops' ? 2.5 : 1.2
-  asset.root.translateZ(-offset * asset.root.scale.z * T.MathUtils.clamp((13 - gap) / (13 - contact), 0, 1))
+  asset.root.translateZ(-offset * asset.root.scale.z * T.MathUtils.clamp((10 - gap) / (10 - contact), 0, 1))
 }
 
 /** One batch in NightPrint.over, replacing the square glints. Depth is
@@ -68,11 +69,12 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
   const shop = lookStock('breach')
   const material = new T.ShaderMaterial({
     depthTest:false, depthWrite:false,
-    uniforms:{ ...shop.lightUniforms,depth:{value:depth} },
+    uniforms:{ ...shop.lightUniforms,viewport:{value:viewport},depth:{value:depth} },
     vertexShader:`
       attribute vec3 halfGap;
       attribute float lid;
       uniform sampler2D depth;
+      ${fogGLSL}
       uniform vec2 viewport;
       uniform vec4 lamps[16];
       varying vec3 iris;
@@ -98,9 +100,11 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         px=floor(px)+.5;
         gl_Position=vec4((px/viewport)*2.-1.,0.,1.);
         gl_PointSize=2.*floor(width*.5)+1.;
-        float light=0.,red=0.;
+        vec2 spot=(px-.5*viewport)/viewport.y;
+        float light=dp.eye.power*exp(-dot(spot,spot)*dp.eye.spread)*(1.-smoothstep(dp.eye.from,dp.eye.by,c.w))*3.;
+        float red=0.;
         for(int i=0;i<16;i++){
-          float a=abs(lamps[i].w)*max(0.,1.-length(lamps[i].xyz-position)/9.);
+          float a=abs(lamps[i].w)*max(0.,1.-length(lamps[i].xyz-position)/dp.lamp.reach);
           if(lamps[i].w<0.)red+=a;else light+=a;
         }
         vec3 gold=abs(lid)>1.5?vec3(1.,.58,.13):vec3(.66,.94,.82);

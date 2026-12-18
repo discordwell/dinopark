@@ -212,7 +212,7 @@ export default define('animal.stegosaurus', (press) => {
         trunk.rotation.y = .38 * Math.sin(hit * Math.PI)
         neck.rotation.set(-.22, -.84*hit,0)
         head.rotation.set(.14,-.67*hit,0)
-        tail.rotation.set(1.24 * Math.sin(hit * Math.PI), 1.56 * hit * hit, -.52)
+        tail.rotation.set(1.54 * Math.sin(hit * Math.PI), 1.56 * hit * hit, -1.1 * Math.sin(hit * Math.PI))
         return
       }
       const brace = clip === 'attack' ? Math.sin(hit * Math.PI) : 0

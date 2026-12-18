@@ -110,7 +110,7 @@ export default define('animal.gallimimus', (press) => {
     sock: ochre,
     periods: [0.932, 0.485, 8],
     warn: 2.4,
-    pose({ clip, wave, pulse, phase, alert, run, moving, hit, dazed, fall, eat, trunk, neck, tail, head }) {
+    pose({ clip, time, wave, pulse, phase, alert, run, moving, hit, dazed, fall, eat, trunk, neck, tail, head }) {
       if (clip === 'warn') {
         // Lock the gaze over the hips. Only the breast and the very end
         // of the counterbalance move while the flock listens.
@@ -132,6 +132,14 @@ export default define('animal.gallimimus', (press) => {
         (0.41 + 0.19 * wave) * (1 - alert) * (1 - dash) - 0.46 * hit,
         0.1 * wave + 0.17 * alert,
       )
+      if (press.night && run) {
+        // One look over the shoulder when the flock breaks away.
+        const turn = 1 - Math.min(1, Math.max(0,(time-.45)/.36))
+        neck.rotation.y -= turn * .94
+        head.rotation.y -= turn * 1.19
+        neck.rotation.x -= turn * .4
+        head.rotation.x += turn * .4
+      }
       tail.rotation.set(0.111 * wave - 0.131 * dash + 0.143 * alert, -0.205 * Math.sin(phase - 0.34), 0)
     },
   })

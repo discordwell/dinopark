@@ -112,7 +112,10 @@ function skull(m: Cut) {
     for (let i = 0; i < 9; i++) {
       const z = 0.69 + i * 0.179,
         w = i < 3 ? 0.622 : i < 8 ? 0.55 : 0.39
-      tooth(m, s * w, -0.31 - 0.14 * Math.max(0, 1 - i / 4), z, -(i % 3 ? 0.32 : 0.42), 0.103)
+      const chipped = m.night && s < 0 && i === 6
+      tooth(m, s * w, -0.31 - 0.14 * Math.max(0, 1 - i / 4), z,
+        chipped ? -.115 : -(i % 3 ? 0.32 : 0.42), 0.103,
+        m.night && s < 0 && i >= 5 && i <= 7 ? '#703834' : paper)
     }
   }
   for (let i = -2; i <= 2; i++) tooth(m, i * 0.151, -0.24, 2.29 - 0.03 * Math.abs(i), i % 2 ? -0.41 : -0.36, 0.086)

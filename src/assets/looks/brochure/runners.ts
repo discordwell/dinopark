@@ -79,7 +79,7 @@ function face(m: Cut, jaw: Cut, d: Runner) {
         [0, 0.01, 0.14, 0.08],
         [0.391, 0, 0.082, 0.043],
       ],
-      bib,
+      jaw.night ? (_, i) => i === 0 || i === 3 ? mouth : bib : bib,
       4,
     )
   } else {
@@ -525,7 +525,7 @@ export function runner(press: Press, d: Runner) {
         tail.rotation.y = (d.tiny ? -1.23 : rear ? 1.09 : -.94) + .21 * breath
         if (!d.sickle && !d.tiny) tail.rotation.x = .62
         if (d.tiny) {
-          tail.rotation.x = 1.12
+          tail.rotation.x = 1.48
           jaw.rotation.x -= .15
         }
       } else if (load || jump) {
@@ -538,8 +538,10 @@ export function runner(press: Press, d: Runner) {
           head.rotation.x -= .24 * jump
         }
         if (d.tiny) {
+          tail.rotation.y -= .95 * jump
           trunk.rotation.x -= .35 * jump
-          head.rotation.x -= .58 * jump
+          head.rotation.x -= .158 * jump
+          jaw.rotation.x += .28 * jump
           balance.position.y += 1.75 * jump
         }
       }
