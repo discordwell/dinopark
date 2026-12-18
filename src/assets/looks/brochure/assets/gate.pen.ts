@@ -59,7 +59,7 @@ export default define('gate.pen', (press, variant) => {
       for (const x of [-3.36, 3.36]) a.box(ink, x, 2.7, 0, 1.4, 5.4, 1.63)
       a.box(ink, 0, 5.1, 0, 5.6, .57, .38)
     })
-    plaque(m, variant)
+    if (variant <= 1800 || variant >= 1900) plaque(m, variant)
   } else if (!m.night) {
     m.box(sea, 0, 5.1, 0, 5.6, .57, .38)
     m.endShadow()

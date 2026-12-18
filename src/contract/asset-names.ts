@@ -23,7 +23,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
-  | 'empty' | 'staffed' | 'unpowered'
+  | 'earn' | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
   | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'breached' | 'takeoff' | 'burn' | 'wreck'
@@ -78,6 +78,7 @@ export const ASSETS = [
   { name: 'ground.ridge', size: [CELL, 6, CELL], pivot: 'tile', clips: [], what: 'A raised ridge cell; a viewing point on it sees one cell farther.' },
   { name: 'ground.water', size: [CELL, 0.01, CELL], pivot: 'tile', clips: [], what: 'River water tile; an obstacle in both halves.' },
   { name: 'ground.path', size: [CELL, 0.02, CELL], pivot: 'tile', clips: [], what: 'A guest walk cell; the spine of the breach level.' },
+  // 0–16 legacy paving and court. Keeper lane masks use 32 + canonical NESW and 53 at the walk.
   { name: 'ground.service-road', size: [CELL, 0.02, CELL], pivot: 'tile', clips: [], what: "A building's free service road cell." },
   { name: 'ground.moat', size: [8, 2.5, 3], pivot: 'span', clips: [], what: 'The moat ditch inside a tier-3 wall bay.' },
   { name: 'plant.sea-almond', size: [8.5, 7.5, 8.5], pivot: 'base', clips: [], what: 'Sea almond tree in forest cells and habitat pens.' },
@@ -96,9 +97,19 @@ export const ASSETS = [
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
+  // 3, 4 or 5 cells per side. One unbuilt project at its original centre and yaw.
+  { name: 'prop.plot', size: [120, 7.4, 120], pivot: 'base', clips: [], what: 'The marked project ground, pegs and survey cord with a mammoth prospect on the walk side.' },
+  // sceneBanner(tag, count) at the viewing spot.
+  { name: 'prop.sign.scene', size: [18, 16, 1], pivot: 'base', clips: [], what: 'Paired poles, a tag and counted flags above the viewing spot. The third unfurls the full name.' },
+  // gateSign(species, name, stars) on the lintel at +5.15 m. Day gate 1801–1899 leaves it bare.
+  { name: 'prop.sign.gate', size: [11.4, 3.8, .8], pivot: 'base', clips: ['idle', 'earn'], what: 'Named enamel, three star sockets and the next pennant. Read from both sides on foot.' },
   // Day plaque variants 201–999, plus 800 for a closed-eye pennant. Use penPlaque.
   // Breach variant 100 + pen number (101–199) selects the barred leaves and reflective plates.
   { name: 'gate.pen', size: [8.12, 5.93, 1.65], pivot: 'span', clips: ['open', 'closed'], what: 'Pen gate: closed in the builder; open on loose pens and dropped to contain at the end.' },
+  // One 8 m opening between two whole bays. Variant 1 exchanges the two outside pods.
+  { name: 'gate.keeper', size: [20, 10, 14], pivot: 'base', clips: ['closed', 'open'], what: 'The lifting back gate, feed hopper and wash station at a pen’s keeper lane.' },
+  // 0 public barrier, 1 dividing rail, 2 running rail.
+  { name: 'fence.service', size: [8, 2.5, 1], pivot: 'span', clips: [], what: 'Staff barrier facing a public crossing, or a side rail beside the walk.' },
   { name: 'gate.site', size: [22, 11, 9], pivot: 'base', clips: [], what: 'Caldera Reserve turnstiles under a winged Pip sign, facing the shuttle at the south opening.' },
 
   // The parts table: the guest walk and its viewing points.
@@ -110,6 +121,7 @@ export const ASSETS = [
   // The parts table: security, keeper tunnels and buildings.
   // Staffed breach variants add to member 0–5. +0 both, +6 after pickup,
   // +12 sentry only, +18 rifle only. The other clips ignore this offset.
+  // Certified armoury adds 24 to the same station variant in either look.
   // Builder variant 12 paints the station roof turquoise on the park map.
   // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
@@ -129,6 +141,7 @@ export const ASSETS = [
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The park map lying folded on the ground at the door, to be picked up (R42).' },
   { name: 'vehicle.helicopter', size: [11.7, 4, 13], pivot: 'base', clips: ['idle', 'takeoff'], what: 'The escape helicopter on the strongpoint pad in the escape ending.' },
+  { name: 'building.yard', size: [24, 12, 24], pivot: 'base', clips: [], what: 'Fenced feed store, truck and loading dock. One cell with a lane gate on +Z.' },
   { name: 'building.lab', size: [30, 9, 24], pivot: 'base', clips: [], what: 'The research lab: vet care in the builder, the compy hatchery and keeper tunnel root in the breach.' },
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
