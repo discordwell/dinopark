@@ -25,6 +25,7 @@ if (query.has('shoot')) {
     const print = (id: string, tag: string) => {
       const img = new Image()
       img.alt = views[id as View] + ' • ' + tag
+      img.onclick = () => img.classList.toggle('full')
       img.src = photos['../../../docs/art/looks/brochure/morning2/' + id + '-' + tag + '.jpg']!
       main.append(img)
     }
@@ -45,6 +46,7 @@ if (query.has('shoot')) {
   )
   list.onchange = () => show()
   document.onkeydown = (e) => {
+    if (e.key === 'Escape') main.querySelector('.full')?.classList.remove('full')
     if (e.target === list) return
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') show(e.key === 'ArrowLeft' ? -1 : 1)
     if (e.key === ' ') e.preventDefault()

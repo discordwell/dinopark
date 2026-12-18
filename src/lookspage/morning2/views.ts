@@ -12,5 +12,6 @@ export const views = {
   'station': 'Stations · opening',
   'station-near': 'Stations · doors',
   palette: 'Palette · 36 px',
+  panels: 'With builder panels',
 }
 export type View = keyof typeof views

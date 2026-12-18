@@ -36,7 +36,7 @@ try {
   })
   for (const view of only.length ? only : Object.keys(views)) {
     if (!(view in views)) throw Error(view)
-    await page.goto(url + '?shoot=' + view)
+    await page.goto(url + '?shoot=' + view + (view === 'panels' && pass === 'first' ? '&unfitted' : ''))
     await page.waitForFunction(() => window.morningPrint, null, { timeout: 90000 })
     const { calls, triangles } = await page.evaluate(() => window.morningPrint)
     await page.screenshot({ path: dir + '/' + view + '-' + pass + '.jpg', quality: 98 })
@@ -81,6 +81,11 @@ try {
     await page.waitForSelector('img[alt$="first"]:only-child')
     await page.keyboard.press('a')
     await page.waitForSelector('img[alt$="final"]:only-child')
+    await page.locator('main img').click()
+    const box = await page.locator('img.full').boundingBox()
+    if (box?.width !== 1280 || box.height !== 800) throw Error('Full print cropped')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('img.full', { state: 'detached' })
     if ((await page.locator('select').inputValue()) !== Object.keys(views)[0]) throw Error('Navigation failed')
     for (const suffix of ['', '-wide', '-gate', '-rail', '-crew']) {
       await page.selectOption('select', 'morning' + suffix)

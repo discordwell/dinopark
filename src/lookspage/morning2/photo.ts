@@ -1,14 +1,17 @@
 import type { Object3D } from 'three'
 import { batchWays, spaceSigns, memorialPieces, brokenRun } from '../../assets/looks/brochure/index.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
-import { createStage } from '../../gfx/stage.ts'
+import { createStage, type Stage } from '../../gfx/stage.ts'
+import { openingIso, SCREEN_RIGHT } from '../../gfx/rigs/iso.ts'
 import { playGame } from '../../core/frontback/play.ts'
 import { act } from '../../core/frontback/actions.ts'
 import { morningAfter } from '../../core/frontback/morning.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { W, H, type FbPark } from '../../core/frontback/park.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { FB_IDLE, fbFrame } from '../../core/view/fbView.ts'
 import { fbEntities, fbGuests, fbMeadow, fbOpening, fbPenPlans, occupiedGlow, penEntities } from '../../game/builder/fbScene.ts'
+import { mountFbScreen, type FbHandlers } from '../../game/builder/fbScreen.ts'
 import { createTopDownScene } from '../../game/builder/topDownScene.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { View } from './views.ts'
@@ -24,7 +27,7 @@ function park(whole: boolean) {
   })
   for (const [id, corner] of [[8, 3], [19, 12], [6, 391]] as const) {
     const r = act({ ...p, cashM: 500 }, { type: 'move', id, corner, turn: 'east' })
-    if (!r.ok) throw Error('Yard move failed')
+    if (!r.ok) throw Error('Survey move failed for ' + id)
     p = r.park
   }
   const broken = reading(p).pens.filter(r => r.broken)
@@ -53,7 +56,8 @@ function plan(p: FbPark, far: boolean) {
   }
   for (const b of p.buildings) {
     const names = p.fallen.filter(f => f.building === b.id).map(f => f.name)
-    if (names.length) entities.push(...memorialPieces(entities.find(e => e.key === 'building:' + b.id)!, names))
+    const key = 'building:' + (b.kind === 'lab' ? 'lab' : b.id)
+    if (names.length) entities.push(...memorialPieces(entities.find(e => e.key === key)!, names))
   }
   return entities.map(e => far && e.asset === 'fence.wire' ? { ...e, variant: 81, key: e.key + ':far' } : e)
 }
@@ -80,10 +84,32 @@ function palette() {
   return { calls: 0, triangles: 0 }
 }
 
+// Take the real panels from a single idle builder frame. Retire its
+// scene before mounting the survey so there is only one day print.
+function panels(stage: Stage, park: FbPark) {
+  const overlay = document.createElement('div')
+  overlay.style.cssText = 'position:fixed;inset:0'
+  document.body.append(overlay)
+  const screen = mountFbScreen({ stage: { ...stage, render() {} }, overlay }, {} as FbHandlers)
+  screen.draw({
+    park, frame: fbFrame(park, FB_IDLE), held: null, turn: 'south', phase: { kind: 'build' },
+    inspecting: null, naming: null, morning: true, guests: [],
+  }, 0)
+  const copy = overlay.cloneNode(true) as HTMLElement
+  overlay.replaceWith(copy)
+  screen.dispose()
+  copy.querySelectorAll('.fb-name').forEach(b => b.remove())
+  const plot = copy.querySelector('[data-action="stake"] svg')
+  if (plot) plot.outerHTML = icons.plot
+  return copy.querySelector('.fb-pal')!.getBoundingClientRect().right
+}
+
 export function expose(view: View) {
   if (view === 'palette') return palette()
   const p = park(view.startsWith('whole'))
   const stage = createStage()
+  const left = view === 'panels' ? panels(stage, p) : 0
+  const fit = left > 0 && !new URLSearchParams(location.search).has('unfitted')
   const scene = createTopDownScene(
     { stage, overlay: document.createElement('div') },
     { width: W, height: H, cellWorldMetres: CELL_WORLD_METRES },
@@ -98,8 +124,16 @@ export function expose(view: View) {
     commandCenters: [{ ...room, corner: room.corner as never, occupied: true, watchMetres: 0 }],
   }
   scene.frame(0, frame)
-  if (view.endsWith('-wide')) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Minus' }))
+  if (view.endsWith('-wide') || fit) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Minus' }))
   scene.frame(1.14, frame)
+  if (fit) {
+    const { target } = openingIso(frame.opening, innerWidth / innerHeight, {
+      x: W * CELL_WORLD_METRES / 2, z: H * CELL_WORLD_METRES / 2,
+    })
+    const nudge = left * scene.metresPerPixel() / 2
+    scene.glide(target.x - SCREEN_RIGHT.x * nudge, target.z - SCREEN_RIGHT.z * nudge, Infinity, 0.001)
+    scene.frame(0.001, frame)
+  }
   const signs: Object3D[] = []
   stage.scene.traverse(o => {
     if (o.name === 'prop.sign.gate' || o.name === 'prop.sign.scene') signs.push(o)
@@ -111,7 +145,10 @@ export function expose(view: View) {
       scene.glide(target.x - lift, target.z - lift, far ? 7 : 0, 0.001)
       scene.frame(0.001, frame)
     }
-    spaceSigns(signs, scene.metresPerPixel() * innerHeight / 2, innerHeight)
+    const half = scene.metresPerPixel() * innerHeight / 2
+    const expected = !far ? 12 : view.endsWith('-wide') || fit ? 273 : 200
+    if (Math.abs(half - expected) > 0.01) throw Error('Changed camera at ' + view + ', got ' + half)
+    spaceSigns(signs, half, innerHeight)
     stage.render()
     calls = Math.max(calls, stage.renderer.info.render.calls)
     triangles = Math.max(triangles, stage.renderer.info.render.triangles)

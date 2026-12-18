@@ -55,6 +55,7 @@ for (const look of ['builder', 'breach'] as const) describe(look, () => {
         if (process.env.PENS_STATS) console.log(look, name, variant, clip, count, draws, extra)
         expect(count).toBeGreaterThan(0)
         expect(count).toBeLessThanOrEqual(triangles)
+        if (name === 'fence.wire' && variant === 81 && look === 'builder') expect(count).toBeLessThanOrEqual(22)
         expect(draws).toBeLessThanOrEqual(calls)
         expect(extra).toBeLessThanOrEqual(shadow)
         stencil?.dispose()
