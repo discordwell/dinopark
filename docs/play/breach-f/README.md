@@ -109,3 +109,55 @@ Timeline:
 13. Heavy footsteps passing in the dark were the strongest fear of the night ([186](186.jpg)).
 14. Your detail's sprint footsteps sound beside you when you sprint, but they are never seen.
 15. Builder: Alt+Left did not go back to the test page in this browser, and the first click on "In the builder" did nothing while the page loaded.
+
+## After the verdict: the two strangers before me, and R113 to R123
+
+I read these only after everything above was written and committed (`3f87b612`). Strangers C and D played build `a44c42a8` / `0168bd22`; I played `c2f673c9`.
+
+### Stranger C (`lane-proof/docs/play/breach-c`)
+
+| Their finding | Me |
+|---|---|
+| Never short, never hurt; the guards emptied off-screen in bursts | **Met too.** 6 became 1 in compact and 6 became 3 in sprawling, two at a time, behind my back |
+| A marks all from sound, none from an animal seen coming | **Met, with one exception.** My A marks were from sound or from still animals. Once in sprawling I saw a red-eyed raptor at the screen's edge during the ambush ([161](161.jpg)), but it never came at me |
+| No rifle for a whole night; when it came, fired once | **Met too.** No rifle in sprawling. In compact it came at 18.5 min and I fired once, at nothing |
+| B 20-24%, walking dark and holding E 30-40 s | **Met, smaller.** B 10% and 6%. My holds were 12-29 s |
+| L from circling pen fences and a mark that vanishes up close | **Met too.** Hands up against the 01 pen fence for 2 min; the ◆⚡ vanished when its hut was on screen in compact |
+| Change 1: see the raptors come and the guard step in, and shoot back | **Met the need.** Still off-screen |
+| Change 2: the station names itself, gives the rifle on E, the first within two minutes | **Met the opposite of the last part.** The station gave the rifle with no E as I ran past, but at minute 18.5. In sprawling the station was dead |
+| Change 3: something with teeth in the flashlight early, coming for me | **Not met.** Only the scene's dino at the door. Nothing came for me all night |
+| Change 4: one line for what the night wants; each mark named once | **Met the need.** This is my change 2 |
+| Change 5: the mark stays up to the box, the hold is short | **Met the need.** The mark vanished up close, and holds were 12-25 s with prompts only at a metre |
+
+### Stranger D (`lane-proofb/docs/play/breach-d`)
+
+| Their finding | Me |
+|---|---|
+| A handsome night walk between switches, a fright at the door, an unseen death | **Met, except the death.** I never died |
+| Rounds unused, flare never thrown | **Met too.** |
+| The fear that worked was seen (T. rex over the map at your feet) | **Met in kind.** The striped dino eating at my feet as I took the map ([014](014.jpg)) was strong. My best fears afterwards were heard |
+| The rifle came after the packs had done their work | **Met too.** In compact four guards were dead before I had the rifle |
+| The goal (four relays, then the H building) was told nowhere | **Met, and worse.** I never found the strongpoint or a lamp board at all, and never learned where the night ends |
+| The detail is the biggest event and it happens off screen | **Met too.** |
+| Neither night ended | **Met too.** |
+| The two parks played as the same night | **Met too.** Even the deck ambush repeated almost to the second |
+| Change 2: told the four relays at the door, with a count | **Not met.** I saw no count. The map dots were numbered, and one ring turned hollow after the first relay |
+| Change 3: rifle before the first pack | **Met the opposite.** The packs always came before the rifle |
+| Change 4: a death shows its killer; a barred door says what it waits for | **Met the second part.** A dead station with no word ([142](142.jpg)). I never died, so I can't speak to the first part |
+| Change 5: something on every walk | **Met the need.** 8.3 empty minutes in compact |
+
+### R113 to R123
+
+| Ruling | Me |
+|---|---|
+| R113 animals where you go | **(a) Met:** the scene's big dino was in view at the door. **(b) Not met:** 8.3 minutes with nothing in compact, about 3 in sprawling. **(c) Met** at the raptor-deck relay in both parks; the other relays were silent. **(d) Detail count met** (4 and 2 spent); **ammunition not met** (I ended with a full rifle) |
+| R114 the map says what the night asks | **Misread.** I saw numbered dots and a ring that turned hollow. I never saw a tick or the strongpoint board where the faces row is. I took a concentric ring for the end but never confirmed it. At minute 2 I could not answer from the map alone |
+| R115 a hold is a stand | **Met in part.** Something came during the hold, and progress was kept (3 of 5 lamps). But the stand was fought by unseen guards behind me. The first silent relay still took 12-16 s, not "a few seconds". All five lamps lit with HOLD E still on read as broken |
+| R116 the detail is with you from the door | **Met as written.** The faces row counted from the door, and I never had to collect anyone |
+| R117 raptor packs every night | **Met as written.** The same pack at the deck relay in both parks |
+| R118 six readings of 04 for the screens | **Never noticed.** I saw the builder for one minute |
+| R119 a waking says where, in one line | **Never noticed.** I never died. When the tunnel caught me in compact, my next frame came 16 s later and showed no line |
+| R120 the new core | **Never noticed.** That is the day half |
+| R121 ammunition counted out | **Never noticed.** I fired once, and the bar looked full |
+| R122 the rifle on the way to the second errand | **Misread** in compact: after relay 1 the white ∨ probably led toward the station, but I took it for the STAFF door and went to the next red ◆⚡ instead. **Met the opposite** in sprawling: the ∨ led to a dead station, and I was never armed |
+| R123 a life is spent in front of you | **Not met on this build.** I never saw a guard step in, and the view never turned. Two lives went within half a second of each other, twice per park. The hold letting go by itself did happen in sprawling (it stopped at 3 of 5) |
