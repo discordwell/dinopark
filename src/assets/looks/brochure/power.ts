@@ -3,6 +3,14 @@ import { instance, type Cut, type V, paper, red, tile } from './ink.ts'
 
 // The hold plays on the dead mechanism. Its one-second track is addressed
 // by restored share, including when the player lets go. Day stays at rest.
+/**
+ * Look lane, round eleven (stranger F, docs/play/breach-f/165.jpg: "a relay with all five lamps lit can still not
+ * be done"): how many of a box's `windows` are lit at a hold's `share`: one for each whole part held, so all are
+ * lit only when the relay comes on, and the count agrees with the HUD's bar, marked in the same parts. They lit
+ * at the part's start (a ceiling), and the last one lit with a sixth of the hold still to go.
+ */
+export const windowsLit = (share: number, windows: number): number => Math.floor(share * windows + 1e-9)
+
 export function withHold(asset: AssetInstance, seek?: (share: number) => void) {
   let previous = 0
   return instance(asset.root, { dead: 1, on: 1, hold: 1 }, (clip, t) => {

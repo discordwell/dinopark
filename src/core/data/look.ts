@@ -185,6 +185,8 @@ export const HAND_LAMP = {
  */
 export const RELAY_LOOK = {
   pipsAbove: 0.35,
+  /** Round eleven (R126 (d)): the windows on a relay box's cover (relay.box), lit one per whole part held, and the HUD's hold bar marked in as many parts. */
+  windows: 6,
   hornVolume: 2.5,
   lampEverySeconds: 0.35,
 } as const
