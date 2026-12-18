@@ -186,6 +186,11 @@ export const PLAYER = {
    * into it is turned along its edge at its full length, so a runner slides round it.
    */
   postMetres: 0.6,
+  /**
+   * The feel lane, round two (step 4): a run stopped against a wall or box within this many metres of its end is turned
+   * along it toward the end, so a runner slides round an outside corner (a relay's case, a fence's end) as round a post.
+   */
+  cornerMetres: 0.6,
   eyeHeight: 1.65,
   useRangeMetres: 3,
   /** Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side. */
