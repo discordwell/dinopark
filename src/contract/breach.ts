@@ -65,6 +65,8 @@ export interface PlayerState {
   readonly walkedMetres: number
   /** Ticks until the rifle can fire again. */
   readonly cooldown: number
+  /** A press of fire made while `cooldown` ran, held in hand until the rifle allows it (one, not a queue). Absent: none. */
+  readonly fireHeld?: true
 }
 
 /** What an actor is doing (section 10). Every actor is in exactly one state. */

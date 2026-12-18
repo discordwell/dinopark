@@ -64,14 +64,19 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (player.stance !== 'crouch' && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
     events.push({ kind: 'footstep', stance: player.stance })
   }
-  player = { ...player, cooldown: Math.max(0, before.cooldown - 1) }
+  const { fireHeld: _held, ...walked } = player
+  player = { ...walked, cooldown: Math.max(0, before.cooldown - 1) }
 
   // ---- the rifle (r81): the ray meets the first standing actor within range, short of any wall
   let shotFrom: Vec2 | null = null
   let shotHit: ActorId | null = null
   let rounds = b.rounds
+  // The feel lane (strangers local-3, -4: "about one press in three did not fire"): a press inside the rate is held
+  // in hand, one and not a queue, and fires the tick the rate allows. Waking drops it with the rest of your input.
+  const pressed = input.fire || (!waking && before.fireHeld === true)
+  if (pressed && b.armed && player.cooldown > 0) player = { ...player, fireHeld: true }
   // R53: unarmed, the fire key does nothing.
-  if (input.fire && b.armed && player.cooldown === 0) {
+  if (pressed && b.armed && player.cooldown === 0) {
     if (rounds > 0) {
       rounds -= 1
       player = { ...player, cooldown: Math.round(AMMO.fireSeconds * TICK_HZ) }
