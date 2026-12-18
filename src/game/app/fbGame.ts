@@ -167,6 +167,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       inspecting = null
       naming = null
     },
+    mend: (id) => void doAct({ type: 'mend', id }),
   })
 
   const phaseOf = (beat: Beat): FbPhase => {

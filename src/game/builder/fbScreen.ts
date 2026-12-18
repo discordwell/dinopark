@@ -26,7 +26,7 @@ import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsKept, lostLines, ownerMoment, shownGain, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, MEND_NOW, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -84,6 +84,8 @@ export interface FbHandlers {
   certify(id: number): void
   /** The Ice Age project's next part into the hand (04 8.3). */
   stake(): void
+  /** R136 (2): a broken pen mended now, for its price. */
+  mend(id: number): void
   closeCard(): void
 }
 
@@ -199,6 +201,11 @@ const CSS = `
 /* R137: the lost, on a sign the size of a gate board at the building they fell at, at every zoom. */
 .fb-lost{position:absolute;display:flex;align-items:center;gap:.25em;padding:.12em .4em .12em .2em;border:2px solid #fff5d5;border-radius:4px;background:#231d32;color:#fff5d5;font:800 12px Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:1px 3px 0 #03263355;transform:translate(-50%,-100%)}
 .fb-lost[hidden]{display:none}
+/* R136: the days until a broken pen's turn to mend, on its board's hammer. */
+.fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:900 12px Arial,sans-serif;line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
+.fb-days[hidden]{display:none}
+.fb-card button.mend{display:flex;align-items:center;gap:4px}
+.fb-card button.mend.wanted{background:#fffaea;box-shadow:inset 0 0 0 3px var(--gold)}
 .fb-lost svg{height:1.6em;width:1.6em;flex:none}
 @media (max-width:1100px){.fb-strip{transform:translateX(-50%) scale(.8);transform-origin:top center}.fb-pal{width:170px}}
 @media (max-width:820px){.fb-strip{left:214px;transform:scale(.62);transform-origin:top left}}
@@ -323,6 +330,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       } else moveSure = id
     }
     if (action === 'certify') on.certify(Number(data.id))
+    if (action === 'mend') on.mend(Number(data.id))
     if (action === 'x') on.closeCard()
   })
   card.el.addEventListener('change', (e) => {
@@ -624,14 +632,20 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // A broken pen's card says so, as its board does: the hammer, and the need that keeps it from mending, or
     // nothing when it only waits (stranger L: "ROOK with zero stars and a $1.0M move, and nothing else").
     const broken = sign?.broken === true
-    const starRow = broken ? `<span title="${esc(BROKEN_LABEL)}" aria-label="${esc(BROKEN_LABEL)}">${HAMMER_SVG}</span>` : [0, 1, 2].map((i) => (i < stars ? '<b>&#9733;</b>' : '&#9734;')).join('')
+    // R136: its turn in days on the hammer, and one button, mend now with its price; a pen that cannot mend shows its need instead.
+    const row = m.frame.mends.find((r) => r.pen === pen.id)
+    const days = row?.days ?? null
+    const starRow = broken ? `<span title="${esc(BROKEN_LABEL)}" aria-label="${esc(BROKEN_LABEL)}${days === null ? '' : `, ${days} days`}" style="position:relative;display:inline-flex">${HAMMER_SVG}${days === null ? '' : `<b class="fb-days" style="position:absolute;left:24px;top:2px">${days}</b>`}</span>` : [0, 1, 2].map((i) => (i < stars ? '<b>&#9733;</b>' : '&#9734;')).join('')
+    const mend = broken && row && row.need === null
+      ? `<button class="mend${m.frame.need.kind === 'mend' && m.frame.need.pen === pen.id ? ' wanted' : ''}" data-action="mend" data-id="${pen.id}" ${row.priceM <= m.park.cashM + 1e-9 ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(row.priceM)}</button>`
+      : ''
     const focused = document.activeElement instanceof HTMLInputElement && card.el.contains(document.activeElement)
     const newlyNamed = m.naming === pen.id && naming !== pen.id
-    const sure = `${pen.id}:${moveSure === pen.id}`
+    const sure = `${pen.id}:${moveSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}`
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
       card.el.dataset.sure = sure
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_LABEL[lack])}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${moveButton(pen.id)}</div>`)
+        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_LABEL[lack])}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')
@@ -648,6 +662,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
   // should let them do that"): one click opens its card with the name ready to type over.
   const names: HTMLButtonElement[] = []
+  const daysChips: HTMLElement[] = []
   const drawNames = (m: FbModel, entities: readonly EntityView[]) => {
     const on = m.phase.kind === 'build' && m.held === null
     const mpp = scene.metresPerPixel()
@@ -683,6 +698,23 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       el.style.width = `${box.width}px`
       el.style.height = `${box.height}px`
     })
+    // R136: the days until each broken pen's turn, on its board's hammer (the board's left end) as drawn now.
+    const turns = new Map(m.frame.mends.filter((r) => r.days !== null).map((r) => [r.pen, r.days!]))
+    let k = 0
+    for (const e of boards) {
+      const pen = Number(e.key.split(':')[1])
+      const d = turns.get(pen)
+      const box = d === undefined ? undefined : drawnOf(e)
+      if (d === undefined || !box) continue
+      const chip = daysChips[k] ?? overlay.appendChild(Object.assign(document.createElement('b'), { className: 'fb-days' }))
+      daysChips[k++] = chip
+      chip.hidden = false
+      chip.textContent = String(d)
+      chip.style.left = `${box.left + box.height * FB_VIEW.daysAlong}px`
+      chip.style.top = `${box.top}px`
+      chip.style.fontSize = `${Math.max(FB_VIEW.lostMinPixels, box.height * FB_VIEW.lostOfBoard)}px`
+    }
+    for (; k < daysChips.length; k++) daysChips[k]!.hidden = true
     // R137: the lost's sign the size of the boards as drawn now, so it reads at every zoom.
     boardHeight = drawnBoards.length ? drawnBoards.map((d) => d.height).sort((a, b) => a - b)[drawnBoards.length >> 1]! : boardHeight
   }
@@ -840,7 +872,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
         ? (fitsTurned(m) ? FITS_TURNED(heldName(m.park, m.held)) : FITS_NOWHERE(heldName(m.park, m.held)))
         : null
-      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' || f.need.kind === 'path' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : ''
+      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' || f.need.kind === 'path' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : f.need.kind === 'mend' ? HAMMER_SVG : ''
       // R128 (3): a broken pen no keeper or no guest reaches is his first need on the morning after, said as a broken pen.
       const need = f.need
       const mending = need.kind === 'bowl' || need.kind === 'path' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined
@@ -970,7 +1002,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('keydown', onKey)
       overlay.removeEventListener('click', onName)
-      for (const el of [...names, ...lostSigns]) el.remove()
+      for (const el of [...names, ...lostSigns, ...daysChips]) el.remove()
       lostCard.dispose()
       scene.dispose()
       advisor.dispose()

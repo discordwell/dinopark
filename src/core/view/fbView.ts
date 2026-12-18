@@ -11,7 +11,7 @@ import { nextPart } from '../frontback/iceAge.ts'
 import { H, TURNS, W, buildingById, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { gateSigns, hand, handMoving, iceAge, palette, partId, placing, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
+import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { LETTER, LOST_LINE, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
@@ -70,6 +70,8 @@ export interface FbFrame {
   readonly parcelMaxX: number
   /** The Ice Age project's tile while a part is left to stake (04 8: never how many; nothing counts down). */
   readonly stake: StakeTile | null
+  /** R136: each broken pen's turn to mend, its price now, or the need that keeps it from mending (the core's mendOrder). */
+  readonly mends: readonly MendRow[]
 }
 
 export interface StakeTile {
@@ -230,7 +232,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   const signs = gateSigns(park)
   const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
   const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
-  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' ? a.need.pen : null
+  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' || a.need.kind === 'mend' ? a.need.pen : null
   const click = a.click
   const heldPart = ui.held?.kind === 'part' ? ui.held.part : null
   const same = click && heldPart && (click.type === 'pen' ? heldPart.type === 'pen' && heldPart.species === click.species : click.type === 'building' && heldPart.type === 'building' && heldPart.kind === click.kind)
@@ -248,6 +250,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     suggested,
     parcelMaxX: maxXOf(park),
     stake: stakeTile(park),
+    mends: park.broken.length ? mendOrder(park) : [],
   }
 }
 

@@ -225,6 +225,20 @@ describe('the morning after (round fourteen)', () => {
     expect(flowReplay({ seed: built!.seed, steps: built!.steps }).park).toEqual(built!.park)
   })
 
+  // R136 (1), stranger L: "All eight pens are whole at once ... I caused none of it", and nothing said which.
+  // The yards mend in turn; the day's line names each pen mended at its end, and those still broken are not named.
+  it('names on the day\'s line the pens the yards mended at its end', () => {
+    let cut = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
+    for (let i = 0; i < ICE_AGE.parts.length && cut.beat.kind === 'build'; i++) cut = flowAct(cut, stakeClick(cut.park)!)!
+    const morning = flowMorning(cut, nightOn(cut))!
+    const ran = dayOut(morning)
+    const mended = morning.park.broken.filter((id) => !ran.park.broken.includes(id))
+    expect(mended.length).toBeGreaterThan(0)
+    const name = (id: number) => morning.park.pens.find((p) => p.id === id)!.name
+    expect(ran.said?.text).toContain(`Mended: ${mended.map(name).join(', ')}.`)
+    for (const id of ran.park.broken) expect(ran.said?.text.split('Mended:')[1] ?? '').not.toContain(name(id))
+  })
+
   it('after a cut at the bell, the morning is the last card', () => {
     // The follower that never stakes is cut at the bell (04 8.4): its IPO verdict, read, is the cut.
     const f = playFollower(16)

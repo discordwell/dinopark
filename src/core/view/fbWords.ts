@@ -90,7 +90,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
   path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),
   // Core (round eight, R136 (2)): a broken pen whose turn comes after the bell; the words are the builder's to change.
-  mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}'s turn to mend comes after the bell. Mend it now.` : ''),
+  // R136 (2): the advisor names a mend when the bell's day falls short counting only the pens whose turn comes first.
+  mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}’s turn to mend comes after the bell. Mend it now on its card.` : ''),
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     ? `A ${speciesName(n.species).toLowerCase()} would make a scene of ${SCENE_NAME[n.scene.tag]}: ${Math.round(SCENE_BONUS * 100)}% more guests at each of its pens.`
@@ -161,7 +162,13 @@ export const ICE_AGE_PART = 'Mammoth ground'
  * the needs its stars already taught ("seen", "fed"), at the day's end, with no click on it. The broken
  * board shows that it broke and the wreath who was lost; no card explains the night.
  */
-export const MORNING_LINE = 'Morning. A broken pen mends at the day’s end once it is seen and fed.'
+export const MORNING_LINE = 'Morning. Each keeper yard mends one broken pen a day; the hammer counts the days. A pen’s card mends it now.'
+
+/** R136 (1): the day's line names the pens the yards mended at its end (stranger L: "I caused none of it"). */
+export const MENDED = (names: readonly string[]): string => (names.length === 0 ? '' : ` Mended: ${names.join(', ')}.`)
+
+/** R136 (2): a broken pen's card button. */
+export const MEND_NOW = 'Mend'
 
 /** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
 export const MEND_BOWL = (name: string): string => `${name}’s fence is down and no keeper reaches it. Put a keeper yard beside its lane.`

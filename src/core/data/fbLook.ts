@@ -58,4 +58,6 @@ export const FB_VIEW = {
    */
   lostOfBoard: 0.3,
   lostMinPixels: 11,
+  /** R136: the days chip sits on a broken board's hammer, this many board heights in from its left edge. */
+  daysAlong: 0.45,
 } as const
