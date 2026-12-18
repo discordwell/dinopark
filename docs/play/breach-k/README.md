@@ -210,7 +210,7 @@ Read only after the verdict above was committed (`93e8a393`): `docs/play/breach-
 | 8 | The guards never showed as people beside me | **Opposite.** Men stepped in front of me in view and died there (`x-056`, `s-319`); they still never walked with me between fights |
 | 9 | The chevron swings among obstacles | **Met.** The edge-arrow swung behind me and pointed through fences (my 11) |
 | 10 | The map arrow's head and tail look alike | **Not met.** The red arrowhead read the right way when it showed |
-| 11 | Pens look alike: FEED, number sign, red-lamp post | **Met.** FEED stalls, "03", "04", "18" signs and red-lit poles everywhere; I took a red-lit pole for a relay (`s-328` in the notes) |
+| 11 | Pens look alike: FEED, number sign, red-lamp post | **Met.** FEED stalls, "03", "04", "18" signs and red-lit poles everywhere; I took a red-lit pole for a relay (`s-328-red-pole-not-a-relay`) |
 | 12 | Shots unreadable, flash right of the dot | **Not met** for the offset; my close shots landed. **Met** in kind: the dot is a speck (my 16) |
 | 13 | Teal and orange eyes, the best telling | **Partly met.** I saw purple, orange and green eyes and read the colours as kinds of animal, not as states; the purple pair acted as a screen marker (my 17) |
 | 14 | The H door lamps, the clearest goal | **Met**, the moment I saw them; I saw them only at minute 19 (my 2) |
