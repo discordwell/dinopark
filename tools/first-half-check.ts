@@ -17,6 +17,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
+import { FB_VIEW } from '../src/core/data/fbLook.ts'
+import { H, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, type Step } from '../src/core/view/fbFlow.ts'
@@ -60,24 +62,42 @@ const shot = async (page: Page, name: string): Promise<void> => {
   frames.push({ file: `${name}.png`, words: text.split(/\s+/).filter((w) => /[\p{L}\p{N}$]/u.test(w)).length, text })
   log(`  saved ${join(out, `${name}.png`)}`)
 }
-/** The same frame near: the wheel in over `cell` (the last thing placed), the shot, and back out. */
-const near = async (page: Page, name: string, cell: number): Promise<void> => {
-  const at = await page.evaluate((c) => window.__fb!.screenAt(c), cell)
-  if (!at) return
-  await page.mouse.move(at.x, at.y)
-  for (let i = 0; i < 4; i++) {
-    await page.mouse.wheel(0, -240)
-    await step(page, 0.05)
+/**
+ * The same frame near: the wheel in over the middle of the square at `corner` (the last thing placed),
+ * a notch at a time until four cells from it are about a third of the window wide, the shot, and back out.
+ * (Round twelve's first frames wheeled a fixed four notches in and showed a fence and a pond.)
+ */
+const near = async (page: Page, name: string, corner: number, side: number): Promise<void> => {
+  // Four cells across whatever the part's size: a 2-cell pen framed to a third of the window is nearer than the wheel goes.
+  const far = cellOf(Math.min(W - 1, xOf(corner) + 3), Math.min(H - 1, yOf(corner) + 3))
+  const width = async (): Promise<number> => page.evaluate(([a, b]) => {
+    const p = window.__fb!.screenAt(a as number), q = window.__fb!.screenAt(b as number)
+    return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0
+  }, [corner, far])
+  let notches = 0
+  for (; notches < 12 && (await width()) < 0.3 * (page.viewportSize()?.width ?? 960); notches++) {
+    const mid = (await page.evaluate(([a, b]) => {
+      const p = window.__fb!.screenAt(a as number), q = window.__fb!.screenAt(b as number)
+      return p && q ? { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 } : null
+    }, [corner, far]))
+    if (!mid) {
+      log(`  ${name}: the square left the view after ${notches} notch(es) in`)
+      break
+    }
+    await page.mouse.move(mid.x, mid.y)
+    await page.mouse.wheel(0, -120)
+    await step(page, 0.3)
   }
+  log(`  ${name}: ${notches} notch(es) in, the square ${Math.round(await width())} px wide`)
   await step(page, 0.6)
   await shot(page, `${name}-near`)
-  for (let i = 0; i < 4; i++) {
-    await page.mouse.wheel(0, 240)
-    await step(page, 0.05)
+  for (let i = 0; i < notches; i++) {
+    await page.mouse.wheel(0, 120)
+    await step(page, 0.3)
   }
   await step(page, 0.6)
 }
-let lastCorner = -1
+let last: { corner: number; side: number } | null = null
 
 /** Clicks the visible button that does `action`. */
 async function press(page: Page, action: string, nth = 0): Promise<void> {
@@ -95,7 +115,10 @@ async function runDay(page: Page, label: string): Promise<void> {
       await step(page, 0)
       if (sirens === 0) await shot(page, `${label}-siren`)
       await read(page, `${label}: the breakout`)
-      if (sirens === 0) await near(page, `${label}-siren`, (await page.evaluate(() => { const fb = window.__fb!; const id = fb.waiting(); return fb.park().pens.find((p) => p.id === id)?.corner ?? -1 })))
+      if (sirens === 0) {
+        const pen = await page.evaluate(() => { const fb = window.__fb!; const id = fb.waiting(); return fb.park().pens.find((p) => p.id === id) ?? null })
+        if (pen) await near(page, `${label}-siren`, pen.corner, sideOf(pen.species))
+      }
       await press(page, 'answer', 0)
       sirens++
     } else await step(page, 0.25)
@@ -133,6 +156,17 @@ await driveBuild(3600, async (page, url) => {
   const opening = await read(page, 'the first build')
   check(opening.includes(OWNER_LINES.clone), "the advisor says the owner's cloning line")
   await shot(page, '02-build')
+  // A part in hand: the ground it fits on is lit, and the owner's line has gone.
+  const first = tiles.includes('pen.triceratops.wire') ? 'pen.triceratops.wire' : tiles[0]!
+  await page.locator(`button[data-action="hold"][data-id="${first}"]`).click()
+  await step(page, 1)
+  await page.mouse.move(480, 300)
+  await step(page, 0.2)
+  const held = await read(page, 'a part in hand')
+  check(!held.includes(OWNER_LINES.clone), "the owner's line leaves when a part is taken in hand")
+  await shot(page, '03-held')
+  await page.keyboard.press('Escape')
+  await step(page, 0)
 
   log('3. The test door stays shut')
   await page.keyboard.press('b')
@@ -152,7 +186,7 @@ await driveBuild(3600, async (page, url) => {
       const a = s.action
       if (a.type === 'pen' || a.type === 'building') {
         log(`  clicked ${await placeByClick(page, a)}`)
-        lastCorner = a.corner
+        last = { corner: a.corner, side: a.type === 'pen' ? sideOf(a.species) : 2 }
       }
       else {
         // A click the screen has no button for yet (a sale, a fence): as the rules take it.
@@ -161,15 +195,23 @@ await driveBuild(3600, async (page, url) => {
       if (steps[i + 1]?.kind !== 'act') {
         await read(page, `${label}: built`)
         await shot(page, `${label}-built`)
-        if (lastCorner >= 0) await near(page, `${label}-built`, lastCorner)
+        if (last) await near(page, `${label}-built`, last.corner, last.side)
       }
     } else if (s.kind === 'day') await runDay(page, label)
     else {
       const p = await phase(page)
       // A verdict is the round just decided; the park has already moved to the next.
       const of = p === 'verdict' ? `r${round - 1}` : label
-      await read(page, `${of}: the ${p}`)
+      const text = await read(page, `${of}: the ${p}`)
+      // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
+      if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
       await shot(page, `${of}-${p}`)
+      if (p === 'verdict') {
+        // The day's line goes after its seconds, by the same clock the page's frames run (round twelve: the
+        // hooks' step drew the screen at no time at all, and the page's own frames at the time since it loaded).
+        await step(page, FB_VIEW.dayEndSeconds)
+        check(!/Day \d+:/.test(await read(page, `${of}: the verdict, a while on`)), `${of}: the day's line goes after ${FB_VIEW.dayEndSeconds} s`)
+      }
       await press(page, p === 'verdict' ? 'verdict' : 'close')
     }
   }

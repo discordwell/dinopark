@@ -9,6 +9,7 @@ import { cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
 import { partId } from '../src/core/frontback/view.ts'
 import type { FbRun, Step } from '../src/core/view/fbFlow.ts'
 import { cornerAt } from '../src/core/view/fbView.ts'
+import { FB_VIEW } from '../src/core/data/fbLook.ts'
 
 /** Seconds the page's clock moves per step while a day runs. */
 const DAY_STEP = 0.25
@@ -55,7 +56,8 @@ export async function placeByClick(page: Page, action: Extract<Action, { type: '
   const side = action.type === 'pen' ? sideOf(action.species) : 2
   const before = await placed(page)
   await page.locator(`button[data-action="hold"][data-id="${partId(part)}"]`).click()
-  await page.evaluate(() => window.__fb!.step(0))
+  // A part in hand whose good spot is off the view glides the view there; a person waits for it, and so does this.
+  await page.evaluate((s) => window.__fb!.step(s), FB_VIEW.glideSeconds + 0.2)
   // R turns the hand a quarter at a time, from wherever it was last left.
   for (let i = 0; i < 4 && (await page.evaluate(() => window.__fb!.hand().turn)) !== action.turn; i++) {
     await page.keyboard.press('r')
