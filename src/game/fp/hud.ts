@@ -5,7 +5,9 @@
  * the world says. Each element is small and separate, built from the view model's facts:
  *
  * - the ammunition, as a few marks, when it changes or a dry trigger is pulled, then it fades;
- * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed), only when one of them is lost (R80), that one outlined, then it fades; the claw's man is the first, at the grab;
+ * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed): your lives (R116).
+ *   It shows while the map is up in your hands, where you take stock, and when one of them is spent (R80), that one
+ *   outlined and named, drawn living while the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
  * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the edge of the frame on the side where it is;
@@ -17,7 +19,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BREACH_HUD } from '../../core/data/look.ts'
+import { BREACH_HUD, WITNESS } from '../../core/data/look.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -35,6 +37,7 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .members i{display:block;width:${BREACH_HUD.facePixels}px;height:${BREACH_HUD.facePixels}px;border-radius:50%}
 .fp-hud .members i svg{display:block;width:100%;height:100%}
 .fp-hud .members .changed{outline:2px solid var(--red);outline-offset:2px;opacity:1}
+.fp-hud .members u{display:block;margin-top:6px;text-decoration:none;color:var(--red);min-height:1.3em}
 .fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
 .fp-hud .rounds{display:flex;gap:2px}
 .fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
@@ -71,7 +74,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="dying" hidden></div>
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
-    <div class="members fade"><b></b><div class="faces"></div></div>
+    <div class="members fade"><b></b><div class="faces"></div><u></u></div>
     <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="hold" hidden><i></i></div>
@@ -79,7 +82,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    dying: q('.dying'), wake: q('.wake'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    dying: q('.dying'), wake: q('.wake'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), who: q('.members u'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
     cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -126,6 +129,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const { label, faces } = detailStatus(rows)
       set(el.label, label)
       set(el.faces, rows.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
+      // R116: the one spent, by the name the row has; no other word.
+      set(el.who, hud.detail.filter((d) => now.changed.has(d.member)).map((d) => d.name).join(' '))
 
       shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
@@ -163,14 +168,19 @@ export interface MarksNow {
   readonly members: boolean
   /** The members whose state just changed, outlined while the marks show. */
   readonly changed: ReadonlySet<number>
-  /** Members lost in the cull whose loss the row has not told yet: drawn with their living faces. */
+  /**
+   * Members lost whose loss the row has not told yet, drawn with their living faces: the cull before its
+   * turn, and a member spent for you while the eye is still turned to him (WITNESS.holdUntilSeconds).
+   */
   readonly untold: ReadonlySet<number>
 }
 
 /**
  * When the marks show: the ammunition for BREACH_HUD.ammoSeconds after the rounds or flares change
- * or a dry trigger, the detail for BREACH_HUD.detailSeconds only when a member is lost (R80: a
- * stranger tied every face that showed to the death before it), that one outlined. The claw's man
+ * or a dry trigger; the detail, your lives (R116), while the map is up in your hands, and for
+ * BREACH_HUD.detailSeconds when a member is lost (R80: a stranger tied every face that showed
+ * unasked to the death before it), that one outlined. A member spent for you keeps his living face
+ * while the eye is turned to him (witness.ts) and is crossed as it turns back. The claw's man
  * is the first lost: the row shows once when the claw takes him (the grab is heard as the member's
  * shout in the opening). Lane/actors round two (the coordinator: at the grab the row read as three men
  * lost at once): the rest of the cull is told after him, one face crossed every
@@ -187,6 +197,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   // The cull in the order the row tells it, and the seconds since the grab.
   let cull: number[] = []
   let sinceGrab = 0
+  // The members just spent for you, and the seconds since.
+  let spent = new Set<number>()
+  let spentAgo = 0
   return {
     frame(view, frameSeconds) {
       const hud = view.hud
@@ -197,10 +210,13 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       lastAmmo = ammo
       const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
+      spentAgo += frameSeconds
       if (lastStates !== null) {
         const now = new Set([...states].filter(([m, s]) => lost(s) && lastStates!.has(m) && !lost(lastStates!.get(m))).map(([m]) => m))
         if (now.size > 0) {
           changed = now
+          spent = now
+          spentAgo = 0
           membersLeft = BREACH_HUD.detailSeconds
         }
       }
@@ -226,7 +242,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       lastStates = states
       if (membersLeft <= 0) changed = new Set()
       const untold = new Set(cull.filter((_, k) => k * BREACH_HUD.cullTellSeconds > sinceGrab))
-      return { ammo: ammoLeft > 0, members: membersLeft > 0 && hud.detail.length > 0, changed, untold }
+      if (spentAgo < WITNESS.holdUntilSeconds) for (const m of spent) untold.add(m)
+      const mapUp = view.entities.some((e) => e.key === 'held:map')
+      return { ammo: ammoLeft > 0, members: (membersLeft > 0 || mapUp) && hud.detail.length > 0, changed, untold }
     },
   }
 }

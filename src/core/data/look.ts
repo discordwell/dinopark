@@ -142,11 +142,10 @@ export const SPARE_CENTER = { openMetres: 4 } as const
 export const PEN_GATE = { nightVariant: 100 } as const
 
 /**
- * art/left: a staffed station's room shows its first waiting member by roster index (0 to 5); while
- * you are still inside after they joined you, the room after the pickup is `afterPickup + index` (the
- * rack with its empty hook, the radio, their portrait).
+ * art/left: the station room's variants. `stocked`: lit, the rifle on the rack and nobody on watch
+ * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121).
  */
-export const STATION_ROOM = { afterPickup: 6 } as const
+export const STATION_ROOM = { stocked: 18, taken: 6 } as const
 
 /**
  * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
@@ -642,9 +641,6 @@ export const FOOTFALLS = {
   'animal.velociraptor': { everySeconds: 0.32, metres: 12, volume: 0.7 },
   'animal.dilophosaurus': { everySeconds: 0.36, metres: 12, volume: 0.7 },
 } as const
-
-/** R89: an animal eating is heard eating (`animal.feed`, three seconds long) every this many seconds, within this many metres. */
-export const FEEDING = { everySeconds: 3, metres: 25, volume: 1 } as const
 
 /**
  * R50: the diplodocus' `attack` (art/truce) is its stamp, this many seconds from rest to the foot

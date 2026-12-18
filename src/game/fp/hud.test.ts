@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { BREACH_HUD } from '../../core/data/look.ts'
+import { BREACH_HUD, WITNESS } from '../../core/data/look.ts'
 import { bearingOf, createMarks, tellBearing } from './hud.ts'
 
 type Row = HudView['detail'][number]
@@ -58,21 +58,40 @@ describe('the HUD says where and only what was lost', () => {
     expect(tell(BREACH_HUD.tellMetres + 5, 0)).toBeNull()
   })
 
-  it('the faces show when a member is lost, that one marked, and not for a hit on you or a member joining', () => {
+  it('the faces show when a member is lost, that one marked, and not for a hit on you', () => {
     const marks = createMarks()
-    const all = [row(0, 'waiting'), row(1, 'waiting')]
+    const all = [row(0, 'withYou'), row(1, 'withYou')]
     expect(marks.frame(view(all), 0.1).members).toBe(false)
-    // You are hit and reload; a member joins you: nobody lost.
+    // You are hit and reload: nobody lost.
     expect(marks.frame(view(all, {}, { reloads: 1 }), 0.1).members).toBe(false)
-    expect(marks.frame(view([row(0, 'withYou'), row(1, 'waiting')]), 0.1).members).toBe(false)
-    const lost = marks.frame(view([row(0, 'dead'), row(1, 'waiting')]), 0.1)
+    const lost = marks.frame(view([row(0, 'dead'), row(1, 'withYou')]), 0.1)
     expect(lost.members).toBe(true)
     expect([...lost.changed]).toEqual([0])
   })
 
+  // R116, round ten: both strangers of the morning read the row as their lives, and one never saw a member
+  // take a hit (it fell between two frames at 6 fps). The lives are there to look at, and the spend is a moment.
+  it('the lives show while the map is up; one spent keeps his living face while the eye is on him, then is crossed', () => {
+    const marks = createMarks()
+    const all = [row(0, 'withYou'), row(1, 'withYou')]
+    const map = { entities: [{ ...headline(0, 0), key: 'held:map', asset: 'fp.map' } as EntityView] }
+    expect(marks.frame(view(all), 0.1).members).toBe(false)
+    expect(marks.frame(view(all, map), 0.1).members).toBe(true)
+    expect(marks.frame(view(all), 0.1).members).toBe(false)
+    const spent = [row(0, 'dead'), row(1, 'withYou')]
+    const now = marks.frame(view(spent), 0.1)
+    expect(now.members).toBe(true)
+    expect([...now.changed]).toEqual([0])
+    expect([...now.untold]).toEqual([0])
+    const turnedBack = marks.frame(view(spent), WITNESS.holdUntilSeconds)
+    expect(turnedBack.untold.size).toBe(0)
+    expect([...turnedBack.changed]).toEqual([0])
+    expect(marks.frame(view(spent), BREACH_HUD.detailSeconds).members).toBe(false)
+  })
+
   it('in the opening the row shows once, when the claw takes its man, with the culled marked', () => {
     const marks = createMarks()
-    const rows = [row(0, 'culled'), row(1, 'waiting')]
+    const rows = [row(0, 'culled'), row(1, 'withYou')]
     const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as const
     expect(marks.frame(view(rows, { opening }), 0.1).members).toBe(false)
     const grab = marks.frame(view(rows, { opening, sounds: [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds'] }), 0.1)
@@ -83,7 +102,7 @@ describe('the HUD says where and only what was lost', () => {
   // The coordinator, round two: at the grab the row read as three men lost at once (the whole cull crossed together).
   it('at the grab the row tells the claw\'s man first, then the rest of the cull one face at a time', () => {
     const marks = createMarks()
-    const rows = [row(0, 'culled'), row(1, 'waiting'), row(2, 'culled'), row(3, 'culled')]
+    const rows = [row(0, 'culled'), row(1, 'withYou'), row(2, 'culled'), row(3, 'culled')]
     const opening = { beat: 'dome', doorShut: null, caught: 0, mapRaised: false, moments: [] } as const
     const shout = [{ sound: 'member.shout', at: null, gain: 1 }] as unknown as FirstPersonView['sounds']
     const claw = [{ key: 'opening:member:2', asset: 'person.detail', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'panic', clipTime: 0, scale: 1, length: null, tint: 'none' }] as unknown as FirstPersonView['entities']
