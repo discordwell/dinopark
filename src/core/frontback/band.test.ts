@@ -41,6 +41,19 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     expect(b.packs.filter((p) => p.kind === 'own').map((p) => p.pen)).toEqual(expect.arrayContaining(cut.pens.filter((p) => p.hunter && p.out === 'out' && p.id !== cut.headline).map((p) => p.id)))
   })
 
+  // Round six's finding: on parks from the real cut a careful park moats its hunters and builds more
+  // stations, so the pacing over the walks between them overshot the amount with none of its own to hold
+  // (careful 13, 50 and 60 were served 33, 33 and 30 against 24, 22 and 19 wanted).
+  it("serves no more than its amount when it has none of its own to hold: the count fits", () => {
+    for (const seed of [13, 50, 60]) {
+      const b = bandOf(siteOf(cutOf(playGame(seed, 'careful').park)), seed)
+      const want = Math.round(b.own + BAND_05.pull * (b.middle - b.own))
+      expect(b.own).toBe(0)
+      expect(b.served).toBe(want)
+      expect(b.packs.filter((p) => p.kind !== 'door' && !p.held).reduce((s, p) => s + p.size, 0)).toBe(b.served)
+    }
+  })
+
   it('puts 1.1 rounds a raptor in play, 14 at least, on racks 4 cells or more from the door, an armoury a double share', () => {
     const b = bandOf(site, 1)
     const inPlay = b.packs.filter((p) => !p.held).reduce((s, p) => s + p.size, 0)

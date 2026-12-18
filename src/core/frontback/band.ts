@@ -7,10 +7,10 @@
  * farthest from the walk sleep all night. Rounds follow the raptors, on racks away from the door, an
  * armoury's doubled."
  *
- * It is `makeNight` of docs/design/round-3/synthesis/sim.mjs, step for step, so that the band built
- * here and the band 05 was tuned on agree on the same park: the same walk graph (`BandSite`, read
- * from the cut by `siteOf` or from a park file of the design round), the same draws from the same
- * seed, the same ties. Not yet read by the night.
+ * It began as `makeNight` of docs/design/round-3/synthesis/sim.mjs, step for step (the same walk
+ * graph, `BandSite`, read from the cut by `siteOf` or from a park file of the design round; the same
+ * draws from the same seed; the same ties), and keeps sim's steps but one: measured on parks from the
+ * real cut, the count is made to fit (round six, 05 section 9). Not yet read by the night.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
@@ -316,13 +316,12 @@ export function bandOf(site: BandSite, seed: number): Band {
   const nearest = (p: Pack): number => Math.min(...[...tourCells].map((c) => cheb(c, p.node)))
   // Over the amount, the park's own packs farthest from the walk sleep all night.
   for (const p of ownAll.sort((a, b) => nearest(b) - nearest(a))) if (count - p.size >= want) { p.held = true; count -= p.size }
-  // Still over at the widest spacing: the pacing raptors farthest from the walk are not placed (the count fits).
-  if ((B as { xTrim?: number }).xTrim) {
-    for (const p of packs.filter((x) => x.kind === 'walk').sort((a, b) => nearest(b) - nearest(a))) {
-      if (count <= want) break
-      count -= p.size
-      packs.splice(packs.indexOf(p), 1)
-    }
+  // Still over at the widest spacing (a park with few of its own to hold, and stations to walk between):
+  // the pacing raptors farthest from the walk are not placed, so the count fits (round six, 05 section 9).
+  for (const p of packs.filter((x) => x.kind === 'walk').sort((a, b) => nearest(b) - nearest(a))) {
+    if (count <= want) break
+    count -= p.size
+    packs.splice(packs.indexOf(p), 1)
   }
 
   // Rounds follow the raptors: the rifle's and the rest on the racks, an armoury's a double share.

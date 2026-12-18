@@ -254,6 +254,13 @@ function makeNight(G, seed) {
   const nearest = (p) => Math.min(...[...tourCells].map((c) => cheb(c, p.node)))
   // over the amount, the band holds the park's own packs asleep all night, the farthest from the walk first
   for (const p of ownAll.sort((a, b) => nearest(b) - nearest(a))) if (count - p.size >= want) p.state = 'held', count -= p.size
+  // still over at the widest spacing: the pacing raptors farthest from the walk are not placed, so the count fits
+  // (core round six, measured on parks from the real cut: 05 section 9)
+  for (const p of packs.filter((x) => x.kind === 'walk').sort((a, b) => nearest(b) - nearest(a))) {
+    if (count <= want) break
+    count -= p.size
+    packs.splice(packs.indexOf(p), 1)
+  }
 
   // rounds follow the raptors: the rifle's 6 and the rest on the racks, an armoury's rack a double share
   const inPlay = packs.filter((p) => p.state !== 'held').reduce((s, p) => s + p.size, 0)

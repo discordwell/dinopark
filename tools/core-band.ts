@@ -26,7 +26,7 @@ const opt = (name: string, fallback: string): string => (argv.includes(name) ? a
 // --set key=value,...: try other values of the band's table (BAND_05) in this process only.
 for (const kv of opt('--set', '').split(',').filter(Boolean)) {
   const [k, v] = kv.split('=') as [keyof typeof BAND_05, string]
-  if (!(k in BAND_05) && !String(k).startsWith("x")) throw new Error(`--set: BAND_05 has no ${k}`)
+  if (!(k in BAND_05)) throw new Error(`--set: BAND_05 has no ${k}`)
   ;(BAND_05 as Record<string, unknown>)[k] = v.includes('/') ? v.split('/').map(Number) : Number(v)
 }
 const SEEDS = Number(opt('--seeds', '100'))
