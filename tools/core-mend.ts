@@ -102,6 +102,9 @@ for (const g of games) {
     // What the night cost the paying follower: the takings its broken pens kept away until mended, and the mends it paid for;
     // the days until the last was mended (-1: not by the round's end), and how many days later than the unbroken morning's the round ended.
     nightM: pay ? +(pay.lostM + pay.paidM).toFixed(1) : null,
+    nightIncomeDays: pay ? +((pay.lostM + pay.paidM) / inc).toFixed(2) : null,
+    // The follower who pays for none: the takings kept away until the round ended.
+    nightNoneM: none ? +none.lostM.toFixed(1) : null,
     nightDays: pay ? pay.mendedOn : null,
     laterDays: pay && whole ? pay.day - whole.day : null,
   }
@@ -126,5 +129,6 @@ console.log(
     `  (b) none: met by the bell ${count('none', ['met'])} of ${played.length}, a day late ${count('none', ['late'])}, after a bridge ${count('none', ['bridge'])}, missed ${count('none', ['missed'])}; stuck days ${played.reduce((n, r) => n + r.none!.stuck, 0)}; every pen mends by turns on ${rows.filter((r) => r.byTurns !== null).length} of ${rows.length}\n` +
     `  (c) mending every broken pen now costs ${med(rows.map((r) => r.allDays))} days of income (median of ${rows.length}; ${rows.map((r) => r.allDays).join(' ')})\n` +
     `  (d) days by turns alone: median ${med(rows.map((r) => r.byTurns ?? 99))} (${rows.map((r) => r.byTurns ?? '-').join(' ')})\n` +
-    `  night: median $${med(played.map((r) => r.nightM!))}M (${played.map((r) => r.nightM).join(' ')}), mended in a median ${med(played.map((r) => r.nightDays!))} days (${played.map((r) => r.nightDays).join(' ')}), the round ended ${played.map((r) => r.laterDays).join(' ')} days later than unbroken; whole mornings met by the bell ${played.filter((r) => r.whole!.ended === 'met').length}; demand ${ROUNDS[5]!.guests}`,
+    `  night: median $${med(played.map((r) => r.nightM!))}M (${played.map((r) => r.nightM).join(' ')}), mended in a median ${med(played.map((r) => r.nightDays!))} days (${played.map((r) => r.nightDays).join(' ')}), the round ended ${played.map((r) => r.laterDays).join(' ')} days later than unbroken; whole mornings met by the bell ${played.filter((r) => r.whole!.ended === 'met').length}; demand ${ROUNDS[5]!.guests}\n` +
+    `  night in days of income (paying): median ${med(played.map((r) => r.nightIncomeDays!))} (${played.map((r) => r.nightIncomeDays).join(' ')}); paying for none: median $${med(played.map((r) => r.nightNoneM!))}M kept away until the round ended (${played.map((r) => r.nightNoneM).join(' ')})`,
 )
