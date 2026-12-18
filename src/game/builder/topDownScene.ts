@@ -6,7 +6,7 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { labelsShown } from './groundLabels.ts'
-import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
+import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { arrivals, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, shadowPass, stationReach } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -21,7 +21,6 @@ import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { feedingPose, roam } from './roam.ts'
-import { hides } from './sightline.ts'
 import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
@@ -62,8 +61,6 @@ export interface PlanFrame {
   readonly guests?: readonly GuestView[]
   /** The lab's keepers about the buildings, drawn only. */
   readonly keepers?: readonly GuestView[]
-  /** Animals held in a pose of the screen's choosing instead of ambling (the arrival's beat), by entity key. */
-  readonly posed?: readonly { readonly key: string; readonly facing: number; readonly clip: 'idle'; readonly clipTime: number }[]
   /** R39: the command centers; the one the player occupies glows purple. */
   readonly commandCenters?: readonly CommandCenterView[]
   /** R39: a command center's reach, shown only while one is placed or inspected. */
@@ -86,6 +83,10 @@ export interface PlanFrame {
   readonly arrivingEvery?: number
   /** R78: an unseen pen's gate hangs the closed-eye pennant (art/day-pens); not on demo day. */
   readonly pennants?: boolean
+  /** The entities come dressed (the front-and-back builder lays its gates and signs itself): no plaque is put on a gate. */
+  readonly dressed?: boolean
+  /** A disposable object in world metres added for this frame, such as art/signs' hand preview; the caller disposes it. */
+  readonly extra?: Object3D | null
 }
 
 export interface TopDownScene {
@@ -101,6 +102,8 @@ export interface TopDownScene {
   glideBack(seconds: number): void
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
+  /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
+  metresPerPixel(): number
   dispose(): void
 }
 
@@ -118,7 +121,7 @@ export interface Drawing {
   readonly onDraw: (cells: readonly SiteCell[], done: boolean) => void
 }
 
-export function createTopDownScene(host: ScreenHost, site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, onPick?: (cell: SiteCell) => void, drawing?: Drawing): TopDownScene {
+export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> & Partial<ScreenHost>, site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }, onPick?: (cell: SiteCell) => void, drawing?: Drawing): TopDownScene {
   const { stage } = host
   const M = site.cellWorldMetres
   const W = site.width * M
@@ -286,7 +289,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const drawGlow = (centers: readonly CommandCenterView[]) => {
     const seat = centers.find((c) => c.occupied)
     glow.visible = seat !== undefined
-    if (seat) glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z)
+    if (!seat) return
+    glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z)
+    // The ring is drawn for one cell; a wider room (the new core's 2x2 buildings) gets a ring as wide as it.
+    const s = Math.max(1, seat.span / CELL_WORLD_METRES)
+    glow.scale.set(s, 1, s)
   }
   /** The occupied dome, lit; every other command center as it stands. A new key, so the layer builds it again when the seat moves. */
   const litSeat = (entities: readonly EntityView[], centers: readonly CommandCenterView[]): readonly EntityView[] => {
@@ -313,27 +320,17 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
 
   /** The pens' animals walk their pens; a stunned one lies where it is. */
   let time = 0
-  /** Seconds each animal has been held still, by entity key. */
-  const paused = new Map<string, number>()
   /** Where each animal fed by hand stands, by entity key, for its pen's label. */
   const fedAt = new Map<string, { x: number; z: number }>()
   // Each pen's animal at its display size by day (art/day-pens' penDisplay): larger than life as the view widens,
   // never past its fence; the night keeps true scale (fpScreen never comes here).
-  const amble = (entities: readonly EntityView[], pens: readonly PenPlan[], posed: NonNullable<PlanFrame['posed']>, step: number): readonly EntityView[] => {
+  const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
-    const held = new Map(posed.map((p) => [p.key, p]))
     const h = halfHeight(pointer.view().step)
     return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) return e
-      const hold = held.get(e.key)
-      // A held animal stops where it is: its amble's clock waits while it is held, and goes on from there.
-      if (hold) paused.set(e.key, (paused.get(e.key) ?? 0) + step)
-      const pose = roam(pen, time - (paused.get(e.key) ?? 0))
-      if (hold) {
-        const d = penDisplay(pen.species, pen, { ...pose, facing: hold.facing }, h, true)
-        return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: hold.facing, clip: hold.clip, clipTime: hold.clipTime }
-      }
+      const pose = roam(pen, time)
       if (e.clip === 'stunned') {
         const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true)
         return { ...e, scale: e.scale * d.scale, variant: d.variant }
@@ -366,6 +363,9 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     stage.scene.add(pass.mesh)
     return pass
   }
+
+  /** The frame's extra object, while it is shown. */
+  let extraShown: Object3D | null = null
 
   let gliding: Glide | null = null
   /** Where the view was before the last glide, to go back to. */
@@ -411,8 +411,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true }) {
-      const entities = litSeat(dressPens(placedEntities, pens, pennants), commandCenters)
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
+      const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
+      if (extra !== extraShown) {
+        extraShown?.removeFromParent()
+        if (extra) root.add(extra)
+        extraShown = extra
+      }
       time += seconds
       // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
       shop.setLights({ time })
@@ -430,11 +435,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
         // An iso camera has no roll: the screen's width lies on the ground, 2 x half-height x aspect metres across.
         showGround({ centre: v.target, span: 2 * halfHeight(v.step) * (rect.width / Math.max(1, rect.height)) })
       }
-      const ambled = amble(entities, pens, posed, seconds)
-      // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
-      const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
-      const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
-      const { still, moving } = splitStill(shown)
+      const { still, moving } = splitStill(amble(entities, pens))
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
       shop.setGround(day.field)
@@ -467,7 +468,10 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     },
     toScreen,
     animalAt(pen) {
-      return fedAt.get(pen.animal) ?? roam(pen, time - (paused.get(pen.animal) ?? 0))
+      return fedAt.get(pen.animal) ?? roam(pen, time)
+    },
+    metresPerPixel() {
+      return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
     },
     glide(x, z, step, seconds) {
       const from = pointer.view()
@@ -484,6 +488,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       stage.render()
       keepPicture(stage.renderer.domElement)
       labelLayer.remove()
+      extraShown?.removeFromParent()
       pointer.dispose()
       for (const pass of [passes.still, passes.moving]) {
         pass?.mesh.removeFromParent()

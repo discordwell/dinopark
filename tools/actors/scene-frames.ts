@@ -1,10 +1,12 @@
-// Usage: node tools/actors/scene-frames.ts <state> [--fps 8] [--seconds 6] [--out dir] [--hold E|W] [--sheet name]
+// Usage: node tools/actors/scene-frames.ts <state> [--fps 8] [--seconds 6] [--out dir] [--hold E|W] [--sheet name] [--turn deg] [--at x,z,yawDeg]
 // The staged scenes on the built page at a laptop's frame rate (lane/actors round three): opens the built
 // game at a saved breach state (a file under .audit/look-states, or a path), lets the game clock run in
 // steps of 1/fps seconds, one draw per step as a browser at that frame rate draws, and photographs every
 // draw (960x540) into --out (default .audit/scene). With --hold a key is held down the whole time (E: a
 // relay's hold, if you stand at one). It prints each frame's clock and the rules' member hits, deaths and
 // animals down as they land, and with --sheet writes every frame in a contact sheet (ImageMagick montage).
+// --turn deg turns the player by that many degrees (positive to the left) before the first frame, as a
+// stranger turns at a hiss. --at stands the player at world x, z looking along yaw (degrees), to look at a place.
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -24,12 +26,17 @@ const seconds = Number(flag('--seconds') ?? 6)
 const out = join(root, flag('--out') ?? join('.audit', 'scene'))
 const hold = flag('--hold')
 const sheet = flag('--sheet')
+const turn = Number(flag('--turn') ?? 0)
+const standAt = flag('--at')?.split(',').map(Number)
 
 await mkdir(out, { recursive: true })
 await driveBuild(3600, async (page, url) => {
   const served = join(root, 'dist', 'look-states')
   await mkdir(served, { recursive: true })
-  await writeFile(join(served, 'scene.json'), await readFile(stateFile, 'utf8'))
+  const state = JSON.parse(await readFile(stateFile, 'utf8')) as { breach?: { player: { yaw: number; at: { x: number; z: number } } } }
+  if (state.breach && standAt) state.breach.player = { ...state.breach.player, at: { x: standAt[0]!, z: standAt[1]! }, yaw: ((standAt[2] ?? 0) * Math.PI) / 180 }
+  if (state.breach) state.breach.player.yaw += (turn * Math.PI) / 180
+  await writeFile(join(served, 'scene.json'), JSON.stringify(state))
   await page.goto(url('index.html?headless=1&seed=1&state=look-states/scene.json'))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   await page.evaluate(() => window.__dino!.step(0))

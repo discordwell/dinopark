@@ -103,7 +103,7 @@ function sectionNine() {
       { kind: 'goTo', cell: cell(10, 8) },
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
       { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: back to the dark station (rule 141: the moments at (9,10) and (12,11) fall outside the band's walk and hold no relay)
-      { kind: 'restore', relay: relayAt(13, 11) }, // beat 6
+      // beat 6 is gone (round nine, R122): the exhibit at (13,11) is beside the walk to the rifle and holds no relay
       { kind: 'restore', relay: relayAt(21, 12) }, // beat 7: the glass tunnel's, at its mouth (R29); the strike at 12 loses you
       { kind: 'restore', relay: relayAt(15, 12) }, // beat 8
       { kind: 'enterStation', cell: cell(14, 10) }, // beat 9: back to the dark station

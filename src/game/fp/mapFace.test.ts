@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, onFace, paperHeading, rimStops, type Picture } from './mapFace.ts'
+import { circleOf, circleZoom, dotToBlot, fitted, onFace, paperHeading, rimStops, type Picture, numberSpots } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -137,5 +137,24 @@ describe('you on the map (the second stranger\'s night)', () => {
     for (const [yaw, paper] of [[0, n], [-Math.PI / 2, e], [Math.PI, n + 180], [Math.PI / 2, e + 180], [-Math.PI / 4, ne]] as const) expect(off(yaw, paper)).toBeLessThan(0.5)
     // The paper is the isometric diamond: north and east are not drawn at a right angle.
     expect(Math.abs(((e - n + 540) % 360) - 180)).toBeGreaterThan(20)
+  })
+})
+
+// Round ten: on compact a station's ring stood where errand 1's number was written, and on exposed the numbers ran into each other.
+describe('the errands\' numbers keep clear of the other marks', () => {
+  const box = { w: 6, h: 10 }
+  it('writes a lone errand\'s number on its left', () => {
+    const [[x, y]] = numberSpots([{ at: [50, 50] }], [{ at: [50, 50], r: 3 }], box, 5) as [[number, number]]
+    expect(x + box.w).toBeLessThanOrEqual(45)
+    expect(y + box.h / 2).toBe(50)
+  })
+  it('moves it off a ring on its left, and off a number already written', () => {
+    const ring = { at: [38, 50] as const, r: 8 }
+    const [[x]] = numberSpots([{ at: [50, 50] }], [{ at: [50, 50], r: 3 }, ring], box, 5) as [[number, number]]
+    expect(x).toBeGreaterThan(50)
+    // Two errands side by side: the second's number does not sit on the first's.
+    const spots = numberSpots([{ at: [50, 50] }, { at: [64, 50] }], [{ at: [50, 50], r: 3 }, { at: [64, 50], r: 3 }], box, 5)
+    const apart = Math.hypot(spots[0]![0] - spots[1]![0], spots[0]![1] - spots[1]![1])
+    expect(apart).toBeGreaterThan(box.w)
   })
 })

@@ -515,10 +515,11 @@ export const MAN_ROUTE = {
  * R95(c), light leads: the next thing on the man's route draws larger than its kind, `scale` times
  * its mark (src/game/scene/lead.ts): before the relay is on, its dead red pair, so from the map's spot
  * it is the plainest light (the strongpoint's far sweep excepted); once on, the panes of the station
- * it woke, the brightest thing in view from the relay, until you have stood within `reachedMetres` of
- * that station. A mark counts as the stop's within `withinCells` site cells of its cell's centre.
+ * it woke, the brightest thing in view from the relay, while you are unarmed (R122). A mark counts as the
+ * stop's within `withinCells` site cells of its cell's centre. Round ten: the edge chevron aims along the walk,
+ * at its next bend, passing on to the one after within `bendCells` site cells of it.
  */
-export const LEAD = { scale: 1.7, withinCells: 0.75, reachedMetres: 8 } as const
+export const LEAD = { scale: 1.7, withinCells: 0.75, bendCells: 0.75 } as const
 
 /**
  * Round nine, both strangers through the test door (2026-12-18): the fence's breathing red dashes at
@@ -748,6 +749,21 @@ export const WITNESS = {
   outSeconds: 0.45,
   aimHeight: 0.62,
   fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
+} as const
+
+/**
+ * Lane/actors round three, step 5 (src/game/fp/actors.ts; the brief: "the head that turns to follow
+ * you"): a large plant-eater standing, walking or warning within `metres` of you turns its neck and
+ * head to you, `neckShare` of the turn at the withers and the rest at the poll, at most `maxDegrees`
+ * either side of its body. The turn comes in over the last `fadeMetres` as you close, so it never snaps.
+ */
+export const WATCH = {
+  metres: 30,
+  fadeMetres: 8,
+  neckShare: 0.7,
+  maxDegrees: 70,
+  assets: ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus'],
+  clips: ['idle', 'walk', 'warn'],
 } as const
 
 /**

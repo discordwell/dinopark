@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, MapView } from '../../contract/view.ts'
-import { DECK_LAMPS, DOOR_LAMPS, LEAD } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS } from '../../core/data/look.ts'
 import { deckLamps, doorLamps } from './door.ts'
 import { deckLampPrint } from './marks.ts'
-import { createLead } from './lead.ts'
+import { createLead, wayOn } from './lead.ts'
 
 const M = 24
 const route = (relayOn: boolean): MapView['route'] => [
@@ -11,27 +11,48 @@ const route = (relayOn: boolean): MapView['route'] => [
   { kind: 'station', x: 6.5, y: 2.5, via: [], shuns: [], done: relayOn },
   { kind: 'goal', x: 9.5, y: 9.5, via: [], shuns: [], done: false },
 ]
-const view = (relayOn: boolean, eye = { x: 2.5 * M, z: 4 * M }): FirstPersonView =>
-  ({ camera: { at: { ...eye, y: 1.65 } }, hud: { map: { route: route(relayOn), markers: [{ kind: relayOn ? 'relayOn' : 'relay', x: 2.5, y: 2.5, label: '1' }] } } }) as unknown as FirstPersonView
+const view = (relayOn: boolean, eye = { x: 2.5 * M, z: 4 * M }, armed = false): FirstPersonView =>
+  ({ camera: { at: { ...eye, y: 1.65 } }, hud: { roundsMax: armed ? 24 : 0, map: { route: route(relayOn), markers: [{ kind: relayOn ? 'relayOn' : 'relay', x: 2.5, y: 2.5, label: '1' }] } } }) as unknown as FirstPersonView
 
 describe('R95(c): light leads to the next stop of the man\'s route', () => {
-  it('the dead relay first, then the station it woke until you stand at it, then the way out', () => {
+  // R122 (round ten): the station the lead relay wakes has the first rifle; gameplay: "a player who stood at it dark still needs it".
+  it('the dead relay first, then the station it woke while you are unarmed, wherever you stand, then the way out', () => {
     const lead = createLead(M)
     expect(lead({ ...view(false), hud: { map: null } } as unknown as FirstPersonView)).toBeNull()
     expect(lead(view(false))).toMatchObject({ kind: 'fault', x: 2.5 * M, z: 2.5 * M })
     expect(lead(view(true))).toMatchObject({ kind: 'staffed', x: 6.5 * M, z: 2.5 * M })
-    expect(lead(view(true, { x: 6.5 * M + LEAD.reachedMetres, z: 2.5 * M }))).toMatchObject({ kind: 'rescue', x: 9.5 * M, z: 9.5 * M })
-    // Walking away again, the station stays found.
-    expect(lead(view(true))).toMatchObject({ kind: 'rescue' })
+    expect(lead(view(true, { x: 6.5 * M, z: 2.5 * M }))).toMatchObject({ kind: 'staffed', x: 6.5 * M, z: 2.5 * M })
+    expect(lead(view(true, { x: 2.5 * M, z: 4 * M }))).toMatchObject({ kind: 'staffed' })
+    expect(lead(view(true, { x: 6.5 * M, z: 2.5 * M }, true))).toMatchObject({ kind: 'rescue', x: 9.5 * M, z: 9.5 * M })
   })
 
   // Found by stranger B through the test door (round nine): after the first relay and the station the
   // diamond "vanishes between switches for minutes". The lead goes on to the nearest relay still dead.
   it('after the station, the nearest relay still dead', () => {
     const lead = createLead(M)
-    const v = view(true, { x: 6.5 * M, z: 2.5 * M })
+    const v = view(true, { x: 6.5 * M, z: 2.5 * M }, true)
     const more = { ...v, hud: { map: { ...v.hud.map!, markers: [{ kind: 'relay', x: 20.5, y: 2.5, label: '2' }, { kind: 'relay', x: 8.5, y: 4.5, label: '3' }, { kind: 'relayOn', x: 7.5, y: 2.5, label: '1' }] } } } as unknown as FirstPersonView
     expect(lead(more)).toMatchObject({ kind: 'fault', x: 8.5 * M, z: 4.5 * M })
+  })
+})
+
+// Round ten, found by gameplay's hand play on compact: walking straight at the chevron to the first rifle's
+// station they stopped dead in the open for 30 s, as the walk there bends.
+describe('the chevron aims along the walk', () => {
+  // The walk from the relay at (2.5, 2.5) bends at (2.5, 6.5) and (8.5, 6.5) before the station at (8.5, 9.5).
+  const stop = { x: 8.5, y: 9.5, via: [{ x: 2.5, y: 6.5 }, { x: 8.5, y: 6.5 }] }
+  it('at the next bend from where you are, then the one after, then the stop', () => {
+    expect(wayOn(stop, { x: 2.5 * M, z: 3 * M }, M, { x: 2.5, y: 2.5 })).toEqual({ x: 2.5 * M, z: 6.5 * M })
+    expect(wayOn(stop, { x: 2.5 * M, z: 3 * M }, M)).toEqual({ x: 2.5 * M, z: 6.5 * M })
+    expect(wayOn(stop, { x: 4 * M, z: 6.5 * M }, M)).toEqual({ x: 8.5 * M, z: 6.5 * M })
+    expect(wayOn(stop, { x: 8.4 * M, z: 6.6 * M }, M)).toEqual({ x: 8.5 * M, z: 9.5 * M })
+    expect(wayOn({ x: 8.5, y: 9.5, via: [] }, { x: 0, z: 0 }, M)).toEqual({ x: 8.5 * M, z: 9.5 * M })
+  })
+  it('the lead carries it', () => {
+    const lead = createLead(M)
+    const v = view(true, { x: 2.5 * M, z: 4 * M })
+    const bent = { ...v, hud: { ...v.hud, map: { ...v.hud.map!, route: v.hud.map!.route.map((s) => (s.kind === 'station' ? { ...s, via: [{ x: 2.5, y: 6.5 }] } : s)) } } } as unknown as FirstPersonView
+    expect(lead(bent)).toMatchObject({ kind: 'staffed', x: 6.5 * M, toward: { x: 2.5 * M, z: 6.5 * M } })
   })
 })
 

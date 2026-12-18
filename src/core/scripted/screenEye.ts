@@ -4,7 +4,8 @@
  * screen draws (`breachView`), never a position from the rules: a dead relay's beacon in sight, a lit
  * station, a lit lamp not yet walked to, and, with none of those, the map as the view draws it. The
  * breach bot (breachBot.ts) fights, flees and holds use as the first-timer does, and takes its goal
- * from here.
+ * from here. Round nine: the screen leads (look's lead and its chevron at the frame's edge, round nine),
+ * and a person follows it whenever the map is in hand (`leadOf`).
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -15,7 +16,7 @@ import { MOVING_REACH } from '../data/look.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { cellOfWorld } from '../ids.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { breachView } from '../view/firstPersonView.ts'
 
 /** What it walks at, and why: the beacon of a dead relay, a lit station, a lit lamp, a bearing off the map, the strongpoint the map marks. */
@@ -26,6 +27,8 @@ export interface Seen {
   readonly kind: SeenKind
   readonly key: string
   readonly cell: SiteCell
+  /** What the screen leads to (`leadOf`), or a leg toward it; such a target is re-read at every glance. */
+  readonly lead?: true
 }
 
 export interface ScreenEye {
@@ -121,6 +124,35 @@ function offTheMap(act: BreachAct, view: FirstPersonView, tick: number): Seen | 
   return { at, kind, key: `map:${tick}`, cell: cellAt(act, at) }
 }
 
+/**
+ * Round nine: what the screen leads to once the map is in hand, as look draws it (src/game/scene/lead.ts:
+ * drawn larger, and a chevron at the frame's edge when it is off the frame), with R122 as asked of look
+ * (asks/look.md, 2026-12-18): the lead relay while it is dead; then, while unarmed, the first rifle's
+ * station (`level.firstRifle`, else the map route's station) and nothing else; then the nearest relay
+ * still dead; then the way out.
+ */
+export function leadOf(act: BreachAct, view: FirstPersonView): Seen | null {
+  const map = view.hud.map
+  if (map === null) return null
+  const level = act.level
+  const me = act.breach.player.at
+  const dead = view.entities.filter((e) => e.asset === 'marker.relay' && e.clip === 'dead')
+  const beacon = (e: (typeof dead)[number]): Seen => ({ at: flat(e.at), kind: 'beacon', key: e.key, cell: cellAt(act, flat(e.at)), lead: true })
+  const lead = level.relays.find((r) => r.kind === 'lead')
+  const leadBeacon = lead === undefined ? undefined : dead.find((e) => e.key === `beacon:${lead.id}`)
+  if (leadBeacon) return beacon(leadBeacon)
+  const routeStation = map.route.find((s) => s.kind === 'station')
+  const station = level.firstRifle ?? (routeStation ? cellAt(act, { x: routeStation.x * level.cellWorldMetres, z: routeStation.y * level.cellWorldMetres }) : undefined)
+  const armed = view.hud.roundsMax > 0
+  if (!armed && station !== undefined) return { at: cellCentreWorld(station, level.cellWorldMetres), kind: 'station', key: `lead:station:${station}`, cell: station, lead: true }
+  const nearest = [...dead].sort((x, y) => distance(me, flat(x.at)) - distance(me, flat(y.at)))[0]
+  if (nearest) return beacon(nearest)
+  const sp = map.markers.find((mk) => mk.kind === 'strongpoint')
+  if (!sp) return null
+  const at = { x: sp.x * level.cellWorldMetres, z: sp.y * level.cellWorldMetres }
+  return { at, kind: 'strongpoint', key: 'lead:strongpoint', cell: cellAt(act, at), lead: true }
+}
+
 /** The eye after this tick and what it does: the target kept, a nearer beacon taken, or a look round and the map when the target is reached or given up. */
 export function look(act: BreachAct, eye: ScreenEye): { readonly eye: ScreenEye; readonly goal: EyeGoal } {
   const b = act.breach
@@ -131,7 +163,17 @@ export function look(act: BreachAct, eye: ScreenEye): { readonly eye: ScreenEye;
   if (tick < e.scanUntil) return { eye: e, goal: { stand: 'scan' } }
   if (tick < e.mapUntil && e.target) return { eye: e, goal: { stand: 'map' } }
   const t = e.target
-  if (t) {
+  // Round nine: with the map in hand the screen leads, and the lead is followed; re-read at every glance.
+  if (!t || t.lead || tick - e.glancedAt >= ticks(SCREEN_PLAYER.glanceSeconds)) {
+    if (t?.lead && tick - e.glancedAt < ticks(SCREEN_PLAYER.glanceSeconds)) return { eye: e, goal: { walk: t } }
+    const lead = leadOf(act, breachView(act, []))
+    if (lead) {
+      // Walked at as the bot walks anywhere: the chevron gives the bearing and the walks the way.
+      return { eye: { ...e, target: lead, since: t?.key === lead.key ? e.since : tick, glancedAt: tick }, goal: { walk: lead } }
+    }
+    if (t?.lead) e = { ...e, target: null }
+  }
+  if (t && !t.lead) {
     const beaconLit = t.kind === 'beacon' && !breachView(act, []).entities.some((x) => x.key === t.key && x.clip === 'dead')
     const reached = distance(me, t.at) <= (t.kind === 'beacon' ? 0 : SCREEN_PLAYER.reachedMetres)
     if (beaconLit || reached || tick - e.since > ticks(SCREEN_PLAYER.giveUpSeconds)) {

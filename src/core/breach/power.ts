@@ -76,3 +76,9 @@ export const hornsWhenOn = (relay: Pick<LevelRelay, 'kind'>): boolean => relay.k
 
 /** r77, R95(a): the seconds of held use that turn a relay on: the lead relay's are short; R115: so is a quiet one's. */
 export const holdSecondsOf = (relay: Pick<LevelRelay, 'kind' | 'quiet'>): number => (relay.kind === 'lead' ? HOLDS.leadSeconds : relay.quiet === true ? HOLDS.quietSeconds : HOLDS.relaySeconds)
+
+/** R121: the rounds still in a station's rack. */
+export function rackAt(level: BreachLevel, b: Pick<BreachState, 'racksTaken' | 'racksLeft'>, station: SiteCell): number {
+  if (b.racksTaken.includes(station)) return 0
+  return b.racksLeft.find((r) => r.station === station)?.rounds ?? level.stations.find((s) => s.cell === station)?.rounds ?? 0
+}

@@ -27,7 +27,7 @@
 <p>Ways straight into the attack, for testing the second half without building a park first. The game does not link to this page, and a plain visit to the game shows none of it. Every link opens the game in this tab; the browser's back button comes back here.</p>
 
 <h2>The attack on a prebuilt park</h2>
-<p>Three reference parks, each built by a scripted player and kept at the moment the IPO bell would ring.</p>
+<p>Three reference parks, each built under the new rules by one of the core's scripted players (the optimiser, the advisor's follower, the careful player) on seed 1 and kept at the moment this build cuts to the night: Series A's verdict read.</p>
 <table>
   <tr><th>Park</th><th>The claw first, about 14 seconds of scene</th><th>The map at your feet, not yet taken</th><th>Change the park, then B</th></tr>
   <tr><td><b>compact</b><br><span class="muted">A linear park: one walk out from the gate and back, three animals, every relay a short way from the door.</span></td>
@@ -43,17 +43,17 @@
     <td><a href="../?park=exposed&amp;attack=door" title="?park=exposed&amp;attack=door">At the door</a></td>
     <td><a href="../?park=exposed" title="?park=exposed">In the builder</a></td></tr>
 </table>
-<p>The attack opens paused, by a link or by <kbd>B</kbd>: click the view to start. In the builder the park is between its last operating day and the bell: look at it, change it with the builder, then press <kbd>B</kbd> to start the attack on it as it stands (or go back to the console and ring the bell to get there the normal way).</p>
+<p>The attack opens paused, by a link or by <kbd>B</kbd>: click the view to start. In the builder the park is in its build after Series A: look at it, change it with the builder, then press <kbd>B</kbd> to start the attack on it as it stands.</p>
 
 <h2>The attack early, in your own park</h2>
 <table>
   <tr><th>Link</th><th>What it does</th></tr>
-  <tr><td><a href="../?attack=key" title="?attack=key">Your run, B armed</a></td><td>Your own run, as the plain game plays it (Continue offers your save), with <kbd>B</kbd> armed: press it at any moment of the builder, the console or a card and the attack starts on the park as it stands.</td></tr>
+  <tr><td><a href="../?attack=key" title="?attack=key">Your run, B armed</a></td><td>Your own run, as the plain game plays it (Continue offers your save), with <kbd>B</kbd> armed: press it at any moment of the builder and the attack starts on the park as it stands.</td></tr>
   <tr><td><a href="../?attack=1" title="?attack=1">Your run, attacked now</a></td><td>The attack at once on the run saved in this browser, from the cut.</td></tr>
   <tr><td><a href="../?attack=door" title="?attack=door">Your run, at the door</a></td><td>The same, starting at the door.</td></tr>
 </table>
 <p><kbd>B</kbd> starts the attack from the cut, the opening scene first; <kbd>Shift</kbd>+<kbd>B</kbd> starts it at the door. The key works only on a page opened with one of these addresses; without one it does nothing.</p>
-<p>A park that lacks something the night cannot do without gets the least that lets the night start and finish, placed where the game's advisor would have put it and not paid for: a first animal if there is none, a command center, a walk out past the pens and back with a viewing point on each, a strongpoint, and the stations the regulation asks for. A line at the left of the screen says what was added. A park earlier than the bell is valued as the bell would value it; one that would miss the IPO gate is treated as sold, since the night comes anyway.</p>
+<p>The night is made from the park by the core's conversion (<code>nightOf</code>): the path and lane become the walk, each pen's front its viewing point, and a park with no control room or shelter gets each on the free ground nearest the gate. What the night still lacks (the stations its regulation asks for) is added, not paid for, and a line at the left of the screen says what was added.</p>
 
 <h2>Your saved run is safe</h2>
 <p>None of these links writes over the run saved in this browser. A reference park is never saved: a reload starts it again as it was. With <b>Your run, B armed</b> your run saves as usual until you press <kbd>B</kbd>, then stops saving, so a reload brings back your run as it stood before the attack. <b>Your run, attacked now</b> and <b>at the door</b> read your save and never write it. This was chosen so a test can never cost a real run.</p>
@@ -69,7 +69,7 @@
   <tr><td>left click</td><td>fire, once you have the rifle</td></tr>
   <tr><td><kbd>F</kbd></td><td>throw a flare</td></tr>
 </table>
-<p class="muted">The page builds each reference park when you open it, by its scripted player under the rules of the game it opens (<code>tools/test-door/parks.ts</code>), so a park is never of older rules than the game.</p>
+<p class="muted">The page builds each reference park when you open it, by its scripted player under the rules of the game it opens (<code>src/core/testing/referenceParks.ts</code>), so a park is never of older rules than the game.</p>
 </main>
 <script>
   // Opened as /test without its slash, "../" would leave the site: resolve the links from /test/.

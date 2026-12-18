@@ -179,7 +179,25 @@ export interface BreachLevel {
     readonly dark: boolean
     /** R74: a staffed station with no power until this relay is on: till then dark, as a dark station is. Absent: powered from the start. */
     readonly poweredBy?: RelayId
+    /**
+     * R121 (2026-12-18): the rounds its rack holds, given once and then empty for the night: at the first
+     * rifle's station the rifle's first load, at each later one a rack's worth (the band's count); none
+     * in a dark station.
+     */
+    readonly rounds: number
   }[]
+  /**
+   * R122 (2026-12-18): the first rifle's station, the one the lead relay wakes, on the walk from the lead
+   * relay to the first errand. While the player is unarmed after the lead relay the screen leads here
+   * and nowhere else. Absent in levels made before, and where the park has no station the lead reaches.
+   */
+  readonly firstRifle?: SiteCell
+  /**
+   * Round nine (04 section 7): what the night supplied that the player did not build, for the map's blue
+   * ink: a dark refuge (a station with an empty rack, listed in `stations`) where the park's own left a
+   * stretch of the walk more than about 90 s from one. Absent when nothing was supplied.
+   */
+  readonly supplied?: readonly { readonly kind: 'refuge'; readonly cell: SiteCell }[]
   /**
    * R39 (the builder lane's ask of 2026-12-17 10:22Z): the command centers the player built and did
    * not sit in, closed: each `corner` the building's as the park has it, `door` the cell inside its

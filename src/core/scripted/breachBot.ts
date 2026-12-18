@@ -4,7 +4,7 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, rackAt, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -535,7 +535,8 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | n
   for (const actor of b.actors) {
     if (actor.mode === 'dead' || actor.rounds <= 0) continue
     const d = distance(b.player.at, actor.at)
-    const hostile = comes(b, actor)
+    // R123: one busy with the member who stepped in comes on when it is done: shoot it while it is busy.
+    const hostile = comes(b, actor) || actor.busy?.dies === false
     if (d > (hostile ? range : reach)) continue
     if (!hostile && !(feeding && actor.mode === 'feeding')) continue
     if (!lineOfSight(colliders, b.player.at, actor.at)) continue
@@ -742,10 +743,13 @@ export function nextBreachStep(
   const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
   // R60: rounds and the rifle are only where the detail waits (the radio names those stations).
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
-  const lockers = [...lit, level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
+  // R121: rounds only where a rack is still full (the strongpoint keeps none).
+  const lockers = lit.filter((c) => rackAt(level, b, c) > 0)
   // R53: unarmed, it makes for the nearest staffed station first, for the rifle; R74: where that
   // station waits for a relay's power (the roll call says which), for that relay first.
-  const armory = b.armed ? null : nearestRefuge(level, b, lit, p, false)
+  // R122: the first rifle's station (its rack holds the first load, R121), its relay first while it is dark.
+  const firstRifle = level.firstRifle === undefined ? lit : lit.includes(level.firstRifle) ? [level.firstRifle] : []
+  const armory = b.armed ? null : nearestRefuge(level, b, firstRifle, p, false)
   // The relay first on the tour first (R95(a): the lead relay's station is the first rifle's).
   const waitingFor = level.stations.flatMap((s) => (s.poweredBy !== undefined && !b.relaysOn[s.poweredBy] ? [s.poweredBy] : []))
   const power = b.armed || armory !== null || waitingFor.length === 0 ? undefined : Math.min(...waitingFor)

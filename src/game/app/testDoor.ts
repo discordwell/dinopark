@@ -10,30 +10,34 @@
  *   ?attack=1, ?attack=door   the same on the run saved in this browser
  *   ?attack=key               the player's own run, as a plain page plays it, with B armed
  *
- * Armed, B cuts to the attack from any act but the breach (Shift+B: at the door), through `cutAt`.
- * The player's own save is never written by a test: a reference park is never saved, and the own run
- * stops saving at the cut, so a reload brings back the run as it was before it.
+ * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
+ * (Shift+B: at the door). The player's own save is never written by a test: a reference park is never
+ * saved, and the own run stops saving at the cut, so a reload brings back the run as it was before it.
  */
-import type { GameState } from '../../contract/game.ts'
-import type { ScreenUi } from '../../contract/view.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { Seed } from '../../contract/ids.ts'
 import { cellX, cellY } from '../../core/ids.ts'
+import { nightOf } from '../../core/frontback/night.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
 import { atTheDoor, cutAt, type Supplied } from '../../core/testing/cut.ts'
-import { isReferencePark } from '../../core/testing/referenceParks.ts'
-import { buildReferencePark } from '../../../tools/test-door/parks.ts'
-import type { App } from './hooks.ts'
+import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
+import { flowReplay } from '../../core/view/fbFlow.ts'
+import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
 export interface TestDoor {
-  /** The state the page opens on; undefined for the run a plain page would open. */
-  readonly start: GameState | undefined
-  readonly ui: Partial<ScreenUi> | undefined
-  /** The save the page keeps: the player's own until the cut (attack=key), else one that never writes. */
-  readonly saving: Saving
-  /**
-   * Arms B on the running app, and shows for a while (by `show`) what the door did and that B is
-   * armed. Returns what B does: the cut, from the opening scene or (`door`) at the door.
-   */
-  arm(app: App, show: (text: string | null) => void): (door: boolean) => void
+  /** The night the page opens on at once (attack=1|door); undefined for the builder. */
+  readonly night: BreachAct | undefined
+  /** A reference park the builder opens on (park=<name> alone). */
+  readonly park: { readonly seed: number; readonly park: FbPark } | undefined
+  /** The builder's save: the player's own until the cut (attack=key), else none. */
+  readonly builderSaving: FbSaving | null
+  /** The night's save: never written by a test. */
+  readonly nightSaving: Saving
+  /** The night on `park` now, as B makes it, with what the door had to say about it. */
+  cut(park: FbPark, seed: number, door: boolean): BreachAct
+  /** Arms B (Shift+B: at the door) on the builder, and shows what the door did. `cut` is called with `door`. */
+  arm(cut: (door: boolean) => void, show: (text: string | null) => void, inNight: boolean): void
 }
 
 const ARMED = 'Test door: B starts the attack on this park (Shift+B: at the door).'
@@ -43,18 +47,6 @@ const NOTE_MS = 12_000
 const DOOR_FORMS = ['1', 'door', 'key'] as const
 type AttackForm = (typeof DOOR_FORMS)[number]
 
-/** A save that keeps `own` (when given) until `frozen()`, and never asks before a reload. */
-function guarded(own: Saving | null, frozen: () => boolean): Saving {
-  return {
-    found: own?.found ?? null,
-    works: true,
-    save(game) {
-      if (!frozen()) own?.save(game)
-    },
-    clear: () => own?.clear(),
-  }
-}
-
 const xy = (cell: number): string => `(${cellX(cell as never)}, ${cellY(cell as never)})`
 const SUPPLIED_NAMES: Readonly<Record<Supplied['what'], string>> = { pen: 'a first animal', bunker: 'a command center', strongpoint: 'a strongpoint', station: 'a station', walk: 'a walk', view: 'a viewing point' }
 function suppliedLine(supplied: readonly Supplied[]): string | null {
@@ -63,50 +55,49 @@ function suppliedLine(supplied: readonly Supplied[]): string | null {
   return `Test door: the park lacked what the night needs, so it added ${parts.join(', ')}.`
 }
 
-/**
- * A reference park, built here by its scripted player from the rules this page was built with
- * (about 0.1 s): there is no file to go stale when the rules change.
- */
-function referencePark(name: string): GameState {
-  if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
-  return buildReferencePark(name)
-}
+const neverSaved: Saving = { found: null, works: true, save: () => {}, clear: () => {} }
 
-export function openTestDoor(params: URLSearchParams, own: Saving | null): TestDoor {
+export function openTestDoor(params: URLSearchParams, own: { readonly night: Saving | null; readonly builder: FbSaving | null }): TestDoor {
   const attack = params.get('attack')
   const form: AttackForm | null = attack === null ? null : (DOOR_FORMS as readonly string[]).includes(attack) ? (attack as AttackForm) : '1'
-  const park = params.get('park')
-  let cut = false
+  const name = params.get('park')
   const notes: string[] = []
-  const at = (state: GameState, door: boolean): GameState => {
-    const { act, supplied } = cutAt(state)
-    cut = true
+  const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
+    const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)
     if (line) notes.push(line)
     return door ? atTheDoor(act) : act
   }
 
-  let start: GameState | undefined
-  let ui: Partial<ScreenUi> | undefined
-  if (park !== null) {
-    const found = referencePark(park)
-    // At the bell's moment the builder is the between-days rebuild; the console's bell is one click away.
-    if (form === null || form === 'key') ui = { rebuilding: true }
-    start = form === '1' || form === 'door' ? at(found, form === 'door') : found
+  let night: BreachAct | undefined
+  let park: TestDoor['park']
+  if (name !== null) {
+    if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
+    // Built here by its scripted player from the rules this page was built with: no file to go stale.
+    const found = referencePark(name)
+    if (form === '1' || form === 'door') night = cut(found.park, found.seed, form === 'door')
+    else park = found
   } else if (form === '1' || form === 'door') {
-    const found = own?.found
-    if (found?.ok) start = at(found.game, form === 'door')
-    else notes.push('Test door: there is no saved run in this browser to attack. B is armed on this new run.')
+    const builder = own.builder?.found
+    const saved = own.night?.found
+    if (builder?.ok) {
+      const flow = flowReplay(builder.run)
+      night = cut(flow.park, flow.seed, form === 'door')
+    } else if (saved?.ok) {
+      // A night saved in this browser: the attack again from its cut.
+      const { act } = cutAt(saved.game)
+      night = form === 'door' ? atTheDoor(act) : act
+    } else notes.push('Test door: there is no saved run in this browser to attack. B is armed on this new run.')
   }
-  // A reference park, or an attack on the saved run, is never saved; the own run (attack=key) is saved until the cut.
-  const ownRun = park === null && form === 'key'
-  const saving = guarded(ownRun ? own : null, () => !ownRun || cut)
 
   return {
-    start,
-    ui,
-    saving: ownRun ? saving : { ...saving, found: null },
-    arm(app, show) {
+    night,
+    park,
+    // Only the own run (attack=key) is saved, and only until the cut.
+    builderSaving: name === null && form === 'key' ? own.builder : null,
+    nightSaving: neverSaved,
+    cut,
+    arm(onB, show, inNight) {
       let shown: string | null = null
       const tell = (line: string | null): void => {
         shown = line
@@ -114,36 +105,30 @@ export function openTestDoor(params: URLSearchParams, own: Saving | null): TestD
         if (line !== null) setTimeout(() => shown === line && tell(null), NOTE_MS)
       }
       // The reminder of B only where B does something: not over the night's own screen.
-      const armed = app.hooks.state().game.act === 'breach' ? [] : [ARMED]
-      tell([...notes.splice(0), ...armed].join(' ') || null)
-      // The attack opens paused until a click on the view, as the links do (app.replace): B takes no
-      // pointer lock, so a tester who presses it and looks away misses nothing (stranger B, round seven:
-      // the opening ran 100 s with no word while the lock B took held the mouse).
-      const cut = (door: boolean): void => {
-        const { game } = app.hooks.state()
-        if (game.act === 'breach') return
+      tell([...notes.splice(0), ...(inNight ? [] : [ARMED])].join(' ') || null)
+      if (inNight) return
+      let used = false
+      const onKey = (e: KeyboardEvent): void => {
+        if (used || e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+        e.preventDefault()
+        used = true
+        window.removeEventListener('keydown', onKey)
         try {
-          app.replace(at(game, door))
+          onB(e.shiftKey)
           tell(notes.splice(0).join(' ') || null)
         } catch (error) {
           tell(error instanceof Error ? error.message : String(error))
         }
       }
-      window.addEventListener('keydown', (e) => {
-        if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-        if (app.hooks.state().game.act === 'breach') return
-        e.preventDefault()
-        cut(e.shiftKey)
-      })
-      return cut
+      window.addEventListener('keydown', onKey)
     },
   }
 }
 
 /**
  * The test door's own line on the page, at the left above the advisor's line: index.html's status
- * line stands over the builder's Build panel (stranger B, round seven: the B reminder covered its title).
+ * line stands over the builder's palette (stranger B, round seven: the B reminder covered its title).
  */
 export function noteOnPage(): (text: string | null) => void {
   const line = document.createElement('p')
