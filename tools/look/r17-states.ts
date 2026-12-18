@@ -5,7 +5,10 @@
 //   join      3 s before a man the cut cut off joins you at his station (memberJoined);
 //   again     2 s after the night begins again (R131: the row whole, the pulled sockets filled, the rifle held);
 //   pull      3 s before the first job's pull completes (relayOn or jobPulled, whichever the rules send);
-//   armed     the first tick the rifle is held (the brass row; one row of 12 with --held 05's rifle at the door).
+//   armed     the first tick the rifle is held (the brass row; one row of 12 with --held 05's rifle at the door);
+//   made-last, made-again  made, not played: 20 s after the first tick armed with a job pulled, every man spent, and
+//             that state's night begun again by the rules' own nightLost (src/core/breach/hits.ts), for a player who
+//             never loses one.
 // With --held 05 the night is made with every held decision of 05 on (src/core/breach/held.ts holding05).
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -15,6 +18,7 @@ import { ALL_05, HELD_05 } from '../../src/core/data/held.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { holding05 } from '../../src/core/breach/held.ts'
+import { nightLost } from '../../src/core/breach/hits.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { cutAt } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
@@ -43,6 +47,7 @@ for (const name of parks) {
     const ring: BreachAct[] = []
     const kept = new Set<string>()
     let againAt: number | null = null
+    let madeAt: number | null = null
     const keep = (moment: string, s: BreachAct) => {
       if (kept.has(moment)) return
       kept.add(moment)
@@ -58,6 +63,12 @@ for (const name of parks) {
       const act = state
       const b = act.breach
       if (b.opening === null && b.armed) keep('armed', act)
+      if (b.opening === null && b.armed && b.relaysOn.some(Boolean) && madeAt === null) madeAt = b.tick + 20 * TICK_HZ
+      if (madeAt !== null && b.tick >= madeAt && !kept.has('made-last')) {
+        const spent = { ...act, breach: { ...b, withYou: [], waiting: [], dead: act.park.detail.map((d) => d.id).filter((m) => !act.level.detail.culled.includes(m)) } }
+        keep('made-last', spent)
+        keep('made-again', { ...act, breach: nightLost(spent.breach, act.level) })
+      }
       const standing = act.park.detail.some((d) => !b.dead.includes(d.id) && !act.level.detail.culled.includes(d.id) && !b.waiting.some((w) => w.members.includes(d.id)))
       if (b.opening === null && !standing) keep('last', state)
       if (againAt !== null && b.tick >= againAt) keep('again', state)
