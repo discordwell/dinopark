@@ -30,7 +30,7 @@ import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
-import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LAST_CARD, LETTER, MET_LATE, MORNING_LINE, STAMP } from '../src/core/view/fbWords.ts'
+import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LAST_CARD, LETTER, MORNING_LINE, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import { advice } from '../src/core/frontback/players.ts'
@@ -339,7 +339,7 @@ await driveBuild(3600, async (page, url) => {
           const party = ROUNDS[bridge ? round : round - 1]!.partyId
           const next = ROUNDS[round]!.partyId
           check(text.includes(LETTER[party].from) && (bridge || !text.includes(LETTER[next].from)), `${of}: the verdict is ${LETTER[party].from}'s, and nothing of the next party shows yet`)
-          if (late) check(text.includes(STAMP.late) && text.includes(MET_LATE.split(',')[0]!), `${of}: a near miss is a card (${STAMP.late}) that says it is met tomorrow, a day late`)
+          if (late) check(text.includes(STAMP.late) && text.includes(`Tomorrow ${nearMissNeeds(ROUNDS[round]!.guests)}`), `${of}: a near miss is a card (${STAMP.late}) that says what meets it tomorrow`)
           else if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
           // The new date is on the card, in the stamp (not under it).
           const due = `${BY_DAY} ${await page.evaluate(() => window.__fb!.park().deadline)}`

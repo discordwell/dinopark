@@ -8,11 +8,11 @@ import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
-import { H, TURNS, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, palette, partId, placing, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { LETTER, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
+import { LETTER, LOST_LINE, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -87,10 +87,15 @@ export function heldAction(held: Held, corner: number, turn: Turn): Action {
   return { type: 'stake', corner }
 }
 
-/** The project's tile, from the core's own view of it. */
+/**
+ * The project's tile, from the core's own view of it. None once the bell has rung: the core refuses every
+ * part then ('over'), and the tile in hand refused each click with no word (stranger L, after the float;
+ * 04 9: "never refused a click without the reason on screen"). R138 stakes the rest after the last card
+ * once the core plays it, and the tile comes back with it.
+ */
 export function stakeTile(park: FbPark): StakeTile | null {
   const p = iceAge(park)
-  if (!p.open || p.next === null || p.nightAhead) return null
+  if (!p.open || p.next === null || p.nightAhead || park.over) return null
   return { side: p.next, priceM: ICE_AGE.stakeM, affordable: ICE_AGE.stakeM <= park.cashM + 1e-9, first: p.staked === 0 }
 }
 
@@ -179,6 +184,30 @@ export function fitsOf(park: FbPark, held: Held, turn: Turn): readonly number[] 
 }
 
 /**
+ * `fitsOf` and `fitsTurned` worked out once per park, held thing and turn, for a screen that asks each
+ * frame. Keyed by the held thing itself: keyed by its palette id, a lifted pen and the Ice Age's stake
+ * shared one key, and the stake took the empty ground of a pen the cash could not move (stranger L: "No
+ * room for a mammoth ground on our land" with room beside the stakes, after Marrow was lifted and put back).
+ */
+export function fitsKept(): { fits(park: FbPark, held: Held, turn: Turn): readonly number[]; turned(park: FbPark, held: Held, turn: Turn): boolean } {
+  let fits: { park: FbPark; key: string; cells: readonly number[] } | null = null
+  let turned: { park: FbPark; key: string; fits: boolean } | null = null
+  const keyOf = (held: Held, turn: Turn) => `${JSON.stringify(held)}:${turn}`
+  return {
+    fits(park, held, turn) {
+      const key = keyOf(held, turn)
+      if (fits?.park !== park || fits.key !== key) fits = { park, key, cells: fitsOf(park, held, turn) }
+      return fits.cells
+    },
+    turned(park, held, turn) {
+      const key = keyOf(held, turn)
+      if (turned?.park !== park || turned.key !== key) turned = { park, key, fits: fitsTurned(park, held, turn) }
+      return turned.fits
+    },
+  }
+}
+
+/**
  * Whether the held part, fitting nowhere as the hand is turned, fits somewhere turned another way: the
  * advisor then says to press R, not that there is no room (stranger I, 227, 261, 266).
  */
@@ -220,6 +249,17 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     parcelMaxX: maxXOf(park),
     stake: stakeTile(park),
   }
+}
+
+/**
+ * R137: one line for each of the lost, where they stood: the building the night named them at, in the
+ * palette's words. The map's sign for them and the night's card say these lines, word for word.
+ */
+export function lostLines(park: FbPark): string[] {
+  return park.fallen.map((f) => {
+    const b = buildingById(park, f.building)
+    return LOST_LINE(f.name, b ? (PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind).toLowerCase() : '')
+  })
 }
 
 /** The day's sirens in the order they sound, and where each stops the day (a share of the day's run). */
