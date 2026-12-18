@@ -62,16 +62,16 @@ describe('R70: a small breakout is seen', () => {
     }
   })
 
-  it('the loose animal is drawn where the console says it is, and a killed one is gone from its pen', () => {
+  it('the loose animal is not in its pen but where the console says it got out, and a killed one is gone from its pen', () => {
     // First-timer, 2026-12-17: "Dilophosaurus loose" with the animal standing in its pen, and the
-    // same animal back in the pen after a lethal round.
+    // same animal back in the pen after a lethal round. The day draws the loose animal itself at `out`
+    // (brochure.md "The daytime siren"), and nothing of it stays in the pen.
     for (const pen of thrill.pens) {
       const view = consoleView(looseAt(pen), [])
       const alarm = view.alarms[0]!
-      const drawn = view.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:animal`))
-      expect(drawn.map((e) => e.key)).toEqual([`pen:${pen.id}:animal:loose`])
-      expect(drawn[0]?.at.x).toBeCloseTo(alarm.x * CELL_WORLD_METRES)
-      expect(drawn[0]?.at.z).toBeCloseTo(alarm.y * CELL_WORLD_METRES)
+      expect(view.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:animal`))).toEqual([])
+      expect(alarm.out.x * CELL_WORLD_METRES).toBeCloseTo(alarm.x * CELL_WORLD_METRES)
+      expect(alarm.out.y * CELL_WORLD_METRES).toBeCloseTo(alarm.y * CELL_WORLD_METRES)
       const act = looseAt(pen)
       const after: OperationsAct = { ...act, ops: { ...act.ops, alarms: [], replacing: [pen.id] } }
       expect(consoleView(after, []).entities.some((e) => e.key.startsWith(`pen:${pen.id}:animal`))).toBe(false)

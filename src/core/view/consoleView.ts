@@ -2,16 +2,17 @@
 import { opsDaysAhead, type DaysAhead } from '../ops/weekRisk.ts'
 import type { GameEvent, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { Alarm, DayReport } from '../../contract/operations.ts'
-import type { ConsoleAlarmView, ConsoleLogLine, ConsoleView, EntityView, PenPlan } from '../../contract/view.ts'
+import type { Alarm, DayReport, Team } from '../../contract/operations.ts'
+import type { ConsoleAlarmView, ConsoleLogLine, ConsoleTeamView, ConsoleView, EntityView, PenPlan } from '../../contract/view.ts'
 import type { OpenPark, RiskRecord } from '../../contract/park.ts'
 import { staffOf, stationStaff } from './staff.ts'
 import { DAY_LINES } from '../data/advisor.ts'
 import { OPERATIONS } from '../data/operations.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
-import { cellAt, cellX, cellY } from '../ids.ts'
-import { atRisk, hurtChance, injuryChance, looseCell, teamRoute } from '../ops/response.ts'
+import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
+import { atRisk, gateCell, hurtChance, injuryChance, looseCell, stationMember, teamRoute } from '../ops/response.ts'
+import { networkRoute } from '../park/facts.ts'
 import { buildingCells, cashOf, penCells, penSide } from '../park/footprint.ts'
 import { drill, gateReport, isBoltHole, seriesBToSpend, sirenCostsM, weekMoves } from '../ratings/funding.ts'
 import { SERIES_B_MOMENT } from '../data/advisor.ts'
@@ -30,31 +31,6 @@ function seriesBMoment(act: OperationsAct): ConsoleView['seriesB'] {
   return { amountM, title: SERIES_B_MOMENT.title, line }
 }
 const TICKS_PER_DAY = OPERATIONS.secondsPerDay * TICK_HZ
-
-/** A point along a route of cells, `progress` cells from its start, as fractional cell coordinates (centres at +0.5). */
-function alongRoute(route: readonly SiteCell[], progress: number): { x: number; y: number } {
-  const last = route.length - 1
-  const at = Math.max(0, Math.min(last, progress))
-  const i = Math.min(last, Math.floor(at))
-  const a = route[i]
-  const b = route[Math.min(last, i + 1)]
-  if (a === undefined || b === undefined) return { x: 0, y: 0 }
-  const t = at - i
-  return { x: cellX(a) + 0.5 + (cellX(b) - cellX(a)) * t, y: cellY(a) + 0.5 + (cellY(b) - cellY(a)) * t }
-}
-
-const marker = (key: string, asset: EntityView['asset'], x: number, y: number): EntityView => ({
-  key,
-  asset,
-  // Float the map symbols over the animal or station occupying their cell.
-  at: { x: x * M, y: 8, z: y * M },
-  facing: 0,
-  clip: null,
-  clipTime: 0,
-  scale: 1,
-  length: null,
-  tint: 'highlight',
-})
 
 /**
  * What the console shows of the park itself: its entities, plans, value and drill, its log. They
@@ -116,6 +92,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     const pen = park.pens.find((p) => p.id === alarm.pen)
     if (!pen) return null
     const half = penSide(pen) / 2
+    const out = outside(park, pen, looseCell(park, pen.id))
     const options =
       alarm.state.phase !== 'loose'
         ? []
@@ -142,40 +119,63 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
       pen: pen.id,
       species: pen.species,
       // R70: a loose animal is outside its pen, by its own fence toward the gate where the team meets it.
-      ...(alarm.state.phase === 'resolved' ? { x: cellX(pen.corner) + half, y: cellY(pen.corner) + half } : outside(park, pen, looseCell(park, pen.id))),
+      ...(alarm.state.phase === 'resolved' ? { x: cellX(pen.corner) + half, y: cellY(pen.corner) + half } : out),
       phase: alarm.state.phase,
       secondsLoose: tickInDay === null ? 0 : Math.max(0, tickInDay - alarm.startedTick) / TICK_HZ,
       guestsHurt: alarm.state.phase === 'resolved' && alarm.state.guestsHurt,
+      out,
+      team: sentTeam(alarm),
+      injured: alarm.state.phase === 'resolved' ? (endOf(alarm)?.injured ?? null) !== null : null,
       options,
       atRisk: atRisk(park, pen.id),
       costs: alarm.state.phase === 'loose' ? { ...sirenCostsM(park, risk, pen.id), injuryChance: injuryChance(park, pen.id) } : null,
     }
   }
+  /** The operations record of a resolved alarm: the same day's and pen's, in the order they resolved. */
+  const endOf = (alarm: Alarm) => {
+    const same = ops.alarms.filter((a) => a.day === alarm.day && a.pen === alarm.pen && a.state.phase === 'resolved')
+    const records = (park.operations?.events ?? []).filter((e) => e.day === alarm.day && e.pen === alarm.pen)
+    return records[records.length - same.length + same.indexOf(alarm)] ?? null
+  }
+  /** The team as the day draws it, from dispatch through resolution (a resolved alarm's from its record). */
+  const sentTeam = (alarm: Alarm): ConsoleTeamView | null => {
+    if (alarm.state.phase === 'responding') return teamView(alarm, alarm.state.team)
+    const end = alarm.state.phase === 'resolved' ? endOf(alarm) : null
+    const route = end ? teamRoute(park, end.team, alarm.pen) : null
+    if (!end || !route) return null
+    const member = end.rounds !== 'stun' ? null : (end.injured ?? stationMember(park, end.team))
+    return teamView(alarm, { station: end.team, rounds: end.rounds, member, route, progressCells: Math.max(0, route.length - 1) })
+  }
+  const teamView = (alarm: Alarm, team: Team): ConsoleTeamView => {
+    // The whole route before the seat's head start (R39), which the rules keep only trimmed.
+    const whole = networkRoute(park, [team.station], [gateCell(park, alarm.pen)])
+    const full = whole && whole[whole.length - team.route.length] === team.route[0] ? whole : [team.station, ...team.route.filter((c) => c !== team.station)]
+    const cells = full.length - team.route.length
+    const seat = made.commandCenters.find((c) => c.occupied)
+    return {
+      station: team.station,
+      route: full.map((c) => cellCentreWorld(c, M)),
+      progress: Math.min(team.progressCells, Math.max(0, team.route.length - 1)),
+      early: cells > 0 && seat ? { center: { x: seat.x, z: seat.z }, cells } : null,
+      rounds: team.rounds,
+      member: team.member === null ? null : Number(team.member),
+    }
+  }
   const alarms = ops.alarms.flatMap((a) => alarmView(a) ?? [])
 
-  const teams = ops.alarms.flatMap((a) => {
-    if (a.state.phase !== 'responding') return []
-    const { x, y } = alongRoute(a.state.team.route, a.state.team.progressCells)
-    return [{ key: `team:${a.id}`, x, y, rounds: a.state.team.rounds }]
-  })
-
-  const out = new Map(alarms.filter((a) => a.phase === 'loose' || a.phase === 'responding').map((a) => [Number(a.pen), a]))
+  const out = new Set(alarms.filter((a) => a.phase === 'loose' || a.phase === 'responding').map((a) => Number(a.pen)))
   const killed = new Set(ops.replacing.map(Number))
   const stunned = new Set((park.operations?.events ?? []).filter((e) => e.rounds === 'stun').map((e) => Number(e.pen)))
   const entities: EntityView[] = [
     // An animal stunned in operations lies stunned in its pen on the console (the asset's `stunned` clip).
-    // R70: a loose animal stands outside its gate where the team meets it (under its own key, so the
-    // pen's amble does not take it back in), and r52's kill leaves its pen empty until the next day.
+    // R70: a loose animal is not in its pen: the day's siren draws it outside its fence (its alarm's `out`),
+    // and r52's kill leaves its pen empty until the next day.
     ...made.entities.flatMap((e) => {
       const pen = /^pen:(\d+):animal$/.exec(e.key)?.[1]
       if (pen === undefined) return [e]
-      if (killed.has(Number(pen))) return []
-      const loose = out.get(Number(pen))
-      if (loose) return [{ ...e, key: `${e.key}:loose`, at: { x: loose.x * CELL_WORLD_METRES, y: e.at.y, z: loose.y * CELL_WORLD_METRES } }]
+      if (killed.has(Number(pen)) || out.has(Number(pen))) return []
       return [stunned.has(Number(pen)) ? { ...e, clip: 'stunned' as const } : e]
     }),
-    ...alarms.filter((a) => a.phase !== 'resolved').map((a) => marker(`alarm:${a.alarm}`, 'marker.incident', a.x, a.y)),
-    ...teams.map((t) => marker(t.key, 'marker.team', t.x, t.y)),
   ]
 
   const lastDayDone = betweenDays && ops.day >= ops.lastDay
@@ -192,7 +192,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     dayProgress: tickInDay === null ? null : Math.min(1, tickInDay / TICKS_PER_DAY),
     speed: ops.speed,
     alarms,
-    teams,
+    guestWalk: park.walk.length < 2 ? [] : [...park.walk, park.walk[0]!].map((c) => cellCentreWorld(c, M)),
     valuationM: made.gate.valuationM,
     cashM: cashOf(park),
     gate: made.gate,
@@ -254,5 +254,5 @@ function outside(park: OpenPark, pen: OpenPark['pens'][number], gate: SiteCell):
       if (best === null || d < best.d) best = { x: x + 0.5, y: y + 0.5, d }
     }
   }
-  return best ?? g
+  return best ? { x: best.x, y: best.y } : g
 }

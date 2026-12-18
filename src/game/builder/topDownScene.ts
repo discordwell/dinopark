@@ -30,6 +30,7 @@ import { keepPicture } from './snapshot.ts'
 import { dayPlanner } from './dayPlan.ts'
 import { WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf } from './wayIn.ts'
+import { createSiren, type LooseShot } from './siren.ts'
 
 export interface CellMark {
   readonly cell: SiteCell
@@ -83,6 +84,9 @@ export interface PlanFrame {
   readonly arriving?: boolean
   /** Of the guests on the way in, one in this many (a few early arrivals before the park opens). */
   readonly arrivingEvery?: number
+  /** The day's breakouts as pictures (siren.ts), and the guests' closed walk they scatter along. */
+  readonly loose?: readonly LooseShot[]
+  readonly guestWalk?: readonly { readonly x: number; readonly z: number }[]
 }
 
 export interface TopDownScene {
@@ -258,13 +262,15 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const arrivalCrowd = createCrowd(movingRoot, 'person.guest', 4, arrivals(0, 0, 0).length)
   // The walk's flags, swinging (art/crowd).
   const flutter = createFlutter(movingRoot)
+  // The day's breakouts: the loose animals, their teams and the endings, moving with the rest (siren.ts).
+  const siren = createSiren(movingRoot)
   /**
    * One scale for the world: close in, people and animals are life size beside life-size trees; as the
    * view widens both grow by this one factor, so a guest beside an animal keeps their proportion.
    */
   const grow = () => Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
-  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[], arriving: readonly Walker[]): boolean => {
+  const drawPeople = (guests: readonly Walker[], keepers: readonly GuestView[], arriving: readonly Walker[]): boolean => {
     const k = grow()
     // The walk's guests grow on their own curve (art/crowd): life size close in, a bright hat that reads from afar.
     const a = guestCrowd.draw(guests, time, guestScale(halfHeight(pointer.view().step)))
@@ -401,8 +407,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null }) {
-      const entities = litSeat(placedEntities, commandCenters)
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, loose = [], guestWalk = [] }) {
+      const entities = siren.hide(litSeat(placedEntities, commandCenters), loose)
       time += seconds
       // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
       shop.setLights({ time })
@@ -428,17 +434,21 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
       shop.setGround(day.field)
-      const stillKey = day.key
-      layer.sync(day.park)
+      // A breakout breaks a bay of its fence or opens its gate in the still plan (escapeBay), cut once per change.
+      const cut = siren.cut(day.park, day.key, loose)
+      const stillKey = cut.key
+      layer.sync(cut.pieces)
       island.sync(day.island)
       movers.sync(moving)
+      const out = siren.draw(loose, halfHeight(pointer.view().step))
       const flagsChanged = flutter.draw(day.flags, time)
-      const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [])
+      const people = drawPeople(siren.scatter(guests, guestWalk, out.at), keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [])
+      const crowdChanged = flagsChanged || people
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
       }
-      const movingKey = moving.map((e) => e.key).join('|')
+      const movingKey = `${moving.map((e) => e.key).join('|')}#${out.key}`
       if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
@@ -446,7 +456,12 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
       else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))
-      else drawReach('', () => null)
+      else if (loose.length > 0 && seatOf(commandCenters)) {
+        // While a breakout is up, the occupied seat's reach shows what it watches (the packet's "Reach and outcomes").
+        const seat = seatOf(commandCenters)!
+        const watched = pens.filter((p) => p.watched)
+        drawReach(`siren ${seat.x},${seat.z} ${watched.map((p) => p.pen).join(',')} ${meadow?.clear.length}`, () => commandReach(seat, openGround(meadow), watched))
+      } else drawReach('', () => null)
       drawMarks(marks)
       drawLabels(labelsShown(labels, halfHeight(pointer.view().step) > PLAN_LOOK.penNamesWithin))
     },
@@ -485,6 +500,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       keeperCrowd.dispose()
       arrivalCrowd.dispose()
       flutter.dispose()
+      siren.dispose()
       showGround(null)
       for (const light of stageLights) light.visible = true
       stage.useCamera(null)
@@ -501,6 +517,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     },
   }
 }
+
+const seatOf = (centers: readonly CommandCenterView[]) => centers.find((c) => c.occupied)
 
 /**
  * The reach's test of open ground (commandReach's `clear`): a disc of `radius` metres lies wholly on cells

@@ -507,6 +507,26 @@ export interface ConsoleAlarmView {
    * Null once the alarm is answered.
    */
   readonly costs: { readonly incidentM: number; readonly killM: number; readonly injuryChance: number } | null
+  /** Where it got out: the open cell beside its own fence, in cells (`x`, `y` while loose), kept once resolved. */
+  readonly out: { readonly x: number; readonly y: number }
+  /** The team sent, as the day draws it (brochure.md "The daytime siren"), from dispatch through resolution; null before. */
+  readonly team: ConsoleTeamView | null
+  /** Once resolved: whether the member sent came back hurt; null before. */
+  readonly injured: boolean | null
+}
+
+/** A team on its way, for the day's picture of it: the jeep leaving its station, its member, the route it drives. */
+export interface ConsoleTeamView {
+  readonly station: SiteCell
+  /** The whole route in world metres, station first and the pen's gate last, before a watching seat's head start. */
+  readonly route: readonly { readonly x: number; readonly z: number }[]
+  /** Cells driven after the head start (one a second). */
+  readonly progress: number
+  /** R39: the occupied seat watched the pen, so the team left `cells` along the route before the siren. */
+  readonly early: { readonly center: { readonly x: number; readonly z: number }; readonly cells: number } | null
+  readonly rounds: Rounds
+  /** The member who went along (the roster's number), or null for a team alone. */
+  readonly member: number | null
 }
 
 /**
@@ -574,8 +594,8 @@ export interface GuestView {
   readonly z: number
   readonly facing: number
   readonly variant: number
-  /** Standing at a fence looking in (idle), or waving at what is in there; walking when absent. */
-  readonly clip?: 'idle' | 'wave'
+  /** Standing at a fence looking in (idle), waving at what is in there, or running from a loose animal; walking when absent. */
+  readonly clip?: 'idle' | 'wave' | 'flee'
 }
 
 export interface ConsoleView {
@@ -597,7 +617,8 @@ export interface ConsoleView {
   readonly dayProgress: number | null
   readonly speed: number
   readonly alarms: readonly ConsoleAlarmView[]
-  readonly teams: readonly { readonly key: string; readonly x: number; readonly y: number; readonly rounds: Rounds }[]
+  /** The walk the guests walk, in world metres, in their order and closed (its first point again last), for the siren's scatter. */
+  readonly guestWalk: readonly { readonly x: number; readonly z: number }[]
   readonly valuationM: number
   /** The money in hand, as the builder's top bar shows it: what a rebuild between days spends. */
   readonly cashM: number

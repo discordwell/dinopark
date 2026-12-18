@@ -556,15 +556,22 @@ describe('the console view', () => {
     const lengths = alarm?.options.map((o) => o.pathCells) ?? []
     expect([...lengths].sort((a, b) => a - b)).toEqual(lengths)
     for (const o of alarm?.options ?? []) expect(o.seconds).toBeCloseTo(o.pathCells / OPERATIONS.teamCellsPerSecond, 9)
-    expect(v.entities.some((e) => e.key === 'alarm:0' && e.asset === 'marker.incident')).toBe(true)
+    // No marker floats over it: the day draws the breakout itself, from `out` (the fourth stranger saw "only the red 'loose' tag").
+    expect(v.entities.some((e) => e.asset === 'marker.incident' || e.asset === 'marker.team')).toBe(false)
+    expect(alarm?.out).toEqual({ x: alarm?.x, y: alarm?.y })
+    expect(alarm?.team).toBeNull()
   })
 
-  test('R9: a responding team is drawn on its route', () => {
+  test('R9: a responding team is drawn on its route, from its station, with the member it took', () => {
     const station = park.stations[0]
     if (station === undefined) throw new Error('the fixture has a station')
-    const team = { station, rounds: 'stun' as const, member: null, route: [cell(9, 8), cell(9, 9), cell(9, 10)], progressCells: 1.5 }
+    const team = { station, rounds: 'stun' as const, member: memberId(2), route: [station, cell(9, 9), cell(9, 10)], progressCells: 1.5 }
     const v = consoleView(opsAct({ alarms: [{ id: alarmId(3), pen: penId(0), day: 2, startedTick: tickOf(10), state: { phase: 'responding', team } }] }), [])
-    expect(v.teams).toEqual([{ key: 'team:3', x: 9.5, y: 10, rounds: 'stun' }])
+    const sent = v.alarms[0]?.team
+    expect(sent?.route[0]).toEqual(cellCentreWorld(station, CELL_WORLD_METRES))
+    expect(sent?.progress).toBe(1.5)
+    expect(sent?.member).toBe(2)
+    expect(sent?.rounds).toBe('stun')
     expect(v.alarms[0]?.options).toEqual([])
   })
 

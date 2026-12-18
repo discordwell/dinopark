@@ -1,5 +1,4 @@
 /** Unit `park-screens`. The console (R9): a small live map, the alarms with stun or lethal and a station, teams walking, the day clock. */
-import { assetSpec } from '../../contract/asset-names.ts'
 import type { AlarmId, SiteCell } from '../../contract/ids.ts'
 import type { OpsSpeed } from '../../contract/operations.ts'
 import type { Rounds } from '../../contract/park.ts'
@@ -11,12 +10,13 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES, SITE } from '../../core/data/scale.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { alarmId, cellAt, cellX, cellY } from '../../core/ids.ts'
+import { ENDING_SECONDS, type LooseShot } from '../builder/siren.ts'
 import { ADVISOR_CSS, createAdvisor } from '../builder/advisor.ts'
 import { moveNote, seriesBCard } from '../builder/danger.ts'
 import { dayLabel } from '../builder/groundLabels.ts'
 import { createPanel, esc, money, mountOverlay, namedLine } from '../builder/panels.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
-import { createTopDownScene, type CellMark, type GroundLabel, type TopDownScene } from '../builder/topDownScene.ts'
+import { createTopDownScene, type TopDownScene } from '../builder/topDownScene.ts'
 import type { MountConsole } from '../screens.ts'
 
 /** Section 6's toggle, its prices read from the tables (r50, r52). */
@@ -59,19 +59,68 @@ export const mountConsole: MountConsole = (host) => {
       advisor.react([report.line, ...v.alsoOut].join(' '), ADVISOR_TIMING.ownerLineSeconds, 0, REPORT_FACE[report.kind])
     }
   }
-  /** How tall the loose animal of `pen` stands as drawn, so its tag rides over its head. */
-  const looseHeight = (v: ConsoleView, pen: number) => {
-    const e = v.entities.find((x) => x.key === `pen:${pen}:animal:loose`)
-    return e ? assetSpec(e.asset).size[1] * e.scale : 0
+  /**
+   * The day's breakouts as the screen draws them (siren.ts), each on the screen's own clock: from when its
+   * alarm was first drawn, when its team was sent, and when the rules resolved it; an ending plays on for
+   * ENDING_SECONDS after that, while the simulation runs on. Alarms already over when the screen opened are not played.
+   */
+  interface Shot { readonly key: string; alarm: ConsoleView['alarms'][number]; born: number; sent: number | null; ended: number | null }
+  const shots = new Map<AlarmId, Shot>()
+  let shotsDay = -1
+  const playing = (v: ConsoleView): LooseShot[] => {
+    if (v.day !== shotsDay) {
+      shots.clear()
+      for (const a of v.alarms) if (a.phase === 'resolved') shots.set(a.alarm, { key: `siren:${a.alarm}`, alarm: a, born: clock, sent: null, ended: -Infinity })
+      shotsDay = v.day
+    }
+    const live = new Set<AlarmId>()
+    for (const a of v.alarms) {
+      live.add(a.alarm)
+      const s = shots.get(a.alarm) ?? { key: `siren:${a.alarm}`, alarm: a, born: clock, sent: null, ended: null }
+      shots.set(a.alarm, s)
+      // The team and its record are kept from the last frame that had them (a resolved alarm's from its record).
+      s.alarm = { ...a, team: a.team ?? s.alarm.team }
+      if (a.team && s.sent === null) s.sent = clock
+      if (a.phase === 'resolved' && s.ended === null) s.ended = clock
+    }
+    const out: LooseShot[] = []
+    for (const [id, s] of shots) {
+      if (s.ended === null ? !live.has(id) : clock - s.ended >= ENDING_SECONDS) continue
+      const a = s.alarm
+      const team = a.team
+      out.push({
+        key: s.key,
+        pen: a.pen,
+        species: a.species,
+        at: { x: a.out.x * CELL_WORLD_METRES, z: a.out.y * CELL_WORLD_METRES },
+        seconds: clock - s.born,
+        ...(team && s.sent !== null
+          ? {
+              station: team.station,
+              order: {
+                route: team.route,
+                progress: team.progress,
+                seconds: clock - s.sent,
+                ...(team.early ? { early: team.early } : {}),
+                rounds: team.rounds,
+                member: team.member,
+                ...(s.ended !== null ? { result: { seconds: clock - s.ended, injured: a.injured === true } } : {}),
+              },
+            }
+          : {}),
+      })
+    }
+    return out
   }
   /** R70: the view glides in to a loose animal while its siren is up, and back once none is. */
   let followed: AlarmId | null = null
+  let pictures: readonly LooseShot[] = []
   const follow = (v: ConsoleView) => {
     const loose = v.alarms.find((a) => a.phase === 'loose')
     if (loose && followed === null) {
       followed = loose.alarm
       scene?.glide(loose.x * CELL_WORLD_METRES, loose.y * CELL_WORLD_METRES, PLAN_LOOK.siren.step, PLAN_LOOK.siren.glideSeconds)
-    } else if (followed !== null && !v.alarms.some((a) => a.phase !== 'resolved')) {
+    } else if (followed !== null && !v.alarms.some((a) => a.phase !== 'resolved') && pictures.length === 0) {
       followed = null
       scene?.glideBack(PLAN_LOOK.siren.glideSeconds)
     }
@@ -193,27 +242,16 @@ export const mountConsole: MountConsole = (host) => {
     ].join('')
   }
 
-  const marksOf = (v: ConsoleView): CellMark[] =>
-    v.alarms
-      .filter((a) => a.phase !== 'resolved')
-      .flatMap((a) => {
-        const cell = cellAt(Math.floor(a.x), Math.floor(a.y))
-        return cell === null ? [] : [{ cell, colour: 0xff3b3b, opacity: 0.7 }]
-      })
-
   return {
     draw(view, frameSeconds) {
       last = view
       scene ??= createTopDownScene(host, { width: view.site.width, height: view.site.height, cellWorldMetres: CELL_WORLD_METRES })
-      // The tag rides above the loose animal, so the animal shows outside its fence under it.
-      const labels: GroundLabel[] = [
-        ...view.alarms.flatMap((a) => (a.phase === 'resolved' ? [] : [{ x: a.x * CELL_WORLD_METRES, z: a.y * CELL_WORLD_METRES, y: looseHeight(view, a.pen), text: `${SPECIES[a.species].name} loose`, kind: 'alarm', lift: PLAN_LOOK.labelLift }])),
-        ...dayLabel(view.dayReport),
-      ]
-      follow(view)
-      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: marksOf(view), labels, guests: view.guests, arriving: view.guests.length > 0, opening: view.opening, meadow: view.meadow, reframe: `day ${view.day}`, commandCenters: view.commandCenters })
-      top.set(topHtml(view))
       clock += frameSeconds
+      // No tag and no red square: the breakout is a picture (the fourth stranger saw "only the red 'loose' tag").
+      pictures = playing(view)
+      follow(view)
+      scene.frame(frameSeconds, { entities: view.entities, pens: view.pens, marks: [], labels: dayLabel(view.dayReport), guests: view.guests, guestWalk: view.guestWalk, loose: pictures, arriving: view.guests.length > 0, opening: view.opening, meadow: view.meadow, reframe: `day ${view.day}`, commandCenters: view.commandCenters })
+      top.set(topHtml(view))
       const moves = view.moves
       if (moves.length > movesSeen) {
         if (movesSeen >= 0) moved = { move: moves[moves.length - 1]!, until: clock + ADVISOR_TIMING.ownerLineSeconds }
