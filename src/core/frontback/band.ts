@@ -323,16 +323,36 @@ export function bandOf(site: BandSite, seed: number): Band {
   }
   if (left > 0 && stations.length) racks.set(stations[0]!.node, racks.get(stations[0]!.node)! + left)
 
-  // The detail (rule 3): the roster less the cull; each culled man but the one in the room is cut off
-  // at a station the player built, the nearest the control room first, one a station.
-  const posted = stations.filter((s) => s.built).sort((a, b) => seconds(start, a.node) - seconds(start, b.node))
-    .slice(0, Math.max(0, site.culled - (site.inRoom ? 1 : 0))).map((s) => s.node)
+  const posted = postedFrom(stations, (n) => seconds(start, n), site.culled, site.inRoom)
 
   return {
     jobs, k: chosen.k, tourM: chosen.tour, tour: chosen.cells, own, middle, served: count,
     packs: packs.map(({ node, size, kind, held, pen }) => ({ node, size, kind, held, pen })),
     rounds: total, racks, bigOne: bigOne?.id ?? null, gapS: gap, men: ROSTER - site.culled, posted,
   }
+}
+
+/**
+ * 05 rule 3: each culled man but the one in the room is cut off at a station the player built, the
+ * nearest the control room's door first (by walking seconds), one a station; those past the last
+ * built station have none.
+ */
+function postedFrom(stations: readonly BandStation[], fromDoor: (n: number) => number, culled: number, inRoom: boolean): number[] {
+  return stations.filter((s) => s.built).sort((a, b) => fromDoor(a.node) - fromDoor(b.node))
+    .slice(0, Math.max(0, culled - (inRoom ? 1 : 0))).map((s) => s.node)
+}
+
+/** 05 rule 3's posting on its own, for the morning's report: the station cells of the cut-off men, in the order the cull takes them. */
+export function postedOf(site: BandSite): number[] {
+  const dist = new Map([[site.start, 0]])
+  const todo = [site.start]
+  // Seconds from the door to every cell (Dijkstra; small graph, a sorted queue is enough).
+  while (todo.length) {
+    todo.sort((a, b) => dist.get(b)! - dist.get(a)!)
+    const at = todo.pop()!
+    for (const [n, s] of site.next.get(at) ?? []) if (dist.get(at)! + s < (dist.get(n) ?? Infinity)) { dist.set(n, dist.get(at)! + s); todo.push(n) }
+  }
+  return postedFrom(site.stations, (n) => dist.get(n) ?? Infinity, site.culled, site.inRoom)
 }
 
 /**
