@@ -158,7 +158,7 @@ describe('R80: you see what kills you', () => {
     const row = (member: number, state: string) => ({ member, name: `M${member}`, state })
     const door = entity('opening:door', 'opening.door', 0, 12, 'closed')
     const last = { ...before, hud: { ...before.hud, detail: [row(0, 'dead'), row(1, 'dead')] } } as unknown as FirstPersonView
-    const whole = { ...restart, entities: [...restart.entities, { ...door, clipTime: 3 }], wakeAt: { x: 0, y: 1.5, z: 12 }, hud: { ...restart.hud, detail: [row(0, 'withYou'), row(1, 'withYou')] } } as unknown as FirstPersonView
+    const whole = { ...restart, entities: [...restart.entities, { ...door, clipTime: 3 }], wakeAt: { x: 0, y: 1.5, z: 12 }, again: true, hud: { ...restart.hud, detail: [row(0, 'withYou'), row(1, 'withYou')] } } as unknown as FirstPersonView
     const beat = createDeathBeat()
     beat.frame(last, 0)
     beat.frame(whole, 0)
@@ -171,10 +171,11 @@ describe('R80: you see what kills you', () => {
     expect(shut(beat.frame(whole, WAKE_TURN.againSeconds / 2))).toBe(1)
     const done = beat.frame(whole, WAKE_TURN.turnSeconds)
     expect(done.view).toBe(whole)
-    // A plain waking at the door does not swing it.
+    // A plain waking at the door, though a reload brings back the men who fell since the save, does not swing it.
     const plain = createDeathBeat()
-    plain.frame(before, 0)
-    plain.frame({ ...whole, hud: restart.hud }, 0)
-    expect(shut(plain.frame({ ...whole, hud: restart.hud }, WAKE.holdSeconds + 0.1))).toBe(3)
+    const woke = { ...whole, again: undefined }
+    plain.frame(last, 0)
+    plain.frame(woke, 0)
+    expect(shut(plain.frame(woke, WAKE.holdSeconds + 0.1))).toBe(3)
   })
 })

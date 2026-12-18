@@ -206,7 +206,10 @@ export interface MarksNow {
   readonly changed: ReadonlySet<number>
   /** A member spent for you, drawn with his living face while the eye is still turned to him (WITNESS.holdUntilSeconds). */
   readonly untold: ReadonlySet<number>
-  /** R129 (2): the night was lost and begun again at the door, whole; the row shows so. */
+  /**
+   * Faces came back and none was lost: a reload brought back the men who fell since the save, or (R129 (2)) the night
+   * was lost and begins again at the door, whole. The row shows so, nobody outlined.
+   */
   readonly again: boolean
 }
 
@@ -218,8 +221,8 @@ export interface MarksNow {
  * while the eye is turned to him (witness.ts) and is crossed as it turns back. R129 (6): the view's rows
  * cross out each one the opening takes as it takes him (src/core/view/cuts.ts), so the row starts whole and
  * shows at each, the claw's man first. R129 (1): one lost for good when you go down is crossed as the view
- * comes back (the kept last sight still holds the row as it was). R129 (2): a lost night begun again at
- * the door brings every face back: the row shows whole (`again`). A row that first appears is no loss.
+ * comes back (the kept last sight still holds the row as it was). Faces that come back (a reload's, or R129
+ * (2)'s night begun again at the door, whole) show the row (`again`). A row that first appears is no loss.
  * Presentation state only, kept from the frames; the first frame raises nothing.
  */
 export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number): MarksNow } {

@@ -285,6 +285,8 @@ export interface FirstPersonView {
    * or the strongpoint. Absent in the opening.
    */
   readonly wakeAt?: Vec3
+  /** R129 (2): in the frame of the reload, the night was lost and begins again at the door, whole. Absent otherwise. */
+  readonly again?: true
   /**
    * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
    * where it can be told, the key of the animal whose blow it was, so the renderer stages the two

@@ -110,8 +110,6 @@ function aimAtPoint(eye: { x: number; y: number; z: number }, p: { x: number; y:
   return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(p.y - eye.y, Math.max(0.3, Math.hypot(dx, dz))) }
 }
 
-const alive = (view: FirstPersonView) => view.hud.detail.filter((d) => d.state !== 'dead' && d.state !== 'culled').length
-
 /**
  * Look, round thirteen (WAKE_TURN): `seconds` after the view comes back, the eye on what you woke at
  * (`wakeAt`) for `hold` seconds, then turned the short way to your own aim over WAKE_TURN.turnSeconds. R129 (2):
@@ -137,9 +135,9 @@ export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: 
   let beat: { from: FirstPersonView; killer: EntityView | null; seconds: number; line: string; again: boolean } | null = null
   return {
     frame(view, frameSeconds) {
-      // A reload is a death in the breach (the opening's catch keeps reloads at 0). R129 (2): one that brings the
-      // detail back is a night lost and begun again at the door.
-      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0, line: wakeLine(view.hud.caption), again: alive(view) > alive(last) }
+      // A reload is a death in the breach (the opening's catch keeps reloads at 0). R129 (2): the view says when it
+      // was the night lost, begun again at the door.
+      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0, line: wakeLine(view.hud.caption), again: view.again === true }
       // Round ten (gameplay's 07:50Z ask, R119): the tunnel's catch is a death too, the raptor's lunge kept as the last sight.
       else if (last?.opening && view.opening && view.opening.caught > 0 && last.opening.caught === 0) beat = { from: last, killer: killerOf(last, 'opening:raptor'), seconds: 0, line: WAKE_LINES.caught, again: false }
       else if (beat) beat.seconds += frameSeconds

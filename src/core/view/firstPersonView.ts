@@ -754,6 +754,12 @@ export function promptOf(act: BreachAct): Prompt | null {
 }
 
 /**
+ * R129 (2): the reload of a night lost (nobody left: it begins again at the door, whole). Gameplay's round eleven
+ * puts `nightLost` on the `reloaded` event; read as it lands, so the view needs no change when it does.
+ */
+const nightLost = (e: BreachEvent): boolean => e.kind === 'reloaded' && 'nightLost' in e && e.nightLost === true
+
+/**
  * Look, round thirteen: what a waking turns the eye to (WAKE_TURN): the bunker door, the strongpoint, or the
  * station's lit window (station.security drawn facing +z, its staffed light off its middle).
  */
@@ -1411,6 +1417,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     glints,
     opening: null,
     wakeAt: wakeAtOf(level, b),
+    ...(happened.some(nightLost) ? { again: true as const } : {}),
     holds: level.relays.flatMap((r, i) => {
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
