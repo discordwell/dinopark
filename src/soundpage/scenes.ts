@@ -58,7 +58,7 @@ export function sampleTimeline(sample: Sample): Timeline {
 }
 
 const PENS = [beast(-60, -40, 'stegosaurus'), beast(40, -70, 'velociraptor'), beast(80, 10, 'triceratops'), beast(-90, 30, 'diplodocus'), beast(20, 60, 'tyrannosaurus'), beast(-20, -90, 'gallimimus')]
-const dayScene = (growth: number, guests: number, pens: number, solo?: DayPart): SoundScene => ({ kind: 'day', growth, guests, pens: PENS.slice(0, pens), centre: { x: 0, z: 0 }, span: 240, ...(solo ? { solo } : {}) })
+const dayScene = (growth: number, guests: number, pens: number, solo?: DayPart): SoundScene => ({ kind: 'day', growth, guests, pens: PENS.slice(0, pens), centre: { x: 0, z: 0 }, span: 240, coast: 0.4, ...(solo ? { solo } : {}) })
 
 /** A walk at night: the listener, its surface and the animals about. */
 const nightScene = (player: { x: number; z: number }, surface: 'paving' | 'grass', animals: readonly HeardAnimal[], visitorCenter: { x: number; z: number } | null = null, solo?: NightPart): SoundScene => ({
@@ -198,7 +198,10 @@ const still = (seconds: number, scene: SoundScene): Timeline => ({ seconds, slic
  */
 export const PARTS: Readonly<Record<string, () => Timeline>> = {
   day: () => still(40, dayScene(1, 120, 6)),
-  ...Object.fromEntries((['tune', 'breeze', 'birds', 'crowd', 'calls'] as const).map((part) => [`day:${part}`, () => still(part === 'calls' ? 90 : 40, dayScene(1, 120, 6, part))])),
+  ...Object.fromEntries((['tune', 'breeze', 'birds', 'crowd', 'calls', 'events', 'shore'] as const).map((part) => [`day:${part}`, () => still(part === 'calls' || part === 'events' ? 90 : 40, dayScene(1, 120, 6, part))])),
+  /** Ten minutes of an open park, and the same without the tune: what an hour of the day holds. */
+  'day:ten': () => still(600, dayScene(1, 120, 6)),
+  'day:ten-park': () => still(600, dayScene(1, 120, 6, 'park')),
   night: () => still(40, nightScene({ x: 0, z: 0 }, 'grass', FAR)),
   ...Object.fromEntries((['floor', 'wind', 'insects', 'calls'] as const).map((part) => [`night:${part}`, () => still(part === 'calls' ? 90 : 40, nightScene({ x: 0, z: 0 }, 'grass', FAR, null, part))])),
 }
