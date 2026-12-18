@@ -13,7 +13,7 @@ and it serves one game, never two behind a switch.
 
 **Counts.** By file (28: the 26 source files of `src/game/builder/`, the console, the cards; each
 test goes with its file): **12 stay as they are, 14 stay with a named change, 2 go.** By system
-inside the two big screens (the 36 rows of the second table): **12 stay, 10 change, 14 go.**
+inside the two big screens (the 37 rows of the second table): **12 stay, 11 change, 14 go.**
 
 ## By file
 
@@ -84,6 +84,7 @@ inside the two big screens (the 36 rows of the second table): **12 stay, 10 chan
 | Guests walking a looped route with stops | builder | changes | Guests walk the path to the fronts. |
 | The lab's keepers, the entrance staff | builder | stays | Keepers move to the lanes once lanes exist. |
 | The siren: stun or lethal, the station sent, the team walking (R9, R70) | console | stays | "sirens and their answers ... contain or escape" are kept. The bill grows with the team's walk (04 3.10). |
+| The day clock and its speeds (Pause, Play, Fast) | console | changes | Stays if a day keeps running in ticks with sirens to answer; becomes one "run the day" if a day is `runDay`'s whole (open question 2). |
 | The value's moves with their causes | console | **goes** | No value. |
 | Series B's moment | console | **goes** | Each round opens with its party's letter (art/signs). |
 | The day's report line and its number on the ground (R68) | console | stays | The number becomes the day's breakout bill or guests. |
