@@ -124,7 +124,9 @@ describe('the HUD says where and only what was lost', () => {
     const board = createBoard()
     const marker = (n: number, on: boolean) => ({ kind: on ? 'relayOn' : 'relay', x: 0, y: 0, label: String(n), board: n }) as const
     const at = (on: readonly number[]) => view([], {}, { map: { markers: [marker(2, on.includes(2)), marker(1, on.includes(1)), { kind: 'relay', x: 0, y: 0, label: '' }] } as unknown as HudView['map'] })
-    expect(board.frame(at([]), 0.1)).toBeNull()
+    // Round ten, stranger D: the first take shows the board as it stands, so the count is told at the door.
+    expect(board.frame(at([]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
+    expect(board.frame(at([]), BREACH_HUD.boardSeconds)).toBeNull()
     expect(board.frame(at([]), 0.1)).toBeNull()
     expect(board.frame(at([2]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
     expect(board.frame(at([2]), BREACH_HUD.boardTurnSeconds)).toEqual([{ board: 1, on: false }, { board: 2, on: true }])

@@ -224,15 +224,19 @@ export function createMarks(print: NightPrint): Marks {
           const c = lead.kind === 'fault' ? red : white
           const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
           // Two arms meeting at the point, each a run of square pixels back and out from it. Round ten: behind you it is
-          // doubled (>>), so a player who walked past the relay is turned plainly, not left with one mark at the side.
-          for (let twice = 0; twice < (at.behind ? 2 : 1); twice++)
+          // doubled (>>), so a player who walked past the relay is turned plainly, not left with one mark at the side, and
+          // the inner one beats so the pair reads as live, not as the frame's decoration.
+          const beat = (seconds * LEAD_POINTER.behindHz) % 1 < 0.5 ? 1 : LEAD_POINTER.behindDim
+          for (let twice = 0; twice < (at.behind ? 2 : 1); twice++) {
+            const value = twice === 1 ? beat : 1
             for (let k = 0; k < LEAD_POINTER.arm; k++)
               for (const side of [-1, 1]) {
                 const back = k * LEAD_POINTER.step + twice * LEAD_POINTER.behindGap
                 const qx = px - at.ux * back - at.uy * side * k * LEAD_POINTER.step
                 const qy = py - at.uy * back + at.ux * side * k * LEAD_POINTER.step
-                rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [c[0], c[1], c[2]], [0.5, 0.5, -1e6, 1])
+                rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [value * c[0], value * c[1], value * c[2]], [0.5, 0.5, -1e6, 1])
               }
+          }
         }
       }
       for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
