@@ -73,7 +73,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   let rounds = b.rounds
   // The feel lane (strangers local-3, -4: "about one press in three did not fire"): a press inside the rate is held
   // in hand, one and not a queue, and fires the tick the rate allows. Waking drops it with the rest of your input.
-  const pressed = input.fire || (!waking && before.fireHeld === true)
+  // The feel lane (stranger local-3 put four rounds into a relay's box, "my own hands on the relay looked like a
+  // raptor's claws"): while use is held at a relay both hands are on its handle and the rifle is lowered: no press counts.
+  const atJob = input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null
+  const pressed = !atJob && (input.fire || (!waking && before.fireHeld === true))
   if (pressed && b.armed && player.cooldown > 0) player = { ...player, fireHeld: true }
   // R53: unarmed, the fire key does nothing.
   if (pressed && b.armed && player.cooldown === 0) {

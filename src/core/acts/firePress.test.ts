@@ -67,3 +67,39 @@ describe('every press fires, or says why not', () => {
     expect(dry).toEqual([RATE_TICKS])
   })
 })
+
+/**
+ * The feel lane, round one, step 5 (stranger local-3: "in the red light my own hands on the relay looked like a
+ * raptor's claws, and I put four rounds into the box"): while use is held at a relay, both hands are on its handle and
+ * the rifle is lowered: a press does not fire, and is not held for later.
+ */
+describe('the relay box takes no rounds by mistake', () => {
+  const relay = level.relays[0]!
+  const atRelay = (): BreachAct => {
+    const a = armed(10)
+    return { ...a, breach: { ...a.breach, player: { ...a.breach.player, at: { x: relay.box.x + 1, z: relay.box.z }, yaw: Math.PI / 2 } } }
+  }
+  const run = (act: BreachAct, inputs: readonly Partial<FirstPersonInput>[]): { act: BreachAct; kinds: string[][] } => {
+    let state = act
+    const kinds: string[][] = []
+    for (const input of inputs) {
+      const next = advanceBreach(state, { ...IDLE_INPUT, ...input })
+      if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+      kinds.push(next.events.map((e) => e.kind))
+      state = next.state
+    }
+    return { act: state, kinds }
+  }
+  test('holding use at a relay, a press of fire does not fire and spends nothing', () => {
+    const { act, kinds } = run(atRelay(), [{ use: true }, { use: true, fire: true }, { use: true }, { use: true, fire: true }, { use: true }])
+    expect(kinds.flat()).not.toContain('shot')
+    expect(act.breach.rounds).toBe(10)
+    expect(act.breach.relayProgress[0]).toBeGreaterThan(0)
+  })
+  test('a press made at the relay is not held for when you let go; a press after you let go fires', () => {
+    const held = run(atRelay(), [{ use: true, fire: true }, ...Array.from({ length: RATE_TICKS + 2 }, () => ({}))])
+    expect(held.kinds.flat()).not.toContain('shot')
+    const after = run(atRelay(), [{ use: true }, {}, { fire: true }])
+    expect(after.kinds[2]).toContain('shot')
+  })
+})
