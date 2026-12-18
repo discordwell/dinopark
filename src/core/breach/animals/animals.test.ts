@@ -43,7 +43,6 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     walkedCells: 0,
     doorGrace: false,
     lit: false,
-    companion: null,
     ...over,
     // These tests were written before the truce (R43): every animal is hostile unless a test says otherwise.
     attention: over.attention ?? (over.actors ?? []).map(() => HOSTILE),

@@ -10,8 +10,6 @@ import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { cellOfWorld } from '../ids.ts'
 import { nextOpeningInput, towardCell } from './breachBot.ts'
-import { COMPANION } from '../data/breach.ts'
-import { BOT } from '../data/bot.ts'
 
 export type PlaytestStep =
   /** Walk to this cell (its centre). */
@@ -53,17 +51,17 @@ function done(act: BreachAct, step: PlaytestStep): boolean {
   }
 }
 
-function input(act: BreachAct, step: PlaytestStep, crowded: boolean) {
+function input(act: BreachAct, step: PlaytestStep) {
   switch (step.kind) {
     case 'goTo':
-      return towardCell(act, step.cell, 'cell', SCRIPT_SKILL, crowded)
+      return towardCell(act, step.cell, 'cell', SCRIPT_SKILL)
     case 'restore': {
       const relay = act.level.relays.find((r) => r.id === step.relay)
       if (!relay) throw new Error(`playScript: no relay ${step.relay}`)
-      return towardCell(act, relay.cell, 'relay', SCRIPT_SKILL, crowded)
+      return towardCell(act, relay.cell, 'relay', SCRIPT_SKILL)
     }
     case 'enterStation':
-      return towardCell(act, step.cell, 'station', SCRIPT_SKILL, crowded)
+      return towardCell(act, step.cell, 'station', SCRIPT_SKILL)
   }
 }
 
@@ -72,16 +70,12 @@ export function playScript(act: BreachAct, steps: readonly PlaytestStep[], maxTi
   let step = 0
   let ticks = 0
   const events: PlaytestEvent[] = []
-  // R62: walking off the companion clock, as the skilled player does (breachBot walkOffClock).
-  let crowded = false
   for (;;) {
     // R51: the opening scene comes first, played as the skilled player plays it.
     const opening = state.breach.opening !== null
     while (!opening && step < steps.length && done(state, steps[step] as PlaytestStep)) step++
     if (step >= steps.length || ticks >= maxTicks) break
-    const c = state.breach.companion.seconds
-    crowded = state.breach.party.length > 0 && (c >= COMPANION.warnSeconds * 0.5 || (crowded && c > BOT.crowdedUntilSeconds))
-    const next = advanceBreach(state, opening ? nextOpeningInput(state) : input(state, steps[step] as PlaytestStep, crowded))
+    const next = advanceBreach(state, opening ? nextOpeningInput(state) : input(state, steps[step] as PlaytestStep))
     if (!next.ok) throw new Error(`playScript: step ${step} refused: ${JSON.stringify(next.refusal)}`)
     if (next.state.act !== 'breach') throw new Error(`playScript: the breach ended at step ${step}`)
     ticks++

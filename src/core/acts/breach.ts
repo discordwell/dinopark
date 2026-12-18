@@ -16,7 +16,7 @@ import { fedAt, playerDied, reload, resolveHits } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, hornsWhenOn, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
-import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
+import { waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { AMMO, DOOR, HOLDS, MAP, PLAYER, SECOND_DEATH, SHOT_RADIUS, WAKE } from '../data/breach.ts'
@@ -131,11 +131,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, useHeld: input.use }
 
-  // ---- R55, R62: the party walks your trail; the companion clock
+  // ---- R108: you do not see the detail. Nobody walks your trail and no companion clock runs: the
+  // members with you (`withYou`) are lives that take a lethal hit for you (r84), seen only then.
   const lit = litAt(level, b.relaysOn, player.at)
-  const walked = stepParty(b, player, distance(before.at, player.at) > 1e-9, relay !== null)
-  const clock = tickClock(level, b, player, walked.party, lit)
-  b = { ...b, ...walked, companion: clock.clock }
 
   // ---- the animals and the headline (unit breach-animals)
   const fed = fedAt(b)
@@ -155,9 +153,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace: doorGrace || waking,
     ...(fed.size > 0 ? { fed } : {}),
     lit,
-    companion: clock.signal,
-    // R77: at the first break, until a member has stepped in, the first leap at you is theirs.
-    stepIn: { armed: clock.clock.breaks === 1 && (clock.clock.fallOn ?? null) === null && b.withYou.length > 0, fallOn: clock.clock.fallOn ?? null },
   })
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
@@ -170,7 +165,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (actor !== undefined && now.state === 'warning' && was === 'ignoring' && distance(actor.at, b.player.at) <= MAP.warningLowersMetres) warnedNear = true
   })
   b = { ...b, actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
-  if (animals.fallOn !== null) b = { ...b, companion: { ...b.companion, fallOn: animals.fallOn } }
   events.push(...animals.events)
 
   // ---- the detail as lives (r84 to r87); alone, a hit kills you and you reload (r86, R12)
