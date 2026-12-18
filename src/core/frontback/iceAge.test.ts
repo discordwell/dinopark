@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { ICE_AGE } from '../data/frontBack.ts'
-import { act, type Action } from './actions.ts'
+import { ADVISOR, ICE_AGE } from '../data/frontBack.ts'
+import { act, stakeCorners, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
 import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
 import { morningAfter } from './morning.ts'
-import { KIND, occupiedRoom, squareCells, type FbPark } from './park.ts'
+import { KIND, W, occupiedRoom, squareCells, xOf, type FbPark } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
-import { stakeClick } from './players.ts'
+import { PLAYER, advice, advise, newMemo, stakeClick, zonePlan } from './players.ts'
+import { mendedReading, preview } from './hand.ts'
+import { iceAge } from './view.ts'
 import { readPark } from './rules.ts'
 
 const ok = (p: FbPark, a: Action): FbPark => {
@@ -48,10 +50,67 @@ describe('the Ice Age project (04 8.1)', () => {
     const p = ipo()
     const a = stakeClick(p)!
     const after = ok(p, a)
-    expect(after.plots).toEqual([{ id: p.nextId, part: 0, corner: (a as { corner: number }).corner, side: ICE_AGE.parts[0] }])
+    expect(after.plots).toEqual([{ id: p.nextId, part: 0, corner: (a as { corner: number }).corner, side: ICE_AGE.parts[0], day: p.day + 1 }])
     expect(after.cashM).toBeCloseTo(p.cashM - ICE_AGE.stakeM)
     for (const c of squareCells(after.plots[0]!.corner, after.plots[0]!.side)!) expect(after.kind[c]).toBe(KIND.plot)
     expect(act(after, a)).toMatchObject({ ok: false, refusal: { code: 'occupied' } })
+  })
+})
+
+describe('one zone (R128 (1))', () => {
+  const touching = (park: FbPark, corner: number): boolean => {
+    const side = nextPart(park)!
+    return squareCells(corner, side)!.some((c) => [c - 1, c + 1, c - W, c + W].some((n) => n >= 0 && n < park.kind.length && Math.abs(xOf(n) - xOf(c)) <= 1 && park.kind[n] === KIND.plot))
+  }
+
+  it('takes a later part only where it shares an edge with a part staked, and refuses one apart as off the site', () => {
+    const first = ok(ipo(), stakeClick(ipo())!)
+    const corners = stakeCorners(first)
+    expect(corners.length).toBeGreaterThan(0)
+    for (const c of corners) expect(touching(first, c)).toBe(true)
+    // A part the rule alone refuses: free project ground, away from the zone.
+    const side = nextPart(first)!
+    const apart = Array.from({ length: first.kind.length }, (_, c) => c).find((c) => !touching(first, c) && withTable({ oneZone: false }, () => act(first, { type: 'stake', corner: c }).ok))
+    expect(apart).toBeDefined()
+    expect(act(first, { type: 'stake', corner: apart! })).toEqual({ ok: false, refusal: { code: 'off-site' } })
+    expect(iceAge(first).corners).toEqual(corners)
+    expect(squareCells(corners[0]!, side)).not.toBeNull()
+  })
+
+  it('is staked by the scripted players as one place: every part joined to the first', () => {
+    for (const player of ['follower', 'optimiser', 'careful'] as const) {
+      const cut = playGame(1, player).park
+      const plots = new Set(cut.plots.flatMap((x) => squareCells(x.corner, x.side)!))
+      const seen = new Set([...plots].slice(0, 1))
+      for (const c of seen) for (const n of [c - 1, c + 1, c - W, c + W]) if (plots.has(n) && Math.abs(xOf(n) - xOf(c)) <= 1) seen.add(n)
+      expect(seen.size, player).toBe(plots.size)
+    }
+  })
+
+  it('has the players keep the ground they mean for it: no pen or building stands on a planned part', () => {
+    const p = ipo()
+    const plan = zonePlan(p)
+    expect(plan.length).toBe(ICE_AGE.parts.length)
+    const planned = new Set(plan.flatMap((c, i) => squareCells(c, ICE_AGE.parts[i]!)!))
+    let park = p
+    const memo = newMemo()
+    for (let n = 0; n < 12; n++) {
+      const a = PLAYER.optimiser(park, memo)
+      if (!a || a.type === 'stake') break
+      park = ok(park, a)
+    }
+    // The ways the rules lay may cross it; what the player stands is kept off it.
+    expect(park.pens.length).toBeGreaterThan(p.pens.length)
+    for (const c of planned) expect([KIND.pen, KIND.building]).not.toContain(park.kind[c])
+  })
+})
+
+describe("the advisor's pace on the project (round four, step 4)", () => {
+  it('names no more than ADVISOR.partsADay parts on one day (the follower staked every part up to the cut in one breath)', () => {
+    const perDay = new Map<number, number>()
+    playGame(1, 'follower', (before, a) => { if (a.type === 'stake') perDay.set(before.day + 1, (perDay.get(before.day + 1) ?? 0) + 1) })
+    expect(perDay.size).toBeGreaterThan(0)
+    for (const n of perDay.values()) expect(n).toBeLessThanOrEqual(ADVISOR.partsADay)
   })
 })
 
@@ -143,7 +202,7 @@ describe('the morning after (04 8.5)', () => {
     const { at } = stakeToCut(ipo())
     const m = night(at)
     expect(m.day).toBe(at.day)
-    expect(m.deadline).toBe(at.deadline)
+    expect(m.deadline).toBe(Math.max(at.deadline, at.day + ICE_AGE.morningDays))
     expect(m.attack).toMatchObject({ ending: 'contain' })
     const r = readPark(m)
     for (const id of m.broken) expect(r.pens.find((x) => x.pen.id === id)).toMatchObject({ broken: true, stars: 0, guests: 0 })
@@ -162,6 +221,42 @@ describe('the morning after (04 8.5)', () => {
     expect(kept.length).toBeGreaterThan(0)
     const after = runDay(m).park
     for (const id of kept) expect(after.broken).not.toContain(id)
+  })
+
+  it('puts the bell two days ahead when the cut came nearer it than that (R128 (2)), and decides a day late no sooner', () => {
+    const { at } = stakeToCut(ipo())
+    const last = { ...at, deadline: at.day + 1 }
+    const m = morningAfter(last, { ending: 'contain', broken: last.pens.map((p) => p.id), fallen: [] })
+    expect(m.deadline).toBe(at.day + ICE_AGE.morningDays)
+    const day1 = runDay(m)
+    expect(day1.report.verdict).toBe('running')
+    // A cut in the day late of a near miss: the verdict waits for the moved bell too.
+    const late = morningAfter({ ...last, late: true }, { ending: 'contain', broken: last.pens.map((p) => p.id), fallen: [] })
+    expect(runDay(late).report.verdict).toBe('running')
+    expect(runDay(runDay(late).park).report.verdict).not.toBe('running')
+  })
+
+  it('has the advisor count a pen that mends by itself as mended, and name no new animal while one mends (R128 (3): the follower bought a gallimimus at once on seed 1)', () => {
+    const cut = playGame(1, 'follower').park
+    const m = morningAfter(cut, { ending: 'contain', broken: cut.pens.map((p) => p.id), fallen: [] })
+    expect(readPark(m).counted).toBe(0)
+    expect(mendedReading(m).counted).toBeGreaterThan(0)
+    expect(advise(m).kind).not.toBe('animal')
+    expect(advise(m).kind).not.toBe('no-room')
+    // A broken pen that lacks its keeper is his first need, with the yard that keeps it (found by
+    // playing: read by stars, a yard never fed a broken pen, so the need had no click).
+    let starved: FbPark | null = null
+    for (const yard of m.buildings.filter((b) => b.kind === 'yard')) {
+      for (let c = 0; c < m.kind.length && !starved; c++) {
+        const o = act({ ...m, cashM: 1000 }, { type: 'move', id: yard.id, corner: c, turn: 'east' })
+        if (o.ok && readPark(o.park).pens.some((p) => p.broken && p.lack === 'bowl')) starved = { ...o.park, cashM: 40 }
+      }
+    }
+    const lacking = readPark(starved!).pens.filter((p) => p.broken && p.lack === 'bowl').map((p) => p.pen.id)
+    const a = advice(starved!)
+    expect(a.need.kind).toBe('bowl')
+    expect(lacking).toContain((a.need as { pen: number }).pen)
+    expect(preview(starved!, a.click!)).toMatchObject({ ok: true, feeds: expect.arrayContaining([(a.need as { pen: number }).pen]) })
   })
 
   it('a sold broken pen leaves the broken list, and no scripted player sells a pen only for being broken (found by playing: the optimiser sold all nine)', () => {

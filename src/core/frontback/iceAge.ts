@@ -7,7 +7,7 @@
  * the screen shows the parts asked and staked, never N.
  */
 import { FB_SPECIES, ICE_AGE, ROUNDS } from '../data/frontBack.ts'
-import { buildingsOf, doorOf, inParcel, isLane, isPath, xOf, type Attack, type FbPark, type ParcelOf, type Security } from './park.ts'
+import { KIND, buildingsOf, cellOf, doorOf, inParcel, isLane, isPath, xOf, yOf, type Attack, type FbPark, type ParcelOf, type Security } from './park.ts'
 import { readPark } from './rules.ts'
 import { stepsFrom } from './ways.ts'
 
@@ -15,6 +15,19 @@ import { stepsFrom } from './ways.ts'
 export const ICE_AGE_FROM = ROUNDS[ICE_AGE.round - 1]!.maxX + 1
 /** Where a part may be staked: the last parcel, or (ICE_AGE.lastParcelOnly off) the whole open site. */
 export const onProjectGround = (park: ParcelOf, c: number): boolean => c >= 0 && inParcel(park, c) && (!ICE_AGE.lastParcelOnly || xOf(c) >= ICE_AGE_FROM)
+
+/**
+ * R128 (1), one zone: true when a square of `side` at `corner` shares an edge with a part already
+ * staked (a cell of it beside a plot's cell, north, south, east or west).
+ */
+export function touchesZone(park: FbPark, corner: number, side: number): boolean {
+  const x0 = xOf(corner), y0 = yOf(corner)
+  const plot = (x: number, y: number): boolean => { const c = cellOf(x, y); return c >= 0 && park.kind[c] === KIND.plot }
+  for (let i = 0; i < side; i++) {
+    if (plot(x0 + i, y0 - 1) || plot(x0 + i, y0 + side) || plot(x0 - 1, y0 + i) || plot(x0 + side, y0 + i)) return true
+  }
+  return false
+}
 
 /** 04 8.1: the project opens in its round once the park has ICE_AGE.pens pens, and stays open. */
 export const projectOpens = (park: FbPark): boolean => park.project || (park.round === ICE_AGE.round && park.pens.length >= ICE_AGE.pens)

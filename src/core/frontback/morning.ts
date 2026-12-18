@@ -4,6 +4,7 @@
  * mammoths still land." One function from the park at the cut and what the night reports to the park
  * the same rules then run on to the bell.
  */
+import { ICE_AGE } from '../data/frontBack.ts'
 import { draftOf, occupiedRoom, type FbPark } from './park.ts'
 import { nightAhead } from './iceAge.ts'
 
@@ -18,14 +19,17 @@ export interface NightReport {
 
 /**
  * The park the morning after the cut. The night takes no day from the calendar: the morning is the
- * build of the same day the cut came in, so the bell is as far ahead as it was (at a cut at the bell
- * the build is over and the morning only records the night). Contain and escape give the same morning;
+ * build of the same day the cut came in. The bell is ICE_AGE.morningDays ahead or as far as it was,
+ * whichever is more (R128 (2)); at a cut at the bell the build is over and the morning only records
+ * the night. Contain and escape give the same morning;
  * the ending is kept on the attack for the screen.
  */
 export function morningAfter(park: FbPark, night: NightReport): FbPark {
   if (!nightAhead(park)) throw new Error('the morning comes only after a cut whose night is ahead')
   const draft = draftOf(park)
   draft.attack = { ...park.attack!, ending: night.ending }
+  // R128 (2): the bell waits for the mending, ICE_AGE.morningDays ahead or as far as it was.
+  if (!park.over) draft.deadline = Math.max(park.deadline, park.day + ICE_AGE.morningDays)
   const pens = new Set(park.pens.map((p) => p.id))
   draft.broken = [...new Set([...park.broken, ...night.broken.filter((id) => pens.has(id))])].sort((a, b) => a - b)
   // Each is named at the building they waited in, or the room the player sat in when they were with the player.
