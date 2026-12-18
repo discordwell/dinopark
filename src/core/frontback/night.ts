@@ -30,8 +30,6 @@ import { memberId, penId, viewId } from '../ids.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
-import { postedOf, siteOf } from './band.ts'
-import { cutOf } from './cut.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
 import { KIND, N, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
@@ -209,23 +207,19 @@ export function nightOf(park: FbPark, seed: Seed): Cut {
  * What the night reports back to the morning (morning.ts), read from the night as it is today: the
  * level's animals that were out (loose, or the headline's), by pen, but a pen behind a moat, which
  * holds its animal all night (05 section 5); and the detail the ending card says died or were culled,
- * each at their station: where they waited in the night (the level's stations stand on a cell of
- * their building's footprint), or for a man the cut cut off, the station the player built that 05's
- * rule 3 posts him at; -1 for the one in the room and those with the player.
+ * each at the station they waited in (the level's stations stand on a cell of their building's
+ * footprint: a man 05's rule 3 cuts off waits at his, so he is named there), or -1 when they were
+ * with the player or died in the cull, whom the morning names at the control room (R130).
  */
 export function nightReportOf(park: FbPark, level: BreachLevel, card: EndingCard): NightReport {
   const moat = new Set(park.pens.filter((p) => p.fence === 'moat').map((p) => p.id))
   const broken = [...new Set(level.animals.filter((a) => a.state !== 'held' && !moat.has(a.pen as number)).map((a) => a.pen as number))]
   const buildingAt = (c: number): number => park.buildings.find((b) => squareCells(b.corner, BUILDING_SIDE)!.includes(c))?.id ?? -1
-  const cutOff = level.detail.culled.filter((m) => m !== level.detail.inRoom)
-  const posts = cutOff.length ? postedOf(siteOf(cutOf(park), level.detail.culled.length, level.detail.inRoom !== null)) : []
   const fallen = card.fates
     .filter((f) => f.fate === 'died' || f.fate === 'culled')
     .map((f) => {
       const station = level.stations.find((s) => s.waiting.includes(f.member))
-      if (station) return { name: f.name, building: buildingAt(station.cell) }
-      const post = f.fate === 'culled' ? posts[cutOff.indexOf(f.member)] : undefined
-      return { name: f.name, building: post === undefined ? -1 : buildingAt(post) }
+      return { name: f.name, building: station ? buildingAt(station.cell) : -1 }
     })
   return { ending: card.ending, broken, fallen }
 }
