@@ -9,7 +9,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
-import { breachScenery } from '../../src/core/view/firstPersonView.ts'
+import { breachView } from '../../src/core/view/firstPersonView.ts'
 import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { driveBuild, root } from '../drive.ts'
 import { armedNight } from './night.ts'
@@ -22,11 +22,14 @@ await mkdir(out, { recursive: true })
 /** The game's mark, and the candidates drawn in its place. */
 const MARKS: Record<string, string> = {
   game: '',
-  'dot5-outline': '.fp-hud .cross{width:5px;height:5px;margin:-2px 0 0 -2px;opacity:1;box-shadow:0 0 0 1px #000}',
+  'dot5-outline': '.fp-hud .cross{width:5px!important;height:5px!important;margin:-2px 0 0 -2px!important;opacity:1!important;box-shadow:0 0 0 1px #000!important}',
   'cross-outline':
-    '.fp-hud .cross{width:2px;height:2px;margin:-1px 0 0 -1px;opacity:1;background:transparent;box-shadow:0 -5px 0 0 var(--copy),0 -8px 0 0 var(--copy),0 5px 0 0 var(--copy),0 8px 0 0 var(--copy),-5px 0 0 0 var(--copy),-8px 0 0 0 var(--copy),5px 0 0 0 var(--copy),8px 0 0 0 var(--copy)}' +
-    '.fp-hud .cross::before{content:"";position:absolute;left:-1px;top:-1px;width:4px;height:4px;background:var(--copy);outline:1px solid #000}',
-  'ring-outline': '.fp-hud .cross{width:9px;height:9px;margin:-5px 0 0 -5px;opacity:1;background:transparent;border:2px solid var(--copy);border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000}',
+    // Four ticks 6 px long, 2 px wide, a 4 px gap round the middle, each outlined in black (drop shadows of the ticks).
+    '.fp-hud .cross{width:2px!important;height:2px!important;margin:-1px 0 0 -1px!important;opacity:1!important;background:transparent!important;box-shadow:none!important}' +
+    '.fp-hud .cross::before,.fp-hud .cross::after{content:"";position:absolute;background:var(--copy);outline:1px solid #000}' +
+    '.fp-hud .cross::before{left:0;top:-10px;width:2px;height:22px;background:linear-gradient(var(--copy) 0 6px,transparent 6px 16px,var(--copy) 16px);outline:none;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 0 #000)}' +
+    '.fp-hud .cross::after{top:0;left:-10px;height:2px;width:22px;background:linear-gradient(90deg,var(--copy) 0 6px,transparent 6px 16px,var(--copy) 16px);outline:none;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 0 #000)}',
+  'ring-outline': '.fp-hud .cross{width:9px!important;height:9px!important;margin:-6px 0 0 -6px!important;opacity:1!important;background:transparent!important;border:2px solid var(--copy);border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000!important}',
 }
 
 const yawTo = (from: { x: number; z: number }, to: { x: number; z: number }): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
@@ -34,18 +37,20 @@ const yawTo = (from: { x: number; z: number }, to: { x: number; z: number }): nu
 function views(act: BreachAct): { name: string; eye: { x: number; z: number; y: number; yaw: number; pitch: number } | null; keys?: string[] }[] {
   const p = act.breach.player
   const m = act.level.cellWorldMetres
-  const lamps = breachScenery(act.level, act.park as never, act.risk).entities.filter((e) => e.asset === 'prop.lamp')
-  const lamp = lamps.sort((a, b) => Math.hypot(a.at.x - p.at.x, a.at.z - p.at.z) - Math.hypot(b.at.x - p.at.x, b.at.z - p.at.z))[0]!
+  // The nearest lamp the night has lit.
+  const lamps = breachView(act, []).lamps.filter((l) => l.on && !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
+  const lamp = lamps.sort((a, b) => Math.hypot(a.at.x - p.at.x, a.at.z - p.at.z) - Math.hypot(b.at.x - p.at.x, b.at.z - p.at.z))[0] ?? { at: { x: p.at.x, y: 6.2, z: p.at.z - 10 } }
   const station = act.level.stations.find((s) => !s.dark && s.poweredBy === undefined) ?? act.level.stations[0]!
   const sAt = cellCentreWorld(station.cell, m)
   const from = (to: { x: number; z: number }, metres: number) => ({ x: to.x + metres * Math.SQRT1_2, z: to.z + metres * Math.SQRT1_2 })
   const lampFrom = from(lamp.at, 6)
   const stationFrom = from(sAt, 12)
   return [
-    { name: 'dark-ground', eye: { x: p.at.x, z: p.at.z, y: 1.65, yaw: p.yaw + Math.PI, pitch: -0.25 } },
-    { name: 'dark-sky', eye: { x: p.at.x, z: p.at.z, y: 1.65, yaw: p.yaw + Math.PI, pitch: 0.2 } },
+    // Out over the park the way the night starts you facing, down at the ground and up at the dark above the trees.
+    { name: 'dark-ground', eye: { x: p.at.x, z: p.at.z, y: 1.65, yaw: p.yaw, pitch: -0.12 } },
+    { name: 'dark-sky', eye: { x: p.at.x, z: p.at.z, y: 1.65, yaw: p.yaw, pitch: 0.25 } },
     { name: 'lamp-pool', eye: { ...lampFrom, y: 1.65, yaw: yawTo(lampFrom, lamp.at), pitch: Math.atan2(-1.65, 6) } },
-    { name: 'lamp-head', eye: { ...lampFrom, y: 1.65, yaw: yawTo(lampFrom, lamp.at), pitch: Math.atan2(6.2 - 1.65, 6) } },
+    { name: 'lamp-head', eye: { ...lampFrom, y: 1.65, yaw: yawTo(lampFrom, lamp.at), pitch: Math.atan2(lamp.at.y - 1.65, 6) } },
     { name: 'station-front', eye: { ...stationFrom, y: 1.65, yaw: yawTo(stationFrom, sAt), pitch: 0 } },
     { name: 'flare', eye: null, keys: ['KeyF'] },
     { name: 'map-up', eye: null, keys: ['KeyM'] },
