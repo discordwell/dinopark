@@ -11,21 +11,32 @@ import { applyCommand, checkCommand, eachCost } from '../park/commands.ts'
 import { regulationOverlay } from '../park/regulation.ts'
 import { neighbours, penCells } from '../park/footprint.ts'
 import { walkCheck } from '../park/facts.ts'
+import { walkedAgain } from '../park/loop.ts'
+import type { Exhibit } from './moments.ts'
+import { ipoShare } from './funding.ts'
 import { rateWith } from './rate.ts'
 import { shownValue } from './shown.ts'
 
 const moved = (a: number, b: number): boolean => Math.abs(a - b) > 1e-9
 
-/** The cause of a view's (or a glass tunnel's) change: the largest of what its new moment did. */
-function viewCause(before: Ratings, after: Ratings): ValueCause {
+/**
+ * The cause of a view's (or a glass tunnel's) change: the largest of what its new moment did. A
+ * fear fit that fell is the cause only of a value that fell (the builder lane saw a deck that raised
+ * the value labelled "too scary").
+ */
+function viewCause(before: Ratings, after: Ratings, rose: boolean): ValueCause {
   if (after.multiple > before.multiple + 1e-9) return 'scarier'
   const fresh = after.moments.find((m) => !before.moments.some((b) => b.view === m.view))
-  if (after.fearFit < before.fearFit - 1e-9) return after.fearBand === 'tooTame' ? 'tooTame' : 'tooScary'
+  if (!rose && after.fearFit < before.fearFit - 1e-9) return after.fearBand === 'tooTame' ? 'tooTame' : 'tooScary'
   if (after.guestsPerDay <= before.guestsPerDay + 1e-9 && after.appeal > before.appeal) return 'turnedAway'
   if (!fresh) return 'order'
   if (fresh.novelty < 1) return 'seenBefore'
   return fresh.gap === 'inside' || fresh.gap === 'fence' ? 'closer' : 'fartherOff'
 }
+
+/** The pens no moment sees yet, as exhibits at their fence. */
+const unseenExhibits = (park: ParkState, rated: Ratings): Exhibit[] =>
+  park.pens.filter((p) => !rated.moments.some((m) => m.pen === p.id)).map((p) => ({ species: p.species, pen: p.id }))
 
 /** R75: the cheapest platform at `pen`'s fence the builder takes, with its spur and any station a spur out of reach needs; null when none stands. */
 function cheapestPlatformM(park: ParkState, risk: RiskRecord, pen: PenState): number | null {
@@ -61,14 +72,20 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
   const wasWhole = walkCheck(park).ok
   const isWhole = walkCheck(after).ok
   if (wasWhole && !isWhole) return change('walkBroken')
-  if (!wasWhole && isWhole && next.moments.length > 0) return change('walkDone')
+  // A walk finished the long way round can cost more than the moments it opens: then say why.
+  if (!wasWhole && isWhole && next.moments.length > 0) return change(deltaM < 0 && next.lulls.length > 0 ? 'longWalk' : 'walkDone')
   switch (command.kind) {
     case 'placePen': {
       const pen = after.pens.find((p) => !park.pens.some((q) => q.id === p.id))
       if (!pen || next.moments.some((m) => m.pen === pen.id)) return change(next.multiple > before.multiple ? 'scarier' : 'price')
-      // What the same pen would be worth seen from a platform at its fence, the platform paid for.
-      const seen = rateWith(after, afterRisk, { exhibits: [{ species: pen.species, pen: pen.id }] }).valuationM - eachCost('platform')
-      return { ...change('outOfSight', seen - before.valuationM), seenCostM: cheapestPlatformM(after, afterRisk, pen) }
+      // What the same pen would add seen from a platform at its fence, the platform paid for, to the
+      // park as it will be seen: the pens nobody sees yet (the demo pen before the walk is laid) are
+      // seen on both sides, so the new animal is not charged with the whole park's running costs (R84).
+      const waiting = unseenExhibits(park, before)
+      // Measured as the gauge measures (R76): the drill and the seat by the headline included.
+      const seen = (rateWith(after, afterRisk, { exhibits: [...waiting, { species: pen.species, pen: pen.id }] }).valuationM - eachCost('platform')) * ipoShare(after, afterRisk)
+      const without = (waiting.length === 0 ? before.valuationM : rateWith(park, risk, { exhibits: waiting }).valuationM) * ipoShare(park, risk)
+      return { ...change('outOfSight', seen - without), seenCostM: cheapestPlatformM(after, afterRisk, pen) }
     }
     case 'setTier': {
       const was = park.pens.find((p) => p.id === command.pen)?.tier ?? command.tier
@@ -78,12 +95,20 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
       return change(next.profitM > 0 ? 'upkeep' : 'price')
     case 'placeView':
     case 'placeGlass':
-      return change(viewCause(before, next))
+      return change(viewCause(before, next, deltaM > 0))
     case 'extendWalk':
     case 'trimWalk':
-      return change(next.lulls.length > before.lulls.length ? 'longWalk' : 'price')
+      if (next.lulls.length > before.lulls.length) return change('longWalk')
+      // R85: a join that saves the guests a walk back.
+      return change(isWhole && walkedAgain(after.walk) < walkedAgain(park.walk) ? 'loop' : 'price')
     case 'orderStops':
       return change('order')
+    // R39: a command center that watches the headline is a seat beside it (and the drill shorter): closer.
+    case 'placeBuilding':
+      return change(deltaM > 0 ? 'closer' : 'price')
+    // R39: a seat by the headline is worth the seat's share at the bell; leaving it costs that.
+    case 'occupy':
+      return change(deltaM >= 0 ? 'closer' : 'fartherOff')
     case 'remove':
       return change(moved(next.multiple, before.multiple) ? (next.multiple > before.multiple ? 'scarier' : 'outOfSight') : 'price')
     default:

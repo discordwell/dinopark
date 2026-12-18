@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 import type { OperationsAct } from '../../contract/game.ts'
 import type { OpenPark } from '../../contract/park.ts'
 import { LOOSE_RISK } from '../data/advisor.ts'
-import { STUN } from '../data/operations.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { alarmId, cellX, cellY, seedOf, tickOf } from '../ids.ts'
@@ -69,16 +68,36 @@ describe('R70: a small breakout is seen', () => {
       const act = looseAt(pen, park)
       const said = consoleAdvice(act).text
       const who = atRisk(act.park, pen.id)
-      expect(who.member !== null).toBe(SPECIES[pen.species].breach.strength >= STUN.injuryStrength)
+      // R86: every stun sends the station's member, whatever the animal.
+      expect(who.member).not.toBeNull()
       expect(said).not.toMatch(/\{|\}/)
       if (who.guests !== null) guests++
       if (who.member !== null) keeper++
       expect(said.includes('keeper')).toBe(who.member !== null)
       expect(said.includes('Guests')).toBe(who.guests !== null)
-      if (who.guests === null && who.member === null) expect(said).toContain(LOOSE_RISK.nobody)
+      expect(said).not.toContain('Nobody')
+      const costs = consoleView(act, []).alarms[0]?.costs
+      expect(costs?.incidentM).toBeGreaterThan(0)
+      expect(costs?.killM).toBeGreaterThan(0)
+      expect(costs?.injuryChance).toBeGreaterThan(0)
       expect(consoleView(act, []).alarms[0]?.atRisk).toEqual(who)
     }
     expect(guests).toBeGreaterThan(0)
     expect(keeper).toBeGreaterThan(0)
+  })
+
+  it('R86: with no member left to send, the siren says what lethal costs (it said "Nobody\u2019s in reach yet")', () => {
+    // Only the first member, who stays beside you: no station is staffed and a stun has nobody to send.
+    const alone: OpenPark = { ...opening, detail: opening.detail.slice(0, 1) }
+    let said = 0
+    for (const pen of thrill.pens) {
+      const act = looseAt(pen, alone)
+      const who = atRisk(act.park, pen.id)
+      expect(who.member).toBeNull()
+      if (who.guests !== null) continue
+      expect(consoleAdvice(act).text).toContain(LOOSE_RISK.animal)
+      said++
+    }
+    expect(said).toBeGreaterThan(0)
   })
 })

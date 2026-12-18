@@ -8,6 +8,7 @@
 //   e5    hold E for 5 s
 //   look  just photograph
 //   kDigit2  press a key once (by KeyboardEvent.code); t5  let 5 s of game clock pass
+//   C+ ... C-  hold a key (C, crouch) down across the moves between
 //   c640,400  click the mouse at that point of the 960x540 page (the IPO card's button, say)
 // With --every s, a frame is also saved every s seconds of a held key. The game clock moves only
 // through window.__dino.step (?headless=1); input goes in as browser keyboard and mouse events.
@@ -81,6 +82,13 @@ await driveBuild(3600, async (page, url) => {
       await page.evaluate(() => window.__dino!.step(0.2))
       clock += 0.2
       await shot(move)
+      continue
+    }
+    // C+ holds a key down (C crouches) until C- lets it go, across the moves between.
+    const toggle = /^([A-Z])([+-])$/.exec(move)
+    if (toggle) {
+      if (toggle[2] === '+') await page.keyboard.down(`Key${toggle[1]}`)
+      else await page.keyboard.up(`Key${toggle[1]}`)
       continue
     }
     const click = /^c(\d+),(\d+)$/.exec(move)

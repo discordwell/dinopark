@@ -2,7 +2,7 @@
 import type { OperationsAct } from '../../contract/game.ts'
 import type { ConsoleCommand, StandingOrders } from '../../contract/operations.ts'
 import type { Rounds } from '../../contract/park.ts'
-import { STUN } from '../data/operations.ts'
+import { STANDING_ORDERS } from '../data/operations.ts'
 import { SPECIES } from '../data/species.ts'
 import { routeSteps, teamRoute } from './response.ts'
 
@@ -27,7 +27,7 @@ export function ordersToCommand(act: OperationsAct, orders: StandingOrders): Con
     if (best === null) return null
     const pen = park.pens.find((p) => p.id === alarm.pen)
     const strength = pen ? SPECIES[pen.species].breach.strength : 0
-    const rounds: Rounds = orders.rounds === 'stunUnlessStrength3' ? (strength >= STUN.injuryStrength ? 'lethal' : 'stun') : orders.rounds
+    const rounds: Rounds = orders.rounds === 'stunUnlessStrength3' ? (strength >= STANDING_ORDERS.lethalFromStrength ? 'lethal' : 'stun') : orders.rounds
     return { kind: 'dispatch', alarm: alarm.id, station: best.station, rounds }
   }
   const rebuild = orders.rebuild[0]

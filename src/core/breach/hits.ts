@@ -3,11 +3,12 @@
  * you, who stops the threat and dies 65% (fodder) or 85% (large, headline) of the time; with no
  * member, the player dies and reloads.
  */
-import type { AnimalTickResult, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
+import type { ActorAttention, AnimalTickResult, BreachEvent, BreachState, FedAnimals, Hit, PlayerDeath } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { MemberId } from '../../contract/ids.ts'
-import { DETAIL_BREACH, RELOAD } from '../data/breach.ts'
-import { cellCentreWorld } from '../ids.ts'
+import type { ActorId, MemberId } from '../../contract/ids.ts'
+import { DETAIL_BREACH, RELOAD, SECOND_DEATH } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { cellCentreWorld, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { spawnActors } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
@@ -39,7 +40,9 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
       // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
       const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
       events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
-      return { state: { ...next, hits: [...next.hits, hit] }, events }
+      // R91: what killed you and where you stood, for the reload.
+      const death: PlayerDeath = { by: landing.by, at: next.player.at, tick: next.tick }
+      return { state: { ...next, hits: [...next.hits, hit], deaths: [...(next.deaths ?? []), death] }, events }
     }
     const n = next.hits.filter((h) => h.takenBy !== 'player').length
     // With no rolls drawn (n % 0 is NaN) the member dies.
@@ -75,20 +78,31 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
   const dead = [...snapshot.dead, ...state.dead.filter((m) => !snapshot.dead.includes(m))]
   const alive = (m: MemberId): boolean => !dead.includes(m)
   const station = state.save.at
-  let actors = snapshot.actors
+  const m = level.cellWorldMetres
+  const home = new Map(spawnActors(level).map((a) => [a.id, a]))
+  // R91: what killed you is back at its place and calm, with its whole warning to give again.
+  const death = state.deaths?.at(-1)
+  const killers = death === undefined ? [] : groupOf(state, death.by)
+  let actors = snapshot.actors.map((a) => (a.mode !== 'dead' && killers.includes(a.id) ? (home.get(a.id) ?? a) : a))
   if (station !== 'door') {
-    const m = level.cellWorldMetres
     const centre = cellCentreWorld(station, m)
-    const home = new Map(spawnActors(level).map((a) => [a.id, a]))
     actors = actors.map((a) => (a.mode !== 'dead' && distance(a.at, centre) / m <= RELOAD.homeCells ? (home.get(a.id) ?? a) : a))
   }
   // R43: an animal sent home has forgotten you.
-  const attention = snapshot.attention.map((x, id) => (actors[id] !== snapshot.actors[id] ? IGNORING : x))
+  const attention = snapshot.attention.map((x, id): ActorAttention => (actors[id] !== snapshot.actors[id] ? IGNORING : x))
+  // R91: what you switched on or picked up before you died stays: a relay that sounded is on, a rifle taken is yours.
+  const relaysOn = snapshot.relaysOn.map((on, id) => on || state.relaysOn[id] === true)
+  const relayProgress = snapshot.relayProgress.map((s, id) => (state.relaysOn[id] === true ? (state.relayProgress[id] ?? s) : s))
+  const kit = snapshot.armed || !state.armed ? {} : { armed: true, rounds: state.rounds, flares: state.flares }
   return {
     ...state,
     ...snapshot,
     actors,
     attention,
+    relaysOn,
+    relayProgress,
+    ...kit,
+    fed: fedAfter(state, death),
     // The strike list runs on through a reload: rewound to the save, a lone player out of flares met
     // the same strike at the same place on every retry and could never finish.
     headline: { ...snapshot.headline, phase: 'away', walkedCells: 0, unseenFor: 0, lure: null, strikeIndex: state.headline.strikeIndex },
@@ -106,4 +120,30 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     // R30: a restart at the door gives you the door's grace again.
     doorSince: station === 'door' ? state.tick : null,
   }
+}
+
+/** R91: the actor and its pack as one, or the headline. */
+function groupOf(state: BreachState, by: ActorId | 'headline'): (ActorId | 'headline')[] {
+  if (by === 'headline') return ['headline']
+  const pack = state.actors[by]?.pack ?? null
+  return pack === null ? [by] : state.actors.filter((a) => a.pack === pack).map((a) => a.id)
+}
+
+/**
+ * R91: a second death to the same animal (a pack as one) near where the first left you leaves it fed
+ * and uninterested in you for `SECOND_DEATH.fedSeconds` of the night; feedings past their time drop out.
+ */
+function fedAfter(state: BreachState, death: PlayerDeath | undefined): readonly FedAnimals[] {
+  const still = (state.fed ?? []).filter((f) => f.untilTick > state.tick)
+  if (death === undefined) return still
+  const group = groupOf(state, death.by)
+  const before = (state.deaths ?? []).slice(0, -1)
+  const again = before.some((d) => group.includes(d.by) && distance(d.at, death.at) <= SECOND_DEATH.sameSpotMetres)
+  if (!again) return still
+  return [...still, { by: group, untilTick: tickOf(state.tick + Math.round(SECOND_DEATH.fedSeconds * TICK_HZ)) }]
+}
+
+/** R91: everything fed at `tick`, the headline as `headline`. */
+export function fedAt(state: BreachState): ReadonlySet<ActorId | 'headline'> {
+  return new Set((state.fed ?? []).filter((f) => f.untilTick > state.tick).flatMap((f) => f.by))
 }

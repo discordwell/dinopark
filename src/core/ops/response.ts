@@ -91,12 +91,15 @@ export function stationMember(park: Pick<ParkState, 'stations' | 'detail'>, stat
   return i < 0 || staff.length === 0 ? null : (staff[i % staff.length]?.id ?? null)
 }
 
+/** r55 as amended (R86): the chance a stun's member is injured, by the animal's strength. */
+export const injuryChance = (park: ParkState, pen: PenId): number => STUN.injuryChance[SPECIES[penOf(park, pen).species].breach.strength] ?? 0
+
 /**
- * r55: stunning a strength-3 animal takes a member along: R37, the one who staffs the sending
+ * r55 as amended (R86): every stun takes a member along: R37, the one who staffs the sending
  * station; when that one is injured or already out, the first free member after the first in roster order.
  */
 export function stunMember(park: ParkState, pen: PenId, rounds: Rounds, unavailable: readonly MemberId[], station: SiteCell | null): MemberId | null {
-  if (rounds !== 'stun' || SPECIES[penOf(park, pen).species].breach.strength < STUN.injuryStrength) return null
+  if (rounds !== 'stun') return null
   const own = station === null ? null : stationMember(park, station)
   if (own !== null && !unavailable.includes(own)) return own
   return park.detail.slice(STATION_STAFF.firstMember).find((m) => !unavailable.includes(m.id))?.id ?? null

@@ -138,6 +138,8 @@ export type ValueCause =
   | 'longWalk'
   | 'turnedAway'
   | 'order'
+  /** R85: a join that lets guests go on instead of walking back. */
+  | 'loop'
 
 /** R66: the honest change in value a builder command would make, and its main cause. */
 export interface ValueChange {

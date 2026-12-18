@@ -53,11 +53,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   // R42: the part of the builder's picture the park stands on, at the face's shape (`fitted`).
   let crop = { x: 0, y: 0, w: 1, h: 1 }
   /** A point of the site in canvas pixels: on the builder's picture, or on the fallback's grid. */
-  const at = (cx: number, cy: number): [number, number] => {
-    if (!pic) return [grid.x0 + cx * grid.px, grid.y0 + cy * grid.px]
-    const { u, v } = pic.toPicture(cx * metres, cy * metres)
-    return [margin + ((u - crop.x) / crop.w) * (W - 2 * margin), margin + ((v - crop.y) / crop.h) * (H - 2 * margin)]
-  }
+  const at = (cx: number, cy: number): [number, number] => (pic ? onFace(pic, crop, metres)(cx, cy) : [grid.x0 + cx * grid.px, grid.y0 + cy * grid.px])
   /** The builder's picture, its park filling the paper. */
   const paint = (): void => {
     if (!pic) return
@@ -90,7 +86,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         if (pic) crop = fitted(pic, map, metres, (W - 2 * margin) / (H - 2 * margin))
       }
       const grow = map.circle ? Math.min(1, Math.max(0, (map.raisedSeconds - MAP.circleAfterSeconds) / F.circleGrowSeconds)) : 0
-      const key = JSON.stringify([map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2)])
+      const me = map.markers.find((m) => m.kind === 'player')
+      const key = JSON.stringify([map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)]])
       if (key === shown) return
       shown = key
       ctx.fillStyle = F.paper
@@ -102,6 +99,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       const [ux, uy] = at(1, 0)
       const ink = Math.max(F.noteMin, Math.hypot(ux - ox, uy - oy) * F.noteCells)
       for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink, F.noteLine)
+      // Before the circle, you on the whole map, under the plan so the route in front of you still shows.
+      if (me && !(map.circle && grow > 0)) you(ctx, ...at(me.x, me.y), (yaw) => paperHeading(at, me, yaw), map.facing, F.wedgeOpenPixels, F.wedgeLine)
       plan(ctx, map, at, ink, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
@@ -123,13 +122,11 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         if (pic) paint()
         else cells(ctx, map, grid)
         for (const n of map.notes) note(ctx, n.kind, ...at(n.x, n.y), ink / near, F.noteLine / near)
+        // You, and the way you face through the paper's own projection (paperHeading), under the plan:
+        // the relay you are walking to lies in front of you, inside the wedge.
+        you(ctx, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
         plan(ctx, map, at, ink / near, F.noteLine / near)
         ctx.restore()
-        // The way you face, as the map draws it (the builder's picture turns north up and to the left).
-        const f = forward(map.facing)
-        const [ax, ay] = at(c.x + f.x, c.y + f.z)
-        const along = Math.max(1e-6, Math.hypot(ax - px0, ay - py0))
-        you(ctx, cx, cy, (ax - px0) / along, (ay - py0) / along, r * F.arrowShare)
         ctx.lineWidth = 3
         ctx.strokeStyle = F.line
         ctx.beginPath()
@@ -153,6 +150,20 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       texture.dispose()
       material.dispose()
     },
+  }
+}
+
+/**
+ * Where a site cell lands on the face's canvas (`MAP_FACE.pixels`): through the builder's picture
+ * `pic` (its own camera's projection), the part `crop` of it cut out inside the margin. `metres` is a
+ * site cell's side.
+ */
+export function onFace(pic: Picture, crop: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, metres: number): (x: number, y: number) => [number, number] {
+  const [W, H] = F.pixels
+  const margin = F.margin
+  return (cx, cy) => {
+    const { u, v } = pic.toPicture(cx * metres, cy * metres)
+    return [margin + ((u - crop.x) / crop.w) * (W - 2 * margin), margin + ((v - crop.y) / crop.h) * (H - 2 * margin)]
   }
 }
 
@@ -330,23 +341,65 @@ function note(ctx: CanvasRenderingContext2D, kind: MapNoteKind, x: number, y: nu
 }
 
 /**
- * You, at the circle's centre: a red arrowhead `length` pixels from its notched tail to its tip
- * toward (dx, dy), the way you face on the map, outlined so it reads at the night's print (F11).
+ * The way a viewer with this `yaw` faces, drawn on the paper: the unit step from `from` (a site
+ * cell) a metre that way, through `at`, the paper's own projection of the ground. The second stranger's
+ * night: a mark must point where a step in the rules goes on the paper, whatever the picture's angle.
  */
-function you(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, length: number): void {
-  const s = length / 2
-  const px = -dy
-  const py = dx
-  ctx.fillStyle = F.red
-  ctx.strokeStyle = F.line
-  ctx.lineWidth = Math.max(2, length * 0.08)
+export function paperHeading(at: (x: number, y: number) => readonly [number, number], from: { readonly x: number; readonly y: number }, yaw: number): readonly [number, number] {
+  const f = forward(yaw)
+  const [x0, y0] = at(from.x, from.y)
+  // A tenth of a cell: the paper is an affine picture of the ground, so any small step gives the same direction.
+  const [x1, y1] = at(from.x + f.x * 0.1, from.y + f.z * 0.1)
+  const d = Math.max(1e-9, Math.hypot(x1 - x0, y1 - y0))
+  return [(x1 - x0) / d, (y1 - y0) / d]
+}
+
+/**
+ * You: a red dot where you stand and a red wedge `length` pixels long about the way you face as the
+ * paper draws it (`heading`), `MAP_FACE.wedgeDegrees` wide on the paper and the same either side, so
+ * its middle is the way you face at every heading (edges projected one by one leaned off the heading
+ * by up to 7 degrees where the paper squeezes north and south). Outlined so it reads at the night's
+ * print (F11). The wide end is the way you face.
+ */
+function you(ctx: CanvasRenderingContext2D, x: number, y: number, heading: (yaw: number) => readonly [number, number], yaw: number, length: number, line: number): void {
+  const [hx, hy] = heading(yaw)
+  const half = (F.wedgeDegrees * Math.PI) / 360
+  const edges = [-1, -0.5, 0, 0.5, 1].map((k) => {
+    const a = k * half
+    return [hx * Math.cos(a) - hy * Math.sin(a), hx * Math.sin(a) + hy * Math.cos(a)] as const
+  })
+  const wedge = () => {
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    for (const [dx, dy] of edges) ctx.lineTo(x + dx * length, y + dy * length)
+    ctx.closePath()
+  }
+  const dot = () => {
+    ctx.beginPath()
+    ctx.arc(x, y, Math.max(line * 1.2, length * 0.12), 0, Math.PI * 2)
+  }
+  ctx.save()
   ctx.lineJoin = 'round'
-  ctx.beginPath()
-  ctx.moveTo(x + dx * s, y + dy * s)
-  ctx.lineTo(x - dx * s + px * s * 0.75, y - dy * s + py * s * 0.75)
-  ctx.lineTo(x - dx * s * 0.45, y - dy * s * 0.45)
-  ctx.lineTo(x - dx * s - px * s * 0.75, y - dy * s - py * s * 0.75)
-  ctx.closePath()
-  ctx.fill()
+  // A paper halo first, so the mark stands off a red roof or a dark wood under it.
+  ctx.strokeStyle = F.paper
+  ctx.lineWidth = line * 3
+  wedge()
   ctx.stroke()
+  // See-through, so the paper under it (the walk, the relay's blot) still reads.
+  ctx.globalAlpha = F.wedgeAlpha
+  ctx.fillStyle = F.red
+  ctx.fill()
+  ctx.globalAlpha = 1
+  ctx.strokeStyle = F.line
+  ctx.lineWidth = line
+  ctx.stroke()
+  dot()
+  ctx.strokeStyle = F.paper
+  ctx.lineWidth = line * 3
+  ctx.stroke()
+  ctx.fill()
+  ctx.strokeStyle = F.line
+  ctx.lineWidth = line
+  ctx.stroke()
+  ctx.restore()
 }

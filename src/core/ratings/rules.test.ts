@@ -51,8 +51,8 @@ describe('gaps (r20, r22)', () => {
 describe("the thrill-seeker's walk (r23 to r28)", () => {
   const list = moments(thrill, thrillRisk)
 
-  it('r24: novelty is 1 for a species\' first moment, then a half', () => {
-    expect(list.moments.map((m) => m.novelty)).toEqual([1, 0.5, 1, 0.5, 1, 0.5])
+  it('r24 (R83): novelty is 1 for a species\' first moment, then a quarter', () => {
+    expect(list.moments.map((m) => m.novelty)).toEqual([1, 0.25, 1, 0.25, 1, 0.25])
   })
 
   it('r25: every moment but the second dilophosaurus platform comes after five quiet cells', () => {
@@ -63,10 +63,12 @@ describe("the thrill-seeker's walk (r23 to r28)", () => {
     expect(list.moments.map((m) => m.finale)).toEqual([false, false, false, false, false, true])
   })
 
-  it('r27: one stretch of 13 cells before the T. rex deck is a lull costing 3 thrill', () => {
+  it('r27, r27b: one stretch of 13 cells before the T. rex deck is a lull costing 3 thrill; each cell walked again costs a little', () => {
     expect(list.lulls).toEqual([{ from: 33, to: 46, cells: 13, thrillCost: BONUS.lullThrill }])
     const r = ratePark(thrill, thrillRisk)
-    expect(r.thrill).toBeCloseTo(list.moments.reduce((s, m) => s + m.thrill, 0) - BONUS.lullThrill, 9)
+    const again = thrill.walk.length - new Set(thrill.walk).size
+    expect(again).toBe(21)
+    expect(r.thrill).toBeCloseTo(list.moments.reduce((s, m) => s + m.thrill, 0) - BONUS.lullThrill - again * BONUS.walkBackThrill, 9)
   })
 
   it('r28: fear is menace x proximity fear x fence fear (x deck), and its factors multiply to it', () => {
@@ -92,8 +94,8 @@ describe('the fear band and money (r29 to r35)', () => {
     expect(fearFitOf(0).fit).toBeCloseTo(0.6, 9)
   })
 
-  it('r31: capacity counts every view and stops at 4,000', () => {
-    const doubled = { ...thrill, views: [...thrill.views, ...thrill.views] }
+  it('r31 (R83): capacity counts every view and stops at 8,000', () => {
+    const doubled = { ...thrill, views: [...thrill.views, ...thrill.views, ...thrill.views, ...thrill.views] }
     expect(ratePark(doubled, thrillRisk).capacity).toBe(GUESTS.maxPerDay)
   })
 
@@ -182,9 +184,13 @@ describe('the bunker, the drill and the IPO (r40, r51, r52, r57 to r59)', () => 
     expect(v.incidentsM).toBe(0)
   })
 
-  it('r51: each incident costs 10% of valuation', () => {
+  it('r51 (R86): each incident costs 10% of valuation, and a keeper injured stunning is one', () => {
     const v = ipoValuation(thrill, thrillRisk)
-    expect(v.incidentsM).toBeCloseTo(-0.2 * v.ratingM, 9)
+    const events = thrill.operations?.events ?? []
+    // Section 9's week: guests hurt twice (T. rex deck, dilophosaurus platform) and Reyes injured stunning the T. rex.
+    expect(events.filter((e) => e.incident !== null)).toHaveLength(2)
+    expect(events.filter((e) => e.injured !== null)).toHaveLength(1)
+    expect(v.incidentsM).toBeCloseTo(-0.3 * v.ratingM, 9)
   })
 
   it('r58, R39: a seat that does not watch the headline adds nothing', () => {
