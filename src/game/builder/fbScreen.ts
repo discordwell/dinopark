@@ -24,7 +24,7 @@ import { H, W, buildingById, buildingsOf, isPath, penById, penEnds, sideOf, squa
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
-import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
+import { brokenWash, buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
@@ -616,8 +616,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     names.forEach((el, i) => {
       const e = boards[i]
-      const at = e ? scene.toScreen(e.at.x, e.at.z, e.at.y + signSize[1] / 2) : null
-      const w = signSize[0] / mpp, h = signSize[1] / mpp
+      const at = e ? scene.toScreen(e.at.x, e.at.z, e.at.y + (signSize[1] * e.scale) / 2) : null
+      const w = (signSize[0] * (e?.scale ?? 1)) / mpp, h = (signSize[1] * (e?.scale ?? 1)) / mpp
       el.hidden = !e || !at || w < FB_VIEW.nameMinPixels
       if (el.hidden || !e || !at) return
       const pen = e.key.split(':')[1]!
@@ -768,6 +768,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
           if (end >= 0) marks.push({ cell: end as never, colour: '#ffb928', opacity: 0.55 })
         }
       }
+      // Round fifteen: a pen broken in the night is washed red until it mends, so the morning reads at a glance.
+      for (const w of brokenWash(m.park)) marks.push({ ...w, cell: w.cell as never })
       if (hand) for (const c of squareCells(hand.corner, hand.side) ?? []) marks.push({ cell: c as never, colour: hand.preview.ok ? '#7bd389' : '#ed4034', opacity: 0.3 })
       if (m.phase.kind === 'siren') {
         const pen = penById(m.park, m.phase.siren.pen)

@@ -7,14 +7,15 @@ import { FUNDING } from '../data/economy.ts'
 import { SPECIES } from '../data/species.ts'
 import { missWhy } from '../ratings/funding.ts'
 
-export function cardView(act: DemoDayAct | IpoAct | EndingAct): CardView {
+/** `morning`: a morning after follows this night (the shell's ScreenUi.morning), and its card says only how the night ended. */
+export function cardView(act: DemoDayAct | IpoAct | EndingAct, morning = false): CardView {
   switch (act.act) {
     case 'demoDay':
       return demoDayCard(act)
     case 'ipo':
       return ipoCard(act)
     case 'ending':
-      return endingCard(act)
+      return morning ? nightCard(act) : endingCard(act)
   }
 }
 
@@ -62,7 +63,7 @@ function ipoCard({ park, risk, valuation, report, outcome }: IpoAct): CardView {
 /** r94: the IPO valuation, the share you keep, each member's fate and the cause of each death. */
 function endingCard({ card, park }: EndingAct): CardView {
   const lines = [
-    card.ending === 'contain' ? 'You drew the headline home and held the gate.' : 'You reached the strongpoint and the helicopter took you out.',
+    endedLine(card),
     card.sold ? `The park sold at ${money(card.valuationM)}.` : `The IPO valued the park at ${money(card.valuationM)}.`,
     `The breach took ${minutes(card.breachSeconds)} and you went back to a save ${card.reloads} ${card.reloads === 1 ? 'time' : 'times'}.`,
     // The living here; the dead once each, with their cause, under the deaths (round four: every member was listed twice).
@@ -76,6 +77,18 @@ function endingCard({ card, park }: EndingAct): CardView {
     deaths: deathLines(card, park),
     score: card.sold ? `You keep ${card.sharePercent}%: the park was sold.` : `You keep ${card.sharePercent}% of the company.`,
   }
+}
+
+const endedLine = (card: EndingCard): string =>
+  card.ending === 'contain' ? 'You drew the headline home and held the gate.' : 'You reached the strongpoint and the helicopter took you out.'
+
+/**
+ * The builder's (round fifteen): the card of a night the morning after follows. Nothing is sold or kept
+ * yet (the bell is still ahead), so it says how the night ended in one line and names the dead; no
+ * valuation, share, count of saves or line for each survivor.
+ */
+function nightCard({ card, park }: EndingAct): CardView {
+  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: deathLines(card, park), score: null }
 }
 
 const minutes = (seconds: number): string => {
