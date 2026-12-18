@@ -1172,6 +1172,21 @@ export function shotLine(eye: Vec3, pitch: number, shot: { readonly from: Vec2; 
   return { end, struck: shot.hit === null && (ground < along || wall) }
 }
 
+/**
+ * Round sixteen (strangers local-3 and local-4 at 35 to 60 frames a second: a miss's tracer "seems to start in the
+ * middle of the screen and fly up into the sky", so both thought they aimed high): the tracer is the straight line
+ * from the muzzle to where the shot went (shotLine), tilted up or down along it. It was laid level at the end's
+ * height, so a shot looking a little up drew a bar metres above the eye from your feet out, and a level one lay
+ * along the horizon through the dot. Null when the two points meet.
+ */
+export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number; tilt: number; metres: number } | null {
+  const [dx, dy, dz] = [end.x - muzzle.x, end.y - muzzle.y, end.z - muzzle.z]
+  const level = Math.hypot(dx, dz)
+  const metres = Math.hypot(level, dy)
+  if (metres === 0) return null
+  return { at: v3((muzzle.x + end.x) / 2, (muzzle.y + end.y) / 2, (muzzle.z + end.z) / 2), facing: facingToward({ x: dx, z: dz }), tilt: Math.atan2(dy, level), metres }
+}
+
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
   return openingFrame(act, parkFrame(act, events))
@@ -1342,16 +1357,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const at = v3(eye.x + look.x * out - look.z * LOOK.muzzleRight, eye.y + LOOK.muzzleAhead * sin - LOOK.muzzleBelow * cos, eye.z + look.z * out + look.x * LOOK.muzzleRight)
       entities.push(entity(`${key}:muzzle`, 'fx.muzzle', at, { facing: facingOfYaw(b.player.yaw), clip: 'fire', scale: SHOT_READ.flashScale }))
       const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres)
-      const dx = line.end.x - at.x
-      const dz = line.end.z - at.z
-      const along = Math.hypot(dx, dz)
-      if (along > 0) {
-        entities.push(entity(`${key}:tracer`, 'fx.tracer', v3((at.x + line.end.x) / 2, line.end.y, (at.z + line.end.z) / 2), {
-          facing: facingToward({ x: dx, z: dz }),
-          clip: 'fire',
-          scale: along / assetSpec('fx.tracer').size[2],
-        }))
-      }
+      const tracer = tracerFrom(at, line.end)
+      if (tracer) entities.push(entity(`${key}:tracer`, 'fx.tracer', tracer.at, { facing: tracer.facing, tilt: tracer.tilt, clip: 'fire', scale: tracer.metres / assetSpec('fx.tracer').size[2] }))
       if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', on(e.to, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'hit') {

@@ -271,6 +271,15 @@ export const MOVING_REACH = {
 } as const
 
 /**
+ * Round sixteen (stranger local-3 at 35 to 60 frames a second: "A crosshair I could see. There is a tiny white dot at the
+ * centre and nothing else"; it was 3 screen pixels at .55): the sight is four ticks round an open middle, in the night
+ * print's own pixels so it reads at 320 x 180. Each tick `tick` long and `width` wide, `gap` from the middle, paper
+ * (`ink`) inside a dark rim `rim` print pixels thick (`rimInk`), so it holds on the black meadow, the lit station's
+ * front, the flare's red and the map's paper alike. No dot: the middle stays open on what you aim at.
+ */
+export const SIGHT = { gap: 1.5, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
+
+/**
  * The breach's HUD (src/game/fp/hud.ts) and its one instruction (src/core/view/help.ts), R35: the
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until

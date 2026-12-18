@@ -24,6 +24,7 @@ import { BRASS, BREACH_HUD, KEYCAP, NIGHT_PRINT, RELAY_LOOK } from '../../core/d
 import { brassRow } from './brass.ts'
 import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
+import { sightSvg } from './sight.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -54,7 +55,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
 .fp-hud .flares{display:flex;gap:4px}
 .fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
-.fp-hud .cross{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1px 0 0 -1px;background:var(--copy);opacity:.55;box-shadow:0 0 0 1px #000}
+.fp-hud .cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.fp-hud .cross svg{display:block}
 /* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
 .fp-hud .hold{position:absolute;left:50%;top:calc(50% + 30px);width:240px;height:10px;margin-left:-122px;background:rgba(0,0,0,.6);border:2px solid var(--copy);box-shadow:0 0 0 1px #000}
 .fp-hud .hold i{display:block;height:100%;background:var(--copy)}
@@ -120,6 +122,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const opening = createOpeningHud(root)
   const marks = createMarks()
   const sockets = createSockets(BREACH_HUD.boardSeconds)
+  const sight = sightSvg()
   let chooseKey = ''
 
   return {
@@ -140,6 +143,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }
       show(el.cross, hud.crosshair)
       const px = root.clientHeight / NIGHT_PRINT.rows
+      // Round sixteen (SIGHT): four ticks round an open middle, paper in a dark rim, in print pixels.
+      const sightPx = Math.round(sight.size * px)
+      set(el.cross, hud.crosshair ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       const door = sockets.frame(hud.jobs, frameSeconds)

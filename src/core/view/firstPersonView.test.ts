@@ -5,7 +5,7 @@
 import { describe, expect } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
-import type { EntityView } from '../../contract/view.ts'
+import type { EntityView, Vec3 } from '../../contract/view.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { Actor, ActorAttention } from '../../contract/breach.ts'
 import type { CellKind } from '../../contract/level.ts'
@@ -24,8 +24,8 @@ import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
-import { penNumber } from './parkPlan.ts'
-import { breachScenery, breachView, manRoute, routeLeg, routeWay, strongpointDoor, tornRails } from './firstPersonView.ts'
+import { penNumber, v3 } from './parkPlan.ts'
+import { breachScenery, breachView, manRoute, routeLeg, routeWay, shotLine, strongpointDoor, tornRails } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { keycapLine } from './keycaps.ts'
 import { IDLE_UI } from './screen.ts'
@@ -886,11 +886,11 @@ describe('dark stations', () => {
     const fx = (v: ReturnType<typeof breachView>, part: string) => v.entities.find((e) => e.key.startsWith('fx:') && e.key.endsWith(`:${part}`))
     // Level: the tracer's far end is on the line of sight at the round's distance, the centre of the frame.
     const level0 = breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, null)])
-    const tracer = fx(level0, 'tracer')!
     const muzzle = fx(level0, 'muzzle')!
-    const far = { x: 2 * tracer.at.x - muzzle.at.x, z: 2 * tracer.at.z - muzzle.at.z }
+    const [near0, far] = tracerEnds(fx(level0, 'tracer')!)
     expect(Math.hypot(far.x - (p.at.x + dir.x * 20), far.z - (p.at.z + dir.z * 20))).toBeLessThan(1e-6)
-    expect(tracer.at.y).toBeCloseTo(PLAYER.eyeHeight, 6)
+    expect(far.y).toBeCloseTo(PLAYER.eyeHeight, 6)
+    expect(Math.hypot(near0.x - muzzle.at.x, near0.y - muzzle.at.y, near0.z - muzzle.at.z)).toBeLessThan(1e-6)
     // A wall at 20 m: a spark where it struck; a hit: none (the animal's own mark); out to the range in the open: none.
     expect(fx(level0, 'spark')?.at).toMatchObject({ x: expect.closeTo(far.x, 6), z: expect.closeTo(far.z, 6) })
     expect(fx(breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, actorId(1))]), 'spark')).toBeUndefined()
@@ -906,4 +906,28 @@ describe('dark stations', () => {
     const ahead = (flash.at.x - p.at.x) * dir.x + (flash.at.z - p.at.z) * dir.z
     expect(Math.atan2(flash.at.y - PLAYER.eyeHeight, ahead)).toBeLessThan(-0.1745)
   })
+
+  // Round sixteen (strangers local-3 and local-4 at a real frame rate: a miss's tracer "seems to start in the middle of the
+  // screen and fly up into the sky", so both thought they aimed high). The tracer lay level at its far end's height: a
+  // miss looking 3 degrees up to the range drew a bar metres over the eye from the muzzle out.
+  test('a tracer runs from the muzzle to where the shot went, up or down, a hit or a miss, at 5, 20 and 40 m', () => {
+    const p = act.breach.player
+    const dir = forward(p.yaw)
+    for (const [pitch, metres, hit] of [[0.05, 40, null], [-0.3, 5, null], [-0.08, 20, null], [0, 20, actorId(1)], [0.02, 5, actorId(1)]] as const) {
+      const v = breachView(withBreach({ player: { ...p, pitch } }), [{ kind: 'shot', from: p.at, to: { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }, hit }])
+      const muzzle = v.entities.find((e) => e.key.endsWith(':muzzle'))!
+      const [near, far] = tracerEnds(v.entities.find((e) => e.key.endsWith(':tracer'))!)
+      const line = shotLine(v3(p.at.x, PLAYER.eyeHeight, p.at.z), pitch, { from: p.at, to: { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }, hit }, AMMO.rangeCells * level.cellWorldMetres)
+      expect(Math.hypot(near.x - muzzle.at.x, near.y - muzzle.at.y, near.z - muzzle.at.z)).toBeLessThan(1e-6)
+      expect(Math.hypot(far.x - line.end.x, far.y - line.end.y, far.z - line.end.z)).toBeLessThan(1e-6)
+    }
+  })
 })
+
+/** Round sixteen: a tracer's two ends from its middle, facing, tilt and length (fx.tracer is size[2] long at scale 1). */
+function tracerEnds(e: EntityView): [Vec3, Vec3] {
+  const half = (e.scale * assetSpec('fx.tracer').size[2]) / 2
+  const t = e.tilt ?? 0
+  const d = { x: Math.sin(e.facing) * Math.cos(t), y: Math.sin(t), z: Math.cos(e.facing) * Math.cos(t) }
+  return [v3(e.at.x - d.x * half, e.at.y - d.y * half, e.at.z - d.z * half), v3(e.at.x + d.x * half, e.at.y + d.y * half, e.at.z + d.z * half)]
+}

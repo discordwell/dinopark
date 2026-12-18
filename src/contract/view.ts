@@ -30,6 +30,11 @@ export interface EntityView {
   readonly at: Vec3
   /** Rotation about +Y in radians, as three.js sets it: 0 leaves the asset's front facing +Z. */
   readonly facing: number
+  /**
+   * Radians the asset's front (+Z) is raised above level, turned after `facing` (three.js Euler order YXZ). Absent
+   * means level. Round sixteen: a shot's tracer, which runs from the muzzle up or down to where the shot went.
+   */
+  readonly tilt?: number
   readonly clip: ClipName | null
   /** Absolute seconds into `clip`; the asset's setPose is a pure function of (clip, time). */
   readonly clipTime: number
