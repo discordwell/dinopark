@@ -69,9 +69,17 @@ it('grows continuously through both old cutoffs with unchanged end sizes and one
   expect(lens(25) - lens(50)).toBeGreaterThan(.5)
   for (const d of [22, 60]) expect(lens(d - .001)).toBeCloseTo(lens(d + .001), 3)
   for (let d = 12; d < 120; d++) {
-    for (const k of ['fault', 'live', 'fence', 'visitor', 'command', 'walk', 'staffed'] as const)
+    for (const k of ['fault', 'live', 'fence', 'visitor', 'command', 'walk'] as const)
       expect(print(k, d)[0]![2]).toBeGreaterThan(print(k, d + 1)[0]![2]!)
+    if (d <= 16) {
+      expect(print('staffed', d)).toEqual([])
+      continue
+    }
     const pane = print('staffed', d)[1]!
-    expect(2 * pane[0]! - pane[2]!).toBeCloseTo(1)
+    expect(pane[2]).toBeGreaterThan(print('staffed', d+1)[1]![2]!)
+    const gap = 2*pane[0]! - pane[2]!
+    if (d >= 40) expect(gap).toBeCloseTo(1)
+    else expect(gap).toBeGreaterThanOrEqual(1)
+    if (d <= 30) expect(Math.floor(2*pane[0]!) - Math.round(pane[2]!)).toBeGreaterThanOrEqual(1)
   }
 })

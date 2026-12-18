@@ -103,6 +103,8 @@ export const ASSETS = [
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 
   // The parts table: security, keeper tunnels and buildings.
+  // Staffed breach variants add to member 0–5. +0 both, +6 after pickup,
+  // +12 sentry only, +18 rifle only. The other clips ignore this offset.
   // Builder variant 12 paints the station roof turquoise on the park map.
   // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },

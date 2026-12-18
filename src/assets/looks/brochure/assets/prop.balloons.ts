@@ -7,7 +7,7 @@ export default define('prop.balloons', (press, variant) => {
   const east = Math.abs(variant % 2) === 1
   function balloon(knot: V, colour: string) {
     m.surface = tile.leaflet
-    m.beam(paper, [0, 0.005, 0], knot, m.night ? 0.032 : 0.022)
+    m.beam(paper, [0, m.night ? .02 : .005, 0], knot, m.night ? 0.032 : 0.022)
     m.at(knot, 0, () => {
       m.surface = tile.enamel
       m.lathe(colour, [[0, 0.053, 0.05], [0.41, 0.46, 0.43], [0.77, 0.41, 0.38], [0.98, 0.2, 0.19]], 10)
@@ -26,7 +26,7 @@ export default define('prop.balloons', (press, variant) => {
       m.box(paper, 0, 0.12, 0, 0.46, 0.24, 0.36)
       m.panel(red, 0, 0.18, -0.19, 0.47, 0.078)
       m.tri(paper, [-0.23, 0.24, 0.16], [0.23, 0.24, 0.16], [0.32, 0.47, 0.34])
-    } else balloon([-.51, .06, -.17], red)
+    } else balloon([-.51, .082, -.17], red)
   } else {
     balloon([0.41, 1.6, -0.11], red)
     balloon([-0.41, 1.26, -0.3], east ? lemon : blue)
