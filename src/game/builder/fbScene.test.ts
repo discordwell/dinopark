@@ -121,3 +121,49 @@ describe('scenes named on the plan (04 3.7, the headline)', () => {
     expect(fbEntities(before).some((e) => e.asset === 'prop.sign.scene')).toBe(false)
   })
 })
+
+describe('the morning after on the plan (round fourteen)', () => {
+  // A park with four pens, every turn, one station: the night broke two pens and one of the detail fell at the station.
+  const site = flat()
+  let park: FbPark = { ...newFbPark(1, site), round: 4, cashM: 500 }
+  const wanted = [['diplodocus', 'east', 'wire'], ['gallimimus', 'north', 'wire'], ['stegosaurus', 'west', 'electric'], ['triceratops', 'south', 'moat']] as const
+  for (const [species, turn, fence] of wanted) {
+    let placed = false
+    for (let c = 0; c < N && !placed; c++) {
+      const out = act(park, { type: 'pen', species, corner: c, turn, fence })
+      if (out.ok) { park = out.park; placed = true }
+    }
+    if (!placed) throw new Error(`no room for ${species}`)
+  }
+  for (let c = 0; c < N; c++) {
+    const out = act(park, { type: 'building', kind: 'station', corner: c, turn: 'south' })
+    if (out.ok) { park = out.park; break }
+  }
+  const station = park.buildings.find((b) => b.kind === 'station')!
+  const broken = [park.pens[0]!.id, park.pens[3]!.id]
+  const morning: FbPark = { ...park, broken, fallen: [{ name: 'Reyes', building: station.id }] }
+  const entities = fbEntities(morning)
+
+  it('hangs the broken board on a broken pen and the plain one on the rest', () => {
+    for (const s of gateSigns(morning)) {
+      const sign = entities.find((e) => e.key === `pen:${s.pen}:sign`)!
+      const read = readGate(sign.variant!)
+      expect('need' in read, `pen ${s.pen}`).toBe(broken.includes(s.pen))
+      if (broken.includes(s.pen)) expect(read.stars).toBe(0)
+    }
+  })
+
+  it('tears one gateless side of a broken pen, and no other', () => {
+    for (const p of morning.pens) {
+      const repairs = entities.filter((e) => e.asset === 'prop.repair' && e.key.startsWith(`pen:${p.id}:`))
+      expect(repairs.length, `pen ${p.id}`).toBe(broken.includes(p.id) ? 1 : 0)
+    }
+  })
+
+  it('names the lost at the station they waited in, and nowhere else', () => {
+    const wreaths = entities.filter((e) => e.asset === 'prop.wreath')
+    expect(wreaths).toHaveLength(1)
+    expect(wreaths[0]!.key.startsWith(`building:${station.id}:`)).toBe(true)
+    expect(fbEntities(park).some((e) => e.asset === 'prop.wreath' || e.asset === 'prop.repair')).toBe(false)
+  })
+})

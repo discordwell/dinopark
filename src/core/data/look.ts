@@ -809,6 +809,15 @@ export const EYES = {
   /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
   nearPixels: 2,
   nearMetres: 12,
+  /**
+   * Lane/actors round six (stranger J: "at 40 m small feeders look like raptors"; "teal watching, orange coming"):
+   * a compy at 15 m is a raptor at 40 m on the print, body and eyes alike, so a feeder's eyes are its own tone,
+   * neither teal nor amber: lilac, shown whenever it faces you (feeding too), whatever it makes of you. Lit by your
+   * torch it pales toward `feedLit`, keeping its hue (the other tones pale toward a warm white that reads amber).
+   */
+  feed: [0.74, 0.56, 1] as const,
+  feedLit: [0.9, 0.84, 1] as const,
+  feeders: ['animal.compy'] as const,
   assets: {
     'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05, warn: [0, 0.63, 0.06, 0.05] },
     'animal.gallimimus': { warn: [0, 3.38, 0.74, 0.22] },
@@ -957,8 +966,14 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6 } as cons
  * the shot by up to `knockMetres`. The rules lay a killed one down at once; drawn, it falls over `fallSeconds`
  * from the frame it was last seen standing (if that was within `aliveWithinSeconds`) and comes to rest `throwMetres`
  * further along the shot, so it goes down where the shot sends it rather than vanishing under the hands.
+ * Round six, step 2 (stranger J: "nothing shows a hit or a miss until something dies", at four to five frames a
+ * second, the flare's red light in hand): the flash is white-hot, not red, which the flare lit every animal in already,
+ * and lasts at least half a second from the shot (`fireSeconds` + `flashSeconds`), so at 4 frames a second it is in the
+ * first two frames after the shot; the stagger (the stunned clip's 1.54 s times `flinchShare`) outlasts it. The blood is
+ * matched within `matchMetres` of where an animal stands in the frame drawn or the one before (the round landed between
+ * them), the nearest winning: at 4 frames a second a raptor coming on was two metres past the blood (sprawling, 10 m).
  */
-export const HIT_READ = { matchMetres: 1.5, colour: 0xe0242c, flashSeconds: 0.16, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
+export const HIT_READ = { matchMetres: 3, colour: 0xfff4e0, flashSeconds: 0.25, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn

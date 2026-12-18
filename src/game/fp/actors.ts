@@ -28,6 +28,8 @@ type Species = keyof typeof EYES.assets
  * head (found playing, lane/actors round one).
  */
 const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run'])
+/** A marked animal in one of these is coming for you, not warning you off. */
+const COMING: ReadonlySet<string> = new Set(['attack', 'leap', 'charge', 'run'])
 
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
@@ -150,7 +152,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
       const kind = looking.get(e.key)
-      if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
+      // Round six (stranger J: "at 40 m small feeders look like raptors"; "teal watching, orange coming"): a feeder
+      // facing you shows its own tone (EYES.feed), feeding, looking or warning (R72: the small ones never hunt you for
+      // noise); only one the rules have marked that runs at you shows amber.
+      const coming = kind === 'marked' && e.clip !== null && COMING.has(e.clip)
+      if (FEEDERS.has(e.asset) && !coming) {
+        if (facing && e.clip !== 'death') pairs.push({ ...animalGaze(e.asset, instance.root, false), feeder: true })
+      } else if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
@@ -159,6 +167,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
+const FEEDERS: ReadonlySet<string> = new Set(EYES.feeders)
 
 /** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
 const seedOf = (key: string): number => {
@@ -373,6 +382,9 @@ export function hitRead(): {
   const flashed = new WeakMap<AssetInstance, { mesh: Mesh; was: Material | Material[] }[]>()
   const material = new MeshBasicMaterial({ color: HIT_READ.colour, fog: false })
   let eye: Vec3 = { x: 0, y: 0, z: 0 }
+  /** Where each animal stood in the frame before: the round landed between the two frames (round six: at 4 frames a second a
+   * raptor coming on is two metres from where the round met it by the next frame, and the flash went to nobody). */
+  let before = new Map<string, Vec3>()
   return {
     begin(view, now) {
       eye = view.camera.at
@@ -383,7 +395,8 @@ export function hitRead(): {
         let best: EntityView | undefined
         let gap: number = HIT_READ.matchMetres
         for (const a of animals) {
-          const d = Math.hypot(a.at.x - blood.at.x, a.at.z - blood.at.z)
+          const was = before.get(a.key) ?? a.at
+          const d = Math.min(Math.hypot(a.at.x - blood.at.x, a.at.z - blood.at.z), Math.hypot(was.x - blood.at.x, was.z - blood.at.z))
           if (d <= gap) [best, gap] = [a, d]
         }
         if (!best) continue
@@ -392,6 +405,7 @@ export function hitRead(): {
         const d = Math.hypot(dx, dz) || 1
         struck.set(best.key, { at: now, x: dx / d, z: dz / d, drawn: false })
       }
+      before = new Map(animals.map((a) => [a.key, a.at]))
     },
     place(e, instance, now) {
       const { root } = instance
