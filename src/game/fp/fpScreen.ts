@@ -12,6 +12,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
+import { landForms } from '../../assets/looks/brochure/land.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights } from '../scene/brief.ts'
@@ -57,8 +58,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const breach = scenery.key.startsWith('breach:')
   // art/arrival: the way in stands beyond the south wall, seen over it; it is ground and wrecks, so no kerb runs along it.
   // art/left: the day's belongings lie along the walk, clear of what stands there.
+  // art/land: the river's eight curved bank forms, the rest of the night's dressing as it is.
   const stillViews = breach
-    ? [...scenery.entities, ...arrivalScenery(scenery.entities), ...leftScenery(scenery.walk ?? [], scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES, scenery.entities)]
+    ? [...riverForms(scenery.entities), ...arrivalScenery(scenery.entities), ...leftScenery(scenery.walk ?? [], scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES, scenery.entities)]
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -281,4 +283,10 @@ export function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vec
     box.setFromObject(object).getBoundingSphere(sphere)
     return { object, centre: sphere.center.clone(), radius: sphere.radius }
   })
+}
+
+/** art/land at night: the water tiles take their bank forms (`landForms`), keeping their joined sides; nothing else changes. */
+export function riverForms(entities: readonly EntityView[]): EntityView[] {
+  const river = new Map(landForms(entities.filter((e) => e.asset === 'ground.water')).map((e) => [e.key, e]))
+  return entities.map((e) => river.get(e.key) ?? e)
 }
