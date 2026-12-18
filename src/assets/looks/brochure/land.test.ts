@@ -4,7 +4,7 @@ import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import type { EntityView } from '../../../contract/view.ts'
 import { getAsset } from '../../registry.ts'
 import { coastPiece, landForms, meadowPieces, rockContacts, scrubPieces, survey } from './land.ts'
-import { groundFields } from './fields.ts'
+import { apron, groundFields, soil } from './fields.ts'
 import { lookStock } from './press.ts'
 import { tile } from './ink.ts'
 import { vergeTiles } from './terrain.ts'
@@ -152,23 +152,24 @@ it('changes the outline of a connected ridge three ways and keeps the same grass
   expect(shapes.size).toBe(3)
 })
 
-it('takes the strongest neighbouring forest, bank and ridge influence independently of order', () => {
+it('prints discrete ground kinds at half cells, independent of order, and uses the same indices at night', () => {
   const plots = [
     piece('ground.forest', 12, 12),
     piece('ground.forest', 36, 12),
     piece('ground.ridge', 108, 12),
     piece('ground.water', 180, 12),
   ]
-  const { data, width, height, w, d } = groundFields(12, 8, plots)
-  const sample = (x: number, k: number) =>
-    data[4 * (Math.floor(((x + 80) * width) / (w + 160)) + width * Math.floor((92 * height) / (d + 160))) + k]!
-  expect([sample(12, 0), sample(36, 0), sample(108, 2), sample(180, 1)]).toEqual([255, 255, 255, 255])
-  expect(sample(60, 0)).toBeGreaterThan(sample(84, 0))
-  expect(sample(108, 0)).toBe(0)
-  expect(sample(12, 1)).toBe(0)
-  const swapped = groundFields(12, 8, [piece('ground.pen', 108, 12), ...plots.reverse(), plots[0]!])
-  expect(data.every((v, i) => swapped.data[i] === v)).toBe(true)
-  expect(groundFields(30, 20, []).data.every((v, i) => (i % 4 === 3 ? data[i] === v : !v))).toBe(true)
+  const field = groundFields(12, 8, plots)
+  const {data, width}=field
+  const sample = (x:number) => data[4*(apron+x/12+width*(apron+1))+3]!
+  expect([12,36,60,108,180].map(sample)).toEqual([soil.scrub,soil.scrub,soil.scrub,soil.ochre,soil.shell])
+  const swapped=groundFields(12,8,[piece('ground.pen',108,12),...plots.reverse(),plots[0]!])
+  expect(data.every((v,i)=>swapped.data[i]===v)).toBe(true)
+  expect(new Set(data.filter((_,i)=>i%4===3))).toEqual(new Set(Object.values(soil)))
+  const night=lookStock('breach')
+  night.setGround(field)
+  const pixels=night.maps.lawn.image.data
+  for (const x of [12,36,60,108,180]) expect(pixels[4*(128+x/12)+3]).toBe(sample(x))
 })
 
 it('packs two headlands across the first corner without losing the gate or survey', () => {

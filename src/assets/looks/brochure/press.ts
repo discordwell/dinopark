@@ -6,7 +6,7 @@ import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
-import { fieldsGLSL, groundFields } from './fields.ts'
+import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
 
 export type Light = [...V, number, Signal?, Pool?] // negative power selects a red safety lamp
@@ -35,25 +35,41 @@ export function lookStock(look: Look) {
 }
 
 function printShop(night: boolean) {
-  const site = new T.Vector2(720, 480)
-  const fields = night ? null : new T.DataTexture(groundFields(30, 20, []).data, 256, 256)
-  if (fields) {
-    fields.generateMipmaps = true
-    fields.magFilter = T.LinearFilter
-    fields.minFilter = T.LinearMipmapLinearFilter
-    fields.wrapS = fields.wrapT = T.RepeatWrapping
-    fields.needsUpdate = true
+  const site = night ? new T.Vector2() : new T.Vector2(720,480)
+  // Preserve the walked grass RGB (also sampled inside exhibits). Only
+  // its spare alpha receives the same half-cell labels as the day scene.
+  function nightGrass() {
+    const pixels=new Uint8Array(128*128*4)
+    if(typeof document==='undefined') return pixels
+    const grass=wear('grass',true)
+    const canvas=grass.image as HTMLCanvasElement
+    const src=canvas.getContext('2d')!.getImageData(0,0,128,128).data
+    for(let j=0;j<128;j++) pixels.set(src.subarray(j*512,j*512+512),(127-j)*512)
+    grass.dispose()
+    return pixels
   }
+  const fields = night ? new T.DataTexture(nightGrass(),128,128) :
+    new T.DataTexture(groundFields(30,20,[]).data,256,256)
+  fields.generateMipmaps = !night
+  fields.magFilter = night ? T.NearestFilter : T.LinearFilter
+  fields.minFilter = night ? T.NearestFilter : T.LinearMipmapLinearFilter
+  fields.wrapS = fields.wrapT = T.RepeatWrapping
+  fields.needsUpdate = true
+  let bound: Uint8Array | undefined
   function setGround(field: ReturnType<typeof groundFields>) {
-    if (!fields || fields.image.data === field.data) return
-    fields.image.data = field.data
+    if (bound === field.data) return
+    bound=field.data
+    if(night) {
+      for(let j=0;j<128;j++) for(let i=0;i<128;i++)
+        fields.image.data[4*(i+j*128)+3]=bound[4*(i+apron+(j+apron)*field.width)+3]!
+    } else fields.image.data = bound
     site.set(field.w, field.d)
     fields.needsUpdate = true
   }
   const maps = {
     sheet: plates(night),
     pen: paddock(night),
-    lawn: fields ?? wear('grass', true),
+    lawn: fields,
     paving: wear('path', night),
     ...(night ? { patina: wear('wall', true), scales: wear('skin', true) } : {}),
   }
@@ -193,8 +209,8 @@ function printShop(night: boolean) {
       uniform vec3 sun;
       #ifndef NIGHT
       uniform float time;
-      ${fieldsGLSL}
       #endif
+      ${fieldsGLSL}
       #ifdef NIGHT
       uniform sampler2D patina,scales;
       ${lightGLSL}
@@ -234,8 +250,9 @@ function printShop(night: boolean) {
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
           #ifdef NIGHT
             base=texture2D(lawn,world.xz/12.).rgb;
+            if(site.x>0.) base=ground(world.xz)*(.48+.64*base.g);
           #else
-            base=ground(world.xz,kind);
+            base=ground(world.xz);
           #endif
         }
         if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
@@ -274,10 +291,10 @@ function printShop(night: boolean) {
             return;
           }
           if(kind==${tile.shade}) {
-            base=mix(ground(world.xz,kind),vec3(.025,.235,.265),.34);
+            base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }
           if(kind==${tile.shore}) {
-            base=mix(ground(world.xz,kind),vec3(.933,.71,.396),ink.r/.933);
+            base=ink.r>.29 ? vec3(.99,.868,.583) : ground(world.xz);
           }
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.
