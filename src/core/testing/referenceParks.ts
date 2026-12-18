@@ -5,14 +5,16 @@
  * night, so no copy of one can go stale.
  */
 import type { FbPark } from '../frontback/park.ts'
-import { playGame } from '../frontback/play.ts'
+import { parkAtRound } from '../frontback/play.ts'
 import type { PlayerName } from '../frontback/players.ts'
 import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
 
+// The three parks are the core lane's picks of 09:52Z (round twelve), measured at this cut on seeds
+// 1-60 for the three players: the shortest night's tour, the longest, and the one pen no keeper reaches.
 export const REFERENCE_PARKS = {
-  compact: "The optimiser's park on seed 1 when Series A is read: four animals on the shortest path.",
-  sprawling: "The advisor's follower's park on seed 1 when Series A is read: the same four animals, two keeper yards and the longest lane.",
-  exposed: "The careful player's park on seed 1 when Series A is read: four animals and one yard, the cash kept back.",
+  compact: "The optimiser's park on seed 13 when Series A is read: four animals, every one kept, on a 17-cell path; the night's tour is about the shortest any player's park gives.",
+  sprawling: "The advisor's follower's park on seed 33 when Series A is read: the same four animals, two keeper yards, a 23-cell path and a 40-cell lane; the night's tour is about the longest.",
+  exposed: "The optimiser's park on seed 44 when Series A is read: four animals, and the gallimimus's pen out of any keeper's reach, hungry.",
 } as const
 
 export type ReferenceParkName = keyof typeof REFERENCE_PARKS
@@ -23,23 +25,13 @@ export const isReferencePark = (name: string | null): name is ReferenceParkName 
 
 /** Each park's scripted player and the seed whose site it was built on. */
 export const REFERENCE_PLAYERS: Readonly<Record<ReferenceParkName, { readonly player: PlayerName; readonly seed: number }>> = {
-  compact: { player: 'optimiser', seed: 1 },
-  sprawling: { player: 'follower', seed: 1 },
-  exposed: { player: 'careful', seed: 1 },
+  compact: { player: 'optimiser', seed: 13 },
+  sprawling: { player: 'follower', seed: 33 },
+  exposed: { player: 'optimiser', seed: 44 },
 }
 
-/**
- * The scripted player's park the moment the round this build cuts after is decided and read: the
- * park the player's last verdict closes on, before any click of the next round. A game that ends
- * before it gives its last park.
- */
-export function parkAtTheCut(seed: number, player: PlayerName): FbPark {
-  let at: FbPark | null = null
-  const game = playGame(seed, player, (before) => {
-    if (at === null && before.round > CUT_AFTER_ROUND) at = before
-  })
-  return at ?? game.park
-}
+/** The scripted player's park the moment Series A's verdict is read (the core's `parkAtRound`). */
+export const parkAtTheCut = (seed: number, player: PlayerName): FbPark => parkAtRound(seed, player, CUT_AFTER_ROUND + 1)
 
 export function referencePark(name: ReferenceParkName): { readonly seed: number; readonly park: FbPark } {
   const { player, seed } = REFERENCE_PLAYERS[name]

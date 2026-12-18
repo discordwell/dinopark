@@ -34,6 +34,8 @@ export interface Advisor {
   instruct(line: AdvisorLine, act?: () => void): void
   /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat), with `face`. A later reaction replaces it. */
   react(text: string, seconds: number, delay?: number, face?: Face): void
+  /** Puts the reaction away, so the instruction (or silence) shows at once. */
+  hush(): void
   /** Moves the reactions' clocks on. */
   frame(seconds: number): void
   dispose(): void
@@ -92,6 +94,10 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
     },
     react(text, seconds, delay = 0, withFace = 'neutral') {
       reaction = { text, from: time + delay, until: time + delay + seconds, face: withFace }
+      show()
+    },
+    hush() {
+      reaction = null
       show()
     },
     frame(seconds) {

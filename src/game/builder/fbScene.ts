@@ -18,7 +18,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { H, W, KIND, TURNS, buildingsOf, cellOf, doorOf, endsOf, isLane, isPath, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { H, W, KIND, TURNS, buildingsOf, cellOf, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
 
 const M = CELL_WORLD_METRES
@@ -388,11 +388,20 @@ export function fbMeadow(park: FbPark): MeadowView {
   }
 }
 
-/** The ground the view opens on: everything built, with room round it, as a convex outline. */
+/**
+ * The ground the view opens on: everything built, with room round it, and the round's parcel of open
+ * ground whole, as a convex outline. (Round twelve, the coordinator's hand play: the view opened closer
+ * than one pen, so every spot in view said TAKEN until the wheel went out twice.)
+ */
 export function fbOpening(park: FbPark): GroundOutline {
   const room = park.pens.length === 0 ? PLAN_LOOK.openingRoomCells.beforePens : FB_VIEW.openingRoomCells
   const site = { x: W * M, z: H * M }
   const pts: { x: number; z: number }[] = []
+  const maxX = maxXOf(park)
+  for (let i = 0; i < park.terrain.length; i++) {
+    if (park.terrain[i] !== 'open' || xOf(i) > maxX) continue
+    for (const dx of [0, 1]) for (const dz of [0, 1]) pts.push({ x: (xOf(i) + dx) * M, z: (yOf(i) + dz) * M })
+  }
   for (const c of builtCells(park)) {
     for (const dx of [-room, 1 + room]) for (const dz of [-room, 1 + room]) {
       pts.push({ x: Math.min(site.x, Math.max(0, (xOf(c) + dx) * M)), z: Math.min(site.z + M, Math.max(0, (yOf(c) + dz) * M)) })
