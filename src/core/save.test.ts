@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest'
 import type { GameInput, GameState } from '../contract/game.ts'
 import * as RULES from './data/rules.ts'
 import { advanceGame, newGame } from './game.ts'
-import { seedOf } from './ids.ts'
+import { memberId, seedOf } from './ids.ts'
 import { decodeSave, encodeSave, rulesStamp, SAVE_EVENTS, SAVE_FORMAT, SAVE_RULES, whereSaved, worthKeeping, type LiveGame } from './save.ts'
 import { PERSONAS, type Persona } from './scripted/personas.ts'
 import { personaInput } from './scripted/run.ts'
+import { startBreach } from './breach/start.ts'
+import { corridorLevel } from '../testing/levels.ts'
+import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
 
 const SEED = seedOf(20261217)
 /** The browser saves after a discrete input and at SAVE_EVENTS; the test also saves every 499th input, mid-day and mid-breach. */
@@ -53,6 +56,21 @@ describe('a save', () => {
     const state: LiveGame = { ...game, park: { ...game.park, spentM: -0 } }
     const loaded = decodeSave(encodeSave(state, 0))
     expect(loaded.ok && Object.is(loaded.game.act === 'seed' ? loaded.game.park.spentM : NaN, -0)).toBe(true)
+  })
+
+  // Asked by actors (2026-12-18 05:20Z): where a member fell rides the save, so the body stays put after a reload of the page.
+  it('keeps where a member fell', () => {
+    const park = buildPark(PLANS.THRILL_SEEKER)
+    const risk = riskOf(PLANS.THRILL_SEEKER)
+    const level = corridorLevel()
+    const breach = { version: 1, seed: SEED, act: 'breach', park, risk, level, breach: startBreach(park, risk, level) } as const
+    const fell = { at: { x: 12.25, z: -3.5 }, yaw: -0 }
+    const hit = { tick: breach.breach.tick, cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true, fell }
+    const state: LiveGame = { ...breach, breach: { ...breach.breach, hits: [hit] } }
+    const loaded = decodeSave(encodeSave(state, 0))
+    if (!loaded.ok || loaded.game.act !== 'breach') throw new Error('not loaded')
+    expect(loaded.game.breach.hits).toEqual([hit])
+    expect(Object.is(loaded.game.breach.hits[0]?.fell?.yaw, -0)).toBe(true)
   })
 
   it('is the state that was saved, and plays on to the same ending, from every save point of whole runs of all three personas', () => {

@@ -11,7 +11,7 @@ import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY, seedOf } from '../ids.ts'
 import { distance, forward } from '../geom/vec2.ts'
-import { GRAB_AT, openingPoint, planPoint, RAPTOR_AT } from './opening.ts'
+import { GRAB_AT, mapReadyAt, openingPoint, planPoint, RAPTOR_AT } from './opening.ts'
 import { startBreach } from './start.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -243,7 +243,8 @@ describe('R51 outside and map', () => {
 
   test('picking the map up with use ends the opening; the breach proper starts with the roll call and the door save', () => {
     let act = outside
-    while (act.breach.opening?.beat !== 'map') act = step(act, IDLE_INPUT).act
+    // R100: once the bite and the look have played.
+    while (act.breach.opening?.beat !== 'map' || OPENING.viewTurnSeconds + act.breach.opening.beatSeconds < mapReadyAt()) act = step(act, IDLE_INPUT).act
     // Asked by look (the stranger's F5): in reach where the turn left you, so the first use takes it.
     expect(distance(act.breach.player.at, openingPoint(level, OPENING_PLAN.map))).toBeLessThanOrEqual(OPENING.mapReachMetres)
     const taken = step(act, { ...IDLE_INPUT, use: true })
@@ -252,6 +253,40 @@ describe('R51 outside and map', () => {
     expect(taken.events.some((e) => e.kind === 'rollCall')).toBe(true)
     expect(taken.act.breach.save.at).toBe('door')
     expect(taken.act.breach.save.snapshot.player.at).toEqual(taken.act.breach.player.at)
+  })
+})
+
+describe("R100: the truce's first scene cannot be skipped", () => {
+  // The fifth stranger (2026-12-18): "Holding E from the tunnel through the door picks up the map at once,
+  // so I never saw the bite outside or the animal looking at me: the truce's first scene was a map."
+  test('E held from the door through the scene never takes the map; let go and pressed anew, it does', () => {
+    let act = fresh()
+    for (let i = 0; i < 30 * TICK_HZ && act.breach.opening?.beat !== 'outside'; i++) act = step(act, flee(act.breach)).act
+    expect(act.breach.opening?.beat).toBe('outside')
+    const held = { ...IDLE_INPUT, use: true }
+    for (let i = 0; i < 12 * TICK_HZ; i++) {
+      const s = step(act, held)
+      expect(s.act.breach.opening, `held ${i} ticks`).not.toBeNull()
+      act = s.act
+    }
+    expect(distance(act.breach.player.at, openingPoint(level, OPENING_PLAN.map))).toBeLessThanOrEqual(OPENING.mapReachMetres)
+    act = step(act, IDLE_INPUT).act
+    expect(step(act, held).act.breach.opening).toBeNull()
+  })
+
+  test('a new press before the look is over does nothing; the same press held takes it once the look has played', () => {
+    let act = playTunnel(0) as BreachAct
+    const seen: number[] = []
+    for (let i = 0; i < 12 * TICK_HZ && act.breach.opening !== null; i++) {
+      const o = act.breach.opening
+      const scene = o.beat === 'outside' ? o.beatSeconds : OPENING.viewTurnSeconds + o.beatSeconds
+      const s = step(act, { ...IDLE_INPUT, use: o.beat === 'map' })
+      if (s.act.breach.opening === null) seen.push(scene)
+      act = s.act
+    }
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toBeGreaterThanOrEqual(mapReadyAt() - 1 / TICK_HZ - 1e-9)
+    expect(mapReadyAt()).toBeCloseTo(CHOMP.biteSeconds + CHOMP.lookAfterSeconds + CHOMP.lookSeconds)
   })
 })
 

@@ -13,7 +13,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { fedAt, playerDied, reload, resolveHits } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, hornsWhenOn, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
@@ -97,7 +97,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R19: the relay you hold use at. R87: the hold is quiet; the tick it comes on, it is loud
   const relay = input.use ? relayInReach(level, b) : null
-  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= holdSecondsOf(relay) ? relay.box : null
+  // R101: the lead relay comes on quietly.
+  const comesOn = relay !== null && hornsWhenOn(relay) && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= holdSecondsOf(relay) ? relay.box : null
 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(player, shotFrom, flareThrown, comesOn)
@@ -178,16 +179,24 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (playerDied(b, hit.state)) {
     // The clock runs on through a reload so the card times the whole breach.
     const restored = reload(hit.state, level)
-    // r60, r92: the offer stands, and so does the choice to make it again. Dying on the contain walk
-    // reloads you at the strongpoint with both choices open; a save elsewhere keeps the contain walk.
-    const backAtStrongpoint = restored.phase === 'contain' && restored.save.at === level.strongpoint
-    const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
-    const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
-    const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick }
+    // R97: dying on the contain walk, with nobody left to take the blow, is the contain failed. You
+    // reload at the save; the strongpoint now offers only escape, and the headline hunts as on the way.
+    const failed = b.phase === 'contain'
+    const backAtStrongpoint = restored.save.at === level.strongpoint
+    const phase = backAtStrongpoint ? ('atStrongpoint' as const) : failed ? ('crossing' as const) : restored.phase
+    const headline = restored.headline.phase === 'contain' ? { ...restored.headline, phase: 'away' as const } : restored.headline
+    const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick, ...(failed ? { containFailed: b.tick } : {}) }
+    if (failed) events.push({ kind: 'containFailed', at: b.player.at })
     events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
     const newlyFed = (back.fed ?? []).find((f) => !(hit.state.fed ?? []).includes(f))
     if (newlyFed !== undefined) events.push({ kind: 'fed', by: newlyFed.by, seconds: SECOND_DEATH.fedSeconds })
-    return { ok: true, state: { ...act, breach: back }, events }
+    // R91 with R74: power switched on since a save made in a station that waited for it stays on, so
+    // you wake in a lit station and are given what walking in gives: its people, its locker (found in
+    // round seven: twist-aware seed 5's first-timer woke in the south station after its relay came on,
+    // and Marsh, waiting there, never came out, for the rest of the night).
+    const at = back.save.at
+    const lit = at !== 'door' && back.player.inside === at && refugeDark(level, back.save.snapshot.relaysOn, at) && !refugeDark(level, back.relaysOn, at)
+    return { ok: true, state: { ...act, breach: lit ? enterStation(level, back, at, events) : back }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
   b = hit.state
@@ -206,7 +215,14 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
-    if (!level.ending.containOffered || input.choose === 'escape') return end(act, b, 'escape', events)
+    // R97: a failed contain is not offered again.
+    // R97: escaping after contain was chosen is the contain failed too (walked back with the detail
+    // gone, r92), one event as a death on the walk is; once failed it is not said again.
+    if (input.choose === 'escape' && b.containFrom !== undefined && b.containFailed === undefined) {
+      events.push({ kind: 'containFailed', at: b.player.at })
+      b = { ...b, containFailed: b.tick }
+    }
+    if (!level.ending.containOffered || b.containFailed !== undefined || input.choose === 'escape') return end(act, b, 'escape', events)
     if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' }, containFrom: b.containFrom ?? b.tick }
   } else if (b.phase === 'contain') {
     const held = holdContain(act.park, level, b, input, events)
@@ -357,7 +373,7 @@ function holdRelay(level: BreachLevel, given: BreachState, relay: LevelRelay | n
     return { ...b, relayProgress, holding: { target: { relay: relay.id }, seconds } }
   }
   const relaysOn = b.relaysOn.map((on, id) => on || id === relay.id)
-  events.push({ kind: 'relayOn', relay: relay.id })
+  events.push({ kind: 'relayOn', relay: relay.id, horn: hornsWhenOn(relay) })
   if (doorOpen(level, relaysOn) && !doorOpen(level, b.relaysOn)) events.push({ kind: 'doorOpen' })
   return { ...b, relaysOn, relayProgress, holding: null }
 }

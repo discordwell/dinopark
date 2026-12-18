@@ -1,0 +1,76 @@
+/**
+ * R99 (2026-12-18): "they should experience as much of the park as possible; they took the time to
+ * build it after all." The night's route from the door to the strongpoint passes every exhibit the
+ * player built, once, at its viewing point (its exhibit relay, which the way out needs), and the
+ * route brings the park's pens into sight. Before R99 the way out needed the tour's first six relays,
+ * which in the thrill-seeker's park sat at three of its six pens (several moments of one exhibit), and
+ * the night skipped the rest.
+ */
+import { describe, expect, test } from 'vitest'
+import type { BreachLevel } from '../contract/level.ts'
+import type { PublicPark, RiskRecord } from '../contract/park.ts'
+import { STRONGPOINT } from '../core/data/level.ts'
+import { seedOf } from '../core/ids.ts'
+import { runToBreach } from '../core/scripted/run.ts'
+import type { Persona } from '../core/scripted/personas.ts'
+import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
+import { generateBreachLevel } from './generate.ts'
+import { levelColliders } from './geometry.ts'
+import { builtOf, pointsAlong, sightsAlong } from './sights.ts'
+
+interface Night {
+  readonly name: string
+  readonly park: PublicPark
+  readonly risk: RiskRecord
+  readonly level: BreachLevel
+}
+
+const testParks = (): Night[] =>
+  Object.values(PLANS).flatMap((plan) =>
+    [1, 20261217].map((s) => {
+      const park = buildPark(plan)
+      const risk = riskOf(plan)
+      return { name: `${plan.name} ${s}`, park, risk, level: generateBreachLevel(park, risk, seedOf(s)) }
+    }),
+  )
+
+/** The thrill-seeker's and twist-aware's full parks, as the scripted players build them. */
+const FULL: readonly (readonly [Persona, number])[] = [['thrillSeeker', 1], ['thrillSeeker', 2], ['twistAware', 2]]
+const fullParks = (): Night[] =>
+  FULL.flatMap(([persona, seed]) => {
+    const s = runToBreach({ seed: seedOf(seed), persona, maxInputs: 400_000 }).final
+    return s.act === 'breach' ? [{ name: `${persona} ${seed}`, park: s.park, risk: s.risk, level: s.level }] : []
+  })
+
+function checkWalk(n: Night): void {
+  const { level, park } = n
+  const toured = level.tour.waypoints.flatMap((w) => ('relay' in w ? [level.relays[w.relay]] : []))
+  const exhibits = level.relays.filter((r) => r.kind === 'exhibit')
+  // Each exhibit once: one exhibit relay a pen, every one of them a stop on the tour.
+  expect(new Set(exhibits.map((r) => r.pen)).size, n.name).toBe(exhibits.length)
+  for (const r of exhibits) expect(toured.filter((t) => t?.id === r.id), `${n.name}: exhibit relay ${r.id}`).toHaveLength(1)
+  // A pen's other moments are not stops: the walk is through the park, not round each pen.
+  expect(toured.every((t) => t?.kind === 'exhibit' || t?.kind === 'lead'), n.name).toBe(true)
+  // The way out needs the exhibits' relays, in the tour's order, as many as the door has lamps.
+  const inOrder = toured.filter((t) => t?.kind === 'exhibit').map((t) => t?.id)
+  expect(level.doorRelays, n.name).toEqual(inOrder.slice(0, STRONGPOINT.doorRelaysMax))
+  // The route brings the pens into sight.
+  const built = builtOf(park)
+  const seen = sightsAlong(levelColliders(level), built, pointsAlong(level.tour.cells, level.cellWorldMetres), level.cellWorldMetres).seen
+  const pens = built.filter((b) => b.kind === 'pen')
+  expect(pens.filter((b) => seen.has(b.id)).length / pens.length, n.name).toBeGreaterThanOrEqual(0.75)
+}
+
+describe('R99: the night is a walk through the park you built', () => {
+  test('the test parks: every exhibit once, and the way out needs each', () => {
+    for (const n of testParks()) checkWalk(n)
+  })
+
+  test('the full parks: the way out needs one relay at each of the six exhibits, not three moments of one', { timeout: 120_000 }, () => {
+    for (const n of fullParks()) {
+      checkWalk(n)
+      const pens = new Set((n.level.doorRelays ?? []).map((id) => n.level.relays[id]?.pen))
+      expect(pens.size, n.name).toBe(Math.min(STRONGPOINT.doorRelaysMax, n.park.pens.length))
+    }
+  })
+})

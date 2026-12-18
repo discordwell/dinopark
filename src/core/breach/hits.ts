@@ -6,10 +6,12 @@
 import type { ActorAttention, AnimalTickResult, BreachEvent, BreachState, FedAnimals, Hit, PlayerDeath } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, MemberId } from '../../contract/ids.ts'
-import { DETAIL_BREACH, RELOAD, SECOND_DEATH } from '../data/breach.ts'
+import { COMPANION, DETAIL_BREACH, PLAYER, RELOAD, SECOND_DEATH } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, tickOf } from '../ids.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { moveCircle } from '../geom/move.ts'
+import { levelColliders } from '../../level/geometry.ts'
 import { spawnActors } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
 import { gather } from './party.ts'
@@ -28,7 +30,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const member = spurned ? undefined : next.withYou.find((m) => !hitThisTick.has(m))
     // R77: at the first break the member who steps in front of you takes the leap as a life.
     if (landing.stepIn !== undefined && member !== undefined) {
-      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died: true }
+      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell: fellAt(level, next, landing.at, next.companion.fallOn?.at) }
       if (landing.by !== 'headline') events.push({ kind: 'steppedIn', member, at: landing.stepIn, by: landing.by })
       events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
       hitThisTick.add(member)
@@ -38,7 +40,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     }
     if (member === undefined) {
       // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
-      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
+      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
       events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
       // R91: what killed you and where you stood, for the reload.
       const death: PlayerDeath = { by: landing.by, at: next.player.at, tick: next.tick }
@@ -49,7 +51,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
     const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
     const died = roll < chance
-    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died }
+    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell: fellAt(level, next, landing.at) } : {}) }
     events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
     hitThisTick.add(member)
     next = {
@@ -60,6 +62,20 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     }
   }
   return { state: next, events }
+}
+
+/**
+ * Where a member who dies taking a hit falls: where the R77 step-in put them, else `COMPANION.stepInMetres`
+ * from you toward what struck (straight ahead when it struck from where you stand), short of anything
+ * solid; facing back to where you stood.
+ */
+function fellAt(level: BreachLevel, b: BreachState, by: Vec2, steppedIn?: Vec2): { readonly at: Vec2; readonly yaw: number } {
+  const you = b.player.at
+  const gap = distance(you, by)
+  const dir = gap > 0 ? scale(sub(by, you), 1 / gap) : forward(b.player.yaw)
+  const at = steppedIn ?? moveCircle(levelColliders(level), you, scale(dir, COMPANION.stepInMetres), PLAYER.radius).position
+  const back = sub(you, at)
+  return { at, yaw: Math.atan2(-back.x, -back.z) + 0 }
 }
 
 /** Whether a hit list ends in the player's death. */

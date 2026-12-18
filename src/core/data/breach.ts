@@ -138,11 +138,6 @@ export const PLAYER = {
   radius: 0.35,
   eyeHeight: 1.65,
   useRangeMetres: 3,
-  /**
-   * R87 (asked by look from the stranger's night, 2026-12-17: "HOLD E" showed with the box behind you):
-   * a relay is in reach only with its box within this many degrees of where you look.
-   */
-  useFacingDegrees: 60,
   sprintRecoverPerSecond: 1,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
@@ -168,6 +163,12 @@ export const GROUND = {
 export const DOOR = {
   clearCells: 4,
   graceSeconds: 10,
+  /**
+   * R89 over R30 (round seven, a reading for the owner): the compies R89 spreads along the route may feed
+   * this near the door, never in its cell or the next; they do not hunt (R72). The thrill-seeker's park,
+   * seed 1, held two relays inside the door's 4 cells with nothing alive in sight for 150 s.
+   */
+  feedingClearCells: 2,
 } as const
 
 /** R22: a reload at a station sends every animal within this many cells of it back where the level put it. */
