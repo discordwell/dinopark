@@ -10,6 +10,10 @@
 //      button. Series A's verdict, put away, cuts to the night.
 //   3. The test door stays shut on the plain address: B and Shift+B in the builder do nothing, the
 //      door's code is never fetched, and no page text names it.
+//   4. Past the cut by the test door (round fourteen): the same run opened at ?attack=key, Continue, the
+//      night again from the cut, N ends it, the ending card's button opens the morning after: a broken
+//      sign and a name at a station; a reload opens the morning; one pen mended by clicks (the advisor's
+//      click); the days to the bell by the button; the IPO's verdict; the last card; the park left open.
 // Every visible text on the way, and the page's title and description, are held against the spoiler
 // list (src/core/view/spoilers.ts) and the roster: nothing on the way hints at the night. Saves
 // screenshots to outDir (default shots/first-half).
@@ -25,7 +29,13 @@ import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
-import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LETTER, MET_LATE, STAMP } from '../src/core/view/fbWords.ts'
+import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LAST_CARD, LETTER, MET_LATE, MORNING_LINE, STAMP } from '../src/core/view/fbWords.ts'
+import type { Seed } from '../src/contract/ids.ts'
+import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
+import { advice } from '../src/core/frontback/players.ts'
+import { flowMorning } from '../src/core/view/fbFlow.ts'
+import { endNight } from '../src/game/app/testDoor.ts'
+import { TO_THE_MORNING } from '../src/game/app/cards.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
 import { REGULATION } from '../src/core/data/regulation.ts'
@@ -402,6 +412,71 @@ await driveBuild(3600, async (page, url) => {
   log(`  saved ${join(out, 'r1-cut.png')}`)
 
   check(!fetched.some((u) => /testDoor|test-door/.test(u)), `the door's code was never fetched (${fetched.length} requests)`)
+
+  log('4. Past the cut by the test door: the morning after, to the bell')
+  // The morning the page should open on: this run's night as the door's N ends it, in Node.
+  const night = nightOf(run.park, SEED as Seed).act
+  const ended = endNight(night, run.park)
+  const morning = flowMorning(run, nightReportOf(run.park, night.level, ended.card))
+  if (!morning) throw new Error('no morning after the cut in Node')
+  // The page keeps the builder's run at the cut; the door's address opens it with N armed in the night.
+  await page.goto(url(`index.html?attack=key&seed=${SEED}`))
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), 'Continue on the run saved at the cut opens its night again, from the cut')
+  await page.evaluate(() => window.__dino!.step(0.2))
+  await page.keyboard.press('KeyN')
+  await page.evaluate(() => window.__dino!.step(0.2))
+  check(await page.evaluate(() => window.__dino!.state().game.act === 'ending'), 'N behind the door ends the night: the ending card')
+  const button = page.locator('.card[data-card="ending"] button.primary')
+  check((await button.innerText()) === TO_THE_MORNING, `the ending card's one button reads "${TO_THE_MORNING}"`)
+  await shot(page, 'r5-ending')
+  await button.click()
+  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+  check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'its button opens the builder, the night taken off the page')
+  const plain = (o: unknown): unknown => JSON.parse(JSON.stringify(o, (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)))
+  const morningPark = async (): Promise<unknown> => page.evaluate(() => JSON.parse(JSON.stringify(window.__fb!.park(), (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v))))
+  check(JSON.stringify(await morningPark()) === JSON.stringify(plain(morning.park)), `the morning is the same park the night left, as Node makes it: day ${morning.park.day + 1}, ${morning.park.broken.length} pens broken, ${morning.park.fallen.map((f) => f.name).join(', ')} lost, the bell on day ${morning.park.deadline}`)
+  const dawn = await page.evaluate(() => document.body.innerText)
+  check(dawn.includes(MORNING_LINE), "the advisor's one line on the first morning frame")
+  check(dawn.includes(LETTER.underwriters.from) && first.includes(String(ROUNDS[CUT_AFTER_ROUND]!.guests)), "the strip still carries the underwriters' ask")
+  const signs = await page.evaluate(() => window.__fb!.park().pens.filter((p) => window.__fb!.park().broken.includes(p.id)).length)
+  check(signs > 0, `${signs} pen(s) broken: their signs hang the broken board (fbScene.test.ts)`)
+  const station = morning.park.buildings.find((b) => b.kind === 'station' && morning.park.fallen.some((f) => f.building === b.id))
+  check(station !== undefined, `a name at a station: ${morning.park.fallen.filter((f) => f.building === station?.id).map((f) => f.name).join(', ')}`)
+  await shot(page, 'r5-morning')
+  if (station) await near(page, 'r5-morning-station', station.corner, 2)
+  const brokenPen = morning.park.pens.find((p) => morning.park.broken.includes(p.id))
+  if (brokenPen) await near(page, 'r5-morning-broken', brokenPen.corner, sideOf(brokenPen.species))
+  // A reload on the morning opens the morning (the night's report is in the builder's saved run).
+  await page.reload()
+  const offer = await page.evaluate(() => document.querySelector<HTMLElement>('.card.first')?.innerText ?? '')
+  check(/The morning after\./.test(offer), `a reload offers the morning: ${JSON.stringify(offer.split('\n').slice(1, 2).join(''))}`)
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+  check(JSON.stringify(await morningPark()) === JSON.stringify(plain(morning.park)), 'and Continue opens it as it was')
+  await step(page, 0)
+  // One pen mended by clicks: the advisor's click (a keeper yard for a broken pen none reaches, R128 (3)), then the day.
+  const click = advice(morning.park).click
+  const before = morning.park.broken.length
+  if (click && (click.type === 'pen' || click.type === 'building')) log(`  clicked ${await placeByClick(page, click)}`)
+  await runDay(page, 'r5-morning')
+  const after = await page.evaluate(() => window.__fb!.park().broken.length)
+  check(after < before, `the day mended ${before - after} broken pen(s) (${before} to ${after})`)
+  for (let d = 0; d < 12 && (await phase(page)) !== 'verdict' && (await phase(page)) !== 'last'; d++) {
+    if ((await phase(page)) === 'build') await runDay(page, `r5-day${d}`)
+    else await step(page, 0.5)
+  }
+  check((await phase(page)) === 'verdict', `the bell rings: the IPO's verdict on day ${await page.evaluate(() => window.__fb!.park().day)}`)
+  await shot(page, 'r5-bell')
+  await press(page, 'verdict')
+  const lastCard = await page.evaluate(() => document.body.innerText)
+  check((await phase(page)) === 'last' && lastCard.includes(LAST_CARD.title), `then one last card: ${JSON.stringify(LAST_CARD.title)}`)
+  await shot(page, 'r5-last')
+  await press(page, 'close')
+  const open = await page.evaluate(() => ({ strip: document.querySelector<HTMLElement>('.fb-strip')?.hidden, run: document.querySelector('button[data-action="run"]') !== null, tiles: document.querySelectorAll('button[data-action="hold"]:not([disabled])').length }))
+  check((await phase(page)) === 'build' && open.strip === true && !open.run, `behind it the park stays open: no party's strip, no day to run, ${open.tiles} part(s) in the palette`)
+  await shot(page, 'r5-open')
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
   log('all checks passed')
 })

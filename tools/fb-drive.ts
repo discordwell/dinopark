@@ -20,6 +20,7 @@ export async function feedStep(page: Page, step: Step): Promise<void> {
     const ok = await page.evaluate((a) => window.__fb!.act(a), step.action as never)
     if (!ok) throw new Error(`the page refused ${JSON.stringify(step.action)}`)
   } else if (step.kind === 'read') await page.evaluate(() => window.__fb!.read())
+  else if (step.kind === 'night') throw new Error('a night is played, or ended by the test door, not fed to the builder')
   else {
     await page.evaluate(
       ({ answers, dt }) => {

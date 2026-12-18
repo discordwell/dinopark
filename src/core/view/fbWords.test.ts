@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { LACKS, NEED_KINDS, REFUSAL_CODES } from '../frontback/view.ts'
 import { KIND, newFbPark } from '../frontback/park.ts'
-import { DAY_END, LACK_FIRST, LACK_LABEL, LETTER, NEED_LINE, REFUSAL_TICKET, TAKEN_BY, ticketOf } from './fbWords.ts'
+import { DAY_END, LACK_FIRST, LACK_LABEL, LETTER, NEED_LINE, REFUSAL_TICKET, TAKEN_BY, APART_TICKET, ticketOf } from './fbWords.ts'
 
 describe('the words table (R118 (1))', () => {
   it('has a ticket for every refusal, a line for every need, a label for every lack, a letter for every party', () => {
@@ -29,6 +29,16 @@ describe('the words table (R118 (1))', () => {
       expect(TAKEN_BY[k], `kind ${k}`).not.toBe('TAKEN')
       expect(TAKEN_BY[k].length).toBeLessThanOrEqual(16)
     }
+  })
+
+  // The coordinator's play on 80d13720: a part of the Ice Age staked apart from the others read OFF THE SITE
+  // on open ground inside the site (R128 (1): the zone is one place).
+  it('says a part of the Ice Age staked apart must stand beside a stake, and keeps OFF THE SITE for the map\'s edge', () => {
+    const park = { ...newFbPark(1), plots: [{ id: 99, part: 0, corner: 0, side: 3, day: 1 }] }
+    expect(ticketOf({ code: 'off-site' }, park, true)).toBe(APART_TICKET)
+    expect(APART_TICKET.length).toBeLessThanOrEqual(16)
+    expect(ticketOf({ code: 'off-site' }, park, false)).toBe('OFF THE SITE')
+    expect(ticketOf({ code: 'off-site' }, newFbPark(1), true)).toBe('OFF THE SITE')
   })
 
   it("says why a day's guests counted for nothing while the Act is breached", () => {

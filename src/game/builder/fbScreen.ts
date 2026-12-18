@@ -26,8 +26,8 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, MET_LATE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
-import { ACT, ARMOURY, MOVE, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
+import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -40,11 +40,14 @@ const M = CELL_WORLD_METRES
 /** What the game asks the screen to show beside the park and the frame. */
 export type FbPhase =
   | { readonly kind: 'letter' }
-  | { readonly kind: 'build' }
+  /** `open`: after the bell, the night behind it: no party asks and no day runs (round fourteen). */
+  | { readonly kind: 'build'; readonly open?: boolean }
   | { readonly kind: 'day'; readonly t: number }
   | { readonly kind: 'siren'; readonly siren: Siren }
   | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: Stamp; readonly late: boolean; readonly counted: number; readonly demand: number; readonly byDay: number }
   | { readonly kind: 'end' }
+  /** The last card, after the bell on a park whose night is behind it. */
+  | { readonly kind: 'last' }
 
 export interface FbModel {
   readonly park: FbPark
@@ -59,6 +62,8 @@ export interface FbModel {
   readonly turn: Turn
   /** The pen whose name was just clicked on its sign: its card's name field takes the keys. */
   readonly naming: number | null
+  /** The first frames of the morning after: nothing done since the night (round fourteen). */
+  readonly morning: boolean
 }
 
 export interface FbHandlers {
@@ -151,6 +156,11 @@ const CSS = `
 .fb-letter .stamp.bridge{color:#c86a00;font-size:24px}
 .fb-letter .stamp.late{color:#c86a00;font-size:20px}
 .fb-letter .stamp small{display:block;font:700 12px Arial,sans-serif;letter-spacing:0;text-align:center}
+.fb-letter .rounds{left:178px;top:104px;display:flex;gap:2px}
+.fb-letter .rounds span{position:relative;width:26px;height:26px}
+.fb-letter .rounds span svg{width:100%;height:100%;display:block}
+.fb-letter .rounds span.missed{opacity:.35}
+.fb-letter .rounds span.missed::after{content:'';position:absolute;left:3px;right:3px;top:12px;height:3px;background:#ed4034;transform:rotate(-35deg)}
 .fb-letter .secs{left:14px;right:14px;top:178px;display:flex;flex-direction:column;gap:5px;white-space:normal;background:#fff5d5;border:2px solid #123849;border-radius:4px;padding:7px 9px;box-shadow:1px 3px 0 #03263355}
 .fb-letter .sec{display:flex;gap:8px;align-items:center;font-size:12.5px;line-height:1.25;white-space:normal}
 .fb-letter .sec svg{width:34px;height:26px;flex:none}
@@ -358,7 +368,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint), h)
     }
-    if (h.held.kind === 'stake') return ghostly([{ ...plotEntity({ id: -1, corner: h.corner, side: h.side }), tint }], h)
+    if (h.held.kind === 'stake') return ghostly([{ ...plotEntity({ id: -1, corner: h.corner, side: h.side, part: park.plots.length }), tint }], h)
     const pen = penById(park, h.held.id)
     if (pen) return ghostly(penEntities({ ...pen, corner: h.corner, turn: h.turn }, tint), h)
     const b = buildingById(park, h.held.id)
@@ -399,7 +409,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const spotCell = isPen && species ? penEnds({ id: -1, species, corner: h.corner, turn: h.turn, fence: 'wire', name: '' }).front : (squareCells(h.corner, h.side) ?? [h.corner])[0]!
     const spot = { ...cellCentre(spotCell >= 0 ? spotCell : h.corner), y: 2.83 }
     let placement: Placement
-    if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal, park) }
+    if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal, park, h.held.kind === 'stake') }
     else {
       const after = pr.after
       // Each route's price is the core's own: what laying each of its cells costs.
@@ -430,7 +440,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   const drawStrip = (f: FbFrame, phase: FbPhase) => {
     // While a letter is up it says all of this itself.
-    strip.hidden = phase.kind === 'letter' || phase.kind === 'verdict'
+    // After the bell, the night behind it, no party asks: no strip (round fourteen, step 3).
+    strip.hidden = phase.kind === 'letter' || phase.kind === 'verdict' || phase.kind === 'last' || (phase.kind === 'build' && phase.open === true)
     const L = LETTER[f.party]
     // While the build goes on the number is what the next day will bring (stranger G's frames: 128 / 100
     // read as already met); while a day runs it counts up as the guests come in.
@@ -448,8 +459,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   const drawLetter = (m: FbModel) => {
     const p = m.phase
-    letter.el.hidden = p.kind !== 'letter' && p.kind !== 'verdict'
+    letter.el.hidden = p.kind !== 'letter' && p.kind !== 'verdict' && p.kind !== 'last'
     if (letter.el.hidden) return
+    if (p.kind === 'last') return drawLast(m)
     const party = p.kind === 'verdict' ? p.party : m.frame.party
     const L = LETTER[party]
     // The ask's number with its unit (stranger G read the bare 440 as guests in all, and as a second goal).
@@ -471,6 +483,24 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))
+  }
+
+  /**
+   * The last card (round fourteen, step 3): the guests a day the bell counted, and each round's party, its
+   * seal bright where its ask was met and faded and crossed where it was missed; put away, the park stays open.
+   */
+  const drawLast = (m: FbModel) => {
+    letter.el.classList.remove('act')
+    const party = ROUNDS[ICE_AGE.round]!.partyId
+    const met = ROUNDS.map((_, i) => m.park.record.filter((r) => r.round === i).at(-1)?.met ?? false)
+    const counted = m.park.record.filter((r) => r.round === ICE_AGE.round).at(-1)?.guests ?? 0
+    const rounds = ROUNDS.map((r, i) => `<span class="${met[i] ? 'met' : 'missed'}" title="${esc(LETTER[r.partyId].from)}: ${met[i] ? 'met' : 'missed'}">${seal(r.partyId)}</span>`).join('')
+    const key = `last:${counted}:${met.join()}`
+    if (letter.el.dataset.key === key) return
+    letter.el.dataset.key = key
+    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(LAST_CARD.title)}</strong><div class="says">${esc(LAST_CARD.says)}</div>` +
+      `<div class="guests">${guestsMark}${counted} <em>${esc(GUESTS_A_DAY)}</em></div><div class="rounds">${rounds}</div>` +
+      `<button class="go" data-action="close">${esc(LAST_CARD.button)} &#9656;</button>`)
   }
 
   const drawPalette = (m: FbModel) => {
@@ -495,10 +525,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   const drawCash = (m: FbModel) => {
     const f = m.frame
-    cash.el.hidden = m.phase.kind === 'letter' || m.phase.kind === 'verdict' || m.phase.kind === 'end'
+    cash.el.hidden = m.phase.kind === 'letter' || m.phase.kind === 'verdict' || m.phase.kind === 'end' || m.phase.kind === 'last'
     const can = m.phase.kind === 'build'
     const ready = f.need.kind === 'open' || f.need.kind === 'save' || f.need.kind === 'no-room'
-    cash.set(`<div class="m">${money(f.bar.cashM)}</div><button class="go${can && ready ? '' : ' shut'}" data-action="run" ${can ? '' : 'disabled'}>${esc(BUTTON.runDay)} ${f.bar.day + 1}</button>`)
+    // After the bell no day runs: the money alone.
+    const run = m.phase.kind === 'build' && m.phase.open ? '' : `<button class="go${can && ready ? '' : ' shut'}" data-action="run" ${can ? '' : 'disabled'}>${esc(BUTTON.runDay)} ${f.bar.day + 1}</button>`
+    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${run}`)
   }
 
   const drawSiren = (m: FbModel) => {
@@ -680,18 +712,25 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         lacksSaid.add(intro.lack)
         intro = null
       }
-      if (!intro && m.phase.kind === 'build') {
+      // After the cut every lack has been met and named: the morning after does not name them again.
+      if (!intro && m.phase.kind === 'build' && m.park.attack === null) {
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
         if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park }
       }
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0 ? FITS_NOWHERE(heldName(m.park, m.held)) : null
       const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : ''
-      const said: { text: string; pic: string } = m.phase.kind !== 'build' ? { text: '', pic: '' }
+      // R128 (3): a broken pen no keeper reaches is his first need on the morning after, said as a broken pen.
+      const need = f.need
+      const mending = need.kind === 'bowl' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined
+      const said: { text: string; pic: string } = m.phase.kind !== 'build' || m.phase.open ? { text: '', pic: '' }
+        // The first frame of the morning after: the night's one line, while a pen is broken.
+        : m.morning && m.park.broken.length > 0 ? { text: MORNING_LINE, pic: '' }
         : ownerNow ? { text: ownerNow, pic: '' }
         : nowhere ? { text: nowhere, pic: '' }
         : intro ? { text: LACK_FIRST[intro.lack](intro.name), pic: LACK_SVG[intro.lack] }
         // 04 8.1: the project's sentence while nothing is staked, then the advisor's need again.
         : f.stake?.first && m.held === null ? { text: ICE_AGE_LETTER, pic: PLOT_SVG }
+        : mending ? { text: MEND_BOWL(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
       if (said.text + said.pic !== lineShown) {
         lineShown = said.text + said.pic
