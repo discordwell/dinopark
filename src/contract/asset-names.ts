@@ -26,7 +26,7 @@ export type ClipName =
   | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter'
-  | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn' | 'wreck'
+  | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'breached' | 'takeoff' | 'burn' | 'wreck'
 
 export interface AssetSpec {
   readonly name: string
@@ -126,7 +126,7 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Relays and lights in the breach.
-  { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
+  { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
@@ -166,7 +166,7 @@ export const ASSETS = [
   // Markers drawn in the builder and on the console.
   { name: 'marker.team', size: [3, 0.7, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
   { name: 'marker.incident', size: [6, 0.8, 6], pivot: 'base', clips: [], what: 'A live small breach on the console map.' },
-  { name: 'marker.relay', size: [2.4, 11.2, 2.4], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
+  { name: 'marker.relay', size: [2.4, 11.2, 2.4], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'Relay beacon visible over the treeline in the breach.' },
 
   // Development.
   { name: 'demo.crate', size: [0.8, 0.8, 0.8], pivot: 'base', clips: [], what: 'The asset viewer demo crate; the placeholder shell shows it until the screens land.' },

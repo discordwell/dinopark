@@ -2,6 +2,7 @@ import { Mesh, Vector3 } from 'three'
 import type { Light } from '../press.ts'
 import {
   define,
+  digit,
   Cut,
   PI,
   blue,
@@ -286,8 +287,8 @@ function interlock(m: Cut, open: boolean, variant: number) {
     m.surface = on ? tile.lit : tile.stop
     m.at([x, 2.08, 9.95], 0, () => m.disc(on ? paper : red, 0, 0, 0, .235, .235, 8), 1, 0, PI / 2)
     m.surface = tile.enamelRed
-    m.quad(paper, [x - .18, 1.46, 9.95], [x + .012, 1.46, 9.95], [x + .121, 1.75, 9.95], [x - .074, 1.75, 9.95])
-    m.tri(paper, [x - .102, 1.235, 9.95], [x + .178, 1.553, 9.95], [x - .047, 1.553, 9.95])
+    // A circuit index below each pilot, never a second switch plate.
+    m.label(digit(i + 1), x, 1.485, 9.95, .317, .47, true)
   }
   m.surface = tile.enamel
 }

@@ -1,6 +1,19 @@
-import { type Cut, type V, paper, red, tile } from './ink.ts'
+import type { AssetInstance } from '../../../contract/assets.ts'
+import { instance, type Cut, type V, paper, red, tile } from './ink.ts'
 
-// Both ends of a circuit carry the same warning and six-sided dark glass.
+// The hold plays on the dead mechanism. Its one-second track is addressed
+// by restored share, including when the player lets go. Day stays at rest.
+export function withHold(asset: AssetInstance, seek?: (share: number) => void) {
+  let previous = 0
+  return instance(asset.root, { dead: 1, on: 1, hold: 1 }, (clip, t) => {
+    asset.setPose(clip, t)
+    const share = clip === 'on' ? 1 : clip === 'hold' ? Math.min(1, Math.max(0, t)) : 0
+    if (share !== previous) seek?.(share)
+    previous = share
+  })
+}
+
+// Only the operable breaker carries this pilot and warning.
 export function pilot(m: Cut, on: boolean) {
   m.surface = on ? tile.lit : tile.enamel
   m.post(on ? paper : '#070f15', 0, 0, 0, .248, .244, .21, 6)

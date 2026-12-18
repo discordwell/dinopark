@@ -1,5 +1,5 @@
 import { dutyPhoto } from '../duty.ts'
-import { feedCable, highVoltage, pilot } from '../power.ts'
+import { feedCable } from '../power.ts'
 import {
   define,
   Cut,
@@ -486,11 +486,15 @@ function serviceInlet(m: Cut) {
     m.surface = tile.leaflet
     m.box(black, 0, .91, -.099, .77, .82, .38)
     m.panel('#b0baae', 0, .91, .11, .66, .68)
-    m.at([0, .841, .124], 0, () => highVoltage(m), 1.36)
-    m.panel(paper, 0, 1.33, .121, .73, .075)
-    m.at([0, 1.49, -.008], 0, () => pilot(m, false))
-    m.surface = tile.leaflet
-    m.box(medium, 0, 1.632, -.008, .45, .04, .33)
+    // Blind cable gland. A bolted cover carries a closed padlock,
+    // with neither the lightning plate nor a reset pilot.
+    m.panel(ink, 0, .872, .123, .327, .251)
+    for (const s of [-1,1]) {
+      m.panel(ink, s*.096, 1.045, .123, .056, .185)
+      for (const y of [.638,1.17]) m.panel(black, s*.251, y, .123, .048, .048)
+    }
+    m.panel(ink, 0, 1.13, .123, .24, .05)
+    m.panel(cream, 0, .872, .128, .051, .115)
     m.box(ink, 0, .478, .04, .181, .13, .18)
     feedCable(m, [[0, .457, .04], [0, .379, .15], [1.265, .379, .15]])
   })

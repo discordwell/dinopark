@@ -13,11 +13,14 @@ function print(kind: Signal, metres: number, time = 0) {
   return strokes
 }
 
-it('keeps the nine silhouettes distinct at both ranges and through the dim half of a blink', () => {
+it('keeps the ten silhouettes distinct at both ranges and through the dim half of a blink', () => {
   for (const d of [40, 120]) for (const t of [0, .84, 1.5]) {
     const shapes = signals.map(k => print(k, d, t).map(row => row.slice(0, 4)))
-    expect(new Set(shapes.map(shape => JSON.stringify(shape))).size).toBe(9)
-    expect(print('fault', d, t)).toHaveLength(2)
+    expect(new Set(shapes.map(shape => JSON.stringify(shape))).size).toBe(10)
+    const fault = print('fault', d, t)
+    expect(fault).toHaveLength(22)
+    expect(fault.slice(0, 2)).toEqual(print('holding', d, t).slice(0, 2))
+    expect(fault.every(row => row[5] === 1)).toBe(true)
     expect(print('shelter', d, t)).toEqual([])
   }
   for (const k of signals) {
@@ -37,7 +40,7 @@ it('preserves the one bearing through yaw and seeks and never advertises local s
     ['station.security', 'empty', 'shelter'], ['station.security', 'staffed', 'staffed'],
     ['building.bunker', 'breached', 'command'], ['building.visitor-center', '', 'visitor'],
     ['building.strongpoint', 'closed', 'rescue'], ['building.strongpoint', 'open', 'rescue'],
-    ['marker.relay', 'on', 'live'], ['marker.relay', 'dead', 'fault'],
+    ['marker.relay', 'on', 'live'], ['marker.relay', 'hold', 'holding'], ['marker.relay', 'dead', 'fault'],
     ['fence.electric', 'on', 'fence'], ['fence.electric', 'dead', undefined],
     ['fence.broken', '', 'fence'], ['relay.box', 'on', undefined], ['platform.viewing', '', undefined],
   ] as const

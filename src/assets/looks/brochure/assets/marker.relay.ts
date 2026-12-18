@@ -1,5 +1,5 @@
-import { eventPower } from '../fixtures.ts'
-import { relayLens } from '../fixtures.ts'
+import { withHold } from '../power.ts'
+import { eventPower, relayLens } from '../fixtures.ts'
 import { define, Cut, arc, blue, gold, ink, switchPose, paper, red, sea, stripe, tile } from '../kit.ts'
 
 export default define('marker.relay', (press) => {
@@ -37,18 +37,18 @@ export default define('marker.relay', (press) => {
     m.beam(ink, [.82, .085, .32], [1.2, .085, .32], .14)
     m.beam(paper, [.98, .085, .32], [1.07, .085, .32], .16)
   }
+  if (m.night) return semaphore(m)
   m.post(sea, 0, 5.89, 0, 0.3, 4.6, 0.19, 6)
-  m.post(gold, 0, 3.7, 0, 0.46, 0.33, 0.42, m.night ? 5 : 8)
-  m.post(paper, 0, 7.98, 0, 0.25, 0.62, 0.31, m.night ? 5 : 8)
-  // Two swept fins repeat the hall's curved ends. A torn return on the right.
+  m.post(gold, 0, 3.7, 0, 0.46, 0.33, 0.42, 8)
+  m.post(paper, 0, 7.98, 0, 0.25, 0.62, 0.31, 8)
+  // Two swept fins repeat the hall's curved ends.
   for (const s of [-1, 1]) {
-    const top = m.night && s > 0 ? 5.31 : 7.46
+    const top = 7.46
     m.quad(red, [s * 0.15, 5.91, 0], [s * 1.16, top - 0.31, 0], [s * 1.16, top, 0], [s * 0.15, 6.88, 0])
     m.tri(gold, [s * 0.15, 6.88, 0], [s * 1.16, top, 0], [s * 0.15, 7.23, 0])
   }
   // Deep brim, dark baffles and a narrow exposed optic like the one on the box.
-  const sectors = m.night ? 6 : 12
-  if (m.night) m.surface = tile.enamelRed
+  const sectors = 12
   m.lathe(
     (_, j) => [gold, sea, paper, ink][j]!,
     [
@@ -64,8 +64,8 @@ export default define('marker.relay', (press) => {
     (_, j) => [ink, gold, sea, blue][j]!,
     [
       [10.21, 0.65, 0.65],
-      [10.26, m.night ? .71 : 1.2, m.night ? .71 : 1.2],
-      [10.39, m.night ? .71 : 1.2, m.night ? .71 : 1.2],
+      [10.26, 1.2, 1.2],
+      [10.39, 1.2, 1.2],
       [10.67, 0.44, 0.44],
       [10.77, 0.18, 0.18],
     ],
@@ -73,10 +73,9 @@ export default define('marker.relay', (press) => {
   )
   m.post(red, 0, 10.98, 0, 0.16, 0.44, 0.083, 6)
   m.surface = tile.enamel
-  m.post(ink, 0, 9.62, 0, 0.41, 1.18, 0.41, m.night ? 5 : 8)
+  m.post(ink, 0, 9.62, 0, 0.41, 1.18, 0.41, 8)
   for (let i = 0; i < 4; i++) {
     const [x, z] = arc(i + 0.5, 4)
-    if (m.night) m.surface = tile.leaflet
     m.beam(sea, [x * 0.81, 8.88, z * 0.81], [x * 0.94, 10.29, z * 0.94], 0.11)
   }
   m.shadowShape((c) => {
@@ -85,9 +84,9 @@ export default define('marker.relay', (press) => {
     c.box(ink, 0, 9.65, 0, 1.73, 1.8, 1.73)
   })
   const root = m.finish()
-  return switchPose('dead', 'on', (on) => {
+  return withHold(switchPose('dead', 'on', (on) => {
     const glass = new Cut(press)
-    glass.surface = m.night ? tile.leaflet : tile.enamel
+    glass.surface = tile.enamel
     glass.lathe(
       on ? blue : red,
       [
@@ -99,17 +98,6 @@ export default define('marker.relay', (press) => {
       sectors,
       false,
     )
-    if (m.night) {
-      // Two red louvers, or the white crossbar of the raised semaphore.
-      glass.surface = on ? tile.lit : tile.stop
-      if (on) {
-        glass.box(paper, 0, 10.45, 0, 2.4, .21, .31)
-        glass.box(paper, 0, 10.45, 0, .31, .21, 2.4)
-      } else {
-        glass.surface = tile.alarm
-        glass.lathe(red, [[10, .722, .722], [10.18, .71, .71]], 8, false)
-      }
-    }
     glass.surface = on ? tile.lit : tile.stop
     glass.lathe(
       on ? paper : red,
@@ -129,5 +117,47 @@ export default define('marker.relay', (press) => {
       })
     }
     return glass
-  }, { root, cast: false })
-}, clip => [[...relayLens, clip === 'on' ? -eventPower.relay : eventPower.relay, clip === 'on' ? 'live' : 'fault']])
+  }, { root, cast: false }))
+}, clip => [[...relayLens, clip === 'on' ? -eventPower.relay : eventPower.relay,
+  clip === 'on' ? 'live' : clip === 'hold' ? 'holding' : 'fault']])
+
+// The tall, open fork carries four diamond faces. Keep the centre black
+// between the two fault lights. The bottom half closes first under load.
+function semaphore(m: Cut) {
+  m.surface = tile.leaflet
+  for (const s of [-1, 1]) {
+    m.beam(sea, [0, 3.6, 0], [s*.86, 7.83, 0], .24)
+    m.beam(gold, [s*.86, 7.83, 0], [0, 8.46, 0], .19)
+    m.beam(ink, [0, 3.76, s*.06], [0, 8.17, s*.64], .14)
+  }
+  m.box(ink, 0, 9.51, 0, 1.42, 2.82, 1.42)
+  const root = m.finish(false)
+  const lower: [number, number][] = []
+  const asset = switchPose('dead', 'on', on => {
+    const a = new Cut(m.press)
+    for (let j = 0; j < 4; j++) a.at([0, 9.51, 0], Math.PI*j/2, () => {
+      a.surface = tile.enamel
+      a.quad('#060d13', [-1.19,0,.94], [0,-1.69,.94], [1.19,0,.94], [0,1.69,.94])
+      a.surface = on ? tile.lit : tile.stop
+      for (const v of [-1, 1]) {
+        const start = a.vertexCount
+        for (const s of [-1, 1])
+          a.quad(paper, [0,1.58*v,.97], [s*1.13,0,.97], [s*.84,0,.97], [0,1.19*v,.97])
+        if (!on && v < 0) lower.push([start, a.vertexCount])
+      }
+      if (on) a.panel(paper, 0, 0, .98, 1.34, .25)
+      else {
+        a.panel(paper, 0, -.34, .98, .39, .32)
+        a.surface = tile.alarm
+        a.panel(paper, 0, .34, .98, .39, .32)
+      }
+    })
+    return a
+  }, {root, cast: false})
+  const paint = (root.children[0] as typeof root).geometry.getAttribute('paint')
+  return withHold(asset, share => {
+    for (const [start,end] of lower)
+      for (let i = start; i < end; i++) paint.setW(i, share ? tile.lit : tile.stop)
+    paint.needsUpdate = true
+  })
+}

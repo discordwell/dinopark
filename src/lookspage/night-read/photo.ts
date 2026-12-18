@@ -80,7 +80,7 @@ export function photograph({id, d, pool}: Exposure) {
       aim = 2.68
       break
     case 'dead': case 'held': case 'on': case 'switch': case 'holding': {
-      const clip = id === 'on' ? 'on' : 'dead'
+      const clip = id === 'on' ? 'on' : id === 'held' || id === 'holding' ? 'hold' : 'dead'
       const u = id === 'switch' || id === 'holding' ? 0 : -2.6
       put('marker.relay', u, 0, clip)
       put('relay.box', u, 0, clip)
