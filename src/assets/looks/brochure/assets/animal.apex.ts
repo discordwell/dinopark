@@ -25,8 +25,8 @@ import {
 } from '../kit.ts'
 import * as T from 'three'
 
-const flank = '#f27526',
-  umber = '#98353b',
+const flankOf = (night: boolean) => night ? '#f27526' : '#ff7014'
+const umber = '#98353b',
   throat = '#ffe399',
   mask = '#3f293d'
 function tooth(m: Cut, x: number, y: number, z: number, h: number, r: number, col = paper) {
@@ -43,6 +43,7 @@ function tooth(m: Cut, x: number, y: number, z: number, h: number, r: number, co
   m.surface = tile.hide
 }
 function skull(m: Cut) {
+  const flank = flankOf(m.night)
   loft(
     m,
     [
@@ -158,6 +159,7 @@ function mandible(m: Cut) {
 }
 
 function tyrant(press: Press) {
+  const flank = flankOf(press.night)
   const root = new T.Group(),
     m = hide(press)
   if (press.night) m.surface = tile.flank

@@ -10,9 +10,9 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { PackSpecies } from '../../contract/park.ts'
 import { TRUCE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { cellCentreWorld, tickOf } from '../ids.ts'
+import { cellCentreWorld, penId, tickOf } from '../ids.ts'
 import { corridorBreachState, corridorLevel, corridorWithAnimal } from '../../testing/levels.ts'
-import { spawnActors, startHeadline } from './animals/spawn.ts'
+import { heldHome, spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING, stepAnimals } from './animals/step.ts'
 
 const corridor = corridorLevel()
@@ -36,12 +36,11 @@ function play(lvl: BreachLevel, over: Partial<AnimalTickInput>, seconds: number,
     walkedCells: 0,
     doorGrace: false,
     lit: false,
-    companion: null,
     ...over,
   }
   const out: AnimalTickResult[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
-    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...(t === 0 ? {} : { shotHit: null, shotFrom: null, noises: [], companion: null }), ...each(t) })
+    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...(t === 0 ? {} : { shotHit: null, shotFrom: null, noises: [] }), ...each(t) })
     out.push(r)
     i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
   }
@@ -86,18 +85,14 @@ describe('R81: nothing kills you without having warned you', () => {
     expectWarnedFirst(play(lvl, { player: me, shotFrom: me.at, shotHit: target, noises: [{ kind: 'shot', at: me.at, cells: TRUCE.noise.shot.cells }] }, 15))
   })
 
-  test.each(['compy', 'velociraptor'] as const)('a %s pack turned by the companion\'s break without having seen its warning', (species) => {
-    const lvl = packOf(species)
-    const me = near(packAt(lvl), 4)
-    expectWarnedFirst(play(lvl, { player: me, companion: { stage: 'break', at: me.at } }, 15))
-  })
-
   test.each(['stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus'] as const)('a loose %s you come up to on its ground', (species) => {
     expectWarnedFirst(play(corridorWithAnimal(species, 'loose'), { player: near(penMiddle, 4) }, 15))
   })
 
   test.each(['stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus', 'velociraptor'] as const)('a held %s whose pen you walk into', (species) => {
-    expectWarnedFirst(play(corridorWithAnimal(species, 'held'), { player: near(penMiddle, 4) }, 15))
+    // R99: it keeps at home by its exhibit; you walk in beside it.
+    const lvl = corridorWithAnimal(species, 'held')
+    expectWarnedFirst(play(lvl, { player: near(heldHome(lvl, penId(7)), 4) }, 15))
   })
 
   test('leave its ground while it warns and it lets you go', () => {

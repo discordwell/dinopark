@@ -97,15 +97,12 @@ function sectionNine() {
     act,
     [
       { kind: 'enterStation', cell: cell(14, 10) }, // beat 2: the east station, dark (R60): it saves, says so (R95 d) and gives nothing
-      { kind: 'restore', relay: relayAt(14, 9) }, // beat 2, R95(a): the lead relay beside the door, 10 s, wakes the west station
+      { kind: 'restore', relay: relayAt(14, 9) }, // beat 2, R95(a): the lead relay at the door cell's far corner, ahead of the map (round seven), 10 s, wakes the west station
       { kind: 'goTo', cell: cell(12, 9) }, // north through the empty pen
-      { kind: 'goTo', cell: cell(11, 7) }, // round the dilophosaurus pack feeding at (9,11): it looks and lets you pass (R89)
-      { kind: 'goTo', cell: cell(9, 7) },
+      { kind: 'goTo', cell: cell(11, 9) }, // past the dilophosaurus pack at (9,9), the sentry three steps short of the rifle (rule 141): it looks and lets you pass (R89)
+      { kind: 'goTo', cell: cell(10, 8) },
       { kind: 'enterStation', cell: cell(9, 8) }, // beat 3: the rifle; Dana and Lindqvist join
-      { kind: 'restore', relay: relayAt(9, 10) }, // beat 4: relay 1, by the pack that looked
-      { kind: 'enterStation', cell: cell(9, 8) }, // beat 4: refill at the west station
-      { kind: 'restore', relay: relayAt(12, 11) },
-      { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: back to the dark station
+      { kind: 'enterStation', cell: cell(14, 10) }, // beat 5: back to the dark station (rule 141: the moments at (9,10) and (12,11) fall outside the band's walk and hold no relay)
       { kind: 'restore', relay: relayAt(13, 11) }, // beat 6
       { kind: 'restore', relay: relayAt(21, 12) }, // beat 7: the glass tunnel's, at its mouth (R29); the strike at 12 loses you
       { kind: 'restore', relay: relayAt(15, 12) }, // beat 8
@@ -122,8 +119,11 @@ describe("section 9's paper playtest", () => {
   // keeps Dana dead (R22) the script used to meet are tested on the corridor in rulings.test.ts.
   // R60: the rifle and the detail wait at the west station, past a dilophosaurus pack on the walk; the
   // station by the door is dark. R95(a) (round six): the west station's power is the lead relay at
-  // (14,9), beside the door, a 10 s hold; the pack on the way is R89's that looks and lets you pass.
-  // (It was: relay (12,11) held unarmed, then round the pack in the dark as R59 allows.)
+  // (14,9), beside the door, a 10 s hold (round seven: its far corner, ahead of the map's spot; for a
+  // while it stood in the dark station's cell (14,10), held from inside the refuge); the pack on the way is R89's that looks and lets you pass.
+  // (It was: relay (12,11) held unarmed, then round the pack in the dark as R59 allows.) Round eight
+  // (rule 141): the band's walk leaves the moments at (9,10) and (12,11) without relays, and the sentry
+  // stands at (9,9), three steps short of the rifle, so the script walks past it there.
   // R72, R73: the relays' compies scatter from the script's shots and holds and never come, and one
   // act wakes one pack, so neither strike finds it fighting in the open: both lose the script and
   // nobody dies. R62: it walks off the companion clock as the skilled player does. R87: a relay's hold
@@ -135,7 +135,7 @@ describe("section 9's paper playtest", () => {
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
     // Unarmed past the pack: nothing notices you on the way to the rifle.
-    const armedAt = events.findIndex((e) => e.event.kind === 'memberJoined')
+    const armedAt = events.findIndex((e) => e.event.kind === 'refilled')
     expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
     // R95(d): the dark station says so as it saves.
     expect(events.find((e) => e.event.kind === 'stationDead')?.event).toEqual({ kind: 'stationDead', station: cell(14, 10), relay: null })
@@ -147,7 +147,7 @@ describe("section 9's paper playtest", () => {
     const b = result.act.breach
     expect(b.hits).toEqual([])
     expect(b.reloads).toBe(0)
-    // R52, R60: the claw took Okafor; Lindqvist and Dana waited at the west station and are with you.
+    // R52, R116: the claw took Okafor; Lindqvist and Dana are with you from the door.
     expect(b.withYou).toEqual([memberId(2), memberId(5)])
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)
@@ -169,7 +169,7 @@ describe('a whole run in Node', () => {
 })
 
 describe('R27: the breach profiles', () => {
-  it('the first-timer does worse than the skilled profile from the same starts: more deaths over three seeds, longer on most', () => {
+  it('the first-timer does worse than the skilled profile from the same starts: longer on most', () => {
     // One seed's two nights compared by a strict inequality is luck (the coordinator, 2026-12-17T20:54Z:
     // compare deaths and time together). The seeds are those whose skilled nights the file already plays
     // (the whole run's, and the thrill-seeker's 13 and 59 below), so only two first-timer nights are new.
@@ -181,9 +181,20 @@ describe('R27: the breach profiles', () => {
     const firstTimer = nightsOf('firstTimer')
     expect([...skilled, ...firstTimer].every((r) => r.ended)).toBe(true)
     const deaths = (runs: RunResult[]): number => runs.reduce((n, r) => n + (r.counts.reloaded ?? 0), 0)
-    const said = `first-timer ${firstTimer.map((r) => `${r.ticks.breach}/${r.counts.reloaded ?? 0}`)}, skilled ${skilled.map((r) => `${r.ticks.breach}/${r.counts.reloaded ?? 0}`)} (ticks/deaths)`
-    expect(deaths(firstTimer), said).toBeGreaterThan(deaths(skilled))
-    const longer = seeds.filter((_, i) => (firstTimer[i] as RunResult).ticks.breach > (skilled[i] as RunResult).ticks.breach).length
+    const said = `first-timer ${firstTimer.map((r) => `${r.counts.arrivedTick}/${r.ticks.breach}/${r.counts.reloaded ?? 0}`)}, skilled ${skilled.map((r) => `${r.counts.arrivedTick}/${r.ticks.breach}/${r.counts.reloaded ?? 0}`)} (arrived/ticks/deaths)`
+    // R108 (2026-12-18) retired the companion clock, the first-timer's main death on these three nights:
+    // after it, first-timer 0 deaths against the skilled player's 1 (seed 13's). Deaths a run by profile
+    // are R110's band to set and play:node's to report over 30 seeds, not three nights' to compare.
+    // Round eight (rule 141): the band spends the detail and asks for deaths (first-timer 1 to 3 a night,
+    // skilled 1 to 2), so the cap of two a night together is gone; what stays is the order: the
+    // first-timer dies at least as often, and the skilled player stays within the band's two a night.
+    expect(deaths(firstTimer), said).toBeGreaterThanOrEqual(deaths(skilled))
+    expect(skilled.every((r) => (r.counts.reloaded ?? 0) <= 2), said).toBe(true)
+    // The crossing, door to strongpoint: a contain is a choice only a player who kept the detail has, and
+    // its walk is time the first-timer who lost them does not spend (round seven: thrill-seeker seed 59's
+    // skilled player contained at 14:03, the first-timer escaped at 12:37 having lost all three).
+    const crossing = (r: RunResult): number => r.counts.arrivedTick ?? r.ticks.breach
+    const longer = seeds.filter((_, i) => crossing(firstTimer[i] as RunResult) > crossing(skilled[i] as RunResult)).length
     expect(longer, said).toBeGreaterThan(seeds.length / 2)
     // R75: Series B makes the thrill-seeker's park, and so its night, larger: three breaches take longer to play.
   }, 1_500_000)

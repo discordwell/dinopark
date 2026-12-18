@@ -12,13 +12,14 @@ import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE, TRUCE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR, HOLDS } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
-import { ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
+import { BAND, ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { PACKS, SPECIES } from '../core/data/species.ts'
 import { BITE } from '../core/data/opening.ts'
-import { cellCentreWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
+import { cellCentreWorld, cellOfWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
+import { heldHome } from '../core/breach/animals/spawn.ts'
 import { allPenFacts, gapBetween, networkCells, riskScore } from '../core/park/facts.ts'
 import { buildingCells, keeperHatch, neighbours, penCells, straightCells } from '../core/park/footprint.ts'
 import { isBoltHole } from '../core/ratings/funding.ts'
@@ -170,7 +171,9 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
   for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
     for (const c of buildingCells(kind, park[kind])) grid[c] = 'blocked'
     const door = doors[kind]
-    grid[door.inside] = kind === 'bunker' ? 'bunker' : kind === 'strongpoint' ? 'strongpoint' : 'path'
+    // Look's ask of 2026-12-18 05:15Z: the visitor center is shut at night (the night draws no inside;
+    // its door cell was a walled dead end you could walk into, 25 m from the strongpoint's door).
+    grid[door.inside] = kind === 'bunker' ? 'bunker' : kind === 'strongpoint' ? 'strongpoint' : kind === 'visitorCenter' ? 'blocked' : 'path'
     doorOf.set(door.inside, door)
   }
   // R39: the command centers you did not sit in stand closed, entered by their doors.
@@ -341,6 +344,37 @@ function cheapestOrders(
   }
   walk(0, -1, [])
   return out
+}
+
+/**
+ * Round eight (BAND, 04 section 7): the tour whose errands bring the walk nearest the park's own walk
+ * (its exhibits' errands) moved BAND.pull of the way to the band's middle: from the exhibits, one
+ * errand added or dropped at a time, the move that comes nearest, while one comes nearer. At least one
+ * errand stays; at most the board's lamps.
+ */
+function bandTour<T extends { readonly set: readonly Candidate[]; readonly cells: readonly SiteCell[] }>(candidates: readonly Candidate[], tourOf: (set: readonly Candidate[]) => T, cellMetres: number): T {
+  const metres = (t: T): number => Math.max(0, t.cells.length - 1) * cellMetres
+  const exhibits = candidates.filter((c) => c.kind === 'exhibit')
+  let set = exhibits.length > 0 ? exhibits : candidates.slice(0, 1)
+  let tour = tourOf(set)
+  const [lo, hi] = BAND.walkMetres
+  const own = metres(tour)
+  const target = Math.min(hi, Math.max(lo, own + BAND.pull * ((lo + hi) / 2 - own)))
+  for (let move = 0; move < BAND.maxMoves; move++) {
+    const sets = [
+      ...(set.length < STRONGPOINT.doorRelaysMax ? candidates.filter((c) => !set.includes(c)).map((c) => [...set, c].sort((a, b) => a.order - b.order)) : []),
+      ...(set.length > 1 ? set.map((c) => set.filter((x) => x !== c)) : []),
+    ]
+    let best: { set: Candidate[]; tour: T } | null = null
+    for (const s of sets) {
+      const t = tourOf(s)
+      if (best === null || Math.abs(metres(t) - target) < Math.abs(metres(best.tour) - target)) best = { set: s, tour: t }
+    }
+    if (best === null || Math.abs(metres(best.tour) - target) >= Math.abs(metres(tour) - target)) break
+    set = best.set
+    tour = best.tour
+  }
+  return tour
 }
 
 /** Table 3.7's estimate in minutes. */
@@ -531,6 +565,21 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     ...(lead === null || leadStation === null ? [] : [{ cell: leadStation, relay: null }]),
   ]
   const start = prefix[prefix.length - 1]?.cell ?? door
+  // The way a person takes: along the walk wherever it goes, off it only where it must. R99: the tour's
+  // legs go this way, so the night's route is the park's own walk between its exhibits.
+  const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker', 'strongpoint']
+  const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
+  const walkMemo = new Map<SiteCell, Float64Array>()
+  const byWalk = (target: SiteCell): Float64Array => {
+    let d = walkMemo.get(target)
+    if (!d) {
+      d = distancesTo(walkAdj, target)
+      walkMemo.set(target, d)
+    }
+    return d
+  }
+  const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, byWalk(to), from, to)
+  const walkCost = (a: SiteCell, b: SiteCell): number => byWalk(b)[a] as number
   const tourOf = (set: readonly Candidate[]): Tour => {
     const points = [...set.map((c) => ({ cell: c.cell, relay: c as Candidate | null })), ...waitingStations.filter((cell) => !prefix.some((p) => p.cell === cell)).map((cell) => ({ cell, relay: null }))]
     const cellOf = (j: number): SiteCell => (points[j] as { cell: SiteCell }).cell
@@ -539,14 +588,14 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     let best: { order: number[]; cells: SiteCell[]; covered: number } | null = null
     for (const order of cheapestOrders(
       points.length,
-      (j) => walking(start, cellOf(j)),
-      (i, j) => walking(cellOf(i), cellOf(j)),
-      (j) => walking(cellOf(j), strongpoint),
+      (j) => walkCost(start, cellOf(j)),
+      (i, j) => walkCost(cellOf(i), cellOf(j)),
+      (j) => walkCost(cellOf(j), strongpoint),
     )) {
       const cells: SiteCell[] = [door]
       let at = door
       for (const stop of [...prefix.map((p) => p.cell), ...order.map(cellOf), strongpoint]) {
-        cells.push(...legCells(at, stop).slice(1))
+        cells.push(...leg(at, stop).slice(1))
         at = stop
       }
       const covered = coveredBy(cells)
@@ -570,11 +619,16 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     return { set, order, cells: chosen.cells, distance, minutes: estimateMinutes(distance, packCount, relayCount), covered: chosen.covered, thrill: set.reduce((s, c) => s + c.thrill, 0) }
   }
 
-  // Step 10 (R20): the tour through every relay; no relay is added or dropped to fit a band of minutes.
-  const tour = tourOf(relaySet)
+  // Step 10 (R99): the tour through every exhibit once, at its exhibit relay (its best moment); a
+  // pen's other moments keep their relays (R20) off the tour. No relay is added or dropped to fit a band of minutes.
+  // Round eight (BAND, 04 section 7): the errands are the relays the way out needs, the exhibits'
+  // first; added or dropped one at a time until the walk is pulled most of the way to the band's middle.
+  const tour = bandTour(relaySet.filter((c) => c.kind !== 'lead'), (set) => tourOf(set), CELL_WORLD_METRES)
 
-  // Relays in tour order; a relay's id is its place in that order (`relaysOn` is by id).
-  const visited = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
+  // The lead relay and the errands, in tour order; a relay's id is its place in that order (`relaysOn` is by id).
+  // A moment the band left out holds no relay: every beacon is an errand (look's ask of 07:38Z, R114).
+  const toured = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
+  const visited = [...toured]
   const m = CELL_WORLD_METRES
   const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
     const cells = ctx.pens.find((p) => p.id === pen)
@@ -589,6 +643,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const thrillOf = new Map(visited.map((c, i) => [i, c.thrill]))
   /** The relays at the walk's moments, where packs feed: every relay but the lead. */
   const momentRelays = relays.filter((r) => r.kind !== 'lead')
+  /** R99, round eight: the errands' relays, the tour's stops; a station waits for one of them. */
+  const exhibitRelays = momentRelays
 
   // Step 11: packs (r78, r79).
   const packs: LevelPack[] = []
@@ -639,8 +695,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const cellsApart = (a: SiteCell, b: SiteCell): number => Math.hypot(cellX(a) - cellX(b), cellY(a) - cellY(b))
   const hunterNear = (r: LevelRelay): boolean => packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= TRUCE.noise.relay.cells)
   const loop = (r: LevelRelay, station: SiteCell): number => walking(door, r.cell) + walking(r.cell, station)
+  // R99: from an exhibit's relay, a stop on the tour.
   const powerOf = (station: SiteCell): LevelRelay | null =>
-    [...momentRelays]
+    [...exhibitRelays]
       .filter((r) => loop(r, station) < Infinity)
       .sort((a, b) => {
         if (hunterNear(a) !== hunterNear(b)) return hunterNear(a) ? 1 : -1
@@ -675,10 +732,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // R60: one loose hunter pack feeds on the way to the first rifle, past the door's clear ground; R74:
   // where the station waits for a relay's power, on the way through that relay.
   const sentry = packs.find((p) => p.species !== 'compy' && p.cause.kind !== 'feeding' && p.cause.kind !== 'scatter')
-  // The way a person takes: along the walk wherever it goes, off it only where it must.
-  const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker']
-  const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
-  const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, distancesTo(walkAdj, to), from, to)
   if (firstWay !== undefined && sentry !== undefined) {
     // Through a relay, out to it and on to the station, out of earshot of its hold.
     const relay = firstWay.relay
@@ -691,9 +744,38 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     // way's middle that is clear of the door and out of the relay's earshot, beside the way.
     const middle = out[Math.floor((out.length - 1) / 2)] ?? door
     const beside = grid.flatMap((_, i) => (fits(i as SiteCell) ? [i as SiteCell] : [])).sort((a, b) => cellsApart(a, middle) - cellsApart(b, middle) || a - b)
-    const mid = way[Math.floor((way.length - 1) / 2)] ?? beside[0]
+    // Round eight (BAND.sentrySteps, R113 (a)): early on the way, so it is met inside two minutes of the map.
+    const mid = way[Math.min(way.length - 1, BAND.sentrySteps)] ?? beside[0]
     // R89: it looks, and lets you pass.
     if (mid !== undefined) packs[packs.indexOf(sentry)] = { ...sentry, cell: mid, truce: true }
+  }
+
+  // Round eight (BAND, R113 (c), R117 2026-12-18: the raptor in the tunnel was not alone): a raptor pack
+  // woken from the lab's hold beside the leg to every errand no hunter hears, so every horn after the
+  // silent lead calls something to the stand, whatever the park bought. Each keeps the truce
+  // (R89) until a loud act: passing it on the way, unarmed or not, is the sneaking part (R60).
+  {
+    const tourCells = new Set(tour.cells)
+
+    const deaf: { relay: LevelRelay; from: SiteCell }[] = []
+    let prev: SiteCell = door
+    for (const o of tour.order) {
+      const r = o.relay ? relayOf.get(o.relay) : undefined
+      if (r && r.kind !== 'lead' && !packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= BAND.earshotCells)) deaf.push({ relay: r, from: prev })
+      prev = o.cell
+    }
+    for (const { relay, from } of deaf) {
+      const way = leg(from, relay.cell)
+      const [near, far] = BAND.raptorCells
+      // Off the tour, in range of the relay, nearest the leg that comes to it (beside the way, not on it).
+      const offWay = (c: SiteCell): number => Math.min(...way.map((w) => cellsApart(w, c)))
+      const spot = grid
+        .flatMap((kind, i) => (kind === 'blocked' ? [] : [i as SiteCell]))
+        .filter((c) => !tourCells.has(c) && clear(c) && cellsApart(c, relay.cell) >= near && cellsApart(c, relay.cell) <= far && !packs.some((p) => cellsApart(p.cell, c) < 1.5))
+        .sort((a, b) => offWay(a) - offWay(b) || Math.abs(cellsApart(a, relay.cell) - (near + far) / 2) - Math.abs(cellsApart(b, relay.cell) - (near + far) / 2) || a - b)[0]
+      // Under the truce (R89): it looks at you and eats on until a loud act, its errand's horn the first (R115).
+      if (spot !== undefined) packs.push({ id: packId(packs.length), cell: spot, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: FODDER.packSize, cause: { kind: 'feeding', site: 'lab', view: null }, truce: true })
+    }
   }
 
   // R57, R95(c): the lamps, the walk from each powering relay to its station first.
@@ -701,7 +783,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const station = [...power].find(([, relay]) => relay.id === r.id)?.[0]
     return station === undefined ? [] : leg(r.cell, station)
   }))
-  const litRelays: LevelRelay[] = relays.map((r) => ({ ...r, lamps: lit[r.id] ?? [] }))
+  // R115: a relay whose horn no hunter pack hears holds for the hand's few seconds.
+  const quiet = (r: LevelRelay): boolean => r.kind !== 'lead' && !packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= TRUCE.noise.relay.cells)
+  const litRelays: LevelRelay[] = relays.map((r) => ({ ...r, lamps: lit[r.id] ?? [], ...(quiet(r) ? { quiet: true as const } : {}) }))
 
   // The roll call (r66, R5).
   const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf, [...power].map(([station, relay]) => ({ station, relay: relay.cell })))
@@ -717,45 +801,63 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   }
   let tourCells = 0
   const walked: SiteCell[] = [door]
+  /** Per cell of `walked`, how long it is in sight, in steps: one, and a relay's hold where the tour stops at one. */
+  const weight: number[] = [1]
   let from = door
-  for (const stop of [...order.map((o) => o.cell), strongpoint]) {
-    tourCells += walking(from, stop)
-    walked.push(...legCells(from, stop).slice(1))
-    from = stop
+  for (const o of [...order, { cell: strongpoint, relay: null }]) {
+    const cells = leg(from, o.cell).slice(1)
+    tourCells += cells.reduce((sum, c) => sum + (STEP_COST[grid[c] as Exclude<CellKind, 'blocked'>] ?? 1), 0)
+    walked.push(...cells)
+    weight.push(...cells.map(() => 1))
+    if (o.relay !== null && weight.length > 0) weight[weight.length - 1] = 1 + (o.relay.kind === 'lead' ? leadHoldSteps : holdSteps)
+    from = o.cell
   }
   const touredPublic = coveredBy(walked)
 
   // R89: the crowd's packs after the first spread along the tour, each to the middle of the longest
   // stretch with no life in view, on the walk and clear of the door.
+  // A pen has life in view only with its animal in it, at home by its exhibit (R99): a loose animal's pen is empty.
+  const homes = animals
+    .filter((a) => a.state === 'held')
+    .flatMap((a) => cellOfWorld(heldHome({ relays: litRelays, animals, cellWorldMetres: m, door: doors.bunker.outside }, a.pen), m) ?? [])
+  // Round seven: and every other compy pack fed with others at one relay (the lab's, an incident's):
+  // with the packs at the route's relays (R99) a relay could hold five, and the hold before it none.
   const crowd = packs.filter((p) => p.cause.kind === 'feeding' && p.cause.site === 'crowd').slice(1)
-  for (const moving of crowd) {
+  const piled = packs.filter((p, i) => p.species === 'compy' && p.cause.kind === 'feeding' && p.cause.site !== 'crowd' && packs.findIndex((q) => q.cell === p.cell) !== i)
+  for (const moving of [...crowd, ...piled]) {
     const others = packs.filter((p) => p !== moving)
     const alive = (c: SiteCell): boolean =>
-      others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) ||
-      animals.some((a) => a.state !== 'headline' && a.cells.some((pc) => cellsApart(pc, c) <= PACK_SPAWNS.routeSeeCells))
-    let best: SiteCell[] = []
-    let run: SiteCell[] = []
-    for (const c of [...walked, strongpoint]) {
-      if (c !== strongpoint && !alive(c)) {
-        run.push(c)
-        continue
+      others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) || homes.some((h) => cellsApart(h, c) <= PACK_SPAWNS.routeSeeCells)
+    // Runs measured in steps, a relay's hold counted as the steps it takes (an empty hold is an empty minute too).
+    type Run = { cells: { c: SiteCell; at: number }[]; steps: number }
+    let best: Run = { cells: [], steps: 0 }
+    let run: Run = { cells: [], steps: 0 }
+    walked.forEach((c, i) => {
+      const w = weight[i] ?? 1
+      if (!alive(c)) {
+        run.cells.push({ c, at: run.steps + w / 2 })
+        run.steps += w
+        if (i < walked.length - 1) return
       }
-      if (run.length > best.length) best = run
-      run = []
-    }
-    if (best.length < PACK_SPAWNS.routeGapCells) break
-    const middle = (best.length - 1) / 2
-    const spot = best
-      .map((c, i) => ({ c, i }))
-      .filter(({ c }) => grid[c] === 'path' && clear(c))
-      .sort((a, b) => Math.abs(a.i - middle) - Math.abs(b.i - middle) || a.i - b.i)[0]
+      if (run.steps > best.steps) best = run
+      run = { cells: [], steps: 0 }
+    })
+    if (best.steps < PACK_SPAWNS.routeGapCells) break
+    const middle = best.steps / 2
+    const spot = best.cells
+      .map(({ c, at }, i) => ({ c, at, i }))
+      .filter(({ c }) => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
+      // On the walk where it can be, else on the ground the tour crosses (an open pen, a meadow).
+      .sort((a, b) => Number(grid[b.c] === 'path') - Number(grid[a.c] === 'path') || Math.abs(a.at - middle) - Math.abs(b.at - middle) || a.i - b.i)[0]
     if (spot === undefined) break
     packs[packs.indexOf(moving)] = { ...moving, cell: spot.c }
   }
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
-  // R90: the way out needs the first relays on the tour, then any the tour does not list, at most six.
-  const toured = waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
-  const doorRelays = [...toured, ...relays.map((r) => r.id).filter((id) => !toured.includes(id))].slice(0, STRONGPOINT.doorRelaysMax)
+  // R90, round eight (BAND, R114): the way out needs every errand, in the tour's order, at most six (the
+  // door's lamps). The lead relay is not one: it wakes the first rifle's station, which is reason enough to throw it.
+  const touredIds = waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+  const errandIds = touredIds.filter((id) => relays[id]?.kind !== 'lead')
+  const doorRelays = (errandIds.length > 0 ? errandIds : touredIds).slice(0, STRONGPOINT.doorRelaysMax)
   const headlinePen = ctx.pens.find((p) => p.id === headline.pen) as PenState
   return {
     version: 1,
@@ -900,7 +1002,10 @@ function actName(ctx: ParkRead, act: RiskAct): string {
   }
 }
 
-/** r66, R5: every survivor, where each waits and the act that sent them, then the injured and the dead. */
+/**
+ * r66, R5: every survivor and the act that sent them out, then the injured and the dead. R116
+ * (2026-12-18): every survivor is with you from the door, so the radio says so (it said where each waited).
+ */
 function rollCallLines(
   ctx: ParkRead,
   door: SiteCell,
@@ -912,13 +1017,13 @@ function rollCallLines(
 ): string[] {
   const lines: string[] = []
   const where = (station: SiteCell): string => `the ${compass(door, station)} station (${cellX(station)}, ${cellY(station)})`
-  for (const s of staffing) lines.push(`${nameOf(s.member)}, at ${where(s.station)}.`)
+  for (const s of staffing) lines.push(`${nameOf(s.member)}, with you.`)
   // R74: where the station waits for a relay's power, the radio says which relay.
   for (const p of power) lines.push(`No power at ${where(p.station)}: the locker opens when the relay at (${cellX(p.relay)}, ${cellY(p.relay)}) is on.`)
   for (const s of scattered) {
     const act = ctx.risk.acts[s.act]
     const why = act ? `, since ${actName(ctx, act)}` : ''
-    lines.push(`${nameOf(s.member)}, waiting at ${where(s.station)}${why}.`)
+    lines.push(`${nameOf(s.member)}, with you${why}.`)
   }
   for (const m of ctx.injured) lines.push(`${nameOf(m)}, injured in operations. Not on the island.`)
   // R52: the claw took the one in the room; the rest of the cull do not answer.

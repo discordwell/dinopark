@@ -12,11 +12,10 @@ import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
-import { fedAt, playerDied, reload, resolveHits } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
+import { fedAt, fedOneTick, playerDied, reload, resolveHits } from '../breach/hits.ts'
+import { doorOpen, holdSecondsOf, hornsWhenOn, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
-import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { AMMO, DOOR, HOLDS, MAP, PLAYER, SECOND_DEATH, SHOT_RADIUS, WAKE } from '../data/breach.ts'
@@ -95,9 +94,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, player, rounds, flares, nextId }
 
-  // ---- R19: the relay you hold use at. R87: the hold is quiet; the tick it comes on, it is loud
+  // ---- R19: the relay you hold use at. R115: the horn sounds the tick the hold begins (R87 had it when it came on)
   const relay = input.use ? relayInReach(level, b) : null
-  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= holdSecondsOf(relay) ? relay.box : null
+  // R101: the lead relay comes on quietly.
+  const comesOn = relay !== null && hornsWhenOn(relay) && !(b.relaysOn[relay.id] ?? false) && (b.relayProgress[relay.id] ?? 0) <= HOLD_EPSILON ? relay.box : null
 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(player, shotFrom, flareThrown, comesOn)
@@ -110,13 +110,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     (doorSince !== null && cellOfWorld(player.at, level.cellWorldMetres) === level.door && b.tick - doorSince < DOOR.graceSeconds * TICK_HZ)
   if (!doorGrace && doorSince !== null) b = { ...b, doorSince: null }
 
-  // ---- R62: use pressed at a station's door leaves the detail there or brings it out
-  if (input.use && !b.useHeld) {
-    const heard = events.length
-    b = waitOrCome(level, b, events)
-    // R95(d): nothing answers use with nothing.
-    if (events.length === heard) answerUse(level, b, events)
-  }
+  // ---- R95(d): nothing answers use with nothing (R116: no detail waits at a station's door to be called)
+  if (input.use && !b.useHeld) answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door; its step saves
   if (barred && player.inside === null && player.underground === null) {
     const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
@@ -130,13 +125,14 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   b = { ...b, useHeld: input.use }
 
-  // ---- R55, R62: the party walks your trail; the companion clock
+  // ---- R108: you do not see the detail. Nobody walks your trail and no companion clock runs: the
+  // members with you (`withYou`) are lives that take a lethal hit for you (r84), seen only then.
   const lit = litAt(level, b.relaysOn, player.at)
-  const walked = stepParty(b, player, distance(before.at, player.at) > 1e-9, relay !== null)
-  const clock = tickClock(level, b, player, walked.party, lit)
-  b = { ...b, ...walked, companion: clock.clock }
 
   // ---- the animals and the headline (unit breach-animals)
+  // R91: a feeding's time runs from when you come back to where it killed you.
+  const fedNow = fedOneTick(b, player.at)
+  if (fedNow !== b.fed) b = { ...b, fed: fedNow }
   const fed = fedAt(b)
   const animals = stepAnimals(level, {
     tick: b.tick,
@@ -154,9 +150,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace: doorGrace || waking,
     ...(fed.size > 0 ? { fed } : {}),
     lit,
-    companion: clock.signal,
-    // R77: at the first break, until a member has stepped in, the first leap at you is theirs.
-    stepIn: { armed: clock.clock.breaks === 1 && (clock.clock.fallOn ?? null) === null && b.withYou.length > 0, fallOn: clock.clock.fallOn ?? null },
   })
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
@@ -169,7 +162,6 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (actor !== undefined && now.state === 'warning' && was === 'ignoring' && distance(actor.at, b.player.at) <= MAP.warningLowersMetres) warnedNear = true
   })
   b = { ...b, actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
-  if (animals.fallOn !== null) b = { ...b, companion: { ...b.companion, fallOn: animals.fallOn } }
   events.push(...animals.events)
 
   // ---- the detail as lives (r84 to r87); alone, a hit kills you and you reload (r86, R12)
@@ -178,16 +170,24 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (playerDied(b, hit.state)) {
     // The clock runs on through a reload so the card times the whole breach.
     const restored = reload(hit.state, level)
-    // r60, r92: the offer stands, and so does the choice to make it again. Dying on the contain walk
-    // reloads you at the strongpoint with both choices open; a save elsewhere keeps the contain walk.
-    const backAtStrongpoint = restored.phase === 'contain' && restored.save.at === level.strongpoint
-    const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
-    const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
-    const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick }
+    // R97: dying on the contain walk, with nobody left to take the blow, is the contain failed. You
+    // reload at the save; the strongpoint now offers only escape, and the headline hunts as on the way.
+    const failed = b.phase === 'contain'
+    const backAtStrongpoint = restored.save.at === level.strongpoint
+    const phase = backAtStrongpoint ? ('atStrongpoint' as const) : failed ? ('crossing' as const) : restored.phase
+    const headline = restored.headline.phase === 'contain' ? { ...restored.headline, phase: 'away' as const } : restored.headline
+    const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick, ...(failed ? { containFailed: b.tick } : {}) }
+    if (failed) events.push({ kind: 'containFailed', at: b.player.at })
     events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
     const newlyFed = (back.fed ?? []).find((f) => !(hit.state.fed ?? []).includes(f))
     if (newlyFed !== undefined) events.push({ kind: 'fed', by: newlyFed.by, seconds: SECOND_DEATH.fedSeconds })
-    return { ok: true, state: { ...act, breach: back }, events }
+    // R91 with R74: power switched on since a save made in a station that waited for it stays on, so
+    // you wake in a lit station and are given what walking in gives: its people, its locker (found in
+    // round seven: twist-aware seed 5's first-timer woke in the south station after its relay came on,
+    // and Marsh, waiting there, never came out, for the rest of the night).
+    const at = back.save.at
+    const lit = at !== 'door' && back.player.inside === at && refugeDark(level, back.save.snapshot.relaysOn, at) && !refugeDark(level, back.relaysOn, at)
+    return { ok: true, state: { ...act, breach: lit ? enterStation(level, back, at, events) : back }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
   b = hit.state
@@ -206,7 +206,14 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
-    if (!level.ending.containOffered || input.choose === 'escape') return end(act, b, 'escape', events)
+    // R97: a failed contain is not offered again.
+    // R97: escaping after contain was chosen is the contain failed too (walked back with the detail
+    // gone, r92), one event as a death on the walk is; once failed it is not said again.
+    if (input.choose === 'escape' && b.containFrom !== undefined && b.containFailed === undefined) {
+      events.push({ kind: 'containFailed', at: b.player.at })
+      b = { ...b, containFailed: b.tick }
+    }
+    if (!level.ending.containOffered || b.containFailed !== undefined || input.choose === 'escape') return end(act, b, 'escape', events)
     if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' }, containFrom: b.containFrom ?? b.tick }
   } else if (b.phase === 'contain') {
     const held = holdContain(act.park, level, b, input, events)
@@ -276,14 +283,20 @@ function nearestOfRefuge(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
 
 /**
  * R51: the map is in your hand and the breach proper (`sneak`) begins where you stand, with the roll
- * call (r66). R12: "before the first station, a death restarts you outside the bunker door with what
+ * call (r66). R116 (2026-12-18): the detail is with you from the door: every member who lived through
+ * the attack is `withYou` from the moment the tunnel door shuts, a life that takes a lethal hit, and
+ * no station holds anyone to be found. R12: "before the first station, a death restarts you outside the bunker door with what
  * you had there": the door save is the breach's opening state (your kit, the animals, the headline)
  * with you where you picked the map up. R30: the door's grace starts now.
  */
 function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   events.push({ kind: 'rollCall', lines: level.rollCall })
   const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, sprintLeft: b.player.sprintLeft }
-  const sneak: BreachState = { ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick) }
+  const detail = [...b.withYou, ...b.waiting.flatMap((w) => w.members)]
+  const sneak: BreachState = {
+    ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
+    withYou: detail, waiting: b.waiting.map((w) => ({ ...w, members: [] })),
+  }
   return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) } }
 }
 
@@ -316,7 +329,6 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
     events.push({ kind: 'saved', at: station })
     return { ...b, save: { at: station, snapshot: snapshotOf(b) } }
   }
-  const joining = b.waiting.find((w) => w.station === station)?.members ?? []
   // R17: a station's one flare is yours the first time you come in with a hand free for it.
   const flare = !b.flaredStations.includes(station) && b.flares < AMMO.maxFlares
   const next: BreachState = {
@@ -326,13 +338,10 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
     rounds: AMMO.stationRounds,
     flares: flare ? Math.min(AMMO.maxFlares, b.flares + AMMO.stationFlares) : b.flares,
     flaredStations: flare ? [...b.flaredStations, station] : b.flaredStations,
-    withYou: [...b.withYou, ...joining],
-    waiting: b.waiting.map((w) => (w.station === station ? { ...w, members: [] } : w)),
     // r92: back in the strongpoint on the contain walk, you may choose again.
     phase: station === level.strongpoint && (b.phase === 'crossing' || b.phase === 'contain') ? 'atStrongpoint' : b.phase,
   }
   events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
-  for (const member of joining) events.push({ kind: 'memberJoined', member, station })
   events.push({ kind: 'saved', at: station })
   return { ...next, save: { at: station, snapshot: snapshotOf(next) } }
 }
@@ -357,7 +366,7 @@ function holdRelay(level: BreachLevel, given: BreachState, relay: LevelRelay | n
     return { ...b, relayProgress, holding: { target: { relay: relay.id }, seconds } }
   }
   const relaysOn = b.relaysOn.map((on, id) => on || id === relay.id)
-  events.push({ kind: 'relayOn', relay: relay.id })
+  events.push({ kind: 'relayOn', relay: relay.id, horn: hornsWhenOn(relay) })
   if (doorOpen(level, relaysOn) && !doorOpen(level, b.relaysOn)) events.push({ kind: 'doorOpen' })
   return { ...b, relaysOn, relayProgress, holding: null }
 }

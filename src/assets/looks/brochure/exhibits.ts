@@ -5,7 +5,7 @@ import { cellX, cellY } from '../../../core/ids.ts'
 import { CELL_WORLD_METRES as cell } from '../../../core/data/scale.ts'
 
 export type Resident = SpeciesId | 'compy'
-const order: Resident[] = [
+export const residentOrder: readonly Resident[] = [
   'gallimimus',
   'stegosaurus',
   'triceratops',
@@ -15,6 +15,15 @@ const order: Resident[] = [
   'tyrannosaurus',
   'compy',
 ]
+
+/** Preserve the low two digits for penNumber. 101–199 are night gates. */
+export function penPlaque(species: Resident, number: number, unseen: boolean) {
+  return 200 + 100 * residentOrder.indexOf(species) + number + (unseen ? 800 : 0)
+}
+
+export function plaqueResident(variant: number) {
+  return residentOrder[(Math.floor(variant / 100) - 2) % residentOrder.length]!
+}
 
 type Square = { x: number; z: number; span: number; feeding?: { x: number; z: number } | null }
 
@@ -58,7 +67,7 @@ export function exhibitPieces(
   const x = 'span' in cells ? cells.x : Math.min(...cells.map(cellX)) * cell
   const z = 'span' in cells ? cells.z : Math.min(...cells.map(cellY)) * cell
   const reserved = reservedCells('span' in cells ? cells : { x, z, span: n * cell }, structures)
-  const variant = order.indexOf(species) + n * 8 + (Math.abs(id) % 252) * 256 + reserved * 65536
+  const variant = residentOrder.indexOf(species) + n * 8 + (Math.abs(id) % 252) * 256 + reserved * 65536
   return [
     {
       key: 'pen:' + id + ':exhibit:' + variant,
@@ -81,5 +90,5 @@ export function exhibition(variant: number) {
   const side = Math.min(20, (v >> 3) & 31) || 3
   const mask = Math.floor(v / 65536)
   const reserved = (i: number, j: number) => Math.floor(mask / 2 ** (i + j * side)) % 2 === 1
-  return { species: order[v & 7]!, side, id, layout: id % 3, reserved }
+  return { species: residentOrder[v & 7]!, side, id, layout: id % 3, reserved }
 }

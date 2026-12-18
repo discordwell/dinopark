@@ -43,7 +43,6 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     walkedCells: 0,
     doorGrace: false,
     lit: false,
-    companion: null,
     ...over,
     // These tests were written before the truce (R43): every animal is hostile unless a test says otherwise.
     attention: over.attention ?? (over.actors ?? []).map(() => HOSTILE),
@@ -167,18 +166,17 @@ describe('R19: a relay is a stand, not a switch', () => {
   }
 
   // R19 said 30 seconds; R27's tuning on the scripted profiles set 90; R28 set 45. R87: what you let go of runs down slowly.
-  it('turning a relay on takes 45 seconds of holding use, and progress is kept when you let go, running down slowly', () => {
+  // R115 (2026-12-18): letting go keeps all the progress (R87's slow running down is gone).
+  it('turning a relay on takes 45 seconds of holding use, and progress is kept whole when you let go', () => {
     const seconds = HOLDS.relaySeconds
     expect(seconds).toBe(45)
     const half = hold(atRelay(), true, seconds / 2)
     expect(half.breach.relaysOn[0]).toBe(false)
     const away = hold(half, false, 5)
     expect(away.breach.holding).toBeNull()
-    const lost = 5 * HOLDS.relayFadePerSecond
-    expect(lost).toBeGreaterThan(0)
-    expect(lost).toBeLessThan(seconds / 20)
-    expect(away.breach.relayProgress[0]).toBeCloseTo(seconds / 2 - lost, 5)
-    const nearly = hold(away, true, seconds / 2 + lost - 0.1)
+    expect(HOLDS.relayFadePerSecond).toBe(0)
+    expect(away.breach.relayProgress[0]).toBeCloseTo(seconds / 2, 5)
+    const nearly = hold(away, true, seconds / 2 - 0.1)
     expect(nearly.breach.relaysOn[0]).toBe(false)
     const done = hold(nearly, true, 0.2)
     expect(done.breach.relaysOn[0]).toBe(true)
@@ -226,7 +224,8 @@ describe('R19: a relay is a stand, not a switch', () => {
     expect(hunted.attention.filter((_, id) => spawnActors(near)[id]?.pack === 1).every((a) => a.state === 'ignoring')).toBe(true)
   })
 
-  it('R87: advanceBreach keeps a relay\'s hold quiet, and calls its packs, warning, on the tick it comes on', () => {
+  // R115 (2026-12-18) amends R87: "the horn sounds when a hold begins, what it wakes arrives while the hold runs".
+  it('R115: advanceBreach sounds the relay\'s horn the tick its hold begins, calling its packs, warning; the rest of the hold and its coming on are quiet', () => {
     const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
     const b = startBreach(park, risk, raptors)
     const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level: raptors, breach: { ...b, phase: 'crossing', opening: null, player: { ...b.player, at: corridorPoint(12, 10), stance: 'crouch' } } }
@@ -234,24 +233,28 @@ describe('R19: a relay is a stand, not a switch', () => {
     const started = advanceBreach(act, { ...IDLE_INPUT, use: true, crouch: true })
     if (!started.ok || started.state.act !== 'breach') throw new Error('refused')
     expect(started.state.breach.holding).not.toBeNull()
-    expect(started.events.some((e) => e.kind === 'noise')).toBe(false)
-    expect(own(started.state).every((a) => a.by !== 'relay')).toBe(true)
+    expect(started.events).toContainEqual({ kind: 'noise', noise: { kind: 'relay', at: corridorPoint(12, 10), cells: TRUCE.noise.relay.cells } })
+    expect(own(started.state).length).toBeGreaterThan(0)
+    expect(own(started.state).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
+    const next = advanceBreach(started.state as BreachAct, { ...IDLE_INPUT, use: true, crouch: true })
+    if (!next.ok || next.state.act !== 'breach') throw new Error('refused')
+    expect(next.events.some((e) => e.kind === 'noise')).toBe(false)
     const last = advanceBreach({ ...act, breach: { ...act.breach, relayProgress: [HOLDS.relaySeconds - 1 / TICK_HZ] } }, { ...IDLE_INPUT, use: true, crouch: true })
     if (!last.ok || last.state.act !== 'breach') throw new Error('refused')
     expect(last.state.breach.relaysOn).toEqual([true])
-    expect(last.events).toContainEqual({ kind: 'noise', noise: { kind: 'relay', at: corridorPoint(12, 10), cells: TRUCE.noise.relay.cells } })
-    expect(own(last.state).length).toBeGreaterThan(0)
-    expect(own(last.state).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
+    expect(last.events.some((e) => e.kind === 'noise')).toBe(false)
   })
 
-  it('R87: a relay is in reach only with its box in front of you', () => {
+  // R95(b) overturns R87's facing rule (the fifth stranger, 2026-12-18: "Within reach of the box, use
+  // works ... from every side and when touching it, whatever way the player or the box faces").
+  it('R95(b): a relay in reach is held whichever way you face', () => {
     const near = atRelay()
     const box = corridorPoint(12, 10)
     const at = { x: box.x + 2, z: box.z }
     const facing = (yaw: number) => ({ ...near, breach: { ...near.breach, player: { ...near.breach.player, at, yaw } } })
-    // yaw 0 looks toward -z; the box lies toward -x, which is yaw pi/2.
+    // yaw 0 looks toward -z; the box lies toward -x, which is yaw pi/2; -pi/2 is your back to it.
     expect(hold(facing(Math.PI / 2), true, 1).breach.holding).not.toBeNull()
-    expect(hold(facing(-Math.PI / 2), true, 1).breach.holding).toBeNull()
+    expect(hold(facing(-Math.PI / 2), true, 1).breach.holding).not.toBeNull()
   })
 })
 

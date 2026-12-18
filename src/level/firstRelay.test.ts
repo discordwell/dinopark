@@ -14,6 +14,7 @@ import type { PublicPark, RiskRecord } from '../contract/park.ts'
 import { advanceBreach } from '../core/acts/breach.ts'
 import { openingPoint } from '../core/breach/opening.ts'
 import { holdSecondsOf } from '../core/breach/power.ts'
+import { insideOf } from '../core/breach/player.ts'
 import { HOLDS } from '../core/data/breach.ts'
 import { LEVEL_WORLD, RELAY_PAD } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
@@ -66,9 +67,21 @@ function checkLead(n: Night): void {
   expect(distance(map, box), n.name).toBeLessThanOrEqual(RELAY_PAD.leadReachMetres)
   expect(lineOfSight(levelColliders(level), map, box), `${n.name}: the map's spot sees the lead relay`).toBe(true)
   expect(cellOfWorld(box, level.cellWorldMetres), n.name).toBe(lead?.cell)
+  // Found by proof's r1 (2026-12-18): a lead relay in a station's cell was held from inside that refuge,
+  // unseen, and the walk away along the cell's edge went in and out of the station 69 times.
+  for (const r of level.relays) expect(insideOf(level, r.box), `${n.name}: relay ${r.id} held from inside a refuge`).toBeNull()
   // R95(c): it wakes a station, the first rifle's, the tour's next stop.
   const woken = level.stations.find((s) => s.poweredBy === lead?.id)
   if (level.stations.some((s) => !s.dark)) expect(level.tour.waypoints[1], n.name).toEqual({ station: woken?.cell })
+}
+
+/** The lead relay's bearing from the map's spot, in degrees off the line from the door through it. */
+function offTheLine(level: BreachLevel): number {
+  const map = openingPoint(level, OPENING_PLAN.map)
+  const box = level.relays.find((r) => r.kind === 'lead')?.box ?? map
+  const way = Math.atan2(map.x - level.opening.door.x, map.z - level.opening.door.z)
+  const to = Math.atan2(box.x - map.x, box.z - map.z)
+  return Math.abs(((((to - way) * 180) / Math.PI + 540) % 360) - 180)
 }
 
 /** Every relay's box: in a corner of its own cell, with nothing that blocks within `RELAY_PAD.clearMetres`. */
@@ -116,6 +129,14 @@ describe('R95(a): the first relay is seen from where the map is picked up; R95(e
       checkLead(n)
       checkPads(n)
       checkStep(n)
+    }
+  }, 300_000)
+
+  // The fifth stranger (2026-12-18): "In the thrill park the box was 90 degrees to the right of the
+  // player's facing at the map and out of the first frame; 45 s were lost."
+  test('in the strangers\' two parks the lead relay is ahead when the map comes down', () => {
+    for (const n of economyParks().filter((x) => x.name === 'careful 2' || x.name === 'thrillSeeker 2')) {
+      expect(offTheLine(n.level), n.name).toBeLessThanOrEqual(RELAY_PAD.leadFrontDegrees)
     }
   }, 300_000)
 

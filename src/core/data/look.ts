@@ -268,9 +268,12 @@ export const MOVING_REACH = {
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
- * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce).
+ * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). At the
+ * claw's grab the row tells the cull one face every `cullTellSeconds`, the claw's man first (lane/actors).
+ * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
+ * `tellOutsideDegrees` off the frame's middle (lane/actors).
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30 } as const
+export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -409,8 +412,13 @@ export const MAP_FACE = {
   clawLine: 0.45,
   tickCells: 1,
   tickGap: 0.3,
-  /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
+  /**
+   * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
+   * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim
+   * pointing out of the circle the way the stop lies, `rimArrow` of the mark's size long.
+   */
   rimShare: 0.6,
+  rimArrow: 1.6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   /**
@@ -432,14 +440,19 @@ export const MAP_FACE = {
    */
   northUp: false,
   /**
-   * You: a dot where you stand and a needle from it the way you face as the paper's own projection
-   * draws it, `needleWidth` of its length wide at the dot and pointed at its far end. Its length is
-   * `wedgeShare` of the circle's radius; before the circle it is `wedgeOpenPixels` long on the whole map.
+   * You: a dot where you stand and an arrow from it the way you face as the paper's own projection
+   * draws it: a shaft `shaftWidth` of its length wide, then a head `needleWidth` of its length wide
+   * from `headFrom` of its length to its point. Round nine: both strangers through the test door read
+   * round eight's needle (wide at the dot, pointed at its far end) the wrong way at first, its fat end as
+   * the head; an arrow's head is its widest part. Its length is `wedgeShare` of the circle's radius;
+   * before the circle it is `wedgeOpenPixels` long on the whole map.
    */
   wedgeShare: 0.5,
   /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
   wedgeOpenPixels: 46,
-  needleWidth: 0.44,
+  needleWidth: 0.5,
+  shaftWidth: 0.16,
+  headFrom: 0.5,
   /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.55,
   wedgeLine: 3,
@@ -487,6 +500,31 @@ export const MAN_ROUTE = {
 export const LEAD = { scale: 1.7, withinCells: 0.75, reachedMetres: 8 } as const
 
 /**
+ * Round nine, both strangers through the test door (2026-12-18): the fence's breathing red dashes at
+ * the horizon, in every direction and often in pairs, read as eyes watching ("first read: eyes"; one
+ * shot at them). A fence's mark now shows only within `fenceMetres`, near enough that the wire's own
+ * posts are seen with it; beyond, only animals' eyes are points in pairs.
+ */
+export const MARK_REACH = { fenceMetres: 30 } as const
+
+/**
+ * Round nine, stranger A (marks.ts glyphs): the white bolt beside a relay's diamond, `boltGap` frame pixels
+ * off it, each of its squares the diamond's height over `boltPerDiamond`, at `bolt` of the mark's value;
+ * the lintel over a staffed station's panes at `lintel` of theirs.
+ */
+export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, bolt: 0.9, lintel: 0.8 } as const
+
+/**
+ * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
+ * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
+ * A lead (lead.ts) its own mark cannot show (off the frame, behind you, past FAR_LIGHTS.reach) is a
+ * chevron of `arm` squares of `pixels` frame pixels a side, `step` apart, on the frame's edge inset to
+ * `edgeX` and `edgeY` of the half-frame (device coordinates), aimed at the point `height` metres above
+ * its place; when the lead is in the frame but too far, `above` over it, pointing down.
+ */
+export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08 } as const
+
+/**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
  * that the door is shut and waiting for lights: each lens a red (dead relay) or white (live) mark of
  * `pixels` frame pixels to `nearMetres`, one pixel beyond, full to `full` metres and gone by `reach`;
@@ -526,9 +564,11 @@ export const DECK_LAMPS = {
  * rifle and the flare hang `drop` metres lower (camera space) while nothing is near, so the frame is
  * the park; they come up when an animal pays you attention or one that could hurt you is within
  * `nearMetres`, when you fire, throw, hold E or the headline comes. They move there over about
- * `seconds` (the screen eases them).
+ * `seconds` (the screen eases them). Lane/actors round two ("the rifle and flare cover the bottom middle
+ * of the frame, where the bite and the hit play"): while the opening's grab and bite play and a member
+ * takes a hit for you, they sink `stagedDrop` metres, out of the frame.
  */
-export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35 } as const
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5 } as const
 
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const
@@ -610,9 +650,10 @@ export const STAMP = { clipSeconds: 0.6 } as const
  * on a ground mark fixed `markMetres` out along the door's outward axis from where you stand outside
  * (`compyMarkMetres` for compy prey, so the little body clears the jaws in the print), facing back at
  * the door; one walk lamp lights it, `postAcross` to its right of the door's line and `postBack`
- * toward the door.
+ * toward the door. The drawn look-up ends `lookEndsAfterSeconds` after the rules' (the kit turns the
+ * head back over 0.41 s; the apex's seize runs 0.6 s past it): the map's words wait for it.
  */
-export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35 } as const
+export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
@@ -625,6 +666,11 @@ export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.
  */
 export const EYES = {
   facingDegrees: 70,
+  /**
+   * Lane/actors round two (the coordinator: a flare's light turned the dilophosaurus' amber warning into a
+   * hunter's red): a warning pair takes at most this share of the red of signal light (a look takes .94).
+   */
+  markedRedMax: 0.3,
   /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
   nearPixels: 2,
   nearMetres: 12,
@@ -639,6 +685,24 @@ export const EYES = {
     'animal.apex': { watch: [4.48, 4.1], moving: [4.48, 4.1], half: 0.75, warn: [0, 4.58, 3.48, 0.92] },
   },
 } as const
+
+/**
+ * R102 ("an animal near the player can be seen as an outline"), lane/actors round two: the rules keep
+ * most animals 50 to 150 m off the route, past the night eye's far plane, so the print showed one in a
+ * night's seconds only now and then (tools/actors/seen.ts). From `fromMetres` (where the fog starts to
+ * eat a shape) to `toMetres` an animal is drawn as a flat `colour` shape against the fog's lit band; past
+ * `depthMetres` it is scaled about the eye to stand there, on its own line of sight, so it covers just
+ * what it would where it stands. It fades to `farOpacity` at `toMetres`. Compys are too small to count.
+ * A lit pool does not change it: there the fog would eat its colours, and a shape crossing the pool reads.
+ */
+export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
+
+/**
+ * Lane/actors round two (src/game/fp/witness.ts): while a member falls taking a hit for you, the drawn eye
+ * turns to him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over
+ * `outSeconds`, inside the hit's 1.6 s window.
+ */
+export const WITNESS = { inSeconds: 0.3, holdUntilSeconds: 1.1, outSeconds: 0.45 } as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn

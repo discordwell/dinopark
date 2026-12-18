@@ -259,9 +259,12 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     return { state: { ...b, player: { ...player, at: outside, yaw: facingDoor, pitch: 0, stance: 'walk' }, opening: next }, done: false, events }
   }
 
-  // R64: through the doorway, it has you if it reaches the doorway before the door is shut.
+  // R64: through the doorway, it has you if it reaches the doorway before the door is shut. Round eight
+  // (both strangers of 2026-12-18 let go of W to hold E at the door and woke at the EXIT sign with no
+  // word why): while you hold use at the door it is shutting, and what reaches it meets the door.
   const prey = through(level, at) ? doorway(level) : at
-  if (raptor !== null && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON) {
+  const shutting = beat === 'door' && input.use
+  if (raptor !== null && !shutting && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
     const again = restartAtGrab(level, o)
     return { state: { ...b, player: restartPlayer(level), opening: again }, done: false, events }
@@ -271,13 +274,29 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   return { state: { ...b, player, opening: { ...o, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut } }, done: false, events }
 }
 
-/** R51 `map`: whether use, from `at`, picks the map up. The one test for both the rules and the prompt that says so. */
+/** R51 `map`: whether `at` is within reach of the map. */
 export function mapInReach(level: BreachLevel, at: Vec2): boolean {
   return distance(at, openingPoint(level, OPENING_PLAN.map)) <= OPENING.mapReachMetres + EPSILON
 }
 
+/**
+ * R100 (2026-12-18): "the truce's first scene cannot be skipped." The map can be taken once the bite and
+ * the large one's look (R89) have played, `sceneSeconds` into the scene outside the door.
+ */
+export const mapReadyAt = (): number => CHOMP.biteSeconds + CHOMP.lookAfterSeconds + CHOMP.lookSeconds
+
+/**
+ * R51, R100: whether a press of use now, from `at`, picks the map up: within reach, the scene played, and
+ * use let go since the door (an E held from the door does not count). The one test for both the rules
+ * and the prompt that says so.
+ */
+export function mapTakeable(level: BreachLevel, o: OpeningState, at: Vec2): boolean {
+  return o.beat === 'map' && OPENING.viewTurnSeconds + o.beatSeconds >= mapReadyAt() - EPSILON && o.useLetGo === true && mapInReach(level, at)
+}
+
 /** Beats 5 and 6: the game turns your view to the pair; then you may move, and use at the map ends the opening. */
-function afterTheDoor(level: BreachLevel, b: BreachState, o: OpeningState, input: FirstPersonInput, sinceCut: number): { state: BreachState; done: boolean; events: readonly BreachEvent[] } {
+function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, input: FirstPersonInput, sinceCut: number): { state: BreachState; done: boolean; events: readonly BreachEvent[] } {
+  let o = given
   const dt = TICK_SECONDS
   const beatSeconds = o.beatSeconds + dt
   const sceneSeconds = o.beat === 'outside' ? beatSeconds : OPENING.viewTurnSeconds + beatSeconds
@@ -288,6 +307,8 @@ function afterTheDoor(level: BreachLevel, b: BreachState, o: OpeningState, input
   if (crossed(CHOMP.biteSeconds + CHOMP.lookAfterSeconds)) events.push({ kind: 'pairLooks', at: pair.large.at, toward: b.player.at, seconds: CHOMP.lookSeconds })
   const raptor = o.raptor === null ? null : { ...o.raptor, clipSeconds: o.raptor.clipSeconds + dt }
   if (o.beat === 'outside') {
+    // R100: use let go while the game holds the view counts as let go.
+    o = { ...o, useLetGo: o.useLetGo === true || !input.use }
     const view = o.view as NonNullable<OpeningState['view']>
     const share = Math.min(1, beatSeconds / OPENING.viewTurnSeconds)
     const yaw = wrapAngle(view.fromYaw + wrapAngle(view.toYaw - view.fromYaw) * smooth(share))
@@ -299,9 +320,11 @@ function afterTheDoor(level: BreachLevel, b: BreachState, o: OpeningState, input
   }
   // `map`: you have the park back under your feet, and the map at the door.
   const player = movePlayer(level, b.player, input, dt).player
-  const opening: OpeningState = { ...o, beatSeconds, sinceCut, pair, raptor }
+  // R100: the press that takes the map is a new one, made after use was let go outside the door.
+  const opening: OpeningState = { ...o, beatSeconds, sinceCut, pair, raptor, useLetGo: o.useLetGo === true || !input.use }
   // The prompt shows from where you stood (the screen before this tick), so either end of the step counts.
-  if (input.use && (mapInReach(level, b.player.at) || mapInReach(level, player.at))) {
+  // The scene's clock and the let-go are the screen's too (R100).
+  if (input.use && (mapTakeable(level, o, b.player.at) || mapTakeable(level, o, player.at))) {
     return { state: { ...b, player, opening }, done: true, events }
   }
   return { state: { ...b, player, opening }, done: false, events }

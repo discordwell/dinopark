@@ -112,7 +112,7 @@ function tellNoSave(): void {
 
 try {
   const own = plain ? openSaving(tellNoSave) : null
-  const door = testing ? await (await import('./app/testDoor.ts')).openTestDoor(params, own) : null
+  const door = testing ? (await import('./app/testDoor.ts')).openTestDoor(params, own) : null
   const saving = door?.saving ?? own
   let start = door?.start ?? (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
   if (saving?.found) {
@@ -133,7 +133,7 @@ try {
   }
   say(null)
   if (saving && !saving.works) tellNoSave()
-  door?.arm(app, canvas, say)
+  if (door) door.arm(app, (await import('./app/testDoor.ts')).noteOnPage())
   app.hooks.step(0)
   app.hooks.ready = true
 } catch (error) {

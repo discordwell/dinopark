@@ -21,6 +21,7 @@ import {
   type V,
   PI,
 } from '../kit.ts'
+import { plaque } from '../plaque.ts'
 
 export default define('gate.pen', (press, variant) => {
   const m = new Cut(press)
@@ -51,7 +52,15 @@ export default define('gate.pen', (press, variant) => {
     m.panel(paper, x, 5.31, 0.819, 1.13, 0.12)
   }
   if (reinforced) return stockade(m)
-  if (!m.night) {
+  const painted = !m.night && variant >= 200
+  if (painted) {
+    m.box(sea, 0, 5.1, 0, 5.6, .57, .38)
+    m.shadowShape(a => {
+      for (const x of [-3.36, 3.36]) a.box(ink, x, 2.7, 0, 1.4, 5.4, 1.63)
+      a.box(ink, 0, 5.1, 0, 5.6, .57, .38)
+    })
+    if (variant <= 1800 || variant >= 1900) plaque(m, variant)
+  } else if (!m.night) {
     m.box(sea, 0, 5.1, 0, 5.6, .57, .38)
     m.endShadow()
     const id = penNumber(variant)
@@ -78,13 +87,15 @@ export default define('gate.pen', (press, variant) => {
     for (let j = 0; j < 6; j++) {
       const u = -s * (j + 0.5) * 0.45
       a.panel(j % 2 ? red : brick, u, 1.91, 0.12, 0.43, 3.39)
-      a.box(structure, u, 4.05, 0, 0.092, 1.01, 0.15)
+      if (painted) a.panel(structure, u, 4.05, 0, .11, 1.01)
+      else a.box(structure, u, 4.05, 0, 0.092, 1.01, 0.15)
     }
     for (const y of [0.3, 3.64, 4.57]) a.box(structure, mid, y, 0, 2.72, 0.21, 0.42)
     for (const u of [0.12, 2.59]) a.box(structure, -s * u, 2.37, 0.16, 0.22, 4.54, 0.22)
     a.beam(structure, [-s * 0.19, 0.37, 0.18], [-s * 2.58, 3.55, 0.18], 0.23)
     a.label(stripe, mid, 3.68, 0.24, 2.71, 0.38)
     a.label(s < 0 ? warning : banner, mid, 2.04, 0.34, 1.55, 2.12, false, true)
+    if (painted) a.shadowShape(p => p.box(ink, mid, 2.26, 0, 2.72, 4.52, .26))
     const leaf = a.finish()
     leaf.position.set(s * 2.72, 0, 0.19)
     root.add(leaf)

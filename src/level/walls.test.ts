@@ -18,7 +18,7 @@ import { buildingRefusals } from '../core/park/commands.ts'
 import { insideOf } from '../core/breach/player.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
 import { generateBreachLevel } from './generate.ts'
-import { buildingDoor, gateInside, levelColliders } from './geometry.ts'
+import { buildingDoor, buildingDoors, gateInside, levelColliders, levelNav } from './geometry.ts'
 import type { BreachLevel } from '../contract/level.ts'
 
 const careful = buildPark(PLANS.CAREFUL)
@@ -53,6 +53,41 @@ describe('walls where the building is drawn', () => {
     expect(insideOf(level, inn)).toBe(door.inside)
     expect(level.geometry.colliders.some((x) => x.id.startsWith(`center:${corner}:wall:`))).toBe(false)
     expect(level.closedCenters).toEqual([{ corner, door: door.inside, step: door.outside }])
+  })
+
+  // Found in play, round seven: the 1.7 m doorway was shut on the walking grid, so careful seed 13's
+  // scripted player went into the spare center for a save and walked against its wall for the rest of
+  // the night. Every dome's door, whichever way it faces, joins its inside to the outside on the grid.
+  test('a spare command center: on the walking grid its inside is joined to the outside, whichever way its door faces', () => {
+    const corners = Array.from({ length: 30 * 20 }, (_, i) => i as SiteCell).filter((c) => buildingRefusals(careful, 'bunker', c).length === 0)
+    const sides = new Set<string>()
+    for (const at of corners) {
+      const door = buildingDoor(careful, 'bunker', at)
+      const side = JSON.stringify(unit(door.inside, door.outside))
+      if (sides.has(side)) continue
+      sides.add(side)
+      const lvl = generateBreachLevel({ ...careful, otherCenters: [at] }, riskOf(PLANS.CAREFUL), seedOf(1))
+      const nav = levelNav(lvl)
+      const region = (p: Vec2): number => nav.region[Math.floor((p.z - nav.origin.z) / nav.cellSize) * nav.cols + Math.floor((p.x - nav.origin.x) / nav.cellSize)] as number
+      const inside = cellCentreWorld(door.inside, lvl.cellWorldMetres)
+      expect(region(inside), side).toBeGreaterThanOrEqual(0)
+      expect(region(inside), side).toBe(region(cellCentreWorld(door.outside, lvl.cellWorldMetres)))
+    }
+    expect(sides.size).toBeGreaterThan(1)
+  })
+
+  // Look's ask of 2026-12-18 05:15Z (careful seed 2): the visitor center's door let you walk into a
+  // walled cell the night draws no inside for, a dead end 25 m from the strongpoint's lit door.
+  test('the visitor center is shut at night: walking at its door stops you at its cell', () => {
+    const door = buildingDoors(withCenter).visitorCenter
+    expect(level.grid[door.inside]).toBe('blocked')
+    const from = cellCentreWorld(door.outside, level.cellWorldMetres)
+    const to = cellCentreWorld(door.inside, level.cellWorldMetres)
+    const end = walk(level, from, to, level.cellWorldMetres)
+    const out = unit(door.inside, door.outside)
+    const edge = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 }
+    // Still on the outside of the cell's edge, by the walker's radius.
+    expect((end.x - edge.x) * out.x + (end.z - edge.z) * out.z).toBeGreaterThanOrEqual(r - 1e-6)
   })
 
   test('the strongpoint: its drawn square stops you, not its cell; its doorway faces the step', () => {

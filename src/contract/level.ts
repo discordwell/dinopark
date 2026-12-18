@@ -103,6 +103,12 @@ export interface LevelRelay {
    * `poweredBy`), relay end first, then the rest, nearest the relay first. They light when `relaysOn[id]`.
    */
   readonly lamps: readonly SiteCell[]
+  /**
+   * R115 (2026-12-18): "a hold in which nothing can happen is cut to the few seconds the hand needs":
+   * no hunter pack stands within its horn's carry when the night starts (TRUCE.noise.relay.cells), so
+   * its hold is HOLDS.quietSeconds.
+   */
+  readonly quiet?: true
 }
 
 export type TourWaypoint = { readonly relay: RelayId } | { readonly station: SiteCell }

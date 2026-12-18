@@ -12,6 +12,7 @@ import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { splitStill } from './still.ts'
 import { dayPlanner } from './dayPlan.ts'
+import { dressPens } from './dayPens.ts'
 import { WALK_LIFE_INSTANCED } from './walkLife.ts'
 
 export interface ParkPicture {
@@ -55,7 +56,8 @@ export function parkPicture(
   const root = new Group()
   scene.add(root)
   // Everything still, laid as the builder lays it (dayPlan.ts); animals stand where the view puts them.
-  const { still, moving } = splitStill(park.entities)
+  // The gates' plaques without the unseen pennant, and the decks' food (art/day-pens: paper shows no pennant).
+  const { still, moving } = splitStill(dressPens(park.entities, park.pens ?? [], false))
   const day = dayPlanner(park.site)(still, park.pens ?? [], park.meadow, park.entities)
   // The ground's colour for this exposure; the builder binds its own again at its next frame.
   stock.setGround(day.field)

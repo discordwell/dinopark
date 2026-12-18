@@ -11,11 +11,12 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
+import { MeshBasicMaterial, type Material, type Mesh } from 'three'
 import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { EYES } from '../../core/data/look.ts'
+import { EYES, FAR_SHAPES } from '../../core/data/look.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -24,7 +25,7 @@ type Species = keyof typeof EYES.assets
  * you: a leaper a member shoots lands dead at the rules' reach, and drawn there the eye was inside its
  * head (found playing, lane/actors round one).
  */
-const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run', 'death'])
+const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run'])
 
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
@@ -41,6 +42,8 @@ export interface Actors {
 export function createActors(pens: SceneryView['animals'] = []): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
   let you = { x: 0, z: 0 }
+  let eye = { x: 0, y: 0, z: 0 }
+  const shapes = farShapes()
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
   let large: AssetInstance | null = null
@@ -48,13 +51,19 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let posted = false
   let intercept: FirstPersonView['intercept']
   const animals = new Map<string, AssetInstance>()
+  /** Each corpse's gap from you when it fell on you (Infinity: it was not falling on you), kept for the night. */
+  const fallen = new Map<string, number>()
   const charted = new WeakSet<AssetInstance>()
   let dome: AssetInstance | null = null
   let claw: { instance: AssetInstance; sweep: number } | null = null
+  // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are; play never sets it.
+  let bare: 'eyes' | 'animals' | undefined
   return {
     begin(view) {
+      bare = (globalThis as { __fpBare?: 'eyes' | 'animals' }).__fpBare
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
+      eye = view.camera.at
       pairs = []
       bite = view.opening?.bite
       large = null
@@ -91,17 +100,80 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         stageHit(instance, e.at, e.facing, e.clipTime, by?.clips.includes('leap') ? by : undefined)
       }
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
+      if (bare === 'animals') return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const to = { x: you.x - e.at.x, z: you.z - e.at.z }
       const gap = Math.hypot(to.x, to.z)
       const facing = gap < 1e-6 || (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap >= Math.cos((EYES.facingDegrees * Math.PI) / 180)
-      if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
+      if (e.clip === 'death') {
+        // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
+        // again (lane/actors round two); one first seen already lying stays where the rules lay it.
+        let fell = fallen.get(e.key)
+        if (fell === undefined) fallen.set(e.key, (fell = facing && e.clipTime < instance.clipLength('death') ? gap : Infinity))
+        if (fell < Infinity) approachFace(instance, e.asset, fell)
+      } else {
+        // Alive again (a reload went back past its death): its next fall is a new one.
+        fallen.delete(e.key)
+        if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
+      }
+      shapes.place(e, instance, eye)
       const kind = looking.get(e.key)
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
-    pairs: () => pairs,
+    pairs: () => (bare ? [] : pairs),
     lights: () => (posted && post ? post.lights : []),
+  }
+}
+
+/**
+ * R102, lane/actors round two (FAR_SHAPES): an animal past the fog's first metres is a flat dark shape
+ * against the fog's lit band, and one past `depthMetres` is scaled about the eye to stand there on its
+ * own line of sight, so it covers in the frame just what it would where it stands and the far plane
+ * no longer swallows it. Its own materials come back when it comes in.
+ */
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3): void } {
+  const own = new WeakMap<Mesh, Material | Material[]>()
+  const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
+  const meshes = (instance: AssetInstance): Mesh[] => {
+    const out: Mesh[] = []
+    instance.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
+    return out
+  }
+  return {
+    place(e, instance, eye) {
+      if (e.asset === 'animal.compy') return
+      const { root } = instance
+      const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
+      // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
+      // stands out of the band, and the more so crossing a lit pool.
+      const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres
+      if (!far) {
+        for (const mesh of meshes(instance)) {
+          const was = own.get(mesh)
+          if (was === undefined) continue
+          mesh.material = was
+          own.delete(mesh)
+        }
+        return
+      }
+      if (metres > FAR_SHAPES.depthMetres) {
+        const k = FAR_SHAPES.depthMetres / metres
+        root.position.set(eye.x + (root.position.x - eye.x) * k, eye.y + (root.position.y - eye.y) * k, eye.z + (root.position.z - eye.z) * k)
+        root.scale.multiplyScalar(k)
+      }
+      let material = shape.get(instance)
+      if (!material) {
+        material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })
+        shape.set(instance, material)
+      }
+      const past = Math.min(1, Math.max(0, (metres - FAR_SHAPES.depthMetres) / (FAR_SHAPES.toMetres - FAR_SHAPES.depthMetres)))
+      material.opacity = 1 - (1 - FAR_SHAPES.farOpacity) * past
+      for (const mesh of meshes(instance)) {
+        if (!own.has(mesh)) own.set(mesh, mesh.material)
+        mesh.material = material
+      }
+    },
   }
 }
 

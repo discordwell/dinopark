@@ -74,6 +74,10 @@ export const VISION = {
  * other leap at you that tick is spent, and the animals the break turned within `breakCells` of the
  * body, and every one crouched or leaping at you, fall on the member for `fallOnSeconds` before they
  * come for you.
+ * R108 (2026-12-18) retired all of the above: you do not see the detail, nobody walks your trail and no
+ * clock runs. The rules still read `stepInMetres` (where a member who dies for you falls, `Hit.fell`)
+ * and `fanDegrees` and `shadowMetres` (a warned pack's shadow spots); the rest stay only while the
+ * look lane's view and look pages still name them, and go when they do.
  */
 export const COMPANION = {
   closeMetres: 2.5,
@@ -138,11 +142,6 @@ export const PLAYER = {
   radius: 0.35,
   eyeHeight: 1.65,
   useRangeMetres: 3,
-  /**
-   * R87 (asked by look from the stranger's night, 2026-12-17: "HOLD E" showed with the box behind you):
-   * a relay is in reach only with its box within this many degrees of where you look.
-   */
-  useFacingDegrees: 60,
   sprintRecoverPerSecond: 1,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
@@ -168,6 +167,12 @@ export const GROUND = {
 export const DOOR = {
   clearCells: 4,
   graceSeconds: 10,
+  /**
+   * R89 over R30 (round seven, a reading for the owner): the compies R89 spreads along the route may feed
+   * this near the door, never in its cell or the next; they do not hunt (R72). The thrill-seeker's park,
+   * seed 1, held two relays inside the door's 4 cells with nothing alive in sight for 150 s.
+   */
+  feedingClearCells: 2,
 } as const
 
 /** R22: a reload at a station sends every animal within this many cells of it back where the level put it. */
@@ -210,11 +215,15 @@ export const HOLDS = {
   leadSeconds: 10,
   /**
    * R87 (2026-12-17): "Letting go keeps what was held; it runs down slowly, not at once." Seconds of a
-   * relay's progress lost for each second nobody holds it (a 20 s hold is gone in 400 s). (Tried 0.2:
-   * a player walking off the companion clock at a watched relay, hold 2.5 s and step off 4.5, lost
-   * half of each hold, and section 9's relay 0 took 325 s with its detail.)
+   * relay's progress lost for each second nobody holds it. (Tried 0.2: a player walking off the
+   * companion clock at a watched relay, hold 2.5 s and step off 4.5, lost half of each hold, and
+   * section 9's relay 0 took 325 s with its detail.) R115 (2026-12-18): "letting go of E to shoot or to
+   * back away keeps the progress made, and the hold finishes when the player comes back to it": none
+   * is lost (was 0.05).
    */
-  relayFadePerSecond: 0.05,
+  relayFadePerSecond: 0,
+  /** R115: "a hold in which nothing can happen is cut to the few seconds the hand needs" (LevelRelay.quiet). */
+  quietSeconds: 5,
   containSeconds: 10,
   /** r93: the headline strikes as you come within this many cells of its pen. */
   containStrikeCells: 3,

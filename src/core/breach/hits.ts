@@ -6,13 +6,14 @@
 import type { ActorAttention, AnimalTickResult, BreachEvent, BreachState, FedAnimals, Hit, PlayerDeath } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, MemberId } from '../../contract/ids.ts'
-import { DETAIL_BREACH, RELOAD, SECOND_DEATH } from '../data/breach.ts'
+import { COMPANION, DETAIL_BREACH, PLAYER, RELOAD, SECOND_DEATH } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, tickOf } from '../ids.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { moveCircle } from '../geom/move.ts'
+import { levelColliders } from '../../level/geometry.ts'
 import { spawnActors } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
-import { gather } from './party.ts'
 
 /** The n-th member hit of the breach (counting `state.hits` taken by members) uses `level.memberRolls[n % length]`: dies when the roll is below the death chance. */
 export function resolveHits(state: BreachState, level: BreachLevel, hits: AnimalTickResult['hits']): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
@@ -22,23 +23,11 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   const hitThisTick = new Set<MemberId>()
   for (const landing of hits) {
     // r84: the member who has been with you longest takes it; R23: the next one if they took one this tick.
-    // R44: "your squad won't take one for the team the second time": from the companion clock's second
-    // break on, nobody takes a hit from an animal it made hostile.
-    const spurned = landing.by !== 'headline' && next.attention[landing.by]?.by === 'companion' && next.companion.breaks >= 2
-    const member = spurned ? undefined : next.withYou.find((m) => !hitThisTick.has(m))
-    // R77: at the first break the member who steps in front of you takes the leap as a life.
-    if (landing.stepIn !== undefined && member !== undefined) {
-      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died: true }
-      if (landing.by !== 'headline') events.push({ kind: 'steppedIn', member, at: landing.stepIn, by: landing.by })
-      events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
-      hitThisTick.add(member)
-      const fallOn = next.companion.fallOn ? { ...next.companion.fallOn, member } : next.companion.fallOn
-      next = { ...next, hits: [...next.hits, hit], withYou: next.withYou.filter((m) => m !== member), dead: [...next.dead, member], companion: { ...next.companion, fallOn } }
-      continue
-    }
+    // (R108 retired the companion clock, and with it R44's spurned hit and R77's step-in at its break.)
+    const member = next.withYou.find((m) => !hitThisTick.has(m))
     if (member === undefined) {
       // r86: alone, the hit kills you; the caller reloads. Nothing else lands on a dead player.
-      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true }
+      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
       events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
       // R91: what killed you and where you stood, for the reload.
       const death: PlayerDeath = { by: landing.by, at: next.player.at, tick: next.tick }
@@ -49,7 +38,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
     const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
     const died = roll < chance
-    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died }
+    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell: fellAt(level, next, landing.at) } : {}) }
     events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
     hitThisTick.add(member)
     next = {
@@ -60,6 +49,19 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     }
   }
   return { state: next, events }
+}
+
+/**
+ * Where a member who dies taking a hit falls: `COMPANION.stepInMetres` from you toward what struck
+ * (straight ahead when it struck from where you stand), short of anything solid; facing back to where you stood.
+ */
+function fellAt(level: BreachLevel, b: BreachState, by: Vec2): { readonly at: Vec2; readonly yaw: number } {
+  const you = b.player.at
+  const gap = distance(you, by)
+  const dir = gap > 0 ? scale(sub(by, you), 1 / gap) : forward(b.player.yaw)
+  const at = moveCircle(levelColliders(level), you, scale(dir, COMPANION.stepInMetres), PLAYER.radius).position
+  const back = sub(you, at)
+  return { at, yaw: Math.atan2(-back.x, -back.z) + 0 }
 }
 
 /** Whether a hit list ends in the player's death. */
@@ -111,10 +113,9 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     waiting: snapshot.waiting.map((w) => ({ ...w, members: w.members.filter(alive) })),
     reloads: state.reloads + 1,
     holding: null,
-    // R55: the party is with you where you come back; the clock starts again (its breaks stand).
-    ...gather(snapshot.withYou.filter(alive), snapshot.player, state.trail),
-    // R77: whoever fell on the member who stepped in is back where the save had it.
-    companion: { ...state.companion, seconds: 0, stage: 'quiet', ...(state.companion.fallOn ? { fallOn: { ...state.companion.fallOn, seconds: 0 } } : {}) },
+    // R108: nobody walks your trail.
+    party: [],
+    trail: [],
     // R56: the notes are what you know; the map comes back down.
     map: state.map === null ? null : { ...state.map, raisedSeconds: 0, circle: null },
     // R30: a restart at the door gives you the door's grace again.
@@ -131,7 +132,8 @@ function groupOf(state: BreachState, by: ActorId | 'headline'): (ActorId | 'head
 
 /**
  * R91: a second death to the same animal (a pack as one) near where the first left you leaves it fed
- * and uninterested in you for `SECOND_DEATH.fedSeconds` of the night; feedings past their time drop out.
+ * and uninterested in you for `SECOND_DEATH.fedSeconds` of the night, counted from when you come back
+ * within `sameSpotMetres` of where it killed you (`fedOneTick`); feedings past their time drop out.
  */
 function fedAfter(state: BreachState, death: PlayerDeath | undefined): readonly FedAnimals[] {
   const still = (state.fed ?? []).filter((f) => f.untilTick > state.tick)
@@ -140,7 +142,19 @@ function fedAfter(state: BreachState, death: PlayerDeath | undefined): readonly 
   const before = (state.deaths ?? []).slice(0, -1)
   const again = before.some((d) => group.includes(d.by) && distance(d.at, death.at) <= SECOND_DEATH.sameSpotMetres)
   if (!again) return still
-  return [...still, { by: group, untilTick: tickOf(state.tick + Math.round(SECOND_DEATH.fedSeconds * TICK_HZ)) }]
+  return [...still, { by: group, untilTick: tickOf(state.tick + Math.round(SECOND_DEATH.fedSeconds * TICK_HZ)), near: death.at }]
+}
+
+/** R91: one tick of the feedings: one whose place you have not come back to keeps its whole time; there, its time starts to run. */
+export function fedOneTick(state: BreachState, at: Vec2): BreachState['fed'] {
+  const fed = state.fed
+  if (fed === undefined || !fed.some((f) => f.near !== undefined)) return fed
+  const full = tickOf(state.tick + Math.round(SECOND_DEATH.fedSeconds * TICK_HZ))
+  return fed.map((f) => {
+    if (f.near === undefined) return f
+    if (distance(f.near, at) <= SECOND_DEATH.sameSpotMetres) return { by: f.by, untilTick: full }
+    return { ...f, untilTick: full }
+  })
 }
 
 /** R91: everything fed at `tick`, the headline as `headline`. */

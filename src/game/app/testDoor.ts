@@ -17,9 +17,9 @@
 import type { GameState } from '../../contract/game.ts'
 import type { ScreenUi } from '../../contract/view.ts'
 import { cellX, cellY } from '../../core/ids.ts'
-import { decodeSave } from '../../core/save.ts'
 import { atTheDoor, cutAt, type Supplied } from '../../core/testing/cut.ts'
-import { isReferencePark, referenceParkFile } from '../../core/testing/referenceParks.ts'
+import { isReferencePark } from '../../core/testing/referenceParks.ts'
+import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import type { App } from './hooks.ts'
 import type { Saving } from './saving.ts'
 
@@ -29,8 +29,11 @@ export interface TestDoor {
   readonly ui: Partial<ScreenUi> | undefined
   /** The save the page keeps: the player's own until the cut (attack=key), else one that never writes. */
   readonly saving: Saving
-  /** Arms B on the running app, and says for a while what the door did and that B is armed. */
-  arm(app: App, canvas: HTMLCanvasElement, say: (text: string | null) => void): void
+  /**
+   * Arms B on the running app, and shows for a while (by `show`) what the door did and that B is
+   * armed. Returns what B does: the cut, from the opening scene or (`door`) at the door.
+   */
+  arm(app: App, show: (text: string | null) => void): (door: boolean) => void
 }
 
 const ARMED = 'Test door: B starts the attack on this park (Shift+B: at the door).'
@@ -60,16 +63,16 @@ function suppliedLine(supplied: readonly Supplied[]): string | null {
   return `Test door: the park lacked what the night needs, so it added ${parts.join(', ')}.`
 }
 
-async function referencePark(name: string): Promise<GameState> {
+/**
+ * A reference park, built here by its scripted player from the rules this page was built with
+ * (about 0.1 s): there is no file to go stale when the rules change.
+ */
+function referencePark(name: string): GameState {
   if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
-  const response = await fetch(new URL(referenceParkFile(name), location.href))
-  if (!response.ok) throw new Error(`Test door: cannot load the park ${name} (${response.status}).`)
-  const save = decodeSave(await response.text())
-  if (!save.ok) throw new Error(`Test door: the park ${name} was made under other rules (${save.reason}); run node tools/reference-parks.ts.`)
-  return save.game
+  return buildReferencePark(name)
 }
 
-export async function openTestDoor(params: URLSearchParams, own: Saving | null): Promise<TestDoor> {
+export function openTestDoor(params: URLSearchParams, own: Saving | null): TestDoor {
   const attack = params.get('attack')
   const form: AttackForm | null = attack === null ? null : (DOOR_FORMS as readonly string[]).includes(attack) ? (attack as AttackForm) : '1'
   const park = params.get('park')
@@ -86,7 +89,7 @@ export async function openTestDoor(params: URLSearchParams, own: Saving | null):
   let start: GameState | undefined
   let ui: Partial<ScreenUi> | undefined
   if (park !== null) {
-    const found = await referencePark(park)
+    const found = referencePark(park)
     // At the bell's moment the builder is the between-days rebuild; the console's bell is one click away.
     if (form === null || form === 'key') ui = { rebuilding: true }
     start = form === '1' || form === 'door' ? at(found, form === 'door') : found
@@ -103,30 +106,53 @@ export async function openTestDoor(params: URLSearchParams, own: Saving | null):
     start,
     ui,
     saving: ownRun ? saving : { ...saving, found: null },
-    arm(app, canvas, say) {
+    arm(app, show) {
+      let shown: string | null = null
       const tell = (line: string | null): void => {
-        say(line)
-        if (line !== null) setTimeout(() => document.getElementById('status')?.textContent === line && say(null), NOTE_MS)
+        shown = line
+        show(line)
+        if (line !== null) setTimeout(() => shown === line && tell(null), NOTE_MS)
       }
       // The reminder of B only where B does something: not over the night's own screen.
       const armed = app.hooks.state().game.act === 'breach' ? [] : [ARMED]
       tell([...notes.splice(0), ...armed].join(' ') || null)
-      window.addEventListener('keydown', (e) => {
-        if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      // The attack opens paused until a click on the view, as the links do (app.replace): B takes no
+      // pointer lock, so a tester who presses it and looks away misses nothing (stranger B, round seven:
+      // the opening ran 100 s with no word while the lock B took held the mouse).
+      const cut = (door: boolean): void => {
         const { game } = app.hooks.state()
         if (game.act === 'breach') return
-        e.preventDefault()
         try {
-          const next = at(game, e.shiftKey)
-          app.replace(next)
+          app.replace(at(game, door))
           tell(notes.splice(0).join(' ') || null)
-          // The key is the gesture the pointer lock needs, as the IPO card's click is (R41).
-          Promise.resolve(canvas.requestPointerLock()).catch(() => {})
         } catch (error) {
           tell(error instanceof Error ? error.message : String(error))
         }
+      }
+      window.addEventListener('keydown', (e) => {
+        if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+        if (app.hooks.state().game.act === 'breach') return
+        e.preventDefault()
+        cut(e.shiftKey)
       })
+      return cut
     },
+  }
+}
+
+/**
+ * The test door's own line on the page, at the left above the advisor's line: index.html's status
+ * line stands over the builder's Build panel (stranger B, round seven: the B reminder covered its title).
+ */
+export function noteOnPage(): (text: string | null) => void {
+  const line = document.createElement('p')
+  line.id = 'test-door-note'
+  line.style.cssText = 'position:fixed;left:16px;bottom:96px;z-index:6;max-width:min(420px,calc(100vw - 32px));margin:0;padding:6px 12px;border-radius:6px;background:rgb(20 32 28 / .88);color:#fff;font:14px/1.4 system-ui,sans-serif'
+  line.hidden = true
+  document.body.append(line)
+  return (text) => {
+    line.textContent = text ?? ''
+    line.hidden = text === null
   }
 }

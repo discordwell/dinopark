@@ -328,7 +328,11 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
   const lit = [...pools]
   const posts: EntityView[] = []
   let blocked = 0
-  const walk = [...layout.kind].filter(([c, k]) => k === 'walk' && level.grid[c] !== 'glass').map(([c]) => c).sort((a, b) => a - b)
+  // Round nine (look, 2026-12-18): and the service road from the bunker's door to the walk, where every
+  // night's first minute is walked (compact's first 30 s and exposed's whole first leg ran dark on it).
+  const fromDoor = doorRoad(level, layout)
+  const onWay = (c: SiteCell | null): c is SiteCell => c !== null && (layout.kind.get(c) === 'walk' || fromDoor.has(c))
+  const walk = [...layout.kind.keys()].filter((c) => onWay(c) && level.grid[c] !== 'glass').sort((a, b) => a - b)
   const centre = (c: SiteCell) => ({ x: (cellX(c) + 0.5) * m, z: (cellY(c) + 0.5) * m })
   const paved = (x: number, z: number) => {
     const c = cellAt(Math.floor(x / m), Math.floor(z / m))
@@ -337,7 +341,8 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
   /** Puts a post at (x, z) facing (tx, tz) on the walk, unless it would stand on paving, on the cell's walk lamp, or before a gate or station. */
   const post = (cell: SiteCell, x: number, z: number, tx: number, tz: number): boolean => {
     const lamp = lampSpot(layout, cell, m)
-    if (paved(x, z) || Math.hypot(x - lamp.x, z - lamp.z) < B.clearOfLamp || pools.some((p) => Math.hypot(x - p.x, z - p.z) < B.clearOfPool)) return false
+    // Nor within `offset` of a post already up (the road's run and the walk's crossing it put two a metre apart).
+    if (paved(x, z) || Math.hypot(x - lamp.x, z - lamp.z) < B.clearOfLamp || pools.some((p) => Math.hypot(x - p.x, z - p.z) < B.clearOfPool) || posts.some((e) => Math.hypot(x - e.at.x, z - e.at.z) < B.offset)) return false
     posts.push(entity(`banner:${posts.length}`, 'prop.lamp', v3(x, 0, z), { clip: 'dead', facing: Math.atan2(tx - x, tz - z) }))
     lit.push({ x, z })
     return true
@@ -364,7 +369,7 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
     const [dx, dz] = STEP[dir]
     // A run of the public walk (glass too: a run may start in a tunnel), and its spur half way into a
     // station's or building's square or a service road at either end.
-    const onWalk = (c: SiteCell | null): c is SiteCell => c !== null && layout.kind.get(c) === 'walk'
+    const onWalk = onWay
     for (const start of layout.kind.keys()) {
       if (!onWalk(start) || onWalk(neighbour(start, opposite(dir)))) continue
       const run = [start]
@@ -388,4 +393,30 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
     }
   }
   return { posts, blocked }
+}
+
+/**
+ * The bunker's service road to the walk: the fewest road cells from the door (`level.door`, or the road
+ * beside it) to a road cell that joins the walk. Empty when the door opens onto the walk.
+ */
+function doorRoad(level: BreachLevel, layout: PavedLayout): ReadonlySet<SiteCell> {
+  const road = (c: SiteCell | null): c is SiteCell => c !== null && layout.kind.get(c) === 'road'
+  const starts = road(level.door) ? [level.door] : SIDES.map((s) => neighbour(level.door, s)).filter(road)
+  const from = new Map<SiteCell, SiteCell | null>(starts.map((c) => [c, null]))
+  for (let i = 0, queue = [...starts]; i < queue.length; i++) {
+    const c = queue[i]!
+    if (SIDES.some((s) => { const n = neighbour(c, s); return n !== null && layout.kind.get(n) === 'walk' })) {
+      const way = new Set<SiteCell>()
+      for (let at: SiteCell | null = c; at !== null; at = from.get(at) ?? null) way.add(at)
+      return way
+    }
+    for (const side of SIDES) {
+      const n = neighbour(c, side)
+      if (road(n) && !from.has(n)) {
+        from.set(n, c)
+        queue.push(n)
+      }
+    }
+  }
+  return new Set()
 }
