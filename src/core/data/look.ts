@@ -641,6 +641,16 @@ export const EYES = {
 } as const
 
 /**
+ * R102 ("an animal near the player can be seen as an outline"), lane/actors round two: the rules keep
+ * most animals 50 to 150 m off the route, past the night eye's far plane, so the print showed one in a
+ * night's seconds only now and then (tools/actors/seen.ts). From `fromMetres` (where the fog starts to
+ * eat a shape) to `toMetres` an animal is drawn as a flat `colour` shape against the fog's lit band; past
+ * `depthMetres` it is scaled about the eye to stand there, on its own line of sight, so it covers just
+ * what it would where it stands. It fades to `farOpacity` at `toMetres`. Compys are too small to count.
+ */
+export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
+
+/**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
  * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
  */

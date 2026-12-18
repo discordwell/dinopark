@@ -11,11 +11,12 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { MeshBasicMaterial, type Material, type Mesh } from 'three'
+import { animalGaze, approachFace, breachChart, poolShape, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { EYES } from '../../core/data/look.ts'
+import { EYES, FAR_SHAPES } from '../../core/data/look.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -41,6 +42,9 @@ export interface Actors {
 export function createActors(pens: SceneryView['animals'] = []): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
   let you = { x: 0, z: 0 }
+  let eye = { x: 0, y: 0, z: 0 }
+  let lit: (at: Vec3) => boolean = () => false
+  const shapes = farShapes()
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
   let large: AssetInstance | null = null
@@ -58,6 +62,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       bare = (globalThis as { __fpBare?: 'eyes' | 'animals' }).__fpBare
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
       you = { x: view.camera.at.x, z: view.camera.at.z }
+      eye = view.camera.at
+      lit = inPool(view.lamps)
       pairs = []
       bite = view.opening?.bite
       large = null
@@ -96,6 +102,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals') return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
+      shapes.place(e, instance, eye, lit(e.at))
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const to = { x: you.x - e.at.x, z: you.z - e.at.z }
       const gap = Math.hypot(to.x, to.z)
@@ -107,6 +114,63 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
     pairs: () => (bare ? [] : pairs),
     lights: () => (posted && post ? post.lights : []),
   }
+}
+
+/**
+ * R102, lane/actors round two (FAR_SHAPES): an animal past the fog's first metres is a flat dark shape
+ * against the fog's lit band, and one past `depthMetres` is scaled about the eye to stand there on its
+ * own line of sight, so it covers in the frame just what it would where it stands and the far plane
+ * no longer swallows it. Its own materials come back when it comes in.
+ */
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, lit: boolean): void } {
+  const own = new WeakMap<Mesh, Material | Material[]>()
+  const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
+  const meshes = (instance: AssetInstance): Mesh[] => {
+    const out: Mesh[] = []
+    instance.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
+    return out
+  }
+  return {
+    place(e, instance, eye, lit) {
+      if (e.asset === 'animal.compy') return
+      const { root } = instance
+      const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
+      // R102: inside a pool of light within the far plane it keeps its own colours.
+      const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres && !(lit && metres <= FAR_SHAPES.depthMetres)
+      if (!far) {
+        for (const mesh of meshes(instance)) {
+          const was = own.get(mesh)
+          if (was === undefined) continue
+          mesh.material = was
+          own.delete(mesh)
+        }
+        return
+      }
+      if (metres > FAR_SHAPES.depthMetres) {
+        const k = FAR_SHAPES.depthMetres / metres
+        root.position.set(eye.x + (root.position.x - eye.x) * k, eye.y + (root.position.y - eye.y) * k, eye.z + (root.position.z - eye.z) * k)
+        root.scale.multiplyScalar(k)
+      }
+      let material = shape.get(instance)
+      if (!material) {
+        material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })
+        shape.set(instance, material)
+      }
+      const past = Math.min(1, Math.max(0, (metres - FAR_SHAPES.depthMetres) / (FAR_SHAPES.toMetres - FAR_SHAPES.depthMetres)))
+      material.opacity = 1 - (1 - FAR_SHAPES.farOpacity) * past
+      for (const mesh of meshes(instance)) {
+        if (!own.has(mesh)) own.set(mesh, mesh.material)
+        mesh.material = material
+      }
+    },
+  }
+}
+
+/** Whether a lit lamp's pool (a walk post's, a flare's: the kit's poolShape) reaches a point on the ground. */
+function inPool(lamps: FirstPersonView['lamps']): (at: Vec3) => boolean {
+  const reach = (key: string): number => poolShape(key.startsWith('flare:') ? [0, 1, 0, -6, undefined, 'flare'] : [0, 6.07, 0, 11, 'walk'])[0]
+  const on = lamps.filter((l) => l.on).map((l) => ({ x: l.at.x, z: l.at.z, r: reach(l.key) }))
+  return (at) => on.some((l) => Math.hypot(l.x - at.x, l.z - at.z) < l.r)
 }
 
 /**

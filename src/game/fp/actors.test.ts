@@ -70,6 +70,47 @@ describe('the night animals', () => {
     expect(shot.root.position.z).toBeGreaterThan(1.2 + 2.5)
   })
 
+  // lane/actors round two (tools/actors/seen.ts): the rules keep most animals 50 to 150 m off the route,
+  // past the 34 m far plane, so a whole night showed one in a few dozen of its seconds.
+  it('draws an animal past the far plane as a shape on its own line of sight, and gives its colours back when it comes in', () => {
+    const actors = createActors()
+    const eye = new Vector3(0, 1.65, 0)
+    const mats = (a: AssetInstance) => {
+      const out: unknown[] = []
+      a.root.traverse((o) => 'material' in o && out.push(o.material))
+      return out
+    }
+    actors.begin(view([]))
+    const e = animal('actor:0', 'animal.stegosaurus', 30, 70, 0, 'walk')
+    const steg = getAsset(e.asset, assetSpec(e.asset).size, 0, 'breach')
+    made.push(steg)
+    const own = mats(steg)
+    const at = (x: number, z: number) => {
+      steg.root.position.set(x, 0, z)
+      steg.root.scale.setScalar(1)
+      actors.placed({ ...e, at: { x, y: 0, z } }, steg)
+    }
+    at(30, 70)
+    const where = steg.root.position.clone()
+    // Inside the far plane, on the line from the eye to where the rules stand it, scaled to cover what it would there.
+    expect(where.distanceTo(eye)).toBeLessThan(34)
+    const along = new Vector3(30, 0, 70).sub(eye).normalize()
+    expect(where.clone().sub(eye).normalize().distanceTo(along)).toBeLessThan(1e-9)
+    expect(steg.root.scale.x).toBeCloseTo(where.distanceTo(eye) / new Vector3(30, 0, 70).distanceTo(eye), 9)
+    expect(mats(steg)).not.toEqual(own)
+    // Come in to 12 m: where the rules stand it, at its own size, in its own colours.
+    at(0, 12)
+    expect(steg.root.position.distanceTo(new Vector3(0, 0, 12))).toBeLessThan(1e-9)
+    expect(mats(steg)).toEqual(own)
+    // At 28 m in a lit walk lamp's pool it keeps its colours (R102); out of the pool it is a shape.
+    actors.begin({ ...view([]), lamps: [{ key: 'lamp:9', at: { x: 0, y: 6.07, z: 30 }, colour: 0xffffff, on: true }] })
+    at(0, 28)
+    expect(mats(steg)).toEqual(own)
+    actors.begin(view([]))
+    at(0, 28)
+    expect(mats(steg)).not.toEqual(own)
+  })
+
   it('stages the bite on the mark at scale 1, its large one taking the small one, lit by the one post', () => {
     const actors = createActors()
     const mark = { x: 40, y: 0, z: 60 }

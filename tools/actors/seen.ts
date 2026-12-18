@@ -83,7 +83,7 @@ function project(eye: Eye, x: number, y: number, z: number): { u: number; v: num
 
 const isAnimal = (e: EntityView): boolean => e.asset in EYES.assets && !e.key.startsWith('opening:')
 
-interface Judged { verdict: Verdict; metres: number; pixels: number; range: 'lit' | 'frame' | null; resident: boolean }
+interface Judged { verdict: Verdict; metres: number; pixels: number; range: 'lit' | 'frame' | null; resident: boolean; band?: number }
 
 function judge(eye: Eye, e: EntityView, lit: (x: number, z: number) => boolean, residents: ReadonlySet<string>): Judged {
   const metres = Math.hypot(e.at.x - eye.x, e.at.z - eye.z)
@@ -92,7 +92,10 @@ function judge(eye: Eye, e: EntityView, lit: (x: number, z: number) => boolean, 
   if (metres > NIGHT_PRINT.far) {
     // What the far plane hides: an animal in the frame and big enough, and whether a lit pool holds it.
     const range = shown && shown.pixels >= SEEN_PIXELS ? (lit(e.at.x, e.at.z) ? 'lit' : 'frame') : null
-    return { verdict: 'far', metres, pixels: shown?.pixels ?? 0, range, resident }
+    // Against the fog's lit band, which starts at the horizon: the part of its box above the eye's level.
+    const horizon = H / 2 + eye.f * Math.tan(eye.pitch)
+    const band = shown ? Math.max(0, Math.min(shown.cv1, horizon) - shown.cv0) * (shown.cu1 - shown.cu0) * FILL : 0
+    return { verdict: 'far', metres, pixels: shown?.pixels ?? 0, range, resident, band }
   }
   const base = { metres, range: null, resident }
   if (!shown) return { ...base, verdict: 'out', pixels: 0 }
@@ -135,16 +138,16 @@ function poolsOf(view: FirstPersonView): (x: number, z: number) => boolean {
     lamps.some((s) => Math.hypot(s.at.x - x, s.at.z - z) < POOL.handLamp)
 }
 
-interface Second { t: number; seen: boolean; eyes: boolean; nearest: Verdict | null; nearestMetres: number | null; animals: number; farLit: boolean; farFrame: boolean; residentSeen: boolean }
+interface Second { t: number; seen: boolean; eyes: boolean; nearest: Verdict | null; nearestMetres: number | null; animals: number; farLit: boolean; farFrame: boolean; residentSeen: boolean; eyesFar: boolean; band: boolean }
 
-function eyesShow(eye: Eye, view: FirstPersonView): boolean {
+function eyesShow(eye: Eye, view: FirstPersonView, range = NIGHT_PRINT.far + 2): boolean {
   const byKey = new Map(view.entities.map((e) => [e.key, e]))
   return view.glints.some((g) => {
     const e = byKey.get(g.key)
     if (!e) return false
     const metres = Math.hypot(e.at.x - eye.x, e.at.z - eye.z)
     // The renderer reads the pair from the posed head; past the far plane only a fallback anchor to 36 m.
-    if (metres > NIGHT_PRINT.far + 2) return false
+    if (metres > range) return false
     const warn = (EYES.assets as Record<string, { warn: readonly number[] }>)[e.asset]!.warn
     const cf = Math.cos(e.facing), sf = Math.sin(e.facing)
     const p = project(eye, e.at.x + sf * warn[2]! * e.scale, e.at.y + warn[1]! * e.scale, e.at.z + cf * warn[2]! * e.scale)
@@ -182,7 +185,7 @@ function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Se
         dumped.set(kind, (dumped.get(kind) ?? 0) + 1)
         writeFileSync(`.audit/look-states/seen-${name}-${profile}-${tick / TICK_HZ}-${kind}.json`, JSON.stringify(state))
       }
-      out.push({ t: tick / TICK_HZ, seen, eyes: eyesShow(eye, view), nearest: best?.verdict ?? null, nearestMetres: judged[0]?.metres ?? null, animals: animals.length, farLit: judged.some((j) => j.range === 'lit'), farFrame: judged.some((j) => j.range !== null), residentSeen: judged.some((j) => j.resident && j.verdict === 'seen') })
+      out.push({ t: tick / TICK_HZ, seen, eyes: eyesShow(eye, view), nearest: best?.verdict ?? null, nearestMetres: judged[0]?.metres ?? null, animals: animals.length, farLit: judged.some((j) => j.range === 'lit'), farFrame: judged.some((j) => j.range !== null), residentSeen: judged.some((j) => j.resident && j.verdict === 'seen'), eyesFar: eyesShow(eye, view, Infinity), band: judged.some((j) => (j.band ?? 0) >= SEEN_PIXELS) })
     }
     const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
     mind = step.mind
@@ -215,6 +218,10 @@ function summary(seconds: readonly Second[]) {
     farLit: blind.filter((s) => s.farLit).length,
     farFrame: blind.filter((s) => s.farFrame).length,
     residentSeen: seconds.filter((s) => s.residentSeen).length,
+    // Seconds an animal looks at you from past the far plane with its head in the frame.
+    eyesFar: seconds.filter((s) => s.eyesFar && !s.eyes).length,
+    // Seconds nothing was seen but an animal past the far plane stands a handful of pixels above the horizon, against the fog.
+    band: blind.filter((s) => s.band).length,
   }
 }
 
@@ -227,7 +234,7 @@ for (const name of parks) {
     const first = summary(seconds.filter((s) => s.t - seconds[0]!.t < FIRST_MINUTES * 60))
     report[`${name}/${profile}`] = { all, first }
     const line = (s: ReturnType<typeof summary>) =>
-      `${s.seconds} s: seen ${s.seen}, eyes ${s.eyes}, either ${s.either}, longest neither ${s.longestNeither} s; nearest animal median ${s.nearestMedianMetres} m, within ${NIGHT_PRINT.far} m in ${s.within34} s; unseen because ${Object.entries(s.limits).map(([k, v]) => `${k} ${v}`).join(', ')}; past the far plane in frame ${s.farFrame} s, in a lit pool ${s.farLit} s; a pen's resident seen ${s.residentSeen} s`
+      `${s.seconds} s: seen ${s.seen}, eyes ${s.eyes}, either ${s.either}, longest neither ${s.longestNeither} s; nearest animal median ${s.nearestMedianMetres} m, within ${NIGHT_PRINT.far} m in ${s.within34} s; unseen because ${Object.entries(s.limits).map(([k, v]) => `${k} ${v}`).join(', ')}; past the far plane in frame ${s.farFrame} s, in a lit pool ${s.farLit} s; a pen's resident seen ${s.residentSeen} s; eyes on you from past the far plane ${s.eyesFar} s; past the far plane above the horizon ${s.band} s`
     console.log(`${name} ${profile}\n  night  ${line(all)}\n  10 min ${line(first)}`)
   }
 }
