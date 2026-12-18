@@ -197,12 +197,12 @@ export const BRIDGE = {
 } as const
 
 /**
- * A near miss (core lane's proposal (b), round two, for the coordinator to rule): a round whose
- * counted guests fall short of the demand by less than `share` of it on its deadline is met a day
- * late for `feeM`, where a miss of any size is otherwise a bridge. `share` 0 is the rule off: 04 as
- * ruled. [guess]
+ * A near miss (R127 (1)): a round whose counted guests fall short of the demand by less than `share`
+ * of it on its deadline runs one day late with the bridge's early columns (BRIDGE.columns) and is met
+ * at that day's end for `feeM`, where a miss of any size is otherwise a bridge. `share` 0 is the rule
+ * off. [guess]
  */
-export const NEAR_MISS = { share: 0, feeM: 3 } as const
+export const NEAR_MISS = { share: 0.1, feeM: 3 } as const
 
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
 export const START = {
