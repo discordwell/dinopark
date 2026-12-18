@@ -4,8 +4,8 @@
 // "Nothing alive stands like a statue" (lane/actors round four, step 1), measured on the print.
 // `find` plays the reference parks' nights with the scripted players (rules only) and keeps, per night, up to
 // --max states of each kind: `pack` a fodder animal (raptor, dilophosaurus, compy) standing (feeding, resting,
-// alert) 5 to 14 m from the player, `warn` one warning you (standing or shadowing) as far, and `large` a large
-// one standing 12 to 30 m off; the state is kept with the
+// alert) 5 to 14 m from the player, `warn` one warning you (standing or shadowing) as far, `large` a large
+// one standing 12 to 30 m off, and `far` a large one doing anything else 15 to 28 m off; the state is kept with the
 // player turned to face it, named <park>-<player>-<second>-<kind>-<actor>.json.
 // `frames` opens the built game at each state, lets the clock run --seconds in steps of 1/fps with the player
 // still, and draws each step twice: without the eyes, and with the animals drawn at no size
@@ -34,9 +34,11 @@ import { driveBuild, root } from '../drive.ts'
 const CHANGED = 3
 /** A change a player reads as movement: this share of the body's print pixels differs from the step before. */
 const MARKED = 0.05
+/** A body of fewer print pixels than this is not in the frame to be read (as tools/actors/seen-frames.ts). */
+const SEEN = 12
 const PACK = new Set(['velociraptor', 'dilophosaurus', 'compy'])
 const STANDING = new Set(['feeding', 'rest', 'alert'])
-const KINDS = { pack: { from: 5, to: 14 }, warn: { from: 5, to: 14 }, large: { from: 12, to: 30 } } as const
+const KINDS = { pack: { from: 5, to: 14 }, warn: { from: 5, to: 14 }, large: { from: 12, to: 30 }, far: { from: 15, to: 28 } } as const
 const NIGHT_SECONDS_MAX = 30 * 60
 
 const args = process.argv.slice(2)
@@ -59,16 +61,18 @@ if (mode === 'find') {
     for (const profile of players) {
       let state: GameState = act
       let mind: BotMind = FRESH_MIND
-      const kept = { pack: 0, warn: 0, large: 0 }
+      const kept = { pack: 0, warn: 0, large: 0, far: 0 }
       const used = new Set<number>()
-      for (let tick = 0; state.act === 'breach' && tick < NIGHT_SECONDS_MAX * TICK_HZ && (kept.pack < max || kept.warn < max || kept.large < max); tick++) {
+      for (let tick = 0; state.act === 'breach' && tick < NIGHT_SECONDS_MAX * TICK_HZ && Object.values(kept).some((k) => k < max); tick++) {
         const b = state.breach
         if (tick % TICK_HZ === 0 && b.opening === null && b.player.inside === null) {
           const p = b.player.at
           for (const a of b.actors) {
             const warning = b.attention[a.id]?.state === 'warning'
-            if (used.has(a.id) || a.busy || !(STANDING.has(a.mode) || (warning && a.mode === 'stalk'))) continue
-            const kind = !PACK.has(a.kind) ? 'large' : warning ? 'warn' : 'pack'
+            if (used.has(a.id) || a.busy || a.mode === 'dead') continue
+            // A large one met anywhere 15 to 28 m off, whatever it does (round four, step 4: tools/actors/edge.ts).
+            const kind = !PACK.has(a.kind) ? (STANDING.has(a.mode) ? 'large' : 'far') : !(STANDING.has(a.mode) || (warning && a.mode === 'stalk')) ? null : warning ? 'warn' : 'pack'
+            if (kind === null) continue
             const m = Math.hypot(a.at.x - p.x, a.at.z - p.z)
             if (kept[kind] >= max || m < KINDS[kind].from || m > KINDS[kind].to) continue
             used.add(a.id)
@@ -170,7 +174,7 @@ if (mode === 'find') {
           if (now === rules) {
             standing++
             if (moved >= CHANGED) changed++
-            if (moved >= MARKED * body) marked++
+            if (body >= SEEN && moved >= MARKED * body) marked++
             shares.push(body ? moved / body : 0)
           }
         }

@@ -789,6 +789,8 @@ export const LIFE = {
   feint: 0.17,
   largeShare: 0.6,
   largeSlow: 1.8,
+  /** Each animal looks round on its own beat, offset up to this many seconds (src/game/fp/actors.ts seeds it by key). */
+  seedSeconds: 37,
 } as const
 
 /**
@@ -798,6 +800,14 @@ export const LIFE = {
  * metres higher at its top than by day, so the top shows over the hands.
  */
 export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as const
+
+/**
+ * Lane/actors round four, step 3 (R123: "the animal that struck is busy with him: time to shoot it, or run"): a
+ * raptor or dilophosaur eating within `metres` of a fallen member mantles over him, its wings and crest spread
+ * `spread` and flushed in its warning's colours, its tail raised `tail` radians, so it reads as feeding and as
+ * the target.
+ */
+export const MANTLE = { metres: 2.2, spread: 1.15, tail: 0.35 } as const
 
 /**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `notice`): a fodder animal standing (its idle clip)
