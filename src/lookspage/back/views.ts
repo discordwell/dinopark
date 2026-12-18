@@ -1,6 +1,10 @@
 export const views = {
   park: 'Six pens • the crossing',
   far: 'The whole island',
+  'open-north': 'Opening zoom • north',
+  'open-east': 'Opening zoom • east',
+  'open-south': 'Opening zoom • south',
+  'open-west': 'Opening zoom • west',
   north: 'View north',
   east: 'View east',
   south: 'View south',

@@ -1,10 +1,8 @@
 import {
   define,
   Cut,
-  type V,
   PI,
   ink,
-  sea,
   gold,
   cream,
   paper,
@@ -68,6 +66,7 @@ function truck(m: Cut) {
     }
   m.box(orange, 0, 1.67, 2, 2.86, 1.36, 2.69)
   m.box(glass, 0, 2.71, 1.78, 2.68, 1.03, 2.09)
+  if (m.night) m.surface = tile.leaflet
   m.box(cream, 0, 3.28, 1.92, 2.99, 0.23, 2.55)
   m.box(gold, 0, 3.13, 3.09, 3.03, 0.11, 0.54)
   for (const s of [-1, 1]) {
@@ -76,6 +75,7 @@ function truck(m: Cut) {
     m.panel(paper, 1.06 * s, 1.67, 3.36, 0.51, 0.36)
     m.box(gold, 1.43 * s, 1.49, 1.91, 0.12, 0.16, 2.53)
   }
+  m.surface = tile.enamel
   m.panel(steel, 0, 1.61, 3.36, 1.36, 0.62)
   for (const y of [1.44, 1.61, 1.78]) m.panel(zinc, 0, y, 3.38, 1.25, 0.066)
   m.box(steel, 0, 1.1, 3.41, 3.04, 0.39, 0.26)
@@ -130,7 +130,7 @@ function store(m: Cut) {
         for (let i = 0; i < 12; i++) {
           const x = -7.29 + i * 1.324
           flat(m, i % 2 ? '#91aaa9' : '#adbdb1', x, 0.192, 0, 1.32, 5.36)
-          m.box(cream, x - 0.59, 0.23, 0, 0.092, 0.095, 5.4)
+          flat(m, cream, x - 0.59, 0.21, 0, 0.092, 5.4)
         }
       },
       1,
@@ -145,8 +145,17 @@ function store(m: Cut) {
     m.box(ochre, x, 9.05, -6.21, 3.32, 0.25, 2.45)
     for (const y of [8.28, 8.52, 8.76]) m.panel(zinc, x, y, -5.16, 2.67, 0.1)
   }
+  // Seen from behind, two louvres and the long drain from the silo.
+  for (const x of [-0.39, 6.79]) {
+    m.panel(steel, x, 4.87, -10.68, 4.06, 1.94)
+    for (let i = 0; i < 4; i++) m.panel(zinc, x, 4.26 + i * 0.42, -10.7, 3.82, 0.21)
+  }
+  m.box(ochre, 2.94, 1.28, -10.8, 14.78, 0.53, 0.34)
+  m.box(steel, 3.23, 3.49, -10.96, 0.48, 6.81, 0.39)
   m.box(steel, 2.96, 5.74, -1.84, 14.46, 1.58, 0.61)
+  if (m.night) m.surface = tile.leaflet
   lettering(m, 'FEED', 2.93, 5.79, -1.5, 5.07, 1.21)
+  m.surface = tile.enamel
   for (const s of [-1, 1]) stripes(m, 2.93 + s * 5.11, 5.76, -1.5, 3.7, 0.61, 5)
   m.box(ink, 2.91, 4.93, -1.14, 14.16, 0.23, 2.68)
   m.box(ochre, 2.91, 4.97, 0.21, 14.22, 0.31, 0.17)
@@ -172,7 +181,9 @@ function fence(m: Cut) {
     m.at([s * 8, 0, 11.66], 0, () => worksRail(m, 7.52))
     m.box(steel, s * 4.06, 1.71, 11.54, 0.75, 3.42, 0.77)
     m.box(gold, s * 4.06, 3.14, 11.54, 0.78, 0.47, 0.81)
+    if (m.night) m.surface = tile.leaflet
     m.panel(cream, s * 4.06, 1.47, 11.94, 0.31, 2.1)
+    m.surface = tile.enamel
     const x = s * (m.night ? 6.12 : 1.86)
     m.box(steel, x, 1.31, 11.16, 3.73, 1.81, 0.27)
     stripes(m, x, 1.94, 11.31, 3.65, 0.43, 5)
@@ -185,7 +196,7 @@ function fence(m: Cut) {
 
 export default define('building.yard', (press) => {
   const m = new Cut(press)
-  m.at([0, 0, 0], 0, () => course(m, '#bc9873', 0, 0.04, 24, 24, 0.43))
+  course(m, '#bc9873', 0, 0.04, 24, 24, 0.43)
   for (const s of [-1, 1]) {
     flat(m, '#976441', s * 1.39, 0.046, 7.3, 0.89, 9.4)
     flat(m, gold, s * 3.66, 0.048, 7.3, 0.32, 9.4)
@@ -195,7 +206,7 @@ export default define('building.yard', (press) => {
   m.at([-7.98, 0, -6.28], 0, () => silo(m))
   m.at([-5.37, 0, 4.04], -0.04, () => truck(m))
   stack(m, 0.57, 1.12, -0.55)
-  stack(m, 3.17, 1.12, -0.63)
+  stack(m, 3.6, 1.12, -0.86)
   stack(m, -2.42, 1.12, -0.56)
   stack(m, -2.51, 2.35, -0.59, 0.04)
   bin(m, 8.86, 7.4, blue)
@@ -217,8 +228,8 @@ export default define('building.yard', (press) => {
       m.disc(i % 2 ? '#563827' : '#663b29', x, 0.058, z, 0.81, 0.78, 7, 0.32)
       m.tri('#e8cea0', [x - 0.74, 0.061, z - 0.66], [x - 0.62, 0.061, z - 0.37], [x - 0.51, 0.061, z + 1.46])
     }
-    m.at([-0.18, 0.18, 9.27], 0.23, () => haunch(m), 0.86)
-    m.at([1.39, 0.14, 2.93], -1.32, () => haunch(m), 0.58)
+    m.at([-1.18, 0.18, 8.84], 0.23, () => haunch(m), 0.86)
+    m.at([1.52, 0.14, 2.93], -1.32, () => haunch(m), 0.58)
     m.at([2.62, 0.05, 5.38], 0.37, () => stack(m, 0, 0, 0), 1, -0.05)
   } else {
     m.at([0.43, 2.41, -0.48], 0.17, () => haunch(m), 0.33)

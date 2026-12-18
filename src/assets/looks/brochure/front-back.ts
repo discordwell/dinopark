@@ -45,6 +45,7 @@ export function penEnds(
   open = false,
 ) {
   const side = p.span / 24
+  if (![3, 4, 5].includes(side)) throw RangeError('Expected a 3, 4 or 5 cell pen')
   const mid = 24 * Math.floor(side / 2) + 12
   const origin = { x: p.x + (turn % 2 ? p.span / 2 : mid), z: p.z + (turn % 2 ? mid : p.span / 2) }
   const opposite = (turn + 2) % 4
@@ -64,7 +65,7 @@ export function penEnds(
       ...piece('platform.viewing', id + 'view:' + turn, front.cell, opposite, day ? 0.04 : 0.01),
       scale: day ? 1.46 : 1,
     },
-    { ...piece('gate.keeper', id + 'back', back.gate, opposite), clip },
+    { ...piece('gate.keeper', id + 'back', back.gate, opposite), variant: opposite >= 2 ? 1 : 0, clip },
   ]
   return { front, back, pieces }
 }
@@ -77,6 +78,7 @@ export function yardPieces(centre: Point, turn: Turn, look: Look) {
     pieces.push({
       ...piece('person.keeper', id + ':packing', offset(centre, turn, -0.57, 1.86), (turn + 1) % 4, 1.12),
       clip: 'interact',
+      scale: 1.34,
     })
   return { back: port(offset(centre, turn, 12), turn), pieces }
 }
@@ -126,10 +128,28 @@ export function lanePieces(
         mask |= 1 << i
         if (walk && !paths.has(next)) pieces.push(piece('fence.service', id, offset(p, i, 5.2), (i + 2) % 4))
       } else if (!walk && paths.has(next) && !(mask & (1 << i))) {
-        pieces.push({ ...piece('fence.service', id, offset(p, i, 10), i), variant: 1, length: 24 })
+        pieces.push({
+          ...piece('fence.service', id, offset(p, i, ports.has(k) ? 10.6 : 6), i),
+          variant: 1,
+          length: 24,
+        })
       }
     }
-    pieces.push(lanePiece(p, mask, look))
+    const road = lanePiece(p, mask, look)
+    const straight = mask === 5 || mask === 10
+    if (straight && !walk && !ports.has(k)) {
+      // Run the pale top rail beside the wheels. Leave ports and the
+      // whole of every turn open to a truck and the keeper at the reel.
+      for (const i of mask === 5 ? [1, 3] : [0, 2]) {
+        if (paths.has(key(offset(p, i, 24)))) continue
+        pieces.push({
+          ...piece('fence.service', 'rail:' + k + ':' + i, offset(p, i, 5.4), i),
+          variant: 2,
+          length: 24,
+        })
+      }
+    }
+    pieces.push(walk && straight ? { ...road, variant: 53, key: road.key + ':mud' } : road)
   }
   return pieces
 }

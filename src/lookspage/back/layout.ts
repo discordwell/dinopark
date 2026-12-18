@@ -2,6 +2,8 @@ import type { EntityView, GuestView, PenPlan, MeadowView } from '../../contract/
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Look } from '../../contract/assets.ts'
 import { cellAt, penId } from '../../core/ids.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { halfHeight } from '../../gfx/rigs/iso.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import {
   exhibitPieces,
@@ -39,8 +41,8 @@ export function layout(view: View) {
   const paths = new Map<string, Point>(),
     lanes = new Map<string, Point>()
   const runs: MeadowView['walks'][number][] = []
-  let h = view === 'park' ? 144 : 273
-  let target = { x: 341, z: 247 }
+  let h = view === 'park' ? 154 : 273
+  let target = { x: 352, z: 237 }
   function put(asset: EntityView['asset'], p: Point, more: Partial<EntityView> = {}, y = 0) {
     entities.push({
       asset,
@@ -138,10 +140,10 @@ export function layout(view: View) {
   }
   const walk = (i: number, j: number, a: number, b: number, dress = false) => line(paths, i, j, a, b, dress)
   const track = (i: number, j: number, a: number, b: number) => line(lanes, i, j, a, b)
-  const turn = ['north', 'east', 'south', 'west'].indexOf(view)
+  const turn = ['north', 'east', 'south', 'west'].indexOf(view.replace('open-', ''))
   if (turn >= 0 || view === 'front' || view === 'back') {
     const t = turn < 0 ? (view === 'front' ? 2 : 0) : (turn as Turn)
-    h = turn < 0 ? 14 : 80
+    h = turn < 0 ? 14 : view.startsWith('open-') ? halfHeight(PLAN_LOOK.firstFrame.step) : 80
     const { front, back } = pen('dilophosaurus', 1, 13, 8, t as Turn)
     target = turn >= 0 ? at(14, 9) : view === 'front' ? front.cell : { x: back.gate.x, z: back.gate.z + 3 }
     const [x, z] = steps[t]!
@@ -151,8 +153,8 @@ export function layout(view: View) {
     track(14 - x * 4, 9 - z * 4, 14 - x * 4 + z * 3, 9 - z * 4 + x * 3)
     yard(14 - x * 6, 9 - z * 6, t as Turn)
   } else if (view === 'lanes') {
-    h = 74
-    target = at(14, 10)
+    h = 80
+    target = at(14, 9)
     track(10, 10, 18, 10)
     track(12, 8, 12, 12)
     track(14, 10, 14, 12)
@@ -164,8 +166,8 @@ export function layout(view: View) {
     yard(18, 7, 2)
   } else {
     if (view === 'yard' || view === 'turn') {
-      h = 13
-      target = view === 'yard' ? at(8, 15) : at(21, 4)
+      h = 15
+      target = view === 'yard' ? at(7.84, 14.84) : at(20.89, 3.89)
     }
     if (view === 'error') {
       h = 43
@@ -210,16 +212,16 @@ export function layout(view: View) {
     for (const f of fronts) if (place(f.cell) === k) mask |= f.bit
     put('ground.path', p, { variant: mask }, day ? 0.04 : 0.01)
     const across = !!(mask & 10)
-    if (!fronts.some((f) => place(f.cell) === k) && !lanes.has(k)) {
+    if (!fronts.some((f) => place(f.cell) === k)) {
       for (const sign of [-1, 1]) {
         const post = { x: p.x + sign * (across ? 6 : 5.4), z: p.z + sign * (across ? 5.4 : 6) }
         put('prop.lamp', post, { clip: day ? null : 'on' })
         keepFree.push({ ...post, r: 1.25 })
       }
-      if ((p.x + p.z) % 48 === 0)
+      if ((p.x + p.z) % 48 === 0 && !lanes.has(k) && (mask === 5 || mask === 10))
         put('plant.areca', { x: p.x + (across ? 0 : 8.5), z: p.z + (across ? 8.5 : 0) })
     }
-    if (day)
+    if (day && !fronts.some((f) => place(f.cell) === k))
       for (let j = 0; j < 3; j++) {
         const side = j % 2 ? 1.14 : -1.13,
           d = -7.3 + 7 * j

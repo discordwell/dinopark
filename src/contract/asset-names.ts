@@ -78,7 +78,7 @@ export const ASSETS = [
   { name: 'ground.ridge', size: [CELL, 6, CELL], pivot: 'tile', clips: [], what: 'A raised ridge cell; a viewing point on it sees one cell farther.' },
   { name: 'ground.water', size: [CELL, 0.01, CELL], pivot: 'tile', clips: [], what: 'River water tile; an obstacle in both halves.' },
   { name: 'ground.path', size: [CELL, 0.02, CELL], pivot: 'tile', clips: [], what: 'A guest walk cell; the spine of the breach level.' },
-  // 0–16 legacy paving and court. Keeper lane masks use 32 + NESW.
+  // 0–16 legacy paving and court. Keeper lane masks use 32 + canonical NESW and 53 at the walk.
   { name: 'ground.service-road', size: [CELL, 0.02, CELL], pivot: 'tile', clips: [], what: "A building's free service road cell." },
   { name: 'ground.moat', size: [8, 2.5, 3], pivot: 'span', clips: [], what: 'The moat ditch inside a tier-3 wall bay.' },
   { name: 'plant.sea-almond', size: [8.5, 7.5, 8.5], pivot: 'base', clips: [], what: 'Sea almond tree in forest cells and habitat pens.' },
@@ -100,9 +100,10 @@ export const ASSETS = [
   // Day plaque variants 201–999, plus 800 for a closed-eye pennant. Use penPlaque.
   // Breach variant 100 + pen number (101–199) selects the barred leaves and reflective plates.
   { name: 'gate.pen', size: [8.12, 5.93, 1.65], pivot: 'span', clips: ['open', 'closed'], what: 'Pen gate: closed in the builder; open on loose pens and dropped to contain at the end.' },
-  // One 8 m opening between two whole bays. The feed equipment sits outside the rails.
+  // One 8 m opening between two whole bays. Variant 1 exchanges the two outside pods.
   { name: 'gate.keeper', size: [20, 10, 14], pivot: 'base', clips: ['closed', 'open'], what: 'The lifting back gate, feed hopper and wash station at a pen’s keeper lane.' },
-  { name: 'fence.service', size: [8, 2.4, 0.6], pivot: 'span', clips: [], what: 'Staff barrier facing a public crossing, or a side rail beside the walk.' },
+  // 0 public barrier, 1 dividing rail, 2 running rail.
+  { name: 'fence.service', size: [8, 2.5, 1], pivot: 'span', clips: [], what: 'Staff barrier facing a public crossing, or a side rail beside the walk.' },
   { name: 'gate.site', size: [22, 11, 9], pivot: 'base', clips: [], what: 'Caldera Reserve turnstiles under a winged Pip sign, facing the shuttle at the south opening.' },
 
   // The parts table: the guest walk and its viewing points.

@@ -2,8 +2,8 @@ import { type Cut, type V, PI, tile, gold } from './ink.ts'
 import { flat } from './terrain.ts'
 import { tyre } from './works.ts'
 
-const clay = '#ac6338',
-  rut = '#713c2c',
+const clay = '#ae6237',
+  rut = '#653427',
   lip = '#d78b4c'
 
 // Both tracks continue round a bend. Sample each strip on the same
@@ -15,8 +15,8 @@ function ribbon(m: Cut, bend: boolean, length: number) {
     const angle = (PI * t) / 2
     return [12 - (12 - x) * Math.cos(angle), y, -12 + (12 - x) * Math.sin(angle)]
   }
-  function strip(colour: string, lo: number, hi: number, y: number, a = 0, b = n) {
-    for (let i = a; i < b; i++)
+  function strip(colour: string, lo: number, hi: number, y: number) {
+    for (let i = 0; i < n; i++)
       m.quad(
         colour,
         point(lo, (i + 1) / n, y),
@@ -25,20 +25,37 @@ function ribbon(m: Cut, bend: boolean, length: number) {
         point(lo, i / n, y),
       )
   }
-  m.surface = tile.kerb
-  strip(clay, -3.39, 3.39, 0)
+  m.surface = tile.track
+  strip(clay, -0.79, 0.79, 0)
   for (const s of [-1, 1]) {
-    strip(tyre, 3.39 * s, 4 * s, 0)
-    strip(lip, 1.32 * s, 2.06 * s, 0.002)
-    strip(rut, 0.94 * s, 1.83 * s, 0.004)
-    for (let j = 0; j < 6; j += 2) {
-      const t = j / 6
+    m.surface = tile.track
+    strip(rut, 0.79 * s, 1.91 * s, 0)
+    strip(lip, 1.91 * s, 2.22 * s, 0)
+    strip(clay, 2.22 * s, 3.14 * s, 0)
+    m.surface = tile.kerb
+    // Alternate whole faces. A second skin on top of the kerb flickers
+    // away at the full island's depth precision.
+    const blocks = bend || length === 24 ? 6 : 2
+    for (let j = 0; j < blocks; j++) {
+      const t = j / blocks,
+        next = (j + 1) / blocks
       m.quad(
-        gold,
-        point(3.4 * s, t, 0.004),
-        point(4 * s, t, 0.004),
-        point(4 * s, t + 0.183, 0.004),
-        point(3.4 * s, t + 0.183, 0.004),
+        j % 2 ? tyre : gold,
+        point(3.14 * s, t, 0),
+        point(4 * s, t, 0),
+        point(4 * s, next, 0),
+        point(3.14 * s, next, 0),
+      )
+    }
+    m.surface = tile.track
+    // A pair of bites out of each rut breaks the hard edge of the mud
+    // without laying a repeating gravel texture over the island.
+    for (const t of s > 0 ? [0.29, 0.36] : [0.76, 0.83]) {
+      m.tri(
+        rut,
+        point(1.9 * s, t, 0.004),
+        point(2.52 * s, t + 0.4 / length, 0.004),
+        point(1.9 * s, t + 0.62 / length, 0.004),
       )
     }
     if (m.night) {
@@ -61,21 +78,44 @@ function ribbon(m: Cut, bend: boolean, length: number) {
 export function lane(m: Cut, mask: number) {
   if (mask === 5) return ribbon(m, false, 24)
   if (mask === 3) return ribbon(m, true, 18)
-  m.surface = tile.kerb
+  m.surface = tile.track
   flat(m, clay, 0, 0, 0, 8, 8)
   for (let i = 0; i < 4; i++)
     m.at([0, 0, 0], (-i * PI) / 2, () => {
       if (mask & (1 << i)) ribbon(m, false, 8)
       else {
-        flat(m, tyre, 0, 0.002, -3.7, 8, 0.6)
-        for (const x of [-2.67, 0, 2.67]) flat(m, gold, x, 0.004, -3.7, 1.44, 0.6)
+        m.surface = tile.kerb
+        flat(m, tyre, 0, 0.002, -3.57, 8, 0.86)
+        for (const x of [-2.67, 0, 2.67]) flat(m, gold, x, 0.004, -3.57, 1.44, 0.86)
       }
     })
   // Long through marks and two shorter pairs, smudged into the turn.
+  m.surface = tile.track
   if (mask === 7 || mask === 15)
     for (const s of [-1, 1]) {
-      flat(m, rut, s * 1.39, 0.003, 0, 0.89, 8)
-      for (const d of mask === 7 ? [1] : [-1, 1]) flat(m, rut, d * 2.68, 0.004, s * 1.39, 2.64, 0.89)
+      flat(m, rut, s * 1.35, 0.003, 0, 1.12, 8)
+      for (const d of mask === 7 ? [1] : [-1, 1]) flat(m, rut, d * 2.68, 0.004, s * 1.35, 2.64, 1.12)
     }
-  if (mask === 1) for (const s of [-1, 1]) flat(m, rut, s * 1.39, 0.004, -1, 0.89, 6)
+  if (mask === 1) for (const s of [-1, 1]) flat(m, rut, s * 1.35, 0.004, -1, 1.12, 6)
+}
+
+// Only in the cell shared with a public walk. The path covers the
+// ruts by a centimetre. Clay knocked off the tyres lies above both.
+export function crossing(m: Cut) {
+  m.surface = tile.track
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 32; i++) {
+      const z = i * 0.75 - 11.625
+      const x = 1.35 * s + 0.13 * Math.cos(z * 0.81)
+      const w = 0.57 + 0.09 * Math.cos(i * 3)
+      m.quad(
+        i % 4 ? rut : clay,
+        [x - w, 0.016, z - 0.24],
+        [x + w, 0.016, z - 0.1],
+        [x + w, 0.016, z + 0.31],
+        [x - w, 0.016, z + 0.18],
+      )
+      if (i % 3 === 0 && Math.abs(z) < 4) m.disc(clay, x + s * 0.81, 0.016, z + 0.04, 0.18, 0.23, 5, 0.3)
+    }
+  }
 }

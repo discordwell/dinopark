@@ -17,6 +17,31 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 
 ## What the game must supply
 
+### Front and back
+
+[Both passes](../../../look-back.html) · [Review and costs](brochure/back/review.md) · [Placement](../../../src/assets/looks/brochure/front-back.ts) · [Worked survey](../../../src/lookspage/back/layout.ts) · [Tests](../../../src/assets/looks/brochure/front-back.test.ts)
+
+For the [two networks](../../design/04-builder-core.md) use the following helpers from the brochure index on the plan, console, both paper exposures and the walked level. The game owns routing, previews, reach, sight, collisions and which pens are loose. The proof calls the kit directly. No rules or live screens changed. Use world metres and 24 m cells. Turns 0, 1, 2, 3 mean **north, east, south, west**. Yaw is `(2 - turn) * Math.PI / 2`. Use `look = 'builder'` on paper too.
+
+**Pen.** Call `const {front, back, pieces} = penEnds(p, turn, look, loose)` with `{x,z,span,pen,species,unseen}` from the plan. The origin is the low corner, span 72, 96 or 120, and pen is the numeric id. Use the same turn for the ghost, finished plan and level. In each direction the nearer outside cell is `.cell`, its half-run towards the pen is `.bit`, and the centre of the fence gap is `.gate`. The index along both sides is `floor(side / 2)` from the low coordinate. A four-cell side uses the third cell so both gates meet the centre of a path cell and replace whole bays. For a north-facing pen at (48,72) of span 96, the gates are at (108,72) and (108,168). The outside centres are (108,60) and (108,180).
+
+* Append the three pieces once. Skip the single 8 m fence bay and any matching moat at each gate centre. Keep adjacent whole bays on the pen boundary. Supply `exhibitPieces(p.species, p, p.pen, all)` as in [Inside the fence](#inside-the-fence). Keep working fittings outside. Reserve both outside cells from planting and walk dressing. The public route includes `front.cell` and its walk mask ORs in `front.bit`. The lane includes `back.cell` with the port described below.
+* The front is the existing numbered `gate.pen`, key `pen:${p.pen}:gate`, with `penPlaque` by day and 100 + display number at night. Apply the current sign treatment to this entity. The inward-facing `platform.viewing` at the front cell includes the striped deck, rail and both steps. Use 1.46× on the plan and 1× on foot. Keep the night relay on the viewing cell. No second platform on that cell. For stopped guests the proof uses local X −4.90, −2.31 and 2.28 at Y 2.83, Z 1.27, transformed by the platform. Keep them in a small separate crowd at the platform scale so hats clear the canopy.
+* `gate.keeper` faces out. Variant 0 puts the hopper on local +X, 1 on −X for a south or west **back** so the grain clears the shutter in the camera. Keep that variant on foot. The new base is centred on the same 8 m bay. Only the central gate cuts the fence. Allow the same centred 1.70 m passage as the front in `open`, seal it in `closed`. Keep local |X| 4–10, Z 0–7 clear for the two side fittings. Use the live state for both gates at night including containment. Give both gate keys to the moving layer, and keep a separate siren cut from landing under a side fitting.
+
+**Yard.** Call `const yard = yardPieces(cellCentreWorld(cell, 24), turn, look)`. Append `yard.pieces` and add `yard.back` to the lane ports. The whole `building.yard` occupies one 24 × 24 m cell, scale 1 throughout. Its base is the cell centre and the sliding gate is at local (0,12) on +Z. Put the lane in the next cell (0,24). The day worker uses `person.keeper` in `interact` on the loading dock. Advance clipTime on the screen clock, modulo 1.66 s. The breach cut leaves the doors apart, feed dragged to (−1.18,8.84) and no worker. Keep the fence solid except |X| < 3.6 at the open gate. Keep the approach to the dock clear along X = 0, Z 12 to 1. The truck is on −X, the bins on +X and the store and dock occupy Z ≤ .46. A yard errand can face the hose panel at (8.93,−1.42) from the front. The kit adds no interaction or loot.
+
+**Lane.** Route from each back cell to the nearest lane. Keep both centre sets, including a shared crossing in both. Rebuild on any change of lanes, ports, turns or walks. Give the day and night calls the same unmerged cells.
+
+```ts
+const roads = lanePieces(laneCentres, [...pens.map(p => p.back), ...yards.map(y => y.back)], walkCentres, look)
+```
+
+* Each input point is the world X,Z centre, e.g. `cellCentreWorld(c, 24)`. Each port is the returned `back` including its outside cell and inward bit. An additional door can supply `{cell, bit, gate}` the same way. For the two-cell-wide lab, supply the adjacent lane centre, its bit towards the chosen lab edge and that edge midpoint on the chosen cell. Continue the lane by a single inward half-run within that edge cell using `lanePiece(innerCentre, oppositeBit, look)` under the built-in apron. Do not cut through the lab. A port by itself adds no lane cell.
+* The function ORs lane neighbours N 1, E 2, S 4, W 8 and all port bits at that cell. `lanePiece(centre, mask, look)` rotates the mask right until it is 0, 1, 3, 5, 7 or 15. These select `ground.service-road` 32 isolated, 33 end, 35 bend, 37 straight, 39 tee or 47 four-way. Yaw is −π/2 per shift. Example E+S (6) is 35 at −π/2. An end touching a gate or yard includes its inward bit, so an approach can bend or pass straight through the cell up to the threshold. Keep every returned key, variant, yaw, null clip, height and unit scale.
+* These variants replace the pale road for keeper traffic. Leave 0–16 for legacy approaches and courts. `serviceApproaches` passes the new lanes through unchanged. Keep them for ridge cuts in `landForms`. Never stretch them into legacy breach strips. Use Y .03 for lanes and .04 for paths by day, 0 and .01 at night. At a shared straight the helper selects 53. The pale walk covers the brown surface and carries two rows of clay prints. Keep its own mask and clearance. Only guest lamps light a crossing. A path in an adjacent cell has no power to open a branch.
+* `fence.service` 0 faces the walk on the lane arms leaving a crossing. Its breach form leaves the middle 1.70 m clear. Variant 1 divides adjacent ways and 2 follows straight stretches. Keep their returned 24 m lengths as three 8 m spans. Use the 240 m plan patches with `fence.service` instanced by variant and `batchPack` for the yard keepers. Include the shared stencil for both. The [proof renderer](../../../src/lookspage/back/photo.ts) supplies the extra layer while the game awaits integration. On foot keep the usual shorter patches. Use the stock [R102](#night-light-r102) eye, fog and print. Track tile 74 keeps adjoining dirt strips together under vertex snap and takes a weaker return than the painted kerb. No new lamp, mark, sheet or spill.
+
 ### The daytime siren
 
 [Review and pairs](brochure/day-loose/review.md) · [Plan caller](../../../src/lookspage/day-loose/photo.ts) · [Dispatch](../../../src/assets/looks/brochure/day-loose.ts) · [Walkers](../../../src/assets/looks/brochure/scatter.ts) · [Checks](../../../src/assets/looks/brochure/day-loose.test.ts)
@@ -739,6 +764,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `animal.triceratops` | 1878 | 1843 | 7/7 | 952 |
 | `animal.velociraptor` | 2236 | 2201 | 7/7 | 936 |
 | `building.bunker` | 2586 | 2090 | 1/1 | 72 |
+| `building.yard` | 3390 | 3692 | 1/1 | 84 |
 | `building.lab` | 2958 | 2975 | 1/1 | 192 |
 | `building.strongpoint` | 2856 | 2448 | 1/1 | 60 |
 | `building.visitor-center` | 5692 | 5998 | 1/1 | 166 |
@@ -746,6 +772,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fence.electric` | 261 | 253 | 2/2 | 14 |
 | `fence.heavy` | 222 | 231 | 1/1 | 12 |
 | `fence.light` | 180 | 198 | 1/1 | 8 |
+| `fence.service` | 286 | 180 | 1/1 | 2 |
 | `fence.wire` | 186 | 150 | 1/1 | 6 |
 | `fp.flare` | 317 | 317 | 2/2 | 0 |
 | `fp.hands` | 1618 | 1618 | 4/4 | 0 |
@@ -758,6 +785,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fx.spark` | 88 | 88 | 1/1 | 0 |
 | `fx.stun` | 56 | 24 | 1/1 | 0 |
 | `fx.tracer` | 36 | 36 | 1/1 | 0 |
+| `gate.keeper` | 1060 | 1067 | 2/2 | 42 |
 | `gate.pen` | 538 | 576 | 3/3 | 524 |
 | `gate.site` | 1154 | 1727 | 1/1 | 100 |
 | `ground.coast` | 37,276 | 32,383 | 1/1 | 0 |
@@ -770,7 +798,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `ground.path` | 162 | 270 | 1/1 | 0 |
 | `ground.pen` | 2 | 2 | 1/1 | 0 |
 | `ground.ridge` | 216 | 164 | 1/1 | 20 |
-| `ground.service-road` | 58 | 50 | 1/1 | 0 |
+| `ground.service-road` 0–16 | 58 | 50 | 1/1 | 0 |
+| `ground.service-road` keeper variants | 200 | 296 | 1/1 | 0 |
 | `ground.verge` | 80 | 82 | 1/1 | 0 |
 | `ground.water` | 156 | 156 | 1/1 | 0 |
 | `marker.incident` | 336 | 342 | 1/1 | 0 |

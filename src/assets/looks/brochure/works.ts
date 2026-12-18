@@ -1,8 +1,8 @@
-import { type Cut, type V, ink, gold, paper, cream, PI, tile, blue, sea } from './ink.ts'
+import { type Cut, type V, ink, gold, paper, cream, PI, tile, blue } from './ink.ts'
 import { lettering } from './lettering.ts'
 
 // Repeated on the feed gate, the yard shutter and the public barriers.
-// Briquette blue steel and warm zinc pick up the brown of the track.
+// Blue steel and warm zinc pick up the brown of the track.
 export const steel = '#40535b',
   zinc = '#a6bab7',
   ochre = '#ed8c22',
@@ -27,7 +27,7 @@ export function staffOnly(m: Cut, x: number, y: number, z: number, w: number) {
   const h = w * 0.156
   m.surface = tile.enamel
   m.panel(ink, x, y, z, w, h)
-  if (m.night) m.surface = tile.leaflet
+  if (m.night) m.surface = tile.kerb
   lettering(m, 'STAFF', x - 0.21 * w, y, z + 0.018, w * 0.47, h * 0.68)
   lettering(m, 'ONLY', x + 0.254 * w, y, z + 0.018, w * 0.376, h * 0.68)
   for (const s of [-1, 1]) m.panel(gold, x, y + s * h * 0.48, z + 0.012, w, h * 0.054)
@@ -95,8 +95,9 @@ export function backGate(m: Cut) {
     m.at([0, 0, 0], s > 0 ? 0 : PI, () => {
       stripes(m, 0, 6.54, 0.81, 8.3, 1.36, 5)
     })
-  m.box(ink, 0, 7.45, 0, 9.8, 0.37, 4)
-  m.at([0, 7.65, 0], 0, () => stripes(m, 0, 0, 0, 9.6, 3.7, 4), 1, 0, -PI / 2)
+  m.box(steel, 0, 7.9, 0, 8.37, 1.5, 1.6)
+  m.box(ink, 0, 8.74, 0, 12.2, 0.37, 5.8)
+  m.at([0, 8.94, 0], 0, () => stripes(m, 0, 0, 0, 11.98, 5.54, 4), 1, 0, -PI / 2)
 }
 
 export function shutter(m: Cut) {
@@ -107,5 +108,10 @@ export function shutter(m: Cut) {
   for (const x of [-2.98, 2.98]) m.box(tyre, x, 2.91, 0.2, 0.39, 5.51, 0.29)
   for (const y of [0.43, 4.91]) stripes(m, 0, y, 0.39, 6.12, 0.44, 8)
   staffOnly(m, 0, 2.25, 0.23, 5.5)
+  // On the pen side the latches and ribs are visible above the grass.
+  m.at([0, 0, -0.18], PI, () => {
+    for (const x of [-2.65, -1.34, 0, 1.34, 2.65]) m.panel(zinc, x, 2.86, 0.01, 0.16, 5.22)
+    for (const y of [1.1, 4.42]) stripes(m, 0, y, 0.03, 6.16, 0.56, 6)
+  })
   m.shadowShape((a) => a.panel(ink, 0, 2.86, 0, 6.4, 5.56))
 }

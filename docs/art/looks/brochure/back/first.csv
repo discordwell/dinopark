@@ -1,6 +1,10 @@
 view,calls,triangles
 park,256,307988
 far,299,331096
+open-north,62,132555
+open-east,68,131323
+open-south,63,131875
+open-west,66,131061
 north,99,150295
 east,106,149595
 south,99,149511
