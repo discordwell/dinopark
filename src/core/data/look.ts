@@ -412,6 +412,8 @@ export const MAP_FACE = {
   ringGap: 0.45,
   /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
   pulseSeconds: 1.2,
+  /** R126 (b): the line inked from a dead station asked at to the relay that wakes it, dashes and gaps this many notes long. */
+  linkDash: 0.6,
   pulseGrow: 2.5,
   /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
   relayMark: 1.3,

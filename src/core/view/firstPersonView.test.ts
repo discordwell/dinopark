@@ -424,7 +424,7 @@ describe('the truce on screen', () => {
     const r = level.relays[0]!
     const station = level.stations[0]!.cell
     const dead = breachView(act, [{ kind: 'stationDead', station, relay: r.id }])
-    expect(dead.refused).toEqual({ waitingFor: [{ x: r.box.x / level.cellWorldMetres, y: r.box.z / level.cellWorldMetres }], lamp: `lamp:station:${station}` })
+    expect(dead.refused).toEqual({ waitingFor: [{ x: r.box.x / level.cellWorldMetres, y: r.box.z / level.cellWorldMetres }], lamp: `lamp:station:${station}`, station: { x: cellX(station) + 0.5, y: cellY(station) + 0.5 } })
     expect(breachView(act, []).refused).toBeUndefined()
   })
 

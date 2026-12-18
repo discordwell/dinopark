@@ -1316,7 +1316,10 @@ function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<First
   const boxOf = (id: RelayId) => level.relays.filter((r) => r.id === id).map((r) => ({ x: r.box.x / level.cellWorldMetres, y: r.box.z / level.cellWorldMetres }))
   // R95(d): a station without power: its dead lamp blinks and the relay it waits for pulses on the map.
   const dead = happened.find((e) => e.kind === 'stationDead')
-  if (dead?.kind === 'stationDead') return { refused: { waitingFor: dead.relay === null ? [] : boxOf(dead.relay), lamp: `lamp:station:${dead.station}` } }
+  if (dead?.kind === 'stationDead') {
+    const station = { x: cellX(dead.station) + 0.5, y: cellY(dead.station) + 0.5 }
+    return { refused: { waitingFor: dead.relay === null ? [] : boxOf(dead.relay), lamp: `lamp:station:${dead.station}`, station } }
+  }
   if (!happened.some((e) => e.kind === 'doorBarred')) return {}
   return { refused: { waitingFor: doorRelaysOf(level).filter((id) => !(b.relaysOn[id] ?? false)).flatMap(boxOf) } }
 }

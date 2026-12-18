@@ -266,9 +266,10 @@ export interface FirstPersonView {
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key
-   * of a dead lamp that blinks on the refusal (a station waiting for power), if any.
+   * of a dead lamp that blinks on the refusal (a station waiting for power), if any. R126 (b): `station`, the
+   * dead station's cell centre, so the lead turns to the relay that wakes it and the map inks the line between them.
    */
-  readonly refused?: { readonly waitingFor: readonly { readonly x: number; readonly y: number }[]; readonly lamp?: string }
+  readonly refused?: { readonly waitingFor: readonly { readonly x: number; readonly y: number }[]; readonly lamp?: string; readonly station?: { readonly x: number; readonly y: number } }
 }
 
 /**

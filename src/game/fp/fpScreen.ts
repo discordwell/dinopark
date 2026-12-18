@@ -232,7 +232,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }
-      if (view.refused) mapFace.ask(view.refused.waitingFor)
+      if (view.refused) mapFace.ask(view.refused)
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)
       hud.draw(view, frameSeconds, dying.red, dying.line)
       heard.push(...live.sounds.map((s) => ({ ...s, time })))
