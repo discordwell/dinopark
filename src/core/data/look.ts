@@ -42,6 +42,13 @@ export const NIGHT_PRINT = {
   /** The one colour that survives: a pixel whose red leads green and blue by this share of its red (smoothstep from, to) is inked signal red. */
   signal: [1, 0.083, 0.022],
   redShare: [0.5, 0.72],
+  /**
+   * R102 (docs/art/looks/brochure.md "Night light R102"): outside, a lit stand-in keeps its own colour
+   * soured: `keep` of its chroma, then times `cast` (green up, red down), before the light multiplies it.
+   */
+  sour: { keep: 0.74, cast: [0.89, 0.98, 0.84] },
+  /** R102: the air comes in over the fog's last part, from this share of the way from its near to its far edge. */
+  veilFrom: 0.53,
   /** The frame darkens toward its edge: by `strength`, from `from` to `to` (in frame heights from the centre). */
   vignette: { strength: 0.48, from: 0.34, to: 1.1 },
   /**

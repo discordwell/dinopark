@@ -270,7 +270,10 @@ const LIGHT = `{
   vec3 lookAxis = abs(lookN);
   vec2 lookFace = lookAxis.y > .7 ? lookWorld.xz : vec2(lookAxis.x > lookAxis.z ? lookWorld.z : lookWorld.x, -lookWorld.y);
   float lookDirt = texture2D(lookPatina, lookFace / ${f(P.wear.every)}).r;
-  vec3 lookBase = sRGBTransferOETF(vec4(clamp(diffuseColor.rgb, 0., 1.), 1.)).rgb * (${f(P.wear.base)} + ${f(P.wear.dirt)} * lookDirt);
+  vec3 lookBase = sRGBTransferOETF(vec4(clamp(diffuseColor.rgb, 0., 1.), 1.)).rgb;
+  // R102: outside, the park keeps its own ink under a lamp, soured green, the roof red brought down to rust.
+  if (!dp.interior) lookBase = mix(vec3(luma(lookBase)), lookBase, ${f(P.sour.keep)}) * ${v3(P.sour.cast)};
+  lookBase *= ${f(P.wear.base)} + ${f(P.wear.dirt)} * lookDirt;
   float lookLight, lookPools = 0.;
   vec3 lookRed, lookShine;
   vec2 lookSpot;
@@ -287,22 +290,30 @@ const LIGHT = `{
   reflectedLight.indirectSpecular = vec3(0.);
 }`
 
-/** The look's ink, in place of three.js's output: grey paper with signal red kept, the fog and its bank of mist, the darker edge, RGB555 stepped by a Bayer threshold. */
+/**
+ * The look's ink, in place of three.js's output. A lit surface outside keeps the colour LIGHT gave it;
+ * inside (the opening's room and tunnel), and for every unlit material, the copier's grey with signal red
+ * kept. Then the stock's order (R102): the surface fades by the fog, the glow is added, the edge darkens,
+ * and the air (the fog's colour and the moving horizon) comes in over the last metres, so a silhouette
+ * holds against the mist until it is nearly gone. RGB555 at the nearest level.
+ */
 const INK = `{
   vec3 lookRay = lookWorldAt() - cameraPosition;
   float lookDistance = length(lookRay);
   vec3 lookEye = lookRay / max(lookDistance, 1e-4);
   vec3 c = sRGBTransferOETF(vec4(max(outgoingLight, 0.), 1.)).rgb;
   vec3 inked = mix(copy(luma(c)), signal * c.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (c.r - max(c.g, c.b)) / max(c.r, 1e-4)));
-  float fog = fogAmount(lookDistance);
-  #ifdef LOOK_ADDED
-    inked *= 1. - fog;
-  #else
-    inked = inked * (1. - fog) + (dp.fog.colour + vec3(mistBank(lookEye.y))) * fog;
+  #ifdef LOOK_LIT
+    if (!dp.interior) inked = c;
   #endif
-  inked += lookGlow;
+  float fog = fogAmount(lookDistance);
   vec2 spot = (gl_FragCoord.xy - .5 * viewport) / viewport.y;
-  gl_FragColor = vec4(screen(inked * vignette(spot)), diffuseColor.a);
+  inked = (inked * (1. - fog) + lookGlow) * vignette(spot);
+  #ifndef LOOK_ADDED
+    float lookVeil = fog * smoothstep(dp.fog.near + ${f(P.veilFrom)} * (dp.fog.far - dp.fog.near), dp.fog.far, lookDistance);
+    inked += (dp.fog.colour + horizon(lookEye, time)) * lookVeil;
+  #endif
+  gl_FragColor = vec4(screen(inked), diffuseColor.a);
 }`
 
 /** The look's ink at the end of an effect's own shader: grey paper with signal red kept, faded into the dark by its depth. */
