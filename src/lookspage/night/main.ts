@@ -4,7 +4,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { Cut, ink, paper, tile, lookStock, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { breachScenery, breachView } from '../../core/view/firstPersonView.ts'
+import { breachScenery, breachView, stationLit } from '../../core/view/firstPersonView.ts'
 import { createEntityLayer } from '../../game/render/entities.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { createBriefLights } from '../../game/scene/brief.ts'
@@ -64,8 +64,9 @@ function turn(index: number) {
   aim(x, z, x + Math.sin(yaw), eye, z - Math.cos(yaw))
   const scenery = stationary.map(e => {
     if (before || e.asset !== 'station.security') return e
-    const occupied = act.breach.waiting.some(w => 'station:' + w.station === e.key && w.members.length)
-    return { ...e, clip: occupied ? 'staffed' as const : 'empty' as const }
+    // R116: a station is lit by its power, not by anyone waiting in it.
+    const lit = act.level.stations.some(s => 'station:' + s.cell === e.key && stationLit(act.level, act.breach, s.cell))
+    return { ...e, clip: lit ? 'staffed' as const : 'empty' as const }
   })
   const moving = view.entities.filter(e => !e.key.startsWith('held:') && (before || !e.key.startsWith('member:')))
   const night = createNightLight(print.viewport, scenery)
