@@ -82,10 +82,10 @@ export async function placeByClick(page: Page, action: Extract<Action, { type: '
 }
 
 
-/** Where `cell` is on the page; while it is off the view or under a panel, the wheel out over the middle, as a person would look for it. */
+/** Where `cell` is on the page; while it is off the view, the wheel out over the middle, and while it is under a panel, the arrow keys toward it, as a person would look for it. */
 async function inView(page: Page, cell: number): Promise<{ x: number; y: number }> {
   let last = 'off the page'
-  for (let tries = 0; tries < 10; tries++) {
+  for (let tries = 0; tries < 20; tries++) {
     const at = await page.evaluate((c) => window.__fb!.screenAt(c), cell)
     const size = page.viewportSize() ?? { width: 960, height: 540 }
     if (at && at.x > 0 && at.y > 0 && at.x < size.width && at.y < size.height) {
@@ -95,6 +95,13 @@ async function inView(page: Page, cell: number): Promise<{ x: number; y: number 
       }, [at.x, at.y])
       if (hit === 'CANVAS') return at
       last = `under ${hit} at (${Math.round(at.x)}, ${Math.round(at.y)})`
+      // Under a panel: a person pans the view toward it, with the arrow keys, until it comes out.
+      const keys = [at.x < size.width / 2 ? 'ArrowLeft' : 'ArrowRight', at.y < size.height / 2 ? 'ArrowUp' : 'ArrowDown']
+      for (const key of keys) await page.keyboard.down(key)
+      await page.evaluate(() => window.__fb!.step(0.12))
+      for (const key of keys) await page.keyboard.up(key)
+      await page.evaluate(() => window.__fb!.step(0))
+      continue
     } else last = at ? `off the page at (${Math.round(at.x)}, ${Math.round(at.y)})` : 'off the page'
     await page.mouse.move(size.width / 2, size.height / 2)
     await page.mouse.wheel(0, 240)
