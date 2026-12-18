@@ -2,9 +2,10 @@
  * The breach's frame (docs/art/looks/brochure.md, "Using the look in a scene"): the scene is drawn
  * without MSAA into a frame NIGHT_PRINT.rows high, its width following the window, where every
  * surface is already lit and inked in display values (the look's stock by itself, the stand-ins by
- * night.ts). One pass then softens it as night sight does and steps it to RGB555 with the look's
- * 4x4 ordered Bayer threshold, which leaves a pixel the stock already stepped as it was, into a
- * canvas buffer of the same size that the page scales up to the window with hard pixels.
+ * night.ts). One pass then softens it as night sight does and steps it to RGB555 by nearest rounding
+ * (R102: the stock already dithers the pool edges and the fog, and prints solid black below its
+ * floor, so a second full-frame Bayer here only speckled the flat dark), into a canvas buffer of the
+ * same size that the page scales up to the window with hard pixels.
  */
 import * as T from 'three'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
@@ -45,7 +46,6 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
       uniform sampler2D frame, depth;
       uniform vec2 size;
       uniform float near, far;
-      const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
       const vec2 ring[${S.taps}] = vec2[${S.taps}](${taps.join(', ')});
       void main() {
         vec2 uv = gl_FragCoord.xy / size;
@@ -61,9 +61,7 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
           for (int i = 0; i < ${S.taps}; i++) around += texture2D(frame, uv + ring[i] * soft * ${f(S.pixels)} / size).rgb;
           lit = mix(lit, around / ${f(S.taps)}, min(1., soft * 1.5));
         }
-        ivec2 p = ivec2(gl_FragCoord.xy) % 4;
-        float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;
-        gl_FragColor = vec4(floor(clamp(lit, 0., 1.) * ${f(P.levels)} + threshold) / ${f(P.levels)}, 1.);
+        gl_FragColor = vec4(floor(clamp(lit, 0., 1.) * ${f(P.levels)} + .5) / ${f(P.levels)}, 1.);
       }`,
   })
   // One triangle over the whole frame.

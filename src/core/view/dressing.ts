@@ -311,3 +311,81 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
   })
   return out.filter((e) => e.asset !== 'fence.light' || (e.length ?? 0) > rail[0] / 4)
 }
+
+/**
+ * R102 (docs/art/looks/brochure.md "Night light R102"): the battery-lit banners. The public walk is
+ * surveyed every DRESSING.banner.sample metres along each straight run, both ways; wherever no
+ * pool (`pools`, or a banner already placed) lies within half the gap along the walk and within
+ * `lateral` of its line, a dead post goes up as far ahead as still closes the gap, `offset` metres off the
+ * centreline, alternating sides. Every turn, junction and tunnel mouth gets one within `turn` metres
+ * first. Dressing only: no collider, relay or map; the night (src/game/scene/night.ts) lights each.
+ * Returns the posts and how many surveyed points found no free verge for one.
+ */
+export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly { x: number; z: number }[]): { posts: EntityView[]; blocked: number } {
+  const B = DRESSING.banner
+  const m = level.cellWorldMetres
+  const layout = pavedLayout(level, park)
+  const lit = [...pools]
+  const posts: EntityView[] = []
+  let blocked = 0
+  const walk = [...layout.kind].filter(([c, k]) => k === 'walk' && level.grid[c] !== 'glass').map(([c]) => c).sort((a, b) => a - b)
+  const centre = (c: SiteCell) => ({ x: (cellX(c) + 0.5) * m, z: (cellY(c) + 0.5) * m })
+  const paved = (x: number, z: number) => {
+    const c = cellAt(Math.floor(x / m), Math.floor(z / m))
+    return c === null || onPaving(layout, c, x, z, m, DRESSING.railBeyondEdge)
+  }
+  /** Puts a post at (x, z) facing (tx, tz) on the walk, unless it would stand on paving, on the cell's walk lamp, or before a gate or station. */
+  const post = (cell: SiteCell, x: number, z: number, tx: number, tz: number): boolean => {
+    const lamp = lampSpot(layout, cell, m)
+    if (paved(x, z) || Math.hypot(x - lamp.x, z - lamp.z) < B.clearOfLamp || pools.some((p) => Math.hypot(x - p.x, z - p.z) < B.clearOfPool)) return false
+    posts.push(entity(`banner:${posts.length}`, 'prop.lamp', v3(x, 0, z), { clip: 'dead', facing: Math.atan2(tx - x, tz - z) }))
+    lit.push({ x, z })
+    return true
+  }
+  /** A post abeam (x, z) on a walk running (dx, dz): this side or that, alternating. */
+  const abeam = (cell: SiteCell, x: number, z: number, dx: number, dz: number): boolean =>
+    (posts.length % 2 ? [-1, 1] : [1, -1]).some((s) => post(cell, x - s * dz * B.offset, z + s * dx * B.offset, x, z))
+
+  for (const cell of walk) {
+    const joins = layout.joins.get(cell)!
+    const straight = joins.size === 2 && SIDES.some((s) => joins.has(s) && joins.has(opposite(s)))
+    const mouth = SIDES.some((s) => { const n = neighbour(cell, s); return n !== null && level.grid[n] === 'glass' })
+    if (straight && !mouth) continue
+    const c = centre(cell)
+    if (lit.some((p) => Math.hypot(p.x - c.x, p.z - c.z) <= B.turn)) continue
+    const [dx, dz] = STEP[SIDES.find((s) => joins.has(s)) ?? 'north']
+    // Abeam the centre, else on a corner between the arms (a crossing has no verge abeam).
+    const corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]] as const
+    if (!abeam(cell, c.x, c.z, dx, dz) && !corners.some(([a, b]) => post(cell, c.x + a * B.offset, c.z + b * B.offset, c.x, c.z))) blocked++
+  }
+
+  // Each straight run of walk, west to east and north to south, from its first cell's centre to its last's.
+  for (const dir of ['east', 'south'] as const) {
+    const [dx, dz] = STEP[dir]
+    // A run of the public walk (glass too: a run may start in a tunnel), and its spur half way into a
+    // station's or building's square or a service road at either end.
+    const onWalk = (c: SiteCell | null): c is SiteCell => c !== null && layout.kind.get(c) === 'walk'
+    for (const start of layout.kind.keys()) {
+      if (!onWalk(start) || onWalk(neighbour(start, opposite(dir)))) continue
+      const run = [start]
+      for (let next = neighbour(start, dir); onWalk(next); next = neighbour(next, dir)) run.push(next)
+      const from = layout.joins.get(start)!.has(opposite(dir)) ? -m / 2 : 0
+      const to = (run.length - 1) * m + (layout.joins.get(run[run.length - 1]!)!.has(dir) ? m / 2 : 0)
+      if (to - from < B.sample) continue
+      const o = centre(start)
+      const cellOf = (t: number) => run[Math.min(run.length - 1, Math.max(0, Math.round(t / m)))]!
+      for (let t = from; t <= to; t += B.sample) {
+        if (level.grid[cellOf(t)] === 'glass') continue
+        const x = o.x + dx * t
+        const z = o.z + dz * t
+        const near = lit.some((p) => Math.abs((p.x - x) * dx + (p.z - z) * dz) <= B.gap / 2 && Math.abs((p.x - x) * dz - (p.z - z) * dx) <= B.lateral)
+        if (near) continue
+        // As far ahead as still closes the gap behind, on walk (not in a tunnel), else here.
+        const ahead = Math.min(t + B.gap / 2, to)
+        const at = (u: number) => level.grid[cellOf(u)] !== 'glass' && abeam(cellOf(u), o.x + dx * u, o.z + dz * u, dx, dz)
+        if (!at(ahead) && !at(t)) blocked++
+      }
+    }
+  }
+  return { posts, blocked }
+}
