@@ -184,12 +184,16 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // Round twelve (stranger H, finding 13: "the map's zoom circle had covered the 3 and 4 marks, so I believed it
         // had" counted): an errand still to do that the circle covers on the paper, and cannot show inside it, is its
         // blot and its number on the rim the way it lies, so no numbered mark is ever hidden.
-        for (const m of rimErrands(map.markers, at, { r, near, px0, py0, cx, cy })) {
-          rimMark(ctx, 'relay', m.x, m.y, m.ux, m.uy, ink * F.rimShare, F.noteLine)
-          // Round fifteen: its place's shape inside the rim beside its blot, on the side away from the rim.
-          const w = ink * F.shapeCells
-          const out = ink * F.rimShare * F.relayMark + F.noteLine
-          const [nx, ny] = [m.x - m.ux * (2 * out + w / 2), m.y - m.uy * (2 * out + w / 2)]
+        // Round fifteen: each such job is its place's shape astride the rim the way it lies, on a paper halo, and jobs that
+        // lie the same way step aside along the rim so each can be counted (the coordinator's heap of five round the lab).
+        const w = ink * F.shapeCells
+        let rim = rimErrands(map.markers, at, { r, near, px0, py0, cx, cy }).map((m) => ({ shape: m.shape, a: Math.atan2(m.uy, m.ux) }))
+        for (let pass = 0; pass < 4; pass++) {
+          const spread = stepAside(rim.map((m) => [cx + Math.cos(m.a) * r, cy + Math.sin(m.a) * r] as const), w * F.shapeApart)
+          rim = rim.map((m, k) => ({ ...m, a: Math.atan2(spread[k]![1] - cy, spread[k]![0] - cx) }))
+        }
+        for (const m of rim) {
+          const [nx, ny] = [cx + Math.cos(m.a) * r, cy + Math.sin(m.a) * r]
           ctx.fillStyle = F.paper
           inkShape(ctx, m.shape, nx, ny, w, F.noteLine * F.routeLine * F.routeHalo)
           ctx.fillStyle = F.blue
@@ -400,7 +404,11 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const stops = map.route.map((stop) => ({ kind: stop.kind, done: stop.done, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
   // R114, round ten: every errand (a relay the board numbers), its blot hollow once thrown, and its number.
   // Round fifteen (05 section 2): each job inked with its place's shape, no number; crossed once pulled.
-  const errands = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', at: at(m.x, m.y), shape: m.shape ?? 'lever' }]))
+  const jobs = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', where: at(m.x, m.y), shape: m.shape ?? 'lever' }]))
+  // Shapes that would lie on one another step aside (the coordinator's look at candidate 9a5c0cb8: five round the lab
+  // in one heap could not be counted), each on a short blue lead from where its job is.
+  const apart = stepAside(jobs.map((j) => j.where), s * F.shapeCells * F.shapeApart)
+  const errands = jobs.map((j, i) => ({ ...j, at: apart[i]! }))
   const errand = (s * F.shapeCells) / 2
   // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
   const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
@@ -509,6 +517,15 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.stroke()
   asides()
   ctx.stroke()
+  ctx.beginPath()
+  for (const e of errands) {
+    if (Math.hypot(e.at[0] - e.where[0], e.at[1] - e.where[1]) <= errand) continue
+    ctx.moveTo(e.where[0], e.where[1])
+    ctx.lineTo(e.at[0], e.at[1])
+  }
+  ctx.lineWidth = line / 2
+  ctx.stroke()
+  ctx.lineWidth = line
   shapes(0)
   blots(0)
   woken()
@@ -909,4 +926,33 @@ function refugeLamp(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.arc(x, y, r * 0.4, 0, Math.PI * 2)
   ctx.fill()
   ctx.stroke()
+}
+
+/**
+ * Round fifteen: points on the paper moved apart until no two are nearer than `gap`, each pair pushed apart along the
+ * line between them (two at one place along a fixed slant), a few passes, so marks that would cover one another sit
+ * side by side near where they were. Deterministic: the same points give the same places.
+ */
+export function stepAside(points: readonly (readonly [number, number])[], gap: number): [number, number][] {
+  const out = points.map(([x, y]) => [x, y] as [number, number])
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i]!
+        const b = out[j]!
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1])
+        if (d >= gap - 1e-6) continue
+        const [ux, uy] = d < 1e-6 ? [Math.cos(j * 2.4), Math.sin(j * 2.4)] : [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
+        const push = (gap - d) / 2
+        a[0] -= ux * push
+        a[1] -= uy * push
+        b[0] += ux * push
+        b[1] += uy * push
+        moved = true
+      }
+    }
+    if (!moved) break
+  }
+  return out
 }
