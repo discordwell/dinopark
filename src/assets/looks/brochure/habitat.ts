@@ -1,6 +1,6 @@
 // Draw in local metres. The caller puts these on the rear bank, clear of
 // the animal's floor. Only the flat, grazed plants repeat in the foreground.
-import { arc, type Cut, gold, lemon, paper, sea, tile, type V } from './ink.ts'
+import { arc, type Cut, gold, loft, lemon, paper, sea, tile, type V } from './ink.ts'
 import type { Resident } from './exhibits.ts'
 
 type Cluster = 'fan' | 'pine' | 'fern' | 'thorn' | 'orchard'
@@ -9,6 +9,8 @@ type Palette = {
   bed: string
   trail: string
   dust: string
+  light: string
+  shade: string
   rock: string[]
   leaves: string[]
   flower: string
@@ -16,80 +18,96 @@ type Palette = {
 }
 export const habitats: Record<Resident, Palette> = {
   gallimimus: {
-    floor: '#dbcb73',
-    bed: '#bcb95f',
-    trail: '#edbc65',
-    dust: '#ffe29a',
+    floor: '#efbc43',
+    bed: '#cd9a35',
+    trail: '#ffd366',
+    dust: '#ffefa0',
+    light: '#fbd857',
+    shade: '#d5bb42',
     rock: ['#a26247', '#d38452', '#ffc079'],
     leaves: ['#467b48', '#81a841', '#ced860'],
     flower: '#fff0c2',
     crown: 'thorn',
   },
   stegosaurus: {
-    floor: '#91c776',
-    bed: '#6eaf65',
-    trail: '#c5cb77',
-    dust: '#e8cf81',
+    floor: '#64cf48',
+    bed: '#32a550',
+    trail: '#a1df54',
+    dust: '#efd160',
+    light: '#82de50',
+    shade: '#50ba4c',
     rock: ['#855e58', '#c07d61', '#efa879'],
     leaves: ['#216957', '#319366', '#73be56'],
     flower: '#ff793a',
     crown: 'pine',
   },
   triceratops: {
-    floor: '#c2be70',
-    bed: '#97ac5a',
-    trail: '#e8ac69',
-    dust: '#ffcf83',
+    floor: '#b2d839',
+    bed: '#88bc2e',
+    trail: '#f39b46',
+    dust: '#ffe580',
+    light: '#c8e747',
+    shade: '#a1c82e',
     rock: ['#925441', '#c6744a', '#ffb673'],
     leaves: ['#275f51', '#458859', '#99be52'],
     flower: lemon,
     crown: 'thorn',
   },
   diplodocus: {
-    floor: '#79c997',
-    bed: '#56b786',
-    trail: '#a9d287',
-    dust: '#d2db92',
+    floor: '#39d68b',
+    bed: '#2baf7d',
+    trail: '#89e26b',
+    dust: '#f5db69',
+    light: '#5ce599',
+    shade: '#29c586',
     rock: ['#637774', '#a7a88a', '#fbe0ab'],
     leaves: ['#136855', '#18946b', '#77d76b'],
     flower: '#fffaba',
     crown: 'fan',
   },
   dilophosaurus: {
-    floor: '#63b98b',
-    bed: '#4aa688',
-    trail: '#8fc87c',
-    dust: '#e9d688',
+    floor: '#28c575',
+    bed: '#148b5c',
+    trail: '#76db69',
+    dust: '#efe05c',
+    light: '#3cd580',
+    shade: '#17b474',
     rock: ['#5c6571', '#8d8992', '#d3bead'],
     leaves: ['#155650', '#20835a', '#78c755'],
     flower: '#ff7664',
     crown: 'fern',
   },
   velociraptor: {
-    floor: '#eab178',
-    bed: '#d88d59',
-    trail: '#f4c47a',
-    dust: '#ffe29d',
+    floor: '#f6a04d',
+    bed: '#d47632',
+    trail: '#ffc146',
+    dust: '#ffe595',
+    light: '#ffb54e',
+    shade: '#ed8e3a',
     rock: ['#924e49', '#ca6043', '#f99252'],
     leaves: ['#196659', '#338b6e', '#88bd72'],
     flower: '#ffb727',
     crown: 'fan',
   },
   tyrannosaurus: {
-    floor: '#9ab788',
-    bed: '#719b71',
-    trail: '#c6bc89',
-    dust: '#e1cb99',
+    floor: '#74ce69',
+    bed: '#4c9f5f',
+    trail: '#e69249',
+    dust: '#ffc365',
+    light: '#8cda6c',
+    shade: '#62bb67',
     rock: ['#4c505b', '#676c73', '#99918b'],
     leaves: ['#195f59', '#388060', '#79ad54'],
     flower: '#ff5d30',
     crown: 'pine',
   },
   compy: {
-    floor: '#aed693',
-    bed: '#89c586',
-    trail: '#d1db8c',
-    dust: '#ffe9ac',
+    floor: '#96e152',
+    bed: '#66bb4c',
+    trail: '#cdf158',
+    dust: '#ffd262',
+    light: '#acf161',
+    shade: '#80d451',
     rock: ['#927858', '#beaa74', '#efd99a'],
     leaves: ['#1c755b', '#38a669', '#9cdb61'],
     flower: '#ff9685',
@@ -117,7 +135,7 @@ function leaves(m: Cut, p: Palette, n: number, wide: number, high: number, drop:
     const [s, c] = arc(i, n)
     const h = high * (1 + 0.21 * Math.sin(i * 9))
     const w = wide * (0.89 + 0.12 * Math.cos(i * 7))
-    const k = (1.21 * w) / n
+    const k = ((wide > 2 ? 2.3 : 1.21) * w) / n
     const root: V = [0, 0, 0],
       tip: V = [w * s, h - drop, w * c]
     const mid: V = [0.49 * w * s, h, 0.49 * w * c]
@@ -162,19 +180,19 @@ export function tree(m: Cut, p: Palette, n: number) {
   } else if (fan) {
     m.at([lean, h, 0], n, () => {
       if (p.crown === 'fern') {
-        leaves(m, p, 13, 3.3, 0.52, 1.27)
-        leaves(m, p, 11, 2.28, 1.54, 0.53)
+        leaves(m, p, 10, 4.1, 0.52, 1.27)
+        leaves(m, p, 7, 2.92, 1.54, 0.53)
         return
       }
-      leaves(m, p, 9, 3.73, 1.08, 2.48)
-      leaves(m, p, 6, 2.52, 1.77, 1.06)
+      leaves(m, p, 9, 4.32, 1.08, 2.48)
+      leaves(m, p, 6, 3.15, 1.77, 1.06)
     })
   } else {
-    for (const s of [-1, 1, 0]) {
+    for (const s of [-1, 1]) {
       const x = lean + s * 1.62,
-        y = h + (s ? s * 0.35 : 1.29)
-      const r = p.crown === 'thorn' ? 2.91 : 1.94
-      if (s) m.beam(bark, [0, 1.9, 0], [x, y, 0], 0.28)
+        y = h + s * 0.51
+      const r = p.crown === 'thorn' ? 3.36 : 2.64
+      m.beam(bark, [0, 1.9, 0], [x, y, 0], 0.28)
       m.lathe(
         (_, j) => p.leaves[j]!,
         [
@@ -226,7 +244,12 @@ export function snag(m: Cut, fallen: boolean) {
       m.beam(bark, [0.2, 2.46, 0], [1.5, 3.33, 0.46], 0.38)
       m.beam(wood, [1.5, 3.33, 0.46], [1.93, 3.84, 0.42], 0.26)
       for (let i = 0; i < 3; i++)
-        m.tri(wood, [0.09, 2.3 - i * 0.29, 0.54], [0.36, 2.29 - i * 0.29, 0.51], [0.57, 2.76 - i * 0.29, 0.29])
+        m.tri(
+          wood,
+          [0.09, 2.3 - i * 0.29, 0.54],
+          [0.36, 2.29 - i * 0.29, 0.51],
+          [0.57, 2.76 - i * 0.29, 0.29],
+        )
     },
     1,
     0,
@@ -234,60 +257,93 @@ export function snag(m: Cut, fallen: boolean) {
   )
 }
 
-// A length of spine with curved ivory ribs, picked clean.
-export function ribs(m: Cut) {
-  m.box('#e1b988', 0, 0.21, 0, 0.32, 0.42, 3.4)
-  for (let j = 0; j < 5; j++) {
-    const z = 1.35 - j * 0.65,
-      a = 1.16 - 0.15 * Math.abs(j - 2)
-    for (const s of [-1, 1]) {
-      const edge = (x: number, y: number, dz: number): V => [a * s * x, y * a, z + dz]
-      const pts = [
-        [0, 0.2],
-        [0.83, 0.42],
-        [1.04, 1.11],
-        [0.68, 1.53],
-        [0.2, 1.67],
-      ] as const
-      for (let i = 1; i < pts.length; i++) {
-        const [x, y] = pts[i - 1]!,
-          [u, v] = pts[i]!
-        m.quad(paper, edge(x, y, 0), edge(x, y, 0.22), edge(u, v, 0.16), edge(u, v, 0))
-        m.quad('#caab7e', edge(x, y, 0), edge(x - 0.14, y + 0.04, 0), edge(u - 0.14, v + 0.04, 0), edge(u, v, 0))
-      }
-    }
-  }
+// Knuckles on both sides of a pale shaft, also used for picked bones.
+export function bone(m: Cut) {
+  m.post(paper, 0, 0, 0, 0.19, 2.15, 0.18, 6)
+  for (const s of [-1, 1])
+    for (const u of [-1, 1]) m.post(s === u ? paper : '#ffe3ac', s * 0.17, u * 1.12, 0, 0.265, 0.44, 0.26, 5)
+}
+
+export function carnivore(species: Resident) {
+  return ['tyrannosaurus', 'velociraptor', 'dilophosaurus', 'compy'].includes(species)
+}
+
+// One bone-in joint, tipped up on a butcher's block. Two cuts of light
+// across the fat cap give the red meat a round shoulder even on the plan.
+export function haunch(m: Cut) {
+  m.at([0.76, 1.44, 0], 0, () => bone(m), 1, -1.04)
+  m.at(
+    [-0.45, 0.98, 0],
+    0,
+    () => {
+      m.lathe(
+        (i, j) => (j === 2 ? '#f49264' : j === 0 ? '#9c3040' : i < 2 ? '#ff6843' : '#db3644'),
+        [
+          [-0.88, 0.49, 0.57],
+          [-0.48, 1.03, 0.98],
+          [0.35, 0.94, 0.86],
+          [0.83, 0.49, 0.43],
+        ],
+        8,
+      )
+      m.lathe(
+        '#fff0b4',
+        [
+          [0.72, 0.57, 0.49],
+          [0.85, 0.51, 0.47],
+        ],
+        8,
+      )
+    },
+    1,
+    -1.04,
+  )
+}
+
+export function browse(m: Cut) {
+  for (const x of [-1.21, 0.53, 1.31])
+    m.at([x, 0, 0], x, () => leaves(m, habitats.diplodocus, 7, 1.9, 1.83, 0.86))
 }
 
 export function feeder(m: Cut, species: Resident) {
-  const tall = species === 'diplodocus'
-  const meat = ['tyrannosaurus', 'velociraptor', 'dilophosaurus', 'compy'].includes(species)
-  const y = tall ? 3.7 : 0.73
-  for (const s of [-1, 1]) {
-    m.box(sea, s * 1.56, y / 2, 0, 0.34, y, 1.68)
-    m.box(gold, s * 1.56, y - 0.26, 0, 0.39, 0.23, 1.72)
+  if (carnivore(species)) {
+    m.lathe(
+      (_, j) => (j === 0 ? '#793e2b' : '#d48a40'),
+      [
+        [0, 1.49, 1.09],
+        [0.49, 1.73, 1.23],
+        [0.66, 1.65, 1.17],
+      ],
+      8,
+    )
+    m.at([0, 0.62, 0], 0, () => haunch(m))
+    return
   }
-  m.box('#35686a', 0, y, 0, 4.5, 0.46, 1.97)
-  m.box(paper, 0, y + 0.24, 0, 4.68, 0.12, 2.15)
-  m.box('#915532', 0, y + 0.306, 0, 4.25, 0.045, 1.7)
-  if (meat) {
-    for (let i = -1; i <= 1; i++) {
-      m.lathe(
-        (_, j) => (j ? '#ed8c63' : '#be4640'),
-        [
-          [y + 0.32, 0.66, 0.61, i * 1.24],
-          [y + 0.68, 0.62, 0.56, i * 1.26],
-          [y + 0.8, 0.48, 0.4, i * 1.27],
-        ],
-        6,
-      )
-      m.disc(paper, i * 1.27, y + 0.81, 0.08, 0.2, 0.21, 6)
-    }
+  const tall = species === 'diplodocus'
+  const y = tall ? 4.1 : 0.96
+  for (const s of [-1, 1]) {
+    m.box(sea, 1.73 * s, y / 2, 0, 0.32, y, 0.61)
+    m.box(gold, 1.73 * s, y - 0.29, 0, 0.38, 0.21, 0.66)
+    for (const x of [-1.73, 0, 1.73]) m.beam(bark, [x, y - 0.25, -0.08 * s], [x, y + 1.19, s * 1.22], 0.17)
+    m.box(wood, 0, y + 0.9, s * 0.98, 4.24, 0.22, 0.23)
+  }
+  m.box(bark, 0, y, 0, 4.25, 0.28, 1.05)
+  if (tall) {
+    m.at([0, y + 0.38, 0], 0, () => browse(m))
   } else {
-    for (let i = -1; i <= 1; i++) {
-      m.box(i ? '#e9ac36' : '#9fb84f', 1.33 * i, y + 0.67, 0, 1.26, 0.67, 1.48)
-      for (const x of [-0.39, 0.39]) m.box(i ? lemon : '#6a952c', x + 1.33 * i, y + 0.69, 0, 0.14, 0.71, 1.53)
+    for (const x of [-0.98, 0.98]) {
+      m.at([x, y + 0.88, 0], 0.16, () => {
+        loft(
+          m,
+          [
+            [-0.8, 0, 0.65, 0.55],
+            [0.8, 0, 0.82, 0.76],
+          ],
+          (_, i) => (i % 2 ? lemon : '#ffbf31'),
+          7,
+        )
+        for (const s of [-1, 1]) m.beam(lemon, [0, 0.45, 0], [0.99 * s, 1.33, 0.43 * s], 0.15)
+      })
     }
-    if (tall) m.at([0, y + 1, 0], 0, () => leaves(m, habitats.diplodocus, 8, 2, 1.38, 0.36))
   }
 }

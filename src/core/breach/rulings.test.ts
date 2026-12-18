@@ -244,14 +244,16 @@ describe('R19: a relay is a stand, not a switch', () => {
     expect(own(last.state).every((a) => a.state === 'warning' && a.by === 'relay')).toBe(true)
   })
 
-  it('R87: a relay is in reach only with its box in front of you', () => {
+  // R95(b) overturns R87's facing rule (the fifth stranger, 2026-12-18: "Within reach of the box, use
+  // works ... from every side and when touching it, whatever way the player or the box faces").
+  it('R95(b): a relay in reach is held whichever way you face', () => {
     const near = atRelay()
     const box = corridorPoint(12, 10)
     const at = { x: box.x + 2, z: box.z }
     const facing = (yaw: number) => ({ ...near, breach: { ...near.breach, player: { ...near.breach.player, at, yaw } } })
-    // yaw 0 looks toward -z; the box lies toward -x, which is yaw pi/2.
+    // yaw 0 looks toward -z; the box lies toward -x, which is yaw pi/2; -pi/2 is your back to it.
     expect(hold(facing(Math.PI / 2), true, 1).breach.holding).not.toBeNull()
-    expect(hold(facing(-Math.PI / 2), true, 1).breach.holding).toBeNull()
+    expect(hold(facing(-Math.PI / 2), true, 1).breach.holding).not.toBeNull()
   })
 })
 

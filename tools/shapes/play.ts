@@ -9,6 +9,7 @@ import type { Seed, SiteCell } from '../../src/contract/ids.ts'
 import { advanceGame, newGame } from '../../src/core/game.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../src/core/ids.ts'
 import { ordersToCommand } from '../../src/core/ops/orders.ts'
+import { doorOpen } from '../../src/core/breach/power.ts'
 import { nextBreachInput } from '../../src/core/scripted/breachBot.ts'
 import { nextBuilderInput } from '../../src/core/scripted/builderBot.ts'
 import type { PersonaPlan } from '../../src/core/scripted/personas.ts'
@@ -124,11 +125,11 @@ export function playShape(plan: ParkPlan, seed: Seed, maxInputs = 200_000): Shap
     if (!beats.firstRelay && b.holding && 'relay' in b.holding.target) beats.firstRelay = recent[0]
     // Mid-route: walking on from the relay that turns on the first half of them.
     if (due.midRoute === undefined && relaysOn >= Math.ceil(level.relays.length / 2) && !b.holding) due.midRoute = ticks + SETTLE_TICKS.midRoute
-    // The approach: every relay on, so the door is open, and the player two cells out. The bot
+    // The approach: the door open (R90; R99: the bot switches on the relays the way out needs, not every one), and the player two cells out. The bot
     // looks where it walks, which near the end can be anywhere, so the frame turns it to face the
     // strongpoint's centre: the only state this tool changes.
     const here = cellOf(state)
-    if (!beats.strongpoint && relaysOn === level.relays.length && here !== null && cellGap(here, level.strongpoint) <= APPROACH_CELLS) {
+    if (!beats.strongpoint && doorOpen(level, b.relaysOn) && here !== null && cellGap(here, level.strongpoint) <= APPROACH_CELLS) {
       const p = b.player
       beats.strongpoint = { ...state, breach: { ...b, player: { ...p, yaw: p.yaw + turnTo(state, level.strongpoint), pitch: 0 } } }
     }

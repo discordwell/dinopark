@@ -189,6 +189,18 @@ export interface Hit {
   readonly cause: Cause
   readonly takenBy: MemberId | 'player'
   readonly died: boolean
+  /**
+   * Asked by actors (2026-12-18 05:20Z, the brochure's "Night life"): where a member who died of this
+   * hit fell and which way the body faces (`yaw` as `PlayerState.yaw`, from `at` back to where you
+   * stood), frozen when written, so the body stays where he fell for the walk back. Only on a member's
+   * fatal hit.
+   */
+  readonly fell?: { readonly at: Vec2; readonly yaw: number }
+  /**
+   * Asked by actors (2026-12-18 05:28Z): what struck, the landing's `by`, written by `resolveHits` on
+   * every hit (member's or yours, died or not). Optional only because saves from before it lack it.
+   */
+  readonly by?: ActorId | 'headline'
 }
 
 /**
@@ -241,6 +253,8 @@ export interface OpeningState {
   readonly pair: { readonly large: SceneAnimal; readonly small: SceneAnimal } | null
   /** Deaths in the opening so far. Each restarts it at the grab, costs no member and is not on the ending card (R51). */
   readonly deaths: number
+  /** R100: use has been let go since the door was shut, so the next press is a new one. Absent: not yet. */
+  readonly useLetGo?: boolean
 }
 
 /** R91: a death of the player: what killed them (`headline` for the T. rex's strike) and where they stood. */
@@ -279,6 +293,8 @@ export interface BreachState extends BreachSnapshot {
   readonly fed?: readonly FedAnimals[]
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */
   readonly containFrom?: Tick
+  /** R97: the tick the contain failed (the player's death on the contain walk); kept through reloads. Absent: it has not failed. */
+  readonly containFailed?: Tick
   /** R54: the loud acts of the last tick, for the screen (a ring, a sound) and for the animals. */
   readonly noises: readonly Noise[]
   /** R51: the opening scene while `phase` is 'bunker'; null from the moment you pick the map up. */
@@ -420,7 +436,8 @@ export type BreachEvent =
   | { readonly kind: 'saved'; readonly at: SiteCell }
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
-  | { readonly kind: 'relayOn'; readonly relay: RelayId }
+  /** R101: `horn` false for the lead relay, which comes on quietly and calls nothing. */
+  | { readonly kind: 'relayOn'; readonly relay: RelayId; readonly horn: boolean }
   | { readonly kind: 'doorOpen' }
   /** R90: use pressed at the strongpoint's door while it is barred: a locked door. */
   | { readonly kind: 'doorBarred' }
@@ -441,6 +458,12 @@ export type BreachEvent =
   | { readonly kind: 'flareThrown'; readonly flare: FlareId; readonly at: Vec2 }
   | { readonly kind: 'footstep'; readonly stance: Stance }
   | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
+  /**
+   * R97: the contain has failed: you died on the contain walk, with nobody of the detail left to take the
+   * blow. Once a night, at the moment of the death (`at`, where you fell). Contain is not offered again;
+   * the night ends in escape. Its finish is `ended` with `ending: 'contain'`.
+   */
+  | { readonly kind: 'containFailed'; readonly at: Vec2 }
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
 
