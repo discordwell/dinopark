@@ -66,6 +66,13 @@ describe('the packs in a job\'s earshot', () => {
       expect(pulled.entities.find((e) => e.key === `relay:${r.id}`)).toMatchObject({ clip: 'on', variant: LEVER.variant })
     }
     expect(doorRelaysOf(act.level).some((id) => packsInEarshot(act.breach, act.level.relays.find((r) => r.id === id)!.box) > 0)).toBe(true)
+    // The horn calls as many as the lenses show (sound's 22:02Z: the count is the view's).
+    for (const id of doorRelaysOf(act.level)) {
+      const r = act.level.relays.find((x) => x.id === id)!
+      if (r.kind === 'lead') continue
+      const horn = breachView(act, [{ kind: 'noise', noise: { kind: 'relay', at: r.box, cells: 3 } }]).sounds.find((c) => c.sound === 'job.horn')
+      expect(horn?.count, `relay ${id}`).toBe(Math.min(LEVER.lenses, packsInEarshot(act.breach, r.box)))
+    }
     // The lead calls nothing (R101), whatever is in earshot.
     const lead = act.level.relays.find((r) => r.kind === 'lead')!
     expect(view.entities.find((e) => e.key === `relay:${lead.id}`)?.variant).toBe(LEVER.variant)
