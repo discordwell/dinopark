@@ -17,7 +17,7 @@
 //                                                         screen match: a person's reaction to a prompt on
 //                                                         a machine too slow to watch frame by frame
 import { createServer } from 'node:http'
-import { appendFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 
@@ -27,43 +27,10 @@ const out = resolve(outArg)
 mkdirSync(out, { recursive: true })
 const log = (line: string) => appendFileSync(join(out, 'log.txt'), `${new Date().toISOString()} ${line}\n`)
 
-// What a listener hears, from the tones the page starts: a new tone is matched by its wave and pitch
-// to its name in the game's own table, so the log says which sound played, how loud and from which side.
-const TONE = /'([a-z]+\.[A-Za-z]+)': tone\((\d+), [\d.]+(?:, '(\w+)')?/g
-const toneNames = new Map<string, string>()
-for (const [, name, hz, wave = 'sine'] of readFileSync(new URL('../../src/game/sound/sound.ts', import.meta.url), 'utf8').matchAll(TONE)) {
-  if (name && hz) toneNames.set(`${wave}@${hz}`, name)
-}
+// What a listener hears: the game pushes each sound it starts, by name, loudness and side, to
+// window.__heard when the page has set it to an array (src/game/sound/sound.ts).
 const listen = (): void => {
-  type Heard = { t: number; key: string; pan: number; gain: number }
-  const heard: Heard[] = []
-  let last: Heard | null = null
-  ;(window as unknown as { __heard: Heard[] }).__heard = heard
-  // A mixin's constructor must take any[].
-  const wrap = <T extends new (...args: any[]) => object>(Base: T, onNew: (node: InstanceType<T>, options: Record<string, unknown>) => void): T =>
-    class extends Base {
-      constructor(...args: any[]) {
-        super(...args)
-        onNew(this as InstanceType<T>, (args[1] ?? {}) as Record<string, unknown>)
-      }
-    }
-  let pan = 0
-  let band = 0
-  window.StereoPannerNode = wrap(StereoPannerNode, (_, o) => { pan = Number(o.pan ?? 0) })
-  window.BiquadFilterNode = wrap(BiquadFilterNode, (_, o) => { band = Number(o.frequency ?? 0) })
-  const push = (key: string): void => {
-    last = { t: performance.now(), key, pan, gain: 0 }
-    heard.push(last)
-  }
-  window.OscillatorNode = wrap(OscillatorNode, (_, o) => push(`${String(o.type ?? 'sine')}@${Number(o.frequency ?? 0)}`))
-  window.AudioBufferSourceNode = wrap(AudioBufferSourceNode, () => push(`noise@${band}`))
-  window.GainNode = wrap(GainNode, (node) => {
-    const ramp = node.gain.linearRampToValueAtTime.bind(node.gain)
-    node.gain.linearRampToValueAtTime = (value: number, at: number) => {
-      if (value > 0 && last && last.gain === 0) last.gain = value
-      return ramp(value, at)
-    }
-  })
+  ;(window as unknown as { __heard: unknown[] }).__heard = []
 }
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
@@ -142,7 +109,7 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
       return heard
         .map(({ t, key, pan, gain }) => {
           const side = pan < -0.3 ? 'left' : pan > 0.3 ? 'right' : 'ahead'
-          return `${(t / 1000).toFixed(1)}s ${toneNames.get(key) ?? key} loud ${gain.toFixed(3)} ${side}`
+          return `${(t / 1000).toFixed(1)}s ${key} loud ${gain.toFixed(3)} ${side}`
         })
         .join('\n')
     }
