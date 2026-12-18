@@ -21,7 +21,7 @@ export interface BreachHearing {
   readonly armed: boolean
   /** R87: where a relay's box stands, so its horn is heard from there. */
   readonly relayAt?: (id: RelayId) => Vec2 | null
-  /** Round sixteen: the packs a job's horn at `at` calls, the same count its lever's lenses show (jobs.ts packsInEarshot). */
+  /** Round sixteen: the packs a job's horn at `at` calls, the same count its lever's lenses show (jobs.ts leverLenses, the rules' packsInEarshot). */
   readonly hornCalls?: (at: Vec2) => number
   /**
    * Round fourteen (stranger J: "I heard station.save each time I passed a spot by the H, and never saw a station
@@ -115,7 +115,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // R115 (gameplay 07:50Z): the relay's horn sounds the tick its hold begins, from its box. Round four (05 rule 6,
     // stranger J's finding 21): it is the job's horn, one blast for each pack in its earshot, so a horn that calls
     // nothing sounds like nothing coming; no longer the night's loudest sound (a shot is). Round sixteen (sound's
-    // 22:02Z): the count is now the view's, jobs.ts's packsInEarshot (`hearing.hornCalls`), the lenses lit on the lever;
+    // 22:02Z): the count is now the view's, jobs.ts's leverLenses (`hearing.hornCalls`; round seventeen: the rules' packsInEarshot), the lenses lit on the lever;
     // the engine counts from the scene only when a cue carries none.
     case 'noise': {
       if (event.noise.kind !== 'relay') return []
