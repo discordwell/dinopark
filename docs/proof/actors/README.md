@@ -204,3 +204,22 @@ shoulder (WITNESS.fall), and gives your aim back by 2.45 s. At 8 frames a second
   filled the frame; the eye is now drawn back from him until it fits ([36](36-r123-8fps-holding-e-triceratops-hides-him-game.png)).
   He is still hidden behind it: the rules drop him 3.5 m toward what struck, beyond an animal that
   stands nearer. That is asked of gameplay (asks/gameplay.md 09:40Z), with the animal kept alive on him.
+
+## Round three, step 2: the pack seen coming (measured; the rest is the rules')
+
+`node tools/actors/seen.ts --players screen,firstTimer --strikes` plays the three reference parks and,
+for each of the 29 strikes the rules land (on you or a member), looks back 10 s every 0.1 s at the
+striker: its body drawable in the frame (lit, or a far shape), its eyes on the print, in the frame at all,
+and its body had the eye been turned to it. Result: the striker's body is in the frame under 2 s before
+26 of 29 strikes (median 0.3 s), body or eyes under 2 s before 19 (median 1.1 s), in the frame at all
+under 2 s before 18 (median 1.1 s). None struck with nothing on the print at all in the 10 s.
+
+Why: fodder runs from 25 m to 12 m in about 2 s through the dark, holds 8 to 13 m off for 2 to 5 s
+(18 of 22), and 14 of 22 are still outside the frame 2 s before the leap, 60 to 150 degrees off where the
+player looks; all 7 headline strikes come from behind. Turned to at the hiss, the holding pack reads:
+[41](41-pack-at-12m-turned-to-at-the-hiss-game.png) (sprawling, screen player, 912 s, the pack 12 m
+off, turned 123 degrees) and [42](42-pack-under-the-deck-turned-to-game.png) (sprawling, first-timer,
+220 s, under the deck's red lamps). I tried a pale outline on any animal whose eyes are on you
+(HUNTER_EDGE); on the print it changed nothing a player sees ([40](40-pack-at-12m-turned-to-reads-without-outline-left-with-right.jpg),
+without left, with right), so it is reverted. Where the pack stands and comes from is asked of
+gameplay with these numbers (asks/gameplay.md 09:52Z).
