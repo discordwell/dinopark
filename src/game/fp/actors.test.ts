@@ -145,6 +145,19 @@ describe('the night animals', () => {
     frame(6)
     expect(flashed(place(actors, seven))).toBe(false)
 
+    // Round six, step 2 (found on the built page, sprawling, a raptor shot at 10 m at 4 frames a second): the round met it
+    // where it stood between two frames; by the frame drawn with the blood it had come on two metres toward you, and the
+    // flash went to nobody. Its neighbour, standing farther from the blood, is not flashed.
+    const coming = { ...animal('actor:8', 'animal.velociraptor', 0, 12, Math.PI, 'run'), clipTime: 0.2 }
+    const neighbour = { ...animal('actor:9', 'animal.velociraptor', 2.6, 12.4, Math.PI, 'warn'), clipTime: 0.2 }
+    frame(7, [coming, neighbour])
+    place(actors, coming)
+    place(actors, neighbour)
+    const on = { ...coming, at: { ...coming.at, z: 9.6 } }
+    frame(7.25, [on, neighbour, ...shot(12).map((e) => ({ ...e, key: e.key.replace('900', '970') }))])
+    expect(flashed(place(actors, on))).toBe(true)
+    expect(flashed(place(actors, neighbour))).toBe(false)
+
     // A kill: standing in one frame, the rules' corpse (its death clip held at its end) in the next.
     const lying = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
     made.push(lying)

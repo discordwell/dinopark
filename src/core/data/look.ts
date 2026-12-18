@@ -877,9 +877,11 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6 } as cons
  * Round six, step 2 (stranger J: "nothing shows a hit or a miss until something dies", at four to five frames a
  * second, the flare's red light in hand): the flash is white-hot, not red, which the flare lit every animal in already,
  * and lasts at least half a second from the shot (`fireSeconds` + `flashSeconds`), so at 4 frames a second it is in the
- * first two frames after the shot; the stagger (the stunned clip's 1.54 s times `flinchShare`) outlasts it.
+ * first two frames after the shot; the stagger (the stunned clip's 1.54 s times `flinchShare`) outlasts it. The blood is
+ * matched within `matchMetres` of where an animal stands in the frame drawn or the one before (the round landed between
+ * them), the nearest winning: at 4 frames a second a raptor coming on was two metres past the blood (sprawling, 10 m).
  */
-export const HIT_READ = { matchMetres: 1.5, colour: 0xfff4e0, flashSeconds: 0.25, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
+export const HIT_READ = { matchMetres: 3, colour: 0xfff4e0, flashSeconds: 0.25, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
