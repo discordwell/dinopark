@@ -1,0 +1,64 @@
+Dinopark design E, sim.mjs: 200 seeds x 3 scripted players. Spreads are 10th / median / 90th percentile.
+Round goals, $M: Seed 10, Series A 36, Series B 84, Licence 104, Pre-IPO 158, IPO 250
+Seconds per action are guesses (place 30/40/40 s, day 20 s, card 20 s, siren 15 s); counts of actions are measured.
+
+THE DAY                              advisor-only        money-only          careful
+reached the attack                   100%                100%                100%                
+  attack came mid-plan               94%                 95%                 86%                 
+  attack came at the bell            6%                  6%                  15%                 
+minutes of play at the attack        13 / 15 / 19        20 / 22 / 27        20 / 23 / 29        
+placements made                      19 / 21 / 26        23 / 27 / 32        24 / 27 / 31        
+days played                          5 / 5 / 9           5 / 5 / 9           5 / 9 / 17          
+minute Series A began (star 2)       2.0                 3.0                 3.0                 
+minute Series B began (star 3)       4.2                 6.3                 6.3                 
+minute the Licence round began       5.8                 10.3                9.0                 
+park value at the attack, $M         195 / 221 / 246     222 / 277 / 310     185 / 205 / 224     
+  as a share of the IPO goal         0.78 / 0.88 / 0.98  0.89 / 1.11 / 1.24  0.74 / 0.82 / 0.90  
+pens                                 9 / 11 / 12         12 / 14 / 16        12 / 13 / 15        
+pens at three stars                  59%                 61%                 63%                 
+pens not kept (under two stars)      3%                  12%                 1%                  
+rounds missed before the IPO round   0.51                0.68                2.19                
+games with no round missed           84%                 71%                 38%                 
+build phases with no sensible move   16%                 18%                 43%                 
+  because no pen fits anywhere       14%                 16%                 34%                 
+  because the money ran out          2%                  2%                  9%                  
+games with such a phase              20%                 29%                 64%                 
+games: a pen sold to fit a required building9%                  31%                 14%                 
+games: a pen sold to re-plan a full site10%                 26%                 39%                 
+daytime breakouts per game           1.3                 2.2                 1.1                 
+  steps the team walked to one       6                   12                  7                   
+security grade (0 to 4)              1.1                 0.3                 3.0                 
+placements the animals waited        4 / 4 / 5           3 / 3 / 4           5 / 6 / 7           
+
+THE NIGHT THE PARK BECOMES           advisor-only        money-only          careful
+parks with a night to measure        99%                 98%                 100%                
+path cells / lane cells              62 / 61             72 / 77             85 / 72             
+stations / armouries                 3.3 / 1.0           4.1 / 1.0           4.6 / 1.9           
+hunter pens / of them out            5.6 / 5.6           7.4 / 7.4           3.3 / 1.0           
+control room to nearest station, m   48 / 288 / 408      96 / 216 / 384      24 / 72 / 288       
+control room to nearest armoury, m   216 / 360 / 504     168 / 384 / 672     24 / 336 / 528      
+control room to the headline, m      312 / 480 / 696     24 / 168 / 600      336 / 480 / 672     
+control room to assembly point, m    288 / 456 / 672     312 / 432 / 624     312 / 456 / 840     
+farthest from a refuge, m: before    216 / 336 / 456     264 / 336 / 480     216 / 288 / 384     
+farthest from a refuge, m: after     192 / 288 / 408     216 / 312 / 432     240 / 336 / 504     
+share of the walk unlit: after       0.20 / 0.43 / 0.68  0.16 / 0.40 / 0.61  0.16 / 0.36 / 0.57  
+tasks: before / after                3 / 3 / 3 / 3       3 / 3 / 3 / 4       3 / 3 / 3 / 3       
+walk, m: before                      336 / 576 / 984     480 / 744 / 1008    528 / 696 / 1056    
+walk, m: after                       1560 / 1704 / 1872  1560 / 1704 / 1848  1632 / 1776 / 1920  
+  in the band 1500 to 2100 m         100%                100%                99%                 
+night minutes: before                6 / 9 / 13          8 / 11 / 14         8 / 10 / 14         
+night minutes: after                 20 / 21 / 23        20 / 21 / 23        21 / 22 / 24        
+pens the walk passes: before         39%                 41%                 40%                 
+pens the walk passes: after          78%                 72%                 69%                 
+danger 1 to 5: before                2.9 / 3.5 / 4.2     3.0 / 3.5 / 4.0     2.1 / 2.6 / 3.0     
+danger: long walk, before levers     3.2 / 3.7 / 4.2     3.2 / 3.7 / 4.2     2.2 / 2.7 / 3.3     
+danger 1 to 5: after                 3.0 / 3.2 / 3.4     3.1 / 3.3 / 3.4     2.6 / 2.8 / 3.2     
+  in the band 2.6 to 3.4             97%                 99%                 95%                 
+  lever: dark refuges                79%                 83%                 5%                  
+  lever: a rifle at the first statio 59%                 65%                 0%                  
+  lever: fed hunters                 38%                 34%                 0%                  
+  lever: a breakage at the keeper ya 0%                  0%                  37%                 
+  lever: the big one stalks from the 0%                  0%                  31%                 
+  lever: a second pack is let out    0%                  0%                  15%                 
+
+ran in 6.1 s; seed 1's three parks are in ./parks/
