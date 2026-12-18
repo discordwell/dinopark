@@ -36,10 +36,11 @@ describe('R60: dark stations', () => {
     expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
   })
 
-  test('a staffed station gives the rifle, rounds, its flare and its member, and saves', () => {
+  // R116 (2026-12-18): a station gives the rifle, the refills and the save, not people.
+  test('a staffed station gives the rifle, rounds and its flare, and saves; R116: no member', () => {
     const { breach, events } = enter(lit)
-    expect(events.map((e) => e.kind)).toEqual(['refilled', 'memberJoined', 'saved'])
-    expect([breach.armed, breach.rounds > 0, breach.flares, breach.withYou.length]).toEqual([true, true, 1, 1])
+    expect(events.map((e) => e.kind)).toEqual(['refilled', 'saved'])
+    expect([breach.armed, breach.rounds > 0, breach.flares, breach.withYou.length]).toEqual([true, true, 1, 0])
   })
 })
 
@@ -72,7 +73,7 @@ describe('R39: a command center you did not sit in', () => {
 })
 
 describe('R74: no park arms you at the door', () => {
-  test('a staffed station waiting for its relay is dark until that relay is on, then gives the rifle and its member', () => {
+  test('a staffed station waiting for its relay is dark until that relay is on, then gives the rifle (R116: no member)', () => {
     const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })) }
     const before = enter(waiting)
     expect(before.events.map((e) => e.kind)).toEqual(['stationDead', 'saved'])
@@ -84,7 +85,7 @@ describe('R74: no park arms you at the door', () => {
     const after = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
     if (!after.ok || after.state.act !== 'breach') throw new Error('left the breach')
     expect(after.state.breach.armed).toBe(true)
-    expect(after.state.breach.withYou.length).toBe(1)
+    expect(after.state.breach.withYou.length).toBe(0)
   })
 
   // R95(a) (2026-12-17): the lead relay, by the door, wakes the station; with no station farther, the

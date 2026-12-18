@@ -51,7 +51,10 @@ export function poolShape([, y,, power, mark, pool]: Light): [number, number, nu
   if (pool === 'runway') return [5.4, .98, .086, 1.15]
   if (pool === 'flare') return [7.1, 2.12, .048, .18]
   if (pool === 'sodium') return [6.6, 1.29, .076, 1.65]
-  if (pool === 'torch') return [3.5, .92, .26, .66]
+  // Round nine (look, 2026-12-18): a torch lights the same ground at any height, about 6.5 m round its
+  // foot. The packet's 3.5 m reach from a banner's 3 m lit under 2 m of ground, so no banner's pool
+  // showed from the next post (near-black between pools 85.5%, the photograph 65.7%).
+  if (pool === 'torch') return [Math.hypot(y, 6.5), 1.1, .05, .66]
   if (pool === 'arc') return [3.6, .69, .12, .61]
   // Older game views submit untagged walkway posts and relay flashes.
   if (mark === 'walk' || (y === 6.07 && power > 0)) return [10.4, 1.86 * p / 11, .014, 2.35]

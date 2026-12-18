@@ -13,7 +13,7 @@ import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
-import { BOT, BREACH_PROFILES, type BreachProfile } from '../data/bot.ts'
+import { BOT, BREACH_PROFILES, SCREEN_PLAYER, type BreachProfile } from '../data/bot.ts'
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
@@ -23,6 +23,7 @@ import { penCells } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
+import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
 
 // ---------------------------------------------------------------- distance fields on the nav grid
 
@@ -51,6 +52,16 @@ function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avoid: rea
     byGoal.set(key, field)
   }
   return field
+}
+
+/**
+ * Round eight (04 section 7: "no stretch of the walk is more than about 90 seconds from a refuge"):
+ * seconds at a walk from `from` to the nearest of `goals` over the nav grid, slow ground counted at
+ * its slowness (offWalkCost 1); Infinity when none is joined.
+ */
+export function walkSecondsTo(level: BreachLevel, from: Vec2, goals: readonly Vec2[]): number {
+  const metres = levelNav(level).cellSize
+  return Math.min(...goals.map((g) => costFrom(level, fieldTo(level, g, 1), from))) * (metres / PLAYER.walk)
 }
 
 /**
@@ -332,7 +343,7 @@ function learned(profile: BreachProfile, deaths: number): Profile {
   return { ...p, reactionSeconds: p.reactionSeconds + (s.reactionSeconds - p.reactionSeconds) * k, hitShare: p.hitShare + (s.hitShare - p.hitShare) * k }
 }
 
-type Goal = { readonly at: Vec2; readonly why: 'relay' | 'station' | 'strongpoint' | 'gate' | 'tunnel'; readonly cell: SiteCell }
+type Goal = { readonly at: Vec2; readonly why: 'relay' | 'station' | 'strongpoint' | 'gate' | 'tunnel' | 'look'; readonly cell: SiteCell }
 
 /**
  * R27: what a profile remembers between ticks, as a person would: when it stopped to read the map,
@@ -356,9 +367,11 @@ export interface BotMind {
   readonly gawked: readonly PackId[]
   /** R62: something has warned it (R108: by sight, since no companion clock runs): it stops gawking. */
   readonly hissed: boolean
+  /** Round eight: the screen-only player's eye (screenEye.ts); the other profiles leave it fresh. */
+  readonly eye: ScreenEye
 }
 
-export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false }
+export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE }
 /**
  * The mind of a caller that keeps none (`nextBreachInput`): underground it goes on the way it faces.
  * Found by the save test on economy's twist-aware park (seed 20261217): taking the cell it stood in as
@@ -473,21 +486,21 @@ function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
     .reduce((sum, a) => sum + a.rounds, 0)
 }
 
-/** The tour's next goal: the first relay still off or station with members waiting, in tour order; then the strongpoint. */
+/** The tour's next goal: the first relay still off, or while unarmed the first station (R116: a station gives the rifle, not people), in tour order; then the strongpoint. */
 function tourGoal(level: BreachLevel, b: BreachState): Goal {
   // R90: the way out is open once the relays it needs are on.
   const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
   if (doorOpen(level, b.relaysOn)) return strongpoint
   const needed = doorRelaysOf(level)
-  // R74: a relay is worth its hold when the way out needs it or it wakes a station with people waiting.
-  const wakes = (relay: RelayId): boolean =>
-    level.stations.some((s) => s.poweredBy === relay && (b.waiting.find((w) => w.station === s.cell)?.members.length ?? 0) > 0)
+  // R74: a relay is worth its hold when the way out needs it or, unarmed, it wakes a station on the tour (the rifle).
+  const onTour = (cell: SiteCell): boolean => level.tour.waypoints.some((w) => 'station' in w && w.station === cell)
+  const wakes = (relay: RelayId): boolean => !b.armed && level.stations.some((s) => s.poweredBy === relay && onTour(s.cell))
   for (const w of level.tour.waypoints) {
     if ('relay' in w) {
       if (b.relaysOn[w.relay] || !(needed.includes(w.relay) || wakes(w.relay))) continue
       const relay = level.relays.find((r) => r.id === w.relay)
       if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
-    } else if ((b.waiting.find((s) => s.station === w.station)?.members.length ?? 0) > 0) {
+    } else if (!b.armed && !refugeDark(level, b.relaysOn, w.station)) {
       return { at: cellCentreWorld(w.station, level.cellWorldMetres), why: 'station', cell: w.station }
     }
   }
@@ -709,7 +722,10 @@ export function nextBreachStep(
   const threatSince = threat ? (mind.threatSince >= 0 ? mind.threatSince : tick) : -1
   const downAt = b.player.underground === null || mind === NO_MEMORY ? null : (mind.downAt ?? cellOfWorld(b.player.at, level.cellWorldMetres))
   const emptySince = b.rounds > 0 ? -1 : mind.emptySince >= 0 ? mind.emptySince : tick
-  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed }
+  // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
+  const screen = profile === 'screen' && b.opening === null && b.phase === 'crossing'
+  const seen = screen ? look(act, mind.eye) : null
+  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye }
   const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
   // R27: a first-timer answers a threat only some time after it first sees it.
   const reacting = threat && tick - threatSince >= ticksOf(p.reactionSeconds)
@@ -734,7 +750,7 @@ export function nextBreachStep(
   const waitingFor = level.stations.flatMap((s) => (s.poweredBy !== undefined && !b.relaysOn[s.poweredBy] ? [s.poweredBy] : []))
   const power = b.armed || armory !== null || waitingFor.length === 0 ? undefined : Math.min(...waitingFor)
   const powerRelay = power === undefined ? undefined : level.relays.find((r) => r.id === power)
-  const goal = b.phase === 'contain' ? null : (armory ?? (powerRelay ? ({ at: powerRelay.box, why: 'relay', cell: powerRelay.cell } as const) : null) ?? tourGoal(level, b))
+  const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : (armory ?? (powerRelay ? ({ at: powerRelay.box, why: 'relay', cell: powerRelay.cell } as const) : null) ?? tourGoal(level, b))
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
@@ -766,7 +782,9 @@ export function nextBreachStep(
   // R87: a relay that has come on calls its packs to it. Every profile leaves on the horn and gets out
   // of their sight: into a refuge near by (and waits there), or away from the relay.
   const search = searchedNear(b)
-  if (search !== null) {
+  // R115: armed, a hold is a stand: the horn it sounded calls the pack to it, and it holds and fights there.
+  const standing = search !== null && b.rounds > 0 && goal !== null && goal.why === 'relay' && distance(search, goal.at) < 1 && (relayInReach(level, b)?.cell === goal.cell || atBox(level, b, goal.cell, goal.at))
+  if (search !== null && !standing) {
     if (b.player.inside !== null) return out(IDLE_INPUT)
     const refuge = nearestRefuge(level, b, stations, p, false)
     if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
@@ -790,6 +808,11 @@ export function nextBreachStep(
     const coming = target(level, b, false)
     if (coming) return out(shoot(act, coming, skill, p))
   }
+
+  // Round eight: the screen-only player holds use wherever the prompt shows, and only there.
+  const prompted = seen !== null ? relayInReach(level, b) : null
+  if (prompted) return out(holdUse(b, prompted.box))
+  if (seen !== null && 'stand' in seen.goal) return out(seen.goal.stand === 'map' ? { ...IDLE_INPUT, map: true } : { ...IDLE_INPUT, yawDelta: (2 * Math.PI) / (SCREEN_PLAYER.scanSeconds * TICK_HZ) })
 
   if (b.phase === 'contain' || goal === null) return out(contain(act, p))
 
@@ -829,6 +852,13 @@ export function nextBreachStep(
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65).
   return out(walkTo(level, b, goal, false, p, ...sneakRound(goal)))
+}
+
+/** Round eight: the screen-only player's goal for the walk, or null while it stands looking round or at the map. */
+function screenGoal(g: EyeGoal): Goal | null {
+  if (!('walk' in g)) return null
+  const why = g.walk.kind === 'beacon' ? 'relay' : g.walk.kind === 'station' || g.walk.kind === 'strongpoint' ? g.walk.kind : 'look'
+  return { at: g.walk.at, why, cell: g.walk.cell }
 }
 
 /**

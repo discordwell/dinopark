@@ -160,7 +160,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         ctx.stroke()
         // R88: a stop of the man's route that the circle covers on the paper but cannot show (it hid the
         // first leg, round five's replay) shows on the circle's rim in its direction, as its own mark.
-        for (const m of rimStops(map.route, at, { r, near, px0, py0, cx, cy })) rimMark(ctx, m.kind, m.x, m.y, ink * F.rimShare, F.noteLine)
+        for (const m of rimStops(map.route, at, { r, near, px0, py0, cx, cy })) rimMark(ctx, m.kind, m.x, m.y, m.ux, m.uy, ink * F.rimShare, F.noteLine)
       }
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
@@ -438,7 +438,7 @@ function notes(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: n
 
 /**
  * R88: the stops of the man's route that the circle covers on the paper but cannot show, each with its
- * place on the rim in its direction. A stop already done is not among them: its rim mark was the same
+ * place on the rim in its direction and that direction (`ux`, `uy`, out of the circle). A stop already done is not among them: its rim mark was the same
  * solid blot as a relay still to wake, and in round eight's thrill play it sent me back from the
  * station to the relay I had already woken.
  */
@@ -446,8 +446,8 @@ export function rimStops(
   route: MapView['route'],
   at: (x: number, y: number) => readonly [number, number],
   c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
-): { kind: MapView['route'][number]['kind']; x: number; y: number }[] {
-  const out: { kind: MapView['route'][number]['kind']; x: number; y: number }[] = []
+): { kind: MapView['route'][number]['kind']; x: number; y: number; ux: number; uy: number }[] {
+  const out: { kind: MapView['route'][number]['kind']; x: number; y: number; ux: number; uy: number }[] = []
   for (const stop of route) {
     if (stop.done) continue
     const [sx, sy] = at(stop.x, stop.y)
@@ -456,19 +456,44 @@ export function rimStops(
     const d = Math.hypot(dx, dy)
     const covered = Math.hypot(sx - c.cx, sy - c.cy) <= c.r
     if (d <= c.r || !covered) continue
-    out.push({ kind: stop.kind, x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r })
+    out.push({ kind: stop.kind, x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d })
   }
   return out
 }
 
-/** A stop of the man's route as a small copy of its own mark on the circle's rim, on paper so it reads over the line. */
-function rimMark(ctx: CanvasRenderingContext2D, kind: MapView['route'][number]['kind'], x: number, y: number, s: number, line: number): void {
+/**
+ * A stop of the man's route as a small copy of its own mark on the circle's rim, on paper so it reads
+ * over the line, behind an ink arrowhead on the rim pointing out of the circle (`ux`, `uy`) the way the
+ * stop lies: round nine's strangers read the bare rim mark as a place to walk to.
+ */
+function rimMark(ctx: CanvasRenderingContext2D, kind: MapView['route'][number]['kind'], x: number, y: number, ux: number, uy: number, s: number, line: number): void {
   const rings = kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : kind === 'station' ? [F.stationRing] : []
   const outer = s * (rings.at(-1) ?? F.relayMark)
+  // The mark just inside the rim, the arrowhead's base on the rim and its point beyond it.
+  const head = outer * F.rimArrow
+  const [mx, my] = [x - ux * (outer + line), y - uy * (outer + line)]
+  const arrow = () => {
+    ctx.beginPath()
+    ctx.moveTo(x + ux * head, y + uy * head)
+    ctx.lineTo(x - uy * outer, y + ux * outer)
+    ctx.lineTo(x + uy * outer, y - ux * outer)
+    ctx.closePath()
+  }
   ctx.fillStyle = F.paper
+  ctx.strokeStyle = F.paper
+  ctx.lineWidth = line * 2
+  ctx.lineJoin = 'round'
   ctx.beginPath()
-  ctx.arc(x, y, outer + line, 0, Math.PI * 2)
+  ctx.arc(mx, my, outer + line, 0, Math.PI * 2)
   ctx.fill()
+  arrow()
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = F.blue
+  arrow()
+  ctx.fill()
+  x = mx
+  y = my
   ctx.strokeStyle = F.blue
   ctx.fillStyle = F.blue
   ctx.lineWidth = line
@@ -547,11 +572,12 @@ export function paperHeading(at: (x: number, y: number) => readonly [number, num
 }
 
 /**
- * You: a red dot where you stand and a red needle `length` pixels long from it the way you face as the
- * paper draws it (`heading`), its blunt end on the dot and its point the way you face. Round seven's
- * wedge opened from the dot the way you face, and read as an arrowhead pointing back at the dot; of a
- * fan, a needle and a navigation chevron shot at ten headings, the needle was read right ten times in
- * ten (docs/proof/look/night/README.md, round eight). Outlined so it reads at the night's print (F11).
+ * You: a red dot where you stand and a red arrow `length` pixels long from it the way you face as the
+ * paper draws it (`heading`): a thin shaft from the dot and a head at the far end. Round seven's
+ * wedge opened from the dot the way you face, and read as an arrowhead pointing back at the dot; round
+ * eight's needle (wide at the dot, pointed at its far end) I read right ten times in ten, but both
+ * strangers through the test door read its fat end as the head (round nine). Outlined so it reads at
+ * the night's print (F11).
  */
 function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y: number, heading: (yaw: number) => readonly [number, number], yaw: number, length: number, line: number): void {
   const [hx, hy] = heading(yaw)
@@ -560,8 +586,12 @@ function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y
   const wedge = () => {
     ctx.beginPath()
     ctx.moveTo(...p(1, 0))
-    ctx.lineTo(...p(0, F.needleWidth / 2))
-    ctx.lineTo(...p(0, -F.needleWidth / 2))
+    ctx.lineTo(...p(F.headFrom, F.needleWidth / 2))
+    ctx.lineTo(...p(F.headFrom, F.shaftWidth / 2))
+    ctx.lineTo(...p(0, F.shaftWidth / 2))
+    ctx.lineTo(...p(0, -F.shaftWidth / 2))
+    ctx.lineTo(...p(F.headFrom, -F.shaftWidth / 2))
+    ctx.lineTo(...p(F.headFrom, -F.needleWidth / 2))
     ctx.closePath()
   }
   const dot = () => {
