@@ -8,7 +8,7 @@
  */
 import * as T from 'three'
 import type { MapNoteKind } from '../../contract/breach.ts'
-import type { MapGround, MapView } from '../../contract/view.ts'
+import type { FirstPersonView, MapGround, MapView } from '../../contract/view.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -28,8 +28,13 @@ export interface MapFace {
   attach(root: T.Object3D): void
   /** Draws `map` on the face; cheap when nothing shown has changed. */
   draw(map: MapView): void
-  /** R95(d): these places (site cells) pulse once, the next time the map is up. */
-  ask(waitingFor: readonly { readonly x: number; readonly y: number }[]): void
+  /**
+   * R95(d): the places a refused press waits for (site cells) pulse once, the next time the map is up. R126 (b):
+   * from a dead station, a line is inked from it to each, there until that relay is on.
+   */
+  ask(refused: NonNullable<FirstPersonView['refused']>): void
+  /** The face as drawn, before the coarser sheet, for the look tools. */
+  readonly canvas: HTMLCanvasElement
   dispose(): void
 }
 
@@ -63,6 +68,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   let shown = ''
   // R95(d): what a refused press waits for, and when (on the map's raised clock) its pulse began.
   let asked: { cells: readonly { readonly x: number; readonly y: number }[]; from: number | null } | null = null
+  // R126 (b): the dead stations asked at, each with the relay that wakes it.
+  const links: { from: { readonly x: number; readonly y: number }; to: { readonly x: number; readonly y: number } }[] = []
 
   // R42: the part of the builder's picture the park stands on, at the face's shape (`fitted`).
   let crop = { x: 0, y: 0, w: 1, h: 1 }
@@ -109,7 +116,9 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       const beat = asked?.from != null ? (map.raisedSeconds - asked.from) / F.pulseSeconds : null
       if (beat !== null && beat >= 1) asked = null
       const pulsing = asked && beat !== null && beat < 1 ? { cells: asked.cells, k: beat } : null
-      const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)]])
+      const dead = map.markers.filter((m) => m.kind === 'relay')
+      const inked = links.filter((l) => dead.some((m) => same(m, l.to)))
+      const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), inked.length, map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)]])
       if (key === shown) return
       shown = key
       ctx.fillStyle = F.paper
@@ -127,6 +136,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       notes(ctx, map, at, ink, F.noteLine)
       open?.('under')
       plan(ctx, map, at, ink, F.noteLine)
+      line(ctx, inked, at, ink, F.noteLine)
       if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink, F.noteLine)
       open?.('over')
       if (map.circle && grow > 0) {
@@ -150,6 +160,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         notes(ctx, map, at, ink / near, F.noteLine / near)
         held('under')
         plan(ctx, map, at, ink / near, F.noteLine / near, blot / near)
+        line(ctx, inked, at, ink / near, F.noteLine / near)
         if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
         held('over')
         ctx.restore()
@@ -165,9 +176,11 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
     },
-    ask(waitingFor) {
+    ask({ waitingFor, station }) {
       if (waitingFor.length > 0) asked = { cells: waitingFor, from: null }
+      if (station) for (const to of waitingFor) if (!links.some((l) => same(l.from, station) && same(l.to, to))) links.push({ from: station, to })
     },
+    canvas,
     dispose() {
       texture.dispose()
       material.dispose()
@@ -176,6 +189,24 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
 }
 
 /** R95(d): a ring in the route's ink round each place, growing from a relay's blot and fading as `k` goes 0 to 1. */
+const same = (a: { readonly x: number; readonly y: number }, b: { readonly x: number; readonly y: number }): boolean => Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6
+
+/** R126 (b): a dashed blue line from each dead station asked at to the relay that wakes it. */
+function line(ctx: CanvasRenderingContext2D, links: readonly { readonly from: { readonly x: number; readonly y: number }; readonly to: { readonly x: number; readonly y: number } }[], at: (x: number, y: number) => readonly [number, number], s: number, note: number): void {
+  if (links.length === 0) return
+  ctx.save()
+  ctx.strokeStyle = F.blue
+  ctx.lineWidth = note * F.routeLine
+  ctx.setLineDash([s * F.linkDash, s * F.linkDash])
+  ctx.beginPath()
+  for (const { from, to } of links) {
+    ctx.moveTo(...at(from.x, from.y))
+    ctx.lineTo(...at(to.x, to.y))
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
 function pulse(ctx: CanvasRenderingContext2D, cells: readonly { readonly x: number; readonly y: number }[], k: number, at: (x: number, y: number) => readonly [number, number], s: number, note: number): void {
   ctx.save()
   ctx.strokeStyle = F.blue
@@ -317,7 +348,17 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
     const h = s * F.digitCells
     const marks = [...errands.map((e) => ({ at: e.at, r: errand })), ...stops.map((stop) => ({ at: stop.at, r: reach(stop.kind) })), ...(wake ? [{ at: wake, r: reach('station') }] : [])]
     const spots = numberSpots(errands, marks, { w: h * DIGIT_WIDTH, h }, errand + s * F.digitGap)
-    errands.forEach(({ board }, i) => digit(ctx, board, spots[i]![0], spots[i]![1], h))
+    errands.forEach(({ board, done }, i) => {
+      const [x, y] = spots[i]!
+      digit(ctx, board, x, y, h)
+      // Round eleven (stranger E, sprawling-159: "the map's printed numbers stay the same after relays are done"): a
+      // done errand's number is struck through, as he crosses off a list.
+      if (done) {
+        const w = h * DIGIT_WIDTH * (1 + 1.25 * (String(board).length - 1))
+        ctx.moveTo(x + h * DIGIT_WIDTH - w - h * 0.2, y + h * 0.6)
+        ctx.lineTo(x + h * DIGIT_WIDTH + h * 0.2, y + h * 0.4)
+      }
+    })
   }
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
@@ -325,8 +366,14 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
     for (const e of errands) {
       const [x, y] = e.at
       if (e.done) {
+        // Round eleven: crossed out, an X through its hollow ring.
         ctx.moveTo(x + errand, y)
         ctx.arc(x, y, errand, 0, Math.PI * 2)
+        const d = errand * F.crossOut
+        ctx.moveTo(x - d, y - d)
+        ctx.lineTo(x + d, y + d)
+        ctx.moveTo(x + d, y - d)
+        ctx.lineTo(x - d, y + d)
       }
     }
     stops.forEach((stop, i) => {
@@ -335,6 +382,17 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
       for (const r of rings) {
         ctx.moveTo(x + s * r, y)
         ctx.arc(x, y, s * r, 0, Math.PI * 2)
+      }
+      // Round eleven (stranger F: "draw where the night ends on the map so the errands lead somewhere"): the way out
+      // is the strongpoint's H, the letter on its pad, inside its double ring.
+      if (stop.kind === 'goal') {
+        const [hw, hh] = [s * F.goalRing * F.goalH * DIGIT_WIDTH, s * F.goalRing * F.goalH]
+        ctx.moveTo(x - hw / 2, y - hh / 2)
+        ctx.lineTo(x - hw / 2, y + hh / 2)
+        ctx.moveTo(x + hw / 2, y - hh / 2)
+        ctx.lineTo(x + hw / 2, y + hh / 2)
+        ctx.moveTo(x - hw / 2, y)
+        ctx.lineTo(x + hw / 2, y)
       }
       // A relay already woken is its blot's ring, hollow: in round eight's play its solid blot read as one still to wake.
       if (stop.kind === 'relay' && stop.done) {
@@ -357,10 +415,19 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const asides = (): void => {
     ctx.beginPath()
     for (const stop of map.route) if (stop.done) ticked(...at(stop.x, stop.y), stop.kind)
-    for (const e of errands) {
-      if (!e.done) continue
-      const d = errand * Math.SQRT1_2 + s * F.tickGap
-      tick(ctx, e.at[0] + d, e.at[1] - d, s * F.tickCells)
+
+  }
+  // Round eleven (04 section 7): what the night supplied, which the player did not build, a hut in the same ink:
+  // a square under a roof.
+  const supplied = (): void => {
+    ctx.beginPath()
+    const h = s * F.suppliedCells
+    for (const p of map.supplied) {
+      const [x, y] = at(p.x, p.y)
+      ctx.rect(x - h / 2, y - h / 4, h, (h * 3) / 4)
+      ctx.moveTo(x - (h * 2) / 3, y - h / 4)
+      ctx.lineTo(x, y - (h * 3) / 4)
+      ctx.lineTo(x + (h * 2) / 3, y - h / 4)
     }
   }
   // Over the blots, so a station beside an errand still shows its ring and tick.
@@ -418,6 +485,9 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.lineWidth = line
   ctx.lineWidth = line * F.clawLine
   packs()
+  ctx.stroke()
+  ctx.lineWidth = line
+  supplied()
   ctx.stroke()
   ctx.restore()
 }

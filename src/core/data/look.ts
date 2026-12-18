@@ -388,6 +388,8 @@ export const MAP_FACE = {
    * its strokes are `noteLine` pixels of the face, about two pixels of the night's print as the map is held.
    */
   noteCells: 1.1,
+  /** Round eleven: a refuge the night supplied (MapView.supplied), a hut in blue ink this many blue-ink notes across. */
+  suppliedCells: 0.9,
   noteMin: 8,
   noteLine: 6,
   /**
@@ -403,9 +405,15 @@ export const MAP_FACE = {
   /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
   stationRing: 1.2,
   goalRing: 1.5,
+  /** Round eleven: the strongpoint's H inside its inner ring, this share of the ring's radius tall. */
+  goalH: 1.1,
+  /** Round eleven: a done errand crossed out, the X's arms reaching this share of its ring's radius from its centre. */
+  crossOut: 1.4,
   ringGap: 0.45,
   /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
   pulseSeconds: 1.2,
+  /** R126 (b): the line inked from a dead station asked at to the relay that wakes it, dashes and gaps this many notes long. */
+  linkDash: 0.6,
   pulseGrow: 2.5,
   /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
   relayMark: 1.3,
@@ -600,9 +608,11 @@ export const DECK_LAMPS = {
  * `nearMetres`, when you fire, throw, hold E or the headline comes. They move there over about
  * `seconds` (the screen eases them). Lane/actors round two ("the rifle and flare cover the bottom middle
  * of the frame, where the bite and the hit play"): while the opening's grab and bite play and a member
- * takes a hit for you, they sink `stagedDrop` metres, out of the frame.
+ * takes a hit for you, they sink `stagedDrop` metres, out of the frame. Round eleven (R121, R122; three
+ * strangers did not notice they were armed): the first rifle comes up into the frame from `armFrom` metres
+ * below, at the ready, and the hands work it (its 'reload' clip) for `armSeconds`, the clip's length.
  */
-export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5 } as const
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armFrom: 0.5, armSeconds: 1.64 } as const
 
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const
@@ -829,3 +839,15 @@ export const BODY_ROOM = { marginMetres: 0.45 } as const
  * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
  */
 export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const
+
+/**
+ * Round eleven, R126 (c): "whatever blocks a walk is drawn and lit by the torch at arm's length" (strangers E and
+ * F: hands up against a fence nothing named, exposed-042, breach-f 190; slid inside a dome wall, breach-f 175).
+ * The check (tools/look/blocks.ts): stand the walker against every collider that blocks a walk, every
+ * `stepMetres` of its outline, wherever the rules let it stand there (clear of every collider by PLAYER.radius);
+ * at each of `heights` metres a ray toward the collider must meet a drawn front face within `reachMetres` of
+ * the collider's face. A ray that meets nothing, or meets it beyond, is a block nothing draws; a ray that
+ * starts inside drawn geometry meets only back faces, so a collider inside a drawn wall fails too. Water is
+ * left out: it stops a walk on the cells its tiles are drawn on, and is seen, not met.
+ */
+export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.5], reachMetres: 0.4 } as const
