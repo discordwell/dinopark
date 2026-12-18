@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
-import { DAY, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { BRIDGE, DAY, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { act, type Action, type Refusal } from './actions.ts'
 import { runDay, sirensOf, type Siren } from './day.ts'
 import { preview } from './hand.ts'
-import { KIND, N, cellOf, doorOf, isLane, isPath, newFbPark, penEnds, type FbPark } from './park.ts'
+import { KIND, N, cellOf, doorOf, isLane, isPath, maxXOf, newFbPark, penEnds, type FbPark } from './park.ts'
 import { playGame } from './play.ts'
 import { readPark } from './rules.ts'
 
@@ -266,7 +266,7 @@ describe('a day (04 3.10 and 5)', () => {
   })
 })
 
-describe('a near miss (proposal (b), off while NEAR_MISS.share is 0)', () => {
+describe('a near miss (R127 (1): a day late for the fee, with the bridge\'s early columns)', () => {
   /** Four gallimimus on a flat Seed site: 48 + 24 + 12 + 12 = 96 guests against a demand of 100. */
   const nearly = (): FbPark => {
     let p = park(0)
@@ -276,30 +276,46 @@ describe('a near miss (proposal (b), off while NEAR_MISS.share is 0)', () => {
   }
   const toDeadline = (p: FbPark) => {
     let out = runDay(p)
-    while (out.report.verdict === 'running') out = runDay(out.park)
+    while (out.report.verdict === 'running' && !out.report.late) out = runDay(out.park)
     return out
+  }
+  const withShare = <T>(share: number, f: () => T): T => {
+    const saved = { ...NEAR_MISS }
+    Object.assign(NEAR_MISS, { share })
+    try { return f() } finally { Object.assign(NEAR_MISS, saved) }
   }
 
   it('is a bridge as 04 has it while the rule is off', () => {
     const p = nearly()
     expect(readPark(p).counted).toBe(96)
-    expect(toDeadline(p).report.verdict).toBe('bridge')
+    expect(withShare(0, () => toDeadline(p)).report.verdict).toBe('bridge')
   })
 
-  it('is met a day late for the fee when within the share', () => {
-    const p = nearly()
-    const saved = { ...NEAR_MISS }
-    Object.assign(NEAR_MISS, { share: 0.1 })
-    try {
-      const out = toDeadline(p)
-      expect(out.report.verdict).toBe('met')
-      expect(out.park.round).toBe(1)
-      expect(out.park.record[0]).toMatchObject({ round: 0, met: true, firstDeadline: false, bridged: false })
-      Object.assign(NEAR_MISS, { share: 0.03 })
-      expect(toDeadline(p).report.verdict).toBe('bridge')
-    } finally {
-      Object.assign(NEAR_MISS, saved)
-    }
+  it('runs one day late with the bridge\'s columns open, then is met for the fee', () => {
+    withShare(0.1, () => {
+      const p = nearly()
+      const due = toDeadline(p)
+      expect(due.report).toMatchObject({ verdict: 'running', late: true })
+      expect(due.park).toMatchObject({ round: 0, late: true, bridged: false, deadline: due.report.day + 1 })
+      expect(maxXOf(due.park)).toBe(ROUNDS[0]!.maxX + BRIDGE.columns)
+      const next = runDay(due.park)
+      expect(next.report.verdict).toBe('met')
+      expect(next.park.round).toBe(1)
+      expect(next.park.record[0]).toMatchObject({ round: 0, met: true, firstDeadline: false, bridged: false, late: true })
+      const free = withShare(0.1, () => { Object.assign(NEAR_MISS, { feeM: 0 }); return runDay(due.park) })
+      expect(free.park.cashM - next.park.cashM).toBeCloseTo(NEAR_MISS.feeM)
+      expect(withShare(0.03, () => toDeadline(p)).report.verdict).toBe('bridge')
+    })
+  })
+
+  it('goes to the bridge after all when the day late falls short by more', () => {
+    withShare(0.1, () => {
+      const due = toDeadline(nearly())
+      const sold = ok(due.park, { type: 'sell', id: due.park.pens[0]!.id })
+      const out = runDay(sold)
+      expect(out.report.verdict).toBe('bridge')
+      expect(out.park).toMatchObject({ round: 0, late: false, bridged: true })
+    })
   })
 })
 

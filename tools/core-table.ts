@@ -58,7 +58,7 @@ const [lo, hi] = arg('seeds', '1-200').split('-').map(Number) as [number, number
 const goals = Number(arg('goals', '1'))
 const slipArg = arg('slips', '0')
 const slipShare = slipArg === 'people' ? FB_PLAYERS.peopleSlipShare : Number(slipArg)
-const jobs = Math.max(1, Math.min(4, Number(arg('jobs', '1'))))
+const jobs = Math.max(1, Math.min(3, Number(arg("jobs", "1"))))
 // Tool only: scale the demands in this process's copy of the table.
 // For sweeps only: FB_ROUNDS='[{"guests":1000,"maxX":19},...]' patches the round table in this process and its children.
 const patch = JSON.parse(process.env.FB_ROUNDS ?? '[]') as Partial<FbRound>[]

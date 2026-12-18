@@ -53,6 +53,11 @@ export interface DayReport {
   readonly breakouts: readonly Breakout[]
   /** What the day's end decided about the round. */
   readonly verdict: 'met' | 'running' | 'bridge' | 'missed'
+  /**
+   * The deadline fell short by under NEAR_MISS.share (R127 (1)): the round runs one day late, with the
+   * bridge's early columns, and is met at that day's end for NEAR_MISS.feeM. The verdict is 'running'.
+   */
+  readonly late: boolean
 }
 
 /** The chance a pen breaks out today (04 3.4, 3.10, 6 s.4). */
@@ -110,7 +115,7 @@ export function sirensOf(park: FbPark): Siren[] {
     if (roll >= breakoutChance(park, r.pen.id, r.kept)) continue
     out.push({ pen: r.pen.id, answers: answersFor(park, r.pen) })
   }
-  const firstDay = !park.bridged && day === park.deadline - ROUNDS[park.round]!.days + 1
+  const firstDay = !park.bridged && !park.late && day === park.deadline - ROUNDS[park.round]!.days + 1
   if (!out.length && pens.length && park.round === DAY.firstSirenRound && firstDay) {
     let top = pens[0]!, topChance = -1
     for (const r of pens) {
@@ -142,30 +147,43 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   for (const b of breakouts) draft.breakouts.push({ ...b, day, round: park.round })
   const target = ROUNDS[park.round]!
   const met = reading.counted >= target.guests
+  // R127 (1): short by under NEAR_MISS.share of the demand, with the Act met (off while the share is 0).
+  const nearly = NEAR_MISS.share > 0 && reading.breaches.length === 0 && reading.counted >= target.guests * (1 - NEAR_MISS.share)
   let verdict: DayReport['verdict'] = 'running'
+  let late = false
   let next: FbPark = draft
-  // A near miss on the first deadline is met a day late for a fee (NEAR_MISS; off while its share is 0).
-  const near = !met && !park.bridged && day >= park.deadline && reading.breaches.length === 0 && reading.counted >= target.guests * (1 - NEAR_MISS.share) && NEAR_MISS.share > 0
-  if (near) {
-    verdict = 'met' // a day late: the record says it was not the first deadline
-    draft.cashM -= NEAR_MISS.feeM
-    draft.day = day + 1
-    draft.record.push({ round: park.round, firstDeadline: false, met: true, bridged: false, day: day + 1, guests: reading.counted })
-    next = openNextRound(draft, park.grantShare)
+  const record = (firstDeadline: boolean, ok: boolean): void => {
+    draft.record.push({ round: park.round, firstDeadline, met: ok, bridged: park.bridged, late: park.late, day, guests: reading.counted })
+  }
+  const bridge = (): void => {
+    verdict = 'bridge'
+    draft.bridged = true
+    draft.late = false
+    draft.deadline = day + BRIDGE.days
+    draft.cashM += BRIDGE.loanM
+    draft.grantShare = park.grantShare * BRIDGE.nextGrantShare
+  }
+  if (park.late) {
+    // The day late: met for the fee while still within the near miss, else the bridge as any miss.
+    if (met || nearly) {
+      verdict = 'met'
+      draft.cashM -= NEAR_MISS.feeM
+      record(false, true)
+      next = openNextRound(draft, park.grantShare)
+    } else bridge()
   } else if (met || day >= park.deadline) {
     if (met || park.bridged) {
       verdict = met ? 'met' : 'missed'
-      draft.record.push({ round: park.round, firstDeadline: met && !park.bridged, met, bridged: park.bridged, day, guests: reading.counted })
+      record(met && !park.bridged, met)
       next = openNextRound(draft, met ? park.grantShare : BRIDGE.secondMissGrantShare)
-    } else {
-      verdict = 'bridge'
-      draft.bridged = true
-      draft.deadline = park.deadline + BRIDGE.days
-      draft.cashM += BRIDGE.loanM
-      draft.grantShare = park.grantShare * BRIDGE.nextGrantShare
-    }
+    } else if (nearly) {
+      // One more day, with the bridge's early columns open (R127 (1)); the verdict waits for its end.
+      late = true
+      draft.late = true
+      draft.deadline = day + 1
+    } else bridge()
   }
-  return { park: next, report: { day, guests: reading.guests, counted: reading.counted, takingsM, upkeepM, breakouts, verdict } }
+  return { park: next, report: { day, guests: reading.guests, counted: reading.counted, takingsM, upkeepM, breakouts, verdict, late } }
 }
 
 /** Opens the next round, or ends the build after the IPO. */
@@ -179,6 +197,7 @@ function openNextRound(park: FbPark, grantShare: number): FbPark {
     cashM: park.cashM + spec.grantM * grantShare,
     deadline: park.day + spec.days,
     bridged: false,
+    late: false,
     grantShare: 1,
   }
   return round === STAR_ROUND.kept ? layLanesForStandingPens(opened) : opened

@@ -132,9 +132,10 @@ export const DAY = {
   stunStepShare: 1.5,
   /**
    * R118 (2): lethal rounds kill the animal and the lab breeds its replacement at this share of its price.
-   * Stun is then the cheaper answer near a team and lethal the cheaper far off for a cheap animal. [guess]
+   * R127 (2): 0.075 (was 0.25, where lethal was never the cheaper answer): stun is the cheaper near a
+   * team, lethal far off or for a cheap animal, in about a fifth to a third of breakouts. [tuned]
    */
-  lethalReplaceShare: 0.25,
+  lethalReplaceShare: 0.075,
   /** The round whose first day always sounds one siren (builder, 08:58Z; the old r48): Series A, the first round with keepers. [ruling asked] */
   firstSirenRound: 1,
 } as const

@@ -52,6 +52,8 @@ export interface RoundRecord {
   readonly met: boolean
   /** It went to the bridge before it was decided. */
   readonly bridged: boolean
+  /** Met a day late, for the near miss's fee (NEAR_MISS): not the first deadline, and no bridge. */
+  readonly late: boolean
   readonly day: number
   readonly guests: number
 }
@@ -91,6 +93,11 @@ export interface FbPark {
   /** The day by whose end the round's demand is due. */
   readonly deadline: number
   readonly bridged: boolean
+  /**
+   * The round fell short by under NEAR_MISS.share on its deadline and runs one day late (R127 (1)):
+   * at that day's end it is met for the fee, or, short by more, goes to the bridge.
+   */
+  readonly late: boolean
   /** The share of the next round's grant this round has earned (bridges cut it). */
   readonly grantShare: number
   readonly nextId: number
@@ -158,10 +165,12 @@ export function ringOf(corner: number, side: number): number[] {
   return out
 }
 
-/** The last open column: the round's parcel, and during a bridge the bridge's strip beyond it (BRIDGE.columns). */
-export const maxXOf = (park: Pick<FbPark, 'round' | 'bridged'>): number =>
-  Math.min(W - 1, (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX + (park.bridged ? BRIDGE.columns : 0))
-export const inParcel = (park: Pick<FbPark, 'round' | 'bridged'>, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
+/** What the parcel's edge depends on: the round, and a bridge or a day late. */
+export type ParcelOf = Pick<FbPark, 'round' | 'bridged' | 'late'>
+/** The last open column: the round's parcel, and during a bridge or a day late (R127 (1)) the bridge's strip beyond it (BRIDGE.columns). */
+export const maxXOf = (park: ParcelOf): number =>
+  Math.min(W - 1, (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX + (park.bridged || park.late ? BRIDGE.columns : 0))
+export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
 
 export const isPath = (k: number): boolean => k === KIND.path || k === KIND.under
 export const isLane = (k: number): boolean => k === KIND.lane || k === KIND.under
@@ -259,6 +268,7 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     round: 0,
     deadline: seed.days,
     bridged: false,
+    late: false,
     grantShare: 1,
     nextId: 2,
     record: [],
