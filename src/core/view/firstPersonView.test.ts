@@ -376,8 +376,8 @@ describe('the breach world', () => {
 
   // R121 (gameplay's round nine): "a rack once taken is empty for the rest of the night and looks it". Round ten drew
   // every lit station stocked whatever was left in its rack. Round sixteen (the kit's night core): the rack's rounds are
-  // brass on it through the window, one for each round up to the kit's sixteen, none once taken.
-  test('R121: a lit station shows its rack\'s rounds as brass through its window, none once the rack is drawn to nothing', () => {
+  // brass on it through the glass, one for each round up to the kit's sixteen, none once taken.
+  test('R121: a lit station shows its rack\'s rounds as brass through its glass, none once the rack is drawn to nothing', () => {
     const st = act.breach.waiting.find((w) => w.members.includes(memberId(2)))!.station
     const rounds = level.stations.find((s) => s.cell === st)!.rounds
     const variant = (patch: Partial<BreachAct['breach']>) => keyed(breachView(withBreach(patch), []), `station:${st}`)?.variant

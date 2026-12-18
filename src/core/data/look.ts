@@ -332,16 +332,16 @@ export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, boardSeconds: 3.5
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
  * (src/game/fp/brass.ts), the only ammunition display, up in full while armed. Drawn in the night print's own pixels
- * (NIGHT_PRINT.rows high) so it reads at 320 x 180: each cartridge `width` by `height` (a copper tip of `tip` rows over
- * a brass case and a dark rim), `gap` apart, in groups of `group` set `groupGap` apart so twelve count at a glance as
- * four threes; a row holds `perRow` and a rifle that holds more stacks rows `rowGap` apart. A spent round leaves its
- * place as a dim outline. The row lies on a dark plate (`plate` opacity, `pad` pixels round) so it reads in the dark
- * and under the torch, its bottom `bottom` print pixels above the frame's. A dry trigger rings the empty places red
- * for BREACH_HUD.ammoSeconds.
+ * (NIGHT_PRINT.rows high) so it reads at 320 x 180. Round sixteen: each place is the kit's rifleRound, `width` by
+ * `height` (pointed brass for a round, a hollow spent case for one gone), `gap` apart, in groups of `group` set
+ * `groupGap` apart as the kit's proof and the rack's shelf count them, fours; a row holds `perRow` and a rifle that
+ * holds more stacks rows `rowGap` apart. The row lies on a dark plate (`plate` opacity, `pad` pixels round) so it
+ * reads in the dark and under the torch, its bottom `bottom` print pixels above the frame's. A dry trigger rings the
+ * spent cases red (`dry`) for BREACH_HUD.ammoSeconds; `case` is the kit's dark case behind every round, left dark.
  */
 export const BRASS = {
-  perRow: 12, group: 3, width: 3, height: 9, tip: 2, gap: 2, groupGap: 5, rowGap: 3, pad: 2, plate: 0.72, bottom: 5,
-  tipColour: '#c0703a', caseColour: '#e0b040', shineColour: '#fbe08a', rimColour: '#7a5418', emptyColour: 'rgba(220,228,226,.3)',
+  perRow: 12, group: 4, width: 5, height: 13, gap: 1, groupGap: 3, rowGap: 2, pad: 2, plate: 0.72, bottom: 5,
+  dry: '#ff1506', case: '#091217',
 } as const
 
 /**
