@@ -101,9 +101,12 @@ export const LEVEL_WORLD = {
    * (building.strongpoint), its doorway `doorWidth` wide toward its door. An open pen gate (gate.pen,
    * `open`) collides its two leaves and hanging arm: its full span less the passage |X| <
    * `openGate.passageHalfWidth` m, from `openGate.fromMetres` inside the fence to `toMetres` outside it.
+   * The dome's doorway is 2 m each side (drawn 1.7): the walking grid (1 m cells, clear by the agent's
+   * radius from every point of a cell) closed 1.7 and sealed the careful park's spare center, so the
+   * scripted player who went in for a save never came out (careful seed 13, round seven).
    */
   domeSegments: 24,
-  centerDoorHalfWidth: 1.7,
+  centerDoorHalfWidth: 2,
   openGate: { passageHalfWidth: 0.85, fromMetres: 3.1, toMetres: 3 },
   /**
    * Look's ask of 2026-12-18 01:06Z: what stands at a viewing point is solid where it is drawn. A
