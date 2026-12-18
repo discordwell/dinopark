@@ -529,10 +529,18 @@ export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
  * Round nine, stranger A (marks.ts glyphs): the white bolt beside a relay's diamond, `boltGap` frame pixels
- * off it, each of its squares the diamond's height over `boltPerDiamond`, at `bolt` of the mark's value;
+ * off it, each of its squares the diamond's height over `boltPerDiamond` and at most `boltCellMax` (round ten: up
+ * close it was cut off by the top of the frame), at `bolt` of the mark's value;
  * the lintel over a staffed station's panes at `lintel` of theirs.
  */
-export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, bolt: 0.9, lintel: 0.8 } as const
+/**
+ * Round ten: a relay's diamond sits on its beacon's mast top (marker.relay, 11 m), far over the box at night;
+ * within `reach` metres, `dots` dim red points (`value` of full) run down the mast from it to `baseY`, the
+ * box's top, when the drop is more than `minDrop` metres, so the mark and the box read as one thing.
+ */
+export const MARK_MAST = { reach: 90, dots: 4, value: 0.5, baseY: 1.3, minDrop: 3 } as const
+
+export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, boltCellMax: 2, bolt: 0.9, lintel: 0.8 } as const
 
 /**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
