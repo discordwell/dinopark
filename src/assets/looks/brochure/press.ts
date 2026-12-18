@@ -92,6 +92,17 @@ function printShop(night: boolean) {
         #endif
         local=position;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+        #ifndef NIGHT
+          // The enamel plate sits across the lintel. Read it upright from any
+          // of the four gate orientations, growing only at map distance.
+          if (paint.w==${tile.gateSign}. || paint.w==${tile.number}.) {
+            vec4 foot=viewMatrix*transform*vec4(0.,3.1,0.,1.);
+            float scale=clamp(.0095/projectionMatrix[1][1],1.,2.6);
+            foot.xy+=vec2(position.x,position.y-3.1)*scale;
+            foot.z+=2.1;
+            gl_Position=projectionMatrix*foot;
+          }
+        #endif
         // Walked scenes can lay paths and paddocks at the same grade as the meadow.
         if(paint.w==2.) {
           #ifdef NIGHT
@@ -157,24 +168,8 @@ function printShop(night: boolean) {
           if(decal.a<.47)discard;
           base=decal.rgb;
         }
-        if(kind==14) {
-          base=texture2D(pen,printUV).rgb;
-          vec2 offset=vec2(printUV.x,1.-printUV.y)*512.-vec2(383.,381.);
-          // Match the brush angle on the painted tile (plates.ts).
-          vec2 id=mat2(.89605,.44395,-.44395,.89605)*offset/vec2(74.,89.);
-          float lod=clamp(log2(67.*length(fwidth(id))),0.,2.);
-          if(all(lessThan(abs(id),vec2(.5)))) {
-            float digit=floor(255.*(id.x<0.?ink.r:ink.g)+.5);
-            vec2 start=vec2(525.+53.*mod(digit,5.),807.+99.*floor(digit/5.));
-            vec2 coords=start+vec2(2.,5.)+vec2(49.,89.)*vec2(fract(id.x*2.),id.y+.5);
-            // Reuse the gate lettering as a stencil directly on grass.
-            // A slightly offset paper undercoat separates the dark numerals.
-            vec2 uv=vec2(coords.x,1024.-coords.y)/1024.;
-            float under=textureLod(sheet,uv+vec2(-1.,4.)/1024.,lod).r;
-            float paint=textureLod(sheet,uv,lod).r;
-            base=mix(base,vec3(1.,.97,.81),1.-smoothstep(.08,.96,under));
-            base=mix(base,vec3(.04,.23,.26),1.-smoothstep(.08,.96,paint));
-          }
+        if(kind==${tile.paddock}) {
+          base+=.38*(texture2D(pen,world.xz/24.).r-.502);
         }
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit}) {
           base=texture2D(lawn,world.xz/12.).rgb;
@@ -240,7 +235,7 @@ function printShop(night: boolean) {
           }
           vec3 tint=n.y>.77 ? vec3(1.) : dot(n,sun)>.24 ?
             vec3(.99,.98,.95) : vec3(.77,.84,.89);
-          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12)?vec3(1.):tint),1.);
+          gl_FragColor=vec4(base*((kind==1||kind==7||kind==5||kind==12||kind==${tile.gateSign})?vec3(1.):tint),1.);
         #else
           vec3 ray=world-cameraPosition;
           float distanceToEye=length(ray);
