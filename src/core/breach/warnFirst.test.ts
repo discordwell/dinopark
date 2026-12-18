@@ -40,7 +40,7 @@ function play(lvl: BreachLevel, over: Partial<AnimalTickInput>, seconds: number,
   }
   const out: AnimalTickResult[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
-    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...(t === 0 ? {} : { shotHit: null, shotFrom: null, noises: [], companion: null }), ...each(t) })
+    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...(t === 0 ? {} : { shotHit: null, shotFrom: null, noises: [] }), ...each(t) })
     out.push(r)
     i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
   }
