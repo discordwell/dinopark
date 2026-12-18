@@ -152,6 +152,30 @@ describe('stations (r83)', () => {
   })
 })
 
+describe('R91 with R74: waking in a station whose power came on since the save', () => {
+  // Found in round seven: twist-aware seed 5's first-timer saved in the south station while it waited
+  // for its relay, switched the relay on, died, and woke in the station with Marsh still waiting there
+  // for the rest of the night: nothing walks into a station it already stands in.
+  it('you wake in a lit station and are given what walking in gives: the member waiting, a full rifle', () => {
+    const powered: BreachLevel = { ...level, stations: level.stations.map((s) => ({ ...s, poweredBy: relayId(0) })) }
+    const inDark = breachOf(play(startAct(powered, { rounds: 3, flares: 0 }), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ).state)
+    expect(inDark.breach.save.at).toBe(cell(10, 10))
+    expect(inDark.breach.withYou).toEqual([])
+    // The relay comes on elsewhere (R91 keeps it on through the death); then a blow alone.
+    const switched = { ...inDark, breach: { ...inDark.breach, relaysOn: [true], relayProgress: [HOLDS.leadSeconds] } }
+    animals.queued = [[{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }]]
+    const woke = step(switched, IDLE_INPUT)
+    const b = breachOf(woke.state).breach
+    expect(woke.events).toContainEqual({ kind: 'reloaded', at: cell(10, 10), armed: false })
+    expect(b.relaysOn).toEqual([true])
+    expect(b.withYou).toEqual([memberId(2)])
+    expect(b.rounds).toBe(AMMO.stationRounds)
+    expect(woke.events).toContainEqual({ kind: 'memberJoined', member: memberId(2), station: cell(10, 10) })
+    // The save is now the lit station's, with Dana in it.
+    expect(b.save.snapshot.withYou).toEqual([memberId(2)])
+  })
+})
+
 describe('the detail as lives (r84 to r87, R12)', () => {
   it('r86, R12, R80: alone before any station, a hit reloads you outside the bunker door with what you had there', () => {
     const alone = startAct()

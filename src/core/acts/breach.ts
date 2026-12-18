@@ -190,7 +190,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
     const newlyFed = (back.fed ?? []).find((f) => !(hit.state.fed ?? []).includes(f))
     if (newlyFed !== undefined) events.push({ kind: 'fed', by: newlyFed.by, seconds: SECOND_DEATH.fedSeconds })
-    return { ok: true, state: { ...act, breach: back }, events }
+    // R91 with R74: power switched on since a save made in a station that waited for it stays on, so
+    // you wake in a lit station and are given what walking in gives: its people, its locker (found in
+    // round seven: twist-aware seed 5's first-timer woke in the south station after its relay came on,
+    // and Marsh, waiting there, never came out, for the rest of the night).
+    const at = back.save.at
+    const lit = at !== 'door' && back.player.inside === at && refugeDark(level, back.save.snapshot.relaysOn, at) && !refugeDark(level, back.relaysOn, at)
+    return { ok: true, state: { ...act, breach: lit ? enterStation(level, back, at, events) : back }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
   b = hit.state
