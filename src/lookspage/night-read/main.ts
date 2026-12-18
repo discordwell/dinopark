@@ -15,7 +15,7 @@ else {
   const chapters = Object.keys(groups)
   const page = document.querySelector('main')!
   const [chaptersBar, controls] = document.querySelectorAll('nav')
-  let index = 0, range = 0, pool = false
+  let index = 0, range = 1, pool = true
   function button(bar: HTMLElement, label: string, pressed: boolean, action: () => void) {
     const b = document.createElement('button')
     b.textContent = label
@@ -23,7 +23,10 @@ else {
     b.onclick = () => { action(); show() }
     bar.append(b)
   }
-  function select(i: number) { index = (i + chapters.length) % chapters.length; range = 0 }
+  function select(i: number) {
+    index = (i + chapters.length) % chapters.length
+    range = index === 0 || chapters[index] === '05  Panes' ? 1 : 0
+  }
   function show() {
     const ids = groups[chapters[index]!]!
     const steps = distances(ids[0]!)
