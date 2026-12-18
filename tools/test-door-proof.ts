@@ -183,8 +183,9 @@ async function placeByClick(page: Page, command: BuilderCommand): Promise<void> 
   if (cell === null) throw new Error(`cannot click ${command.kind}`)
   const at = await aim(page, cell)
   await page.mouse.click(at.x, at.y)
-  await step(page, 0)
-  await step(page, 0)
+  // Between days a change goes to the console as a rebuild, applied on the next tick.
+  await step(page, TICK)
+  await step(page, TICK)
   await page.keyboard.press('Escape')
   await step(page, 0)
   check(JSON.stringify((await game(page)).park) !== before, `a click placed ${command.kind} at (${cellX(cell)}, ${cellY(cell)})`)
