@@ -329,7 +329,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           }
           night?.update(scene, now, until)
           // Round three: a raptor crouched to leap tells, once, where it crouches.
-          if (!scene.solo || scene.solo === 'calls') {
+          {
             const now2 = new Set<string>()
             for (const a of scene.animals) {
               if (!a.crouching || !a.key) continue
