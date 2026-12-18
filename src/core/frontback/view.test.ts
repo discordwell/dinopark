@@ -124,6 +124,40 @@ describe('the park at the cut', () => {
     }
     expect(cut.buildings.some((b) => b.kind === 'station')).toBe(true)
   })
+
+  it('gives each pen what it has and lacks: seen, kept, hungry', () => {
+    for (const seed of [2, 3]) {
+      const cut = cutOf(playGame(seed, 'follower').park)
+      for (const p of cut.pens) {
+        expect(p.stars >= 1, `${seed} ${p.name}`).toBe(p.seen)
+        expect(p.stars >= 2, `${seed} ${p.name}`).toBe(p.kept)
+        if (p.kept) expect(p.hungry).toBe(false)
+      }
+    }
+    // A pen no lane reaches is hungry, seen or not.
+    const p = ok(park(1), { type: 'pen', species: 'gallimimus', corner: cellOf(2, 3), turn: 'south', fence: 'wire' })
+    expect(cutOf(p).pens[0]).toMatchObject({ seen: true, kept: false, hungry: true })
+  })
+
+  it('puts the player in the lab until a control room stands, then in the first control room', () => {
+    let p = park(3)
+    expect(cutOf(p).buildings.filter((b) => b.occupied).map((b) => b.kind)).toEqual(['lab'])
+    p = ok(p, { type: 'building', kind: 'control', corner: cellOf(4, 10), turn: 'south' })
+    p = ok(p, { type: 'building', kind: 'control', corner: cellOf(10, 10), turn: 'south' })
+    const occupied = cutOf(p).buildings.filter((b) => b.occupied)
+    expect(occupied.map((b) => [b.kind, b.cells[0]])).toEqual([['control', cellOf(4, 10)]])
+  })
+
+  it('carries the run\'s breakouts with their answers, and the bridges', () => {
+    const g = playGame(1, 'follower')
+    const cut = cutOf(g.park)
+    const sounded = g.days.flatMap((d) => d.breakouts.map((b) => ({ ...b, day: d.day })))
+    expect(sounded.length).toBeGreaterThan(0)
+    expect(cut.breakouts.map(({ round: _r, ...b }) => b)).toEqual(sounded)
+    expect(cut.demand).toBe(ROUNDS[cut.round]!.guests)
+    const ways = new Set([...cut.path, ...cut.lane])
+    for (const c of cut.bridges) expect(ways.has(c) && cut.terrain[c] === 'water').toBe(true)
+  })
 })
 
 describe('the advisor', () => {

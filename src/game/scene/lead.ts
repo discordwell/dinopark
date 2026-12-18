@@ -1,8 +1,9 @@
 /**
  * R95(c), light leads: which light the night draws larger than its kind (LEAD), from the man's route
  * on the map you picked up. Before the route's relay is on, its dead red pair: from the map's spot it is
- * the light to walk to. Once on, the panes of the station it woke, until you have stood at that station;
- * then the nearest relay still dead, and once none is, the way out. Nothing before the map is in your hands.
+ * the light to walk to. Once on, the panes of the station it woke, while you are unarmed (R122, round ten:
+ * that station has the first rifle, and a player who stood at it dark still needs it); then the nearest relay
+ * still dead, and once none is, the way out. Nothing before the map is in your hands.
  */
 import type { Signal } from '../../assets/looks/brochure/signals.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
@@ -16,24 +17,54 @@ export interface Lead {
   readonly kind: Signal
   /** How near a mark must be to the centre, in metres, to be the stop's. */
   readonly within: number
+  /**
+   * Where the edge chevron aims, world metres: the next bend of the walk to the stop (the map's `via`, routeLeg's
+   * corners), or the stop itself when it is next or off the route. Round ten (gameplay's hand play on compact:
+   * walking straight at the chevron toward the first rifle's station, they stopped dead in the open for 30 s;
+   * the walk there bends).
+   */
+  readonly toward: { readonly x: number; readonly z: number }
+}
+
+type Stop = NonNullable<FirstPersonView['hud']['map']>['route'][number]
+
+/**
+ * The point of the walk to `stop` to head for from `eye` (world metres): of the bends from the stop before and
+ * the stop, the end of the stretch nearest you, or the next one once you are within LEAD.bendCells of it
+ * (`from`, the stop before in site cells, starts the first stretch; without it you do).
+ */
+export function wayOn(stop: Pick<Stop, 'x' | 'y' | 'via'>, eye: { readonly x: number; readonly z: number }, metres: number, from?: { readonly x: number; readonly y: number }): { x: number; z: number } {
+  const start = from ? [{ x: from.x * metres, z: from.y * metres }] : []
+  const points = [...start, ...[...stop.via, stop].map((p) => ({ x: p.x * metres, z: p.y * metres }))]
+  const off = (a: { x: number; z: number }, b: { x: number; z: number }): number => {
+    const [ux, uz] = [b.x - a.x, b.z - a.z]
+    const t = Math.max(0, Math.min(1, ((eye.x - a.x) * ux + (eye.z - a.z) * uz) / (ux * ux + uz * uz || 1)))
+    return Math.hypot(eye.x - (a.x + ux * t), eye.z - (a.z + uz * t))
+  }
+  // Stretch -1 runs from you to the first bend: before the walk is joined, the first bend is the way on.
+  let best = 0
+  let bestOff = Math.hypot(eye.x - points[0]!.x, eye.z - points[0]!.z)
+  for (let i = 1; i < points.length; i++) {
+    const d = off(points[i - 1]!, points[i]!)
+    if (d < bestOff) [best, bestOff] = [i, d]
+  }
+  if (start.length > 0) best = Math.max(best, 1)
+  while (best < points.length - 1 && Math.hypot(eye.x - points[best]!.x, eye.z - points[best]!.z) <= LEAD.bendCells * metres) best++
+  return points[best]!
 }
 
 /** `metres` is a site cell's side. */
 export function createLead(metres: number): (view: FirstPersonView) => Lead | null {
-  const reached = new Set<string>()
   return (view) => {
     const map = view.hud.map
     if (!map) return null
     const relay = map.route.find((s) => s.kind === 'relay')
     const within = LEAD.withinCells * metres
-    if (relay && !relay.done) return { x: relay.x * metres, z: relay.y * metres, kind: 'fault', within }
+    const eye = view.camera.at
+    const before = (stop: Stop) => map.route[map.route.indexOf(stop) - 1]
+    if (relay && !relay.done) return { x: relay.x * metres, z: relay.y * metres, kind: 'fault', within, toward: wayOn(relay, eye, metres, before(relay)) }
     const station = map.route.find((s) => s.kind === 'station')
-    if (station) {
-      const key = `${station.x},${station.y}`
-      const [x, z] = [station.x * metres, station.y * metres]
-      if (Math.hypot(view.camera.at.x - x, view.camera.at.z - z) <= LEAD.reachedMetres + within) reached.add(key)
-      if (!reached.has(key)) return { x, z, kind: 'staffed', within }
-    }
+    if (station && view.hud.roundsMax === 0) return { x: station.x * metres, z: station.y * metres, kind: 'staffed', within, toward: wayOn(station, eye, metres, before(station)) }
     // Round nine (stranger B: "the red diamond vanishes between switches for minutes; keep a marker for
     // the next switch on screen at any distance"): after the station, the nearest relay still dead, then
     // the way out.
@@ -42,8 +73,8 @@ export function createLead(metres: number): (view: FirstPersonView) => Lead | nu
       .filter((m) => m.kind === 'relay')
       .map((m) => ({ x: m.x * metres, z: m.y * metres }))
       .sort((a, b) => Math.hypot(a.x - ex, a.z - ez) - Math.hypot(b.x - ex, b.z - ez))[0]
-    if (dead) return { ...dead, kind: 'fault', within }
+    if (dead) return { ...dead, kind: 'fault', within, toward: dead }
     const goal = map.route.find((s) => s.kind === 'goal')
-    return goal ? { x: goal.x * metres, z: goal.y * metres, kind: 'rescue', within } : null
+    return goal ? { x: goal.x * metres, z: goal.y * metres, kind: 'rescue', within, toward: wayOn(goal, eye, metres, before(goal)) } : null
   }
 }

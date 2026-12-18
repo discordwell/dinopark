@@ -30,7 +30,7 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
   The numbers are the door's: `boardNumberOf` is the index in `doorRelaysOf`, which is the door lamp's bit (`strongpointDoor`), and the door's art writes `digit(i + 1)` under lamp i.
 - `05-board-at-a-relay-thrown-main-left-after-right.jpg`, compact errand 1 with a second of its hold left: at 0.3 s held, 1.2 s (relay on), 2.2 s.
   Main shows nothing when the relay comes on. Now the board is up where the faces row is, its four lamps numbered 1 to 4 as on the door; lamp 1 turns white 0.7 s in, and the board goes after 3.5 s.
-  The HUD draws no objective count, so there is no third count to disagree.
+  The HUD draws no objective count on the night's screen; the view's own objective line and relay count (`hud.objective`, `relaysOn`, `relaysTotal`) now count the same errands, `doorRelaysOf` (dd610b73), so nothing a page or tool reads disagrees.
 - Not yet right: on compact, station 340 stands beside errand 4, and on exposed station (9,13) beside errand 1, so the wake ring and the errand's number crowd each other at the whole map's size; they part inside the circle.
 
 ## 5. My own list from round nine
@@ -61,3 +61,18 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
 - `parks/careful-r5-route.jpg`: route frames 0, 8, 16, 24 and 32 (`tools/look/route-frames.ts --every 20`): 35 frames, none with under 200 lit pixels.
 - `parks/careful-r1-route-through-buildings.jpg`: on careful, optimiser round 1 and follower round 5 the walk out of the door runs into a drawn building and stops, and the route passes under a station's stairs. Told to core (nightOf stands a 2 by 2 building on one cell).
 - Not done: blue ink for what the night supplied (`level.supplied`) waits on gameplay round nine reaching main.
+
+## R123 (ruled 09:13Z): the turn of the view
+
+- `10-r123-a-life-seen-for-two-seconds.jpg`, compact, a raptor staged on you outside the door, frames 0, 0.5, 1, 1.5 and 2 s after the member's hit, taken at 8c5e317b with the eye held to 1.55 s. The hit's window is now 2 s (LOOK.hitShowSeconds, was 1.6: the camera's hit, `view.intercept`, the hands sunk out of the way). The eye's hold itself is the actors lane's (witness.ts, WITNESS; their 5733f01b holds it to 2.0 s and gives it back by 2.45 s), so I took my WITNESS change back to keep one hand on it. His face stays living in the row while the eye is on him (REYES under the row) and is crossed as it turns back. The seconds of grace after it are gameplay's (COMPANION.sceneSeconds 2, busySeconds 4).
+
+## The errands' numbers, uncrowded
+
+- `11-errand-numbers-clear-of-the-rings.jpg`, compact and exposed, the map up 4 s at the door after two errands and a station (the same states as 04; before: 04's right column, where compact's 1 sat in the station's ring and exposed's 1, 2, 4 and 5 ran together). Each number now goes on the side of its blot (left, right, below, above, left first) that leaves it most room from the other blots, the rings and the numbers already written (`numberSpots` in mapFace.ts; test).
+
+## 4. R122, as far as main allows
+
+- `12-r122-one-guide-from-the-door-main-left-after-right.jpg`, exposed (top) and sprawling just outside the door, the map put away. Main draws the lead relay ahead at its ordinary size and a red chevron at the left edge pulling to another relay (the route's straight-line choice, errand 5 on exposed and 4 on sprawling): two guides from the first step. Now the man's route is the lead relay and the station it wakes (gameplay's `firstRifle` is that station: exposed (9,13), sprawling (6,14)), so the lead relay is the one large mark and nothing pulls elsewhere.
+- Once the lead relay is on, the lead (the larger mark and the edge chevron) is that station for as long as you are unarmed (`hud.roundsMax === 0`), not until you stood at it: a player who stood at it dark still needs it (`lead.test.ts`).
+- Not yet: a taken rack drawn empty from the door, and the rounds in hand after a partial rack, wait for gameplay's R121 (`racksTaken`, `stations[i].rounds`) on main.
+- `13-chevron-along-the-walk.jpg`, compact, the lead relay just thrown, unarmed, turning round where you stand (every 60 degrees). Gameplay's hand play on the built page walked straight at the chevron toward the first rifle's station and stopped dead in the open for 30 s: the walk there bends. The chevron now aims at the next bend of the walk to its stop (the map's `via`, routeLeg's corners; `wayOn` in lead.ts, LEAD.bendCells), and a bend in the frame has the chevron over it at any distance, since it has no mark of its own (fourth frame: the V over the walk by the lamp post). The stop's own mark still draws larger as before.
