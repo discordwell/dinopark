@@ -17,8 +17,6 @@ import { screenOf, viewOf } from '../../core/view/screen.ts'
 import { helpLine } from '../../core/view/help.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { mountBuilder } from '../builder/builderScreen.ts'
-import { mountConsole } from '../console/consoleScreen.ts'
 import { mountFirstPerson } from '../fp/fpScreen.ts'
 import { createOpeningSounds } from '../fp/opening/sounds.ts'
 import type { Screen, ScreenHost } from '../screens.ts'
@@ -77,9 +75,11 @@ function typed<V extends ScreenView['view']>(kind: ScreenView['screen'], screen:
 function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: string[]): Omit<Mounted, 'key'> | null {
   switch (screenOf(game, ui)) {
     case 'builder':
-      return attempt(() => typed('builder', mountBuilder(host)), missing)
     case 'console':
-      return attempt(() => typed('console', mountConsole(host)), missing)
+      // Since round twelve the park is built on its own screen (app/fbGame.ts) and this app plays the
+      // night and the morning after; a state of the old builder's acts (a dev page's ?state=) has no screen.
+      missing.push('the old builder (replaced by the new one in round twelve)')
+      return null
     case 'card':
       return attempt(() => typed('card', mountCard(host)), missing)
     case 'firstPerson': {
@@ -173,7 +173,9 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * `saving` saves the run after each discrete input, at SAVE_EVENTS and when the page is hidden or
  * left; never on a plain tick.
  */
-export function createApp(stage: Stage, seed: Seed, options: { readonly headless: boolean; readonly start?: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi> }): App {
+export function createApp(stage: Stage, seed: Seed, options: { readonly headless: boolean; readonly start?: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean }): App {
+  /** The page cut to the night from the player's own click (the builder's last verdict), which holds the mouse: the night does not wait for another. */
+  let cutByClick = options.cutByClick ?? false
   const session = createSession(options.start ?? newGame(seed))
   if (options.ui) session.setUi(options.ui)
   const { saving } = options
@@ -261,7 +263,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
       mounted?.dispose()
       overlay.replaceChildren()
       session.input.releaseAll()
-      away = opening && !options.headless && firstPerson()
+      away = opening && !options.headless && firstPerson() && !cutByClick
+      cutByClick = false
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
       const screen = (view && mountScreen(game, ui, host, missing)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }

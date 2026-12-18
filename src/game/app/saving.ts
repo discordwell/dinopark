@@ -1,5 +1,6 @@
 /**
- * Unit `shell`. The run's save in localStorage (src/core/save.ts writes and reads the text). Every
+ * Unit `shell`. The night's save in localStorage (src/core/save.ts writes and reads the text); the
+ * builder's run is app/fbSaving.ts. Every
  * access can throw: a private window, site data turned off, a full quota. The game then plays on
  * without saving; `works` turns false and `onFail` is called once.
  * A headless page never opens this, so a scripted run neither reads nor writes storage.
@@ -37,7 +38,10 @@ export function openSaving(onFail: () => void): Saving {
   const read = (): DecodedSave | null => {
     const text = store?.getItem(RUN_KEY) ?? null
     if (text === null) return null
-    const found = decodeSave(text)
+    const decoded = decodeSave(text)
+    // Since round twelve the park is built by the new rules (app/fbGame.ts) and only the night is
+    // saved here: a run saved in the old builder is refused in plain words (continue.ts) and removed.
+    const found: DecodedSave = decoded.ok && decoded.game.act !== 'breach' ? { ok: false, reason: 'otherRules' } : decoded
     if (!found.ok) store?.removeItem(RUN_KEY)
     return found
   }

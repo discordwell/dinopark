@@ -6,7 +6,6 @@ import { driveBuild, root } from '../../../tools/drive.ts'
 import { playShape } from '../../../tools/shapes/play.ts'
 import { LINEAR_SHAPE } from '../../../tools/shapes/plans.ts'
 import { seedOf } from '../../core/ids.ts'
-import { nightViews } from '../arrival/views.ts'
 import { views as doors } from '../doors/views.ts'
 import { views as world } from '../world/views.ts'
 import { views as fx } from '../fx/views.ts'
@@ -53,7 +52,6 @@ const groups: Record<string, string[]> = {
     'triceratops-charge',
   ],
   crowd: ['night', 'late', 'stand-night', 'table-night'],
-  arrival: [...nightViews],
 }
 const out = join(root, 'shots/exhibit-negatives')
 await mkdir(out, { recursive: true })

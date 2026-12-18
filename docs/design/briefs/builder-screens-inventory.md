@@ -218,3 +218,35 @@ because a published game that cannot reach its own second half is worse than the
 6. The site's paper is 50 m a cell in the new core (`FB_SITE.cellPaperMetres`) and 24 m a cell in
    the world the art and the night are built at. The screen draws at 24 m; the Act measures 500 m
    as 10 cells. Confirm that the 24 m world stays and only the ruler is paper.
+
+## For round thirteen: what the later rounds still need on screen (round twelve, step 5)
+
+Since round twelve the plain address plays Seed and Series A on the new core and cuts to the night
+after Series A's verdict (`CUT_AFTER_ROUND` in `src/core/view/fbFlow.ts`; the test door's parks
+follow it). Moving the cut back to the IPO needs the rounds below on screen. Shortest first:
+
+1. **Series B (Unspoilt): the hand's red line.** The palette, the letter, the strip and the gate
+   sign's third star already show; the hunters come into the palette and the owner's "Personally I
+   recommend..." line is wired to them (`ownerMoment`). Missing: the red line from a spot to what
+   spoils it (`handPreview`'s `spoils` is drawn only from Series B and was never seen played), and
+   the sign's crossed eye means "no lack" today because the kit picks the pennant by stars (asked
+   of art, 08:25Z). About half a day.
+2. **The IPO and the cut: one card.** The Ice Age project and the staked plot are not drawn; the
+   cheapest honest IPO is the round's verdict card with the investors' number and the button that
+   is the cut (the verdict's click already holds the mouse). Then `CUT_AFTER_ROUND` moves to the
+   last round. About half a day once the rounds before it play.
+3. **The headline (scenes, the tyrannosaur).** A scene is three species sharing a mark; the
+   advisor names the need and the hand shows the change in guests, but nothing on the plan says
+   which pens make a scene. Without art/signs' banner, a plain label over the spot is the cheapest
+   form, and it is text. "Underwhelmed?" is wired to the first large predator, a beat after
+   (`FB_VIEW.ownerBeatSeconds`). About a day.
+4. **The licence (the Act).** The palette must open the control room, the shelter and the
+   stations, certify an armoury (a button on a station's card), and draw the Act's sections as
+   letters (art/signs' stamps) with the coverage overlay that exists in `topDownScene`. The
+   shelter and the armoury have no day art of their own yet. The night today gets its control room
+   and shelter from the conversion; once the licence plays, they come from the player's park.
+   The largest: two days, and an art ask.
+
+Also before the cut moves back: 3 of 24 nights from the scripted players' parks after Series A
+stay in the breach (asked of core and gameplay, 2026-12-18), and breakouts by day are rare
+(2 or 3 in 60 seeds in Series A), so most players never see the siren card in this build.

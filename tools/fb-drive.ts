@@ -1,0 +1,95 @@
+/**
+ * Drives the builder on a page (window.__fb, src/game/app/fbGame.ts) through a run made in Node by
+ * the same flow (src/core/testing/fbPlay.ts): each click as the rules take it, each letter and
+ * verdict put away, each day run with the clock stepped and each siren answered as the run says.
+ */
+import type { Page } from 'playwright'
+import type { Action } from '../src/core/frontback/actions.ts'
+import { cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
+import { partId } from '../src/core/frontback/view.ts'
+import type { FbRun, Step } from '../src/core/view/fbFlow.ts'
+import { cornerAt } from '../src/core/view/fbView.ts'
+
+/** Seconds the page's clock moves per step while a day runs. */
+const DAY_STEP = 0.25
+
+export async function feedStep(page: Page, step: Step): Promise<void> {
+  if (step.kind === 'act') {
+    const ok = await page.evaluate((a) => window.__fb!.act(a), step.action as never)
+    if (!ok) throw new Error(`the page refused ${JSON.stringify(step.action)}`)
+  } else if (step.kind === 'read') await page.evaluate(() => window.__fb!.read())
+  else {
+    await page.evaluate(
+      ({ answers, dt }) => {
+        const fb = window.__fb!
+        fb.runDay()
+        for (let i = 0; i < 10_000 && (fb.phase() === 'day' || fb.phase() === 'closing'); i++) {
+          const pen = fb.waiting()
+          if (pen !== null) fb.answer(answers.find(([p]) => p === pen)?.[2] ?? 'stun')
+          else fb.step(dt)
+        }
+      },
+      { answers: step.answers as [number, number, 'stun' | 'lethal'][], dt: DAY_STEP },
+    )
+  }
+}
+
+/** Feeds every step of `run` past the first `from`. */
+export async function feedRun(page: Page, run: FbRun, from = 0): Promise<void> {
+  for (const step of run.steps.slice(from)) await feedStep(page, step)
+}
+
+const placed = (page: Page): Promise<number> => page.evaluate(() => window.__fb!.park().pens.length + window.__fb!.park().buildings.length)
+
+/** The cell to point at so the hand's square lands on `corner`. */
+function middleFor(corner: number, side: number): number {
+  const half = side >> 1
+  const cell = cellOf(xOf(corner) + half, yOf(corner) + half)
+  if (cornerAt(cell, side) !== corner) throw new Error(`no pointer cell puts a ${side}-square at corner ${corner}`)
+  return cell
+}
+
+/** A placement as a person makes it: its palette tile, R until the hand faces its way, a click on the map. */
+export async function placeByClick(page: Page, action: Extract<Action, { type: 'pen' | 'building' }>): Promise<string> {
+  const part = action.type === 'pen' ? { type: 'pen' as const, species: action.species, fence: action.fence } : { type: 'building' as const, kind: action.kind }
+  const side = action.type === 'pen' ? sideOf(action.species) : 2
+  const before = await placed(page)
+  await page.locator(`button[data-action="hold"][data-id="${partId(part)}"]`).click()
+  await page.evaluate(() => window.__fb!.step(0))
+  // R turns the hand a quarter at a time, from wherever it was last left.
+  for (let i = 0; i < 4 && (await page.evaluate(() => window.__fb!.hand().turn)) !== action.turn; i++) {
+    await page.keyboard.press('r')
+    await page.evaluate(() => window.__fb!.step(0))
+  }
+  const cell = middleFor(action.corner, side)
+  const at = await inView(page, cell)
+  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x as number, y as number)?.tagName ?? '', [at.x, at.y])
+  if (hit !== 'CANVAS') throw new Error(`a panel (${hit}) covers the map at cell (${xOf(cell)}, ${yOf(cell)})`)
+  await page.mouse.move(at.x, at.y)
+  await page.evaluate(() => window.__fb!.step(0))
+  const hand = await page.evaluate(() => window.__fb!.hand())
+  if (hand.corner !== action.corner) throw new Error(`the hand is at ${hand.corner}, not ${action.corner}`)
+  await page.mouse.click(at.x, at.y)
+  await page.evaluate(() => window.__fb!.step(0))
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => window.__fb!.step(0))
+  if ((await placed(page)) !== before + 1) throw new Error(`clicking ${action.type} at (${xOf(action.corner)}, ${yOf(action.corner)}) placed nothing (${JSON.stringify(hand)})`)
+  return `${action.type === 'pen' ? action.species : action.kind} at (${xOf(action.corner)}, ${yOf(action.corner)}) turned ${action.turn}`
+}
+
+
+/** Where `cell` is on the page; while it is off the view or under a panel, the wheel out over the middle, as a person would look for it. */
+async function inView(page: Page, cell: number): Promise<{ x: number; y: number }> {
+  for (let tries = 0; tries < 10; tries++) {
+    const at = await page.evaluate((c) => window.__fb!.screenAt(c), cell)
+    const size = page.viewportSize() ?? { width: 960, height: 540 }
+    if (at && at.x > 0 && at.y > 0 && at.x < size.width && at.y < size.height) {
+      const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x as number, y as number)?.tagName ?? '', [at.x, at.y])
+      if (hit === 'CANVAS') return at
+    }
+    await page.mouse.move(size.width / 2, size.height / 2)
+    await page.mouse.wheel(0, 240)
+    await page.evaluate(() => window.__fb!.step(0.6))
+  }
+  throw new Error(`cell (${xOf(cell)}, ${yOf(cell)}) stays off the view`)
+}

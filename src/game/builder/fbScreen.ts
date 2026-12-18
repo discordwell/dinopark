@@ -73,6 +73,8 @@ export interface FbScreen {
   draw(model: FbModel, seconds: number): void
   /** The site cell under the pointer, or null. */
   hover(): number | null
+  /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
+  screenAt(cell: number): { x: number; y: number } | null
   /** The advisor says `text` for a few seconds (a star earned, a day's end). */
   react(text: string, seconds: number): void
   dispose(): void
@@ -462,6 +464,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       })
     },
     hover: () => scene.hover() as number | null,
+    screenAt(cell) {
+      const c = cellCentre(cell)
+      return scene.toScreen(c.x, c.z) ?? null
+    },
     react(text, secs) {
       advisor.react(text, secs)
     },

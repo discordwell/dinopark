@@ -12,6 +12,7 @@ import type { Refusal } from '../frontback/actions.ts'
 import type { DayReport } from '../frontback/day.ts'
 import type { Need } from '../frontback/players.ts'
 import type { Lack } from '../frontback/rules.ts'
+import type { FbPark } from '../frontback/park.ts'
 
 /** The hand's red ticket for a refusal (art/signs: kit capitals, at most about 14 characters). */
 export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => string>> = {
@@ -99,3 +100,7 @@ export const roundName = (round: number): string => ROUNDS[Math.min(round, ROUND
 
 /** Every species the screen names. */
 export const NAMED_SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
+
+/** Where a saved builder run stands, for the first screen: the round, the day, the guests so far. */
+export const whereBuilt = (flow: { readonly park: FbPark }): string =>
+  `${roundName(flow.park.round)}, day ${flow.park.day + 1}. ${flow.park.pens.length === 1 ? 'One animal' : `${flow.park.pens.length} animals`} in the park.`

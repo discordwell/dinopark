@@ -9,7 +9,7 @@ import type { Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
-import { flowAct, flowAnswer, flowRead, flowReplay, flowRunDay, flowStart, flowTick, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
+import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
 import { FB_IDLE, cornerAt, fbFrame, sideOfHeld, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
@@ -20,6 +20,7 @@ export type { FbRun } from '../../core/view/fbFlow.ts'
 export interface FbGame {
   /** The run as it stands, for a save. */
   run(): FbRun
+  readonly seed: number
   readonly park: () => FbPark
   /** The page's checks: do one thing as the player would. */
   readonly hooks: FbHooks
@@ -28,6 +29,8 @@ export interface FbGame {
 
 export interface FbHooks {
   phase(): Beat['kind']
+  /** The run's seed: the site it is built on. */
+  seed(): number
   park(): FbPark
   /** Holds a palette part by id, turned `turn`, and clicks `cell` (the pen's middle, as the pointer would). */
   place(partId: string, cell: number, turn: Turn): boolean
@@ -35,17 +38,23 @@ export interface FbHooks {
   read(): void
   runDay(): void
   answer(rounds: Answer['rounds']): void
+  /** Where a site cell's middle is on the page, for a check's real click. */
+  screenAt(cell: number): { x: number; y: number } | null
+  /** The pen whose breakout stops the day for an answer, or null. */
+  waiting(): number | null
   /** Moves the clock on, for a headless check. */
   step(seconds: number): void
   /** One click as the rules take it (a scripted player's), recorded like the player's own. */
   act(action: Action): boolean
   /** The pointer's cell and what the hand shows there, as the last frame drew it. */
-  hand(): { hover: number | null; corner: number | null; ok: boolean | null; refusal: string | null }
+  hand(): { hover: number | null; corner: number | null; ok: boolean | null; refusal: string | null; turn: Turn }
 }
 
 export interface FbOptions {
   /** A reload: the run replayed. */
   readonly run?: FbRun
+  /** A park built elsewhere to open in its build (the test door). */
+  readonly at?: { readonly seed: number; readonly park: FbPark }
   /** Hears every step, for the save. */
   readonly onStep?: (run: FbRun) => void
   /** Called with the park once the last round of this build is read: the cut. */
@@ -55,7 +64,7 @@ export interface FbOptions {
 
 /** Starts the game on `stage`: from `options.run` when given, else a new park on `seed`. */
 export function startFbGame(stage: Stage, seed: number, options: FbOptions = {}): FbGame {
-  let flow: Flow = options.run ? flowReplay(options.run) : flowStart(seed)
+  let flow: Flow = options.run ? flowReplay(options.run) : options.at ? flowAt(options.at.seed, options.at.park) : flowStart(seed)
   let held: Held | null = null
   let turn: Turn = FB_IDLE.turn
   let inspecting: number | null = null
@@ -140,12 +149,12 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     }
   }
 
-  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null }
+  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null, turn }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
     const hover = screen.hover()
     const frame = fbFrame(flow.park, { held: building ? held : null, turn, hover })
-    lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null }
+    lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn }
     const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(flow.park, t * FB_VIEW.daySeconds) : []
     screen.draw({ park: flow.park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn }, seconds)
@@ -166,6 +175,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
 
   const hooks: FbHooks = {
     phase: () => flow.beat.kind,
+    seed: () => flow.seed,
     park: () => flow.park,
     place(id, cell, t) {
       const tile = fbFrame(flow.park, FB_IDLE).palette.find((p) => p.id === id)
@@ -182,6 +192,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       const a = b.waiting.answers.find((x) => x.team === team && x.rounds === rounds) ?? b.waiting.answers.find((x) => x.rounds === rounds)
       if (a) take(flowAnswer(flow, a))
     },
+    screenAt: (cell) => screen.screenAt(cell),
+    waiting: () => (flow.beat.kind === 'day' && flow.beat.waiting ? flow.beat.waiting.pen : null),
     step(seconds) {
       take(flowTick(flow, seconds))
       draw(0)
@@ -192,6 +204,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
 
   return {
     run: runOf,
+    seed: flow.seed,
     park: () => flow.park,
     hooks,
     dispose() {

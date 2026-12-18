@@ -54,6 +54,9 @@ const roundOf = (park: FbPark) => ROUNDS[Math.min(park.round, ROUNDS.length - 1)
 
 export const flowStart = (seed: number): Flow => ({ seed, park: newFbPark(seed), beat: { kind: 'letter' }, steps: [], said: null })
 
+/** A flow on a park built elsewhere (the test door's reference parks), in its build; never saved. */
+export const flowAt = (seed: number, park: FbPark): Flow => ({ seed, park, beat: { kind: 'build' }, steps: [], said: null })
+
 const recorded = (f: Flow, step: Step, change: Partial<Flow>): Flow => ({ ...f, said: null, ...change, steps: [...f.steps, step] })
 
 /** A click as the rules take it, in the build only; null when it is refused or it is not the build. */

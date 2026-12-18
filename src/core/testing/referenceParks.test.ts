@@ -2,11 +2,11 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
-import { asOpenPark } from '../park/commands.ts'
 import { walkCheck } from '../park/facts.ts'
 import { atTheDoor, cutAt } from './cut.ts'
 import { nightLine, playNight } from './night.ts'
-import { REFERENCE_PARK_NAMES } from './referenceParks.ts'
+import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
+import { REFERENCE_PARK_NAMES, referencePark } from './referenceParks.ts'
 
 // Round ten kept the parks as files and a rules change left them unloadable on the live test page twice.
 it('keeps no copy of a reference park for the site to serve: the page builds each from its own rules', () => {
@@ -15,17 +15,18 @@ it('keeps no copy of a reference park for the site to serve: the page builds eac
 
 describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
   // The test page builds the park the same way at load, from the same rules.
-  it('is built by its scripted player into a legal park at the moment the bell would ring', () => {
+  it('is its scripted player\'s park in the new rules when Series A is read, a walk the old night accepts', () => {
+    const { park } = referencePark(name)
+    expect(park.round).toBe(CUT_AFTER_ROUND + 1)
+    expect(park.pens.length).toBeGreaterThan(0)
     const game = buildReferencePark(name)
-    expect(game.ops.phase.phase).toBe('betweenDays')
-    expect(game.ops.day).toBe(game.ops.lastDay)
-    expect(asOpenPark(game.park)).not.toBeNull()
     expect(walkCheck(game.park).ok).toBe(true)
   })
 
-  it('cuts to the breach with nothing supplied, and both scripted night players reach an ending, from the cut and from the door', () => {
+  it("cuts to the breach with only the old regulation's stations supplied, and both scripted night players reach an ending, from the cut and from the door", () => {
     const cut = cutAt(buildReferencePark(name))
-    expect(cut.supplied).toEqual([])
+    // Before the licence a park has no stations; the cut adds the ones the night's regulation wants (nightOf).
+    expect(cut.supplied.every((s) => s.what === 'station')).toBe(true)
     const door = atTheDoor(cut.act)
     expect(door.breach.opening?.beat).toBe('map')
     expect(door.breach.map).toBeNull()

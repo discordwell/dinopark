@@ -21,7 +21,6 @@ import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { feedingPose, roam } from './roam.ts'
-import { hides } from './sightline.ts'
 import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
@@ -62,8 +61,6 @@ export interface PlanFrame {
   readonly guests?: readonly GuestView[]
   /** The lab's keepers about the buildings, drawn only. */
   readonly keepers?: readonly GuestView[]
-  /** Animals held in a pose of the screen's choosing instead of ambling (the arrival's beat), by entity key. */
-  readonly posed?: readonly { readonly key: string; readonly facing: number; readonly clip: 'idle'; readonly clipTime: number }[]
   /** R39: the command centers; the one the player occupies glows purple. */
   readonly commandCenters?: readonly CommandCenterView[]
   /** R39: a command center's reach, shown only while one is placed or inspected. */
@@ -323,27 +320,17 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   /** The pens' animals walk their pens; a stunned one lies where it is. */
   let time = 0
-  /** Seconds each animal has been held still, by entity key. */
-  const paused = new Map<string, number>()
   /** Where each animal fed by hand stands, by entity key, for its pen's label. */
   const fedAt = new Map<string, { x: number; z: number }>()
   // Each pen's animal at its display size by day (art/day-pens' penDisplay): larger than life as the view widens,
   // never past its fence; the night keeps true scale (fpScreen never comes here).
-  const amble = (entities: readonly EntityView[], pens: readonly PenPlan[], posed: NonNullable<PlanFrame['posed']>, step: number): readonly EntityView[] => {
+  const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
-    const held = new Map(posed.map((p) => [p.key, p]))
     const h = halfHeight(pointer.view().step)
     return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) return e
-      const hold = held.get(e.key)
-      // A held animal stops where it is: its amble's clock waits while it is held, and goes on from there.
-      if (hold) paused.set(e.key, (paused.get(e.key) ?? 0) + step)
-      const pose = roam(pen, time - (paused.get(e.key) ?? 0))
-      if (hold) {
-        const d = penDisplay(pen.species, pen, { ...pose, facing: hold.facing }, h, true)
-        return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: hold.facing, clip: hold.clip, clipTime: hold.clipTime }
-      }
+      const pose = roam(pen, time)
       if (e.clip === 'stunned') {
         const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true)
         return { ...e, scale: e.scale * d.scale, variant: d.variant }
@@ -424,7 +411,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
@@ -448,11 +435,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         // An iso camera has no roll: the screen's width lies on the ground, 2 x half-height x aspect metres across.
         showGround({ centre: v.target, span: 2 * halfHeight(v.step) * (rect.width / Math.max(1, rect.height)) })
       }
-      const ambled = amble(entities, pens, posed, seconds)
-      // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
-      const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
-      const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
-      const { still, moving } = splitStill(shown)
+      const { still, moving } = splitStill(amble(entities, pens))
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
       shop.setGround(day.field)
@@ -485,7 +468,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     },
     toScreen,
     animalAt(pen) {
-      return fedAt.get(pen.animal) ?? roam(pen, time - (paused.get(pen.animal) ?? 0))
+      return fedAt.get(pen.animal) ?? roam(pen, time)
     },
     metresPerPixel() {
       return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)

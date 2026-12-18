@@ -3,16 +3,25 @@
 // `?seed=N` picks the run's seed. `?fixture=breach|ending` opens a hand-built state (src/testing)
 // for checking the screens before the acts that lead there exist. `?state=<file>` opens a GameState
 // saved as JSON beside the page (a dev and proof tool: open any moment of a run without replaying it).
-// A plain page (none of these) saves the run in localStorage and offers to continue it (app/saving.ts).
+// A plain page (none of these) plays the builder (app/fbGame.ts), then the night on its park, and
+// saves each in localStorage and offers to continue it (app/fbSaving.ts, app/saving.ts).
 // `?park=` and `?attack=` open the test door (app/testDoor.ts, listed at public/test/): only then is it loaded.
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { worthKeeping } from '../core/save.ts'
 import { isNotImplemented } from '../core/todo.ts'
 import { createStage, type Stage } from '../gfx/stage.ts'
-import { firstScreen } from './app/continue.ts'
-import { createApp } from './app/hooks.ts'
-import { openSaving } from './app/saving.ts'
+import type { BreachAct } from '../contract/game.ts'
+import type { Seed } from '../contract/ids.ts'
+import { nightOf } from '../core/frontback/night.ts'
+import type { FbPark } from '../core/frontback/park.ts'
+import { flowReplay, type FbRun } from '../core/view/fbFlow.ts'
+import { whereBuilt } from '../core/view/fbWords.ts'
+import { firstBuilderScreen, firstScreen } from './app/continue.ts'
+import type { FbHooks } from './app/fbGame.ts'
+import { openFbSaving } from './app/fbSaving.ts'
+import { createApp, type App } from './app/hooks.ts'
+import { openSaving, type Saving } from './app/saving.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
@@ -110,26 +119,15 @@ function tellNoSave(): void {
   }, 15_000)
 }
 
-// Round twelve, while it is built: `?frontback` opens the builder of 04 (front and back). Nothing links to it.
-if (params.has('frontback')) {
-  const { startFbGame } = await import('./app/fbGame.ts')
-  const game = startFbGame(stage, seed, { headless })
-  ;(window as unknown as { __fb: unknown }).__fb = game.hooks
-  say(null)
-} else try {
-  const own = plain ? openSaving(tellNoSave) : null
-  const door = testing ? (await import('./app/testDoor.ts')).openTestDoor(params, own) : null
-  const saving = door?.saving ?? own
-  let start = door?.start ?? (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
-  if (saving?.found) {
-    say(null)
-    start = (await firstScreen(saving.found, Date.now(), () => saving.clear())) ?? undefined
-  }
-  const app = createApp(stage, seed, { headless, start, saving: saving ?? undefined, ui: door?.ui })
+/**
+ * The night and the morning after: the app of acts (app/hooks.ts) on a breach or an ending. It saves
+ * the night when `saving` is given; `arm` is the test door's, when the address opened it.
+ */
+function playNight(start: GameState, nightSeed: Seed, saving: Saving | undefined, cutByClick = false): App {
+  const app = createApp(stage, nightSeed, { headless, start, saving, cutByClick })
   window.__dino = app.hooks
-  // A reload, a closed tab or the mouse's back button would end a run that cannot be saved, so the
-  // browser asks first once the park has a building, until the ending card. A run that saves is
-  // saved here (and again on pagehide) and waits behind Continue, so nothing is asked.
+  // A reload, a closed tab or the mouse's back button would end a night that cannot be saved, so the
+  // browser asks first, until the ending card. A night that saves is saved here (and on pagehide).
   if (!headless) {
     window.addEventListener('beforeunload', (e) => {
       const { game } = app.hooks.state()
@@ -137,13 +135,83 @@ if (params.has('frontback')) {
       if (!saving?.works && worthKeeping(game)) e.preventDefault()
     })
   }
-  say(null)
   if (saving && !saving.works) tellNoSave()
-  if (door) door.arm(app, (await import('./app/testDoor.ts')).noteOnPage())
   app.hooks.step(0)
   app.hooks.ready = true
+  return app
+}
+
+say(null)
+try {
+  if (params.get('state') !== null || params.get('fixture') !== null) {
+    // Dev and proof tools: a hand-built or saved state of the night or the morning after.
+    const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
+    if (start) playNight(start, seed, undefined)
+  } else {
+    // The game: the builder (app/fbGame.ts) on the new rules, Seed and Series A, then the cut to the
+    // night on that park (the core's nightOf), and the morning after. The builder's run and the night
+    // are saved apart; the cut clears the builder's.
+    const ownNight = plain ? openSaving(tellNoSave) : null
+    const ownBuilder = plain ? openFbSaving(tellNoSave) : null
+    const testDoor = testing ? await import('./app/testDoor.ts') : null
+    const door = testDoor ? testDoor.openTestDoor(params, { night: ownNight, builder: ownBuilder }) : null
+    const nightSaving = door ? door.nightSaving : (ownNight ?? undefined)
+    const builderSaving = door ? door.builderSaving : ownBuilder
+    const show = testDoor ? testDoor.noteOnPage() : null
+
+    let night = door?.night
+    // A night saved in this browser comes first: the builder's run was cleared at its cut.
+    if (!night && !door && ownNight?.found) {
+      say(null)
+      night = ((await firstScreen(ownNight.found, Date.now(), () => ownNight.clear())) ?? undefined) as BreachAct | undefined
+    }
+    if (night) {
+      playNight(night, night.seed, nightSaving)
+      if (door && show) door.arm(() => {}, show, true)
+    } else {
+      let run: FbRun | undefined
+      const found = builderSaving?.found
+      if (found && !found.ok) await firstScreen({ ok: false, reason: 'otherRules' }, Date.now(), () => {})
+      else if (found?.ok) {
+        const where = whereBuilt(flowReplay(found.run))
+        if (await firstBuilderScreen(where, found.savedAt, Date.now(), () => builderSaving?.clear())) run = found.run
+      }
+      const { startFbGame } = await import('./app/fbGame.ts')
+      const toNight = (park: FbPark, parkSeed: number, atDoor: boolean, byClick: boolean): void => {
+        builderSaving?.clear()
+        game.dispose()
+        const act = door ? door.cut(park, parkSeed, atDoor) : nightOf(park, parkSeed as Seed).act
+        // The verdict's click is the cut, as the IPO card's was: it holds the mouse, and the night starts at once.
+        if (byClick && !headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+        playNight(act, act.seed, nightSaving, byClick)
+      }
+      const game = startFbGame(stage, run?.seed ?? seed, {
+        headless,
+        run,
+        at: door?.park,
+        onStep: (r) => builderSaving?.save(r),
+        onCut: (park) => toNight(park, game.seed, false, true),
+      })
+      window.__fb = game.hooks
+      // A run that cannot be saved is lost on a reload, so the browser asks first once something is built.
+      if (!headless) {
+        window.addEventListener('beforeunload', (e) => {
+          if (game.hooks.phase() !== 'end' && builderSaving && !builderSaving.works && game.run().steps.some((s) => s.kind === 'act')) e.preventDefault()
+        })
+      }
+      if (builderSaving && !builderSaving.works) tellNoSave()
+      if (door && show) door.arm((atDoor) => toNight(game.park(), game.seed, atDoor, false), show, false)
+    }
+  }
 } catch (error) {
   if (!isNotImplemented(error)) throw error
   // The run cannot start until the act it starts in exists.
   say(`Dinopark cannot start yet. Not built: ${error.what}.`)
+}
+
+declare global {
+  interface Window {
+    /** The builder's checks (app/fbGame.ts), while the builder is on screen. */
+    __fb?: FbHooks
+  }
 }
