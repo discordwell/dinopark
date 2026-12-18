@@ -10,12 +10,93 @@ Pip still smiles over the ticket windows. The grin is shallower, the eye smaller
 
 Give the map a clear hierarchy. The largest signs belong to attractions, the next to pens, the smallest to people following the walk. Repeat the gold, cream and red on parasols, lamp banners, flower beds and fence pennants. Pale uprights and sea-green rails keep the animal visible. Give each gate one upright two-digit sign on the plan and both faces of both posts on foot. The leaves can swing away without taking the number with them.
 
-The 52 walkers in the close park wear twelve outfits across four combinations of hat, hair, skin and pack. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Meadow and shell bands cross the survey and fade into the beach. Inside the fence, cut the turquoise water, stone shelves and worn earth as shapes so their edges stay sharp close in.
+The 52 walkers in the close park wear twelve outfits across four combinations of hat, hair, skin and pack. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Five sheets of colour meet along cut edges, from the meadow to the shell beach. Inside the fence, cut the turquoise water, stone shelves and worn earth as shapes so their edges stay sharp close in.
 
 
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night let a lamp pull the same ochre bars and chipped teeth out of the dark. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
 ## What the game must supply
+
+### The daytime siren
+
+[Review and pairs](brochure/day-loose/review.md) · [Plan caller](../../../src/lookspage/day-loose/photo.ts) · [Dispatch](../../../src/assets/looks/brochure/day-loose.ts) · [Walkers](../../../src/assets/looks/brochure/scatter.ts) · [Checks](../../../src/assets/looks/brochure/day-loose.test.ts)
+
+Use the brochure index on the **live day console only**. The proof stages the change on the real plan. The following connections still belong to the game.
+
+**Current drawing at 923827a.** [consoleView](../../../src/core/view/consoleView.ts) already finds an open cell beside this particular pen with `outside`. The older shared spot in [the player's frame](../../play/fourth-half/18-siren.jpg) predates that change. Renaming `pen:${id}:animal` to `pen:${id}:animal:loose` bypasses `topDownScene.amble` and its zoom scaling. The loose animal inherits `idle` at scale 1. `alarm:${alarm}` and `team:${alarm}` float at Y 8. [consoleScreen](../../../src/game/console/consoleScreen.ts) adds `marksOf` (70% red across 90% of the cell) and a red `${name} loose` label at `looseHeight` plus 30 px. The plate, type and guests compete for the same tiny silhouette.
+
+**Operations and view data.** Key by day and alarm id. At the first unresolved view save the species, pen and `at = { x: a.x * 24, z: a.y * 24 }`. These cell coordinates already include the half cell. Resolution changes them to the pen centre. On accepted dispatch supply the following data through the view, including trips that finish before the next draw. Current `ConsoleView.teams` only carries key, position and rounds.
+
+* In [teamRoute](../../../src/core/ops/response.ts) retain the full ordered route **before** the R39 slice, including the sending station and the gate. Use the same network or dry-ground fallback as the rule. Pass its nonempty array of `cellCentreWorld(cell, 24)` points in `order.route`. Keep the original trimmed route for the simulation. Send `station` separately for the parked jeep key.
+* Use `order.progress = team.progressCells` on that trimmed route. It runs at one cell per operations second. At resolution clamp to the final **trimmed** edge count. Snapshot the occupied `center` at dispatch. For a pen watched by that seat pass `early: { center, cells: SEAT.soonerCells }` (3), otherwise omit `early`. The kit applies the skip once and caps it at the gate. The final approach stops short of the saved outside point to leave the animal in view. It never changes travel time or costs.
+* Use the accepted `team.rounds` and `member = team.member === null ? null : Number(team.member)`. Keep the actual member from `stunMember` even when the station's usual face is unavailable. On [resolve](../../../src/core/acts/operations.ts) carry the alarm id, rounds and `injured !== null` from that incident. Retain the dispatch data through resolution, including when the trip took zero steps. The only orders on the card are **Stun** and **Lethal**. An injury takes a member off duty. Guest injuries stay in the figures.
+
+**Console and plan.** Keep the card, prices, risk, day report and existing one-second glide to step 4 or closer. Remove only the alarm marks and loose labels above. Filter both animal keys for this pen, both old marker keys for this alarm and, from dispatch, `jeep:${station}`. Keep all `PenPlan` records, numbered gates, exhibits, approaches and walk dressing. On each change of layout or active alarms run `escapeBay` on the filtered plan before still batching, feeding each returned `pieces` list to the next cut. It opens the numbered gate if adjacent or replaces the nearest complete 8 m bay with `fence.broken`. Keep each `exit` with the alarm. Preserve its outward +Z and all returned keys. Cache the cuts, never the live poses.
+
+```ts
+// Once per plan, with actors in a dedicated Group in the plan scene
+const responses = createEntityLayer(actors, {
+  packs: { 'animal.gallimimus': batchPack, 'animal.compy': batchPack },
+})
+const walks = escapeWalks(meadow.walks) // rebuild on walk edits
+
+// One alarm. For several, concatenate the pieces and sync once.
+const { pieces: plan, exit } = escapeBay(filtered, pen, at)
+const h = halfHeight(pointer.view().step)
+const shot = loosePieces({ key, species, exit, at, halfHeight: h, seconds, order })
+responses.sync(shot.pieces)
+const jeep = shot.pieces.find(e => e.asset === 'prop.jeep')?.at
+const people = scatterGuests(guests, walks, at, seconds, jeep)
+guestCrowd.draw(people, time, guestScale(h))
+```
+
+* Use a stable unique `key`. Count `seconds` from the alarm on the screen animation clock, even while the siren waits for a choice. Omit `order` until dispatch. Count `order.seconds` from dispatch and `order.result.seconds` from resolution on the same clock. Keep all three advancing during the **2.4 s** ending. At `shot.done` release the cut and local overrides, restore the parked jeep if free, and show the game's stunned occupant or empty pen until replacement. Delay `glideBack` until the last visible ending finishes. Never hold the simulation for the picture. Drop stale shots on screen exit or a new day.
+* Draw `plan` through the usual scenery and `shot.pieces` through `responses` with the supplied scales, variants, clips and clip times. Include null-clip markers in this moving group. Still clones lose the face-to-camera callbacks. Leave the two deforming hunters unbatched. Build `shadowPass([actors])` after sync, rebuild when keys, assets or variants change, otherwise `update()` after posing. Dispose the old pass and layer on shutdown.
+* In [crowd.ts](../../../src/game/builder/crowd.ts) let `Walker` extend `SirenGuest` and let `outfit` accept that type. Apply the helper just before `guestCrowd.draw` so `PlanFrame.guests` can stay unchanged. Evaluate `drawPeople` even when `flagsChanged` is true. Keep the crowd order and phases. Use original walkers each sample, never last frame's scattered output. For simultaneous alarms take each guest's result from the nearest active escape. Keep the separate arrivals and keepers as they are.
+* The flight front travels 47 m/s to 55 m. Walkers run at 16 m/s along the paving, leave space for the jeep and stop clear. Supply the saved meeting point so people keep running in the same direction as the animals turn. `meadow.walks` works on ordinary stretches. For paths split by service crossings give `escapeWalks` the complete ordered walk used by `walkers`, including the crossing cells and the repeated first point of a closed loop. People more than 6 m off supplied runs are left alone.
+
+**Reach and outcomes.** Keep [the existing occupied centre and reach](#inside-the-fence), including `building.bunker` 1 and the single `commandGlow()`. While the alarm is up also show `commandReach(c, clear, pens.filter(p => p.watched))` for the occupied seat. The four-cell rule tests the pen. Use its result even if the animal's display cell falls across the boundary. A watched dispatch sends purple and gold chevrons from the light through the station along the saved route while the jeep starts ahead. An unwatched jeep leaves the apron normally. Remove the temporary reach with the last ending.
+
+| Existing asset | Day additions and use |
+|---|---|
+| `animal.apex` | `stunned` 2.4 s and a leaning day `run`. All eight dash, pause in `warn` and turn. Triceratops uses `charge`. Compys run in fives. Velociraptor, Dilophosaurus and Gallimimus each run in threes. The other four travel alone. Pack copies are decorative. |
+| `person.guest` | `flee` .48 s, one hand on the hat. The same crowd batch carries all twelve outfits. |
+| `person.detail` | 6–11 repeat the roster empty-handed. `run` at the jeep, `wave` on capture or seated `wait` on the cot. |
+| `marker.incident` | 1 alarm ring, 2 safe ring, 3 prints and fallen sign, 4 return trolley, 5 medical cot. The original 0 marks the opening. |
+| `marker.team` | 1 caught, 2 first aid, 3 loss, 4 dispatch chevrons, 6–11 roster portraits, 12–17 corresponding medical portraits. The unaccompanied jeep keeps shield 0. |
+
+Stun gives a brief star, green check and wheeled return through the opening. A hurt guard has a medical portrait and sits on the cot. Lethal gives a dark X, fall and settling dust, leaving the pen vacant. No new asset names, tile ids or textures. Keep the existing day-only lawn depth in `press.ts` for the river. The [widest test](../../../src/lookspage/day-loose/shots.ts) checks 351 channel samples.
+
+### Reading the night
+
+[Matched photographs](../../../look-night-read.html) · [Review and costs](brochure/night-read/review.md) · [Camera](../../../src/lookspage/night-read/photo.ts) · [Checks](../../../src/assets/looks/brochure/night-read.test.ts)
+
+These are breach changes on top of R102 and Night life. The control uses both. Keep the existing names, pivots, day variants, placements, collision and power rules. No new texture, light slot or actor is needed.
+
+**Scenery and pens.** In `src/core/view/firstPersonView.ts` give each loose `fence.broken` the same `variant: PEN_GATE.nightVariant + penNumber(pen.id)` as its gate (101–199). Keep the existing skip across the gate cell, local +Z out and one alarm per broken span. The tilted plate belongs to the fallen side. Variants 0 and 1 have no number. Keep the current numbered `gate.pen` clips and the 1.70 m open passage. The cream stripes show its two edges. All night flower variants now spread low, including forest 0–2. Keep the positions in `ground.exhibit` identical across looks. Tile 59 folds the garden to .33 of its height in the night vertex shader before the usual response to a step. Even the 1.4× stand stays below 1 m. Keep the existing seeds and scale. The jeep stays in `wreck`. Use its two white low spills once, with no red roof beacon.
+
+**Relay state.** In the `level.relays` loop use the same share as `FirstPersonView.holds`. Give both `relay.box` and `marker.relay` this pose at the same origin and yaw. Seek every tick including on release and restore. The 1 s track is addressed by fraction so different hold durations show the same progress. Leave the existing overhead pips for the approach. When they leave the frame the six case windows still show the throw.
+
+```ts
+const share = Math.max(0, Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)))
+const clip = b.relaysOn[i] ? 'on' : share > 0 ? 'hold' : 'dead'
+const clipTime = clip === 'hold' ? share : 0
+```
+
+**Renderer.** Collect the posed mast tuple once for marks even outside the geometry cut. Keep its fifth field (`fault`, `holding`, `live`) through `marks.ts`. The stock prints the diamond. Treat `holding` like `fault` for a lead that still targets this relay. In `brief.ts` pulse the near lantern for both `dead` and `hold` in the existing first .625 s of each 1.25 s cycle. Use the matching tag on this spill. In `night.ts` include only the `on` mast in ordinary moving spill. Keep the box, reset flash and lamp changes on the actual restoration tick. The station inlet has a lock and no interaction. Only the breaker carries lightning.
+
+**Strongpoint.** Keep the existing doorway yaw (+Z out), circuit mask and `rescue` mark. Keep the moving shell unbatched with both draw hooks through 108 m from its centre. Exempt it from any 34 m entity cutoff. The camera far plane stays at 34 m. Beyond 50 m horizontally the shell submits only the fascia in its usual draw. Tile 58 projects this illuminated strip at real perspective just inside far depth, fading at 70–92 m. Ordinary foreground still covers it. On the deck the hook selects only the roof. From local +X follow the arrows left, from −X right, from −Z either way. Keep the route around both rear corners clear.
+
+**Stations.** In `stationLook` take the first living waiting member index 0–5 and the actual availability of a loan rifle. Keep `staffed` for a powered room with either. Add the offset below to the index, reselecting the asset when it changes. For a rifle alone keep the room's last duty portrait (fallback 0). Today the rules couple the two, so ordinary arrivals and pickups can keep the existing offsets. The extra cuts handle a split if it occurs. Drive the real actor, pickup and save independently of the painted silhouettes.
+
+| Powered room | Offset | Through the service window |
+|---|---:|---|
+| Person and rifle | 0 | Cap at left and rifle at right |
+| Neither, still inside after pickup | 6 | Empty pegs and lit room until exit |
+| Person only | 12 | Cap and empty pegs |
+| Rifle only | 18 | Bare left pane and loaded rack |
+
+A dead required feed with a waiting member stays `unpowered` with the existing lamp clock. Otherwise use `empty` once neither remains and the visit ends. No extra window lights. The `staffed` mark hands over to the glass between 23 and 16 m. Builder variant 12 remains the turquoise roof.
 
 ### Night light R102
 
@@ -34,7 +115,7 @@ const tip = worldLights(camera, assetLights('fp.flare', e.clip, e.clipTime))
 ```
 
 * Each `Light` is [x, y, z, signedPower, Signal?, Pool?]. Keep both optional fields when repeating bays in `entityLights`, including a missing fifth field. Collect far marks before limiting local spill. Keep the nearest 16 in plan distance after reserving held and brief events. Pass physical [320, 180], elapsed seconds and `print: true` to `setLights`. Set `interior: true` during the opening room and exit tunnel, then explicitly false when the player steps outside. Reset it on restart. Keep the opening stage lamps once.
-* Cache the kiosk with the stills. Include `fence.electric` and the live `marker.relay` in moving spill when supplied as entities. The dead mast and nearest broken alarm already come via `brief.ts`. Keep their timed owners, pass 'fault' on the mast pulse and 'walk' on the powered posts. Use the asset's own −Z shelter for the shut dome, removing the +Z substitute in `night.ts`. Keep the remaining lamp wave and reset flash.
+* Cache the kiosk with the stills. Include `fence.electric` and the live `marker.relay` in moving spill when supplied as entities. The dead mast and nearest broken alarm already come via `brief.ts`. Keep their timed owners, pass 'fault' or 'holding' on the mast pulse and 'walk' on the powered posts. Use the asset's own −Z shelter for the shut dome, removing the +Z substitute in `night.ts`. Keep the remaining lamp wave and reset flash.
 * Include `clipTime` in the memo key for `station.security` when unpowered and seek its 5 s clip on every draw. Take the 'torch' tuple through the station transform. Use this same XYZ for the hand-lamp mark in `marks.ts`, removing the independent 9 s horizontal offset. Fade the mark in over 11–22 m so the real cage and shutter slots carry it up close. Keep `handlamp:` out of the post list.
 * For patched materials share all of `shop.lightUniforms` including `lampCount`, `tint`, `falloff` and `arcOn`. In `night.ts` LIGHT, sour the unlit display RGB with `mix(vec3(luma(base)),base,.74)*vec3(.89,.98,.84)` before multiplying by white light. Add the coloured return and wet highlights once. In INK use that result outside, retaining the copier only inside. Use `horizon(lookEye,time)` in place of the scalar bank. Fade surface by 1 − fog, add glow, apply vignette, then add (fog colour + horizon) × fog × smoothstep(22.72,34,distance). This holds the silhouette until the last metres. Never tint the replacement map face.
 * `print.ts` still applies a second full-frame Bayer threshold after sight blur. Replace that final threshold with .5 for nearest rounding. The stock already places the matrix on pool transitions and fog and prints solid black below .031 peak. Preserve the 180 rows, existing depth taps, pixelated enlargement and separate marks. The proofs include the current game pass.
@@ -71,7 +152,7 @@ At radius r use q = max(0, 1 − r²/R²). Multiply min(2.2, P × pulse × q² /
 
 * **Arrival and yard.** Keep the hall against the south edge with +Z out, its red arch on the walk side and the adjacent lab shuttered. Keep the hover names for the far zoom. The hall, lab, service road and windsock already select their day form. Keep `vehicle.helicopter` off the builder, its thumbnails and held plan. This checkout already omits it in `src/core/view/builderView.ts`. On foot keep the separate helicopter on the lit pad at Y 8.01 when the relays are on.
 * **Site.** Keep the two gate aprons and the 22 m approach to [the way in](#the-way-in). Stretch `ground.park` to the survey and run [the island](#the-island) out to sea. The continuous south verge belongs to the walked scene.
-* **Trees.** Set `PLAN_LOOK.treeScale` (pens and walks too) to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Leave the understorey separate. If a grove is sparse, add stems. At 2.5× a single palm stood over 20 m high.
+* **Trees.** Set `PLAN_LOOK.treeScale` (pens and walks too) to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Keep these input scales. Use the sizes and extra stems returned by [landForms](#the-island) on the plan. Leave the understorey separate. At 2.5× a single palm stood over 20 m high.
 * **Truce rules.** [Eye-height review and photographs](brochure/truce/review.md) · [Frame comparison](brochure/truce/frames.md). At `63c3686`, `COMPANION.watchers` omits stegosaurus, triceratops and diplodocus. Let those three **respond** to a companion warning they see. Keep the clock starters a separate decision under R62. In `step.ts`, route the warned flock and gentle giant through shadow movement before fleeing or wandering. Keep the giant's 6 m stamp and its immunity to hunting. Keep noise and scatter separate from companion attention under R72–73. Separate packs sharing a feed around the ring in `spawn.ts`. Lab actors 2/5, 3/6 and 4/7 occupy identical coordinates even after the approach.
 * **First-person view.** In `src/core/view/firstPersonView.ts` face +Z at the player and select `warn` for all eight species throughout warning, including moving stalk and wander, feeding, alert and rest. Leave actual attacks, charge, leap, stagger and death alone. A hunter merely looking up still uses idle. Use continuous elapsed seconds since warning began, including for the companion. Its attention timer reads zero and the companion clock can run backwards. Keep the display up through the stop. Give an unalerted feed a steady broadside heading chosen at the start of feeding, including compys.
 * **Feet.** In the renderer use `poseShadow(instance, seconds, metres, lift)` from the brochure kit for moving warnings. Accumulate signed travel along local +Z in metres per actor from actual displacement. For a stop, freeze metres, ease lift from 1 to 0 over 0.12 s and stay on that sample while seconds continue. This leaves the supporting foot planted even if a collision stops the actor early. Resume from the same metres. For an animal standing throughout, `setPose('warn', seconds)` suffices. Pose before updating the pack. Only the legs differ between these calls.
@@ -197,19 +278,29 @@ Supply the **day** seats to both calls. Append each set once. `walkRadius` alrea
 **Pens and destinations.** Use [the exhibit placement](#inside-the-fence) and keep the gate opening unchanged. Keep whole 8 m bays, +Z out, and the existing electric state. Wire has a deep teal rail and white posts, electric a gold rail and red caps, heavy a continuous cream wall. The low guest rail stays red. The broken bay still has a gap. Colour at the widest step comes from the viewing platform's red stripes, the feed deck's gold canvas, the station's turquoise roof, and runs of red awnings, teal parasols and gold flags. For `station.security` select **12** in builder, console and paper-map placements (including previews). Keep the current map scales and the night duty variants 0–11. The platforms need no new variants.
 ### The island
 
-[Fields and headlands, comparison and costs](brochure/ground/review.md) · [Fields](../../../src/assets/looks/brochure/fields.ts) · [Placement](../../../src/assets/looks/brochure/land.ts) · [Proof adapter](../../../src/lookspage/ground/placement.ts) · [Checks](../../../src/assets/looks/brochure/land.test.ts) · [Earlier island](brochure/land/review.md)
+[Day ground and costs](brochure/day-ground/review.md) · [Proof](../../../look-day-ground.html) · [Earlier fields and headlands](brochure/ground/review.md) · [Fields](../../../src/assets/looks/brochure/fields.ts) · [Placement](../../../src/assets/looks/brochure/land.ts) · [Proof adapter](../../../src/lookspage/ground/placement.ts) · [Checks](../../../src/assets/looks/brochure/land.test.ts) · [Earlier island](brochure/land/review.md)
 
 **Day and paper.** Import the helpers from the brochure index. Apply the same layout in `topDownScene.ts` (builder and console) and both orientations of `parkPicture.ts` (including the held map). Use the existing 24 m cells, survey, seed, picking, movement and collision. Keep the rectangular `ground.park` at grade, terrain at .01, pen at .02, road at .03 and walks at .04. Keep the blue background `#139ec5`, the existing water clock and the interior trees. Leave the old `surround:` scatter and plane out.
 
 1. **Colour at every cell.** Use the original still list after omitting penned forest floors, before adding the approach. On a change of site dimensions or of the standing forest, water or ridge centres, cache `const field = groundFields(site.width, site.height, still)`. Immediately before drawing each day camera, including the one-off paper exposure, call `lookStock('builder').setGround(field)`. Stock is shared. Rebinding the same object costs no upload. Restore the current plan's field and clock at the next plan draw. The ground and shelf use this same map, so no per-cell mesh or tint is needed.
-2. **Coast.** Change `wayIn(site, hall, still)` to accept those entities. Filter `vergeTiles(width, height, gate)` to `t.variant >= 2` **before** creating day pieces. Keep the approach, loop and four road runs exactly once through the existing hall branch. Replace the old coast call with one `coastPiece(width, height, gate, still)` even without a hall. Dimensions are cell counts, `gate = hall ? Math.round(hall.at.x / 24) - 1 : -1`. Include perimeter ridge centres in the hall cache key, or cache by the returned coast variant. Keep its key, full JS number, centre [12 × width, −1, 12 × height], yaw 0, scale 1 and null length. The low 18 bits still encode the survey. Two further runs encode the generator's two possible ridge contacts, including a corner or a ridge parallel to the sea. A 32-bit cast loses the second run. The 4096 m sheet draws once outside the projected shadow pass.
+2. **Coast and landmarks.** The current `dayPlanner` and `wayIn` calls already supply the layout. Keep one `coastPiece(width, height, gate, terrain)` even without a hall. Use cell counts and all `ground.water` and `ground.ridge` centres. Use `gate = hall ? Math.round(hall.at.x / 24) - 1 : -1`. Keep the returned key and **full JS number** for caching and instancing. Bits 0–17 give the survey, 18–43 give the two possible ridge contacts and 44–52 choose sites from the island's immutable seeded river cells. Inside the coast, `landmarkPieces(variant)` returns local metre offsets for the great almond, stone arch and spring. They are already part of the same draw. Never place the records separately. Keep the coast centred at [12 × width, −1, 12 × height], yaw 0, scale 1 and null length, outside the stencil pass. Retain only the two gate aprons from `vergeTiles` and the existing approach, loop and four road runs when the hall exists.
 3. **Crossings and woods.** Keep `islandForms(near)` calling `landForms` once on a fresh seeded list per layout change. Include both a `ground.ridge` and a `ground.path` or `ground.service-road` with **identical X,Z cell centres** for every crossed cell. Give the ridge its original four joins, even through the crossing. A road spanning several cells must supply its occupied centres to the helper before batching. Include asset, centre and raw variant in the layout and shadow cache keys, and preserve the returned variant in each clone or instance key. Rebuild on paving removal too. The helper adds 0/16/32 for broad, saddle or fluted rock and bit 64 for a level cutting. It clears ridge joins between consecutive cut cells and ends each remaining spur short of the 8 m walk or 6 m road. Keep pedestrians and paving at their usual grade. Seed 1 day two crosses at (252,396), ridge mask 10, walk mask 5. Water keeps its existing eight bank phases.
-4. Keep forest floor keys and their `:tree:n` suffixes and the pen floor lengths. The four surviving neighbours determine the exposed fringe. Its first stem survives, with 4–10 m thinning at the edges. Outside pens `landForms` selects `plant.sea-almond` 3–5 for green, lime and copper. `arrivalPieces` selects its own day crowns. Keep the original trees 0–2 on foot. Inside pens [the exhibit layout](#inside-the-fence) replaces the trees.
+4. Keep forest floor keys and their `:tree:n` suffixes and the pen floor lengths. The four surviving neighbours determine the exposed fringe. Its first stem survives, with 4–10 m thinning at the edges. Outside pens `landForms` selects `plant.sea-almond` 3–5 for spreading green, tall lime and double copper crowns. Preserve the returned .62–1 scales and `sapling:` keys in the same tree batches. Regenerate from the original still list after clearing a cell. These extra trees only dress surviving forest cells on the plan. `arrivalPieces` selects its own day crowns. Keep the original trees 0–2 on foot. Inside pens [the exhibit layout](#inside-the-fence) replaces the trees.
 5. **Open ground.** In `island.ts` use the same arguments for `meadowPieces(width, height, meadow.seed, clear)` and `scrubPieces(width, height, meadow.seed, clear)`. Concatenate them inside `dayGround` before `besideLife(..., life)`. Keep the existing `cellAt(i,j)` lookup in `meadow.clear`, with zero-based column and row, excluding wet or occupied cells and all access reservations. Each clump fits its cell after turning and returns in place when construction is removed. Preserve keys, facing, height and scale. Instance `plant.meadow` by variant in the existing unshadowed layer, patch 100000 m, up to six draws. The poppies, daisies, buttercups and stones keep variants 0–3. Low flowering scrub uses 4 and shell with pale flowers uses 5. These pieces have no clips, lights or game effects.
 
-**How it chooses the ground.** The strongest nearby forest within 68 m brings fern and dapple, water within 49 m brings shell, and ridge within 43 m brings sandstone. The three influences fade from full inside 10 m. Fern covers rock, rock covers shell. Between them, broad irregular bands of seed gold, apricot, meadow and blue-green scrub cross the survey line, giving way to sand by the water. World-space brush marks soften the transitions. The day lawn's existing 256² RGBA map holds the three influences and the brush. Crowns, rocks and shrubs use the spare day space in the 1024² sign sheet. The wrecked jeep only samples the broken-glass panel at night.
+**How it chooses the ground.** Meadow, seed grass and scrub cover open land. Surviving woods extend the scrub, water adds shell, and a ridge adds ochre. In a tie they win in that order. At each 12 m corner the existing 256² map holds one soil index in alpha. The shader picks the colour covering most of the sample and trims its edge. Only the folded grass, leaf and broken shell stamps in RGB use filtered mips. They repeat every 24 m. The crest samples the same ground. Stems, shrubs, cliff faces and shore rocks use solid triangles.
 
-**Breach.** Only the held print takes the revised day scene. Keep `arrivalScenery`'s south row and approach, the original `meadowPieces` 0–3 in short culling patches, forest litter, night trees and rock. Leave the offshore mesh, day fields and additional scrub out of the walked scene. As before, call `landForms` only for the water sublist at Y 0. Use R102 print, fog and lights with time in seconds. The flowers bend at the eye. Water catches coloured reflections under lamps. The containment moat stays straight against its wall.
+**Breach renderer.** In `mountFirstPerson` in `src/game/fp/fpScreen.ts`, bind the same field once per breach site before the first draw. Import `groundFields` and `lookStock` from the brochure index. Use the day plan already on the scenery. It contains the surviving forest floors and every water and ridge centre. The helper ignores the other entities.
+
+```ts
+if (breach && scenery.plan) {
+  const { site, entities } = scenery.plan
+  const field = groundFields(site.width, site.height, entities)
+  lookStock('breach').setGround(field)
+}
+```
+
+Rebind the cached field if another breach site uses the shared stock. The 128² night grass keeps its wear in RGB and takes the same indices in alpha. Unbound night studies retain the original print. Keep the existing `riverForms` at grade, night trees and scales, forest litter, `walkNight` (already includes both meadow helpers), south verge, R102 pools, fog and clock. Keep the additional plan saplings and coast mesh off the walked level. All three landmarks lie outside buildable land. No new core records, collision, lights, paths or clips.
 
 ### What the day left behind
 
@@ -227,7 +318,7 @@ entities.push(...stills)
 
 Return false from `clear(point, radius)` if that horizontal disc overlaps another fixture, reserved feeding spot, previous run's party, door approach, crossing, queue, stairs, rail break or the opening pickup. Test the same reservations in both looks. Keep the first 6 m either side of a junction free. The helper tests both the seat and the fall, retries 4 m later and carries spacing across vertices. The first party is 12 m in, then gaps cycle through 31, 42, 26, 37 and 28 m. A clear 200 m run gets six. Five gaps for six objects keep any one shape from announcing a fixed distance to the next. Walk order is pushchair **0**, plush Pip **1**, camera **4**, two drinks **2**, guest outfit 2's sun hat **3**, souvenir bag **5**. The chair stands at the paving edge. Each other item sits on a bench at seat height .484 m. Keep that same bench, variant **1**, clear after the cut. The belongings land 1.83–2.10 m off the centre line, turned towards someone approaching. If placing by hand use the same variants. Retain the ordinary **0** bench with its cap and parcel at viewing points. Use the one-based species variant for `prop.sign.exhibit` in both looks. Use [arrivalPieces](#the-way-in) unchanged for the welcome board, balloons and bus.
 
-**Gameplay and view.** Use the [power and waiting rules](#doors-at-night) below. Point station +Z down the approach. At a live occupied station pass the first waiting member's zero-based roster index **0–5** (Okafor, Reyes, Dana, Marsh, Abara, Lindqvist) to `station.security` in `staffed`. Its picture is on the west wall. The guard is part of the shell. Trigger the handoff at the actual open doorway (local X −1.87, Z 1.86), with the rack in sight. A whole-cell trigger can arm the player before they see the window. On `memberJoined` remember that first index for this visit. While still inside, use **6 + that index** and keep `staffed` and its lights. This removes the built-in figure for the joined actor and leaves the rack, empty hooks, radio and portrait visible. Rebuild the instance when the variant changes. End that exception at the first step out. Use the live waiting list and feed again, normally `empty`. Keep the actual saving, rifle, flare and refill rules with the game. No second light at the rack.
+**Gameplay and view.** Use the [power and waiting rules](#doors-at-night) below. Point station +Z down the approach. At a live station with a rifle to issue pass the first waiting member's zero-based roster index **0–5** (Okafor, Reyes, Dana, Marsh, Abara, Lindqvist) to `station.security` in `staffed`. Its picture is on the west wall. The guard is part of the shell. Trigger the handoff at the actual open doorway (local X −1.87, Z 1.86), with the rack in sight. A whole-cell trigger can arm the player before they see the window. On `memberJoined` remember that first index for this visit. While still inside, use **6 + that index** and keep `staffed` and its lights. This removes the built-in figure for the joined actor and leaves the rack, empty hooks, radio and portrait visible. Rebuild the instance when the variant changes. End that exception at the first step out. Use the live waiting list and feed again, normally `empty`. For separate rifle and person states use the [room offsets](#reading-the-night). Keep the actual saving, rifle, flare and refill rules with the game. No second light at the rack.
 
 **Look.** Use the fractional strokes in [Finding the way](#finding-the-way-at-night) for the full walk. The room and dropped objects need the ordinary eye light, stock print and sight pass. No local exposure override.
 
@@ -237,10 +328,10 @@ Return false from `clear(point, radius)` if that horizontal disc overlaps anothe
 
 These are breach placements at scale 1. Keep every builder variant as it is. The route on the first-person map belongs to the game lane. Use the same origin and facing for the mesh, fixtures, collision and interaction. A changed variant needs a new instance. Set a clip before collecting its lights and refresh them when it changes.
 
-* **Pen.** Keep the same [exhibit](#inside-the-fence) after dark. Pass **`100 + penNumber(pen.id)`** to `gate.pen` at night for both `open` on loose pens and `closed` on held or recontained pens. Local +Z points out. Using a new variant keeps the original leaves in existing night photographs of other subjects. Reserve the full 8.12 m span for the gate and keep the path |X| < .85 m clear through Z −3.1 to +3 m when open. The prints sit at Y .034 above the .02 walk. Close the collision with the latch. At this checkout the loose edge can place a `fence.broken` right across the gate. Skip that bay or shift it by 8.06 m along local X into a free neighbouring bay. Put debris outside the passage. Use `fence.broken` variant **1** on the isolated loose spans, with the usual alarm. A lone working post with a hanging red triangle was the object in frame 08.
+* **Pen.** Keep the same [exhibit](#inside-the-fence) after dark. Pass **`100 + penNumber(pen.id)`** to `gate.pen` at night for both `open` on loose pens and `closed` on held or recontained pens. Local +Z points out. Using a new variant keeps the original leaves in existing night photographs of other subjects. Reserve the full 8.12 m span for the gate and keep the path |X| < .85 m clear through Z −3.1 to +3 m when open. The prints sit at Y .034 above the .02 walk. Close the collision with the latch. Keep the existing skip on the loose edge across the gate. Pass the same **`100 + penNumber(pen.id)`** to `fence.broken` on each separate loose span, with the usual alarm. A lone working post with a hanging red triangle was the object in frame 08.
 * **Strongpoint.** In `breachView`, point `building.strongpoint` +Z toward `buildingDoors(park).strongpoint.outside` from its inside cell. For offset (dx,dz) use `Math.atan2(dx,dz)`. Rotate the pad and its aircraft with it. The bar is at [0, 1.66, 9.61], the first lens at [3.02, 2.08, 9.95], pitch .64 m. Supply the 1–6 required relays in stable level order, including on reload. Bit zero controls the leftmost lens as seen from outside. A live bit is white, a dead bit red. Variant zero is a two-lamp catalogue fallback. No separate lamp meshes, point sprites or spills. Keep the step a save and refuge even during `closed`, sound a locked try there and keep the approach clear of props. `open` moves the bar up to Y 4.19, shows all white and exposes the flight from local Z 7.01 to 2.05. The game supplies the transfer to Y 8.01 and the aircraft.
 
-  **Level and game must agree on the exit circuits.** The current [level target](../../../src/core/data/level.ts) is ten and [`capRelays`](../../../src/level/generate.ts) can retain even more to keep one per exhibit. The [door rule](../../../src/core/acts/breach.ts) currently tests every relay. Supply one ordered list `required` of 1–6 exit relays. Use that same list for collision, the door event, the clip, the aircraft and the lamps. Validate the count when generating a level. Taking the first six only in the renderer would leave an all-white door that still refused to open.
+  **Level and game must agree on the exit circuits.** Preserve the order from `doorRelaysOf(level)`. Supply one ordered list `required` of 1–6 exit relays. Use that same list for collision, the door event, the clip, the aircraft and the lamps. Validate the count when generating a level. Taking the first six only in the renderer would leave an all-white door that still refused to open.
 
   ```ts
   const n = required.length
@@ -250,11 +341,11 @@ These are breach placements at scale 1. Keep every builder variant as it is. The
   const clip = mask === (1 << n) - 1 ? 'open' : 'closed'
   ```
 
-* **Security.** Move `station.security` from fixed scenery to one keyed entity per station. Use `empty` when nobody waits, except [during the handoff visit](#what-the-day-left-behind). A waiting roster with a dead assigned feed gives **`unpowered`**, a shut grille with a moving hand lamp. Drive `clipTime` in continuous seconds for the 5 s hand-lamp cycle. On the tick its relay comes on use `staffed` if still occupied. An occupied station without a power prerequisite starts staffed. Use the live waiting list, the R74 feed assignment and its actual relay bit on restore. Never double up the waiting people outside. Show the real actor on joining. Only staffed sites get the station post and offered rifle. Keep the path at [−1.87, .29, 1.86] clear for empty and staffed saves. Keep the grille shut while unpowered. Keep the route on the map tied to the same relay and station (R88).
+* **Security.** Move `station.security` from fixed scenery to one keyed entity per station. Use `empty` when nobody waits and no rifle remains, except [during the handoff visit](#what-the-day-left-behind). A waiting roster with a dead assigned feed gives **`unpowered`**, a shut grille with a moving hand lamp. Drive `clipTime` in continuous seconds for the 5 s hand-lamp cycle. On the tick its relay comes on use `staffed` if still occupied. An occupied station without a power prerequisite starts staffed. Use the live waiting list, the R74 feed assignment and its actual relay bit on restore. Never double up the waiting people outside. Show the real actor on joining. Only staffed sites get the station post and offered rifle. Keep the path at [−1.87, .29, 1.86] clear for empty and staffed saves. Keep the grille shut while unpowered. Keep the route on the map tied to the same relay and station (R88).
 * **Cable.** In the renderer import `feedCable` and `Cut` from the brochure kit. The unpowered inlet ends at local [3.425, .379, 2.46] toward +X on the slab. Pass `feedCable(cut, points)` an ordered list of world [x,y,z] bends from that transformed endpoint, down off the step to Y .09, along the paved feed and back to the relay shoe [1.2, .085, .32] in the platform frame. The helper lays 14 cm black cable with pale collars into an existing cut. Include a bend around the platform upright. The sample lead in the photographs runs east. The level chooses the actual path. Remove this unpowered branch with the inlet on shift change. Keep the lamp circuit below.
 * **Other command centers.** Add one keyed `building.bunker` per `park.otherCenters` at its original building centre. Point **−Z** toward the approach. Use `closed` until the player opens the door, then **`open`** while the passage is in use. Match the gap |X| < 1.7 m at Z −6.82, floor Y .2. Both intact clips use one near-only `shelter` mark. Treat the room as a dark refuge. Keep the occupied center on the existing opening set, then `breached` with the split red arch. Never add the opening tunnel, console or command signal to the other centers.
 * **Guest rail.** In `dressLevel`, on a dry crossing toward a loose gate or a crowd route, split the rail run at the crossing and replace just one 8 m bay with `fence.light` variant **2**. Leave its neighbours at 0 or scarf 1. Keep local −Z on the walk side and an unobstructed strip |X| < 1 m through the bay in navigation and collision. Do not point it into water, a held fence, a platform leg or a parked jeep. Avoid stretching the break over several bays. For instanced scenery use a distinct key when changing a bay in place.
-* **Flowers.** Keep the original scale and seeded draws. For night `plant.heliconia` under palms, on verges and in isolated meadow clumps pass **3 + the original 0–2 variant**, using 3 for an unvaried plant. Dense forest can keep the high crowns. The low beds top out at 1.47 m before scale and give warning red back to animals and equipment.
+* **Flowers.** Keep the original scale and seeded draws. `plant.heliconia` 0–2 and 3–5 now share the same three low night clumps. Rosette 0 keeps its small fronds. Variants 1–3 have folded blades and low cups. This removes the solitary red crown even where the forest meets a pool of light.
 
 ### Finding the way at night
 
@@ -266,21 +357,22 @@ Read across in **320 × 180 pixels**. Sizes are width × height per mark, distan
 |---|---|---|---|---|
 | Walk, 6.07 | white 1×1 | white 2×2 | one caged white diffuser, banner below | Steady. Follow the single dots. No point or spill when dead. |
 | Fence, 2.99 electric, 4.51 broken, 5.78 gate | red 3×1 per beacon | red 5×2 per beacon | red porcelain switch lamp, broken post cap or gate pair | Breathe together from 56 to 100% every π/2 seconds. Repeated dashes warn of a boundary. |
-| Dead relay, 9.76 | two red 2×2 one above the other | two red 3×3 | two red lenses, narrow cap, dark breaker and handle down | Upper snaps between 100 and 35% every 0.625 s. Lower stays on to keep the bearing. |
-| Live relay, 9.76 | white 7×2 above 2×2 | white 11×3 above 3×3 | broad white crossbar, handle up, lit circuit | Steady. A crossbar closes the switch. |
-| Staffed station, 2.04 | two white 3×2 panes | two white 5×3 panes | two windows, cap and shoulders, light on the threshold | Steady with a one-pixel gap. This is the lowest pair. |
+| Dead relay, 9.76 | red diamond with two 2×2 lenses | red diamond with two 3×3 lenses | open fork, diamond, dark case and handle down | Upper lens alternates full and 35% every .625 s. Lower stays on. |
+| Held relay, 9.76 | white lower half | split diamond, short white bar | white lower half, six progress windows, handle rising | Upper fault lens still blinks. Progress follows the hold. |
+| Live relay, 9.76 | white diamond with 4×1 contact | white diamond with 7×2 contact | white diamond, handle up, lit circuit | Steady. The contact closes the switch. |
+| Staffed station, 2.04 | two white 3×2 panes | two white 5×3 panes | backlit sentry and rifle when present | The gap grows from one pixel at 40 m to two at 30 m so rounding leaves a divider. |
 | Empty station, 2.47 | black | black | short dim white 3×1 over the open door, slatted shutters | Steady, inside 18 m only. A nearby refuge. |
 | Command dome, 5.86 | split red arch 10×5 | split red arch 13×7 | ripped ribs, red arch and split-arch fastener plates | Steady. A break in the crown marks the way back. |
 | Visitor hall, 8.21 | white 5×1 wings around a raised red 3×3 | white 9×2 wings around red 4×4 | pale round caps either side of the red marquee | Steady. The widest fixed mark recalls the two ticket wings. |
 | Strongpoint, 15.63 | 9×2 white over 5×1, 20 rows of beam | same foot, 35 rows of beam | white lens, striped windsock, pad H over the lock, white stairs when open | Sweep in six seconds. The fixed foot gives a bearing at any phase. Only this mark has unlimited range. |
 
-**Look lane, points.** On the renderer side read the optional fifth field of `Light`, now `[x, y, z, signedPower, Signal?, Pool?]`. The kit exports `Signal`, `rhythms` and `signalPrint(kind, groundMetres, seconds, strike)`. Each call to `strike(right, up, width, height, value, red)` describes a rectangle in **fractional print pixels** relative to the projected lens. Keep the sizes and offsets as floats. The curve runs through the old sizes at 120 m, 40 m and the 11 m handover. In [signs.ts](../../../src/lookspage/night/signs.ts) use `start` on each axis, draw out to floor and ceil, carry the original bounds to the fragment and multiply the light by the area of each pixel inside the rectangle before quantising. Rounding the sizes would bring back the jumps. Use the proof renderer in `print.over`, additive after sight blur, snapped to frame pixels, with the existing white, signal red, Bayer matrix and 31 levels. Use the camera clock for all marks. Ordinary marks fade in over 11–22 m and retain 64% at 120 m. Test the whole mark at the lens against scene depth with the existing 1.6 m pull. Test the beam per pixel so the upper light remains visible above an intervening roof. Keep the 34 m geometry and fog cutoff. No halos. Keep glints, flares and brief effects separate.
+**Look lane, points.** On the renderer side read the optional fifth field of `Light`, now `[x, y, z, signedPower, Signal?, Pool?]`. The kit exports `Signal`, `rhythms` and `signalPrint(kind, groundMetres, seconds, strike)`. Each call to `strike(right, up, width, height, value, red)` describes a rectangle in **fractional print pixels** relative to the projected lens. Keep the sizes and offsets as floats. The curve runs through the old sizes at 120 m, 40 m and the 11 m handover. In [signs.ts](../../../src/lookspage/night/signs.ts) use `start` on each axis, draw out to floor and ceil, carry the original bounds to the fragment and multiply the light by the area of each pixel inside the rectangle before quantising. Rounding the sizes would bring back the jumps. Use the proof renderer in `print.over`, additive after sight blur, snapped to frame pixels, with the existing white, signal red, Bayer matrix and 31 levels. Use the camera clock for all marks. Ordinary marks fade in over 11–22 m and retain 64% at 120 m. For `staffed` the extra 16–23 m fade keeps additive light off the figures. Test the whole mark at the lens against scene depth with the existing 1.6 m pull. Test the beam per pixel so the upper light remains visible above an intervening roof. Keep the 34 m geometry and fog cutoff. No halos. Keep glints, flares and brief effects separate.
 
 **Look lane, sources.** Replace the sign-of-power fallback and the hard-coded relay point. Untagged fixtures cast local light only. Collect tags from both still and moving entities **before** geometry culling, lamp-slot selection or distance filtering, including broken bays and the post-opening `building.bunker`. Use one source per lamp from the posed `prop.lamp`. Do not also submit `LampView` points. Keep the fifth and sixth fields through `night.ts` span expansion. Preserve existing owners for near spill, including the nearest broken alarm and the dead mast blink. Give the powered mast its white spill once. Keep the lower red lens visible even while the upper lens and the blink spill dim. The fence’s breathing applies to its far mark. Near the eye the existing glass takes over. Set the flight beacon from the strongpoint fixture at local **[−6.56, 15.63, −6.56]**, transformed with its building, throughout both clips, even beyond 120 m. Keep the real aircraft at Y 8.01 only with all required exit relays restored.
 
 **Look and gameplay, shifts.** Follow [the three shifts and their cable](#doors-at-night). The staffed figure stands inside at local [.167, .29, 1.314] until handoff. The face at the unpowered grille and the figure behind the staffed window belong to the shell. Missing state defaults to empty.
 
-**Look and level, circuit.** Match the yaw and origin of `relay.box` and `marker.relay`. Local +Z faces the approach. Run a 14 cm black lead from local [1.2, .085, .32] around the nearest platform upright to the actual first lamp in `level.relays[i].lamps`, with short pale collars at the bends and along the run. Keep the line on the ground, follow the paved run and respect its orientation. The [relay plate](brochure/night/relay-after.png) uses an eastbound walk. Leave space on the handle side to see past the post and down that walk from within 3 m. Set both clips and the assigned lamps on the same tick. Preserve the reset flash. Do not lock the view during the hold. Under R87 the hold is quiet. Sound the horn and trigger the warning on restoration.
+**Look and level, circuit.** Match the yaw and origin of `relay.box` and `marker.relay`. Local +Z faces the approach. Run a 14 cm black lead from local [1.2, .085, .32] around the nearest platform upright to the actual first lamp in `level.relays[i].lamps`, with short pale collars at the bends and along the run. Keep the line on the ground, follow the paved run and respect its orientation. The [earlier relay plate](brochure/night/relay-after.png) uses an eastbound walk. See the [current breaker](brochure/night-read/holding-2-pool-after.png) for the handle. Leave space on the handle side to see past the post and down that walk from within 3 m. Set both clips and the assigned lamps on the same tick. Preserve the reset flash. Do not lock the view during the hold. Under R87 the hold is quiet. Sound the horn and trigger the warning on restoration.
 
 ### Warning eyes
 
@@ -336,9 +428,12 @@ Measured unrotated bounds in metres at scale 1, across variants. The existing co
 
 | Plant | Width | Height | Depth |
 |---|---:|---:|---:|
-| Sea almond | 5.89 | 6.57–7.47 by day, 6.42–7.33 without sunlit leaf tips at night | 5.82 |
+| Sea almond 0–2 | 5.89 | 6.57–7.47 by day, 6.42–7.33 without sunlit leaf tips at night | 5.82 |
+| Sea almond 3–5 | 6.01–7.67 | 6.34–7.48 | 5.02–6.47 |
 | Areca | 4.92–5.34 | 8.33 | 5.04–5.54 |
-| Heliconia | 4.38–4.68 | 4.07 | 3.95–4.07 |
+| Heliconia by day | 4.68 | .87 | 4.71 |
+| Heliconia at night | 4.64–4.96 | .91 | 4.20–4.44 |
+| Rosette | 1.55–1.85 | .71–.80 | 1.50–1.85 |
 
 `warn` starts on the first tick. Breathing periods in seconds are 1.2 for compy, 2.4 for gallimimus, 3.2 for stegosaurus, 3.6 for triceratops, 4.2 for diplodocus, 1.8 for velociraptor, 2.4 for dilophosaurus and 2.8 for apex. The apex also has a 2.7 s `eat`. Keep warning time continuous past a full breath so the long neck stays down. Rearing, turning and opening the arms extend the posed outline beyond the resting dimensions. Keep scale 1. Compys and gallimimus can share a species batch. The stock reads each individual's flush through instance colour. Keep deforming necks, quills and forearms out of shared batches.
 
@@ -457,7 +552,7 @@ const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (s
 
 ### Pens and passages
 
-* Use [`exhibitPieces`](#inside-the-fence) for each pen. Only `gate.pen` takes the display number 1–99. On foot add 100. Zero defaults to 07. The queue parasols, pennants and dropped maps remain part of their parent assets.
+* Use [`exhibitPieces`](#inside-the-fence) for each pen. Give `gate.pen` the display number 1–99. On foot add 100 and give the same variant to `fence.broken`. Zero gives gate 07 and an unnumbered broken span. The queue parasols, pennants and dropped maps remain part of their parent assets.
 * Three 8 m bays fill one cell edge. Point +Z out. Replace one with an 8.12 m gate, overlapping each neighbour by 6 cm. Set the gate open or closed and electric wire on or dead. Use `fence.wire` for the teal survey line and `fence.broken` for a failed bay. `ground.moat` shares the heavy wall's pivot and occupies local Z −3.84 to −0.84 on the pen side. The opaque meadow covers a true excavation, so narrowing courses suggest the 2.5 m drop.
 * Variant 1 leaves `fence.heavy` unscored and `tunnel.glass` intact. Use it on just one `fence.light` to show a lost scarf. The ordinary rail buckles at night. Variant 2 breaks through it. Repeat glass and keeper spans along X, three per cell. The keeper variant changes dust. Bury its first metre on the plan. Place `tunnel.keeper.hatch` on dry ground and drive open/closed independently.
 * Put `prop.sign.regulation` and `prop.sign.exhibit` clear of moving guests. The regulation comes from game data. The two-faced exhibit takes the one-based index in `SPECIES_IDS`, with zero for Tyrannosaurus. The type is sized to read on foot.
@@ -465,7 +560,7 @@ const river = getAsset('ground.water', assetSpec('ground.water').size, mask | (s
 ### Buildings, props and actors
 
 * On the map fill 86% of the footprint. Give the hall and lab two cells per side, other buildings one. Security takes another 0.8 scale and a 1.44 m X shift to leave room for the jeep. Use contract metres on foot. Keep the domed `building.bunker` and its ripped roof on the same pivot, with the rear facing −Z. Change closed to breached at the tear. The lab's two roof eggs also appear on the trolley.
-* Keep the separate `station.ammo` cabinet beside a staffed station, clear of the doorway. The staffed room includes the rifle rack and radio desk. The empty room includes a bench. Put the independent `prop.jeep` on the apron and select idle or wreck. Leave space for its dropped door. The striped viewing platform and open feeding deck accept guests at local Y 2.83 and 2.69 respectively. The clear space below accepts a relay. Use `relay.box` and `marker.relay` together. The dead mast shows two red bands. The box stays dark until thrown.
+* Keep the separate `station.ammo` cabinet beside a staffed station, clear of the doorway. The staffed room includes the rifle rack and radio desk. The empty room includes a bench. Put the independent `prop.jeep` on the apron and select idle or wreck. Leave space for its dropped door. The striped viewing platform and open feeding deck accept guests at local Y 2.83 and 2.69 respectively. The clear space below accepts a relay. Use `relay.box` and `marker.relay` together. The dead mast shows a red diamond with two lenses. Seek [both hold clips](#reading-the-night) together.
 * At night put the helicopter's skids and the eye's floor on the strongpoint pad at Y 8.01. Drive the vault closed/open separately from aircraft idle/takeoff. At takeoff, the child named `tail light` and its spill move together. Scale the eye height only by moving the floor beneath it.
 * Benches, crates, debris, radio, carcass and road flare use ordinary base placement. Leave room for the tray at the feeding site. Mount the radio beside the ruined door. The ground flare uses burn. Pose each `prop.lamp` on/dead. Place posts 1.4 m beyond the walk if using the game spacing.
 * `person.guest` uses outfit modulo twelve. `person.detail` takes the six roster indices, preserving hat, build and kit. `person.keeper` uses its own uniform. Vary phase and direction. Set world motion outside the rig, including lunges and the horizontal part of a leap. Use elapsed seconds for normal cycles. For velociraptor, dilophosaurus and compy use **seconds remaining** on attack, leap and death, with death held at zero. Also count down stegosaurus attack and herd charge (triceratops and diplodocus). Herd death and the breach diplodocus stamp use elapsed time.
@@ -631,9 +726,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `animal.velociraptor` | 2236 | 2201 | 7/7 | 936 |
 | `building.bunker` | 2586 | 2090 | 1/1 | 72 |
 | `building.lab` | 2958 | 2975 | 1/1 | 192 |
-| `building.strongpoint` | 2856 | 2544 | 1/1 | 60 |
+| `building.strongpoint` | 2856 | 2448 | 1/1 | 60 |
 | `building.visitor-center` | 5692 | 5998 | 1/1 | 166 |
-| `fence.broken` | 252 | 255 | 1/1 | 10 |
+| `fence.broken` | 252 | 229 | 1/1 | 10 |
 | `fence.electric` | 261 | 253 | 2/2 | 14 |
 | `fence.heavy` | 222 | 231 | 1/1 | 12 |
 | `fence.light` | 180 | 198 | 1/1 | 8 |
@@ -651,11 +746,11 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fx.tracer` | 36 | 36 | 1/1 | 0 |
 | `gate.pen` | 538 | 576 | 3/3 | 524 |
 | `gate.site` | 1154 | 1727 | 1/1 | 100 |
-| `ground.coast` | 39,895 | 36,279 | 1/1 | 0 |
+| `ground.coast` | 37,276 | 32,383 | 1/1 | 0 |
 | `ground.drive` | 450 | 454 | 1/1 | 0 |
 | `ground.exhibit` | 9008 | 9008 | 1/1 | 420 |
 | `ground.forecourt` | 520 | 635 | 1/1 | 0 |
-| `ground.forest` | 234 | 279 | 1/1 | 0 |
+| `ground.forest` | 134 | 279 | 1/1 | 0 |
 | `ground.moat` | 198 | 222 | 1/1 | 0 |
 | `ground.park` | 2 | 2 | 1/1 | 0 |
 | `ground.path` | 162 | 270 | 1/1 | 0 |
@@ -665,7 +760,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `ground.verge` | 80 | 82 | 1/1 | 0 |
 | `ground.water` | 156 | 156 | 1/1 | 0 |
 | `marker.incident` | 336 | 342 | 1/1 | 0 |
-| `marker.relay` | 702 | 590 | 2/2 | 18 |
+| `marker.relay` | 702 | 388 | 2/2 | 18 |
 | `marker.team` | 112 | 115 | 1/1 | 0 |
 | `opening.claw` | 1671 | 1671 | 7/7 | 84 |
 | `opening.dome` | 4063 | 3751 | 1/1 | 124 |
@@ -676,9 +771,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `person.guest` | 268 | 268 | 5/5 | 32 |
 | `person.keeper` | 1178 | 1180 | 7/7 | 64 |
 | `plant.areca` | 426 | 426 | 1/1 | 426 |
-| `plant.heliconia` | 466 | 466 | 1/1 | 466 |
-| `plant.meadow` | 224 | 224 | 1/1 | 0 |
-| `plant.rosette` | 80 | 80 | 1/1 | 8 |
+| `plant.heliconia` | 43 | 398 | 1/1 | 7 |
+| `plant.meadow` | 212 | 224 | 1/1 | 0 |
+| `plant.rosette` | 60 | 60 | 1/1 | 8 |
 | `plant.sea-almond` | 482 | 476 | 1/1 | 26 |
 | `platform.deck` | 2444 | 2008 | 1/1 | 144 |
 | `platform.viewing` | 3118 | 2815 | 1/1 | 144 |
@@ -697,12 +792,12 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.left` | 410 | 420 | 1/1 | 12 |
 | `prop.parasol` | 324 | 324 | 1/1 | 12 |
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
-| `prop.sign.exhibit` | 218 | 228 | 1/1 | 6 |
+| `prop.sign.exhibit` | 218 | 208 | 1/1 | 6 |
 | `prop.sign.pip` | 134 | 134 | 1/1 | 6 |
 | `prop.sign.regulation` | 290 | 296 | 1/1 | 6 |
 | `prop.spoor` | 464 | 464 | 1/1 | 0 |
 | `prop.welcome` | 176 | 176 | 1/1 | 8 |
-| `relay.box` | 336 | 280 | 2/2 | 14 |
+| `relay.box` | 336 | 270 | 2/2 | 14 |
 | `station.ammo` | 914 | 914 | 1/1 | 12 |
 | `station.security` | 1234 | 855 | 1/1 | 24 |
 | `tunnel.glass` | 518 | 506 | 1/1 | 36 |
@@ -714,11 +809,16 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 
 The exhibit row also samples all eight residents at their survey sizes with ids 0–5. Include `src/assets/looks/brochure/exhibits.test.ts` in the cost run to see those rows. The road row includes all masks through 15 and the court at 16. The occupied ring costs two triangles and one transparent call without a texture. The [widest six-pen photograph](brochure/exhibits/frames.md) moves from 364,332 triangles and 577 calls to 398,115 and 572.
 
-The strongpoint row includes the six-lamp maximum measured separately with variant 405. The default two-lamp instance uses 2,500 triangles. The [door comparison](brochure/doors/frames.md) lists the new variants.
+The strongpoint row includes the six-lamp maximum measured separately with variant 405. The default two-lamp instance uses 2,408 triangles. The broken span row includes numbered 105. The unnumbered fallback uses 209. Numbered gate 105 uses 560 open and 520 shut. The [door comparison](brochure/doors/frames.md) lists the new variants.
 
-The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 26,390 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the illustrated trees (70 triangles and 26 projected).
+The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 24,224 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the tiered trees (68 triangles and 22 projected).
 
 ## Photographs
+
+[The island in daylight](brochure/day-ground/review.md) uses [look-day-ground.html](../../../look-day-ground.html). Compare the seven matching cameras, the two seeds, the first pass and the final quarter-size sheet. B flips the print and the arrows step through the views. Run `node src/lookspage/day-ground/shots.ts --publish` for the day photographs and append `pools` for the R102 swatches.
+
+[The daytime siren](brochure/day-loose/review.md) uses `look-day-loose.html`. Step with the arrows, flip with B or compare side by side. The two quarter-size sheets show the first and second pass.
+[Night walk](brochure/night-read/review.md) uses [look-night-read.html](../../../look-night-read.html). Select the distance and light for each pair. T switches to thumbnails. Run `node src/lookspage/night-read/shots.ts` to renew the revised photographs.
 
 [Night light](brochure/night-light/review.md) uses `look-night-light.html`. Step with left and right. D, B and A expand the day, control and revised photograph. Space restores the row. Run `node src/lookspage/night-light/shots.ts --publish` for the 320 × 180 plates.
 [Night life](brochure/night-life/review.md) uses `look-night-life.html`. Left and right step photographs, up and down change the study and B recalls the control. The two columns pair the warning and strike.

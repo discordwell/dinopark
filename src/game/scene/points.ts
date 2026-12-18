@@ -7,7 +7,7 @@
  * (src/lookspage/night/main.ts `?baseline`).
  */
 import * as T from 'three'
-import type { EntityView, Glint, LampView } from '../../contract/view.ts'
+import type { EntityView, LampView } from '../../contract/view.ts'
 import { EYES, FAR_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 
@@ -46,9 +46,6 @@ export function farLights(carried: readonly Light[], lamps: readonly LampView[],
 /** The burning flares among the view's lamps, as red points. */
 export const flarePoints = (lamps: readonly LampView[]): FarLight[] =>
   lamps.filter((l) => l.on && l.key.startsWith('flare:')).map((l) => [l.at.x, l.at.y, l.at.z, 'beacon'])
-
-/** The eyes on you (R54, R59) as points of their own kinds, drawn over the frame by a second set (`createFarPoints(..., 'over')`). */
-export const eyePoints = (glints: readonly Glint[]): FarLight[] => glints.map((g) => [g.at.x, g.at.y, g.at.z, g.kind])
 
 export interface FarPoints {
   /** Added to the print's `over` scene. */

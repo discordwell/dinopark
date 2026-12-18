@@ -311,6 +311,7 @@ function tyrant(press: Press) {
     eat: 2.7,
     warn: 2.8,
     seize: 3.1,
+    stunned: 2.4,
   }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
@@ -329,16 +330,17 @@ function tyrant(press: Press) {
     display?.(warn)
     trunk.rotation.x = 0
     trunk.position.z = 0
-    trunk.position.y = walk ? 0.083 * Math.cos(phase * 2) : 0.045 * Math.sin(phase)
+    const heave = walk ? 0.083 * Math.cos(phase * 2) : 0.045 * Math.sin(phase)
+    trunk.position.y = heave
     trunk.rotation.y = 0.029 * Math.sin(phase)
     tail.rotation.y = 0.19 * Math.sin(phase + 0.37)
     tail.rotation.x = 0.081 * Math.cos(phase)
     head.rotation.order = 'XYZ'
+    head.rotation.z = 0
     head.rotation.y = (press.night ? -0.355 : 0.12) + 0.17 * Math.sin(phase)
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
-    const heave = trunk.position.y
     if (clip === 'seize') {
       // The subject stays broadside. Hoist by the saddle, let go and
       // swivel just the head toward the witness before feeding.
@@ -364,6 +366,21 @@ function tyrant(press: Press) {
       tail.rotation.x = -dip - 0.12
       head.rotation.set(-0.621, 0.15 * Math.sin(phase), 0)
       jaw.rotation.x = 0.17 - 0.09 * Math.cos(phase)
+    } else if (clip === 'stunned') {
+      // Knees give and the muzzle nods. Stay upright for the ride home.
+      trunk.position.y = -0.93 + 0.08 * Math.cos(phase)
+      trunk.rotation.x = 0.38
+      trunk.position.z = -0.89
+      tail.rotation.x = -0.42
+      head.rotation.set(0.13, 0.14 * Math.sin(phase), 0.07)
+      jaw.rotation.x = 0.17
+    } else if (!press.night && clip === 'run') {
+      const lean = 0.24 + 0.04 * Math.sin(phase * 2)
+      trunk.rotation.x = lean
+      trunk.position.y += 3.26 * (1 - Math.cos(lean))
+      trunk.position.z = -3.26 * Math.sin(lean)
+      tail.rotation.x = -lean
+      jaw.rotation.x = 0.56 + 0.14 * Math.cos(phase)
     } else if (press.night && clip === 'run') {
       // Counterbalance a forward rush over the hip sockets. The skull
       // stays aimed at a person on foot, rather than sailing over them.
@@ -385,13 +402,14 @@ function tyrant(press: Press) {
         tail.rotation.x = 0.2
       }
     }
+    const hipY = 3.26 + (clip === 'stunned' ? trunk.position.y : heave)
     legs((s, chain) => {
       const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
       const { forward, lift } = step(phase / tau + (s > 0 ? 0.34 : 0.84), 0.5)
       const foot = shadow && shadowStep(shadow, 2.58, s > 0 ? 0.5 : 0)
       const reach = foot?.reach ?? (walk ? (clip === 'run' ? 1.14 : 0.84) * forward : s * 0.44)
       const raise = foot?.lift ?? (walk ? lift : 0)
-      hip.position.set(s * 0.87, 3.26 + heave, 0)
+      hip.position.set(s * 0.87, hipY, 0)
       knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - 0.75 - 0.37 * raise, 0.14 * raise, 0.72, -0.78)
     })
   })

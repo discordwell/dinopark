@@ -13,11 +13,14 @@ function print(kind: Signal, metres: number, time = 0) {
   return strokes
 }
 
-it('keeps the nine silhouettes distinct at both ranges and through the dim half of a blink', () => {
+it('keeps the ten silhouettes distinct at both ranges and through the dim half of a blink', () => {
   for (const d of [40, 120]) for (const t of [0, .84, 1.5]) {
     const shapes = signals.map(k => print(k, d, t).map(row => row.slice(0, 4)))
-    expect(new Set(shapes.map(shape => JSON.stringify(shape))).size).toBe(9)
-    expect(print('fault', d, t)).toHaveLength(2)
+    expect(new Set(shapes.map(shape => JSON.stringify(shape))).size).toBe(10)
+    const fault = print('fault', d, t)
+    expect(fault).toHaveLength(22)
+    expect(fault.slice(0, 2)).toEqual(print('holding', d, t).slice(0, 2))
+    expect(fault.every(row => row[5] === 1)).toBe(true)
     expect(print('shelter', d, t)).toEqual([])
   }
   for (const k of signals) {
@@ -37,7 +40,7 @@ it('preserves the one bearing through yaw and seeks and never advertises local s
     ['station.security', 'empty', 'shelter'], ['station.security', 'staffed', 'staffed'],
     ['building.bunker', 'breached', 'command'], ['building.visitor-center', '', 'visitor'],
     ['building.strongpoint', 'closed', 'rescue'], ['building.strongpoint', 'open', 'rescue'],
-    ['marker.relay', 'on', 'live'], ['marker.relay', 'dead', 'fault'],
+    ['marker.relay', 'on', 'live'], ['marker.relay', 'hold', 'holding'], ['marker.relay', 'dead', 'fault'],
     ['fence.electric', 'on', 'fence'], ['fence.electric', 'dead', undefined],
     ['fence.broken', '', 'fence'], ['relay.box', 'on', undefined], ['platform.viewing', '', undefined],
   ] as const
@@ -66,9 +69,17 @@ it('grows continuously through both old cutoffs with unchanged end sizes and one
   expect(lens(25) - lens(50)).toBeGreaterThan(.5)
   for (const d of [22, 60]) expect(lens(d - .001)).toBeCloseTo(lens(d + .001), 3)
   for (let d = 12; d < 120; d++) {
-    for (const k of ['fault', 'live', 'fence', 'visitor', 'command', 'walk', 'staffed'] as const)
+    for (const k of ['fault', 'live', 'fence', 'visitor', 'command', 'walk'] as const)
       expect(print(k, d)[0]![2]).toBeGreaterThan(print(k, d + 1)[0]![2]!)
+    if (d <= 16) {
+      expect(print('staffed', d)).toEqual([])
+      continue
+    }
     const pane = print('staffed', d)[1]!
-    expect(2 * pane[0]! - pane[2]!).toBeCloseTo(1)
+    expect(pane[2]).toBeGreaterThan(print('staffed', d+1)[1]![2]!)
+    const gap = 2*pane[0]! - pane[2]!
+    if (d >= 40) expect(gap).toBeCloseTo(1)
+    else expect(gap).toBeGreaterThanOrEqual(1)
+    if (d <= 30) expect(Math.floor(2*pane[0]!) - Math.round(pane[2]!)).toBeGreaterThanOrEqual(1)
   }
 })

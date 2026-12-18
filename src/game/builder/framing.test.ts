@@ -13,7 +13,7 @@ import { seedOf } from '../../core/ids.ts'
 import type { Persona } from '../../core/scripted/personas.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
 import { openingGround } from '../../core/view/builderView.ts'
-import { applyIso, createIsoCamera, fitIso, isoGroundAt } from '../../gfx/rigs/iso.ts'
+import { applyIso, createIsoCamera, isoGroundAt, isoScreenAt, openingIso, zoomAbout } from '../../gfx/rigs/iso.ts'
 
 /** The park as `persona` leaves it when Series A ends. */
 function seriesAEnd(persona: Persona) {
@@ -34,7 +34,7 @@ function shares(park: ReturnType<typeof seriesAEnd>, w: number, h: number) {
   const outline = openingGround(park)
   const site = { x: SITE.width * M, z: SITE.height * M }
   const camera = createIsoCamera()
-  applyIso(camera, fitIso(outline, w / h, PLAN_LOOK.openingRoom, { x: site.x / 2, z: site.z / 2 }), w / h)
+  applyIso(camera, openingIso(outline, w / h, { x: site.x / 2, z: site.z / 2 }), w / h)
   const inside = (p: { x: number; z: number }) => {
     const sides = outline.map((a, i) => {
       const b = outline[(i + 1) % outline.length]!
@@ -70,6 +70,27 @@ describe('the view the builder gives at the end of Series A', () => {
       const got = shares(park, w, h)
       expect(got.park, `${w}x${h}`).toBeGreaterThanOrEqual(least)
       expect(got.off, `${w}x${h}`).toBeLessThanOrEqual(most)
+    }
+  })
+
+  // Round eight: the view opens a step nearer than the fit, and one wheel notch out shows all of the outline again.
+  it.each(['careful', 'thrillSeeker', 'twistAware', 'followerLinear'] as const)('shows the whole outline of %s one step out', (persona) => {
+    const outline = openingGround(seriesAEnd(persona))
+    const site = { x: SITE.width * M, z: SITE.height * M }
+    const bounds = { min: { x: 0, z: 0 }, max: site }
+    const camera = createIsoCamera()
+    for (const [w, h] of [[1440, 900], [1280, 800], [960, 540]] as const) {
+      const open = openingIso(outline, w / h, { x: site.x / 2, z: site.z / 2 })
+      const out = zoomAbout(open, 1, open.target, bounds)
+      applyIso(camera, out, w / h)
+      const { top, bottom } = PLAN_LOOK.openingRoom
+      for (const c of outline) {
+        const at = isoScreenAt(camera, w, h, c.x, c.z)
+        expect(at.x, `${w}x${h}`).toBeGreaterThanOrEqual(-1e-6)
+        expect(at.x, `${w}x${h}`).toBeLessThanOrEqual(w + 1e-6)
+        expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(top * h - 1e-6)
+        expect(at.y, `${w}x${h}`).toBeLessThanOrEqual(h * (1 - bottom) + 1e-6)
+      }
     }
   })
 })

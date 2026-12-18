@@ -1,5 +1,5 @@
 import { dutyPhoto } from '../duty.ts'
-import { feedCable, highVoltage, pilot } from '../power.ts'
+import { feedCable } from '../power.ts'
 import {
   define,
   Cut,
@@ -174,8 +174,8 @@ export default define('station.security', (press, member) => {
 // Recessed rack under the lamp, square to the open door. Broadside profiles
 // keep the stock, magazine and long sight line apart in a few dozen pixels.
 const black = '#081018'
-function rack(m: Cut) {
-  m.box(ink, 0, 1.54, 0, 2.13, 1.58, .22)
+function rack(m: Cut, stocked: boolean) {
+  m.panel(ink, 0, 1.54, .11, 2.13, 1.58)
   // Stamp the back of the rack as well. In first person the open
   // cradle can fill the whole print between two rows of rifles.
   m.surface = tile.security
@@ -185,30 +185,33 @@ function rack(m: Cut) {
     m.panel(sea, s * .52, 1.54, .14, .08, 1.38)
     m.panel(black, 0, 1.54 + s * .71, .14, 2, .055)
   }
-  // One empty cradle between the two rifles. The vacant pegs point
-  // upward in the light, the remaining stocks sit in identical brackets.
+  // Keep one empty cradle visible in the light on the way inside.
+  // Both sets of pegs stay in place after the handoff.
   for (const x of [-.52, .52]) {
     m.panel(black, x, 1.44, .16, .17, .064)
     m.panel(black, x + .07, 1.49, .16, .04, .12)
   }
-  for (const y of [1.104, 2.016]) {
-    m.at([0, y, .2], 0, () => {
-      m.quad(black, [-.88, -.17, 0], [-.57, -.12, 0], [-.29, .08, 0], [-.88, .085, 0])
-      m.panel(black, -.1, .01, 0, .84, .165)
-      m.panel(black, .52, .034, 0, .82, .055)
-      m.panel(black, .84, .034, 0, .11, .097)
-      m.panel(black, .67, .093, 0, .044, .134)
-      m.panel(black, -.15, .12, 0, .051, .09)
-      m.panel(black, -.15, .18, 0, .33, .094)
-      m.at([.014, -.143, 0], 0, () => m.panel(black, 0, 0, 0, .155, .26), 1, .24)
-      m.at([-.304, -.12, 0], 0, () => m.panel(black, 0, 0, 0, .092, .223), 1, -.42)
-      for (const x of [-.52, .52]) m.panel(gold, x, -.08, .016, .13, .053)
-    })
-  }
-  m.surface = tile.enamel
+  if (stocked) rifle(m, 0, 2.016, .2, 1.14)
+  for (const x of [-.52, .52]) m.panel(gold, x, 1.92, .216, .13, .053)
   m.surface = tile.lit
   m.panel(paper, 0, 2.43, .19, 1.76, .088)
   m.surface = tile.enamel
+}
+
+// The last loan rifle rests broadside on two pegs inside the service
+// window. Repeat its shadow in the frosted returns opposite the cap.
+function rifle(m: Cut, x: number, y: number, z: number, scale = 1) {
+  m.at([x,y,z], 0, () => {
+    m.surface = tile.enamel
+    m.quad(black, [-.75,-.16,0], [-.37,-.03,0], [-.26,.11,0], [-.75,.11,0])
+    m.panel(black, -.075, .055, 0, .73, .185)
+    m.panel(black, .484, .083, 0, .546, .091)
+    m.panel(black, .665, .145, 0, .06, .143)
+    m.panel(black, -.102, .206, 0, .344, .093)
+    m.panel(black, -.158, .145, 0, .082, .092)
+    m.at([.036,-.132,0], 0, () => m.panel(black, 0, 0, 0, .151, .267), 1, .27)
+    m.at([-.244,-.12,0], 0, () => m.panel(black, 0, 0, 0, .082, .195), 1, -.41)
+  }, scale)
 }
 
 function locker(m: Cut) {
@@ -256,7 +259,7 @@ function sentry(m: Cut) {
     m.panel(paper, 0, 1.86, .207, .088, .063)
     m.panel(gold, -.155, 1.26, .218, .087, .103)
     m.surface = tile.enamel
-  })
+  }, [1.09, 1.085, 1])
 }
 
 // The side and back windows are frosted, with the cap and bent arm
@@ -327,13 +330,15 @@ function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number) 
 function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
-  const onWatch = member < 6 || member >= 12
+  const onWatch = member < 6 || (member >= 12 && member < 18)
+  const stocked = member < 6 || (member >= 18 && member < 24)
   course(m, ink, 0, .29, 6.85, 5.12, .52)
   m.surface = tile.security
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
   if (staffed) {
     for (const x of [-1, 1]) frosted(m, x, 2.04, -2.08, 1.77, 1.08)
-    if (onWatch) profile(m, .84, -2.094, 1)
+    if (onWatch) profile(m, .95, -2.094, 1)
+    if (stocked) rifle(m, -1, 2.21, -2.098)
   }
   m.surface = tile.enamel
   for (const s of [-1, 1]) {
@@ -357,43 +362,49 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
       m.panel(ink, 0, 1.98, .17, 3.44, 1.19)
       if (staffed) {
         for (const d of [-1, 1]) frosted(m, d * .87, 1.98, .19, 1.49, 1.03)
-        if (onWatch) profile(m, -s * .99, .2, -s)
+        if (onWatch) profile(m, -s * .92, .2, -s)
+        if (stocked) rifle(m, s * .87, 2.17, .21, .91)
       } else shutters(m, 0, .19)
       m.surface = tile.leaflet
-      m.at([0, 1.94, .26], 0, () => shield(m, .72))
+      m.at([0, staffed ? 1.19 : 1.94, .26], 0, () => shield(m, staffed ? .43 : .72))
       m.surface = tile.enamel
     })
     m.box(sea, s * 2.87, 1.66, 1.96, .43, 2.79, .54)
   }
   m.box(medium, -1.04, 1.67, 1.81, .3, 2.82, .48)
-  m.box(sea, .85, .82, 1.81, 3.74, 1.08, .46)
-  m.box(paper, .85, 1.34, 1.99, 3.77, .12, .57)
-  m.box(ink, .85, 1.43, 1.98, 3.82, .09, .62)
+  const sill = staffed ? .26 : 0
+  m.box(sea, .85, .82-sill/2, 1.81, 3.74, 1.08-sill, .46)
+  m.box(paper, .85, 1.34-sill, 1.99, 3.77, .12, .57)
+  m.box(ink, .85, 1.43-sill, 1.98, 3.82, .09, .62)
   m.surface = tile.leaflet
-  m.at([.85, .87, 2.05], 0, () => shield(m, .41))
+  m.at([.85, .87-sill/2, 2.05], 0, () => shield(m, staffed ? .3 : .41))
   if (waiting) grille(m)
   else m.at([-2.64, 0, 1.86], 1.52, () => {
     m.box(ink, .74, 1.5, 0, 1.48, 2.48, .14)
     m.panel(sea, .74, 1.47, .09, 1.35, 2.25)
     m.panel(black, .74, 1.95, .11, 1.17, .85)
-    m.box(gold, .74, 1.32, .14, 1.18, .085, .12)
+    m.panel(gold, .74, 1.32, .2, 1.18, .085)
   })
   m.surface = tile.enamel
   if (staffed) {
-    // Open service window, two lit panes set back behind the person.
-    m.surface = tile.cap
-    // Suspended frosted divider. A dark return keeps the lamp out of
-    // the player's face on the way from the counter to the rack.
-    m.panel('#485654', .25, 2.061, .61, 1.542, 1.32)
-    m.surface = tile.enamel
-    m.panel(ink, .25, 2.046, .592, 1.58, 1.352)
-    m.surface = tile.cap
-    m.panel('#495c62', 1.876, 1.98, -1.79, 1.428, 1.29)
-    m.surface = tile.enamel
-    m.box(ink, 1.02, 2.05, 1.82, .116, 1.25, .15)
+    // Keep a person-width of clear light behind the cap, also at a
+    // slant from the walk. The backs face the desk and stay dark.
+    for (const x of [-.013, 1.806]) {
+      m.surface = tile.lit
+      m.panel('#add6be', x, 1.954, .982, 1.766, 1.51)
+      m.surface = tile.enamel
+      m.panel(ink, x, 1.954, .964, 1.78, 1.52)
+    }
+    m.panel(ink, .9, 1.97, 1.89, .094, 1.55)
     if (onWatch) sentry(m)
+    for (const x of [1.294, 2.25]) {
+      m.surface = tile.leaflet
+      m.panel(ink, x, 1.89, 1.487, .147, .085)
+      m.panel(gold, x, 1.949, 1.51, .073, .136)
+    }
+    if (stocked) rifle(m, 1.785, 1.943, 1.496, 1.055)
     dispatch(m, member)
-    m.at([-1.42, 0, -1.68], 0, () => rack(m))
+    m.at([-1.42, 0, -1.68], 0, () => rack(m, stocked))
   } else if (waiting) {
     m.panel(black, .85, 2.04, 1.61, 3.64, 1.33)
     m.surface = tile.shutter
@@ -413,7 +424,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
   }
   course(m, ink, 2.72, .48, 6.49, 4.65, .34)
   course(m, gold, 3.2, .18, 6.84, 5.09, .41)
-  m.box(ink, 0, 2.934, 2.395, 5.38, .73, .29)
+  m.panel(ink, 0, 2.934, 2.54, 5.38, .73)
   m.surface = staffed ? tile.cap : tile.enamel
   lettering(m, 'SECURITY', 0, 2.93, 2.554, 4.77, .473)
   m.surface = tile.enamel
@@ -423,7 +434,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
     m.surface = tile.enamel
   } else if (!waiting) light(m, [-1.87, 2.55, 2.41], .32, .081)
   m.at([0, 3.78, 0], 0, () => m.box(glass, 0, 0, 0, 6.26, .18, 4.42), 1, 0, .16)
-  m.box(ink, 0, 3.74, -2.07, 6.2, .66, .19)
+  m.panel(ink, 0, 3.74, -2.165, 6.2, .66)
   for (const s of [-1, 1]) {
     m.box(sea, s * 2.62, 4.19, -1.46, .52, .66, .48)
     if (s < 0) m.box(ink, s * 2.62, 4.73, -1.46, .065, .55, .065)
@@ -486,11 +497,15 @@ function serviceInlet(m: Cut) {
     m.surface = tile.leaflet
     m.box(black, 0, .91, -.099, .77, .82, .38)
     m.panel('#b0baae', 0, .91, .11, .66, .68)
-    m.at([0, .841, .124], 0, () => highVoltage(m), 1.36)
-    m.panel(paper, 0, 1.33, .121, .73, .075)
-    m.at([0, 1.49, -.008], 0, () => pilot(m, false))
-    m.surface = tile.leaflet
-    m.box(medium, 0, 1.632, -.008, .45, .04, .33)
+    // Blind cable gland. A bolted cover carries a closed padlock,
+    // with neither the lightning plate nor a reset pilot.
+    m.panel(ink, 0, .872, .123, .327, .251)
+    for (const s of [-1,1]) {
+      m.panel(ink, s*.096, 1.045, .123, .056, .185)
+      for (const y of [.638,1.17]) m.panel(black, s*.251, y, .123, .048, .048)
+    }
+    m.panel(ink, 0, 1.13, .123, .24, .05)
+    m.panel(cream, 0, .872, .128, .051, .115)
     m.box(ink, 0, .478, .04, .181, .13, .18)
     feedCable(m, [[0, .457, .04], [0, .379, .15], [1.265, .379, .15]])
   })

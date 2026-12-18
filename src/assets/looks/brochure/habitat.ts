@@ -191,13 +191,15 @@ export function tree(m: Cut, p: Palette, n: number) {
 
 export function rosette(m: Cut, p: Palette, bloom: boolean) {
   const before = m.surface
-  m.surface = tile.brush
+  // Keep the same survey points on the plan and on foot. The night
+  // press lays the three spikes low even at the 1.4× stand.
+  m.surface = m.night ? tile.garden : tile.brush
   leaves(m, p, 7, 1.7, 1.13, 0.57)
   if (bloom)
     for (let i = 0; i < 3; i++) {
       const [s, c] = arc(i, 3)
       m.tri(
-        p.flower,
+        m.night ? '#dfa16e' : p.flower,
         [0, 0.58, 0],
         [s * 0.48 + 0.21, 1.77 + i * 0.15, c * 0.53],
         [s * 0.42 - 0.21, 1.52, c * 0.42],
