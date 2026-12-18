@@ -130,6 +130,14 @@ export const mountConsole: MountConsole = (host) => {
       '</div>',
     ].join(' ')
 
+  /**
+   * R86, R94: what a round costs, on its button: lethal's fee for certain; a stun's chance that the
+   * member it sends is hurt, and what that costs.
+   */
+  const price = (a: ConsoleView['alarms'][number], r: Rounds) => {
+    if (!a.costs) return ''
+    return r === 'lethal' ? ` <small class="bad">-${money(a.costs.killM)}</small>` : ` <small>${pct(a.costs.injuryChance)} <span class="bad">-${money(a.costs.incidentM)}</span></small>`
+  }
   const alarmsHtml = (v: ConsoleView) => {
     const live = v.alarms.filter((a) => a.phase !== 'resolved')
     return live
@@ -139,7 +147,7 @@ export const mountConsole: MountConsole = (host) => {
         if (a.phase !== 'loose') return head
         const chosen = rounds.get(a.alarm) ?? 'stun'
         const toggle = (['stun', 'lethal'] as const)
-          .map((r) => `<button data-action="rounds" data-alarm="${a.alarm}" data-rounds="${r}" class="half ${chosen === r ? 'on' : ''}" title="${esc(ROUNDS_NOTE[r])}">${r === 'stun' ? 'Stun' : 'Lethal'}</button>`)
+          .map((r) => `<button data-action="rounds" data-alarm="${a.alarm}" data-rounds="${r}" class="half ${chosen === r ? 'on' : ''}" title="${esc(ROUNDS_NOTE[r])}">${r === 'stun' ? 'Stun' : 'Lethal'}${price(a, r)}</button>`)
           .join('')
         const options = a.options
           .map(
@@ -147,7 +155,7 @@ export const mountConsole: MountConsole = (host) => {
               // R37: the team is named by who staffs its station, face first; the chance is the guests' (r50).
               namedLine(
                 o.staff,
-                `Send ${o.staff ? esc(o.staff.name) : `team ${i + 1}`}: ${o.seconds.toFixed(0)}s, ${pct(o.hurtChance[chosen])} guests hurt`,
+                `Send ${o.staff ? esc(o.staff.name) : `team ${i + 1}`}: ${o.seconds.toFixed(0)}s, ${pct(o.hurtChance[chosen])} guests hurt${a.costs && o.hurtChance[chosen] > 0 ? ` <span class="bad">-${money(a.costs.incidentM)}</span>` : ''}`,
                 'button',
                 `data-action="dispatch" data-alarm="${a.alarm}" data-station="${o.station}" title="${o.pathCells} cells from the station at ${at(o.station)}"`,
                 i === 0 ? 'go' : '',
