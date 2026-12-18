@@ -26,8 +26,8 @@ export function doorPicture(sockets: number, filled: readonly PlaceShape[], fres
   const cols = Math.min(columns, Math.max(1, sockets))
   const rows = Math.ceil(sockets / cols)
   const width = 2 * frame + cols * s + (cols - 1) * gap
-  // The beacon's band over the door: its dome, and a pixel row above for its rays.
-  const top = SOCKETS.beaconTall + 2
+  // The beacon's band over the door: its dome, and the rows above for its rays.
+  const top = SOCKETS.beaconTall + 5
   const height = top + 2 * frame + header + rows * s + (rows - 1) * gap
   const rect = (x: number, y: number, w: number, h: number, fill: string) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`
   const parts = [rect(0, top, width, height - top, SOCKETS.edge), rect(1, top + 1, width - 2, height - top - 2, SOCKETS.door)]
@@ -36,9 +36,12 @@ export function doorPicture(sockets: number, filled: readonly PlaceShape[], fres
   parts.push(rect(bx - 1, top - 1, bw + 2, 1, SOCKETS.edge), rect(bx, top - 1 - SOCKETS.beaconTall, bw, SOCKETS.beaconTall, beacon === 'lit' ? SOCKETS.siren : SOCKETS.beaconDark))
   if (beacon === 'lit') {
     const y = top - 1 - SOCKETS.beaconTall
+    // Rays out from its sides and over its top, and a white-hot middle.
     parts.push(
-      rect(bx - 3, y + 1, 2, 1, SOCKETS.sirenRay), rect(bx + bw + 1, y + 1, 2, 1, SOCKETS.sirenRay),
-      rect(bx - 1, y - 1, 1, 1, SOCKETS.sirenRay), rect(bx + bw, y - 1, 1, 1, SOCKETS.sirenRay), rect(bx + (bw - 1) / 2, y - 2, 1, 1, SOCKETS.sirenRay),
+      rect(bx - 5, y + 1, 4, 1, SOCKETS.sirenRay), rect(bx + bw + 1, y + 1, 4, 1, SOCKETS.sirenRay),
+      rect(bx - 2, y - 2, 1, 1, SOCKETS.sirenRay), rect(bx - 3, y - 3, 1, 1, SOCKETS.sirenRay),
+      rect(bx + bw + 1, y - 2, 1, 1, SOCKETS.sirenRay), rect(bx + bw + 2, y - 3, 1, 1, SOCKETS.sirenRay),
+      rect(bx + (bw - 1) / 2, y - 4, 1, 3, SOCKETS.sirenRay), rect(bx + 2, y + 1, bw - 4, 1, SOCKETS.sirenHot),
     )
   }
   // The H the strongpoint's door wears, in the header.

@@ -195,6 +195,10 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
           ctx.fillStyle = F.blue
           inkShape(ctx, m.shape, nx, ny, w, 0)
         }
+        // Round fifteen: the station the big one's call lights, when the circle covers it and cannot show it, astride the
+        // rim the way it lies, over the rim's other marks (the route's own station's among them).
+        const lit = map.refuge && rimPlace(map.refuge, at, { r, near, px0, py0, cx, cy })
+        if (lit) refugeLamp(ctx, lit.x + lit.ux * ink * F.refugeCells * 0.3, lit.y + lit.uy * ink * F.refugeCells * 0.3, ink * F.refugeCells, F.noteLine)
       }
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
@@ -672,6 +676,20 @@ export function rimStops(
   return out
 }
 
+/** A place (site cells) the circle covers on the paper but cannot show inside it: its point on the rim and the way out to it; else null. */
+export function rimPlace(
+  p: { readonly x: number; readonly y: number },
+  at: (x: number, y: number) => readonly [number, number],
+  c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
+): { x: number; y: number; ux: number; uy: number } | null {
+  const [sx, sy] = at(p.x, p.y)
+  const dx = (sx - c.px0) * c.near
+  const dy = (sy - c.py0) * c.near
+  const d = Math.hypot(dx, dy)
+  if (d <= c.r || Math.hypot(sx - c.cx, sy - c.cy) > c.r) return null
+  return { x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d }
+}
+
 /**
  * Round twelve: the errands still to do (a relay the board numbers) that the circle covers on the paper but cannot
  * show inside it, each with its number, its place on the rim in its direction and that direction, as `rimStops`.
@@ -714,7 +732,7 @@ function rimMark(ctx: CanvasRenderingContext2D, kind: MapView['route'][number]['
   }
   ctx.fillStyle = F.paper
   ctx.strokeStyle = F.paper
-  ctx.lineWidth = line * 2
+  ctx.lineWidth = line * 1.1
   ctx.lineJoin = 'round'
   ctx.beginPath()
   ctx.arc(mx, my, outer + line, 0, Math.PI * 2)
@@ -866,18 +884,29 @@ function inkShape(ctx: CanvasRenderingContext2D, shape: PlaceShape, x: number, y
  */
 function refugeLamp(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, line: number): void {
   const r = w / 2
-  ctx.lineWidth = line
-  ctx.strokeStyle = F.line
-  ctx.beginPath()
-  for (let i = 0; i < F.refugeRays; i++) {
-    const a = (i / F.refugeRays) * Math.PI * 2
-    ctx.moveTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75)
-    ctx.lineTo(x + Math.cos(a) * r * F.refugeReach, y + Math.sin(a) * r * F.refugeReach)
+  const rays = () => {
+    ctx.beginPath()
+    for (let i = 0; i < F.refugeRays; i++) {
+      const a = (i / F.refugeRays) * Math.PI * 2
+      ctx.moveTo(x + Math.cos(a) * r * 0.58, y + Math.sin(a) * r * 0.58)
+      ctx.lineTo(x + Math.cos(a) * r * F.refugeReach, y + Math.sin(a) * r * F.refugeReach)
+    }
+    ctx.stroke()
   }
-  ctx.stroke()
+  // The line's ink under, the gold over, so it reads on the sea, the grass and the paths alike.
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = F.line
+  ctx.lineWidth = line * 2.6
+  rays()
+  ctx.strokeStyle = F.gold
+  ctx.lineWidth = line * 1.1
+  rays()
+  ctx.lineCap = 'butt'
   ctx.fillStyle = F.gold
+  ctx.strokeStyle = F.line
+  ctx.lineWidth = line * 1.5
   ctx.beginPath()
-  ctx.arc(x, y, r * 0.55, 0, Math.PI * 2)
+  ctx.arc(x, y, r * 0.4, 0, Math.PI * 2)
   ctx.fill()
   ctx.stroke()
 }

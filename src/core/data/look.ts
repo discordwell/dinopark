@@ -352,7 +352,7 @@ export const SOCKETS = {
    * door's top, dark until every socket is filled; then it flashes (`blinkSeconds` on, as long off, with its rays) for
    * `sirenSeconds`, and stays lit: the way home is awake. A door first seen with every socket filled shows it lit.
    */
-  beacon: 5, beaconTall: 3, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a',
+  beacon: 9, beaconTall: 4, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a', sirenHot: '#ffe0c0',
 } as const
 
 /**
@@ -521,11 +521,11 @@ export const MAP_FACE = {
   shapeCells: 2.6,
   /**
    * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
-   * notes across in the line's ink, with `refugeRays` rays out to `refugeReach` of its width, over everything else.
+   * notes across edged in the line's ink, with `refugeRays` rays out to `refugeReach` of its half-width, over everything else.
    */
-  refugeCells: 2.4,
+  refugeCells: 4.5,
   refugeRays: 8,
-  refugeReach: 1.15,
+  refugeReach: 1,
   /**
    * Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each", and took a far pen for the
    * first): while you stand within `penNearCells` site cells of a pen's gate, the number on that gate at night is
