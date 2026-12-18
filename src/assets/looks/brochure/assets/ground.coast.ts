@@ -264,7 +264,7 @@ export default define('ground.coast', (press, variant) => {
           ],
           7,
         )
-        if (s < 0 || j === 3) canopy(m, a - u * 0.23, b, u * 0.52, h - 0.43, j % 3)
+        if (s < 0 || j === 3) canopy(m, a - u * 0.23, b, min(u * 0.52,6.3), h - 0.43, j % 3)
         else palm(m, a - u * 0.24, b, 8, h)
       }
     if (!peak && size > 20) {

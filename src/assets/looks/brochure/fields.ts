@@ -100,7 +100,7 @@ export const fieldsGLSL = `
       float light = smoothstep(.42,.88,near.r)*smoothstep(.15,.64,brush+.24*wind);
       c += vec3(.094,.075,.013)*light;
     }
-    if(kind==${tile.summit}) c=mix(vec3(.44,.718,.312),vec3(.81,.84,.426),smoothstep(-1.24,1.63,wind+.23*brush));
+    if(kind==${tile.summit} || kind==${tile.slope}) c=mix(vec3(.44,.718,.312),vec3(.81,.84,.426),smoothstep(-1.24,1.63,wind+.23*brush));
     c += vec3(.123,.125,.086)*grain+vec3(.027,.024,.012)*brush;
     return c;
   }

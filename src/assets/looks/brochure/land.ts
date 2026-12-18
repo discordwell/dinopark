@@ -116,6 +116,7 @@ export function meadowPieces(
 export function landForms(entities: readonly EntityView[]): EntityView[] {
   const woods = new Set(entities.filter((e) => e.asset === 'ground.forest').map((e) => e.at.x + ',' + e.at.z))
   const floors = new Set(entities.filter(e=>e.asset==='ground.forest').map(e=>e.key))
+  const paving = new Set(entities.filter(e=>e.asset==='ground.path'||e.asset==='ground.service-road').map(e=>e.at.x+','+e.at.z))
   const edges = new Map<string, EntityView>()
   const forms = entities.map((e) => {
     const { x, z } = e.at
@@ -139,7 +140,16 @@ export function landForms(entities: readonly EntityView[]): EntityView[] {
     }
     if (e.asset !== 'ground.ridge' && e.asset !== 'ground.water') return e
     const form = e.asset === 'ground.water' ? (col * 3 + row) & 7 : Math.abs(Math.floor(col * 0.43 + row * 1.47)) % 3
-    return { ...e, variant: ((e.variant ?? 0) & 15) + 16 * form }
+    let mask=(e.variant??0)&15
+    const cut=e.asset==='ground.ridge' && paving.has(x+','+z)
+    // Consecutive cut cells share a level opening, never two end walls.
+    if (cut) {
+      if (paving.has(x+','+(z-24))) mask &= ~1
+      if (paving.has((x+24)+','+z)) mask &= ~2
+      if (paving.has(x+','+(z+24))) mask &= ~4
+      if (paving.has((x-24)+','+z)) mask &= ~8
+    }
+    return { ...e, variant: mask + 16 * form + (cut ? 64 : 0) }
   })
   if (!edges.size) return forms
   return forms.filter((e) => {

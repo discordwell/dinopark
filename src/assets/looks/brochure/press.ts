@@ -201,7 +201,7 @@ function printShop(night: boolean) {
             base=mix(base,vec3(.04,.23,.26),1.-smoothstep(.08,.96,paint));
           }
         }
-        if(kind==2 || kind==${tile.glade} || kind==${tile.summit}) {
+        if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
           #ifdef NIGHT
             base=texture2D(lawn,world.xz/12.).rgb;
           #else
