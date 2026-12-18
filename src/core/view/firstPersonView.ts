@@ -663,15 +663,15 @@ const nameOf = (park: ParkState, id: MemberId): string => park.detail.find((d) =
 
 function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
-  // R116: every living member is with you from the door, a life; nobody waits anywhere to be found.
+  // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
+  // the door the rules still keep those not in the dome apart, but they are as alive.
   return park.detail.map((d) => ({
     member: d.id,
     name: d.name,
-    state: b.withYou.includes(d.id) ? 'withYou'
-      : b.dead.includes(d.id) ? 'dead'
+    state: b.dead.includes(d.id) ? 'dead'
       : level.detail.culled.includes(d.id) ? 'culled'
       : level.detail.injured.includes(d.id) ? 'injured'
-      : 'dead',
+      : 'withYou',
   }))
 }
 
@@ -796,17 +796,17 @@ function mapOf(act: BreachAct): MapView | null {
     circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
     route: routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
+    wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
   }
 }
 
-/** Round eight: a relay of the route that is on, a station whose relay is on (woken), noted on the paper as it happens. */
+/**
+ * Round eight: a relay of the route that is on, noted on the paper as it happens. Round ten: the station
+ * is ticked while it is where you will wake (the map's one tick for a station, `MapView.wake`).
+ */
 function stopDone(level: BreachLevel, b: BreachState, stop: { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }): boolean {
   if (stop.kind === 'relay') return level.relays.some((r) => r.cell === stop.cell && (b.relaysOn[r.id] ?? false))
-  if (stop.kind === 'station') {
-    const s = level.stations.find((s) => s.cell === stop.cell)
-    return s !== undefined && !s.dark && (s.poweredBy === undefined || (b.relaysOn[s.poweredBy] ?? false))
-  }
-  return false
+  return stop.kind === 'station' && b.save.at === stop.cell
 }
 
 type RouteStop = Omit<MapView['route'][number], 'done'> & { readonly cell: SiteCell }

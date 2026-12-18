@@ -272,7 +272,12 @@ export const MOVING_REACH = {
  * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
  * `tellOutsideDegrees` off the frame's middle (lane/actors).
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+/**
+ * The night's HUD (src/game/fp/hud.ts). R114, round ten: at each errand's relay thrown the strongpoint's
+ * board is shown where the faces row is for `boardSeconds`, its lamps numbered as on the door, the new one
+ * turning white `boardTurnSeconds` in; each lamp `boardLampPixels` across.
+ */
+export const BREACH_HUD = { boardSeconds: 3.5, boardTurnSeconds: 0.7, boardLampPixels: 20, ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -418,6 +423,15 @@ export const MAP_FACE = {
   clawLine: 0.45,
   tickCells: 1,
   tickGap: 0.3,
+  /**
+   * R114, round ten: each errand a blot `errandMark` notes in radius (smaller than the route's own, which
+   * leads), its number in the hand's blue ink beside it, `digitCells` notes tall, `digitGap` notes off the
+   * blot's left edge, its strokes `digitLine` of the route's width; the same numbers as the board.
+   */
+  errandMark: 0.75,
+  digitCells: 1.5,
+  digitGap: 0.3,
+  digitLine: 0.8,
   /**
    * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
    * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim

@@ -13,3 +13,22 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
 - `02-stations-main-left-after-right.jpg`, compact from 18 m: station 340 (power from the start) on top, station 316 (waits for relay 0) below.
   Main draws every station shut and dark after the door, because it lit a station only while someone waited in it, and R116 empties them all at the roll call.
   Now a station is lit by its power: the SECURITY sign, the rifle on the rack, its post lamp. One still waiting for its relay stays dark.
+
+## 2. A death is seen, and the waking is placed (R80, R119)
+
+- `03-the-tunnel-catch-main-left-after-right.jpg`, compact from the cut, standing still in the dome (caught at 5.1 s).
+  Main cuts to red at the exit sign the frame you are caught, and you never see what caught you.
+  Now the room is held as the last sight with the raptor lunging at the eye (WAKE.holdSeconds), then the red beat with its line, CAUGHT. BACK AT THE EXIT SIGN.
+  The breach's own deaths already did this (death.ts); the catch now goes through the same beat.
+- `04-map-errands-and-wake-main-left-after-right.jpg`, the map held up at the door, each park with the first two errands thrown and a lit station entered (compact, exposed, sprawling).
+  The station where you would wake has its ring and a blue tick (`MapView.wake`); the route's station is ticked only while it is that station (it was ticked when its relay came on, the same tick for another meaning).
+  Stations carry no numbers.
+
+## 3. The numbers agree (R114)
+
+- `04-...`: every errand (`MapMarker.board`) has a blot smaller than the route's leading one and its number written beside it in the same blue ink; a thrown one is a hollow ring with a tick. Main draws only the man's one relay, unnumbered.
+  The numbers are the door's: `boardNumberOf` is the index in `doorRelaysOf`, which is the door lamp's bit (`strongpointDoor`), and the door's art writes `digit(i + 1)` under lamp i.
+- `05-board-at-a-relay-thrown-main-left-after-right.jpg`, compact errand 1 with a second of its hold left: at 0.3 s held, 1.2 s (relay on), 2.2 s.
+  Main shows nothing when the relay comes on. Now the board is up where the faces row is, its four lamps numbered 1 to 4 as on the door; lamp 1 turns white 0.7 s in, and the board goes after 3.5 s.
+  The HUD draws no objective count, so there is no third count to disagree.
+- Not yet right: on compact, station 340 stands beside errand 4, and on exposed station (9,13) beside errand 1, so the wake ring and the errand's number crowd each other at the whole map's size; they part inside the circle.

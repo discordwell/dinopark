@@ -9,6 +9,7 @@
  *   It shows while the map is up in your hands, where you take stock, and when one of them is spent (R80), that one
  *   outlined and named, drawn living while the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
  * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
+ * - R114: the strongpoint's board where the faces row is, for a moment at each errand's relay thrown, its lamps numbered as on the door and the new one turning white;
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the edge of the frame on the side where it is;
  * - the strongpoint's choice, two buttons;
@@ -38,6 +39,10 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .members i svg{display:block;width:100%;height:100%}
 .fp-hud .members .changed{outline:2px solid var(--red);outline-offset:2px;opacity:1}
 .fp-hud .members u{display:block;margin-top:6px;text-decoration:none;color:var(--red);min-height:1.3em}
+.fp-hud .board{position:absolute;top:16px;left:16px;display:flex;gap:12px}
+.fp-hud .board span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.fp-hud .board i{display:block;width:${BREACH_HUD.boardLampPixels}px;height:${BREACH_HUD.boardLampPixels}px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #000}
+.fp-hud .board i.on{background:var(--copy);box-shadow:0 0 8px 2px var(--copy),0 0 0 2px #000}
 .fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
 .fp-hud .rounds{display:flex;gap:2px}
 .fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
@@ -74,6 +79,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="dying" hidden></div>
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
+    <div class="board" hidden></div>
     <div class="members fade"><b></b><div class="faces"></div><u></u></div>
     <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
@@ -83,7 +89,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     dying: q('.dying'), wake: q('.wake'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), who: q('.members u'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
-    cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    board: q('.board'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -102,6 +108,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
   const opening = createOpeningHud(root)
   const marks = createMarks()
+  const board = createBoard()
   let chooseKey = ''
 
   return {
@@ -122,6 +129,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }
       show(el.cross, hud.crosshair)
 
+      // R114: the board in the faces row's place for its moment.
+      const lamps = board.frame(view, frameSeconds)
+      show(el.board, lamps !== null)
+      if (lamps) set(el.board, lamps.map((l) => `<span><i${l.on ? ' class="on"' : ''}></i>${l.board}</span>`).join(''))
+      show(el.members, lamps === null)
       shown(el.members, now.members)
       // art/night-life (the coordinator, 2026-12-18): the row's one label reads YOUR DETAIL 4/6 ALIVE, and nothing more
       // ("There's way too much text"). A cross on every one lost, culled or dead; a patch on the hurt.
@@ -245,6 +257,35 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       if (spentAgo < WITNESS.holdUntilSeconds) for (const m of spent) untold.add(m)
       const mapUp = view.entities.some((e) => e.key === 'held:map')
       return { ammo: ammoLeft > 0, members: (membersLeft > 0 || mapUp) && hud.detail.length > 0, changed, untold }
+    },
+  }
+}
+
+/**
+ * R114: the strongpoint's board as the HUD shows it, a lamp per errand by its number (the map's
+ * `MapMarker.board`, the door's lamp order), white once its relay is on. Shown for
+ * BREACH_HUD.boardSeconds from the frame an errand's relay comes on, that one still red until
+ * BREACH_HUD.boardTurnSeconds in; null when it is not shown. Presentation state kept from the frames;
+ * the board as it is when the map is first taken raises nothing.
+ */
+export function createBoard(): { frame(view: FirstPersonView, frameSeconds: number): { board: number; on: boolean }[] | null } {
+  let last: ReadonlySet<number> | null = null
+  let fresh: ReadonlySet<number> = new Set()
+  let since = Infinity
+  return {
+    frame(view, frameSeconds) {
+      since += frameSeconds
+      const errands = (view.hud.map?.markers ?? []).flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, on: m.kind === 'relayOn' }])).sort((a, b) => a.board - b.board)
+      if (errands.length === 0) return null
+      const on = new Set(errands.filter((e) => e.on).map((e) => e.board))
+      const added = last === null ? [] : [...on].filter((n) => !last!.has(n))
+      last = on
+      if (added.length > 0) {
+        fresh = new Set(added)
+        since = 0
+      }
+      if (since >= BREACH_HUD.boardSeconds) return null
+      return errands.map((e) => ({ board: e.board, on: e.on && !(fresh.has(e.board) && since < BREACH_HUD.boardTurnSeconds) }))
     },
   }
 }
