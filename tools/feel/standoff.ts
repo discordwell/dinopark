@@ -59,7 +59,8 @@ for (const pack of packs) {
     const yawDelta = nearest ? wrapAngle(yawTo(p, nearest.at) - b.player.yaw) : 0
     const next = advanceGame(state, { act: 'breach', input: { ...IDLE_INPUT, yawDelta } })
     if (!next.ok) throw new Error(JSON.stringify(next.refusal))
-    if (next.state.act === 'breach' && (next.state.breach.deaths ?? []).length > (b.deaths ?? []).length) died = `${(i / TICK_HZ).toFixed(1)} s`
+    // Gameplay twelve: no death of the player's own short of the last; the first hit that lands (on a man or on you) ends the stand.
+    if (next.state.act === 'breach' && next.state.breach.hits.length > b.hits.length) died = `${(i / TICK_HZ).toFixed(1)} s`
     state = next.state
     if (state.act !== 'breach' || died) break
     const nb = state.breach
