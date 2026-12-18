@@ -79,7 +79,8 @@ await driveBuild(40 * 60, async (page, url) => {
       }
       if (v.name === 'map-up') await page.keyboard.down('KeyM')
       await page.waitForTimeout(1500)
-      for (const [mark, css] of Object.entries(MARKS)) {
+      // Round two: FEEL_MARKS=game draws only the game's own sight (look's, round sixteen).
+      for (const [mark, css] of Object.entries(MARKS).filter(([m]) => !process.env.FEEL_MARKS || process.env.FEEL_MARKS.split(',').includes(m))) {
         await page.evaluate((css) => {
           let s = document.getElementById('feel-mark')
           if (!s) {

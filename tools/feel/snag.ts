@@ -64,6 +64,32 @@ function facesWall(w: { a: { x: number; z: number }; b: { x: number; z: number }
   return false
 }
 
+type Wall = { a: { x: number; z: number }; b: { x: number; z: number }; thickness: number }
+const keyOf = (p: { x: number; z: number }) => `${Math.round(p.x * 1000)},${Math.round(p.z * 1000)}`
+const ends = new WeakMap<BreachLevel, Map<string, Wall[]>>()
+/** The wall with every span that goes on from either end in the same line joined to it. */
+function spanOf(level: BreachLevel, w: Wall): Wall {
+  let byEnd = ends.get(level)
+  if (!byEnd) {
+    byEnd = new Map()
+    for (const { shape: o } of level.geometry.colliders) if (o.kind === 'wall') for (const p of [o.a, o.b]) byEnd.set(keyOf(p), [...(byEnd.get(keyOf(p)) ?? []), o])
+    ends.set(level, byEnd)
+  }
+  const line = (o: Wall) => Math.abs((w.b.x - w.a.x) * (o.b.z - o.a.z) - (w.b.z - w.a.z) * (o.b.x - o.a.x)) < 1e-6
+  const grow = (from: { x: number; z: number }, away: { x: number; z: number }) => {
+    let at = from
+    for (let guard = 0; guard < 1000; guard++) {
+      const next = (byEnd.get(keyOf(at)) ?? []).find((o) => line(o) && keyOf(o.a) !== keyOf(o.b) && ![o.a, o.b].some((p) => keyOf(p) === keyOf(away)))
+      if (!next) return at
+      const far = keyOf(next.a) === keyOf(at) ? next.b : next.a
+      away = at
+      at = far
+    }
+    return at
+  }
+  return { a: grow(w.a, w.b), b: grow(w.b, w.a), thickness: w.thickness }
+}
+
 /** Seconds a sprint takes from `from` along `yaw` to `metres` along it, 6 s at most. */
 function run(level: BreachLevel, start: PlayerState, metres: number): number {
   let p = { ...start, sprintLeft: 1e6 }
@@ -108,10 +134,13 @@ for (const park of parks) {
           const from = { x: at.x - dir.x * APPROACH + side.x * off, z: at.z - dir.z * APPROACH + side.z * off }
           // A wall is passed at its end, not run into along its face: a run whose straight line meets the wall
           // short of its end is a wall doing its work, not a snag.
-          if (c.shape.kind === 'wall' && facesWall(c.shape, from, dir)) continue
+          // Round two: a fence's spans that meet end to end in one line are one wall (a run into their joint is a run into a wall).
+          if (c.shape.kind === 'wall' && facesWall(spanOf(level, c.shape), from, dir)) continue
           const start: PlayerState = { ...act.breach.player, at: from, yaw, pitch: 0 }
           // A start the rules would not let you stand on, or a run something else stops: not this thing's loss.
-          if (movePlayer(without, start, IDLE_INPUT, TICK_SECONDS).player.at.x !== from.x) { skipped++; continue }
+          // Round two: both axes (round one read x only, so a start inside a fence pushed out to its far side counted).
+          const stood = movePlayer(without, start, IDLE_INPUT, TICK_SECONDS).player.at
+          if (stood.x !== from.x || stood.z !== from.z) { skipped++; continue }
           const free = run(without, start, 2 * APPROACH)
           const open = run(bare, start, 2 * APPROACH)
           lonely.push(run(alone, start, 2 * APPROACH) - open)
