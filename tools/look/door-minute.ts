@@ -7,7 +7,8 @@
 // stays at the door in the rules: animals, lamps and relays are as they are at the night's first step.
 //
 // Each frame prints two numbers. Near-black: Astra's measure (docs/art/looks/brochure/night-light/review.md),
-// the share of the frame under 35 of 255 after a 3x3 mean at 320x180, the frame's print size. Lit: pixels
+// the share of the frame under 35 of 255 after a 3x3 mean at 320x180, the frame's print size, above the
+// held map. Lit: pixels
 // of 70 or more that are not the night's signal red, in the top 65 percent of the 960x540 frame (the held
 // map's daylight postcard fills the rest), as tools/look/route-frames.ts counts them. The first walk frame with at least
 // LIT_SEEN lit pixels is the tool's guess at "something lit is on screen"; the eye then checks it is
@@ -96,12 +97,16 @@ function eyesOf(act: BreachAct): Eye[] {
   return eyes
 }
 
-/** Astra's near-black: the share under 35/255 of the 3x3 mean of the frame at 320x180, in grey. */
+/**
+ * Astra's near-black: the share under 35/255 of the 3x3 mean of the frame at 320x180, in grey, over the
+ * rows above the held map (the top 65 percent), so the daylight postcard does not count as the night lit.
+ */
 function nearBlack(file: string): number {
   const grey = execFileSync('convert', [file, '-filter', 'Box', '-resize', '320x180!', '-colorspace', 'Gray', '-statistic', 'Mean', '3x3', '-depth', '8', 'gray:-'])
+  const world = grey.subarray(0, 320 * Math.round(180 * 0.65))
   let n = 0
-  for (const v of grey) if (v < 35) n++
-  return n / grey.length
+  for (const v of world) if (v < 35) n++
+  return n / world.length
 }
 
 const out = join(root, outDir)
