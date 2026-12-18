@@ -4,8 +4,8 @@
  * those chosen, until the walk is long enough. Raptors: the park's own loose hunters moved halfway to
  * a middle set by the walk; a guard at each job but the first; one beside every stretch of a likely
  * walk, spaced wider until the count fits; two to a pack at most; over the count, the park's packs
- * farthest from the walk sleep all night. Rounds follow the raptors, on racks away from the door, an
- * armoury's doubled."
+ * farthest from the walk sleep all night, and then the walk's raptors farthest from it are not placed
+ * (section 9, item 11). Rounds follow the raptors, on racks away from the door, an armoury's doubled."
  *
  * It began as `makeNight` of docs/design/round-3/synthesis/sim.mjs, step for step (the same walk
  * graph, `BandSite`, read from the cut by `siteOf` or from a park file of the design round; the same
