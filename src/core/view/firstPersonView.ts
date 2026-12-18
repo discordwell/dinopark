@@ -15,7 +15,7 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -378,6 +378,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   }
 
   out.push(...viewEntities(park, m, () => true))
+  out.push(...siteEdge(level, park))
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
@@ -810,6 +811,37 @@ function mapOf(act: BreachAct): MapView | null {
     supplied: (level.supplied ?? []).map((s) => at(s.cell)),
     leads: leadsOf(act),
   }
+}
+
+/**
+ * Round twelve (R126 (c), "whatever stops a walk is drawn, low and plain, and lit by the torch at arm's length"): the
+ * site's edge (geometry.ts's walls site:n, site:s, site:w and site:e) drawn in the night's guest rail
+ * (`SITE_EDGE.asset`), one bay a cell along each wall where the cell inside it is land, the rail's inner face
+ * `SITE_EDGE.gap` inside the wall's, so the hand meets the rail where the walk stops. Round eleven's blocks
+ * check (tools/look/blocks.ts) found 1544, 1524 and 1564 points along it with nothing drawn on the three parks.
+ */
+function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
+  const m = level.cellWorldMetres
+  const [, , deep] = assetSpec(SITE_EDGE.asset).size
+  const centre = { x: (SITE.width * m) / 2, z: (SITE.height * m) / 2 }
+  const out: EntityView[] = []
+  for (const c of level.geometry.colliders) {
+    if (!c.id.startsWith('site:') || c.shape.kind !== 'wall') continue
+    const { a, b, thickness } = c.shape
+    const length = Math.hypot(b.x - a.x, b.z - a.z)
+    const [ux, uz] = [(b.x - a.x) / length, (b.z - a.z) / length]
+    // The normal into the site, and how far in the rail's middle stands.
+    const toward = Math.sign((centre.x - a.x) * -uz + (centre.z - a.z) * ux) || 1
+    const [nx, nz] = [-uz * toward, ux * toward]
+    const inset = thickness / 2 + SITE_EDGE.gap - deep / 2
+    for (let k = 0; k * m < length - 1e-6; k++) {
+      const mid = { x: a.x + ux * (k + 0.5) * m + nx * inset, z: a.z + uz * (k + 0.5) * m + nz * inset }
+      const cell = cellAt(Math.floor(mid.x / m + nx * 0.5), Math.floor(mid.z / m + nz * 0.5))
+      if (cell === null || park.terrain[cell] === 'water') continue
+      out.push(entity(`${c.id}:${k}`, SITE_EDGE.asset, v3(mid.x, 0, mid.z), { facing: Math.abs(ux) > 0.5 ? 0 : Math.PI / 2, length: m, scale: 1 }))
+    }
+  }
+  return out
 }
 
 /**

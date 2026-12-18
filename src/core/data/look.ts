@@ -551,6 +551,12 @@ export const ONE_LEAD = {
 export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
+ * Round twelve (R126 (c)): the site's edge at night (firstPersonView.ts siteEdge) is the guest rail `asset`, one bay a
+ * cell, its inner face `gap` metres inside the site wall's face.
+ */
+export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
+
+/**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
  * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
  * R126 (a): the lead (lead.ts) is one chevron of `arm` squares of `pixels` frame pixels a side, `step` apart:
@@ -845,9 +851,10 @@ export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const
  * at each of `heights` metres a ray toward the collider must meet a drawn front face within `reachMetres` of
  * the collider's face. A ray that meets nothing, or meets it beyond, is a block nothing draws; a ray that
  * starts inside drawn geometry meets only back faces, so a collider inside a drawn wall fails too. Water is
- * left out: it stops a walk on the cells its tiles are drawn on, and is seen, not met.
+ * left out: it stops a walk on the cells its tiles are drawn on, and is seen, not met. Round twelve: and at 1.3 m,
+ * a guest rail's top bar (fence.light at night, 1.25 to 1.5 m), which the three lower heights pass between its posts.
  */
-export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.5], reachMetres: 0.4 } as const
+export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetres: 0.4 } as const
 
 /**
  * Round twelve (R126 (a), 12:46Z: "the chevron stands only over the place where E or the door works"; the
