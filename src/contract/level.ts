@@ -181,6 +181,12 @@ export interface BreachLevel {
     readonly poweredBy?: RelayId
   }[]
   /**
+   * R122 (2026-12-18): the first rifle's station, the one the lead relay wakes, on the walk from the lead
+   * relay to the first errand. While the player is unarmed after the lead relay the screen leads here
+   * and nowhere else. Absent in levels made before, and where the park has no station the lead reaches.
+   */
+  readonly firstRifle?: SiteCell
+  /**
    * R39 (the builder lane's ask of 2026-12-17 10:22Z): the command centers the player built and did
    * not sit in, closed: each `corner` the building's as the park has it, `door` the cell inside its
    * door, a dark refuge as a dark station is (it saves; nobody in it, nothing in its locker). Absent

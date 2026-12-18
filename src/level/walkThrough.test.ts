@@ -9,8 +9,8 @@
 import { describe, expect, test } from 'vitest'
 import type { BreachLevel } from '../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../contract/park.ts'
-import { STRONGPOINT } from '../core/data/level.ts'
-import { seedOf } from '../core/ids.ts'
+import { BAND, STRONGPOINT } from '../core/data/level.ts'
+import { cellCentreWorld, seedOf } from '../core/ids.ts'
 import { runToBreach } from '../core/scripted/run.ts'
 import type { Persona } from '../core/scripted/personas.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
@@ -42,7 +42,34 @@ const fullParks = (): Night[] =>
     return s.act === 'breach' ? [{ name: `${persona} ${seed}`, park: s.park, risk: s.risk, level: s.level }] : []
   })
 
+/**
+ * R122 (2026-12-18): "the generator puts the first rifle's station on the leg between the silent first
+ * relay and the next errand": the tour goes from the lead relay to the first rifle's station, and no
+ * errand's box stands within BAND.firstLegClearMetres of that walk, so nothing on it asks to be held.
+ */
+function checkFirstRifle(n: Night): void {
+  const { level } = n
+  const lead = level.relays.find((r) => r.kind === 'lead')
+  expect(lead, n.name).toBeDefined()
+  expect(level.firstRifle, n.name).toBeDefined()
+  expect(level.tour.waypoints.slice(0, 2), n.name).toEqual([{ relay: lead?.id }, { station: level.firstRifle }])
+  const from = level.tour.cells.indexOf(lead?.cell as never)
+  const to = level.tour.cells.indexOf(level.firstRifle as never, from)
+  const line = level.tour.cells.slice(from, to + 1).map((c) => cellCentreWorld(c, level.cellWorldMetres))
+  const gap = (p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }): number => {
+    const [dx, dz] = [b.x - a.x, b.z - a.z]
+    const len = dx * dx + dz * dz
+    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len))
+    return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz))
+  }
+  for (const r of level.relays.filter((x) => x.kind !== 'lead')) {
+    const nearest = Math.min(...line.slice(1).map((a, i) => gap(r.box, line[i] as never, a)))
+    expect(nearest, `${n.name}: errand relay ${r.id}`).toBeGreaterThan(BAND.firstLegClearMetres)
+  }
+}
+
 function checkWalk(n: Night): void {
+  checkFirstRifle(n)
   const { level, park } = n
   const toured = level.tour.waypoints.flatMap((w) => ('relay' in w ? [level.relays[w.relay]] : []))
   const exhibits = level.relays.filter((r) => r.kind === 'exhibit')
@@ -71,7 +98,9 @@ describe('R99: the night is a walk through the park you built', () => {
     for (const n of fullParks()) {
       checkWalk(n)
       const pens = new Set((n.level.doorRelays ?? []).map((id) => n.level.relays[id]?.pen))
-      expect(pens.size, n.name).toBe(Math.min(STRONGPOINT.doorRelaysMax, n.park.pens.length))
+      // Round nine (R122, 2026-12-18): an exhibit beside the walk to the first rifle holds no relay
+      // (the thrill-seeker's beside its door: one in seed 1, two in seed 2); checkFirstRifle holds the reason.
+      expect(pens.size, n.name).toBeGreaterThanOrEqual(Math.min(STRONGPOINT.doorRelaysMax, n.park.pens.length) - 2)
     }
   })
 })

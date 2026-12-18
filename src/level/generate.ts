@@ -29,6 +29,7 @@ import { buildGeometry, buildingDoor, buildingDoors, gateInside, isWalkStep, rel
 import { leadPlace, relayBox } from './pads.ts'
 import { openingPoint } from '../core/breach/opening.ts'
 import { createColliderSet } from '../core/geom/colliders.ts'
+import type { Vec2 } from '../core/geom/vec2.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 
 export function generateBreachLevel(park: PublicPark, risk: RiskRecord, seed: Seed): BreachLevel {
@@ -535,7 +536,49 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     return okA !== okB ? (okA ? -1 : 1) : okA ? loopA - loopB : loopB - loopA
   }
   const leadLoop = (station: SiteCell): number => (lead === null ? Infinity : walking(door, lead.cell) + walking(lead.cell, station))
-  const leadStation = [...staffable].filter((s) => leadLoop(s) < Infinity).sort((a, b) => byFirstRifleWalk(leadLoop(a), leadLoop(b), leadHoldSteps) || a - b)[0] ?? null
+  // The way a person takes: along the walk wherever it goes, off it only where it must. R99: the tour's
+  // legs go this way, so the night's route is the park's own walk between its exhibits.
+  const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker', 'strongpoint']
+  const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
+  const walkMemo = new Map<SiteCell, Float64Array>()
+  const byWalk = (target: SiteCell): Float64Array => {
+    let d = walkMemo.get(target)
+    if (!d) {
+      d = distancesTo(walkAdj, target)
+      walkMemo.set(target, d)
+    }
+    return d
+  }
+  const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, byWalk(to), from, to)
+  const walkCost = (a: SiteCell, b: SiteCell): number => byWalk(b)[a] as number
+  const m = CELL_WORLD_METRES
+  const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
+    const cells = ctx.pens.find((p) => p.id === pen)
+    if (!cells) return null
+    const all = penCells(cells).map((c) => cellCentreWorld(c, m))
+    return { x: all.reduce((s, c) => s + c.x, 0) / all.length, z: all.reduce((s, c) => s + c.z, 0) / all.length }
+  }
+  // R122 (2026-12-18): the rifle is on the way to the second errand. The walk from the silent lead relay to
+  // the first rifle's station holds no errand (no relay's box within BAND.firstLegClearMetres of its line),
+  // so whoever follows the screen there is armed before the first horn; the next errand is the nearest
+  // from the station (the tour's order). Of the stations rule 60's walk allows, the one whose walk leaves
+  // the most moments their relays.
+  const boxes = new Map(relaySet.map((c) => [c, relayBox(colliders, grid, c.cell, penCentre(c.pen), m)]))
+  const nearLeg = (station: SiteCell): Set<Candidate> => {
+    if (lead === null) return new Set()
+    const line = leg(lead.cell, station).map((c) => cellCentreWorld(c, m))
+    return new Set(relaySet.filter((c) => line.some((a, i) => i > 0 && segmentGap(boxes.get(c) as Vec2, line[i - 1] as Vec2, a) <= BAND.firstLegClearMetres)))
+  }
+  const cleared = new Map(staffable.map((s) => [s, nearLeg(s).size]))
+  const leadStation =
+    [...staffable]
+      .filter((s) => leadLoop(s) < Infinity)
+      .sort((a, b) => {
+        const okA = leadLoop(a) + leadHoldSteps >= minSteps
+        const okB = leadLoop(b) + leadHoldSteps >= minSteps
+        return (okA !== okB ? (okA ? -1 : 1) : 0) || (cleared.get(a) ?? 0) - (cleared.get(b) ?? 0) || byFirstRifleWalk(leadLoop(a), leadLoop(b), leadHoldSteps) || a - b
+      })[0] ?? null
+  const onFirstLeg = leadStation === null ? new Set<Candidate>() : nearLeg(leadStation)
 
   // Step 8: the pack count, which does not depend on the relays (r78, r79).
   const crowdPacks = Math.floor(park.ipo.valuationM / PACK_SPAWNS.valuationPerCrowdPackM)
@@ -565,21 +608,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     ...(lead === null || leadStation === null ? [] : [{ cell: leadStation, relay: null }]),
   ]
   const start = prefix[prefix.length - 1]?.cell ?? door
-  // The way a person takes: along the walk wherever it goes, off it only where it must. R99: the tour's
-  // legs go this way, so the night's route is the park's own walk between its exhibits.
-  const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker', 'strongpoint']
-  const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
-  const walkMemo = new Map<SiteCell, Float64Array>()
-  const byWalk = (target: SiteCell): Float64Array => {
-    let d = walkMemo.get(target)
-    if (!d) {
-      d = distancesTo(walkAdj, target)
-      walkMemo.set(target, d)
-    }
-    return d
-  }
-  const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, byWalk(to), from, to)
-  const walkCost = (a: SiteCell, b: SiteCell): number => byWalk(b)[a] as number
   const tourOf = (set: readonly Candidate[]): Tour => {
     const points = [...set.map((c) => ({ cell: c.cell, relay: c as Candidate | null })), ...waitingStations.filter((cell) => !prefix.some((p) => p.cell === cell)).map((cell) => ({ cell, relay: null }))]
     const cellOf = (j: number): SiteCell => (points[j] as { cell: SiteCell }).cell
@@ -623,19 +651,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // pen's other moments keep their relays (R20) off the tour. No relay is added or dropped to fit a band of minutes.
   // Round eight (BAND, 04 section 7): the errands are the relays the way out needs, the exhibits'
   // first; added or dropped one at a time until the walk is pulled most of the way to the band's middle.
-  const tour = bandTour(relaySet.filter((c) => c.kind !== 'lead'), (set) => tourOf(set), CELL_WORLD_METRES)
+  const tour = bandTour(relaySet.filter((c) => c.kind !== 'lead' && !onFirstLeg.has(c)), (set) => tourOf(set), CELL_WORLD_METRES)
 
   // The lead relay and the errands, in tour order; a relay's id is its place in that order (`relaysOn` is by id).
   // A moment the band left out holds no relay: every beacon is an errand (look's ask of 07:38Z, R114).
   const toured = tour.order.flatMap((o) => (o.relay ? [o.relay] : []))
   const visited = [...toured]
-  const m = CELL_WORLD_METRES
-  const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
-    const cells = ctx.pens.find((p) => p.id === pen)
-    if (!cells) return null
-    const all = penCells(cells).map((c) => cellCentreWorld(c, m))
-    return { x: all.reduce((s, c) => s + c.x, 0) / all.length, z: all.reduce((s, c) => s + c.z, 0) / all.length }
-  }
   const boxOf = (c: Candidate): { x: number; z: number } => (c === lead && leadAt !== null ? leadAt.box : relayBox(colliders, grid, c.cell, penCentre(c.pen), m))
   // Lamps are given once the stations' power is known (R95(c)).
   const relays: LevelRelay[] = visited.map((c, i) => ({ id: relayId(i), cell: c.cell, view: c.view, pen: c.pen, kind: c.kind, box: boxOf(c), lamps: [] }))
@@ -870,6 +891,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     strongpoint,
     strongpointStep: doors.strongpoint.outside,
     doorRelays,
+    ...(leadRelay !== undefined && leadStation !== null ? { firstRifle: leadStation } : {}),
     lab: park.lab,
     headline: { pen: headline.pen, species: headline.species, alpha, strength: headlineSpec.strength },
     animals,
@@ -902,6 +924,15 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     spawn: spawnOf(doors.bunker, CELL_WORLD_METRES),
     opening,
   }
+}
+
+/** The distance from `p` to the segment from `a` to `b`. */
+function segmentGap(p: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b.x - a.x
+  const dz = b.z - a.z
+  const len = dx * dx + dz * dz
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len))
+  return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz))
 }
 
 /**

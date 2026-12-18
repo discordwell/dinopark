@@ -181,6 +181,12 @@ export const BAND = {
   earshotCells: 2.5,
   raptorCells: [1.5, 2.5],
   sentrySteps: 3,
+  /**
+   * R122 (2026-12-18): no errand's relay box within this many metres of the walk from the lead relay to
+   * the first rifle's station (the 8 m paving's half, the 3 m reach, and a corner cut), so nothing on
+   * the way to the rifle asks to be held.
+   */
+  firstLegClearMetres: 12,
 } as const
 
 /**

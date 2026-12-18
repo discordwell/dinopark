@@ -235,12 +235,15 @@ describe("section 9's level", () => {
   // R99: the tour then calls at the three exhibits' relays only, once each.
   // Round eight (BAND): the band keeps the three exhibits and adds the T. rex deck (15,14), the moment
   // that lengthens the walk most; the other moments hold no relay. Every relay is now on the tour.
-  test('relays in tour order, the west station after its power, packs by r78 and r79 (round eight: the band\'s four errands)', () => {
+  // Round nine (R122, 2026-12-18): the exhibit at (13,11) stands within BAND.firstLegClearMetres of the walk
+  // from the lead relay to the west station, the first rifle's, so it holds no relay: three errands.
+  test('relays in tour order, the west station after its power, packs by r78 and r79 (round nine: three errands, none on the way to the rifle)', () => {
     const l = level()
     const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 9), cell(13, 11), cell(15, 12), cell(15, 14), cell(21, 12)])
-    expect(inOrder.map((r) => r.kind)).toEqual(['lead', 'exhibit', 'exhibit', 'moment', 'exhibit'])
-    expect(l.relays.filter((r) => r.kind !== 'lead')).toHaveLength(4)
+    expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 9), cell(15, 12), cell(15, 14), cell(21, 12)])
+    expect(inOrder.map((r) => r.kind)).toEqual(['lead', 'exhibit', 'moment', 'exhibit'])
+    expect(l.relays.filter((r) => r.kind !== 'lead')).toHaveLength(3)
+    expect(l.firstRifle).toBe(cell(9, 8))
     // R30: the relays within 4 cells of the door, (13,11), (15,12) and (12,11), keep no pack of their
     // own; theirs wait at the relays beyond them. R89: the crowd's second pack and a compy pack fed with
     // others at the T. rex deck (15,14) spread to the tour's longest stretches with no life in sight,
@@ -250,15 +253,16 @@ describe("section 9's level", () => {
     // R113 (a): met inside two minutes). No pack feeds at the lead. In relay order: the lead, then the
     // four errands; the moments the band left out keep no relay, so their packs feed at the errands.
     // R113 (c), R117: a raptor pack from the lab, under the truce, beside each of the four errands no
-    // hunter heard (the lab's compies at (21,12) scatter and never come).
-    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 0, 3, 5])
-    expect(l.packs.filter((p) => p.cell === cell(15, 11) || p.cell === cell(13, 11)).map((p) => p.species)).toEqual(['compy', 'compy'])
+    // hunter heard (the lab's compies at (21,12) scatter and never come). Round nine: with no relay at
+    // (13,11), the second spread compy pack feeds at (11,11), and three errands bring three raptor packs.
+    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 3, 5])
+    expect(l.packs.filter((p) => p.cell === cell(15, 11) || p.cell === cell(11, 11)).map((p) => p.species)).toEqual(['compy', 'compy'])
     expect(l.packs.filter((p) => p.cell === cell(9, 9)).map((p) => p.species)).toEqual(['dilophosaurus'])
-    expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(11, 12), cell(13, 13), cell(17, 14), cell(19, 11)])
+    expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(13, 13), cell(17, 14), cell(19, 11)])
     expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[0]?.id)
     // R74: the tour reaches a powered station only after the relay that powers it.
     expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { station: cell(9, 8) }, { relay: inOrder[1]?.id }])
-    expect(l.packs).toHaveLength(15)
+    expect(l.packs).toHaveLength(14)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
     expect(l.coverage.publicCells).toBe(34)
     // R20: 25 of the 34 lie on the tour or beside it (24 when R99 had the tour round every moment, 23 at
