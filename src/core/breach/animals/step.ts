@@ -18,7 +18,7 @@ import { moveCircle } from '../../geom/move.ts'
 import { distance, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
-import { feedingSpot, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
+import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 
 type Hit = AnimalTickResult['hits'][number]
@@ -539,7 +539,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const role = spec.breach.role
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
   if (role.kind === 'flock') return stepFlock(t, a)
-  if (heldAt(t.level, a)) return stepHeld(t, a, home)
+  if (heldAt(t.level, a)) return stepHeld(t, a, a.pen === null ? a.at : heldHome(t.level, a.pen))
 
   // r82: a flare thrown ends an attack; a burning flare near it draws it.
   const flare = lure(t, a.at)

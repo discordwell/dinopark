@@ -6,7 +6,7 @@
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { PackId, SiteCell } from '../../contract/ids.ts'
+import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
@@ -481,9 +481,12 @@ function tourGoal(level: BreachLevel, b: BreachState): Goal {
   const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
   if (doorOpen(level, b.relaysOn)) return strongpoint
   const needed = doorRelaysOf(level)
+  // R74: a relay is worth its hold when the way out needs it or it wakes a station with people waiting.
+  const wakes = (relay: RelayId): boolean =>
+    level.stations.some((s) => s.poweredBy === relay && (b.waiting.find((w) => w.station === s.cell)?.members.length ?? 0) > 0)
   for (const w of level.tour.waypoints) {
     if ('relay' in w) {
-      if (b.relaysOn[w.relay] || !needed.includes(w.relay)) continue
+      if (b.relaysOn[w.relay] || !(needed.includes(w.relay) || wakes(w.relay))) continue
       const relay = level.relays.find((r) => r.id === w.relay)
       if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
     } else if ((b.waiting.find((s) => s.station === w.station)?.members.length ?? 0) > 0) {
