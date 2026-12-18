@@ -241,6 +241,8 @@ export interface OpeningState {
   readonly pair: { readonly large: SceneAnimal; readonly small: SceneAnimal } | null
   /** Deaths in the opening so far. Each restarts it at the grab, costs no member and is not on the ending card (R51). */
   readonly deaths: number
+  /** R100: use has been let go since the door was shut, so the next press is a new one. Absent: not yet. */
+  readonly useLetGo?: boolean
 }
 
 /** R91: a death of the player: what killed them (`headline` for the T. rex's strike) and where they stood. */

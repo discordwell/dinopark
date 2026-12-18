@@ -10,7 +10,7 @@ import { generateBreachLevel } from '../../level/generate.ts'
 import { openingRunner } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { mapInReach, openingPoint, planPoint } from '../breach/opening.ts'
+import { mapInReach, mapTakeable, openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -21,6 +21,8 @@ import { helpLine } from './help.ts'
 import { SET } from './opening.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 
+/** R100: the rules' own test of whether E now takes the map. */
+const takeable = (act: BreachAct): boolean => act.breach.opening !== null && mapTakeable(act.level, act.breach.opening, act.breach.player.at)
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const level = generateBreachLevel(park, risk, seedOf(1))
@@ -157,7 +159,8 @@ describe('R41 the opening, beat by beat on screen', () => {
   test('7, the map: it lies at the door; one instruction, once it is in reach; picked up, it is held up to the eye', () => {
     const lying = at((s) => s.act.breach.opening?.beat === 'map')
     expect(keyed(lying.view, 'opening:map')).toMatchObject({ asset: 'opening.map' })
-    for (const s of run.filter((x) => x.act.breach.opening?.beat === 'map')) expect(s.line).toBe(mapInReach(level, s.act.breach.player.at) ? 'Press E to pick up the map.' : '')
+    // R100: and only once the scene has played and use was let go since the door.
+    for (const s of run.filter((x) => x.act.breach.opening?.beat === 'map')) expect(s.line).toBe(takeable(s.act) ? 'Press E to pick up the map.' : '')
     expect(run.some((x) => x.act.breach.opening?.beat === 'map' && x.line === 'Press E to pick up the map.')).toBe(true)
     const held = at((s) => s.act.breach.opening === null)
     expect(held.view.opening).toMatchObject({ beat: 'inHand', mapRaised: true })
@@ -194,7 +197,7 @@ describe('R41 the opening, beat by beat on screen', () => {
     const shown = atMap.filter((s) => s.line !== '')
     expect(shown.length).toBeGreaterThan(0)
     expect(atMap.filter((s) => s.line === '').length).toBeGreaterThanOrEqual(30)
-    for (const s of atMap) expect(s.line !== '', `at ${distance(s.act.breach.player.at, openingPoint(level, OPENING_PLAN.map)).toFixed(2)} m`).toBe(mapInReach(level, s.act.breach.player.at))
+    for (const s of atMap) expect(s.line !== '', `at ${distance(s.act.breach.player.at, openingPoint(level, OPENING_PLAN.map)).toFixed(2)} m`).toBe(takeable(s.act))
     for (const s of shown) {
       // Pressed standing, or while already stepping back out of reach: the screen said E, so E takes it.
       for (const input of [{ ...IDLE_INPUT, use: true }, { ...IDLE_INPUT, use: true, moveZ: -1, sprint: true }]) {
