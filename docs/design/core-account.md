@@ -40,30 +40,34 @@ after the last change to the rules or numbers (cd4b92b1).
 
 ## The targets
 
-Seeds 1 to 200, at 16731b72 (the last change to rules or numbers was cd4b92b1; 16731b72 moved an
-even side's gates to its higher middle for the art, a geometry fix, and both seed sets were run
-again on it without any change after):
+Final, at 1428b31e. The last tuning was cd4b92b1, where seeds 201 to 400 were first run, once.
+After it came two rules the builder asked for, not tuning: an even side's gates on its higher
+middle (16731b72) and one siren on Series A's first day (1428b31e). Both seed sets were run again
+on each, with nothing changed after.
+
+Seeds 1 to 200:
 
 | target | follower | optimiser | careful | met |
 |---|---|---|---|---|
-| first deadline: Seed / A / B / licence / headline / IPO | 99 / 95 / 66 / 81 / 65 / 79 | 99 / 98 / 100 / 97 / 96 / 95 | 99 / 98 / 83 / 80 / 57 / 43 | follower 60-80 from B on but the licence (81); optimiser 85-95 at the IPO only, over elsewhere |
-| all rounds | 81% | 97% | 76% | |
-| stuck at most 5% of build phases | 5.1% (105 of 2058) | 5.4% (72 of 1344) | 1.3% (30 of 2240) | careful yes; follower and optimiser just over |
-| three-star pens, optimiser over follower by 15 points | 58% | 85% | 69% | yes (27 points) |
-| cliff: missed rounds at goals x0.9 / x1 / x1.1 move by under 1 | 0.41 / 1.16 / 2.60 | 0.05 / 0.17 / 0.66 | 0.46 / 1.42 / 2.72 | optimiser yes; follower (+1.44) and careful (+1.30) no |
+| first deadline: Seed / A / B / licence / headline / IPO | 99 / 95 / 65 / 73 / 62 / 76 | 99 / 98 / 100 / 97 / 97 / 97 | 99 / 98 / 83 / 77 / 56 / 46 | follower 60-80 from B on: yes; optimiser 85-95: no, 97-100 from B on |
+| all rounds | 78% | 98% | 76% | |
+| stuck at most 5% of build phases | 4.9% (106 of 2174) | 4.0% (54 of 1347) | 1.3% (29 of 2288) | yes |
+| three-star pens, optimiser over follower by 15 points | 59% | 85% | 69% | yes (26 points) |
+| cliff: missed rounds at goals x0.9 / x1 / x1.1 move by under 1 | 0.41 / 1.32 / 2.58 | 0.04 / 0.14 / 0.69 | 0.43 / 1.43 / 2.73 | optimiser yes; follower (-0.91 / +1.26) and careful (-1.00 / +1.30) no |
 
-Held-out seeds 201 to 400 (first run at cd4b92b1, once; again at 16731b72 for the geometry fix):
+Held-out seeds 201 to 400:
 
 | target | follower | optimiser | careful | met |
 |---|---|---|---|---|
-| first deadline: Seed / A / B / licence / headline / IPO | 99 / 95 / 67 / 83 / 67 / 74 | 100 / 99 / 99 / 98 / 93 / 95 | 100 / 99 / 84 / 74 / 55 / 48 | as above |
-| stuck | 4.3% (89 of 2088) | 3.2% (43 of 1343) | 0.6% (13 of 2234) | yes |
-| three-star pens | 58% | 85% | 71% | yes (27 points) |
-| cliff x0.9 / x1 / x1.1 | 0.29 / 1.16 / 2.48 | 0.01 / 0.17 / 0.82 | 0.51 / 1.42 / 2.60 | optimiser yes, the others no |
+| first deadline: Seed / A / B / licence / headline / IPO | 99 / 93 / 64 / 76 / 64 / 81 | 100 / 99 / 100 / 94 / 92 / 94 | 100 / 99 / 83 / 71 / 55 / 46 | follower yes but the IPO (81); optimiser in band from the licence on |
+| all rounds | 79% | 96% | 75% | |
+| stuck | 4.1% (85 of 2082) | 3.0% (42 of 1391) | 0.5% (11 of 2321) | yes |
+| three-star pens | 57% | 84% | 70% | yes (27 points) |
+| cliff x0.9 / x1 / x1.1 | 0.34 / 1.24 / 2.65 | 0.03 / 0.23 / 0.81 | 0.53 / 1.48 / 2.74 | optimiser yes, the others no |
 
-At cd4b92b1 (the first held-out run) the numbers were within a few points of these: follower
-82%/83% of first deadlines on 1-200/201-400, optimiser 96%/97%, careful 78%/79%; stuck 5.4%/5.6%
-follower, 4.9%/4.0% optimiser; three stars 58 vs 86 and 59 vs 85.
+At cd4b92b1, the first and only tuned held-out run: follower 82%/83% of first deadlines on
+1-200/201-400, optimiser 96%/97%, careful 78%/79%; stuck 5.4%/5.6% follower, 4.9%/4.0% optimiser,
+2.0%/0.9% careful; three stars 58 vs 86 and 59 vs 85; cliff follower 0.27/1.10/2.27.
 
 ## What limits each number
 
@@ -73,7 +77,7 @@ follower, 4.9%/4.0% optimiser; three stars 58 vs 86 and 59 vs 85.
   I left them as the onboarding.
 - The follower's later rounds are limited by land and by what the advisor names: once it has filled
   the parcel with what the advisor named first, nothing fits, and the sale-and-replace it is offered
-  rarely pays. That is also where its stuck phases are (the headline and the IPO hold 78 of its 105):
+  rarely pays. That is also where its stuck phases are (the headline and the IPO hold 75 of its 106):
   a missed round repeats its stuck phase through the bridge's days.
 - The optimiser is limited by the parcel size in the headline and IPO rounds (the T. rex needs 5 by 5
   and its Act sections); in Series B it has slack, hence 99%.
@@ -86,8 +90,13 @@ follower, 4.9%/4.0% optimiser; three stars 58 vs 86 and 59 vs 85.
   a gentler bridge (more of the next grant kept), three-day rounds, and the bridge opening two (and
   four) columns of the next parcel early (kept at two: it moved the follower's stuck from 7% to 5%,
   not the cliff).
-- Breakouts are about one or two a game; stun is always the cheaper answer at these guesses, so no
-  scripted player ever answers lethal. The bill is small next to takings.
+- Breakouts are two or three a game (one of them Series A's first-day siren); stun is always the
+  cheaper answer at these guesses, so no scripted player ever answers lethal. The bill ($5M to $8M
+  a game) is small next to takings; the siren on Series A's first day costs the follower about two
+  points of first deadlines in the licence and the headline.
+- The optimiser is over its band (97-100% from Series B on): the goals sit more than one good move
+  above what it reaches. Raising them would take the follower below 60 in Series B (x1.1 puts it
+  at 25%); the band between the two players is narrower than 04's targets assume.
 
 ## Rules changed or added against 04
 
@@ -109,8 +118,12 @@ follower, 4.9%/4.0% optimiser; three stars 58 vs 86 and 59 vs 85.
    price, lethal adds a quarter of the animal's price for its replacement.
 10. A bridge opens two columns of the next parcel at once.
 11. A name on the gate sign is up to eight characters (art/signs); a longer one is refused.
-12. The advisor names only a need some click can meet now, and says 'save' when an animal fits but
+12. A pen's or a building's even side has its gates on the higher of its two middle cells, where
+    art/back draws them (the builder's ask).
+13. The advisor names only a need some click can meet now, and says 'save' when an animal fits but
     no spot is within the cash (found by playing: the follower idled a fifth of its phases).
+14. The first day of Series A always sounds one siren, at the pen likeliest to break out, when no
+    die did (the builder's ask, as the old r48).
 
 ## Constants still guesses
 
@@ -120,16 +133,18 @@ room's and shelter's prices and upkeep, the armoury's price, the bridge (2 days,
 next grant, 2 columns), the round table's grants, demands, days and parcels (tuned on seeds 1 to
 200, not derived), stun's 1.5 and lethal's quarter.
 
-## A first-timer's first two rounds (the follower, seed 1)
+## A first-timer's first two rounds (the follower, seed 1, at 1428b31e)
 
 1. Seed opens: the founders want 100 guests a day by day 2; $25M, columns 0 to 13 open.
-2. The advisor names the triceratops; the hand shows it west of the gate facing south: $10.2M with its path, +68 guests.
-3. Next it names the stegosaurus (fewest of, best crowd): facing west beside the first, $9.0M, +60: 128.
+2. The advisor names the triceratops (the best crowd it can place); the hand shows it west of the gate facing south: $10.2M with its path, +68 guests.
+3. Next the stegosaurus (fewest of, best crowd): facing west beside the first, $8.8M, +60: 128.
 4. Day 1 ends: 128 of 100, met. Series A opens: the Animal Welfare Board wants 440 by day 3; $35M; the two pens' lanes lay themselves from the lab.
-5. A pen lacks the bowl (its back is beyond the lab's reach): the advisor names a yard, $6M; the pen is Kept, +45: 224.
-6. It names the diplodocus: facing west, $18.9M with path and lane, +196: 420.
-7. Then the gallimimus, $8.4M, +84: 504.
-8. Day 2 ends: 504 of 440, met. Series B opens with the hunters and guests' sight.
+5. A pen lacks the bowl (its back is beyond the lab's reach): the advisor names a yard, $6M with its lane; both pens are Kept, +96: 224.
+6. It names the diplodocus: facing west, $20.5M with path and lane, +196: 420.
+7. Then the gallimimus, $10.0M, +48: 468.
+8. Day 2: the siren on Series A's first day; the gallimimus, just placed and beyond any keeper's reach, is out; the lab's team walks 23 steps, stun, $5.9M.
+9. Day 2 ends: 468 of 440, met.
+10. Series B opens with the hunters and guests' sight.
 
 ## What was not reached
 
