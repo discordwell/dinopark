@@ -397,6 +397,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   }
 
   let lineShown = ''
+  let phaseShown = ''
   let lastHeld: string | null = null
   const ownerSaid = new Set<OwnerMoment>()
   let owner: { moment: OwnerMoment; pens: number; from: number } | null = null
@@ -411,6 +412,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawCard(m)
       // The advisor's one line: the need, in the build; the owner's line the first time the animals open (R118 (5)).
       // The owner's lines, each once, where R118 (5) puts them; each stands until the next pen goes down.
+      // A letter opens on a clean page: the last day's line has been said on the verdict, and would read as the new party's.
+      if (m.phase.kind === 'letter' && phaseShown !== 'letter') advisor.hush()
+      phaseShown = m.phase.kind
       const moment = ownerMoment(m.park)
       if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: seconds }
       if (owner && m.park.pens.length !== owner.pens) { ownerSaid.add(owner.moment); owner = null }

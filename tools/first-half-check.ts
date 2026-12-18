@@ -168,7 +168,9 @@ await driveBuild(3600, async (page, url) => {
       const p = await phase(page)
       // A verdict is the round just decided; the park has already moved to the next.
       const of = p === 'verdict' ? `r${round - 1}` : label
-      await read(page, `${of}: the ${p}`)
+      const text = await read(page, `${of}: the ${p}`)
+      // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
+      if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
       await shot(page, `${of}-${p}`)
       await press(page, p === 'verdict' ? 'verdict' : 'close')
     }
