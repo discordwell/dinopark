@@ -14,7 +14,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, EYES, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, EYES, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -962,6 +962,28 @@ describe('dark stations', () => {
       const line = shotLine(v3(p.at.x, PLAYER.eyeHeight, p.at.z), pitch, { from: p.at, to: { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }, hit }, AMMO.rangeCells * level.cellWorldMetres)
       expect(Math.hypot(near.x - muzzle.at.x, near.y - muzzle.at.y, near.z - muzzle.at.z)).toBeLessThan(1e-6)
       expect(Math.hypot(far.x - line.end.x, far.y - line.end.y, far.z - line.end.z)).toBeLessThan(1e-6)
+    }
+  })
+
+  // Look round seventeen (feel, round sixteen: a hit's tracer ended on the eye's line, its blood at a fixed 1.4 m, so the
+  // two parted on any animal not 1.4 m tall or any sight not level): a hit's tracer ends where its mark is drawn, on the animal.
+  test('a hit\'s tracer ends at its mark, on the animal it hit, looking level, up over it or down at it', () => {
+    const p = act.breach.player
+    const dir = forward(p.yaw)
+    for (const kind of ['velociraptor', 'compy'] as const) {
+      for (const [pitch, metres] of [[0, 20], [0.1, 20], [-0.3, 5], [0.02, 5]] as const) {
+        const to = { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }
+        const struck = { id: actorId(0), kind, at: to, facing: 0, mode: 'alert' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
+        const shown = withBreach({ player: { ...p, pitch }, actors: [struck] })
+        const tall = assetSpec(keyed(breachView(shown, []), 'actor:0')!.asset).size[1]
+        const v = breachView(shown, [{ kind: 'shot', from: p.at, to, hit: struck.id }])
+        const [, far] = tracerEnds(v.entities.find((e) => e.key.endsWith(':tracer'))!)
+        const blood = v.entities.find((e) => e.key.endsWith(':blood'))!
+        expect(Math.hypot(far.x - blood.at.x, far.y - blood.at.y, far.z - blood.at.z)).toBeLessThan(1e-6)
+        expect(Math.hypot(far.x - to.x, far.z - to.z)).toBeLessThan(1e-6)
+        expect(far.y).toBeGreaterThanOrEqual(tall * SHOT_READ.bodyShare[0] - 1e-9)
+        expect(far.y).toBeLessThanOrEqual(tall * SHOT_READ.bodyShare[1] + 1e-9)
+      }
     }
   })
 })

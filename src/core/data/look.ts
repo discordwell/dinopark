@@ -1126,5 +1126,7 @@ export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, st
  * there at `sparkScale` (fx.spark is a metre high, lit by its own light). A hit's mark is the animal's, drawn by the
  * actors lane (HIT_READ). The muzzle flash is drawn at `flashScale` of the asset: at full size its star stood as wide as a
  * raptor at 15 m beside the dot and hid the tracer's first metres (tools/actors/shot-frames.ts --shots at 4 fps).
+ * Round seventeen: a hit ends on the animal, at the sight's height kept between `bodyShare` of its drawn height, where
+ * its mark (fx.blood) is drawn too.
  */
-export const SHOT_READ = { groundMetres: 0.05, sparkScale: 0.6, flashScale: 0.55 } as const
+export const SHOT_READ = { groundMetres: 0.05, sparkScale: 0.6, flashScale: 0.55, bodyShare: [0.35, 0.85] } as const

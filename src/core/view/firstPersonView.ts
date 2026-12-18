@@ -1149,13 +1149,21 @@ function heldEntities(walked: number, sprinting: boolean, holding: number | null
  * (an animal, a wall, or the rifle's `range`); the drawing ends it on your line of sight at that distance, so it goes
  * where the dot is, or sooner where that line meets the ground. `struck`: the round hit nothing and ended on a wall
  * or the ground, where a spark shows it landed; a round that flies out to its range in the open strikes nothing seen.
+ * Look round seventeen (feel's round-sixteen note: the tracer of a hit ended on the eye's line, the blood at 1.4 m):
+ * a hit ends on the animal it hit, `body` its drawn height in metres, at the line of sight's height kept within
+ * SHOT_READ.bodyShare of it, and the hit's mark is drawn at that end, so the tracer meets the mark on the animal.
  */
-export function shotLine(eye: Vec3, pitch: number, shot: { readonly from: Vec2; readonly to: Vec2; readonly hit: unknown }, range: number): { end: Vec3; struck: boolean } {
+export function shotLine(eye: Vec3, pitch: number, shot: { readonly from: Vec2; readonly to: Vec2; readonly hit: unknown }, range: number, body?: number): { end: Vec3; struck: boolean } {
   const dx = shot.to.x - shot.from.x
   const dz = shot.to.z - shot.from.z
   const along = Math.hypot(dx, dz)
   if (along === 0) return { end: eye, struck: false }
   const slope = Math.tan(pitch)
+  if (shot.hit !== null && body !== undefined) {
+    const [low, high] = SHOT_READ.bodyShare
+    const y = Math.min(body * high, Math.max(body * low, eye.y + slope * along))
+    return { end: { x: shot.to.x, y, z: shot.to.z }, struck: false }
+  }
   const ground = slope < 0 ? (eye.y - SHOT_READ.groundMetres) / -slope : Infinity
   const reach = Math.min(along, ground)
   const end = { x: eye.x + (dx / along) * reach, y: Math.max(SHOT_READ.groundMetres, eye.y + slope * reach), z: eye.z + (dz / along) * reach }
@@ -1369,11 +1377,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const out = LOOK.muzzleAhead * cos + LOOK.muzzleBelow * sin
       const at = v3(eye.x + look.x * out - look.z * LOOK.muzzleRight, eye.y + LOOK.muzzleAhead * sin - LOOK.muzzleBelow * cos, eye.z + look.z * out + look.x * LOOK.muzzleRight)
       entities.push(entity(`${key}:muzzle`, 'fx.muzzle', at, { facing: facingOfYaw(b.player.yaw), clip: 'fire', scale: SHOT_READ.flashScale }))
-      const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres)
+      const struck = e.hit === null ? undefined : b.actors[e.hit]
+      const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres, struck && assetSpec(actorAsset(struck)).size[1])
       const tracer = tracerFrom(at, line.end)
       if (tracer) entities.push(entity(`${key}:tracer`, 'fx.tracer', tracer.at, { facing: tracer.facing, tilt: tracer.tilt, clip: 'fire', scale: tracer.metres / assetSpec('fx.tracer').size[2] }))
       if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
-      if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', on(e.to, LOOK.shotHeight), { clip: 'attack' }))
+      if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', struck ? line.end : on(e.to, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'hit') {
       entities.push(entity(`${key}:blood`, 'fx.blood', ahead(LOOK.memberAhead, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'relayOn') {
