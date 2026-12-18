@@ -147,8 +147,9 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 ### 2.8 The IPO
 
 57. After day six the underwriters' drill times a team from the bunker to the headline's pen along the walk and service roads, ignoring stations, and the valuation loses 2% for every step of that path beyond 6, counted to the cell beside the pen, at most 30%.
-58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed.
+58. The IPO valuation is the valuation at the bell less 10% for each incident, 2% for each kill and the drill's loss, plus 10% of the result if you took the test ride, less half the price of each animal killed. **(Round six, rule 8 at the bell.)** Unspent cash counts at face value at the bell too: the shares for incidents, kills, the drill and the seat are of the park's valuation less its cash, and the IPO valuation is never below its cash (R69). So a round's money moves the value by exactly its amount, and the screens show one number for it (R93): at Series B the builder saw the board's $35.6M move the value by +$31.4M, the week's incident share and the drill taken off the money too. The careful park, which banks its Series B, rings its first bell at 0.99 gates instead of 0.95 (median, seeds 1 to 30).
 59. The IPO needs $355M (R24); a miss brings a bridge round of $20M with a board card that names the two largest gaps to the gate in dollars, a rebuild and three more operating days, and a second miss sells the park, so you keep no stake but the breach still comes on the buyer's opening day. **(R67: the board card's levers include another animal, named, worth the most a new exhibit adds with the bridge round's money; the IPO valuation is never below zero, R69.)**
+59a. **(Round six; the coordinator's ruling, reversible.)** The bridge is a second chance that costs the founder, never a better road. Its investors take 55% of the founder's stake for its $20M (`FUNDING.bridgeStakeShare`), and the bridge card says so: "A $20M bridge round for 55% of your stake, and 3 more days." The ending card's share (rule 94) and the strongpoint's three numbers (R97) are of the stake the founder still holds, so an escape after a bridge keeps 20.3% of the company, not 45%. For the same park, going public at the first bell ends at least as well for the founder as missing it and going public after the bridge, on every scripted player and seed measured (`node tools/play-node.ts bridge careful,firstTimerLinear,firstTimerDaring,firstTimerGentle,followerLinear,thrillSeeker,twistAware 1 30 2`, which plays each park public at its first bell and through a bridge from that same bell, forced when it went public). The binding case is the careful park that misses and spends its banked Series B in the bridge: before, it ended at up to 2.18 times the gate it missed, ahead on 30 of 30 seeds; it needs a stake of at least 54.2%. See the account's round six.
 60. An IPO valuation of $1,000M or more (R24, re-measured for R67 and R83) passes the contain line, which offers the contain ending, and nothing in the breach takes that offer away.
 
 ### 2.9 The breach: the bunker and the opening scene
@@ -298,12 +299,12 @@ Part and building costs are in table 3.6.
 | Ticket | $88, one price (R83, R86; was $30 + $1 × appeal) | J |
 | Operating cost a year | $1M + $1M per station (R67) + $1M per pen + 10% of animal prices (the base was $4M: a lone gallimimus's first view read as a loss) | J, play |
 | Multiple | 6 + headline menace × closeness (0.5 / 0.3 / 0.15 / 0) | J |
-| Incident / kill | −10% of valuation / −2% and half the animal's price | J |
+| Incident / kill | −10% of valuation / −2% and half the animal's price; of the park less its cash, which counts at face value (round six) | J |
 | Drill | −2% per step of the bunker-to-headline path beyond 6, counted to the cell beside the pen, at most −30% | J, U |
 | Bolt hole | bunker 12 cells or more from every pen | J (seat-d's 600 m), U |
 | Test ride | +10% of the IPO valuation | J |
 | IPO gate | $355M: the careful scripted park, with a clean week, goes public at its first bell on 38 of 58 seeds (R24); with the station's upkeep at $1M, on 48 of 58, no seed within $7M of the gate (R67); on R83's rules on 21 of 30, 8 more after the bridge | play |
-| Bridge round | $20M, a rebuild, three more days | J |
+| Bridge round | $20M for 55% of the founder's stake, a rebuild, three more days (round six: rule 59a) | J, play |
 | Contain line | $1,000M: on R83's rules the thrill-seeker's park passes on 30 of 30 seeds (lowest $1,091M), the first-timer's on 2 of 30, the careful park's on none (R83; was $930M, R67; $900M, R6, R24) | play |
 | A typical greedy park, seat-a's rules | appeal about 80, 2,300 guests at $110, multiple 10.5, about $800M | Ma |
 | Ending card share | contain 100% if finished, escape 45%, a failed contain 30%; −10 points per death, −20 for a death while containing; floor 5% (none for a failed contain) (R97) | J |
