@@ -17,6 +17,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { EYES, FAR_SHAPES } from '../../core/data/look.ts'
+import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -94,10 +95,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         if (post?.key !== key) post = { key, lights: worldLights(instance.root) }
         posted = true
       }
-      // art/night-life: the leaper is held at the guard's shoulder for the kit's first 0.81 s, then lies where the rules put it.
+      // art/night-life: the leaper is held at the guard's shoulder for the kit's first 0.81 s of his
+      // fall, then lies where the rules put it. R123: his fall is played across the scene (WITNESS.fall).
       if (intercept && e.key === intercept.member && e.clip === 'death') {
         const by = intercept.by === null ? undefined : animals.get(intercept.by)
-        stageHit(instance, e.at, e.facing, e.clipTime, by?.clips.includes('leap') ? by : undefined)
+        stageHit(instance, e.at, e.facing, fallShare(intercept.seconds) * instance.clipLength('death'), by?.clips.includes('leap') ? by : undefined)
       }
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals') return void instance.root.scale.setScalar(0)

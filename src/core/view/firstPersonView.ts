@@ -14,7 +14,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -648,15 +648,34 @@ function hitSecondsAgo(b: BreachState): number | null {
 }
 
 /**
- * art/night-life: the member falling for you now (the last hit, lethal, within its window) and the
- * animal whose blow it was, the hit's `by` (a save from before it was kept has none).
+ * R123, lane/actors round three: the scene of a life spent for you is the first member's lethal hit
+ * whose scene (WITNESS, to the eye's turn back) still runs, and how far into it the night is. A later
+ * hit inside it never takes its place: on main a second hit a tick later restarted the eye's turn
+ * and a member who lived ended it, so a burst showed each man for one frame (strangers C and D).
+ */
+function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number } | null {
+  const length = WITNESS.holdUntilSeconds + WITNESS.outSeconds
+  let scene: Hit | null = null
+  for (const hit of b.hits) {
+    if (hit.takenBy === 'player' || !hit.died || hit.tick > b.tick) continue
+    // One landing inside the scene before it is that scene's: he lies where he fell, unwatched.
+    if (scene === null || (hit.tick - scene.tick) / TICK_HZ > length) scene = hit
+  }
+  if (scene === null) return null
+  const seconds = (b.tick - scene.tick) / TICK_HZ
+  return seconds <= length ? { hit: scene, seconds } : null
+}
+
+/**
+ * art/night-life: the member falling for you now (the scene's, sceneOf) and the animal whose blow it
+ * was, the hit's `by` (a save from before it was kept has none).
  */
 function interceptOf(b: BreachState): FirstPersonView['intercept'] | null {
-  const hit = lastHit(b)
-  const ago = hitSecondsAgo(b)
-  if (!hit || ago === null || hit.takenBy === 'player' || !hit.died) return null
+  const scene = sceneOf(b)
+  if (!scene) return null
+  const { hit, seconds } = scene
   const by = hit.by === undefined ? null : hit.by === 'headline' ? 'headline' : `actor:${hit.by}`
-  return { member: `member:${hit.takenBy}`, by }
+  return { member: `member:${hit.takenBy}`, by, seconds }
 }
 
 const nameOf = (park: ParkState, id: MemberId): string => park.detail.find((d) => d.id === id)?.name ?? `Member ${id}`
@@ -1172,10 +1191,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const newest = b.activeFlares.reduce((least, f) => Math.min(least, FLARE.burnSeconds - f.secondsLeft), Infinity)
   const thrownAgo = newest < LOOK.throwSeconds ? newest : null
   const raised = b.map !== null && b.map.raisedSeconds > 0 ? b.map.raisedSeconds : null
-  if (raised !== null) {
+  // R123: while a life is spent for you nothing in your hands stands between you and him: the map hangs as when knocked.
+  const scene = sceneOf(b)
+  if (raised !== null && scene === null) {
     // R42, R56: the map up in both hands; the rifle and the flare are put away while it is.
     entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
-  } else if (b.map?.knocked === true) {
+  } else if (b.map?.knocked === true || raised !== null) {
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
     entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: 0 }))
@@ -1185,7 +1206,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
     // Lane/actors round two: a member taking a hit for you plays in the bottom middle; the hands sink out of it unless you fire.
     const hit = lastHit(b)
-    const staged = firing === null && hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null
+    const staged = firing === null && (scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null))
     entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, staged ? HANDS.stagedDrop : ready ? 0 : HANDS.drop))
   }
 
