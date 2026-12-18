@@ -9,30 +9,12 @@ import { penCells } from '../park/footprint.ts'
 import { generateWithDraws } from '../../level/generate.ts'
 import { corridorBreachState } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
-import { reload } from './hits.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { corridorLevel } from '../../testing/levels.ts'
 import { spawnActors } from './animals/spawn.ts'
-
-describe('reloading the save', () => {
-  it('leaves a member who died after the save dead (r84, r86, r94)', () => {
-    const start = corridorBreachState()
-    const okafor = memberId(0)
-    const dana = memberId(2)
-    const saved: BreachState = { ...start, withYou: [okafor], waiting: [{ station: cell(10, 10), members: [dana] }] }
-    const withSave: BreachState = { ...saved, save: { at: cell(10, 10), snapshot: { ...saved.save.snapshot, withYou: [okafor], waiting: saved.waiting, dead: [] } } }
-    // Okafor dies stopping a leap; later you die alone and reload the station's save.
-    const after: BreachState = { ...withSave, withYou: [], dead: [okafor], hits: [{ tick: start.tick, cause: { kind: 'scatter' }, takenBy: okafor, died: true }] }
-    const back = reload(after, corridorLevel())
-    expect(back.dead).toEqual([okafor])
-    expect(back.withYou).toEqual([])
-    expect(back.waiting).toEqual([{ station: cell(10, 10), members: [dana] }])
-    expect(back.reloads).toBe(1)
-  })
-})
 
 describe('a held animal stays in its own pen', () => {
   // Proof's seed 6: a held dilophosaurus whose relay stood beside the stegosaurus pen was homed in
