@@ -18,7 +18,7 @@ import { buildingRefusals } from '../core/park/commands.ts'
 import { insideOf } from '../core/breach/player.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
 import { generateBreachLevel } from './generate.ts'
-import { buildingDoor, gateInside, levelColliders, levelNav } from './geometry.ts'
+import { buildingDoor, buildingDoors, gateInside, levelColliders, levelNav } from './geometry.ts'
 import type { BreachLevel } from '../contract/level.ts'
 
 const careful = buildPark(PLANS.CAREFUL)
@@ -74,6 +74,20 @@ describe('walls where the building is drawn', () => {
       expect(region(inside), side).toBe(region(cellCentreWorld(door.outside, lvl.cellWorldMetres)))
     }
     expect(sides.size).toBeGreaterThan(1)
+  })
+
+  // Look's ask of 2026-12-18 05:15Z (careful seed 2): the visitor center's door let you walk into a
+  // walled cell the night draws no inside for, a dead end 25 m from the strongpoint's lit door.
+  test('the visitor center is shut at night: walking at its door stops you at its cell', () => {
+    const door = buildingDoors(withCenter).visitorCenter
+    expect(level.grid[door.inside]).toBe('blocked')
+    const from = cellCentreWorld(door.outside, level.cellWorldMetres)
+    const to = cellCentreWorld(door.inside, level.cellWorldMetres)
+    const end = walk(level, from, to, level.cellWorldMetres)
+    const out = unit(door.inside, door.outside)
+    const edge = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 }
+    // Still on the outside of the cell's edge, by the walker's radius.
+    expect((end.x - edge.x) * out.x + (end.z - edge.z) * out.z).toBeGreaterThanOrEqual(r - 1e-6)
   })
 
   test('the strongpoint: its drawn square stops you, not its cell; its doorway faces the step', () => {

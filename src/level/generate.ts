@@ -171,7 +171,9 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
   for (const kind of ['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const) {
     for (const c of buildingCells(kind, park[kind])) grid[c] = 'blocked'
     const door = doors[kind]
-    grid[door.inside] = kind === 'bunker' ? 'bunker' : kind === 'strongpoint' ? 'strongpoint' : 'path'
+    // Look's ask of 2026-12-18 05:15Z: the visitor center is shut at night (the night draws no inside;
+    // its door cell was a walled dead end you could walk into, 25 m from the strongpoint's door).
+    grid[door.inside] = kind === 'bunker' ? 'bunker' : kind === 'strongpoint' ? 'strongpoint' : kind === 'visitorCenter' ? 'blocked' : 'path'
     doorOf.set(door.inside, door)
   }
   // R39: the command centers you did not sit in stand closed, entered by their doors.
