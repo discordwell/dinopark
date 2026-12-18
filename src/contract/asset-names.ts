@@ -160,8 +160,9 @@ export const ASSETS = [
   { name: 'prop.sign.pip', size: [3, 4, 0.8], pivot: 'base', clips: [], what: 'Pip signpost pointing along the walk.' },
   { name: 'prop.spoor', size: [6.4, 3.6, 7.2], pivot: 'base', clips: [], what: 'At a break, facing out. 0 Giltjaw kill, 1 raptor drag, 2 horn-bent grille, 3 stegosaurus gouges.' },
   // Morning dressing only. Three whole bays in the plan, centred on the fence line, +Z out.
-  { name: 'prop.repair', size: [24, 4.8, 14], pivot: 'base', clips: [], what: 'A tear in wire (0), electric fence (1) or moat wall (2), with replacement stock.' },
+  { name: 'prop.repair', size: [24, 4.8, 14], pivot: 'base', clips: [], what: 'A tear in wire (0), electric fence (1) or moat wall (2). Add 3 for the crew barricade.' },
   { name: 'prop.wreath', size: [1.6, 1.8, 1], pivot: 'base', clips: [], what: 'Flowers and a single name by the station door. Variant from wreathName.' },
+  { name: 'prop.half-mast', size: [14, 32, 2], pivot: 'base', clips: [], what: 'One still daisy flag at half staff for a door with losses, on the morning plan only.' },
   { name: 'prop.fall', size: [2.6, .02, 2.2], pivot: 'base', clips: [], what: 'Dark impression under the settled detail, aligned to the member.' },
   { name: 'prop.rifle', size: [.5, .12, .84], pivot: 'base', clips: [], what: 'The same rifle dropped on its side, muzzle +Z, roster 0–5.' },
   { name: 'prop.handlamp', size: [.82, .4, .42], pivot: 'base', clips: [], what: 'A lit battery lamp on its side at the tracks.' },

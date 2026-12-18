@@ -13,6 +13,7 @@ function local(e: EntityView, x: number, y: number, z: number) {
 export function repairPieces(
   run: EntityView,
   first = Math.floor(((run.length ?? 8) / 8 - 3) / 2),
+  mending = false,
 ): EntityView[] {
   const n = (run.length ?? 8) / 8
   const variant = ['fence.wire', 'fence.electric', 'fence.heavy'].indexOf(run.asset)
@@ -30,7 +31,7 @@ export function repairPieces(
       ...part(first, first + 3),
       key: run.key + ':repair',
       asset: 'prop.repair',
-      variant,
+      variant: variant + (mending ? 3 : 0),
       length: null,
       clip: null,
     },
@@ -73,6 +74,25 @@ export function wreathPieces(building: EntityView, fallen: readonly string[]): E
       tint: 'none',
     }
   })
+}
+
+/** One half-staff flag per occupied memorial, regardless of the number
+ * of names. Use the camera-side verge of the two-cell building plot. */
+export function memorialPieces(building: EntityView, fallen: readonly string[]): EntityView[] {
+  const flowers = wreathPieces(building, fallen)
+  if (!flowers.length) return []
+  const { x, y, z } = building.at
+  return [
+    ...flowers,
+    {
+      ...flowers[0]!,
+      key: building.key + ':flag',
+      asset: 'prop.half-mast',
+      variant: 0,
+      scale: 1,
+      at: { x: x + 17, y: y + 0.05, z: z + 17 },
+    },
+  ]
 }
 
 /** Supply only once the member's death pose has settled. */

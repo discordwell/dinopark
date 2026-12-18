@@ -33,5 +33,5 @@ export { gateSign, brokenSign, wreathName, signName, type Stars } from './signs.
 export { handPreview, type Placement } from './hand.ts'
 export { sceneBanner, sceneTags, type SceneTag } from './scene.ts'
 export { spaceSigns } from './sign-spacing.ts'
-export { repairPieces, wreathPieces, fallenPieces, spoorLamp } from './morning.ts'
+export { repairPieces, wreathPieces, memorialPieces, fallenPieces, spoorLamp } from './morning.ts'
 export { batchWays } from './plan-ways.ts'

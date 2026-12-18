@@ -39,10 +39,10 @@ export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene
   for (let i = 0; i < supports; i++) if (Math.abs(p.getY(i)) < 0.001) feet.push([i, p.getX(i)])
   const mount: Mount = {
     halfWidth: tilted ? halfWidth + 0.65 : halfWidth,
-    top: scene ? 13.85 : tilted ? 5.2 : 3.45,
+    top: scene ? 13.85 : tilted ? 5.4 : 3.45,
     bottom: scene ? 6.9 : tilted ? -0.84 : 0,
     gauge: scene ? 0.019 : 0.026,
-    max: scene ? 3.9 : 4.65,
+    max: scene ? 3.9 : tilted ? 6 : 4.65,
     lift: 0,
     tilted,
     feet,

@@ -60,6 +60,15 @@ export const icons = {
     dot(navy, 15, 28, 2.7), dot(navy, 24, 28, 2.7),
     dot(cream, 15, 28, 1), dot(cream, 24, 28, 1),
   ),
+  plot: icon(
+    // A cord round the scraped earth and a strip of surveyor's cloth.
+    cut('#eab572', 'M3 20 16 13 29 20 16 28Z'),
+    line(cream, 1.7, 'M8 20 16 16 24 20 16 25Z'),
+    line(navy, 3.5, 'M4 20V13M28 20V13M16 28V21M16 13V3'),
+    line(gold, 1.6, 'M4 19V14M28 19V14M16 27V22'),
+    line(navy, 1.7, 'M4 15 16 9 28 15 16 23Z'),
+    cut(red, 'M16 3H29L26 6 29 9H16Z'),
+  ),
   turn: icon(
     cut(teal, 'M3 16 12 12 21 16V25L12 30 3 25Z'),
     cut(cream, 'M3 16 12 12 21 16 12 21Z'),

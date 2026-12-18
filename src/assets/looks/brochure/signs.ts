@@ -2,7 +2,7 @@ import { cloth } from './ui/pennants.ts'
 import { planPrint } from './sign-spacing.ts'
 import { stamp } from './effects.ts'
 import { residentOrder, type Resident } from './exhibits.ts'
-import { Cut, PI, arc, gold, ink, instance, paper, sea, tile, type V, type Press } from './ink.ts'
+import { Cut, PI, arc, gold, ink, instance, paper, red, sea, tile, type V, type Press } from './ink.ts'
 import { lettering } from './lettering.ts'
 import { profile } from './plaque.ts'
 
@@ -96,6 +96,45 @@ function pennant(m: Cut, stars: number) {
   }
 }
 
+// Hang a works plate on the surviving strap. The eye costs a third
+// star, but only the path and bowl can keep the crew away.
+function worksPlate(m: Cut, animal: Resident, name: string, need: Stars) {
+  const crew = need >= 2
+  const shift = need === 3 ? 1.18 : 0
+  m.at([shift, 0, 0], 0, () => {
+    m.panel(ink, -0.55, 1.8, 0, 6.97, 3.55)
+    m.panel(red, -0.55, 1.83, 0.03, 6.58, 3.13)
+    m.panel(paper, 0.33, 2.61, 0.06, 4.85, 1.5)
+    lettering(m, name, 0.42, 2.61, 0.08, Math.min(4.44, name.length * 1.04), 1.1, ink)
+    profile(m, animal, -1.12, 1.05, 0.08, 0.054, 0.058, paper)
+    for (const x of [0.21, 1.21, 2.21]) {
+      m.at([x, 1.05, 0.09], 0, () => {
+        stamp(m, star, '#ffce9d', 0.58, 0)
+        stamp(m, star, ink, 0.43, 0.02)
+      })
+    }
+    if (need !== 3) m.at([0, 0.23, -0.05], 0, () => pennant(m, need))
+    // The bolted disc can be read even before the name comes into focus.
+    for (const [i, col] of [ink, paper, crew ? gold : red].entries())
+      round(m, col, -3.81, 1.87, 0.13 + 0.03 * i, 1.87 - 0.17 * i)
+    if (crew) {
+      m.at([-3.81, 1.87, 0.23], 0, () => {
+        m.panel(ink, 0, -0.31, 0, 0.52, 2.03)
+        m.panel(ink, -0.23, 0.72, 0, 1.53, 0.7)
+        m.quad(ink, [0.46, 1.07, 0], [1.02, 0.63, 0], [1.23, 0.15, 0], [0.45, 0.38, 0])
+        m.panel(gold, -0.65, 0.72, 0.01, 0.12, 0.73)
+      }, 1, -0.49)
+    } else {
+      for (const s of [-1, 1])
+        m.at([-3.81, 1.87, 0.24 + s * 0.02], 0, () => {
+          m.panel('#ad2c28', 0, -0.07, 0, 2.55, 0.76)
+          m.panel(paper, 0, 0, 0.01, 2.52, 0.61)
+          for (const x of [-1, 1]) round(m, ink, x, 0, 0.02, 0.078, 0.078, 5)
+        }, 1, s * PI / 4)
+    }
+  })
+}
+
 export function namedBoard(press: Press, variant: number) {
   const { name, animal, stars, pennant: flag, need } = readGate(variant)
   const m = new Cut(press)
@@ -107,6 +146,13 @@ export function namedBoard(press: Press, variant: number) {
       m.panel(gold, side * 2, 0.5, -0.17, 0.17, 1)
     }
   const supports = m.vertexCount
+  const clips = { idle: 1, earn: 0.58 }
+  if (!m.night && need !== undefined) {
+    worksPlate(m, animal, name, need)
+    const board = m.finish(false)
+    planPrint(board, flag ? 5.68 : 4.5, supports, false, true)
+    return instance(board, clips)
+  }
   m.box(ink, shift, 1.68, 0, 7.88, 3.36, 0.22)
   function print() {
     m.panel(sea, 0.05, 1.63, 0.12, 7.61, 3.14)
@@ -140,9 +186,8 @@ export function namedBoard(press: Press, variant: number) {
   const board = m.finish(false)
   // Pop just the new brass star out of its socket. An absolute seek
   // restores the resting cut, even on a released or skipped award.
-  const clips = { idle: 1, earn: 0.58 }
   if (m.night || !stars) {
-    if (!m.night) planPrint(board, flag ? 5.55 : 4.2, supports, false, need !== undefined)
+    if (!m.night) planPrint(board, flag ? 5.55 : 4.2, supports)
     return instance(board, clips)
   }
   const pop = new Cut(press)
