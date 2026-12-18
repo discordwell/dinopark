@@ -8,9 +8,11 @@ import { TICK_HZ } from '../data/scale.ts'
 import { TRUCE } from '../data/animals.ts'
 import { ROUTE_LIFE } from '../data/breach.ts'
 import { lineOfSight } from '../geom/ray.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { builtOf, sightsAlong } from '../../level/sights.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import type { BreachAct } from '../../contract/game.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import { advanceGame, legalInputs, newGame } from '../game.ts'
 import { cellOfWorld, cellX, cellY } from '../ids.ts'
 import { ordersToCommand } from '../ops/orders.ts'
@@ -201,6 +203,9 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
   const profile = options.profile ?? 'skilled'
   let mind: BotMind = FRESH_MIND
   let quiet = 0
+  // R99: where the walk went, a point a second outside, in stretches broken by reloads and tunnels.
+  const walks: Vec2[][] = [[]]
+  let lastLevel: BreachLevel | null = null
   const tally = (key: string): void => {
     counts[key] = (counts[key] ?? 0) + 1
   }
@@ -301,6 +306,11 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
         quiet += 1
         if (quiet === ROUTE_LIFE.emptySeconds * TICK_HZ) tally('emptyMinute')
       }
+      lastLevel = state.level
+      const outside = b.player.inside === null && b.player.underground === null
+      if (!outside || next.events.some((e) => e.kind === 'reloaded')) {
+        if ((walks.at(-1) as Vec2[]).length > 0) walks.push([])
+      } else if (b.tick % TICK_HZ === 0) (walks.at(-1) as Vec2[]).push(b.player.at)
     }
     if (state.act === 'breach' && next.state.act === 'breach') {
       // R65: each trip down a keeper tunnel, and whether it ran from a strike or went round a hunter's ground.
@@ -321,6 +331,23 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
     }
     state = next.state
     inputs++
+  }
+  // R99: the share of the park the player built that the night's walk brought into sight.
+  if (lastLevel !== null && (state.act === 'ending' || state.act === 'breach')) {
+    const level = lastLevel
+    const built = builtOf(state.park)
+    const colliders = levelColliders(level)
+    const seen = new Set<string>()
+    for (const points of walks) {
+      const s = sightsAlong(colliders, built, points, level.cellWorldMetres)
+      for (const id of s.seen) seen.add(id)
+      counts.walkMetres = (counts.walkMetres ?? 0) + s.metres
+      counts.blindMetres = (counts.blindMetres ?? 0) + s.blindMetres
+    }
+    counts.pensBuilt = built.filter((b) => b.kind === 'pen').length
+    counts.pensSeen = built.filter((b) => b.kind === 'pen' && seen.has(b.id)).length
+    counts.buildingsBuilt = built.filter((b) => b.kind === 'building').length
+    counts.buildingsSeen = built.filter((b) => b.kind === 'building' && seen.has(b.id)).length
   }
   if (state.act === 'ending') {
     const card = state.card

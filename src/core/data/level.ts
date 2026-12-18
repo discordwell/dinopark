@@ -22,6 +22,18 @@ export const LEVEL = {
 } as const
 
 /**
+ * R99 (2026-12-18): "they should experience as much of the park as possible; they took the time to
+ * build it after all." A thing the player built is seen from the route when part of its ground is
+ * within `metres` in a clear line of sight; the route is sampled every `sampleMetres`, and the point
+ * looked at is moved `nudgeMetres` toward the walker, off the thing's own wall.
+ */
+export const ROUTE_SIGHT = {
+  metres: 30,
+  sampleMetres: 2,
+  nudgeMetres: 1.5,
+} as const
+
+/**
  * Section 4: what one step into a cell of each kind costs on the generator's paths. Blocked cells
  * are never entered. The document names path, open, empty pen, glass, station (1), forest (2) and
  * held pen (3); the gate, bunker and strongpoint are doorways and cost a plain step [contract J].
