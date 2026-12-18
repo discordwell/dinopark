@@ -280,6 +280,16 @@ export const MOVING_REACH = {
 export const SIGHT = { gap: 1.5, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
 
 /**
+ * Round sixteen (strangers local-1, -2 and -4: "Regulations requ... a security stati... located within 5... of all public
+ * are...", "cut off by its frame"): the regulation sentence on its sign. `measure`: the share of the paper's width the
+ * longest line takes (it was 0.95, the line's last letters against the frame, eaten from an angle). `nightWeight`: the
+ * outline, in the sheet's full-size pixels, that thickens each letter of the night sheet's type (half size, sampled
+ * nearest, so a bare bold stem was two texels and fell between the print's pixels from 5 m). `margin`: the least gap
+ * left between the type and the paper's edge, as a share of the paper's width, which the sign's test holds.
+ */
+export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as const
+
+/**
  * The breach's HUD (src/game/fp/hud.ts) and its one instruction (src/core/view/help.ts), R35: the
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
