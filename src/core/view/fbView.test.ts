@@ -7,7 +7,8 @@ import { readPark } from '../frontback/rules.ts'
 import { LETTER, MEND_PATH } from './fbWords.ts'
 import { placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, fbFrame, fitsOf, ownerMoment, shownPalette } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { preview, reading } from '../frontback/hand.ts'
 
 describe("the owner's three lines (R118 (5))", () => {
   it('the cloning line belongs to the first look at the animals, before the first pen', () => {
@@ -81,5 +82,24 @@ describe("the Tourist Board's letter", () => {
     expect(says).toMatch(/three kinds/)
     expect(['hunter', 'grazer', 'giant'].every((w) => says.includes(w))).toBe(true)
     expect(says).toContain('scene')
+  })
+})
+
+// Stranger I (205, 269): a pen previewed "+24" shut the park to 0 once placed (its path outside every station's reach).
+describe('the guests the hand shows', () => {
+  it('for a click that puts the park in breach, is what the park then counts, less now', () => {
+    let found = 0
+    for (let seed = 1; seed <= 4 && found === 0; seed++) {
+      const park = { ...parkAtRound(seed, 'follower', 5), cashM: 1000 }
+      if (reading(park).breaches.length > 0) continue
+      for (let c = 0; c < H * W && found === 0; c++) {
+        const pr = preview(park, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' })
+        if (!pr.ok || pr.reading.breaches.length === 0 || pr.guestsDelta <= 0) continue
+        found++
+        expect(shownGain(park, pr)).toBe(Math.round(pr.reading.counted - reading(park).counted))
+        expect(shownGain(park, pr)).toBeLessThan(0)
+      }
+    }
+    expect(found).toBe(1)
   })
 })

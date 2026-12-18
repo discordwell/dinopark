@@ -6,7 +6,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
-import { preview as previewOf, type Preview } from '../frontback/hand.ts'
+import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { H, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
@@ -220,3 +220,14 @@ export const lanesShown = (park: FbPark): boolean => park.round >= STAR_ROUND.ke
 export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB_SPECIES[s].crowd} guests a day`
 
 export { partId }
+
+/**
+ * The guests a day the hand shows a click bringing. A click that puts the park in breach of the Act (a new
+ * path outside every station's reach) shuts it: the hand shows the guests counted after it, less now, not
+ * the guests who would come (stranger I, 205, 269: "+24", then the park at 0 once placed).
+ */
+export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): number {
+  const before = reading(park)
+  const shuts = before.breaches.length === 0 && pr.reading.breaches.length > 0
+  return Math.round(shuts ? pr.reading.counted - before.counted : pr.guestsDelta)
+}
