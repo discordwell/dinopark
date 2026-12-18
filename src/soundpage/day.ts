@@ -75,6 +75,7 @@ const cueRows: readonly Row[] = [
   { id: 'verdict.late', sound: 'verdict.late', cue: one('verdict.late'), tells: 'Not yet: one more day', event: 'a round short by a little on its day', deserves: 1, seconds: 4 },
   { id: 'verdict.bridge', sound: 'verdict.bridge', cue: one('verdict.bridge'), tells: 'Not yet: more days', event: 'a round missed, bridged', deserves: 1, seconds: 4 },
   { id: 'verdict.missed', sound: 'verdict.missed', cue: one('verdict.missed'), tells: 'Missed, on to the next', event: 'a round missed', deserves: 1, seconds: 4 },
+  { id: 'park.mammoths', sound: 'park.mammoths', cue: { sound: 'park.mammoths', at: v3(0, -6), volume: 1 }, tells: 'The mammoths are here', event: "R138: every part staked and the letter's days up, at a day's end", deserves: 1, seconds: 5 },
   { id: 'verdict.last', sound: 'verdict.last', cue: one('verdict.last'), tells: 'The end of it', event: 'the last card', deserves: 1, seconds: 4 },
 ]
 

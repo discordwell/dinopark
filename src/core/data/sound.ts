@@ -730,6 +730,31 @@ export const DAY_VOICES = {
     callAt: 1.5,
     call: 0.5,
   },
+  /**
+   * R138 (2), round six: the mammoths land on the Ice Age's ground at a day's end. Heavy feet coming in,
+   * four, each lower than a pen set down; then the trumpet, rising and breaking, and a second one farther
+   * off answering it (through a lowpass). The arc of the whole run ends on it, so it is the builder's
+   * biggest sound: as loud as a verdict, and the only one with a voice this low and this long.
+   */
+  mammoths: {
+    level: 0.3,
+    falls: [0, 0.5, 0.95, 1.35],
+    fallHz: 72,
+    fallToHz: 36,
+    fallSeconds: 0.4,
+    fall: 1,
+    dustHz: 300,
+    dust: 0.35,
+    trumpets: [
+      { at: 1.75, fromHz: 300, peakHz: 540, endHz: 400, seconds: 1.5, gain: 0.75, farHz: 0 },
+      { at: 3.05, fromHz: 260, peakHz: 450, endHz: 330, seconds: 1.15, gain: 0.5, farHz: 1400 },
+    ],
+    formants: [850, 1700, 2600],
+    q: 5,
+    drive: 2.5,
+    vibratoHz: 6.5,
+    cents: 28,
+  },
   /** A keeper yard: two feed sacks dropped and a pail's clank. */
   yard: { level: 0.3, sacks: [0, 0.16], sackHz: 380, sackSeconds: 0.16, pailAt: 0.3, pailHz: 1240, pailPartials: [1, 1.48, 2.31, 3.12], pailSeconds: 0.5 },
   /** A security station: set down, and its two-tone bleep coming on. */

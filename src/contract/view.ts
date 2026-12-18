@@ -70,6 +70,7 @@ export type SoundName =
   | 'build.pen' | 'build.yard' | 'build.station' | 'build.control' | 'build.shelter' | 'build.stake' | 'build.armoury' | 'build.move' | 'build.path'
   // Round six (sound lane, R136): a broken pen mended, in its turn at a day's end or now for money.
   | 'build.mend'
+  | 'park.mammoths'
   | 'park.star' | 'park.starLost' | 'park.gasp' | 'day.stun' | 'day.lethal'
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SoundName } from '../../contract/view.ts'
+import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { ICE_AGE } from '../data/frontBack.ts'
 import { DAY_VOICES } from '../data/sound.ts'
@@ -7,6 +7,9 @@ import { nightOf, nightReportOf } from '../frontback/night.ts'
 import { PLAYER, newMemo, stakeClick, type PlayerName } from '../frontback/players.ts'
 import { followerMove, playFollower } from '../testing/fbPlay.ts'
 import { flowAct, flowAnswer, flowMorning, flowRead, flowRunDay, flowStart, flowTick, type Flow } from './fbFlow.ts'
+import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { runDay } from '../frontback/day.ts'
+import { xOf, yOf } from '../frontback/park.ts'
 import { fbHandSounds, fbSoundsFor, type FbHand } from './sounds.ts'
 
 /** Every cue the flow sounds from the first letter to the cut, as `player` plays it on `seed`. */
@@ -95,7 +98,8 @@ describe('the hand heard', () => {
 // Round six (R136; stranger L on the morning: "the pens mending" heard nothing): a pen that mends is heard
 // mending, where it stands, at the day's end it mends on, the first few of a day's end each once.
 describe('the morning after heard (round six)', () => {
-  it('sounds each broken pen as it mends, at its pen', () => {
+  /** The follower's park cut by its parts, its night contained with nobody lost, and the morning after. */
+  const morning = (): Flow => {
     let cut = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
     for (let i = 0; i < ICE_AGE.parts.length && cut.beat.kind === 'build'; i++) cut = flowAct(cut, stakeClick(cut.park)!)!
     const night = nightOf(cut.park, cut.seed as Seed)
@@ -105,7 +109,11 @@ describe('the morning after heard (round six)', () => {
       ending: 'contain', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
       fates: park.detail.map((m) => ({ member: m.id, name: m.name, fate: 'survived' as const })),
     })
-    let f = flowMorning(cut, report)!
+    return flowMorning(cut, report)!
+  }
+
+  it('sounds each broken pen as it mends, at its pen', () => {
+    let f = morning()
     const broken = f.park.broken
     expect(broken.length).toBeGreaterThan(0)
     const mended: { pen: number; at: { x: number; z: number } | null }[] = []
@@ -122,4 +130,32 @@ describe('the morning after heard (round six)', () => {
     expect(sounds.length).toBeLessThanOrEqual(broken.length)
     for (const s of sounds) expect(s.at).not.toBeNull()
   }, 60_000)
+
+  it('sounds the mammoths once, the step they land, on their ground (R138)', () => {
+    // The flow does not yet run the open park's days (lane/builder 2f12206e: flowRunDay refuses a park
+    // that is over), so the days run by core's runDay, as the flow will run them.
+    let f = morning()
+    while (f.beat.kind !== 'build') f = followerMove(f) ?? flowRead(f)
+    for (let click = stakeClick(f.park); click; click = stakeClick(f.park)) f = flowAct(f, click)!
+    let park = f.park
+    const heard: SoundCue[] = []
+    for (let days = 0; days < 30 && !park.herd; days++) {
+      const next = runDay(park).park
+      heard.push(...fbSoundsFor({ ...f, park }, { ...f, park: next }).filter((c) => c.sound === 'park.mammoths'))
+      park = next
+    }
+    const herd = park.herd
+    expect(herd).not.toBeNull()
+    expect(heard.length).toBe(1)
+    const at = heard[0]!.at!
+    const xs = herd!.cells.map(xOf)
+    const zs = herd!.cells.map(yOf)
+    expect(at.x / CELL_WORLD_METRES).toBeGreaterThanOrEqual(Math.min(...xs))
+    expect(at.x / CELL_WORLD_METRES).toBeLessThanOrEqual(Math.max(...xs) + 1)
+    expect(at.z / CELL_WORLD_METRES).toBeGreaterThanOrEqual(Math.min(...zs))
+    expect(at.z / CELL_WORLD_METRES).toBeLessThanOrEqual(Math.max(...zs) + 1)
+    // Once landed, never again.
+    const after = runDay(park).park
+    expect(fbSoundsFor({ ...f, park }, { ...f, park: after }).some((c) => c.sound === 'park.mammoths')).toBe(false)
+  }, 120_000)
 })
