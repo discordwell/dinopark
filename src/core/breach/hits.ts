@@ -122,12 +122,12 @@ export function nightLost(died: BreachState, level: BreachLevel): BreachState {
  */
 export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState {
   const cut = b.cut === undefined ? b.save.snapshot : doorSnapshot(level, b.cut.player, b.cut.tick)
-  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, ...rest } = b
+  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, horn: _horn, ...rest } = b
   return {
     ...rest,
     ...cut,
-    // R131 (2026-12-18): what was pulled stays pulled (a relay on stays on, its lamp, its power, its place
-    // on the map); a hold left part-way is as at the door. A rifle once held is held, with its first load.
+    // R131 (2026-12-18): what was pulled stays pulled (a job's socket stays filled, its place crossed on the
+    // map); a pull left part-way is as at the door, and a horn still calling falls silent. A rifle once held is held, with its first load.
     relaysOn: b.relaysOn,
     relayProgress: b.relayProgress.map((s, id) => (b.relaysOn[id] ? s : (cut.relayProgress[id] ?? 0))),
     armed: cut.armed || b.firstLoad !== undefined,
