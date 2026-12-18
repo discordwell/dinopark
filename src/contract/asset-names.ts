@@ -99,6 +99,7 @@ export const ASSETS = [
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
   // 3, 4 or 5 cells per side. One unbuilt project at its original centre and yaw.
+  // Day 13, 23, …, 73 mark successive three-cell stakes, one prospect on the first.
   { name: 'prop.plot', size: [120, 7.4, 120], pivot: 'base', clips: [], what: 'The marked project ground, pegs and survey cord with a mammoth prospect on the walk side.' },
   // sceneBanner(tag, count) at the viewing spot.
   { name: 'prop.sign.scene', size: [18, 16, 1], pivot: 'base', clips: [], what: 'Paired poles, a tag and counted flags above the viewing spot. The third unfurls the full name.' },

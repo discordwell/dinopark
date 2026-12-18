@@ -7,6 +7,7 @@ import { createCrowd, type Walker } from '../../game/builder/crowd.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { cellX } from '../../core/ids.ts'
 import { pennants } from '../../assets/looks/brochure/ui/pennants.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { createEntityLayer } from '../../game/render/entities.ts'
@@ -17,6 +18,8 @@ import {
   gateSign,
   brokenSign,
   spaceSigns,
+  yardPieces,
+  lanePiece,
 } from '../../assets/looks/brochure/index.ts'
 import { layout, time, site } from '../back/layout.ts'
 import { survey } from './park.ts'
@@ -51,21 +54,25 @@ export function expose(view: View) {
     return { calls: 0, triangles: 0 }
   }
   const sheet = view === 'gates' || view === 'opening'
+  const plots = view.startsWith('plots-') ? Number(view.slice(-1)) : 0
   const mixed = sheet || view === 'six'
-  const after = !mixed && !view.startsWith('before')
-  const h = view.endsWith('wide')
-    ? 273
-    : view.endsWith('far')
-      ? 200
-      : view === 'gates' || view === 'wire' || view === 'moat'
-        ? 12
-        : view === 'station'
-          ? 18
-          : view === 'six'
-            ? 135
-            : halfHeight(PLAN_LOOK.firstFrame.step)
-  const target =
-    view === 'station'
+  const after = !mixed && !plots && !view.startsWith('before')
+  const h = plots
+    ? 113
+    : view.endsWith('wide')
+      ? 273
+      : view.endsWith('far')
+        ? 200
+        : view === 'gates' || view === 'wire' || view === 'moat'
+          ? 12
+          : view === 'station'
+            ? 18
+            : view === 'six'
+              ? 135
+              : halfHeight(PLAN_LOOK.firstFrame.step)
+  const target = plots
+    ? { x: 648, z: 240 }
+    : view === 'station'
       ? { x: 261, z: 155 }
       : view === 'wire'
         ? { x: 238, z: 174 }
@@ -75,13 +82,36 @@ export function expose(view: View) {
             ? { x: 233, z: 165 }
             : { x: 350, z: 238 }
   const { entities, guests, meadow } = mixed ? layout('park') : survey(after)
+  // For the parcel study give the last six columns to the project.
+  if (plots) {
+    for (let i = entities.length - 1; i >= 0; i--) {
+      const e = entities[i]!
+      if (e.at.x >= 576 || e.key.startsWith('terrain:24:')) entities.splice(i, 1)
+    }
+    meadow.clear = meadow.clear.filter((c) => cellX(c) < 24)
+  }
   // The isolated viewing deck has no public connection.
-  if (sheet || view === 'six') {
+  if (mixed) {
     const spur = entities.findIndex((e) => e.asset === 'ground.path' && e.at.x === 324 && e.at.z === 204)
     if (spur >= 0) entities.splice(spur, 1)
     const junction = entities.findIndex((e) => e.asset === 'ground.path' && e.at.x === 324 && e.at.z === 228)
     if (junction >= 0)
       entities[junction] = { ...entities[junction]!, variant: entities[junction]!.variant! & ~1 }
+    // Leave Lupin without a keeper connection. Put the sheds where
+    // guests can see them beside Juniper and Tansy's viewing decks.
+    for (const x of [420, 444, 468]) {
+      const slot = entities.findIndex(
+        (e) => e.asset === 'ground.service-road' && e.at.x === x && e.at.z === 108,
+      )
+      if (slot < 0) throw Error('Missing lane')
+      if (x === 444) entities.splice(slot, 1)
+      else entities[slot] = lanePiece({ x, z: 108 }, x === 420 ? 8 : 2)
+    }
+    for (const x of [276, 444]) {
+      const at = { x, z: 252 }
+      entities.push(...yardPieces(at, 1, 'builder').pieces)
+      meadow.keepFree.push({ ...at, r: 15 })
+    }
   }
   const boards = signs.map(([id, species, name, stars]) => {
     const gate = entities.find((e) => e.key === 'pen:' + id + ':gate')!
@@ -164,6 +194,11 @@ export function expose(view: View) {
   applyIso(camera, { target, step }, 1.6)
   stage.useCamera(camera)
   stage.scene.add(...boards)
+  for (let i = 0; i < plots; i++) {
+    const plot = getAsset('prop.plot', assetSpec('prop.plot').size, 13 + 10 * i, 'builder')
+    plot.root.position.set(612 + 72 * (i % 2), 0, 348 - 72 * Math.floor(i / 2))
+    stage.scene.add(plot.root)
+  }
   spaceSigns(boards, h, 900)
   if (sheet) {
     // Four native crops. Keep the CSS canvas height and spacing pass

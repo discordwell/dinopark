@@ -17,5 +17,8 @@ export const views = {
   'night-15': 'The bench · 15 m',
   'night-dark': 'The bench · 20 m',
   'night-lamp': 'The tracks · one hand lamp',
+  'plots-3': 'Ice Age · three stakes',
+  'plots-5': 'Ice Age · five stakes',
+  'plots-7': 'Ice Age · seven stakes',
 }
 export type View = keyof typeof views

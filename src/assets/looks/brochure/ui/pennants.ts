@@ -13,7 +13,7 @@ const slab = (ink: string, x: number, y: number, w: number, h: number): Shape =>
     [x, y + h],
   ],
 ]
-const oval = (ink: string, x: number, y: number, w: number, h: number, n = 12): Shape => [
+const oval = (ink: string, x: number, y: number, w: number, h: number, n = 10): Shape => [
   ink,
   Array.from({ length: n }, (_, i) => [
     x + w * Math.cos((i * 2 * Math.PI) / n),
@@ -121,7 +121,7 @@ export const cloth = [
       oval('#b9c5b6', 0, 7, 6, 2.5),
       oval(cream, 0, 8, 5.2, 1.9),
       slab(navy, -11.4, 18, 22.8, 2),
-      oval(cream, 0, 16.6, 2.1, 1.5, 7),
+      oval(cream, 0, 16.6, 2.1, 1.5, 6),
       ...[-1, 0, 1].map((i) => oval(cream, 2.6 * i, 13.5 + Math.abs(i), 1, 1.1, 6)),
     ],
   },

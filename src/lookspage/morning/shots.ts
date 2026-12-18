@@ -53,7 +53,9 @@ try {
         .filter(Boolean),
     ].join('\n') + '\n',
   )
-  if (pass === 'final' && !only.length) {
+  if (pass === 'final') {
+    // A fresh set of photographs can add paths to the gallery glob.
+    server.moduleGraph.invalidateAll()
     await page.goto(url)
     await page.getByText('Pair').click()
     for (const v of Object.keys(views)) {
@@ -79,6 +81,18 @@ try {
     await page.keyboard.press('a')
     await page.waitForSelector('img[alt$="final"]:only-child')
     if ((await page.locator('select').inputValue()) !== 'gates') throw Error('Navigation failed')
+    for (const suffix of ['', '-far', '-wide']) {
+      await page.selectOption('select', 'morning' + suffix)
+      await page.getByText('Compare days').click()
+      const pair = await page
+        .locator('main img')
+        .evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src))
+      if (
+        pair.length !== 2 ||
+        !['before', 'morning'].every((v, i) => pair[i]!.endsWith(v + suffix + '-final.jpg'))
+      )
+        throw Error('Mismatched days ' + suffix)
+    }
   }
 } finally {
   await browser.close()

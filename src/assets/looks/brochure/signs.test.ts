@@ -112,7 +112,7 @@ for (const night of [false, true])
           .toArray()
           .forEach((d, i) => expect(d).toBeLessThanOrEqual(assetSpec(name).size[i]! + 0.005))
         if (name === 'prop.plot')
-          expect(Math.max(box.max.x, box.max.z, -box.min.x, -box.min.z)).toBeLessThan(v * 12)
+          expect(Math.max(box.max.x, box.max.z, -box.min.x, -box.min.z)).toBeLessThan((v % 10) * 12)
         a.dispose()
       }
       if (process.env.LOOK_COSTS) console.log(name, night ? 'night' : 'day', faces)
@@ -132,7 +132,7 @@ for (const night of [false, true])
       1000,
       1,
     )
-    measure('prop.plot', [3, 4, 5], 2400, 2)
+    measure('prop.plot', [3, 4, 5, 13, 23, 33, 43, 53, 63, 73], night ? 2147 : 2017, 2)
   })
 
 it('submits the two elbows, quotes, stars and five rays together, or only a refusal', () => {
