@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { FB_SPECIES, SECTIONS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, W, newFbPark, squareCells } from '../frontback/park.ts'
+import { H, KIND, W, newFbPark, penEnds, squareCells } from '../frontback/park.ts'
+import { morningAfter } from '../frontback/morning.ts'
+import { readPark } from '../frontback/rules.ts'
+import { MEND_PATH } from './fbWords.ts'
 import { placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { fitsOf, ownerMoment, shownPalette } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, ownerMoment, shownPalette } from './fbView.ts'
 
 describe("the owner's three lines (R118 (5))", () => {
   it('the cloning line belongs to the first look at the animals, before the first pen', () => {
@@ -52,5 +55,20 @@ describe('the palette at the licence and the headline', () => {
     const pens = shownPalette(park, { kind: 'open' }).flatMap((t) => (t.part.type === 'pen' ? [t.part] : []))
     expect(pens.some((p) => p.species === 'tyrannosaurus' && p.fence === 'electric')).toBe(true)
     for (const p of pens) expect(p.fence).toBe(FB_SPECIES[p.species].large ? 'electric' : 'wire')
+  })
+})
+
+// R128 (3), round fifteen: the advisor names a broken pen's missing path as well as its keeper, and rings it.
+describe('the morning after', () => {
+  it('rings a broken pen no guest reaches, as the need the advisor names', () => {
+    const cut = playGame(1, 'follower').park
+    const m = morningAfter(cut, { ending: 'contain', broken: cut.pens.map((p) => p.id), fallen: [] })
+    const pen = readPark(m).pens.find((p) => p.broken && p.seen)!.pen
+    const kind = m.kind.slice()
+    kind[penEnds(pen).front] = KIND.free
+    const f = fbFrame({ ...m, kind, cashM: 200 }, FB_IDLE)
+    expect(f.need).toEqual({ kind: 'path', pen: pen.id })
+    expect(f.needPen).toBe(pen.id)
+    expect(MEND_PATH(pen.name)).toContain('no guest reaches')
   })
 })

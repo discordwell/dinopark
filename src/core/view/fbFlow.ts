@@ -7,7 +7,7 @@
 import { FB_VIEW } from '../data/fbLook.ts'
 import { ICE_AGE, ROUNDS } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
-import { act, type Action, type Outcome } from '../frontback/actions.ts'
+import { act, type Action } from '../frontback/actions.ts'
 import { runDay, sirensOf, type Answer, type Siren } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { morningAfter, type NightReport } from '../frontback/morning.ts'
@@ -108,25 +108,10 @@ export const nightBehind = (park: FbPark): boolean => park.attack !== null && pa
 /** After the bell, with the night behind it: the park is open, no party asks and no day runs. */
 export const parkOpen = (park: FbPark): boolean => park.over && nightBehind(park)
 
-/**
- * A click as the rules take it. The core refuses every click once the bell has rung (`over`); after the
- * night the park stays open to build in (round fourteen, step 3), so until the core takes clicks on an
- * open park (asked in asks/coordinator.md, 2026-12-18) the click is put to the rules on the park as if
- * the bell were still ahead, and the bell stays rung. Nothing else in the rules reads `over`.
- */
-export function actOn(park: FbPark, action: Action): Outcome {
-  if (!parkOpen(park)) return act(park, action)
-  const out = act({ ...park, over: false }, action)
-  return out.ok ? { ...out, park: { ...out.park, over: true } } : out
-}
-
-/** The park as the hand and the palette read it: an open park as if its bell were ahead (see actOn). */
-export const groundOf = (park: FbPark): FbPark => (parkOpen(park) ? { ...park, over: false } : park)
-
 /** A click as the rules take it, in the build only; null when it is refused or it is not the build. */
 export function flowAct(f: Flow, action: Action): Flow | null {
   if (f.beat.kind !== 'build') return null
-  const out = actOn(f.park, action)
+  const out = act(f.park, action)
   if (!out.ok) return null
   const before = new Map(reading(f.park).pens.map((r) => [r.pen.id, r.stars]))
   // A star earned by a pen already standing is said in a word or two, once.
@@ -226,7 +211,7 @@ export function flowReplay(run: FbRun): Flow {
   let f = flowStart(run.seed)
   for (const step of run.steps) {
     if (step.kind === 'act') {
-      const out = actOn(f.park, step.action)
+      const out = act(f.park, step.action)
       f = { ...f, park: out.ok ? out.park : f.park, steps: [...f.steps, step], ...(out.ok && nightAhead(out.park) ? { beat: { kind: 'end' } as const } : {}) }
     } else if (step.kind === 'read') f = flowRead(f)
     else if (step.kind === 'night') f = flowMorning(f, step.report) ?? { ...f, steps: [...f.steps, step] }

@@ -26,7 +26,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { brokenWash, buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -718,10 +718,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park }
       }
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0 ? FITS_NOWHERE(heldName(m.park, m.held)) : null
-      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : ''
-      // R128 (3): a broken pen no keeper reaches is his first need on the morning after, said as a broken pen.
+      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' || f.need.kind === 'path' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : ''
+      // R128 (3): a broken pen no keeper or no guest reaches is his first need on the morning after, said as a broken pen.
       const need = f.need
-      const mending = need.kind === 'bowl' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined
+      const mending = need.kind === 'bowl' || need.kind === 'path' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined
       const said: { text: string; pic: string } = m.phase.kind !== 'build' || m.phase.open ? { text: '', pic: '' }
         // The first frame of the morning after: the night's one line, while a pen is broken.
         : m.morning && m.park.broken.length > 0 ? { text: MORNING_LINE, pic: '' }
@@ -730,7 +730,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : intro ? { text: LACK_FIRST[intro.lack](intro.name), pic: LACK_SVG[intro.lack] }
         // 04 8.1: the project's sentence while nothing is staked, then the advisor's need again.
         : f.stake?.first && m.held === null ? { text: ICE_AGE_LETTER, pic: PLOT_SVG }
-        : mending ? { text: MEND_BOWL(mending.name), pic: needPic }
+        : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
       if (said.text + said.pic !== lineShown) {
         lineShown = said.text + said.pic
