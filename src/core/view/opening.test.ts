@@ -137,7 +137,7 @@ describe('R41 the opening, beat by beat on screen', () => {
     for (const s of outside) for (const key of ['opening:large', 'opening:small']) expect(keyed(s.view, key)?.scale).toBe(1)
     const bite = last.view.opening!.bite!
     expect(bite.large).toBe(level.opening.pair.large)
-    // The mark: 10 m (5.6 for compy prey) out along the door's axis from where you stand outside, facing back at the door.
+    // The mark: 10 m (BITE_STAGE.compyMarkMetres for compy prey) out along the door's axis from where you stand outside, facing back at the door.
     const out = forward(level.opening.outward)
     const from = openingPoint(level, OPENING_PLAN.outside)
     const metres = level.opening.pair.small === 'compy' ? BITE_STAGE.compyMarkMetres : BITE_STAGE.markMetres

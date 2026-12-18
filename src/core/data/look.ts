@@ -616,7 +616,7 @@ export const STAMP = { clipSeconds: 0.6 } as const
  * toward the door. The drawn look-up ends `lookEndsAfterSeconds` after the rules' (the kit turns the
  * head back over 0.41 s; the apex's seize runs 0.6 s past it): the map's words wait for it.
  */
-export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7 } as const
+export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 4.4, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7 } as const
 
 /**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
