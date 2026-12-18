@@ -496,10 +496,6 @@ export interface AnimalTickInput {
   readonly fed?: ReadonlySet<ActorId | 'headline'>
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
-  /** R55: the companion clock past a mark this tick, or null. */
-  readonly companion: CompanionSignal | null
-  /** R77: at the first break, before anyone has stepped in, with a member beside you; the fall-on once begun. */
-  readonly stepIn?: { readonly armed: boolean; readonly fallOn: FallOn | null }
 }
 
 export interface AnimalTickResult {
@@ -508,8 +504,6 @@ export interface AnimalTickResult {
   readonly headline: HeadlineState
   readonly activeFlares: readonly Flare[]
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
-  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean; readonly stepIn?: Vec2 }[]
+  readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean }[]
   readonly events: readonly BreachEvent[]
-  /** R77: the fall-on, begun or one tick on; null when there is none. */
-  readonly fallOn: FallOn | null
 }

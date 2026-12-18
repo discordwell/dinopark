@@ -13,7 +13,7 @@ import type { SiteCell } from '../contract/ids.ts'
 import type { SpeciesId } from '../contract/park.ts'
 import { SITE, CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
-import { COMPANION, PLAYER } from '../core/data/breach.ts'
+import { PLAYER } from '../core/data/breach.ts'
 import { QUIET } from '../core/breach/party.ts'
 import { cellAt, cellCentreWorld, memberId, packId, penId, relayId, riskActIndex, tickOf, viewId } from '../core/ids.ts'
 import { groundSpeedOf } from '../level/geometry.ts'
@@ -137,9 +137,6 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
     attention: [],
     activeFlares: [],
   }
-  // R55: Okafor walks the trail behind you, `followMetres` back.
-  const behind = { x: snapshot.player.at.x + Math.sin(snapshot.player.yaw) * COMPANION.followMetres, z: snapshot.player.at.z + Math.cos(snapshot.player.yaw) * COMPANION.followMetres }
-  const trail = [{ seq: 1, at: behind }, { seq: 2, at: snapshot.player.at }]
-  const party = [{ member: memberId(0), at: behind, facing: snapshot.player.yaw, next: 2 }]
-  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'crossing', holding: null, ending: null, nextId: 1, noises: [], opening: null, party, trail, companion: QUIET, useHeld: false, map: { raisedSeconds: 0, circle: null, notes: [] } }
+  // R108: Okafor is with you, unseen; nobody walks your trail.
+  return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'crossing', holding: null, ending: null, nextId: 1, noises: [], opening: null, party: [], trail: [], companion: QUIET, useHeld: false, map: { raisedSeconds: 0, circle: null, notes: [] } }
 }
