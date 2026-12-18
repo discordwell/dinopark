@@ -143,8 +143,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
     case 'fed':
-      // R91: what killed you twice is heard feeding where it is, and lets you be (sound lane).
-      return event.by.flatMap((by) => (by === 'headline' ? [] : [cue('animal.feed', where(hearing?.actorAt(by)))])).filter((c) => c.at !== null)
+      // R91: what killed you twice is heard feeding where it is for as long as it eats: the sound
+      // engine hears it from the scene (src/game/sound/feeding.ts), not as a cue (sound lane).
+      return []
     case 'rollCall':
       return [cue('radio.rollCall')]
     case 'headlineCall':

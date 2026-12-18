@@ -29,26 +29,31 @@ function sliceAt(timeline: Timeline, t: number): Timeline['slices'][number] {
 }
 
 /** An engine stepped through `timeline`: `step(t)` tells it the scene at `t` and starts the cues due before `t + SLICE`, clock time `start + t`. */
-function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start: number): { step: (t: number) => void; engine: Engine } {
+/** What the engine played, and when: each cue as it was played (`animal.hiss:clack`), each held sound as it started or stopped. */
+export type Played = { readonly t: number; readonly key: string }[]
+
+function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start: number): { step: (t: number) => void; engine: Engine; played: Played } {
   const engine = createEngine(ctx, ctx.destination, seed)
+  const played: Played = []
   let next = 0
   const step = (t: number): void => {
     const { scene, listener } = sliceAt(timeline, t)
-    engine.update(scene, listener, start + t)
+    for (const h of engine.update(scene, listener, start + t)) played.push({ t, key: h.key })
     while (next < timeline.cues.length && timeline.cues[next]!.t < t + SLICE) {
       const { t: at, cue } = timeline.cues[next]!
       const then = sliceAt(timeline, at)
-      engine.cue(cue, then.scene, then.listener, start + Math.max(t, at))
+      const heard = engine.cue(cue, then.scene, then.listener, start + Math.max(t, at))
+      if (heard) played.push({ t: Math.max(t, at), key: heard.as ? `${cue.sound}:${heard.as}` : cue.sound })
       next++
     }
   }
-  return { step, engine }
+  return { step, engine, played }
 }
 
-/** Renders `timeline` offline at `sampleRate`: the left and right channels. */
-export async function renderTimeline(timeline: Timeline, sampleRate: number, seed: number): Promise<Float32Array[]> {
+/** Renders `timeline` offline at `sampleRate`: the left and right channels, and what was played. */
+export async function renderTimeline(timeline: Timeline, sampleRate: number, seed: number): Promise<{ readonly channels: Float32Array[]; readonly played: Played }> {
   const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: Math.ceil(timeline.seconds * sampleRate), sampleRate })
-  const { step } = stepper(ctx, timeline, seed, 0)
+  const { step, played } = stepper(ctx, timeline, seed, 0)
   step(0)
   // The offline clock stops at each slice (on a render quantum) so the engine schedules as it does live.
   const quantum = 128 / sampleRate
@@ -60,7 +65,7 @@ export async function renderTimeline(timeline: Timeline, sampleRate: number, see
     })
   }
   const buffer = await ctx.startRendering()
-  return [buffer.getChannelData(0), buffer.getChannelData(1)]
+  return { channels: [buffer.getChannelData(0), buffer.getChannelData(1)], played }
 }
 
 /** Plays `timeline` live on `ctx`; call the returned function to stop it. */

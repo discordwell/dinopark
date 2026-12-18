@@ -3,8 +3,8 @@
  * linked from nowhere in the game, like the look pages. `window.__render` renders any of them offline
  * for the sound tool (tools/sound/render.ts).
  */
-import { LISTEN_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
-import { playTimeline, renderTimeline, type Timeline } from './timeline.ts'
+import { LISTEN_FIRST, MEASURES, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
+import { type Played, playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 
 export interface RenderSpec {
   readonly sample?: string
@@ -22,6 +22,8 @@ export interface Rendered {
   readonly channels: readonly string[]
   /** Samples at or past full scale before they were quantised. */
   readonly clipped: number
+  /** What the engine played and when (timeline.ts Played). */
+  readonly played: Played
 }
 
 function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'timeline'>): Timeline {
@@ -32,7 +34,7 @@ function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'timeli
     return make()
   }
   if (spec.scene) {
-    const make = SCENES[spec.scene]
+    const make = SCENES[spec.scene] ?? MEASURES[spec.scene]
     if (!make) throw new Error(`no scene ${spec.scene}: ${Object.keys(SCENES).join(', ')}`)
     return make()
   }
@@ -57,9 +59,9 @@ function pcm16(data: Float32Array): { readonly base64: string; readonly clipped:
 
 async function render(spec: RenderSpec): Promise<Rendered> {
   const timeline = timelineOf(spec)
-  const channels = await renderTimeline(timeline, spec.sampleRate, spec.seed)
+  const { channels, played } = await renderTimeline(timeline, spec.sampleRate, spec.seed)
   const encoded = channels.map(pcm16)
-  return { seconds: timeline.seconds, sampleRate: spec.sampleRate, channels: encoded.map((e) => e.base64), clipped: encoded.reduce((n, e) => n + e.clipped, 0) }
+  return { seconds: timeline.seconds, sampleRate: spec.sampleRate, channels: encoded.map((e) => e.base64), clipped: encoded.reduce((n, e) => n + e.clipped, 0), played }
 }
 
 declare global {

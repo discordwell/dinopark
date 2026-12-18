@@ -3,6 +3,7 @@
  * frame's view: which half you are in, how grown the park is, how many guests are on the walk, which
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
+import type { Actor, ActorAttention } from '../../contract/breach.ts'
 import type { GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
 import { HUNTER_SIGHT } from '../../core/data/animals.ts'
@@ -11,6 +12,8 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { DAY_BED, GROWTH } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
+import { fedAt } from '../../core/breach/hits.ts'
+import type { Eating } from './feeding.ts'
 import type { AnimalKind } from './voices.ts'
 
 /** An animal the night can hear, where it stands. */
@@ -18,12 +21,23 @@ export interface HeardAnimal {
   readonly at: Vec2
   readonly kind: AnimalKind
   readonly hunts: boolean
+  /** Which animal (`actor:<id>`), so a sound it starts can follow it from frame to frame; absent for the pens and the opening's. */
+  readonly key?: string
+  /** 0 to 1, the same for a whole pack all night: its own voice, a little higher or lower, rougher or smoother than another pack's. */
+  readonly voice?: number
+  /**
+   * Round three: what has stirred it against you, while it warns or comes: `found` you by its own
+   * sight (R59), or `roused` by a loud act (a shot, a horn, a flare, a sprint: R61, R73).
+   */
+  readonly stirred?: 'found' | 'roused'
+  /** Round three: crouched to leap (FODDER.crouchSeconds), the last moment before it strikes. */
+  readonly crouching?: boolean
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
 /** `park` is the day's bed whole without the tune. */
 export type DayPart = 'tune' | 'breeze' | 'birds' | 'crowd' | 'calls' | 'events' | 'shore' | 'park'
-export type NightPart = 'floor' | 'wind' | 'insects' | 'calls'
+export type NightPart = 'floor' | 'wind' | 'insects' | 'calls' | 'feeding'
 
 export type SoundScene =
   /**
@@ -56,6 +70,8 @@ export type SoundScene =
       readonly visitorCenter: Vec2 | null
       /** The animals that have fallen, so a death is heard in the voice of the one that died. */
       readonly fallen?: readonly HeardAnimal[]
+      /** R89, R91: the animals eating with their heads down, a pack as one (feeding.ts). */
+      readonly feeding?: readonly Eating[]
       readonly solo?: NightPart
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
@@ -134,7 +150,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     if (o.raptor) inside.push(animal(o.raptor.at, o.raptor.kind))
     return { kind: 'room', animals: inside }
   }
-  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => animal(a.at, a.kind))
+  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id]))
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
   const hl = b.headline
   if (hl.phase !== 'away' || o) animals.push(animal(hl.at, level.headline.species))
@@ -142,6 +158,15 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
+  const fed = fedAt(b)
+  const eating = new Map<string, Eating & { readonly metres: number }>()
+  b.actors.forEach((a, id) => {
+    if (!eatingNow(a.mode, b.attention[id], fed.has(a.id))) return
+    const key = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
+    const metres = Math.hypot(a.at.x - p.x, a.at.z - p.z)
+    const best = eating.get(key)
+    if (!best || metres < best.metres) eating.set(key, { key, at: a.at, kind: a.kind, metres })
+  })
   return {
     kind: 'night',
     player: p,
@@ -150,11 +175,46 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
     fallen,
+    feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
   }
+}
+
+/** A number from 0 to 1 fixed by `n`, the same every night (a hash, not the dice). */
+export const voiceOf = (n: number): number => (Math.imul(n + 1, 0x9e3779b1) >>> 0) / 4294967296
+
+const ROUSED: ReadonlySet<ActorAttention['by']> = new Set(['shot', 'sprint', 'flare', 'relay'])
+
+/** An actor as the night hears it: its voice (its pack's), what stirred it, whether it crouches to leap. */
+function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnimal {
+  const stirred = attention && attention.state !== 'ignoring' ? (ROUSED.has(attention.by) ? 'roused' : 'found') : undefined
+  return {
+    ...animal(a.at, a.kind),
+    key: `actor:${a.id}`,
+    voice: voiceOf(a.pack === null ? 1000 + a.id : a.pack),
+    ...(stirred ? { stirred } : {}),
+    ...(a.mode === 'crouch' ? { crouching: true } : {}),
+  }
+}
+
+/** Modes in which an animal fed by your death (R91) may lie eating; any other is it up and about. */
+const LIES: ReadonlySet<Actor['mode']> = new Set(['feeding', 'rest', 'wander', 'home'])
+
+/**
+ * R89, R91: whether an animal is eating with its head down: feeding, and its sight clock at rest (above
+ * 0 it has looked up at you, firstPersonView.ts shows it so), or fed on your death and lying still.
+ */
+export function eatingNow(mode: Actor['mode'], attention: ActorAttention | undefined, fed: boolean): boolean {
+  if (attention && (attention.state !== 'ignoring' || attention.noticed > 0)) return false
+  return mode === 'feeding' || (fed && LIES.has(mode))
 }
 
 /** The animal a placed cue comes from: the nearest one heard within a few metres of where it plays. */
 export function kindAt(scene: SoundScene, at: { readonly x: number; readonly z: number } | null): AnimalKind | null {
+  return animalAt(scene, at)?.kind ?? null
+}
+
+/** The nearest animal heard within a few metres of `at`, with its voice and what stirred it. */
+export function animalAt(scene: SoundScene, at: { readonly x: number; readonly z: number } | null): HeardAnimal | null {
   const animals = [...('animals' in scene ? (scene.animals ?? []) : []), ...('fallen' in scene ? (scene.fallen ?? []) : [])]
   if (!at) return null
   let best: HeardAnimal | null = null
@@ -163,7 +223,7 @@ export function kindAt(scene: SoundScene, at: { readonly x: number; readonly z: 
     const d = Math.hypot(a.at.x - at.x, a.at.z - at.z)
     if (d < bestMetres) [best, bestMetres] = [a, d]
   }
-  return best?.kind ?? null
+  return best
 }
 
 /**

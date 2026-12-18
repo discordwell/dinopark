@@ -1,0 +1,245 @@
+/**
+ * The builder's new core (docs/design/04-builder-core.md): the park's state and its geometry.
+ *
+ * A park is a value. Every action in actions.ts copies it, changes the copy and returns it, so a
+ * screen, a save and the scripted players can hold any number of parks at once. The typed arrays
+ * are part of that value: nothing outside this folder writes to them.
+ */
+import type { SpeciesId, Terrain } from '../../contract/park.ts'
+import { BRIDGE, BUILDING_SIDE, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind } from '../data/frontBack.ts'
+import { generateTerrain } from '../park/site.ts'
+
+export const W = FB_SITE.width
+export const H = FB_SITE.height
+export const N = W * H
+
+/** The side a pen's front faces (04 3.1: it is turned before it is placed). Its back faces the other way. */
+export type Turn = 'north' | 'east' | 'south' | 'west'
+export const TURNS: readonly Turn[] = ['north', 'east', 'south', 'west']
+
+/** What stands on a cell. A cell in both the path and the lane is an underpass. */
+export const KIND = { free: 0, path: 1, lane: 2, under: 3, pen: 4, building: 5 } as const
+export type Kind = (typeof KIND)[keyof typeof KIND]
+
+export interface FbPen {
+  readonly id: number
+  readonly species: SpeciesId
+  /** Top-left cell; the side comes from the species. */
+  readonly corner: number
+  readonly turn: Turn
+  readonly fence: FenceKind
+  /** 04 10: every animal has a name on its gate sign. */
+  readonly name: string
+}
+
+export interface FbBuilding {
+  readonly id: number
+  readonly kind: BuildingKind
+  /** Top-left cell of the 2 by 2 footprint. */
+  readonly corner: number
+  /** The side its door faces. */
+  readonly turn: Turn
+  /** s.11: a station certified as an armoury, and the heavy weapons it holds. */
+  readonly armoury: boolean
+  readonly weapons: number
+}
+
+/** One round's outcome, as the table and the morning-after screen read it. */
+export interface RoundRecord {
+  readonly round: number
+  /** Met by its first deadline (no bridge). */
+  readonly firstDeadline: boolean
+  readonly met: boolean
+  readonly day: number
+  readonly guests: number
+}
+
+export interface FbPark {
+  readonly mapSeed: number
+  readonly terrain: readonly Terrain[]
+  readonly pens: readonly FbPen[]
+  readonly buildings: readonly FbBuilding[]
+  /** KIND per cell. Derived from the pens, the buildings and the two networks; kept for speed. */
+  readonly kind: Uint8Array
+  /** The pen or building id on a cell, or -1. */
+  readonly owner: Int16Array
+  /**
+   * The two sets of cells that lay themselves (04 3.2), each a forest of trees: the cell a cell was
+   * laid from, -1 at a root (the visitor center's door for the path, the lab's door for the lane),
+   * -2 where the cell is not in that set.
+   */
+  readonly pathParent: Int16Array
+  readonly laneParent: Int16Array
+  readonly cashM: number
+  /** Days run so far. */
+  readonly day: number
+  readonly round: number
+  /** The day by whose end the round's demand is due. */
+  readonly deadline: number
+  readonly bridged: boolean
+  /** The share of the next round's grant this round has earned (bridges cut it). */
+  readonly grantShare: number
+  readonly nextId: number
+  readonly record: readonly RoundRecord[]
+  /** The IPO round is decided: the first half's build is over. */
+  readonly over: boolean
+}
+
+export const cellOf = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x)
+export const xOf = (c: number): number => c % W
+export const yOf = (c: number): number => (c / W) | 0
+/** Distance in cells as 04 counts "within N cells": the larger of the two axes. */
+export const cheb = (a: number, b: number): number => Math.max(Math.abs(xOf(a) - xOf(b)), Math.abs(yOf(a) - yOf(b)))
+
+/** Cells between two squares along the larger axis (0 when they touch or overlap). */
+export function squareGap(a: number, sideA: number, b: number, sideB: number): number {
+  const dx = Math.max(xOf(b) - (xOf(a) + sideA - 1), xOf(a) - (xOf(b) + sideB - 1), 0)
+  const dy = Math.max(yOf(b) - (yOf(a) + sideA - 1), yOf(a) - (yOf(b) + sideB - 1), 0)
+  return Math.max(dx, dy)
+}
+
+export const sideOf = (species: SpeciesId): number => FB_SPECIES[species].side
+
+/** Cells of a square of `side` at `corner`, or null when any is off the site. */
+export function squareCells(corner: number, side: number): number[] | null {
+  const x0 = xOf(corner), y0 = yOf(corner)
+  if (x0 + side > W || y0 + side > H) return null
+  const out: number[] = []
+  for (let dy = 0; dy < side; dy++) for (let dx = 0; dx < side; dx++) out.push((y0 + dy) * W + x0 + dx)
+  return out
+}
+
+/**
+ * The cell outside the middle of the side the turn faces, and the one outside the opposite side
+ * (04 3.1: the front is the viewing spot, mid-side; the back is the keeper gate). -1 off the site.
+ */
+export function endsOf(corner: number, side: number, turn: Turn): { front: number; back: number } {
+  // The higher middle of an even side (builder, 08:25Z: art/back puts both gates of a 4-cell pen on its third cell).
+  const x = xOf(corner), y = yOf(corner), m = side >> 1
+  const north = cellOf(x + m, y - 1), south = cellOf(x + m, y + side)
+  const west = cellOf(x - 1, y + m), east = cellOf(x + side, y + m)
+  switch (turn) {
+    case 'north': return { front: north, back: south }
+    case 'south': return { front: south, back: north }
+    case 'east': return { front: east, back: west }
+    case 'west': return { front: west, back: east }
+  }
+}
+
+export const penEnds = (p: FbPen): { front: number; back: number } => endsOf(p.corner, sideOf(p.species), p.turn)
+export const doorOf = (b: FbBuilding): number => endsOf(b.corner, BUILDING_SIDE, b.turn).front
+
+/** The cells around a square, corners included. */
+export function ringOf(corner: number, side: number): number[] {
+  const x0 = xOf(corner), y0 = yOf(corner), out: number[] = []
+  for (let y = y0 - 1; y <= y0 + side; y++) {
+    for (let x = x0 - 1; x <= x0 + side; x++) {
+      if (x >= x0 && x < x0 + side && y >= y0 && y < y0 + side) continue
+      const c = cellOf(x, y)
+      if (c >= 0) out.push(c)
+    }
+  }
+  return out
+}
+
+/** The last open column: the round's parcel, and during a bridge the bridge's strip beyond it (BRIDGE.columns). */
+export const maxXOf = (park: Pick<FbPark, 'round' | 'bridged'>): number =>
+  Math.min(W - 1, (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX + (park.bridged ? BRIDGE.columns : 0))
+export const inParcel = (park: Pick<FbPark, 'round' | 'bridged'>, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
+
+export const isPath = (k: number): boolean => k === KIND.path || k === KIND.under
+export const isLane = (k: number): boolean => k === KIND.lane || k === KIND.under
+
+export const penById = (park: FbPark, id: number): FbPen | undefined => park.pens.find((p) => p.id === id)
+export const buildingById = (park: FbPark, id: number): FbBuilding | undefined => park.buildings.find((b) => b.id === id)
+export const buildingsOf = (park: FbPark, kind: BuildingKind): FbBuilding[] => park.buildings.filter((b) => b.kind === kind)
+
+/** A mutable copy, for the actions to change before they hand it back as the next park. */
+export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen[]; buildings: FbBuilding[]; record: RoundRecord[] }
+
+export function draftOf(park: FbPark): Draft {
+  return {
+    ...park,
+    pens: park.pens.slice(),
+    buildings: park.buildings.slice(),
+    record: park.record.slice(),
+    kind: park.kind.slice(),
+    owner: park.owner.slice(),
+    pathParent: park.pathParent.slice(),
+    laneParent: park.laneParent.slice(),
+  }
+}
+
+/**
+ * A new park on the site `mapSeed` draws (the same site as the game's, src/core/park/site.ts), or
+ * on a hand-made `site` (a reference park, a test),
+ * with the visitor center and the lab standing on the south edge, the path's root at the visitor
+ * center's door and the lane's at the lab's, and the seed round open.
+ */
+export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
+  const terrain = site ? site.slice() : generateTerrain(mapSeed)
+  const kind = new Uint8Array(N)
+  const owner = new Int16Array(N).fill(-1)
+  const pathParent = new Int16Array(N).fill(-2)
+  const laneParent = new Int16Array(N).fill(-2)
+  const open = (c: number): boolean => c >= 0 && terrain[c] === 'open' && kind[c] === KIND.free
+  const y = H - BUILDING_SIDE
+  const seed = ROUNDS[0]!
+  // The two buildings and their north doors on open ground, nearest the chosen column.
+  const columns = Array.from({ length: seed.maxX + 1 - BUILDING_SIDE - START.labOffset }, (_, x) => x)
+    .sort((a, b) => Math.abs(a - START.visitorCenterColumn) - Math.abs(b - START.visitorCenterColumn) || a - b)
+  // The visitor center's door must reach most of the seed parcel on foot, the lab's door among it:
+  // a ridge between them, or one boxing the gate in, would leave the first round no ground.
+  const reach = (from: number): Set<number> => {
+    const seen = new Set([from]), queue = [from]
+    while (queue.length) {
+      const c = queue.pop()!
+      for (const n of [c - 1, c + 1, c - W, c + W]) {
+        if (n < 0 || n >= N || seen.has(n) || (Math.abs(xOf(n) - xOf(c)) > 1) || xOf(n) > seed.maxX) continue
+        if (terrain[n] === 'ridge' || terrain[n] === 'water') continue
+        seen.add(n); queue.push(n)
+      }
+    }
+    return seen
+  }
+  let dry = 0
+  for (let c = 0; c < N; c++) if (xOf(c) <= seed.maxX && terrain[c] !== 'ridge' && terrain[c] !== 'water') dry++
+  let vcx = -1
+  for (const x of columns) {
+    const vc = squareCells(cellOf(x, y), BUILDING_SIDE)!, lab = squareCells(cellOf(x + START.labOffset, y), BUILDING_SIDE)!
+    if (![...vc, ...lab, cellOf(x, y - 1), cellOf(x + START.labOffset, y - 1)].every(open)) continue
+    const region = reach(cellOf(x, y - 1))
+    if (region.has(cellOf(x + START.labOffset, y - 1)) && region.size >= dry * START.gateReachShare) { vcx = x; break }
+  }
+  if (vcx < 0) vcx = START.visitorCenterColumn // the generator keeps the south rows dry; forest is cleared below
+  const buildings: FbBuilding[] = [
+    { id: 0, kind: 'visitorCenter', corner: cellOf(vcx, y), turn: 'north', armoury: false, weapons: 0 },
+    { id: 1, kind: 'lab', corner: cellOf(vcx + START.labOffset, y), turn: 'north', armoury: false, weapons: 0 },
+  ]
+  const ground = terrain.slice()
+  for (const b of buildings) {
+    for (const c of squareCells(b.corner, BUILDING_SIDE)!) { kind[c] = KIND.building; owner[c] = b.id; ground[c] = 'open' }
+    const door = doorOf(b)
+    ground[door] = 'open'
+    if (b.kind === 'visitorCenter') { kind[door] = KIND.path; pathParent[door] = -1 } else { kind[door] = KIND.lane; laneParent[door] = -1 }
+  }
+  return {
+    mapSeed,
+    terrain: ground,
+    pens: [],
+    buildings,
+    kind,
+    owner,
+    pathParent,
+    laneParent,
+    cashM: seed.grantM,
+    day: 0,
+    round: 0,
+    deadline: seed.days,
+    bridged: false,
+    grantShare: 1,
+    nextId: 2,
+    record: [],
+    over: false,
+  }
+}

@@ -56,7 +56,7 @@ function highPass(data: Float32Array, rate: number, hz: number, q: number): Floa
   const c = Math.cos(w)
   return biquad(data, (1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + alpha, -2 * c, 1 - alpha)
 }
-function bandPass(data: Float32Array, rate: number, hz: number, q: number): Float32Array {
+export function bandPass(data: Float32Array, rate: number, hz: number, q: number): Float32Array {
   const w = (2 * Math.PI * hz) / rate
   const alpha = Math.sin(w) / (2 * q)
   const c = Math.cos(w)

@@ -29,6 +29,12 @@ export const MIX = {
   hissVoices: { voices: 2, nearer: 0.75, restSeconds: 0.6 },
   /** R80: your death ducks the rest of the world to `to` for `holdSeconds`, so it is the one thing heard, then lets it back. */
   deathDuck: { to: 0.18, downSeconds: 0.03, holdSeconds: 1.3, backSeconds: 1.8 },
+  /**
+   * Round three: the horn is the night's loudest sound, and the pack it wakes warns in the same
+   * instant (proof, the fifth night): while an animal warns, calls or tells (`ducks`), the horn drops
+   * to `to` and comes back over `backSeconds` after, so the warning is heard through it.
+   */
+  hornDuck: { to: 0.15, downSeconds: 0.02, holdSeconds: 1, backSeconds: 0.8 },
   /** The beds and the tune are scheduled this far ahead of the clock, and looked at this often (live). */
   aheadSeconds: 0.35,
   /** The same sound is not started again within this many seconds (footsteps arrive every tick). */
@@ -313,6 +319,59 @@ export const DAY_BED = {
  * near (and come back slowly once it has gone), the park's own things heard broken once each, and far
  * calls that place the animals.
  */
+/**
+ * R89, R91, round three: an animal eating is a place, heard all the while it eats and from where it
+ * lies, not a sample every three seconds. Within `nearMetres` it plays whole; beyond, it falls as
+ * (near / distance) ^ `power`, about 7.5 dB a doubling, steeper than other sounds (6 dB), so a few
+ * steps away or toward it are heard; past `metres` it is not heard at all, and at most `voices` of
+ * the nearest eaters are (a pack eating together is one voice, its nearest animal). It comes in over
+ * `inSeconds` and is cut in `cutSeconds` the moment the animal lifts its head.
+ * What it does is a run of acts drawn by `weights`, never on a beat: a tear, a run of chews, a bone,
+ * a shift of its weight, a breath through the nose, a pause. A bigger animal is slower and lower
+ * (KINDS size: pace times 0.7 + size 0.6, pitch times 1.3 - size 0.5).
+ */
+export const FEED = {
+  nearMetres: 5,
+  power: 1.25,
+  metres: 90,
+  voices: 3,
+  level: 1.6,
+  inSeconds: 0.5,
+  cutSeconds: 0.03,
+  weights: { tear: 3, chew: 4, bone: 1, shift: 1, breath: 1.2, pause: 2.4 },
+  tear: { seconds: [0.25, 0.9], hz: 1300, q: 2.5, ripHz: [22, 60], level: [0.6, 1], give: 0.5, giveHz: 140 },
+  chew: { count: [2, 8], every: [0.24, 0.55], seconds: 0.12, hz: 420, q: 1.5, level: [0.45, 1] },
+  bone: { cracks: [1, 3], hz: 2800, gapSeconds: [0.04, 0.2], grindSeconds: 0.2, grindHz: 650, grind: 0.6 },
+  shift: { hz: 62, seconds: 0.4, thud: 0.9, scuffHz: 1700, scuffSeconds: 0.25, scuff: 0.35 },
+  breath: { seconds: [0.45, 1.1], hz: 520, q: 2, level: 0.35 },
+  pause: { seconds: [0.35, 2.6] },
+} as const
+
+/**
+ * Round three: a pack that has noticed you is never twice the same. Each pack has its own voice (the
+ * scene's `voice`, 0 to 1): every call, hiss and chitter of it is up to `cents` higher or lower, its
+ * hiss band with it and its throat's rattle up to `rattleShare` faster or slower. Each warning the view
+ * asks for is drawn from the pack's repertoire, by what stirred it: one that `found` you by its own
+ * sight stalks (hisses, the throat's rattle alone, a huff, the jaws clacking), one `roused` by a loud
+ * act is agitated (more clacks, yips) and opens with an `alarm`, its hiss with a burst of yelps a fifth
+ * above its call (`cents`) over it, the first time it is heard. Now and then another of the pack answers (`reply`). The last `tell.seconds` before a
+ * raptor leaps (its crouch, FODDER.crouchSeconds) are its `tell`: a sharp intake and a throat click
+ * quickening from `fromHz` to `toHz`, cut by a snap; made with its own dice (`tell.seed`) so it is the
+ * same every time and can be learnt.
+ */
+export const PACK_VOICE = {
+  cents: 260,
+  rattleShare: 0.3,
+  found: { hiss: 3, rattle: 2, huff: 1.4, clack: 1 },
+  roused: { hiss: 2, rattle: 0.5, huff: 1, clack: 2.4, yip: 2 },
+  reply: { chance: 0.35, after: [0.25, 0.65] },
+  huff: { count: [2, 3], seconds: 0.11, gapSeconds: [0.12, 0.2], hz: 700, q: 1.2, level: 1.2 },
+  clack: { count: [2, 4], gapSeconds: [0.055, 0.13], hz: 1900, q: 7, seconds: 0.02, level: 0.8 },
+  rattle: { seconds: [0.45, 0.85], hz: 27, bandHz: 760, q: 3, level: 1.6 },
+  alarm: { yelps: [3, 5], gapSeconds: [0.07, 0.17], forgetSeconds: 20, level: 0.45, cents: 700 },
+  tell: { seed: 7, seconds: 0.8, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
+} as const
+
 export const NIGHT_BED = {
   /**
    * The floor: a very low rumble under everything, never quite gone, and the sea on the island's reef
