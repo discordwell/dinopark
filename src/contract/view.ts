@@ -274,6 +274,12 @@ export interface GhostView {
    * would lay for it, from the walk outward, to draw as part of the ghost. Absent or empty otherwise.
    */
   readonly spur?: readonly SiteCell[]
+  /**
+   * R94 (economy's field on lane/economy fb375dd, optional here until it reaches trunk): what the part
+   * risks beside what it adds: the opening week's expected breakout cost it adds (`weekCostM`, negative
+   * when it takes risk off) and the chance for the pen it is about after it.
+   */
+  readonly risk?: { readonly weekCostM: number; readonly pen: PenId | null; readonly chance: number | null } | null
 }
 
 export interface PaletteEntry {
@@ -329,6 +335,10 @@ export interface PenPlan {
   readonly animal: string
   /** R50: the middle of the feeding deck where guests feed this animal by hand, in world metres; null when none. */
   readonly feeding: { readonly x: number; readonly z: number } | null
+  /** R94 (economy's, optional here until it reaches trunk): 0 to 1, how likely its animal is to get out in the opening days still to come. */
+  readonly weekChance?: number
+  /** R94 (economy's, optional here until it reaches trunk): what one breakout of it costs the value, in millions. */
+  readonly breakoutCostM?: number
 }
 
 export interface WalkMarker {
@@ -533,6 +543,10 @@ export interface ConsoleView {
   readonly dayReport: DayReport | null
   /** The other animals that got out on the report's day, a few words each, said after its line; empty otherwise. */
   readonly alsoOut: readonly string[]
+  /** R93 (economy's, optional here until it reaches trunk): Series B as a moment while it waits to be spent; null otherwise. */
+  readonly seriesB?: { readonly amountM: number; readonly title: string; readonly line: string } | null
+  /** R93 (economy's, optional here until it reaches trunk): every move of the value this week, oldest first, with its cause in a word. */
+  readonly moves?: readonly { readonly day: number; readonly deltaM: number; readonly word: string }[]
   readonly sounds: readonly SoundCue[]
 }
 

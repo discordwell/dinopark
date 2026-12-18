@@ -25,6 +25,7 @@ import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay, staffCard } from './panels.ts'
+import { riskNote } from './danger.ts'
 import { barLegend, BAR_WORDS, mendAt, penCard, penLine } from './penLines.ts'
 import { barNotes, track, type Figure, type noteOf } from './figures.ts'
 import { createPick } from './pick.ts'
@@ -448,10 +449,12 @@ export const mountBuilder: MountBuilder = (host) => {
     const value = !v.demo ? g.value : null
     if (value) {
       if (Math.abs(value.deltaM) >= 0.05) lines.push(`<span class="${value.deltaM >= 0 ? 'up' : 'down'}">Value ${moneyDelta(value.deltaM)}</span> <span class="dim">${esc(VALUE_CAUSES[value.cause])}</span>`)
-      // R75: what seeing it would add, and what seeing it costs (its platform and the path it brings).
-      const seenCost = value.seenCostM ? ` <span class="dim">for ${money(value.seenCostM)}</span>` : ''
-      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>${seenCost}`)
+      // R75: what seeing it would add: one number and one cause (the fourth stranger could not read "for $12.6M").
+      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>`)
     }
+    // R94: what the part risks, beside what it adds.
+    const risk = !v.demo ? riskNote(g.risk) : ''
+    if (risk) lines.push(risk)
     return { html: lines.join(' '), ok: true }
   }
 
