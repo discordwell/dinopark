@@ -130,8 +130,9 @@ export const mountConsole: MountConsole = (host) => {
       v.dayProgress === null ? '' : `<div class="dp-bar"><div style="width:${(v.dayProgress * 100).toFixed(1)}%"></div></div>`,
       ...(v.dayProgress === null ? [] : SPEEDS.map((s) => `<button data-action="speed" data-speed="${s}" class="${v.speed === s ? 'on' : ''}">${SPEED_LABEL[s]}</button>`)),
       // Cash stays on the bar once the park opens, as in the builder (the fourth stranger lost it at opening).
-      `<span class="fig"><span class="dim">Cash</span> <b class="m">${money(v.cashM)}</b></span>`,
-      `<span class="fig">Value <b>${money(v.valuationM)}</b><span class="dim"> / ${money(v.gate.targetM)} goal</span></span>`,
+      // Named once, where they first appear (the builder's bar); here the day's controls need the room.
+      `<span class="fig"><b class="m">${money(v.cashM)}</b></span>`,
+      `<span class="fig">Value <b>${money(v.valuationM)}</b><span class="dim"> / ${money(v.gate.targetM)}</span></span>`,
       // R93: the value never moves without its cause, said beside it when it moves.
       moved && clock < moved.until ? `<span class="fig note">${moveNote(moved.move)}</span>` : '',
       '</div>',
