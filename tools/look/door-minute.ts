@@ -8,8 +8,8 @@
 //
 // Each frame prints two numbers. Near-black: Astra's measure (docs/art/looks/brochure/night-light/review.md),
 // the share of the frame under 35 of 255 after a 3x3 mean at 320x180, the frame's print size. Lit: pixels
-// of 70 or more that are not the night's signal red, in the top three quarters of the 960x540 frame (the
-// hands hang below), as tools/look/route-frames.ts counts them. The first walk frame with at least
+// of 70 or more that are not the night's signal red, in the top 60 percent of the 960x540 frame (above the
+// hands, the held map and the eye's own pool on the ground at your feet). The first walk frame with at least
 // LIT_SEEN lit pixels is the tool's guess at "something lit is on screen"; the eye then checks it is
 // nameable on the frames themselves.
 import { execFileSync } from 'node:child_process'
@@ -127,8 +127,8 @@ await driveBuild(3600, async (page, url) => {
         const data = new Uint8Array(width * height * 4)
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data)
         let n = 0
-        // Rows from the bottom: the top three quarters (the hands hang below).
-        for (let y = Math.floor(height * 0.25); y < height; y++)
+        // Rows from the bottom: the top 60 percent, above the hands, the held map and the eye's own pool.
+        for (let y = Math.floor(height * 0.4); y < height; y++)
           for (let x = 0; x < width; x++) {
             const p = (y * width + x) * 4
             const [r, g, b] = [data[p]!, data[p + 1]!, data[p + 2]!]
