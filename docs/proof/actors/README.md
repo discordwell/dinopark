@@ -482,7 +482,7 @@ of its body shows, not necessarily its head.
 - [r7/02](r7/02-rise-hiss-back-off-settle-24fps.jpg): at 24 fps you stand 15.6 m from a feeding pack. At 1.54 s
   the pack rises (RISE.riseSeconds 0.3) and watches, and its heads follow you as you back off from 2.6 s. Once you
   are out of sight it stands down, settles over 0.8 s and eats again at 8.83 s
-  (`node tools/actors/rise-frames.ts --fps 24 --script stand:2.6,back:2,stand:6`).
+  (`node tools/actors/rise-frames.ts .audit/r7/rise-d .audit/r7/rise-st3/eyes-cmp-200-p7-still-19m-k0-n3.json --fps 24 --script stand:2.6,back:3,stand:4.5 --strafe 0.3`).
 - [r7/03](r7/03-step-in-compact-24fps.jpg) at 24 fps and [r7/04](r7/04-step-in-compact-4fps.jpg) at 4 fps
   (compact, the state `tools/actors/hit-states.ts` saved 1 s before the kill): the member runs in from beside
   you over 0.35 s (STEP_IN), lit, and takes the leaper. Then he goes down with it. A second warning raptor stands
