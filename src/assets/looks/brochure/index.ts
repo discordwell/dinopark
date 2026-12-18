@@ -31,3 +31,4 @@ export { escapeBay, loosePieces, type DayLoose, type DayOrder } from './day-loos
 export { gateSign, signName, type Stars } from './signs.ts'
 export { handPreview, type Placement } from './hand.ts'
 export { sceneBanner, sceneTags, type SceneTag } from './scene.ts'
+export { spaceSigns } from './sign-spacing.ts'

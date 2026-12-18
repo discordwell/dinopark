@@ -64,7 +64,7 @@ function ribbon(m: Cut, a: Point, b: Point, bad: boolean, unit: number) {
 
 function ticket(m: Cut, copy: string, trim: string, stars?: Stars) {
   const text = copy.toUpperCase().replace(/[^ A-Z0-9'$.+?/-]/gu, '?')
-  const w = 11 * text.length, left = stars === undefined ? 0 : 74
+  const w = 11 * text.length, left = stars !== undefined ? 74 : trim === red ? 21 : 0
   m.at([0, 0, 48], 0, () => {
     m.tri(ink, [-7, 8, 0], [7, 8, 0], [0, 0, 0])
     m.panel(ink, 0, 19, 0, w + left + 16, 26)
@@ -74,16 +74,23 @@ function ticket(m: Cut, copy: string, trim: string, stars?: Stars) {
       round(m, paper, 22 - w / 2, 22, .1, 3.1)
       round(m, paper, 22 - w / 2, 14.5, .1, 5.5, 3.4)
     }
+    if (trim === red) m.at([-w / 2 - 9, 18, .1], 0, () => {
+      m.panel(red, 0, 0, 0, 4, 17)
+      m.panel(red, 0, 0, 0, 17, 4)
+    }, 1, PI / 4)
     lettering(m, text, left / 2, 18.5, .12, w, 13, paper)
   })
 }
+
+const priceAt=(r:Route)=>r.ticket ?? r.cells[Math.floor(r.cells.length / 2)]!
+const gauge=(metresPerPixel:number)=>Math.min(.48, Math.max(.06, metresPerPixel))
 
 /** One disposable instance in world space. Recut on placement or zoom
  * change, never for a pointer motion within the same cell. */
 export function handPreview(hand: Placement, metresPerPixel: number) {
   const m = new Cut(lookStock('builder'))
   m.surface = tile.lit
-  const unit = Math.min(.48, Math.max(.06, metresPerPixel))
+  const unit = gauge(metresPerPixel)
   const at = (p: Point, draw: () => void, scale = 1) => {
     const centre: V = [p.x, p.y ?? 0, p.z]
     m.at(centre, PI / 4, draw, [scale, scale, 1], 0, -PI / 6)
@@ -95,7 +102,7 @@ export function handPreview(hand: Placement, metresPerPixel: number) {
       if (!r?.cells.length) continue
       const back = r === hand.lane
       route(m, r.cells, back)
-      at(r.ticket ?? r.cells[Math.floor(r.cells.length / 2)]!, () => ticket(m, r.price, back ? clay : paving), unit)
+      at(priceAt(r), () => ticket(m, r.price, back ? clay : paving), unit)
     }
     at(spot, () => {
       for (const b of seen) ribbon(m, spot, b, false, unit)

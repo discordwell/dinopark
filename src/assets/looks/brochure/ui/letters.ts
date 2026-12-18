@@ -48,7 +48,7 @@ export function stationery(party:Party, strip=false) {
   const color=stock[party]
   if (strip) return svg(586,52,
     path(cream,'M0 0H586V52H0Z')+path(color,'M0 0H6V52H0ZM6 0H586V3H6Z')+
-    path('#ebd4a1','M6 49H586V52H6Z')+line('#d4b782',1,'M365 10V42M508 10V42'))
+    path('#ebd4a1','M6 49H586V52H6Z')+line('#d4b782',1,'M344 10V42M508 10V42'))
   const teeth=Array.from({length:14},(_,i)=>'M'+(82+i*16)+' 51h8').join('')
   return svg(352,174,
     path('#e3bc78','M0 4H352V174H0Z')+path(cream,'M0 0H352V152L334 170H0Z')+
@@ -63,5 +63,5 @@ export function stationery(party:Party, strip=false) {
 export function dater(party:Party) {
   const color=stock[party]
   return svg(80,62,path(cream,'M4 8H76V59H4Z',3,color)+path(color,'M5 8H75V26H5Z')+
-    line(color,4,'M19 3V11M61 3V11')+line(color,1,'M9 31V54H71V31'))
+    line(color,6,'M19 3V11M61 3V11')+line(cream,2,'M19 5V11M61 5V11')+line(color,1,'M9 31V54H71V31'))
 }

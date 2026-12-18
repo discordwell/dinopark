@@ -1,6 +1,7 @@
-import { Cut, PI, arc, blue, gold, ink, instance, paper, red, sea, tile, type Press } from './ink.ts'
+import { Cut, PI, arc, gold, ink, instance, paper, red, sea, tile, type Press } from './ink.ts'
 import { lettering } from './lettering.ts'
-import { planPrint, round } from './signs.ts'
+import { round } from './signs.ts'
+import { planPrint } from './sign-spacing.ts'
 
 export const sceneTags = ['hunters', 'gentle', 'giants', 'small', 'jurassic', 'cretaceous'] as const
 export type SceneTag = (typeof sceneTags)[number]
@@ -67,6 +68,7 @@ export function bunting(press: Press, variant: number) {
     m.box(trim, x, 7.53, 0, .32, .24, .36)
     m.post(gold, x, 13.58 + lift, 0, .39, .48, .13, 6)
   }
+  const supports=m.vertexCount
   function face() {
     // Fishtails, turned hems, folds on either end of a taut crossbar.
     for (const s of [-1, 1]) {
@@ -85,20 +87,23 @@ export function bunting(press: Press, variant: number) {
     round(m, ink, -3.24, .14, .28, 2.36)
     round(m, gold, -3.24, .14, .31, 2.11)
     m.at([-3.24, .14, .35], 0, () => device(m, tag))
+    if (m.night) m.surface = tile.cap
     if (done) {
       const text = tag.toUpperCase()
       lettering(m, text, 2.08, .93, .35, Math.min(6.03, 1.19 * text.length), 1.19)
       lettering(m, '3/3', 2.08, -.74, .35, 3.69, 1.27)
     } else lettering(m, count + '/3', 2.02, .09, .35, 5.2, 2.56)
+    if (m.night) m.surface = tile.leaflet
     for (let i = 0; i < 3; i++) {
+      if (i === 1 && m.night) continue
       const x = (i - 1) * 3.12
       m.tri(ink, [x - 1.49, -2, .19], [x + 1.49, -2, .19], [x, -3.96, .19])
-      m.tri(i < count ? gold : blue, [x - 1.18, -2.19, .22], [x + 1.18, -2.19, .22], [x, -3.65, .22])
+      m.tri(i < count ? gold : sea, [x - 1.18, -2.19, .22], [x + 1.18, -2.19, .22], [x, -3.65, .22])
     }
   }
   m.at([0, 10.93 + lift, 0], 0, face)
   if (m.night) m.at([0, 10.93 + lift, 0], PI, face)
   const mesh = m.finish(false)
-  if (!m.night) planPrint(mesh, .016, 3.5)
+  if (!m.night) planPrint(mesh, done ? 8.88 : 6.75, supports, true)
   return instance(mesh)
 }

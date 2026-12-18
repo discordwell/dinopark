@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
-import { exhibitPieces, gateSign, handPreview, lookStock, penDisplay, penPlaque, sceneBanner, sceneTags, worldLights, type Stars, type SceneTag } from '../../assets/looks/brochure/index.ts'
+import { exhibitPieces, gateSign, handPreview, lookStock, penDisplay, penPlaque, sceneBanner, sceneTags, spaceSigns, worldLights, type Stars, type SceneTag } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { penId } from '../../core/ids.ts'
@@ -19,7 +19,7 @@ const stars: Stars[] = [0,2,3,1,3,1]
 const gates = [c(-4,-1.5),c(0,-1.5),c(4,-1.5),c(-4.5,2.5),c(0,2.5),c(4.5,2.5)]
 const spot = c(0,0,2.83)
 const hand = {
-  spot, seen:[c(-3,-2),c(0,-3),c(3,-2)], spoils:[c(-1,1),c(2,0,3)],
+  spot, seen:[c(-3,-2),c(0,-3),c(3,-3)], spoils:[c(-1,1),c(2,0,3)],
   path:{cells:[c(0,0),c(0,1),c(1,1),c(2,1),c(3,1),c(4,1),c(4,2)],price:'$3M',ticket:c(3,1)},
   lane:{cells:[c(-1,1),c(-2,1),c(-3,1),c(-3,0),c(-4,0),c(-5,0)],price:'$2M',ticket:c(-3,0)},
   stars:2 as const, guests:270
@@ -35,7 +35,7 @@ export function expose(view: string) {
   const control = view.endsWith('control')
   const near = view === 'gates' || view === 'award'
   const banner = view === 'tags' || view === 'scenes'
-  const placing = view.startsWith('hand') || view === 'refused' || view === 'six-wide'
+  const placing = view.startsWith('hand') || view === 'refused' || view === 'six-wide' || control
   const h = near ? 18 : view.endsWith('far') ? 175 : view === 'six-wide' || control ? 273 : 80
   const entities:EntityView[]=[],guests:GuestView[]=[]
   function put(asset:AssetName, at:ReturnType<typeof c>, opts:Partial<EntityView>={}) {
@@ -52,18 +52,20 @@ export function expose(view: string) {
   put('ground.park',{x:360,y:0,z:240},{length:720,scale:.75})
   for(const [i,g] of gates.entries()){
     const species=subjects[i]!, s=SPECIES[species], span=s.builder.side*24
-    const front = i<3 ? 0 : Math.PI
+    const turned = placing && i===1
+    const front = turned ? -Math.PI/2 : placing && i===4 ? Math.PI/2 : i<3 ? 0 : Math.PI
     const x=g.x-span/2,z=g.z-(i<3 ? span : 0)
+    const hinge=turned?c(-1.5,-3):placing && i===4?c(1.5,4):{...g,x:g.x-(span%16===0?4:0)}
     const p:PenPlan={x,z,span,species,pen:penId(i),tier:1,animal:'pen:'+i+':animal',watched:false,unseen:false,hungry:false,defectFound:false,feeding:null,weekChance:0,breakoutCostM:0}
     const a=roam(p,time), d=penDisplay(species,p,a,h)
     put(s.asset,{x:a.x,z:a.z,y:0},{variant:d.variant,clip:a.clip,clipTime:a.clip==='walk'?time*d.walkRate:time,scale:d.scale,facing:d.facing})
     entities.push(...exhibitPieces(species,p,i))
     for(let u=4;u<span;u+=8) for(const [dx,dz,facing] of [[u,0,Math.PI],[u,span,0],[0,u,-Math.PI/2],[span,u,Math.PI/2]] as const){
-      if (facing===front && Math.abs(dx-span/2)<=4) continue
+      if (facing===front && (Math.abs(front)===Math.PI/2?dz:dx)===span/2-(span%16===0?4:0)) continue
       put(i===1?'fence.heavy':i===2?'fence.electric':'fence.wire',{x:x+dx,y:0,z:z+dz},{facing})
     }
-    put('gate.pen',g,{variant:control?penPlaque(species,i+1,!stars[i]):1801+i,clip:'closed',facing:front})
-    if(!control) signs.push(prop('prop.sign.gate',{...g,y:5.15},gateSign(species,names[i]!,stars[i]!),front))
+    put('gate.pen',hinge,{variant:control?penPlaque(species,i+1,!stars[i]):1801+i,clip:'closed',facing:front})
+    if(!control) signs.push(prop('prop.sign.gate',{...hinge,y:5.15},gateSign(species,names[i]!,stars[i]!),front))
   }
   function walk(i:number,j:number) {
     put('ground.path',c(i,j,.04),{variant:10})
@@ -73,18 +75,19 @@ export function expose(view: string) {
     for(let k=0;k<3;k++) guests.push({x:c(i,j).x+7*k-7,z:c(i,j).z+Math.cos(i+j+k),variant:(i+12+k*5)%12,facing:k%2?-1.57:1.57})
   }
   for(let i=-7;i<=7;i++){
-    if(!placing||i<=-6||i>=5)walk(i,0)
-    if(!placing||i<=-4||i>=5)walk(i,1)
+    if((!placing||i<=-6||i>=5)&&i!==2)walk(i,0)
+    if(i>=4&&!placing)walk(i,1)
     if(i>=-1 || i===-5) walk(i,2)
   }
-  for(const i of [-7,-6,-5,-4,-3,-2,-1])put('ground.service-road',c(i,1.5,.03),{variant:10})
+  for(const i of [-7,-6,-5,-4,-3,-2,-1])if(!placing || i===-1)
+    put('ground.service-road',c(i,1,.03),{variant:i===-1?(placing?5:8):10})
   put('station.security',c(2,0),{variant:12,scale:2.3})
   if (placing) {
-    put('ground.service-road',c(-1,1,.03),{variant:5})
-    put('platform.viewing',c(0,0))
-    stage.scene.add(handPreview(view==='refused'?{spot,reason:'NEEDS DRY LAND'}:hand,2*h/900).root)
+    if(view==='refused')put('ground.water',c(0,0,.01),{variant:0})
+    else put('platform.viewing',c(0,0))
+    if(!control)stage.scene.add(handPreview(view==='refused'?{spot,reason:'NEEDS DRY LAND'}:hand,2*h/900).root)
   } else if(!banner) {
-    for(const i of [-4,0,4])put('platform.viewing',c(i,-1),{facing:Math.PI})
+    for(const i of [0,4])put('platform.viewing',c(i,-1),{facing:Math.PI})
   }
   const centres:ReturnType<typeof c>[]=[]
   if(banner) {
@@ -92,7 +95,7 @@ export function expose(view: string) {
       const centre = c(i,j)
       centres.push(centre)
       put('platform.viewing',centre)
-      prop('prop.sign.scene',centre,sceneBanner(tag,count))
+      signs.push(prop('prop.sign.scene',centre,sceneBanner(tag,count)))
     }
     if(view==='scenes') {
       deck(-4,0,'hunters',1)
@@ -100,6 +103,7 @@ export function expose(view: string) {
       deck(4,0,'hunters',3)
     } else for(const [i,tag] of sceneTags.entries())deck(i%3*4-4,i<3?-1:2,tag,3)
   }
+  spaceSigns(signs.map(s=>s.root),view==='tags'?36:h,900)
   scene.frame(time,{entities,guests,marks:[],pens:[]})
   const camera=createIsoCamera()
   stage.useCamera(camera)

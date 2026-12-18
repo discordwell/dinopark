@@ -11,7 +11,7 @@ if (query.has('shoot')) {
   }
 } else {
   const pictures = import.meta.glob<string>('../../../docs/art/looks/brochure/signs/*.jpg', { eager: true, import: 'default' })
-  document.body.innerHTML = '<header><strong>CALDERA • Signs and the hand</strong><button aria-label="Previous">←</button><select aria-label="Picture"></select><button aria-label="Next">→</button><button>First</button><button>Final</button><button>Pair</button></header><main></main>'
+  document.body.innerHTML = '<header><strong>CALDERA • Signs and the hand</strong><button aria-label="Previous">←</button><select aria-label="Picture"></select><button aria-label="Next">→</button><button>First</button><button>Final</button><button>Pair</button><label><input type="checkbox"> Greyscale</label></header><main></main>'
   const list = document.querySelector('select')!, buttons = [...document.querySelectorAll('button')]
   for (const name of prints) list.add(new Option(name.replace('-', ' · '), name))
   list.selectedIndex = Math.max(0, prints.indexOf(query.get('view') ?? ''))
@@ -29,13 +29,15 @@ if (query.has('shoot')) {
     }
     buttons.slice(2).forEach((b, i) => b.setAttribute('aria-pressed', String(i === mode)))
   }
+  const grey=document.querySelector('input')!
+  grey.onchange=()=>{ document.querySelector('main')!.style.filter=grey.checked?'grayscale(1)':'' }
   list.onchange = () => show()
   buttons.forEach((b,i) => b.onclick = () => {
     if (i > 1) mode = i - 2
     show(i > 1 ? 0 : i * 2 - 1)
   })
   document.onkeydown = e => {
-    if (e.target === list) return
+    if (e.target === list || e.target === grey) return
     if (e.key === ' ') { mode = mode === 1 ? 0 : 1; e.preventDefault() }
     show(e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0)
   }

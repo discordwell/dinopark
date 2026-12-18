@@ -17,13 +17,13 @@ article>*{position:absolute;white-space:nowrap}
 .letter .date{left:253px;top:95px;width:76px;height:59px}
 .date svg,.date b,.date span{position:absolute;left:0;width:100%}
 .date b{top:15%;color:#fff5d5;font-size:11px;letter-spacing:.08em}
-.date span{top:44%;font-weight:bold;font-size:24px}
+.date span{top:43%;font-weight:bold;font-size:24px}
 .strip{width:586px;height:52px}
 .strip .seal{left:10px;top:5px;width:42px}
 .strip strong{left:60px;top:6px;font-size:16px}
 .strip .demand{left:60px;top:26px;font-size:15px}
-.strip .guests{left:374px;top:15px;font-size:20px;gap:4px}
+.strip .guests{left:351px;top:14px;font-size:21px;gap:5px}
 .strip .guests svg{width:24px}
 .strip .date{left:517px;top:3px;width:59px;height:45px;transform:none}
-.strip .date b{font-size:9px}
+.strip .date b{font-size:10px;top:14%}
 .strip .date span{font-size:18px}

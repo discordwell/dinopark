@@ -1,6 +1,6 @@
 // Repeat the staffed day-pens cost plate. For the matching six-pen
 // pair, add two full three-cell pens in the western and eastern woods.
-import { deckPlace, gateSign, handPreview, penDisplay, penPlaque, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
+import { deckPlace, gateSign, handPreview, penDisplay, penPlaque, spaceSigns, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
 import type { EntityView, PenPlan } from '../../contract/view.ts'
 import { advanceGame, newGame } from '../../core/game.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
@@ -72,6 +72,11 @@ export function survey(scene: TopDownScene, stage: Stage, view:string, hand:Plac
   for(let i=0;i<4;i++)window.dispatchEvent(new KeyboardEvent('keydown',{code:'Minus'}))
   scene.frame(time,plan)
   if(signed) {
+    spaceSigns(stage.scene.children.flatMap(root=>{
+      const boards:typeof root[]=[]
+      root.traverse(o=>{if(o.name==='prop.sign.gate')boards.push(o)})
+      return boards
+    }),273,900)
     if(signs.length!==6)throw Error('Missing gate')
     const preview=handPreview(hand,546/900)
     preview.root.position.set(144,0,-96)

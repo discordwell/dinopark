@@ -29,6 +29,7 @@ try {
     await writeFile(file,['view,calls,triangles',...prints.map(s=>rows.get(s)).filter(Boolean)].join('\n')+'\n')
   }
   if(tag==='final'){
+    server.moduleGraph.invalidateAll()
     await page.goto(url)
     await page.getByRole('button',{name:'Pair'}).click()
     await page.keyboard.press('ArrowRight')
