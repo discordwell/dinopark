@@ -25,8 +25,6 @@ export const PLAN_LOOK = {
   labelLift: 30,
   /** R39's wrench on a mended fence stands this many metres inside it, so the pointer over it is over the pen. */
   mendInside: 4,
-  /** R78's "unseen" label stands this share of a pen's side in from its north-west corner, the top of the pen on screen. */
-  unseenAt: 0.18,
   /** The step the view opens at when it has nothing to frame (the console before a park stands). */
   zoomStart: 7,
   /**
@@ -65,6 +63,8 @@ export const PLAN_LOOK = {
   guestOutfits: 12,
   /** The security station as the plan draws it by day: art/crowd's turquoise-roofed variant (the night keeps its duty variants 0 to 11). */
   stationByDay: 12,
+  /** A feeding deck's counter by its animal's diet (art/day-pens `platform.deck` variants): browse for a plant-eater, a bone-in haunch for a hunter. */
+  deckFood: { herb: 1, pred: 0 },
   /** Guests are drawn life size while the view is at most this many metres half-height, and grow with it to `guestScale` beyond. */
   guestLifeSizeBelow: 30,
   /** The most guests drawn at once. */

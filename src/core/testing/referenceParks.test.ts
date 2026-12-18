@@ -1,23 +1,22 @@
-import { readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { asOpenPark } from '../park/commands.ts'
 import { walkCheck } from '../park/facts.ts'
-import { decodeSave } from '../save.ts'
 import { atTheDoor, cutAt } from './cut.ts'
 import { nightLine, playNight } from './night.ts'
-import { REFERENCE_PARK_NAMES, referenceParkFile } from './referenceParks.ts'
+import { REFERENCE_PARK_NAMES } from './referenceParks.ts'
 
-const REGENERATE = 'regenerate them with `node tools/reference-parks.ts`'
-const load = (name: string) => decodeSave(readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', referenceParkFile(name as never)), 'utf8'))
+// Round ten kept the parks as files and a rules change left them unloadable on the live test page twice.
+it('keeps no copy of a reference park for the site to serve: the page builds each from its own rules', () => {
+  expect(existsSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'parks'))).toBe(false)
+})
 
 describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
-  it('loads as a saved game does, a legal park at the moment the bell would ring', () => {
-    const save = load(name)
-    if (!save.ok) throw new Error(`public/${referenceParkFile(name)} does not load (${save.reason}): ${REGENERATE}`)
-    const { game } = save
-    expect(game.act).toBe('operations')
-    if (game.act !== 'operations') return
+  // The test page builds the park the same way at load, from the same rules.
+  it('is built by its scripted player into a legal park at the moment the bell would ring', () => {
+    const game = buildReferencePark(name)
     expect(game.ops.phase.phase).toBe('betweenDays')
     expect(game.ops.day).toBe(game.ops.lastDay)
     expect(asOpenPark(game.park)).not.toBeNull()
@@ -25,9 +24,7 @@ describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
   })
 
   it('cuts to the breach with nothing supplied, and both scripted night players reach an ending, from the cut and from the door', () => {
-    const save = load(name)
-    if (!save.ok) throw new Error(`public/${referenceParkFile(name)} does not load: ${REGENERATE}`)
-    const cut = cutAt(save.game)
+    const cut = cutAt(buildReferencePark(name))
     expect(cut.supplied).toEqual([])
     const door = atTheDoor(cut.act)
     expect(door.breach.opening?.beat).toBe('map')

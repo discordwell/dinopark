@@ -12,7 +12,7 @@ import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
-import { fedAt, playerDied, reload, resolveHits } from '../breach/hits.ts'
+import { fedAt, fedOneTick, playerDied, reload, resolveHits } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, hornsWhenOn, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -136,6 +136,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lit = litAt(level, b.relaysOn, player.at)
 
   // ---- the animals and the headline (unit breach-animals)
+  // R91: a feeding's time runs from when you come back to where it killed you.
+  const fedNow = fedOneTick(b, player.at)
+  if (fedNow !== b.fed) b = { ...b, fed: fedNow }
   const fed = fedAt(b)
   const animals = stepAnimals(level, {
     tick: b.tick,

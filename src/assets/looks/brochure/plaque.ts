@@ -21,7 +21,6 @@ const profiles: Record<Resident, number[]> = {
 export function plaque(m: Cut, variant: number) {
   const animal = plaqueResident(variant)
   const id = penNumber(variant)
-  const points = profiles[animal]
   m.surface = tile.gateSign
   // A dark lower edge, a brass frame and two painted screw heads.
   m.panel(ink, 0.12, 4.39, 0, 7.6, 2.91)
@@ -39,10 +38,7 @@ export function plaque(m: Cut, variant: number) {
       Math.PI / 2,
     )
   }
-  const outline: Vector2[] = []
-  for (let i = 0; i < points.length; i += 2) outline.push(new Vector2(points[i]!, points[i + 1]!))
-  const xy = (i: number): V => [-2.14 + outline[i]!.x * 0.088, 4.29 + outline[i]!.y * 0.091, 0.17]
-  for (const t of ShapeUtils.triangulateShape(outline, [])) m.tri(ink, xy(t[0]!), xy(t[1]!), xy(t[2]!))
+  profile(m, animal, -2.14, 4.29, .17, .088, .091)
   if (variant < 1000) return
   // The closed eyelid hangs from the right-hand half of the frame.
   for (const s of [-1, 1]) m.panel(gold, 1.76 + s * 1.07, 2.83, 0, 0.17, 0.46)
@@ -62,4 +58,12 @@ export function plaque(m: Cut, variant: number) {
     m.tri(ink, [1.76 + s * 0.45, 1.64, 0.06], [1.76 + s * 0.69, 1.82, 0.06], [1.76 + s * 0.88, 1.17, 0.06])
   }
   m.panel(ink, 1.76, 1.29, 0.06, 0.22, 0.55)
+}
+
+export function profile(m: Cut, animal: Resident, x: number, y: number, z: number, sx: number, sy = sx, color = ink) {
+  const points = profiles[animal]
+  const outline: Vector2[] = []
+  for (let i = 0; i < points.length; i += 2) outline.push(new Vector2(points[i]!, points[i + 1]!))
+  const xy = (i: number): V => [x + outline[i]!.x * sx, y + outline[i]!.y * sy, z]
+  for (const t of ShapeUtils.triangulateShape(outline, [])) m.tri(color, xy(t[0]!), xy(t[1]!), xy(t[2]!))
 }
