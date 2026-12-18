@@ -16,7 +16,7 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { startBreach } from './start.ts'
-import { reload } from './hits.ts'
+import { nightLost } from './hits.ts'
 import { spawnActors } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
 
@@ -129,11 +129,11 @@ describe('R42, R56: the map', () => {
     expect(seen.breach.map?.notes).toContainEqual(expect.objectContaining({ kind: 'fenceDown', at: pen?.cells[0] }))
   })
 
-  test('the notes stay through a reload; the map comes back down', () => {
+  test('the notes stay through a lost night; the map comes back down', () => {
     const level = corridorLevel()
     const noted = play(actAt(level, 11, 9), 2, raised)
     expect(kinds(noted)).toHaveLength(2)
-    const back = reload(noted.breach, level)
+    const back = nightLost(noted.breach, level)
     expect(back.map?.notes).toEqual(noted.breach.map?.notes)
     expect(back.map?.raisedSeconds).toBe(0)
   })

@@ -4,6 +4,7 @@
  * with another stamp is refused whole, never half-loaded. Pure: the shell passes the clock in.
  * save.test.ts proves a decoded save plays on to the same ending as the run it was taken from.
  */
+import { atTheDoorAgain } from './breach/hits.ts'
 import type { EndingAct, GameEvent, GameState } from '../contract/game.ts'
 import { RULES_VERSION } from './data/rules.ts'
 import * as RULES from './data/rules.ts'
@@ -29,10 +30,11 @@ export const SAVE_RULES = rulesStamp(RULES)
 
 /**
  * The events after which the browser saves, besides every discrete input (a builder command, a
- * card's continue): a new act, the end of an operations day, and in the breach a station's save,
- * a relay on, a reload and a hit. Never a plain tick.
+ * card's continue): a new act, the end of an operations day, and in the breach a relay on and a hit.
+ * Never a plain tick. 05 step 4 (round twelve): the night has no saves, so a station's 'saved' and a
+ * death's 'reloaded' are gone from here, and a night is written as it would begin again at the door.
  */
-export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged', 'dayEnded', 'saved', 'relayOn', 'reloaded', 'hit'])
+export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged', 'dayEnded', 'relayOn', 'hit'])
 
 /** A run that can still be played: every act but the ending, which nothing saves. */
 export type LiveGame = Exclude<GameState, EndingAct>
@@ -64,7 +66,9 @@ const restoreNegativeZero = (_key: string, value: unknown): unknown =>
 
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
-  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, state: game }, keepNegativeZero)
+  // 05 step 4: a night left in the browser comes back at the door, whole (the opening, which has not yet reached the door, as it is).
+  const state = game.act === 'breach' && game.breach.opening === null && game.breach.phase !== 'ended' ? { ...game, breach: atTheDoorAgain(game.breach, game.level) } : game
+  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, state }, keepNegativeZero)
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)

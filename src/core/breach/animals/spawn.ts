@@ -13,7 +13,7 @@ export const UNSTOPPABLE = -1
 /**
  * Every animal that is not the headline gets an actor: loose large animals and flocks wander at
  * their pens (r70, r71), held animals stay home (r70), and each pack puts `count` animals at its
- * cell, each falling to the pack's strength in rounds (r81). Loose fodder species become packs in
+ * cell, each falling to one hit (05 rule 2, over r81's strength in rounds). Loose fodder species become packs in
  * the level (r78), so they get no actor of their own. Ids run from 0 in this order.
  */
 export function spawnActors(level: BreachLevel): Actor[] {
@@ -30,7 +30,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
       facing: 0,
       mode: animal.state === 'held' ? 'home' : 'wander',
       timer: 0,
-      rounds: role.kind === 'fodder' ? SPECIES[animal.species].breach.strength : UNSTOPPABLE,
+      rounds: role.kind === 'fodder' ? FODDER.roundsToDrop : UNSTOPPABLE,
       pack: null,
       pen: animal.pen,
       cause: animal.cause,
@@ -45,7 +45,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
         facing: 0,
         mode: 'feeding',
         timer: 0,
-        rounds: pack.strength,
+        rounds: FODDER.roundsToDrop,
         pack: pack.id,
         pen: null,
         cause: pack.cause,
@@ -71,7 +71,7 @@ export function speedOf(kind: Actor['kind']): number {
  * (asked by look and the coordinator, 2026-12-17: the lab's two packs stood on each other).
  */
 export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number): Vec2 {
-  const c = cellCentreWorld(pack.cell, level.cellWorldMetres)
+  const c = pack.at ?? cellCentreWorld(pack.cell, level.cellWorldMetres)
   const sharing = level.packs.filter((p) => p.cell === pack.cell)
   const k = Math.max(0, sharing.indexOf(pack))
   const angle = (2 * Math.PI * (i * sharing.length + k)) / Math.max(1, pack.count * sharing.length)

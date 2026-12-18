@@ -912,14 +912,6 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
 
 /**
- * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
- * he was and what took him, about two seconds"): while a member is spent for you the drawn eye turns to
- * him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over `outSeconds`;
- * it puts `aimHeight` of his height (his face and shoulders) at the middle of the frame. His death clip
- * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
- * stands under it with the animal on him, then goes down by the end of the hold.
- */
-/**
  * Look, round thirteen (step 5; stranger H: "no words about death or where I woke"; the save's yaw left the
  * bunker door straight behind you on all four nights). As the view comes back after a death (the red beat,
  * WAKE.redSeconds) the eye looks at what you woke at (FirstPersonView.wakeAt) for `holdSeconds`, then turns to
@@ -934,16 +926,34 @@ export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2
  * Lane/actors round seven, step 3 (05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor
  * with him"; src/game/fp/actors.ts `stepIn`): the member spent for you is not found standing where he falls. For the first
  * `runSeconds` of his scene he runs in from beside you (`sideMetres` to the side his place is on, `backMetres` behind where
- * you stood when it began) to the rules' place, as the eye turns to him (WITNESS.inSeconds), and only then takes it and
+ * you stood when it began) to the rules' place, while a turn of your look to him (WITNESS) runs, and only then takes it and
  * goes down, his fall played over the rest of the scene.
  */
 export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as const
 
+/**
+ * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
+ * he was and what took him, about two seconds"): a member spent for you is his scene until `holdUntilSeconds`
+ * and `outSeconds` after it, his face in the row drawn living until `holdUntilSeconds` (hud.ts). His death clip
+ * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
+ * stands under it with the animal on him, then goes down by `holdUntilSeconds`.
+ * Round eight (R132 (2): the view stays the player's own): nothing draws the eye for him. When he falls more than
+ * `inViewDegrees` to the side of where you look (outside the middle half of the print, 82 degrees wide at 16:9) or
+ * more than `inViewPitchDegrees` above or below it, your own look is turned to put `aimHeight` of his height (his
+ * middle: standing, his head is above the middle, and as he goes down 3.5 m off he stays clear of the hands, which
+ * hang low for him, HANDS) in the middle of the frame, at
+ * `turnDegreesPerSecond` and in no less than `turnMinSeconds`: a half turn in 0.4 s, as a shout at your shoulder
+ * turns a person, quick enough that he is in view before he is down (the fall reaches the ground at 2 s) and
+ * slow enough that ten frames at 24 a second show it as a turn, not a cut. The mouse is yours throughout.
+ */
 export const WITNESS = {
-  inSeconds: 0.35,
+  inViewDegrees: 20,
+  inViewPitchDegrees: 8,
+  turnDegreesPerSecond: 450,
+  turnMinSeconds: 0.2,
   holdUntilSeconds: 2,
   outSeconds: 0.45,
-  aimHeight: 0.62,
+  aimHeight: 0.35,
   fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
 } as const
 
@@ -1022,6 +1032,15 @@ export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 
  * turn back to its food.
  */
 export const RISE = { riseSeconds: 0.3, settleSeconds: 0.8, turnDegreesPerSecond: 150, headDegrees: 45, staleSeconds: 0.25 } as const
+
+/**
+ * Lane/actors round eight, step 3 (src/game/fp/actors.ts `giveWay`; brief: "whatever else is on screen gives way for
+ * that second"): while a member's scene runs, any other animal drawn between the eye and him (nearer than he is plus
+ * `beyondMetres`) steps out of the line to him until it stands `degrees` (his and his leaper's half width at 3.5 m,
+ * with room) past its own half width off it, coming over `inSeconds` from the hit and going back over the scene's last
+ * `outSeconds`.
+ */
+export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45 } as const
 
 /**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's
