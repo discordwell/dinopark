@@ -1,3 +1,4 @@
+import { NOTICE_TYPE } from '../../../core/data/look.ts'
 import { REGULATION } from '../../../core/data/regulation.ts'
 import { SPECIES, SPECIES_IDS } from '../../../core/data/species.ts'
 import { type Cut, paper, type Rect } from './ink.ts'
@@ -37,9 +38,17 @@ function print(night: boolean) {
   c.fillStyle = '#071e29'
   c.font = 'bold 29px "DejaVu Sans", sans-serif'
   c.textAlign = 'center'
+  // Round sixteen (look): the night sheet is half size and sampled nearest, unmipped, so a stem
+  // of bold type (two texels) fell between the print's pixels from 5 m and 'l', 't' and 'i'
+  // went out of 'Regulations', 'within' and 'public' (strangers local-1, -2 and -4 read the
+  // sentence cut short or wrong). By night each letter is drawn heavier, by its own outline.
+  c.strokeStyle = '#071e29'
+  c.lineWidth = night ? NOTICE_TYPE.nightWeight : 0
+  c.lineJoin = 'round'
   for (const [i, letter] of letters.entries()) {
     const [x, y] = block(i)
     c.fillText(letter, x + 14, y + 25, 23)
+    if (night) c.strokeText(letter, x + 14, y + 25, 23)
   }
   c.restore()
   printed.add(canvas)
@@ -54,22 +63,27 @@ function advance(letter: string) {
 
 // The reflective paper and the letters share one ink response, right out
 // to the edges where the player's torch falls away.
-export function typeset(m: Cut, lines: string[], x: number, y: number, z: number, w: number, h: number) {
-  print(m.night)
+/** Where each letter of `lines` lands on a paper `w` x `h` centred on x, y: its atlas rect and its own centre and size. */
+export function typeLayout(lines: readonly string[], x: number, y: number, w: number, h: number, measure = 0.95) {
   const widths = lines.map((line) => [...line].reduce((sum, letter) => sum + advance(letter), 0))
-  const scale = (w * 0.95) / Math.max(...widths)
+  const scale = (w * measure) / Math.max(...widths)
   const step = h / lines.length
-  m.label([810, 889, 8, 8], x, y, z, w, h, m.night)
-  for (const [j, line] of lines.entries()) {
+  return lines.flatMap((line, j) => {
     let left = x - widths[j]! * scale / 2
-    for (const letter of line) {
+    return [...line].map((letter) => {
       const width = advance(letter)
       const [u, v] = block(letters.indexOf(letter))
-      m.label([u + 14 - width / 2, v + 1, width, 34],
-        left + width * scale / 2, y + (lines.length / 2 - j - 0.5) * step, z + 0.003, width * scale, step, m.night)
+      const at = { letter, rect: [u + 14 - width / 2, v + 1, width, 34] as Rect, x: left + width * scale / 2, y: y + (lines.length / 2 - j - 0.5) * step, w: width * scale, h: step }
       left += width * scale
-    }
-  }
+      return at
+    })
+  })
+}
+
+export function typeset(m: Cut, lines: readonly string[], x: number, y: number, z: number, w: number, h: number, measure = 0.95) {
+  print(m.night)
+  m.label([810, 889, 8, 8], x, y, z, w, h, m.night)
+  for (const g of typeLayout(lines, x, y, w, h, measure)) m.label(g.rect, g.x, g.y, z + 0.003, g.w, g.h, m.night)
 }
 
 // Stroke masters for the metal lettering on lintels. Coordinates in pairs, baseline 0, cap 8.

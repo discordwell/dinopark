@@ -91,8 +91,8 @@ export default define('fp.rifle', (press) => {
   muzzle.position.set(0, 0.061, -0.701)
   muzzle.rotation.y = PI
   gun.add(mag, muzzle)
-  const { idle, walk, run, aim, fire, reload } = fpLengths
-  return equipment(gun, { idle, walk, run, aim, fire, reload }, (clip, t) => {
+  const { idle, walk, run, aim, fire, reload, hold } = fpLengths
+  return equipment(gun, { idle, walk, run, aim, fire, reload, hold }, (clip, t) => {
     carry(gun, clip, t)
     magazineOffset(mag.position, clip, t)
   })

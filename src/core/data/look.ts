@@ -138,6 +138,19 @@ export const FAR_LIGHTS = {
 export const STRONGPOINT_DOOR = { lamps: 6, variantPerLamp: 64 } as const
 
 /**
+ * Round sixteen (the kit's night core, "Door and corner", src/assets/looks/brochure/jobs.ts socketVariant): the
+ * shelter's sockets as the kit draws them on its door, in place of STRONGPOINT_DOOR's lamps: `shapes` in the kit's
+ * order (a slot's number is its place here plus one, 0 a socket still needed), digits in `base` after a leading 1,
+ * plus `bias` (above every lamp variant); one to `most` sockets.
+ */
+export const SHELTER_SOCKETS = {
+  bias: 1024,
+  base: 11,
+  most: 6,
+  shapes: ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus', 'station', 'lab', 'yard'],
+} as const
+
+/**
  * art/doors: a command center you did not sit in (R39) is `closed` until you come to its door, and
  * `open` while you stand within `openMetres` of its doorway or inside it.
  */
@@ -150,14 +163,28 @@ export const SPARE_CENTER = { openMetres: 4 } as const
 export const PEN_GATE = { nightVariant: 100 } as const
 
 /**
- * art/left: the station room's variants. `stocked`: lit, the rifle on the rack and nobody on watch
- * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121). Round fourteen
+ * art/left: the station room's variants. Lit, nobody on watch (R108, R116: no member is drawn waiting): `brass` + the
+ * rack's rounds, up to `brassMost`, the rack at `rack` (station-local metres, facing out through the window) (round sixteen, the kit's night core: the brass on the rack through the window, which
+ * replaced the rifle `stocked` and the empty hook `taken`, R121). Round fourteen
  * (stranger J: "a SECURITY building, door open, nothing inside, and E does nothing"; eleven more minutes unarmed): a
  * station without power is dark, no lamp over its door and its door shut (clip 'empty'), and `open` (added to the
  * variant) swings the door open while you stand within `openMetres` of its doorway, so you are not drawn walking
  * through a shut door into it.
  */
-export const STATION_ROOM = { stocked: 18, taken: 6, open: 48, openMetres: 4 } as const
+export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 } } as const
+
+/** Round sixteen: the kit's lever (relay.box by night): `variant` + the packs its red lenses show, up to `lenses`. */
+export const LEVER = {
+  variant: 10,
+  lenses: 4,
+  /**
+   * The E on its lit face (the kit's "Grip and keys": leverGrip(share) plus [0, -.104, .009]): the keycap's base in the
+   * case's frame, `keyY` up and `keyZ` out with the handle up, sliding down `travel` as the hold's share goes 0 to 1.
+   */
+  keyY: 1.416,
+  keyZ: 0.452,
+  travel: 0.78,
+} as const
 
 /**
  * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
@@ -271,6 +298,25 @@ export const MOVING_REACH = {
 } as const
 
 /**
+ * Round sixteen (stranger local-3 at 35 to 60 frames a second: "A crosshair I could see. There is a tiny white dot at the
+ * centre and nothing else"; it was 3 screen pixels at .55): the sight is four ticks round an open middle, in the night
+ * print's own pixels so it reads at 320 x 180. Each tick `tick` long and `width` wide, `gap` from the middle, paper
+ * (`ink`) inside a dark rim `rim` print pixels thick (`rimInk`), so it holds on the black meadow, the lit station's
+ * front, the flare's red and the map's paper alike. No dot: the middle stays open on what you aim at.
+ */
+export const SIGHT = { gap: 1.5, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
+
+/**
+ * Round sixteen (strangers local-1, -2 and -4: "Regulations requ... a security stati... located within 5... of all public
+ * are...", "cut off by its frame"): the regulation sentence on its sign. `measure`: the share of the paper's width the
+ * longest line takes (it was 0.95, the line's last letters against the frame, eaten from an angle). `nightWeight`: the
+ * outline, in the sheet's full-size pixels, that thickens each letter of the night sheet's type (half size, sampled
+ * nearest, so a bare bold stem was two texels and fell between the print's pixels from 5 m). `margin`: the least gap
+ * left between the type and the paper's edge, as a share of the paper's width, which the sign's test holds.
+ */
+export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as const
+
+/**
  * The breach's HUD (src/game/fp/hud.ts) and its one instruction (src/core/view/help.ts), R35: the
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
@@ -296,16 +342,16 @@ export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, boardSeconds: 3.5
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
  * (src/game/fp/brass.ts), the only ammunition display, up in full while armed. Drawn in the night print's own pixels
- * (NIGHT_PRINT.rows high) so it reads at 320 x 180: each cartridge `width` by `height` (a copper tip of `tip` rows over
- * a brass case and a dark rim), `gap` apart, in groups of `group` set `groupGap` apart so twelve count at a glance as
- * four threes; a row holds `perRow` and a rifle that holds more stacks rows `rowGap` apart. A spent round leaves its
- * place as a dim outline. The row lies on a dark plate (`plate` opacity, `pad` pixels round) so it reads in the dark
- * and under the torch, its bottom `bottom` print pixels above the frame's. A dry trigger rings the empty places red
- * for BREACH_HUD.ammoSeconds.
+ * (NIGHT_PRINT.rows high) so it reads at 320 x 180. Round sixteen: each place is the kit's rifleRound, `width` by
+ * `height` (pointed brass for a round, a hollow spent case for one gone), `gap` apart, in groups of `group` set
+ * `groupGap` apart as the kit's proof and the rack's shelf count them, fours; a row holds `perRow` and a rifle that
+ * holds more stacks rows `rowGap` apart. The row lies on a dark plate (`plate` opacity, `pad` pixels round) so it
+ * reads in the dark and under the torch, its bottom `bottom` print pixels above the frame's. A dry trigger rings the
+ * spent cases red (`dry`) for BREACH_HUD.ammoSeconds; `case` is the kit's dark case behind every round, left dark.
  */
 export const BRASS = {
-  perRow: 12, group: 3, width: 3, height: 9, tip: 2, gap: 2, groupGap: 5, rowGap: 3, pad: 2, plate: 0.72, bottom: 5,
-  tipColour: '#c0703a', caseColour: '#e0b040', shineColour: '#fbe08a', rimColour: '#7a5418', emptyColour: 'rgba(220,228,226,.3)',
+  perRow: 12, group: 4, width: 5, height: 13, gap: 1, groupGap: 3, rowGap: 2, pad: 2, plate: 0.72, bottom: 5,
+  dry: '#ff1506', case: '#091217',
 } as const
 
 /**
@@ -316,9 +362,41 @@ export const BRASS = {
  * the world door's dead-lamp red, a filled one is lit white with its job's shape.
  */
 export const JOB_PLACE = { nearCells: 1.5 } as const
+
+/**
+ * Round fifteen (05 section 6): where a keycap stands on what it works, metres above the ground: the tunnel's mouth at
+ * eye height, the map where it lies, a relay's lever over its box's top, a pen's gate. In the
+ * frame (src/game/fp/keycaps.ts) each key is `key` print pixels square (Shift `shift` wide), `gap` apart, a held key
+ * with a bar under it; one with no place in the world stands `above` print rows over the frame's bottom; one out of
+ * the frame stands at its edge, `edge` print pixels in, on the side it lies.
+ */
+export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4 } as const
+
+/**
+ * The bunker door's wheel, where its E stands, as src/assets/looks/brochure/assets/opening.door.ts builds it, in the
+ * door's own metres (x to the right seen from outside, z out of the doorway): on the leaf at `onLeaf` from the leaf's
+ * hinge pin, the pin at `hinge`, the leaf swung `openDegrees` about it while the door stands open and back to 0 as use
+ * is held (the clip's smoothstep). The round's first frames had the E floating in the empty doorway.
+ */
+export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { x: 1.2, z: 0.32 }, openDegrees: 100 } as const
+export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1 } as const
+
+/**
+ * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
+ * 48 m) of its box, counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot) until
+ * gameplay's rule gives its own count. Round sixteen: the count lights the kit's lever's lenses (LEVER); the red
+ * lamps over the box and the brass ticks through a station's glass that stood in for the kit went with it.
+ */
+export const JOB_LAMPS = { earshotMetres: 48 } as const
 export const SOCKETS = {
   socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
   door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf',
+  /**
+   * The siren as a picture (05 section 7.11: the last socket sounds it): a beacon `beacon` print pixels wide on the
+   * door's top, dark until every socket is filled; then it flashes (`blinkSeconds` on, as long off, with its rays) for
+   * `sirenSeconds`, and stays lit: the way home is awake. A door first seen with every socket filled shows it lit.
+   */
+  beacon: 9, beaconTall: 4, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a', sirenHot: '#ffe0c0',
 } as const
 
 /**
@@ -485,6 +563,15 @@ export const MAP_FACE = {
   tickGap: 0.3,
   /** Round fifteen (05 section 2): a job is inked as its place's shape (src/assets/firstperson/places.ts), `shapeCells` notes wide, no number. */
   shapeCells: 2.6,
+  /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
+  shapeApart: 1.4,
+  /**
+   * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
+   * notes across edged in the line's ink, with `refugeRays` rays out to `refugeReach` of its half-width, over everything else.
+   */
+  refugeCells: 4.5,
+  refugeRays: 8,
+  refugeReach: 1,
   /**
    * Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each", and took a far pen for the
    * first): while you stand within `penNearCells` site cells of a pen's gate, the number on that gate at night is

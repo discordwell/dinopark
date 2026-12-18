@@ -10,6 +10,7 @@ import * as T from 'three'
 import type { MapNoteKind } from '../../contract/breach.ts'
 import type { FirstPersonView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../assets/firstperson/places.ts'
+import { jobInk, jobShapes, type JobShape } from '../../assets/looks/brochure/jobs.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -122,7 +123,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       const pulsing = asked && beat !== null && beat < 1 ? { cells: asked.cells, k: beat } : null
       const dead = map.markers.filter((m) => m.kind === 'relay')
       const inked = links.filter((l) => dead.some((m) => same(m, l.to)))
-      const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), inked.length, map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)]])
+      const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), inked.length, map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)], map.refuge ?? null])
       if (key === shown) return
       shown = key
       if (me) knot = knotOf(map, at, me, circleOf(at, me, 1, metres).r)
@@ -145,6 +146,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink, F.noteLine)
       open?.('over')
       if (open) pens(ctx, map, ...at(me!.x, me!.y), F.wedgeOpenPixels, ink, F.noteLine)
+      if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), ink * F.refugeCells, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
         const { r, near, px0, py0, cx, cy, blot } = circleOf(at, c, grow, metres)
@@ -170,6 +172,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
         held('over')
         pens(ctx, map, px0, py0, (r * F.wedgeShare) / near, ink / near, F.noteLine / near)
+        if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), (ink * F.refugeCells) / near, F.noteLine / near)
         ctx.restore()
         ctx.lineWidth = 3
         ctx.strokeStyle = F.line
@@ -182,17 +185,29 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // Round twelve (stranger H, finding 13: "the map's zoom circle had covered the 3 and 4 marks, so I believed it
         // had" counted): an errand still to do that the circle covers on the paper, and cannot show inside it, is its
         // blot and its number on the rim the way it lies, so no numbered mark is ever hidden.
-        for (const m of rimErrands(map.markers, at, { r, near, px0, py0, cx, cy })) {
-          rimMark(ctx, 'relay', m.x, m.y, m.ux, m.uy, ink * F.rimShare, F.noteLine)
-          // Round fifteen: its place's shape inside the rim beside its blot, on the side away from the rim.
-          const w = ink * F.shapeCells
-          const out = ink * F.rimShare * F.relayMark + F.noteLine
-          const [nx, ny] = [m.x - m.ux * (2 * out + w / 2), m.y - m.uy * (2 * out + w / 2)]
+        // Round fifteen: each such job is its place's shape astride the rim the way it lies, on a paper halo, and jobs that
+        // lie the same way step aside along the rim so each can be counted (the coordinator's heap of five round the lab).
+        const w = ink * F.shapeCells
+        let rim = rimErrands(map.markers, at, { r, near, px0, py0, cx, cy }).map((m) => ({ shape: m.shape, a: Math.atan2(m.uy, m.ux) }))
+        for (let pass = 0; pass < 4; pass++) {
+          const spread = stepAside(rim.map((m) => [cx + Math.cos(m.a) * r, cy + Math.sin(m.a) * r] as const), w * F.shapeApart)
+          rim = rim.map((m, k) => ({ ...m, a: Math.atan2(spread[k]![1] - cy, spread[k]![0] - cx) }))
+        }
+        for (const m of rim) {
+          const [nx, ny] = [cx + Math.cos(m.a) * r, cy + Math.sin(m.a) * r]
+          if (kitShape(m.shape)) {
+            jobInk(ctx, m.shape, nx, ny, w)
+            continue
+          }
           ctx.fillStyle = F.paper
           inkShape(ctx, m.shape, nx, ny, w, F.noteLine * F.routeLine * F.routeHalo)
           ctx.fillStyle = F.blue
           inkShape(ctx, m.shape, nx, ny, w, 0)
         }
+        // Round fifteen: the station the big one's call lights, when the circle covers it and cannot show it, astride the
+        // rim the way it lies, over the rim's other marks (the route's own station's among them).
+        const lit = map.refuge && rimPlace(map.refuge, at, { r, near, px0, py0, cx, cy })
+        if (lit) refugeLamp(ctx, lit.x + lit.ux * ink * F.refugeCells * 0.3, lit.y + lit.uy * ink * F.refugeCells * 0.3, ink * F.refugeCells, F.noteLine)
       }
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
@@ -394,13 +409,22 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const stops = map.route.map((stop) => ({ kind: stop.kind, done: stop.done, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
   // R114, round ten: every errand (a relay the board numbers), its blot hollow once thrown, and its number.
   // Round fifteen (05 section 2): each job inked with its place's shape, no number; crossed once pulled.
-  const errands = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', at: at(m.x, m.y), shape: m.shape ?? 'lever' }]))
+  const jobs = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', where: at(m.x, m.y), shape: m.shape ?? 'lever' }]))
+  // Shapes that would lie on one another step aside (the coordinator's look at candidate 9a5c0cb8: five round the lab
+  // in one heap could not be counted), each on a short blue lead from where its job is.
+  const apart = stepAside(jobs.map((j) => j.where), s * F.shapeCells * F.shapeApart)
+  const errands = jobs.map((j, i) => ({ ...j, at: apart[i]! }))
   const errand = (s * F.shapeCells) / 2
   // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
   const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
   // The shapes, filled, grown by `grow` all round (the paper halo under them).
+  // Round sixteen: a shape the kit inks (jobInk: its own pale outline, its blue, its cross once pulled) is the kit's;
+  // only one it has not (a bare lever) is my own grid on the paper halo, crossed below.
   const shapes = (grow: number): void => {
-    for (const e of errands) inkShape(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, grow)
+    for (const e of errands) {
+      if (!kitShape(e.shape)) inkShape(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, grow)
+      else if (grow === 0) jobInk(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, e.done)
+    }
   }
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
@@ -503,6 +527,15 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.stroke()
   asides()
   ctx.stroke()
+  ctx.beginPath()
+  for (const e of errands) {
+    if (Math.hypot(e.at[0] - e.where[0], e.at[1] - e.where[1]) <= errand) continue
+    ctx.moveTo(e.where[0], e.where[1])
+    ctx.lineTo(e.at[0], e.at[1])
+  }
+  ctx.lineWidth = line / 2
+  ctx.stroke()
+  ctx.lineWidth = line
   shapes(0)
   blots(0)
   woken()
@@ -510,7 +543,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   // The cross over a pulled job's shape, on top of it.
   ctx.lineWidth = line
   ctx.beginPath()
-  for (const e of errands.filter((x) => x.done)) {
+  for (const e of errands.filter((x) => x.done && !kitShape(x.shape))) {
     const d = errand * F.crossOut
     const [x, y] = e.at
     ctx.moveTo(x - d, y - d)
@@ -558,18 +591,6 @@ const DIGITS: readonly (readonly (readonly [number, number])[])[][] = [
   [[[0.5, 0.48], [0.1, 0.25], [0.5, 0], [0.9, 0.25], [0.5, 0.48], [0.02, 0.75], [0.5, 1], [0.98, 0.75], [0.5, 0.48]]],
   [[[0.9, 0.4], [0.3, 0.52], [0, 0.25], [0.4, 0], [0.95, 0.15], [0.8, 0.6], [0.25, 1]]],
 ]
-
-/** The number `n` in the hand's strokes, `h` tall, its top left at `x, y` (added to the open path). */
-function digit(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, h: number): void {
-  const w = h * DIGIT_WIDTH
-  const text = String(n)
-  text.split('').forEach((d, i) => {
-    const left = x - (text.length - 1 - i) * w * 1.25
-    for (const stroke of DIGITS[Number(d)] ?? []) {
-      stroke.forEach(([u, v], k) => (k === 0 ? ctx.moveTo(left + u * w, y + v * h) : ctx.lineTo(left + u * w, y + v * h)))
-    }
-  })
-}
 
 /**
  * Round fourteen: the name of the pen whose gate you stand at (its gate's number at night; MAP_FACE.penNearCells),
@@ -682,6 +703,20 @@ export function rimStops(
   return out
 }
 
+/** A place (site cells) the circle covers on the paper but cannot show inside it: its point on the rim and the way out to it; else null. */
+export function rimPlace(
+  p: { readonly x: number; readonly y: number },
+  at: (x: number, y: number) => readonly [number, number],
+  c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
+): { x: number; y: number; ux: number; uy: number } | null {
+  const [sx, sy] = at(p.x, p.y)
+  const dx = (sx - c.px0) * c.near
+  const dy = (sy - c.py0) * c.near
+  const d = Math.hypot(dx, dy)
+  if (d <= c.r || Math.hypot(sx - c.cx, sy - c.cy) > c.r) return null
+  return { x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d }
+}
+
 /**
  * Round twelve: the errands still to do (a relay the board numbers) that the circle covers on the paper but cannot
  * show inside it, each with its number, its place on the rim in its direction and that direction, as `rimStops`.
@@ -724,7 +759,7 @@ function rimMark(ctx: CanvasRenderingContext2D, kind: MapView['route'][number]['
   }
   ctx.fillStyle = F.paper
   ctx.strokeStyle = F.paper
-  ctx.lineWidth = line * 2
+  ctx.lineWidth = line * 1.1
   ctx.lineJoin = 'round'
   ctx.beginPath()
   ctx.arc(mx, my, outer + line, 0, Math.PI * 2)
@@ -864,8 +899,75 @@ function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y
 }
 
 /** Round fifteen: a place's shape (src/assets/firstperson/places.ts) filled in the current fill, `w` wide, centred on `x, y`, each run grown by `grow`. */
+/** Round sixteen: a place the kit's ten shapes draw (src/assets/looks/brochure/jobs.ts jobShapes). */
+function kitShape(shape: PlaceShape | undefined): shape is JobShape {
+  return shape !== undefined && (jobShapes as readonly string[]).includes(shape)
+}
+
 function inkShape(ctx: CanvasRenderingContext2D, shape: PlaceShape, x: number, y: number, w: number, grow: number): void {
   const p = w / PLACE_WIDTH
   const [x0, y0] = [x - w / 2, y - (p * PLACE_HEIGHT) / 2]
   for (const r of placeRuns(shape)) ctx.fillRect(x0 + r.x * p - grow, y0 + r.y * p - grow, r.w * p + 2 * grow, p + 2 * grow)
+}
+
+/**
+ * Round fifteen (05 section 7.8): the station the big one's call lights, a gold lamp `w` across with a ring of rays in
+ * the line's ink, so it is the one bright thing on the paper.
+ */
+function refugeLamp(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, line: number): void {
+  const r = w / 2
+  const rays = () => {
+    ctx.beginPath()
+    for (let i = 0; i < F.refugeRays; i++) {
+      const a = (i / F.refugeRays) * Math.PI * 2
+      ctx.moveTo(x + Math.cos(a) * r * 0.58, y + Math.sin(a) * r * 0.58)
+      ctx.lineTo(x + Math.cos(a) * r * F.refugeReach, y + Math.sin(a) * r * F.refugeReach)
+    }
+    ctx.stroke()
+  }
+  // The line's ink under, the gold over, so it reads on the sea, the grass and the paths alike.
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = F.line
+  ctx.lineWidth = line * 2.6
+  rays()
+  ctx.strokeStyle = F.gold
+  ctx.lineWidth = line * 1.1
+  rays()
+  ctx.lineCap = 'butt'
+  ctx.fillStyle = F.gold
+  ctx.strokeStyle = F.line
+  ctx.lineWidth = line * 1.5
+  ctx.beginPath()
+  ctx.arc(x, y, r * 0.4, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
+}
+
+/**
+ * Round fifteen: points on the paper moved apart until no two are nearer than `gap`, each pair pushed apart along the
+ * line between them (two at one place along a fixed slant), a few passes, so marks that would cover one another sit
+ * side by side near where they were. Deterministic: the same points give the same places.
+ */
+export function stepAside(points: readonly (readonly [number, number])[], gap: number): [number, number][] {
+  const out = points.map(([x, y]) => [x, y] as [number, number])
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i]!
+        const b = out[j]!
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1])
+        if (d >= gap - 1e-6) continue
+        const [ux, uy] = d < 1e-6 ? [Math.cos(j * 2.4), Math.sin(j * 2.4)] : [(b[0] - a[0]) / d, (b[1] - a[1]) / d]
+        const push = (gap - d) / 2
+        a[0] -= ux * push
+        a[1] -= uy * push
+        b[0] += ux * push
+        b[1] += uy * push
+        moved = true
+      }
+    }
+    if (!moved) break
+  }
+  return out
 }
