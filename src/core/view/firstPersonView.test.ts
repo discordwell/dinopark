@@ -13,7 +13,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -72,6 +72,11 @@ describe('the breach view', () => {
     const v = breachView(act, [])
     expect(v.camera.at).toEqual({ x: act.breach.player.at.x, y: PLAYER.eyeHeight, z: act.breach.player.at.z })
     expect(v.hud).toMatchObject({ rounds: 12, flares: 1, relaysOn: 0, relaysTotal: 1, headlineNear: false })
+    // Round ten (gameplay's 09:10Z): the counts are the errands the way out needs (doorRelays), the lead not among them, as on the board.
+    const two = { ...level, relays: [level.relays[0]!, { ...level.relays[0]!, id: 1 as typeof level.relays[0]['id'] }], doorRelays: [1 as typeof level.relays[0]['id']] }
+    const counted = breachView(withBreach({ relaysOn: [true, false] }, two), []).hud
+    expect([counted.relaysOn, counted.relaysTotal]).toEqual([0, 1])
+    expect(counted.objective).toContain('0 of 1')
     expect(v.lighting).toBe('breachNight')
     for (const e of v.entities) expect(isAssetName(e.asset)).toBe(true)
   })
@@ -216,14 +221,42 @@ describe('the breach world', () => {
     expect(member.at.z - p.at.z).toBeCloseTo(ahead.z * COMPANION.stepInMetres)
     expect(Math.sin(member.facing) * ahead.x + Math.cos(member.facing) * ahead.z).toBeCloseTo(-1)
     // A save from before the hit kept its `by` names no leaper; the hit's `by` is the one staged with the guard.
-    expect(v.intercept).toEqual({ member: 'member:0', by: null })
-    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: actorId(0) }] }), []).intercept).toEqual({ member: 'member:0', by: 'actor:0' })
-    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: 'headline' as const }] }), []).intercept).toEqual({ member: 'member:0', by: 'headline' })
+    expect(v.intercept).toEqual({ member: 'member:0', by: null, seconds: 0.5 })
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: actorId(0) }] }), []).intercept).toEqual({ member: 'member:0', by: 'actor:0', seconds: 0.5 })
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: 'headline' as const }] }), []).intercept).toEqual({ member: 'member:0', by: 'headline', seconds: 0.5 })
     expect(breachView(withBreach({ tick, hits: [{ ...hit, died: false, by: actorId(0) }] }), []).intercept).toBeUndefined()
     // A save from before `Hit.fell`: once the hit has shown, he is gone.
     const later = breachView(withBreach({ tick: tickOf(900), hits: [hit], withYou: [], party: [], dead: [memberId(0)] }), [])
     expect(later.camera.hitSecondsAgo).toBeNull()
     expect(keyed(later, 'member:0')).toBeUndefined()
+  })
+
+  // Strangers C and D (2026-12-18 09:11Z): "six guard deaths came in bursts of 2 to 3 within one second ... the
+  // only sign was a one-frame face". The rules land hits 0.03 to 0.27 s apart (sprawling first-timer 223.4 s: a
+  // member lives, one dies 0.13 s later, another 0.27 s later), and each later hit restarted the eye's turn, or
+  // ended it when he lived: each man was on screen for a frame. R123: the first scene plays out whole.
+  test('R123: a later hit inside a life\'s scene never restarts or ends it; the next scene is the next lethal hit after it', () => {
+    const p = act.breach.player
+    const hit = (s: number, member: number, died: boolean) => ({ tick: tickOf(s * 30), cause: { kind: 'headline' as const }, takenBy: memberId(member), died, by: actorId(member), ...(died ? { fell: { at: { x: p.at.x + member, z: p.at.z - 3 }, yaw: 0 } } : {}) })
+    const hits = [hit(10, 1, true), hit(10.1, 2, true), hit(10.3, 3, false)]
+    const at = (s: number) => breachView(withBreach({ tick: tickOf(Math.round(s * 30)), hits, withYou: [], party: [], dead: [memberId(1), memberId(2)] }), []).intercept
+    for (const s of [10.1, 10.3, 11, 10 + WITNESS.holdUntilSeconds]) expect(at(s)).toMatchObject({ member: 'member:1', by: 'actor:1', seconds: expect.closeTo(s - 10, 5) })
+    // Member 1's scene ends with the eye's turn back; member 2's, whose hit came inside it, is not played late.
+    expect(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1)).toBeUndefined()
+  })
+
+  // Found on the built page (sprawling, screen player, 732 s): the headline's strike ends the tick a member
+  // stops it and the rules send it away where it stands, so the man fell to nothing. R123: what took him is seen.
+  test('R123: the headline a member stopped stands over him for his scene, where the rules left it', () => {
+    const p = act.breach.player
+    const hl = { ...act.breach.headline, phase: 'away' as const, at: { x: p.at.x, z: p.at.z + 2.5 } }
+    const hit = { tick: tickOf(300), cause: { kind: 'headline' as const }, takenBy: memberId(1), died: true, by: 'headline' as const, fell: { at: { x: p.at.x, z: p.at.z + 3.5 }, yaw: 0 } }
+    const at = (s: number) => breachView(withBreach({ tick: tickOf(Math.round(s * 30)), hits: [hit], headline: hl, withYou: [], party: [], dead: [memberId(1)] }), [])
+    const drawn = keyed(at(11), 'headline')
+    expect(drawn).toMatchObject({ at: { x: expect.closeTo(p.at.x), z: expect.closeTo(p.at.z + 2.5) }, clip: 'attack' })
+    // Facing him (+Z from it).
+    expect(Math.cos(drawn!.facing)).toBeCloseTo(1)
+    expect(keyed(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1), 'headline')).toBeUndefined()
   })
 
   // lane/actors round one, found playing: the guard who died for you vanished 1.6 s after, at the end of the
@@ -447,13 +480,33 @@ describe('the truce on screen', () => {
       for (const m of v.moments) if (!heard.has(m.key)) heard.set(m.key, tick)
     }
     const hisses = [...heard.keys()].filter((k) => k.startsWith('hiss:'))
-    // The pack about once each packHissEverySeconds, each of the three in turn, never two in the same tick.
-    expect(hisses.length).toBeGreaterThanOrEqual(Math.floor(span / WARNING.packHissEverySeconds) - 1)
-    expect(hisses.length).toBeLessThanOrEqual(Math.ceil(span / WARNING.packHissEverySeconds) + 1)
+    // The pack about once each packHissEverySeconds (its own share of it, WARNING.beatShare), each of the three in turn, never two in the same tick.
+    const [low, high] = WARNING.beatShare
+    expect(hisses.length).toBeGreaterThanOrEqual(Math.floor(span / (WARNING.packHissEverySeconds * high)) - 1)
+    expect(hisses.length).toBeLessThanOrEqual(Math.ceil(span / (WARNING.packHissEverySeconds * low)) + 1)
     expect(new Set(hisses.map((k) => k.split(':')[1])).size).toBe(3)
     expect(new Set([...heard.values()]).size).toBe(heard.size)
     const ignoring = breachView(withBreach({ actors: compys, attention: compys.map(() => ({ state: 'ignoring' as const, seconds: 0, by: null, noticed: 0 })) }), [])
     expect(ignoring.moments).toEqual([])
+  })
+
+  // The sound lane, round ten: every pack hissed on the same clock.
+  test('two packs warning you at once hiss each on its own beat, and a hiss lands a little late, not on the clock', () => {
+    const b = act.breach
+    const pack = (p: number, first: number) => [0, 1].map((i) => ({ id: actorId(first + i), kind: 'compy' as const, at: { x: b.player.at.x + 10, z: b.player.at.z + first + i }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(p), pen: null, cause: null }))
+    const warned = { state: 'warning' as const, seconds: 0, by: 'companion' as const, noticed: 0 }
+    const times = new Map<string, number[]>()
+    for (let tick = 0; tick < 30 * 12; tick++) {
+      const v = breachView(withBreach({ tick: tickOf(1000 + tick), actors: [...pack(0, 0), ...pack(1, 2)], attention: [warned, warned, warned, warned] }), [])
+      for (const m of v.moments) if (m.key.startsWith('hiss:') && !times.has(m.key)) times.set(m.key, [tick, Number(m.key.split(':')[1]) < 2 ? 0 : 1])
+    }
+    const gaps = (p: number) => {
+      const at = [...times.values()].filter(([, q]) => q === p).map(([t]) => t!)
+      return at.slice(1).map((t, i) => t - at[i]!)
+    }
+    const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length
+    expect(Math.abs(mean(gaps(0)) - mean(gaps(1)))).toBeGreaterThan(2)
+    expect(new Set(gaps(0)).size).toBeGreaterThan(1)
   })
 
   test('R55: the companion breaking is heard as the nearest animals calling one after another, the first a roar', () => {

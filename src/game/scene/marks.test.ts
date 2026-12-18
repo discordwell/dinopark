@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FAR_LIGHTS, LEAD_POINTER, MARK_REACH } from '../../core/data/look.ts'
+import { FAR_LIGHTS, LEAD_POINTER, MARK_GLYPHS, MARK_REACH } from '../../core/data/look.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { edgePointer, glyphs, markShows } from './marks.ts'
 
@@ -24,6 +24,9 @@ describe('the lead off the frame', () => {
     expect(right.ux).toBeCloseTo(1)
     // Behind and a little to the left on the projection (which flips behind you): turn right.
     expect(edgePointer(-0.3, 0.2, true, 40)!.ux).toBe(1)
+    // Round ten: behind you it says so (drawn doubled); off to one side in front, it does not.
+    expect(edgePointer(-0.3, 0.2, true, 40)!.behind).toBe(true)
+    expect(right.behind).toBe(false)
     const far = edgePointer(0.2, 0.1, false, FAR_LIGHTS.reach + 10)!
     expect(far.x).toBeCloseTo(0.2)
     expect(far.uy).toBe(-1)
@@ -51,5 +54,23 @@ describe('what a mark is', () => {
       expect(lintel![2]).toBeGreaterThanOrEqual(Math.max(...panes.map(([x, , w]) => x + w / 2)) - Math.min(...panes.map(([x, , w]) => x - w / 2)))
     }
     expect(glyphs('walk', strokesOf('walk', 40))).toEqual([])
+  })
+})
+
+describe('the bolt beside a relay', () => {
+  // Round nine's own frames: up close the bolt was cut off by the top of the frame; at the lead's larger size it broke into shards.
+  it('keeps whole squares, side by side, no larger than MARK_GLYPHS.boltCellMax however large the diamond', () => {
+    const diamond = (height: number): [number, number, number, number, number, boolean][] => [[0, 0, height, height, 1, true]]
+    for (const height of [4, 13.6, 40, 120]) {
+      const bolt = glyphs('fault', diamond(height))
+      const size = bolt[0]![2]
+      expect(size).toBeLessThanOrEqual(MARK_GLYPHS.boltCellMax)
+      expect(bolt.every(([, , w, h]) => w === size && h === size)).toBe(true)
+      // Every square on the same grid: its distance from the first a whole number of squares.
+      for (const [x, y] of bolt) {
+        expect(((x - bolt[0]![0]) / size) % 1).toBeCloseTo(0)
+        expect(((y - bolt[0]![1]) / size) % 1).toBeCloseTo(0)
+      }
+    }
   })
 })

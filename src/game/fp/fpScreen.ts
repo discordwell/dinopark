@@ -22,7 +22,7 @@ import { createBriefLights } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, handLamps, type NightAir } from '../scene/night.ts'
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
-import { createCables } from '../scene/cable.ts'
+import { collarPoints, createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, spoorStills } from './actors.ts'
@@ -107,8 +107,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     night.apply(cables, 'cable')
     sceneryGroup.add(cables)
   }
-  // R57: the cat's eyes along the paving's edges, found once.
-  const reflectors = night ? reflectorPoints(scenery.entities) : []
+  // R57: the cat's eyes along the paving's edges, found once; round ten: and the cables' collars, so a lead over open ground reads.
+  const reflectors = night ? [...reflectorPoints(scenery.entities), ...collarPoints(scenery.cables ?? [])] : []
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.

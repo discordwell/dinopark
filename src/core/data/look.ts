@@ -275,9 +275,10 @@ export const MOVING_REACH = {
 /**
  * The night's HUD (src/game/fp/hud.ts). R114, round ten: at each errand's relay thrown the strongpoint's
  * board is shown where the faces row is for `boardSeconds`, its lamps numbered as on the door, the new one
- * turning white `boardTurnSeconds` in; each lamp `boardLampPixels` across.
+ * turning white `boardTurnSeconds` in; each lamp `boardLampPixels` across. R121: the rounds stay in view while
+ * armed, at `ammoRest` opacity between changes.
  */
-export const BREACH_HUD = { boardSeconds: 3.5, boardTurnSeconds: 0.7, boardLampPixels: 20, ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { ammoRest: 0.55, boardSeconds: 3.5, boardTurnSeconds: 0.7, boardLampPixels: 20, ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -529,10 +530,18 @@ export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
  * Round nine, stranger A (marks.ts glyphs): the white bolt beside a relay's diamond, `boltGap` frame pixels
- * off it, each of its squares the diamond's height over `boltPerDiamond`, at `bolt` of the mark's value;
+ * off it, each of its squares the diamond's height over `boltPerDiamond` and at most `boltCellMax` (round ten: up
+ * close it was cut off by the top of the frame), at `bolt` of the mark's value;
  * the lintel over a staffed station's panes at `lintel` of theirs.
  */
-export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, bolt: 0.9, lintel: 0.8 } as const
+/**
+ * Round ten: a relay's diamond sits on its beacon's mast top (marker.relay, 11 m), far over the box at night;
+ * within `reach` metres, `dots` dim red points (`value` of full) run down the mast from it to `baseY`, the
+ * box's top, when the drop is more than `minDrop` metres, so the mark and the box read as one thing.
+ */
+export const MARK_MAST = { reach: 90, dots: 4, value: 0.5, baseY: 1.3, minDrop: 3 } as const
+
+export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, boltCellMax: 2, bolt: 0.9, lintel: 0.8 } as const
 
 /**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
@@ -540,9 +549,13 @@ export const MARK_GLYPHS = { boltGap: 2, boltPerDiamond: 9, bolt: 0.9, lintel: 0
  * A lead (lead.ts) its own mark cannot show (off the frame, behind you, past FAR_LIGHTS.reach) is a
  * chevron of `arm` squares of `pixels` frame pixels a side, `step` apart, on the frame's edge inset to
  * `edgeX` and `edgeY` of the half-frame (device coordinates), aimed at the point `height` metres above
- * its place; when the lead is in the frame but too far, `above` over it, pointing down.
+ * its place; when the lead is in the frame but too far, `above` over it, pointing down. Round ten: behind you
+ * the chevron is doubled, the second `behindGap` frame pixels in from the first (my own round-nine walk passed
+ * compact's first relay and was pointed back by one side chevron for a minute), and (stranger C: "it did
+ * not move when I turned 400 px, so for the next 8 min I took it for decoration") the inner one beats
+ * `behindHz` times a second, down to `behindDim` of full between beats, so the pair is seen to be live.
  */
-export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08 } as const
+export const LEAD_POINTER = { arm: 5, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindGap: 5, behindHz: 1.5, behindDim: 0.25 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
@@ -632,6 +645,13 @@ export const WARNING = {
   packHissEverySeconds: 1.2,
   /** Seconds between one animal's hiss and the next one's in the same warning, so a pack hisses round you, not in chorus. */
   hissStagger: 0.53,
+  /**
+   * The sound lane, round ten: every pack hissed on one clock. Each warning's beat is its own, the every
+   * above times a share in `beatShare` drawn from its pack (or lone animal) by a hash, so it keeps it; and
+   * each hiss lands up to `hissJitterSeconds` late, drawn per hiss.
+   */
+  beatShare: [0.75, 1.3],
+  hissJitterSeconds: 0.3,
   /** Seconds a keyed sound stays listed in the view, so a slow frame still plays it (FirstPersonView.moments). */
   momentWindow: 0.5,
   /** When animals turn on you together, each one's call follows the one before by this many seconds. */
@@ -715,11 +735,20 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
 
 /**
- * Lane/actors round two (src/game/fp/witness.ts): while a member falls taking a hit for you, the drawn eye
- * turns to him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over
- * `outSeconds`, inside the hit's 1.6 s window.
+ * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
+ * he was and what took him, about two seconds"): while a member is spent for you the drawn eye turns to
+ * him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over `outSeconds`;
+ * it puts `aimHeight` of his height (his face and shoulders) at the middle of the frame. His death clip
+ * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
+ * stands under it with the animal on him, then goes down by the end of the hold.
  */
-export const WITNESS = { inSeconds: 0.3, holdUntilSeconds: 1.1, outSeconds: 0.45 } as const
+export const WITNESS = {
+  inSeconds: 0.35,
+  holdUntilSeconds: 2,
+  outSeconds: 0.45,
+  aimHeight: 0.62,
+  fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
+} as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
