@@ -1,4 +1,4 @@
-// Usage: node tools/look/door-minute.ts <out dir> [--parks compact,sprawling,exposed] [--every seconds] [--map]
+// Usage: node tools/look/door-minute.ts <out dir> [--parks compact,sprawling,exposed,<state>.json] [--every seconds] [--map]
 // Round nine's first minute outside the door, on the test door's reference parks (public/test/parks):
 // each park cut to the night as the test page cuts it (cutAt, atTheDoor) and the map taken. Then frames
 // from the built game at 960x540: at the door, the eye turned (window.__fpEye) to the eight compass
@@ -44,9 +44,14 @@ const BEND_METRES = 2
 
 /** The night as the test page opens it at `?park=<name>&attack=door`, with the map then taken. */
 async function outside(name: string): Promise<BreachAct> {
-  const save = decodeSave(await readFile(join(root, 'public', 'test', 'parks', `${name}.json`), 'utf8'))
-  if (!save.ok) throw new Error(`${name}: ${save.reason}`)
-  let state: GameState = atTheDoor(cutAt(save.game).act)
+  // A name ending .json is a night already at the door, saved in .audit/look-states (a park cut early, say).
+  const at = async (): Promise<BreachAct> => {
+    if (name.endsWith('.json')) return JSON.parse(await readFile(join(root, '.audit', 'look-states', name), 'utf8')) as BreachAct
+    const save = decodeSave(await readFile(join(root, 'public', 'test', 'parks', `${name}.json`), 'utf8'))
+    if (!save.ok) throw new Error(`${name}: ${save.reason}`)
+    return atTheDoor(cutAt(save.game).act)
+  }
+  let state: GameState = await at()
   for (let i = 0; state.act === 'breach' && state.breach.opening !== null; i++) {
     if (i > 600) throw new Error(`${name}: the map was not taken`)
     const next = advanceGame(state, { act: 'breach', input: nextOpeningInput(state) })
@@ -136,7 +141,7 @@ await driveBuild(3600, async (page, url) => {
           }
         return (n * 960 * 540) / (width * height)
       }, eye)
-      const file = join(out, `${name}-${shot.name}.png`)
+      const file = join(out, `${name.replace(/\.json$/, '')}-${shot.name}.png`)
       await page.screenshot({ path: file })
       const near = nearBlack(file)
       rows.push({ shot, near, lit })
@@ -158,7 +163,7 @@ await driveBuild(3600, async (page, url) => {
         await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
         await page.keyboard.down('KeyM')
         await page.evaluate(() => window.__dino!.step(4.2))
-        await page.screenshot({ path: join(out, `${name}-map-${shot.name}.png`) })
+        await page.screenshot({ path: join(out, `${name.replace(/\.json$/, '')}-map-${shot.name}.png`) })
         await page.keyboard.up('KeyM')
       }
   }
