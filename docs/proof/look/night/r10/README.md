@@ -32,3 +32,16 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
   Main shows nothing when the relay comes on. Now the board is up where the faces row is, its four lamps numbered 1 to 4 as on the door; lamp 1 turns white 0.7 s in, and the board goes after 3.5 s.
   The HUD draws no objective count, so there is no third count to disagree.
 - Not yet right: on compact, station 340 stands beside errand 4, and on exposed station (9,13) beside errand 1, so the wake ring and the errand's number crowd each other at the whole map's size; they part inside the circle.
+
+## 5. My own list from round nine
+
+- `06-relay-mark-6-15-40m-main-left-after-right.jpg`, compact's lead relay from 6, 15 and 40 m, looking up 12 degrees.
+  Main's bolt is a 3-pixel-square grey block at 15 m and breaks into shards at 40 m (the lead's 1.7 scale put its squares 1.7 pixels apart at a width of 2).
+  Now the bolt is struck at the drawn size, whole at every distance, and never more than 2 pixels a square (MARK_GLYPHS.boltCellMax), so up close it no longer runs off the top.
+  A column of dim red points runs down the beacon's mast from the diamond to the box (MARK_MAST), so the diamond 11 m up reads as the box's, not as floating.
+  At 6 m the diamond itself is above the frame in both: that is the beacon's height, not the glyph.
+- `07-lead-behind-you-main-left-after-right.jpg`: the lead relay 40 m behind you. Main shows one chevron at the right edge; now it is doubled while the lead is behind you, so a player who walked past the first relay is told plainly to turn.
+- `08-exposed-first-leg-cable-collars-main-left-after-right.jpg`, exposed's first leg (route frames 3 and 6, the road's bend and the meadow).
+  The cable's pale collars now return the eye's light as the kerb's cat's eyes do, so the lead's run across the meadow shows as a dotted line ahead out to 32 m. Nothing new is lit: the collars were there.
+  The meadow away from a cable is still black.
+- Measured (`tools/look/door-minute.ts`, near-black share of the first minute's walk, main 7f5a4b98 / this branch before the collars): sprawling 75.9 / 75.9 %, exposed 74.3 / 74.1 %, compact 80.0 / 79.9 %. The marks are a handful of pixels and do not move this number; the frames are the proof.
