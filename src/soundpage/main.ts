@@ -3,7 +3,7 @@
  * linked from nowhere in the game, like the look pages. `window.__render` renders any of them offline
  * for the sound tool (tools/sound/render.ts).
  */
-import { LISTEN_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
+import { LISTEN_FIRST, MEASURES, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 
 export interface RenderSpec {
@@ -32,7 +32,7 @@ function timelineOf(spec: Pick<RenderSpec, 'sample' | 'scene' | 'part' | 'timeli
     return make()
   }
   if (spec.scene) {
-    const make = SCENES[spec.scene]
+    const make = SCENES[spec.scene] ?? MEASURES[spec.scene]
     if (!make) throw new Error(`no scene ${spec.scene}: ${Object.keys(SCENES).join(', ')}`)
     return make()
   }
