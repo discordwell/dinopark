@@ -40,33 +40,23 @@ export function stationState(level: BreachLevel, relaysOn: readonly boolean[], c
 }
 
 /**
- * r77, R87: the relay still off whose box is within use range and in front of you (within
- * `PLAYER.useFacingDegrees` of where you look), if any. The rules' hold and the screen's prompt both ask this.
+ * r77, R95(b): the relay still off whose case is within use range, the nearest if two are, whatever way
+ * you or the box face (the fifth stranger, 2026-12-18: "A's box asked HOLD E only from beside its leg;
+ * walked into, it asked nothing"). The rules' hold and the screen's prompt both ask this.
  */
 export function relayInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>): LevelRelay | null {
   return boxInReach(level, b.player, (r) => !b.relaysOn[r.id])
 }
 
-/** R95(d): a relay already on whose box is in reach as `relayInReach` has it, if any. */
+/** R95(d): a relay already on whose case is in reach as `relayInReach` has it, if any. */
 export function relayOnInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>): LevelRelay | null {
   return boxInReach(level, b.player, (r) => b.relaysOn[r.id] === true)
 }
 
-function boxInReach(level: BreachLevel, player: Pick<BreachState['player'], 'at' | 'yaw'>, which: (r: LevelRelay) => boolean): LevelRelay | null {
-  const { at, yaw } = player
-  const limit = (PLAYER.useFacingDegrees * Math.PI) / 180
-  return (
-    level.relays.find((r) => {
-      if (!which(r)) return false
-      const box = r.box
-      const gap = distance(at, box)
-      if (gap > PLAYER.useRangeMetres) return false
-      if (gap < 1e-6) return true
-      const toBox = Math.atan2(-(box.x - at.x), -(box.z - at.z))
-      const off = Math.abs(Math.atan2(Math.sin(toBox - yaw), Math.cos(toBox - yaw)))
-      return off <= limit + 1e-9
-    }) ?? null
-  )
+/** Reach is from the box's point; the case (LEVEL_WORLD.relayCaseRadius) keeps you well inside it. */
+function boxInReach(level: BreachLevel, player: Pick<BreachState['player'], 'at'>, which: (r: LevelRelay) => boolean): LevelRelay | null {
+  const gap = (r: LevelRelay): number => distance(player.at, r.box)
+  return [...level.relays].filter((r) => which(r) && gap(r) <= PLAYER.useRangeMetres + 1e-9).sort((x, y) => gap(x) - gap(y) || x.id - y.id)[0] ?? null
 }
 
 /** r77, R95(a): the seconds of held use that turn a relay on: the lead relay's are short. */
