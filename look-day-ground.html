@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Caldera Reserve · The island</title>
+  <style>
+    body { margin:0; overflow:hidden; font:16px system-ui,sans-serif; color:#1d1d1b; background:#123849 }
+    canvas { display:block }
+    .overlay { position:fixed; inset:0; pointer-events:none }
+    .overlay > * { pointer-events:auto }
+  </style>
+  <style id="gallery-css">
+    main { height:100dvh; display:grid; grid-template-rows:auto 1fr auto; background:#0b2b3b; color:#fff5d5 }
+    main[hidden], [hidden] { display:none }
+    header, footer, nav { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center }
+    header,footer { background:#123849; padding:12px 3vw }
+    header { border-top:4px solid #ffb928 }
+    h1 { font-size:17px; margin:0 auto 0 0; font-weight:800 }
+    h1 small { color:#80e1ca; margin-right:.7rem; font-size:.67em; letter-spacing:.16em }
+    button,select,a { background:#0b2b3b; border:1px solid #48707b; border-radius:6px; padding:7px 11px; color:inherit; font:600 14px system-ui; cursor:pointer; text-decoration:none }
+    button:hover,a:hover,select:hover { border-color:#ffe2ad }
+    select { max-width:92vw; background:#fff5d5; color:#123849 }
+    button[aria-pressed=true] { color:#123849; background:#ffb928; border-color:#ffb928 }
+    #counter { min-width:4.2rem; text-align:center; font:600 13px system-ui; font-variant-numeric:tabular-nums }
+    #stage { container-type:size; min-height:0; position:relative; display:grid; place-items:center }
+    #print { position:absolute; aspect-ratio:var(--ratio); width:min(100cqw, calc(100cqh * var(--ratio))); touch-action:none }
+    #print img { position:absolute; inset:0; width:100%; height:100%; user-select:none; object-fit:contain; pointer-events:none }
+    #print.night img { image-rendering:pixelated }
+    #print input { width:100%; margin:0; height:100%; position:absolute; inset:0; opacity:0; cursor:ew-resize }
+    #print:focus-within { outline:2px solid #ffb928 }
+    #divider { height:100%; width:2px; position:absolute; top:0; background:white; box-shadow:0 0 4px #123849; pointer-events:none }
+    #divider::before { content:"↔"; text-align:center; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); padding:3px 8px; background:#ffb928; color:#123849; border:2px solid white; border-radius:30px; font-weight:bold }
+    footer { font-size:13px; color:#f3edcc }
+    footer span { flex:1; min-width:220px }
+    @media(max-width:720px){header,footer {padding:6px 2vw} h1 {display:none} footer span {font-size:11px} }
+  </style>
+</head>
+<body>
+  <main hidden>
+    <header>
+      <h1><small>CALDERA RESERVE</small>The island</h1>
+      <nav aria-label="Photographs">
+        <button id="prev" aria-label="Previous photograph">←</button>
+        <select aria-label="View"></select>
+        <button id="next" aria-label="Next photograph">→</button>
+        <span id="counter"></span>
+      </nav>
+      <nav id="modes" aria-label="Compare">
+        <button id="before">Before</button><button id="split">Split</button><button id="after">After</button>
+      </nav>
+    </header>
+    <section id="stage">
+      <div id="print">
+        <img id="new" alt="" /><img id="old" alt="" />
+        <div id="divider"></div>
+        <input type="range" aria-label="Share of photograph showing the control" value="50" />
+      </div>
+    </section>
+    <footer>
+      <span id="note"></span>
+      <a id="full">Full size ↗</a>
+      <a id="quarters">Quarter size ↗</a>
+    </footer>
+  </main>
+  <script type="module" src="./src/lookspage/day-ground/main.ts"></script>
+</body>
+</html>

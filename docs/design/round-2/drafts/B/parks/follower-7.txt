@@ -1,0 +1,29 @@
+follower, seed 7: value $275M, attack at 27.2 min
+|        :H                    |
+|~~~~~~~~:~~~~                 |
+|~ccc    :   ~~~~              |
+| cccddd :      ~~    ~=~~   ~~|
+| cccddd##rrr    ~~~~~~  ~~~~~~|
+|  ##ddd##rrr ddd      TTTTggg |
+|  ##.ccc.rrr dddTTTT  TTTTggg |
+|rrr .ccc...##dddTTTT""TTTTggg |
+|rrr .cccccc##.  TTTT^CTTTT##  |
+|rrr .   ccc  .  TTTT^.....##  |
+|   ^s:::ccc  .....##^.    SSSS|
+|   ^   ::::::.    ##^.    SSSS|
+|   ^   .ggg  .  DDDD^.""" SSSS|
+|   ^  ##ggg  .  DDDD^.""" SSSS|
+|  "^" ##ggg  .  DDDD^."""     |
+|  "^rrrXXXX  .  DDDD..        |
+|  "^rrrXXXX  .     ..::A      |
+|    rrrXXXX  .......          |
+|       XXXX   VV VV           |
+|              VV VV           |
+# plaza  . guest path  : service road  s station  A armoury  C command center  H shelter  V visitor center, lab  ~ river  = bridge  ^ ridge  " forest
+r raptor  c compy  d dilophosaurus  g gallimimus  S stegosaurus  T triceratops  D diplodocus  X tyrannosaur
+plaza at 11,7: raptor, compy, dilo -> Small + Hunter
+plaza at 7,4: raptor, dilo, compy -> Small + Hunter
+plaza at 18,10: diplo, trike -> no theme
+plaza at 26,8: stego, galli, trike -> Gentle
+plaza at 2,5: dilo, raptor, compy -> Small + Hunter
+plaza at 6,13: rex, galli, raptor -> Cretaceous

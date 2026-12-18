@@ -1,3 +1,104 @@
+# The second stranger's two parks, played again (round eight)
+
+The same seed-2 parks (`s2-thrill-ipo.json`, `s2-careful-ipo.json`), from the IPO card with real keys through `tools/look/walk.ts --blind`, map and frame only. Build: lane/look 1bd401f, then 20c5fbd from the thrill park's return to its first relay on (the rim fix below). The clock is the breach's (tick / 30). Frames are in `r8/`.
+
+## Counts beside round seven's
+
+| | careful r7 | careful r8 | thrill r7 | thrill r8 |
+|---|---|---|---|---|
+| catches in the opening | 0 | 0 | 0 | 0 |
+| first relay on, alive | relay 0 at 1:57 | the lead relay at about 0:58, 34 m from the map, under 10 s of E | relay 0 at 2:12 | the lead relay at about 0:50, 8 m from the map, under 10 s of E |
+| deaths on the way | 1 | 0 | 0 | 1, at about 1:55: hisses, then dead 5 s later, after I left the line to pass a stegosaurus (my script walked on through the hisses) |
+| first rifle | 4:05, 4 members | 2:02, 4 members | 2:44, 3 members | 2:55, 3 members |
+| the strongpoint's door | 5:53 | 4:56, the step saves. Three members died in a fight where I ran off the line through the claws (2:20) | 7:59 | 7:51, about 7 m short of the step (the save comes within about 3 m); one white lamp and five red on the door |
+| needs a stranger lacks | 4 | 2 episodes, 5 prints and a collider listing (below) | 5 | 2 episodes, 12 prints (below) |
+
+## Where I used what a stranger does not have
+
+Thrill:
+1. At 4:11 I printed the route and the positions (`.audit/route.ts`, `.audit/where.ts`). I had walked from the station back to the relay I had already woken, because the circle's rim drew a woken relay as the same solid blot as one still to wake. Fixed (20c5fbd, `rimStops`, regression test). The print also showed that leg two goes north and east round the packs.
+2. From 5:49 to the door I printed my bearing to the strongpoint and its step eleven times. A glass tunnel lay across the way with no way through that I could see, the field south of it was black (`r8/14-thrill-black-field-south-of-the-tunnel.png`), and I turned the wrong way twice on my own (my slips, not the frame's).
+
+Careful:
+1. At 4:02 I printed the strongpoint's door step: I had run into the visitor centre through its door gap and could not get out. From inside, the building is not drawn, so the frame showed an open paved walk to the strongpoint's lit door that I could not walk down (`r8/17-careful-inside-the-visitor-centre.png`).
+2. I listed the colliders round me to learn why, and walked out by the walls I found (four more prints of the step).
+
+## What a stranger meets from the map to the strongpoint's door
+
+1. The map lies at the door. Raised, its circle opens on you: the red dot with its needle, the blot of the first relay a few metres off, the line on to the station's ring and the double ring (`r8/05-thrill-map-at-pickup.png`).
+2. Turn until the needle lies on the blot (`r8/06-thrill-map-needle-on-the-blot.png`). In both parks the relay is the stacked red pair straight ahead.
+3. HOLD E at the box (`r8/07-thrill-relay-hold-e.png`). The lead relay wakes in under 10 s; its lamp goes white, and on the map the blot gives way to a navy tick.
+4. The line to the station's ring: a white pair stands over the dark ahead (`r8/08-thrill-walk-stegosaurus-hands-up.png`). The hands come up when an animal is near, and go down when nothing is.
+5. Walking into the station gives the rifle, the flare and the members, with the save (`r8/10-thrill-station-armed.png`).
+6. The line to the double ring bends round claw marks where the packs lie. Leaving it cost me three members in the careful park (`r8/11-careful-animal-warning-members-lost.png`).
+7. The pens on the way are their exhibits now: rocks, conifers, palms and a rock arch where the plain floor was (`r8/09-thrill-pen-diplodocus-exhibit.png`, `r8/pens-before-left-after-right.png`).
+8. Between landmarks the field is still black but for red dashes (step 3, below).
+9. The strongpoint shows its ring of red deck lamps from about 80 m, and its door's ^H^, bar and row of relay lamps from about 40 m (`r8/12-thrill-strongpoint-door.png`, `r8/13-careful-strongpoint-door.png`).
+10. At the careful door the step saves within about 3 m of the doors. At the thrill door I stopped about 7 m short, where the bar and lamps already fill the frame, and heard neither the save nor the clunk.
+
+## Step 3: the black field, counted
+
+`node tools/look/route-frames.ts <state> <out>`, a frame every 20 m along the map's line, over `r8-t4` (thrill) and `r8-c2` (careful), counting frames with under 40 lit pixels and under 2000 shape pixels that are not red. Before is 5b9d639 (round eight before the exhibits); after is 1bd401f.
+
+| | before | after |
+|---|---|---|
+| thrill, by the count | 8 of 44 | 7 of 44 |
+| careful, by the count | 0 of 24 | 0 of 24 |
+| careful, by eye (frames 002 to 005, the first leg west) | 4 near black | 4 near black |
+
+The exhibits light one thrill frame. Cat's eyes on pen fences gave nothing: every pen in both seed-2 parks is loose by the breach, so no fence stands. A skyline that stays black against the mist needs the stock's fog (asked of art, 03:45Z). Not done.
+
+## Still wrong
+
+- The navy tick on a woken relay is shaped like an arrow and reads as a second needle beside the red one (`r8/15-thrill-done-tick-reads-as-a-second-needle.png`, `r8/16-thrill-back-at-the-woken-relay.png`). After the play a woken relay's blot became a hollow ring (`r8/19-woken-relay-hollow.png`), so solid means still to wake; a hollow relay ring is now close to a station's ring, and the tick still looks like an arrow.
+- In the careful park the lead relay's enlarged mark floated a few metres beside the relay's post, not on it.
+- Buildings you can walk into are not drawn from inside, so a stranger inside one sees a way out that is not there. The gameplay lane says the walk-in was never meant: lane/gameplay d651b88 shuts the visitor centre at night with no door gap (not on main yet). The night must then show it as a shut building with no doorway.
+- The thrill walk south of the glass tunnel made about 2 m/s with the run key held. That is the rules: meadow ground walks at 0.7 of the paving's pace, and the sprint is spent after 6 s.
+
+## The night's light (R102), hooked up
+
+Astra's packet "Night light R102" (docs/art/looks/brochure.md), wired after main's 4ba0ceb. Before is b672ff6 (main merged, nothing hooked up). After is c4f07ee.
+
+- The print rounds each level to the nearest step; the second full-frame Bayer threshold is gone.
+- The held map paints on a 192 x 122 sheet with smoothing off and a nearest filter. The thin route still reads at the held pose (`r8/20-map-sheet-before-left-after-right.png`).
+- The flare in your hand is a light at its tip, kept ahead of every other light but the brief ones, in a throw only until it leaves the hand. The opening's room and tunnel are `interior` for the stock.
+- A lit stand-in outside keeps its own colour soured green; the copier's grey only inside. The fog fades the surface, the glow and the edge come next, and the moving horizon comes in over the fog's last metres.
+- The hand-lamp mark sits on the unpowered station's own torch light (turned with the station, walked by its 5 s clip) and fades in over 11 to 22 m.
+- Battery-lit banners on dead posts wherever the walk runs more than 16 m from a pool at the night's start (every relay off), one within 8 m of each turn, junction and tunnel mouth, each torch dipping for 0.12 s every 5 s. 107 posts in the thrill park, 43 in the careful one; no point of either walk is left more than 8 m along it from a pool (`node .audit/banner-gaps.ts`).
+
+### The judge's five outdoor places, beside Astra's photographs
+
+Neither seed-2 park has a live electric fence (every pen is loose by the breach), so "wire" became a broken pen gate. I set no eye at an ice-cream stall (the kiosks come from the day's walk life, laid in the renderer, which my eye list does not see), so "ices" became a turn of the walk. Eyes over the careful park's `r8-c2` (`.audit/r8/five.sh`). Near-black is Astra's measure (bytes under 35 of the 3 x 3 mean at 320 x 180); on her own PNGs it gives her numbers exactly. Frames: `r8/21-five-places-before-after-astra.png` (each row: before, after, her photograph).
+
+| place | game before | game after | Astra after |
+|---|---:|---:|---:|
+| gate | 79.7% | 79.7% | 66.9% |
+| between pools | 84.8% | 85.5% | 65.7% |
+| outside | 79.7% | 78.9% | 72.1% |
+| wire (a broken gate here) | 71.2% | 71.6% | 60.2% |
+| a turn (for ices) | 87.8% | 88.0% | 65.9% |
+
+Where the game falls short of the photographs, plainly:
+- The banners stand and read as posts with a banner, but their torch pools (3.5 m reach from 3 m up) light under 2 m of ground and do not show from the next post. Between pools stays as black as before.
+- The hands are down when nothing is near (step 5), so the held flare's red pool is absent from every one of these frames. Astra's wire, between and turn photographs all carry it.
+- The photographs' paving, palms and dropped belongings read under a lit lantern; in the game the walk lamps are dead at the night's start, so the paving reads only in the eye's own pool. The day's dropped belongings are laid (walkNight.ts) but none lay inside these five frames.
+- The banner survey counts gates and stations as pools, not the walk's ice-cream kiosks (they are laid in the renderer, after the survey), so a stall may get a banner beside it.
+- The gate is the best match: numbered piers, open leaves and the exhibit sign read in both.
+
+### Frame time
+
+`.audit/r8/worst.sh`: `node tools/look/frames.ts --time 10` (ten draws with a one-pixel read back after each), before and after alternated twice, on this machine's SwiftShader with other lanes at work. Milliseconds per frame, round 1 / round 2:
+
+| view | before | after |
+|---|---|---|
+| r8-t2 (the most triangles: 54,621, 44 calls) | 318 / 290 | 307 / 400 |
+| wire, the broken gate (the slowest before) | 415 / 271 | 461 / 228 |
+| a turn | 302 / 194 | 235 / 252 |
+
+Calls and triangles are the same but for the banner posts (one to two more calls, 310 to 620 more triangles where posts stand). The spread between rounds (up to 190 ms on one view) is larger than any difference between before and after, so I read no change.
+
+The map sheet at the held pose: `r8/20-map-sheet-before-left-after-right.png`. The route, rings and claws still read on the coarser sheet. The needle inside the circle is harder to make out than before.
+
 # The second stranger's two parks, played again (round seven)
 
 The same seed-2 parks as round six (`s2-thrill-ipo.json`, `s2-careful-ipo.json`), from the IPO card with real keys through `tools/look/walk.ts --blind`, map and frame only. Build: lane/look 847d1db (round seven steps 1 to 5, carrying main 9fb1768). The clock is the breach's (tick / 30). Frames are in `r7/`.

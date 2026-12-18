@@ -1,8 +1,18 @@
 # Status
 
-Updated 2026-12-18T05:55Z by the coordinator.
+Updated 2026-12-18T06:30Z by the coordinator.
 
-**For testing the second half without building a park:** a test page at `https://dinopark.discordwell.com/test/` is being built now and is **not live yet** (first of four parts expected within the next builds; this line will say when). It will list links that start the attack at once on three prebuilt parks (with and without the opening scene), a way to trigger the attack early in your own park, and the same parks loadable into the builder. Nothing in the game links to it.
+**To play the second half without building a park: https://dinopark.discordwell.com/test/** (live since 2026-12-18T06:30Z; nothing in the game links to it, and a plain visit shows none of it). The page lists every link and the night's keys. In short:
+
+- **The attack at once on a prebuilt park:** [compact](https://dinopark.discordwell.com/?park=compact&attack=1), [sprawling](https://dinopark.discordwell.com/?park=sprawling&attack=1), [exposed](https://dinopark.discordwell.com/?park=exposed&attack=1) (badly defended). Each opens paused on the opening scene: click the view to start.
+- **The same, skipping the opening and starting at the door:** `?park=compact&attack=door` (and `sprawling`, `exposed`).
+- **A prebuilt park in the builder, to change and then attack:** `?park=compact` (and the others), then press **B** (Shift+B starts at the door).
+- **The attack early in your own park:** `?attack=key`, play as usual, press **B** at any moment.
+- None of these writes over the run saved in your browser.
+
+What I checked myself in the built page with real keys: the compact link through the claw, the tunnel, shutting the door and out to the bite. The builder lane's tool played all six park links to the map in the hands; its frames for the builder links and the B key come with its next commit. Two strangers start playing the three parks through these links now and report where they were bored, lost or never afraid.
+
+**The builder's new core (`docs/design/04-builder-core.md`, Addendum 7) starts now**, rules and scripted players first; the builder on the site stays the old one until the first two rounds of the new one are playable.
 
 ## What you said on 2026-12-18, and what changed within the hour
 
@@ -15,7 +25,7 @@ Updated 2026-12-18T05:55Z by the coordinator.
 
 ## Live
 
-**https://dinopark.discordwell.com serves `main` at `86ce773e`**, published 2026-12-18T05:50Z. `/version.txt` there shows what is live. New in this build and the ones before it (written before your note of 05:30Z; where a bullet below promises builder work, the hold above wins):
+**https://dinopark.discordwell.com serves `main` at `bb01cf0b`**, published 2026-12-18T06:30Z. New in this one: the test door above; nobody of your detail is drawn following you (you see one only when he takes a hit for you); the opening's bite, the hit and the claw staged as drawn; the night's light hooked up (colour where light falls, battery lamps along the walk); a round's money moves the value by exactly that sum. In the build before it (06:21Z): the island's ground, redrawn (five flat soil colours with small prints where the blurred patches were, faceted trees in groves, cut cliffs, a river with banks, three landmarks on the coast); you see it from the first screen. In the build before it (06:08Z): an animal that looks at you at night shows a pair of eyes and backs off the lens before it charges, and the builder's numbers and hand read plainer ("Safer +$35.8M", "1 cell from the command center"). Drawn in this one but not yet placed in the game: the daytime escape (a loose animal in its alarm ring, guests running; `/look-day-loose.html`) and the night's landmarks (numbered gate piers, a relay's diamond beacon, the strongpoint's lit H from every side; `/look-night-read.html`). `/version.txt` there shows what is live. New in this build and the ones before it (written before your note of 05:30Z; where a bullet below promises builder work, the hold above wins):
 
 - **The game has sound (new; please listen, I cannot).** Until today every sound was a placeholder beep. Now everything is synthesised in the browser, with no audio files: by day birds, a breeze, a crowd that grows with your guests, far calls from your animals, a till, and a small waltz that gains instruments as the park grows; at the claw the waltz stops dead in the middle of a bar; at night wind and crickets that go quiet when something that hunts is near, the park's chime heard once, broken, and each animal in the voice you heard from safety by day. One speaker icon, bottom right, mutes it. No agent here can hear: everything was tuned by meter ([`docs/proof/sound/`](docs/proof/sound/README.md)). The first things I would ask your ears: is the waltz pleasant after ten minutes, does the crowd sound like people, can you hear the night on your speakers. Every sound can be played alone at **https://dinopark.discordwell.com/sounds.html** (the game does not link to it).
 - **The park is an island now, and the walks are dressed (new, live).** Caldera Reserve sits in a turquoise lagoon with beaches and a road in over the water; the old dark surround is gone. The view opens on the park's own outline and follows it as you build (in the middle of Series A the park was 15% of the frame and is now 43%). The lawn is a meadow with flowers, the river has curved banks and moving shallows, guests wear bright holiday clothes, and the walks have stalls, flags that swing, parasols, flowerbeds, bins and benches with things left on them. The console names every animal that got out after the day's report, a loose animal stands beside its own fence with its tag over it, and the wrench says "Weak post mended".
@@ -122,7 +132,7 @@ Earlier decisions that still stand: the mechanics base and what I ruled into it 
 ## What exists and still holds
 
 - The whole game plays from the first screen to an ending card, in a browser and in Node. `pnpm play:node batch all 1 60 4` plays 60 seeds with three scripted personas and two skill profiles; every breach ends.
-- 1216 tests pass (the suite runs in two projects now, the rules loaded natively: 16 minutes on this loaded machine where it took 24). `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
+- 1289 tests pass (the suite runs in two projects now, the rules loaded natively: 16 minutes on this loaded machine where it took 24). `pnpm play:headless` plays a whole run in a real browser again, by clicks and keys, for every scripted player. `pnpm check:clean-clone` proves install, build and test from a fresh clone.
 - A real browser was checked with real clicks, keys and touch events: click to look, pause on Esc, one draw per frame, loading and missing-WebGL lines, touch controls. A run is saved in the browser and survives a reload; a change to the rules discards older saves cleanly.
 - `pnpm proof:shapes` builds a linear and a sprawling park and photographs both ([`docs/proof/shapes/`](docs/proof/shapes/README.md)). From above and on the map they differ plainly; at eye level they did not, and that question now belongs to the new breach look.
 - The last full scripted browser run (`pnpm play:headless`) passed on `eb78f6f`. A later run timed out on its own 45-minute limit at move 1200 of 1312 with the game healthy; it will be rebuilt around the new opening.

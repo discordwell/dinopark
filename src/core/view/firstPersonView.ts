@@ -15,7 +15,7 @@ import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { CABLE, EYES, FEEDING, FOOTFALLS, HAND_LAMP, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
-import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
+import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
@@ -26,7 +26,7 @@ import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './builderView.ts'
-import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
+import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { soundsFor } from './sounds.ts'
 import { nightFacts } from '../breach/ending.ts'
@@ -423,6 +423,11 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     out.push(entity(`hatch:lab:${t.pen}`, 'tunnel.keeper.hatch', on(centreOf(t.labDoor, m)), { clip }))
   }
 
+  // R102: battery-lit banners where the walk would run dark at the night's start (every relay off): a
+  // gate's beacons or a station that is not dark count as a pool.
+  const pools = [...out.filter((e) => e.asset === 'gate.pen').map((e) => e.at), ...level.stations.filter((s) => !s.dark).map((s) => centreOf(s.cell, m))]
+  out.push(...bannerPosts(level, park, pools).posts)
+
   // R51: the command center is the opening's set; nothing of the park stands inside it.
   const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
@@ -432,7 +437,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, pens, ...(plan ? { plan } : {}) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, pens, animals: level.animals, ...(plan ? { plan } : {}) }
 }
 
 /**
@@ -667,6 +672,27 @@ function hitSecondsAgo(b: BreachState): number | null {
   if (!hit) return null
   const ago = (b.tick - hit.tick) / TICK_HZ
   return ago <= LOOK.hitShowSeconds ? ago : null
+}
+
+/**
+ * art/night-life: the member falling for you now (the last hit, lethal, within its window) and the
+ * animal whose blow it was. The rules keep no attacker on the hit, so it is told from what lies
+ * there: the leaper a member kills lands dead within reach of where you stand, the nearest such.
+ * Gameplay is asked for the hit's `by`; a large animal's blow is not told yet (null).
+ */
+function interceptOf(b: BreachState): FirstPersonView['intercept'] | null {
+  const hit = lastHit(b)
+  const ago = hitSecondsAgo(b)
+  if (!hit || ago === null || hit.takenBy === 'player' || !hit.died) return null
+  const reach = REACH.fodderMetres + FODDER.leapSpeed / TICK_HZ
+  let by: string | null = null
+  let best = reach
+  for (const a of b.actors) {
+    if (a.mode !== 'dead' || (a.pack === null && a.kind !== 'compy')) continue
+    const gap = Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z)
+    if (gap <= best) [best, by] = [gap, `actor:${a.id}`]
+  }
+  return { member: `member:${hit.takenBy}`, by }
 }
 
 const nameOf = (park: ParkState, id: MemberId): string => park.detail.find((d) => d.id === id)?.name ?? `Member ${id}`
@@ -1109,7 +1135,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const large = hit.cause.kind === 'headline' || hit.cause.kind === 'fence' || hit.cause.kind === 'stun'
     // R77: the one who steps in at the first break falls where the rules put them, and lies there after.
     const steppedAt = b.companion.fallOn?.member === hit.takenBy ? on(b.companion.fallOn.at) : null
-    entities.push(entity(`member:${hit.takenBy}`, 'person.detail', steppedAt ?? ahead(LOOK.memberAhead, 0), {
+    // art/night-life: one who dies for you steps in COMPANION.stepInMetres in front of you, as at the first break.
+    entities.push(entity(`member:${hit.takenBy}`, 'person.detail', steppedAt ?? ahead(hit.died ? COMPANION.stepInMetres : LOOK.memberAhead, 0), {
       facing: facingOfYaw(b.player.yaw + Math.PI),
       clip: hit.died ? 'death' : large ? 'tackle' : 'fire',
       clipTime: ago,
@@ -1263,6 +1290,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // R80: the animal whose hit killed you, by the key it is drawn under.
   const fatal = happened.findLast((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
   const killedBy = fatal?.kind === 'hit' ? (fatal.by === 'headline' ? 'headline' : `actor:${fatal.by}`) : undefined
+  const intercept = interceptOf(b)
   const hud: HudView = {
     // R53: no rifle and no count of rounds until the first station gives it.
     rounds: b.armed ? b.rounds : 0,
@@ -1299,6 +1327,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     ...(killedBy === undefined ? {} : { killedBy }),
+    ...(intercept === null ? {} : { intercept }),
     ...refusedOf(act, happened),
   }
 }

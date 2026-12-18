@@ -1,0 +1,27 @@
+optimiser, seed 7: value $348M, attack at 13.3 min
+|       H:                     |
+|~~~~~~~~:~~~~                 |
+|~ggg    ::::~~~~              |
+| ggg       :   ~~    ~=~~   ~~|
+| ggg       :ddd ~~~~~~  ~~~~~~|
+|   ##      :ddd SSSS          |
+|   ##....  :dddCSSSS          |
+| rrrXXXX.  :  ##SSSS""        |
+| rrrXXXXA::...##SSSS^"        |
+| rrrXXXX   .rrrccc "^"        |
+|   ^XXXX   .rrrccc  ^         |
+|   ^ DDDD  .rrrccc  ^         |
+|   ^ DDDD.....##    ^ """     |
+|   ^ DDDD.SSSS##    ^ """     |
+|  "^"DDDD.SSSS.ddd  ^ """     |
+|  "^TTTT##SSSS.ddd            |
+|  "^TTTT##SSSS.ddd            |
+|    TTTTccc  .......          |
+|    TTTTccc   VV VV           |
+|        ccc   VV VV           |
+# plaza  . guest path  : service road  s station  A armoury  C command center  H shelter  V visitor center, lab  ~ river  = bridge  ^ ridge  " forest
+r raptor  c compy  d dilophosaurus  g gallimimus  S stegosaurus  T triceratops  D diplodocus  X tyrannosaur
+plaza at 14,12: raptor, compy, dilo, stego -> Small + Hunter + Jurassic
+plaza at 14,7: raptor, compy, dilo, stego -> Small + Hunter + Jurassic
+plaza at 8,15: stego, diplo, trike, compy -> Jurassic + Giant + Gentle
+plaza at 3,5: rex, galli, raptor -> Cretaceous
