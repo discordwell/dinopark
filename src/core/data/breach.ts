@@ -204,6 +204,11 @@ export const HOLDS = {
    */
   relaySeconds: 45,
   /**
+   * R95(a) (2026-12-17): "its hold is short, about ten seconds": the lead relay's, the route's first,
+   * seen from where the map is picked up. Later relays keep `relaySeconds`.
+   */
+  leadSeconds: 10,
+  /**
    * R87 (2026-12-17): "Letting go keeps what was held; it runs down slowly, not at once." Seconds of a
    * relay's progress lost for each second nobody holds it (a 20 s hold is gone in 400 s). (Tried 0.2:
    * a player walking off the companion clock at a watched relay, hold 2.5 s and step off 4.5, lost

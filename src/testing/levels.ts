@@ -43,12 +43,13 @@ export function corridorLevel(): BreachLevel {
     door: cell(6, 10),
     bunker: cell(5, 10),
     strongpoint: cell(15, 10),
+    strongpointStep: cell(14, 10),
     lab: cell(20, 15),
     headline: { pen: headlinePen, species: 'tyrannosaurus', alpha: false, strength: 3 },
     animals: [{ pen: headlinePen, species: 'tyrannosaurus', state: 'headline', cause: { kind: 'headline' }, cells: penSquare }],
     territories: [],
     tunnels: [],
-    relays: [{ id: relayId(0), cell: cell(12, 10), view: viewId(0), pen: headlinePen, kind: 'exhibit', lamps: tour }],
+    relays: [{ id: relayId(0), cell: cell(12, 10), view: viewId(0), pen: headlinePen, kind: 'exhibit', box: cellCentreWorld(cell(12, 10), m), lamps: tour }],
     tour: { waypoints: [{ station }, { relay: relayId(0) }], cells: tour },
     packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
     strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
@@ -70,7 +71,10 @@ export function corridorLevel(): BreachLevel {
       colliders: [],
       navCellSize: 1,
       agentRadius: 0.4,
-      safeZones: [{ kind: 'station', cell: station, bounds: { min: stationCorner, max: { x: stationCorner.x + m, z: stationCorner.z + m } } }],
+      safeZones: [
+        { kind: 'station', cell: station, bounds: { min: stationCorner, max: { x: stationCorner.x + m, z: stationCorner.z + m } } },
+        { kind: 'strongpoint', cell: cell(15, 10), bounds: { min: { x: 15 * m, z: 10 * m }, max: { x: 16 * m, z: 11 * m } } },
+      ],
       groundSpeed: groundSpeedOf({ views: [], stations: [station] }, grid),
     },
     // Facing the door, east: yaw 0 faces -z and a positive yaw turns left (vec2.forward).
@@ -98,7 +102,7 @@ export function corridorWithAnimal(species: SpeciesId, state: 'loose' | 'held'):
     packs: [],
     animals: [...level.animals, { pen, species, state, cause: { kind: 'fence', pen }, cells: penSquare }],
     territories: state === 'loose' ? [{ pen, cells: territory }] : [],
-    relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen, kind: 'exhibit', lamps: [] }],
+    relays: [...level.relays, { id: relayId(1), cell: cell(19, 13), view: viewId(1), pen, kind: 'exhibit', box: cellCentreWorld(cell(19, 13), CELL_WORLD_METRES), lamps: [] }],
   }
 }
 

@@ -359,6 +359,15 @@ export const MAP_FACE = {
   pulseGrow: 2.5,
   /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
   relayMark: 1.3,
+  /**
+   * Round eight: where the man's line bends round a pack, three claw strokes `clawCells` notes tall at the pack;
+   * a relay on and a station woken get a tick `tickCells` notes wide, `tickGap` notes off the mark.
+   */
+  clawCells: 1.6,
+  /** The claw strokes' width, a share of the route's, so three read apart at the whole map's size. */
+  clawLine: 0.45,
+  tickCells: 1,
+  tickGap: 0.3,
   /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
   rimShare: 0.6,
   circleShare: 0.3,
@@ -367,7 +376,13 @@ export const MAP_FACE = {
    * R56, the second stranger's night: the circle always shows this many site cells round you, one
    * zoom every time it opens; the rules' closing circle says only when it shows.
    */
-  circleCells: 3,
+  circleCells: 1.5,
+  /**
+   * Round eight: in the circle the relay's blot is the use range (PLAYER.useRangeMetres) at the circle's
+   * scale, so your dot reaches it when the relay is in reach; at the whole map's size it spanned 30 m
+   * of the circle and the dot sat on it 42 m out (round seven).
+   */
+  circleBlotMetres: 3,
   /**
    * 2026-12-17, the owner's words: "pick up a map that looks a lot like a zoomed out isometric view of
    * your park". The paper is the builder's isometric picture, the diamond the player built the park
@@ -376,15 +391,14 @@ export const MAP_FACE = {
    */
   northUp: false,
   /**
-   * You: a dot where you stand and a wedge about the way you face as the paper's own projection draws
-   * it, `wedgeDegrees` wide on the paper, so the wide end is unmistakably the way you face, its middle is
-   * that way, and a turn of the head is a turn of the wedge. Its length is this share of the circle's
-   * radius; before the circle it is `wedgeOpenPixels` long on the whole map.
+   * You: a dot where you stand and a needle from it the way you face as the paper's own projection
+   * draws it, `needleWidth` of its length wide at the dot and pointed at its far end. Its length is
+   * `wedgeShare` of the circle's radius; before the circle it is `wedgeOpenPixels` long on the whole map.
    */
   wedgeShare: 0.5,
   /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
   wedgeOpenPixels: 46,
-  wedgeDegrees: 44,
+  needleWidth: 0.44,
   /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.55,
   wedgeLine: 3,

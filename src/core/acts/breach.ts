@@ -3,7 +3,7 @@
  * the rifle and flares, stations, relays, the detail as lives, reloads, the strongpoint and the
  * ending. The animals and the headline come from `stepAnimals` (unit `breach-animals`).
  */
-import type { ActorId, SiteCell } from '../../contract/ids.ts'
+import type { ActorId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, BreachSnapshot, BreachState, FirstPersonInput, Flare, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
@@ -13,7 +13,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { stepAnimals } from '../breach/animals/step.ts'
 import { endingCard } from '../breach/ending.ts'
 import { fedAt, playerDied, reload, resolveHits } from '../breach/hits.ts'
-import { doorOpen, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { stepParty, tickClock, waitOrCome } from '../breach/party.ts'
@@ -97,10 +97,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R19: the relay you hold use at. R87: the hold is quiet; the tick it comes on, it is loud
   const relay = input.use ? relayInReach(level, b) : null
-  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= HOLDS.relaySeconds ? relay.cell : null
+  const comesOn = relay !== null && (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS + HOLD_EPSILON >= holdSecondsOf(relay) ? relay.box : null
 
   // ---- R54: the loud acts of this tick
-  const noises = loudActs(level, player, shotFrom, flareThrown, comesOn)
+  const noises = loudActs(player, shotFrom, flareThrown, comesOn)
   b = { ...b, noises }
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -111,10 +111,15 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (!doorGrace && doorSince !== null) b = { ...b, doorSince: null }
 
   // ---- R62: use pressed at a station's door leaves the detail there or brings it out
-  if (input.use && !b.useHeld) b = waitOrCome(level, b, events)
+  if (input.use && !b.useHeld) {
+    const heard = events.length
+    b = waitOrCome(level, b, events)
+    // R95(d): nothing answers use with nothing.
+    if (events.length === heard) answerUse(level, b, events)
+  }
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door; its step saves
   if (barred && player.inside === null && player.underground === null) {
-    const step = (p: PlayerState): boolean => distance(nearestOfCell(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
+    const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
     if (input.use && !b.useHeld && step(player)) events.push({ kind: 'doorBarred' })
     // A step save never holds a hunt under way, or every reload would die in the same leap (seed 59).
     const hunted = b.attention.some((a) => a.state === 'hostile')
@@ -127,7 +132,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R55, R62: the party walks your trail; the companion clock
   const lit = litAt(level, b.relaysOn, player.at)
-  const walked = stepParty(b, player, distance(before.at, player.at) > 1e-9)
+  const walked = stepParty(b, player, distance(before.at, player.at) > 1e-9, relay !== null)
   const clock = tickClock(level, b, player, walked.party, lit)
   b = { ...b, ...walked, companion: clock.clock }
 
@@ -223,7 +228,7 @@ export function snapshotOf(b: BreachState): BreachSnapshot {
  * and (R87) a relay coming on (at the relay). Each carries as far as the truce table says. R63: a
  * station's door is quiet.
  */
-function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null, flare: Flare | null, relay: SiteCell | null): Noise[] {
+function loudActs(player: PlayerState, shotFrom: Vec2 | null, flare: Flare | null, relay: Vec2 | null): Noise[] {
   const out: Noise[] = []
   const noise = (kind: NoiseKind, at: Vec2): void => {
     out.push({ kind, at, cells: TRUCE.noise[kind].cells })
@@ -231,16 +236,42 @@ function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null
   if (shotFrom !== null) noise('shot', shotFrom)
   if (player.stance === 'sprint') noise('sprint', player.at)
   if (flare !== null) noise('flare', flare.at)
-  if (relay !== null) noise('relay', cellCentreWorld(relay, level.cellWorldMetres))
+  if (relay !== null) noise('relay', relay)
   return out
 }
 
+/** The relay a refuge waits for: a staffed station's `poweredBy`; none for one dark from the start or a closed command center. */
+const poweredBy = (level: BreachLevel, cell: SiteCell): RelayId | null => level.stations.find((s) => s.cell === cell)?.poweredBy ?? null
+
+/**
+ * R95(d): use pressed where nothing it can do happens is answered all the same: at a relay already on
+ * (`relayAlreadyOn`); inside a refuge with no power, or at its door (`stationDead`, with the relay it
+ * waits for); inside a lit station, whose rack you emptied coming in (`rackEmpty`). The strongpoint's
+ * barred door answers for itself (R90, `doorBarred`), and a station's door with your detail at it is R62's.
+ */
+function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): void {
+  const { player } = b
+  if (relayInReach(level, b) !== null) return
+  const on = relayOnInReach(level, b)
+  if (on !== null) return void events.push({ kind: 'relayAlreadyOn', relay: on.id })
+  const refuges = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door)]
+  const inside = player.inside !== null && refuges.includes(player.inside) ? player.inside : null
+  const at = inside ?? (player.underground === null ? refuges.find((c) => distance(nearestOfRefuge(level, c, player.at), player.at) <= PLAYER.useRangeMetres) : undefined) ?? null
+  if (at === null) return
+  if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: poweredBy(level, at) })
+  else if (inside !== null) events.push({ kind: 'rackEmpty', station: inside })
+}
+
 /** The nearest point of a cell to `at`: where you stand at its door. */
-function nearestOfCell(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
+/** Walls where the building is drawn: a refuge's own safe zone (the strongpoint's square, a dome's room) where it has one, else its cell. */
+function nearestOfRefuge(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
   const m = level.cellWorldMetres
-  const x0 = (cell % SITE.width) * m
-  const z0 = Math.floor(cell / SITE.width) * m
-  return { x: Math.min(x0 + m, Math.max(x0, at.x)), z: Math.min(z0 + m, Math.max(z0, at.z)) }
+  const zone = level.geometry.safeZones.find((z) => z.kind !== 'underground' && z.cell === cell)
+  const x0 = zone?.bounds.min.x ?? (cell % SITE.width) * m
+  const z0 = zone?.bounds.min.z ?? Math.floor(cell / SITE.width) * m
+  const x1 = zone?.bounds.max.x ?? x0 + m
+  const z1 = zone?.bounds.max.z ?? z0 + m
+  return { x: Math.min(x1, Math.max(x0, at.x)), z: Math.min(z1, Math.max(z0, at.z)) }
 }
 
 /**
@@ -280,6 +311,8 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   // R60: a dark station is a refuge that saves, with no one in it and nothing in its locker; so is a
   // command center you did not sit in (R39), and a staffed station before its relay's power (R74).
   if (refugeDark(level, b.relaysOn, station)) {
+    // R95(d) (proof's finding of 2026-12-17 20:09Z): it saves, and says it has no power.
+    events.push({ kind: 'stationDead', station, relay: poweredBy(level, station) })
     events.push({ kind: 'saved', at: station })
     return { ...b, save: { at: station, snapshot: snapshotOf(b) } }
   }
@@ -304,9 +337,9 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   return { ...next, save: { at: station, snapshot: snapshotOf(next) } }
 }
 
-/** The relay still off within use range of where you stand, or null. */
 /**
- * r77, R19: holding use at a relay adds to its progress; `HOLDS.relaySeconds` turn it on. R87: what
+ * r77, R19: holding use at a relay adds to its progress; `holdSecondsOf` it turn it on (R95(a): the
+ * lead relay's are short). R87: what
  * nobody holds runs down at `HOLDS.relayFadePerSecond`.
  */
 function holdRelay(level: BreachLevel, given: BreachState, relay: LevelRelay | null, events: GameEvent[]): BreachState {
@@ -317,9 +350,10 @@ function holdRelay(level: BreachLevel, given: BreachState, relay: LevelRelay | n
   const holdingRelay = b.holding !== null && 'relay' in b.holding.target
   if (!relay) return holdingRelay ? { ...b, holding: null } : b
   const seconds = (b.relayProgress[relay.id] ?? 0) + TICK_SECONDS
-  const relayProgress = b.relayProgress.map((s, id) => (id === relay.id ? Math.min(seconds, HOLDS.relaySeconds) : s))
-  if (seconds + HOLD_EPSILON < HOLDS.relaySeconds) {
-    events.push({ kind: 'holdProgress', share: seconds / HOLDS.relaySeconds })
+  const hold = holdSecondsOf(relay)
+  const relayProgress = b.relayProgress.map((s, id) => (id === relay.id ? Math.min(seconds, hold) : s))
+  if (seconds + HOLD_EPSILON < hold) {
+    events.push({ kind: 'holdProgress', share: seconds / hold })
     return { ...b, relayProgress, holding: { target: { relay: relay.id }, seconds } }
   }
   const relaysOn = b.relaysOn.map((on, id) => on || id === relay.id)

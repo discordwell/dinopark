@@ -157,9 +157,11 @@ function breachBot(start: BreachAct): BreachBot {
   const level = start.level
   const nav: NavGrid = levelNav(level)
   const centre = (cell: SiteCell): Vec2 => cellCentreWorld(cell, level.cellWorldMetres)
+  // R95(a): a relay is held at its box, on its pad in a corner of its cell, not at the cell's middle
+  // (edited by the gameplay lane, which moved the box, 2026-12-18; told proof in asks/proof.md).
   const goals: Goal[] = level.tour.waypoints.map((w) =>
     'relay' in w
-      ? { kind: 'relay', id: w.relay, at: centre((level.relays.find((r) => r.id === w.relay) ?? level.relays[0])!.cell) }
+      ? { kind: 'relay', id: w.relay, at: (level.relays.find((r) => r.id === w.relay) ?? level.relays[0])!.box }
       : { kind: 'station', cell: w.station, at: centre(w.station) },
   )
   goals.push({ kind: 'strongpoint', cell: level.strongpoint, at: centre(level.strongpoint) })
@@ -263,7 +265,8 @@ function breachBot(start: BreachAct): BreachBot {
         pathFor = -1
         return hold(IDLE_INPUT, TICK, 'station')
       }
-      if (goal.kind === 'relay' && distance(me, goal.at) < 2) return hold({ ...IDLE_INPUT, use: true }, 1, 'hold relay')
+      // R95(b): use reaches what you look roughly at: face the box while holding.
+      if (goal.kind === 'relay' && distance(me, goal.at) < 2) return hold({ ...IDLE_INPUT, use: true, yawDelta: wrapAngle(yawTo(me, goal.at) - yaw) }, 1, 'hold relay')
       return steer(i, goal.at, `to ${goal.kind}`, false)
     },
   }

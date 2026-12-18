@@ -71,16 +71,37 @@ export interface LevelPack {
   /** Three animals a pack (r81). */
   readonly count: number
   readonly cause: Cause
+  /**
+   * R89 (2026-12-17): "passes one feeding animal near enough to see whole, in the light of something,
+   * that does the same: looks, and lets you pass." By sight it only looks: it lifts its head once as it
+   * notices you (event `animalLooks`) and goes back to eating; it never turns on you for being seen.
+   * What it hears and the companion's break move it as any pack. Absent: an ordinary pack.
+   */
+  readonly truce?: true
 }
 
 export interface LevelRelay {
   readonly id: RelayId
   readonly cell: SiteCell
-  readonly view: ViewId
-  readonly pen: PenId
-  /** `exhibit`: an exhibit's best moment; `moment`: any other moment on the walk (R20). */
-  readonly kind: 'exhibit' | 'moment'
-  /** R57: the walk and service road cells whose lamps this relay powers: each such cell goes to the relay nearest it. They light when `relaysOn[id]`. */
+  /** The moment's viewing point and pen; null for the `lead` relay, which stands at no moment. */
+  readonly view: ViewId | null
+  readonly pen: PenId | null
+  /**
+   * `exhibit`: an exhibit's best moment; `moment`: any other moment on the walk (R20). R95(a) `lead`:
+   * the route's first relay, seen from where the map is picked up, its hold short (HOLDS.leadSeconds).
+   */
+  readonly kind: 'lead' | 'exhibit' | 'moment'
+  /**
+   * R95(a) (look's asks of 2026-12-17 18:20Z and 22:04Z): where the box and its mast stand, world metres:
+   * on a pad of open ground in a free corner of the relay's cell, beside the walk's paving, clear of any
+   * platform, building or fence. Reach, the horn and the search are measured to it.
+   */
+  readonly box: Vec2
+  /**
+   * R57: the walk and service road cells whose lamps this relay powers, each cell under one relay. R95(c):
+   * in the order they light: first the walk from the relay to the station it powers (a station's
+   * `poweredBy`), relay end first, then the rest, nearest the relay first. They light when `relaysOn[id]`.
+   */
   readonly lamps: readonly SiteCell[]
 }
 
@@ -112,6 +133,11 @@ export interface BreachLevel {
   readonly door: SiteCell
   readonly bunker: SiteCell
   readonly strongpoint: SiteCell
+  /**
+   * R95(e): the cell outside the strongpoint's door, the one side its walls leave open: the walk the
+   * route arrives by (the tour's last cell before `strongpoint`), and R90's step.
+   */
+  readonly strongpointStep: SiteCell
   /**
    * R90: the relays the way out needs, at most `STRONGPOINT.doorRelaysMax`: the strongpoint's door has a
    * lamp for each and opens when all of them are on. Absent (a level from before R90): every relay.
@@ -154,7 +180,12 @@ export interface BreachLevel {
    * door, a dark refuge as a dark station is (it saves; nobody in it, nothing in its locker). Absent
    * in levels made before.
    */
-  readonly closedCenters?: readonly { readonly corner: SiteCell; readonly door: SiteCell }[]
+  readonly closedCenters?: readonly {
+    readonly corner: SiteCell
+    readonly door: SiteCell
+    /** The cell outside its doorway, the side its dome's wall is open toward. */
+    readonly step: SiteCell
+  }[]
   readonly detail: {
     readonly injured: readonly MemberId[]
     /** The cull (r63 as amended by R52): the member in the room, whom the claw takes, first. */
