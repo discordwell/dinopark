@@ -171,7 +171,9 @@ export function createMarks(print: NightPrint): Marks {
                   ? (strike: Strike) => doorLampPrint(range, kind.on, strike)
                   : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
         // R95(c): the next stop of the man's route draws larger than its kind.
-        const s = lead && kind === lead.kind && Math.abs(x - lead.x) <= lead.within && Math.abs(z - lead.z) <= lead.within ? LEAD.scale : 1
+        // Reading the night: a relay held part way ('holding') still leads as its dead self ('fault') did.
+        const leads = lead !== null && (kind === lead.kind || (lead.kind === 'fault' && kind === 'holding'))
+        const s = leads && Math.abs(x - lead.x) <= lead.within && Math.abs(z - lead.z) <= lead.within ? LEAD.scale : 1
         draw((dx0, dy0, width0, height0, value, isRed) => {
           if (value <= 0) return
           const [dx, dy, width, height] = [dx0 * s, dy0 * s, Math.round(width0 * s), Math.round(height0 * s)]
