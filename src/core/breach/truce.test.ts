@@ -86,17 +86,27 @@ describe('R43: the truce is the resting state', () => {
 })
 
 describe('R54: loud acts', () => {
-  test('a shot wakes the nearest pack that hears it, through its warning; a pack beyond hears nothing', () => {
-    const r = run(twoPacks, { player: at(9, 10), noises: [noise('shot', 9, 10)] }, 1)
+  // 05 rule 5: "A shot wakes the nearest sleeping pack in earshot. Stand, and it comes now; walk on, and it waits
+  // where the shot was." A shot is heard 48 m off (2 cells).
+  test('a shot wakes the nearest pack in its 48 m, which comes to where it was fired, warning; a pack beyond hears nothing', () => {
+    expect(TRUCE.noise.shot.cells * level.cellWorldMetres).toBe(48)
+    const r = run(twoPacks, { player: at(10, 10), noises: [noise('shot', 10, 10)] }, 1)
     const actors = spawnActors(twoPacks)
     const near = actors.filter((a) => a.pack === packId(0)).map((a) => r.attention[a.id]?.state)
     const far = actors.filter((a) => a.pack === packId(1)).map((a) => r.attention[a.id]?.state)
     expect(near).toEqual(['warning', 'warning', 'warning'])
     expect(r.attention[0]?.by).toBe('shot')
+    expect(r.actors.slice(0, 3).every((a) => a.mode === 'search' && a.searchAt?.x === corridorPoint(10, 10).x)).toBe(true)
     expect(far).toEqual(['ignoring', 'ignoring', 'ignoring'])
-    const later = run(twoPacks, { player: at(9, 10), noises: [noise('shot', 9, 10)] }, Math.round((TRUCE.wakeWarnSeconds + 0.2) * TICK_HZ))
-    expect(statesOf(later.attention.slice(0, 3))).toEqual(['hostile', 'hostile', 'hostile'])
-    expect(later.actors.slice(0, 3).every((a) => a.mode === 'stalk')).toBe(true)
+    // Stood your ground (hidden in the station, where you fired): it comes when its warning runs out.
+    const ticks = Math.round((TRUCE.wakeWarnSeconds + 0.2) * TICK_HZ)
+    const stood = run(twoPacks, { player: at(10, 10, { inside: cell(10, 10) }), noises: [noise('shot', 10, 10)] }, ticks)
+    expect(statesOf(stood.attention.slice(0, 3))).toEqual(['hostile', 'hostile', 'hostile'])
+    // Walked on (out of its sight, past TRUCE.standMetres from the shot): it waits where the shot was.
+    const away = { ...at(10, 10, { inside: cell(10, 10) }), at: { x: corridorPoint(10, 10).x, z: corridorPoint(10, 10).z - TRUCE.standMetres - 4 } }
+    const walked = run(twoPacks, { player: at(10, 10, { inside: cell(10, 10) }), noises: [noise('shot', 10, 10)] }, ticks, (t) => (t > 0 ? { player: away } : {}))
+    expect(statesOf(walked.attention.slice(0, 3))).toEqual(['warning', 'warning', 'warning'])
+    expect(walked.actors.slice(0, 3).every((a) => a.mode === 'search')).toBe(true)
   })
 
   test('a sprint is heard close by; a walk is not', () => {
@@ -156,10 +166,11 @@ describe('R54: loud acts', () => {
     // You shoot and step into the station: the pack comes, loses you, and after the shot's time ignores you again.
     const safe = at(10, 10, { inside: cell(10, 10) })
     const seconds = TRUCE.noise.shot.seconds
-    const r = run(raptors, { player: safe, noises: [noise('shot', 11, 10)] }, Math.round((TRUCE.wakeWarnSeconds + seconds + 1) * TICK_HZ))
+    // 05 rule 5: fired from where you stand, so it comes.
+    const r = run(raptors, { player: safe, noises: [noise('shot', 10, 10)] }, Math.round((TRUCE.wakeWarnSeconds + seconds + 1) * TICK_HZ))
     expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
     expect(r.actors.every((a) => a.mode === 'feeding')).toBe(true)
-    const early = run(raptors, { player: safe, noises: [noise('shot', 11, 10)] }, Math.round((TRUCE.wakeWarnSeconds + seconds - 1) * TICK_HZ))
+    const early = run(raptors, { player: safe, noises: [noise('shot', 10, 10)] }, Math.round((TRUCE.wakeWarnSeconds + seconds - 1) * TICK_HZ))
     expect(statesOf(early.attention).every((s) => s === 'hostile')).toBe(true)
   })
 })
@@ -175,14 +186,14 @@ describe('R73: one act wakes one thing', () => {
     expect(byPack(r, 0)).toEqual(['ignoring', 'ignoring', 'ignoring'])
   })
 
-  test('a second shot while the first pack is awake and hears it wakes nobody new; once it is gone, the next shot wakes the next', () => {
-    const shots = (t: number): Partial<AnimalTickInput> => ({ noises: t % TICK_HZ === 0 ? [noise('shot', 14, 10)] : [] })
-    const r = run(both, { player: at(14, 10, { inside: cell(10, 10) }), noises: [noise('shot', 14, 10)] }, 10 * TICK_HZ, shots)
-    expect(byPack(r, 1)).toEqual(['hostile', 'hostile', 'hostile'])
+  // 05 rule 5 (over R73's "wakes nobody new while one is awake"): every shot wakes the nearest pack still asleep.
+  test('a second shot while the first pack is awake wakes the next pack in earshot', () => {
+    const shots = (t: number): Partial<AnimalTickInput> => ({ noises: t === TICK_HZ ? [noise('shot', 14, 10)] : [] })
+    const r = run(both, { player: at(14, 10, { inside: cell(10, 10) }), noises: [noise('shot', 14, 10)] }, TICK_HZ - 1, shots)
+    expect(byPack(r, 1)).toEqual(['warning', 'warning', 'warning'])
     expect(byPack(r, 0)).toEqual(['ignoring', 'ignoring', 'ignoring'])
-    const gone = r.actors.map((a) => (a.pack === packId(1) ? { ...a, mode: 'dead' as const } : a))
-    const next = run(both, { player: at(14, 10, { inside: cell(10, 10) }), actors: gone, attention: r.attention, noises: [noise('shot', 14, 10)] }, 1)
-    expect(byPack(next, 0)).toEqual(['warning', 'warning', 'warning'])
+    const again = run(both, { player: at(14, 10, { inside: cell(10, 10) }), actors: r.actors, attention: r.attention, noises: [noise('shot', 14, 10)] }, 1)
+    expect(byPack(again, 0)).toEqual(['warning', 'warning', 'warning'])
   })
 
   test('the pack you hit wakes at once, and no other wakes; R81: it warns before it turns', () => {

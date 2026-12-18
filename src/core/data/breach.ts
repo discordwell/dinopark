@@ -97,6 +97,8 @@ export const COMPANION = {
   watchers: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus'],
   responders: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus', 'stegosaurus', 'triceratops', 'diplodocus'],
   fanDegrees: 15,
+  /** Actors' ask (19:52Z, 05 rule 4): a risen pack held at its ground stands this far apart across your line, so its pairs of eyes count true. */
+  fanSpreadMetres: 1.5,
   /** 3.5 (was 1, asked by look 2026-12-17 15:40Z): where a standing player sees the body in the frame. */
   stepInMetres: 3.5,
   /**

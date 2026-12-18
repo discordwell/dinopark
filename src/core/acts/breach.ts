@@ -137,6 +137,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const animals = stepAnimals(level, {
     tick: b.tick,
     player,
+    from: before.at,
     shotFrom,
     shotHit,
     flareThrown,

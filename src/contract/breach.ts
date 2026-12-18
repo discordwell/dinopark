@@ -567,6 +567,11 @@ export interface AnimalTickInput {
   readonly doorGrace: boolean
   /** 05 rule 3: a member died since the last raptor crouched: its window is `FODDER.pounce.afterManSeconds` longer. Absent: false. */
   readonly longerWindow?: boolean
+  /**
+   * 05 rule 4 ("back off and it settles", actors' ask of 19:52Z): where you stood at the tick's start. A pack's sight
+   * clock runs back while you move away from it, seen or not. Absent: as if you stood still.
+   */
+  readonly from?: Vec2
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
   /**

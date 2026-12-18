@@ -7,6 +7,7 @@
 import { describe, expect, test } from 'vitest'
 import type { ActorAttention, AnimalTickInput, PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel, LevelPack } from '../../contract/level.ts'
+import { COMPANION } from '../data/breach.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { tickOf } from '../ids.ts'
@@ -127,7 +128,7 @@ describe('R59: a hunter notices you by sight', () => {
     for (const a of looking ?? []) expect(Math.abs(Math.cos(a.facing))).toBeGreaterThan(0.9)
     for (const a of r.actors.at(-1) ?? []) {
       expect(a.mode).toBe('stalk')
-      expect(distance(a.at, packAt)).toBeLessThanOrEqual(HUNTER_SIGHT.tetherMetres + 0.5)
+      expect(distance(a.at, packAt)).toBeLessThanOrEqual(Math.hypot(HUNTER_SIGHT.tetherMetres, COMPANION.fanSpreadMetres) + 0.5)
     }
     expect(r.hits).toEqual([])
   })

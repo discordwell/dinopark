@@ -42,11 +42,10 @@ function firstStops(cut: BreachAct): void {
     expect(stationState(level, act.breach.relaysOn, station)).toBe('staffed')
     return
   }
-  // A relay: it wakes the first rifle's station.
+  // 05 rule 7 (round thirteen): the lead relay, 05's first job, quiet; every station is staffed, so the next is the rifle's.
   expect(first.kind).toBe('beacon')
   const relay = level.relays.find((r) => first.key === `beacon:${r.id}`)
-  expect(relay).toBeDefined()
-  expect(level.stations.find((s) => s.cell === station)?.poweredBy).toBe(relay!.id)
+  expect(relay?.kind).toBe('lead')
   const on = act.breach.relaysOn.map((x, i) => x || i === relay!.id)
   expect(stationState(level, on, station)).toBe('staffed')
   const then: BreachAct = { ...act, breach: { ...act.breach, relaysOn: on } }

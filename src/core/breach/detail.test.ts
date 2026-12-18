@@ -10,6 +10,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { FODDER, HUNTER_SIGHT } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { COMPANION } from '../data/breach.ts'
 import { cellCentreWorld, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
@@ -177,8 +178,10 @@ describe('the truce as a person sees it (asked by look and the coordinator, 2026
     const att = { state: 'warning' as const, seconds: 0, by: 'sight' as const, noticed: 0 }
     const home = cellCentreWorld(level.packs[0]!.cell, level.cellWorldMetres)
     const spots = b.actors.filter((a) => a.kind === 'compy').map((a) => shadowSpot(level, a, att, b.player.at))
-    for (const s of spots) expect(distance(s, home)).toBeLessThanOrEqual(HUNTER_SIGHT.tetherMetres + 1e-6)
-    for (let i = 1; i < spots.length; i++) expect(distance(spots[i]!, spots[i - 1]!)).toBeGreaterThan(0.5)
+    // Actors' ask (19:52Z): held at its ground, its animals stand COMPANION.fanSpreadMetres apart across your line.
+    const spread = (COMPANION.fanSpreadMetres * (spots.length - 1)) / 2
+    for (const s of spots) expect(distance(s, home)).toBeLessThanOrEqual(Math.hypot(HUNTER_SIGHT.tetherMetres, spread) + 1e-6)
+    for (let i = 1; i < spots.length; i++) expect(distance(spots[i]!, spots[i - 1]!)).toBeGreaterThanOrEqual(COMPANION.fanSpreadMetres - 1e-6)
   })
 
   test('two packs at one feeding cell stand apart, animal by animal', () => {
