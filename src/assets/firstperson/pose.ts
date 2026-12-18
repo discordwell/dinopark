@@ -29,9 +29,12 @@ export function carry(node:T.Object3D,clip:string,t:number) {
       break
     case 'aim':
     case 'fire': {
+      // Round thirteen: fired from the shoulder low and right, the muzzle along the line; the kick goes back,
+      // down and out to the right. It stood on the line at x 0 and kicked up into it, so the frame after a shot
+      // (0.3 s, all of it at 4 frames a second) was rifle where the animal shot stood (lane/actors round five).
       const recoil=clip==='fire'?leftAction(clip,t)**2:0
-      node.position.set(0,-.173-.012*recoil,-.59+.19*recoil)
-      node.rotation.set(.012+.320*recoil,0,-.058*recoil)
+      node.position.set(.20+.03*recoil,-.29-.035*recoil,-.55+.11*recoil)
+      node.rotation.set(.03-.05*recoil,.02-.10*recoil,-.12*recoil)
       break
     }
     case 'reload': {

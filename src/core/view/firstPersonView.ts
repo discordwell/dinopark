@@ -43,8 +43,13 @@ export const LOOK = {
   hitShowSeconds: 2,
   /** Metres ahead of the eye where a member appears to take a hit. */
   memberAhead: 1.4,
-  /** Metres ahead of the eye of the muzzle flash. */
-  muzzleAhead: 0.9,
+  /**
+   * The muzzle flash at the rifle's muzzle as the fire pose holds it (src/assets/firstperson/pose.ts): metres
+   * ahead of the eye, to its right and below it. Round thirteen: the pose fires low and right, off the line of the shot.
+   */
+  muzzleAhead: 1.3,
+  muzzleRight: 0.19,
+  muzzleBelow: 0.2,
   /** Height of the rifle's line of fire for tracers and blood, metres. */
   shotHeight: 1.4,
   treesPerForestCell: 3,
@@ -1241,7 +1246,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   happened.forEach((e, i) => {
     const key = `fx:${b.tick}:${i}`
     if (e.kind === 'shot') {
-      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', ahead(LOOK.muzzleAhead, LOOK.shotHeight), { facing: facingOfYaw(b.player.yaw), clip: 'fire' }))
+      const muzzle = ahead(LOOK.muzzleAhead, eye.y - LOOK.muzzleBelow)
+      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', v3(muzzle.x - look.z * LOOK.muzzleRight, muzzle.y, muzzle.z + look.x * LOOK.muzzleRight), { facing: facingOfYaw(b.player.yaw), clip: 'fire' }))
       const dx = e.to.x - e.from.x
       const dz = e.to.z - e.from.z
       const along = Math.hypot(dx, dz)

@@ -1,0 +1,99 @@
+/**
+ * Regression (lane/actors round five, on the print at 4 frames a second; stranger H's "a raptor lit red right in
+ * front of me was gone in the next frame"): the fire pose stood the rifle on the line of the shot and kicked it up
+ * into it, so for the 0.3 s after a shot its receiver and rear sight covered the animal shot at 6 to 13 m.
+ */
+import * as T from 'three'
+import { describe, expect, it } from 'vitest'
+import { NIGHT_PRINT } from '../../core/data/look.ts'
+import { PLAYER } from '../../core/data/breach.ts'
+import { hands } from './hands.ts'
+import { fpLengths } from './pose.ts'
+import { rifle } from './rifle.ts'
+
+const W = 320
+const H = 180
+
+/** The print's pixels the held rifle and hands cover at a clip and time (camera space, the camera at the origin). */
+function heldMask(clip: string, t: number): Uint8Array {
+  const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  const mask = new Uint8Array(W * H)
+  const toPixel = (v: T.Vector3): [number, number] => {
+    const p = v.clone().project(camera)
+    return [((p.x + 1) / 2) * W, ((1 - p.y) / 2) * H]
+  }
+  const edge = (p: [number, number], q: [number, number], x: number, y: number) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])
+  const fill = (a: T.Vector3, b: T.Vector3, c: T.Vector3) => {
+    if (a.z > -NIGHT_PRINT.near && b.z > -NIGHT_PRINT.near && c.z > -NIGHT_PRINT.near) return
+    const P = [toPixel(a), toPixel(b), toPixel(c)] as const
+    const xs = P.map((p) => p[0])
+    const ys = P.map((p) => p[1])
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(H - 1, Math.ceil(Math.max(...ys))); y++) {
+      for (let x = Math.max(0, Math.floor(Math.min(...xs))); x <= Math.min(W - 1, Math.ceil(Math.max(...xs))); x++) {
+        const s = [edge(P[0], P[1], x + 0.5, y + 0.5), edge(P[1], P[2], x + 0.5, y + 0.5), edge(P[2], P[0], x + 0.5, y + 0.5)]
+        if (s.every((v) => v >= 0) || s.every((v) => v <= 0)) mask[y * W + x] = 1
+      }
+    }
+  }
+  for (const def of [rifle, hands]) {
+    const piece = def.make()
+    piece.setPose(clip, t)
+    piece.root.updateMatrixWorld(true)
+    piece.root.traverse((n) => {
+      if (!(n instanceof T.Mesh)) return
+      for (let q: T.Object3D | null = n; q; q = q.parent) if (!q.visible) return
+      const pos = n.geometry.getAttribute('position')
+      const index = n.geometry.index
+      const count = n instanceof T.InstancedMesh ? n.count : 1
+      const m = new T.Matrix4()
+      const im = new T.Matrix4()
+      for (let k = 0; k < count; k++) {
+        if (n instanceof T.InstancedMesh) m.multiplyMatrices(n.matrixWorld, (n.getMatrixAt(k, im), im))
+        else m.copy(n.matrixWorld)
+        const at = (i: number) => new T.Vector3().fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(m)
+        const corners = index ? index.count : pos.count
+        for (let i = 0; i < corners; i += 3) fill(at(i), at(i + 1), at(i + 2))
+      }
+    })
+    piece.dispose()
+  }
+  return mask
+}
+
+/** The share of an animal standing on the line of the shot (a metre and a fifth across, 1.1 m tall) the mask covers. */
+function covered(mask: Uint8Array, metres: number): number {
+  const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
+  const pixel = (x: number, y: number) => {
+    const p = new T.Vector3(x, y - PLAYER.eyeHeight, -metres).project(camera)
+    return [((p.x + 1) / 2) * W, ((1 - p.y) / 2) * H] as const
+  }
+  const [left, top] = pixel(-0.6, 1.1)
+  const [right, bottom] = pixel(0.6, 0)
+  let all = 0
+  let hidden = 0
+  for (let y = Math.floor(top); y < Math.ceil(bottom); y++) {
+    for (let x = Math.floor(left); x < Math.ceil(right); x++) {
+      all++
+      hidden += mask[y * W + x]!
+    }
+  }
+  return hidden / all
+}
+
+describe('the fire pose', () => {
+  it('leaves an animal on the line of the shot at 6 to 13 m in view for the whole kick', () => {
+    for (let t = 0; t <= fpLengths.fire; t += fpLengths.fire / 12) {
+      const mask = heldMask('fire', t)
+      expect(covered(mask, 6), `6 m at ${t.toFixed(2)} s`).toBeLessThan(0.1)
+      for (const metres of [8, 10, 13]) expect(covered(mask, metres), `${metres} m at ${t.toFixed(2)} s`).toBe(0)
+    }
+  })
+
+  it('is still in the frame: the rifle is seen to fire', () => {
+    for (const t of [0.03, fpLengths.fire / 2, 0.3]) expect(heldMask('fire', t).reduce((a, b) => a + b, 0)).toBeGreaterThan(W * H * 0.03)
+  })
+})
