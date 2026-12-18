@@ -242,3 +242,67 @@ warning within 30 m turns its neck and head to you (WATCH in look.ts, `watchYou`
 in over its last 8 m: [44](44-large-one-watches-you-left-without-right-with.jpg), without on the left
 (its profile, horns to the side), with on the right (frill and horns square to you). Charging, striking
 or down it keeps its own heading. A step toward you inside its distance is the rules' (asked of gameplay).
+
+## Round four, step 1: nothing alive stands like a statue
+
+Stranger F: "The raptors I could see stood still like statues, and I walked into one's head" ([079](../../play/breach-f/079.jpg)).
+At night a raptor, dilophosaur or compy that stands, eats or warns now looks round in quick turns of the head,
+shifts its weight and flicks its tail; warning, it cocks its head at you, breathes hard and feints at you every
+2.3 s (LIFE in look.ts, `life` in motion.ts, in runners.ts and herbivores.ts). A large one does the same,
+slower and smaller. Each animal has its own beat (seeded by its key), so a pack warned on one clock does not
+move as one. A pack standing in its idle clip turns its bodies to you when you come within 10 m: the first at
+once, each other 0.55 s after the one before (NOTICE, `noticeYou` in actors.ts). The eye is never inside an
+animal: until the rules give it room (asked of gameplay), the drawn animal is moved straight away from the eye
+until the eye is outside its box widened by 0.45 m (BODY_ROOM, `giveGround`, with its regression test).
+
+Measured on the print with `node tools/actors/alive.ts frames <out> .audit/r4/alive-pick4`: four states of the
+scripted nights (`alive.ts find`) with a pack 13 m off and the player turned to it, ten seconds at 8 fps with the
+player still; of the draws in which nothing moved in the rules, the share in which at least 5% of the animals'
+print pixels changed from the draw before: 46% before, 66% after (feeding 39% -> 75%, 83% -> 95%, 16% -> 40%;
+the warning pack 48% -> 50%, whose ten seconds end in its leap). In the clip itself (src/assets/looks/brochure/life.test.ts)
+a raptor's head went 4 to 10 cm in ten seconds and now goes 18 to 24 cm; its tail 33 to 37 cm, now 72 to 92 cm.
+
+- [49, a feeding pack at 13 m every half second](49-life-feeding-raptor-13m-every-half-second-top-before-bottom-after.jpg),
+  top before, bottom after. At 13 m a raptor is about 20 print pixels long, so the change is a few pixels.
+
+## Round four, step 2: the leap of R125 read
+
+On main the crouch sank the raptor's head from 1.2 m to 0.85 m in its first half, under the rifle at 8 m. Now
+the crouch begins in the warning: reared up, jaws wide, head 1.9 m, eyes on you, for its first 0.45 s, and coils
+only in the last 0.35 s; a raptor's leap tops out at 2.4 m instead of 1.95 m (LEAP_READ). Frames from the
+built page at 8 fps, sprawling, screen player, 178.8 s, half a second before the crouch, the player turned to the
+pack as R125 will bring it (`seen.ts --strikes --strike-states` keeps those states):
+
+- [45, the crouch](45-r125-crouch-8fps-left-before-right-reared-above-the-rifle.jpg): left main, behind the barrel; right reared over the sight.
+- [46, the leap's top](46-r125-leap-top-8fps-left-before-right-higher.jpg): the whole animal above the rifle.
+- [47, every draw](47-r125-8fps-every-draw-crouch-leap-he-steps-in-sheet.jpg): six draws reared, the coil, two in the air, then he steps in.
+
+Measured by the rules with `node tools/actors/seen.ts --players screen,firstTimer --strikes` on main's rules
+(19 pack strikes with a crouch): the crouch was clear in the frame 1.6 s of 42.8 s, under the hands 3.9 s, eyes
+listed the whole time; any of the crouch clear in the frame before 5 of 19; a leap from 8 m at 16 m/s is 0.5 s,
+3 or 4 draws at 8 fps; 7 of 19 leaps had a draw in the frame. Where the pack stands is gameplay's R125 step,
+not on main yet; the leap's length and the crouch's are asked of gameplay.
+
+## Round four, step 3: the striker alive on the man (R123)
+
+Round nine keeps the raptor that struck on him, feeding, for the scene and four seconds more. A raptor or
+dilophosaur eating within 2.2 m of a fallen member now mantles over him: wings and crest out in its warning's
+colours, tail up (MANTLE).
+
+- [48, compact, screen player, 622 s](48-r123-busy-raptor-mantles-over-him-left-before-right-after.jpg): left
+  before, right after: the red wings over the man in front of the relay.
+
+Where it falls short: when the man fell behind you, the eye gives your aim back where you were looking at 2.45 s,
+so for the four busy seconds the one target is behind you (compact, screen, 612 s). Asked of gameplay: turn the
+player's own yaw to the scene at the hit.
+
+## Round four, step 4: large animals at distance (tried, taken back)
+
+`node tools/actors/edge.ts <out> .audit/r4/edge-states`: 27 states, a large animal of the scripted nights with
+the player stood 16, 22 and 28 m off facing it, drawn as it is, without the animals, and flat magenta (its whole
+silhouette); the share of its outline's print pixels that differ from what lies behind them. Main: 65% (16 m
+56%, 22 m 70%, 28 m 78%). With a rim of the fog band's colour on every far shape and large ones drawn as shapes
+from 15 m in the dark: 62% (55%, 64%, 71%). The rim blends into the band the black shape stood against, and at
+16 m the shape lost the lit neck its own colours had, so both are taken back.
+
+- [50](50-large-at-22-and-16m-left-main-right-rim-taken-back.jpg): left main, right the rim (taken back).
