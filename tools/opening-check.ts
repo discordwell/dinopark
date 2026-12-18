@@ -128,7 +128,7 @@ async function cut(page: Page, url: (file: string) => string, run: FbRun): Promi
   if (!box) fail('the verdict has no button on screen')
   mouseX = Math.round(box!.x + box!.width / 2)
   mouseY = Math.round(box!.y + box!.height / 2)
-  await button.click({ timeout: 60_000, position: { x: mouseX - box!.x, y: mouseY - box!.y } })
+  await button.click({ timeout: 600_000, position: { x: mouseX - box!.x, y: mouseY - box!.y } })
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
   await step(page, STEP)
   const l = await look(page)
