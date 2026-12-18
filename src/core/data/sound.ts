@@ -450,7 +450,7 @@ export const FEED = {
  * sight stalks (hisses, the throat's rattle alone, a huff, the jaws clacking), one `roused` by a loud
  * act is agitated (more clacks, yips) and opens with an `alarm`, its hiss with a burst of yelps a fifth
  * above its call (`cents`) over it, the first time it is heard. Now and then another of the pack answers (`reply`). The last `tell.seconds` before a
- * raptor leaps (its crouch, FODDER.crouchSeconds) are its `tell`: a sharp intake and a throat click
+ * raptor leaps (its crouch, which the rules time; gameplay round twelve) are its `tell`: a sharp intake and a throat click
  * quickening from `fromHz` to `toHz`, cut by a snap; made with its own dice (`tell.seed`) so it is the
  * same every time and can be learnt.
  */

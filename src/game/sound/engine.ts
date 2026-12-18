@@ -58,7 +58,6 @@ export function placeCue(cue: SoundCue, listener: Listener | null): { readonly g
   return { gain, pan }
 }
 
-/** Which cues count as the same sound started again: by name, and for a placed one the metre it comes from. */
 /** A hiss still holding the air (its sound and the rest after it): where it was heard from, and until when. */
 export interface Sounding {
   readonly metres: number
@@ -98,6 +97,7 @@ const OVER_THE_DUCK: ReadonlySet<SoundCue['sound']> = new Set(['player.die', 'pl
 /** Round three: the cues of the waking, heard at the red beat after a death (WAKE). */
 const AT_THE_BEAT: ReadonlySet<SoundCue['sound']> = new Set(['player.wake', 'rifle.reload', 'contain.failed'])
 
+/** Which cues count as the same sound started again: by name, and for a placed one the metre it comes from. */
 export const repeatKey = (cue: SoundCue): string => (cue.at ? `${cue.sound}@${Math.round(cue.at.x)},${Math.round(cue.at.z)}` : cue.sound)
 
 export interface Engine {
