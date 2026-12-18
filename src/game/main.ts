@@ -4,6 +4,7 @@
 // for checking the screens before the acts that lead there exist. `?state=<file>` opens a GameState
 // saved as JSON beside the page (a dev and proof tool: open any moment of a run without replaying it).
 // A plain page (none of these) saves the run in localStorage and offers to continue it (app/saving.ts).
+// `?park=` and `?attack=` open the test door (app/testDoor.ts, listed at public/test/): only then is it loaded.
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { worthKeeping } from '../core/save.ts'
@@ -16,6 +17,7 @@ import { openSaving } from './app/saving.ts'
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
 const plain = !headless && params.get('state') === null && params.get('fixture') === null
+const testing = params.has('park') || params.has('attack')
 // A person's new run gets a site of its own, so "Play again" is not the same map. Scripted pages
 // (`?headless=1`, `?state=`, `?fixture=`) stay on seed 1 unless `?seed=N` says otherwise. The range
 // is the seeds the scripted players and the placement tests cover.
@@ -109,13 +111,15 @@ function tellNoSave(): void {
 }
 
 try {
-  const saving = plain ? openSaving(tellNoSave) : null
-  let start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
+  const own = plain ? openSaving(tellNoSave) : null
+  const door = testing ? await (await import('./app/testDoor.ts')).openTestDoor(params, own) : null
+  const saving = door?.saving ?? own
+  let start = door?.start ?? (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
   if (saving?.found) {
     say(null)
     start = (await firstScreen(saving.found, Date.now(), () => saving.clear())) ?? undefined
   }
-  const app = createApp(stage, seed, { headless, start, saving: saving ?? undefined })
+  const app = createApp(stage, seed, { headless, start, saving: saving ?? undefined, ui: door?.ui })
   window.__dino = app.hooks
   // A reload, a closed tab or the mouse's back button would end a run that cannot be saved, so the
   // browser asks first once the park has a building, until the ending card. A run that saves is
@@ -129,6 +133,7 @@ try {
   }
   say(null)
   if (saving && !saving.works) tellNoSave()
+  door?.arm(app, canvas, say)
   app.hooks.step(0)
   app.hooks.ready = true
 } catch (error) {
