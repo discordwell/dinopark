@@ -3,7 +3,7 @@ import { Cut, define, fill, instance, PI, tile, type V } from '../kit.ts'
 // The red channel is distance down the beach. One field across the whole
 // reach lets both the waterline and the highlights move without extra layers.
 const bed = '#ff0000'
-const reach = 9.8
+const reach = 10.08
 const shelf = 4.6
 const turns = [3, 6, 12, 9]
 type Section = (inset: number) => V[]
@@ -33,7 +33,9 @@ export default define('ground.water', (press, variant) => {
         Array.from({ length: 14 }, (_, i): V => {
           const t = (i * PI) / 26
           const r =
-            12 + side * (reach - d) + Math.sin(2 * t) ** 2 * (side < 0 ? 1.5 : 1.34 * Math.sin(5 * t + phase + turn))
+            12 +
+            side * (reach - d) +
+            Math.sin(2 * t) ** 2 * (side < 0 ? 1.01 : 0.67 * Math.sin(3 * t + phase + turn))
           return [12 - r * Math.cos(t), 0, r * Math.sin(t) - 12]
         })
       const middle = curve(0, 0)
@@ -45,10 +47,10 @@ export default define('ground.water', (press, variant) => {
   } else {
     // Each quadrant runs from north to east. Taper the mouth of a
     // spring into a half ellipse. Leave small sandy spurs at forks.
-    const radius = (i: number) => reach + 1.61 * Math.sin(phase + (i % 4) * 1.57 + 1)
+    const radius = (i: number) => reach - 0.51 + 1.72 * Math.sin(phase + (i % 4) * 1.57 + 1)
     for (let i = 0; i < 4; i++) {
       const n = mask & (1 << i),
-        e = mask & (1 << (i + 1) % 4)
+        e = mask & (1 << ((i + 1) % 4))
       m.at([0, 0, 0], (-i * PI) / 2, () => {
         const pool = beach((d) =>
           Array.from({ length: 7 }, (_, j): V => {
@@ -64,7 +66,7 @@ export default define('ground.water', (press, variant) => {
                 reach -
                 d +
                 (radius(n ? i + 1 : i) - reach) * (1 - a * a * (3 - 2 * a)) +
-                0.52 * Math.sin(PI * a) ** 2 * Math.cos(phase + i)
+                0.24 * Math.sin(PI * a) ** 2 * Math.cos(phase + i)
               return n ? [b, 0, -12 * a] : [12 * a, 0, -b]
             }
             return [(radius(i + 1) - d) * Math.sin(t), 0, -(radius(i) - d) * Math.cos(t)]
