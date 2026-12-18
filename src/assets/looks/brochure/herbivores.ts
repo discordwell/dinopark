@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { Cut, arc, cream, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { refresh } from './batches.ts'
-import { clamp, ease, sides, step, solveJoint, restOnFloor, warningDisplay, animalRig, shadowStep } from './motion.ts'
+import { LIFE } from '../../../core/data/look.ts'
+import { clamp, ease, sides, step, solveJoint, restOnFloor, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export function hide(press: Press, low = false) {
   const m = new Cut(press)
@@ -229,6 +230,7 @@ export function animal(press: Press, spec: Animal) {
     !leg ? [] : sides.map((sign) => ({ leg, sign, front: axle === 1 })),
   )
   const bird = !spec.front
+  const rest = { neck: neck.rotation.clone(), tail: tail.rotation.clone(), head: head.rotation.clone() }
   const model = animalRig(root, lengths, (clip, time, shadow) => {
     const running = clip === 'run' || clip === 'charge',
       moving = running || clip === 'walk'
@@ -266,6 +268,10 @@ export function animal(press: Press, spec: Animal) {
     stance.rotation.set(0, 0, fall * 1.51)
     stance.position.set(0, 0, 0)
     display?.(clip === 'warn')
+    // A pose is a pure function of (clip, time): what a species' pose leaves alone starts where it was built, so the life below never adds up.
+    neck.rotation.copy(rest.neck)
+    tail.rotation.copy(rest.tail)
+    head.rotation.copy(rest.head)
     spec.pose({
       clip,
       time,
@@ -286,6 +292,21 @@ export function animal(press: Press, spec: Animal) {
       tail,
       head,
     })
+    if (press.night && (clip === 'idle' || clip === 'eat' || clip === 'warn')) {
+      // Lane/actors round four (LIFE): a large one standing shifts its weight, swings its tail and turns
+      // and lifts its head, slower and smaller than a runner; within WATCH's reach the view turns the
+      // neck and head to you over this.
+      const alive = life(time, LIFE.largeSlow)
+      const k = LIFE.largeShare
+      trunk.rotation.z += k * LIFE.shift * alive.shift
+      trunk.rotation.y += 0.5 * k * LIFE.shift * alive.shift
+      tail.rotation.y += k * LIFE.flick * alive.flick
+      if (clip !== 'warn') {
+        neck.rotation.y += 0.6 * k * LIFE.glance * alive.look
+        head.rotation.y += 0.4 * k * LIFE.glance * alive.look
+        neck.rotation.x -= 0.25 * k * LIFE.glance * Math.abs(alive.look)
+      }
+    }
     trunk.updateMatrix()
 
     limbs.forEach(({ leg, sign, front }, i) => {
