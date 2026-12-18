@@ -163,11 +163,15 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
 
   let raf = 0
   let last = performance.now()
+  /** The clock moves `seconds` on: the flow, then the screen, by the same step (the page's frames and the hooks' step alike). */
+  const advance = (seconds: number): void => {
+    take(flowTick(flow, seconds))
+    draw(seconds)
+  }
   const loop = (now: number): void => {
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
-    take(flowTick(flow, dt))
-    draw(now / 1000)
+    advance(dt)
     raf = requestAnimationFrame(loop)
   }
   if (!options.headless) raf = requestAnimationFrame(loop)
@@ -194,10 +198,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     },
     screenAt: (cell) => screen.screenAt(cell),
     waiting: () => (flow.beat.kind === 'day' && flow.beat.waiting ? flow.beat.waiting.pen : null),
-    step(seconds) {
-      take(flowTick(flow, seconds))
-      draw(0)
-    },
+    step: advance,
     hand: () => lastHand,
     act: doAct,
   }

@@ -23,7 +23,7 @@ import { H, W, buildingById, penById, penEnds, sideOf, squareCells, xOf, yOf, ty
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, occupiedRoom, penEntities } from './fbScene.ts'
-import { ownerMoment, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
+import { fitsOf, ownerMoment, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
 import { BUTTON, LACK_LABEL, LETTER, ticketOf } from '../../core/view/fbWords.ts'
 import type { PartyId } from '../../core/data/frontBack.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -70,6 +70,7 @@ export interface FbHandlers {
 }
 
 export interface FbScreen {
+  /** Draws `model`, `seconds` after the last draw (a step, never the time since the page loaded). */
   draw(model: FbModel, seconds: number): void
   /** The site cell under the pointer, or null. */
   hover(): number | null
@@ -396,6 +397,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     card.el.style.top = `${Math.min(innerHeight - 120, Math.max(70, at.y - 40))}px`
   }
 
+  // The ground the held part fits on, worked out once per park, part and turn.
+  let fits: { key: string; park: FbPark | null; cells: readonly number[] } = { key: '', park: null, cells: [] }
+  const fitsNow = (m: FbModel): readonly number[] => {
+    if (m.phase.kind !== 'build' || m.held === null) return []
+    const key = `${heldId(m.held)}:${m.turn}`
+    if (fits.park !== m.park || fits.key !== key) fits = { key, park: m.park, cells: fitsOf(m.park, m.held, m.turn) }
+    return fits.cells
+  }
+  /** Seconds the screen has been drawn for: `draw` is given each frame's step, not the time. */
+  let clock = 0
   let lineShown = ''
   let phaseShown = ''
   let lastHeld: string | null = null
@@ -403,6 +414,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let owner: { moment: OwnerMoment; pens: number; from: number } | null = null
   return {
     draw(m, seconds) {
+      clock += seconds
       const f = m.frame
       drawStrip(f, m.phase)
       drawLetter(m)
@@ -411,14 +423,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawSiren(m)
       drawCard(m)
       // The advisor's one line: the need, in the build; the owner's line the first time the animals open (R118 (5)).
-      // The owner's lines, each once, where R118 (5) puts them; each stands until the next pen goes down.
+      // The owner's lines, each once, where R118 (5) puts them; each stands until a part is taken in hand or the next pen goes down.
       // A letter opens on a clean page: the last day's line has been said on the verdict, and would read as the new party's.
       if (m.phase.kind === 'letter' && phaseShown !== 'letter') advisor.hush()
       phaseShown = m.phase.kind
       const moment = ownerMoment(m.park)
-      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: seconds }
-      if (owner && m.park.pens.length !== owner.pens) { ownerSaid.add(owner.moment); owner = null }
-      const ownerNow = owner && seconds - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
+      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock }
+      // It leaves at the first part taken in hand (the coordinator, 08:58Z (d): the clone line covered the map while the player worked).
+      if (owner && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
+      const ownerNow = owner && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
       const line = m.phase.kind === 'build' ? (ownerNow ?? f.line) : ''
       if (line !== lineShown) {
         lineShown = line
@@ -444,6 +457,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
       for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
+      // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
+      for (const c of fitsNow(m)) marks.push({ cell: c as never, colour: '#fff8e0', opacity: FB_VIEW.fitsOpacity })
       // One good spot for the part the advisor names, while it is in hand.
       if (m.phase.kind === 'build') for (const c of f.suggested) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.35 })
       // The pen the advisor's need is about: its back gate's cell when it is hungry, its front when its view is spoilt.
@@ -472,7 +487,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         meadow: fbMeadow(m.park),
         dressed: true,
         pointing: hand === null && m.phase.kind === 'build' && m.held !== null,
-        wayIn: m.park.pens.length === 0,
+        // The way in frames the first letter; the build opens on the round's parcel (fbOpening), with a glide between.
+        wayIn: m.park.pens.length === 0 && m.phase.kind === 'letter',
         arriving: m.phase.kind === 'day',
         guests: m.guests,
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],

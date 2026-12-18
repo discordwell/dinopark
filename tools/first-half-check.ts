@@ -17,7 +17,8 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
-import { cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
+import { FB_VIEW } from '../src/core/data/fbLook.ts'
+import { H, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, type Step } from '../src/core/view/fbFlow.ts'
@@ -63,11 +64,12 @@ const shot = async (page: Page, name: string): Promise<void> => {
 }
 /**
  * The same frame near: the wheel in over the middle of the square at `corner` (the last thing placed),
- * a notch at a time until that square is about a third of the window wide, the shot, and back out.
+ * a notch at a time until four cells from it are about a third of the window wide, the shot, and back out.
  * (Round twelve's first frames wheeled a fixed four notches in and showed a fence and a pond.)
  */
 const near = async (page: Page, name: string, corner: number, side: number): Promise<void> => {
-  const far = cellOf(xOf(corner) + side - 1, yOf(corner) + side - 1)
+  // Four cells across whatever the part's size: a 2-cell pen framed to a third of the window is nearer than the wheel goes.
+  const far = cellOf(Math.min(W - 1, xOf(corner) + 3), Math.min(H - 1, yOf(corner) + 3))
   const width = async (): Promise<number> => page.evaluate(([a, b]) => {
     const p = window.__fb!.screenAt(a as number), q = window.__fb!.screenAt(b as number)
     return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 0
@@ -78,11 +80,15 @@ const near = async (page: Page, name: string, corner: number, side: number): Pro
       const p = window.__fb!.screenAt(a as number), q = window.__fb!.screenAt(b as number)
       return p && q ? { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 } : null
     }, [corner, far]))
-    if (!mid) return
+    if (!mid) {
+      log(`  ${name}: the square left the view after ${notches} notch(es) in`)
+      break
+    }
     await page.mouse.move(mid.x, mid.y)
     await page.mouse.wheel(0, -120)
     await step(page, 0.3)
   }
+  log(`  ${name}: ${notches} notch(es) in, the square ${Math.round(await width())} px wide`)
   await step(page, 0.6)
   await shot(page, `${name}-near`)
   for (let i = 0; i < notches; i++) {
@@ -150,6 +156,17 @@ await driveBuild(3600, async (page, url) => {
   const opening = await read(page, 'the first build')
   check(opening.includes(OWNER_LINES.clone), "the advisor says the owner's cloning line")
   await shot(page, '02-build')
+  // A part in hand: the ground it fits on is lit, and the owner's line has gone.
+  const first = tiles.includes('pen.triceratops.wire') ? 'pen.triceratops.wire' : tiles[0]!
+  await page.locator(`button[data-action="hold"][data-id="${first}"]`).click()
+  await step(page, 1)
+  await page.mouse.move(480, 300)
+  await step(page, 0.2)
+  const held = await read(page, 'a part in hand')
+  check(!held.includes(OWNER_LINES.clone), "the owner's line leaves when a part is taken in hand")
+  await shot(page, '03-held')
+  await page.keyboard.press('Escape')
+  await step(page, 0)
 
   log('3. The test door stays shut')
   await page.keyboard.press('b')
@@ -189,6 +206,12 @@ await driveBuild(3600, async (page, url) => {
       // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
       if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
       await shot(page, `${of}-${p}`)
+      if (p === 'verdict') {
+        // The day's line goes after its seconds, by the same clock the page's frames run (round twelve: the
+        // hooks' step drew the screen at no time at all, and the page's own frames at the time since it loaded).
+        await step(page, FB_VIEW.dayEndSeconds)
+        check(!/Day \d+:/.test(await read(page, `${of}: the verdict, a while on`)), `${of}: the day's line goes after ${FB_VIEW.dayEndSeconds} s`)
+      }
       await press(page, p === 'verdict' ? 'verdict' : 'close')
     }
   }
