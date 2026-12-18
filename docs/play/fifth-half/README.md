@@ -187,6 +187,6 @@ trunk 93b3a13 on the default seed and took the careful road (no T-rex); I took t
 | R86: a siren costs nothing | same | -$55.7M on the card; nothing moved after |
 | pens numbered 01, 03, 06 | gone | 01, 02, 03, 04 |
 
-Gone 9, better 4, same 4 (one kept on purpose), worse 0 among the fourth's items; 3 not met or
+Gone 8, better 4, same 4 (one kept on purpose), changed 1, worse 0 among the fourth's items; 3 not met or
 not checked. New and worse this time: "Open the park" greyed with no word after the goal was
 passed (09), 13 refused hovers against 4, and ui.refuse at each day start.
