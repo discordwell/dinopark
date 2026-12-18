@@ -119,3 +119,54 @@ it('sets both menus beneath the canopy and the front row on the planks', () => {
     expect(Math.abs(g.z - 192)).toBeLessThan(5 * deck.scale)
   }
 })
+
+it.each(species)('keeps the distant %s silhouette, clips and moving stencil in one draw', (s) => {
+  const key = s === 'compy' ? 'animal.compy' : SPECIES[s].asset
+  const size = assetSpec(key).size
+  const pen = { x: 0, z: 0, span: 120 },
+    at = { x: 60, z: 60, facing: 0 }
+  expect(penDisplay(s, pen, at, 134).variant).toBe(0)
+  const variant = penDisplay(s, pen, at, 135).variant
+  const a = getAsset(key, size, variant)
+  const b = getAsset(key, size)
+  const n = getAsset(key, size, variant, 'breach')
+  expect(variant).toBe(81)
+  expect(a.clips).toEqual(b.clips)
+  expect(costs(n.root as Mesh).draws).toBeGreaterThan(1)
+  const root = a.root as Mesh
+  const { faces, draws, shadow } = costs(root)
+  if (process.env.LOOK_COSTS) console.log('far', s, faces, shadow)
+  expect(faces).toBeLessThanOrEqual(900)
+  expect(draws).toBe(1)
+  expect(shadow).toBeLessThanOrEqual(128)
+  const far = new Box3(),
+    native = new Box3()
+  let error = 0
+  for (let i = 0; i < 24; i++) {
+    const clip = i % 2 ? 'walk' : 'idle'
+    a.setPose(clip, i * 0.103)
+    b.setPose(clip, i * 0.103)
+    far.setFromObject(root, true)
+    native.setFromObject(b.root, true)
+    for (const e of ['min', 'max'] as const)
+      for (const axis of ['x', 'y', 'z'] as const)
+        error = Math.max(error, Math.abs(far[e][axis] - native[e][axis]) / size[2])
+  }
+  expect(error).toBeLessThan(0.04)
+  const points = root.geometry.getAttribute('position').array
+  const proxy = root.geometry.userData.silhouette.array as Float32Array
+  const snapshot = () => Buffer.concat([Buffer.from(points.buffer), Buffer.from(proxy.buffer)])
+  a.setPose('walk', 0.25)
+  const sample = snapshot()
+  for (const clip of b.clips) {
+    expect(a.clipLength(clip)).toBe(b.clipLength(clip))
+    a.setPose(clip, 0.1)
+    expect(points.every(Number.isFinite)).toBe(true)
+  }
+  expect(snapshot().equals(sample)).toBe(false)
+  a.setPose('walk', 0.25)
+  expect(snapshot().equals(sample)).toBe(true)
+  a.dispose()
+  b.dispose()
+  n.dispose()
+})

@@ -1,4 +1,5 @@
 import type { Resident } from './exhibits.ts'
+import { distantResident } from './distant.ts'
 import { ease } from './motion.ts'
 
 // Day illustration only. Half heights in metres, independent of pixel ratio.
@@ -46,7 +47,12 @@ export function penDisplay(
   )
   // Use a fixed cadence per species. Changing the zoom must not seek
   // backwards or forwards in a walk. Leave the idle breath at full speed.
-  return { facing, scale: Math.max(1, scale), walkRate: 1 / Math.sqrt(near * map) }
+  return {
+    facing,
+    scale: Math.max(1, scale),
+    walkRate: 1 / Math.sqrt(near * map),
+    variant: halfHeight >= 135 ? distantResident : 0,
+  }
 }
 
 /** Local +Z is the pen. Move up to four stopped guests from the walk
