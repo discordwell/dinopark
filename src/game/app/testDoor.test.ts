@@ -3,7 +3,8 @@ import { stakeCorners } from '../../core/frontback/actions.ts'
 import { nightAhead } from '../../core/frontback/iceAge.ts'
 import { flowAct, flowAt } from '../../core/view/fbFlow.ts'
 import { REFERENCE_PARK_NAMES } from '../../core/testing/referenceParks.ts'
-import { openTestDoor } from './testDoor.ts'
+import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
+import { endNight, openTestDoor } from './testDoor.ts'
 
 const door = (address: string) => openTestDoor(new URLSearchParams(address), { night: null, builder: null })
 
@@ -35,5 +36,30 @@ describe('the test door', () => {
     d.arm(() => {}, (line) => (said ??= line), true)
     expect(said).toMatch(/added a station/)
     expect(said).not.toMatch(/\(\d+, \d+\)/)
+  })
+
+  // The coordinator on the candidate of 19:30Z: the card before the morning said "The park sold at $322M",
+  // "You keep 0%: the park was sold", a count of saves and a line for each survivor, in twelve lines, with
+  // the bell still ahead. A night the morning follows tells how it ended, its dead by name, and the button.
+  it('ends a night the morning follows on a card with no sale, share, saves or survivors', () => {
+    const d = door('park=compact')
+    const ended = endNight(d.cut(d.park!.park, d.park!.seed, true), d.park!.park)
+    const lost = ended.card.fates.filter((f) => f.fate === 'died' || f.fate === 'culled').map((f) => f.name)
+    const living = ended.card.fates.filter((f) => f.fate === 'survived' || f.fate === 'injured').map((f) => f.name)
+    expect(lost.length).toBeGreaterThan(0)
+    expect(living.length).toBeGreaterThan(0)
+    const view = viewOf(ended, { ...IDLE_UI, morning: true }, [])
+    if (view.screen !== 'card' || view.view.card !== 'ending') throw new Error(`got ${view.screen}`)
+    const card = view.view
+    expect(card.lines).toHaveLength(1)
+    expect(card.score).toBeNull()
+    const text = [card.title, ...card.lines, ...card.deaths].join('\n')
+    expect(text).not.toMatch(/\$|%|sold|save|valu/i)
+    for (const name of lost) expect(card.deaths.join(' ')).toContain(name)
+    for (const name of living) expect(text).not.toContain(name)
+    // The night with no morning (B before the cut) keeps gameplay's card whole.
+    const plain = viewOf(ended, IDLE_UI, [])
+    if (plain.screen !== 'card' || plain.view.card !== 'ending') throw new Error(`got ${plain.screen}`)
+    expect(plain.view.score).not.toBeNull()
   })
 })

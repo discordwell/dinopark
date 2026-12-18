@@ -22,7 +22,7 @@ export function viewOf(state: GameState, ui: ScreenUi, events: readonly GameEven
     case 'demoDay':
     case 'ipo':
     case 'ending':
-      return { screen: 'card', view: cardView(state) }
+      return { screen: 'card', view: cardView(state, state.act === 'ending' && ui.morning) }
   }
 }
 
@@ -48,4 +48,4 @@ export function screenOf(state: GameState, ui: ScreenUi): ScreenView['screen'] {
 }
 
 /** The UI state the shell starts with. */
-export const IDLE_UI: ScreenUi = { cursor: { tool: { tool: 'inspect' }, hover: null, drag: [], showRegulation: false, selected: null }, rebuilding: false }
+export const IDLE_UI: ScreenUi = { cursor: { tool: { tool: 'inspect' }, hover: null, drag: [], showRegulation: false, selected: null }, rebuilding: false, morning: false }
