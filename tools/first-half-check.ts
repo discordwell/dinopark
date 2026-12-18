@@ -433,7 +433,8 @@ await driveBuild(3600, async (page, url) => {
   const saved = savedText === null ? null : decodeFbRun(savedText)
   if (!saved?.ok) throw new Error('the page kept no builder run at its cut')
   const atCut = flowReplay(saved.run)
-  const unnamed = (p: FbPark): FbPark => ({ ...p, pens: p.pens.map((pen) => ({ ...pen, name: '' })) })
+  // A rename also marks the pen as named by the player (core, round five): that mark is part of the name.
+  const unnamed = (p: FbPark): FbPark => ({ ...p, pens: p.pens.map(({ named: _named, ...pen }) => ({ ...pen, name: '' })) })
   const typed = (_k: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
   check(atCut.beat.kind === 'end' && JSON.stringify(unnamed(atCut.park), typed) === JSON.stringify(unnamed(run.park), typed), 'the run the page kept at its cut is the run played in Node, names aside')
   const night = nightOf(atCut.park, SEED as Seed).act
