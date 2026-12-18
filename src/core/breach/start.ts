@@ -24,7 +24,7 @@ export function startBreach(_park: PublicPark, _risk: RiskRecord, level: BreachL
     armed: false,
     rounds: level.start.rounds,
     flares: level.start.flares,
-    // R52: you leave alone
+    // R52: you leave alone; R116: the detail is with you once the tunnel door shuts (acts/breach.ts startSneak)
     withYou: [],
     // r64
     waiting: level.stations.map((s) => ({ station: s.cell, members: s.waiting })),

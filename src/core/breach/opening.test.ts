@@ -115,12 +115,22 @@ describe('R51 tunnel and door: the raptor', () => {
     expect(act.lastGap).toBeGreaterThan(15)
   })
 
-  test('R64: hesitating three seconds still makes the door, with the raptor at your heels; half a second more does not', () => {
+  test('R64: hesitating three seconds still makes the door, with the raptor at your heels; a second more does not', () => {
     const late = playTunnel(3)
     expect(late.breach.opening?.beat).toBe('outside')
     expect(late.breach.opening?.deaths).toBe(0)
     expect(late.lastGap).toBeLessThan(5)
-    expect(playTunnel(3.5).breach.opening?.deaths).toBe(1)
+    expect(playTunnel(4).breach.opening?.deaths).toBe(1)
+  })
+
+  // Round eight, the two strangers of 2026-12-18: both let go of W at the door to hold E and woke at the
+  // EXIT sign with no word why (the raptor reached them while the door shut). Holding use at the door now
+  // shuts it on the raptor: the player who hesitated 3.5 s and reached the door was caught there before.
+  test('holding use at the door is never caught there: what reaches the door meets it', () => {
+    const atDoor = playTunnel(3.5)
+    expect(atDoor.breach.opening?.deaths).toBe(0)
+    expect(atDoor.breach.opening?.beat).toBe('outside')
+    expect(atDoor.lastGap).toBeLessThan(OPENING.raptorReachMetres + 0.5)
   })
 
   test('R64: walking the tunnel never makes the door', () => {
