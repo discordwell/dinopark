@@ -733,6 +733,17 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
 
 /**
+ * Lane/actors round three, step 2 ("the pack is seen coming"; strangers C and D: "raptor packs were never
+ * seen alive before they hit"): tools/actors/seen.ts --strikes found every striking raptor waiting 8 to
+ * 12 m off for two to five seconds before its leap, just past the eye's own return (8 m) and outside any
+ * pool: eyes and nothing else. An animal whose eyes are on you (warning or hunting) from `fromMetres` to
+ * FAR_SHAPES.fromMetres, with no lit lamp within `unlitMetres` of it (a walk post's pool), is drawn as a
+ * flat `colour` shape a little paler than the night ground, so the body under the eyes reads: the edge
+ * of the light.
+ */
+export const HUNTER_EDGE = { fromMetres: 7, unlitMetres: 10, colour: 0x2c3631 } as const
+
+/**
  * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
  * he was and what took him, about two seconds"): while a member is spent for you the drawn eye turns to
  * him over `inSeconds`, holds until `holdUntilSeconds` into the hit and turns back over `outSeconds`;

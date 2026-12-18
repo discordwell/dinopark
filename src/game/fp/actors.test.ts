@@ -4,12 +4,12 @@
  * warning you is drawn back from the lens while the rules keep its place.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Vector3 } from 'three'
+import { Vector3, type Mesh, type MeshBasicMaterial } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
-import { WITNESS } from '../../core/data/look.ts'
+import { HUNTER_EDGE, WITNESS } from '../../core/data/look.ts'
 import { createActors, spoorStills } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -173,6 +173,38 @@ describe('the night animals', () => {
     const after = stage(WITNESS.holdUntilSeconds)
     expect(after.x).toBeCloseTo(0)
     expect(after.z).toBeGreaterThan(2)
+  })
+
+  // Round three, step 2 (strangers C and D: "raptor packs were never seen alive before they hit"): the
+  // striker waited 8 to 12 m off in the dark, eyes only. Out of any pool, the body under the eyes is a pale shape.
+  it('draws an animal whose eyes are on you a pale shape at the edge of the light, and gives its own colours back in a pool, close in or calm', () => {
+    const actors = createActors()
+    const colours = (a: AssetInstance) => {
+      const out = new Set<number>()
+      a.root.traverse((o) => {
+        const m = (o as Mesh).material as MeshBasicMaterial | undefined
+        if ((o as Mesh).isMesh && m && !Array.isArray(m)) out.add(m.color?.getHex() ?? -1)
+      })
+      return out
+    }
+    const raptor = animal('actor:3', 'animal.velociraptor', 0, 10, Math.PI, 'attack')
+    const hunting = (lamps: FirstPersonView['lamps'] = []) => actors.begin({ ...view([{ key: 'actor:3', kind: 'marked' }]), lamps })
+    hunting()
+    const a = place(actors, raptor)
+    expect(colours(a)).toEqual(new Set([HUNTER_EDGE.colour]))
+    // A post's pool over it: its own colours.
+    hunting([{ key: 'lamp:1', at: { x: 2, y: 4, z: 10 }, colour: 0xffffff, on: true }])
+    actors.placed(raptor, a)
+    expect(colours(a).has(HUNTER_EDGE.colour)).toBe(false)
+    // In the eye's own light, and calm, too.
+    hunting()
+    a.root.position.set(0, 0, 4)
+    actors.placed({ ...raptor, at: { x: 0, y: 0, z: 4 } }, a)
+    expect(colours(a).has(HUNTER_EDGE.colour)).toBe(false)
+    a.root.position.set(0, 0, 10)
+    actors.begin(view([]))
+    actors.placed(raptor, a)
+    expect(colours(a).has(HUNTER_EDGE.colour)).toBe(false)
   })
 
   it('leaves spoor once at a clear broken side bay of each loose pen, never on the gate\'s edge, and lets a pushed-out grille take its bay', () => {

@@ -16,7 +16,7 @@ import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGra
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { EYES, FAR_SHAPES } from '../../core/data/look.ts'
+import { EYES, FAR_SHAPES, HUNTER_EDGE } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -42,6 +42,7 @@ export interface Actors {
 /** `pens`: the level's, for the dome's monitor. */
 export function createActors(pens: SceneryView['animals'] = []): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
+  let lamps: readonly Vec3[] = []
   let you = { x: 0, z: 0 }
   let eye = { x: 0, y: 0, z: 0 }
   const shapes = farShapes()
@@ -63,6 +64,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
     begin(view) {
       bare = (globalThis as { __fpBare?: 'eyes' | 'animals' }).__fpBare
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
+      lamps = view.lamps.filter((l) => l.on).map((l) => l.at)
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
       pairs = []
@@ -119,8 +121,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         fallen.delete(e.key)
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
       }
-      shapes.place(e, instance, eye)
       const kind = looking.get(e.key)
+      shapes.place(e, instance, eye, kind === 'marked' && e.clip !== 'death' && !lamps.some((l) => Math.hypot(l.x - e.at.x, l.z - e.at.z) < HUNTER_EDGE.unlitMetres))
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
     pairs: () => (bare ? [] : pairs),
@@ -132,24 +134,35 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
  * R102, lane/actors round two (FAR_SHAPES): an animal past the fog's first metres is a flat dark shape
  * against the fog's lit band, and one past `depthMetres` is scaled about the eye to stand there on its
  * own line of sight, so it covers in the frame just what it would where it stands and the far plane
- * no longer swallows it. Its own materials come back when it comes in.
+ * no longer swallows it. Round three (HUNTER_EDGE): nearer, one `hunting` you out of any pool is a
+ * paler flat shape under its eyes. Its own materials come back when it comes in or into the light.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3): void } {
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, hunting?: boolean): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
+  const edge = new WeakMap<AssetInstance, MeshBasicMaterial>()
   const meshes = (instance: AssetInstance): Mesh[] => {
     const out: Mesh[] = []
     instance.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
     return out
   }
   return {
-    place(e, instance, eye) {
+    place(e, instance, eye, hunting = false) {
       if (e.asset === 'animal.compy') return
       const { root } = instance
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
       // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
       // stands out of the band, and the more so crossing a lit pool.
       const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres
+      if (!far && hunting && metres >= HUNTER_EDGE.fromMetres) {
+        let material = edge.get(instance)
+        if (!material) edge.set(instance, (material = new MeshBasicMaterial({ color: HUNTER_EDGE.colour })))
+        for (const mesh of meshes(instance)) {
+          if (!own.has(mesh)) own.set(mesh, mesh.material)
+          mesh.material = material
+        }
+        return
+      }
       if (!far) {
         for (const mesh of meshes(instance)) {
           const was = own.get(mesh)
