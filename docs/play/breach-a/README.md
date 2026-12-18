@@ -114,3 +114,53 @@ to matter ("they have to go around the park"). From these two plays I could not 
 I walked the length of the park and back and never did what the night wanted; in exposed everything I
 found sat in one cluster south of centre. The layout decided how long I walked between nothing and
 nothing, not what I had to do.
+
+## Against the rulings and the fifth night (read after all of the above was written)
+
+Before step 3 I read none of the forbidden files. One thing reached me early. At the start I saw the
+lane's recent commit titles, and one said "1256 px faces the other way". I used that for my first turn,
+and it was wrong for this build: here about 1450 px is a half turn.
+
+### Rulings R95 to R110, as I met them
+
+- **R95, the world leads.** Not met as written in either park.
+  - (a) I found no relay within 40 m of the door. In compact I never found one at all. In exposed my first relay was by the strongpoint, and its hold took about 30 s, not about 10.
+  - (b) The relay asked "HOLD E" from one step away but not from 1.5 m in front, and the strongpoint door asked nothing.
+  - (c) I never noticed lamps coming on along a walk after `relay.on`.
+  - (d) E at the barred strongpoint door in compact answered with nothing I heard (no cue listed).
+  - (e) Met: the strongpoint is the lit thing with the searchlight.
+  - The measure: first relay never (compact) and 14:49 from the map (exposed), against 3:00. A rifle at 14:31 and 19:06, against 8:00.
+- **R96, the lone player walks faster.** Never noticed. No member was ever with me or lost that I could see.
+- **R97, contain as a gamble.** Never reached.
+- **R98, the brightest thing on the bar.** A builder ruling; not met at night.
+- **R99, the night is a walk through the park.** Half met in compact. The ink line took me past a dirt pen, a viewing deck with a gore pile and a cafe. In exposed everything I did sat in one cluster, and the walk showed me little of the park.
+- **R100, the truce's first scene cannot be skipped.** Met in both parks. The bite played in front of me before I could take the map: the striped animal eating in compact, the T. rex and the raptor in exposed.
+- **R101, the first switch is safe.** Met. My one `relay.on` called nothing to me.
+- **R102, colours where light falls.**
+  - Met in the pools: the station, the H building, the Caldera banners on the lamps and the kiosks all keep their day colours.
+  - Not met: "every outdoor stretch has something lit that can be named". My B marks are the black stretches.
+  - Misread: R102 draws an animal in the dark as "a level pair of eyes". The white pair I walked up to in exposed was a station's lit panes. I shot at a red pair in compact and it turned out to be a fence lamp. A level pair of eyes and a pair of lit windows look the same to a stranger.
+- **R103 to R107, the economy and the bar.** Held, and builder rulings; not met at night.
+- **R108, you do not see the detail.** Met in that I never saw one. But no member was ever seen taking a hit either, through three deaths, so the portraits never meant anything to me. The guard drawn in the exposed station's window (`exposed-154.jpg`) may be R108's member waiting behind panes. I took him for a picture. In compact, "E: COME WITH ME" added a guard at my shoulder while the count stayed 5/6.
+- **R109, the cut at any moment, and generated parts in blue ink.** Misread. I took the small blue rings and scribbles for things broken, as the owner wrote of blue ink. R109 says they mark what the generator added and is not the player's. Nothing on the map says which reading is right.
+- **R110, one band, and going round the park.** Not felt; see "The two nights side by side". The three reference parks are what I played, and they played as one night.
+
+### The fifth night's counts beside mine
+
+The fifth night was played on an older build, on parks the scripted builders made, at 2.4 frames a second. Mine is the test door's reference parks at 12 to 15. Times are from the map in hand.
+
+| | 5th A (thrill) | 5th B (careful) | 7A compact (from the cut) | 7A exposed (at the door) |
+|---|---|---|---|---|
+| Bell or door to map | 1:30 | 0:20 | 0:35 after the door (two tries at the tunnel) | 0:19 |
+| Map to first thing switched on | 2:20 | 5:10 | never | 14:49 (first hold 12:27) |
+| Map to a weapon | 4:40 | none in 15:00 | 14:31 | 19:06 |
+| Map to the first person with me | 6:30 | none | 13:28 | none |
+| Map to where the night ends | not reached | not reached | the H door at 10:37, barred | the H door at 9:28, barred |
+| Deaths | 1 | 3 | 1 (4:33), plus a silent restart in the tunnel | 2 (2:30, 4:33) |
+| E that seemed to do nothing | 0 | 4 | 3 (tunnel door, H door, a prop) | 3 (relay from 1.5 m, holds of 3 s and 12 s) |
+
+The fifth night's A was led by the world and mine were not. In A the box stood in the blot by the door,
+and following the ink gave something at each stop. In my compact I walked the ink and nothing gave
+anything until a guard and a station near the far end, 13 minutes in. Two of the fifth night's findings
+are still true at this build: the relay's hold shows nothing while it counts, and deaths come after a hiss
+from a pack you do not see. One is fixed: the bite now plays before the map can be taken (R100).
