@@ -129,3 +129,25 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - none
 
 <!-- /day table -->
+
+## The bed over ten minutes (step 2)
+
+The park between days, as the follower's round five leaves it (six pens, 92 guests, the tune on), its bed alone for ten minutes with no cue (`.audit/s5/play/bed-building-600.json`, from `node tools/sound/fb-record.ts follower 1 ten`; `node tools/sound/render.ts timeline <it> --step 10`): -30.4 LUFS over the ten minutes, its loudest 400 ms -24.8. Each 10 s it reads between -31 and -25: the tune rests and comes back, calls and the crowd swell and settle, and no 10 s is the same as the one before. The tune is the seeded waltz of round two (`tools/sound/tune-report.ts`), so it does not loop.
+
+The follower's whole first half with its cues, at the pace of `FB_RECORD` (407 s to the cut, 145 cues): -25.6 LUFS integrated, loudest 400 ms -16.4 (a verdict).
+
+Before the first pen the bed is wind, sea and birds alone (`bed:island`, -35.4 LUFS); two pens bring the tune and a few guests (`bed:first-pens`, -32.4); a full park is -29.7, its day running the same with the turnstiles; the morning after is back to -34.5, with hammers where a pen mends.
+
+## The cut (step 4)
+
+The last 400 ms of the day against the first 400 ms of the night, on the three scripted players' own parks (`node tools/sound/fb-record.ts <player> 1 cut`, then `node tools/sound/render.ts timeline .audit/s5/play/cut-*-1.json --out .audit/s5/cut --step 1` and `node tools/sound/cut-table.ts .audit/s5/cut .audit/s5/play/cut-*-1.json`). The follower's cut is a breakout's bell (day 16, round 5, 407 s), the optimiser's and the careful player's a part's (day 6 and day 14).
+
+| cut | last 400 ms of day, LUFS / peak dB | first 400 ms of night, LUFS / peak dB | step | octaves 250 Hz, 1 kHz, 4 kHz: day / night, dB | the minute before: each 10 s, loudest 400 ms, LUFS |
+|---|---|---|---|---|---|
+| follower | -33.0 / -24.6 | -40.0 / -26.7 | -7.0 LU | -49.2 / -52.8, -43.8 / -52.3, -45.4 / -56.0 | -21.0, -19.5, -19.4, -18.8, -19.0, -16.7 |
+| optimiser | -34.3 / -25.6 | -40.1 / -27.9 | -5.8 LU | -49.6 / -52.6, -43.9 / -51.3, -45.6 / -55.0 | -16.5, -22.2, -18.9, -19.3, -21.3, -21.1 |
+| careful | -36.3 / -28.6 | -41.7 / -30.3 | -5.4 LU | -50.7 / -53.4, -46.5 / -54.5, -46.4 / -59.1 | -22.3, -22.7, -16.8, -21.3, -24.0, -19.6 |
+
+The day stops on the frame the night is drawn: the day's bus, its cues and its echo (each space's reverb return has its own gain now) go to nothing in 10 ms. The room then comes up from a hush over 0.9 s and its first spark waits 1.1 s, so the first 400 ms of night are 5 to 7 LU under the day's last, and the 1 kHz and 4 kHz octaves (the crowd, the birds, the tune) drop 8 to 13 dB. The minute before holds no swell and no sting: its loudest moments are the day's own cues (a verdict, the till, the follower's klaxon and gasp at the breakout that ends the half), each within the -16 to -24 they read on any other day.
+
+The morning after starts from quiet: its bed comes up over 6 s (`FB_SOUND.morningRiseSeconds`), with no tune and no crowd until the player acts.
