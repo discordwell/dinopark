@@ -11,7 +11,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
+import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, STATION_BEAM } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -181,6 +181,13 @@ export function createMarks(print: NightPrint): Marks {
         const strokes: Parameters<Strike>[] = []
         draw((dx, dy, width, height, value, isRed) => strokes.push([dx, dy, width, height, value, isRed]))
         if (kind === 'staffed') strokes.splice(0, strokes.length, ...oneWindow(strokes))
+        // Round seventeen (05 rule 10): a lit station's beam, each pixel tested at its own place against the scene.
+        if (kind === 'staffed')
+          for (const [dy, width, value] of stationBeam(range)) {
+            const left = Math.floor(u * w - (width - 1) / 2)
+            const bottom = Math.floor(v * h + dy)
+            if (inFrame(left, bottom, width, 1)) rect(left, bottom, width, 1, [value * white[0], value * white[1], value * white[2]], [u, v, -view.z - FAR_LIGHTS.pull, 1])
+          }
         let drawn = false
         for (const [dx, dy, width, height, value, isRed] of strokes) {
           if (value <= 0) continue
@@ -219,7 +226,7 @@ export function createMarks(print: NightPrint): Marks {
         const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
         const tint = [value * c[0], value * c[1], value * c[2]] as const
         if (over)
-          for (const [back, across] of chevronCells()) {
+          for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)))) {
             const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
             const qy = py - at.uy * back * LEAD_POINTER.step + at.ux * across * LEAD_POINTER.step
             rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, tint, [0.5, 0.5, -1e6, 1])
@@ -241,10 +248,28 @@ type Strike = (right: number, up: number, width: number, height: number, value: 
 
 /**
  * The lead's V over its place as [steps back from its point, steps across], LEAD_POINTER.step print pixels a step:
- * two arms meeting at the point.
+ * two arms meeting at the point, `arm` steps long.
  */
-export function chevronCells(): [number, number][] {
-  return Array.from({ length: LEAD_POINTER.arm }, (_, k) => [[k, -k], [k, k]] as [number, number][]).flat()
+export function chevronCells(arm: number): [number, number][] {
+  return Array.from({ length: arm }, (_, k) => [[k, -k], [k, k]] as [number, number][]).flat()
+}
+
+/** Round seventeen (LEAD_GROWS): the V's arm, in steps, for a place `metres` away: longer as it nears. */
+export function leadArm(metres: number): number {
+  const G = LEAD_GROWS
+  const k = Math.min(1, Math.max(0, (G.farMetres - metres) / (G.farMetres - G.nearMetres)))
+  return Math.round(G.armFar + k * (G.armNear - G.armFar))
+}
+
+/**
+ * Round seventeen (STATION_BEAM): a lit station's beam `metres` away, as rows over its window's lens: [print pixels up,
+ * width, value], none nearer than `fromMetres` or past `reach`.
+ */
+export function stationBeam(metres: number): [number, number, number][] {
+  const B = STATION_BEAM
+  if (metres < B.fromMetres || metres > B.reach) return []
+  const k = Math.min(1, (metres - B.fromMetres) / (B.fullMetres - B.fromMetres))
+  return Array.from({ length: B.rows }, (_, i) => [i + 1, B.width, k * B.value * (1 - (i / B.rows) * (1 - B.top))] as [number, number, number])
 }
 
 /**

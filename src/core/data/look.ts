@@ -693,6 +693,16 @@ export const ONE_LEAD = {
 export const MARK_REACH = { fenceMetres: 30 } as const
 
 /**
+ * Round seventeen (05 rule 10, "Stations. Lit, and nothing attacks inside"; stranger K, s-273: "The sprawling station
+ * sits unlit in a dark field"; its lit window is a white dash past 60 m and nothing past 120 m): a lit station stands a
+ * steady beam of light up into the sky, `rows` print pixels tall and `width` wide over its window, at `value` at its
+ * foot fading to `top` of it at its head. It shows from `fromMetres` (where the window itself reads) and is whole from
+ * `fullMetres` out to `reach`, as far as the lead sends a player to one. Each of its pixels is tested against the scene
+ * at its own place, so it stands over trees and roofs and is hidden only by what stands nearer in front of it.
+ */
+export const STATION_BEAM = { rows: 30, width: 3, value: 0.5, top: 0.08, fromMetres: 30, fullMetres: 70, reach: 600 } as const
+
+/**
  * Round twelve (R126 (c)): the site's edge at night (firstPersonView.ts siteEdge) is the guest rail `asset`, one bay a
  * cell, its inner face `gap` metres inside the site wall's face.
  */
@@ -711,7 +721,13 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * edge it is an arrow, not the V (marks.ts arrowPixels): a filled head `headPixels` long and `headHalf` either side at
  * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels.
  */
-export const LEAD_POINTER = { arm: 5, headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
+/**
+ * Round seventeen (stranger K, s-273: "its chevron hardly grows in 28 s of sprinting"): the V over the lead's place has
+ * `armFar` steps an arm at `farMetres` or more and grows to `armNear` at `nearMetres`, so walking at it is seen to close.
+ */
+export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 160 } as const
+
+export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
