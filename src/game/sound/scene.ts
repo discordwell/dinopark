@@ -4,7 +4,7 @@
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
 import type { GameState } from '../../contract/game.ts'
-import type { ScreenView } from '../../contract/view.ts'
+import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
 import { HUNTER_SIGHT } from '../../core/data/animals.ts'
 import { OPENING } from '../../core/data/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -85,6 +85,15 @@ function guestsOf(view: ScreenView | null): number {
   return looped ? Math.round(route.length * PLAN_LOOK.guestsPerWalkCell) : 0
 }
 
+/** The box round the ground a view opens on, given as a box or as an outline's corners. */
+function boundsOf(ground: GroundBox | GroundOutline): GroundBox {
+  if (!Array.isArray(ground)) return ground as GroundBox
+  const corners = ground as GroundOutline
+  const xs = corners.map((p) => p.x)
+  const zs = corners.map((p) => p.z)
+  return { min: { x: Math.min(...xs), z: Math.min(...zs) }, max: { x: Math.max(...xs), z: Math.max(...zs) } }
+}
+
 /**
  * The ground the screen shows, and how near it is to the island's shore. Until the builder's view
  * carries its camera, the ground it opens on (BuilderView.opening, what the camera frames); the shore
@@ -99,7 +108,8 @@ function framed(view: ScreenView | null, pens: readonly HeardAnimal[]): { readon
     const span = Math.max(DAY_BED.view.fullSpanMetres, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) * 1.2
     return { centre: { x: (Math.max(...xs) + Math.min(...xs)) / 2, z: (Math.max(...zs) + Math.min(...zs)) / 2 }, span, coast: DAY_BED.shore.guess }
   }
-  const { opening: box, site } = view.view
+  const { opening, site } = view.view
+  const box = boundsOf(opening)
   const span = Math.max(1, box.max.x - box.min.x, box.max.z - box.min.z)
   const [w, h] = [site.width * site.cellWorldMetres, site.height * site.cellWorldMetres]
   const gap = Math.max(0, Math.min(box.min.x, box.min.z, w - box.max.x, h - box.max.z))
