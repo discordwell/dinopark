@@ -590,48 +590,11 @@ contain-walk death loop (thrill seeker seed 27, 543 deaths in 90 minutes) and fo
 that never reach the strongpoint. These parks are not in `batch all`. The card's share is approximate
 in one case (above) until the choice's tick is recorded.
 
-## Round six: the bridge costs the founder, one number for a round (rules 58, 59a)
+## Round six: one number for a round, contain reads the fact (rule 58, R97)
 
-"Probably like an IPO mechanic where you're incentivized to build the most dangerous park you can
-survive." Round five left that false in one place: a careful player who just missed the first bell
-and built with the bridge ended well ahead of one who just made it. That pays a player to be less
-dangerous and miss on purpose. The coordinator's ruling for this round (reversible): the bridge is a
-second chance that costs the founder, never a better road. For the same park, going public at the
-first bell ends at least as well for the founder as missing it and going public after the bridge.
-
-**How it is measured.** `node tools/play-node.ts bridge <players> 1 30 2 <out.json>` plays each park
-to its first bell. A park that went public there is also played on through a forced bridge from that
-same bell (the bell answered as a miss, the bridge round paid, three more days, the bell again). A
-park that missed is compared with the gate it missed, the least a park that just made it is paid. The
-founder's end is the IPO valuation times the stake the founder holds (before the night's share, which
-multiplies both roads alike). Before: lane/economy 6555f3a (trunk's rules), .audit/r6-bridge-before.*.
-After: 0dbfda9 and the stake, .audit/r6-bridge-face.* (the bridge's valuations do not depend on the
-stake, so one run gives both stakes).
-
-**The mechanism.** The bridge round's investors take 55% of the founder's stake for its $20M
-(`FUNDING.bridgeStakeShare`). It shows on screens that exist: the bridge card says "A $20M bridge round
-for 55% of your stake, and 3 more days."; the ending card's "You keep N% of the company" and the
-strongpoint's three numbers are of the stake the founder still holds. The binding park is careful seed
-22, whose bridge ends at 2.18 times the gate it missed, so the stake must be at least 54.2%. 55% is
-the round number above it.
-
-| Player | Seeds | Missed the first bell, before / after | First bell in gates (median, a miss counted at the gate), before / after | Founder through the bridge in gates, before | after | Bridge ahead of the first bell, before | after | Worst bridge / first, before | after |
-|---|---|---|---|---|---|---|---|---|---|
-| careful | 30 | 21 / 19 | 1.00 / 1.00 | 1.81 | 0.83 | 30 | 0 | 2.18 | 0.98 |
-| firstTimerLinear | 30 | 0 / 0 | 2.23 / 2.23 | 2.07 | 0.94 | 8 | 0 | 1.02 | 0.46 |
-| firstTimerDaring | 30 | 0 / 0 | 2.89 / 2.89 | 2.65 | 1.20 | 5 | 0 | 1.05 | 0.47 |
-| firstTimerGentle | 30 | 0 / 0 | 1.16 / 1.18 | 1.34 | 0.60 | 29 | 0 | 1.94 | 0.86 |
-| followerLinear | 30 | 27 / 27 | 1.00 / 1.00 | 1.29 | 0.58 | 30 | 0 | 1.80 | 0.80 |
-| thrillSeeker | 30 | 0 / 0 | 3.76 / 3.76 | 3.52 | 1.58 | 16 | 0 | 1.06 | 0.48 |
-| twistAware | 30 | 0 / 0 | 3.12 / 3.12 | 2.87 | 1.29 | 1 | 0 | 1.00 | 0.45 |
-
-What the stake leaves. Every player of seven on seeds 1 to 30 (210 parks) ends at least as well
-public at the first bell, and so do careful, the gentle first-timer and the advisor's follower on
-seeds 31 to 60 (90 parks, worst 0.94; .audit/r6-bridge-31.txt). Careful, the binding case, is close to
-even on its best seeds (0.98), so missing on purpose is never paid. The bridge is now dear for a park
-that misses for real: the advisor's follower, which misses its first bell on 27 of 30 seeds, ends at
-0.58 gates of the founder's stake where it ended at 1.29. That is what "a second chance that costs"
-means, and it puts the follower's miss on the advisor (below).
+The round began with R103, the bridge, and was narrowed by the owner's ADDENDUM-4 (the builder's core
+is being redesigned): R103 to R105 are dropped for now. What was measured for R103 is kept below for
+the design round; its code is on the branch lane/economy-parked, not on trunk.
 
 **One event, one number (rule 58).** At Series B the builder saw the board's $35.6M on the card and
 the value move +$31.4M. The cause was the bell, not the screen: the IPO valuation took each incident's
@@ -668,8 +631,30 @@ containing costs 20 points; whether it needs a fourth mark is the look lane's an
 (asks/look.md, 04:45Z). With one member a contain is finished 3 times in 38; whether one member can
 finish one is the gameplay lane's (asks/gameplay.md, 04:45Z).
 
-**Not met.** The advisor's follower misses its first bell on 27 of 30 seeds while doing what the
-advisor says, and the bridge now costs it more than half its stake. The advisor aims Series A at two
-thirds of the gate and leaves the rest to the player (R75); a follower who takes no more than the
-advice rings at 0.89 gates. That is the advisor's aim, not the bridge's price, and is left for a later
-round.
+**R103, measured and parked.** "Probably like an IPO mechanic where you're incentivized to build
+the most dangerous park you can survive." A careful player who just misses the first bell and builds
+with the bridge ends well ahead of one who just makes it. `node tools/play-node.ts bridge <players>
+1 30 2 <out.json>` (on lane/economy-parked) plays each park to its first bell; a park that went
+public there is also played on through a forced bridge from that same bell. A park that missed is
+compared with the gate it missed. The founder's end is the IPO valuation times the stake the founder
+holds. "Before" is trunk's rules (.audit/r6-bridge-before.*); the second column of each pair is the
+proposal on the parked branch: cash at face value (on trunk with this round) and the bridge's
+investors taking 55% of the founder's stake, said on the bridge card ("A $20M bridge round for 55% of
+your stake, and 3 more days."), the ending's share and the strongpoint's numbers of the stake held.
+
+| Player | Seeds | Missed the first bell, before / after | First bell in gates (median, a miss counted at the gate), before / after | Founder through the bridge in gates, before | after | Bridge ahead of the first bell, before | after | Worst bridge / first, before | after |
+|---|---|---|---|---|---|---|---|---|---|
+| careful | 30 | 21 / 19 | 1.00 / 1.00 | 1.81 | 0.83 | 30 | 0 | 2.18 | 0.98 |
+| firstTimerLinear | 30 | 0 / 0 | 2.23 / 2.23 | 2.07 | 0.94 | 8 | 0 | 1.02 | 0.46 |
+| firstTimerDaring | 30 | 0 / 0 | 2.89 / 2.89 | 2.65 | 1.20 | 5 | 0 | 1.05 | 0.47 |
+| firstTimerGentle | 30 | 0 / 0 | 1.16 / 1.18 | 1.34 | 0.60 | 29 | 0 | 1.94 | 0.86 |
+| followerLinear | 30 | 27 / 27 | 1.00 / 1.00 | 1.29 | 0.58 | 30 | 0 | 1.80 | 0.80 |
+| thrillSeeker | 30 | 0 / 0 | 3.76 / 3.76 | 3.52 | 1.58 | 16 | 0 | 1.06 | 0.48 |
+| twistAware | 30 | 0 / 0 | 3.12 / 3.12 | 2.87 | 1.29 | 1 | 0 | 1.00 | 0.45 |
+
+
+The binding park is careful seed 22, whose bridge ends at 2.18 times the gate it missed: a stake of
+at least 54.2% is needed. At 55% no park of 210 ends ahead through the bridge, nor careful, the gentle
+first-timer and the advisor's follower on seeds 31 to 60 (90 parks, worst 0.94). The price of it: the
+advisor's follower, which misses its first bell on 27 of 30 seeds doing what the advisor says, ends at
+0.58 gates of the founder's stake where it ended at 1.29.
