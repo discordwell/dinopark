@@ -167,7 +167,7 @@ export const STRONGPOINT = {
  * to the band's middle (so the order is kept: a park that walked short still walks a little shorter).
  * Pressure (R113 (c)): every errand after the silent lead is loud, and of the errands with no hunter
  * pack in its horn's earshot (`earshotCells`, the horn's 3 cells less the half cell a feeding pack
- * strays from its cell's middle and a box stands off its own) `pull` of them (rounded) get a raptor pack woken
+ * strays from its cell's middle and a box stands off its own) each get a raptor pack woken (R117: every night has the lab's raptors, whatever the park bought)
  * from the lab's hold, feeding beside the leg that comes to it, `raptorCells` from the relay
  * (straight line, inside the horn's carry, so the horn calls it to the stand) and off the walk, so
  * passing it quietly is a choice; it keeps the truce (R89, LevelPack.truce) until a loud act, so a

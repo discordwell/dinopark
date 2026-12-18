@@ -24,7 +24,6 @@ import { createRng } from '../rng.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
 import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
-import { promptOf } from '../view/firstPersonView.ts'
 
 // ---------------------------------------------------------------- distance fields on the nav grid
 
@@ -487,21 +486,21 @@ function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
     .reduce((sum, a) => sum + a.rounds, 0)
 }
 
-/** The tour's next goal: the first relay still off or station with members waiting, in tour order; then the strongpoint. */
+/** The tour's next goal: the first relay still off, or while unarmed the first station (R116: a station gives the rifle, not people), in tour order; then the strongpoint. */
 function tourGoal(level: BreachLevel, b: BreachState): Goal {
   // R90: the way out is open once the relays it needs are on.
   const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
   if (doorOpen(level, b.relaysOn)) return strongpoint
   const needed = doorRelaysOf(level)
-  // R74: a relay is worth its hold when the way out needs it or it wakes a station with people waiting.
-  const wakes = (relay: RelayId): boolean =>
-    level.stations.some((s) => s.poweredBy === relay && (b.waiting.find((w) => w.station === s.cell)?.members.length ?? 0) > 0)
+  // R74: a relay is worth its hold when the way out needs it or, unarmed, it wakes a station on the tour (the rifle).
+  const onTour = (cell: SiteCell): boolean => level.tour.waypoints.some((w) => 'station' in w && w.station === cell)
+  const wakes = (relay: RelayId): boolean => !b.armed && level.stations.some((s) => s.poweredBy === relay && onTour(s.cell))
   for (const w of level.tour.waypoints) {
     if ('relay' in w) {
       if (b.relaysOn[w.relay] || !(needed.includes(w.relay) || wakes(w.relay))) continue
       const relay = level.relays.find((r) => r.id === w.relay)
       if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
-    } else if ((b.waiting.find((s) => s.station === w.station)?.members.length ?? 0) > 0) {
+    } else if (!b.armed && !refugeDark(level, b.relaysOn, w.station)) {
       return { at: cellCentreWorld(w.station, level.cellWorldMetres), why: 'station', cell: w.station }
     }
   }
@@ -813,8 +812,6 @@ export function nextBreachStep(
   // Round eight: the screen-only player holds use wherever the prompt shows, and only there.
   const prompted = seen !== null ? relayInReach(level, b) : null
   if (prompted) return out(holdUse(b, prompted.box))
-  // At a station's door the prompt says "Come with me" (R62, R108): it presses use once.
-  if (seen !== null && !b.useHeld && promptOf(act)?.text === 'Come with me') return out({ ...IDLE_INPUT, use: true })
   if (seen !== null && 'stand' in seen.goal) return out(seen.goal.stand === 'map' ? { ...IDLE_INPUT, map: true } : { ...IDLE_INPUT, yawDelta: (2 * Math.PI) / (SCREEN_PLAYER.scanSeconds * TICK_HZ) })
 
   if (b.phase === 'contain' || goal === null) return out(contain(act, p))

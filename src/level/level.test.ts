@@ -249,15 +249,16 @@ describe("section 9's level", () => {
     // the way through it, out of the lead's earshot, round eight at (9,9), three steps out (BAND.sentrySteps,
     // R113 (a): met inside two minutes). No pack feeds at the lead. In relay order: the lead, then the
     // four errands; the moments the band left out keep no relay, so their packs feed at the errands.
-    // R113 (c): three raptor packs from the lab, under the truce, beside the errands no hunter heard.
+    // R113 (c), R117: a raptor pack from the lab, under the truce, beside each of the four errands no
+    // hunter heard (the lab's compies at (21,12) scatter and never come).
     expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 0, 3, 5])
     expect(l.packs.filter((p) => p.cell === cell(15, 11) || p.cell === cell(13, 11)).map((p) => p.species)).toEqual(['compy', 'compy'])
     expect(l.packs.filter((p) => p.cell === cell(9, 9)).map((p) => p.species)).toEqual(['dilophosaurus'])
-    expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(11, 12), cell(13, 13), cell(17, 14)])
+    expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(11, 12), cell(13, 13), cell(17, 14), cell(19, 11)])
     expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[0]?.id)
     // R74: the tour reaches a powered station only after the relay that powers it.
     expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { station: cell(9, 8) }, { relay: inOrder[1]?.id }])
-    expect(l.packs).toHaveLength(14)
+    expect(l.packs).toHaveLength(15)
     // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
     expect(l.coverage.publicCells).toBe(34)
     // R20: 25 of the 34 lie on the tour or beside it (24 when R99 had the tour round every moment, 23 at
@@ -381,10 +382,12 @@ describe('the detail (r62 to r66, R4, R5)', () => {
     expect(l.stations.find((s) => s.cell === cell(6, 13))?.waiting).toEqual([memberId(2)])
   })
 
-  test('r66, R5: the roll call names each survivor\'s station and act, then the injured, then the dead', () => {
+  // R116 (2026-12-18): every survivor is with you from the door, so no line names a station to find them at.
+  test('r66, R5, R116: the roll call names each survivor with you and their act, then the injured, then the dead', () => {
     const lines = generateWithDraws(thrillPark, thrillRisk, seed, section9).rollCall
     const dana = lines.findIndex((l) => l.includes('Dana'))
-    expect(lines[dana]).toContain('(9, 8)')
+    expect(lines[dana]).toContain('with you')
+    expect(lines[dana]).not.toContain('(9, 8)')
     expect(lines[dana]).toContain('the watch by the dilophosaurus pen')
     expect(lines.findIndex((l) => l.includes('Lindqvist'))).toBeLessThan(lines.findIndex((l) => l.includes('Reyes')))
     expect(lines.findIndex((l) => l.includes('Reyes'))).toBeLessThan(lines.findIndex((l) => l.includes('Marsh')))

@@ -750,8 +750,9 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     if (mid !== undefined) packs[packs.indexOf(sentry)] = { ...sentry, cell: mid, truce: true }
   }
 
-  // Round eight (BAND, R113 (c)): raptor packs woken from the lab's hold beside the legs to the errands
-  // no hunter hears, `pull` of them, so most horns call something to the stand. Each keeps the truce
+  // Round eight (BAND, R113 (c), R117 2026-12-18: the raptor in the tunnel was not alone): a raptor pack
+  // woken from the lab's hold beside the leg to every errand no hunter hears, so every horn after the
+  // silent lead calls something to the stand, whatever the park bought. Each keeps the truce
   // (R89) until a loud act: passing it on the way, unarmed or not, is the sneaking part (R60).
   {
     const tourCells = new Set(tour.cells)
@@ -763,8 +764,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
       if (r && r.kind !== 'lead' && !packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= BAND.earshotCells)) deaf.push({ relay: r, from: prev })
       prev = o.cell
     }
-    const wake = Math.round(BAND.pull * deaf.length)
-    for (const { relay, from } of deaf.slice(0, wake)) {
+    for (const { relay, from } of deaf) {
       const way = leg(from, relay.cell)
       const [near, far] = BAND.raptorCells
       // Off the tour, in range of the relay, nearest the leg that comes to it (beside the way, not on it).
@@ -1002,7 +1002,10 @@ function actName(ctx: ParkRead, act: RiskAct): string {
   }
 }
 
-/** r66, R5: every survivor, where each waits and the act that sent them, then the injured and the dead. */
+/**
+ * r66, R5: every survivor and the act that sent them out, then the injured and the dead. R116
+ * (2026-12-18): every survivor is with you from the door, so the radio says so (it said where each waited).
+ */
 function rollCallLines(
   ctx: ParkRead,
   door: SiteCell,
@@ -1014,13 +1017,13 @@ function rollCallLines(
 ): string[] {
   const lines: string[] = []
   const where = (station: SiteCell): string => `the ${compass(door, station)} station (${cellX(station)}, ${cellY(station)})`
-  for (const s of staffing) lines.push(`${nameOf(s.member)}, at ${where(s.station)}.`)
+  for (const s of staffing) lines.push(`${nameOf(s.member)}, with you.`)
   // R74: where the station waits for a relay's power, the radio says which relay.
   for (const p of power) lines.push(`No power at ${where(p.station)}: the locker opens when the relay at (${cellX(p.relay)}, ${cellY(p.relay)}) is on.`)
   for (const s of scattered) {
     const act = ctx.risk.acts[s.act]
     const why = act ? `, since ${actName(ctx, act)}` : ''
-    lines.push(`${nameOf(s.member)}, waiting at ${where(s.station)}${why}.`)
+    lines.push(`${nameOf(s.member)}, with you${why}.`)
   }
   for (const m of ctx.injured) lines.push(`${nameOf(m)}, injured in operations. Not on the island.`)
   // R52: the claw took the one in the room; the rest of the cull do not answer.

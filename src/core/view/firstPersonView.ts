@@ -19,7 +19,6 @@ import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animal
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { waitOrCome } from '../breach/party.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, refugeDark, relayInReach } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
@@ -748,18 +747,25 @@ export function promptOf(act: BreachAct): Prompt | null {
     const target = b.holding.target
     const of = 'relay' in target ? holdSecondsOf(level.relays.find((r) => r.id === target.relay) ?? { kind: 'moment' }) : HOLDS.containSeconds
     const what = 'relay' in b.holding.target ? 'Restoring the relay' : 'Dropping the gate'
-    return { text: `${what}: ${Math.floor(b.holding.seconds)} of ${of} s`, key: 'interact', options: [] }
+    // R115: a relay keeps every second held, so the count is its progress, not this hold's.
+    const held = 'relay' in target ? (b.relayProgress[target.relay] ?? 0) : b.holding.seconds
+    return { text: `${what}: ${Math.floor(held)} of ${of} s`, key: 'interact', options: [] }
   }
   // R87 (gameplay): the rules' own reach, the box in front of you.
   const relay = relayInReach(level, b)
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
-  // R62: at a station's door, what use would do there, asked of the rule itself (party.ts waitOrCome is pure).
-  const said: GameEvent[] = []
-  waitOrCome(level, b, said)
-  if (said.some((e) => e.kind === 'memberWaits')) return { text: 'Wait here', key: 'press', options: [] }
-  if (said.some((e) => e.kind === 'memberJoined')) return { text: 'Come with me', key: 'press', options: [] }
+  // R116: no detail waits at a station's door to be called out ('Wait here', 'Come with me' went with it).
   return null
+}
+
+/** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's. */
+function holdShare(level: BreachLevel, b: BreachState): number | null {
+  if (b.holding === null) return null
+  const target = b.holding.target
+  if (!('relay' in target)) return Math.min(1, b.holding.seconds / HOLDS.containSeconds)
+  const relay = level.relays.find((r) => r.id === target.relay)
+  return relay ? Math.min(1, (b.relayProgress[relay.id] ?? 0) / holdSecondsOf(relay)) : null
 }
 
 const groundMemo = new WeakMap<BreachLevel, readonly MapGround[]>()
@@ -1305,8 +1311,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     relaysTotal: level.relays.length,
     objective: objectiveOf(act, relaysOn),
     prompt: promptOf(act),
-    // R87: a relay's hold shows on its box (holds, below); only the gate's is a bar.
-    hold: b.holding && !('relay' in b.holding.target) ? Math.min(1, b.holding.seconds / HOLDS.containSeconds) : null,
+    // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
+    // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
+    hold: holdShare(level, b),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),

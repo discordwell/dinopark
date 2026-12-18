@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
-import type { BreachProfile } from '../src/core/data/bot.ts'
+import { BAND_MEASURE, type BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { advanceGame } from '../src/core/game.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
@@ -62,11 +62,11 @@ function starts(spec: string): { readonly name: string; readonly start: () => Br
 const profiles: BreachProfile[] = who === 'all' ? ['skilled', 'firstTimer', 'screen'] : [who as BreachProfile]
 const every = Number(everyArg) * TICK_HZ
 
-/** R113's numbers, as the ruling words them (the measure, not a rule). */
-const NEAR = 30
-const STRETCH = 90
+/** R113's numbers, as the ruling words them (BAND_MEASURE: the measure, not a rule). */
+const NEAR = BAND_MEASURE.nearMetres
+const STRETCH = BAND_MEASURE.quietSeconds
 /** Heard: an animal feeding this near (the view's FEEDING.metres) or any not ignoring you within NEAR. */
-const HEAR = 25
+const HEAR = BAND_MEASURE.hearMetres
 const NIGHT_TICKS_MAX = 60 * 60 * TICK_HZ
 
 const fmt = (n: number, d = 0): string => n.toFixed(d)
@@ -115,6 +115,10 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
   const relayTimes: string[] = []
   let deaths = 0
   let lastRounds: number | null = null
+  // (d): the rounds in hand as the crossing ends, before the strongpoint's own refill.
+  let roundsAtStrongpoint: number | null = null
+  let armedAt: number | null = null
+  let errandsUnarmed = 0
   const strikes: string[] = []
   let detailHits = 0
   const seconds = (t: number): number => t / TICK_HZ
@@ -129,6 +133,9 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
     if (next.state.act === 'breach') {
       const nb = next.state.breach
       lastRounds = nb.armed ? nb.rounds : null
+      if (armedAt === null && nb.armed) armedAt = tick
+      if (!nb.armed) errandsUnarmed += events.filter((e) => e.kind === 'relayOn' && e.horn).length
+      if (events.some((e) => e.kind === 'refilled') && nb.player.inside === level.strongpoint) roundsAtStrongpoint = b.armed ? b.rounds : null
       const d = distance(b.player.at, nb.player.at)
       if (d < 2) metres += d
       if (mapAt < 0 && nb.map !== null && nb.opening === null) mapAt = tick
@@ -215,14 +222,14 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
   const shotLouds = louds.filter((l) => l.what !== 'relay')
   out.push(`      other loud acts: ${shotLouds.length} (${[...new Set(shotLouds.map((l) => l.what))].join(', ')}), woke ${shotLouds.reduce((s, l) => s + l.woke.size, 0)}`)
   const card = state.act === 'ending' ? state.card : null
-  out.push(`  (d) detail dead ${card ? card.fates.filter((f) => f.fate === 'died').length : '?'}, detail hits ${detailHits}, player deaths ${card?.reloads ?? deaths}, rounds left ${lastRounds ?? 'never armed'}`)
+  out.push(`  (d) detail dead ${card ? card.fates.filter((f) => f.fate === 'died').length : '?'}, detail hits ${detailHits}, player deaths ${card?.reloads ?? deaths}, rounds left ${roundsAtStrongpoint ?? lastRounds ?? 'never armed'} (at the strongpoint, before its refill); rifle at ${armedAt === null ? 'never' : `${fmt(seconds(armedAt))} s`}, errands done unarmed ${errandsUnarmed}`)
   out.push(`  refuge: farthest point of the walk from a refuge ${fmt(refugeGap)} s at a walk; walks back after deaths [${deathWalks.map((x) => fmt(x)).join(', ')}] s; R115: holds ${holds}, let go ${letGo}, shots ${shots}, at stands ${shotsHolding}`)
   if (json) {
     const horns = louds.filter((l) => l.what === 'relay')
     out.push(`JSON ${JSON.stringify({
       park: name, profile, ending: ended, minutes: seconds(tick) / 60, metres, deaths: card?.reloads ?? deaths, detailDead: card ? card.fates.filter((f) => f.fate === 'died').length : null, detailHits,
       a: firstNear === null ? null : seconds(firstNear), b: seconds(longestQuiet), horns: horns.length, hornsWoke: horns.filter((l) => l.woke.size > 0).length, hornsCame: horns.filter((l) => l.came).length,
-      roundsLeft: lastRounds, refugeGap, deathWalks, holds, letGo, shots, shotsAtStands: shotsHolding, strikes: strikes.length,
+      roundsLeft: roundsAtStrongpoint ?? lastRounds, armedAt: armedAt === null ? null : seconds(armedAt), errandsUnarmed, refugeGap, deathWalks, holds, letGo, shots, shotsAtStands: shotsHolding, strikes: strikes.length,
     })}`)
   }
   if (!quiet) out.push(...lines)

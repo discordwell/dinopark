@@ -16,7 +16,6 @@ import { fedAt, fedOneTick, playerDied, reload, resolveHits } from '../breach/hi
 import { doorOpen, holdSecondsOf, hornsWhenOn, refugeDark, relayInReach, relayOnInReach } from '../breach/power.ts'
 import { movePlayer } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
-import { waitOrCome } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { AMMO, DOOR, HOLDS, MAP, PLAYER, SECOND_DEATH, SHOT_RADIUS, WAKE } from '../data/breach.ts'
@@ -111,13 +110,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     (doorSince !== null && cellOfWorld(player.at, level.cellWorldMetres) === level.door && b.tick - doorSince < DOOR.graceSeconds * TICK_HZ)
   if (!doorGrace && doorSince !== null) b = { ...b, doorSince: null }
 
-  // ---- R62: use pressed at a station's door leaves the detail there or brings it out
-  if (input.use && !b.useHeld) {
-    const heard = events.length
-    b = waitOrCome(level, b, events)
-    // R95(d): nothing answers use with nothing.
-    if (events.length === heard) answerUse(level, b, events)
-  }
+  // ---- R95(d): nothing answers use with nothing (R116: no detail waits at a station's door to be called)
+  if (input.use && !b.useHeld) answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door; its step saves
   if (barred && player.inside === null && player.underground === null) {
     const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
@@ -289,14 +283,20 @@ function nearestOfRefuge(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
 
 /**
  * R51: the map is in your hand and the breach proper (`sneak`) begins where you stand, with the roll
- * call (r66). R12: "before the first station, a death restarts you outside the bunker door with what
+ * call (r66). R116 (2026-12-18): the detail is with you from the door: every member who lived through
+ * the attack is `withYou` from the moment the tunnel door shuts, a life that takes a lethal hit, and
+ * no station holds anyone to be found. R12: "before the first station, a death restarts you outside the bunker door with what
  * you had there": the door save is the breach's opening state (your kit, the animals, the headline)
  * with you where you picked the map up. R30: the door's grace starts now.
  */
 function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   events.push({ kind: 'rollCall', lines: level.rollCall })
   const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, sprintLeft: b.player.sprintLeft }
-  const sneak: BreachState = { ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick) }
+  const detail = [...b.withYou, ...b.waiting.flatMap((w) => w.members)]
+  const sneak: BreachState = {
+    ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
+    withYou: detail, waiting: b.waiting.map((w) => ({ ...w, members: [] })),
+  }
   return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) } }
 }
 
@@ -329,7 +329,6 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
     events.push({ kind: 'saved', at: station })
     return { ...b, save: { at: station, snapshot: snapshotOf(b) } }
   }
-  const joining = b.waiting.find((w) => w.station === station)?.members ?? []
   // R17: a station's one flare is yours the first time you come in with a hand free for it.
   const flare = !b.flaredStations.includes(station) && b.flares < AMMO.maxFlares
   const next: BreachState = {
@@ -339,13 +338,10 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
     rounds: AMMO.stationRounds,
     flares: flare ? Math.min(AMMO.maxFlares, b.flares + AMMO.stationFlares) : b.flares,
     flaredStations: flare ? [...b.flaredStations, station] : b.flaredStations,
-    withYou: [...b.withYou, ...joining],
-    waiting: b.waiting.map((w) => (w.station === station ? { ...w, members: [] } : w)),
     // r92: back in the strongpoint on the contain walk, you may choose again.
     phase: station === level.strongpoint && (b.phase === 'crossing' || b.phase === 'contain') ? 'atStrongpoint' : b.phase,
   }
   events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
-  for (const member of joining) events.push({ kind: 'memberJoined', member, station })
   events.push({ kind: 'saved', at: station })
   return { ...next, save: { at: station, snapshot: snapshotOf(next) } }
 }

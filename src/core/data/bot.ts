@@ -148,3 +148,21 @@ export const SCREEN_PLAYER = {
 } as const
 
 export type BreachProfile = keyof typeof BREACH_PROFILES
+
+/**
+ * Round eight (rule 141): the band's measures, as R110 and R113 word them, read by tools/night-trace.ts
+ * (the measure, not a rule; no rule reads these). (a) An animal in sight within `nearMetres`, ignoring
+ * you, inside `firstSightSeconds` of the map; (b) never `quietSeconds` outside with nothing seen within
+ * `nearMetres` or heard within `hearMetres` (the view's FEEDING.metres); (d) the detail a night spends and
+ * the player's deaths, by profile; the walk in `walkMetres` (BAND's); no point of it more than
+ * `refugeSeconds` at a walk from a refuge.
+ */
+export const BAND_MEASURE = {
+  nearMetres: 30,
+  hearMetres: 25,
+  firstSightSeconds: 120,
+  quietSeconds: 90,
+  refugeSeconds: 90,
+  detailSpent: { firstTimer: [3, 5], skilled: [1, 2] },
+  deaths: { firstTimer: [1, 3] },
+} as const

@@ -135,7 +135,7 @@ describe("section 9's paper playtest", () => {
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
     // Unarmed past the pack: nothing notices you on the way to the rifle.
-    const armedAt = events.findIndex((e) => e.event.kind === 'memberJoined')
+    const armedAt = events.findIndex((e) => e.event.kind === 'refilled')
     expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
     // R95(d): the dark station says so as it saves.
     expect(events.find((e) => e.event.kind === 'stationDead')?.event).toEqual({ kind: 'stationDead', station: cell(14, 10), relay: null })
@@ -147,7 +147,7 @@ describe("section 9's paper playtest", () => {
     const b = result.act.breach
     expect(b.hits).toEqual([])
     expect(b.reloads).toBe(0)
-    // R52, R60: the claw took Okafor; Lindqvist and Dana waited at the west station and are with you.
+    // R52, R116: the claw took Okafor; Lindqvist and Dana are with you from the door.
     expect(b.withYou).toEqual([memberId(2), memberId(5)])
     // The script never restores the T. rex deck at (15,14).
     const off = level.relays.filter((r) => !b.relaysOn[r.id]).map((r) => r.cell)

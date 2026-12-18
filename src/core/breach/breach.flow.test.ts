@@ -128,17 +128,19 @@ describe('the bell (r62 to r67, R51, R52)', () => {
 })
 
 describe('stations (r83)', () => {
-  it('r83: entering the station refills to 24 rounds and a flare, saves, and hands over Dana', () => {
+  // R116 (2026-12-18): Dana is with you from the door; the station hands over nobody.
+  it('r83: entering the station refills to 24 rounds and a flare and saves; R116: Dana was with you from the door', () => {
     const spent = startAct(level, { rounds: 3, flares: 0 })
+    expect(spent.breach.withYou).toEqual([memberId(2)])
+    expect(spent.breach.waiting).toEqual([{ station: cell(10, 10), members: [] }])
     const { state, events } = play(spent, faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ)
     const b = breachOf(state).breach
     expect(b.save.at).toBe(cell(10, 10))
     expect(b.rounds).toBe(AMMO.stationRounds)
     expect(b.flares).toBe(AMMO.stationFlares)
     expect(b.withYou).toEqual([memberId(2)])
-    expect(b.waiting).toEqual([{ station: cell(10, 10), members: [] }])
     expect(b.save.snapshot.withYou).toEqual(b.withYou)
-    expect(events).toContainEqual({ kind: 'memberJoined', member: memberId(2), station: cell(10, 10) })
+    expect(events.some((e) => e.kind === 'memberJoined')).toBe(false)
   })
 
   it('r83: every time you enter, not only the first', () => {
@@ -156,9 +158,11 @@ describe('R91 with R74: waking in a station whose power came on since the save',
   // Found in round seven: twist-aware seed 5's first-timer saved in the south station while it waited
   // for its relay, switched the relay on, died, and woke in the station with Marsh still waiting there
   // for the rest of the night: nothing walks into a station it already stands in.
-  it('you wake in a lit station and are given what walking in gives: the member waiting, a full rifle', () => {
+  // R116: nobody waits in a station any more; what walking in gives is the rifle, and the player is
+  // alone here because the detail is spent.
+  it('you wake in a lit station and are given what walking in gives: a full rifle', () => {
     const powered: BreachLevel = { ...level, stations: level.stations.map((s) => ({ ...s, poweredBy: relayId(0) })) }
-    const inDark = breachOf(play(startAct(powered, { rounds: 3, flares: 0 }), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ).state)
+    const inDark = breachOf(play(startAct(powered, { rounds: 3, flares: 0, withYou: [] }), faceEast, (a) => a.breach.save.at !== 'door', 60 * TICK_HZ).state)
     expect(inDark.breach.save.at).toBe(cell(10, 10))
     expect(inDark.breach.withYou).toEqual([])
     // The relay comes on elsewhere (R91 keeps it on through the death); then a blow alone.
@@ -168,17 +172,19 @@ describe('R91 with R74: waking in a station whose power came on since the save',
     const b = breachOf(woke.state).breach
     expect(woke.events).toContainEqual({ kind: 'reloaded', at: cell(10, 10), armed: false })
     expect(b.relaysOn).toEqual([true])
-    expect(b.withYou).toEqual([memberId(2)])
+    expect(b.withYou).toEqual([])
     expect(b.rounds).toBe(AMMO.stationRounds)
-    expect(woke.events).toContainEqual({ kind: 'memberJoined', member: memberId(2), station: cell(10, 10) })
-    // The save is now the lit station's, with Dana in it.
-    expect(b.save.snapshot.withYou).toEqual([memberId(2)])
+    expect(b.armed).toBe(true)
+    // The save is now the lit station's.
+    expect(b.save.at).toBe(cell(10, 10))
+    expect(b.save.snapshot.rounds).toBe(AMMO.stationRounds)
   })
 })
 
 describe('the detail as lives (r84 to r87, R12)', () => {
   it('r86, R12, R80: alone before any station, a hit reloads you outside the bunker door with what you had there', () => {
-    const alone = startAct()
+    // R116: alone means the detail is spent (Dana is with you from the door).
+    const alone = startAct(level, { withYou: [] })
     expect(alone.breach.withYou).toEqual([])
     const walked = breachOf(play(alone, faceEast, () => false, 2 * TICK_HZ).state)
     animals.queued = [[{ by: 'headline', at: { x: 3, z: 4 }, cause: { kind: 'headline' }, large: true }]]
@@ -382,7 +388,8 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
   })
 
   it('R97: a death on the contain walk, nobody left to take the blow, is the contain failed: once, kept, and the night ends in escape', () => {
-    const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true] }), 14, 10)
+    // R116: nobody left means the detail spent before the contain walk.
+    const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true], withYou: [] }), 14, 10)
     const inside = breachOf(play(before, faceEast, (a) => a.breach.phase !== 'crossing', 10 * TICK_HZ).state)
     const chose = breachOf(step(inside, { ...IDLE_INPUT, choose: 'contain' }).state)
     expect(chose.breach.withYou).toEqual([])
