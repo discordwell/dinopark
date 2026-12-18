@@ -127,6 +127,11 @@ export interface BreachLevel {
   readonly bunker: SiteCell
   readonly strongpoint: SiteCell
   /**
+   * R95(e): the cell outside the strongpoint's door, the one side its walls leave open: the walk the
+   * route arrives by (the tour's last cell before `strongpoint`), and R90's step.
+   */
+  readonly strongpointStep: SiteCell
+  /**
    * R90: the relays the way out needs, at most `STRONGPOINT.doorRelaysMax`: the strongpoint's door has a
    * lamp for each and opens when all of them are on. Absent (a level from before R90): every relay.
    */

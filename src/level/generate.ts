@@ -737,6 +737,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     door: doors.bunker.outside,
     bunker: park.bunker,
     strongpoint,
+    strongpointStep: doors.strongpoint.outside,
     doorRelays,
     lab: park.lab,
     headline: { pen: headline.pen, species: headline.species, alpha, strength: headlineSpec.strength },

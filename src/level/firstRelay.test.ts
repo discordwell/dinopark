@@ -29,6 +29,7 @@ import { corridorBreachState, corridorLevel } from '../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
 import { generateBreachLevel } from './generate.ts'
 import { levelColliders } from './geometry.ts'
+import { neighbours } from '../core/park/footprint.ts'
 
 interface Night {
   readonly name: string
@@ -84,11 +85,24 @@ function checkPads(n: Night): void {
   }
 }
 
-describe('R95(a): the first relay is seen from where the map is picked up', () => {
+/** R95(e): the strongpoint's door faces the walk the route arrives by. */
+function checkStep(n: Night): void {
+  const { level, park } = n
+  const cells = level.tour.cells
+  expect(cells[cells.length - 1], n.name).toBe(level.strongpoint)
+  expect(cells[cells.length - 2], `${n.name}: the route arrives at the door`).toBe(level.strongpointStep)
+  expect(neighbours(level.strongpoint), n.name).toContain(level.strongpointStep)
+  if (neighbours(level.strongpoint).some((c) => park.walk.includes(c))) expect(park.walk, `${n.name}: on the public walk`).toContain(level.strongpointStep)
+  // Its walls leave that side open.
+  expect(level.geometry.colliders.map((c) => c.id), n.name).not.toContain(`strongpoint:wall:${level.strongpointStep}`)
+}
+
+describe('R95(a): the first relay is seen from where the map is picked up; R95(e): the strongpoint\'s door faces the walk the route arrives by', () => {
   test('in the five test parks: within 40 m of the map, seen from it, the tour\'s first stop, waking the next', () => {
     for (const n of testParks()) {
       checkLead(n)
       checkPads(n)
+      checkStep(n)
     }
   })
 
@@ -98,6 +112,7 @@ describe('R95(a): the first relay is seen from where the map is picked up', () =
     for (const n of nights) {
       checkLead(n)
       checkPads(n)
+      checkStep(n)
     }
   }, 300_000)
 

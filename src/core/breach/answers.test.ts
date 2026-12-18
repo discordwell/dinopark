@@ -19,7 +19,7 @@ const station = cell(10, 10)
 const relay = lit.relays[0]!
 
 /** One tick from `at` facing `yaw` with `input`, from a breach changed by `over`; the events. */
-function press(level: BreachLevel, at: { x: number; z: number }, yaw: number, over: Partial<BreachState> = {}, input: Partial<FirstPersonInput> = { use: true }): { events: GameEvent[]; act: BreachAct } {
+function press(level: BreachLevel, at: { x: number; z: number }, yaw: number, over: Partial<BreachState> = {}, input: Partial<FirstPersonInput> = { use: true }): { events: readonly GameEvent[]; act: BreachAct } {
   const start = corridorBreachState(level)
   const b: BreachState = { ...start, withYou: [], party: [], ...over, player: { ...start.player, at, yaw, ...(over.player ?? {}) } }
   const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: b }

@@ -43,6 +43,7 @@ export function corridorLevel(): BreachLevel {
     door: cell(6, 10),
     bunker: cell(5, 10),
     strongpoint: cell(15, 10),
+    strongpointStep: cell(14, 10),
     lab: cell(20, 15),
     headline: { pen: headlinePen, species: 'tyrannosaurus', alpha: false, strength: 3 },
     animals: [{ pen: headlinePen, species: 'tyrannosaurus', state: 'headline', cause: { kind: 'headline' }, cells: penSquare }],
