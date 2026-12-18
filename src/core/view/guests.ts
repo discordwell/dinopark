@@ -48,9 +48,8 @@ interface Pause {
 }
 
 /**
- * The lab's keepers going about between the visitor center and the lab (R38, drawn only): a few
- * people on the ground round the buildings' cells, so the park is lived in before it opens. Their
- * number is the look's, never the park's.
+ * The lab's keepers going about round the lab (R38, drawn only): a few people on the ground round its
+ * cells, so the park is lived in before it opens. Their number is the look's, never the park's.
  */
 export function keepers(cells: readonly SiteCell[], cellMetres: number, seconds: number): Walker[] {
   if (cells.length === 0) return []
@@ -108,4 +107,14 @@ function round(points: readonly { readonly x: number; readonly z: number }[], co
     out.push({ x: a.x + dx * t + (-dz / len) * offset, z: a.z + dz * t + (dx / len) * offset, facing: still ? still.facing : Math.atan2(dx, dz), variant: i % PLAN_LOOK.guestOutfits, ...(still ? { clip: i % PLAN_LOOK.guestWaveEvery === 0 ? 'wave' : 'idle' } : {}) })
   }
   return out
+}
+
+/**
+ * The staff at the entrance (drawn only): a few people standing at the gate just beyond the site's south
+ * edge `southEdge`, on the hall's line `hallX`, facing the way in, so the first frame has people who read
+ * as people (blind judge, round seven).
+ */
+export function entranceStaff(hallX: number, southEdge: number): Walker[] {
+  const { count, apart, out } = PLAN_LOOK.entranceStaff
+  return Array.from({ length: count }, (_, i) => ({ x: hallX + (i - (count - 1) / 2) * apart, z: southEdge + out, facing: 0, variant: i % 2, clip: i === (count - 1) / 2 ? 'wave' : 'idle' }))
 }

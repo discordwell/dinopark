@@ -38,13 +38,13 @@ export default define('gate.pen', (press, variant) => {
     m.post(red, x, 5.77, 0.26, 0.24, 0.32, 0.19, 6)
     m.surface = tile.enamel
     if (m.night) for (const sign of [-1, 1]) {
-      m.at([x*.972,3.44,sign*.77], sign < 0 ? PI : 0, () => {
+      m.at([x*(reinforced ? .952 : .972),3.44,sign*.77], sign < 0 ? PI : 0, () => {
         if (reinforced) {
           m.surface = tile.leaflet
-          m.panel([blue, red, gold, sea][penNumber(variant)%4]!, 0, -.01, -.01, 1.29, 1.95)
+          m.panel([blue, red, gold, sea][penNumber(variant)%4]!, 0, -.01, -.01, 1.72, 1.95)
         } else m.box(red, 0, -.01, -.05, 1.29, 1.95, .085)
-        numberPlate(m, variant, 1.26, 1.37)
-      }, 1, x > 0 ? -.129 : .048)
+        numberPlate(m, variant, reinforced ? 1.64 : 1.26, reinforced ? 1.59 : 1.37)
+      }, 1, reinforced ? 0 : x > 0 ? -.129 : .048)
     }
     m.surface = tile.enamel
     m.label(stripe, x, 1.37, 0.76, 1.21, 0.3)
@@ -109,7 +109,9 @@ function stockade(m: Cut) {
   m.surface = tile.leaflet
   m.box(ink, 0, 5.12, 0, 5.6, .56, .58)
   for (const s of [-1, 1]) {
-    m.panel(cream, 0, 5.34, s * .31, 5.57, .09)
+    m.surface = tile.cap
+    m.panel(cream, 0, 5.34, s * .31, 5.57, .16)
+    m.surface = tile.leaflet
     m.label(stripe, 0, 5.06, s * .32, 5.5, .29, true)
     for (const y of [.61, 3.87]) {
       m.panel('#788684', s * 2.65, y, .57, .36, .4)
@@ -150,23 +152,37 @@ function doors(press: Press, open: boolean) {
         m.panel('#9caaa5', -s * j * .52, 3.05, 0, .103, 2.46)
         m.at([-s * j * .52, 3.05, 0], PI / 2, () => m.panel(cream, 0, 0, 0, .13, 2.46))
       }
-      for (const u of [.09, 2.54]) m.box('#859893', -s * u, 2.32, 0, .18, 4.36, .32)
-      for (const y of [.3, 1.77, 4.32]) m.box(ink, x, y, 0, 2.63, .35, .39)
-      m.beam(cream, [-s * .18, 1.92, .16], [-s * 2.47, 4.18, .16], .155)
-      for (const side of [-1, 1]) {
-        m.panel(paper, x, 4.39, side * .21, 2.59, .12)
-        m.label(stripe, x, 1.78, side * .208, 2.6, .31, true)
-        m.panel(red, -s * 2.53, 3.06, side * .18, .18, 2.17)
-      }
-      for (const y of [.64, 1.35]) for (const u of [.29, 2.34])
-        m.panel(cream, -s * u, y, .098, .088, .088)
-      // Heavy dogs part at the seam. One tooth has peeled out of its shoe.
-      m.box(ink, -s * 2.3, 1.69, .286, .65, .71, .16)
-      m.surface = tile.enamelRed
-      m.box(red, -s * 2.31, 1.69, .414, .66, .28, .13)
+      m.box('#859893', -s * .09, 2.32, 0, .18, 4.36, .32)
+      // Reflective latch stile. The pair frames a black opening or meets
+      // in the centre behind the crossbar, even from the hinge side.
+      m.surface = tile.cap
+      m.box('#d3c283', -s * 2.49, 2.32, 0, .22, 4.36, .32)
       m.surface = tile.leaflet
-      m.panel(paper, -s * 2.1, 1.69, .49, .08, .22)
-      if (open) m.tri(paper, [-s * 2.62, 1.56, .45], [-s * 2.62, 1.79, .45], [-s * 2.9, 1.4, .27])
+      for (const y of [.3, 1.77, 4.32]) m.box(ink, x, y, 0, 2.63, .35, .39)
+      m.surface = tile.cap
+      m.beam('#cdb06e', [-s * .18, 1.92, .16], [-s * 2.47, 4.18, .16], .205)
+      for (const side of [-1, 1]) {
+        m.panel(cream, x, 4.39, side * .21, 2.59, .17)
+        m.label(stripe, x, 1.78, side * .208, 2.6, .31, true)
+        m.panel(cream, x, 1.55, side * .21, 2.59, .16)
+      }
+      m.surface = tile.leaflet
+      if (!open) for (const u of [.29, 2.34]) m.panel(cream, -s * u, .64, .098, .088, .088)
+      // Heavy dogs part at the seam.
+      m.box(ink, -s * 2.3, 1.69, .286, .65, .71, .16)
+      m.surface = open ? tile.cap : tile.stop
+      m.box(open ? '#498c83' : red, -s * 2.31, 1.69, .414, .66, .28, .13)
+      if (!open) {
+        m.panel(red, x, 1.76, .49, 2.63, .22)
+        m.panel(red, x, 1.76, -.23, 2.63, .22)
+      }
+      m.surface = tile.leaflet
+      if (open) {
+        // A wing of pale tape on each swung dog points into the gap.
+        m.surface = tile.lit
+        for (const v of [-1,1])
+          m.tri(paper, [-s*2.59, 1.69, .49], [-s*2.15, 1.69+v*.23, .49], [-s*2.28, 1.69, .49])
+      } else m.panel(paper, -s * 2.1, 1.69, .49, .08, .22)
     }, 1, open ? s * (s < 0 ? .014 : .046) : 0)
   }
   return m.finish(false)
@@ -175,6 +191,14 @@ function doors(press: Press, open: boolean) {
 // Mud heaped up on the trailing edge of each three-toed print and the
 // lengthening scratches made by the claws as the foot slips on the paving.
 function tracks(m: Cut) {
+  // Worn lane stripes stop at the outside tips, along the actual 1.7 m
+  // collision gap. Even from across the walk a strip leads between leaves.
+  m.surface = tile.cap
+  for (const s of [-1, 1]) {
+    const x = s*.85
+    m.quad(cream, [x-.07,.031,-2.86], [x+.07,.031,-2.86], [x+.07,.031,2.96], [x-.07,.031,2.96])
+    m.quad(gold, [x-.17,.032,2.86], [x+.17,.032,2.86], [x+.17,.032,3], [x-.17,.032,3])
+  }
   for (const [x, z, yaw] of [[-.45, -1.54, -.23], [.27, .06, .12], [-.48, 1.79, -.26]] as const) {
     m.at([x, .034, z], yaw, () => {
       m.surface = tile.leaflet

@@ -158,7 +158,7 @@ export const mountConsole: MountConsole = (host) => {
                 o.staff,
                 `Send ${o.staff ? esc(o.staff.name) : `team ${i + 1}`}: ${o.seconds.toFixed(0)}s, ${pct(o.hurtChance[chosen])} guests hurt${a.costs && o.hurtChance[chosen] > 0 ? ` <span class="bad">-${money(a.costs.incidentM)}</span>` : ''}`,
                 'button',
-                `data-action="dispatch" data-alarm="${a.alarm}" data-station="${o.station}" title="${o.pathCells} cells from the station at ${at(o.station)}"`,
+                `data-action="dispatch" data-alarm="${a.alarm}" data-station="${o.station}" title="${o.pathCells} ${o.pathCells === 1 ? 'cell' : 'cells'} from the station at ${at(o.station)}"`,
                 i === 0 ? 'go' : '',
               ),
           )
@@ -186,7 +186,7 @@ export const mountConsole: MountConsole = (host) => {
       v.gate.gaps.length ? '<h3>Would add most</h3>' : '',
       v.gate.gaps.map((g) => `<div class="dp-cause"><span>${esc(g.sentence || g.lever)}</span><b>+${money(g.worthM)}</b></div>`).join(''),
       '<h3>Underwriters\' drill</h3>',
-      `<div>${v.drill.cells} cells from the command center to the headline's pen: ${Math.round(v.drill.lossPercent) > 0 ? `-${v.drill.lossPercent.toFixed(0)}%` : 'nothing off'} at the IPO</div>`,
+      `<div>${v.drill.cells} ${v.drill.cells === 1 ? 'cell' : 'cells'} from the command center to the headline's pen: ${Math.round(v.drill.lossPercent) > 0 ? `-${v.drill.lossPercent.toFixed(0)}%` : 'nothing off'} at the IPO</div>`,
       v.drill.boltHole ? '<div class="warn">The command center is a bolt hole.</div>' : '',
       v.log.length ? '<h3>Log</h3>' + v.log.map((l) => namedLine(l.staff, esc(l.text))).join('') : '',
       '</div>',

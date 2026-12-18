@@ -6,8 +6,12 @@ import type { SiteCell } from '../../contract/ids.ts'
 
 const cellOf = (i: number, j: number): SiteCell => cellAt(i, j)!
 import { buildPark, PLANS } from '../../testing/parks.ts'
-import { keepers, walkers } from './guests.ts'
+import { entranceStaff, keepers, walkers } from './guests.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
+import { newGame } from '../game.ts'
+import { seedOf } from '../ids.ts'
+import { builderView } from './builderView.ts'
+import { IDLE_UI } from './screen.ts'
 
 describe('guests on the walk', () => {
   const walk = buildPark(PLANS.THRILL_SEEKER).walk
@@ -63,5 +67,23 @@ describe('guests on the walk', () => {
       }
     }
     expect(keepers([], M, 1)).toEqual([])
+  })
+
+  it("never walks a keeper behind the visitor center's arch, where on screen they stand on its pillars (blind judge, round seven)", () => {
+    const game = newGame(seedOf(1))
+    if (game.act !== 'seed') throw new Error('a new game opens on the seed round')
+    const view = builderView(game, IDLE_UI.cursor, [])
+    const hall = view.entities.find((e) => e.key === 'building:visitorCenter')!
+    // The arch spans x = +-11 m of the hall's middle on its park side (building.visitor-center's gateway), drawn up to 13 m high.
+    const arch = 11 * hall.scale
+    for (let t = 0; t < 240; t += 0.25)
+      for (const k of keepers(view.plaza, M, t)) expect(Math.abs(k.x - hall.at.x) < arch + 2 && k.z < hall.at.z).toBe(false)
+  })
+
+  it('stands staff at the entrance, beyond the south edge on the hall\'s line', () => {
+    const staff = entranceStaff(300, 480)
+    expect(staff).toHaveLength(PLAN_LOOK.entranceStaff.count)
+    for (const s of staff) expect(s.z).toBeGreaterThan(480)
+    expect(staff.reduce((a, s) => a + s.x, 0) / staff.length).toBeCloseTo(300)
   })
 })

@@ -67,11 +67,11 @@ describe('the isometric camera', () => {
     expect(zoomed.step).toBe(3)
   })
 
-  it('zooms from between two steps to the next whole step either way, the pointer\'s ground point kept', () => {
+  it('zooms from between two steps by one step either way, keeping the fraction', () => {
     const bounds = { min: { x: -1e4, z: -1e4 }, max: { x: 1e4, z: 1e4 } }
     const view = { target: { x: 360, z: 240 }, step: 4.4 }
-    expect(zoomAbout(view, 1, { x: 300, z: 200 }, bounds).step).toBe(5)
-    expect(zoomAbout(view, -1, { x: 300, z: 200 }, bounds).step).toBe(4)
+    expect(zoomAbout(view, 1, { x: 300, z: 200 }, bounds).step).toBeCloseTo(5.4, 9)
+    expect(zoomAbout(view, -1, { x: 300, z: 200 }, bounds).step).toBeCloseTo(3.4, 9)
     expect(zoomAbout({ ...view, step: 4 }, 1, { x: 300, z: 200 }, bounds).step).toBe(5)
     // Between steps the half-height grows evenly: half way is the geometric middle.
     expect(halfHeight(4.5)).toBeCloseTo(Math.sqrt(PLAN_LOOK.zoomSteps[4]! * PLAN_LOOK.zoomSteps[5]!), 9)

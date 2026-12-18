@@ -1,11 +1,11 @@
 /** art/exhibits: every pen's floor is its animal's habitat. The plan's plain pen tile and the meadow's trees inside the fence give way to the kit's exhibit. */
-import type { EntityView, PenPlan } from '../../contract/view.ts'
+import type { EntityView, ExhibitRecord } from '../../contract/view.ts'
 import { exhibitPieces } from '../../assets/looks/brochure/index.ts'
 
 const MEADOW_TREE = /^terrain:\d+:tree:/
 
 /** The still scenery with each pen's exhibit in place of its plain floor. Laid again for a pen only when it or the scenery around it changes. */
-export function penExhibits(): (still: readonly EntityView[], pens: readonly PenPlan[], all: readonly EntityView[]) => readonly EntityView[] {
+export function penExhibits(): (still: readonly EntityView[], pens: readonly ExhibitRecord[], all: readonly EntityView[]) => readonly EntityView[] {
   const laid = new Map<string, readonly EntityView[]>()
   return (still, pens, all) => {
     if (pens.length === 0) return still

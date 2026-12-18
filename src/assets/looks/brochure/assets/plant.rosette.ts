@@ -4,7 +4,28 @@ export default define('plant.rosette', (press, variant) => {
   const m = new Cut(press)
   if (m.night) m.surface = tile.brush
   const i = Math.abs(variant % 4)
-  if (!i) m.at([0, 0.52, 0], 0, () => fronds(m, 0, 0, 0, 11, true), [0.27, 0.42, 0.27])
+  if (m.night && i) {
+    // The four florets used to sit like a cap on a solid, waist-high
+    // cylinder. Split the base into folded blades and tip the cups out.
+    for (let j = 0; j < 9; j++) {
+      m.at([0, 0, 0], (j + i * .3) * 2 * Math.PI / 9, () => {
+        const y = j % 2 ? .58 : .32
+        for (const s of [-1, 1]) {
+          const colour = s > 0 ? '#83cd38' : green
+          m.tri(colour, [0, 0, 0], [s*.32, .16, .51], [0, .38, .48])
+          m.tri(colour, [0, .38, .48], [s*.32, .16, .51], [0, y, .94])
+          if (j % 2) {
+            m.tri('#487842', [0, .17, .22], [0, .55, .46], [s*.15, .45, .55])
+            m.quad(i === 3 ? gold : orange, [0, .49, .44], [0, .71, .32],
+              [s*.21, .63, .56], [0, .69, .7])
+          }
+        }
+      })
+    }
+    return instance(m.finish(false))
+  }
+  if (!i) m.at([0, m.night ? .37 : .52, 0], 0, () => fronds(m, 0, 0, 0, 11, true),
+    [.27, m.night ? .3 : .42, .27])
   else
     m.at(
       [0, 0, 0],

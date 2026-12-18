@@ -40,6 +40,12 @@ export const PLAN_LOOK = {
   openingRoomCells: { beforePens: 3, withPens: 0 },
   /** The share of the window's height the top bar and the advisor take, kept clear when the view frames ground. */
   openingRoom: { top: 0.09, bottom: 0.15 },
+  /**
+   * The builder opens and glides this many zoom steps nearer than the view that fits the outline, so the
+   * park is most of the frame (round seven's judge: "fill the frame"); one wheel notch out from there
+   * (with the pointer at the window's middle, or the minus key) shows the whole outline again.
+   */
+  openingNearer: 1,
   /** Seconds the view takes to glide from one framing to the next (the first animal picked, a part built, a new day). */
   reframeSeconds: 1,
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */
@@ -65,8 +71,18 @@ export const PLAN_LOOK = {
   maxGuests: 200,
   /** Before the park opens no guest walks the walk; one keeper for this many guests it will hold walks it instead. */
   keepersOnWalkEvery: 8,
-  /** The lab's keepers round the visitor center and the lab, drawn only: how many, how fast, how far out from the buildings' cells. */
+  /**
+   * The lab's keepers round the lab, drawn only: how many, how fast, how far out from its cells. Not round the
+   * visitor center: a keeper walking behind its arch stood on screen on top of a pillar (blind judge, round seven).
+   */
   keepers: { count: 5, speed: 1.6, beyondMetres: 2 },
+  /**
+   * Staff at the entrance from the first frame, drawn only: standing in a row `out` metres beyond the site's
+   * south edge at the gate, `apart` metres from one another, facing the way in; the middle one waves.
+   */
+  entranceStaff: { count: 3, apart: 4.6, out: 9 },
+  /** Once the demo is presented (Series A, before opening) one in this many of the way in's guests arrives early. */
+  earlyArrivalsEvery: 3,
   /**
    * The picked look's day shading (brochure.md, "Printing and projection") made of two lights: tops
    * print at full ink (ambient plus the sun's share on a flat top comes to one), a side facing the sun
@@ -114,29 +130,10 @@ export const PLAN_LOOK = {
   meadowPatchMetres: 100000,
   /** A building, station or viewing point is drawn to fill this share of its cells' width. */
   buildingFill: 0.86,
-  /**
-   * R39: the purple glow under the command center the player occupies: its radius in footprint
-   * sides, never under `minPixels` across on screen, breathing by `breathe` over `periodSeconds`,
-   * drawn this high over the ground (above the look's shadows at 0.074).
-   */
-  glow: { spans: 1.05, minPixels: 34, breathe: 0.07, periodSeconds: 2.4, y: 0.2 },
-  /**
-   * R39, moving in: the glow travels from the seat left to the one taken over `travelSeconds`, swelling
-   * to `travelSwell` times its size halfway, and the view glides to the new seat over `glideSeconds`.
-   */
-  seatMove: { travelSeconds: 0.9, travelSwell: 1.8, glideSeconds: 1.1 },
-  /**
-   * R39: how far the occupied command center sees, drawn round it on the ground in the glow's purple:
-   * a square (pens are watched within SEAT.watchCells counted as a gap is), its edge `edge` of the
-   * square's side wide at `edgeAlpha`, its inside at `fillAlpha`, just under the glow.
-   */
-  watch: { edge: 0.025, edgeAlpha: 0.75, fillAlpha: 0.09, y: 0.19 },
-  /**
-   * R39: a pen the seat watches is ringed in the glow's purple, `margin` metres outside its fence, the
-   * ring `edge` of its side wide at `edgeAlpha` over a `fillAlpha` wash; a defect the seat found shows
-   * as a mended bay on the fence side that faces the seat (a mark a far seat never shows).
-   */
-  watchedPen: { margin: 1.5, edge: 0.035, edgeAlpha: 0.9, fillAlpha: 0.06, y: 0.21 },
+  /** R39: the occupied command center's ring of light (art/exhibits' commandGlow) stands this high over its cell, above the look's shadows. */
+  glow: { y: 0.09 },
+  /** R39, moving in: the view glides to the new seat over `glideSeconds`. */
+  seatMove: { glideSeconds: 1.1 },
   /**
    * The site's verge (art/ingame, brochure.md "Outside ring"): the paved approach from the verge's
    * opening to the visitor center, `approachWidth` metres wide and as deep as a cell less the hall's
@@ -159,8 +156,6 @@ export const PLAN_LOOK = {
   ghostPathOpacity: 0.95,
   /** Where a held strongpoint or command center would go, faintly (round five: the strongpoint's band took six tries to find). */
   fitsOpacity: 0.45,
-  /** The regulation's coverage on the walk's cells: covered, and not covered. */
-  coverageOpacity: { covered: 0.62, uncovered: 0.6 },
   /**
    * R36: the first large predator's arrival. The view glides in `glideSeconds` to the animal at zoom
    * `step` or closer; it stands side on to the camera and turns slowly through `turnRadians` until it
@@ -230,11 +225,6 @@ export const PLAN_COLOUR = {
   /** R78: the path a viewing point brings, drawn in the ghost as paving to be laid. */
   ghostPath: '#ffe2ad',
   ghostBad: '#ed4034',
-  /** Coverage on the walk's cream paving: a bright green that reads as covered (round five: the dark green at 0.35 read grey). */
-  covered: '#21d07a',
-  uncovered: '#ed4034',
   stop: '#ffb928',
-  /** R39: the occupied command center's glow, a purple no ink of the park uses: its bright ring and its pool. */
-  glow: { inner: '#e2c4ff', outer: '#8b3dff' },
   alarm: '#ed4034',
 } as const

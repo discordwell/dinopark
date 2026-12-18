@@ -20,7 +20,9 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, typ
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { createCables } from '../scene/cable.ts'
-import { createFarPoints, eyePoints, flarePoints } from '../scene/points.ts'
+import { createFarPoints, flarePoints } from '../scene/points.ts'
+import { eyePairs } from '../../assets/looks/brochure/index.ts'
+import { createActors } from './actors.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
@@ -69,10 +71,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
-  // R57, R79: each light drawn by its kind (marks.ts); a burning flare is a red point (points.ts), the eyes on you points of their own.
+  // R57, R79: each light drawn by its kind (marks.ts); a burning flare is a red point (points.ts).
   const marks = printer ? createMarks(printer) : null
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
-  const eyes = printer ? createFarPoints(printer.viewport, printer.depth, 'over') : null
+  // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
+  const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
+  const actors = createActors()
   const movingLights = createMovingLights()
   // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.
   const stillMarks = printer ? stillViews.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
@@ -100,7 +104,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
-  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:') })
+  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
   // The builder's picture of the park, rendered once when the map is first held up.
   let picture: ParkPicture | null = null
@@ -185,6 +189,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       for (const e of view.entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
+      actors.begin(view)
       moving.sync(inWorld, frameSeconds)
       held.sync(inEye.map((e) => eased(e, frameSeconds)))
 
@@ -201,7 +206,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const holds = (view.holds ?? []).map((h) => ({ ...h.at, share: h.share }))
         marks?.set([...stillMarks, ...movingMarks(view.entities).filter(tagged)], camera, time, { handLamps, holds, reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view) })
         points?.set(flarePoints(view.lamps), time)
-        eyes?.set(eyePoints(view.glints), time)
+        eyes?.set(actors.pairs())
       }
       if (view.refused) mapFace.ask(view.refused.waitingFor)
       if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map)

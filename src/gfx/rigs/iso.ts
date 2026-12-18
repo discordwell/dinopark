@@ -9,7 +9,7 @@ import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 
 /**
  * What the camera looks at and how far in it is zoomed: an index into PLAN_LOOK.zoomSteps, which may
- * fall between two steps (a view framed to fit what is built); the wheel and a pinch move to whole steps.
+ * fall between two steps (a view framed to fit what is built); the wheel and a pinch move one step.
  */
 export interface IsoView {
   readonly target: Vec2
@@ -102,6 +102,15 @@ export function fitIso(ground: Bounds | readonly Vec2[], aspect: number, room: F
   return { target, step }
 }
 
+/**
+ * The view the builder opens and glides to: the fit of `ground` inside the room the panels leave,
+ * PLAN_LOOK.openingNearer steps nearer about the same target, so one step out is that fit again.
+ */
+export function openingIso(ground: Bounds | readonly Vec2[], aspect: number, lean?: Vec2): IsoView {
+  const fit = fitIso(ground, aspect, PLAN_LOOK.openingRoom, lean)
+  return { target: fit.target, step: Math.max(0, fit.step - PLAN_LOOK.openingNearer) }
+}
+
 const boxCorners = (b: Bounds): Vec2[] => [b.min, { x: b.max.x, z: b.min.z }, b.max, { x: b.min.x, z: b.max.z }]
 
 /**
@@ -162,12 +171,12 @@ export function isoScreenAt(camera: OrthographicCamera, width: number, height: n
 }
 
 /**
- * The view zoomed by `by` whole steps (negative zooms in) about a ground point, which stays under the
- * same pixel. From between two steps the first move lands on the next whole step that way.
+ * The view zoomed by `by` steps (negative zooms in) about a ground point, which stays under the same
+ * pixel. A view framed between two steps keeps its fraction, so one step out of the opening view is
+ * the fit it was made from (openingIso).
  */
 export function zoomAbout(view: IsoView, by: number, about: Vec2, bounds: Bounds): IsoView {
-  const whole = by > 0 ? Math.floor(view.step + 1e-6) : Math.ceil(view.step - 1e-6)
-  const step = Math.max(0, Math.min(LAST, whole + by))
+  const step = Math.max(0, Math.min(LAST, view.step + by))
   const k = halfHeight(step) / halfHeight(view.step)
   // In an orthographic view, a point keeps its pixel when its offset from the target scales with the zoom.
   const target = { x: about.x + (view.target.x - about.x) * k, z: about.z + (view.target.z - about.z) * k }

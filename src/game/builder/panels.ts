@@ -46,8 +46,12 @@ export const PANEL_CSS = `
 .dp-panel button:hover:not(:disabled){border-color:var(--gold)}
 .dp-panel button:disabled{opacity:.45;cursor:default}
 .dp-panel button.on{background:var(--gold);color:var(--ink);border-color:var(--ink)}
-.dp-panel button.go{background:var(--sea);color:var(--stock);border-color:var(--ink);font-size:16px}
-.dp-panel button.go:disabled,.dp-panel button.go.shut{background:#fffaea;color:var(--dim);border-color:var(--rule)}
+.dp-panel button.go{background:var(--gold);color:var(--ink);border-color:var(--ink);font-size:16px;box-shadow:0 0 0 0 rgba(255,185,40,.7);animation:dp-next 1.8s ease-in-out infinite}
+@keyframes dp-next{50%{box-shadow:0 0 0 6px rgba(255,185,40,0)}}
+.dp-panel button.go:disabled,.dp-panel button.go.shut{background:var(--stock);color:var(--ink);border-color:var(--rule);box-shadow:none;animation:none}
+.dp-panel button.go .lacks{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin:-4px 8px -4px -4px;border-radius:50%;background:rgba(255,185,40,.35);vertical-align:middle}
+.dp-panel button.go .lacks .ic{width:20px;height:20px}
+.dp-panel button.go:not(.shut) .lacks{background:var(--ink);color:var(--gold);font-size:11px;padding-left:2px;box-sizing:border-box}
 .dp-panel .warn{color:#c0461b}
 .dp-panel .bad{color:var(--alert)}
 .dp-panel .ok{color:var(--leaf)}
@@ -91,6 +95,7 @@ export const PANEL_CSS = `
 .dp-group{margin-top:6px}
 .dp-group>button.gh{display:flex;width:100%;align-items:center;gap:6px;background:none;border:0;border-top:1.5px solid var(--rule);border-radius:0;padding:7px 2px;color:var(--ink);font-size:16px;font-weight:700;text-align:left}
 .dp-group>button.gh span{flex:1}
+.dp-group>button.gh .ic{width:24px;height:24px;flex:none}
 .dp-group>button.gh i{font-style:normal;font-weight:400;font-size:13px;color:var(--dim)}
 .dp-group.hint>button.gh{background:rgba(255,185,40,.3);border-radius:6px;animation:dp-hint 1.6s ease-in-out infinite}
 .dp-group.hint>button.gh span::after{content:" \\25CF";color:var(--orange)}
@@ -102,7 +107,11 @@ export const PANEL_CSS = `
 .dp-tiles{display:flex;flex-direction:column;gap:3px}
 .dp-tile{display:flex;width:100%;gap:8px;align-items:center;text-align:left;padding:3px 8px 3px 5px;min-height:32px}
 .dp-tile .ic{width:28px;height:28px;flex:none;display:block}
-.dp-tile .nm{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-tile .nm{flex:1;min-width:0;font-size:13px;display:flex;flex-direction:column;gap:1px}
+.dp-tile .nm>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp-tile .sub{display:flex;align-items:center;gap:6px}
+.dp-tile .sub .pr{margin-left:auto}
+.dp-tile.wanted{background:rgba(255,185,40,.45);animation:dp-hint 1.6s ease-in-out infinite}
 /* A pen's two pips: gold for the wonder it draws, red for the fear it brings (awe and menace, 0 to 10). */
 .dp-tile .mt{display:flex;gap:4px;margin-top:2px}
 .dp-tile .mt i{display:block;height:4px;border-radius:2px;background:var(--rule)}
@@ -157,12 +166,15 @@ export const PANEL_CSS = `
   .dp-panel{font-size:12px}
   .dp-left,.dp-right{width:248px;max-height:calc(100% - 16px);z-index:3}
   /* Between the folded drawers' headings (Build, Numbers), never under them. */
-  .dp-top{max-width:calc(100% - 300px);padding:5px 8px;gap:3px}
-  .dp-top .row{gap:3px 10px}
+  .dp-top{max-width:calc(100% - 300px);padding:5px 6px;gap:3px}
+  /* One row at 960 wide (the coordinator, round eight): the names and the goal sit a size smaller. */
+  .dp-top .row{gap:3px 8px;flex-wrap:nowrap}
+  .dp-top .fig .dim{font-size:12px}
   .dp-top button.go{font-size:14px;padding:4px 10px}
   /* What moved a number stays a colour on the number, not words: the bar keeps one line. */
   .dp-top .fig small{display:none}
-  .dp-top .round{font-size:18px}
+  .dp-top .round{font-size:17px;white-space:nowrap}
+  .dp-top .dp-bar{width:60px}
   .dp-top .purpose,.dp-top .fig{white-space:nowrap}
   .dp-top .todo{display:none}
   .dp-top.open .todo{display:flex}
