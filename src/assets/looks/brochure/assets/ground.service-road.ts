@@ -1,3 +1,4 @@
+import { lane, crossing } from '../lane.ts'
 import { define, Cut, gold, instance, paper, tile, flat, sea, blue, PI } from '../kit.ts'
 
 // Marble inset down the shoulder of each 8 m run. Mirror the public walk's
@@ -22,6 +23,11 @@ function shoulder(m: Cut, x: number, z: number, length: number, width: number, s
 
 export default define('ground.service-road', (press, variant) => {
   const m = new Cut(press)
+  if ([32, 33, 35, 37, 39, 47, 53].includes(variant)) {
+    lane(m, variant & 15)
+    if (variant === 53) crossing(m)
+    return instance(m.finish(false))
+  }
   m.surface = tile.walk
   if (variant === 16) {
     // One court under the station or dome. Leave a broad landing on all
