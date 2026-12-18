@@ -273,12 +273,15 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   let time = 0
   const draw = (alpha: number, frameSeconds: number): void => {
     if (stopped) return
-    const { game, ui } = session
+    const game = session.game
     if (game.act === 'breach') level = game.level
     if (game.act === 'ending' && morning && level && !told) {
       told = true
       toMorning = morning.ended(level, game.card)
+      // The card's view then tells only how the night ended (cardView's nightCard).
+      if (toMorning) session.setUi({ morning: true })
     }
+    const ui = session.ui
     const events = session.takeEvents()
     if (saving && (unsaved || events.some((e) => SAVE_EVENTS.has(e.kind)))) saving.save(game)
     unsaved = false

@@ -726,13 +726,16 @@ export interface ConsoleView {
 export type CardView =
   | { readonly card: 'demoDay'; readonly title: string; readonly lines: readonly string[]; readonly passed: boolean; readonly button: string }
   | { readonly card: 'ipo'; readonly title: string; readonly lines: readonly string[]; readonly gaps: readonly string[]; readonly outcome: 'public' | 'bridge' | 'sold'; readonly button: string }
-  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly score: string }
+  /** `score` is null on the card of a night the morning after follows: nothing is sold or kept until the bell. */
+  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly score: string | null }
 
 /** The screens' own state, kept by the shell and never in GameState. */
 export interface ScreenUi {
   readonly cursor: BuilderCursor
   /** Between operations days: the builder is up for r56's rebuild instead of the console. */
   readonly rebuilding: boolean
+  /** The night's ending is followed by the morning after in the same park (the shell's MorningHook said so). */
+  readonly morning: boolean
 }
 
 /** Which screen to show and its view. `viewOf(state, ui, events)` in src/core/view/screen.ts builds it. */
