@@ -6,10 +6,10 @@
 //   .audit/s4/table/<row>.wav     each render (git-ignored)
 //
 //   node tools/sound/table.ts [match]     only rows whose id has `match` (the .md and .json are then not written)
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { NIGHT_PROOF } from '../../src/core/data/sound.ts'
-import { type NightSound, NIGHT_SOUNDS } from '../../src/soundpage/night.ts'
+import { fileOf, type NightSound, NIGHT_SOUNDS } from '../../src/soundpage/night.ts'
 import { spectrogram } from '../../src/soundpage/spectrogram.ts'
 import { bandPass, meter, wav } from './meter.ts'
 import { png } from './png.ts'
@@ -135,7 +135,6 @@ export function louderThanDeserved(rows: readonly Row[], by = 3): { readonly id:
   })
 }
 
-const file = (id: string): string => id.replace(/[^a-z0-9.@-]+/gi, '_')
 const f = (x: number, d = 1): string => (Number.isFinite(x) ? x.toFixed(d) : '-inf')
 
 export function markdown(rows: readonly Row[]): string {
@@ -145,7 +144,7 @@ export function markdown(rows: readonly Row[]): string {
     ...rows.map((r) => {
       const g = r.reading
       const n = nearest(rows, r)
-      return `| \`${r.id}\` | ${r.tells} | ${r.event} | ${r.reach} | ${r.deserves} | ${f(g.length, 2)} | ${f(g.peakDb)} | ${f(g.rmsDb)} | ${f(g.lufs)} | ${f(g.max)} | ${f(g.laptop)} | ${g.band} | ${Math.round(g.centreHz)} | ${Math.round(g.attack * 1000)} | ${n ? `\`${n.id}\` ${f(n.band)} + ${f(n.shape)}` : ''} | [png](night/${file(r.id)}.png) |`
+      return `| \`${r.id}\` | ${r.tells} | ${r.event} | ${r.reach} | ${r.deserves} | ${f(g.length, 2)} | ${f(g.peakDb)} | ${f(g.rmsDb)} | ${f(g.lufs)} | ${f(g.max)} | ${f(g.laptop)} | ${g.band} | ${Math.round(g.centreHz)} | ${Math.round(g.attack * 1000)} | ${n ? `\`${n.id}\` ${f(n.band)} + ${f(n.shape)}` : ''} | [png](night/${fileOf(r.id)}.png) |`
     }),
   ]
   const pairs = confusedPairs(rows)
@@ -183,8 +182,8 @@ if (import.meta.main) {
       const { ints, floats } = await render({ night: row.id, sampleRate: RATE, seed: 1 })
       const reading = readingOf(floats, RATE)
       const mono = Float32Array.from(floats[0]!, (x, i) => (x + floats[1]![i]!) / 2)
-      writeFileSync(join(pictures, `${file(row.id)}.png`), png(spectrogram(mono, RATE)))
-      writeFileSync(join(wavs, `${file(row.id)}.wav`), wav(ints, RATE))
+      writeFileSync(join(pictures, `${fileOf(row.id)}.png`), png(spectrogram(mono, RATE)))
+      writeFileSync(join(wavs, `${fileOf(row.id)}.wav`), wav(ints, RATE))
       const g = reading
       console.log(`${row.id.padEnd(34)} len ${f(g.length, 2)}  peak ${f(g.peakDb)}  rms ${f(g.rmsDb)}  lufs ${f(g.lufs)}  max ${f(g.max)}  laptop ${f(g.laptop)}  band ${g.band}  centre ${Math.round(g.centreHz)}  attack ${Math.round(g.attack * 1000)} ms`)
       out.push({ ...row, reading })
@@ -192,6 +191,8 @@ if (import.meta.main) {
     return out
   })
   if (!match) {
+    const kept = new Set(rows.map((r) => `${fileOf(r.id)}.png`))
+    for (const name of readdirSync(pictures)) if (!kept.has(name)) rmSync(join(pictures, name))
     writeFileSync(join(root, 'docs/proof/sound/night.json'), `${JSON.stringify(rows.map((r) => ({ ...r, reading: { ...r.reading, lufs: Number.isFinite(r.reading.lufs) ? r.reading.lufs : null } })), null, 1)}\n`)
     writeFileSync(join(root, 'docs/proof/sound/night.md'), `# The night's sounds, measured\n\n${markdown(rows)}`)
     console.log(markdown(rows).split('### ').slice(1).map((s) => `### ${s}`).join('\n'))

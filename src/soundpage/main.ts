@@ -1,9 +1,10 @@
 /**
- * Unit `soundpage`. sounds.html: every sound of the game to click and hear, and the scripted scenes;
+ * Unit `soundpage`. test/sounds.html (behind the test door): every sound of the game to click and hear, and the scripted scenes;
  * linked from nowhere in the game, like the look pages. `window.__render` renders any of them offline
  * for the sound tool (tools/sound/render.ts).
  */
 import { NIGHT_SOUNDS } from './night.ts'
+import { nightList } from './nightList.ts'
 import { LISTEN_FIRST, MEASURES, NIGHT_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { type Played, playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 
@@ -133,6 +134,7 @@ for (const item of NIGHT_FIRST) {
   night.append(b)
 }
 document.body.append(night)
+document.body.append(el('h2', 'Every sound of the night, measured'), ...nightList(play))
 document.body.append(el('h2', 'Scenes'))
 const scenes = el('div')
 scenes.className = 'row'

@@ -17,7 +17,7 @@ export interface Render {
 
 /** Starts the page once and hands `use` a function that renders any spec; closes everything after. */
 export async function withRenderer<T>(use: (render: (spec: RenderSpec) => Promise<Render>) => Promise<T>): Promise<T> {
-  const server = await createServer({ root, logLevel: 'error', server: { port: 0, host: '127.0.0.1' } })
+  const server = await createServer({ root, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }) // the tool writes into what the page imports (its own pictures): no reload mid-run
   await server.listen()
   const address = server.httpServer?.address()
   if (!address || typeof address === 'string') throw new Error('the server has no port')

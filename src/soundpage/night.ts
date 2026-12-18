@@ -23,6 +23,9 @@ import type { Timeline } from './timeline.ts'
  */
 export type Deserves = 1 | 2 | 3 | 4 | 5
 
+/** A row's file name (its spectrogram, its wav): the id with anything but letters, digits, `.`, `@` and `-` made `_`. */
+export const fileOf = (id: string): string => id.replace(/[^a-z0-9.@-]+/gi, '_')
+
 export interface NightSound {
   /** The row's name: the sound, and what makes this row of it differ (its animal, its count, its distance). */
   readonly id: string
