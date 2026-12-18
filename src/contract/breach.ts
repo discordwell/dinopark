@@ -336,10 +336,11 @@ export interface BreachState extends BreachSnapshot {
   /** R91: each death of the player, by what and where the player stood; it runs on through reloads. Absent before any. */
   readonly deaths?: readonly PlayerDeath[]
   /**
-   * R129 (2) (2026-12-18): the night as it was when the map was taken at the door, whole: where a lost
-   * night begins again. Absent in the opening.
+   * R129 (2) (2026-12-18): you as you took the map at the door, and the tick: with the park as at the cut
+   * (it waits through the opening; `doorSnapshot`), the night whole, where a lost night begins again.
+   * Absent in the opening.
    */
-  readonly cut?: BreachSnapshot
+  readonly cut?: { readonly player: PlayerState; readonly tick: Tick }
   /** R129 (2): the ticks at which a night was lost (a death with nobody left) and begun again. Absent before any. */
   readonly lostNights?: readonly Tick[]
   /** R91: animals fed by a second death the same way, uninterested in you until `untilTick`. Absent before any. */

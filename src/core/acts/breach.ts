@@ -176,7 +176,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     // R129 (2) (2026-12-18): with nobody of the detail left, going down loses the night: it begins again at the door, whole.
     if (losesTheNight(hit.state, reloaded)) {
       events.push({ kind: 'reloaded', at: 'door', armed: false, nightLost: true })
-      return { ok: true, state: { ...act, breach: nightLost(hit.state) }, events }
+      return { ok: true, state: { ...act, breach: nightLost(hit.state, level) }, events }
     }
     // R129 (1): and it costs a man.
     const cost = memberLost(reloaded)
@@ -325,9 +325,8 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
     ...b, player, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     withYou: detail, waiting: b.waiting.map((w) => ({ ...w, members: [] })),
   }
-  // R129 (2): the door's save is also where a lost night begins again.
-  const door = snapshotOf(sneak)
-  return { ...sneak, save: { at: 'door', snapshot: door }, cut: door }
+  // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
+  return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) }, cut: { player, tick: b.tick } }
 }
 
 function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[]): { to: Vec2; hit: ActorId | null } {

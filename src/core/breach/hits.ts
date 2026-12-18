@@ -13,6 +13,7 @@ import { distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { spawnActors } from './animals/spawn.ts'
+import { doorSnapshot } from './start.ts'
 import { IGNORING } from './animals/step.ts'
 
 /** The n-th member hit of the breach (counting `state.hits` taken by members) uses `level.memberRolls[n % length]`: dies when the roll is below the death chance. */
@@ -197,8 +198,8 @@ export function losesTheNight(died: BreachState, restored: BreachState): boolean
  * clock, the hit log and the deaths (the card's), the headline's list of strikes, the map's notes (what
  * you know). R30: the door's grace again.
  */
-export function nightLost(died: BreachState): BreachState {
-  const cut = died.cut ?? died.save.snapshot
+export function nightLost(died: BreachState, level: BreachLevel): BreachState {
+  const cut = died.cut === undefined ? died.save.snapshot : doorSnapshot(level, died.cut.player, died.cut.tick)
   const { containFrom: _from, containFailed: _failed, ...rest } = died
   return {
     ...rest,

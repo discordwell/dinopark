@@ -25,7 +25,8 @@ const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const corridor = corridorLevel()
 // The corridor's relay pack made raptors, feeding on the walk two cells short of the strongpoint.
-const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+// Alone the whole night: no member waits anywhere (R129 (2): a lost night begins again with whoever waited).
+const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ...p, species: 'velociraptor' as const })), stations: corridor.stations.map((s) => ({ ...s, waiting: [] })) }
 
 /**
  * Alone: R123 (2026-12-18) has each member who steps in hold the pack off for some seconds, so with the
@@ -34,8 +35,7 @@ const level: BreachLevel = { ...corridor, packs: corridor.packs.map((p) => ({ ..
 function startAct(): BreachAct {
   const act = playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
   const b = act.breach
-  // R129 (2): alone at the door's save and where a lost night begins again too.
-  return { ...act, breach: { ...b, withYou: [], save: { ...b.save, snapshot: { ...b.save.snapshot, withYou: [] } }, ...(b.cut ? { cut: { ...b.cut, withYou: [] } } : {}) } }
+  return { ...act, breach: { ...b, withYou: [], save: { ...b.save, snapshot: { ...b.save.snapshot, withYou: [] } } } }
 }
 
 const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })

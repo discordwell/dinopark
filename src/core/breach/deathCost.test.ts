@@ -15,6 +15,7 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { losesTheNight, memberLost, nightLost, reload } from './hits.ts'
+import { doorSnapshot } from './start.ts'
 
 function mapInHand(): BreachAct {
   let act = atTheDoor(cutAt(buildReferencePark('compact')).act)
@@ -37,8 +38,10 @@ describe('R129: going down costs a man, and the last man costs the night', () =>
 
   it('the night begins with the detail whole and the door as where a lost night begins again', () => {
     expect(detail.length).toBeGreaterThan(0)
-    expect(start.cut?.withYou).toEqual(detail)
     expect(start.save.at).toBe('door')
+    // Where a lost night begins again is the door's save, rebuilt from the level and where you took the map.
+    expect(start.cut).toBeDefined()
+    expect(doorSnapshot(mapInHand().level, start.cut!.player, start.cut!.tick)).toEqual(start.save.snapshot)
   })
 
   it('a death with a member left costs him for good: the one waiting at the save, else the one with you longest', () => {
@@ -68,7 +71,7 @@ describe('R129: going down costs a man, and the last man costs the night', () =>
 
   it('a lost night begins again at the door, whole: the detail, the relays, the rifle; the clock and the deaths run on', () => {
     const died: BreachState = { ...start, tick: tick(9000), withYou: [], dead: [...start.dead, ...detail], armed: true, rounds: 0, relaysOn: start.relaysOn.map(() => true), deaths: [death(8000), death(9000)], reloads: 1 }
-    const again = nightLost(died)
+    const again = nightLost(died, mapInHand().level)
     expect(again.withYou).toEqual(detail)
     expect(again.dead).toEqual(start.dead)
     expect(again.relaysOn).toEqual(start.relaysOn)
