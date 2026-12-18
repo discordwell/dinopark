@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { groundFields, lookStock, worldLights } from '../../assets/looks/brochure/index.ts'
+import { coastPiece, groundFields, lookStock, worldLights } from '../../assets/looks/brochure/index.ts'
 import type { OperationsAct } from '../../contract/game.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { startSeedAct } from '../../core/acts/seed.ts'
@@ -95,6 +95,17 @@ function day(p: Park, view: View) {
         : { x: width * 12, z: height * 12 + (width === 30 && !view.endsWith('wide') ? 60 : 0) }
   const corner = (s: number) => ({ x: aim.x - offset + s * side, z: aim.z - offset + s * side })
   plan.frame(1.14, { ...p.frame, opening: { min: corner(-1), max: corner(1) }, wayIn: view.endsWith('first') })
+  // Reproduce the wayIn change without modifying the game. Keep only
+  // the gate aprons, substituting the surveyed coast in the same layer.
+  const hall = p.frame.entities.find(e=>e.key==='building:visitorCenter')!
+  const coast = coastPiece(width,height,hall.at.x/24-1,p.frame.entities)
+  stage.scene.traverse(o=>{
+    if (o.name==='ground.verge' && !(o.position.z===height*24+12 && Math.abs(o.position.x-hall.at.x)===12)) o.visible=false
+    if (o.name==='ground.coast') o.visible=false
+  })
+  const shelf = new T.Group()
+  stage.scene.add(shelf)
+  createEntityLayer(shelf).sync([coast])
   stage.render()
   return stage.renderer
 }

@@ -68,6 +68,8 @@ export const tile = {
   summit: 39,
   card: 40,
   shore: 41,
+  shade: 42,
+  slope: 43,
 }
 export interface Press {
   night: boolean

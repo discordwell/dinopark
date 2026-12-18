@@ -68,8 +68,8 @@ export const fieldsGLSL = `
   uniform vec2 site;
   vec3 ground(vec2 p, int kind) {
     vec2 q = vec2(p.x+.42*p.y,p.y-.36*p.x);
-    vec2 bend = vec2(texture2D(lawn,q/507.).a,texture2D(lawn,p/359.+.3).a)-.502;
-    float brush = (texture2D(lawn,q/122.+.3).a-.502)*5.;
+    vec2 bend = vec2(textureLod(lawn,q/507.,2.).a,textureLod(lawn,p/359.+.3,2.).a)-.502;
+    float brush = (textureLod(lawn,q/122.+.3,1.35).a-.502)*5.;
     vec2 a = p + 29.*bend + 1.2*brush;
     vec2 uv = clamp((a+80.)/(site+160.),.005,.995);
     vec3 near = texture2D(lawn,uv).rgb;

@@ -3,7 +3,7 @@ import type { EntityView } from '../../../contract/view.ts'
 
 // Dimensions are cell counts, as for vergeTiles. The two survey axes
 // and the hall's centre column fit in six bits each. No hall means no bridge.
-export function coastPiece(width: number, depth: number, gate = -1): EntityView {
+export function coastPiece(width: number, depth: number, gate = -1, terrain: readonly EntityView[] = []): EntityView {
   if (
     ![width, depth].every((n) => Number.isInteger(n) && n > 0 && n < 64) ||
     !Number.isInteger(gate) ||
@@ -11,7 +11,8 @@ export function coastPiece(width: number, depth: number, gate = -1): EntityView 
     gate + 1 >= width
   )
     throw RangeError('Invalid coastal site or entrance')
-  const variant = (width << 12) | (depth << 6) | (gate + 1)
+  const base = (width << 12) | (depth << 6) | (gate + 1)
+  const variant = base + 2**18 * headlands(width,depth,terrain)
   return {
     key: 'coast:' + variant,
     asset: 'ground.coast',
@@ -24,6 +25,49 @@ export function coastPiece(width: number, depth: number, gate = -1): EntityView 
     clipTime: 0,
     tint: 'none',
   }
+}
+
+// The site generator lays two straight ridges of at most seven cells.
+// Walk clockwise, counting a corner on both sides. Each contact is a
+// contiguous run, even at a corner. Store two starts and lengths above
+// the original survey. Use arithmetic above bit 31 to keep both runs.
+const runBase = 8192
+function headlands(w:number,d:number, terrain:readonly EntityView[]) {
+  const edge = new Set<number>()
+  const n=2*(w+d)
+  for (const {asset,at} of terrain) if (asset==='ground.ridge') {
+    const i=Math.floor(at.x/24), j=Math.floor(at.z/24)
+    if (!j) edge.add(i)
+    if (i===w-1) edge.add(w+j)
+    if (j===d-1) edge.add(2*w+d-1-i)
+    if (!i) edge.add(n-1-j)
+  }
+  let code=0
+  for(let start=0;start<n;start++) {
+    if (!edge.has(start) || edge.has((start+n-1)%n)) continue
+    let length=1
+    while (edge.has((start+length)%n)) length++
+    code=code*runBase + start+256*length
+  }
+  return code
+}
+
+export function rockContacts(variant:number) {
+  const {w,d}=survey(variant)
+  const width=w/12, depth=d/12
+  const n=2*(width+depth)
+  const contacts:{x:number;z:number}[]=[]
+  for(let code=Math.floor(variant/2**18);code>0;code=Math.floor(code/runBase)){
+    const start=code%256, length=Math.floor((code%runBase)/256)
+    for(let j=0;j<length;j++){
+      const i=(start+j)%n
+      if (i<width) contacts.push({x:(i+.5)*24-w,z:-d})
+      else if (i<width+depth) contacts.push({x:w,z:(i-width+.5)*24-d})
+      else if (i<n-depth) contacts.push({x:w-(i-width-depth+.5)*24,z:d})
+      else contacts.push({x:-w,z:d-(i-n+depth+.5)*24})
+    }
+  }
+  return contacts
 }
 
 export function survey(variant: number) {

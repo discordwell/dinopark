@@ -243,6 +243,12 @@ function printShop(night: boolean) {
             gl_FragColor=vec4(leaf.rgb/max(.59,leaf.a),1.);
             return;
           }
+          if(kind==${tile.shade}) {
+            base=mix(ground(world.xz,kind),vec3(.025,.235,.265),.34);
+          }
+          if(kind==${tile.shore}) {
+            base=mix(ground(world.xz,kind),vec3(.933,.71,.396),ink.r/.933);
+          }
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.
             vec2 p=vec2(world.x-world.z,world.x+world.z);
