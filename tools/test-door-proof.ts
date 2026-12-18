@@ -279,9 +279,9 @@ try {
     await clickView(page)
     await play(page, run, mapTaken, OPENING_BEATS.slice(3))
     check((await page.evaluate(() => localStorage.getItem('dinopark.run'))) === saved, 'the night never wrote over your save')
+    // With a save found, the plain page asks Continue or New run before the game starts.
     await page.goto(base)
-    await ready(page)
-    await step(page, 0)
+    await page.waitForSelector('.card.first', { timeout: 300_000 })
     const card = await page.evaluate(() => document.querySelector<HTMLElement>('.card.first')?.innerText ?? '')
     check(/Continue/.test(card) && /seed round/.test(card), `the plain address offers your run as it was before B (${JSON.stringify(card.split('\n')[0])})`)
     await shot(page, run, 'continue', 'The plain address afterwards: Continue offers the seed round as you left it')
