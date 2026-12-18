@@ -96,6 +96,8 @@ export const ASSETS = [
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
+  // sceneBanner(tag, count) at the viewing spot.
+  { name: 'prop.sign.scene', size: [18, 16, 1], pivot: 'base', clips: [], what: 'Paired poles, a tag and counted flags above the viewing spot. The third unfurls the full name.' },
   // gateSign(species, name, stars) on the lintel at +5.15 m. Day gate 1801–1899 leaves it bare.
   { name: 'prop.sign.gate', size: [11.4, 3.8, .8], pivot: 'base', clips: ['idle', 'earn'], what: 'Named enamel, three star sockets and the next pennant. Read from both sides on foot.' },
   // Day plaque variants 201–999, plus 800 for a closed-eye pennant. Use penPlaque.
