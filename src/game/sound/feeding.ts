@@ -133,7 +133,8 @@ interface Voice {
 export interface Feeding {
   /** The eaters now, heard by `ear`: who starts, who goes on, who stops (their head up). */
   update(eating: readonly Eating[], ear: Ear | null, now: number, until: number): HeldStart[]
-  stop(now: number): void
+  /** Every eating voice stopped at once (the night left); returns their stops for the log. */
+  stop(now: number): HeldStart[]
 }
 
 export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, rng: () => number): Feeding {
@@ -173,8 +174,12 @@ export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: Au
       return started
     },
     stop(now) {
-      for (const v of voices.values()) v.sound.stop(now, FEED.cutSeconds)
+      const stopped = [...voices.values()].map((v): HeldStart => {
+        v.sound.stop(now, FEED.cutSeconds)
+        return { key: 'animal.feed:stop', gain: 0, pan: 0 }
+      })
       voices.clear()
+      return stopped
     },
   }
 }
