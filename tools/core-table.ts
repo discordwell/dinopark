@@ -15,7 +15,9 @@ import { fileURLToPath } from 'node:url'
 import * as TABLES from '../src/core/data/frontBack.ts'
 import { BRIDGE, FB_PLAYERS, NEAR_MISS, ROUNDS, type FbRound } from '../src/core/data/frontBack.ts'
 import { playGame } from '../src/core/frontback/play.ts'
-import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
+import { PLAYERS, advice, type PlayerName } from '../src/core/frontback/players.ts'
+import { STAR_ROUND } from '../src/core/frontback/rules.ts'
+const SCENE_ROUND = STAR_ROUND.scenes
 import { reading } from '../src/core/frontback/hand.ts'
 import type { NightReport } from '../src/core/frontback/morning.ts'
 import { nightOf } from '../src/core/frontback/night.ts'
@@ -33,6 +35,9 @@ interface Summary {
   bridged: number
   phases: number
   stuck: number
+  /** Phases and stuck phases from the cut's day on (the morning after and the days to the bell). */
+  phasesAfter: number
+  stuckAfter: number
   idle: number
   noFit: number
   poor: number
@@ -63,6 +68,15 @@ interface Summary {
   /** Pens the night broke, and of them still broken at the bell. */
   broken: number
   brokenAtEnd: number
+  /** How the IPO ended: met by its bell, met a day late, met after the bridge, or missed. */
+  ipoEnd: 'bell' | 'late' | 'bridged' | 'missed' | 'none'
+  /** Pens and three-star pens at the cut, before the night. */
+  cutThree: number
+  cutPensRead: number
+  /** The park after the headline's last click stands a scene. */
+  headlineScene: boolean
+  /** The advisor named a scene in the headline round (the follower). */
+  sceneNamed: boolean
 }
 
 const arg = (name: string, fallback: string): string => {
@@ -96,7 +110,13 @@ const night = NIGHTS[nightArg]!
 if (!(nightArg in NIGHTS)) throw new Error(`--night is all, none or level, not ${nightArg}`)
 
 function summarise(seed: number, player: PlayerName): Summary {
-  const g = playGame(seed, player, undefined, { slipShare, night })
+  let headline: FbPark | null = null
+  let sceneNamed = false
+  const g = playGame(seed, player, (before, _a, after) => {
+    if (before.round !== SCENE_ROUND) return
+    headline = after
+    if (player === 'follower') { const n = advice(before).need; if (n.kind === 'animal' && n.scene) sceneNamed = true }
+  }, { slipShare, night })
   const attack = g.park.attack
   const opened = g.park.record.find((x) => x.round === (attack?.round ?? 0) - 1)?.day ?? 0
   const firstDeadline = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.firstDeadline ?? false)
@@ -109,6 +129,8 @@ function summarise(seed: number, player: PlayerName): Summary {
     bridged: g.days.filter((d) => d.verdict === 'bridge').length,
     phases: g.phases.length,
     stuck: g.phases.filter((p) => p.stuck).length,
+    phasesAfter: g.phases.filter((p) => attack && p.round === attack.round && p.day >= attack.day).length,
+    stuckAfter: g.phases.filter((p) => attack && p.round === attack.round && p.day >= attack.day && p.stuck).length,
     idle: g.phases.filter((p) => p.idle).length,
     noFit: g.phases.filter((p) => p.noFit).length,
     poor: g.phases.filter((p) => p.poor).length,
@@ -135,6 +157,11 @@ function summarise(seed: number, player: PlayerName): Summary {
     cutPens: attack?.pens ?? 0,
     broken: g.cut ? night(g.cut).broken.length : 0,
     brokenAtEnd: g.park.broken.length,
+    ipoEnd: ((x) => (!x ? 'none' : x.firstDeadline ? 'bell' : x.met && x.late ? 'late' : x.met ? 'bridged' : 'missed'))(g.park.record.find((x) => x.round === ROUNDS.length - 1)),
+    cutThree: g.cut ? reading(g.cut).pens.filter((p) => p.stars === 3).length : 0,
+    cutPensRead: g.cut ? g.cut.pens.length : 0,
+    headlineScene: headline !== null && reading(headline).pens.some((p) => p.scenes.length > 0),
+    sceneNamed,
   }
 }
 
@@ -179,6 +206,7 @@ if (process.argv.includes('--worker')) {
   row('  of which met a day late (near miss) / bridged', (xs) => `${mean(xs.map((x) => x.late)).toFixed(2)} / ${mean(xs.map((x) => x.bridged)).toFixed(2)}`)
   row('phases idle (demand unmet, no click)', (xs) => pct(xs.reduce((n, x) => n + x.idle, 0), xs.reduce((n, x) => n + x.phases, 0)))
   row('phases stuck: no click would add guests', (xs) => pct(xs.reduce((n, x) => n + x.stuck, 0), xs.reduce((n, x) => n + x.phases, 0)))
+  row('  stuck before the cut / from its day on', (xs) => `${pct(xs.reduce((n, x) => n + x.stuck - x.stuckAfter, 0), xs.reduce((n, x) => n + x.phases - x.phasesAfter, 0))} / ${pct(xs.reduce((n, x) => n + x.stuckAfter, 0), xs.reduce((n, x) => n + x.phasesAfter, 0))}`)
   row('  of which no pen fits anywhere', (xs) => pct(xs.reduce((n, x) => n + x.noFit, 0), xs.reduce((n, x) => n + x.phases, 0)))
   row('  of which no animal within the cash', (xs) => pct(xs.reduce((n, x) => n + x.poor, 0), xs.reduce((n, x) => n + x.phases, 0)))
   ROUNDS.forEach((r, i) => row(`stuck phases in ${r.name}`, (xs) => `${xs.reduce((n, x) => n + x.roundStuck[i]!, 0)} of ${xs.reduce((n, x) => n + x.roundPhases[i]!, 0)}`))
@@ -206,6 +234,9 @@ if (process.argv.includes('--worker')) {
   row('N (mean) / parts staked at the cut (mean)', (xs) => { const c = xs.filter((x) => x.cutBy); return `${mean(c.map((x) => x.wait)).toFixed(2)} / ${mean(c.map((x) => x.cutParts)).toFixed(2)}` })
   row('  parts at a cut by part: 3/4/5/6/7 (games)', (xs) => dist(xs.filter((x) => x.cutBy === 'part'), (x) => x.cutParts, [3, 4, 5, 6, 7]))
   row('pens standing at the cut (mean, min-max)', (xs) => { const c = xs.filter((x) => x.cutBy).map((x) => x.cutPens); return `${mean(c).toFixed(1)} (${Math.min(...c)}-${Math.max(...c)})` })
+  row('a scene standing after the headline / named by the advisor', (xs) => `${share(xs, (x) => x.headlineScene)} / ${share(xs, (x) => x.sceneNamed)}`)
+  row('IPO ends: by its bell / a day late / bridged / missed', (xs) => (['bell', 'late', 'bridged', 'missed'] as const).map((e) => share(xs, (x) => x.ipoEnd === e)).join(' / '))
+  row('pens at three stars, at the cut / at the end', (xs) => `${pct(xs.reduce((n, x) => n + x.cutThree, 0), xs.reduce((n, x) => n + x.cutPensRead, 0))} / ${pct(xs.reduce((n, x) => n + x.threeStar, 0), xs.reduce((n, x) => n + x.pens, 0))}`)
   row('pens broken in the night / still broken at the end', (xs) => `${mean(xs.map((x) => x.broken)).toFixed(1)} / ${mean(xs.map((x) => x.brokenAtEnd)).toFixed(1)}`)
   console.log(lines.join('\n'))
   const json = arg('json', '')

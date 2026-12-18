@@ -6,7 +6,7 @@
 import { FB_SPECIES, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action } from './actions.ts'
 import { runDay, type DayReport } from './day.ts'
-import { reading } from './hand.ts'
+import { mendedReading } from './hand.ts'
 import { TURNS, W, newFbPark, xOf, type FbPark } from './park.ts'
 import { nightAhead, pickUpCuts } from './iceAge.ts'
 import { morningAfter, type NightReport } from './morning.ts'
@@ -111,11 +111,12 @@ export function playGame(
       if (nightAhead(park) && !morning()) break
     }
     if (nightAhead(park)) break
-    const r = reading(park)
+    // A pen that mends by itself at the day's end is not a guest the player can still find (R128 (3)).
+    const r = mendedReading(park)
     const unmet = r.counted < ROUNDS[park.round]!.guests
     const idle = unmet && n === 0
     const stuck = idle && sensibleClick(park) === null
-    const noFit = stuck && !unlockedSpecies(park).some((s) => fitsAnywhere(park, s))
+    const noFit = stuck && !unlockedSpecies(park).some((s) => fitsAnywhere(park, s, false))
     const poor = stuck && !noFit
     phases.push({ round: park.round, day: park.day + 1, clicks: n, idle, stuck, noFit, poor, counted: r.counted, demand: ROUNDS[park.round]!.guests })
     const ran = runDay(park)

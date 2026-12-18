@@ -9,7 +9,7 @@ import {
   FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS,
   type FenceKind, type PartyId, type SectionId, type Tag,
 } from '../data/frontBack.ts'
-import { REFUSAL_CODES, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
+import { REFUSAL_CODES, stakeCorners, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
 import { reading, preview, type Preview } from './hand.ts'
 import type { Attack, FbPark, Turn } from './park.ts'
 import { nextPart, nightAhead } from './iceAge.ts'
@@ -178,11 +178,16 @@ export interface IceAgeView {
   readonly staked: number
   /** The next part's side, or null when it is not open or all are staked. */
   readonly next: number | null
+  /**
+   * R128 (1): the corners where the next part may be staked (money aside), for the hand to show before
+   * the click: after the first part, only beside a part already staked. Empty when no part is asked.
+   */
+  readonly corners: readonly number[]
   readonly nightAhead: boolean
   /** When the cut came and how the night ended; null before the cut. */
   readonly attack: Attack | null
 }
 
 export function iceAge(park: FbPark): IceAgeView {
-  return { open: park.project, parts: ICE_AGE.parts, staked: park.plots.length, next: nextPart(park), nightAhead: nightAhead(park), attack: park.attack }
+  return { open: park.project, parts: ICE_AGE.parts, staked: park.plots.length, next: nextPart(park), corners: stakeCorners(park), nightAhead: nightAhead(park), attack: park.attack }
 }
