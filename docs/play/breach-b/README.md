@@ -35,3 +35,62 @@ none, nothing to shoot; shooting never mattered. Walks between things: 8.5 min, 
 With me: the HUD says 5 of 6; I saw nobody alive, two teal figures lying still. No animal seen
 or heard after the door (93). Never afraid: the animals did nothing because there were none to
 meet. Ending not reached.
+
+## Night 2: exposed, through the builder
+
+A minute's look, as the owner would ([frame](exposed-082.jpg)): a bright, busy little park. Three
+pens side by side in the middle (01 stegosaurus, 02 dilophosaurus, 03 T. rex), crowds on the walk,
+a station by pen 01 and one by pen 03, the visitor center west, a lone purple dome far north-east
+at the end of a path. Numbers: Fear 7.3, 2195 guests, "would add most: a diplodocus pen"
+([frame](exposed-083.jpg)). I could not tell it was badly defended: the three fences look alike
+at every zoom and nothing on screen points at a weakness. The only odd thing is the dome alone in
+the meadow.
+
+| clock | what happened | mark |
+|---|---|---|
+| 38 | Pressed B. Cut to the grey and red command room, a guard waving, "YOUR DETAIL 3/6" (5/6 on sprawling) ([frame](exposed-084.jpg)). Then nothing: no "Paused", no prompt, the clock running, for about 100 game s, until I clicked the view. | L 100 s |
+| 142-160 | Claw, tunnel, door (W kept held this time). Outside, under a lamp, the T. rex bites a raptor in half in front of me ([frame](exposed-088.jpg)). The best moment of the day. | |
+| 170-187 | "PRESS E TO PICK UP THE MAP" ([frame](exposed-089.jpg)). When the map came down the T. rex was gone from the walk. | |
+| 235 | A box a few steps away, red diamond over it, held E ~10 s: `relay.on`. 48 s from the map. | |
+| 240-610 | No diamond anywhere. Map: me in the north-east meadow by the dome, the rings far south-west ([frame](exposed-098.jpg)). Misread which end of the red shape is me and ran 20 s into the sea ([frame](exposed-102.jpg)). Turned, ran, found a white diamond: the relay I had already thrown ([frame](exposed-106.jpg)). Ran onto the orange ridge south-east. | L 370 s |
+| 613-670 | Red diamond. On the way walked into a doorway: `door.barred`, `door.open`, `station.save`, a brown room, my two empty hands raised ([frame](exposed-114.jpg)). | |
+| 680-755 | `animal.feed`, loud, every 3 s, close. Turned to look: a flowerbed, a dark Ferris wheel. Chose the relay on the far side to keep away from it. | A1 (heard) |
+| 725-1010 | Second relay. "HOLD E" from the first step. Held E 11 s at the sign side ([frame](exposed-125.jpg)), 11 s at the lever ([frame](exposed-130.jpg)), 11 s after clicking the view: nothing moved. Then 30 s more: `relay.on`. About 60 s of holding against 9 to 10 s at the other three relays, and nothing on screen fills while you hold. | B 275 s, E did nothing (4, 5, 6) |
+| 1110 | Ran at a lit SECURITY building; heard `station.refill`, `radio.chatter`, `station.save`, and a rifle and a lit flare were in my hands ([frame](exposed-140.jpg)). No words. First weapon at 18.5 minutes. | |
+| 1141 | First shot, at a dark shape that was a bush. Answer: four hisses and two calls from the left. | |
+| 1150 | Turned left: a raptor pack on top of me, red in the flare ([frame](exposed-142.jpg)). `pack.chitter`, three `animal.die`, three `member.shout`, two `member.die`; detail 3/6 to 1/6. I saw none of it happen: between two frames they arrived and lay dead ([frame](exposed-143.jpg)). Fired three more shots into the bodies ([frame](exposed-144.jpg)). | A2 (heard, then seen) |
+| 1185 | Stopped at twenty minutes: two relays, detail 1/6, alive. 6.3 frames a second with the flare and the bodies on screen. | |
+
+Asked at minute 2 (clock 120): get out of the tunnel and look at the map, because the words told
+me to. At minute 5: find the red diamond, because the last one led to a switch, but I can't see
+one. At minute 10: find the next switch; the map says the rings are south-west and I can't make
+my feet go south-west.
+
+Counts: door to map 27 s (the scene holds you); to the first thing switched on 48 s; first
+weapon at 1110, from a station I walked into by chance; first shot at 1141, at a bush, and it
+called a pack; shooting mattered once, and it made things worse. Walks between things: 0.8 min,
+12.5 min (getting lost), 6 min. With me: three of six by the HUD; never saw one until two died
+for me, unseen, in the dark. Ending not reached.
+
+### The two nights side by side
+
+| | sprawling, from the cut | exposed, through the builder |
+|---|---|---|
+| detail at start | 5/6 | 3/6 |
+| map in hand | 93 | 187 (100 s stuck on the scene) |
+| first switch | 602 | 235 |
+| relays in 20 min | 2 | 2 |
+| first weapon | by 356, unseen | 1110, at a station |
+| shots fired | 0 | 4 |
+| animals seen after the door | none | the T. rex at the door, a raptor pack |
+| A marks | 0 | 2 |
+| B, L (game s) | B 250, L 785 | B 275, L 470 |
+| detail at the end | 5/6 | 1/6 |
+
+Not the same night twice: the exposed park started me in the far north-east meadow by the dome,
+gave me the T. rex at the door and a pack, and took four of my six. It was the harder night, and
+it was harder because the dome was out alone and I spent twelve minutes crossing to the rings,
+not because of anything I could read as "badly defended" in the builder. Did the layout matter,
+"they have to go around the park"? Yes, in walking: both nights were mostly walking between
+switches a long way apart. But in neither did I see the park's pens or its animals on the way;
+I walked lawns and paths in the dark. The sprawling night never gave me a threat at all.
