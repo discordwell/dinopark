@@ -688,6 +688,28 @@ function interceptOf(b: BreachState): FirstPersonView['intercept'] | null {
   return { member: `member:${hit.takenBy}`, by, seconds }
 }
 
+/**
+ * Lane/actors round eight, step 5: the men your deaths of this night cost (R129 (1): the one who has been with you longest,
+ * crossed as the view comes back) and where each went down with you, the PlayerDeath's place. The rules keep the man a
+ * death cost only on its `reloaded` event, so he is found again here: the dead of this night with no lethal hit of his own,
+ * in the order they fell, one to each death that found anyone of the detail still alive (R129 (2): a death with nobody left
+ * costs no man).
+ */
+function costBodies({ breach: b, level, park }: BreachAct): { readonly member: MemberId; readonly at: Vec2; readonly tick: number }[] {
+  const begun = b.lostNights?.at(-1) ?? -1
+  const hits = tonight(b)
+  const killed = (m: MemberId, before: number) => hits.some((h) => h.takenBy === m && h.died && h.tick <= before)
+  const cost = b.dead.filter((m) => !level.detail.culled.includes(m) && !killed(m, b.tick))
+  const roster = park.detail.map((d) => d.id).filter((m) => !level.detail.culled.includes(m))
+  const out: { member: MemberId; at: Vec2; tick: number }[] = []
+  for (const d of b.deaths ?? []) {
+    if (d.tick <= begun || d.tick > b.tick || out.length >= cost.length) continue
+    const left = roster.filter((m) => !killed(m, d.tick) && !out.some((o) => o.member === m))
+    if (left.length > 0) out.push({ member: cost[out.length]!, at: d.at, tick: d.tick })
+  }
+  return out
+}
+
 const nameOf = (park: ParkState, id: MemberId): string => park.detail.find((d) => d.id === id)?.name ?? `Member ${id}`
 
 function detailRows(act: BreachAct): HudView['detail'] {
@@ -1272,6 +1294,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       variant: h.takenBy,
     }))
   }
+  // Lane/actors round eight, step 5 (night-local-1: "YOUR DETAIL 0/6 ALIVE showed while I was still alive"; the row and the
+  // bodies agree): a man a death of yours cost (R129 (1)) is crossed in the row and lay nowhere; he lies where you went down.
+  for (const lost of costBodies(act)) {
+    if (entities.some((e) => e.key === `member:${lost.member}`)) continue
+    entities.push(entity(`member:${lost.member}`, 'person.detail', on(lost.at), { facing: 0, clip: 'death', clipTime: (b.tick - lost.tick) / TICK_HZ, variant: lost.member }))
+  }
   // r84: one who takes a hit and lives appears in front of you and stops it, for the hit's window.
   // Lane/actors round six (stranger J: "a standing figure with a flat red square for a head beside relay 2's box"):
   // one who lives it steps in toward what struck him and faces it, firing (R123: he killed it), where the rules
@@ -1399,10 +1427,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
     const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
-    // Lane/actors round two: a member taking a hit for you plays in the bottom middle; the hands sink out of it unless you fire.
+    // Lane/actors round eight (R132 (2): "The game cut to each as they died, with no hands on screen"): a member taking a
+    // hit for you goes down in the bottom middle, where the hands hold the rifle up; they hang low there, as on the long
+    // walk, in the frame and clear of him, unless you fire or throw. Until round eight they sank out of the frame.
     const hit = lastHit(b)
-    const staged = firing === null && (scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null))
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, staged ? HANDS.stagedDrop : ready ? 0 : HANDS.drop))
+    const defended = scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null)
+    const acting = firing !== null || thrownAgo !== null
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, (defended && !acting) || !ready ? HANDS.drop : 0))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else

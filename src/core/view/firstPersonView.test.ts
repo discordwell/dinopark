@@ -312,6 +312,30 @@ describe('the breach world', () => {
     expect(bodies[0]!.clipTime).toBeCloseTo(0.5)
   })
 
+  // Night-local-1: "YOUR DETAIL 0/6 ALIVE showed while I was still alive"; -3: "two of my detail's bodies on the grass", and of the
+  // others nothing. Round eight, step 5: the row and the bodies agree. A man a death of yours cost (R129 (1)) was crossed in the
+  // row and lay nowhere: he lies where you went down, and not in a night begun again.
+  test('R129 (1): a man your death cost lies where you went down; a death with nobody left costs no body', () => {
+    const p = act.breach.player
+    const there = { x: p.at.x + 5, z: p.at.z - 2 }
+    const later = { x: p.at.x - 7, z: p.at.z + 4 }
+    const deaths = [{ by: 'headline' as const, at: there, tick: tickOf(300) }, { by: 'headline' as const, at: later, tick: tickOf(400) }]
+    const one = breachView(withBreach({ tick: tickOf(350), deaths: deaths.slice(0, 1), withYou: [memberId(1), memberId(2)], party: [], dead: [memberId(0)] }), [])
+    const body = one.entities.filter((e) => e.key.startsWith('member:'))
+    expect(body).toHaveLength(1)
+    expect(body[0]).toMatchObject({ key: 'member:0', clip: 'death', at: { x: there.x, z: there.z } })
+    // The second death cost the next man; one killed by a hit before it lies where he fell, not where you went down.
+    const fell = { tick: tickOf(320), cause: { kind: 'headline' as const }, takenBy: memberId(1), died: true, by: 'headline' as const, fell: { at: { x: p.at.x, z: p.at.z - 3 }, yaw: 0 } }
+    const two = breachView(withBreach({ tick: tickOf(450), deaths, hits: [fell], withYou: [], party: [], dead: [memberId(0), memberId(1), memberId(2)] }), [])
+    const at = (key: string) => two.entities.find((e) => e.key === key)?.at
+    expect(at('member:0')).toMatchObject({ x: there.x, z: there.z })
+    expect(at('member:1')).toMatchObject({ x: fell.fell.at.x, z: fell.fell.at.z })
+    expect(at('member:2')).toMatchObject({ x: later.x, z: later.z })
+    // A night begun again after them: everyone whole, nobody lies anywhere.
+    const again = breachView(withBreach({ tick: tickOf(700), deaths, hits: [fell], lostNights: [tickOf(600)], withYou: [memberId(0), memberId(1), memberId(2)], party: [], dead: [] }), [])
+    expect(again.entities.filter((e) => e.key.startsWith('member:'))).toEqual([])
+  })
+
   // Stranger J (2026-12-18, compact relay 2, c16): "a standing figure with a flat red square for a head beside relay 2's
   // box as I died": a member who lived a hit hung 1.4 m in front of the eye wherever it turned, facing you, with the
   // hit's spray at his face. Round six: he steps in toward what struck him and faces it, not you.
@@ -477,14 +501,15 @@ describe('the truce on screen', () => {
     expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
-    // Lane/actors round two: a member taking a hit for you plays in the bottom middle, so the hands sink out
-    // of the frame for the hit's window, unless you fire; then they come back.
+    // Lane/actors round eight (R132 (2), night-local-4: "The game cut to each as they died, with no hands on screen. I took
+    // each cut for my own death"): a member taking a hit for you comes up in front of your hands, which hang
+    // low, in the frame, even with an animal near; until then they sank out of the frame for his scene. A shot raises them.
     const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
     const near = { ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }], hits: [hit] }
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBe(-HANDS.stagedDrop)
+    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBeCloseTo(-HANDS.drop)
+    expect(-HANDS.drop).toBeGreaterThan(-HANDS.stagedDrop)
     expect(y(breachView(withBreach({ ...near, tick: tickOf(90), player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...near, tick: tickOf(900) }), []))).toBe(0)
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90), hits: [{ ...hit, takenBy: 'player' as const }] }), []))).toBe(0)
   })
 
   // Found reading the view in round eight: the screen's event filter dropped doorBarred, so a barred

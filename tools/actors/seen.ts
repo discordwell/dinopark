@@ -397,7 +397,7 @@ function followMembers(state: BreachAct, park: string, profile: string): void {
     }
     if (s <= 2) {
       w.samples++
-      if (seen(witnessed(view), w.member)) w.during++
+      if (seen(witnessed(view, w.from === null ? undefined : { yaw: w.from, pitch: w.pitchFrom }), w.member)) w.during++
     } else if (s > 2 + 0.45 && s <= 2 + 0.45 + MEMBER_AFTER) {
       // A player who does not turn: the eye given back where they looked when the scene began (main), or facing him
       // (the aim followed the eye). The scripted players steer to absolute headings, so their own turns are left out.
