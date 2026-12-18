@@ -223,3 +223,22 @@ off, turned 123 degrees) and [42](42-pack-under-the-deck-turned-to-game.png) (sp
 (HUNTER_EDGE); on the print it changed nothing a player sees ([40](40-pack-at-12m-turned-to-reads-without-outline-left-with-right.jpg),
 without left, with right), so it is reverted. Where the pack stands and comes from is asked of
 gameplay with these numbers (asks/gameplay.md 09:52Z).
+
+## Round three, step 3: something with teeth in the first minutes
+
+The tunnel catch is drawn on main: the death beat turns the eye to the raptor lunging up the tunnel
+([43](43-tunnel-catch-the-raptor-seen-8fps-game.png), three draws at 8 fps: the empty tunnel, then the
+raptor on you). Strangers C and D played a44c42a8, before it. R113(a)'s first animal, probed with the
+screen player (`.audit/r3/sentry.ts`): on exposed dilophosaurs 24 m off at +105 s are far shapes with
+green eyes; on compact the compys come at +88 s behind a kiosk wall and the raptors wake at +108 s from
+the side; on sprawling compys 30 m off and raptors at +80 s from behind. Where it stands is the rules'
+(R125, asked of gameplay); nothing of mine changes it yet.
+
+## Round three, step 5: the big ones you ought to avoid
+
+`node tools/actors/scene-frames.ts r3-pre-compact-screen-11756.json --fps 8 --seconds 0.5 --at 462,340.3,-40.5`:
+compact, the triceratops resting 15 m off, side on to you. A large plant-eater standing, walking or
+warning within 30 m turns its neck and head to you (WATCH in look.ts, `watchYou` in actors.ts), fading
+in over its last 8 m: [44](44-large-one-watches-you-left-without-right-with.jpg), without on the left
+(its profile, horns to the side), with on the right (frill and horns square to you). Charging, striking
+or down it keeps its own heading. A step toward you inside its distance is the rules' (asked of gameplay).
