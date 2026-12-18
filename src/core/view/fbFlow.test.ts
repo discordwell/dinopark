@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { advice } from '../frontback/players.ts'
+import { advice, stakeClick } from '../frontback/players.ts'
 import { sirensOf } from '../frontback/day.ts'
 import { CUT_AFTER_ROUND, flowAct, flowAnswer, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, type Flow } from './fbFlow.ts'
 import { fbFrame, FB_IDLE } from './fbView.ts'
-import { BRIDGE, ROUNDS } from '../data/frontBack.ts'
+import { BRIDGE, ICE_AGE, ROUNDS } from '../data/frontBack.ts'
+import { nightAhead } from '../frontback/iceAge.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 
@@ -30,7 +31,7 @@ describe('the builder flow', () => {
   it('goes letter, build, day, line, verdict, and the next letter; the cut round\'s verdict ends it', () => {
     let f = flowRead(flowStart(16))
     const seen: string[] = []
-    for (let day = 0; day < 12 && f.beat.kind !== 'end'; day++) {
+    for (let day = 0; day < 40 && f.beat.kind !== 'end'; day++) {
       f = dayOut(buildToOpen(f))
       seen.push(f.beat.kind)
       while (f.beat.kind === 'closing') f = flowTick(f, 0.5)
@@ -138,6 +139,21 @@ describe('the builder flow', () => {
     expect(next.beat.round).toBe(round)
     if (next.beat.stamp === 'met') expect(next.beat.late).toBe(true)
     else expect(next.beat.stamp).toBe('bridge')
+  })
+
+  // 04 8.3: the Ice Age project's Nth part staked is the cut at that click, with no verdict between.
+  it('ends at the click that stakes the part the animals were waiting for', () => {
+    let f = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
+    expect(f.park.project).toBe(true)
+    for (let i = 0; i < ICE_AGE.parts.length && f.beat.kind === 'build'; i++) {
+      const click = stakeClick(f.park)
+      expect(click, `part ${i}: cash ${f.park.cashM}`).not.toBeNull()
+      f = flowAct(f, click!)!
+    }
+    expect(f.beat.kind).toBe('end')
+    expect(nightAhead(f.park)).toBe(true)
+    expect(f.park.plots.length).toBe(f.park.attack!.parts)
+    expect(flowReplay({ seed: f.seed, steps: f.steps }).beat.kind).toBe('end')
   })
 
   it('a reload replays the run to the same park and beat', () => {

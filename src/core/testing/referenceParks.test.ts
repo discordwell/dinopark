@@ -6,6 +6,8 @@ import { walkCheck } from '../park/facts.ts'
 import { atTheDoor, cutAt } from './cut.ts'
 import { nightLine, playNight } from './night.ts'
 import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
+import { ICE_AGE } from '../data/frontBack.ts'
+import { nightAhead } from '../frontback/iceAge.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from './referenceParks.ts'
 
 // Round ten kept the parks as files and a rules change left them unloadable on the live test page twice.
@@ -17,7 +19,9 @@ describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
   // The test page builds the park the same way at load, from the same rules.
   it('is its scripted player\'s park in the new rules when the cut round is read, a walk the old night accepts', () => {
     const { park } = referencePark(name)
-    expect(park.round).toBe(CUT_AFTER_ROUND + 1)
+    // At the IPO the cut comes inside the round (04 8): the park is the one the night is ahead of.
+    if (CUT_AFTER_ROUND >= ICE_AGE.round) expect(nightAhead(park)).toBe(true)
+    else expect(park.round).toBe(CUT_AFTER_ROUND + 1)
     expect(park.pens.length).toBeGreaterThan(0)
     const game = buildReferencePark(name)
     expect(walkCheck(game.park).ok).toBe(true)

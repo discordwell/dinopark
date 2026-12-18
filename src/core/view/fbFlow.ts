@@ -5,7 +5,8 @@
  * the list of what the player did, so a save is that list and a reload replays it.
  */
 import { FB_VIEW } from '../data/fbLook.ts'
-import { ROUNDS } from '../data/frontBack.ts'
+import { ICE_AGE, ROUNDS } from '../data/frontBack.ts'
+import { nightAhead } from '../frontback/iceAge.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { runDay, sirensOf, type Answer, type Siren } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
@@ -27,10 +28,11 @@ export interface FbRun {
 }
 
 /**
- * The round whose verdict, put away, is the cut: the headline since round thirteen (step 5; Series B at
- * step 3, the licence at step 4), moving back until the IPO's own cut inside the Ice Age project (04 8).
+ * The round whose verdict, put away, is the cut when no click has made it first: the IPO, decided at its
+ * bell (round thirteen, step 6; Series B at step 3, the licence at 4, the headline at 5). Inside the IPO
+ * the Ice Age project's Nth part staked, or a part lifted on the last day, is the cut at that click (04 8).
  */
-export const CUT_AFTER_ROUND = 4
+export const CUT_AFTER_ROUND = ICE_AGE.round
 
 /**
  * A day that decided something: the round met or missed, or a bridge (more days: a card like a verdict,
@@ -90,6 +92,8 @@ export function flowAct(f: Flow, action: Action): Flow | null {
   const before = new Map(reading(f.park).pens.map((r) => [r.pen.id, r.stars]))
   // A star earned by a pen already standing is said in a word or two, once.
   const earned = reading(out.park).pens.find((r) => before.has(r.pen.id) && r.stars > before.get(r.pen.id)!)
+  // 04 8.3, 8.4: the click that brings the attack is the cut, there and then.
+  if (nightAhead(out.park)) return recorded(f, { kind: 'act', action }, { park: out.park, beat: { kind: 'end' }, said: null })
   return recorded(f, { kind: 'act', action }, { park: out.park, said: earned && earned.stars > 0 ? { text: STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name), seconds: FB_VIEW.reactSeconds } : null })
 }
 
@@ -171,7 +175,7 @@ export function flowReplay(run: FbRun): Flow {
   for (const step of run.steps) {
     if (step.kind === 'act') {
       const out = act(f.park, step.action)
-      f = { ...f, park: out.ok ? out.park : f.park, steps: [...f.steps, step] }
+      f = { ...f, park: out.ok ? out.park : f.park, steps: [...f.steps, step], ...(out.ok && nightAhead(out.park) ? { beat: { kind: 'end' } as const } : {}) }
     } else if (step.kind === 'read') f = flowRead(f)
     else {
       const answers = new Map(sirensOf(f.park).flatMap((s) => {

@@ -9,15 +9,15 @@ import { parkAtRound } from '../frontback/play.ts'
 import type { PlayerName } from '../frontback/players.ts'
 import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
 
-// The three parks, picked again each time the cut moves (round thirteen: Series B's verdict, then the
-// headline's): on seeds 1-60 for the three players, the shortest night's tour, the longest, and a park
-// with pens no keeper reaches (.audit/r13/refparks5.jsonl on lane/builder, from .audit/r13/tools/refparks.ts:
-// tours of 74, 161 and 79 cells against a median of 93; careful 58, with five hungry pens, gave the
-// first-timer no ending in an hour).
+// The three parks, picked again each time the cut moves (round thirteen: Series B's verdict, the
+// headline's, then the IPO's own cut inside the Ice Age project): on seeds 1-60 for the optimiser and the
+// careful player, the shortest night's tour, the longest, and a park with pens no keeper reaches
+// (.audit/r13/refparks6.jsonl on lane/builder, from .audit/r13/tools/refparks.ts: tours of 82, 207 and 89
+// cells against a median of 94).
 export const REFERENCE_PARKS = {
-  compact: "The careful player's park on seed 32 when the headline is read: nine animals with a tyrannosaur, every one kept; the night's tour is the shortest any player's park gives.",
-  sprawling: "The optimiser's park on seed 3 when the headline is read: ten animals, a 63-cell path and an 89-cell lane; the night's tour is the longest.",
-  exposed: "The optimiser's park on seed 30 when the headline is read: nine animals, two of them out of any keeper's reach, hungry.",
+  compact: "The optimiser's park on seed 4 at the IPO's cut: ten animals, every one kept; the night's tour is about the shortest any player's park gives.",
+  sprawling: "The careful player's park on seed 33 at the IPO's cut: twelve animals, an 87-cell path and an 88-cell lane; the night's tour is the longest.",
+  exposed: "The optimiser's park on seed 16 at the IPO's cut: twelve animals, two of them out of any keeper's reach, hungry.",
 } as const
 
 export type ReferenceParkName = keyof typeof REFERENCE_PARKS
@@ -28,9 +28,9 @@ export const isReferencePark = (name: string | null): name is ReferenceParkName 
 
 /** Each park's scripted player and the seed whose site it was built on. */
 export const REFERENCE_PLAYERS: Readonly<Record<ReferenceParkName, { readonly player: PlayerName; readonly seed: number }>> = {
-  compact: { player: 'careful', seed: 32 },
-  sprawling: { player: 'optimiser', seed: 3 },
-  exposed: { player: 'optimiser', seed: 30 },
+  compact: { player: 'optimiser', seed: 4 },
+  sprawling: { player: 'careful', seed: 33 },
+  exposed: { player: 'optimiser', seed: 16 },
 }
 
 /** The scripted player's park the moment the cut round's verdict is read (the core's `parkAtRound`). */

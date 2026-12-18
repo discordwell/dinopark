@@ -20,7 +20,7 @@ import { newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { encodeSave } from '../src/core/save.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
-import { CUT_AFTER_ROUND, type FbRun } from '../src/core/view/fbFlow.ts'
+import type { FbRun } from '../src/core/view/fbFlow.ts'
 import { driveBuild } from './drive.ts'
 import { feedRun } from './fb-drive.ts'
 import { proofPlayer } from './proof/player.ts'
@@ -89,7 +89,8 @@ const SEED = 1
 const intoSeriesA = playFollower(SEED, (f) => f.park.round === 1 && f.beat.kind === 'build' && f.steps.at(-1)?.kind === 'act')
 const toTheCut = playFollower(SEED, (f) => f.beat.kind === 'end')
 const runOf = (steps: FbRun['steps']): FbRun => ({ seed: SEED, steps })
-if (toTheCut.park.round <= CUT_AFTER_ROUND) throw new Error('the follower did not reach the cut on seed 1')
+// From the IPO the cut is inside the round (04 8), so the flow's end is the cut, not a round passed.
+if (toTheCut.beat.kind !== 'end') throw new Error('the follower did not reach the cut on seed 1')
 
 await driveBuild(3600, async (page, url) => {
   page.on('pageerror', (e) => log(`  page error: ${e.message}`))

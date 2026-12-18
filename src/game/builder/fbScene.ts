@@ -19,7 +19,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { H, W, KIND, TURNS, cellOf, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from '../../core/frontback/park.ts'
+import { H, W, KIND, TURNS, cellOf, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 
@@ -97,6 +97,11 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
 export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars, lack: Lack): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant: gateSign(p.species, p.name, stars, lack !== null) })
+}
+
+/** A staked part of the Ice Age project: art's survey plot (`prop.plot`, its side as the variant), on its square's middle. */
+export function plotEntity(p: Pick<FbPlot, 'id' | 'corner' | 'side'>): EntityView {
+  return entity(`plot:${p.id}`, 'prop.plot', v3((xOf(p.corner) + p.side / 2) * M, 0, (yOf(p.corner) + p.side / 2) * M), { variant: p.side })
 }
 
 /** The core's scene marks (R120 (8)) as art/signs' banner tags. */
@@ -326,6 +331,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     out.push(gateSignEntity(p, r.stars, r.lack))
     out.push(...sceneBanners(p, r.scenes.map((tag) => ({ tag, count: 3 as const }))))
   }
+  for (const plot of park.plots) out.push(plotEntity(plot))
 
   const masks = pathMasks(park)
   for (const [c, mask] of masks) {

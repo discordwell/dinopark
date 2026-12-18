@@ -24,9 +24,9 @@ import { H, W, buildingById, buildingsOf, isPath, penById, penEnds, sideOf, squa
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
-import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, sceneBanners } from './fbScene.ts'
+import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BUTTON, MET_LATE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BUTTON, ICE_AGE_LETTER, ICE_AGE_PART, MET_LATE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, MOVE, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -76,6 +76,8 @@ export interface FbHandlers {
   move(id: number): void
   /** s.11: certify a station as the armoury, with the weapons the Act wants. */
   certify(id: number): void
+  /** The Ice Age project's next part into the hand (04 8.3). */
+  stake(): void
   closeCard(): void
 }
 
@@ -198,6 +200,11 @@ const sectionStamp = (id: SectionId): string =>
   `<svg viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="4" fill="#fff5d5" stroke="#b3261e" stroke-width="3" transform="rotate(-6 20 15)"/><text x="20" y="21" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="15" fill="#b3261e" transform="rotate(-6 20 15)">s.${id.slice(1)}</text></svg>`
 
 /** The palette id of the part in hand (the game keeps it in the frame's hand, or in its own ui when the pointer is off the site). */
+/** The project's tile: a survey square, pegged at its corners, with the cord between (art's prop.plot from above). */
+const PLOT_SVG = '<svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><rect x="6" y="6" width="24" height="24" fill="#e8f4f7" stroke="#123849" stroke-width="2" stroke-dasharray="4 3"/>' +
+  '<g fill="#ffb928" stroke="#123849" stroke-width="1.5"><circle cx="6" cy="6" r="3"/><circle cx="30" cy="6" r="3"/><circle cx="6" cy="30" r="3"/><circle cx="30" cy="30" r="3"/></g>' +
+  '<path d="M12 24c2-8 9-11 13-9" fill="none" stroke="#71372c" stroke-width="3" stroke-linecap="round"/></svg>'
+
 const heldId = (held: FbModel['held']): string | null => {
   const h = held
   if (!h || h.kind !== 'part') return null
@@ -231,6 +238,7 @@ const sectionsOpening = (park: FbPark): SectionId[] => (Object.keys(SECTIONS) as
 /** The held part's name, as the palette names it. */
 function heldName(park: FbPark, held: Held): string {
   if (held.kind === 'part') return held.part.type === 'pen' ? animalName(held.part.species) : PART_NAME[held.part.kind as keyof typeof PART_NAME] ?? held.part.kind
+  if (held.kind === 'stake') return ICE_AGE_PART
   const pen = penById(park, held.id)
   if (pen) return animalName(pen.species)
   const b = buildingById(park, held.id)
@@ -258,6 +266,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   })
   const pal = createPanel(overlay, 'fb-pal', (action, data) => {
     if (action === 'turn') return on.turn()
+    if (action === 'stake') return on.stake()
     if (action === 'hold') {
       const tile = shownTiles.find((t) => t.id === data.id)
       if (tile) on.hold(tile)
@@ -349,6 +358,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint), h)
     }
+    if (h.held.kind === 'stake') return ghostly([{ ...plotEntity({ id: -1, corner: h.corner, side: h.side }), tint }], h)
     const pen = penById(park, h.held.id)
     if (pen) return ghostly(penEntities({ ...pen, corner: h.corner, turn: h.turn }, tint), h)
     const b = buildingById(park, h.held.id)
@@ -372,7 +382,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     return (join >= 0 ? [join, ...order] : order).map((c) => ({ ...cellCentre(c), y }))
   }
   const handObject = (park: FbPark, h: HandFrame | null, mpp: number): Object3D | null => {
-    if (!h) {
+    // A part of the Ice Age where it fits wants no ticket: it brings no guests, and the hand must not say
+    // what the click would bring (core: never show from the preview that a click is the cut).
+    if (!h || (h.held.kind === 'stake' && h.preview.ok)) {
       handShown?.dispose()
       handShown = null
       return null
@@ -471,8 +483,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).
-    pal.el.classList.toggle('many', f.palette.length > FB_VIEW.paletteFullTiles)
-    pal.set(`<div class="dp-tiles">${tiles}</div>${turn}`)
+    pal.el.classList.toggle('many', f.palette.length + (f.stake ? 1 : 0) > FB_VIEW.paletteFullTiles)
+    // The Ice Age project's tile (04 8.3): its next part, never how many are left.
+    const st = f.stake
+    const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : 'disabled'} title="${esc(ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
+    pal.set(`<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
   }
 
   const drawCash = (m: FbModel) => {
@@ -672,6 +687,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : ownerNow ? { text: ownerNow, pic: '' }
         : nowhere ? { text: nowhere, pic: '' }
         : intro ? { text: LACK_FIRST[intro.lack](intro.name), pic: LACK_SVG[intro.lack] }
+        // 04 8.1: the project's sentence while nothing is staked, then the advisor's need again.
+        : f.stake?.first && m.held === null ? { text: ICE_AGE_LETTER, pic: PLOT_SVG }
         : { text: f.line, pic: needPic }
       if (said.text + said.pic !== lineShown) {
         lineShown = said.text + said.pic

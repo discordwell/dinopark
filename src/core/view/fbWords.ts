@@ -102,6 +102,14 @@ export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number):
 export const MET_LATE = `a day late, $${NEAR_MISS.feeM}M`
 export const MET_LATE_LINE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string => `Day ${r.day}: ${r.counted} guests of ${demand}. Done, ${MET_LATE}.`
 
+/**
+ * 04 8.1: the Ice Age project's sentence when it opens (core: "the words are yours to place"): the
+ * advisor's line until the first part is staked. Nothing counts down (04 8: "never N").
+ */
+export const ICE_AGE_LETTER = 'The Ice Age. Mammoths land in ten days. Mark out their ground.'
+/** The project's tile and a staked part's name. */
+export const ICE_AGE_PART = 'Mammoth ground'
+
 /** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
 export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'
 
