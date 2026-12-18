@@ -271,8 +271,8 @@ export const MOVING_REACH = {
  * ammunition's marks show for `ammoSeconds` after it changes, the detail's for `detailSeconds` after
  * something happens to one of them, and both fade over `fadeSeconds`. The walking words show until
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
- * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). At the
- * claw's grab the row tells the cull one face every `cullTellSeconds`, the claw's man first (lane/actors).
+ * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). R129 (6): the
+ * row tells each one the opening takes as it takes him (src/core/view/cuts.ts).
  * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
  * `tellOutsideDegrees` off the frame's middle (lane/actors).
  */
@@ -284,8 +284,9 @@ export const MOVING_REACH = {
  * armed, at `ammoRest` opacity between changes. Round twelve (stranger H, e-133 against e-155: "HOLD E only from the
  * lever face"; on the build H played the words were up on all four faces, small and white over the box's and its
  * beacon's white leaflets a hand's breadth off): the help line sits on a dark plate of `promptPlate` opacity.
+ * Round thirteen (R123): a hold waiting while a member stands in front of you keeps its bar at `holdWaits` opacity.
  */
-export const BREACH_HUD = { promptPlate: 0.78, ammoRest: 0.55, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { promptPlate: 0.78, holdWaits: 0.4, ammoRest: 0.55, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -756,6 +757,17 @@ export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colo
  * is played to `fall`, [scene seconds, share of the clip] in order: he steps in and the blow lands, he
  * stands under it with the animal on him, then goes down by the end of the hold.
  */
+/**
+ * Look, round thirteen (step 5; stranger H: "no words about death or where I woke"; the save's yaw left the
+ * bunker door straight behind you on all four nights). As the view comes back after a death (the red beat,
+ * WAKE.redSeconds) the eye looks at what you woke at (FirstPersonView.wakeAt) for `holdSeconds`, then turns to
+ * your own aim over `turnSeconds`: the first second of waking. A station's lit window stands `litPane` metres
+ * off its middle (station.security's front, +z: the kit's staffed light), `lookHeight` up; a door at
+ * `lookHeight`. R129 (2): a night begun again at the door holds on the bunker door for `againSeconds` while it
+ * swings shut behind you, as it did in the opening: again, not a fault.
+ */
+export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, litPane: { x: 0.85, z: 2.19 } } as const
+
 export const WITNESS = {
   inSeconds: 0.35,
   holdUntilSeconds: 2,

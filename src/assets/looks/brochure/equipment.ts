@@ -86,9 +86,13 @@ export function carry(node: Object3D, clip: string, t: number) {
     'YXZ',
   )
   if (clip === 'aim' || clip === 'fire') {
+    // Look, round thirteen (lane/actors round five, stranger H's "a raptor lit red right in front of me was gone
+    // in the next frame"): fired from the shoulder low and right, the muzzle along the line, the kick back, down and
+    // out to the right. It stood on the line at x 0 and kicked up into it, so for the 0.3 s after a shot (all of
+    // it at 4 frames a second) the receiver and rear sight covered the animal shot (firePose.test.ts).
     const kick = clip === 'fire' ? Math.sin(PI * Math.min(1, t / 0.37)) ** 4 : 0
-    node.position.set(0, -0.154, -0.561 + 0.123 * kick)
-    node.rotation.set(0.26 * kick, 0, -0.05 * kick)
+    node.position.set(0.2 + 0.03 * kick, -0.22 - 0.035 * kick, -0.53 + 0.11 * kick)
+    node.rotation.set(0.03 - 0.05 * kick, 0.02 - 0.1 * kick, -0.12 * kick, 'YXZ')
   }
   if (clip === 'reload') {
     const pull = Math.sin(PI * Math.min(1, t / 1.64)) ** 2

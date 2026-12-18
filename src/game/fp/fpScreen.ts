@@ -222,8 +222,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).
-      const entities = heldRelays(view.entities, view.holds)
+      // A look tool (tools/look/shot-share.ts) may draw the frame without your hands, rifle and muzzle flash, to count
+      // what of an animal they cover; play never sets it.
+      const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
+      const entities = heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
+      eyeGroup.visible = !unheld
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
       moving.sync(breach ? fallen(inWorld, view.intercept) : inWorld, frameSeconds)

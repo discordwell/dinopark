@@ -66,6 +66,7 @@ function weightsOf(level: BreachLevel, nav: NavGrid): Float32Array {
 }
 
 const fields = new WeakMap<BreachLevel, Map<string, Float32Array>>()
+const fieldKey = (place: Vec2, reach: number) => `${place.x.toFixed(2)},${place.z.toFixed(2)},${reach}`
 
 /**
  * Walking cost from every nav cell to the open cells within `reach` of `place` (the nearest open cells when none
@@ -75,7 +76,7 @@ const fields = new WeakMap<BreachLevel, Map<string, Float32Array>>()
 function fieldTo(level: BreachLevel, place: Vec2, reach: number): Float32Array {
   let memo = fields.get(level)
   if (!memo) fields.set(level, (memo = new Map()))
-  const key = `${place.x.toFixed(2)},${place.z.toFixed(2)},${reach}`
+  const key = fieldKey(place, reach)
   const known = memo.get(key)
   if (known) return known
   const nav = levelNav(level)
@@ -170,6 +171,18 @@ function fieldTo(level: BreachLevel, place: Vec2, reach: number): Float32Array {
   }
   memo.set(key, dist)
   return dist
+}
+
+/** Makes the field to a place now if it is not made yet (firstPersonView.ts warmLeads); whether it made one. */
+export function warmWay(level: BreachLevel, place: Vec2, reach: number): boolean {
+  if (fields.get(level)?.has(fieldKey(place, reach))) return false
+  // The nav grid and its weights first, a view of their own.
+  if (!weights.has(level)) {
+    weightsOf(level, levelNav(level))
+    return true
+  }
+  fieldTo(level, place, reach)
+  return true
 }
 
 /** The open cells one move from `k`, eight ways, a diagonal only past two open cells. */

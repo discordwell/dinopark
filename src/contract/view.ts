@@ -206,6 +206,8 @@ export interface HudView {
   readonly prompt: Prompt | null
   /** How far a hold at a relay or a gate has gone, 0 to 1, or null when nothing is held. */
   readonly hold: number | null
+  /** R123 (look round thirteen): the hold waits, use still held, while a member stands in front of you; it goes on when it can. Absent: it does not. */
+  readonly holdWaits?: true
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean
@@ -277,6 +279,14 @@ export interface FirstPersonView {
   readonly holds?: readonly { readonly key: string; readonly at: Vec3; readonly share: number }[]
   /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
   readonly killedBy?: string
+  /**
+   * Look, round thirteen (stranger H never knew where they woke): what a waking turns the eye to before the
+   * player has the view back (src/game/fp/death.ts): the save's place, the bunker door, a station's lit window
+   * or the strongpoint. Absent in the opening.
+   */
+  readonly wakeAt?: Vec3
+  /** R129 (2): in the frame of the reload, the night was lost and begins again at the door, whole. Absent otherwise. */
+  readonly again?: true
   /**
    * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
    * where it can be told, the key of the animal whose blow it was, so the renderer stages the two
