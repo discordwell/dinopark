@@ -39,7 +39,7 @@ const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moa
 const cell = (c: number): SiteCell => c as SiteCell
 
 /** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
-function doorSide(b: FbBuilding): SiteCell {
+export function doorSide(b: FbBuilding): SiteCell {
   const door = doorOf(b)
   const inside = squareCells(b.corner, BUILDING_SIDE)!
   return cell(inside.find((c) => Math.abs((c % W) - (door % W)) + Math.abs(((c / W) | 0) - ((door / W) | 0)) === 1) ?? inside[0]!)

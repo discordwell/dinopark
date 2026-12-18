@@ -326,3 +326,44 @@ export const FB_PLAYERS = {
   /** They keep it once this many parts are staked (0: from the project's opening). [guess] */
   keepZoneFrom: 0,
 } as const
+
+/**
+ * 05 rule 12, the band, as `sim.mjs` (docs/design/round-3/synthesis/) plays it: the night's jobs,
+ * raptors and rounds from the park at the cut (src/core/frontback/band.ts). Labels are 05's table's.
+ */
+export const BAND_05 = {
+  /** The walk the jobs aim at, metres (R99). [guess] */
+  walkM: [1500, 2100] as const,
+  /** Jobs: at least, at most. [guess] */
+  jobs: [5, 7] as const,
+  /** K = M - this: the jobs that may be left (05 rule 7). [guess] */
+  jobsLeft: 2,
+  /** The middle: one raptor per this many metres of the walk. [guess] */
+  metresPerRaptor: 40,
+  /** The pull: the share of the way from the park's own raptors to the middle. [guess] */
+  pull: 0.5,
+  /** Pacing: a raptor beside every this many seconds of a likely walk, widening by `gapStep` to `gapMost`. [sim] */
+  gapS: 30,
+  gapStep: 5,
+  gapMostS: 45,
+  /** Raptors to a pack at most. [sim] */
+  packMost: 2,
+  /** The door's pair. [guess] */
+  doorPair: 2,
+  /** Rounds: per raptor in play, at least, and the rifle's own at the door. [guess] */
+  roundsPerRaptor: 1.1,
+  minRounds: 14,
+  rifleStart: 6,
+  /** A rack stands at a station this many cells or more from the door (the larger axis). [guess] */
+  rackFromDoorCells: 4,
+  /** An armoury's rack holds this many shares. [guess] */
+  armouryShares: 2,
+  /** A shot and a horn carry this far, metres (05 section 9 item 2). [sim] */
+  carryM: 48,
+  /** How far a pack's nearest animal stands from the way beside it, metres, drawn in this range. [guess] */
+  besideM: [8, 32] as const,
+  /** How far a large animal stands from its pen's front, metres, drawn in this range. [guess] */
+  largeBesideM: [0, 12] as const,
+  /** The night's grid. [built] */
+  cellM: 24,
+} as const
