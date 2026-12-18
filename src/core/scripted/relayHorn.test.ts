@@ -17,11 +17,13 @@ import { lineOfSight } from '../geom/ray.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
 import { huntsBySight } from '../breach/sight.ts'
-import { holdSecondsOf, relayInReach } from '../breach/power.ts'
+import { holdSecondsOf, hornsWhenOn, relayInReach } from '../breach/power.ts'
 import { startBreach } from '../breach/start.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import type { PublicPark, RiskRecord } from '../../contract/park.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from './breachBot.ts'
+import { runToBreach } from './run.ts'
 
 const SECONDS = 45
 
@@ -38,25 +40,41 @@ function spotsBy(level: BreachLevel, box: Vec2): Vec2[] {
   return out.sort((a, b) => a.d - b.d).map((o) => o.at)
 }
 
+interface Park {
+  readonly name: string
+  readonly park: PublicPark
+  readonly risk: RiskRecord
+  readonly seed: number
+}
+
+/** Every persona's test park, seeds 1 and 2. */
+const testParks = (): Park[] => Object.entries(PLANS).flatMap(([name, plan]) => [1, 2].map((seed) => ({ name, park: buildPark(plan), risk: riskOf(plan), seed })))
+
+/** The scripted players' full parks of seed 2, the parks the strangers play (the fifth night). */
+const strangersParks = (): Park[] =>
+  (['careful', 'thrillSeeker'] as const).flatMap((persona) => {
+    const s = runToBreach({ seed: seedOf(2), persona, maxInputs: 400_000 }).final
+    return s.act === 'breach' ? [{ name: persona, park: s.park, risk: s.risk, seed: 2 }] : []
+  })
+
 interface Case {
   readonly name: string
   readonly act: BreachAct
   readonly relay: LevelRelay
 }
 
-/** Every relay, in every persona's test park on seeds 1 and 2, that calls a hunter pack and can be held unseen. */
-function cases(): Case[] {
+/** Every relay with a horn (R101: not the lead), in every persona's test park on seeds 1 and 2, that calls a hunter pack and can be held unseen. */
+function cases(lead = false, parks: readonly Park[] = testParks()): Case[] {
   const out: Case[] = []
-  for (const [name, plan] of Object.entries(PLANS)) {
-    const park = buildPark(plan)
-    const risk = riskOf(plan)
-    for (const seed of [1, 2]) {
+  for (const { name, park, risk, seed } of parks) {
+    {
       const level = generateBreachLevel(park, risk, seedOf(seed))
       const m = level.cellWorldMetres
       const start = startBreach(park, risk, level)
       const hunters = start.actors.filter((a) => a.pack !== null && huntsBySight(a.kind))
       for (const relay of level.relays) {
         const box = relay.box
+        if (hornsWhenOn(relay) === lead) continue
         if (!hunters.some((a) => distance(a.at, box) <= TRUCE.noise.relay.cells * m)) continue
         const colliders = levelColliders(level)
         const at = spotsBy(level, box).find((p) => hunters.every((a) => distance(a.at, p) > HUNTER_SIGHT.darkMetres || !lineOfSight(colliders, a.at, p)))
@@ -111,6 +129,33 @@ describe('R87: the first relay teaches the night\'s rule', () => {
     for (const c of all) {
       const run = play(c, (_, mind) => ({ input: IDLE_INPUT, mind }))
       expect(run.taken, c.name).toBeGreaterThan(0)
+    }
+  }, 600_000)
+})
+
+/**
+ * R101 (2026-12-18, the fifth stranger's careful park: "the lead relay's horn woke a pack that killed
+ * me 15 s later, before any rifle"): the first switch is safe. The lead relay coming on makes no noise,
+ * so nothing that hears can be called by it; the relays after it keep their horn.
+ */
+describe('R101: the lead relay comes on quietly', () => {
+  const parks = [...testParks(), ...strangersParks()]
+  test('the tick it comes on: no horn, no relay noise, nobody searching; another relay still horns', () => {
+    for (const { name, park, risk, seed } of parks) {
+      const level = generateBreachLevel(park, risk, seedOf(seed))
+      const start = startBreach(park, risk, level)
+      for (const relay of level.relays.filter((r) => r.kind === 'lead' || r.id === level.doorRelays?.[0])) {
+        const at = spotsBy(level, relay.box).find((p) => relayInReach(level, { player: { ...start.player, at: p }, relaysOn: start.relaysOn })?.id === relay.id)
+        if (at === undefined) throw new Error(`${name} ${seed}: no spot at relay ${relay.id}`)
+        const relayProgress = level.relays.map((r) => (r.id === relay.id ? holdSecondsOf(r) - 1 / TICK_HZ : 0))
+        const breach: BreachState = { ...start, phase: 'crossing', opening: null, relayProgress, withYou: [], party: [], player: { ...start.player, at } }
+        const next = advanceBreach({ version: 1, seed: seedOf(seed), act: 'breach', park, risk, level, breach }, { ...IDLE_INPUT, use: true })
+        if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+        const lead = relay.kind === 'lead'
+        expect(next.events.filter((e) => e.kind === 'relayOn'), `${name} ${seed} relay ${relay.id}`).toEqual([{ kind: 'relayOn', relay: relay.id, horn: !lead }])
+        expect(next.state.breach.noises.some((n) => n.kind === 'relay'), `${name} ${seed} relay ${relay.id}`).toBe(!lead)
+        if (lead) expect(next.state.breach.actors.filter((x) => x.mode === 'search'), `${name} ${seed}`).toEqual([])
+      }
     }
   }, 600_000)
 })

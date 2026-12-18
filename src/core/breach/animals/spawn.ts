@@ -5,7 +5,7 @@ import type { BreachLevel, LevelPack } from '../../../contract/level.ts'
 import { FODDER } from '../../data/animals.ts'
 import { PACKS, SPECIES } from '../../data/species.ts'
 import { actorId, cellCentreWorld } from '../../ids.ts'
-import type { Vec2 } from '../../geom/vec2.ts'
+import { distance, type Vec2 } from '../../geom/vec2.ts'
 
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
 export const UNSTOPPABLE = -1
@@ -26,7 +26,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
     actors.push({
       id: nextId(),
       kind: animal.species,
-      at: penCentre(level, animal.pen),
+      at: animal.state === 'held' ? heldHome(level, animal.pen) : penCentre(level, animal.pen),
       facing: 0,
       mode: animal.state === 'held' ? 'home' : 'wander',
       timer: 0,
@@ -92,7 +92,20 @@ export function indexInPack(level: BreachLevel, a: Actor): number {
 // ---------------------------------------------------------------- pens
 
 /** The world centre of a pen. */
-export function penCentre(level: BreachLevel, pen: PenId): Vec2 {
+/**
+ * R99, R89: where a held exhibit's animal keeps at home: the middle of the cell of its pen nearest its
+ * exhibit's relay, the side the walk comes to see it from (lower cell first on a tie); its pen's
+ * middle when it has no relay.
+ */
+export function heldHome(level: Pick<BreachLevel, 'relays' | 'animals' | 'cellWorldMetres' | 'door'>, pen: PenId): Vec2 {
+  const relay = level.relays.find((r) => r.pen === pen && r.kind === 'exhibit')
+  const m = level.cellWorldMetres
+  if (relay === undefined) return penCentre(level, pen)
+  const near = [...penCells(level, pen)].sort((a, b) => distance(cellCentreWorld(a, m), relay.box) - distance(cellCentreWorld(b, m), relay.box) || a - b)[0]
+  return near === undefined ? penCentre(level, pen) : cellCentreWorld(near, m)
+}
+
+export function penCentre(level: Pick<BreachLevel, 'animals' | 'cellWorldMetres' | 'door'>, pen: PenId): Vec2 {
   const cells = penCells(level, pen)
   const m = level.cellWorldMetres
   if (cells.length === 0) return cellCentreWorld(level.door, m)
@@ -107,6 +120,6 @@ export function penCentre(level: BreachLevel, pen: PenId): Vec2 {
 }
 
 /** The cells of a pen, as the level lists them. */
-export function penCells(level: BreachLevel, pen: PenId): readonly SiteCell[] {
+export function penCells(level: Pick<BreachLevel, 'animals'>, pen: PenId): readonly SiteCell[] {
   return level.animals.find((a) => a.pen === pen)?.cells ?? []
 }

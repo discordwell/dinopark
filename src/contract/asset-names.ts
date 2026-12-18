@@ -44,6 +44,7 @@ const CELL = 24 // the default CELL_WORLD_METRES, so tiles cover one cell
 
 export const ASSETS = [
   // Animals: one per species in src/core/data/species.ts, plus the lab's compys.
+  // Day pen variant 81 is the single-mesh distant pose. All night actors keep their native rigs.
   { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize', 'stunned'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
   { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
   { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
@@ -95,12 +96,14 @@ export const ASSETS = [
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
+  // Day plaque variants 201–999, plus 800 for a closed-eye pennant. Use penPlaque.
   // Breach variant 100 + pen number (101–199) selects the barred leaves and reflective plates.
   { name: 'gate.pen', size: [8.12, 5.93, 1.65], pivot: 'span', clips: ['open', 'closed'], what: 'Pen gate: closed in the builder; open on loose pens and dropped to contain at the end.' },
   { name: 'gate.site', size: [22, 11, 9], pivot: 'base', clips: [], what: 'Caldera Reserve turnstiles under a winged Pip sign, facing the shuttle at the south opening.' },
 
   // The parts table: the guest walk and its viewing points.
   { name: 'platform.viewing', size: [15.9, 7.94, 4.85], pivot: 'base', clips: [], what: 'Viewing platform with a striped canopy: a moment in the builder, a relay site and feeding site in the breach.' },
+  // Day counter 0 carries a haunch, 1 carries browse.
   { name: 'platform.deck', size: [12, 5, 6], pivot: 'base', clips: [], what: 'Feeding deck at the fence: the test-ride stage, and where the crowd was thickest in the breach.' },
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 

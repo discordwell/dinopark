@@ -12,6 +12,8 @@ import { relayId, seedOf } from '../ids.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { PLAYER } from '../data/breach.ts'
+import { relayInReach } from './power.ts'
 
 const lit = corridorLevel()
 const m = lit.cellWorldMetres
@@ -61,5 +63,26 @@ describe('R95(d): nothing answers use with nothing', () => {
     const held = advanceBreach(first.act, { ...IDLE_INPUT, use: true })
     expect(held.ok && answers(held.events)).toEqual([])
     expect(answers(press(lit, corridorPoint(7, 10), 0).events)).toEqual([])
+  })
+})
+
+/**
+ * R95(b), the fifth stranger (2026-12-18): "Within reach of the box, use works and the instruction shows
+ * from every side and when touching it, whatever way the player or the box faces."
+ */
+describe('R95(b): a relay is in reach from every side, whatever way you face', () => {
+  const sides = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k * Math.PI) / 4)
+  const yaws = [0, Math.PI / 2, Math.PI, -Math.PI / 2]
+  test('touching or two metres off, from eight sides and four facings, the hold starts', () => {
+    for (const metres of [0.8, 2]) for (const side of sides) for (const yaw of yaws) {
+      const at = { x: relay.box.x + metres * Math.cos(side), z: relay.box.z + metres * Math.sin(side) }
+      const { act } = press(lit, at, yaw)
+      expect(relayInReach(lit, act.breach)?.id, `${metres} m at ${side.toFixed(2)} facing ${yaw.toFixed(2)}`).toBe(relay.id)
+      expect(act.breach.relayProgress[0], `${metres} m at ${side.toFixed(2)} facing ${yaw.toFixed(2)}`).toBeGreaterThan(0)
+    }
+  })
+  test('out of use range nothing is in reach', () => {
+    const at = { x: relay.box.x + PLAYER.useRangeMetres + 0.5, z: relay.box.z }
+    expect(relayInReach(lit, press(lit, at, Math.PI / 2).act.breach)).toBeNull()
   })
 })

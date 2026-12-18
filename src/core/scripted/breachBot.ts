@@ -6,7 +6,7 @@
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import { doorOpen, doorRelaysOf, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { PackId, SiteCell } from '../../contract/ids.ts'
+import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
@@ -354,10 +354,8 @@ export interface BotMind {
   readonly fought: boolean
   /** R62: the packs of small ones it has stopped to look at. */
   readonly gawked: readonly PackId[]
-  /** R62: small ones have hissed at it and a member (the companion clock's first mark): it stops gawking. */
+  /** R62: something has warned it (R108: by sight, since no companion clock runs): it stops gawking. */
   readonly hissed: boolean
-  /** R62: it is walking off the companion clock (members close up when you stand still, so only walking runs it back). */
-  readonly crowded?: boolean
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false }
@@ -481,9 +479,12 @@ function tourGoal(level: BreachLevel, b: BreachState): Goal {
   const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
   if (doorOpen(level, b.relaysOn)) return strongpoint
   const needed = doorRelaysOf(level)
+  // R74: a relay is worth its hold when the way out needs it or it wakes a station with people waiting.
+  const wakes = (relay: RelayId): boolean =>
+    level.stations.some((s) => s.poweredBy === relay && (b.waiting.find((w) => w.station === s.cell)?.members.length ?? 0) > 0)
   for (const w of level.tour.waypoints) {
     if ('relay' in w) {
-      if (b.relaysOn[w.relay] || !needed.includes(w.relay)) continue
+      if (b.relaysOn[w.relay] || !(needed.includes(w.relay) || wakes(w.relay))) continue
       const relay = level.relays.find((r) => r.id === w.relay)
       if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
     } else if ((b.waiting.find((s) => s.station === w.station)?.members.length ?? 0) > 0) {
@@ -658,13 +659,11 @@ export function nextOpeningInput(act: BreachAct, profile: BreachProfile = 'skill
  * One tick of a scripted step (playtest.ts): shoot fodder that comes at you, hold use within reach
  * of a relay, otherwise walk to the cell, sprinting while the headline strikes. Never a flare.
  */
-export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'station' | 'cell', skill: number, crowded = false): FirstPersonInput {
+export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'station' | 'cell', skill: number): FirstPersonInput {
   const { level, breach: b } = act
   const p = BREACH_PROFILES.skilled
   const coming = b.rounds > 0 ? target(level, b, p.shootsFeeding) : null
   if (coming && comes(b, coming)) return shoot(act, coming, skill)
-  const crowd = walkOffClock(level, b, crowded, p.companionShare)
-  if (crowd) return crowd
   // R95(a): a relay's box stands on its pad, in a corner of its cell.
   const at = why === 'relay' ? (level.relays.find((r) => r.cell === cell)?.box ?? cellCentreWorld(cell, level.cellWorldMetres)) : cellCentreWorld(cell, level.cellWorldMetres)
   // Section 9's beat 4: armed, the script fights the relay's pack from range before it holds use, as
@@ -702,7 +701,7 @@ export function nextBreachStep(
   const arrived = relaysOn > mind.relaysOn || (b.player.inside !== null && b.player.inside !== mind.inside)
   const fightOver = mind.fought && !threat
   // R62: a first-timer stops to look at small ones feeding near by, until they hiss at it.
-  const hissed = mind.hissed || b.companion.stage === 'warning'
+  const hissed = mind.hissed || warnedBy(b) !== null
   const gawk = p.gawkSeconds > 0 && !hissed && !threat && b.opening === null ? gawkAt(level, b, mind.gawked) : null
   const gawked = gawk === null ? mind.gawked : [...mind.gawked, gawk]
   const paused = hissed && !mind.hissed ? -1 : mind.pauseUntil
@@ -721,7 +720,7 @@ export function nextBreachStep(
 
   // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
   // r93 also needs a flare for the pen: with none in hand and none left to take, it escapes.
-  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
+  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length >= BOT.containWithMembers && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
 
   // R39: a closed command center is a refuge as a dark station is.
   const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
@@ -793,10 +792,6 @@ export function nextBreachStep(
   }
 
   if (b.phase === 'contain' || goal === null) return out(contain(act, p))
-
-  // R55: a member close by with the clock running past half its first mark: step away from them.
-  const crowd = walkOffClock(level, b, mind.crowded === true, p.companionShare, sneaking)
-  if (crowd) return { ...out(crowd), mind: { ...next, crowded: true } }
 
   // R59: a player who sneaks steps back out of a hunter's sight when it looks up and hisses, unless
   // it carries the rifle and that hunter guards the relay it has come to take, or sees it at that
@@ -909,33 +904,6 @@ function backOff(level: BreachLevel, b: BreachState, from: Vec2): FirstPersonInp
     if (clearLine(nav, b.player.at, to)) return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, away + turnBy) }
   }
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, away) }
-}
-
-/**
- * R55, R62: once the companion clock passes `share` of its first mark, walk away from the nearest
- * member, and (while `crowded`, as it was last tick) keep walking until the clock has run back:
- * members close up when you stand still, so only walking runs it back. Null when not crowded.
- */
-export function walkOffClock(level: BreachLevel, b: BreachState, crowded: boolean, share: number, sneaks = true): FirstPersonInput | null {
-  if (b.party.length === 0 || b.player.inside !== null || b.player.underground !== null) return null
-  const on = b.companion.seconds >= COMPANION.warnSeconds * share || (crowded && b.companion.seconds > BOT.crowdedUntilSeconds)
-  if (!on) return null
-  const nearest = [...b.party].sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
-  if (!nearest) return null
-  if (b.companion.stage === 'warning') {
-    // Step 4: once it warns, the clock runs back only out of the warned animals' sight. One who has
-    // learned crouches away from them (in the dark they see 9 m and shadow at 10); a careless one
-    // steps off the members only while one is close, and carries on, so the clock creeps on at every stop.
-    if (sneaks) return { ...backOff(level, b, nearest.at), crouch: true }
-    if (distance(nearest.at, b.player.at) > COMPANION.closeMetres) return null
-  }
-  return backOff(level, b, nearest.at)
-}
-
-/** Where the nearest member with you stands, if within the companion rule's reach (R55). */
-function nearestMember(b: BreachState): Vec2 | null {
-  const near = b.party.filter((p) => distance(p.at, b.player.at) <= COMPANION.closeMetres).sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
-  return near?.at ?? null
 }
 
 /** The nearest fodder still feeding at this relay, in sight and within BOT.openFireCells. */

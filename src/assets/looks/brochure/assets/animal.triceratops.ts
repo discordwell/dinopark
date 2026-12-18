@@ -15,14 +15,15 @@ import {
   type V,
 } from '../kit.ts'
 
-const jade = '#36ac8e',
-  spruce = '#17575c',
+const jadeOf = (night: boolean) => night ? '#36ac8e' : '#15d4b0'
+const spruce = '#17575c',
   coral = '#fa5334',
   mint = '#98e7ae'
 
 // A dished, scalloped shield, scallops kept large enough to count on the map.
 // The lower edge folds behind the jaw. A missing scute breaks the night outline.
 function shield(m: Cut) {
+  const jade = jadeOf(m.night)
   const count = 24
   function ring(i: number, radius: number, depth: number): V {
     const [s, c] = arc(i, count)
@@ -55,6 +56,7 @@ function shield(m: Cut) {
 }
 
 function face(m: Cut) {
+  const jade = jadeOf(m.night)
   shield(m)
   m.surface = tile.hide
   loft(
@@ -134,6 +136,7 @@ function face(m: Cut) {
 }
 
 export default define('animal.triceratops', (press) => {
+  const jade = jadeOf(press.night)
   const trunk = hide(press),
     tail = hide(press),
     neck = hide(press),

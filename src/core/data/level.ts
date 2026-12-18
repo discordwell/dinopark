@@ -22,6 +22,18 @@ export const LEVEL = {
 } as const
 
 /**
+ * R99 (2026-12-18): "they should experience as much of the park as possible; they took the time to
+ * build it after all." A thing the player built is seen from the route when part of its ground is
+ * within `metres` in a clear line of sight; the route is sampled every `sampleMetres`, and the point
+ * looked at is moved `nudgeMetres` toward the walker, off the thing's own wall.
+ */
+export const ROUTE_SIGHT = {
+  metres: 30,
+  sampleMetres: 2,
+  nudgeMetres: 1.5,
+} as const
+
+/**
  * Section 4: what one step into a cell of each kind costs on the generator's paths. Blocked cells
  * are never entered. The document names path, open, empty pen, glass, station (1), forest (2) and
  * held pen (3); the gate, bunker and strongpoint are doorways and cost a plain step [contract J].
@@ -89,9 +101,12 @@ export const LEVEL_WORLD = {
    * (building.strongpoint), its doorway `doorWidth` wide toward its door. An open pen gate (gate.pen,
    * `open`) collides its two leaves and hanging arm: its full span less the passage |X| <
    * `openGate.passageHalfWidth` m, from `openGate.fromMetres` inside the fence to `toMetres` outside it.
+   * The dome's doorway is 2 m each side (drawn 1.7): the walking grid (1 m cells, clear by the agent's
+   * radius from every point of a cell) closed 1.7 and sealed the careful park's spare center, so the
+   * scripted player who went in for a save never came out (careful seed 13, round seven).
    */
   domeSegments: 24,
-  centerDoorHalfWidth: 1.7,
+  centerDoorHalfWidth: 2,
   openGate: { passageHalfWidth: 0.85, fromMetres: 3.1, toMetres: 3 },
   /**
    * Look's ask of 2026-12-18 01:06Z: what stands at a viewing point is solid where it is drawn. A
@@ -155,10 +170,15 @@ export const RELAY_PAD = {
   cornerMetres: 7.5,
   clearMetres: 2.5,
   leadReachMetres: 40,
-  /** No pad this near where the opening's pair feeds (OPENING_PLAN.bite), so the bite stays in the open. */
-  pairClearMetres: 10,
+  /**
+   * No pad this near where the opening's pair feeds (OPENING_PLAN.bite), so the bite stays in the open.
+   * 8.5, was 10 (2026-12-18, a reading for the owner): with a station's cell barred to the lead (a relay
+   * there is held from inside a refuge), the thrill parks' only pad ahead is the door cell's far corner,
+   * 8.7 m from the pair; at 10 m their lead stood 98 degrees off, the fifth stranger's lost 45 s.
+   */
+  pairClearMetres: 8.5,
   /** In front: within this many degrees of the way out of the door. */
-  leadFrontDegrees: 70,
+  leadFrontDegrees: 30,
 } as const
 
 export const FIRST_RIFLE = {
