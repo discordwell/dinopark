@@ -779,6 +779,54 @@ export const WATCH = {
 } as const
 
 /**
+ * Lane/actors round four, step 1 (src/assets/looks/brochure/motion.ts `life`; stranger F: "the raptors I
+ * could see stood still like statues"): nothing alive stands still. An animal standing, eating or warning
+ * looks round in quick turns of the head (`lookSeconds` apart, each snapped over `snapSeconds`, at most
+ * `glance` radians either side, `warnGlance` while it warns, when it cocks its head instead), shifts its
+ * weight over `shiftSeconds` (`shift` radians of roll at the trunk), flicks its tail every
+ * `flickSeconds` (`flick` radians), and while it warns breathes deeper (`warnBreath` radians at the
+ * trunk) and feints at you every `feintSeconds` (`feint` radians of the breast thrown forward). A large animal does the same at `largeShare` of the angles, more slowly (`largeSlow`).
+ */
+export const LIFE = {
+  lookSeconds: 1.45,
+  snapSeconds: 0.16,
+  glance: 0.5,
+  warnGlance: 0.22,
+  shiftSeconds: 5.3,
+  shift: 0.07,
+  flickSeconds: 3.7,
+  flick: 0.42,
+  warnBreath: 0.045,
+  feintSeconds: 2.3,
+  feint: 0.17,
+  largeShare: 0.6,
+  largeSlow: 1.8,
+} as const
+
+/**
+ * Lane/actors round four, step 2 (R125, "what jumps at you is seen jumping"; src/assets/looks/brochure/
+ * runners.ts): at night a raptor's or dilophosaur's crouch begins as its warning, reared up with its eyes on
+ * you, for `rearShare` of the windup, and coils over the next `coilShare`; a raptor's leap rises `lift`
+ * metres higher at its top than by day, so the top shows over the hands.
+ */
+export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as const
+
+/**
+ * Lane/actors round four, step 1 (src/game/fp/actors.ts `notice`): a fodder animal standing (its idle clip)
+ * turns its body to you when you come within `metres`, over `turnSeconds`; the first of those near it
+ * turns at once and each other within `packMetres` of one already turning follows `followSeconds` after
+ * the one before. It turns back to the rules' heading when you are `metres` + `leaveMetres` off.
+ */
+export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 0.35, followSeconds: 0.55 } as const
+
+/**
+ * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's
+ * head"): until the rules give an animal's body room, the drawn animal gives ground: its box, widened by
+ * `marginMetres`, is moved straight away from the eye until the eye stands outside it.
+ */
+export const BODY_ROOM = { marginMetres: 0.45 } as const
+
+/**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
  * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
  */

@@ -30,8 +30,8 @@ Words are the words a person can read on the frame (the page's text, counted in 
 | `r1-letter.png` | 14 | "Now the Animal Welfare Board: keep every animal fed, 440 guests by day 3." Clear. Since this round, the last day's line no longer stands over this letter. |
 | `r1-built.png` | 30 | "Four pens and a keeper yard (the feed building); 504 of 440; run day 2." The reaction "Bramble: ★★" stands where the need line was. A stranger does not know Bramble is a pen's name until they find its gate sign. The red pennant with a crossed eye stands on every sign. It suggests something is wrong with each pen, though nothing is in Series A. That is art's pennant, asked of art at 08:25Z. |
 | `r1-built-near.png` | 30 | Rook the gallimimus and Tansy's sign, with the feed building and its lane. It reads as a park. The crossed-eye pennants are the most noticeable mark on it, and they mean nothing yet. |
-| `r1-siren.png` | 23 | "An alarm about Juniper: Stun for $1.7M or Lethal for $3.5M." The choice and both bills are plain before the click. What happened is not. A stranger could not tell that Juniper has broken out: the pen is lit red, but nothing else shows a breakout. |
-| `r1-siren-near.png` | 23 | Nearer, the same. Juniper stands in her pen, inside the fence, so a stranger would think the alarm is false or a test. **They could not tell why they must choose.** Not fixed this round (see below). |
+| `r1-siren.png` | 23 | "An alarm about Juniper: Stun for $1.7M or Lethal for $3.5M." The choice and both bills are plain before the click. The pen is lit red. Juniper (purple) stands on the lane outside her back gate, but at this zoom she is small, and a stranger may not see her. |
+| `r1-siren-near.png` | 23 | "Juniper is out: stop her." She stands outside her back gate by the yard machine, and the advisor's face half covers her. In the first take of these frames she stood in her pen, and a stranger would have taken the siren for a false alarm. That was fixed before this take (see below). |
 | `r1-day.png` | 18 | "Day 2 is running." As in `r0-day`. |
 | `r1-verdict.png` | 20 | "Done: 504 of 440, MET." The button says "To work ▸", so a stranger expects another round. |
 | `r1-cut.png` | 0 | The control room, BREACH on the wall. A stranger who expected another round of building is thrown into the night with no word. That is the surprise the design asks for, but nothing on the verdict hints at it. |
@@ -51,12 +51,14 @@ Words are the words a person can read on the frame (the page's text, counted in 
 - The owner's clone line covered the map while the player worked. It now leaves at the first part
   taken in hand.
 - "Put a keeper yard on its lane" was refused (TAKEN). The line now says "beside its lane".
+- During a siren the animal stood in its pen, so a stranger could not tell why they must choose.
+  It now stands outside its back gate while the card is up.
 - The near frames were a fixed four notches in and showed a fence and a pond. They now zoom
   to the size of a pen.
 
 ## What a stranger still would not understand
 
-1. Why the siren: the animal is not drawn out of its pen (`r1-siren-near`).
+1. The siren at the far zoom: the loose animal is small, and the advisor's face can cover it.
 2. Whose name "Bramble: ★★" is.
 3. The crossed-eye pennant on every sign in Series A (art's).
 4. The bowl on a gate sign (the lack).

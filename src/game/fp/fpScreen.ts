@@ -222,7 +222,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).
       const entities = heldRelays(view.entities, view.holds)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
-      actors.begin(view)
+      actors.begin(view, time)
       moving.sync(inWorld, frameSeconds)
       held.sync(arming(inEye, frameSeconds).map((e) => eased(e, frameSeconds)))
 
