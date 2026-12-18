@@ -13,7 +13,7 @@ import { neighbours, penCells } from '../park/footprint.ts'
 import { walkCheck } from '../park/facts.ts'
 import { walkedAgain } from '../park/loop.ts'
 import type { Exhibit } from './moments.ts'
-import { ipoShare } from './funding.ts'
+import { atTheBellM, ipoShare } from './funding.ts'
 import { rateWith } from './rate.ts'
 import { shownValue } from './shown.ts'
 
@@ -83,8 +83,8 @@ export function valueChange(park: ParkState, risk: RiskRecord, command: BuilderC
       // seen on both sides, so the new animal is not charged with the whole park's running costs (R84).
       const waiting = unseenExhibits(park, before)
       // Measured as the gauge measures (R76): the drill and the seat by the headline included.
-      const seen = (rateWith(after, afterRisk, { exhibits: [...waiting, { species: pen.species, pen: pen.id }] }).valuationM - eachCost('platform')) * ipoShare(after, afterRisk)
-      const without = (waiting.length === 0 ? before.valuationM : rateWith(park, risk, { exhibits: waiting }).valuationM) * ipoShare(park, risk)
+      const seen = atTheBellM(after, afterRisk, rateWith(after, afterRisk, { exhibits: [...waiting, { species: pen.species, pen: pen.id }] }).valuationM) - eachCost('platform')
+      const without = atTheBellM(park, risk, waiting.length === 0 ? before.valuationM : rateWith(park, risk, { exhibits: waiting }).valuationM)
       return { ...change('outOfSight', seen - without), seenCostM: cheapestPlatformM(after, afterRisk, pen) }
     }
     case 'setTier': {

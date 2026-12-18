@@ -14,6 +14,7 @@ import type { BreakdownLine, FearBand, GateReport, Moment, ValueChange, ValueGau
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
+import type { BreachLevel } from './level.ts'
 import type { DayReport } from './operations.ts'
 
 export interface Vec3 {
@@ -201,6 +202,13 @@ export interface OpeningView {
   readonly mapRaised: boolean
   /** Moments of the last second or so: the screen plays each key's cue once. */
   readonly moments: readonly OpeningMoment[]
+  /**
+   * R82, art/night-life: while the bite outside plays (outside and map), what the renderer stages it
+   * from (the kit's `stageBite`): the large one's species, the fixed ground mark, the facing back at
+   * the door (Three yaw) and the seconds into the pair's scene. The pair's entities are
+   * `opening:large` and `opening:small`.
+   */
+  readonly bite?: { readonly large: SpeciesId; readonly mark: Vec3; readonly facing: number; readonly seconds: number }
 }
 
 export interface FirstPersonView {
@@ -219,9 +227,9 @@ export interface FirstPersonView {
    */
   readonly moments: readonly OpeningMoment[]
   /**
-   * R54, R55, R59: the eyes of the animals that look at you, as points in the dark: `look` while a
+   * R54, R55, R59: the eyes of the animals that look at you, a level pair in the dark: `look` while a
    * hunter's sight clock runs (it has looked up from its food), `marked` once it warns or comes for
-   * you. An animal that ignores you shows none. The animal is the meter.
+   * you. An animal that ignores you, feeds or is dead shows none. The animal is the meter.
    */
   readonly glints: readonly Glint[]
   /** R41, R51: the opening scene while it plays; null otherwise. */
@@ -234,6 +242,12 @@ export interface FirstPersonView {
   /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
   readonly killedBy?: string
   /**
+   * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
+   * where it can be told, the key of the animal whose blow it was, so the renderer stages the two
+   * together (the kit's `stageHit`): the guard steps into the leap and takes it on the shoulder.
+   */
+  readonly intercept?: { readonly member: string; readonly by: string | null }
+  /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key
    * of a dead lamp that blinks on the refusal (a station waiting for power), if any.
@@ -241,8 +255,12 @@ export interface FirstPersonView {
   readonly refused?: { readonly waitingFor: readonly { readonly x: number; readonly y: number }[]; readonly lamp?: string }
 }
 
+/**
+ * The eyes of one animal on you (docs/art/looks/brochure.md, Night life): its entity's key, so the
+ * renderer reads the pair from that animal's own posed head and two neighbours cannot trade eyes.
+ */
 export interface Glint {
-  readonly at: Vec3
+  readonly key: string
   readonly kind: 'look' | 'marked'
 }
 
@@ -255,7 +273,9 @@ export interface SceneryView {
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
-  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
+  readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView; readonly pens?: readonly ExhibitRecord[] }
+  /** The level's pens and what is loose (art/night-life: the dome's monitor charts the real breach from them, the kit's `breachChart`, and the spoor lies at their broken bays). */
+  readonly animals?: BreachLevel['animals']
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
   /**
@@ -324,6 +344,8 @@ export interface GhostView {
    * Null when refused or in the seed round.
    */
   readonly risk?: { readonly weekCostM: number; readonly pen: PenId | null; readonly chance: number | null } | null
+  /** R39: a command center placed or moved into here: how far it would watch and the pens it would watch. Absent for other parts. */
+  readonly seat?: SeatReach | null
 }
 
 export interface PaletteEntry {
@@ -392,6 +414,13 @@ export interface PenPlan {
   readonly breakoutCostM: number
 }
 
+/**
+ * A pen as its exhibit is laid (brochure.md "Inside the fence"): its number, its animal, its square in
+ * world metres and the deck where guests feed it by hand. The builder, the console, the paper map and the
+ * breach lay the same exhibit from it, even after a loss.
+ */
+export type ExhibitRecord = Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span' | 'feeding'>
+
 export interface WalkMarker {
   readonly view: ViewId
   readonly cell: SiteCell
@@ -437,7 +466,7 @@ export interface BuilderView {
   readonly opening: GroundBox | GroundOutline
   /** Where the island's meadow flowers grow. */
   readonly meadow: MeadowView
-  /** The visitor center's and the lab's cells, which the lab's keepers go about (drawn only). */
+  /** The lab's cells, which the lab's keepers go about (drawn only). */
   readonly plaza: readonly SiteCell[]
   /** R39: each command center, and whether the player occupies it (the purple glow at its base). */
   readonly commandCenters: readonly CommandCenterView[]
@@ -459,8 +488,11 @@ export interface BuilderView {
   readonly gauge: ValueGauge
   /** The seed round's demo: its thrill now, the thrill investors need, and the Series A it would raise (r7). Null after the seed round. */
   readonly demo: { readonly thrill: number; readonly needed: number; readonly raiseM: number } | null
-  /** Why the main button (present the demo, open the park) is refused, if it is. */
-  readonly advance: { readonly label: string; readonly refusals: readonly string[] }
+  /**
+   * Why the main button (present the demo, open the park) is refused, if it is, and R98: the part that its
+   * first refusal waits for (a command center, a viewing point), drawn on the button and lit in the palette; null when nothing in hand would answer it.
+   */
+  readonly advance: { readonly label: string; readonly refusals: readonly string[]; readonly lacks: BuilderTool | null }
   /** R35, R36: the one instruction on screen, in the advisor's voice. */
   readonly advice: AdvisorLine
   /** What stands under the pointer, in a word or two, when no part is in hand. */
@@ -509,6 +541,15 @@ export interface CommandCenterView {
   readonly corner: SiteCell
   readonly occupied: boolean
   readonly watchMetres: number
+}
+
+/**
+ * R39: a command center's reach as the plan draws it while it is placed or inspected: its middle, side and
+ * how far it watches (world metres, as CommandCenterView's), and the squares of the pens it watches.
+ */
+export interface SeatReach {
+  readonly center: Pick<CommandCenterView, 'x' | 'z' | 'span' | 'watchMetres'>
+  readonly watched: readonly Pick<PenPlan, 'x' | 'z' | 'span'>[]
 }
 
 /** A box of ground in world metres. */

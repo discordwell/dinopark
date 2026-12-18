@@ -11,7 +11,7 @@ import { SITE } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { corridorLevel } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS } from '../../testing/parks.ts'
-import { dressLevel, lampSpot, pavedLayout } from './dressing.ts'
+import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 
 const base = corridorLevel()
 const walk = [6, 7, 8, 9, 11, 12, 13, 14].map((x) => cell(x, 10))
@@ -72,5 +72,45 @@ describe('the dressed level', () => {
       expect(r.at.x).toBeGreaterThanOrEqual(8 * m)
       expect(r.at.x).toBeLessThanOrEqual(13 * m)
     }
+  })
+})
+
+describe('battery-lit banners (R102)', () => {
+  const B = DRESSING.banner
+  // A walk with a turn and a station's square off its far end: row 10 from x 6 to 14, then down x 14 to row 13.
+  const bent = [...[6, 7, 8, 9, 10, 11, 12, 13, 14].map((x) => cell(x, 10)), ...[11, 12, 13].map((y) => cell(14, y))]
+  const bentPark = { ...park, walk: bent }
+  const bentGrid: CellKind[] = base.grid.map((k, i) => (bent.includes(i as SiteCell) ? 'path' : i === cell(14, 14) ? 'station' : k === 'path' ? 'open' : k))
+  const bentLevel: BreachLevel = { ...base, grid: bentGrid }
+  const layout = pavedLayout(bentLevel, bentPark)
+  /** Every 2 m of the walk's centreline, with the way it runs there. */
+  const points = bent.flatMap((c) => {
+    const o = centre(c)
+    return ([['north', 0, -1], ['south', 0, 1], ['east', 1, 0], ['west', -1, 0]] as const)
+      .filter(([side]) => layout.joins.get(c)!.has(side))
+      .flatMap(([, dx, dz]) => Array.from({ length: m / 4 }, (_, k) => ({ x: o.x + dx * 2 * k, z: o.z + dz * 2 * k, dx, dz })))
+  })
+  const covered = (pools: readonly { x: number; z: number }[]) => (p: (typeof points)[number]) =>
+    pools.some((q) => Math.abs((q.x - p.x) * p.dx + (q.z - p.z) * p.dz) <= B.gap / 2 && Math.abs((q.x - p.x) * p.dz - (q.z - p.z) * p.dx) <= B.lateral)
+
+  test('with no light at all, no point of the walk is more than half the gap from a banner, and none stands on the paving', () => {
+    const { posts, blocked } = bannerPosts(bentLevel, bentPark, [])
+    expect(blocked).toBe(0)
+    expect(points.filter((p) => !covered(posts.map((e) => e.at))(p))).toEqual([])
+    for (const e of posts) {
+      expect([e.asset, e.clip]).toEqual(['prop.lamp', 'dead'])
+      const c = (Math.floor(e.at.z / m) * SITE.width + Math.floor(e.at.x / m)) as SiteCell
+      expect(layout.kind.get(c) === 'walk' && Math.abs(e.at.x - centre(c).x) < DRESSING.walkWidth / 2 && Math.abs(e.at.z - centre(c).z) < DRESSING.walkWidth / 2).toBe(false)
+    }
+    // No more than the gap asks for: one per gap along the walk's length, and one for the turn.
+    expect(posts.length).toBeLessThanOrEqual(Math.ceil((bent.length * m) / B.gap) + 1)
+  })
+
+  test('a pool already there takes the place of a banner', () => {
+    const lamp = centre(cell(8, 10))
+    const alone = bannerPosts(bentLevel, bentPark, []).posts
+    const beside = bannerPosts(bentLevel, bentPark, [lamp]).posts
+    expect(beside.some((e) => Math.hypot(e.at.x - lamp.x, e.at.z - lamp.z) < B.gap / 2)).toBe(false)
+    expect(beside.length).toBeLessThan(alone.length)
   })
 })

@@ -16,7 +16,7 @@ const budgets = [
   ['fx.stun', [0.43], 64, 1, 0],
   ['marker.team', [], 128, 1, 0],
   ['marker.incident', [], 350, 1, 0],
-  ['marker.relay', [1, 1], 712, 2, 18],
+  ['marker.relay', [1, 1, 1], 712, 2, 18],
 ] as const
 
 function measure(root: Object3D) {

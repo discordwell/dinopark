@@ -12,7 +12,7 @@ import { PLACEMENT } from '../data/regulation.ts'
 import { SEAT } from '../data/risk.ts'
 import { SPECIES } from '../data/species.ts'
 import { networkCells, watchedPens } from '../park/facts.ts'
-import { buildingCells, neighbours, penCells, straightCells } from '../park/footprint.ts'
+import { buildingCells, cashOf, neighbours, penCells, straightCells } from '../park/footprint.ts'
 import { cellX, cellY } from '../ids.ts'
 import { demoMoment } from './moments.ts'
 import { nextAnimal } from './advice.ts'
@@ -103,24 +103,30 @@ export function seatSeesHeadline(park: ParkState): boolean {
 
 function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perRatingM: number; readonly perAfterOperationsM: number; readonly perDrillM: number } {
   const ratingM = ratePark(park, risk).valuationM
+  // r8: unspent money counts at face value, at the bell too. The week's shares, the drill and the
+  // seat are of the park itself; a round's money moves the value by exactly its amount (R93: the
+  // builder saw Series B's $35.6M move the value by $31.4M when they scaled the cash as well).
+  const cashM = cashAtFaceM(park)
+  const parkM = ratingM - cashM
   const events = park.operations?.events ?? []
   // R86: a keeper a stun gets hurt makes the papers as guests hurt do: each is an incident (r51).
   const incidents = events.reduce((n, e) => n + (e.incident !== null ? 1 : 0) + (e.injured !== null ? 1 : 0), 0)
-  const incidentsM = 0 - FUNDING.incidentValuationShare * incidents * ratingM
+  const incidentsM = 0 - FUNDING.incidentValuationShare * incidents * parkM
   const kills = events.filter((e) => e.rounds === 'lethal')
   const pricesM = kills.reduce((sum, e) => {
     const pen = park.pens.find((p) => p.id === e.pen)
     return sum + (pen ? SPECIES[pen.species].builder.priceM * FUNDING.killAnimalPriceShare : 0)
   }, 0)
-  const killsM = 0 - (FUNDING.killValuationShare * kills.length * ratingM + pricesM)
+  const killsM = 0 - (FUNDING.killValuationShare * kills.length * parkM + pricesM)
   const afterOperationsM = ratingM + incidentsM + killsM
+  const parkAfterM = afterOperationsM - cashM
   const d = drill(park, risk)
-  const drillLossM = afterOperationsM * d.lossShare
+  const drillLossM = parkAfterM * d.lossShare
   const seen = seatSeesHeadline(park)
   const ride = seen ? SEAT.valuationShare : 0
-  const seatM = (afterOperationsM - drillLossM) * ride
-  // R69: the IPO valuation is never below zero, however many incidents and kills it carries.
-  const totalM = Math.max(0, afterOperationsM - drillLossM + seatM)
+  const seatM = (parkAfterM - drillLossM) * ride
+  // R69: the IPO valuation is never below its cash, however many incidents and kills the park carries.
+  const totalM = cashM + Math.max(0, parkAfterM - drillLossM + seatM)
   const perDrillM = 1 + ride
   const perAfterOperationsM = (1 - d.lossShare) * perDrillM
   const perRatingM = (1 - FUNDING.incidentValuationShare * incidents - FUNDING.killValuationShare * kills.length) * perAfterOperationsM
@@ -139,6 +145,16 @@ function ipoOf(park: OpenPark, risk: RiskRecord): IpoValuation & { readonly perR
   return { ratingM, incidentsM, killsM, afterOperationsM, drillCells: d.cells, drillLossM, seatM, totalM, lines, perRatingM, perAfterOperationsM, perDrillM }
 }
 
+/** r8: the park's unspent money as it counts toward any valuation, the bell's included: at face value. */
+const cashAtFaceM = (park: ParkState): number => cashOf(park) * MONEY.cashToValuation
+
+/**
+ * What the bell would make of a rating valuation of `valuationM` for this park, before the week's
+ * events: its cash at face value, the rest through the drill and the seat (`ipoShare`). The hand
+ * measures a part it does not own yet this way (R76).
+ */
+export const atTheBellM = (park: ParkState, risk: RiskRecord, valuationM: number): number => cashAtFaceM(park) + (valuationM - cashAtFaceM(park)) * ipoShare(park, risk)
+
 /**
  * R86: what one more incident and one more kill of `pen`'s animal take off the IPO valuation as the
  * park stands (r51, r52), in the value the screens show. A siren's buttons cost these: a team that
@@ -155,11 +171,12 @@ export function sirenCostsM(park: OpenPark, risk: RiskRecord, pen: PenId): { rea
  */
 export function sirenCostBasis(park: ParkState, risk: RiskRecord): (priceM: number) => { readonly incidentM: number; readonly killM: number } {
   const ipo = isOpen(park) ? ipoOf(park, risk) : null
-  const ratingM = Math.max(0, ipo?.ratingM ?? ratePark(park, risk).valuationM)
+  // r51, r52: an incident and a kill take their shares of the park itself; its cash counts at face value (r8).
+  const parkM = Math.max(0, (ipo?.ratingM ?? ratePark(park, risk).valuationM) - cashAtFaceM(park))
   const per = ipo?.perAfterOperationsM ?? 1
   return (priceM) => ({
-    incidentM: FUNDING.incidentValuationShare * ratingM * per,
-    killM: (FUNDING.killValuationShare * ratingM + priceM * FUNDING.killAnimalPriceShare) * per,
+    incidentM: FUNDING.incidentValuationShare * parkM * per,
+    killM: (FUNDING.killValuationShare * parkM + priceM * FUNDING.killAnimalPriceShare) * per,
   })
 }
 
@@ -172,8 +189,9 @@ export interface WeekMove {
 
 /**
  * R93: every move of the value the console shows during the week, in order, each with its cause: a
- * breach that hurt guests, a keeper a stun hurt, an animal shot (r51, r52, R86), and Series B's money
- * (r8: cash counts at face value). Each is measured on the park as it stands, one cost at a time, so
+ * breach that hurt guests, a keeper a stun hurt, an animal shot (r51, r52, R86), and Series B's money,
+ * which is the round's amount (r8: cash counts at face value, so the value moves by exactly what the
+ * board paid). Each cost is measured on the park as it stands, one cost at a time, so
  * the moves add up to what the week has done to the value. What a rebuild does is the player's own
  * click, shown in the hand before it is made.
  */
@@ -189,7 +207,8 @@ export function weekMoves(park: OpenPark, risk: RiskRecord): readonly WeekMove[]
   let paid = false
   const pay = (): void => {
     if (!seriesB || paid) return
-    out.push({ day: FUNDING.seriesB.afterDay, deltaM: valueWith(record, true) - valueWith(record, false), cause: 'seriesB' })
+    // r8: the round's money at face value, the one number the board's card and the value both show.
+    out.push({ day: FUNDING.seriesB.afterDay, deltaM: seriesB.amountM * MONEY.cashToValuation, cause: 'seriesB' })
     paid = true
   }
   for (const e of events) {
@@ -239,8 +258,8 @@ export function gateReport(park: ParkState, risk: RiskRecord, gate: Gate): GateR
   const ipo = isOpen(park) && park.operations !== null ? ipoOf(park, risk) : null
   const valuationM = ipo?.totalM ?? rating.valuationM
   const perRatingM = ipo?.perRatingM ?? 1
-  const worth = (options: RateOptions, costM = 0): number =>
-    Math.max(0, (rateWith(park, risk, options).valuationM - rating.valuationM - costM) * perRatingM)
+  // What the park would gain goes through the week's shares, the drill and the seat; the money it costs at face value (r8).
+  const worth = (options: RateOptions, costM = 0): number => Math.max(0, (rateWith(park, risk, options).valuationM - rating.valuationM) * perRatingM - costM)
   const levers: GapToGate[] = [
     { lever: 'fear', worthM: worth({ fearFit: 1 }), sentence: BOARD.fear[rating.fearBand] },
     { lever: 'proximity', worthM: worth({ outsideGap: 'fence' }), sentence: BOARD.proximity },
@@ -252,7 +271,7 @@ export function gateReport(park: ParkState, risk: RiskRecord, gate: Gate): GateR
   // R67: another animal, the lever that closes a large gap, named; the bridge round's money counts toward it.
   const animal = nextAnimal(park, risk, null, gate === 'ipo' ? FUNDING.bridgeRoundM : 0)
   if (animal !== null && animal.move.kind === 'animal') {
-    levers.push({ lever: 'animal', worthM: animal.worthM * perRatingM, sentence: BOARD.animal.replace('{species}', SPECIES[animal.move.species].name.toLowerCase()) })
+    levers.push({ lever: 'animal', worthM: (animal.worthM + animal.costM) * perRatingM - animal.costM, sentence: BOARD.animal.replace('{species}', SPECIES[animal.move.species].name.toLowerCase()) })
   }
   if (ipo !== null) {
     levers.push({ lever: 'incidents', worthM: -ipo.incidentsM * ipo.perAfterOperationsM, sentence: BOARD.incidents })

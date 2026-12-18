@@ -13,7 +13,9 @@ import { builderAdvice, consoleAdvice } from '../view/advisor.ts'
 import { builderView } from '../view/builderView.ts'
 import { cashOf } from '../park/footprint.ts'
 import { ratePark } from '../ratings/rate.ts'
-import { seriesBFor } from '../ratings/funding.ts'
+import { ipoShare, ipoValueM, seriesBFor } from '../ratings/funding.ts'
+import { VALUE_CAUSES } from '../data/economy.ts'
+import { consoleView } from '../view/consoleView.ts'
 import { personaInput } from '../scripted/run.ts'
 
 /** The careful persona's game on seed 1 until `stop` holds. */
@@ -75,5 +77,33 @@ describe('R75: Series B after the opening days', () => {
       act = next.state
     }
     expect(act.park.rounds.filter((r) => r.kind === 'seriesB')).toHaveLength(1)
+  })
+})
+
+describe("R93: one event, one number (the builder's 03:10Z find: the board paid $35.6M and the value moved +$31.4M)", () => {
+  const played = endTheDay(playUntil(dayThreeEnding) as OperationsAct)
+  // The case the builder saw: the week's siren hurt guests at a viewing point and the animal was shot.
+  const record = played.park.operations ?? { events: [], bridgeRounds: 0 as const }
+  const view0 = played.park.views[0]?.id ?? null
+  const pen = played.park.pens[0]
+  const team = played.park.stations[0]
+  const events = pen && team ? [...record.events, { day: 1, pen: pen.id, team, rounds: 'lethal' as const, pathCells: 5, incident: view0, injured: null }] : []
+  const day3: OperationsAct = { ...played, park: { ...played.park, operations: { ...record, events } } }
+  const paid = day3.park.rounds.find((r) => r.kind === 'seriesB')
+  const unpaid = { ...day3.park, rounds: day3.park.rounds.filter((r) => r.kind !== 'seriesB') }
+
+  it("the value moves by exactly the board's money, with the week's incidents, the drill and the seat in it", () => {
+    expect(events.length).toBeGreaterThan(0)
+    expect(view0).not.toBeNull()
+    expect(ipoShare(day3.park, day3.risk)).not.toBeCloseTo(1, 3)
+    expect(ipoValueM(day3.park, day3.risk) - ipoValueM(unpaid, day3.risk)).toBeCloseTo(paid?.amountM ?? NaN, 9)
+  })
+
+  it("the console carries that one number: Series B's card, its line and its move of the value", () => {
+    const view = consoleView(day3, [])
+    const move = view.moves.find((m) => m.word === VALUE_CAUSES.seriesB)
+    expect(view.seriesB?.amountM).toBe(paid?.amountM)
+    expect(move?.deltaM).toBe(paid?.amountM)
+    expect(view.seriesB?.line).toContain(`$${(paid?.amountM ?? 0).toFixed(1)}M`)
   })
 })

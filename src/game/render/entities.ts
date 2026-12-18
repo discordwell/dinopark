@@ -46,6 +46,11 @@ export interface EntityLayerOptions {
    * each plays its clip from its start to its end, then goes.
    */
   oneShots?: (e: EntityView) => boolean
+  /**
+   * Called on every entity of a sync once it is placed and posed, before any pack's batch is made
+   * from it: a screen may stage it further there (the night's actors, src/game/fp/actors.ts).
+   */
+  placed?: (e: EntityView, instance: AssetInstance) => void
 }
 
 /** A batch of posed, detached instances drawn together (src/assets/looks/brochure/pack-stock.ts). */
@@ -68,7 +73,7 @@ interface Entry {
   stride?: { metres: number; x: number; z: number; movedAt: number }
 }
 
-export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder', instanced: drawnInstanced = INSTANCED, patchMetres, packs = {}, oneShots }: EntityLayerOptions = {}): EntityLayer {
+export function createEntityLayer(parent: Object3D, { shareStill = false, prepare, look = 'builder', instanced: drawnInstanced = INSTANCED, patchMetres, packs = {}, oneShots, placed }: EntityLayerOptions = {}): EntityLayer {
   const live = new Map<string, Entry>()
   const batches = new Map<string, { readonly from: readonly AssetInstance[]; readonly pack: Pack }>()
   const templates = new Map<string, AssetInstance>()
@@ -156,6 +161,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
           }
           if (clip && oneShots?.(e)) entry.shot ??= { clip, age: e.clipTime }
         }
+        placed?.(e, entry.instance)
       }
       // A one-shot the view no longer shows plays on to its clip's end.
       for (const [key, entry] of live) {

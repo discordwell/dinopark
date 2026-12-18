@@ -2,15 +2,15 @@ import { detail } from './ui/detail.ts'
 import { type Rect } from './ink.ts'
 import { lookStock } from './press.ts'
 
-// Six 30 px head shots in the unused night margin beside the banner. Read
+// Six head shots in the unused margin beside the banner. Read
 // the portrait paths synchronously so the very first frame has the face,
 // including on a saved-game load. The only group in detail is a reflection.
 const printed = new WeakSet<HTMLCanvasElement>()
-export function dutyPhoto(variant: number): Rect {
+export function dutyPhoto(variant: number, look: 'builder' | 'breach' = 'breach'): Rect {
   const id = Math.abs(variant % 6)
   const frame = (i: number): Rect => [898 + i % 2 * 64, 187 + Math.floor(i / 2) * 78, 60, 60]
   if (typeof document === 'undefined') return frame(id)
-  const sheet = lookStock('breach').maps.sheet
+  const sheet = lookStock(look).maps.sheet
   const canvas = sheet.image as HTMLCanvasElement
   if (printed.has(canvas)) return frame(id)
   const c = canvas.getContext('2d')!
@@ -44,9 +44,10 @@ export function dutyPhoto(variant: number): Rect {
   for (let i = 0; i < 6; i++) {
     const [x, y] = frame(i)
     c.save()
-    c.setTransform(.3, 0, 0, .3, x / 2, y / 2)
+    const scale = look === 'builder' ? 1 : .5
+    c.setTransform(.6 * scale, 0, 0, .6 * scale, x * scale, y * scale)
     c.lineJoin = c.lineCap = 'round'
-    draw(parser.parseFromString(detail[i]!.station, 'image/svg+xml').documentElement)
+    draw(parser.parseFromString(detail[i]![look === 'builder' ? 'day' : 'station'], 'image/svg+xml').documentElement)
     c.restore()
   }
   printed.add(canvas)

@@ -1,0 +1,117 @@
+# The night's actors, from a real night
+
+Frames from the built game in a browser (`tools/look/walk.ts`, real keys and mouse, 960 × 540, the
+320 × 180 print scaled up), beside Astra's photograph of the same thing
+(`docs/art/looks/brochure/night-life/`, scaled ×3 with hard pixels). The packet is
+`docs/art/looks/brochure.md`, "### Night life".
+
+## Step 1: eyes and animals (lane/actors 9a4fe43)
+
+The night is lane/look's round-eight seed-2 careful park (`r8-p-c14`, four of the detail with you),
+walked from there: turn left 69°, walk 12 s toward the pen with the raptors, then turn right 45° to
+face the three dilophosaurs that warned you, and stand.
+
+| Frame | What a stranger sees | Packet photograph |
+|---|---|---|
+| [01-warning-game](01-warning-game.png), [beside](01-warning-beside-packet.png) | Three raptors on the left with pale mint pairs (their sight clock runs), and down the walk under the gantry a dilophosaurus pair red in the flare's light. | `dilophosaurus-after-16` |
+| [02-strike-game](02-strike-game.png), [beside](02-strike-beside-packet.png) | A dilophosaurus in the air at you, crests and frill up, mouth open, the raptors behind it flushed red with their frills spread. | `dilophosaurus-after-7` |
+| [03-hit-before-stagehit-game](03-hit-before-stagehit-game.png) | A member steps between, facing you, the jaws over his cap. | `detail-after-2` |
+
+Where the game falls short of the photograph:
+
+- The held rifle and flare cover the bottom middle of every frame. An animal charging you stands
+  behind the rifle from about 6 m. The packet's photographs carry no hands.
+- The held flare reddens every eye within its reach (the kit's rule). So with the flare out, the
+  warning's amber reads as red, and only mint against red tells looking from warning.
+- At the hit, the tick the leaper lands it is dead at 1.2 m, drawn standing in its `death` clip, and
+  the eye is inside its head for a frame (`.audit` frame 014). Step 3's `stageHit` fixes this.
+- The member who steps in faces you with his back to the animal (03). The photograph's guard turns
+  from you into the leap. That is also step 3.
+
+## Step 2: the bite
+
+Two real openings, each from its park's IPO card. Click "Ring the bell", turn round, sprint the
+tunnel, hold E at the door, then let the game turn the view.
+
+- **Seed 1, thrill park.** Tyrannosaurus takes a gallimimus. Frames:
+  [04, the bite](04-bite-seed1-tyrannosaurus-game.png) ([beside `bite-after-1`](04-bite-beside-packet.png)),
+  [05, the lift](05-bite-seed1-lift-game.png) ([beside `bite-after-2`](05-lift-beside-packet.png)),
+  [06, the look](06-bite-seed1-looks-up-game.png) ([beside `bite-after-4`](06-look-beside-packet.png)).
+- **Seed 2, careful park.** Velociraptor takes a compy, on the nearer 5.6 m mark. Frames:
+  [07, the lunge](07-bite-seed2-velociraptor-lunge-game.png),
+  [08, the bite](08-bite-seed2-velociraptor-game.png),
+  [09, the look](09-bite-seed2-looks-up-game.png).
+
+Both pairs are at scale 1, staged by `stageBite` on the fixed mark under the one lamp post. The view
+turns onto them as the jaws close. The tyrant lifts the runner, drops it, and turns its head to you
+with a level pale pair before it eats.
+
+Where the game falls short of the photograph:
+
+- The game's park is lit around the mark: the path bricks, the green verge, the far fog band. The
+  stranger can read the place. The photograph's ground is a black plate with one pool on it, so its
+  animals stand out harder.
+- On seed 2 the compy is 5 or 6 print pixels long in the raptor's jaws. It reads as "something
+  small" rather than as a compy. The lamp's glass is above the frame, so only its banner shows.
+- "PRESS E TO PICK UP THE MAP" is printed under the look from the start of the map beat. The
+  photograph has no words.
+
+## Step 3: the detail
+
+The same night as step 1, played on from there. The third of the dilophosaurs' blows is lethal.
+
+- [10, the hit](10-hit-game.png) ([beside `detail-after-2`](10-hit-beside-packet.png)). The guard
+  has stepped 3.5 m out in front of you. He has turned his back on you and taken the leaper on the
+  shoulder (`stageHit`, with the attacker the view names in `FirstPersonView.intercept`). The row
+  over the six faces reads YOUR DETAIL 3/6 ALIVE: three crosses (dead and culled), no .45 fade.
+- [11, a second later](11-after-hit-game.png) ([beside `detail-after-5`](11-after-beside-packet.png)).
+  The fallen guard has gone. The rules keep neither where he fell nor which way he lay, so once the
+  1.6 s hit window ends the view has nothing to draw him from. Gameplay has been asked for those
+  fields (`asks/gameplay.md`). Until they land, only the first break's step-in stays on the ground
+  (R77's `fallOn`).
+
+Also found playing: a leaper that a member shoots lands dead 1.2 m from you, facing you, and for
+that tick the eye was inside its head.
+A dead animal facing you is now drawn back from the lens by `approachFace`, as one that warns you
+is. There is a regression test in `src/game/fp/actors.test.ts`.
+
+## Step 4: the first frame and the claw
+
+Seed 1, thrill park, from the IPO card.
+
+- [12, the first frame](12-first-frame-game.png) ([beside `dome-after-0`](12-first-frame-beside-packet.png)).
+  The dome's monitor charts this level's pens (`breachChart`): the escaped ones are red, the arrow
+  breaks out through the headline's pen, and BREACH shows on the right. The guard faces you with a
+  hand up (`stageGrab`, `panic`).
+- [13, the claw](13-claw-game.png) and [14, the grab](14-grab-game.png)
+  ([beside `dome-after-3`](14-grab-beside-packet.png)). The three hooks close round his uniform at
+  half sweep and lift him with the wrist.
+
+Where the game falls short: at the grab the faces row already shows three crosses, because the
+culled count as lost as well as the man in the claw. So the first loss a stranger sees reads as three.
+
+## Step 5: what the animals left
+
+Seed 2, thrill park (`r8-p-t13`), walking 90 m west to the triceratops pen's north side bay.
+`spoorStills` (src/game/fp/actors.ts) appends the kit's `spoorPieces` to the breach stills once per
+loose or headline pen. It uses the first broken side bay (never the gate's edge) whose disc is clear of
+everything standing in the stills and of the discs already taken. A triceratops' pushed-out grille
+takes that bay's place, so the bay's wreck goes.
+
+- [15, from 15 m](15-spoor-near-game.png). The two halves of the grille stand bent outward over the walk.
+- [16, at 8 m](16-spoor-grille-game.png) ([beside `tracks-after-2`](16-spoor-beside-packet.png)). The
+  same grille, closer, under the hand lamp.
+
+Where the game falls short: the heavy tracks in front of the grille are flat and lie beyond the hand
+lamp's pool, so at night you read the grille but not the prints. In seed 2's careful park the
+stegosaurus' spikes and plate lie on the far side of its exhibit, and from the near side its pieces
+hide them. The dilophosaurus has no spoor in the kit, so its pen leaves none.
+
+## R108: the detail is not drawn following you
+
+The owner's ruling R108: nobody of the detail is drawn following you. A member is seen waiting at a
+station, taking a hit for you, or where he fell. Until the view stops sending the party walking your
+trail, the screen leaves those entities out (`followsYou` in src/game/fp/actors.ts).
+
+- [17, behind you](17-r108-behind-you-game.png). Seed 2, careful park, four members on your trail at
+  1.8 to 10.2 m. You turn round and see the trees and no one.

@@ -14,11 +14,10 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, mapTakeable, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { MAP_FACE } from '../data/look.ts'
+import { BITE_STAGE, MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { add, distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
-import { cellCentreWorld } from '../ids.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 
 /** How the set stands and moves on the plan, and how the scene is staged. Presentation only, never a rule. */
 export const SET = {
@@ -47,12 +46,6 @@ export const SET = {
   tunnelLamps: [{ u: 0, v: 22 }, { u: 0, v: 15 }, { u: 0, v: 8 }, { u: 0, v: 2 }],
   doorLamp: { u: 0, v: -1.4 },
   /**
-   * The pair stands this far from where you stand outside, drawn there when the rules put it farther
-   * (the night print's fog is black by 30 m). Asked of the gameplay lane on 2026-12-17; a no-op once
-   * the rules place the pair this close.
-   */
-  pairMetres: 10,
-  /**
    * The bite comes when the turn is this far along, so the turning view has the pair in it and the
    * jaws come down (`strikeSeconds` later) before the turn ends and the map can be taken; a bite
    * before that is drawn later (asked of the gameplay lane, 2026-12-17).
@@ -60,16 +53,6 @@ export const SET = {
   biteShare: 0.775,
   /** The large one's jaws come down this long into its attack (the apex's strike); the small one falls then. */
   strikeSeconds: 0.6,
-  /** How far ahead of its origin a large animal's jaws are, as a share of its length. */
-  jawReach: 0.34,
-  /**
-   * The small one is drawn this much larger than its asset: the rules' compy is half a metre tall, a
-   * speck at the bite's distance in the night print (asked of the gameplay lane on 2026-12-17).
-   */
-  smallScale: 2.5,
-  /** A lamp stands this far short of the pair, toward you, so its front is lit; another this far beyond, so the small one stands dark against its light. */
-  pairLampShort: 3,
-  pairLampBeyond: 5,
   /**
    * At the door the view steps out through the doorway and turns to face back in over `doorTurnSeconds`,
    * so you shut the door on what chases you (R51); it stands `doorEyeMetres` out, clear of the leaf's
@@ -221,37 +204,32 @@ const pairSeconds = (o: OpeningState): number => (o.beat === 'outside' ? o.beatS
 /** How much later than the rules the pair is drawn, so its bite comes once the turning view shows it. */
 const PAIR_LAG = Math.max(0, OPENING.viewTurnSeconds * SET.biteShare - CHOMP.biteSeconds)
 
-const rotate = (p: Vec2, angle: number): Vec2 => ({ x: p.x * Math.cos(angle) - p.z * Math.sin(angle), z: p.x * Math.sin(angle) + p.z * Math.cos(angle) })
-const angleOf = (p: Vec2): number => Math.atan2(p.z, p.x)
-
 /**
- * The pair as drawn: the rules' pair `PAIR_LAG` later, moved toward you to `pairMetres` when it stands
- * farther, and laid across your view so both are seen side on: the large one lunges in from one side,
- * the small one runs in from the other, and it falls when the jaws come down on it.
+ * R82, art/night-life: the pair as the renderer stages it (the kit's `stageBite`, docs/art/looks/brochure.md
+ * "Opening view and renderer" 3 and 4): both at scale 1 on a ground mark fixed out along the door's axis
+ * from where you stand outside, facing back at the door, in the rules' pair's clips `PAIR_LAG` later. The
+ * kit lays the two across your view and joins the prey to the jaws; the view only says where and when.
  */
-function stagedPair(level: BreachLevel, o: OpeningState): { large: SceneAnimal; small: SceneAnimal; bite: Vec2; seconds: number } | null {
-  if (o.pair === null) return null
+function stagedPair(level: BreachLevel, o: OpeningState): { large: SceneAnimal; small: SceneAnimal; bite: NonNullable<OpeningView['bite']> } | null {
+  if (o.pair === null || (o.beat !== 'outside' && o.beat !== 'map')) return null
   const seconds = Math.max(0, pairSeconds(o) - PAIR_LAG)
   const pair = PAIR_LAG > 0 ? pairAt(level, seconds) : o.pair
-  const eye = openingPoint(level, OPENING_PLAN.outside)
-  const bite = cellCentreWorld(level.opening.pairCell, level.cellWorldMetres)
-  const far = distance(eye, bite)
-  const staged = far > SET.pairMetres ? add(eye, scale(sub(bite, eye), SET.pairMetres / far)) : bite
-  // Each path turns about the bite: the large one's (out from the door) to square across the view,
-  // the small one's (across the door's way) to the other side.
-  const look = sub(bite, eye)
-  const side = { x: -look.z, z: look.x }
-  const largeTurn = angleOf(side) - angleOf(forward(level.opening.outward))
-  const smallTurn = angleOf(scale(side, -1)) - angleOf(scale(right(level.opening.outward), -1))
-  // A direction turned by `turn` in x-z is a yaw less `turn` (forward(yaw) is (-sin, -cos)).
-  const moved = (a: SceneAnimal, turn: number): SceneAnimal => ({ ...a, at: add(staged, rotate(sub(a.at, bite), turn)), facing: a.facing - turn })
-  // The rules' large one is where its jaws are; its body stands back from them by `jawReach` of its length.
-  const large = moved(pair.large, largeTurn)
-  const jaws = assetSpec(sceneAsset(large.kind)).size[2] * SET.jawReach
-  const small = moved(pair.small, smallTurn)
+  const out = forward(level.opening.outward)
+  const metres = level.opening.pair.small === 'compy' ? BITE_STAGE.compyMarkMetres : BITE_STAGE.markMetres
+  const mark = add(openingPoint(level, OPENING_PLAN.outside), scale(out, metres))
+  const facing = facingToward(scale(out, -1))
+  const small = pair.small
   const falling = small.clip === 'death' ? small.clipSeconds - SET.strikeSeconds : 0
   const drawnSmall: SceneAnimal = small.clip !== 'death' ? small : falling < 0 ? { ...small, clip: 'idle' } : { ...small, clipSeconds: falling }
-  return { large: { ...large, at: sub(large.at, scale(forward(large.facing), jaws)) }, small: drawnSmall, bite: staged, seconds }
+  return { large: { ...pair.large, at: mark }, small: { ...drawnSmall, at: mark }, bite: { large: level.opening.pair.large, mark: on(mark), facing, seconds } }
+}
+
+/** The one walk lamp that lights the bite: `postAcross` to the mark's right of the door's line, `postBack` toward the door, its arm over the mark. */
+function bitePost(bite: NonNullable<OpeningView['bite']>): EntityView {
+  const f = { x: Math.sin(bite.facing), z: Math.cos(bite.facing) }
+  const r = { x: Math.cos(bite.facing), z: -Math.sin(bite.facing) }
+  const at = v3(bite.mark.x - BITE_STAGE.postAcross * r.x - BITE_STAGE.postBack * f.x, 0, bite.mark.z - BITE_STAGE.postAcross * r.z - BITE_STAGE.postBack * f.z)
+  return entity('opening:post', 'prop.lamp', at, { facing: bite.facing + Math.PI / 2, clip: 'on' })
 }
 
 /** The eye at the door: stepping out through the doorway and turning to face back in, by `doorTurnSeconds`. */
@@ -302,26 +280,21 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   }
   const pair = stagedPair(level, o)
   if (pair) {
-    out.push(sceneAnimal('opening:large', pair.large))
-    out.push(sceneAnimal('opening:small', pair.small, 0, pair.small.clip, SET.smallScale))
+    // The rules' facing goes: the kit turns both across your view about the mark.
+    out.push(sceneAnimal('opening:large', { ...pair.large, facing: 0 }), sceneAnimal('opening:small', { ...pair.small, facing: 0 }))
+    out.push(bitePost(pair.bite))
   }
   if (!held) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
   return out
 }
 
-function sceneLamps(level: BreachLevel, o: OpeningState | null): LampView[] {
+function sceneLamps(level: BreachLevel): LampView[] {
   const lamp = (key: string, p: Vec2): LampView => ({ key: `lamp:opening:${key}`, at: on(p), colour: 0xffffff, on: true })
   const out = [
     ...SET.domeLamps.map((p, i) => lamp(`dome:${i}`, openingPoint(level, p))),
     ...SET.tunnelLamps.map((p, i) => lamp(`tunnel:${i}`, openingPoint(level, p))),
     lamp('door', openingPoint(level, SET.doorLamp)),
   ]
-  const pair = o && stagedPair(level, o)
-  if (pair) {
-    const eye = openingPoint(level, OPENING_PLAN.outside)
-    const toward = scale(sub(eye, pair.bite), 1 / Math.max(1e-6, distance(eye, pair.bite)))
-    out.push(lamp('pair', add(pair.bite, scale(toward, SET.pairLampShort))), lamp('pair:beyond', add(pair.bite, scale(toward, -SET.pairLampBeyond))))
-  }
   return out
 }
 
@@ -359,8 +332,8 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
     if (o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door' && recent(outside, then)) cues.forEach((c, i) => out.push({ key: `${name}:${i}`, cue: c }))
   }
   if (pair) {
-    after('lunge', CHOMP.lungeSeconds + PAIR_LAG, [cue('animal.roar', on(pair.bite, 3))])
-    after('bite', CHOMP.biteSeconds + PAIR_LAG + SET.strikeSeconds, [cue('animal.die', on(pair.bite, 1))])
+    after('lunge', CHOMP.lungeSeconds + PAIR_LAG, [cue('animal.roar', { ...pair.bite.mark, y: 3 })])
+    after('bite', CHOMP.biteSeconds + PAIR_LAG + SET.strikeSeconds, [cue('animal.die', { ...pair.bite.mark, y: 1 })])
   }
   return out
 }
@@ -396,7 +369,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const set = sceneEntities(level, o, o === null)
   const world = base.entities.filter((e) => (e.key !== 'headline' || o === null) && !hiddenBySet(level, e))
   const parkLamps = base.lamps.filter((l) => !hiddenBySet(level, entity(l.key, 'prop.lamp', on(l.at))))
-  const lamps = [...sceneLamps(level, o), ...parkLamps]
+  const lamps = [...sceneLamps(level), ...parkLamps]
   if (o === null && raisedFor === null) return { ...base, entities: [...world, ...set], lamps }
 
   const shake = o ? shakeOf(o) : 0
@@ -410,12 +383,14 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
     at: { ...eye.at, y: eye.at.y + shake * SHAKE.lift * jitter(2.9, 2) },
   }
   const caught = o && o.deaths > 0 ? clamp01(1 - (o.sinceCut - GRAB_AT) / SET.caughtSeconds) : 0
+  const pair = o ? stagedPair(level, o) : null
   const opening: OpeningView = {
     beat: o?.beat ?? 'inHand',
     doorShut: o?.beat === 'door' && o.doorShut > 0 ? o.doorShut : null,
     caught,
     mapRaised: raisedFor !== null,
     moments: o ? momentsOf(level, o) : [],
+    ...(pair ? { bite: pair.bite } : {}),
   }
   const entities = [...heldParts(world, o, raisedFor), ...set]
   // No rain under the dome or in the tunnel.

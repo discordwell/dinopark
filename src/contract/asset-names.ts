@@ -25,8 +25,8 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 export type ClipName =
   | 'empty' | 'staffed' | 'unpowered'
   | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
-  | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter'
-  | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn' | 'wreck'
+  | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter' | 'flee'
+  | 'open' | 'closed' | 'dead' | 'on' | 'hold' | 'breached' | 'takeoff' | 'burn' | 'wreck'
 
 export interface AssetSpec {
   readonly name: string
@@ -44,7 +44,8 @@ const CELL = 24 // the default CELL_WORLD_METRES, so tiles cover one cell
 
 export const ASSETS = [
   // Animals: one per species in src/core/data/species.ts, plus the lab's compys.
-  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
+  // Day pen variant 81 is the single-mesh distant pose. All night actors keep their native rigs.
+  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize', 'stunned'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
   { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
   { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
   { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
@@ -58,9 +59,10 @@ export const ASSETS = [
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
+  // Builder variants 6–11 repeat the six staff in order, empty-handed.
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   // Guest outfits 0–11. Four hat shapes in each of three colourways.
-  { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
+  { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
   { name: 'person.founder', size: [0.62, 1.8, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'wave'], what: 'The player seen from outside: on the test-ride deck in the builder and on the ending card.' },
 
@@ -90,19 +92,24 @@ export const ASSETS = [
   { name: 'fence.electric', size: [8, 4.0, 2.54], pivot: 'span', clips: ['on', 'dead'], what: 'Tier-2 electric pen fence bay; dead in the breach until its relay is on.' },
   { name: 'fence.heavy', size: [8, 4.72, 1.8], pivot: 'span', clips: [], what: 'Tier-3 wall bay over a moat: the heavy containment bay.' },
   // Breach variant 1 for an isolated, unnumbered span on a loose pen.
+  // Breach 100 + pen number carries the fallen plate. Unnumbered 0 and 1 stay available.
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
+  // Day plaque variants 201–999, plus 800 for a closed-eye pennant. Use penPlaque.
   // Breach variant 100 + pen number (101–199) selects the barred leaves and reflective plates.
   { name: 'gate.pen', size: [8.12, 5.93, 1.65], pivot: 'span', clips: ['open', 'closed'], what: 'Pen gate: closed in the builder; open on loose pens and dropped to contain at the end.' },
   { name: 'gate.site', size: [22, 11, 9], pivot: 'base', clips: [], what: 'Caldera Reserve turnstiles under a winged Pip sign, facing the shuttle at the south opening.' },
 
   // The parts table: the guest walk and its viewing points.
   { name: 'platform.viewing', size: [15.9, 7.94, 4.85], pivot: 'base', clips: [], what: 'Viewing platform with a striped canopy: a moment in the builder, a relay site and feeding site in the breach.' },
+  // Day counter 0 carries a haunch, 1 carries browse.
   { name: 'platform.deck', size: [12, 5, 6], pivot: 'base', clips: [], what: 'Feeding deck at the fence: the test-ride stage, and where the crowd was thickest in the breach.' },
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 
   // The parts table: security, keeper tunnels and buildings.
+  // Staffed breach variants add to member 0–5. +0 both, +6 after pickup,
+  // +12 sentry only, +18 rifle only. The other clips ignore this offset.
   // Builder variant 12 paints the station roof turquoise on the park map.
   // Staffed variants 0–5 show the waiting member’s duty photo, 6–11 keep that room through pickup.
   { name: 'station.security', size: [6.85, 5.01, 5.12], pivot: 'base', clips: ['empty', 'staffed', 'unpowered'], what: 'Security station: covers 500 m of the walk, sends response teams, refills ammunition and saves in the breach.' },
@@ -126,7 +133,7 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Relays and lights in the breach.
-  { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
+  { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
@@ -164,9 +171,11 @@ export const ASSETS = [
   { name: 'fx.stun', size: [2, 2, 2], pivot: 'centre', clips: ['fire'], what: 'Stun-round burst on the console map.' },
 
   // Markers drawn in the builder and on the console.
+  // Builder team 1–4 = caught, first aid, loss, early dispatch. 6–11 staff, 12–17 off duty.
   { name: 'marker.team', size: [3, 0.7, 3], pivot: 'base', clips: [], what: 'A response team on the console map.' },
+  // Builder incident 1–5 = alarm, safe, tracks, transport, cot.
   { name: 'marker.incident', size: [6, 0.8, 6], pivot: 'base', clips: [], what: 'A live small breach on the console map.' },
-  { name: 'marker.relay', size: [2.4, 11.2, 2.4], pivot: 'base', clips: ['dead', 'on'], what: 'Relay beacon visible over the treeline in the breach.' },
+  { name: 'marker.relay', size: [2.4, 11.2, 2.4], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'Relay beacon visible over the treeline in the breach.' },
 
   // Development.
   { name: 'demo.crate', size: [0.8, 0.8, 0.8], pivot: 'base', clips: [], what: 'The asset viewer demo crate; the placeholder shell shows it until the screens land.' },

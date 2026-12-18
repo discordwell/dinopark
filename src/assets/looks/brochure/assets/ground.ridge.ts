@@ -21,6 +21,7 @@ export default define('ground.ridge', (press, variant) => {
         rock = section(0.64, 4.85)
       const rim = section(0.28, 5.14),
         crown = section(1.16, 6)
+      m.surface = tile.summit
       fill(m, crown, '#465c45')
       m.surface = tile.enamel
       for (let j = 1; j < foot.length - 1; j++) {

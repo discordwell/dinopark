@@ -13,6 +13,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { mapInReach, mapTakeable, openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { BITE_STAGE } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { distance, dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
@@ -123,36 +124,43 @@ describe('R41 the opening, beat by beat on screen', () => {
     expect(dot(forward(half.view.camera.yaw), inward)).toBeGreaterThan(0.9)
   })
 
-  test('6, outside: no words; the turned view ends on the large animal and the small one, lit and close enough to see', () => {
+  test('6, outside: no words; the turned view ends on the large animal and the small one at scale 1, on a fixed mark lit by one lamp post', () => {
     const outside = run.filter((s) => s.act.breach.opening?.beat === 'outside')
     expect(outside.length).toBeGreaterThan(0)
     for (const s of outside) expect(s.line).toBe('')
     const last = outside.at(-1)!
-    const eye = { x: last.view.camera.at.x, z: last.view.camera.at.z }
     const large = keyed(last.view, 'opening:large')!
     expect(large.asset).toBe(assetSpec('animal.apex').name)
-    expect(distance(eye, { x: large.at.x, z: large.at.z })).toBeLessThan(SET.pairMetres + 8)
-    expect(last.view.lamps.some((l) => l.key === 'lamp:opening:pair' && l.on)).toBe(true)
+    // art/night-life: both at scale 1 (no enlarged prey), staged by the kit from the view's mark, facing and clock.
+    for (const s of outside) for (const key of ['opening:large', 'opening:small']) expect(keyed(s.view, key)?.scale).toBe(1)
+    const bite = last.view.opening!.bite!
+    expect(bite.large).toBe(level.opening.pair.large)
+    // The mark: 10 m (5.6 for compy prey) out along the door's axis from where you stand outside, facing back at the door.
+    const out = forward(level.opening.outward)
+    const from = openingPoint(level, OPENING_PLAN.outside)
+    const metres = level.opening.pair.small === 'compy' ? BITE_STAGE.compyMarkMetres : BITE_STAGE.markMetres
+    expect(bite.mark.x).toBeCloseTo(from.x + out.x * metres)
+    expect(bite.mark.z).toBeCloseTo(from.z + out.z * metres)
+    expect(dot({ x: Math.sin(bite.facing), z: Math.cos(bite.facing) }, out)).toBeCloseTo(-1)
+    // Fixed however you move, and the clock runs on from outside into the map beat.
+    const marks = run.filter((s) => s.view.opening?.bite).map((s) => s.view.opening!.bite!)
+    for (const m of marks) expect(m.mark).toEqual(bite.mark)
+    const map = run.find((s) => s.act.breach.opening?.beat === 'map')!
+    expect(map.view.opening!.bite!.seconds).toBeCloseTo(OPENING.viewTurnSeconds + map.act.breach.opening!.beatSeconds)
+    // One walk lamp lights it, in place of the two stage lamps: 3.2 m to the mark's right, 1.35 m toward the door, its arm over the mark.
+    expect(last.view.lamps.some((l) => l.key.startsWith('lamp:opening:pair'))).toBe(false)
+    const post = keyed(last.view, 'opening:post')!
+    expect(post).toMatchObject({ asset: 'prop.lamp', clip: 'on' })
+    const r = { x: Math.cos(bite.facing), z: -Math.sin(bite.facing) }
+    expect(post.at.x - bite.mark.x).toBeCloseTo(-BITE_STAGE.postAcross * r.x + BITE_STAGE.postBack * out.x)
+    expect(post.at.z - bite.mark.z).toBeCloseTo(-BITE_STAGE.postAcross * r.z + BITE_STAGE.postBack * out.z)
+    expect(post.facing).toBeCloseTo(bite.facing + Math.PI / 2)
     // The bite is drawn after the view has turned far enough to show it, and before the turn ends: a
     // player who takes the map at once has seen it.
     const bitten = outside.find((s) => keyed(s.view, 'opening:small')?.clip === 'death')
     expect(bitten?.act.breach.opening!.view!.share ?? 0).toBeGreaterThan(SET.biteShare - 0.05)
     expect(bitten?.act.breach.opening!.view!.share ?? 1).toBeLessThan(1)
-    // Side on: the large one lunges across the view from one side, the small one runs in from the other.
-    const flat = (e: EntityView | undefined) => ({ x: e!.at.x, z: e!.at.z })
-    const bite = flat(keyed(bitten!.view, 'opening:small'))
-    const toBite = normalize(sub(bite, eye))
-    const lunging = outside.find((s) => keyed(s.view, 'opening:large')?.clip === 'run')!
-    expect(Math.abs(dot(normalize(sub(bite, flat(keyed(lunging.view, 'opening:large')))), toBite))).toBeLessThan(0.35)
-    expect(dot(forward(lunging.act.breach.player.yaw), toBite)).toBeGreaterThan(0)
-    const smallFrom = flat(keyed(outside[0]!.view, 'opening:small'))
-    expect(Math.abs(dot(normalize(sub(bite, smallFrom)), toBite))).toBeLessThan(0.35)
-    const sideOf = (p: { x: number; z: number }) => Math.sign(toBite.x * (p.z - eye.z) - toBite.z * (p.x - eye.x))
-    expect(sideOf(smallFrom)).toBe(-sideOf(flat(keyed(lunging.view, 'opening:large'))))
-    // The large one faces where it bites.
-    const largeAt = keyed(lunging.view, 'opening:large')!
-    const facingDir = { x: Math.sin(largeAt.facing), z: Math.cos(largeAt.facing) }
-    expect(dot(facingDir, normalize(sub(bite, flat(largeAt))))).toBeGreaterThan(0.9)
+    expect(dot(forward(bitten!.act.breach.player.yaw), normalize(sub(bite.mark, { x: bitten!.view.camera.at.x, z: bitten!.view.camera.at.z })))).toBeGreaterThan(0.9)
   })
 
   // Regression (2026-12-17, the first stranger's night, F5): the words showed while the map lay out of reach and the first E did nothing.

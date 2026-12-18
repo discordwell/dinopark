@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { OperationsAct } from '../../contract/game.ts'
 import type { ConsoleCommand } from '../../contract/operations.ts'
 import type { OpenPark } from '../../contract/park.ts'
+import { CONSOLE_LINES } from '../data/advisor.ts'
 import { FUNDING } from '../data/economy.ts'
 import { OPERATIONS } from '../data/operations.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -36,6 +37,8 @@ interface Week {
   readonly drift: number
   readonly seriesBLine: string | null
   readonly words: readonly string[]
+  /** What the advisor said during each day while no siren was up, by day. */
+  readonly quiet: ReadonlyMap<number, ReadonlySet<string>>
 }
 
 function playWeek(seed: number): Week {
@@ -45,6 +48,7 @@ function playWeek(seed: number): Week {
   let drift = 0
   let seriesBLine: string | null = null
   let ticks = 0
+  const quiet = new Map<number, Set<string>>()
   for (; ticks < 100_000 && !(act.ops.phase.phase === 'betweenDays' && act.ops.day >= act.ops.lastDay); ticks++) {
     const command = watcher(act)
     if (act.ops.phase.phase === 'betweenDays' && seriesBToSpend(act)) {
@@ -57,10 +61,11 @@ function playWeek(seed: number): Week {
     if (command === null && act.ops.phase.phase === 'betweenDays' && next.state.ops.phase.phase === 'betweenDays') waited.add(act.ops.day)
     act = next.state
     const view = consoleView(act, [])
+    if (act.ops.phase.phase === 'day' && act.ops.alarms.length === 0) quiet.set(act.ops.day, (quiet.get(act.ops.day) ?? new Set()).add(view.advice.text))
     drift = Math.max(drift, Math.abs(view.valuationM - start - view.moves.reduce((s, m) => s + m.deltaM, 0)))
   }
   waited.add(act.ops.day)
-  return { ticks, waitedAfter: [...waited].sort((a, b) => a - b), drift, seriesBLine, words: consoleView(act, []).moves.map((m) => m.word) }
+  return { ticks, waitedAfter: [...waited].sort((a, b) => a - b), drift, seriesBLine, words: consoleView(act, []).moves.map((m) => m.word), quiet }
 }
 
 const weeks = [1, 2, 3].map(playWeek)
@@ -75,7 +80,7 @@ describe('R93: the week', () => {
   })
 
   it('Series B arrives as a moment: its money and what it is for', () => {
-    for (const week of weeks) expect(week.seriesBLine).toMatch(/^\$\d+M from the board\. Build with it before day 3\.$/)
+    for (const week of weeks) expect(week.seriesBLine).toMatch(/^\$\d+\.\dM from the board\. Build with it before day 3\.$/)
   })
 
   it('the value never moves without a cause on screen: the moves listed add up to every change since opening', () => {
@@ -85,6 +90,15 @@ describe('R93: the week', () => {
     }
     // Some week of the three has a siren that cost something, and it is named.
     expect(weeks.flatMap((w) => w.words).some((w) => w !== 'Series B')).toBe(true)
+  })
+
+  it("a line the player has read is not said again: 'Guests in' on the first day, nothing on the quiet days after it (the builder's 03:10Z ask)", () => {
+    for (const week of weeks) {
+      expect([...(week.quiet.get(1) ?? [])]).toEqual([CONSOLE_LINES.running])
+      const later = [...week.quiet].filter(([day]) => day > 1)
+      expect(later.length).toBeGreaterThan(0)
+      for (const [, said] of later) expect([...said]).toEqual([''])
+    }
   })
 
   it('a paused clock holds between days', () => {

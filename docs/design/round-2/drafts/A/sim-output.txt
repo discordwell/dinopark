@@ -1,0 +1,50 @@
+Design A sim: 200 seeds x 3 players, 43.4 s
+IPO goal 720; night band 70-105 cells, danger band 14-22
+
+== advisor ==
+reaches the attack: 100%; how it fires: on a placement click 59%, at a day report 41%, on the bell's eve 0%
+IPO-round day of the attack: 2 / 2 / 3; minutes of play to the attack: 19.6 / 22 / 25.6; placements 27 / 30 / 34
+park value at the attack: 523.7 / 725.9 / 806.7; at the bell (after carrying on): 607.7 / 733.5 / 825.5; goal 720, bell passed 59%
+at the attack: open pens 15 / 17 / 18, carnivores 5 / 6 / 7, walk cells that see staff ground 12 / 24 / 33; day sirens 2 / 5 / 8, members hurt by day mean 0.7
+value at the end of each round (p50): 151 / 296 / 405 / 466 / 734; goals 2 pens / 250 / 350 / 430 / 720
+round goals missed per run mean 0.6; runs ever stuck 57%, stuck moments per run mean 2.2 (out of cash 0.7, money but nothing that helps 1.5)
+stuck moments by round (mean): 0 / 0 / 0.2 / 1.3 / 0.7
+NIGHT stations 3 / 4 / 5, armouries 1 / 1 / 1, one armoury only 100%; command center -> nearest armoury (cells) 7 / 11 / 22
+NIGHT exit direct (cells) 20 / 24 / 33, exit near 50%; tasks 2 / 2 / 2, of them sent past the exit mean 1.6; tour (cells) 79 / 91 / 101, in band 100%; pens passed 81% / 93% / 100%
+NIGHT longest stretch between refuges (cells) 32 / 55 / 82; tour share off the lit walk 35% / 52% / 74%; danger raw 15.9 / 20.4 / 23.7 -> corrected 17.4 / 18.7 / 19.7; packs woken vs raw -2 / -1 / 1
+
+== money ==
+reaches the attack: 100%; how it fires: on a placement click 73%, at a day report 28%, on the bell's eve 0%
+IPO-round day of the attack: 2 / 2 / 3; minutes of play to the attack: 12.9 / 14.5 / 17.8; placements 28 / 31 / 35
+park value at the attack: 521.8 / 748.7 / 840.6; at the bell (after carrying on): 599.5 / 794.4 / 879.5; goal 720, bell passed 81%
+at the attack: open pens 16 / 17 / 18, carnivores 7 / 9 / 10, walk cells that see staff ground 16 / 24 / 33; day sirens 3 / 5 / 9, members hurt by day mean 1
+value at the end of each round (p50): 151 / 339 / 425 / 479 / 794; goals 2 pens / 250 / 350 / 430 / 720
+round goals missed per run mean 0.3; runs ever stuck 77%, stuck moments per run mean 2.3 (out of cash 0.9, money but nothing that helps 1.4)
+stuck moments by round (mean): 0 / 0 / 0.3 / 1.2 / 0.8
+NIGHT stations 3 / 4 / 5, armouries 1 / 1 / 1, one armoury only 100%; command center -> nearest armoury (cells) 8 / 27 / 36
+NIGHT exit direct (cells) 19 / 23 / 33, exit near 51%; tasks 2 / 2 / 2, of them sent past the exit mean 1.4; tour (cells) 80 / 96 / 104, in band 100%; pens passed 78% / 89% / 100%
+NIGHT longest stretch between refuges (cells) 29 / 50 / 71; tour share off the lit walk 39% / 56% / 75%; danger raw 21 / 26.4 / 31.6 -> corrected 18.9 / 20.5 / 22; packs woken vs raw -5 / -3 / -1
+
+== careful ==
+reaches the attack: 100%; how it fires: on a placement click 73%, at a day report 26%, on the bell's eve 2%
+IPO-round day of the attack: 3 / 4 / 6; minutes of play to the attack: 20.3 / 22.2 / 25; placements 31 / 35 / 39
+park value at the attack: 507.6 / 704.4 / 791.2; at the bell (after carrying on): 540.3 / 752.8 / 826.5; goal 720, bell passed 68%
+at the attack: open pens 15 / 17 / 18, carnivores 6 / 7 / 8, walk cells that see staff ground 16 / 24 / 33; day sirens 2 / 3 / 6, members hurt by day mean 0.3
+value at the end of each round (p50): 141 / 331 / 432 / 471 / 753; goals 2 pens / 250 / 350 / 430 / 720
+round goals missed per run mean 0.4; runs ever stuck 95%, stuck moments per run mean 3.1 (out of cash 1, money but nothing that helps 2.1)
+stuck moments by round (mean): 0 / 0 / 0.1 / 1.1 / 2
+NIGHT stations 5 / 6 / 8, armouries 1 / 2 / 3, one armoury only 28%; command center -> nearest armoury (cells) 0 / 6 / 7
+NIGHT exit direct (cells) 16 / 22 / 32, exit near 64%; tasks 2 / 2 / 2, of them sent past the exit mean 1.6; tour (cells) 78 / 89 / 101, in band 100%; pens passed 81% / 89% / 100%
+NIGHT longest stretch between refuges (cells) 29 / 47 / 81; tour share off the lit walk 34% / 57% / 73%; danger raw 13.2 / 16.1 / 20 -> corrected 16.5 / 17.4 / 18.6; packs woken vs raw -1 / 1 / 2
+
+all parks: danger raw p10-p90 width 14.1, corrected width 4.2
+exit near the start (328 parks): tasks mean 2, sent past the exit mean 1.8, tour p50 91; exit far (272): tasks mean 2, sent past mean 1.2, tour p50 92
+
+SUMMARY (p50 unless marked)
+player  | attack | on a click | IPO day | minutes | value at attack | bell passed | stuck/run (Licence, IPO) | armouries | CC->armoury | longest gap | tasks (past exit) | danger raw -> corrected
+advisor | 100% | 59% | 2 (2-3) | 22 (19.6-25.6) | 726 (524-807) | 59% | 2.2 (1.3, 0.7) | 1 | 11 | 55 | 2 (1.6) | 20.4 -> 18.7
+money   | 100% | 73% | 2 (2-3) | 14.5 (12.9-17.8) | 749 (522-841) | 81% | 2.3 (1.2, 0.8) | 1 | 27 | 50 | 2 (1.4) | 26.4 -> 20.5
+careful | 100% | 73% | 4 (3-6) | 22.2 (20.3-25) | 704 (508-791) | 68% | 3.1 (1.1, 2) | 2 | 6 | 47 | 2 (1.6) | 16.1 -> 17.4
+danger p10-p90 width over all parks: raw 14.1, corrected 4.2; past-exit tasks: exit near 1.8, exit far 1.2
+
+finished in 43.4 s

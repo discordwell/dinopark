@@ -60,11 +60,11 @@ describe('R69: the valuation is never below zero', () => {
     expect(r.valuationM).toBe(cashOf(park))
   })
 
-  it('the IPO valuation of a park with more incidents than value is zero, not less', () => {
+  it('the IPO valuation of a park with more incidents than value is its cash, not less (r8: cash at face value)', () => {
     const view = careful.views[0]?.id ?? viewId(0)
     const incident = { day: 1, pen: penId(0), team: careful.stations[0] as SiteCell, rounds: 'lethal' as const, pathCells: 9, incident: view, injured: null }
     const park = { ...careful, operations: { events: Array.from({ length: 12 }, () => incident), testRideDay: null, bridgeRounds: 0 as const } }
-    expect(ipoValuation(park, carefulRisk).totalM).toBe(0)
+    expect(ipoValuation(park, carefulRisk).totalM).toBeCloseTo(cashOf(park) * MONEY.cashToValuation, 9)
   })
 })
 

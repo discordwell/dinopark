@@ -15,7 +15,7 @@ import { MONEY } from '../data/economy.ts'
 import { eachCost, penPrice } from '../park/commands.ts'
 import { occupancy, walkCheck } from '../park/facts.ts'
 import { buildingCells, neighbours } from '../park/footprint.ts'
-import { ipoShare, ipoValueM } from './funding.ts'
+import { ipoValueM } from './funding.ts'
 import { ratePark } from './rate.ts'
 
 export interface ShownValue {
@@ -50,9 +50,8 @@ function valued(park: ParkState, risk: RiskRecord): { readonly valueM: number; r
   const gone = new Set(unseen.map((p) => p.id))
   const views = park.views.filter((v) => !gone.has(v.pen))
   const without: ParkState = { ...park, pens: park.pens.filter((p) => !gone.has(p.id)), views, stops: existing({ ...park, views }, park.stops) }
-  // Counted as the cash it was would be: through the bell's drill and seat once the park could open,
-  // or buying an animal moved the gauge by a tenth of its price (the seat's share).
-  const outOfSightM = unseen.reduce((sum, p) => sum + paidFor(park, risk, p), 0) * ipoShare(without, risk)
+  // Counted as the cash it was would be: at face value (r8), at the bell too.
+  const outOfSightM = unseen.reduce((sum, p) => sum + paidFor(park, risk, p), 0) * MONEY.cashToValuation
   return { valueM: ipoValueM(without, risk) + outOfSightM, outOfSightM }
 }
 
