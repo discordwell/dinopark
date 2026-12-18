@@ -4,7 +4,7 @@
  * its type. Almost no words (R35; the owner: "There's way too much text."): what the world can say,
  * the world says. Each element is small and separate, built from the view model's facts:
  *
- * - the ammunition, as a few marks, when it changes or a dry trigger is pulled, then it fades;
+ * - the ammunition, a mark a round in fives, bright when it changes or a dry trigger is pulled, and dim the rest of the time while armed (R121);
  * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed): your lives (R116).
  *   It shows while the map is up in your hands, where you take stock, and when one of them is spent (R80), that one
  *   outlined and named, drawn living while the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
@@ -47,6 +47,9 @@ body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2
 .fp-hud .rounds{display:flex;gap:2px}
 .fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
 .fp-hud .rounds i.spent{background:var(--dim);box-shadow:none}
+/* Round ten (R121, ammunition counted out): the rounds stay in view while armed, at rest dimmer, in fives so a count reads at a glance. */
+.fp-hud .rounds i:nth-child(5n){margin-right:4px}
+.fp-hud .fade.rest:not(.shown){opacity:${BREACH_HUD.ammoRest}}
 .fp-hud .flares{display:flex;gap:4px}
 .fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
 .fp-hud .cross{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1px 0 0 -1px;background:var(--copy);opacity:.55;box-shadow:0 0 0 1px #000}
@@ -145,6 +148,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.who, hud.detail.filter((d) => now.changed.has(d.member)).map((d) => d.name).join(' '))
 
       shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
+      if (el.ammo.classList.contains('rest') !== hud.roundsMax > 0) el.ammo.classList.toggle('rest', hud.roundsMax > 0)
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
       set(el.flares, '<i></i>'.repeat(hud.flares))
 

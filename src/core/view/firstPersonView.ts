@@ -606,6 +606,15 @@ function eyeKind(att: ActorAttention | undefined): Glint['kind'] | null {
  * lane's finding, 2026-12-17). R55: when the companion clock breaks, the nearest of the animals it
  * turned call one after another, from where each stands.
  */
+/** A number in [0, 1) from `text`, the same every time (FNV-1a, then murmur's mix so the last character reaches the top bits). */
+function unitHash(text: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193)
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return ((h ^ (h >>> 16)) >>> 0) / 0x100000000
+}
+
 function truceMoments(b: BreachState): OpeningMoment[] {
   const seconds = b.tick / TICK_HZ
   const out: OpeningMoment[] = []
@@ -615,11 +624,12 @@ function truceMoments(b: BreachState): OpeningMoment[] {
     const group = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     groups.set(group, [...(groups.get(group) ?? []), id])
   })
-  for (const ids of groups.values()) {
-    const every = ids.length > 1 ? WARNING.packHissEverySeconds : WARNING.hissEverySeconds
+  for (const [group, ids] of groups) {
+    const [low, high] = WARNING.beatShare
+    const every = (ids.length > 1 ? WARNING.packHissEverySeconds : WARNING.hissEverySeconds) * (low + (high - low) * unitHash(group))
     const offset = ids[0]! * WARNING.hissStagger
     const k = Math.floor((seconds - offset) / every)
-    const then = k * every + offset
+    const then = k * every + offset + WARNING.hissJitterSeconds * unitHash(`${group}:${k}`)
     const id = ids[((k % ids.length) + ids.length) % ids.length]!
     if (seconds - then < WARNING.momentWindow) out.push({ key: `hiss:${id}:${k}`, cue: { sound: 'animal.hiss', at: on(b.actors[id]!.at, 0.5), volume: WARNING.hissVolume } })
   }
@@ -675,9 +685,8 @@ function detailRows(act: BreachAct): HudView['detail'] {
   }))
 }
 
-function objectiveOf(act: BreachAct, relaysOn: number): string {
+function objectiveOf(act: BreachAct, relaysOn: number, total: number): string {
   const { breach: b, level } = act
-  const total = level.relays.length
   switch (b.phase) {
     case 'bunker':
       return 'Get to the bunker door.'
@@ -1206,7 +1215,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
-  const relaysOn = b.relaysOn.filter(Boolean).length
+  // Round ten (gameplay's 09:10Z, R114): the HUD's counts are the errands the way out needs, as the board and the map number them; the silent lead is none of them.
+  const errands = doorRelaysOf(level)
+  const relaysOn = errands.filter((id) => b.relaysOn[id] ?? false).length
   const doorCentre = centreOf(level.door, m)
   const atDoor = b.phase === 'crossing' && Math.hypot(doorCentre.x - b.player.at.x, doorCentre.z - b.player.at.z) <= m
   const rollCallEvent = happened.find((e) => e.kind === 'rollCall')
@@ -1221,8 +1232,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     flares: b.flares,
     detail: detailRows(act),
     relaysOn,
-    relaysTotal: level.relays.length,
-    objective: objectiveOf(act, relaysOn),
+    relaysTotal: errands.length,
+    objective: objectiveOf(act, relaysOn, errands.length),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
