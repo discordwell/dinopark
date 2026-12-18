@@ -685,9 +685,8 @@ function detailRows(act: BreachAct): HudView['detail'] {
   }))
 }
 
-function objectiveOf(act: BreachAct, relaysOn: number): string {
+function objectiveOf(act: BreachAct, relaysOn: number, total: number): string {
   const { breach: b, level } = act
-  const total = level.relays.length
   switch (b.phase) {
     case 'bunker':
       return 'Get to the bunker door.'
@@ -1216,7 +1215,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
-  const relaysOn = b.relaysOn.filter(Boolean).length
+  // Round ten (gameplay's 09:10Z, R114): the HUD's counts are the errands the way out needs, as the board and the map number them; the silent lead is none of them.
+  const errands = doorRelaysOf(level)
+  const relaysOn = errands.filter((id) => b.relaysOn[id] ?? false).length
   const doorCentre = centreOf(level.door, m)
   const atDoor = b.phase === 'crossing' && Math.hypot(doorCentre.x - b.player.at.x, doorCentre.z - b.player.at.z) <= m
   const rollCallEvent = happened.find((e) => e.kind === 'rollCall')
@@ -1231,8 +1232,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     flares: b.flares,
     detail: detailRows(act),
     relaysOn,
-    relaysTotal: level.relays.length,
-    objective: objectiveOf(act, relaysOn),
+    relaysTotal: errands.length,
+    objective: objectiveOf(act, relaysOn, errands.length),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).

@@ -72,6 +72,11 @@ describe('the breach view', () => {
     const v = breachView(act, [])
     expect(v.camera.at).toEqual({ x: act.breach.player.at.x, y: PLAYER.eyeHeight, z: act.breach.player.at.z })
     expect(v.hud).toMatchObject({ rounds: 12, flares: 1, relaysOn: 0, relaysTotal: 1, headlineNear: false })
+    // Round ten (gameplay's 09:10Z): the counts are the errands the way out needs (doorRelays), the lead not among them, as on the board.
+    const two = { ...level, relays: [level.relays[0]!, { ...level.relays[0]!, id: 1 as typeof level.relays[0]['id'] }], doorRelays: [1 as typeof level.relays[0]['id']] }
+    const counted = breachView(withBreach({ relaysOn: [true, false] }, two), []).hud
+    expect([counted.relaysOn, counted.relaysTotal]).toEqual([0, 1])
+    expect(counted.objective).toContain('0 of 1')
     expect(v.lighting).toBe('breachNight')
     for (const e of v.entities) expect(isAssetName(e.asset)).toBe(true)
   })
