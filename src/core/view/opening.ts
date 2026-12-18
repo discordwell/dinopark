@@ -99,6 +99,9 @@ const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 const setFacing = (level: BreachLevel): number => facingOfYaw(level.opening.outward)
 const at = (level: BreachLevel, p: PlanPoint, y = 0): Vec3 => on(openingPoint(level, p), y)
 
+/** The bunker door, where the opening shuts it (look round thirteen: a waking at the door turns the eye to it). */
+export const bunkerDoorAt = (level: BreachLevel, y = 0): Vec3 => at(level, { u: 0, v: 0 }, y)
+
 const sceneAsset = (kind: SceneAnimal['kind']): AssetName => (kind in SPECIES ? SPECIES[kind as keyof typeof SPECIES].asset : PACKS[kind as keyof typeof PACKS].asset)
 
 // ---------------------------------------------------------------- the still set and the ground it clears

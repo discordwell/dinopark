@@ -278,6 +278,12 @@ export interface FirstPersonView {
   /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
   readonly killedBy?: string
   /**
+   * Look, round thirteen (stranger H never knew where they woke): what a waking turns the eye to before the
+   * player has the view back (src/game/fp/death.ts): the save's place, the bunker door, a station's lit window
+   * or the strongpoint. Absent in the opening.
+   */
+  readonly wakeAt?: Vec3
+  /**
    * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
    * where it can be told, the key of the animal whose blow it was, so the renderer stages the two
    * together (the kit's `stageHit`): the guard steps into the leap and takes it on the shoulder.

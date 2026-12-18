@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { DEATH_BEAT, NIGHT_PRINT, WAKE_LINES } from '../../core/data/look.ts'
+import { DEATH_BEAT, NIGHT_PRINT, WAKE_LINES, WAKE_TURN } from '../../core/data/look.ts'
 import { aimAt, createDeathBeat, killerOf, thrownTo, wakeLine } from './death.ts'
 
 const entity = (key: string, asset: EntityView['asset'], x: number, z: number, clip: EntityView['clip']): EntityView =>
@@ -131,5 +131,50 @@ describe('R80: you see what kills you', () => {
     while (frame.beat) frame = beat.frame({ ...grab, opening: opening(0) }, 1 / 30)
     expect(frame.red).toBeGreaterThan(0.9)
     expect(frame.line).toBe(WAKE_LINES.caught)
+  })
+
+  // Stranger H (breach-h finding 9): "red screen then a new place"; the save's yaw left the bunker door straight behind
+  // the waking eye on all four nights (tools/look/follow.ts, round twelve). The first second of waking looks at it.
+  it('the waking looks at what you woke at, then turns to your own aim within the first second', () => {
+    const door = { x: 0, y: 1.5, z: 12 }
+    const woke = { ...restart, wakeAt: door }
+    const beat = createDeathBeat()
+    beat.frame(before, 0)
+    beat.frame(woke, 0)
+    const back = beat.frame(woke, WAKE.holdSeconds)
+    expect(back.beat).toBe(false)
+    expect(Math.abs(Math.atan2(Math.sin(back.view.camera.yaw - Math.PI), Math.cos(back.view.camera.yaw - Math.PI)))).toBeLessThan(1e-6)
+    expect(back.view.camera.pitch).toBeCloseTo(Math.atan2(1.5 - 1.65, 12), 5)
+    // Half way through the turn, half way round (the short way), then your own aim.
+    const turning = beat.frame(woke, WAKE_TURN.holdSeconds + WAKE_TURN.turnSeconds / 2)
+    expect(Math.abs(turning.view.camera.yaw)).toBeCloseTo(Math.PI / 2, 5)
+    expect(beat.frame(woke, WAKE_TURN.turnSeconds / 2).view).toBe(woke)
+    expect(WAKE_TURN.holdSeconds + WAKE_TURN.turnSeconds).toBeLessThanOrEqual(1)
+  })
+
+  // R129 (2): with nobody left, going down loses the night and it begins again at the door, whole. It must read as again,
+  // not as a fault: the eye holds on the bunker door while it swings shut behind you, as it did in the opening.
+  it('a night begun again holds on the bunker door as it swings shut, and only then gives the view back', () => {
+    const row = (member: number, state: string) => ({ member, name: `M${member}`, state })
+    const door = entity('opening:door', 'opening.door', 0, 12, 'closed')
+    const last = { ...before, hud: { ...before.hud, detail: [row(0, 'dead'), row(1, 'dead')] } } as unknown as FirstPersonView
+    const whole = { ...restart, entities: [...restart.entities, { ...door, clipTime: 3 }], wakeAt: { x: 0, y: 1.5, z: 12 }, hud: { ...restart.hud, detail: [row(0, 'withYou'), row(1, 'withYou')] } } as unknown as FirstPersonView
+    const beat = createDeathBeat()
+    beat.frame(last, 0)
+    beat.frame(whole, 0)
+    const shut = (f: { view: FirstPersonView }) => f.view.entities.find((e) => e.key === 'opening:door')!.clipTime
+    const opened = beat.frame(whole, WAKE.holdSeconds)
+    expect(shut(opened)).toBe(0)
+    const half = beat.frame(whole, WAKE_TURN.againSeconds / 2)
+    expect(shut(half)).toBeCloseTo(0.5, 5)
+    expect(Math.abs(Math.sin(half.view.camera.yaw - Math.PI))).toBeLessThan(1e-6)
+    expect(shut(beat.frame(whole, WAKE_TURN.againSeconds / 2))).toBe(1)
+    const done = beat.frame(whole, WAKE_TURN.turnSeconds)
+    expect(done.view).toBe(whole)
+    // A plain waking at the door does not swing it.
+    const plain = createDeathBeat()
+    plain.frame(before, 0)
+    plain.frame({ ...whole, hud: restart.hud }, 0)
+    expect(shut(plain.frame({ ...whole, hud: restart.hud }, WAKE.holdSeconds + 0.1))).toBe(3)
   })
 })

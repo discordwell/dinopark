@@ -15,7 +15,7 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -27,9 +27,10 @@ import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './builderView.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
-import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
+import { bunkerDoorAt, openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { wayTo } from './way.ts'
 import { soundsFor } from './sounds.ts'
+import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
@@ -682,11 +683,14 @@ function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
   // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
   // the door the rules still keep those not in the dome apart, but they are as alive.
+  // R129 (6): one the cut takes is alive in the row until the opening takes him (cuts.ts).
+  const taken = new Set(cutsOf(level).filter((c) => cutYet(b.opening, c)).map((c) => c.member))
+  const culled = (id: MemberId) => level.detail.culled.includes(id) && (taken.has(id) || b.opening === null)
   return park.detail.map((d) => ({
     member: d.id,
     name: d.name,
     state: b.dead.includes(d.id) ? 'dead'
-      : level.detail.culled.includes(d.id) ? 'culled'
+      : culled(d.id) ? 'culled'
       : level.detail.injured.includes(d.id) ? 'injured'
       : 'withYou',
   }))
@@ -743,6 +747,18 @@ export function promptOf(act: BreachAct): Prompt | null {
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
   // R116: no detail waits at a station's door to be called out ('Wait here', 'Come with me' went with it).
   return null
+}
+
+/**
+ * Look, round thirteen: what a waking turns the eye to (WAKE_TURN): the bunker door, the strongpoint, or the
+ * station's lit window (station.security drawn facing +z, its staffed light off its middle).
+ */
+function wakeAtOf(level: BreachLevel, b: BreachState): Vec3 {
+  const at = b.save.at
+  if (at === 'door') return bunkerDoorAt(level, WAKE_TURN.lookHeight)
+  const c = centreOf(at, level.cellWorldMetres)
+  if (at === level.strongpoint) return v3(c.x, WAKE_TURN.lookHeight, c.z)
+  return v3(c.x + WAKE_TURN.window.x, WAKE_TURN.lookHeight, c.z + WAKE_TURN.window.z)
 }
 
 /** How far the hold under way has gone, 0 to 1: a relay's progress over its hold (R115), or the gate's. */
@@ -1354,6 +1370,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
     glints,
     opening: null,
+    wakeAt: wakeAtOf(level, b),
     holds: level.relays.flatMap((r, i) => {
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]

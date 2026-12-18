@@ -201,11 +201,10 @@ export interface MarksNow {
   readonly members: boolean
   /** The members whose state just changed, outlined while the marks show. */
   readonly changed: ReadonlySet<number>
-  /**
-   * Members lost whose loss the row has not told yet, drawn with their living faces: the cull before its
-   * turn, and a member spent for you while the eye is still turned to him (WITNESS.holdUntilSeconds).
-   */
+  /** A member spent for you, drawn with his living face while the eye is still turned to him (WITNESS.holdUntilSeconds). */
   readonly untold: ReadonlySet<number>
+  /** R129 (2): the night was lost and begun again at the door, whole; the row shows so. */
+  readonly again: boolean
 }
 
 /**
@@ -213,12 +212,12 @@ export interface MarksNow {
  * or a dry trigger; the detail, your lives (R116), while the map is up in your hands, and for
  * BREACH_HUD.detailSeconds when a member is lost (R80: a stranger tied every face that showed
  * unasked to the death before it), that one outlined. A member spent for you keeps his living face
- * while the eye is turned to him (witness.ts) and is crossed as it turns back. The claw's man
- * is the first lost: the row shows once when the claw takes him (the grab is heard as the member's
- * shout in the opening). Lane/actors round two (the coordinator: at the grab the row read as three men
- * lost at once): the rest of the cull is told after him, one face crossed every
- * BREACH_HUD.cullTellSeconds, each outlined as it goes. A row that first appears (the roll call at the
- * map) is no loss. Presentation state only, kept from the frames; the first frame raises nothing.
+ * while the eye is turned to him (witness.ts) and is crossed as it turns back. R129 (6): the view's rows
+ * cross out each one the opening takes as it takes him (src/core/view/cuts.ts), so the row starts whole and
+ * shows at each, the claw's man first. R129 (1): one lost for good when you go down is crossed as the view
+ * comes back (the kept last sight still holds the row as it was). R129 (2): a lost night begun again at
+ * the door brings every face back: the row shows whole (`again`). A row that first appears is no loss.
+ * Presentation state only, kept from the frames; the first frame raises nothing.
  */
 export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number): MarksNow } {
   let ammoLeft = 0
@@ -226,11 +225,8 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   let lastAmmo: string | null = null
   let lastStates: Map<number, string> | null = null
   let changed = new Set<number>()
-  let grabbed = false
-  // The cull in the order the row tells it, and the seconds since the grab.
-  let cull: number[] = []
-  let sinceGrab = 0
-  // The members just spent for you, and the seconds since.
+  let again = false
+  // The members just spent for you before your eyes, and the seconds since.
   let spent = new Set<number>()
   let spentAgo = 0
   return {
@@ -245,39 +241,30 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
       spentAgo += frameSeconds
       if (lastStates !== null) {
-        const now = new Set([...states].filter(([m, s]) => lost(s) && lastStates!.has(m) && !lost(lastStates!.get(m))).map(([m]) => m))
+        const before = lastStates
+        const now = new Set([...states].filter(([m, s]) => lost(s) && before.has(m) && !lost(before.get(m))).map(([m]) => m))
+        const back = [...states].some(([m, s]) => !lost(s) && lost(before.get(m)))
         if (now.size > 0) {
           changed = now
-          spent = now
+          again = false
+          // Only one whose fall is in view now (his scene, src/core/view/firstPersonView.ts) keeps his face while the eye is on him.
+          spent = new Set([...now].filter((m) => view.entities.some((e) => e.key === `member:${m}`)))
           spentAgo = 0
           membersLeft = BREACH_HUD.detailSeconds
-        }
-      }
-      if (!grabbed && view.opening !== null && view.sounds.some((s) => s.sound === 'member.shout')) {
-        grabbed = true
-        // The man the claw takes first (the one in the dome), then the rest of the cull.
-        const taken = Number(view.entities.find((e) => e.key.startsWith('opening:member:'))?.key.slice('opening:member:'.length) ?? NaN)
-        const culled = [...states].filter(([, s]) => s === 'culled').map(([m]) => m)
-        cull = [...culled.filter((m) => m === taken), ...culled.filter((m) => m !== taken)]
-        sinceGrab = -frameSeconds
-      }
-      if (cull.length > 0) {
-        const before = sinceGrab
-        sinceGrab += frameSeconds
-        const tellsAt = (k: number) => k * BREACH_HUD.cullTellSeconds
-        const now = cull.findLastIndex((_, k) => tellsAt(k) > before && tellsAt(k) <= sinceGrab)
-        if (now >= 0) {
-          changed = new Set([cull[now]!])
+        } else if (back) {
+          changed = new Set()
+          again = true
           membersLeft = BREACH_HUD.detailSeconds
         }
-        if (tellsAt(cull.length - 1) <= sinceGrab) cull = []
       }
       lastStates = states
-      if (membersLeft <= 0) changed = new Set()
-      const untold = new Set(cull.filter((_, k) => k * BREACH_HUD.cullTellSeconds > sinceGrab))
-      if (spentAgo < WITNESS.holdUntilSeconds) for (const m of spent) untold.add(m)
+      if (membersLeft <= 0) {
+        changed = new Set()
+        again = false
+      }
+      const untold = new Set(spentAgo < WITNESS.holdUntilSeconds ? spent : [])
       const mapUp = view.entities.some((e) => e.key === 'held:map')
-      return { ammo: ammoLeft > 0, members: (membersLeft > 0 || mapUp) && hud.detail.length > 0, changed, untold }
+      return { ammo: ammoLeft > 0, members: (membersLeft > 0 || mapUp) && hud.detail.length > 0, changed, untold, again }
     },
   }
 }
