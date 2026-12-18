@@ -6,19 +6,22 @@ import { describe, expect } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { CellKind } from '../../contract/level.ts'
+import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STRONGPOINT_DOOR, WARNING } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
-import { actorId, cellAt, cellCentreWorld, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
+import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber } from './builderView.ts'
-import { breachScenery, breachView, manRoute, strongpointDoor } from './firstPersonView.ts'
+import { breachScenery, breachView, manRoute, routeLeg, strongpointDoor, tornRails } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -36,6 +39,29 @@ describe('the breach view', () => {
     expect(new Set(keys).size).toBe(keys.length)
     for (const e of s.entities) expect(isAssetName(e.asset)).toBe(true)
     expect(breachScenery(level, park)).toEqual(s)
+  })
+
+  // Regression (the fourth night, frame 28): two upright red-topped shapes beside a kiosk were heliconia; the stranger walked 20 m toward them.
+  test('art/doors: at night a heliconia off the forest is the lowered bed, and the forest keeps its crowns', () => {
+    const plants = breachScenery(level, park).entities.filter((e) => e.asset === 'plant.heliconia')
+    const low = plants.filter((e) => !e.key.startsWith('tree:'))
+    expect(low.length).toBeGreaterThan(0)
+    for (const e of low) expect(e.variant).toBeGreaterThanOrEqual(NIGHT_PLANTS.heliconiaLow)
+    for (const e of plants.filter((e) => e.key.startsWith('tree:'))) expect(e.variant ?? 0).toBeLessThan(NIGHT_PLANTS.heliconiaLow)
+  })
+
+  test('art/doors: where a loose animal got out, one guest rail by its gate is torn through', () => {
+    const loose = park.pens.find((p) => level.animals.some((a) => a.pen === p.id && a.state !== 'held'))!
+    const m = level.cellWorldMetres
+    const rail = (key: string, cell: SiteCell, dx = 0): EntityView => ({ key, asset: 'fence.light', at: { x: (cellX(cell) + 0.5) * m + dx, y: 0, z: (cellY(cell) + 0.5) * m }, facing: 0, clip: null, clipTime: 0, scale: 1, length: 6, tint: 'none' }) as EntityView
+    // A rail on every cell of the loose pen, and one far off.
+    const near = penCells(loose).map((c, i) => rail(`rail:${i}`, c))
+    const far = rail('rail:far', penCells(loose)[0]!, 10 * m)
+    const out = tornRails([...near, far], level, park)
+    expect(out.filter((e) => e.variant === NIGHT_RAIL.torn)).toHaveLength(1)
+    expect(out.find((e) => e.key === 'rail:far')?.variant).toBeUndefined()
+    // With no rail near any gate, none is torn.
+    expect(tornRails([far], level, park).some((e) => e.variant === NIGHT_RAIL.torn)).toBe(false)
   })
 
   test('the camera is at the player\'s eye; the HUD counts rounds, flares and relays; it is night', () => {
@@ -503,7 +529,7 @@ describe('dark stations', () => {
     const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : { ...s, dark: true })) }
     const centre = (cell: number) => ({ x: (cell % 30) + 0.5, y: Math.floor(cell / 30) + 0.5 })
     const view = (relayOn: boolean) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, relaysOn: act.breach.relaysOn.map(() => relayOn) }, powered), [])
-    expect(view(false).hud.map?.route).toEqual([{ kind: 'relay', ...centre(relay.cell) }, { kind: 'station', ...centre(st.cell) }, { kind: 'goal', ...centre(level.strongpoint) }])
+    expect(view(false).hud.map?.route.map(({ kind, x, y }) => ({ kind, x, y }))).toEqual([{ kind: 'relay', ...centre(relay.cell) }, { kind: 'station', ...centre(st.cell) }, { kind: 'goal', ...centre(level.strongpoint) }])
     // The ink does not change as the night goes; the station's panes do.
     expect(view(true).hud.map?.route).toEqual(view(false).hud.map?.route)
     // art/doors: people in it and no power is its own shell, a face at the grille and a lamp moving behind it.
@@ -515,9 +541,62 @@ describe('dark stations', () => {
     expect(handLamp(view(false))).toBe(true)
     expect(handLamp(view(true))).toBe(false)
     expect(level.stations.filter((s) => s.cell !== st.cell).some((s) => view(false).lamps.some((l) => l.key === `handlamp:${s.cell}`))).toBe(false)
+    // art/doors: its feed runs on the ground from its slab to that relay.
+    const cables = (lvl: typeof level) => breachScenery(lvl, act.park).cables ?? []
+    expect(cables(powered).length).toBe(cables({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).length + 1)
+    const feed = cables(powered).at(-1)!
+    const sc = cellCentreWorld(st.cell, level.cellWorldMetres)
+    expect(Math.hypot(feed[0]!.x - sc.x, feed[0]!.z - sc.z)).toBeLessThan(level.cellWorldMetres / 2)
+    const rc = cellCentreWorld(relay.cell, level.cellWorldMetres)
+    expect(Math.hypot(feed.at(-1)!.x - rc.x, feed.at(-1)!.z - rc.z)).toBeLessThan(level.cellWorldMetres / 2)
     // A station with power from the start needs no relay first; with nobody on shift anywhere, only the strongpoint.
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
+  })
+
+  test('R95(c): a relay that wakes a station lights its lamps along the way to it, the station\'s own lamp last of those', () => {
+    const st = level.stations.find((s) => s.waiting.length > 0 && !s.dark)!
+    const relay = level.relays.reduce((a, r) => (Math.hypot(r.cell % 30 - st.cell % 30, Math.floor(r.cell / 30) - Math.floor(st.cell / 30)) > Math.hypot(a.cell % 30 - st.cell % 30, Math.floor(a.cell / 30) - Math.floor(st.cell / 30)) ? r : a))
+    const powered = { ...level, stations: level.stations.map((s) => (s.cell === st.cell ? { ...s, poweredBy: relay.id } : s)) }
+    const lamps = (on: boolean) => breachView(withBreach({ relaysOn: act.breach.relaysOn.map((_, i) => on && i === relay.id) }, powered), []).lamps
+    const dark = new Set(lamps(false).filter((l) => l.on).map((l) => l.key))
+    const own = lamps(true).filter((l) => l.on && !dark.has(l.key) && l.key.startsWith('lamp:')).sort((a, b) => a.lead! - b.lead!)
+    const stationLamp = own.findIndex((l) => l.key === `lamp:station:${st.cell}`)
+    expect(stationLamp).toBeGreaterThan(0)
+    // Up to the station's lamp each one comes on nearer the station than the last, give or take a cell.
+    const c = cellCentreWorld(st.cell, level.cellWorldMetres)
+    const toStation = own.slice(0, stationLamp + 1).map((l) => Math.hypot(l.at.x - c.x, l.at.z - c.z))
+    for (let i = 1; i < toStation.length; i++) expect(toStation[i]!).toBeLessThan(toStation[i - 1]! + level.cellWorldMetres)
+    expect(toStation.at(-1)!).toBeLessThan(toStation[0]!)
+  })
+
+  // Regression (round six, the second stranger's careful park): the man's straight line from the command
+  // center to station 314 ran over a dilophosaurus pack feeding on the walk, and walking it was a death.
+  test('step 4: the man\'s route keeps to the walk and bends round where a pack lies', () => {
+    const width = SITE.width
+    const cell = (x: number, y: number) => (y * width + x) as SiteCell
+    const grid = level.grid.map((): CellKind => 'open')
+    for (let x = 2; x <= 27; x++) grid[cell(x, 10)] = 'path'
+    const park = { ...act.park, terrain: act.park.terrain.map(() => 'open' as const) }
+    const from = cell(2, 10)
+    const to = cell(27, 10)
+    const open = { ...level, grid, packs: [] }
+    // No pack: straight along the walk, no bend.
+    expect(routeLeg(open, park, from, to)).toEqual([from, to])
+    const pack = { ...level.packs[0]!, cell: cell(15, 10), species: 'dilophosaurus' as const, behaviour: 'feeding' as const }
+    const way = routeLeg({ ...open, packs: [pack] }, park, from, to)
+    // Every point of the drawn line keeps out of the pack's own cell and the ring round it.
+    const points = way.map((c) => [(c % width) + 0.5, Math.floor(c / width) + 0.5] as const)
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = [points[i - 1]!, points[i]!]
+      for (let k = 0; k <= 20; k++) {
+        const [x, y] = [a[0] + ((b[0] - a[0]) * k) / 20, a[1] + ((b[1] - a[1]) * k) / 20]
+        expect(Math.max(Math.abs(x - 15.5), Math.abs(y - 10.5))).toBeGreaterThan(1.5)
+      }
+    }
+    // And back on the walk past it.
+    expect(way.at(-1)).toBe(to)
+    expect(way.length).toBeGreaterThan(2)
   })
 
   // Found playing the second stranger's careful park: inside a command center you did not sit in, the

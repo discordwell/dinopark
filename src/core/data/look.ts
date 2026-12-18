@@ -215,7 +215,7 @@ export const REFLECTORS = { every: 3, inset: 0.3, height: 0.08, full: 12, reach:
  * +Z toward the lamp) to the first lamp it powers, stopping `short` metres from the lamp's foot: a
  * black run `width` by `height` metres, with pale collars `collar` metres long every `every` metres.
  */
-export const CABLE = { shoe: [1.2, 0.085, 0.32], short: 0.25, width: 0.14, height: 0.05, colour: 0x111111, collar: { colour: 0xf2efe6, length: 0.2, width: 0.17, every: 3 } } as const
+export const CABLE = { shoe: [1.2, 0.085, 0.32], inlet: [3.425, 0.379, 2.46], offStep: 1.2, ground: 0.09, short: 0.25, width: 0.14, height: 0.05, colour: 0x111111, collar: { colour: 0xf2efe6, length: 0.2, width: 0.17, every: 3 } } as const
 
 /** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */
 export const REFLECTIVE = { kerb: 2.4 } as const
@@ -340,12 +340,25 @@ export const MAP_FACE = {
   noteCells: 1.1,
   noteMin: 8,
   noteLine: 6,
+  /**
+   * The fourth night (R95): at a glance the notes and the plan were one knot of ink. The notes are his
+   * jottings, `noteThin` of the plan's stroke and `noteAlpha` of its ink, drawn first; the plan's route
+   * is `routeLine` of a note's stroke, on a paper halo `routeHalo` stroke widths wide each side, so it
+   * reads over red roofs and over the notes.
+   */
+  noteThin: 0.45,
+  noteAlpha: 0.6,
+  routeLine: 1,
+  routeHalo: 0.5,
   /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
   stationRing: 1.2,
   goalRing: 1.5,
   ringGap: 0.45,
-  /** R88: the blot at the relay the man's route throws first, its radius in notes. */
-  relayMark: 0.45,
+  /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
+  pulseSeconds: 1.2,
+  pulseGrow: 2.5,
+  /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
+  relayMark: 1.3,
   /** R88: a route stop beyond the circle shows on its rim at this share of its mark's size. */
   rimShare: 0.6,
   circleShare: 0.3,
@@ -369,7 +382,8 @@ export const MAP_FACE = {
    * radius; before the circle it is `wedgeOpenPixels` long on the whole map.
    */
   wedgeShare: 0.5,
-  wedgeOpenPixels: 30,
+  /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
+  wedgeOpenPixels: 46,
   wedgeDegrees: 44,
   /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
   wedgeAlpha: 0.55,
@@ -391,11 +405,76 @@ export const MAP_FACE = {
 } as const
 
 /**
+ * Step 4 of the look's seventh round: the man's route as a careful person walks it
+ * (src/core/view/firstPersonView.ts `routeLeg`): the cost of a step onto each kind of cell, a walk the
+ * cheapest, and what lying near a pack adds: `packNear` on its cell and the ring round it, `packRing`
+ * out to `packReach` cells (a feeding party of compys counts for nothing). Crossing a pack's ring costs
+ * about 40 cells of walk, so the line bends round a pack where the way round is not a lap of the park.
+ */
+export const MAN_ROUTE = {
+  walk: 1,
+  open: 2.5,
+  forest: 4,
+  packNear: 12,
+  packRing: 3,
+  packReach: 2,
+  /** The way round a pack is drawn only while it is at most this many times as long as the plain way. */
+  detourMax: 1.6,
+} as const
+
+/**
+ * R95(c): a relay's lamps light along the man's way to the station it wakes first; a lamp within
+ * `besideCells` site cells of that way counts as on it (firstPersonView.ts `withLeads`).
+ */
+export const LAMP_LEAD = { besideCells: 0.75 } as const
+
+/**
+ * R95(c), light leads: the next thing on the man's route draws larger than its kind, `scale` times
+ * its mark (src/game/scene/lead.ts): before the relay is on, its dead red pair, so from the map's spot
+ * it is the plainest light (the strongpoint's far sweep excepted); once on, the panes of the station
+ * it woke, the brightest thing in view from the relay, until you have stood within `reachedMetres` of
+ * that station. A mark counts as the stop's within `withinCells` site cells of its cell's centre.
+ */
+export const LEAD = { scale: 1.7, withinCells: 0.75, reachedMetres: 8 } as const
+
+/**
+ * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
+ * that the door is shut and waiting for lights: each lens a red (dead relay) or white (live) mark of
+ * `pixels` frame pixels to `nearMetres`, one pixel beyond, full to `full` metres and gone by `reach`;
+ * under `meshMetres` the lens itself is the mark.
+ */
+export const DOOR_LAMPS = {
+  reach: 60,
+  full: 40,
+  nearMetres: 24,
+  pixels: 2,
+  meshMetres: 3,
+  value: 0.95,
+  /** Where Astra's first lens sits on `building.strongpoint` (local metres, +Z out of the door), and the step to the next. */
+  lens: [3.02, 2.08, 9.97],
+  pitch: 0.64,
+} as const
+
+/** art/doors: a night heliconia off the forest is the lowered bed, this plus its day variant (0 to 2). */
+export const NIGHT_PLANTS = { heliconiaLow: 3 } as const
+
+/** art/doors: the guest rail torn through where a loose animal got out: this variant, on the rail nearest its gate within `nearGateCells` site cells. */
+export const NIGHT_RAIL = { torn: 2, nearGateCells: 1.5 } as const
+
+/**
  * What you hold (the hands, the rifle, the map) is drawn in front of the world: its depth is pressed
  * into this share of the depth range nearest the eye, so a plant you walk into or a wall you face
  * never cuts through your hands or hides the map.
  */
-export const HELD_DEPTH = { share: 0.02 } as const
+export const HELD_DEPTH = {
+  /**
+   * 0.001 (was 0.02): the fourth night, standing against a building, a dark band ran down the held
+   * map where the wall crossed the eye's near plane. A surface cut by the near plane has depths from
+   * the very front, and at 0.02 everything within 1.5 mm of the near plane drew over the map; at
+   * 0.001 only what is within a tenth of a millimetre does, less than a pixel of the night's print.
+   */
+  share: 0.001,
+} as const
 
 /**
  * R55, R59, R61: how a warned animal shows it, with no meter: it plays its `warn` (art/truce) from the

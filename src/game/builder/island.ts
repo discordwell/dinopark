@@ -24,9 +24,11 @@ export function meadowFlowers(site: { readonly width: number; readonly height: n
 export interface DayGround {
   readonly flowers: readonly EntityView[]
   readonly life: readonly EntityView[]
+  /** The life's flags, which swing (`flutter`); the rest of the life is still. */
+  readonly flags: readonly EntityView[]
 }
 
-const NOTHING: DayGround = { flowers: [], life: [] }
+const NOTHING: DayGround = { flowers: [], life: [], flags: [] }
 
 /** The day's ground for a site, laid again only when the meadow or the walks across it change. */
 export function dayGround(site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }): (meadow: MeadowView | undefined) => DayGround {
@@ -36,7 +38,7 @@ export function dayGround(site: { readonly width: number; readonly height: numbe
     const key = `${meadow.seed}:${meadow.clear.join(',')}:${meadow.walks.map((w) => w.points.map((p) => `${p.x},${p.z}`).join(';')).join('|')}`
     if (last?.key !== key) {
       const life = walkLife(site, meadow).day
-      last = { key, ground: { flowers: besideLife(meadowFlowers(site, meadow), life), life } }
+      last = { key, ground: { flowers: besideLife(meadowFlowers(site, meadow), life), life, flags: life.filter((e) => e.clip === 'flutter') } }
     }
     return last.ground
   }

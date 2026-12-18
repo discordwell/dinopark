@@ -20,6 +20,7 @@ import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { feedingPose, roam } from './roam.ts'
 import { hides } from './sightline.ts'
+import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
@@ -260,6 +261,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   const keeperCrowd = createCrowd(movingRoot, 'person.keeper', 2, PLAN_LOOK.keepers.count + Math.ceil(MAX_GUESTS / PLAN_LOOK.keepersOnWalkEvery))
   // The way in's guests, at their own size and on their own walk: off the shuttle's step, through the gate, into the hall.
   const arrivalCrowd = createCrowd(movingRoot, 'person.guest', 4, arrivals(0, 0, 0).length)
+  // The walk's flags, swinging (art/crowd).
+  const flutter = createFlutter(movingRoot)
   /**
    * One scale for the world: close in, people and animals are life size beside life-size trees; as the
    * view widens both grow by this one factor, so a guest beside an animal keeps their proportion.
@@ -459,14 +462,15 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
       const { still, moving } = splitStill(shown)
       const day = groundOf(meadow)
-      const near = day.life.length === 0 ? still : [...besideLife(still.filter(isScatter), day.life), ...still.filter((e) => !isScatter(e)), ...day.life]
+      const near = day.life.length === 0 ? still : [...besideLife(still.filter(isScatter), day.life), ...still.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
       const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
       if (stillKey !== formed.key) formed = { key: stillKey, entities: islandForms(near) }
       const ring = vergeOf(entities)
       layer.sync([...formed.entities, ...ring.entities])
       island.sync([...ring.coast, ...day.flowers])
       movers.sync(moving)
-      const crowdChanged = drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time) : [])
+      const flagsChanged = flutter.draw(day.flags, time)
+      const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time) : [])
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
@@ -518,6 +522,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       guestCrowd.dispose()
       keeperCrowd.dispose()
       arrivalCrowd.dispose()
+      flutter.dispose()
       for (const light of stageLights) light.visible = true
       stage.useCamera(null)
       stage.scene.background = background

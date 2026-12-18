@@ -68,8 +68,8 @@ export function walkLife(site: Site, meadow: MeadowView): WalkLife {
     party += seats.filter((e) => e.asset === 'prop.left').length
     stop += stops.length
     for (const e of [...stops, ...seats, ...fallen]) laid.push({ x: e.at.x, z: e.at.z, r: walkRadius(e.asset) })
-    // The builder's flags stand still for now: their flutter wants a batch of its own (not drawn yet).
-    day.push(...seats, ...stops.map((e) => (e.clip === 'flutter' ? { ...e, clip: null, clipTime: 0 } : e)))
+    // The builder's flags keep their `flutter` clip: the plan swings them in a batch of their own (flutter.ts).
+    day.push(...seats, ...stops)
     night.push(...fallen, ...after)
   }
   return { day, night }
