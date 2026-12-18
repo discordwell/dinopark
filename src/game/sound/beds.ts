@@ -6,7 +6,7 @@
  */
 import { DAY_BED, DAY_CUES, MIX, NIGHT_BED } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
-import type { SoundScene } from './scene.ts'
+import { onScreen, type SoundScene } from './scene.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
 import { callOf, chimeOf } from './voices.ts'
 
@@ -198,10 +198,10 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
       // At a pen far off: a crowd's "ooh" going up, through the air.
       const C = E.cheer
       const pen = pick(rng, scene.pens)
-      const side = Math.max(-1, Math.min(1, (pen.at.x - scene.centre.x) / (scene.span / 2)))
-      const g = gain(ctx, C.gain)
+      const seen = onScreen(scene, pen.at)
+      const g = gain(ctx, C.gain * seen.gain)
       const air = filter(ctx, 'lowpass', C.lowpassHz)
-      g.connect(air).connect(new StereoPannerNode(ctx, { pan: side * 0.8 })).connect(parts.events)
+      g.connect(air).connect(new StereoPannerNode(ctx, { pan: seen.pan * 0.8 })).connect(parts.events)
       air.connect(gain(ctx, calls.wet)).connect(hearing.reverb)
       for (let i = 0; i < C.mouths; i++) {
         const t0 = t + rng() * 0.25
@@ -291,12 +291,16 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
       } else nextLaugh = until
       // A far call from a pen, the voice it will have at night, heard from safety.
       if (nextCall < until) {
-        const pen = scene.pens.length ? pick(rng, scene.pens) : null
-        if (pen) {
-          const pan = Math.max(-1, Math.min(1, (pen.at.x - scene.centre.x) / (scene.span / 2)))
-          const p = new StereoPannerNode(ctx, { pan: pan * 0.8 })
+        // The pens in view call more often, and nearer the closer the view.
+        const heard = scene.pens.map((p) => ({ pen: p, ...onScreen(scene, p.at) }))
+        const weights = heard.map((h) => (h.inView ? DAY_BED.view.inViewWeight : 1))
+        let roll = rng() * weights.reduce((a, b) => a + b, 0)
+        const pick1 = heard.find((_, i) => (roll -= weights[i]!) < 0)
+        if (pick1) {
+          const { pen } = pick1
+          const p = new StereoPannerNode(ctx, { pan: pick1.pan * 0.8 })
           const air = filter(ctx, 'lowpass', calls.lowpassHz)
-          const g = gain(ctx, calls.gain)
+          const g = gain(ctx, calls.gain * pick1.gain)
           g.connect(air).connect(p).connect(parts.calls)
           air.connect(gain(ctx, calls.wet)).connect(hearing.reverb)
           callOf({ ctx, out: g, t: nextCall, rng }, pen.kind)

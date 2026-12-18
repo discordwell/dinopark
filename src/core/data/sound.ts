@@ -277,6 +277,12 @@ export const DAY_BED = {
   /** An animal's far call from a pen now and then: one every this many seconds, at this gain, heard through the air. */
   calls: { everySeconds: [18, 45], gain: 0.22, lowpassHz: 2600, wet: 0.6 },
   /**
+   * The day by the screen: a pen in view is heard as near as the view is close (`fullSpanMetres`
+   * across is as heard at the bed's level, a closer view up to `most` times louder), a pen off screen
+   * fainter as it is further out; far calls come more often from the pens in view (`inViewWeight`).
+   */
+  view: { fullSpanMetres: 240, most: 2.5, inViewWeight: 4 },
+  /**
    * The park's small events between the tune's notes, one every `everySeconds`, chosen by `weight`
    * among those the park has (the guests' only once it is open, the cheer only with a pen): a child's
    * shout of delight, a camera's shutter, a far cheer at a feeding, a gull over the island.
@@ -290,9 +296,10 @@ export const DAY_BED = {
   },
   /**
    * The island's shore (docs/art/looks/brochure.md, The island). Waves wash in every `everySeconds` and break (`foam`), heard as much as
-   * the view is near the coast (`guess` until the builder's view says where the camera is).
+   * the view is near the coast, never under `nearest` of it (an island is never out of earshot of the
+   * sea); `guess` where there is no view of the site (the console, a card).
    */
-  shore: { gain: 0.3, everySeconds: [6, 11], lowHz: 350, highHz: 1100, q: 0.7, least: 0.25, foam: 0.35, foamHz: 4200, guess: 0.4 },
+  shore: { gain: 0.3, everySeconds: [6, 11], lowHz: 350, highHz: 1100, q: 0.7, least: 0.25, foam: 0.35, foamHz: 4200, guess: 0.4, nearest: 0.15 },
 } as const
 
 /**
