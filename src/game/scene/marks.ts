@@ -223,13 +223,16 @@ export function createMarks(print: NightPrint): Marks {
         if (at) {
           const c = lead.kind === 'fault' ? red : white
           const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
-          // Two arms meeting at the point, each a run of square pixels back and out from it.
-          for (let k = 0; k < LEAD_POINTER.arm; k++)
-            for (const side of [-1, 1]) {
-              const qx = px - at.ux * k * LEAD_POINTER.step - at.uy * side * k * LEAD_POINTER.step
-              const qy = py - at.uy * k * LEAD_POINTER.step + at.ux * side * k * LEAD_POINTER.step
-              rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [c[0], c[1], c[2]], [0.5, 0.5, -1e6, 1])
-            }
+          // Two arms meeting at the point, each a run of square pixels back and out from it. Round ten: behind you it is
+          // doubled (>>), so a player who walked past the relay is turned plainly, not left with one mark at the side.
+          for (let twice = 0; twice < (at.behind ? 2 : 1); twice++)
+            for (let k = 0; k < LEAD_POINTER.arm; k++)
+              for (const side of [-1, 1]) {
+                const back = k * LEAD_POINTER.step + twice * LEAD_POINTER.behindGap
+                const qx = px - at.ux * back - at.uy * side * k * LEAD_POINTER.step
+                const qy = py - at.uy * back + at.ux * side * k * LEAD_POINTER.step
+                rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, [c[0], c[1], c[2]], [0.5, 0.5, -1e6, 1])
+              }
         }
       }
       for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
@@ -250,17 +253,17 @@ type Strike = (right: number, up: number, width: number, height: number, value: 
  * chevron for a lead its own mark cannot show sits, in the frame's device coordinates, and the way it
  * points (a unit step in the same coordinates). Null while the lead is in the frame and within the marks'
  * reach. Off the frame it sits on the frame's edge towards the lead; behind you, at the side you would turn
- * to; in the frame but past the marks' reach, over the lead itself, pointing down at it.
+ * to (`behind`, drawn doubled); in the frame but past the marks' reach, over the lead itself, pointing down at it.
  */
-export function edgePointer(ndcX: number, ndcY: number, behind: boolean, metres: number): { x: number; y: number; ux: number; uy: number } | null {
+export function edgePointer(ndcX: number, ndcY: number, behind: boolean, metres: number): { x: number; y: number; ux: number; uy: number; behind: boolean } | null {
   const P = LEAD_POINTER
   const inFrame = !behind && Math.abs(ndcX) <= 1 && Math.abs(ndcY) <= 1
   if (inFrame && metres <= FAR_LIGHTS.reach) return null
-  if (inFrame) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1 }
+  if (inFrame) return { x: ndcX, y: Math.min(ndcY + P.above, P.edgeY), ux: 0, uy: -1, behind: false }
   const [dx, dy] = behind ? [ndcX <= 0 ? 1 : -1, 0] : [ndcX, ndcY]
   const d = Math.hypot(dx, dy) || 1
   const k = 1 / Math.max(Math.abs(dx) / P.edgeX, Math.abs(dy) / P.edgeY)
-  return { x: dx * k, y: dy * k, ux: dx / d, uy: dy / d }
+  return { x: dx * k, y: dy * k, ux: dx / d, uy: dy / d, behind }
 }
 
 /** A bolt five columns by seven rows, top row first: the relay box's own lightning sign. */

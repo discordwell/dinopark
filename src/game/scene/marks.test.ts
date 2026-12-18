@@ -24,6 +24,9 @@ describe('the lead off the frame', () => {
     expect(right.ux).toBeCloseTo(1)
     // Behind and a little to the left on the projection (which flips behind you): turn right.
     expect(edgePointer(-0.3, 0.2, true, 40)!.ux).toBe(1)
+    // Round ten: behind you it says so (drawn doubled); off to one side in front, it does not.
+    expect(edgePointer(-0.3, 0.2, true, 40)!.behind).toBe(true)
+    expect(right.behind).toBe(false)
     const far = edgePointer(0.2, 0.1, false, FAR_LIGHTS.reach + 10)!
     expect(far.x).toBeCloseTo(0.2)
     expect(far.uy).toBe(-1)
