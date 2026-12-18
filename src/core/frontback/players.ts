@@ -39,6 +39,8 @@ export type Need =
   | { readonly kind: 'bowl'; readonly pen: number }
   | { readonly kind: 'animal'; readonly species: SpeciesId }
   | { readonly kind: 'no-room'; readonly species: SpeciesId }
+  /** It fits, but no spot is within the cash yet: wait for the takings. */
+  | { readonly kind: 'save'; readonly species: SpeciesId }
   | { readonly kind: 'eye'; readonly pen: number }
   | { readonly kind: 'open' }
 
@@ -48,23 +50,59 @@ export const unlockedSpecies = (park: FbPark): SpeciesId[] =>
 /** The fence the Act asks of a species, and no more. */
 const letterFence = (park: FbPark, s: SpeciesId): FenceKind => (FB_SPECIES[s].large && park.round >= 4 ? 'electric' : 'wire')
 
-export function advise(park: FbPark): Need {
+/**
+ * The advisor names one need at a time (04 10), and only a need some click can meet now, with the
+ * click that meets it: a first-timer who does what it says is never left holding advice nothing on
+ * the board can follow (found by playing: the follower idled a fifth of its phases on "buy a
+ * dilophosaurus" with $11.3M when the pen and its path cost $11.8M, and on hungry pens no yard could reach).
+ */
+export interface Advice {
+  readonly need: Need
+  /** The click the follower makes for it; null for 'save', 'open' and a section or 'no-room' nothing can meet. */
+  readonly click: Action | null
+}
+
+const advices = new WeakMap<FbPark, Advice>()
+export function advice(park: FbPark): Advice {
+  let a = advices.get(park)
+  if (!a) { a = adviceFor(park); advices.set(park, a) }
+  return a
+}
+export const advise = (park: FbPark): Need => advice(park).need
+
+function adviceFor(park: FbPark): Advice {
   const r = reading(park)
-  if (r.breaches.length) return { kind: 'section', section: r.breaches[0]! }
-  const hungry = r.pens.find((p) => p.lack === 'bowl')
-  if (hungry) return { kind: 'bowl', pen: hungry.pen.id }
-  if (r.counted < ROUNDS[park.round]!.guests) {
-    // The best-drawing animal the park has fewest of, that the cash can buy.
-    const names = unlockedSpecies(park)
-      .filter((s) => FB_SPECIES[s].priceM + FB_FENCE[letterFence(park, s)].priceM + 1 <= park.cashM)
-      .sort((a, b) => count(park, a) - count(park, b) || FB_SPECIES[b].crowd - FB_SPECIES[a].crowd)
-    const species = names.find((s) => fitsAnywhere(park, s))
-    if (species) return { kind: 'animal', species }
-    if (names[0]) return { kind: 'no-room', species: names[0] }
+  if (r.breaches.length) {
+    const section = r.breaches[0]!
+    return { need: { kind: 'section', section }, click: meetSection(park, section, 'follower') }
   }
-  const spoilt = r.pens.find((p) => p.lack === 'eye')
-  if (spoilt) return { kind: 'eye', pen: spoilt.pen.id }
-  return { kind: 'open' }
+  for (const p of r.pens) {
+    if (p.lack !== 'bowl') continue
+    const click = feedPen(park, p.pen.id, 'follower') ?? movePen(park, p.pen.id, 2, 'follower')
+    if (click) return { need: { kind: 'bowl', pen: p.pen.id }, click }
+  }
+  if (r.counted < ROUNDS[park.round]!.guests) {
+    // The best-drawing animal the park has fewest of, at the cheapest spot the cash can pay for.
+    const ranked = unlockedSpecies(park).sort((a, b) => count(park, a) - count(park, b) || FB_SPECIES[b].crowd - FB_SPECIES[a].crowd)
+    for (const species of ranked) {
+      const click = best(park, penOptions(park, [species], (s) => letterFence(park, s), 80, true), (_g, p) => -p, 0, 3)?.action
+      if (click) return { need: { kind: 'animal', species }, click }
+    }
+    const fits = ranked.find((s) => fitsAnywhere(park, s))
+    if (!fits && ranked[0]) return { need: { kind: 'no-room', species: ranked[0] }, click: null }
+    for (const p of r.pens) {
+      if (p.lack !== 'eye') continue
+      const click = movePen(park, p.pen.id, 3, 'follower')
+      if (click) return { need: { kind: 'eye', pen: p.pen.id }, click }
+    }
+    if (fits) return { need: { kind: 'save', species: fits }, click: null }
+  }
+  for (const p of r.pens) {
+    if (p.lack !== 'eye') continue
+    const click = movePen(park, p.pen.id, 3, 'follower')
+    if (click) return { need: { kind: 'eye', pen: p.pen.id }, click }
+  }
+  return { need: { kind: 'open' }, click: null }
 }
 
 const count = (park: FbPark, s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
@@ -392,7 +430,7 @@ function movePen(park: FbPark, penId: number, want: number, style: Style): Actio
 function follower(park: FbPark, memo: Memo): Action | null {
   const then = planned(park, memo)
   if (then) return then
-  const need = advise(park)
+  const { need, click } = advice(park)
   const key = (s: string): boolean => {
     const k = `${park.round}:${park.day}:${s}:${park.pens.length}:${park.buildings.length}`
     if (memo.tried.has(k)) return false
@@ -400,21 +438,13 @@ function follower(park: FbPark, memo: Memo): Action | null {
     return true
   }
   switch (need.kind) {
-    case 'section': return key(need.section) ? meetSection(park, need.section, 'follower') ?? sellToMeet(park, need.section, 'follower', memo) : null
-    case 'bowl': {
-      if (!key(`bowl${need.pen}`)) return null
-      return feedPen(park, need.pen, 'follower') ?? movePen(park, need.pen, 2, 'follower')
-    }
-    case 'animal': {
-      const opts = penOptions(park, [need.species], (s) => letterFence(park, s), 80, true)
-      return best(park, opts, (_g, p) => -p, 0, 3)?.action ?? null
-    }
-    case 'no-room': {
-      // "Nothing fits. Sell the pen that draws least to make room": only when the room pays.
-      return makeRoom(park, memo)
-    }
-    case 'eye': return key(`eye${need.pen}`) ? movePen(park, need.pen, 3, 'follower') : null
-    case 'open': return null
+    case 'section': return key(need.section) ? click ?? sellToMeet(park, need.section, 'follower', memo) : null
+    case 'bowl': return key(`bowl${need.pen}`) ? click : null
+    case 'eye': return key(`eye${need.pen}`) ? click : null
+    case 'animal': return click
+    // "Nothing fits. Sell the pen that draws least to make room": only when the room pays.
+    case 'no-room': return makeRoom(park, memo)
+    case 'save': case 'open': return null
   }
 }
 

@@ -154,6 +154,6 @@ export const sectionsInForce = (park: FbPark): SectionId[] =>
 // ------------------------------------------------------------------ the values the screen's tables must cover
 
 export const LACKS: readonly Exclude<Lack, null>[] = ['path', 'bowl', 'eye']
-export const NEED_KINDS: readonly Need['kind'][] = ['section', 'bowl', 'animal', 'no-room', 'eye', 'open']
+export const NEED_KINDS: readonly Need['kind'][] = ['section', 'bowl', 'animal', 'no-room', 'save', 'eye', 'open']
 export { REFUSAL_CODES }
 export type { Refusal, Need, Lack }
