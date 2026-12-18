@@ -84,6 +84,9 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
           later.push({ cue: { sound: 'advisor.say', at: null, volume: 1 }, due: now + DAY_VOICES.advisor.delaySeconds })
         }
       }
+      // Round six (stranger L heard nothing at "To the morning"): the night's card put away is the morning's first sound,
+      // and the park rises after it (FB_SOUND.morningRiseSeconds).
+      if (!last && flow.steps.at(-1)?.kind === 'night') cues.push({ sound: 'ui.card', at: null, volume: 1 })
       if (refusedNow) cues.push({ sound: 'ui.refuse', at: null, volume: 1 })
       refusedNow = false
       while (later.length && later[0]!.due <= now) cues.push(later.shift()!.cue)
