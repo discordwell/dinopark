@@ -15,7 +15,7 @@ import { flareId, penId, relayId, tickOf, viewId } from '../../ids.ts'
 import { pending } from '../../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../../testing/levels.ts'
 import { cell } from '../../../testing/parks.ts'
-import { spawnActors, startHeadline } from './spawn.ts'
+import { heldHome, spawnActors, startHeadline } from './spawn.ts'
 import { HOSTILE } from '../../../testing/attention.ts'
 import { corridorWithAnimal } from '../../../testing/levels.ts'
 import { IGNORING, stepAnimals } from './step.ts'
@@ -406,7 +406,9 @@ describe('large animals (r70, r71)', () => {
   it('r70: a held animal stays home and attacks only inside its pen', () => {
     const lvl = withAnimal('tyrannosaurus', 'held')
     const [rex] = spawnActors(lvl)
-    expect(rex).toMatchObject({ mode: 'home', at: penMiddle })
+    // R99: home is the cell of its pen nearest its exhibit's relay (19,13): (20,13), where the walk sees it.
+    expect(rex).toMatchObject({ mode: 'home', at: { x: 20.5 * m, z: 13.5 * m } })
+    expect(heldHome(lvl, penId(7))).toEqual({ x: 20.5 * m, z: 13.5 * m })
     const outside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, 11.5 * m) }, 10 * TICK_HZ)
     expect(outside.hits).toEqual([])
     const inside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x + m, penMiddle.z + m) }, 10 * TICK_HZ)

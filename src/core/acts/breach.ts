@@ -178,12 +178,14 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (playerDied(b, hit.state)) {
     // The clock runs on through a reload so the card times the whole breach.
     const restored = reload(hit.state, level)
-    // r60, r92: the offer stands, and so does the choice to make it again. Dying on the contain walk
-    // reloads you at the strongpoint with both choices open; a save elsewhere keeps the contain walk.
-    const backAtStrongpoint = restored.phase === 'contain' && restored.save.at === level.strongpoint
-    const phase = backAtStrongpoint ? ('atStrongpoint' as const) : restored.phase
-    const headline = phase === 'contain' ? { ...restored.headline, phase: 'contain' as const } : restored.headline
-    const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick }
+    // R97: dying on the contain walk, with nobody left to take the blow, is the contain failed. You
+    // reload at the save; the strongpoint now offers only escape, and the headline hunts as on the way.
+    const failed = b.phase === 'contain'
+    const backAtStrongpoint = restored.save.at === level.strongpoint
+    const phase = backAtStrongpoint ? ('atStrongpoint' as const) : failed ? ('crossing' as const) : restored.phase
+    const headline = restored.headline.phase === 'contain' ? { ...restored.headline, phase: 'away' as const } : restored.headline
+    const back = { ...restored, phase, headline, tick: b.tick, wokeAt: b.tick, ...(failed ? { containFailed: b.tick } : {}) }
+    if (failed) events.push({ kind: 'containFailed', at: b.player.at })
     events.push({ kind: 'reloaded', at: back.save.at, armed: back.armed })
     const newlyFed = (back.fed ?? []).find((f) => !(hit.state.fed ?? []).includes(f))
     if (newlyFed !== undefined) events.push({ kind: 'fed', by: newlyFed.by, seconds: SECOND_DEATH.fedSeconds })
@@ -206,7 +208,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
-    if (!level.ending.containOffered || input.choose === 'escape') return end(act, b, 'escape', events)
+    // R97: a failed contain is not offered again.
+    if (!level.ending.containOffered || b.containFailed !== undefined || input.choose === 'escape') return end(act, b, 'escape', events)
     if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' }, containFrom: b.containFrom ?? b.tick }
   } else if (b.phase === 'contain') {
     const held = holdContain(act.park, level, b, input, events)

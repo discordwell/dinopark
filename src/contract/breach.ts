@@ -279,6 +279,8 @@ export interface BreachState extends BreachSnapshot {
   readonly fed?: readonly FedAnimals[]
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */
   readonly containFrom?: Tick
+  /** R97: the tick the contain failed (the player's death on the contain walk); kept through reloads. Absent: it has not failed. */
+  readonly containFailed?: Tick
   /** R54: the loud acts of the last tick, for the screen (a ring, a sound) and for the animals. */
   readonly noises: readonly Noise[]
   /** R51: the opening scene while `phase` is 'bunker'; null from the moment you pick the map up. */
@@ -441,6 +443,12 @@ export type BreachEvent =
   | { readonly kind: 'flareThrown'; readonly flare: FlareId; readonly at: Vec2 }
   | { readonly kind: 'footstep'; readonly stance: Stance }
   | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
+  /**
+   * R97: the contain has failed: you died on the contain walk, with nobody of the detail left to take the
+   * blow. Once a night, at the moment of the death (`at`, where you fell). Contain is not offered again;
+   * the night ends in escape. Its finish is `ended` with `ending: 'contain'`.
+   */
+  | { readonly kind: 'containFailed'; readonly at: Vec2 }
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
 

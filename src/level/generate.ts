@@ -532,6 +532,21 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     ...(lead === null || leadStation === null ? [] : [{ cell: leadStation, relay: null }]),
   ]
   const start = prefix[prefix.length - 1]?.cell ?? door
+  // The way a person takes: along the walk wherever it goes, off it only where it must. R99: the tour's
+  // legs go this way, so the night's route is the park's own walk between its exhibits.
+  const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker', 'strongpoint']
+  const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
+  const walkMemo = new Map<SiteCell, Float64Array>()
+  const byWalk = (target: SiteCell): Float64Array => {
+    let d = walkMemo.get(target)
+    if (!d) {
+      d = distancesTo(walkAdj, target)
+      walkMemo.set(target, d)
+    }
+    return d
+  }
+  const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, byWalk(to), from, to)
+  const walkCost = (a: SiteCell, b: SiteCell): number => byWalk(b)[a] as number
   const tourOf = (set: readonly Candidate[]): Tour => {
     const points = [...set.map((c) => ({ cell: c.cell, relay: c as Candidate | null })), ...waitingStations.filter((cell) => !prefix.some((p) => p.cell === cell)).map((cell) => ({ cell, relay: null }))]
     const cellOf = (j: number): SiteCell => (points[j] as { cell: SiteCell }).cell
@@ -540,14 +555,14 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     let best: { order: number[]; cells: SiteCell[]; covered: number } | null = null
     for (const order of cheapestOrders(
       points.length,
-      (j) => walking(start, cellOf(j)),
-      (i, j) => walking(cellOf(i), cellOf(j)),
-      (j) => walking(cellOf(j), strongpoint),
+      (j) => walkCost(start, cellOf(j)),
+      (i, j) => walkCost(cellOf(i), cellOf(j)),
+      (j) => walkCost(cellOf(j), strongpoint),
     )) {
       const cells: SiteCell[] = [door]
       let at = door
       for (const stop of [...prefix.map((p) => p.cell), ...order.map(cellOf), strongpoint]) {
-        cells.push(...legCells(at, stop).slice(1))
+        cells.push(...leg(at, stop).slice(1))
         at = stop
       }
       const covered = coveredBy(cells)
@@ -681,10 +696,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // R60: one loose hunter pack feeds on the way to the first rifle, past the door's clear ground; R74:
   // where the station waits for a relay's power, on the way through that relay.
   const sentry = packs.find((p) => p.species !== 'compy' && p.cause.kind !== 'feeding' && p.cause.kind !== 'scatter')
-  // The way a person takes: along the walk wherever it goes, off it only where it must.
-  const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker']
-  const walkAdj: Adjacency = site.adj.map((list) => list.map((e) => ({ to: e.to, cost: onWalk.includes(grid[e.to] as CellKind) ? 1 : FIRST_RIFLE.offWalkStepCost })))
-  const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, distancesTo(walkAdj, to), from, to)
   if (firstWay !== undefined && sentry !== undefined) {
     // Through a relay, out to it and on to the station, out of earshot of its hold.
     const relay = firstWay.relay
@@ -727,8 +738,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const weight: number[] = [1]
   let from = door
   for (const o of [...order, { cell: strongpoint, relay: null }]) {
-    tourCells += walking(from, o.cell)
-    const cells = legCells(from, o.cell).slice(1)
+    const cells = leg(from, o.cell).slice(1)
+    tourCells += cells.reduce((sum, c) => sum + (STEP_COST[grid[c] as Exclude<CellKind, 'blocked'>] ?? 1), 0)
     walked.push(...cells)
     weight.push(...cells.map(() => 1))
     if (o.relay !== null && weight.length > 0) weight[weight.length - 1] = 1 + (o.relay.kind === 'lead' ? leadHoldSteps : holdSteps)

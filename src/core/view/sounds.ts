@@ -158,6 +158,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.stance === 'crouch' ? [] : [cue(event.stance === 'sprint' ? 'step.sprint' : 'step.walk', null, 0.4)]
     case 'ended':
       return [cue('sting.ending')]
+    case 'containFailed':
+      // R97: the contain failed with your death; the death is heard already, and the strike's sting is the failure's (gameplay lane, for the sound lane to voice).
+      return []
     case 'actChanged':
       return [cue('ui.card')]
   }
