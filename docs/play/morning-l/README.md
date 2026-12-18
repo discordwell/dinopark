@@ -67,3 +67,23 @@ A first-time player, from the test door, on a machine with no graphics card (abo
 21. Sound: in the whole builder stretch, morning included, `op=heard` reported nothing at all, not on placing, not at a day's end, not at the cards. It reported `ui.card` once, at the night's card, and steps and a pack's chitter in the night.
 
 The timeline with every mark is `timeline.md`; the frames are listed by name above.
+
+## Against the design (read after the play: `docs/owner-notes.md`, `docs/design/04-builder-core.md` §8 onward)
+
+Each thing 04 says the player meets or decides in the morning, and whether I did (**did**), did not (**not**), or understood the opposite (**opposite**).
+
+- §8.1, "the Ice Age. Mammoths land in ten days. Mark out their ground.": **not**. I never saw those words. The test door opens the park mid-project, and the shop's "Mammoth g…" ($0.5M) was all I met of it. This is the test door's doing, not the morning's.
+- §8.3, the cut is the click on the Nth part, with nothing counting down, and the part stays as a staked plot: **did**. My stake was the cut, and it stood in the morning.
+- §8.5, "morning in the same park": **did**. The same pens, names and buildings were in the same places, side by side with the day frame.
+- §8.5, "Broken pens have no stars": **did**. Rook's card read zero stars, and the tags showed empty stars under a hammer.
+- §8.5, "...and mend by the same needs": **opposite**. I took mending as a wait: run the day and every pen mends. On sprawling every broken pen already had its needs met, so mending looked automatic and was never a decision. Only on compact, with Copper's bowl, did a need show as something I could act on, and Copper was not a broken pen.
+- §8.5, "The lost are named at their stations": **did for one of three**. REYES had a wreath at a station, found by chance at the closest zoom, and a click on it opens the station card. Okafor and Abara ("died in the cull") I did not find. The owner's notes make the cull the detail's first deaths in the command center, so they may stand at the control room, which I did not zoom on.
+- §8.5, "The bell is still ahead": **did, without the word**. "BY DAY 8" was still ahead in the morning, and I never met "the bell" as a word.
+- §8.5, "the mammoths still land": **not**. Nothing in the morning or after the float mentions mammoths landing. After the float the Mammoth ground arms but shows no ghost anywhere.
+- §8.5, "The player can carry on building": **did, into a dead end**. After "The float is done" there is no day, no income and no goal.
+- §8.5, "and now reads the Act differently": **not**. I met no word of the Act in the morning or after it. If its sections appear on screen in this park, I did not find them.
+- §9, "never refused a click without the reason on screen": **not**. After the float, the Mammoth ground is refused without a word. The pale "Run the day 7" misleads the other way: it looks refused but works.
+- §10, the gate-sign icons bowl, crossed eye and star: **did**. The bowl read as hungry, the eye as an eyesore and the stars as the pen's rating, all three right.
+- §10, "every animal has a name on its gate sign, one click to change": **half**. I read every name, but never took the boxed name on the pen card as editable.
+- Owner's notes, "after you survive the attack, you have the option to continue playing as a citybuilder": **did, but not as an option**. There was one button each time, and nothing marked it as a choice.
+- Owner's notes, "Underwhelmed? That's apex predators for you." is meant for the T. rex scene: **opposite**. The advisor said it when I clicked Copper, a dilophosaurus, in compact's morning.
