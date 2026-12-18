@@ -64,7 +64,10 @@ function endingCard({ card, park }: EndingAct): CardView {
   const lines = [
     card.ending === 'contain' ? 'You drew the headline home and held the gate.' : 'You reached the strongpoint and the helicopter took you out.',
     card.sold ? `The park sold at ${money(card.valuationM)}.` : `The IPO valued the park at ${money(card.valuationM)}.`,
-    `The breach took ${minutes(card.breachSeconds)} and you went back to a save ${card.reloads} ${card.reloads === 1 ? 'time' : 'times'}.`,
+    // Gameplay's 21:00Z (05 steps 3 and 4): there are no saves; `card.reloads` counts the nights lost and begun again at the door.
+    card.reloads === 0
+      ? `The breach took ${minutes(card.breachSeconds)}, in one night.`
+      : `The breach took ${minutes(card.breachSeconds)}, and the night began again ${card.reloads} ${card.reloads === 1 ? 'time' : 'times'}.`,
     // The living here; the dead once each, with their cause, under the deaths (round four: every member was listed twice).
     ...card.fates.filter((f) => f.fate === 'survived' || f.fate === 'injured').map((f) => `${f.name}: ${f.fate}`),
   ]
