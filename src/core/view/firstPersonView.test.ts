@@ -26,6 +26,7 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber, v3 } from './parkPlan.ts'
 import { breachScenery, breachView, manRoute, routeLeg, routeWay, shotLine, strongpointDoor, tornRails } from './firstPersonView.ts'
+import { jobsOf, shelterVariant } from './jobs.ts'
 import { helpLine } from './help.ts'
 import { keycapLine } from './keycaps.ts'
 import { IDLE_UI } from './screen.ts'
@@ -887,8 +888,9 @@ describe('dark stations', () => {
     expect(strongpointDoor([false, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2)
     expect(strongpointDoor([true, false])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 1)
     expect(strongpointDoor([false, true])).toBe(STRONGPOINT_DOOR.variantPerLamp * 2 + 2)
+    // Round sixteen: a door whose jobs are all the kit's shapes shows the kit's sockets instead (shelter.test.ts).
     const v = breachView(withBreach({}), [])
-    expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
+    expect(keyed(v, 'building:strongpoint')?.variant).toBe(shelterVariant(jobsOf(withBreach({}))) ?? strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
   })
 
   // Round fourteen (stranger J, compact 15:45: "ten rounds at three raptors walking at me and hit none; the muzzle flash

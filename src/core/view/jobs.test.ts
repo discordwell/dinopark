@@ -59,13 +59,16 @@ describe('the packs in a job\'s earshot', () => {
   it('each job\'s lever lights a lens for each pack in its earshot until it is pulled; the lead lights none', () => {
     const view = breachView(act, [])
     for (const [i, r] of act.level.relays.entries()) {
-      const job = doorRelaysOf(act.level).includes(r.id)
+      const job = doorRelaysOf(act.level).includes(r.id) && r.kind !== 'lead'
       const packs = job ? Math.min(LEVER.lenses, packsInEarshot(act.breach, r.box)) : 0
       expect(view.entities.find((e) => e.key === `relay:${r.id}`)?.variant, `relay ${r.id}`).toBe(LEVER.variant + packs)
       const pulled = breachView({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map((on, j) => on || j === i) } }, [])
       expect(pulled.entities.find((e) => e.key === `relay:${r.id}`)).toMatchObject({ clip: 'on', variant: LEVER.variant })
     }
     expect(doorRelaysOf(act.level).some((id) => packsInEarshot(act.breach, act.level.relays.find((r) => r.id === id)!.box) > 0)).toBe(true)
+    // The lead calls nothing (R101), whatever is in earshot.
+    const lead = act.level.relays.find((r) => r.kind === 'lead')!
+    expect(view.entities.find((e) => e.key === `relay:${lead.id}`)?.variant).toBe(LEVER.variant)
   })
 })
 

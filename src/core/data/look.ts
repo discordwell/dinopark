@@ -138,6 +138,19 @@ export const FAR_LIGHTS = {
 export const STRONGPOINT_DOOR = { lamps: 6, variantPerLamp: 64 } as const
 
 /**
+ * Round sixteen (the kit's night core, "Door and corner", src/assets/looks/brochure/jobs.ts socketVariant): the
+ * shelter's sockets as the kit draws them on its door, in place of STRONGPOINT_DOOR's lamps: `shapes` in the kit's
+ * order (a slot's number is its place here plus one, 0 a socket still needed), digits in `base` after a leading 1,
+ * plus `bias` (above every lamp variant); one to `most` sockets.
+ */
+export const SHELTER_SOCKETS = {
+  bias: 1024,
+  base: 11,
+  most: 6,
+  shapes: ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus', 'station', 'lab', 'yard'],
+} as const
+
+/**
  * art/doors: a command center you did not sit in (R39) is `closed` until you come to its door, and
  * `open` while you stand within `openMetres` of its doorway or inside it.
  */

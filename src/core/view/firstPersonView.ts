@@ -20,9 +20,9 @@ import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animal
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { calledRefugeOf, jobShapeOf, jobsOf, packsInEarshot } from './jobs.ts'
+import { calledRefugeOf, jobShapeOf, jobsOf, packsInEarshot, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
-import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
+import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -1310,7 +1310,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round sixteen (the kit's night core, docs/art/looks/brochure.md "Lever"): the box is the lever, its red lenses lit
     // from the left one for each pack in a job's earshot (packsInEarshot), the horn's call read before you pull; the
     // lead and every pulled lever show none.
-    const packs = lit || !errands.includes(r.id) ? 0 : Math.min(LEVER.lenses, packsInEarshot(b, r.box))
+    const packs = lit || !errands.includes(r.id) || !hornsWhenOn(r) ? 0 : Math.min(LEVER.lenses, packsInEarshot(b, r.box))
     entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing, variant: LEVER.variant + packs }))
     entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
   })
@@ -1341,7 +1341,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const spDoor = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
   entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
     clip: allOn ? 'open' : 'closed',
-    variant: strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
+    // Round sixteen: the kit's sockets on the door (shelterVariant); its lamps only where a job's shape is not the kit's.
+    variant: shelterVariant(jobsOf(act)) ?? strongpointDoor(doorRelaysOf(level).map((id) => b.relaysOn[id] ?? false)),
     facing: spDoor.x === sp.x && spDoor.z === sp.z ? 0 : facingToward({ x: spDoor.x - sp.x, z: spDoor.z - sp.z }),
   }))
   // On the strongpoint's flight deck, not inside its walls: at night it waits on the lit pad once every

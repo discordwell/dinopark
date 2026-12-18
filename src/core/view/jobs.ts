@@ -10,7 +10,7 @@ import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import type { JobsView, PlaceShape, Vec3 } from '../../contract/view.ts'
-import { JOB_LAMPS, JOB_PLACE } from '../data/look.ts'
+import { JOB_LAMPS, JOB_PLACE, SHELTER_SOCKETS } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { cellX, cellY } from '../ids.ts'
 import { doorRelaysOf, rackAt, stationState } from '../breach/power.ts'
@@ -23,10 +23,12 @@ export function socketsOf(level: BreachLevel): number {
 /**
  * The shape a relay's place is drawn with: the animal's outline at its pen; else the station's sign or the lab's flask
  * where one stands within JOB_PLACE.nearCells of the box; else the lever itself (today's relays stand at no yard).
+ * Round sixteen: the lead's place is the station it wakes (R122's first rifle), the kit's shapes having no bare lever.
  */
 export function jobShapeOf(level: BreachLevel, relay: RelayId): PlaceShape {
   const r = level.relays.find((x) => x.id === relay)
   if (!r) return 'lever'
+  if (r.kind === 'lead') return 'station'
   const animal = r.pen === null ? undefined : level.animals.find((a) => a.pen === r.pen)
   if (animal) return animal.species
   const m = level.cellWorldMetres
@@ -34,6 +36,20 @@ export function jobShapeOf(level: BreachLevel, relay: RelayId): PlaceShape {
   if (level.stations.some((s) => near(s.cell))) return 'station'
   if (near(level.lab)) return 'lab'
   return 'lever'
+}
+
+/**
+ * Round sixteen (the kit's night core, "Door and corner"): the shelter's variant for its sockets, the kit's socketVariant:
+ * K slots, each job pulled filling the next with its shape's number (SHELTER_SOCKETS.shapes, from 1), then 0 for each
+ * still needed, written in base `base` after a leading 1, plus `bias`. The rules keep no order of pulls, so the board's
+ * is used. Null when a pulled job's shape is not one the kit draws, or K is outside its one to six.
+ */
+export function shelterVariant(jobs: JobsView): number | null {
+  const S = SHELTER_SOCKETS
+  const done = jobs.jobs.filter((j) => j.done).map((j) => (S.shapes as readonly string[]).indexOf(j.shape) + 1)
+  if (jobs.sockets < 1 || jobs.sockets > S.most || done.includes(0) || done.length > jobs.sockets) return null
+  const slots = [...done, ...Array<number>(jobs.sockets - done.length).fill(0)]
+  return S.bias + slots.reduce((v, s) => v * S.base + s, 1)
 }
 
 /** The door's sockets and the jobs, in the board's order, each pulled or not. */
