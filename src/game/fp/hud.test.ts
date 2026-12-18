@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { BREACH_HUD, NIGHT_PRINT } from '../../core/data/look.ts'
+import { BREACH_HUD, EYES, NIGHT_PRINT } from '../../core/data/look.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, tellBearing } from './hud.ts'
 import { doorPicture } from './sockets.ts'
 import { youFace } from './you.ts'
@@ -58,7 +58,17 @@ describe('the HUD says where and only what was lost', () => {
     // Ahead you see its eyes; only looking, it is no tell; too far, none.
     expect(tell(0, -15)).toBeNull()
     expect(tell(15, 0, 'look')).toBeNull()
-    expect(tell(BREACH_HUD.tellMetres + 5, 0)).toBeNull()
+    expect(tell(EYES.showMetres + 5, 0)).toBeNull()
+  })
+
+  // Look round seventeen, step 4 (05 rule 4; actors' strikes.ts with 05's switches on: two of three pack hits that
+  // landed began their attack 32.2 and 34.7 m off, where round seven's 30 m edge showed nothing).
+  it('the red edge shows a pack coming from as far as its eyes are drawn', () => {
+    const raptor = (x: number, z: number): EntityView => ({ ...headline(x, z), key: 'actor:4', asset: 'animal.velociraptor' })
+    const tell = (x: number, z: number) => tellBearing(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind: 'marked' }] }, { headlineNear: false }))
+    expect(tell(32.2, 0)).toBeCloseTo(90)
+    expect(tell(-34.7, 0)).toBeCloseTo(270)
+    expect(tell(0, 47)).toBeCloseTo(180)
   })
 
   it('a face goes dark and is outlined the frame its man is spent, and not for a hit on you', () => {

@@ -22,7 +22,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BRASS, BREACH_HUD, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
+import { BRASS, BREACH_HUD, EYES, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
@@ -326,16 +326,16 @@ export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof b
  * is near enough to turn and find (BREACH_HUD.tellMetres).
  */
 export function tellBearing(view: FirstPersonView): number | null {
-  const within = (key: string): boolean => {
+  const within = (key: string, metres: number): boolean => {
     const e = view.entities.find((x) => x.key === key)
-    return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= BREACH_HUD.tellMetres
+    return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= metres
   }
-  if (view.hud.headlineNear && within('headline')) return bearingOf(view, 'headline')
+  if (view.hud.headlineNear && within('headline', BREACH_HUD.tellMetres)) return bearingOf(view, 'headline')
   // Lane/actors round two (both strangers: the raptor pack "was never on screen until one was already in
   // the air at my face"): an animal warning you or coming for you (its eyes marked) out of the frame's
   // middle shows on its side too, the nearest first.
   const coming = view.glints
-    .filter((g) => g.kind === 'marked' && within(g.key))
+    .filter((g) => g.kind === 'marked' && within(g.key, EYES.showMetres))
     .map((g) => ({ bearing: bearingOf(view, g.key)!, metres: distanceTo(view, g.key) }))
     .filter((c) => Math.abs(((c.bearing + 180) % 360) - 180) > BREACH_HUD.tellOutsideDegrees)
     .sort((a, b) => a.metres - b.metres)

@@ -323,8 +323,10 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
  * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). R129 (6): the
  * row tells each one the opening takes as it takes him (src/core/view/cuts.ts).
- * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
- * `tellOutsideDegrees` off the frame's middle (lane/actors).
+ * The red edge also shows an animal warning you or coming for you more than `tellOutsideDegrees` off the frame's
+ * middle (lane/actors), as far as its eyes are drawn (EYES.showMetres; look round seventeen, step 4, 05 rule 4: two of
+ * three pack hits that landed began their attack 32 and 35 m off, beyond round seven's 30 m, so the edge never showed
+ * them; a pack a horn calls comes from 48 m, JOB.earshotMetres). The hunting headline's tell keeps `tellMetres`.
  */
 /**
  * The night's HUD (src/game/fp/hud.ts). R114, round ten: at each errand's relay thrown the strongpoint's
