@@ -7,7 +7,7 @@ import { plaqueResident, type Resident } from './exhibits.ts'
 // Animal profiles on the little enamel roundels. Draw them as single
 // silhouettes so legs, neck and tail separate at map distance.
 // prettier-ignore
-const profiles: Record<Resident, number[]> = {
+const profiles: Record<Resident | 'mammoth', number[]> = {
   gallimimus: [-13,3,-3,1,2,2,4,8,7,10,11,8,8,7,6,7,5,0,1,-3,5,-9,2,-9,-1,-5,-4,-9,-7,-9,-4,-3,-5,-1],
   stegosaurus: [-14,1,-9,2,-9,5,-6,4,-6,8,-3,6,0,10,2,6,6,7,6,3,9,3,9,0,13,-2,12,-4,7,-3,6,-8,3,-8,3,-4,-3,-4,-4,-8,-7,-8,-6,-2],
   triceratops: [-13,0,-6,4,1,4,3,8,6,9,8,5,13,7,10,3,13,-1,11,-3,6,-2,5,-7,2,-7,1,-3,-4,-3,-5,-7,-8,-7,-7,-1],
@@ -15,6 +15,7 @@ const profiles: Record<Resident, number[]> = {
   dilophosaurus: [-14,2,-4,2,2,4,3,8,4,11,6,9,8,11,9,8,13,6,12,4,8,4,6,2,8,-1,5,-2,3,0,0,-3,3,-9,-1,-9,-3,-5,-7,-8,-10,-7,-6,-2],
   velociraptor: [-14,4,-4,2,4,5,4,9,8,7,13,5,12,3,7,3,6,1,9,-2,6,-2,4,0,0,-3,4,-7,1,-8,-3,-4,-8,-7,-11,-6,-6,-2],
   tyrannosaurus: [-14,3,-5,3,3,6,5,10,10,9,13,6,13,4,7,5,12,2,6,2,4,0,6,-2,3,-2,2,-1,-1,-4,2,-9,-3,-9,-4,-5,-8,-8,-10,-7,-6,-3],
+  mammoth: [-12,4,-7,7,0,8,3,11,7,10,9,6,9,1,11,2,13,6,13,1,9,-2,9,-6,12,-5,10,-8,6,-8,5,-2,4,-9,0,-9,-1,-4,-6,-4,-7,-8,-10,-8],
   compy: [-14,6,-6,2,1,3,5,9,10,8,13,6,8,5,5,1,8,-1,7,-2,3,0,0,-3,4,-7,2,-8,-3,-4,-7,-8,-10,-8,-6,-2],
 }
 
@@ -60,7 +61,7 @@ export function plaque(m: Cut, variant: number) {
   m.panel(ink, 1.76, 1.29, 0.06, 0.22, 0.55)
 }
 
-export function profile(m: Cut, animal: Resident, x: number, y: number, z: number, sx: number, sy = sx, color = ink) {
+export function profile(m: Cut, animal: Resident | 'mammoth', x: number, y: number, z: number, sx: number, sy = sx, color = ink) {
   const points = profiles[animal]
   const outline: Vector2[] = []
   for (let i = 0; i < points.length; i += 2) outline.push(new Vector2(points[i]!, points[i + 1]!))

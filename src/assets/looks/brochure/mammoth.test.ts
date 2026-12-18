@@ -105,3 +105,31 @@ it('tiles the seven offset stakes or any full 9 × 3–9 survey without spilling
     expect(mammothDisplay(273, calf, 10).scale * (calf ? 2.3 : 3.7)).toBeLessThanOrEqual(9.35)
   }
 })
+
+import { gateSign, readGate, signName } from './signs.ts'
+import { mammothIcon } from './ui/mammoth.ts'
+import { icons } from './ui/icons.ts'
+
+it('keeps the new profile on its own day board and off the hand', () => {
+  expect(Object.values(icons)).not.toContain(mammothIcon)
+  expect(Buffer.byteLength(mammothIcon)).toBeLessThan(2048)
+  expect(mammothIcon).toContain('class="ic"')
+  expect(mammothIcon).not.toMatch(/<(text|image|use|style)|\bid=|href|url\(|font/i)
+  for (const name of ['Sorrel', '88888888', '????????', 'Windflower'])
+    for (const stars of [0, 1, 2, 3] as const)
+      for (const pennant of [true, false]) {
+        const v = gateSign('mammoth', name, stars, pennant)
+        expect(Number.isSafeInteger(v)).toBe(true)
+        expect(readGate(v)).toEqual({ animal: 'mammoth', name: signName(name), stars, pennant })
+        const board = make('prop.sign.gate', v)
+        board.setPose('earn', 0.14)
+        const drawn = cost(board.root)
+        expect(drawn.faces).toBeLessThanOrEqual(478)
+        expect(drawn.stencil).toBe(0)
+        expect(drawn.calls).toBeLessThanOrEqual(2)
+        const blank = make('prop.sign.gate', v, true)
+        expect(cost(blank.root).calls).toBe(0)
+        blank.dispose()
+        board.dispose()
+      }
+})
