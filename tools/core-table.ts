@@ -1,0 +1,124 @@
+// Usage: node tools/core-table.ts [--seeds 1-200] [--goals 1.0] [--jobs 4] [--json out.json]
+// Plays the builder's new core (src/core/frontback) with the three scripted players of
+// docs/design/04-builder-core.md section 9 on each seed and prints section 9's targets as a table.
+// --goals scales every round's demand (the engineer's cliff: run 0.9 and 1.1). --jobs splits the
+// seeds over that many processes (at most 4 on the shared machines).
+import { fork } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { ROUNDS, type FbRound } from '../src/core/data/frontBack.ts'
+import { playGame } from '../src/core/frontback/play.ts'
+import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
+import { reading } from '../src/core/frontback/hand.ts'
+
+interface Summary {
+  seed: number
+  player: PlayerName
+  firstDeadline: boolean[]
+  met: boolean[]
+  missed: number
+  phases: number
+  stuck: number
+  noFit: number
+  pens: number
+  threeStar: number
+  guests: number
+  clicks: number
+  moves: number
+  sells: number
+  breakouts: number
+  billM: number
+  refused: number
+  days: number
+  stations: number
+  armouries: number
+}
+
+const arg = (name: string, fallback: string): string => {
+  const i = process.argv.indexOf(`--${name}`)
+  return i >= 0 ? process.argv[i + 1] ?? fallback : fallback
+}
+const [lo, hi] = arg('seeds', '1-200').split('-').map(Number) as [number, number]
+const goals = Number(arg('goals', '1'))
+const jobs = Math.max(1, Math.min(4, Number(arg('jobs', '1'))))
+// Tool only: scale the demands in this process's copy of the table.
+for (const r of ROUNDS as FbRound[]) (r as { guests: number }).guests = Math.round(r.guests * goals)
+
+function summarise(seed: number, player: PlayerName): Summary {
+  const g = playGame(seed, player)
+  const firstDeadline = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.firstDeadline ?? false)
+  const met = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.met ?? false)
+  const r = reading(g.park)
+  return {
+    seed, player, firstDeadline, met,
+    missed: firstDeadline.filter((x) => !x).length,
+    phases: g.phases.length,
+    stuck: g.phases.filter((p) => p.stuck).length,
+    noFit: g.phases.filter((p) => p.noFit).length,
+    pens: r.pens.length,
+    threeStar: r.pens.filter((p) => p.stars === 3).length,
+    guests: r.guests,
+    clicks: g.clicks.length,
+    moves: g.clicks.filter((c) => c === 'move').length,
+    sells: g.clicks.filter((c) => c === 'sell').length,
+    breakouts: g.days.reduce((n, d) => n + d.breakouts.length, 0),
+    billM: g.days.reduce((n, d) => n + d.breakouts.reduce((m, b) => m + b.billM, 0), 0),
+    refused: g.refused,
+    days: g.days.length,
+    stations: g.park.buildings.filter((b) => b.kind === 'station').length,
+    armouries: g.park.buildings.filter((b) => b.armoury).length,
+  }
+}
+
+function run(from: number, to: number): Summary[] {
+  const out: Summary[] = []
+  for (const player of PLAYERS) for (let s = from; s <= to; s++) out.push(summarise(s, player))
+  return out
+}
+
+if (process.argv.includes('--worker')) {
+  process.send!(run(lo, hi))
+} else {
+  const t0 = performance.now()
+  let all: Summary[]
+  if (jobs === 1) all = run(lo, hi)
+  else {
+    const size = Math.ceil((hi - lo + 1) / jobs)
+    const parts = await Promise.all(Array.from({ length: jobs }, (_, k) => {
+      const a = lo + k * size, b = Math.min(hi, a + size - 1)
+      return new Promise<Summary[]>((done, fail) => {
+        const child = fork(fileURLToPath(import.meta.url), ['--worker', '--seeds', `${a}-${b}`, '--goals', String(goals)])
+        child.on('message', (m) => done(m as Summary[]))
+        child.on('error', fail)
+      })
+    }))
+    all = parts.flat()
+  }
+  const secs = (performance.now() - t0) / 1000
+  const pct = (n: number, d: number): string => (d ? `${((100 * n) / d).toFixed(0)}%` : 'n/a')
+  const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)
+  const by = (p: PlayerName): Summary[] => all.filter((s) => s.player === p)
+  const lines: string[] = []
+  const P = (s: string): void => { lines.push(s) }
+  P(`The new core (04), seeds ${lo}-${hi}, demands x${goals}, ${secs.toFixed(1)} s on ${jobs} process(es)`)
+  P(`Demands: ${ROUNDS.map((r) => `${r.name} ${r.guests} by +${r.days}d`).join(', ')}`)
+  P('')
+  const row = (label: string, f: (xs: Summary[]) => string): void => P(label.padEnd(44) + PLAYERS.map((p) => f(by(p)).padEnd(16)).join(''))
+  P(''.padEnd(44) + PLAYERS.map((p) => p.padEnd(16)).join(''))
+  ROUNDS.forEach((r, i) => row(`first deadline met: ${r.name}`, (xs) => pct(xs.filter((x) => x.firstDeadline[i]).length, xs.length)))
+  row('first deadlines met, all rounds', (xs) => pct(xs.reduce((n, x) => n + x.firstDeadline.filter(Boolean).length, 0), xs.length * ROUNDS.length))
+  row('rounds missed a game (no first deadline)', (xs) => mean(xs.map((x) => x.missed)).toFixed(2))
+  row('build phases stuck (demand unmet, no click)', (xs) => pct(xs.reduce((n, x) => n + x.stuck, 0), xs.reduce((n, x) => n + x.phases, 0)))
+  row('  of which no pen fits anywhere', (xs) => pct(xs.reduce((n, x) => n + x.noFit, 0), xs.reduce((n, x) => n + x.phases, 0)))
+  row('pens at three stars, at the end', (xs) => pct(xs.reduce((n, x) => n + x.threeStar, 0), xs.reduce((n, x) => n + x.pens, 0)))
+  row('pens at the end (mean)', (xs) => mean(xs.map((x) => x.pens)).toFixed(1))
+  row('guests a day at the end (mean)', (xs) => mean(xs.map((x) => x.guests)).toFixed(0))
+  row('clicks (mean) / moves / sells', (xs) => `${mean(xs.map((x) => x.clicks)).toFixed(0)} / ${mean(xs.map((x) => x.moves)).toFixed(1)} / ${mean(xs.map((x) => x.sells)).toFixed(1)}`)
+  row('days played (mean)', (xs) => mean(xs.map((x) => x.days)).toFixed(1))
+  row('breakouts a game / bill $M', (xs) => `${mean(xs.map((x) => x.breakouts)).toFixed(1)} / ${mean(xs.map((x) => x.billM)).toFixed(1)}`)
+  row('stations / armouries', (xs) => `${mean(xs.map((x) => x.stations)).toFixed(1)} / ${mean(xs.map((x) => x.armouries)).toFixed(1)}`)
+  row('clicks the rules refused (player bugs)', (xs) => String(xs.reduce((n, x) => n + x.refused, 0)))
+  console.log(lines.join('\n'))
+  const json = arg('json', '')
+  if (json) writeFileSync(json, JSON.stringify(all))
+}

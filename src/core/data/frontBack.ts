@@ -1,0 +1,189 @@
+/**
+ * Every number of the builder's new core, docs/design/04-builder-core.md ("front and back"). The
+ * rules live in src/core/frontback; nothing there carries a number of its own.
+ *
+ * Each value is tagged as 04 tags its numbers:
+ *   [04]     written in 04 (from the drafts' simulations), a starting value;
+ *   [draft]  taken from a draft's sim (round-2/drafts/A, D or E) where 04 gives none;
+ *   [guess]  nobody measured it;
+ *   [tuned]  changed by the core lane's 200-seed sweeps (docs/design/core-account.md says from what).
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { REGULATION } from './regulation.ts'
+
+/** The site is the present 30 by 20 grid (04 3.1). One cell on paper is 50 m, so 500 m is 10 cells. */
+export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const
+
+export type Tag = 'jurassic' | 'cretaceous' | 'large' | 'small' | 'hunter' | 'grazer'
+
+export interface FbSpecies {
+  /** Side of the square pen, 3 to 5 (04 3.1). [04] */
+  readonly side: 3 | 4 | 5
+  /** $M for the animal; a pen sells for half (04 3.9). [draft D] */
+  readonly priceM: number
+  /** Guests a day the animal draws at three stars, first of its kind (04 3.7). [draft D] */
+  readonly crowd: number
+  /** Chance a day it breaks out behind wire, fed. [draft D] */
+  readonly menace: number
+  /** Lane steps from a keeper yard (04 3.4): 14 plant-eaters, 10 small hunters, 6 the tyrannosaur. [04] */
+  readonly reach: number
+  /** s.9 and s.11 of the Act apply to it. */
+  readonly large: boolean
+  /** A period, a size, a temper: scenes are three species sharing one (04 3.6). [guess] */
+  readonly tags: readonly Tag[]
+  /** The round it is first offered in (04 5). */
+  readonly round: number
+}
+
+export const FB_SPECIES: Readonly<Record<SpeciesId, FbSpecies>> = {
+  gallimimus: { side: 3, priceM: 6, crowd: 120, menace: 0.01, reach: 14, large: false, tags: ['cretaceous', 'small', 'grazer'], round: 0 },
+  stegosaurus: { side: 4, priceM: 8, crowd: 150, menace: 0.01, reach: 14, large: false, tags: ['jurassic', 'large', 'grazer'], round: 0 },
+  triceratops: { side: 4, priceM: 10, crowd: 170, menace: 0.015, reach: 14, large: false, tags: ['cretaceous', 'large', 'grazer'], round: 0 },
+  diplodocus: { side: 5, priceM: 16, crowd: 280, menace: 0.005, reach: 14, large: false, tags: ['jurassic', 'large', 'grazer'], round: 1 },
+  dilophosaurus: { side: 3, priceM: 10, crowd: 190, menace: 0.04, reach: 10, large: false, tags: ['jurassic', 'small', 'hunter'], round: 2 },
+  velociraptor: { side: 3, priceM: 14, crowd: 240, menace: 0.06, reach: 10, large: false, tags: ['cretaceous', 'small', 'hunter'], round: 2 },
+  tyrannosaurus: { side: 5, priceM: 30, crowd: 420, menace: 0.05, reach: 6, large: true, tags: ['cretaceous', 'large', 'hunter'], round: 4 },
+}
+
+export const TAG_NAMES: Readonly<Record<Tag, string>> = {
+  jurassic: 'Jurassic',
+  cretaceous: 'Cretaceous',
+  large: 'Giants',
+  small: 'Small fry',
+  hunter: 'Hunters',
+  grazer: 'Grazers',
+}
+
+export type FenceKind = 'wire' | 'electric' | 'moat'
+export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; risk: number; view: number }>> = {
+  /** [draft E] prices and risk; the moat's view cut ("a moat costs appeal") [draft E]. */
+  wire: { priceM: 0, risk: 1, view: 1 },
+  electric: { priceM: 3, risk: 0.5, view: 1 },
+  moat: { priceM: 6, risk: 0.25, view: 0.9 },
+}
+
+/** 04 3.7: 0, 40, 70 or 100 percent by stars. [04] */
+export const STAR_SHARE = [0, 0.4, 0.7, 1] as const
+/** 04 3.7: 100, 50 or 25 percent for the first, second and later pen of a species. [04] */
+export const NOVELTY = [1, 0.5, 0.25] as const
+/** 04 3.7: a quarter more for each scene the pen is in. [04] */
+export const SCENE_BONUS = 0.25
+
+export const STARS = {
+  /** 04 3.5: no works within 2 cells of the viewing spot. [04] */
+  unspoiltCells: 2,
+  /** 04 3.6: the three viewing spots of a scene lie within 3 cells of each other. [04] */
+  sceneCells: 3,
+  /** 04 3.4: an unkept animal breaks out twice as often. [04] */
+  unkeptRisk: 2,
+} as const
+
+/** What laying one cell costs, $M (04 3.2: priced in the hand). [draft E] */
+export const LAY = {
+  path: { open: 0.2, forest: 0.4, water: 1 },
+  lane: { open: 0.1, forest: 0.2, water: 1 },
+  /** One network passing under the other. [draft E] */
+  underpass: 1,
+} as const
+
+export type BuildingKind = 'visitorCenter' | 'lab' | 'yard' | 'station' | 'control' | 'shelter'
+export const FB_BUILDING: Readonly<Record<BuildingKind, { priceM: number; upkeepM: number; works: boolean; round: number }>> = {
+  visitorCenter: { priceM: 0, upkeepM: 0, works: false, round: 0 },
+  /** 04 3.4: the lab is the first yard. */
+  lab: { priceM: 0, upkeepM: 0, works: true, round: 0 },
+  yard: { priceM: 6, upkeepM: 0.4, works: true, round: 1 },
+  station: { priceM: 8, upkeepM: 0.4, works: true, round: 3 },
+  control: { priceM: 4, upkeepM: 0, works: true, round: 3 },
+  /** s.14's staff shelter is not one of 04 3.5's works: it spoils no view. */
+  shelter: { priceM: 6, upkeepM: 0, works: false, round: 3 },
+}
+/** Buildings are 2 by 2 with one door at the middle of the side they face. [draft E] */
+export const BUILDING_SIDE = 2
+
+export const MOVE = {
+  /** 04 3.9: anything moves for $1M. [04] */
+  priceM: 1,
+  /** 04 3.9: a pen sells for half its animal's price. [04] */
+  sellShare: 0.5,
+} as const
+
+/** s.11: certifying a station as an armoury, and each heavy weapon. [draft E] */
+export const ARMOURY = { certifyM: 8, weaponM: 1, upkeepM: 0.4, weaponsPerLargePredator: 3 } as const
+
+export const DAY = {
+  /** $M a guest pays in a day (04 3.7: each guest pays the same). [draft D] */
+  ticketM: 0.012,
+  /** 04 3.10: a breakout's bill, $M, by the steps the nearest station's team walks. [draft E] */
+  billBaseM: 1,
+  billPerStepM: 0.15,
+  billMaxM: 6,
+  /** Steps when no team can reach the pen at all. [draft E] */
+  unreachableSteps: 40,
+  /** s.4's cheap way: the control room within this many cells halves a pen's breakouts. [04] */
+  controlWatchCells: 5,
+  controlWatchRisk: 0.5,
+} as const
+
+/** The Dinosaur Parks Act (04 6). Measured in a straight line on the plan. */
+export const ACT = {
+  /** s.7 and s.14: 500 m on the plan. */
+  radiusCells: REGULATION.radiusCells,
+} as const
+
+export type SectionId = 's4' | 's7' | 's9' | 's11' | 's14'
+/**
+ * The sections as written (04 6). Where s.7 is shown to a player, the owner's sentence is its text
+ * (brief for the core lane, 2026-12-18), taken from regulation.ts and never reworded here.
+ */
+export const SECTIONS: Readonly<Record<SectionId, { round: number; text: string }>> = {
+  s4: { round: 3, text: 'A park open to the public is operated from a control room on the site.' },
+  // Owner's wording, 2026-12-16, kept verbatim through REGULATION.sentence: s.7 is shown as his sentence.
+  s7: { round: 3, text: REGULATION.sentence },
+  s9: { round: 4, text: 'A large predator is kept behind an electric fence or a moat.' },
+  s11: { round: 4, text: 'Three heavy weapons per large predator, held in a certified armoury.' },
+  s14: { round: 3, text: 'One staff shelter with a helicopter pad, no nearer than 500 m to the control room.' },
+}
+
+export interface FbRound {
+  readonly name: string
+  /** 04 5: who asks. */
+  readonly party: string
+  /** 04 5: the one new thing. */
+  readonly adds: string
+  /** $M paid when the round opens. [draft E, tuned] */
+  readonly grantM: number
+  /** Guests a day the party asks for. [tuned] */
+  readonly guests: number
+  /** Days the round lasts; its deadline is the day it opens plus these. [tuned] */
+  readonly days: number
+  /** The parcel: columns 0 to maxX are open ground once the round opens. [guess] */
+  readonly maxX: number
+}
+
+export const ROUNDS: readonly FbRound[] = [
+  { name: 'Seed', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 30, guests: 160, days: 2, maxX: 11 },
+  { name: 'Series A', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 45, guests: 520, days: 3, maxX: 15 },
+  { name: 'Series B', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 55, guests: 1000, days: 3, maxX: 19 },
+  { name: 'The licence', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 50, guests: 1200, days: 3, maxX: 22 },
+  { name: 'The headline', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 70, guests: 1700, days: 3, maxX: 25 },
+  { name: 'IPO', party: 'The underwriters', adds: 'The largest parcel', grantM: 70, guests: 2300, days: 4, maxX: 29 },
+]
+
+/** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
+export const BRIDGE = { days: 2, loanM: 10, nextGrantShare: 0.8, secondMissGrantShare: 0.5 } as const
+
+/** Where the game stands the visitor center and the lab before the seed round. [guess] */
+export const START = { visitorCenterColumn: 4, labOffset: 3 } as const
+
+/**
+ * Default names for animals (04 10: "every animal has a name on its gate sign, one click to
+ * change"). None is a member of the detail (src/core/data/risk.ts ROSTER).
+ */
+export const ANIMAL_NAMES: readonly string[] = [
+  'Pebble', 'Clover', 'Bramble', 'Juniper', 'Moss', 'Tansy', 'Rook', 'Sorrel', 'Fennel', 'Basil',
+  'Hazel', 'Quill', 'Nettle', 'Pippin', 'Wren', 'Saffron', 'Tumble', 'Marrow', 'Thistle', 'Copper',
+  'Biscuit', 'Fig', 'Puddle', 'Sprout', 'Ember', 'Gravel', 'Olive', 'Plum', 'Rusty', 'Sage',
+]
+
+/** Longest name the sign takes. [guess] */
+export const NAME_MAX = 16
