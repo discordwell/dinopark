@@ -27,6 +27,7 @@ import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber } from './parkPlan.ts'
 import { breachScenery, breachView, manRoute, routeLeg, routeWay, strongpointDoor, tornRails } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
+import { keycapLine } from './keycaps.ts'
 import { IDLE_UI } from './screen.ts'
 
 const LIVE = true
@@ -68,15 +69,15 @@ describe('the breach view', () => {
     expect(tornRails([far], level, park).some((e) => e.variant === NIGHT_RAIL.torn)).toBe(false)
   })
 
-  test('the camera is at the player\'s eye; the HUD counts rounds, flares and relays; it is night', () => {
+  test('the camera is at the player\'s eye; the HUD counts rounds, flares and the door\'s jobs; it is night', () => {
     const v = breachView(act, [])
     expect(v.camera.at).toEqual({ x: act.breach.player.at.x, y: PLAYER.eyeHeight, z: act.breach.player.at.z })
-    expect(v.hud).toMatchObject({ rounds: 12, flares: 1, relaysOn: 0, relaysTotal: 1, headlineNear: false })
-    // Round ten (gameplay's 09:10Z): the counts are the errands the way out needs (doorRelays), the lead not among them, as on the board.
+    expect(v.hud).toMatchObject({ rounds: 12, flares: 1, headlineNear: false })
+    // Round ten (gameplay's 09:10Z): the jobs are the errands the way out needs (doorRelays), the lead not among them;
+    // round fifteen: counted on the shelter door's sockets, not in words.
     const two = { ...level, relays: [level.relays[0]!, { ...level.relays[0]!, id: 1 as typeof level.relays[0]['id'] }], doorRelays: [1 as typeof level.relays[0]['id']] }
     const counted = breachView(withBreach({ relaysOn: [true, false] }, two), []).hud
-    expect([counted.relaysOn, counted.relaysTotal]).toEqual([0, 1])
-    expect(counted.objective).toContain('0 of 1')
+    expect(counted.jobs).toMatchObject({ sockets: 1, jobs: [{ done: false }] })
     expect(v.lighting).toBe('breachNight')
     for (const e of v.entities) expect(isAssetName(e.asset)).toBe(true)
   })
@@ -111,12 +112,6 @@ describe('the breach HUD', () => {
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 
-  test('R5, r66: the roll call is on screen at the bunker door and gone across the park', () => {
-    const door = at(6, 10)
-    const player = (p: { x: number; z: number }) => ({ ...act.breach.player, at: p })
-    expect(breachView(withBreach({ phase: 'crossing', player: player(door) }), []).hud.rollCall).toEqual(level.rollCall)
-    expect(breachView(withBreach({ phase: 'crossing', player: player(at(12, 10)) }), []).hud.rollCall).toBeNull()
-  })
 
   test('r77: at a dead relay the prompt asks to hold use, and counts the hold to 10 seconds', () => {
     const relay = at(12, 10)
@@ -131,7 +126,9 @@ describe('the breach HUD', () => {
   test('R35, R87: the hold at a relay is a share that fills on its box and on the bar, and the one instruction is two words until the hold starts', () => {
     const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })
     expect(breachView(near, []).hud.hold).toBeNull()
-    expect(helpLine(near, IDLE_UI)).toBe('Hold E')
+    // Round fifteen (05 section 6): with keys, an E keycap on the lever and no words.
+    expect(keycapLine(near)).toBe('Hold E')
+    expect(helpLine(near, IDLE_UI)).toBe('')
     expect(helpLine(near, IDLE_UI, 'touch')).toBe('Hold Use')
     // Edited by the gameplay lane, 2026-12-18 (look's ask of 07:48Z): while held, the relay's share is also the bar.
     const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: HOLDS.relaySeconds / 4 }, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds / 4 : 0)) })
@@ -149,9 +146,9 @@ describe('the breach HUD', () => {
     const tick = (s: number) => tickOf(Math.round(s * 30))
     const map = { raisedSeconds: 0, circle: null, notes: [] }
     const at = (s: number, heldOnce: boolean) =>
-      helpLine(withBreach({ phase: 'crossing', tick: tick(s), map: heldOnce ? { ...map, heldOnce: true } : map, relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } }), IDLE_UI)
+      keycapLine(withBreach({ phase: 'crossing', tick: tick(s), map: heldOnce ? { ...map, heldOnce: true } : map, relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at3, walkedMetres: 40 } }))
     expect(at(BREACH_HUD.mapHintSeconds - 1, false)).toBe('')
-    expect(at(BREACH_HUD.mapHintSeconds + 1, false)).toBe('Hold M for the map')
+    expect(at(BREACH_HUD.mapHintSeconds + 1, false)).toBe('Hold M')
     expect(at(BREACH_HUD.mapHintSeconds + BREACH_HUD.mapHintShowSeconds + 1, false)).toBe('')
     expect(at(BREACH_HUD.mapHintSeconds + 1, true)).toBe('')
     expect(at(BREACH_HUD.mapHintSeconds * 5, true)).toBe('')

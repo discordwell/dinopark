@@ -559,18 +559,6 @@ const DIGITS: readonly (readonly (readonly [number, number])[])[][] = [
   [[[0.9, 0.4], [0.3, 0.52], [0, 0.25], [0.4, 0], [0.95, 0.15], [0.8, 0.6], [0.25, 1]]],
 ]
 
-/** The number `n` in the hand's strokes, `h` tall, its top left at `x, y` (added to the open path). */
-function digit(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, h: number): void {
-  const w = h * DIGIT_WIDTH
-  const text = String(n)
-  text.split('').forEach((d, i) => {
-    const left = x - (text.length - 1 - i) * w * 1.25
-    for (const stroke of DIGITS[Number(d)] ?? []) {
-      stroke.forEach(([u, v], k) => (k === 0 ? ctx.moveTo(left + u * w, y + v * h) : ctx.lineTo(left + u * w, y + v * h)))
-    }
-  })
-}
-
 /**
  * Round fourteen: the name of the pen whose gate you stand at (its gate's number at night; MAP_FACE.penNearCells),
  * written under you on the paper at `x, y` (your arrow `length` long), in the line's ink on a paper halo, over

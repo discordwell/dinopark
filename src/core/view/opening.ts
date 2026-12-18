@@ -11,10 +11,10 @@ import { assetSpec, type AssetName, type ClipName } from '../../contract/asset-n
 import type { BreachState, OpeningState, SceneAnimal } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { CameraView, EntityView, FirstPersonView, HudView, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
+import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, mapReadyAt, mapTakeable, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { BITE_STAGE, HANDS, MAP_FACE } from '../data/look.ts'
+import { BITE_STAGE, HANDS, KEYCAP_AT, MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -370,7 +370,7 @@ function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFo
  * stay in the view, since the screen shows them once, when the claw takes its man (R80, hud.ts).
  */
 function quietHud(hud: HudView): HudView {
-  return { ...hud, objective: '', prompt: null, headlineNear: false, crosshair: false, rollCall: null, caption: null }
+  return { ...hud, prompt: null, headlineNear: false, crosshair: false, caption: null }
 }
 
 /**
@@ -434,6 +434,31 @@ function tunnelFrom(level: BreachLevel, b: BreachState): string {
   if (ahead > 0.7) return 'The tunnel is ahead'
   const side = d.x * -look.z + d.z * look.x
   return side > 0 ? 'The tunnel is to your right' : 'The tunnel is to your left'
+}
+
+/**
+ * Round fifteen (05 section 6, "every key prompt becomes a keycap on what it works"): the opening's instruction as
+ * keycaps, where and when openingLine said it in words: Shift and W at the tunnel's mouth while chased and not
+ * running, E on the door's wheel at the door, E on the map once it can be taken.
+ */
+export function openingKeycaps(act: BreachAct): Keycap[] {
+  const { breach: b, level } = act
+  const o = b.opening
+  if (o === null) return []
+  switch (o.beat) {
+    case 'dome':
+    case 'tunnel': {
+      const chased = o.raptor !== null || (o.deaths > 0 && o.sinceCut >= GRAB_AT)
+      if (!chased || b.player.stance === 'sprint') return []
+      return [{ keys: ['Shift', 'W'], at: at(level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres }, KEYCAP_AT.tunnel), hold: true }]
+    }
+    case 'door':
+      return [{ keys: ['E'], at: at(level, { u: 0, v: 0 }, KEYCAP_AT.doorWheel), hold: true }]
+    case 'outside':
+      return []
+    case 'map':
+      return mapTakeable(level, o, b.player.at) && !biting(o) ? [{ keys: ['E'], at: at(level, OPENING_PLAN.map, KEYCAP_AT.map) }] : []
+  }
 }
 
 /**

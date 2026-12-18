@@ -20,9 +20,10 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BRASS, BREACH_HUD, NIGHT_PRINT, RELAY_LOOK } from '../../core/data/look.ts'
+import { BRASS, BREACH_HUD, KEYCAP, NIGHT_PRINT, RELAY_LOOK } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { createSockets } from './sockets.ts'
+import { keycapSvg, onFrame } from './keycaps.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -45,6 +46,9 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
 .fp-hud .door{position:absolute;top:16px;right:16px}
 .fp-hud .door svg{display:block}
+/* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
+.fp-hud .keys{position:absolute;inset:0}
+.fp-hud .keys svg{position:absolute;display:block;transform:translate(-50%,-50%)}
 .fp-hud .ammo{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px}
 /* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
@@ -92,13 +96,14 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="door" hidden></div>
     <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
+    <div class="keys"></div>
     <div class="hold" hidden><i></i></div>
     <div class="choose" hidden></div>`
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     dying: q('.dying'), wake: q('.wake'), near: q('.near'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
-    corner: q('.corner'), door: q('.door'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -147,6 +152,22 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.faces, hud.detail.length > 0)
       set(el.faces, hud.detail.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
 
+      // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
+      set(el.keys, (view.keycaps ?? []).map((cap) => {
+        const pic = keycapSvg(cap)
+        const w = root.clientWidth
+        const h = root.clientHeight
+        const edge = KEYCAP.edge * px
+        const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
+        let [x, y] = [w / 2, h - KEYCAP.above * px]
+        if (cap.at) {
+          const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
+          // Out of the frame (or behind): at the edge on its side.
+          x = f.ahead ? Math.min(w - halfW, Math.max(halfW, f.u * w)) : f.u >= 0.5 ? w - halfW : halfW
+          y = f.ahead ? Math.min(h - halfH, Math.max(halfH, f.v * h)) : h / 2
+        }
+        return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
+      }).join(''))
       // Round fifteen (05): the brass row, in print pixels, up while armed; a dry trigger rings its empty places red.
       const brass = brassRow(hud.rounds, hud.roundsMax, now.dry)
       show(el.ammo, brass !== null || hud.flares > 0)

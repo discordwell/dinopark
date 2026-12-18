@@ -130,6 +130,13 @@ export interface MapMarker {
   readonly shape?: PlaceShape
 }
 
+/** Round fifteen (05 section 6): one keycap of FirstPersonView.keycaps. `hold`: the key is held, not pressed once. */
+export interface Keycap {
+  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift' | 'F')[]
+  readonly at: Vec3 | null
+  readonly hold?: true
+}
+
 /**
  * Round fifteen (05 section 2): the shape a job's place is drawn with, on the map in blue and in the shelter door's
  * socket once pulled: the animal's outline at a pen, a station's sign, the lab's flask, a yard's gate, or (today's
@@ -221,9 +228,6 @@ export interface HudView {
   readonly roundsMax: number
   readonly flares: number
   readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly state: 'withYou' | 'waiting' | 'dead' | 'culled' | 'injured' }[]
-  readonly relaysOn: number
-  readonly relaysTotal: number
-  readonly objective: string
   readonly prompt: Prompt | null
   /** How far a hold at a relay or a gate has gone, 0 to 1, or null when nothing is held. */
   readonly hold: number | null
@@ -234,8 +238,6 @@ export interface HudView {
   readonly crosshair: boolean
   /** The breach map from the moment it is picked up (R42, R56), drawn on the held map's face; null before. */
   readonly map: MapView | null
-  /** Lines of the radio roll call while it is on screen (R5). */
-  readonly rollCall: readonly string[] | null
   /** A full-screen caption: "Saved", "Reloading at the north station". */
   readonly caption: string | null
   readonly reloads: number
@@ -308,6 +310,12 @@ export interface FirstPersonView {
    * or the strongpoint. Absent in the opening.
    */
   readonly wakeAt?: Vec3
+  /**
+   * Round fifteen (05 section 6): every key prompt as a keycap on what it works: `at`, where it stands in the world
+   * (the door's wheel, the map, the tunnel's mouth, a lever, a gate), or null for one held in the frame (M for the map,
+   * F for the flare). The keys of a keycap are pressed together.
+   */
+  readonly keycaps?: readonly Keycap[]
   /**
    * Round fifteen (05 sections 3 and 7.6): a red lamp over a job's box for each pack in earshot, before it is pulled
    * (src/core/view/jobs.ts), each where it hangs in the world.

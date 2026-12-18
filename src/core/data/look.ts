@@ -318,6 +318,16 @@ export const BRASS = {
 export const JOB_PLACE = { nearCells: 1.5 } as const
 
 /**
+ * Round fifteen (05 section 6): where a keycap stands on what it works, metres above the ground: the tunnel's mouth at
+ * eye height, the bunker door's wheel, the map where it lies, a relay's lever over its box's top, a pen's gate. In the
+ * frame (src/game/fp/keycaps.ts) each key is `key` print pixels square (Shift `shift` wide), `gap` apart, a held key
+ * with a bar under it; one with no place in the world stands `above` print rows over the frame's bottom; one out of
+ * the frame stands at its edge, `edge` print pixels in, on the side it lies.
+ */
+export const KEYCAP_AT = { tunnel: 1.6, doorWheel: 1.25, map: 1.0, lever: 1.5, gate: 1.4 } as const
+export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85 } as const
+
+/**
  * Round fifteen (05 sections 3 and 7.6): before a job is pulled its box shows a red lamp for each pack in earshot
  * (`earshotMetres`, 05's 48 m), counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot)
  * until gameplay's rule gives its own count. The lamps stand in a column over the box's top, the first `above` metres

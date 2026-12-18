@@ -21,6 +21,7 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { jobLampsOf, jobShapeOf, jobsOf, racksOf } from './jobs.ts'
+import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
@@ -695,24 +696,6 @@ function detailRows(act: BreachAct): HudView['detail'] {
       : level.detail.injured.includes(d.id) ? 'injured'
       : 'withYou',
   }))
-}
-
-function objectiveOf(act: BreachAct, relaysOn: number, total: number): string {
-  const { breach: b, level } = act
-  switch (b.phase) {
-    case 'bunker':
-      return 'Get to the bunker door.'
-    case 'crossing':
-      return relaysOn < total
-        ? `Restore the relays (${relaysOn} of ${total} on), then reach the strongpoint.`
-        : 'Every relay is on: the strongpoint door is open. Get there.'
-    case 'atStrongpoint':
-      return level.ending.containOffered ? 'Choose: contain the park or escape by helicopter.' : 'Escape by helicopter.'
-    case 'contain':
-      return `Contain it: back to the ${SPECIES[level.headline.species].name} pen, throw a flare in, hold the gate.`
-    case 'ended':
-      return 'It is over.'
-  }
 }
 
 /** How long the hold in hand takes in all: its relay's hold, or the headline gate's. */
@@ -1405,12 +1388,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
-  // Round ten (gameplay's 09:10Z, R114): the HUD's counts are the errands the way out needs, as the board and the map number them; the silent lead is none of them.
+  // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs; the silent lead is none of them.
   const errands = doorRelaysOf(level)
-  const relaysOn = errands.filter((id) => b.relaysOn[id] ?? false).length
-  const doorCentre = centreOf(level.door, m)
-  const atDoor = b.phase === 'crossing' && Math.hypot(doorCentre.x - b.player.at.x, doorCentre.z - b.player.at.z) <= m
-  const rollCallEvent = happened.find((e) => e.kind === 'rollCall')
   // R80: the animal whose hit killed you, by the key it is drawn under.
   const fatal = happened.findLast((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
   const killedBy = fatal?.kind === 'hit' ? (fatal.by === 'headline' ? 'headline' : `actor:${fatal.by}`) : undefined
@@ -1421,9 +1400,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     roundsMax: b.armed ? AMMO.stationRounds : 0,
     flares: b.flares,
     detail: detailRows(act),
-    relaysOn,
-    relaysTotal: errands.length,
-    objective: objectiveOf(act, relaysOn, errands.length),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
@@ -1432,7 +1408,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),
-    rollCall: rollCallEvent?.kind === 'rollCall' ? rollCallEvent.lines : atDoor ? level.rollCall : null,
     caption: captionOf(act, happened),
     reloads: b.reloads,
     // Round fifteen (05 section 2): the shelter's door and its sockets.
@@ -1458,6 +1433,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }),
     // Round fifteen (05): red lamps over a job for the packs in its earshot; a lit station's rack through its glass.
     jobLamps: jobLampsOf(act),
+    keycaps: keycapsOf(act),
     racks: racksOf(act),
     ...(killedBy === undefined ? {} : { killedBy }),
     ...(intercept === null ? {} : { intercept }),

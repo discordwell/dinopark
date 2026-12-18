@@ -10,6 +10,7 @@ import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { scriptedInput } from '../scripted/run.ts'
 import { helpLine } from './help.ts'
+import { keycapLine } from './keycaps.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -129,7 +130,7 @@ describe('the hold at a relay, from every side', () => {
         if (blocks.some((c) => signedDistance(c.shape, at).distance < PLAYER.radius)) continue
         spots++
         const b = { ...door.breach, phase: 'crossing' as const, opening: null, player: { ...door.breach.player, at, walkedMetres: 100 } }
-        expect(helpLine({ ...door, breach: b }, IDLE_UI), `relay ${relay.id} from ${(k * 360) / 16} degrees`).toBe('Hold E')
+        expect(keycapLine({ ...door, breach: b }), `relay ${relay.id} from ${(k * 360) / 16} degrees`).toBe('Hold E')
       }
     expect(spots).toBeGreaterThan(level.relays.length * 12)
   })
@@ -170,7 +171,7 @@ describe('a relay and a station answer from all four sides, as a person meets th
         // A face with something in the way of a straight walk (a fence, the site's edge) is met from elsewhere.
         if (![2, 3, 4, 5, 6].every((d) => free({ x: r.box.x + out.x * d, z: r.box.z + out.z * d }))) continue
         faces++
-        expect(walkAt(door, at, r.box, 6, (s) => helpLine(s, IDLE_UI) === 'Hold E'), `${name} relay ${r.id} from its ${['front', 'left', 'back', 'right'][[0, Math.PI / 2, Math.PI, -Math.PI / 2].indexOf(turn)]}`).toBe(true)
+        expect(walkAt(door, at, r.box, 6, (s) => keycapLine(s) === 'Hold E'), `${name} relay ${r.id} from its ${['front', 'left', 'back', 'right'][[0, Math.PI / 2, Math.PI, -Math.PI / 2].indexOf(turn)]}`).toBe(true)
       }
     }
     expect(faces).toBeGreaterThan(level.relays.length * 2)
