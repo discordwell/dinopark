@@ -17,13 +17,13 @@ function scaleAt({ gauge, max }: Mount, h: number, height: number) {
   return Math.max(1, Math.min(max, (gauge * h * 900) / height))
 }
 
-export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene = false) {
+export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene = false, tilted = false) {
   const p = mesh.geometry.getAttribute('position')
   const feet: number[] = []
   for (let i = 0; i < supports; i++) if (Math.abs(p.getY(i)) < 0.001) feet.push(i)
   const mount: Mount = {
-    halfWidth,
-    top: scene ? 13.85 : 3.45,
+    halfWidth: tilted ? halfWidth + .65 : halfWidth,
+    top: scene ? 13.85 : tilted ? 5 : 3.45,
     bottom: scene ? 6.9 : 0,
     gauge: scene ? 0.019 : 0.026,
     max: scene ? 3.9 : 4.65,
@@ -43,6 +43,10 @@ export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene
       world.extractRotation(camera.matrixWorld).setPosition(base)
       world.multiply(offset.makeTranslation(0, mount.lift * scale, 15 + 3 * scale))
       world.multiply(offset.makeScale(scale, scale, 1))
+      if (tilted) {
+        world.multiply(offset.makeTranslation(0, .76, 0))
+        world.multiply(offset.makeRotationZ(-.18))
+      }
     })
     // The true bounds don't contain the enlarged face at a screen edge.
     face.frustumCulled = false

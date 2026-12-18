@@ -6,6 +6,7 @@ import { residentOrder } from './exhibits.ts'
 import { readGate } from './signs.ts'
 import {
   gateSign,
+  brokenSign,
   handPreview,
   lookStock,
   sceneBanner,
@@ -169,5 +170,27 @@ it('prints six different impressions even with the inks covered', () => {
   ]) {
     expect(svg).toContain('aria-hidden="true"')
     expect(svg).not.toMatch(/<(text|image|style|use)|\bid=|href|url\(|font/i)
+  }
+})
+
+it('hangs only what the round asks for, even after losing every star', () => {
+  const name = '????????'
+  for (const species of residentOrder) {
+    const plain = gateSign(species, name, 1, false)
+    expect(gateSign(species, name, 1)).toBe(gateSign(species, name, 1, true))
+    const bare = make('prop.sign.gate', plain)
+    const bowl = make('prop.sign.gate', gateSign(species, name, 1))
+    expect(cost(bare.root).faces).toBeLessThan(cost(bowl.root).faces)
+    bare.dispose()
+    bowl.dispose()
+    for (const [need, lack] of (['path', 'bowl', 'eye', null] as const).entries()) {
+      const v = brokenSign(species, name, lack)
+      expect(Number.isSafeInteger(v)).toBe(true)
+      expect(readGate(v)).toEqual({ animal: species, name, stars: 0, need, pennant: lack !== null })
+      const board = make('prop.sign.gate', v)
+      board.setPose('earn', 0.12)
+      expect(cost(board.root).calls).toBe(1)
+      board.dispose()
+    }
   }
 })
