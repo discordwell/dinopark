@@ -168,12 +168,13 @@ export function draftOf(park: FbPark): Draft {
 }
 
 /**
- * A new park on the site `mapSeed` draws (the same site as the game's, src/core/park/site.ts),
+ * A new park on the site `mapSeed` draws (the same site as the game's, src/core/park/site.ts), or
+ * on a hand-made `site` (a reference park, a test),
  * with the visitor center and the lab standing on the south edge, the path's root at the visitor
  * center's door and the lane's at the lab's, and the seed round open.
  */
-export function newFbPark(mapSeed: number): FbPark {
-  const terrain = generateTerrain(mapSeed)
+export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
+  const terrain = site ? site.slice() : generateTerrain(mapSeed)
   const kind = new Uint8Array(N)
   const owner = new Int16Array(N).fill(-1)
   const pathParent = new Int16Array(N).fill(-2)
