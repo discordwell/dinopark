@@ -13,6 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { BAND_05 } from '../src/core/data/frontBack.ts'
 import { bandOf, siteOf, type BandSite, type StepKind } from '../src/core/frontback/band.ts'
 import { cutOf, type CutPark } from '../src/core/frontback/cut.ts'
 import { playGame } from '../src/core/frontback/play.ts'
@@ -191,6 +192,31 @@ if (mode === 'port') {
     console.log(`  seed 1 jobs: ${b.jobs.map((j) => `${j.name} @${j.node}`).join(', ')}; lit cells ${site.lit.size}; stations ${cut.stations.map((s) => `${s.building === null ? 'cut' : 'built'}@${s.cell}`).join(' ')}`)
   }
   console.log(`\nsim.mjs's own table on these files: node ${S.run} --seeds ${SEEDS}`)
+} else if (mode === 'against') {
+  // 05 section 11 step 2's check: the job places, lit cells and names from the real hand-over against
+  // sim.mjs's on the same six parks dumped from the night as built (dump.ts, e.g. the oracle lane's parks-ipo).
+  const dir = new URL(`${opt('--dir', '')}/`, 'file:///')
+  const S = await sim(dir)
+  for (const name of NAMES) {
+    const cut = cutOf(PARK_OF[name]())
+    const site = siteOf(cut)
+    const file = JSON.parse(readFileSync(new URL(`${name}.json`, dir), 'utf8')) as ParkFile
+    const lit = new Set(file.graph.nodes.filter((n) => n.way === 'path' || n.way === 'both').map((n) => n.id))
+    const litDiff = [...cut.path].filter((c) => !lit.has(c)).length + [...lit].filter((c) => !site.lit.has(c)).length
+    const nameDiff = file.pens.filter((p) => cut.pens.find((q) => q.id === p.id)?.name !== p.name).length + Math.abs(file.pens.length - cut.pens.length)
+    let jobsEqual = 0, namesEqual = 0
+    const firstDiff: string[] = []
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const a = S.makeNight(S.load(name), seed).jobs.map((j) => `${j.name}@${j.node}`)
+      const b = bandOf(site, seed).jobs.map((j) => `${j.name}@${j.node}`)
+      if (same(a, b)) jobsEqual++
+      if (same(a.map((x) => x.split('@')[0]), b.map((x) => x.split('@')[0]))) namesEqual++
+      else if (!firstDiff.length) firstDiff.push(`seed ${seed}: sim ${a.join(', ')} | core ${b.join(', ')}`)
+    }
+    const fileStations = file.night.stations.filter((s) => typeof s.origin === 'object').map((s) => s.node).sort((x, y) => x - y)
+    console.log(`${name.padEnd(17)} lit cells ${cut.path.length} (differ ${litDiff}); pen names differ ${nameDiff}; built stations file ${fileStations.join(',')} cut ${cut.stations.filter((x) => x.building !== null).map((x) => x.cell).sort((x, y) => x - y).join(',')}; ` +
+      `jobs equal (places and names) on ${jobsEqual} of ${SEEDS} seeds, names on ${namesEqual}${firstDiff.length ? `\n    first: ${firstDiff[0]}` : ''}`)
+  }
 } else if (mode === 'order') {
   const n = Number(opt('--players', '60'))
   const players: PlayerName[] = ['follower', 'optimiser', 'careful']
@@ -214,6 +240,10 @@ if (mode === 'port') {
     const over = served.get('careful')!.map((c, i) => ({ seed: i + 1, by: c - served.get(other)![i]!, c: parts.get('careful')![i]!, o: parts.get(other)![i]! })).filter((x) => x.by > 0)
     // The band serves own + pull * (middle - own): a careful park is served more only where it owns more loose raptors or its walk is longer.
     const fromWalk = over.filter((x) => x.c.middle > x.o.middle && x.c.own <= x.o.own).length
-    console.log(`  careful over ${other}: ${over.length} of ${n} seeds, by ${dist(over.map((x) => x.by))}; ${fromWalk} of them by a longer walk alone`)
+    // What the band allows: the difference of the two amounts it aims at, own + pull * (middle - own).
+    const want = (x: { own: number; middle: number }): number => Math.round(x.own + BAND_05.pull * (x.middle - x.own))
+    const beyond = over.filter((x) => x.by > Math.max(0, want(x.c) - want(x.o)))
+    console.log(`  careful over ${other}: ${over.length} of ${n} seeds, by ${dist(over.map((x) => x.by))}; ${fromWalk} of them by a longer walk alone; ` +
+      `beyond the band's own amounts on ${beyond.length}${beyond.length ? ` (seeds ${beyond.map((x) => `${x.seed}: +${x.by} against +${want(x.c) - want(x.o)}`).join(', ')})` : ''}`)
   }
 }

@@ -4,6 +4,8 @@ import { act, type Action } from './actions.ts'
 import { cutOf, type CutPark } from './cut.ts'
 import { N, cellOf, isLane, isPath, newFbPark, type FbPark } from './park.ts'
 import { playGame } from './play.ts'
+import { bandOf, siteOf } from './band.ts'
+import { morningAfter } from './morning.ts'
 
 /**
  * A hand-made park on a flat site in the headline's round, with every row of 05 section 5 in it:
@@ -120,6 +122,28 @@ describe("the hand-over at the cut carries 05 section 5's rows", () => {
 
   it('is plain data a save can carry', () => {
     expect(JSON.parse(JSON.stringify(cut))).toEqual(cut)
+  })
+})
+
+describe("a pen's name from the day to the night and the morning (05 section 5; the owner: \"if players want to name their dinosaurs, we should let them do that\")", () => {
+  it('a pen renamed by day carries its name into the cut, onto its jobs, and back into the morning\'s park', () => {
+    const at = playGame(1, 'follower').park
+    // The pen of the band's first job at a pen (the jobs' places do not depend on the night's seed).
+    const pen = at.pens.find((p) => p.id === bandOf(siteOf(cutOf(at)), 1).jobs.find((j) => j.pen !== null)!.pen)!
+    const out = act({ ...at, attack: null }, { type: 'rename', id: pen.id, name: 'Clever' })
+    if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+    const renamed = { ...out.park, attack: at.attack }
+    const cut = cutOf(renamed)
+    expect(cut.pens.find((p) => p.id === pen.id)).toMatchObject({ name: 'Clever', named: true })
+    expect(cut.pens.filter((p) => p.id !== pen.id).every((p) => !p.named)).toBe(true)
+    // The band names a job at its pen by the pen's name (the board's lamp stands under it).
+    const site = siteOf(cut)
+    const jobs = bandOf(site, 1).jobs.filter((j) => j.pen === pen.id)
+    expect(jobs.length).toBeGreaterThan(0)
+    for (const j of jobs) expect(j.name.startsWith('Clever')).toBe(true)
+    const morning = morningAfter(renamed, { ending: 'escape', broken: [pen.id], fallen: [] })
+    expect(cutOf(morning).pens.find((p) => p.id === pen.id)).toMatchObject({ name: 'Clever', named: true, broken: true })
+    expect(JSON.parse(JSON.stringify(morning.pens)).find((p: { id: number }) => p.id === pen.id)).toMatchObject({ name: 'Clever', named: true })
   })
 })
 
