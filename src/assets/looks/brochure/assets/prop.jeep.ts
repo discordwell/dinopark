@@ -166,8 +166,7 @@ export default define('prop.jeep', (press) =>
           m.post(sea, 0, 0, 0, 0.197, 0.069, 0.208, 10)
           // Both reflectors still return light. The buckled lamp on the
           // right sits lower in the grille and throws the weaker pool.
-          if (stranded) m.surface = tile.lit
-          else if (wreck && s < 0) m.surface = tile.lit
+          if (wreck && (m.night || s < 0)) m.surface = tile.lit
           const dent = stranded && s > 0
           m.post(dent ? cream : wreck && s > 0 ? rubber : paper, 0, .045, dent ? .043 : 0,
             stranded ? .19 : .153, .042, stranded ? .177 : .133, 10)

@@ -166,10 +166,11 @@ function printShop(night: boolean) {
           // Only the pad's illuminated fascia travels with the far beam.
           // Keep real XY perspective and let every nearer surface cover it.
           if(paint.w==${tile.runwaySign}.) {
-            gl_Position.z=min(gl_Position.z,.99999*gl_Position.w);
             // The wide backing crosses the far plane before its lettering.
             // Recess it as the vertices flatten to keep the letters on top.
-            if(paint.r<.1) gl_Position.z+=.00065*gl_Position.w*smoothstep(20.,32.,gl_Position.w);
+            bool backing=paint.r<.1;
+            if(backing) gl_Position.z+=.00065*gl_Position.w*smoothstep(20.,32.,gl_Position.w);
+            gl_Position.z=min(gl_Position.z,(backing?.99999:.99998)*gl_Position.w);
           }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;

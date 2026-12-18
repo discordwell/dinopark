@@ -156,7 +156,7 @@ function doors(press: Press, open: boolean) {
       // Reflective latch stile. The pair frames a black opening or meets
       // in the centre behind the crossbar, even from the hinge side.
       m.surface = tile.cap
-      m.box(cream, -s * 2.49, 2.32, 0, .25, 4.36, .36)
+      m.box('#d3c283', -s * 2.49, 2.32, 0, .22, 4.36, .32)
       m.surface = tile.leaflet
       for (const y of [.3, 1.77, 4.32]) m.box(ink, x, y, 0, 2.63, .35, .39)
       m.surface = tile.cap
@@ -167,18 +167,22 @@ function doors(press: Press, open: boolean) {
         m.panel(cream, x, 1.55, side * .21, 2.59, .16)
       }
       m.surface = tile.leaflet
-      for (const u of [.29, 2.34]) m.panel(cream, -s * u, .64, .098, .088, .088)
-      // Heavy dogs part at the seam. One tooth has peeled out of its shoe.
+      if (!open) for (const u of [.29, 2.34]) m.panel(cream, -s * u, .64, .098, .088, .088)
+      // Heavy dogs part at the seam.
       m.box(ink, -s * 2.3, 1.69, .286, .65, .71, .16)
-      m.surface = open ? tile.enamelRed : tile.stop
-      m.box(red, -s * 2.31, 1.69, .414, .66, .28, .13)
+      m.surface = open ? tile.cap : tile.stop
+      m.box(open ? '#498c83' : red, -s * 2.31, 1.69, .414, .66, .28, .13)
       if (!open) {
         m.panel(red, x, 1.76, .49, 2.63, .22)
         m.panel(red, x, 1.76, -.23, 2.63, .22)
       }
       m.surface = tile.leaflet
-      m.panel(paper, -s * 2.1, 1.69, .49, .08, .22)
-      if (open) m.tri(paper, [-s * 2.62, 1.56, .45], [-s * 2.62, 1.79, .45], [-s * 2.9, 1.4, .27])
+      if (open) {
+        // A wing of pale tape on each swung dog points into the gap.
+        m.surface = tile.lit
+        for (const v of [-1,1])
+          m.tri(paper, [-s*2.59, 1.69, .49], [-s*2.15, 1.69+v*.23, .49], [-s*2.28, 1.69, .49])
+      } else m.panel(paper, -s * 2.1, 1.69, .49, .08, .22)
     }, 1, open ? s * (s < 0 ? .014 : .046) : 0)
   }
   return m.finish(false)
@@ -187,6 +191,14 @@ function doors(press: Press, open: boolean) {
 // Mud heaped up on the trailing edge of each three-toed print and the
 // lengthening scratches made by the claws as the foot slips on the paving.
 function tracks(m: Cut) {
+  // Worn lane stripes stop at the outside tips, along the actual 1.7 m
+  // collision gap. Even from across the walk a strip leads between leaves.
+  m.surface = tile.cap
+  for (const s of [-1, 1]) {
+    const x = s*.85
+    m.quad(cream, [x-.07,.031,-2.86], [x+.07,.031,-2.86], [x+.07,.031,2.96], [x-.07,.031,2.96])
+    m.quad(gold, [x-.17,.032,2.86], [x+.17,.032,2.86], [x+.17,.032,3], [x-.17,.032,3])
+  }
   for (const [x, z, yaw] of [[-.45, -1.54, -.23], [.27, .06, .12], [-.48, 1.79, -.26]] as const) {
     m.at([x, .034, z], yaw, () => {
       m.surface = tile.leaflet

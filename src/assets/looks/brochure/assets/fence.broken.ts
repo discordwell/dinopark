@@ -1,7 +1,7 @@
 import { eventPower } from '../fixtures.ts'
-import { define, Cut, cream, gold, ink, instance, paper, red, sea, tile, type V, footprint, warning } from '../kit.ts'
+import { define, Cut, cream, gold, ink, instance, paper, red, sea, tile, type V, footprint, warning, numberPlate } from '../kit.ts'
 
-export default define('fence.broken', (press) => {
+export default define('fence.broken', (press, variant) => {
   // Loose pens also place the unvaried bay. No hanging placard on
   // either night cut, and no upright crown on the collapsed pier.
   const loose = press.night
@@ -21,18 +21,18 @@ export default define('fence.broken', (press) => {
   m.beam(paper, [-3.62, loose ? 1.03 : 1.53, -.46], [-2.6, loose ? .38 : 2.31, 1.45], .42)
   if (!loose) m.box(red, -2.6, 2.31, 1.45, .54, .34, .54)
 
-  // Fold the rails in two planes. The bright shear faces and surviving
-  // pennants point down the exit path, always towards local +Z.
+  // Fold the rails out toward the walk on local +Z. The breaks
+  // on the short side fall to the turf around the bent steel.
+  const drops = loose ? [[.48, .95, 1.21], [.91, 1.78, 2.62]] : [[.66, .94, -.49], [.84, .56, 1.74]]
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
       const h = loose && s > 0 ? 1.14 + i * 1.21 : s > 0 ? 1 + i * 1.4 : 0.81 + 0.39 * i
-      const drop = loose ? (s > 0 ? [.91, 1.78, 2.62] : [.48, .95, 1.21])[i]! : s > 0 ? [0.84, 0.56, 1.74][i]! : [0.66, 0.94, -0.49][i]!
+      const drop = drops[s > 0 ? 1 : 0]![i]!
       const x = s * (1.17 + 0.37 * ((i + s + 1) % 3))
       const a: V = [s * 3.62, h, -0.32]
       const b: V = [s * 2.77, h - drop * 0.21, -0.05]
       const c: V = [x, h - drop, 1.18 + i * 0.27]
-      if (loose) m.surface = tile.leaflet
-      const color = loose ? (i === 2 ? gold : sea) : i === 2 ? gold : m.night ? '#759393' : sea
+      const color = i === 2 ? gold : sea
       for (const [p, q] of [[a, b], [b, c]] as const) {
         const up = ([x, y, z]: V): V => [x, y + 0.18, z]
         const back = ([x, y, z]: V): V => [x, y + 0.18, z - 0.17]
@@ -59,6 +59,13 @@ export default define('fence.broken', (press) => {
       m.panel(cream, 3.71, y, 0, .162, .128)
     }
 
+    // Lay the number against the wreckage away from the alarm.
+    // The number falls with this piece instead of dangling on a wire.
+    if (variant >= 100) m.at([-2.22, 1.29, .76], .07, () => {
+      m.box(ink, 0, 0, 0, 1.88, 1.44, .11)
+      for (const s of [-1, 1]) m.at([0,0,s*.063], s < 0 ? Math.PI : 0, () =>
+        numberPlate(m, variant, 1.66, 1.27))
+    }, 1, -.19, -.29)
     // A pair of cut wire ends curled down onto the turf.
     for (const x of [-1.1, 1.31]) {
       m.quad(paper, [x, .45, 1.37], [x + .06, .45, 1.37], [x + .26, .2, 1.61], [x + .19, .2, 1.61])

@@ -90,6 +90,7 @@ export const ASSETS = [
   { name: 'fence.electric', size: [8, 4.0, 2.54], pivot: 'span', clips: ['on', 'dead'], what: 'Tier-2 electric pen fence bay; dead in the breach until its relay is on.' },
   { name: 'fence.heavy', size: [8, 4.72, 1.8], pivot: 'span', clips: [], what: 'Tier-3 wall bay over a moat: the heavy containment bay.' },
   // Breach variant 1 for an isolated, unnumbered span on a loose pen.
+  // Breach 100 + pen number carries the fallen plate. Unnumbered 0 and 1 stay available.
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },

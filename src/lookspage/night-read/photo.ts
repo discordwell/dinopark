@@ -73,7 +73,7 @@ export function photograph({id, d, pool}: Exposure) {
     }
     case 'open': case 'closed': case 'break': case 'loose': case 'across':
       put('ground.path', 0, 11, '', 0, 0, .02).scale.x = 1/3
-      if (id === 'break' || id === 'loose') put('fence.broken', 0, 0, '', id === 'loose' ? 1 : 0)
+      if (id === 'break' || id === 'loose') put('fence.broken', 0, 0, '', id === 'loose' ? 1 : 105)
       else put('gate.pen', 0, 0, id === 'closed' ? 'closed' : 'open', 105)
       for (const s of [-1, 1]) put('fence.electric', 8.06*s, 0, 'dead')
       bearing = id === 'across' ? .88 : -.13

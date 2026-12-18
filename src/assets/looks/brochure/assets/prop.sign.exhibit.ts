@@ -19,11 +19,18 @@ import {
 
 export default define('prop.sign.exhibit', (press, variant) => {
   const m = new Cut(press)
-  const drop = m.night ? .47 : 0
+  const drop = m.night ? .6 : 0
   for (const x of [-0.8, 0.8]) {
     m.box(ink, x, 0.079, 0, 0.39, 0.158, 0.8)
     m.beam(sea, [x, 0.11, 0.28], [x, 1.37 - drop, 0], 0.14)
-    m.beam(gold, [x, 0.11, -0.28], [x, 1.37 - drop, 0], 0.11)
+    if (m.night) {
+      // The edge-on field guide showed a bright pin over two thin legs.
+      // Close the feet with a low triangular gusset on both faces.
+      m.surface = tile.leaflet
+      for (const dx of [-.068,.068])
+        m.tri(gold, [x+dx,.12,-.4], [x+dx,.12,.4], [x+dx,.72,0])
+      m.surface = tile.enamel
+    } else m.beam(gold, [x, 0.11, -0.28], [x, 1.37, 0], 0.11)
   }
   // Read from the pen and the walk. Pip stands proud of the caldera skyline.
   for (const yaw of [0, PI]) {

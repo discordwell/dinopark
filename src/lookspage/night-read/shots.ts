@@ -5,7 +5,8 @@ import { exposures } from './views.ts'
 
 const dir = 'docs/art/looks/brochure/night-read'
 const args = process.argv.slice(2)
-const tag = args.includes('--before') ? 'before' : 'after'
+if (args.includes('--before')) throw Error('Use the control camera at 32212b6 for the R102 baseline')
+const tag = 'after'
 const selected = args.filter(s => !s.startsWith('--'))
 const server = await createServer({ server: { host: '127.0.0.1', port: 5312, hmr: false }, logLevel: 'error' })
 await server.listen()

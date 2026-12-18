@@ -2,9 +2,9 @@ import { define, arc, Cut, gold, green, instance, red, tile, fronds } from '../k
 
 export default define('plant.heliconia', (press, variant) => {
   const m = new Cut(press)
-  if (m.night) m.surface = tile.brush
   const seed = 43 + Math.abs(variant % 3)
   if (m.night) {
+    m.surface = tile.brush
     // Flowers seen under a palm should break sideways into a bed. Keep
     // warning red and the silhouette of a standing person out of the clump.
     m.at([0, .44, 0], 0, () => fronds(m, 0, 0, 0, seed), [.72, .31, .72])
