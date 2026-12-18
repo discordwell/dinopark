@@ -7,7 +7,7 @@
  */
 import { labelsShown } from './groundLabels.ts'
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light } from 'three'
-import { arrivals, commandGlow, commandReach, guestOutfits, guestScale, lookStock, shadowPass, stationReach } from '../../assets/looks/brochure/index.ts'
+import { arrivals, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, shadowPass, stationReach } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
@@ -28,6 +28,7 @@ import { showGround } from './viewed.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
 import { dayPlanner } from './dayPlan.ts'
+import { dressPens, onDecks } from './dayPens.ts'
 import { WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf } from './wayIn.ts'
 
@@ -83,6 +84,8 @@ export interface PlanFrame {
   readonly arriving?: boolean
   /** Of the guests on the way in, one in this many (a few early arrivals before the park opens). */
   readonly arrivingEvery?: number
+  /** R78: an unseen pen's gate hangs the closed-eye pennant (art/day-pens); not on demo day. */
+  readonly pennants?: boolean
 }
 
 export interface TopDownScene {
@@ -264,10 +267,11 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
    */
   const grow = () => Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
-  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[], arriving: readonly Walker[]): boolean => {
+  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[], arriving: readonly Walker[], entities: readonly EntityView[]): boolean => {
     const k = grow()
     // The walk's guests grow on their own curve (art/crowd): life size close in, a bright hat that reads from afar.
-    const a = guestCrowd.draw(guests, time, guestScale(halfHeight(pointer.view().step)))
+    // Up to four of those stopped by a feeding deck stand on it at the rail (art/day-pens' deckPlace).
+    const a = guestCrowd.draw(onDecks(guests, entities, CELL_WORLD_METRES), time, guestScale(halfHeight(pointer.view().step)))
     const b = keeperCrowd.draw(keepers, time, k)
     const c = arrivalCrowd.draw(arriving, time, 1)
     return a || b || c
@@ -307,39 +311,45 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
     reachDrawn = { key, mesh }
   }
 
-  /** How much larger than life an animal is drawn at this zoom: as the people are, and never too big for its pen. */
-  const grown = (asset: EntityView['asset'], pen: PenPlan) => {
-    const length = Math.max(...assetSpec(asset).size)
-    return Math.max(1, Math.min(grow(), (pen.span * PLAN_LOOK.animalMaxPenShare) / length))
-  }
-
   /** The pens' animals walk their pens; a stunned one lies where it is. */
   let time = 0
   /** Seconds each animal has been held still, by entity key. */
   const paused = new Map<string, number>()
   /** Where each animal fed by hand stands, by entity key, for its pen's label. */
   const fedAt = new Map<string, { x: number; z: number }>()
+  // Each pen's animal at its display size by day (art/day-pens' penDisplay): larger than life as the view widens,
+  // never past its fence; the night keeps true scale (fpScreen never comes here).
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[], posed: NonNullable<PlanFrame['posed']>, step: number): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
     const held = new Map(posed.map((p) => [p.key, p]))
+    const h = halfHeight(pointer.view().step)
     return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) return e
-      const scale = e.scale * grown(e.asset, pen)
       const hold = held.get(e.key)
       // A held animal stops where it is: its amble's clock waits while it is held, and goes on from there.
       if (hold) paused.set(e.key, (paused.get(e.key) ?? 0) + step)
       const pose = roam(pen, time - (paused.get(e.key) ?? 0))
-      if (hold) return { ...e, scale, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: hold.facing, clip: hold.clip, clipTime: hold.clipTime }
-      if (e.clip === 'stunned') return { ...e, scale }
-      // R50: an animal fed by hand stands at its deck's fence, eating.
-      const fed = feedingPose(pen, assetSpec(e.asset).size[2] * scale)
-      if (fed) {
-        fedAt.set(e.key, fed)
-        return { ...e, scale, at: { x: fed.x, y: e.at.y, z: fed.z }, facing: fed.facing, clip: fed.clip, clipTime: time }
+      if (hold) {
+        const d = penDisplay(pen.species, pen, { ...pose, facing: hold.facing }, h, true)
+        return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: hold.facing, clip: hold.clip, clipTime: hold.clipTime }
+      }
+      if (e.clip === 'stunned') {
+        const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true)
+        return { ...e, scale: e.scale * d.scale, variant: d.variant }
+      }
+      // R50: an animal fed by hand stands at its deck's fence, eating, at one steady size whatever its hidden walk.
+      if (pen.feeding) {
+        const d = penDisplay(pen.species, pen, { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2, facing: 0 }, h, true)
+        const fed = feedingPose(pen, assetSpec(e.asset).size[2] * e.scale * d.scale)
+        if (fed) {
+          fedAt.set(e.key, fed)
+          return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: fed.x, y: e.at.y, z: fed.z }, facing: fed.facing, clip: fed.clip, clipTime: time }
+        }
       }
       fedAt.delete(e.key)
-      return { ...e, scale, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: pose.facing, clip: pose.clip, clipTime: time }
+      const d = penDisplay(pen.species, pen, pose, h)
+      return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
     })
   }
 
@@ -401,8 +411,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null }) {
-      const entities = litSeat(placedEntities, commandCenters)
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], posed = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true }) {
+      const entities = litSeat(dressPens(placedEntities, pens, pennants), commandCenters)
       time += seconds
       // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
       shop.setLights({ time })
@@ -433,12 +443,13 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       island.sync(day.island)
       movers.sync(moving)
       const flagsChanged = flutter.draw(day.flags, time)
-      const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [])
+      const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
       if (stillKey !== passes.stillKey) {
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
       }
-      const movingKey = moving.map((e) => e.key).join('|')
+      // An animal's far variant and a gate's plaque are new instances of the same key: the pass follows them.
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
       if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])

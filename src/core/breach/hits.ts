@@ -132,7 +132,8 @@ function groupOf(state: BreachState, by: ActorId | 'headline'): (ActorId | 'head
 
 /**
  * R91: a second death to the same animal (a pack as one) near where the first left you leaves it fed
- * and uninterested in you for `SECOND_DEATH.fedSeconds` of the night; feedings past their time drop out.
+ * and uninterested in you for `SECOND_DEATH.fedSeconds` of the night, counted from when you come back
+ * within `sameSpotMetres` of where it killed you (`fedOneTick`); feedings past their time drop out.
  */
 function fedAfter(state: BreachState, death: PlayerDeath | undefined): readonly FedAnimals[] {
   const still = (state.fed ?? []).filter((f) => f.untilTick > state.tick)
@@ -141,7 +142,19 @@ function fedAfter(state: BreachState, death: PlayerDeath | undefined): readonly 
   const before = (state.deaths ?? []).slice(0, -1)
   const again = before.some((d) => group.includes(d.by) && distance(d.at, death.at) <= SECOND_DEATH.sameSpotMetres)
   if (!again) return still
-  return [...still, { by: group, untilTick: tickOf(state.tick + Math.round(SECOND_DEATH.fedSeconds * TICK_HZ)) }]
+  return [...still, { by: group, untilTick: tickOf(state.tick + Math.round(SECOND_DEATH.fedSeconds * TICK_HZ)), near: death.at }]
+}
+
+/** R91: one tick of the feedings: one whose place you have not come back to keeps its whole time; there, its time starts to run. */
+export function fedOneTick(state: BreachState, at: Vec2): BreachState['fed'] {
+  const fed = state.fed
+  if (fed === undefined || !fed.some((f) => f.near !== undefined)) return fed
+  const full = tickOf(state.tick + Math.round(SECOND_DEATH.fedSeconds * TICK_HZ))
+  return fed.map((f) => {
+    if (f.near === undefined) return f
+    if (distance(f.near, at) <= SECOND_DEATH.sameSpotMetres) return { by: f.by, untilTick: full }
+    return { ...f, untilTick: full }
+  })
 }
 
 /** R91: everything fed at `tick`, the headline as `headline`. */
