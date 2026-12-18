@@ -3,7 +3,7 @@ import type { Terrain } from '../../contract/park.ts'
 import { DAY, FB_SPECIES, LAY, MOVE, ROUNDS, SECTIONS } from '../data/frontBack.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { act, type Action, type Refusal } from './actions.ts'
-import { runDay } from './day.ts'
+import { runDay, sirensOf, type Siren } from './day.ts'
 import { preview } from './hand.ts'
 import { KIND, N, cellOf, doorOf, isLane, isPath, newFbPark, penEnds, type FbPark } from './park.ts'
 import { playGame } from './play.ts'
@@ -205,19 +205,38 @@ describe('the Act (04 6)', () => {
 })
 
 describe('a day (04 3.10 and 5)', () => {
-  it('bills a breakout by the steps the nearest team walks', () => {
-    // A raptor behind wire, unkept, in the hunters' round, until one breaks out.
-    let p = ok(park(2), { type: 'pen', species: 'velociraptor', corner: cellOf(20 - 20 + 1, 2), turn: 'south', fence: 'wire' })
+  /** The first day a raptor behind wire breaks out, on a flat site in the hunters' round. */
+  const raptorDay = (): FbPark => {
+    let p = ok(park(2), { type: 'pen', species: 'velociraptor', corner: cellOf(1, 2), turn: 'south', fence: 'wire' })
+    p = { ...p, deadline: 999 }
     for (let d = 0; d < 300; d++) {
-      const { park: next, report } = runDay({ ...p, round: 2, deadline: 999 })
-      const b = report.breakouts[0]
-      if (b) {
-        expect(b.billM).toBeCloseTo(Math.min(DAY.billMaxM, DAY.billBaseM + DAY.billPerStepM * b.steps))
-        return
-      }
-      p = next
+      if (sirensOf(p).length) return p
+      p = runDay(p).park
     }
     throw new Error('no breakout in 300 days')
+  }
+
+  it('stops at a breakout for an answer, stun or lethal, each billed by the steps the team walks (R118 (2))', () => {
+    const p = raptorDay()
+    const siren = sirensOf(p)[0]!
+    expect(siren.answers.map((a) => a.rounds).sort()).toEqual(['lethal', 'stun'])
+    const lab = p.buildings.find((b) => b.kind === 'lab')!
+    for (const a of siren.answers) {
+      expect(a.team).toBe(lab.id)
+      const walk = DAY.billPerStepM * a.steps * (a.rounds === 'stun' ? DAY.stunStepShare : 1)
+      const replace = a.rounds === 'lethal' ? FB_SPECIES.velociraptor.priceM * DAY.lethalReplaceShare : 0
+      expect(a.billM).toBeCloseTo(Math.min(DAY.billMaxM, DAY.billBaseM + walk) + replace)
+    }
+    expect(siren.answers[0]!.billM).toBeLessThanOrEqual(siren.answers[1]!.billM)
+  })
+
+  it('charges the answer the player gave', () => {
+    const p = raptorDay()
+    const dear = (_: FbPark, s: Siren) => s.answers[s.answers.length - 1]!
+    const cheap = runDay(p), costly = runDay(p, dear)
+    const bill = (r: typeof cheap) => r.report.breakouts.reduce((n, b) => n + b.billM, 0)
+    expect(costly.park.cashM - cheap.park.cashM).toBeCloseTo(bill(cheap) - bill(costly))
+    expect(costly.report.breakouts[0]!.rounds).toBe(dear(p, sirensOf(p)[0]!).rounds)
   })
 
   it('a missed deadline gives a bridge, and a second moves the game on with less money', () => {

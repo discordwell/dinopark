@@ -35,6 +35,7 @@ interface Summary {
   sells: number
   breakouts: number
   billM: number
+  lethal: number
   refused: number
   days: number
   stations: number
@@ -75,6 +76,7 @@ function summarise(seed: number, player: PlayerName): Summary {
     sells: g.clicks.filter((c) => c === 'sell').length,
     breakouts: g.days.reduce((n, d) => n + d.breakouts.length, 0),
     billM: g.days.reduce((n, d) => n + d.breakouts.reduce((m, b) => m + b.billM, 0), 0),
+    lethal: g.days.reduce((n, d) => n + d.breakouts.filter((b) => b.rounds === 'lethal').length, 0),
     refused: g.refused,
     days: g.days.length,
     stations: g.park.buildings.filter((b) => b.kind === 'station').length,
@@ -135,7 +137,7 @@ if (process.argv.includes('--worker')) {
   row('guests a day at the end (mean)', (xs) => mean(xs.map((x) => x.guests)).toFixed(0))
   row('clicks (mean) / moves / sells', (xs) => `${mean(xs.map((x) => x.clicks)).toFixed(0)} / ${mean(xs.map((x) => x.moves)).toFixed(1)} / ${mean(xs.map((x) => x.sells)).toFixed(1)}`)
   row('days played (mean)', (xs) => mean(xs.map((x) => x.days)).toFixed(1))
-  row('breakouts a game / bill $M', (xs) => `${mean(xs.map((x) => x.breakouts)).toFixed(1)} / ${mean(xs.map((x) => x.billM)).toFixed(1)}`)
+  row('breakouts a game / bill $M / lethal', (xs) => `${mean(xs.map((x) => x.breakouts)).toFixed(1)} / ${mean(xs.map((x) => x.billM)).toFixed(1)} / ${mean(xs.map((x) => x.lethal)).toFixed(1)}`)
   row('stations / armouries', (xs) => `${mean(xs.map((x) => x.stations)).toFixed(1)} / ${mean(xs.map((x) => x.armouries)).toFixed(1)}`)
   row('clicks the rules refused (player bugs)', (xs) => String(xs.reduce((n, x) => n + x.refused, 0)))
   console.log(lines.join('\n'))

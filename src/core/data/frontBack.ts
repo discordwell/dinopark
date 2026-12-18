@@ -128,6 +128,13 @@ export const DAY = {
   /** s.4's cheap way: the control room within this many cells halves a pen's breakouts. [04] */
   controlWatchCells: 5,
   controlWatchRisk: 0.5,
+  /** R118 (2): stun rounds take a team longer to bring the animal down, so its steps cost this much more. [guess, from the old core's stunMultiplier] */
+  stunStepShare: 1.5,
+  /**
+   * R118 (2): lethal rounds kill the animal and the lab breeds its replacement at this share of its price.
+   * Stun is then the cheaper answer near a team and lethal the cheaper far off for a cheap animal. [guess]
+   */
+  lethalReplaceShare: 0.25,
 } as const
 
 /** The Dinosaur Parks Act (04 6). Measured in a straight line on the plan. */
@@ -150,8 +157,12 @@ export const SECTIONS: Readonly<Record<SectionId, { round: number; text: string 
   s14: { round: 3, text: 'One staff shelter with a helicopter pad, no nearer than 500 m to the control room.' },
 }
 
+/** A stable id per party, for the seal, the letter and the top strip (builder's ask, 07:09Z). */
+export type PartyId = 'founders' | 'welfare' | 'investors' | 'ministry' | 'tourism' | 'underwriters'
+
 export interface FbRound {
   readonly name: string
+  readonly partyId: PartyId
   /** 04 5: who asks. */
   readonly party: string
   /** 04 5: the one new thing. */
@@ -167,12 +178,12 @@ export interface FbRound {
 }
 
 export const ROUNDS: readonly FbRound[] = [
-  { name: 'Seed', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 25, guests: 100, days: 2, maxX: 13 },
-  { name: 'Series A', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 35, guests: 440, days: 2, maxX: 16 },
-  { name: 'Series B', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1000, days: 2, maxX: 19 },
-  { name: 'The licence', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 21 },
-  { name: 'The headline', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
-  { name: 'IPO', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1680, days: 3, maxX: 29 },
+  { name: 'Seed', partyId: 'founders', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 25, guests: 100, days: 2, maxX: 13 },
+  { name: 'Series A', partyId: 'welfare', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 35, guests: 440, days: 2, maxX: 16 },
+  { name: 'Series B', partyId: 'investors', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1000, days: 2, maxX: 19 },
+  { name: 'The licence', partyId: 'ministry', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 21 },
+  { name: 'The headline', partyId: 'tourism', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
+  { name: 'IPO', partyId: 'underwriters', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1680, days: 3, maxX: 29 },
 ]
 
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
@@ -196,8 +207,8 @@ export const ANIMAL_NAMES: readonly string[] = [
   'Biscuit', 'Fig', 'Puddle', 'Sprout', 'Ember', 'Gravel', 'Olive', 'Plum', 'Rusty', 'Sage',
 ]
 
-/** Longest name the sign takes. [guess] */
-export const NAME_MAX = 16
+/** Longest name the gate sign takes: art/signs draws up to eight characters (coordinator, 07:08Z). A longer name is refused with the code 'name'. [art] */
+export const NAME_MAX = 8
 
 /**
  * The scripted players' own numbers (src/core/frontback/players.ts). Not rules: how each player
