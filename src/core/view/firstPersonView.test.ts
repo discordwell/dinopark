@@ -122,6 +122,17 @@ describe('the breach HUD', () => {
     expect(breachView(holding, []).hud.prompt?.text).toBe(`Restoring the relay: 4 of ${HOLDS.relaySeconds} s`)
   })
 
+  // Round sixteen (stranger local-3: "in the red light my own hands on the relay looked like a raptor's claws"): the hands
+  // and rifle played the one-shot 'interact' at the hold's seconds, its reach over at 1.35 s and the rifle at the ready
+  // beside it. Through a hold both play the kit's 'hold' at the pull's share: the rifle lowered, the hand on the lever.
+  test('through a hold the hands and the rifle play the pull at its share, however long it has been held', () => {
+    const near = withBreach({ phase: 'crossing', armed: true, player: { ...act.breach.player, at: at(12, 10) } })
+    const share = 0.25
+    const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: 40 }, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds * share : 0)) })
+    const held = breachView(holding, []).entities.filter((e) => e.key === 'held:hands' || e.key === 'held:rifle')
+    expect(held.map((e) => [e.key, e.clip, e.clipTime])).toEqual([['held:hands', 'hold', share], ['held:rifle', 'hold', share]])
+  })
+
   // R87: the hold is read from a step back with the park in view, on the box, not as a thin bar at the frame's centre.
   test('R35, R87: the hold at a relay is a share that fills on its box and on the bar, and the one instruction is two words until the hold starts', () => {
     const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })

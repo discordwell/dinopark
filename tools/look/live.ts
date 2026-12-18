@@ -2,7 +2,7 @@
 //          [--at 0,40,90] [--settle 1500] [--keys m]
 // Round sixteen: the built game opened at each saved state (a path, or a name under .audit/look-states) in a browser
 // running at its own frame rate, as a person plays it (no ?headless: the page's clock and its frames run free), 1280 x
-// 800 like tools/proof/hand.ts. After --settle ms it counts the frames drawn over a second (requestAnimationFrame, as
+// 720 (16:9, so its 320 x 180 print is the whole frame). After --settle ms it counts the frames drawn over a second (requestAnimationFrame, as
 // hand's op=fps), then with --fire pulls the trigger once, with --hold e holds that key, with --keys m holds those, and
 // saves a frame --at each of those ms after (<out>/<name>-<ms>.png), printing the name, the frame rate and the files.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -52,7 +52,7 @@ const base = `http://127.0.0.1:${address.port}${SUBPATH}`
 
 const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   page.setDefaultTimeout(300_000)
   page.on('pageerror', (error) => console.error(`page error: ${error.message}`))
   const served = join(dist, 'look-states')
@@ -89,6 +89,7 @@ try {
       if (fire && ms === at[0]) await page.evaluate(() => window.__dino!.act({ hold: {} }))
       const file = join(out, `${basename(state, '.json')}-${ms}.png`)
       await page.screenshot({ path: file })
+      if (process.env.LIVE_DEBUG) console.log(await page.evaluate(() => { const v = window.__dino!.view() as unknown as { firstPerson?: { entities: { key: string; clip: string }[] }; entities?: unknown }; return JSON.stringify([Object.keys(v), window.__dino!.state().game.act === "breach" ? (window.__dino!.state().game as { breach: { holding: unknown } }).breach.holding : null]) }))
       files.push(file)
     }
     if (hold) await page.keyboard.up(hold)

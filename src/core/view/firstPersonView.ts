@@ -1135,20 +1135,26 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }) })
 }
 
-/** The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. */
-function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, drop = 0): EntityView[] {
+/**
+ * The hands and rifle, in camera space (pivot `eye`): the renderer hangs `eye` assets on the camera. Round sixteen
+ * (stranger local-3: "in the red light my own hands on the relay looked like a raptor's claws, and I put four rounds into
+ * the box"): through a hold both play the kit's 'hold' at the pull's share, the rifle lowered to the hip in the right
+ * hand and the left closed on the handle and down with it. They played the one-shot 'interact' at the hold's seconds,
+ * whose reach was over at 1.35 s, so for the rest of a hold an open left hand pawed the air beside a rifle at the ready.
+ */
+function heldEntities(walked: number, sprinting: boolean, holding: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, drop = 0): EntityView[] {
   const at = v3(0, 0 - drop, 0)
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
   // The hands play the rifle's clip at the same time, so they kick with the gun.
   const fire = rifle && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
   const throwing = flare.thrownAgo !== null ? { clip: 'throw' as ClipName, clipTime: flare.thrownAgo } : null
-  const hands = holdingSeconds !== null ? { clip: 'interact' as ClipName, clipTime: holdingSeconds } : (throwing ?? fire ?? gait)
-  const out = [entity('held:hands', 'fp.hands', at, hands)]
-  if (rifle) out.push(entity('held:rifle', 'fp.rifle', at, fire ?? gait))
+  const pull = holding !== null ? { clip: 'hold' as ClipName, clipTime: holding } : null
+  const out = [entity('held:hands', 'fp.hands', at, pull ?? throwing ?? fire ?? gait)]
+  if (rifle) out.push(entity('held:rifle', 'fp.rifle', at, pull ?? fire ?? gait))
   // The flare rides in the left hand while one is carried, and leaves it in the throw.
   if (throwing) out.push(entity('held:flare', 'fp.flare', at, throwing))
-  else if (flare.carried && holdingSeconds === null) out.push(entity('held:flare', 'fp.flare', at, { clip: 'idle', clipTime: gait.clipTime }))
+  else if (flare.carried && holding === null) out.push(entity('held:flare', 'fp.flare', at, { clip: 'idle', clipTime: gait.clipTime }))
   return out
 }
 
@@ -1394,7 +1400,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Lane/actors round two: a member taking a hit for you plays in the bottom middle; the hands sink out of it unless you fire.
     const hit = lastHit(b)
     const staged = firing === null && (scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null))
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding?.seconds ?? null, firing, b.armed, { carried: b.flares > 0, thrownAgo }, staged ? HANDS.stagedDrop : ready ? 0 : HANDS.drop))
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, { carried: b.flares > 0, thrownAgo }, staged ? HANDS.stagedDrop : ready ? 0 : HANDS.drop))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else

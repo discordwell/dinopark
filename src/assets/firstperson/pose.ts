@@ -1,6 +1,8 @@
 import * as T from 'three'
 
-export const fpLengths={idle:3.4,walk:1.08,run:.66,aim:1.7,fire:.37,reload:1.64,throw:.93,interact:1.35}
+// Round sixteen (look): 'hold' is a pull held at a job's lever, one second addressed by the pull's share (0 to 1), as
+// the lever's own 'hold' clip is (src/assets/looks/brochure/equipment.ts carry and leverHand).
+export const fpLengths={idle:3.4,walk:1.08,run:.66,aim:1.7,fire:.37,reload:1.64,throw:.93,interact:1.35,hold:1}
 const low=new T.Vector3(.24,-.355,-.54)
 const support=new T.Vector3(-.078,.020,-.332)
 const magazine=new T.Vector3(0,-.058,-.156)
