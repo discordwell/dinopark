@@ -261,7 +261,7 @@ I played `a44c42a8`.
 | Never learnt what opens the strongpoint door (A1) | Met, nearly: I learnt it at 17:50 of night 2, from the board, by chance, as B did at minute eighteen |
 | Never short of anything (A2, B2) | Met |
 | The detail counter never moved; nothing took a blow (A2, B2) | Opposite: on compact it went 5/6 to 0/6 by 11:10, on exposed 3/6 to 1/6. It moved, but off screen |
-| Five A marks, all from sound or a far mark; a killer seen once (A3); two A marks, none on sprawling (B3) | Met in kind: seven A marks, two from things seen (the T. rex, the eyes); the killer never seen |
+| Five A marks, all from sound or a far mark; a killer seen once (A3); two A marks, none on sprawling (B3) | Met in kind: seven A marks, three from things seen (the T. rex, the eyes twice); the killer never seen |
 | One or four shots, the rifle for nothing or worse (A4, B4) | Met: one shot, at nothing |
 | The rifle came at minute 15 and 19 (A4) | Met: minute 12 and 11 after the door |
 | B and L shares: A compact B 17% L 46%, exposed B 10% L 29%; B sprawling B 21% L 66%, exposed B 23% L 40% | Met on exposed (B 28%, L 43%); compact better than A's (B 11%, L 32%) |
