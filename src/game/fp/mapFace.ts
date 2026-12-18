@@ -39,9 +39,19 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   canvas.width = F.pixels[0]
   canvas.height = F.pixels[1]
   const ctx = canvas.getContext('2d')!
-  const texture = new T.CanvasTexture(canvas)
+  ctx.imageSmoothingEnabled = false
+  // R102: the paper the hand holds, the drawn face copied once with no smoothing onto a coarser sheet and shown nearest.
+  const sheet = document.createElement('canvas')
+  sheet.width = F.sheet[0]
+  sheet.height = F.sheet[1]
+  const sheetCtx = sheet.getContext('2d')!
+  sheetCtx.imageSmoothingEnabled = false
+  const texture = new T.CanvasTexture(sheet)
   texture.colorSpace = T.SRGBColorSpace
-  texture.anisotropy = 4
+  texture.minFilter = T.NearestFilter
+  texture.magFilter = T.NearestFilter
+  texture.generateMipmaps = false
+  texture.anisotropy = 1
   const material = new T.MeshBasicMaterial({ map: texture, toneMapped: false })
   const W = canvas.width
   const H = canvas.height
@@ -62,7 +72,10 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   const paint = (): void => {
     if (!pic) return
     const { width, height } = pic.canvas
-    ctx.drawImage(pic.canvas, crop.x * width, crop.y * height, crop.w * width, crop.h * height, margin, margin, W - 2 * margin, H - 2 * margin)
+    // R102: the source's edges on whole texels, so no texel is split between two of the face's pixels.
+    const [sx, sy] = [Math.round(crop.x * width), Math.round(crop.y * height)]
+    const [sw, sh] = [Math.round((crop.x + crop.w) * width) - sx, Math.round((crop.y + crop.h) * height) - sy]
+    ctx.drawImage(pic.canvas, sx, sy, sw, sh, margin, margin, W - 2 * margin, H - 2 * margin)
   }
 
   return {
@@ -149,6 +162,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // first leg, round five's replay) shows on the circle's rim in its direction, as its own mark.
         for (const m of rimStops(map.route, at, { r, near, px0, py0, cx, cy })) rimMark(ctx, m.kind, m.x, m.y, ink * F.rimShare, F.noteLine)
       }
+      sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
     },
     ask(waitingFor) {

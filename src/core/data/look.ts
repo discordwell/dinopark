@@ -328,6 +328,12 @@ export const MAP_FACE = {
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
+  /**
+   * R102: the face is drawn at `pixels` and copied once, with no smoothing, to this coarser sheet, the
+   * texture the held map shows with nearest filtering, so the circle's lens sits on the same grid as
+   * the rest of the paper and is never a smooth blur.
+   */
+  sheet: [192, 122],
   /** The builder's picture of the park, rendered once at this size and drawn into the face inside the margin. */
   picture: [976, 602],
   margin: 12,
