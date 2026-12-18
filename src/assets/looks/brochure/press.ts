@@ -163,6 +163,14 @@ function printShop(night: boolean) {
             vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
             world=cameraPosition+ray*mat3(viewMatrix)*38.;
           }
+          // Only the pad's illuminated fascia travels with the far beam.
+          // Keep real XY perspective and let every nearer surface cover it.
+          if(paint.w==${tile.runwaySign}.) {
+            gl_Position.z=min(gl_Position.z,.99999*gl_Position.w);
+            // The wide backing crosses the far plane before its lettering.
+            // Recess it as the vertices flatten to keep the letters on top.
+            if(paint.r<.1) gl_Position.z+=.00065*gl_Position.w*smoothstep(20.,32.,gl_Position.w);
+          }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
           else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}.) {
@@ -288,6 +296,14 @@ function printShop(night: boolean) {
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
           if(kind==16 || distanceToEye>dp.fog.near) haze+=horizon(eye,time);
+          if(kind==${tile.runwaySign}) {
+            if(!gl_FrontFacing || distanceToEye>92.) discard;
+            float range=smoothstep(70.,92.,distanceToEye);
+            float wear=texture2D(patina,vec2(local.x+local.z,-world.y)/4.).r;
+            vec3 glass=base*(.74+.29*wear)*(.64+.36*smoothstep(9.,36.,distanceToEye));
+            outputInk(mix(glass,haze,range),1.,range);
+            return;
+          }
           if(kind==16 || distanceToEye>=dp.fog.far) {
             int count=lightCount(world.y);
             for(int i=0;i<count;i++) {
