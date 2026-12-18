@@ -11,6 +11,13 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { REGULATION } from './regulation.ts'
 
+/**
+ * The edition of the rules in src/core/frontback: one more whenever a rule's code changes what a
+ * click or a day does with these numbers unchanged. It and every table below make the rules' stamp
+ * (stamp.ts) that a save carries.
+ */
+export const FB_RULES_EDITION = 1
+
 /** The site is the present 30 by 20 grid (04 3.1). One cell on paper is 50 m, so 500 m is 10 cells. */
 export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const
 

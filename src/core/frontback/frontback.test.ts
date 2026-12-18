@@ -281,3 +281,18 @@ describe('the scripted players', () => {
     expect(Array.from(seedOnly.kind).filter((k) => isLane(k)).length).toBe(1)
   })
 })
+
+describe('the rules\' stamp (a save from older rules says so)', () => {
+  it('is the same on every load and changes with any number or the edition, not with the players\' judgement', async () => {
+    const tables = await import('../data/frontBack.ts')
+    const { FB_RULES_STAMP, sameRules, stampOf } = await import('./stamp.ts')
+    expect(FB_RULES_STAMP).toMatch(/^[0-9a-f]{8}$/)
+    expect(stampOf({ ...tables })).toBe(FB_RULES_STAMP)
+    expect(sameRules(FB_RULES_STAMP)).toBe(true)
+    expect(sameRules(undefined)).toBe(false)
+    const rounds = tables.ROUNDS.map((r, i) => (i === 2 ? { ...r, guests: r.guests + 1 } : r))
+    expect(stampOf({ ...tables, ROUNDS: rounds })).not.toBe(FB_RULES_STAMP)
+    expect(stampOf({ ...tables, FB_RULES_EDITION: tables.FB_RULES_EDITION + 1 })).not.toBe(FB_RULES_STAMP)
+    expect(stampOf({ ...tables, FB_PLAYERS: { ...tables.FB_PLAYERS, landM: 9 } })).toBe(FB_RULES_STAMP)
+  })
+})
