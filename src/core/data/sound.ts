@@ -29,6 +29,12 @@ export const MIX = {
   hissVoices: { voices: 2, nearer: 0.75, restSeconds: 0.6 },
   /** R80: your death ducks the rest of the world to `to` for `holdSeconds`, so it is the one thing heard, then lets it back. */
   deathDuck: { to: 0.18, downSeconds: 0.03, holdSeconds: 1.3, backSeconds: 1.8 },
+  /**
+   * Round three: the horn is the night's loudest sound, and the pack it wakes warns in the same
+   * instant (proof, the fifth night): while an animal warns, calls or tells (`ducks`), the horn drops
+   * to `to` and comes back over `backSeconds` after, so the warning is heard through it.
+   */
+  hornDuck: { to: 0.15, downSeconds: 0.02, holdSeconds: 1, backSeconds: 0.8 },
   /** The beds and the tune are scheduled this far ahead of the clock, and looked at this often (live). */
   aheadSeconds: 0.35,
   /** The same sound is not started again within this many seconds (footsteps arrive every tick). */
@@ -339,6 +345,31 @@ export const FEED = {
   shift: { hz: 62, seconds: 0.4, thud: 0.9, scuffHz: 1700, scuffSeconds: 0.25, scuff: 0.35 },
   breath: { seconds: [0.45, 1.1], hz: 520, q: 2, level: 0.35 },
   pause: { seconds: [0.35, 2.6] },
+} as const
+
+/**
+ * Round three: a pack that has noticed you is never twice the same. Each pack has its own voice (the
+ * scene's `voice`, 0 to 1): every call, hiss and chitter of it is up to `cents` higher or lower, its
+ * hiss band with it and its throat's rattle up to `rattleShare` faster or slower. Each warning the view
+ * asks for is drawn from the pack's repertoire, by what stirred it: one that `found` you by its own
+ * sight stalks (hisses, the throat's rattle alone, a huff, the jaws clacking), one `roused` by a loud
+ * act is agitated (more clacks, yips) and opens with an `alarm`, its hiss with a burst of yelps a fifth
+ * above its call (`cents`) over it, the first time it is heard. Now and then another of the pack answers (`reply`). The last `tell.seconds` before a
+ * raptor leaps (its crouch, FODDER.crouchSeconds) are its `tell`: a sharp intake and a throat click
+ * quickening from `fromHz` to `toHz`, cut by a snap; made with its own dice (`tell.seed`) so it is the
+ * same every time and can be learnt.
+ */
+export const PACK_VOICE = {
+  cents: 260,
+  rattleShare: 0.3,
+  found: { hiss: 3, rattle: 2, huff: 1.4, clack: 1 },
+  roused: { hiss: 2, rattle: 0.5, huff: 1, clack: 2.4, yip: 2 },
+  reply: { chance: 0.35, after: [0.25, 0.65] },
+  huff: { count: [2, 3], seconds: 0.11, gapSeconds: [0.12, 0.2], hz: 700, q: 1.2, level: 1.2 },
+  clack: { count: [2, 4], gapSeconds: [0.055, 0.13], hz: 1900, q: 7, seconds: 0.02, level: 0.8 },
+  rattle: { seconds: [0.45, 0.85], hz: 27, bandHz: 760, q: 3, level: 1.6 },
+  alarm: { yelps: [3, 5], gapSeconds: [0.07, 0.17], forgetSeconds: 20, level: 0.45, cents: 700 },
+  tell: { seed: 7, seconds: 0.8, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
 } as const
 
 export const NIGHT_BED = {

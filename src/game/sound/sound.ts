@@ -49,7 +49,7 @@ export function createSoundPlayer(muted = false): SoundPlayer {
     const into = (window as unknown as { __heard?: HeardLog }).__heard
     if (Array.isArray(into)) into.push({ t: performance.now(), key, pan: heard.pan, gain: heard.gain })
   }
-  const log = (cue: SoundCue, heard: Heard): void => heardLog(cue.sound, heard)
+  const log = (cue: SoundCue, heard: Heard): void => heardLog(heard.as ? `${cue.sound}:${heard.as}` : cue.sound, heard)
 
   return {
     play(cues, listener, scene) {
