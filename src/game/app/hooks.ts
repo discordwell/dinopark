@@ -44,11 +44,14 @@ export interface App {
  * The night's hand-back to the park (round fourteen; the builder lane's, on both sides of the line).
  * `ended` is told once, when the night's ending card comes, with the night's level and the card: the
  * page saves the morning then, so a reload on the card opens the morning. The card's one button then
- * calls `go` in place of Play again.
+ * calls `go` in place of going back to the park (help.ts's NIGHT_OVER).
  */
 export interface MorningHook {
-  /** True when there is a morning to go to: the card's button then leads there. */
-  ended(level: BreachLevel, card: EndingCard): boolean
+  /**
+   * Non-null when there is a morning to go to (the card's button then leads there): the morning's line for
+   * each of the lost, where they stood, which the card says as the morning's map does (R137).
+   */
+  ended(level: BreachLevel, card: EndingCard): readonly string[] | null
   go(): void
 }
 
@@ -277,9 +280,10 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     if (game.act === 'breach') level = game.level
     if (game.act === 'ending' && morning && level && !told) {
       told = true
-      toMorning = morning.ended(level, game.card)
-      // The card's view then tells only how the night ended (cardView's nightCard).
-      if (toMorning) session.setUi({ morning: true })
+      const lost = morning.ended(level, game.card)
+      toMorning = lost !== null
+      // The card's view then tells only how the night ended (cardView's nightCard), and its dead as the morning names them.
+      if (lost) session.setUi({ morning: true, lost })
     }
     const ui = session.ui
     const events = session.takeEvents()

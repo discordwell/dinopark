@@ -43,19 +43,21 @@ export const FB_VIEW = {
   sirenStep: 4,
   /** Lane cells a second the lab's lanes are drawn being laid when Series A opens. */
   laneCellsPerSecond: 6,
-  /** A gate sign narrower than this many CSS pixels on screen has no name button over it (too small to aim at). */
+  /** A gate sign's name button is at least this many CSS pixels across, however small the sign is drawn (one can aim at it). */
   nameMinPixels: 18,
   /** A scene banner stands this many metres out from its pen's front gate, and two banners at one spot this far apart. */
   bannerOutMetres: 6,
   bannerApartMetres: 10,
-  /**
-   * Round fifteen: a pen broken in the night reads from where the view opens (1280 by 800, the opening zoom):
-   * its broken board hangs this much larger (lifted with it, standing on its gate), and its ground is washed
-   * in the look's alert red this strongly, until it mends.
-   */
-  brokenSignScale: 1.8,
-  brokenWash: '#ed4034',
-  brokenWashOpacity: 0.3,
+  /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
+  freshLandOpacity: 0.28,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
   glowCells: 2.7,
+  /**
+   * R137: the lost's sign over a building's half-mast flag is lettered at this share of a gate board's drawn
+   * height (the median board as the view draws them), and never smaller than this many CSS pixels.
+   */
+  lostOfBoard: 0.3,
+  lostMinPixels: 11,
+  /** R136: the days chip sits on a broken board's hammer, this many board heights in from its left edge. */
+  daysAlong: 0.45,
 } as const

@@ -1,11 +1,8 @@
 /**
  * Unit `park-screens`: the builder's and the console's view models, pure and in Node. The screens
  * in src/game draw only what these return.
- *
- * Other units' functions run for real once they land; while one is still a stub it falls back to a
- * small stand-in (viewFallbacks.ts), so these tests check this unit's own work.
  */
-import { describe, expect, vi } from 'vitest'
+import { describe, expect } from 'vitest'
 import type { BuildAct, OperationsAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { ParkState } from '../../contract/park.ts'
@@ -24,43 +21,12 @@ import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import type { SeedAct } from '../../contract/game.ts'
 import { checkCommand } from '../park/commands.ts'
-import { advanceWhy, builderView, commandAt, drawnWalk, runTo } from './builderView.ts'
+import { advanceWhy, builderView, commandAt, runTo } from './builderView.ts'
 import { gateSide, penNumber, penPrice, walkMasks } from './parkPlan.ts'
 import { allPenFacts, defectRoll, gapBetween, watchedPens } from '../park/facts.ts'
 import { seatLines } from './advisor.ts'
 import { consoleView } from './consoleView.ts'
 import { IDLE_UI } from './screen.ts'
-
-vi.mock('../park/commands.ts', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../park/commands.ts')>()
-  const f = await import('./viewFallbacks.ts')
-  return { ...real, checkCommand: f.orFallback(real.checkCommand, f.checkCommand), describeRefusal: f.orFallback(real.describeRefusal, f.describeRefusal) }
-})
-vi.mock('../park/regulation.ts', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../park/regulation.ts')>()
-  const f = await import('./viewFallbacks.ts')
-  return { ...real, regulationOverlay: f.orFallback(real.regulationOverlay, f.regulationOverlay) }
-})
-vi.mock('../ratings/rate.ts', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../ratings/rate.ts')>()
-  const f = await import('./viewFallbacks.ts')
-  return { ...real, ratePark: f.orFallback(real.ratePark, f.ratePark) }
-})
-vi.mock('../ratings/funding.ts', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../ratings/funding.ts')>()
-  const f = await import('./viewFallbacks.ts')
-  return { ...real, gateReport: f.orFallback(real.gateReport, f.gateReport), drill: f.orFallback(real.drill, f.drill), isBoltHole: f.orFallback(real.isBoltHole, f.isBoltHole) }
-})
-vi.mock('../ops/response.ts', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../ops/response.ts')>()
-  const f = await import('./viewFallbacks.ts')
-  return { ...real, teamRoute: f.orFallback(real.teamRoute, f.teamRoute), hurtChance: f.orFallback(real.hurtChance, f.hurtChance) }
-})
-vi.mock('./sounds.ts', async (importOriginal) => {
-  const real = await importOriginal<typeof import('./sounds.ts')>()
-  const f = await import('./viewFallbacks.ts')
-  return { ...real, soundsFor: f.orFallback(real.soundsFor, f.soundsFor) }
-})
 
 const LIVE = true
 const test = pending('park-screens', LIVE)
@@ -422,15 +388,6 @@ describe('the builder view', () => {
     }
   })
 
-  test('R85: a drag with the walk tool lays what it crossed less the walk at either end, so it may start beside any walk cell', () => {
-    const walk = build.park.walk
-    const a = walk[2] as SiteCell
-    const off = [cell(0, 0), cell(1, 0)] as SiteCell[]
-    expect(off.some((c) => walk.includes(c))).toBe(false)
-    expect(drawnWalk(walk, [walk[1] as SiteCell, a, ...off, walk[5] as SiteCell])).toEqual(off)
-    expect(drawnWalk(walk, off)).toEqual(off)
-    expect(drawnWalk(walk, [a, walk[3] as SiteCell])).toEqual([])
-  })
 
   test('found by a first-timer: the walk tool on the walk takes it back to there, so a loop can turn to a new pen', () => {
     const walk = build.park.walk

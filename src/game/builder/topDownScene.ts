@@ -6,15 +6,15 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { labelsShown } from './groundLabels.ts'
-import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
-import { arrivals, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, shadowPass, stationReach } from '../../assets/looks/brochure/index.ts'
+import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Light, type Material, type Object3D } from 'three'
+import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, shadowPass, spaceSigns, stationReach } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { createIsoCamera, halfHeight, isoScreenAt, openingIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, halfHeight, isoScreenAt, openingIso, SCREEN_RIGHT, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -73,6 +73,13 @@ export interface PlanFrame {
   readonly meadow?: MeadowView
   /** When this changes (a new day), the view glides to frame `opening` again even if the player moved it. */
   readonly reframe?: string
+  /**
+   * The right edge in CSS pixels of the panel down the screen's left (the palette), 0 while it is hidden: an
+   * opening frames the park in the room beside it (art/morning2), from the first frame it shows on.
+   */
+  readonly paletteRight?: number
+  /** The opening is the morning after's: the whole park at the fit's own step, not a step nearer (art/morning2's first frame). */
+  readonly whole?: boolean
   /** The cell under the pointer is lit (a part in hand with no ghost to show where it goes). */
   readonly pointing?: boolean
   /** The untouched seed: the view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`. */
@@ -104,7 +111,34 @@ export interface TopDownScene {
   animalAt(pen: PenPlan): { x: number; z: number }
   /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
   metresPerPixel(): number
+  /**
+   * Each gate board as the last frame drew it: where it stands on the ground and its face's box on the page
+   * in CSS pixels, grown with the view and lifted clear of its neighbours (art/morning2's planPrint and
+   * spaceSigns), so a click target can cover the board a player sees.
+   */
+  boards(): readonly DrawnBoard[]
   dispose(): void
+}
+
+export interface DrawnBoard {
+  readonly x: number
+  readonly z: number
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+}
+
+/** A board's face in its own frame: every vertex but the straps' feet, which hang down to the ground as it is lifted. */
+const faces = new WeakMap<BufferGeometry, Box3>()
+function faceBox(g: BufferGeometry): Box3 {
+  let box = faces.get(g)
+  if (box) return box
+  box = new Box3()
+  const p = g.getAttribute('position'), v = new Vector3()
+  for (let i = 0; i < p.count; i++) if (p.getY(i) >= PLAN_LOOK.boardFeetBelow) box.expandByPoint(v.fromBufferAttribute(p, i))
+  faces.set(g, box)
+  return box
 }
 
 const LIGHT = PLAN_LOOK.light
@@ -364,6 +398,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     return pass
   }
 
+  let ways: { key: string; batch: ReturnType<typeof batchWays> } | null = null
+  /** The gate boards of the last frame, as spaceSigns seated them. */
+  let drawn: readonly Object3D[] = []
+  let room = 0
+
   /** The frame's extra object, while it is shown. */
   let extraShown: Object3D | null = null
 
@@ -383,8 +422,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     const now = pointer.view()
     return placed === null || now.step !== placed.step || now.target.x !== placed.target.x || now.target.z !== placed.target.z
   }
-  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string) => {
-    const key = hall ? `way in ${hall.at.x}` : JSON.stringify(ground)
+  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, whole: boolean) => {
+    const key = hall ? `way in ${hall.at.x}` : `${JSON.stringify(ground)} beside ${room}`
     if (framed?.key === key && framed.again === again) return
     const untouched = framed === null || framed.again !== again || !moved()
     if (!untouched) {
@@ -398,7 +437,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // The first frame: the way in, the hall and the lab together, wider only on a narrow window.
       const { right, step, halfWide } = PLAN_LOOK.firstFrame
       to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
-    } else to = openingIso(ground, aspect, { x: W / 2, z: D / 2 })
+    } else {
+      // art/morning2: the park fitted and centred in the room the palette leaves, not under it.
+      const covered = Math.min(room, rect.width / 2)
+      const fit = openingIso(ground, (rect.width - covered) / Math.max(1, rect.height), { x: W / 2, z: D / 2 })
+      const step = whole ? Math.min(PLAN_LOOK.zoomSteps.length - 1, fit.step + PLAN_LOOK.openingNearer) : fit.step
+      const aside = (covered * halfHeight(step)) / Math.max(1, rect.height)
+      to = { target: { x: fit.target.x - SCREEN_RIGHT.x * aside, z: fit.target.z - SCREEN_RIGHT.z * aside }, step }
+    }
     // From one framing to the next, a glide: the player sees where the view went.
     if (framed === null) place(to)
     else glideTo(to, PLAN_LOOK.reframeSeconds)
@@ -411,7 +457,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
@@ -423,7 +469,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       shop.setLights({ time })
       pointer.light(pointing)
       const hall = hallOf(entities)
-      if (opening) frameOn(opening, firstFrame ? hall : null, reframe)
+      // The palette's room, kept once it has shown: a day or a letter that hides it does not move the view.
+      room = Math.max(room, paletteRight)
+      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, whole)
       // The player's own pan or zoom takes the view back from a glide.
       const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
       gliding = on?.glide ?? null
@@ -435,11 +483,20 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         // An iso camera has no roll: the screen's width lies on the ground, 2 x half-height x aspect metres across.
         showGround({ centre: v.target, span: 2 * halfHeight(v.step) * (rect.width / Math.max(1, rect.height)) })
       }
-      const { still, moving } = splitStill(amble(entities, pens))
+      // art/morning2's wide plan: standing wire as its far variant (a key of its own, so the instances are made again).
+      const half = halfHeight(pointer.view().step)
+      const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
+      const { still, moving } = splitStill(far ? amble(entities, pens).map(farWire) : amble(entities, pens))
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
       shop.setGround(day.field)
       const stillKey = day.key
+      // The joined ways go before anything that changes the stills or their shadows, and come back for the same layout and band.
+      const waysKey = far ? stillKey : ''
+      if (ways && ways.key !== waysKey) {
+        ways.batch.dispose()
+        ways = null
+      }
       layer.sync(day.park)
       island.sync(day.island)
       movers.sync(moving)
@@ -449,12 +506,17 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         passes.stillKey = stillKey
         passes.still = swap(passes.still, [stillRoot])
       }
+      if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
       // An animal's far variant and a gate's plaque are new instances of the same key: the pass follows them.
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
       if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
+      // art/morning2: the gate boards and scene banners seated clear of one another at this zoom.
+      const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => o.name === 'prop.sign.gate' || o.name === 'prop.sign.scene')
+      spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
+      drawn = signs.filter((o) => o.name === 'prop.sign.gate')
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
       else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))
@@ -469,6 +531,31 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     toScreen,
     animalAt(pen) {
       return fedAt.get(pen.animal) ?? roam(pen, time)
+    },
+    boards() {
+      // The board's own draw hook, run once here and undone, gives the matrix it is drawn with this frame.
+      const rect = stage.renderer.domElement.getBoundingClientRect()
+      const out: DrawnBoard[] = []
+      for (const o of drawn) {
+        const mesh = o as Mesh
+        if (!mesh.isMesh || !o.parent) continue
+        const at = o.getWorldPosition(new Vector3())
+        const saved = mesh.matrixWorld.clone()
+        mesh.onBeforeRender(stage.renderer, stage.scene, camera, mesh.geometry, mesh.material as Material, null as never)
+        const world = new Matrix4().copy(mesh.matrixWorld)
+        mesh.matrixWorld.copy(saved)
+        const box = faceBox(mesh.geometry)
+        if (box.isEmpty()) continue
+        let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity
+        const v = new Vector3()
+        for (let k = 0; k < 8; k++) {
+          v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(world).project(camera)
+          const x = rect.left + ((v.x + 1) / 2) * rect.width, y = rect.top + ((1 - v.y) / 2) * rect.height
+          l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
+        }
+        out.push({ x: at.x, z: at.z, left: l, top: t, width: r - l, height: b - t })
+      }
+      return out
     },
     metresPerPixel() {
       return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
@@ -494,6 +581,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         pass?.mesh.removeFromParent()
         pass?.dispose()
       }
+      ways?.batch.dispose()
       layer.dispose()
       island.dispose()
       movers.dispose()
@@ -522,6 +610,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
  * The reach's test of open ground (commandReach's `clear`): a disc of `radius` metres lies wholly on cells
  * nothing stands on and no water or ridge crosses (the meadow's clear cells), inside the site.
  */
+/** art/morning2: standing wire at the wide plan's distance is the far variant, under a key of its own. */
+function farWire(e: EntityView): EntityView {
+  return e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
+}
+
 function openGround(meadow: MeadowView | undefined): (x: number, z: number, radius: number) => boolean {
   const open = new Set<number>(meadow?.clear ?? [])
   const M = CELL_WORLD_METRES

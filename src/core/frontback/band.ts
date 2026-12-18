@@ -1,11 +1,12 @@
 /**
  * 05 rule 12, the band, as a pure function over the park at the cut (05 section 11 step 2; the
  * night's generator calls it at step 6). "Jobs: the place nearest the door, then each farthest from
- * those chosen, until the walk is long enough. Raptors: the park's own loose hunters moved halfway to
+ * those chosen, until the walk is long enough. Raptors: the park's own loose hunters moved part of the way (R134) to
  * a middle set by the walk; a guard at each job but the first; one beside every stretch of a likely
  * walk, spaced wider until the count fits; two to a pack at most; over the count, the park's packs
  * farthest from the walk sleep all night, and then the walk's raptors farthest from it are not placed
- * (section 9, item 11). Rounds follow the raptors, on racks away from the door, an armoury's doubled."
+ * (section 9, item 11). Rounds follow the raptors, on racks away from the door, an armoury's doubled, none more
+ * than the rifle holds (item 14)."
  *
  * It began as `makeNight` of docs/design/round-3/synthesis/sim.mjs, step for step (the same walk
  * graph, `BandSite`, read from the cut by `siteOf` or from a park file of the design round; the same
@@ -14,7 +15,9 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
+import type { Held05 } from '../../contract/level.ts'
 import { BAND_05 as B } from '../data/frontBack.ts'
+import { HELD_05 } from '../data/held.ts'
 import { SPECIES } from '../data/species.ts'
 import type { CutPark } from './cut.ts'
 import { H, W } from './park.ts'
@@ -147,8 +150,11 @@ const metres = (a: number, b: number): number => B.cellM * Math.hypot(col(a) - c
 
 interface Paths { readonly dist: Map<number, number>; readonly prev: Map<number, number> }
 
-/** The band of the park at the cut, for one night's seed. */
-export function bandOf(site: BandSite, seed: number): Band {
+/**
+ * The band of the park at the cut, for one night's seed. `held` is the owner's held decisions (Addendum 12):
+ * 05 decision 4, the band only adds, is `HELD_05.bandOnlyAdds`; the night passes its level's.
+ */
+export function bandOf(site: BandSite, seed: number, held: Pick<Held05, 'bandOnlyAdds'> = HELD_05): Band {
   const cache = new Map<number, Paths>()
   const paths = (from: number): Paths => {
     const hit = cache.get(from)
@@ -274,13 +280,13 @@ export function bandOf(site: BandSite, seed: number): Band {
     const spots = near(j.node, 1).filter((x) => free(x) && !quiet(x) && x !== j.node).sort((a, b) => lit(a) - lit(b) || R() - 0.5)
     if (spots.length && !packs.some((p) => p.kind !== 'door' && cheb(p.node, j.node) <= 1)) { addPack(spots[0]!, 2, 'guard'); packs[packs.length - 1]!.job = j.id }
   }
-  // The amount: the park's own loose raptors, pulled half the way to the middle.
+  // The amount: the park's own loose raptors, pulled part of the way to the middle (BAND_05.pull, R134).
   const tourCells = new Set(chosen.cells)
   for (const p of packs) if (p.kind === 'guard') p.size = 1
   const ownAll = packs.filter((p) => p.kind === 'own')
   const own = ownAll.reduce((s, p) => s + p.size, 0)
   const middle = Math.round(chosen.tour / B.metresPerRaptor)
-  const want = Math.max(B.onlyAdds ? own : 0, Math.round(own + B.pull * (middle - own)))
+  const want = Math.max(held.bandOnlyAdds ? own : 0, Math.round(own + B.pull * (middle - own)))
   const counted = (): number => packs.reduce((s, p) => s + (p.kind === 'door' || p.held ? 0 : p.size), 0)
   // Pacing: a raptor beside every stretch of a likely walk; the spacing widens if that is more than the band wants.
   const ends = [start, ...jobs.map((j) => j.node), ...stations.map((s) => s.node), exit]
@@ -339,13 +345,24 @@ export function bandOf(site: BandSite, seed: number): Band {
     left -= racks.get(s.node)!
   }
   if (left > 0 && stations.length) racks.set(stations[0]!.node, racks.get(stations[0]!.node)! + left)
+  // No rack gives more than the rifle holds (section 9 item 14): what is over goes on to the next rack
+  // along the walk (after the last, the first), then to the stations by the door; past those it is not placed.
+  const along = (n: number): number => chosen.cells.reduce((best, c, i) => (cheb(c, n) < cheb(chosen.cells[best]!, n) ? i : best), 0)
+  const byWalk = (xs: readonly BandStation[]): BandStation[] => [...xs].sort((a, b) => along(a.node) - along(b.node))
+  let over = 0
+  for (const s of [...byWalk(holders), ...byWalk(holders), ...byWalk(stations.filter((x) => !holders.includes(x)))]) {
+    const n = racks.get(s.node)! + over
+    racks.set(s.node, Math.min(n, B.rifleHolds))
+    over = n - racks.get(s.node)!
+  }
+  const rounds = total - over
 
   const posted = postedFrom(stations, (n) => seconds(start, n), site.culled, site.inRoom)
 
   return {
     jobs, k: chosen.k, tourM: chosen.tour, tour: chosen.cells, own, middle, served: count,
     packs: packs.map(({ node, size, kind, held, pen, nearM }) => ({ node, size, kind, held, pen, nearM })), larges,
-    rounds: total, racks, bigOne: bigOne?.id ?? null, gapS: gap, men: ROSTER - site.culled, posted,
+    rounds, racks, bigOne: bigOne?.id ?? null, gapS: gap, men: ROSTER - site.culled, posted,
   }
 }
 

@@ -18,7 +18,7 @@ import { SERIES_B_MOMENT } from '../data/advisor.ts'
 import { VALUE_CAUSES } from '../data/economy.ts'
 import { consoleAdvice } from './advisor.ts'
 import { walkers } from './guests.ts'
-import { soundsOf } from './builderView.ts'
+import { soundsFor } from './sounds.ts'
 import { commandCenters, meadowOf, openingGround, parkEntities, penPlans } from './parkPlan.ts'
 
 const M = CELL_WORLD_METRES
@@ -209,7 +209,7 @@ export function consoleView(act: OperationsAct, events: readonly GameEvent[]): C
     seriesB: seriesBMoment(act),
     moves: weekMoves(park, act.risk).map((m) => ({ day: m.day, deltaM: m.deltaM, word: VALUE_CAUSES[m.cause] })),
     guests: tickInDay === null ? [] : walkers(park.walk, M, tickInDay / TICK_HZ, park.views.filter((v) => v.kind !== 'glass').flatMap((v) => v.cells.slice(0, 1))),
-    sounds: soundsOf(events),
+    sounds: events.length > 0 ? soundsFor(events) : [],
   }
 }
 

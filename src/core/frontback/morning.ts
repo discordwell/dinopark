@@ -38,3 +38,9 @@ export function morningAfter(park: FbPark, night: NightReport): FbPark {
   draft.fallen = [...park.fallen, ...night.fallen.map((f) => ({ name: f.name, building: at(f.building) }))]
   return draft
 }
+
+/**
+ * The open park: the bell has rung and the night's ending is behind it; the player may stay and build
+ * (builder, round fourteen), and its days still run with no number to meet (R138 (1)).
+ */
+export const parkOpen = (park: FbPark): boolean => park.over && !!park.attack?.ending

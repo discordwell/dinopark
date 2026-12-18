@@ -35,6 +35,9 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   same: () => 'NO CHANGE',
   name: () => '8 LETTERS MAX',
   over: () => 'BUILD IS OVER',
+  // Core (round eight, R136 (2)): a mend refused; the words are the builder's to change.
+  'not-broken': () => 'NOT BROKEN',
+  lacks: (r) => (r.code === 'lacks' && r.lack === 'path' ? 'NO WAY THERE' : 'NOT FED'),
 }
 
 /**
@@ -57,23 +60,38 @@ export const SCENE_NAME: Readonly<Record<Tag, string>> = { hunter: 'hunters', gr
 /**
  * The ticket for a part of the Ice Age staked apart from the parts already staked (R128 (1): the zone is
  * one place; the core refuses it as 'off-site', which read OFF THE SITE on open ground inside the site).
+ * What to do, not where it is: stranger L read "BESIDE A STAKE" under the red cross as "not beside a stake".
  */
-export const APART_TICKET = 'BESIDE A STAKE'
+export const APART_TICKET = 'JOIN A STAKE'
+
+/** A pen too close to another, named (stranger I, 087, 090: "TOO CLOSE" never said to what). */
+export const TOUCHES = (name: string): string => `TOUCHES ${name}`
+
+/** The pen a refusal's cell belongs to, if it is a pen's. */
+const penAt = (park: FbPark, cell: number) => park.pens.find((p) => p.id === park.owner[cell])
 
 /** The hand's ticket for a refusal; `staking`: the Ice Age's next part is in hand. */
 export const ticketOf = (r: Refusal, park: FbPark, staking = false): string =>
   r.code === 'occupied' ? TAKEN_BY[park.kind[r.cell] as Kind]
   : r.code === 'off-site' && staking && park.plots.length > 0 ? APART_TICKET
+  : r.code === 'touches-pen' && penAt(park, r.cell) ? TOUCHES(penAt(park, r.cell)!.name)
   : REFUSAL_TICKET[r.code](r)
 
 const speciesName = (s: SpeciesId): string => SPECIES[s].name
 
+/** Where s.11's armoury is made, said after the section. */
+export const ARMOURY_WHERE = 'Click a station to certify it.'
+
 /** The advisor's one line for the one need (04 10). `{name}` is a pen's animal's name. */
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
-  section: (n) => (n.kind === 'section' ? SECTIONS[n.section as SectionId].text : ''),
+  // s.11's armoury is certified from a station's own card: the line says where (stranger I, 278, 280).
+  section: (n) => (n.kind !== 'section' ? '' : n.section === 's11' ? `${SECTIONS.s11.text} ${ARMOURY_WHERE}` : SECTIONS[n.section as SectionId].text),
   bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane.` : ''),
   // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
   path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),
+  // Core (round eight, R136 (2)): a broken pen whose turn comes after the bell; the words are the builder's to change.
+  // R136 (2): the advisor names a mend when the bell's day falls short counting only the pens whose turn comes first.
+  mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}’s turn to mend comes after the bell. Mend it now on its card.` : ''),
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     ? `A ${speciesName(n.species).toLowerCase()} would make a scene of ${SCENE_NAME[n.scene.tag]}: ${Math.round(SCENE_BONUS * 100)}% more guests at each of its pens.`
@@ -104,6 +122,8 @@ export const STAR_EARNED: Readonly<Record<1 | 2 | 3, (penName: string) => string
 
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
+/** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
+export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press R.`
 
 /** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
 export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'A DAY LATE' }
@@ -113,14 +133,20 @@ export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string
  * then for the fee, with the bridge's columns open for that day.
  */
 export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string =>
-  `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Met tomorrow, a day late, for $${NEAR_MISS.feeM}M; ${BRIDGE.columns} more columns are ours for the day.`
+  `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M; ${BRIDGE.columns} more columns are ours for the day.`
 
 /** Under a bridge's or a near miss's stamp, before the round's new date. */
 export const BY_DAY = 'by day'
 
-/** Under MET on the card the day after a near miss, and the day's line. */
-export const MET_LATE = `a day late, $${NEAR_MISS.feeM}M`
-export const MET_LATE_LINE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string => `Day ${r.day}: ${r.counted} guests of ${demand}. Done, ${MET_LATE}.`
+/** The guests a day that meet a round on its day late (R127 (1): short by under NEAR_MISS.share). */
+export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 - NEAR_MISS.share))
+
+/**
+ * Under MET on the card the day after a near miss, and the day's line: the number it took and what it
+ * cost (stranger L: "MET, a day late, $3M" stamped on 1484 of 1500 with no word of why).
+ */
+export const MET_LATE = (demand: number): string => `needed ${nearMissNeeds(demand)}, paid $${NEAR_MISS.feeM}M`
+export const MET_LATE_LINE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string => `Day ${r.day}: ${r.counted} guests of ${demand}. A day late ${nearMissNeeds(demand)} was enough, for $${NEAR_MISS.feeM}M.`
 
 /**
  * 04 8.1: the Ice Age project's sentence when it opens (core: "the words are yours to place"): the
@@ -136,13 +162,36 @@ export const ICE_AGE_PART = 'Mammoth ground'
  * the needs its stars already taught ("seen", "fed"), at the day's end, with no click on it. The broken
  * board shows that it broke and the wreath who was lost; no card explains the night.
  */
-export const MORNING_LINE = 'Morning. A broken pen mends at the day’s end once it is seen and fed.'
+export const MORNING_LINE = 'Morning. Each keeper yard mends one broken pen a day; the hammer counts the days. A pen’s card mends it now.'
+
+/** R136 (1): the day's line names the pens the yards mended at its end (stranger L: "I caused none of it"). */
+export const MENDED = (names: readonly string[]): string => (names.length === 0 ? '' : ` Mended: ${names.join(', ')}.`)
+
+/** R136 (2): a broken pen's card button. */
+export const MEND_NOW = 'Mend'
 
 /** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
 export const MEND_BOWL = (name: string): string => `${name}’s fence is down and no keeper reaches it. Put a keeper yard beside its lane.`
+/** R128 (3), core's 'path' need on a broken pen (round fifteen): no guest reaches its front, so it is not seen and cannot mend. */
+export const MEND_PATH = (name: string): string => `${name}’s fence is down and no guest reaches its front. Turn or move the pen.`
+
+/**
+ * R137: one line for each of the lost, where they stood: the night's card says it and the map's sign for
+ * them says it, word for word. "The cull" is the notes' word, not the player's: each is named at the
+ * building the night reported them at (core's R130: the cull's dead at the control room).
+ */
+export const LOST_LINE = (name: string, place: string): string => `${name} died at the ${place}.`
+
+/** A broken pen's mark on its card: what the hammer on its board says. */
+export const BROKEN_LABEL = 'Broken in the night'
 
 /** The last card, after the bell on a park whose night is behind it (round fourteen, step 3). */
 export const LAST_CARD = { title: 'The float is done', says: 'The park is yours to build on.', button: 'Back to the park' } as const
+/**
+ * The last card's one line of the night (stranger L: "It did not mention the night, the dead or the pens"):
+ * the lost by name, as the map's signs name them.
+ */
+export const LAST_NIGHT = (names: readonly string[]): string => (names.length === 0 ? 'Nobody was lost in the night.' : `The night took ${names.join(', ')}.`)
 
 /** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
 export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'
@@ -173,6 +222,14 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
   underwriters: { from: 'The underwriters', says: 'Fill the park for the float.' },
 }
 
+/**
+ * A small line under a letter's sentence, where the sentence names something the player has not met (round
+ * fifteen: stranger I lost 25 minutes and the round to "a scene", never told what one was: 176 to 255).
+ */
+export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
+  tourism: 'Three kinds of hunter or grazer, side by side.',
+}
+
 /** The one line at a day's end, by what the day decided. */
 export const DAY_END: Readonly<Record<DayReport['verdict'], (r: DayReport, demand: number) => string>> = {
   // While the Act is breached the guests come and none count: say so (round thirteen's r3 frames: "0 guests of 1100" with 1232 on the paths).
@@ -190,6 +247,8 @@ export const BUTTON = {
   lethal: 'Lethal',
   turn: 'Turn',
   certify: 'Armoury',
+  /** The pen card's move, pressed once: a second press lifts the pen (stranger L moved Marrow by accident). */
+  moveSure: 'Move',
 } as const
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */

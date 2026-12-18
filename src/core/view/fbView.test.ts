@@ -1,27 +1,45 @@
+import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
 import { FB_SPECIES, SECTIONS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, W, newFbPark, squareCells } from '../frontback/park.ts'
+import { H, KIND, W, newFbPark, penEnds, squareCells } from '../frontback/park.ts'
+import { morningAfter } from '../frontback/morning.ts'
+import { readPark } from '../frontback/rules.ts'
+import { LETTER, LETTER_NOTE, MEND_PATH } from './fbWords.ts'
 import { placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { fitsOf, ownerMoment, shownPalette } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsKept, fitsOf, fitsTurned, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { referencePark } from '../testing/referenceParks.ts'
+import { preview, reading } from '../frontback/hand.ts'
 
 describe("the owner's three lines (R118 (5))", () => {
   it('the cloning line belongs to the first look at the animals, before the first pen', () => {
-    expect(ownerMoment(newFbPark(4))).toBe('clone')
+    expect(ownerMoment(newFbPark(4), null)).toBe('clone')
   })
 
   it('"Personally I recommend..." comes with the first hunters on sale, and not before', () => {
     const park = newFbPark(4)
-    expect(ownerMoment({ ...park, round: 1, pens: [] })).toBeNull()
+    const before = { ...park, round: 1, pens: [] }
+    expect(ownerMoment(before, null)).toBeNull()
     const huntersRound = Math.min(...Object.values(FB_SPECIES).filter((s) => s.tags.includes('hunter')).map((s) => s.round))
-    expect(ownerMoment({ ...park, round: huntersRound, cashM: 100 })).toBe('expect')
+    expect(ownerMoment({ ...park, round: huntersRound, cashM: 100 }, before)).toBe('expect')
   })
 
-  it('"Underwhelmed?" comes once a large predator stands', () => {
-    const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => FB_SPECIES[x.species].large))
+  it('"Underwhelmed?" comes when the tyrannosaurus is put in its pen', () => {
+    const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => x.species === 'tyrannosaurus'))
     expect(end).toBeDefined()
-    expect(ownerMoment(end!)).toBe('underwhelmed')
+    const before = { ...end!, pens: end!.pens.filter((x) => x.species !== 'tyrannosaurus') }
+    expect(ownerMoment(end!, before)).toBe('underwhelmed')
+  })
+
+  // Stranger L (docs/play/morning-l, finding Q10 and "Against the design"): on compact's morning, a click on
+  // Copper, a dilophosaurus, brought "Underwhelmed? That's apex predators for you." The tyrannosaurus had stood
+  // there since the day before; the line is the owner's for its arrival alone.
+  it('is not said on a park the tyrannosaurus already stood in, whatever the click', () => {
+    const end = [1, 2, 3, 4, 5, 6].map((s) => playGame(s, 'optimiser').park).find((p) => p.pens.some((x) => x.species === 'tyrannosaurus'))!
+    expect(ownerMoment(end, null)).toBeNull()
+    const clicked = { ...end, cashM: end.cashM - 1 }
+    expect(ownerMoment(clicked, end)).toBeNull()
   })
 })
 
@@ -39,6 +57,26 @@ describe('the ground a held part fits on', () => {
   })
 })
 
+describe("s.11's line", () => {
+  // Stranger I (278, 280): the advisor quoted s.11 and the armoury was found only inside a station's card.
+  it('says where the armoury is certified', () => {
+    const line = NEED_LINE.section({ kind: 'section', section: 's11' } as never, () => '')
+    expect(line).toContain(SECTIONS.s11.text)
+    expect(line).toContain(ARMOURY_WHERE)
+  })
+})
+
+describe('a part that fits only turned', () => {
+  // Stranger I (227, 261, 266): "No room for a tyrannosaurus on our land" stood while a spot fitted, turned.
+  it('is told apart from a part that fits nowhere at all', () => {
+    const park = parkAtRound(2, 'follower', 3)
+    const held = { kind: 'part', part: { type: 'pen', species: 'diplodocus', fence: 'wire' } } as const
+    expect(fitsOf(park, held, 'north')).toEqual([])
+    expect(fitsTurned(park, held, 'north')).toBe(true)
+    expect(fitsTurned({ ...park, cashM: 0 }, held, 'north')).toBe(false)
+  })
+})
+
 describe('the palette at the licence and the headline', () => {
   it("offers the Act's buildings when the Ministry's round opens, and lights the one the section read out wants", () => {
     const park = parkAtRound(16, 'follower', SECTIONS.s7.round)
@@ -52,5 +90,63 @@ describe('the palette at the licence and the headline', () => {
     const pens = shownPalette(park, { kind: 'open' }).flatMap((t) => (t.part.type === 'pen' ? [t.part] : []))
     expect(pens.some((p) => p.species === 'tyrannosaurus' && p.fence === 'electric')).toBe(true)
     for (const p of pens) expect(p.fence).toBe(FB_SPECIES[p.species].large ? 'electric' : 'wire')
+  })
+})
+
+// R128 (3), round fifteen: the advisor names a broken pen's missing path as well as its keeper, and rings it.
+describe('the morning after', () => {
+  it('rings a broken pen no guest reaches, as the need the advisor names', () => {
+    const cut = playGame(1, 'follower').park
+    const m = morningAfter(cut, { ending: 'contain', broken: cut.pens.map((p) => p.id), fallen: [] })
+    const pen = readPark(m).pens.find((p) => p.broken && p.seen)!.pen
+    const kind = m.kind.slice()
+    kind[penEnds(pen).front] = KIND.free
+    const f = fbFrame({ ...m, kind, cashM: 200 }, FB_IDLE)
+    expect(f.need).toEqual({ kind: 'path', pen: pen.id })
+    expect(f.needPen).toBe(pen.id)
+    expect(MEND_PATH(pen.name)).toContain('no guest reaches')
+  })
+})
+
+// Stranger I (docs/play/first-half-i, 176 to 255): "A scene draws 25% more guests." and nothing said what a
+// scene is; the round was missed. The letter that asks for one says what one is: three kinds, one family, side by side.
+describe("the Tourist Board's letter", () => {
+  it('says what a scene is, in the advisor’s own family names', () => {
+    expect(LETTER.tourism.says.toLowerCase()).toContain('scene')
+    const note = (LETTER_NOTE.tourism ?? '').toLowerCase()
+    expect(note).toMatch(/three kinds/)
+    expect(['hunter', 'grazer'].every((w) => note.includes(w))).toBe(true)
+  })
+})
+
+// Stranger I (205, 269): a pen previewed "+24" shut the park to 0 once placed (its path outside every station's reach).
+describe('the guests the hand shows', () => {
+  it('for a click that puts the park in breach, is what the park then counts, less now', () => {
+    let found = 0
+    for (let seed = 1; seed <= 4 && found === 0; seed++) {
+      const park = { ...parkAtRound(seed, 'follower', 5), cashM: 1000 }
+      if (reading(park).breaches.length > 0) continue
+      for (let c = 0; c < H * W && found === 0; c++) {
+        const pr = preview(park, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' })
+        if (!pr.ok || pr.reading.breaches.length === 0 || pr.guestsDelta <= 0) continue
+        found++
+        expect(shownGain(park, pr)).toBe(Math.round(pr.reading.counted - reading(park).counted))
+        expect(shownGain(park, pr)).toBeLessThan(0)
+      }
+    }
+    expect(found).toBe(1)
+  })
+})
+
+describe('the ground a held thing fits on, kept between frames', () => {
+  // Stranger L (docs/play/morning-l, finding 4, day-stake-armed.jpg): with $0.8M he lifted Marrow (a move is
+  // $1.0M: it fits nowhere), put it back, took the Ice Age's stake, and was told "No room for a mammoth ground
+  // on our land" beside the stakes it fitted by. The kept ground was the lifted pen's, under the same key.
+  it('is the stake’s own after a lifted pen on the same park', () => {
+    const park = { ...referencePark('sprawling').park, attack: null, cashM: 0.8 }
+    const kept = fitsKept()
+    expect(kept.fits(park, { kind: 'moving', id: park.pens[0]!.id }, 'south')).toEqual([])
+    expect(kept.fits(park, { kind: 'stake' }, 'south').length).toBeGreaterThan(0)
+    expect(kept.fits(park, { kind: 'stake' }, 'south')).toEqual(fitsOf(park, { kind: 'stake' }, 'south'))
   })
 })

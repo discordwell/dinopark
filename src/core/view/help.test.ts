@@ -9,7 +9,7 @@ import { breachView } from './firstPersonView.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { scriptedInput } from '../scripted/run.ts'
-import { helpLine } from './help.ts'
+import { NIGHT_OVER, helpLine } from './help.ts'
 import { keycapLine } from './keycaps.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
@@ -96,7 +96,7 @@ describe('helpLine', () => {
       else expect(m.said, `${m.act}: ${m.line}`).toBe(1)
     }
     expect(final.act).toBe('ending')
-    expect(helpLine(final, IDLE_UI)).toMatch(/Play again/)
+    expect(helpLine(final, IDLE_UI)).toContain(NIGHT_OVER)
     expect([...new Set([...moments.map((m) => m.act), final.act])]).toEqual(['seed', 'demoDay', 'build', 'operations', 'ipo', 'breach', 'ending'])
     // The owner: "There's way too much text." In the breach, a short line, and none for most of it.
     expect(Math.max(...breachLines.map((l) => l.length))).toBeLessThanOrEqual(60)
