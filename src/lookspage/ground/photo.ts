@@ -168,6 +168,7 @@ function night(p: Park, view: View) {
       circle: null,
       notes: [],
       route: [],
+      wake: null,
     })
   }
   renderer.render(scene, camera)

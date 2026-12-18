@@ -113,4 +113,23 @@ describe('R80: you see what kills you', () => {
     expect(wakeLine('You died. Back outside the bunker door.')).toBe(WAKE_LINES.door)
     for (const line of Object.values(WAKE_LINES)) expect(line.split(' ').length).toBeLessThanOrEqual(6)
   })
+
+  // Round ten (gameplay's 07:50Z ask): the tunnel's catch cut straight to red at the grab, so it read as the scene restarting, not as being caught.
+  it('the tunnel\'s catch holds the raptor\'s lunge as the last sight, then the red beat says where you start again', () => {
+    const raptor = entity('opening:raptor', 'animal.velociraptor', -1.5, 2, 'leap')
+    const opening = (caught: number) => ({ beat: 'tunnel', doorShut: null, caught, mapRaised: false, moments: [] }) as const
+    const running = { ...view(0, [raptor]), opening: opening(0) }
+    const grab = { ...view(0, []), opening: opening(1) }
+    const beat = createDeathBeat()
+    beat.frame(running, 1 / 30)
+    const held = beat.frame(grab, 1 / 30)
+    expect(held.beat).toBe(true)
+    expect(held.view.entities.some((e) => e.key === 'opening:raptor')).toBe(true)
+    let frame = held
+    for (let t = 0; t < DEATH_BEAT.turnSeconds + 0.1; t += 1 / 30) frame = beat.frame({ ...grab, opening: opening(0.5) }, 1 / 30)
+    expect(frame.view.camera.yaw).toBeCloseTo(aimAt(running.camera.at, raptor).yaw, 5)
+    while (frame.beat) frame = beat.frame({ ...grab, opening: opening(0) }, 1 / 30)
+    expect(frame.red).toBeGreaterThan(0.9)
+    expect(frame.line).toBe(WAKE_LINES.caught)
+  })
 })

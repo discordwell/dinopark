@@ -307,9 +307,26 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const halo = line * (1 + 2 * F.routeHalo)
   const reach = (kind: MapView['route'][number]['kind']) => (kind === 'relay' ? blot : s * (kind === 'station' ? F.stationRing : F.goalRing + F.ringGap))
   const stops = map.route.map((stop) => ({ kind: stop.kind, done: stop.done, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
+  // R114, round ten: every errand (a relay the board numbers), its blot hollow once thrown, and its number.
+  const errands = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', at: at(m.x, m.y) }]))
+  const errand = s * F.errandMark
+  const numbers = (): void => {
+    ctx.beginPath()
+    const h = s * F.digitCells
+    for (const { at: [x, y], board } of errands) digit(ctx, board, x - errand - s * F.digitGap - h * DIGIT_WIDTH, y - h / 2, h)
+  }
+  // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
+  const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
     ctx.beginPath()
+    for (const e of errands) {
+      const [x, y] = e.at
+      if (e.done) {
+        ctx.moveTo(x + errand, y)
+        ctx.arc(x, y, errand, 0, Math.PI * 2)
+      }
+    }
     stops.forEach((stop, i) => {
       const [x, y] = stop.at
       const rings = stop.kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : stop.kind === 'station' ? [F.stationRing] : []
@@ -331,23 +348,34 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
     ctx.beginPath()
     for (const stop of map.route) for (const p of stop.shuns) claws(ctx, ...at(p.x, p.y), s * F.clawCells)
   }
+  const ticked = (x: number, y: number, kind: MapView['route'][number]['kind']) => {
+    const d = reach(kind) * Math.SQRT1_2 + s * F.tickGap
+    tick(ctx, x + d, y - d, s * F.tickCells)
+  }
   const asides = (): void => {
     ctx.beginPath()
-    for (const stop of map.route) {
-      if (stop.done) {
-        const [x, y] = at(stop.x, stop.y)
-        const d = reach(stop.kind) * Math.SQRT1_2 + s * F.tickGap
-        tick(ctx, x + d, y - d, s * F.tickCells)
-      }
+    for (const stop of map.route) if (stop.done) ticked(...at(stop.x, stop.y), stop.kind)
+    for (const e of errands) {
+      if (!e.done) continue
+      const d = errand * Math.SQRT1_2 + s * F.tickGap
+      tick(ctx, e.at[0] + d, e.at[1] - d, s * F.tickCells)
     }
+  }
+  // Over the blots, so a station beside an errand still shows its ring and tick.
+  const woken = (): void => {
+    ctx.beginPath()
+    if (!wake) return
+    const r = reach('station')
+    ctx.moveTo(wake[0] + r, wake[1])
+    ctx.arc(wake[0], wake[1], r, 0, Math.PI * 2)
+    ticked(...wake, 'station')
   }
   const blots = (grow: number): void => {
     ctx.beginPath()
-    for (const stop of stops) {
-      if (stop.kind !== 'relay' || stop.done) continue
-      const [x, y] = stop.at
-      ctx.moveTo(x + reach('relay') + grow, y)
-      ctx.arc(x, y, reach('relay') + grow, 0, Math.PI * 2)
+    const dark = [...stops.filter((stop) => stop.kind === 'relay' && !stop.done).map((stop) => [stop.at, reach('relay')] as const), ...errands.filter((e) => !e.done).map((e) => [e.at, errand] as const)]
+    for (const [[x, y], r] of dark) {
+      ctx.moveTo(x + r + grow, y)
+      ctx.arc(x, y, r + grow, 0, Math.PI * 2)
     }
     ctx.fill()
   }
@@ -362,7 +390,13 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.stroke()
   asides()
   ctx.stroke()
+  ctx.lineWidth = line * F.digitLine + (halo - line)
+  numbers()
+  ctx.stroke()
+  ctx.lineWidth = halo
   blots((halo - line) / 2)
+  woken()
+  ctx.stroke()
   ctx.lineWidth = line * F.clawLine + (halo - line)
   packs()
   ctx.stroke()
@@ -374,6 +408,12 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   asides()
   ctx.stroke()
   blots(0)
+  woken()
+  ctx.stroke()
+  ctx.lineWidth = line * F.digitLine
+  numbers()
+  ctx.stroke()
+  ctx.lineWidth = line
   ctx.lineWidth = line * F.clawLine
   packs()
   ctx.stroke()
@@ -387,6 +427,35 @@ function claws(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): 
     ctx.moveTo(ox - s * 0.22, y + s * 0.5)
     ctx.quadraticCurveTo(ox - s * 0.02, y, ox + s * 0.22, y - s * 0.5)
   }
+}
+
+/** A digit's width, a share of its height. */
+const DIGIT_WIDTH = 0.6
+
+/** The strokes of the digits 0 to 9 the hand writes, in a box one wide and one tall (y down). */
+const DIGITS: readonly (readonly (readonly [number, number])[])[][] = [
+  [[[0.5, 0], [0.05, 0.25], [0.05, 0.75], [0.5, 1], [0.95, 0.75], [0.95, 0.25], [0.5, 0]]],
+  [[[0.2, 0.2], [0.6, 0], [0.6, 1]]],
+  [[[0, 0.22], [0.35, 0], [0.8, 0.05], [0.95, 0.3], [0, 1], [1, 1]]],
+  [[[0, 0], [1, 0], [0.35, 0.42], [0.9, 0.58], [0.85, 0.92], [0.4, 1], [0, 0.9]]],
+  [[[0.75, 1], [0.75, 0], [0, 0.68], [1, 0.68]]],
+  [[[1, 0], [0.1, 0], [0.05, 0.45], [0.7, 0.42], [1, 0.7], [0.75, 1], [0, 0.95]]],
+  [[[0.9, 0], [0.25, 0.3], [0.02, 0.72], [0.3, 1], [0.8, 0.98], [1, 0.72], [0.7, 0.48], [0.1, 0.62]]],
+  [[[0, 0], [1, 0], [0.35, 1]]],
+  [[[0.5, 0.48], [0.1, 0.25], [0.5, 0], [0.9, 0.25], [0.5, 0.48], [0.02, 0.75], [0.5, 1], [0.98, 0.75], [0.5, 0.48]]],
+  [[[0.9, 0.4], [0.3, 0.52], [0, 0.25], [0.4, 0], [0.95, 0.15], [0.8, 0.6], [0.25, 1]]],
+]
+
+/** The number `n` in the hand's strokes, `h` tall, its top left at `x, y` (added to the open path). */
+function digit(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, h: number): void {
+  const w = h * DIGIT_WIDTH
+  const text = String(n)
+  text.split('').forEach((d, i) => {
+    const left = x - (text.length - 1 - i) * w * 1.25
+    for (const stroke of DIGITS[Number(d)] ?? []) {
+      stroke.forEach(([u, v], k) => (k === 0 ? ctx.moveTo(left + u * w, y + v * h) : ctx.lineTo(left + u * w, y + v * h)))
+    }
+  })
 }
 
 /** Done: a tick `s` wide with its corner at `x, y` (added to the open path). */

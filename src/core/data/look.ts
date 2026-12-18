@@ -142,11 +142,10 @@ export const SPARE_CENTER = { openMetres: 4 } as const
 export const PEN_GATE = { nightVariant: 100 } as const
 
 /**
- * art/left: a staffed station's room shows its first waiting member by roster index (0 to 5); while
- * you are still inside after they joined you, the room after the pickup is `afterPickup + index` (the
- * rack with its empty hook, the radio, their portrait).
+ * art/left: the station room's variants. `stocked`: lit, the rifle on the rack and nobody on watch
+ * (R108, R116: no member is drawn waiting); `taken`: the rack's hook empty and nobody on watch (R121).
  */
-export const STATION_ROOM = { afterPickup: 6 } as const
+export const STATION_ROOM = { stocked: 18, taken: 6 } as const
 
 /**
  * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept
@@ -273,7 +272,12 @@ export const MOVING_REACH = {
  * The red edge also shows an animal warning you or coming for you within `tellMetres` more than
  * `tellOutsideDegrees` off the frame's middle (lane/actors).
  */
-export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+/**
+ * The night's HUD (src/game/fp/hud.ts). R114, round ten: at each errand's relay thrown the strongpoint's
+ * board is shown where the faces row is for `boardSeconds`, its lamps numbered as on the door, the new one
+ * turning white `boardTurnSeconds` in; each lamp `boardLampPixels` across.
+ */
+export const BREACH_HUD = { boardSeconds: 3.5, boardTurnSeconds: 0.7, boardLampPixels: 20, ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1.5, fadeSeconds: 1.2, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePixels: 40, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
@@ -419,6 +423,15 @@ export const MAP_FACE = {
   clawLine: 0.45,
   tickCells: 1,
   tickGap: 0.3,
+  /**
+   * R114, round ten: each errand a blot `errandMark` notes in radius (smaller than the route's own, which
+   * leads), its number in the hand's blue ink beside it, `digitCells` notes tall, `digitGap` notes off the
+   * blot's left edge, its strokes `digitLine` of the route's width; the same numbers as the board.
+   */
+  errandMark: 0.75,
+  digitCells: 1.5,
+  digitGap: 0.3,
+  digitLine: 0.8,
   /**
    * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
    * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim
@@ -642,9 +655,6 @@ export const FOOTFALLS = {
   'animal.velociraptor': { everySeconds: 0.32, metres: 12, volume: 0.7 },
   'animal.dilophosaurus': { everySeconds: 0.36, metres: 12, volume: 0.7 },
 } as const
-
-/** R89: an animal eating is heard eating (`animal.feed`, three seconds long) every this many seconds, within this many metres. */
-export const FEEDING = { everySeconds: 3, metres: 25, volume: 1 } as const
 
 /**
  * R50: the diplodocus' `attack` (art/truce) is its stamp, this many seconds from rest to the foot
