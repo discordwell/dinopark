@@ -13,6 +13,10 @@
 //   curl 'localhost:47811/?op=clock'                     the game's clock in seconds and its act
 //   curl 'localhost:47811/?op=text'                      the words on screen
 //   curl 'localhost:47811/?op=fps'                       frames the page drew in the last two seconds, per second
+//   curl 'localhost:47811/?op=pause'                     pauses the night as letting the pointer go does (a headless
+//                                                         browser holds no pointer, so Escape does nothing there);
+//                                                         a click on the view goes on. For reading a picture without
+//                                                         the game running (op=clock is the page's time and runs on).
 //   curl 'localhost:47811/?op=until&re=HOLD%20E&ms=20000' waits, keys held as they are, until words on
 //                                                         screen match: a person's reaction to a prompt on
 //                                                         a machine too slow to watch frame by frame
@@ -118,6 +122,10 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
         .join('\n')
     }
     case 'text': return page.evaluate(() => document.body.innerText)
+    case 'pause':
+      // The page pauses on pointerlockchange when the canvas does not hold the pointer (src/game/app/hooks.ts).
+      await page.evaluate(() => { document.exitPointerLock(); document.dispatchEvent(new Event('pointerlockchange')) })
+      return 'ok'
     case 'fps':
       return String(
         await page.evaluate(

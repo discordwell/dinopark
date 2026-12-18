@@ -5,8 +5,9 @@
  */
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { HELD_DEPTH, NIGHT_PRINT } from '../../core/data/look.ts'
-import { PRESS, createHeldOverWorld } from './held.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { HANDS, HELD_DEPTH, NIGHT_PRINT } from '../../core/data/look.ts'
+import { PRESS, createArming, createHeldOverWorld } from './held.ts'
 
 const ndcZ = (camera: T.PerspectiveCamera, metres: number): { z: number; w: number } => {
   const v = new T.Vector4(0, 0, -metres, 1).applyMatrix4(camera.projectionMatrix)
@@ -73,5 +74,27 @@ describe('held pieces over the world', () => {
     expect(compile(stock)).not.toContain(PRESS)
     expect(stock.customProgramCacheKey()).not.toMatch(/held/)
     held.dispose()
+  })
+})
+
+describe('the first rifle', () => {
+  // Found by three strangers (breach-d exposed-088, breach-e, breach-f, rounds nine and ten): the rifle "arrived in
+  // the hands unnoticed"; it hung lowered from its first frame. Now it comes up and is worked.
+  const piece = (key: string, y = -HANDS.drop): EntityView => ({ key, asset: key === 'held:rifle' ? 'fp.rifle' : 'fp.hands', at: { x: 0, y, z: 0 }, facing: 0, clip: 'walk', clipTime: 0.3, scale: 1, variant: 0, tint: 'none' }) as unknown as EntityView
+  it('comes up from below the frame to the ready and is worked for its clip, the frame it is first in the hands', () => {
+    const starts: [string, number][] = []
+    const arming = createArming((key, y) => starts.push([key, y]))
+    expect(arming([piece('held:hands')], 0.1)).toEqual([piece('held:hands')])
+    const first = arming([piece('held:hands'), piece('held:rifle')], 0.1)
+    expect(starts).toEqual([['held:rifle', -HANDS.armFrom], ['held:hands', -HANDS.armFrom]])
+    expect(first.map((e) => [e.clip, e.at.y])).toEqual([['reload', 0], ['reload', 0]])
+    const later = arming([piece('held:hands'), piece('held:rifle')], HANDS.armSeconds)
+    expect(later.map((e) => e.clip)).toEqual(['walk', 'walk'])
+  })
+  it('raises nothing when the night opens with the rifle in hand', () => {
+    const starts: [string, number][] = []
+    const arming = createArming((key, y) => starts.push([key, y]))
+    expect(arming([piece('held:hands'), piece('held:rifle')], 0.1).map((e) => e.clip)).toEqual(['walk', 'walk'])
+    expect(starts).toEqual([])
   })
 })

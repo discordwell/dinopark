@@ -296,7 +296,7 @@ export function animal(press: Press, spec: Animal) {
       // Lane/actors round four (LIFE): a large one standing shifts its weight, swings its tail and turns
       // and lifts its head, slower and smaller than a runner; within WATCH's reach the view turns the
       // neck and head to you over this.
-      const alive = life(time, LIFE.largeSlow)
+      const alive = life(time + ((root.userData.lifeSeed as number | undefined) ?? 0), LIFE.largeSlow)
       const k = LIFE.largeShare
       trunk.rotation.z += k * LIFE.shift * alive.shift
       trunk.rotation.y += 0.5 * k * LIFE.shift * alive.shift

@@ -4,13 +4,14 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_GROUND, FB_FENCE, FB_SPECIES, MOVE, NAME_MAX,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_GROUND, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
-  KIND, draftOf, endsOf, inParcel, isLane, penEnds, ringOf, sideOf, squareCells,
-  type Draft, type FbBuilding, type FbPark, type FbPen, type Turn,
+  KIND, draftOf, endsOf, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
+  type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
+import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOpens, waitOf } from './iceAge.ts'
 import { STAR_ROUND } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 
@@ -24,6 +25,13 @@ export type Action =
   | { readonly type: 'fence'; readonly id: number; readonly fence: FenceKind }
   | { readonly type: 'certify'; readonly id: number; readonly weapons: number }
   | { readonly type: 'rename'; readonly id: number; readonly name: string }
+  /** 04 8: the Ice Age project's next part staked at `corner` (its side is the part's, ICE_AGE.parts). */
+  | { readonly type: 'stake'; readonly corner: number }
+  /**
+   * A part lifted into the hand (from the palette, or a standing part to move). It changes nothing,
+   * except on the project round's last day with nothing staked, where it is the cut (04 8.4).
+   */
+  | { readonly type: 'pickUp' }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
@@ -98,8 +106,7 @@ function footprint(park: FbPark, corner: number, side: number, isPen: boolean, i
 function endFree(park: FbPark, c: number, own: readonly number[]): boolean {
   if (c < 0 || !inParcel(park, c) || park.terrain[c] === 'ridge') return false
   if (own.includes(c)) return false
-  const k = park.kind[c]!
-  return k !== KIND.pen && k !== KIND.building
+  return !isSolid(park.kind[c]!)
 }
 
 /** Lays the route of `mode` to `target` on the draft, using the cached field when its route misses the new footprint. */
@@ -128,6 +135,7 @@ function vacate(draft: Draft, id: number): void {
 function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
+  draft.project = projectOpens(draft)
   return { ok: true, park: draft, priceM, laid }
 }
 
@@ -194,7 +202,8 @@ export function lifted(park: FbPark, id: number): FbPark {
 
 /** Applies one action. Never throws for a click a player could make; refuses with a reason instead. */
 export function act(park: FbPark, action: Action): Outcome {
-  if (park.over) return refuse({ code: 'over' })
+  // The build is over at the bell, and waits while the night is ahead (04 8.3).
+  if (park.over || nightAhead(park)) return refuse({ code: 'over' })
   switch (action.type) {
     case 'pen': {
       const sp = FB_SPECIES[action.species]
@@ -251,6 +260,7 @@ export function act(park: FbPark, action: Action): Outcome {
       const draft = draftOf(park)
       vacate(draft, pen.id)
       draft.pens = draft.pens.filter((p) => p.id !== pen.id)
+      draft.broken = park.broken.filter((id) => id !== pen.id)
       prune(draft)
       return finish(draft, -FB_SPECIES[pen.species].priceM * MOVE.sellShare, NONE)
     }
@@ -281,6 +291,32 @@ export function act(park: FbPark, action: Action): Outcome {
       draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, name } : p))
       return finish(draft, 0, NONE)
     }
+    case 'stake': {
+      if (!park.project) return refuse({ code: 'not-yet', round: ICE_AGE.round })
+      const side = nextPart(park)
+      if (side === null) return refuse({ code: 'same' })
+      const cells = squareCells(action.corner, side)
+      if (action.corner < 0 || !cells) return refuse({ code: 'off-site' })
+      for (const c of cells) {
+        if (!onProjectGround(park, c)) return refuse({ code: 'parcel-closed', cell: c })
+        if (!groundTakes(park.terrain[c]!, true)) return refuse({ code: 'ground', cell: c })
+        if (park.kind[c] !== KIND.free) return refuse({ code: 'occupied', cell: c })
+      }
+      const draft = draftOf(park)
+      const plot: FbPlot = { id: park.nextId, part: park.plots.length, corner: action.corner, side }
+      occupy(draft, cells, KIND.plot, plot.id)
+      draft.plots.push(plot)
+      draft.nextId++
+      // 04 8.3: the click that would place the Nth part is the cut, N as the park stands before it.
+      if (park.attack === null && draft.plots.length >= waitOf(park)) draft.attack = attackOn(draft, 'part', park.day + 1)
+      return finish(draft, ICE_AGE.stakeM, NONE)
+    }
+    case 'pickUp': {
+      if (!pickUpCuts(park)) return { ok: true, park, priceM: 0, laid: NONE }
+      const draft = draftOf(park)
+      draft.attack = attackOn(park, 'pickUp', park.day + 1)
+      return { ok: true, park: draft, priceM: 0, laid: NONE }
+    }
   }
 }
 
@@ -295,7 +331,7 @@ export function layLanesForStandingPens(park: FbPark): FbPark {
     const { back } = penEnds(pen)
     if (back < 0 || !inParcel(draft, back) || draft.terrain[back] === 'ridge') continue
     const k = draft.kind[back]!
-    if (k === KIND.pen || k === KIND.building || isLane(k)) continue
+    if (isSolid(k) || isLane(k)) continue
     const field = fieldOf(draft, 'lane')
     const route = routeTo(draft, 'lane', field, back)
     if (!route) continue

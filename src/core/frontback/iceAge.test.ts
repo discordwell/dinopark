@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest'
+import { ICE_AGE } from '../data/frontBack.ts'
+import { act, type Action } from './actions.ts'
+import { cutOf } from './cut.ts'
+import { runDay } from './day.ts'
+import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
+import { morningAfter } from './morning.ts'
+import { KIND, occupiedRoom, squareCells, type FbPark } from './park.ts'
+import { parkAtRound, playGame } from './play.ts'
+import { stakeClick } from './players.ts'
+import { readPark } from './rules.ts'
+
+const ok = (p: FbPark, a: Action): FbPark => {
+  const out = act(p, a)
+  if (!out.ok) throw new Error(`refused ${JSON.stringify(out.refusal)}`)
+  return out.park
+}
+/** The optimiser's park on seed 1 when the IPO opens: ten pens, so the project is open. */
+const ipo = (): FbPark => parkAtRound(1, 'optimiser', ICE_AGE.round)
+/** Stakes parts where the advisor would until the cut comes; the parks before and at the cut. */
+function stakeToCut(p: FbPark): { before: FbPark; at: FbPark } {
+  for (;;) {
+    const a = stakeClick(p)
+    if (!a) throw new Error('no part fits')
+    const next = ok(p, a)
+    if (next.attack) return { before: p, at: next }
+    p = next
+  }
+}
+const withTable = <T>(patch: Partial<Record<keyof typeof ICE_AGE, unknown>>, f: () => T): T => {
+  const saved = { ...ICE_AGE }
+  Object.assign(ICE_AGE, patch)
+  try { return f() } finally { Object.assign(ICE_AGE, saved) }
+}
+
+describe('the Ice Age project (04 8.1)', () => {
+  it('opens in the IPO round once the park has six pens, and not before', () => {
+    const before = parkAtRound(1, 'optimiser', ICE_AGE.round - 1)
+    expect(before.project).toBe(false)
+    expect(act(before, { type: 'stake', corner: 0 })).toMatchObject({ ok: false, refusal: { code: 'not-yet', round: ICE_AGE.round } })
+    const p = ipo()
+    expect(p.pens.length).toBeGreaterThanOrEqual(ICE_AGE.pens)
+    expect(p.project).toBe(true)
+    expect(nextPart(p)).toBe(ICE_AGE.parts[0])
+  })
+
+  it('stakes its parts in order as plots no way crosses and nothing stands on', () => {
+    const p = ipo()
+    const a = stakeClick(p)!
+    const after = ok(p, a)
+    expect(after.plots).toEqual([{ id: p.nextId, part: 0, corner: (a as { corner: number }).corner, side: ICE_AGE.parts[0] }])
+    expect(after.cashM).toBeCloseTo(p.cashM - ICE_AGE.stakeM)
+    for (const c of squareCells(after.plots[0]!.corner, after.plots[0]!.side)!) expect(after.kind[c]).toBe(KIND.plot)
+    expect(act(after, a)).toMatchObject({ ok: false, refusal: { code: 'occupied' } })
+  })
+})
+
+describe('the cut inside it (04 8.2 to 8.4)', () => {
+  it('is the click that would place the Nth part, N = 3 plus one for each kind of security done well', () => {
+    const p = ipo()
+    const n = waitOf(p)
+    expect(n).toBe(ICE_AGE.wait + securityOf(p).length)
+    const { before, at } = stakeToCut(p)
+    expect(before.plots.length).toBe(n - 1)
+    expect(at.plots.length).toBe(n)
+    expect(at.attack).toMatchObject({ by: 'part', round: ICE_AGE.round, day: p.day + 1, parts: n, wait: n, pens: p.pens.length, ending: null })
+    // The build waits for the night; no day runs before the morning.
+    expect(act(at, stakeClick(before)!)).toMatchObject({ ok: false, refusal: { code: 'over' } })
+    expect(() => runDay(at)).toThrow()
+  })
+
+  it('comes later when the security is better: the animals wait', () => {
+    const p = ipo()
+    const plain = waitOf(p)
+    // Every hunter behind a moat is one of the four.
+    let moated = p
+    for (const pen of p.pens) if (pen.fence !== 'moat' && /raptor|dilopho|tyranno/.test(pen.species)) moated = ok({ ...moated, cashM: 999 }, { type: 'fence', id: pen.id, fence: 'moat' })
+    expect(securityOf(moated)).toContain('moats')
+    expect(waitOf(moated)).toBeGreaterThan(plain)
+    expect(stakeToCut(moated).at.plots.length).toBeGreaterThan(stakeToCut(p).at.plots.length)
+  })
+
+  it('is moved by its one table', () => {
+    const p = ipo()
+    const later = withTable({ wait: ICE_AGE.wait + 1 }, () => stakeToCut(p).at.plots.length)
+    expect(later).toBe(stakeToCut(p).at.plots.length + 1)
+  })
+
+  it('comes at the first part picked up on the round\'s last day, and picking up before then changes nothing', () => {
+    const p = ipo()
+    expect(pickUpCuts(p)).toBe(p.day + 1 >= p.deadline)
+    const early = { ...p, deadline: p.day + 3 }
+    expect(ok(early, { type: 'pickUp' })).toBe(early)
+    const last = { ...p, deadline: p.day + 1 }
+    const cut = ok(last, { type: 'pickUp' })
+    expect(cut.attack).toMatchObject({ by: 'pickUp', parts: 0, ending: null })
+  })
+
+  it('comes at the bell for a player who never picks up a part on the last day', () => {
+    let p = ipo()
+    for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
+    expect(p.over).toBe(true)
+    expect(p.attack).toMatchObject({ by: 'bell', day: p.day, ending: null })
+  })
+
+  it('gives the night the park as it stood at that click, the staked part included', () => {
+    const { at } = stakeToCut(ipo())
+    const cut = cutOf(at)
+    expect(cut.plots.map((x) => x.part)).toEqual(at.plots.map((x) => x.part))
+    expect(cut.plots.at(-1)!.cells.length).toBe(ICE_AGE.parts[at.plots.length - 1]! ** 2)
+    expect(cut.attack).toEqual(at.attack)
+    expect(JSON.parse(JSON.stringify(cut))).toEqual(cut)
+  })
+})
+
+describe('the morning after (04 8.5)', () => {
+  const night = (at: FbPark) => morningAfter(at, {
+    ending: 'contain',
+    broken: at.pens.slice(0, 3).map((p) => p.id),
+    fallen: [{ name: 'Ruiz', building: at.buildings.find((b) => b.kind === 'station')!.id }, { name: 'Okafor', building: -1 }],
+  })
+
+  it('is the same park on the same day: broken pens have no stars, the lost are named at their stations', () => {
+    const { at } = stakeToCut(ipo())
+    const m = night(at)
+    expect(m.day).toBe(at.day)
+    expect(m.deadline).toBe(at.deadline)
+    expect(m.attack).toMatchObject({ ending: 'contain' })
+    const r = readPark(m)
+    for (const id of m.broken) expect(r.pens.find((x) => x.pen.id === id)).toMatchObject({ broken: true, stars: 0, guests: 0 })
+    expect(m.fallen).toEqual([
+      { name: 'Ruiz', building: at.buildings.find((b) => b.kind === 'station')!.id },
+      { name: 'Okafor', building: occupiedRoom(at).id },
+    ])
+    expect(cutOf(m).buildings.find((b) => b.id === occupiedRoom(at).id)!.fallen).toEqual(['Okafor'])
+    // The build goes on: the project's next part can be staked, and the day runs.
+    expect(act(m, { type: 'pickUp' }).ok).toBe(true)
+  })
+
+  it('mends a broken pen at the end of a day it is seen and kept, by the same needs as its stars', () => {
+    const m = night(stakeToCut(ipo()).at)
+    const kept = readPark(m).pens.filter((r) => r.broken && r.seen && r.kept).map((r) => r.pen.id)
+    expect(kept.length).toBeGreaterThan(0)
+    const after = runDay(m).park
+    for (const id of kept) expect(after.broken).not.toContain(id)
+  })
+
+  it('a sold broken pen leaves the broken list, and no scripted player sells a pen only for being broken (found by playing: the optimiser sold all nine)', () => {
+    const allBroken = (park: FbPark) => ({ ending: 'contain' as const, broken: park.pens.map((p) => p.id), fallen: [] })
+    const sold: number[] = []
+    const g = playGame(1, 'optimiser', (before, a) => { if (a.type === 'sell' && before.broken.includes(a.id)) sold.push(a.id) }, { night: allBroken })
+    expect(sold).toEqual([])
+    expect(g.park.broken.every((id) => g.park.pens.some((p) => p.id === id))).toBe(true)
+    const m = night(stakeToCut(ipo()).at)
+    const s = ok(m, { type: 'sell', id: m.broken[0]! })
+    expect(s.broken).not.toContain(m.broken[0])
+  })
+})

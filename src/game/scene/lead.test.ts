@@ -34,6 +34,18 @@ describe('R95(c): light leads to the next stop of the man\'s route', () => {
     const more = { ...v, hud: { map: { ...v.hud.map!, markers: [{ kind: 'relay', x: 20.5, y: 2.5, label: '2' }, { kind: 'relay', x: 8.5, y: 4.5, label: '3' }, { kind: 'relayOn', x: 7.5, y: 2.5, label: '1' }] } } } as unknown as FirstPersonView
     expect(lead(more)).toMatchObject({ kind: 'fault', x: 8.5 * M, z: 4.5 * M })
   })
+
+  // R126 (b), stranger F: E at a dead station answered only with a blink, and the lead still pointed on.
+  it('a press refused at a dead station turns the lead to the relay that wakes it until that relay is on', () => {
+    const lead = createLead(M)
+    const v = view(true, { x: 6.5 * M, z: 2.5 * M })
+    const markers = (on: boolean) => [{ kind: 'relayOn', x: 2.5, y: 2.5, label: '1' }, { kind: on ? 'relayOn' : 'relay', x: 20.5, y: 2.5, label: '2' }]
+    const at = (on: boolean, refused?: FirstPersonView['refused']) => ({ ...v, ...(refused ? { refused } : {}), hud: { ...v.hud, map: { ...v.hud.map!, markers: markers(on) } } }) as unknown as FirstPersonView
+    expect(lead(at(false))).toMatchObject({ kind: 'staffed' })
+    expect(lead(at(false, { waitingFor: [{ x: 20.5, y: 2.5 }], station: { x: 6.5, y: 2.5 } }))).toMatchObject({ kind: 'fault', x: 20.5 * M, z: 2.5 * M })
+    expect(lead(at(false))).toMatchObject({ kind: 'fault', x: 20.5 * M })
+    expect(lead(at(true))).toMatchObject({ kind: 'staffed' })
+  })
 })
 
 // Round ten, found by gameplay's hand play on compact: walking straight at the chevron to the first rifle's
