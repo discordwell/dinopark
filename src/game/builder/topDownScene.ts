@@ -26,6 +26,7 @@ import { showGround } from './viewed.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
 import { dayGround, islandForms } from './island.ts'
+import { penExhibits } from './exhibits.ts'
 import { besideLife, isScatter, WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf, wayIn } from './wayIn.ts'
 
@@ -182,6 +183,7 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
   }
   // The meadow's flowers and the life beside the walk, laid again only when what is built changes.
   const groundOf = dayGround(site)
+  const exhibitsOf = penExhibits()
   // The terrain's shores and forest edges, formed again only when the still scenery changes.
   let formed: { key: string; entities: EntityView[] } = { key: '', entities: [] }
 
@@ -467,7 +469,8 @@ export function createTopDownScene(host: ScreenHost, site: { readonly width: num
       // A held animal is the picture: no tree stands between it and the camera while it is held (fences and buildings stay).
       const held = ambled.filter((e) => posed.some((p) => p.key === e.key)).map((e) => e.at)
       const shown = held.length === 0 ? ambled : ambled.filter((e) => !e.asset.startsWith('plant.') || !held.some((at) => hides(e, at, PLAN_LOOK.arrival.clear)))
-      const { still, moving } = splitStill(shown)
+      const { still: plain, moving } = splitStill(shown)
+      const still = exhibitsOf(plain, pens, entities)
       const day = groundOf(meadow)
       const near = day.life.length === 0 ? still : [...besideLife(still.filter(isScatter), day.life), ...still.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
       const stillKey = near.map((e) => `${e.key}@${e.at.x},${e.at.z}`).join('|')
