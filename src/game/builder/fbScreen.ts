@@ -118,6 +118,13 @@ const CSS = `
 .fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
 .fb-pal .turn svg{width:50px;height:50px}
 .fb-pal .turn b{font-weight:700}
+.fb-pal.many{width:230px}
+.fb-pal.many .dp-tile{min-height:36px}
+.fb-pal.many .dp-tile .ic{width:30px;height:30px}
+.fb-pal.many .dp-tile .nm{flex-direction:row;align-items:center;gap:6px}
+.fb-pal.many .turn{margin-top:4px;padding:3px 8px}
+.fb-pal.many .turn .pic{width:40px;height:40px}
+.fb-pal.many .turn svg{width:38px;height:38px}
 .fb-pal .turn kbd{font:700 12px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
 .fb-letter{left:50%;top:50%;transform:translate(-50%,-58%) scale(1.5);width:352px;height:174px;padding:0;border:0;border-radius:0;background:none;box-shadow:1px 5px 0 #03263355;font:16px Arial,sans-serif}
 .fb-letter>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -142,7 +149,8 @@ const CSS = `
 .fb-letter .secs{left:14px;right:14px;top:178px;display:flex;flex-direction:column;gap:5px;white-space:normal;background:#fff5d5;border:2px solid #123849;border-radius:4px;padding:7px 9px;box-shadow:1px 3px 0 #03263355}
 .fb-letter .sec{display:flex;gap:8px;align-items:center;font-size:12.5px;line-height:1.25;white-space:normal}
 .fb-letter .sec svg{width:34px;height:26px;flex:none}
-.fb-letter.act{transform:translate(-50%,-78%) scale(1.5)}
+.fb-letter.act{top:24px;transform:translate(-50%,0) scale(1.25);transform-origin:top center}
+.fb-letter .secs button.go{position:static;align-self:flex-end;margin-top:2px}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-siren{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;border-color:#ed4034;box-shadow:0 0 0 4px rgba(237,64,52,.35),3px 4px 0 rgba(6,60,68,.34)}
@@ -418,7 +426,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     stripKey = key
     // Guests today against the number asked: what counts, which is none while the Act is breached.
     strip.innerHTML = `${stationery(f.party, true)}<div class="seal">${seal(f.party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
-      `<div class="guests">${guestsMark}${counted} <span>/ ${f.bar.demand} ${esc(PER_DAY)}</span>${forecast ? `<i>${esc(FORECAST)}</i>` : ''}</div>` +
+      `<div class="guests">${guestsMark}${counted} <span>/ ${f.bar.demand}</span><i>${esc(forecast ? `${PER_DAY}, ${FORECAST}` : PER_DAY)}</i></div>` +
       `<div class="date">${dater(f.party)}<b>BY DAY</b><span>${f.bar.deadline}</span></div>`
     strip.setAttribute('aria-label', `${L.from}: ${L.says} Guests today ${f.bar.counted} of ${f.bar.demand}, by day ${f.bar.deadline}.`)
   }
@@ -440,9 +448,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const sections = p.kind === 'letter' ? sectionsOpening(m.park) : []
     letter.el.classList.toggle('act', sections.length > 0)
     const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
+    const go = `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`
     letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
-      `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}${act ? `<div class="secs">${act}</div>` : ''}` +
-      `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`)
+      `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
+      // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
+      (act ? `<div class="secs">${act}${go}</div>` : go))
   }
 
   const drawPalette = (m: FbModel) => {
@@ -456,6 +466,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${money(t.priceM)}</span></span></span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
     const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
+    // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
+    // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).
+    pal.el.classList.toggle('many', f.palette.length > FB_VIEW.paletteFullTiles)
     pal.set(`<div class="dp-tiles">${tiles}</div>${turn}`)
   }
 
@@ -712,7 +725,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const showReach = m.phase.kind === 'build' && m.park.round >= SECTIONS.s7.round && (heldId(m.held) === 'building.station' || (f.need.kind === 'section' && f.need.section === 's7'))
       const reachPark = showReach && hand?.preview.ok && heldId(m.held) === 'building.station' ? hand.preview.after : m.park
       const coverage = showReach ? coverageOf(reachPark) : null
-      if (showReach) for (const c of stationRings(reachPark)) marks.push({ cell: c as never, colour: '#b3261e', opacity: 0.35 })
+      // The kit's chips are small at the plan's zoom: each path cell is washed too, blue within a station's
+      // reach and red outside it (round thirteen's r3 frames: the cover could not be told from the guests).
+      if (coverage) for (const c of coverage) marks.push({ cell: c.cell as never, colour: c.covered ? '#1f7ab8' : '#ed4034', opacity: c.covered ? 0.4 : 0.5 })
+      if (showReach) for (const c of stationRings(reachPark)) marks.push({ cell: c as never, colour: '#0b3a6e', opacity: 0.45 })
       drawNames(m, base)
       scene.frame(seconds, {
         entities: ghost.length ? [...base, ...ghost] : base,

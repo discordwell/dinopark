@@ -39,15 +39,15 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
 
 /**
  * Whose a taken cell is, for its ticket (round thirteen: stranger G met 'TAKEN' on open grass, a pen's
- * own ground, and could not tell why).
+ * own ground, and could not tell why). No apostrophe: the ticket's letters have none.
  */
 export const TAKEN_BY: Readonly<Record<Kind, string>> = {
   [KIND.free]: 'TAKEN',
-  [KIND.path]: 'THE PATH’S',
-  [KIND.lane]: 'A LANE’S',
-  [KIND.under]: 'THE PATH’S',
-  [KIND.pen]: 'A PEN’S',
-  [KIND.building]: 'A BUILDING’S',
+  [KIND.path]: 'PATH HERE',
+  [KIND.lane]: 'LANE HERE',
+  [KIND.under]: 'PATH HERE',
+  [KIND.pen]: 'PEN HERE',
+  [KIND.building]: 'BUILDING HERE',
 }
 
 export const ticketOf = (r: Refusal, park: FbPark): string =>
@@ -119,7 +119,8 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
 
 /** The one line at a day's end, by what the day decided. */
 export const DAY_END: Readonly<Record<DayReport['verdict'], (r: DayReport, demand: number) => string>> = {
-  running: (r, demand) => `Day ${r.day}: ${r.counted} guests of ${demand}.`,
+  // While the Act is breached the guests come and none count: say so (round thirteen's r3 frames: "0 guests of 1100" with 1232 on the paths).
+  running: (r, demand) => (r.counted < r.guests ? `Day ${r.day}: ${r.guests} guests came; none count until the park meets the Act.` : `Day ${r.day}: ${r.counted} guests of ${demand}.`),
   met: (r, demand) => `Day ${r.day}: ${r.counted} guests of ${demand}. Done.`,
   bridge: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. ${BRIDGE.days} more days, and less money next round.`,
   missed: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. Missed; on to the next.`,

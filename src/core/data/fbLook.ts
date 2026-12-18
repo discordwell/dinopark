@@ -3,6 +3,8 @@
  * how long its beats last. Drawing only; the rules' numbers are in frontBack.ts.
  */
 export const FB_VIEW = {
+  /** Palette tiles shown full (name over price) before each goes to one line, so the column fits a 540 px window. */
+  paletteFullTiles: 8,
   /** art/signs: the gate sign stands this many metres over its gate's base. */
   signLift: 5.15,
   /** art/signs: on the plan the front gate is `gate.pen` variant 1800 + its number, the bare lintel under the sign. */
