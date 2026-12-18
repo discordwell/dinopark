@@ -4,7 +4,7 @@
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
 import type { SoundName } from '../../contract/view.ts'
-import { CALLS, DAY_CUES, type Footfall, FOOTFALLS, KINDS, PAIN, VOICES } from '../../core/data/sound.ts'
+import { CALLS, DAY_CUES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, KINDS, PAIN, PAIN_SHAPE, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -265,6 +265,7 @@ const chitter: Voice = (s, kind) => {
 /** R50: a footfall, the animal's own (FOOTFALLS): its weight, the ground's punch, its toes or claws, and what it shakes. */
 function footfallOf(s: Strike, kind: AnimalKind): void {
   const f: Footfall = FOOTFALLS[kind]
+  const F = FOOTFALL_SHAPE
   const out = into(s, f.level).out
   const burst = (t: number, hz: number, q: number, seconds: number, peak: number, type: BiquadFilterType = 'bandpass'): void => {
     const n = noise(s, t, seconds)
@@ -275,7 +276,7 @@ function footfallOf(s: Strike, kind: AnimalKind): void {
   f.feet.forEach((at, foot) => {
     const t = s.t + at
     // A hind foot lands a little lighter than the fore.
-    const g = foot ? 0.75 : 1
+    const g = foot ? F.hindFoot : 1
     if (f.thump) {
       const th = osc(s, 'sine', f.thump.hz, t, f.thump.seconds)
       th.frequency.setValueAtTime(f.thump.hz, t)
@@ -284,26 +285,26 @@ function footfallOf(s: Strike, kind: AnimalKind): void {
       strike(e.gain, t, f.thump.gain * g, 0.006, f.thump.seconds)
       th.connect(e).connect(out)
     }
-    if (f.body) burst(t, f.body.hz, f.body.q, f.body.seconds, f.body.gain * g * 2)
+    if (f.body) burst(t, f.body.hz, f.body.q, f.body.seconds, f.body.gain * g)
     if (f.knock) {
       const k = osc(s, 'triangle', f.knock.hz * (0.95 + s.rng() * 0.1), t, f.knock.seconds)
       const e = envelope(s.ctx)
       strike(e.gain, t, f.knock.gain * g, 0.001, f.knock.seconds)
       k.connect(e).connect(out)
     }
-    if (f.crunch) burst(t + 0.005, f.crunch.hz, 0.9, f.crunch.seconds, f.crunch.gain * g, 'lowpass')
-    if (f.claws) for (let i = 0; i < f.claws.count; i++) burst(t + 0.01 + i * f.claws.gapSeconds, f.claws.hz * (0.9 + s.rng() * 0.2), 6, 0.008, f.claws.gain * g)
+    if (f.crunch) burst(t, f.crunch.hz, F.crunchQ, f.crunch.seconds, f.crunch.gain * g, 'lowpass')
+    if (f.claws) for (let i = 0; i < f.claws.count; i++) burst(t + (i + 1) * f.claws.gapSeconds, f.claws.hz * (0.9 + s.rng() * 0.2), F.clawQ, F.clawSeconds, f.claws.gain * g)
   })
   const t = s.t + (f.feet[f.feet.length - 1] ?? 0)
-  if (f.shake) for (let i = 0; i < f.shake.count; i++) burst(t + 0.02 + s.rng() * f.shake.seconds, between(s.rng, [f.shake.lowHz, f.shake.highHz]), 5, 0.012, f.shake.gain * (0.5 + s.rng() * 0.5))
+  if (f.shake) for (let i = 0; i < f.shake.count; i++) burst(t + s.rng() * f.shake.seconds, between(s.rng, [f.shake.lowHz, f.shake.highHz]), F.tickQ, F.tickSeconds, f.shake.gain * (0.5 + s.rng() * 0.5))
   if (f.leaves) {
     const n = noise(s, t, f.leaves.seconds)
-    const shiver = tremolo({ ...s, t }, 17, 0.7, f.leaves.seconds)
+    const shiver = tremolo({ ...s, t }, F.shiverHz, F.shiver, f.leaves.seconds)
     const e = envelope(s.ctx)
     swell(e.gain, t, f.leaves.gain, 0.03, f.leaves.seconds, f.leaves.seconds * 0.7)
     n.connect(filter(s.ctx, 'bandpass', f.leaves.hz, 1.2)).connect(shiver).connect(e).connect(out)
   }
-  if (f.ring) burst(t + 0.01, f.ring.hz, f.ring.q, f.ring.seconds, f.ring.gain)
+  if (f.ring) burst(t, f.ring.hz, f.ring.q, f.ring.seconds, f.ring.gain)
 }
 
 const footfall: Voice = (s, kind) => footfallOf(s, kind ?? 'diplodocus')
@@ -351,7 +352,7 @@ const hurt: Voice = (s, kind) => {
   cut.gain.setValueAtTime(1, s.t + h.seconds - 0.03)
   cut.gain.linearRampToValueAtTime(0, s.t + h.seconds)
   callOf(bent({ ...s, out: cut }, h.fromCents, h.toCents, h.seconds), k, ANGRY)
-  footfallOf(into(later(s, 0.05), 0.4), k)
+  footfallOf(into(later(s, PAIN_SHAPE.flinchSeconds), PAIN_SHAPE.flinch), k)
 }
 
 /** An animal dying (PAIN): its own call drawn out and falling as it lets go, then its body down. */
@@ -361,10 +362,10 @@ const die: Voice = (s, kind) => {
   const going = envelope(s.ctx)
   going.connect(s.out)
   going.gain.setValueAtTime(1, s.t)
-  going.gain.setValueAtTime(1, s.t + d.seconds * 0.4)
+  going.gain.setValueAtTime(1, s.t + d.seconds * PAIN_SHAPE.holdShare)
   going.gain.linearRampToValueAtTime(0, s.t + d.seconds)
   callOf(bent({ ...s, out: going }, 0, d.fallCents, d.seconds), k, { angry: false, long: d.long })
-  footfallOf(into(later(s, d.thudAt), d.thud * 1.4), k)
+  footfallOf(into(later(s, d.thudAt), d.thud), k)
 }
 
 /** R87: the horn spins up and blares on two sour tones, then stops. */
