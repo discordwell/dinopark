@@ -297,22 +297,13 @@ export interface OpeningState {
   readonly movedAt?: number
 }
 
-/** R91: a death of the player: what killed them (`headline` for the T. rex's strike) and where they stood. */
-export interface PlayerDeath {
-  readonly by: ActorId | 'headline'
-  readonly at: Vec2
-  readonly tick: Tick
-}
-
-/** R91: the animal of a second death the same way (a pack as one), fed and uninterested in you until the tick. */
+/**
+ * R91's feeding, gone (05 step 4): no rule writes it. Kept only while the sound lane's scene test names
+ * `BreachState.fed` (asked 2026-12-18); it goes when that stops.
+ */
 export interface FedAnimals {
   readonly by: readonly (ActorId | 'headline')[]
   readonly untilTick: Tick
-  /**
-   * Where it killed you, while you have not come back within `SECOND_DEATH.sameSpotMetres` of it since
-   * the reload: till then its time does not run (found in round seven: thrill-seeker seed 50's
-   * first-timer took 190 s to walk back, the 180 s ran out on the way, and it died there 60 times).
-   */
   readonly near?: Vec2
 }
 
@@ -333,8 +324,6 @@ export interface BreachState extends BreachSnapshot {
   readonly doorSince?: Tick | null
   /** R80: the tick of the last restart after a death; for `WAKE` seconds after it your input is ignored and nothing comes for you. Absent before any. */
   readonly wokeAt?: Tick
-  /** R91: each death of the player, by what and where the player stood; it runs on through reloads. Absent before any. */
-  readonly deaths?: readonly PlayerDeath[]
   /**
    * R129 (2) (2026-12-18): you as you took the map at the door, and the tick: with the park as at the cut
    * (it waits through the opening; `doorSnapshot`), the night whole, where a lost night begins again.
@@ -343,8 +332,12 @@ export interface BreachState extends BreachSnapshot {
   readonly cut?: { readonly player: PlayerState; readonly tick: Tick }
   /** R129 (2): the ticks at which a night was lost (a death with nobody left) and begun again. Absent before any. */
   readonly lostNights?: readonly Tick[]
-  /** R91: animals fed by a second death the same way, uninterested in you until `untilTick`. Absent before any. */
+  /** Never written (05 step 4); see `FedAnimals`. */
   readonly fed?: readonly FedAnimals[]
+  /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
+  readonly longerWindow?: true
+  /** R131 (3): the rounds the rifle held when you first took it, the load a night begun again gives it. Absent: never held. */
+  readonly firstLoad?: number
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */
   readonly containFrom?: Tick
   /** R97: the tick the contain failed (the player's death on the contain walk); kept through reloads. Absent: it has not failed. */
@@ -449,7 +442,8 @@ export interface CompanionSignal {
 export type BreachEvent =
   | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null }
   | { readonly kind: 'dryFire' }
-  | { readonly kind: 'actorDown'; readonly actor: ActorId }
+  /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
+  | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }
   | { readonly kind: 'packAlerted'; readonly pack: PackId }
   | { readonly kind: 'leap'; readonly actor: ActorId }
   /** A large animal starts its run at you (or a held one at you in its pen), from `at`. */
@@ -489,9 +483,10 @@ export type BreachEvent =
   | { readonly kind: 'animalLooks'; readonly pack: PackId; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** R89: after the bite, the large one of the pair lifts its head and looks at you for `seconds`, then eats: the truce, shown. */
   | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
-  /** R91: the second death the same way: what did it is fed and lets you be for `seconds`. */
-  | { readonly kind: 'fed'; readonly by: readonly (ActorId | 'headline')[]; readonly seconds: number }
+  /** No longer sent (05 step 4: no saves); kept while the view's sounds and captions name it. */
   | { readonly kind: 'saved'; readonly at: SiteCell }
+  /** No longer sent (05 step 4: R91's feeding is gone); kept while the view's sounds name it. */
+  | { readonly kind: 'fed'; readonly by: readonly (ActorId | 'headline')[]; readonly seconds: number }
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
   /** R101: `horn` false for the lead relay, which comes on quietly and calls nothing. */
@@ -550,8 +545,8 @@ export interface AnimalTickInput {
   readonly unarmed?: boolean
   /** R30: the player stands in the door's grace; no pack notices, stalks or leaps at them. */
   readonly doorGrace: boolean
-  /** R91: animals fed by a second death the same way (`headline` the T. rex): they ignore you and do not strike. Absent: none. */
-  readonly fed?: ReadonlySet<ActorId | 'headline'>
+  /** 05 rule 3: a member died since the last raptor crouched: its window is `FODDER.pounce.afterManSeconds` longer. Absent: false. */
+  readonly longerWindow?: boolean
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
   /**

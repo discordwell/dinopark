@@ -6,7 +6,7 @@
  */
 import type { PenFacts } from '../contract/builder.ts'
 import type { MemberId, PenId, RelayId, Seed, SiteCell, ViewId } from '../contract/ids.ts'
-import type { BreachLevel, Cause, CellKind, LevelAnimal, LevelDraws, LevelPack, LevelRelay, TourWaypoint } from '../contract/level.ts'
+import type { BreachLevel, Cause, CellKind, Held05, LevelAnimal, LevelDraws, LevelPack, LevelRelay, TourWaypoint } from '../contract/level.ts'
 import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId } from '../contract/park.ts'
 import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, HUNTER_SIGHT, LARGE, TRUCE } from '../core/data/animals.ts'
@@ -29,11 +29,13 @@ import { buildGeometry, buildingDoor, buildingDoors, gateInside, isWalkStep, rel
 import { leadPlace, relayBox, relayCaseColliders, relayFacing } from './pads.ts'
 import { openingPoint } from '../core/breach/opening.ts'
 import { createColliderSet } from '../core/geom/colliders.ts'
+import { lineOfSight } from '../core/geom/ray.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
+import { HELD_05 } from '../core/data/held.ts'
 
-export function generateBreachLevel(park: PublicPark, risk: RiskRecord, seed: Seed): BreachLevel {
-  return generateWithDraws(park, risk, seed, {})
+export function generateBreachLevel(park: PublicPark, risk: RiskRecord, seed: Seed, held: Held05 = HELD_05): BreachLevel {
+  return generateWithDraws(park, risk, seed, {}, held)
 }
 
 /** The draws the seed makes for this park: `createRng(seed).fork('ties' | 'cull' | 'strikes' | 'members')`. */
@@ -42,12 +44,12 @@ export function drawLevel(park: PublicPark, risk: RiskRecord, seed: Seed): Level
 }
 
 /** The generator with some draws given (a test's injected draws); the rest come from `drawLevel`. */
-export function generateWithDraws(park: PublicPark, risk: RiskRecord, seed: Seed, given: Partial<LevelDraws>): BreachLevel {
+export function generateWithDraws(park: PublicPark, risk: RiskRecord, seed: Seed, given: Partial<LevelDraws>, held: Held05 = HELD_05): BreachLevel {
   const ctx = readPark(park, risk)
   const drawn = drawsFor(ctx, seed)
   // A given list of tie rolls shorter than the pens that need one is finished from the seed.
   const ties = given.ties ? [...given.ties, ...drawn.ties.slice(given.ties.length)] : drawn.ties
-  return build(ctx, seed, { ...drawn, ...given, ties })
+  return build(ctx, seed, { ...drawn, ...given, ties }, held)
 }
 
 // ---------------------------------------------------------------- step 1: what the park says
@@ -423,7 +425,7 @@ function heldForDanger(ctx: ParkRead, animals: readonly LevelAnimal[]): LevelAni
 
 // ---------------------------------------------------------------- the level
 
-function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
+function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): BreachLevel {
   const { park, risk, headline } = ctx
   const names = new Map(park.detail.map((m) => [m.id, m.name]))
   const nameOf = (id: MemberId): string => names.get(id) ?? `member ${id}`
@@ -851,9 +853,10 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   // R129 (5) (2026-12-18): nobody waits on the way to the first rifle. Until the player holds a rifle no
   // pack stands or patrols within its own warning distance of the lead's way from the door to the first
   // rifle's station (through its relay where it waits for one); R60's sentry takes the leg after it.
+  // Held decision 8 on (05 rule 1, the rifle at the door): there is no such way, and the door's pair waits.
   // The first rifle's station (`firstRifle`, R122), through the lead relay; with no lead, the shortest staffed walk's.
   const rifle = leadRelay !== undefined && leadStation !== null ? { station: leadStation, relay: leadRelay as LevelRelay | null } : firstWay
-  const firstLines = rifle === undefined ? [] : wayLines(rifle.relay === null ? [door, rifle.station] : [door, rifle.relay.cell, rifle.station])
+  const firstLines = rifle === undefined || held.rifleAtDoor ? [] : wayLines(rifle.relay === null ? [door, rifle.station] : [door, rifle.relay.cell, rifle.station])
   const wayGap = (c: SiteCell): number => lineGap(firstLines, cellCentreWorld(c, m))
   const hunterKinds: readonly PackSpecies[] = ['velociraptor', 'dilophosaurus']
   /** A pack's warning distance plus the way's slack; small ones never warn or come for noise (R72). */
@@ -1008,13 +1011,16 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     if (steps < BAND.quietSteps || spot === undefined) break
     packs.push({ id: packId(packs.length), cell: spot, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: FODDER.packSize, cause: { kind: 'feeding', site: 'lab', view: null }, truce: true })
   }
+  // 05 rule 1, held decision 8 on: the door's pair feeds just past the door, beside the night's walk.
+  const pair = held.rifleAtDoor ? doorPair(walked.map((c) => cellCentreWorld(c, m)), colliders, grid, restart, m) : null
+  if (pair !== null) packs.push({ id: packId(packs.length), cell: pair.cell, at: pair.at, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: DOOR.pair.count, cause: { kind: 'feeding', site: 'lab', view: null } })
   // R121 (2026-12-18): ammunition is counted out. The night's whole count is the rounds that would kill
   // every hunter pack it holds (raptors and dilophosaurs: a pack's count times its strength, the rounds an
   // animal takes) times BAND.ammo.perRoundNeeded. It is shared among the lit stations in the tour's order
   // by the errands each one comes before (up to the next lit station): the first rifle's station holds the
   // first load (at least BAND.ammo.firstLoadMin), a station after the last errand or off the tour a
   // rack's least. A rack may hold more than the rifle: you draw what it has room for (enterStation).
-  const needed = packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count * p.strength, 0)
+  const needed = packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count * FODDER.roundsToDrop, 0)
   const total = Math.round(needed * BAND.ammo.perRoundNeeded)
   const litCells = new Set(stations.filter((s) => !s.dark).map((s) => s.cell))
   const firstRack = leadStation ?? firstWay?.station ?? null
@@ -1070,7 +1076,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     }),
     detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, cuts: cutsOf(culled, ctx.inRoom) },
     rollCall,
-    start: { rounds: AMMO.startRounds, flares: AMMO.startFlares },
+    start: { rounds: held.rifleAtDoor ? AMMO.doorRifle.rounds : AMMO.startRounds, flares: AMMO.startFlares },
+    held05: held,
     estimate: { minutes: estimateMinutes(tourCells, packCount, relays.length), tourCells, packs: packs.length, relays: relays.length },
     coverage: { publicCells: publicCells.size, touredPublicCells: touredPublic, share: publicCells.size === 0 ? 0 : touredPublic / publicCells.size },
     ending: { containOffered: park.ipo.pastContainLine, headlineGate: gateInside(park, headlinePen).inside },
@@ -1085,6 +1092,44 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     spawn: spawnOf(doors.bunker, CELL_WORLD_METRES),
     opening,
   }
+}
+
+/**
+ * 05 rule 1: where the door's pair feeds: `DOOR.pair.alongMetres` down the walk (`walk`, the tour's cell
+ * centres from the door), `asideMetres` to its left or right, the first such point on open ground in
+ * sight of the walk and out of the door's cell; failing all, on the walk itself.
+ */
+function doorPair(walk: readonly Vec2[], colliders: ReturnType<typeof createColliderSet>, grid: readonly CellKind[], restart: SiteCell, m: number): { cell: SiteCell; at: Vec2 } | null {
+  const pointAt = (metres: number): { at: Vec2; dir: Vec2 } | null => {
+    let left = metres
+    for (let i = 1; i < walk.length; i++) {
+      const a = walk[i - 1] as Vec2
+      const b = walk[i] as Vec2
+      const len = Math.hypot(b.x - a.x, b.z - a.z)
+      if (len <= 0) continue
+      const dir = { x: (b.x - a.x) / len, z: (b.z - a.z) / len }
+      if (left <= len) return { at: { x: a.x + dir.x * left, z: a.z + dir.z * left }, dir }
+      left -= len
+    }
+    return null
+  }
+  const open: readonly CellKind[] = ['path', 'open', 'forest', 'emptyPen', 'gate']
+  const fits = (from: Vec2, at: Vec2): SiteCell | null => {
+    const cell = cellOfWorld(at, m)
+    return cell !== null && cell !== restart && open.includes(grid[cell] as CellKind) && lineOfSight(colliders, from, at) ? cell : null
+  }
+  for (const along of DOOR.pair.alongMetres) {
+    const p = pointAt(along)
+    if (p === null) continue
+    for (const side of [1, -1]) {
+      const at = { x: p.at.x - p.dir.z * side * DOOR.pair.asideMetres, z: p.at.z + p.dir.x * side * DOOR.pair.asideMetres }
+      const cell = fits(p.at, at)
+      if (cell !== null) return { cell, at }
+    }
+  }
+  const p = pointAt(DOOR.pair.alongMetres[0])
+  const cell = p === null ? null : cellOfWorld(p.at, m)
+  return p === null || cell === null ? null : { cell, at: p.at }
 }
 
 /**

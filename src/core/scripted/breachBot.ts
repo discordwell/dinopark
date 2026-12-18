@@ -3,6 +3,7 @@
  * grid, fights packs with the rifle, throws the flare in a strike, refills at stations, holds use
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
+import { rifleHolds } from '../breach/held.ts'
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import { doorOpen, doorRelaysOf, rackAt, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -839,7 +840,7 @@ export function nextBreachStep(
 
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
-  const want = Math.min(AMMO.stationRounds, Math.ceil(need * (1 + (1 - skill))))
+  const want = Math.min(rifleHolds(level), Math.ceil(need * (1 + (1 - skill))))
   const coming = hostileNear(level, b) || b.actors.some((a) => comes(b, a))
   if (b.armed && ((b.rounds === 0 && coming) || b.rounds < want)) {
     const station = nearestRefuge(level, b, lockers, p, false)

@@ -210,7 +210,7 @@ export const BAND = {
    * warning distance (the farther of its sight in the light, HUNTER_SIGHT.litMetres, and a sprint's
    * carry, TRUCE.noise.sprint) and this many metres more of the lead's way from the door to the first
    * rifle's station, measured from the way's cell middles: a person walks anywhere on a cell's 24 m
-   * (half of it), so the way's middle line is no nearer than this to where they are.
+   * (half of it), so the way's middle line is no nearer than this to where they are. Held decision 8 off only.
    */
   firstWaySlackMetres: 12,
   /** Round nine (04 section 7): a walk cell farther than this from a refuge, at a walk, gets a supplied dark refuge beside it; at most `suppliedMax`. */
