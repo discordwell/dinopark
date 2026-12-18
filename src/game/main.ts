@@ -178,11 +178,12 @@ try {
       }
       const { startFbGame } = await import('./app/fbGame.ts')
       const toNight = (park: FbPark, parkSeed: number, atDoor: boolean, byClick: boolean): void => {
+        // The verdict's click is the cut, as the IPO card's was: it holds the mouse, and the night starts
+        // at once. Asked first, while the click's gesture lasts: making the night takes a while.
+        if (byClick && !headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
         builderSaving?.clear()
         game.dispose()
         const act = door ? door.cut(park, parkSeed, atDoor) : nightOf(park, parkSeed as Seed).act
-        // The verdict's click is the cut, as the IPO card's was: it holds the mouse, and the night starts at once.
-        if (byClick && !headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
         playNight(act, act.seed, nightSaving, byClick)
       }
       const game = startFbGame(stage, run?.seed ?? seed, {

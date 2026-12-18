@@ -26,6 +26,10 @@ export const FB_VIEW = {
   reactSeconds: 4,
   /** Seconds after the first large predator arrives before the owner's "Underwhelmed?" (R118 (5): "a beat after"). */
   ownerBeatSeconds: 2,
+  /** Pixels from the window's edge inside which the advisor's spot counts as in view. */
+  spotMarginPixels: 160,
+  /** Seconds the view takes to glide to the advisor's spot. */
+  glideSeconds: 0.8,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
   glowCells: 2.7,
 } as const

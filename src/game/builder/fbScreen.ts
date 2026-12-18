@@ -397,6 +397,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   }
 
   let lineShown = ''
+  let lastHeld: string | null = null
   const ownerSaid = new Set<OwnerMoment>()
   let owner: { moment: OwnerMoment; pens: number; from: number } | null = null
   return {
@@ -421,6 +422,17 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       advisor.frame(seconds)
 
+      // A part taken in hand whose good spot (the advisor's) is off the view: the view glides to it, so a
+      // first-timer is never left holding a pen over the trees round the gate (round twelve's frames).
+      const heldNow = m.phase.kind === 'build' ? heldId(m.held) : null
+      if (heldNow !== null && heldNow !== lastHeld && f.suggested.length > 0) {
+        const xs = f.suggested.map((c) => cellCentre(c))
+        const mid = { x: xs.reduce((a, c) => a + c.x, 0) / xs.length, z: xs.reduce((a, c) => a + c.z, 0) / xs.length }
+        const at = scene.toScreen(mid.x, mid.z)
+        const margin = FB_VIEW.spotMarginPixels
+        if (!at || at.x < margin || at.y < margin || at.x > innerWidth - margin || at.y > innerHeight - margin) scene.glide(mid.x, mid.z, Infinity, FB_VIEW.glideSeconds)
+      }
+      lastHeld = heldNow
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
       const base = entitiesOf(m.park, skip)
