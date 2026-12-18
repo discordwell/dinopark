@@ -6,7 +6,7 @@ import { ROSTER } from '../data/risk.ts'
 import { act, type Action } from './actions.ts'
 import { N, cellOf, newFbPark, type FbPark } from './park.ts'
 import { playGame } from './play.ts'
-import { advise } from './players.ts'
+import { advice, advise } from './players.ts'
 import { cutOf } from './cut.ts'
 import { LACKS, NEED_KINDS, REFUSAL_CODES, gateSigns, hand, handMoving, palette, partId, topBar } from './view.ts'
 
@@ -123,5 +123,24 @@ describe('the park at the cut', () => {
       if (p.kept) expect(lane.has(p.back)).toBe(true)
     }
     expect(cut.buildings.some((b) => b.kind === 'station')).toBe(true)
+  })
+})
+
+describe('the advisor', () => {
+  it('never names an animal the cash cannot place, path and all (found by playing: the follower idled on it)', () => {
+    // The cheapest animal, the gallimimus, is $6M before its path: at $5.9M nothing can be placed.
+    const p: FbPark = { ...park(0), cashM: 5.9 }
+    expect(advise(p)).toEqual({ kind: 'save', species: expect.any(String) })
+    const rich: FbPark = { ...park(0), cashM: 6.6 }
+    expect(advise(rich)).toEqual({ kind: 'animal', species: 'gallimimus' })
+    // And whatever it names, the click it holds for it goes through within the cash.
+    for (const seed of [1, 3]) {
+      playGame(seed, 'follower', (before) => {
+        const a = advice(before)
+        if (a.need.kind !== 'animal') return
+        const out = act(before, a.click!)
+        expect(out.ok && out.priceM <= before.cashM + 1e-9).toBe(true)
+      })
+    }
   })
 })
