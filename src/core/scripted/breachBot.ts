@@ -724,7 +724,7 @@ export function nextBreachStep(
 
   // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
   // r93 also needs a flare for the pen: with none in hand and none left to take, it escapes.
-  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length > 0 && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
+  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length >= BOT.containWithMembers && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
 
   // R39: a closed command center is a refuge as a dark station is.
   const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
