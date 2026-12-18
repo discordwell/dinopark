@@ -7,6 +7,7 @@ import { runDay, sirensOf, type Siren } from './day.ts'
 import { preview } from './hand.ts'
 import { KIND, N, cellOf, doorOf, isLane, isPath, maxXOf, newFbPark, penEnds, type FbPark } from './park.ts'
 import { playGame } from './play.ts'
+import { advice } from './players.ts'
 import { readPark } from './rules.ts'
 
 const flat = (): Terrain[] => Array.from({ length: N }, () => 'open' as Terrain)
@@ -336,6 +337,18 @@ describe('the scripted players', () => {
     expect(a.clicks).toEqual(b.clicks)
     expect(a.park.cashM).toBe(b.park.cashM)
     expect(a.refused).toBe(0)
+  })
+
+  it('the advisor names the pen to sell when nothing fits, and the follower places the animal on its ground for more guests (step 5)', () => {
+    const named: { before: FbPark; after?: FbPark }[] = []
+    playGame(2, 'follower', (before, a, after) => {
+      const last = named.at(-1)
+      if (last && !last.after) { expect(a).toEqual(advice(last.before).then); last.after = after }
+      const need = advice(before).need
+      if (a.type === 'sell' && need.kind === 'no-room' && need.sell === a.id) named.push({ before })
+    })
+    expect(named.length).toBeGreaterThan(0)
+    for (const { before, after } of named) expect(readPark(after!).guests).toBeGreaterThan(readPark(before).guests)
   })
 
   it('lay lanes only for keepers: no lane cell before Series A', () => {

@@ -13,6 +13,14 @@
  * uniforms and shader functions (src/assets/looks/brochure/illumination.ts).
  * Colours are display values, 0 to 1.
  */
+/**
+ * Round eleven, the black meadow (the brief's step 6: "between lamps the lawn is a black field with a pool at your
+ * feet for minutes"): wet grass at a grazing look catches the mist bank's light. On the lawn's tiles, the
+ * mist's colour times `strength`, times (1 - cos of the look's angle to the ground) to the `grazing` power,
+ * patterned by the lawn's blades, faded in from `from` to `by` metres (the eye's own pool is nearer).
+ */
+export const LAWN_SHEEN = { strength: 0.4, grazing: 2.5, from: 3, by: 10 } as const
+
 export const NIGHT_PRINT = {
   /** The frame is drawn this many rows high, its width following the window, and scaled up with hard pixels. The look keeps 180 (320 x 180); the panel's other candidate was 270. */
   rows: 180,
@@ -217,9 +225,11 @@ export const REFLECTORS = { every: 3, inset: 0.3, height: 0.08, full: 12, reach:
 /**
  * R79: a relay's lead (src/game/scene/cable.ts), from the box's shoe (`shoe`, in the box's own frame,
  * +Z toward the lamp) to the first lamp it powers, stopping `short` metres from the lamp's foot: a
- * black run `width` by `height` metres, with pale collars `collar` metres long every `every` metres.
+ * black run `width` by `height` metres, with pale collars `collar` metres long every `every` metres. Round
+ * eleven: it lies slack, up to `slack.amplitude` metres either side of its line in waves `wavelength` long,
+ * laid in pieces `piece` long (a straight rod read as a rifle; width was 0.14).
  */
-export const CABLE = { shoe: [1.2, 0.085, 0.32], inlet: [3.425, 0.379, 2.46], offStep: 1.2, ground: 0.09, short: 0.25, width: 0.14, height: 0.05, colour: 0x111111, collar: { colour: 0xf2efe6, length: 0.2, width: 0.17, every: 3 } } as const
+export const CABLE = { shoe: [1.2, 0.085, 0.32], inlet: [3.425, 0.379, 2.46], offStep: 1.2, ground: 0.09, short: 0.25, width: 0.09, height: 0.05, colour: 0x111111, collar: { colour: 0xf2efe6, length: 0.2, width: 0.17, every: 3 }, slack: { amplitude: 0.22, wavelength: 3.4, piece: 0.4 } } as const
 
 /** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */
 export const REFLECTIVE = { kerb: 2.4 } as const
