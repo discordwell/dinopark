@@ -28,22 +28,33 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
 type HeardLog = { t: number; key: string; pan: number; gain: number }[]
 
 /**
+ * The page's one AudioContext and engine, shared by every player on it: the builder's, the night's and the
+ * morning's (round five). One engine hears the day go and the night come, so the cut is the frame the night
+ * begins and not the gap while the night is made, and the night never waits for a key to be heard.
+ */
+let page: { readonly context: AudioContext; readonly engine: Engine } | null = null
+/** The players on the page now; with none left (the page's game gone), the engine goes quiet. */
+let live = 0
+
+/**
  * The AudioContext starts inside the player's first click or key press, since a browser refuses one
  * started earlier and warns. Until it runs, cues are dropped rather than queued for one loud burst.
+ * A player created after it runs (the night after the builder) hears from its first frame.
  */
 export function createSoundPlayer(muted = false): SoundPlayer {
-  let context: AudioContext | null = null
-  let engine: Engine | null = null
   let quiet = muted
+  let gone = false
+  live++
   const wake = (): void => {
     if (navigator.userActivation && !navigator.userActivation.isActive) return
-    if (!context) {
-      context = new AudioContext({ latencyHint: 'playback' })
-      engine = createEngine(context, context.destination, Math.floor(Math.random() * 2 ** 31))
-      engine.setMuted(quiet, context.currentTime)
+    if (!page) {
+      const context = new AudioContext({ latencyHint: 'playback' })
+      page = { context, engine: createEngine(context, context.destination, Math.floor(Math.random() * 2 ** 31)) }
+      page.engine.setMuted(quiet, context.currentTime)
     }
-    if (context.state === 'suspended') void context.resume().catch(() => {})
+    if (page.context.state === 'suspended') void page.context.resume().catch(() => {})
   }
+  if (page) page.engine.setMuted(quiet, page.context.currentTime)
   for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
   const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number }): void => {
     const into = (window as unknown as { __heard?: HeardLog }).__heard
@@ -53,7 +64,8 @@ export function createSoundPlayer(muted = false): SoundPlayer {
 
   return {
     play(cues, listener, scene) {
-      if (context?.state !== 'running' || !engine) return
+      if (gone || page?.context.state !== 'running') return
+      const { context, engine } = page
       const now = context.currentTime
       for (const h of engine.update(scene, listener, now)) heardLog(h.key, h)
       for (const cue of cues) {
@@ -66,13 +78,18 @@ export function createSoundPlayer(muted = false): SoundPlayer {
     },
     setMuted(next) {
       quiet = next
-      if (context && engine) engine.setMuted(next, context.currentTime)
+      if (page && !gone) page.engine.setMuted(next, page.context.currentTime)
     },
     dispose() {
+      if (gone) return
+      gone = true
+      live--
       for (const type of GESTURES) window.removeEventListener(type, wake, { capture: true })
-      void context?.close()
-      context = null
-      engine = null
+      // The next player is made in the same task when one half hands the page to the other (the cut, the
+      // morning): it takes the sound on from its first frame. With none, what was playing stops.
+      setTimeout(() => {
+        if (live === 0 && page) page.engine.update({ kind: 'quiet' }, null, page.context.currentTime)
+      }, 0)
     },
   }
 }

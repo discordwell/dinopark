@@ -4,7 +4,8 @@
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
 import type { SoundName } from '../../contract/view.ts'
-import { CALLS, DAY_CUES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, VOICES } from '../../core/data/sound.ts'
+import { DAY_VOICE } from './dayVoices.ts'
+import { CALLS, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -1196,15 +1197,6 @@ const crowd: Voice = (s) => {
   }
 }
 
-const siren: Voice = (s) => {
-  const v = DAY_CUES.siren
-  const o = osc(s, 'triangle', v.hz[0]!, s.t, v.seconds)
-  for (let t = 0, i = 0; t < v.seconds; t += v.everySeconds, i++) o.frequency.setValueAtTime(v.hz[i % 2]!, s.t + t)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 0.8, 0.05, v.seconds, 0.2)
-  o.connect(e).connect(s.out)
-}
-
 /** The tannoy's chime; `broken` at night: sagging, slowing, crackling. */
 export function chimeOf(s: Strike, broken: { readonly sag: number; readonly slower: number; readonly crackle: number } | null): void {
   const v = DAY_CUES.chime
@@ -1227,7 +1219,6 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'ui.place': (s) => place(into(s, DAY_CUES.place.level), null),
   'park.ambience': (s) => crowd(into(s, DAY_CUES.crowd.level * 0.5), null),
   'park.crowd': (s) => crowd(into(s, DAY_CUES.crowd.level), null),
-  'park.siren': (s) => siren(into(s, DAY_CUES.siren.level), null),
   'park.chime': chime,
   'radio.chatter': (s) => radio(into(s, VOICES.radio.level), null),
   'radio.rollCall': (s) => rollCall(into(s, VOICES.radio.level), null),
@@ -1272,5 +1263,11 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'contain.failed': (s) => containFailed(into(s, VOICES.containFailed.level), null),
   'sting.strike': (s) => sting(into(s, VOICES.strike.level), null),
   'sting.ending': (s) => ending(into(s, VOICES.ending.level), null),
+  // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.
+  ...DAY_VOICE,
+  'build.pen': (s, kind) => {
+    DAY_VOICE['build.pen'](s)
+    if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.pen.callAt }, DAY_VOICES.pen.call * DAY_VOICES.pen.level), kind)
+  },
 }
 

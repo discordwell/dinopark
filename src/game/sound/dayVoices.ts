@@ -1,0 +1,334 @@
+/**
+ * Unit `shell`. Round five: the builder of 04 in sound, its acts' own voices (DAY_VOICES): a card picked,
+ * the hand turned, a letter, each kind of thing built, a star gained and lost, a breakout's klaxon and its
+ * answers, the verdicts' phrases. Each is short, and each kind is told apart from the others by ear: a
+ * success is bright and rises, a refusal low and dull. voices.ts gathers these into VOICE.
+ */
+import type { SoundName } from '../../contract/view.ts'
+import { DAY_VOICES as D } from '../../core/data/sound.ts'
+import { between, envelope, filter, formantVoice, gain, noise, osc, strike, swell, vibrato, type Strike } from './synth.ts'
+
+type DayVoice = (s: Strike) => void
+
+const into = (s: Strike, level: number): Strike => {
+  const g = gain(s.ctx, level)
+  g.connect(s.out)
+  return { ...s, out: g }
+}
+const later = (s: Strike, at: number): Strike => ({ ...s, t: s.t + at })
+
+/** A tick of filtered noise: a click, a tooth, a grain. */
+function tick(s: Strike, hz: number, seconds: number, peak: number, q = 5): void {
+  const n = noise(s, s.t, seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, s.t, peak, 0.0005, seconds)
+  n.connect(filter(s.ctx, 'bandpass', hz, q)).connect(e).connect(s.out)
+}
+
+/** A sine struck and dying, its pitch falling to `toHz` (a thump, a knock). */
+function thump(s: Strike, hz: number, toHz: number, seconds: number, peak: number, type: OscillatorType = 'sine'): void {
+  const o = osc(s, type, hz, s.t, seconds)
+  o.frequency.exponentialRampToValueAtTime(toHz, s.t + seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, s.t, peak, 0.003, seconds)
+  o.connect(e).connect(s.out)
+}
+
+/** A bar struck: partials as [ratio, gain, seconds]. */
+function bar(s: Strike, hz: number, partials: readonly (readonly [number, number, number])[], peak: number): void {
+  for (const [ratio, g, seconds] of partials) {
+    const o = osc(s, 'sine', hz * ratio, s.t, seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, s.t, peak * g, 0.002, seconds)
+    o.connect(e).connect(s.out)
+  }
+}
+
+/** The soft thump every build shares: the thing set down on the ground. */
+function setDown(s: Strike, heavy = 1): void {
+  thump(s, D.setDown.hz / Math.sqrt(heavy), D.setDown.toHz / Math.sqrt(heavy), D.setDown.seconds * heavy, D.setDown.gain)
+  tick(s, 700, 0.02, 0.3, 2)
+}
+
+const pick: DayVoice = (s) => {
+  const v = D.pick
+  const n = noise(s, s.t, v.flickSeconds)
+  const bp = filter(s.ctx, 'bandpass', v.flickHz[0], 2)
+  bp.frequency.exponentialRampToValueAtTime(v.flickHz[1], s.t + v.flickSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.7, 0.01, v.flickSeconds, 0.03)
+  n.connect(bp).connect(e).connect(s.out)
+  bar(later(s, 0.02), v.tapHz, [[1, 0.6, v.tapSeconds], [2.7, 0.15, 0.02]], 1)
+}
+
+const turn: DayVoice = (s) => {
+  const v = D.turn
+  for (const at of v.teeth) tick(later(s, at), v.toothHz * (0.92 + s.rng() * 0.16), 0.012, 0.9, 6)
+  thump(later(s, v.catchAt), v.catchHz, v.catchHz * 0.8, v.catchSeconds, 0.6, 'triangle')
+}
+
+const letter: DayVoice = (s) => {
+  const v = D.letter
+  const n = noise(s, s.t, v.slideSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.45, v.slideSeconds * 0.3, v.slideSeconds, v.slideSeconds * 0.4)
+  n.connect(filter(s.ctx, 'bandpass', v.slideHz, 0.9)).connect(e).connect(s.out)
+  const stamp = later(s, v.stampAt)
+  thump(stamp, v.stampHz, v.toHz, v.stampSeconds, 1)
+  tick(stamp, v.knockHz, 0.03, 0.6, 2)
+}
+
+const handOk: DayVoice = (s) => {
+  const v = D.handOk
+  bar(s, v.hz, [[1, 1, v.seconds], [v.partial, 0.2, v.seconds / 2]], 1)
+}
+
+const handNo: DayVoice = (s) => {
+  const v = D.handNo
+  const o = osc(s, 'sine', v.hz, s.t, v.seconds)
+  o.frequency.exponentialRampToValueAtTime(v.hz * 0.8, s.t + v.seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, s.t, 1, 0.004, v.seconds)
+  o.connect(filter(s.ctx, 'lowpass', v.lowpassHz)).connect(e).connect(s.out)
+  tick(s, v.noiseHz, v.seconds * 0.6, 0.5, 1)
+}
+
+const advisor: DayVoice = (s) => {
+  const v = D.advisor
+  const o = osc(s, 'sine', v.fromHz, s.t, v.seconds)
+  o.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, 0.01, v.seconds, v.seconds * 0.5)
+  o.connect(filter(s.ctx, 'lowpass', v.lowpassHz)).connect(e).connect(s.out)
+}
+
+/** A pen's fence going up: posts knocked in and the wire drawn. Its animal's voice follows (voices.ts, the pen's species). */
+export const penFence: DayVoice = (s) => {
+  const v = D.pen
+  setDown(s)
+  v.posts.forEach((at, i) => {
+    const p = later(s, at)
+    thump(p, v.postHz[i] ?? v.postHz[0]!, (v.postHz[i] ?? v.postHz[0]!) * 0.85, v.postSeconds, 0.7, 'triangle')
+    tick(p, 1200, 0.02, 0.4, 3)
+  })
+  const w = later(s, v.wireAt)
+  const n = noise(w, w.t, v.wireSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, w.t, 0.5, 0.02, v.wireSeconds, v.wireSeconds * 0.6)
+  const trem = gain(s.ctx, 0.5)
+  osc(w, 'square', v.wireTremHz, w.t, v.wireSeconds).connect(gain(s.ctx, 0.5)).connect(trem.gain)
+  n.connect(filter(s.ctx, 'bandpass', v.wireHz, 6)).connect(trem).connect(e).connect(s.out)
+}
+
+const yard: DayVoice = (s) => {
+  const v = D.yard
+  for (const at of v.sacks) {
+    const t = s.t + at
+    const n = noise(s, t, v.sackSeconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, 1.2, 0.006, v.sackSeconds)
+    n.connect(filter(s.ctx, 'lowpass', v.sackHz, 0.8)).connect(e).connect(s.out)
+    thump(later(s, at), 95, 60, v.sackSeconds, 0.6)
+  }
+  bar(later(s, v.pailAt), v.pailHz, v.pailPartials.map((r, i) => [r, 1 / (i + 1.5), v.pailSeconds / (1 + i * 0.6)] as const), 0.45)
+}
+
+const station: DayVoice = (s) => {
+  const v = D.station
+  setDown(s)
+  for (const [at, hz] of v.bleeps) {
+    const o = osc(later(s, at), 'square', hz, s.t + at, v.bleepSeconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t + at, 0.25, 0.005, v.bleepSeconds, 0.01)
+    o.connect(filter(s.ctx, 'lowpass', hz * 2.5)).connect(e).connect(s.out)
+  }
+}
+
+const control: DayVoice = (s) => {
+  const v = D.control
+  setDown(s, v.heavy)
+  for (const [at, hz] of v.tones) {
+    const o = osc(later(s, at), 'triangle', hz, s.t + at, v.toneSeconds * 1.5)
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t + at, 0.5, 0.01, v.toneSeconds * 1.5, v.toneSeconds)
+    o.connect(e).connect(s.out)
+  }
+}
+
+const shelter: DayVoice = (s) => {
+  const v = D.shelter
+  setDown(s)
+  const t = s.t + v.flagAt
+  const n = noise(s, t, v.flagSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, t, 0.6, 0.05, v.flagSeconds, v.flagSeconds * 0.5)
+  const flap = gain(s.ctx, 0.4)
+  osc(later(s, v.flagAt), 'sawtooth', v.flagFlapHz, t, v.flagSeconds).connect(gain(s.ctx, 0.6)).connect(flap.gain)
+  n.connect(filter(s.ctx, 'bandpass', v.flagHz, 0.8)).connect(flap).connect(e).connect(s.out)
+}
+
+const stake: DayVoice = (s) => {
+  const v = D.stake
+  for (const [at, hz] of v.knocks) {
+    const k = later(s, at)
+    bar(k, hz, [[1, 1, v.knockSeconds * 2], [2.3, 0.3, v.knockSeconds]], 0.8)
+    tick(k, hz * 1.6, 0.02, 0.6, 2)
+  }
+  const r = later(s, v.ropeAt)
+  const o = osc(r, 'triangle', v.ropeHz, r.t, v.ropeSeconds)
+  o.frequency.linearRampToValueAtTime(v.ropeHz * 1.12, r.t + v.ropeSeconds * 0.3)
+  vibrato(r, o, 9, 20, v.ropeSeconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, r.t, 0.35, 0.01, v.ropeSeconds)
+  o.connect(filter(s.ctx, 'lowpass', 900)).connect(e).connect(s.out)
+}
+
+const armoury: DayVoice = (s) => {
+  const v = D.armoury
+  thump(s, D.letter.stampHz, D.letter.toHz, D.letter.stampSeconds, 1)
+  tick(s, D.letter.knockHz, 0.03, 0.6, 2)
+  const l = later(s, v.lockAt)
+  tick(l, v.lockHz, 0.01, 1, 8)
+  tick(later(l, 0.035), v.lockHz * 0.7, 0.015, 0.8, 8)
+}
+
+const move: DayVoice = (s) => {
+  const v = D.move
+  const n = noise(s, s.t, v.slideSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.6, v.slideSeconds * 0.5, v.slideSeconds, v.slideSeconds * 0.3)
+  n.connect(filter(s.ctx, 'lowpass', v.slideHz, 0.9)).connect(e).connect(s.out)
+  setDown(later(s, v.setAt))
+}
+
+const path: DayVoice = (s) => {
+  const v = D.path
+  const grains = Math.round(v.grains * Math.min(2, Math.max(1, s.count ?? 1)))
+  for (let i = 0; i < grains; i++) tick(later(s, v.at + s.rng() * v.seconds), between(s.rng, v.grainHz), v.grainSeconds, 0.4 + s.rng() * 0.6, 3)
+}
+
+const star: DayVoice = (s) => {
+  const v = D.star
+  const notes = v.notes.slice(0, Math.min(v.notes.length, 1 + Math.max(1, Math.min(3, s.count ?? 1))))
+  notes.forEach((hz, i) => bar(later(s, i * v.gapSeconds), hz, [[1, 1, v.seconds], [2.76, 0.25, v.seconds / 3], [5.4, 0.08, v.seconds / 6]], 0.8))
+  const sh = later(s, notes.length * v.gapSeconds)
+  const o = osc(sh, 'sine', v.shimmerHz, sh.t, v.seconds)
+  vibrato(sh, o, 7, 40, v.seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, sh.t, 0.12, 0.02, v.seconds)
+  o.connect(e).connect(s.out)
+}
+
+const starLost: DayVoice = (s) => {
+  const v = D.starLost
+  const o = osc(s, 'triangle', v.fromHz, s.t, v.seconds)
+  o.frequency.setValueAtTime(v.fromHz, s.t + 0.06)
+  o.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds * 0.8)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.9, 0.02, v.seconds, v.seconds * 0.6)
+  o.connect(filter(s.ctx, 'lowpass', v.lowpassHz)).connect(e).connect(s.out)
+}
+
+/** Many mouths at once, each its own pitch and formants: a crowd's gasp, aah or hush. */
+function mouths(s: Strike, v: { readonly mouths: number; readonly hz: readonly number[]; readonly seconds: number; readonly formants: readonly number[] }, shape: 'gasp' | 'aah' | 'hush'): void {
+  for (let i = 0; i < v.mouths; i++) {
+    const t = s.t + s.rng() * (shape === 'gasp' ? 0.06 : 0.2)
+    const hz = between(s.rng, v.hz)
+    const { source, level } = formantVoice(s, hz, v.formants.map((f) => f * (0.9 + s.rng() * 0.2)), 4, t, v.seconds)
+    const up = shape === 'gasp' ? 1.5 : shape === 'aah' ? 0.92 : 0.8
+    source.frequency.setValueAtTime(hz, t)
+    source.frequency.linearRampToValueAtTime(hz * up, t + v.seconds * (shape === 'gasp' ? 0.15 : 0.6))
+    if (shape === 'gasp') swell(level.gain, t, 0.5, 0.04, v.seconds, v.seconds * 0.7)
+    else swell(level.gain, t, 0.35, v.seconds * 0.3, v.seconds, v.seconds * 0.6)
+  }
+  // The breath in a gasp: air through the crowd's mouths.
+  if (shape === 'gasp') tick(s, 1800, 0.25, 0.25, 0.7)
+}
+
+const gasp: DayVoice = (s) => mouths(s, D.gasp, 'gasp')
+
+const klaxon: DayVoice = (s) => {
+  const v = D.klaxon
+  for (const at of v.honks) {
+    const t = s.t + at
+    const e = envelope(s.ctx)
+    swell(e.gain, t, 0.5, 0.02, v.seconds, 0.05)
+    const lp = filter(s.ctx, 'lowpass', v.lowpassHz, 1.5)
+    lp.connect(e).connect(s.out)
+    for (const hz of v.hz) {
+      const o = osc(later(s, at), 'sawtooth', hz * 0.9, t, v.seconds)
+      o.frequency.linearRampToValueAtTime(hz, t + 0.06)
+      o.connect(gain(s.ctx, 0.5)).connect(lp)
+    }
+  }
+}
+
+const stun: DayVoice = (s) => {
+  const v = D.stun
+  tick(s, v.puffHz, v.puffSeconds, 1, 1.2)
+  thump(later(s, v.hitAt), v.hitHz, v.hitHz * 0.7, 0.08, 0.8)
+  mouths(into(later(s, v.aahAt), v.aah), { ...D.gasp, seconds: 1.1 }, 'aah')
+}
+
+const lethal: DayVoice = (s) => {
+  const v = D.lethal
+  const n = noise(s, s.t, v.seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, s.t, 1.4, 0.002, v.seconds)
+  n.connect(filter(s.ctx, 'lowpass', v.lowpassHz, 0.7)).connect(e).connect(s.out)
+  thump(s, 90, 50, 0.3, 0.8)
+  mouths(into(later(s, v.hushAt), v.hush), { ...D.gasp, seconds: 1.2 }, 'hush')
+}
+
+/** A verdict: the card's stamp, then its phrase on a mallet with a soft reed under it. */
+function verdictOf(notes: readonly (readonly [number, number])[]): DayVoice {
+  return (s) => {
+    const v = D.verdict
+    thump(s, v.stampHz, v.stampHz * 0.7, 0.16, 0.9)
+    tick(s, 900, 0.03, 0.5, 2)
+    notes.forEach(([at, hz], i) => {
+      const n = later(s, at)
+      const last = i === notes.length - 1
+      const seconds = v.noteSeconds * (last ? 1.6 : 1)
+      bar(n, hz, [[1, 1, seconds], [4, 0.12, seconds / 4]], 0.7)
+      const reed = osc(n, 'triangle', hz / 2, n.t, seconds)
+      const e = envelope(s.ctx)
+      swell(e.gain, n.t, v.reed, 0.03, seconds, seconds * 0.5)
+      reed.connect(filter(s.ctx, 'lowpass', hz * 1.5)).connect(e).connect(s.out)
+    })
+  }
+}
+
+/** The cues this file voices. */
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.siren' | 'day.stun' | 'day.lethal'>
+
+/** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
+export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
+  'ui.pick': (s) => pick(into(s, D.pick.level)),
+  'ui.turn': (s) => turn(into(s, D.turn.level)),
+  'ui.letter': (s) => letter(into(s, D.letter.level)),
+  'hand.ok': (s) => handOk(into(s, D.handOk.level)),
+  'hand.no': (s) => handNo(into(s, D.handNo.level)),
+  'advisor.say': (s) => advisor(into(s, D.advisor.level)),
+  'build.pen': (s) => penFence(into(s, D.pen.level)),
+  'build.yard': (s) => yard(into(s, D.yard.level)),
+  'build.station': (s) => station(into(s, D.station.level)),
+  'build.control': (s) => control(into(s, D.control.level)),
+  'build.shelter': (s) => shelter(into(s, D.shelter.level)),
+  'build.stake': (s) => stake(into(s, D.stake.level)),
+  'build.armoury': (s) => armoury(into(s, D.armoury.level)),
+  'build.move': (s) => move(into(s, D.move.level)),
+  'build.path': (s) => path(into(s, D.path.level)),
+  'park.star': (s) => star(into(s, D.star.level)),
+  'park.starLost': (s) => starLost(into(s, D.starLost.level)),
+  'park.gasp': (s) => gasp(into(s, D.gasp.level)),
+  'park.siren': (s) => klaxon(into(s, D.klaxon.level)),
+  'day.stun': (s) => stun(into(s, D.stun.level)),
+  'day.lethal': (s) => lethal(into(s, D.lethal.level)),
+  'verdict.met': (s) => verdictOf(D.verdict.met)(into(s, D.verdict.level)),
+  'verdict.metLate': (s) => verdictOf(D.verdict.metLate)(into(s, D.verdict.level)),
+  'verdict.late': (s) => verdictOf(D.verdict.late)(into(s, D.verdict.level)),
+  'verdict.bridge': (s) => verdictOf(D.verdict.bridge)(into(s, D.verdict.level)),
+  'verdict.missed': (s) => verdictOf(D.verdict.missed)(into(s, D.verdict.level)),
+  'verdict.last': (s) => verdictOf(D.verdict.last)(into(s, D.verdict.level)),
+}

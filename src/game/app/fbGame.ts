@@ -15,6 +15,7 @@ import { FB_IDLE, cornerAt, fbFrame, heldAction, sideOfHeld, type Held } from '.
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
+import { createBuilderSound } from '../sound/builderSound.ts'
 
 export type { FbRun } from '../../core/view/fbFlow.ts'
 
@@ -87,7 +88,10 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   }
   const doAct = (action: Action): boolean => {
     const next = flowAct(flow, action)
-    if (!next) return false
+    if (!next) {
+      sound?.refused()
+      return false
+    }
     take(next)
     return true
   }
@@ -105,6 +109,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   const overlay = document.createElement('div')
   overlay.className = 'overlay'
   document.body.append(overlay)
+  // Round five (sound lane): the builder heard, every frame, through the page's one engine.
+  const sound = createBuilderSound(options.headless ?? false)
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
       if (flow.beat.kind !== 'build') return
@@ -199,6 +205,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
+    sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt })
     stage.render()
   }
 
@@ -252,6 +259,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     hooks,
     dispose() {
       cancelAnimationFrame(raf)
+      sound?.dispose()
       screen.dispose()
       overlay.remove()
     },

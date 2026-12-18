@@ -7,12 +7,12 @@ import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
 import { TRUCE } from '../../core/data/animals.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { BIG_CALL, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
+import { BIG_CALL, FB_SOUND, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
 import { createHold, type Hold } from './hold.ts'
-import { animalAt, type HeardAnimal, type SoundScene } from './scene.ts'
+import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
 import { gain, seeded, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
 import { alarmOf, breathOf, callOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
@@ -207,6 +207,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   /** Round three: an animal warning, calling or telling from `now`: the horn steps aside for it. */
   const duckHorn = (now: number): void => duck('horn', MIX.hornDuck, now)
   const buses = { tune: bus(MIX.buses.tune), day: bus(MIX.buses.day), night: bus(MIX.buses.night), room: bus(MIX.buses.room) }
+  /**
+   * Round five: the cues heard by day go through a gain of their own, so the cut stops them with the day
+   * (a verdict's phrase, a set-down still ringing) as a thing cut off; a new one takes the next day's.
+   */
+  let dayCues = gain(ctx, 1)
+  dayCues.connect(cues)
   buses.tune.connect(gain(ctx, PLACE.wetNear)).connect(reverb)
 
   let listener: Listener | null = null
@@ -282,12 +288,19 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   const space = (name: keyof typeof SPACES, now: number): void => {
     for (const [key, send] of Object.entries(sends)) send.gain.setTargetAtTime(key === name ? 1 : 0, now, MIX.declick)
   }
-  /** The cut: the tune and the day stop where they are. */
+  /** The cut: the tune, the day and the day's cues still sounding stop where they are. */
   const cutDay = (now: number): void => {
     tune?.stop(now)
     day?.stop(now, true)
     tune = null
     day = null
+    if (mode === 'day') {
+      dayCues.gain.cancelScheduledValues(now)
+      dayCues.gain.setValueAtTime(dayCues.gain.value, now)
+      dayCues.gain.linearRampToValueAtTime(0, now + MIX.declick)
+      dayCues = gain(ctx, 1)
+      dayCues.connect(cues)
+    }
   }
   const stopHeld = (now: number): HeldStart[] => {
     const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? [])]
@@ -310,13 +323,6 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const until = now + MIX.aheadSeconds
       const started: HeldStart[] = []
       switch (scene.kind) {
-        case 'hold':
-          // The dome's first second: the day plays on as it was, mid-phrase, until the claw.
-          if (mode === 'day' && lastDay) {
-            day?.update(lastDay, now, until)
-            tune?.play(lastDay.growth, until)
-          }
-          break
         case 'day':
           if (mode !== 'day') {
             started.push(...stopHeld(now))
@@ -327,6 +333,10 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             tune = createTune(ctx, buses.tune, rng, now + 0.2)
             space('day', now)
             mode = 'day'
+            // Round five: the morning after begins quiet and the park comes up round you.
+            buses.day.gain.cancelScheduledValues(now)
+            buses.day.gain.setValueAtTime(scene.morning ? 0 : MIX.buses.day, now)
+            if (scene.morning) buses.day.gain.linearRampToValueAtTime(MIX.buses.day, now + FB_SOUND.morningRiseSeconds)
           }
           lastDay = scene
           day?.update(scene, now, until)
@@ -334,8 +344,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           const tuneHeard = !scene.solo || scene.solo === 'tune'
           if (tuneHeard !== tuneOn) buses.tune.gain.setTargetAtTime(tuneHeard ? MIX.buses.tune : 0, now, MIX.declick)
           tuneOn = tuneHeard
-          tune?.play(scene.growth, until)
+          // Round five: no tune before the first pen, nor on the morning after until the player acts.
+          if (scene.tune !== false) tune?.play(scene.growth, until)
           break
+        // Round five: the frame the night begins, the day stops as a thing cut off (the dome's first second is the room's).
+        case 'hold':
         case 'room':
           if (mode !== 'room') {
             started.push(...stopHeld(now))
@@ -346,7 +359,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             space('room', now)
             mode = 'room'
           }
-          room?.update(scene, now, until)
+          room?.update(scene.kind === 'room' ? scene : { kind: 'room', animals: [] }, now, until)
           break
         case 'night':
           surface = scene.surface
@@ -427,7 +440,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       if (cue.sound === 'player.die') diedAt = now
       // The view holds your last sight, then the red beat: the waking, the rifle you wake with and a failed contain are heard at the beat.
       const at = AT_THE_BEAT.has(cue.sound) && now - diedAt < WAKE.holdSeconds ? diedAt + WAKE.holdSeconds : now
-      const { node, heard } = place(cue, intoOf(cue.sound))
+      // Round five: by day a cue is heard from where it is on the screen (scene.ts onScreen), through the day's cues.
+      const seen = scene.kind === 'day' && cue.at ? onScreen(scene, cue.at) : null
+      const dayInto = scene.kind === 'day' ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues) : null
+      if (dayInto && dayInto !== dayCues) dayInto.connect(dayCues)
+      const { node, heard } = place(seen ? { ...cue, at: null, volume: cue.volume * Math.min(FB_SOUND.cueMost, seen.gain) } : cue, dayInto ?? intoOf(cue.sound))
       if (cue.sound === 'player.die') {
         // R80: your death is heard over everything: the world drops away under it and comes back.
         const D = MIX.deathDuck

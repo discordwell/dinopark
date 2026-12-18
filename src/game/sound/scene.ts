@@ -40,7 +40,7 @@ export interface HeardAnimal {
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
 /** `park` is the day's bed whole without the tune. */
-export type DayPart = 'tune' | 'breeze' | 'birds' | 'crowd' | 'calls' | 'events' | 'shore' | 'park'
+export type DayPart = 'tune' | 'breeze' | 'birds' | 'crowd' | 'calls' | 'events' | 'shore' | 'river' | 'turnstiles' | 'hammers' | 'park'
 export type NightPart = 'floor' | 'wind' | 'insects' | 'calls' | 'feeding'
 
 export type SoundScene =
@@ -58,6 +58,12 @@ export type SoundScene =
       /** How near the view is to the island's shore, 0 to 1: the waves are heard as much. */
       readonly coast: number
       readonly solo?: DayPart
+      /** Round five (dayScene.ts): the tune plays (absent: it does); the river's points; a day's guests coming through the turnstiles, 0 to 1; pens mending; the morning after. */
+      readonly tune?: boolean
+      readonly water?: readonly Vec2[]
+      readonly turnstiles?: number
+      readonly mending?: readonly Vec2[]
+      readonly morning?: boolean
     }
   /** The cut's first second: the dome before the claw. Whatever was playing goes on (the tune, mid-phrase). */
   | { readonly kind: 'hold' }
@@ -240,7 +246,7 @@ export function kindAt(scene: SoundScene, at: { readonly x: number; readonly z: 
 
 /** The nearest animal heard within a few metres of `at`, with its voice and what stirred it. */
 export function animalAt(scene: SoundScene, at: { readonly x: number; readonly z: number } | null): HeardAnimal | null {
-  const animals = [...('animals' in scene ? (scene.animals ?? []) : []), ...('fallen' in scene ? (scene.fallen ?? []) : [])]
+  const animals = [...('animals' in scene ? (scene.animals ?? []) : []), ...('fallen' in scene ? (scene.fallen ?? []) : []), ...(scene.kind === 'day' ? scene.pens : [])]
   if (!at) return null
   let best: HeardAnimal | null = null
   let bestMetres: number = GROWTH.voiceMetres

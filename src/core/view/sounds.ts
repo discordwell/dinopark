@@ -3,9 +3,14 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { WARNING } from '../data/look.ts'
+import { DAY_VOICES } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
+import { BUILDING_SIDE } from '../data/frontBack.ts'
+import { reading } from '../frontback/hand.ts'
+import { sideOf, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from '../frontback/park.ts'
+import type { Flow, Stamp } from './fbFlow.ts'
 
 const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
 const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))
@@ -195,4 +200,127 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
   // R80: as you die you hear yourself die, not the leaper the reload spends (its actorDown).
   const youDied = events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
   return events.flatMap((e) => (youDied && e.kind === 'actorDown' ? [] : cuesOf(e, hearing)))
+}
+
+// ---------------------------------------------------------------- the builder of 04 (round five, sound lane)
+
+/** Where a thing on the builder's site stands, in metres: the middle of its square from its top-left cell. */
+const squareMiddle = (corner: number, side: number): Vec3 => ({ x: (xOf(corner) + side / 2) * CELL_WORLD_METRES, y: 0, z: (yOf(corner) + side / 2) * CELL_WORLD_METRES })
+export const penMiddle = (p: FbPen): Vec3 => squareMiddle(p.corner, sideOf(p.species))
+const buildingMiddle = (b: FbBuilding): Vec3 => squareMiddle(b.corner, BUILDING_SIDE)
+
+const BUILT: Readonly<Record<FbBuilding['kind'], SoundName | null>> = { yard: 'build.yard', station: 'build.station', control: 'build.control', shelter: 'build.shelter', visitorCenter: null, lab: null }
+
+/** Cells laid in a network (the guests' paths or the keepers' lanes). */
+const laid = (parents: Int16Array): number => parents.reduce((n, p) => (p !== -2 ? n + 1 : n), 0)
+
+/** What one or more clicks built, moved or certified, park against park: each answered by its kind, where it stands. */
+function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
+  const cues: SoundCue[] = []
+  const pens = new Map(before.pens.map((p) => [p.id, p]))
+  for (const p of after.pens) {
+    const was = pens.get(p.id)
+    if (!was) cues.push(cue('build.pen', penMiddle(p)))
+    else if (was.corner !== p.corner || was.turn !== p.turn) cues.push(cue('build.move', penMiddle(p)))
+    else if (was.fence !== p.fence) cues.push(cue('ui.place', penMiddle(p)))
+  }
+  const buildings = new Map(before.buildings.map((b) => [b.id, b]))
+  for (const b of after.buildings) {
+    const was = buildings.get(b.id)
+    const kind = BUILT[b.kind]
+    if (!was) {
+      if (kind) cues.push(cue(kind, buildingMiddle(b)))
+    } else if (was.corner !== b.corner || was.turn !== b.turn) cues.push(cue('build.move', buildingMiddle(b)))
+    else if (!was.armoury && b.armoury) cues.push(cue('build.armoury', buildingMiddle(b)))
+  }
+  const plots = new Set(before.plots.map((p) => p.id))
+  for (const p of after.plots) if (!plots.has(p.id)) cues.push(cue('build.stake', squareMiddle(p.corner, p.side)))
+  // A sale: money in.
+  const sold = before.pens.filter((p) => !after.pens.some((q) => q.id === p.id)).length + before.buildings.filter((b) => !after.buildings.some((c) => c.id === b.id)).length
+  if (sold > 0) cues.push(cue('ui.cash', null, 0.6))
+  // The path and the lane it laid, raked in: more cells, more grains.
+  const cells = laid(after.pathParent) + laid(after.laneParent) - laid(before.pathParent) - laid(before.laneParent)
+  if (cells > 0 && cues.length > 0) cues.push({ ...cue('build.path', cues[0]!.at), count: 1 + cells / DAY_VOICES.path.cells })
+  return cues
+}
+
+/** Stars won or lost by the pens that already stood, as one bright cue and one falling one. */
+function starSounds(before: FbPark, after: FbPark): SoundCue[] {
+  const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))
+  let up = 0
+  let down = 0
+  let upAt: Vec3 | null = null
+  let downAt: Vec3 | null = null
+  for (const r of reading(after).pens) {
+    const stars = was.get(r.pen.id)
+    if (stars === undefined) continue
+    if (r.stars > stars) [up, upAt] = [up + r.stars - stars, upAt ?? penMiddle(r.pen)]
+    if (r.stars < stars) [down, downAt] = [down + stars - r.stars, downAt ?? penMiddle(r.pen)]
+  }
+  return [...(up ? [{ ...cue('park.star', upAt), count: Math.min(3, up) }] : []), ...(down ? [{ ...cue('park.starLost', downAt), count: Math.min(3, down) }] : [])]
+}
+
+const VERDICT: Readonly<Record<Stamp, SoundName>> = { met: 'verdict.met', late: 'verdict.late', bridge: 'verdict.bridge', missed: 'verdict.missed' }
+
+/**
+ * Round five: what the builder's flow sounds as it moves from `before` to `after` (one frame's worth: a
+ * click, a day's tick, a card put away). Pure: the page and the sound tools hear the same flows the same.
+ * A click that brings the night sounds nothing: the night's first sound is the answer to it.
+ */
+export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
+  if (after === before) return []
+  const b = before.beat
+  const a = after.beat
+  if (a.kind === 'end') return []
+  const cues: SoundCue[] = []
+  if (after.steps.length > before.steps.length && after.steps.slice(before.steps.length).some((s) => s.kind === 'act')) {
+    cues.push(...builtSounds(before.park, after.park), ...starSounds(before.park, after.park))
+  }
+  // The day: the park opens with its chime and the crowd comes in; a breakout's klaxon and gasp; its answer; the till.
+  if (a.kind === 'day' && b.kind !== 'day') cues.push(cue('park.chime'), cue('park.crowd', null, 0.5))
+  if (a.kind === 'day' && a.waiting && !(b.kind === 'day' && b.waiting)) {
+    const pen = after.park.pens.find((p) => p.id === a.waiting!.pen)
+    cues.push(cue('park.siren'), cue('park.gasp', pen ? penMiddle(pen) : null))
+  }
+  if (b.kind === 'day' && b.waiting && a.kind === 'day' && !a.waiting) {
+    const answer = a.answers.get(b.waiting.pen)
+    cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
+  }
+  if (b.kind === 'day' && a.kind !== 'day') cues.push(cue('ui.cash', null, 0.8), ...starSounds(before.park, after.park))
+  // The cards: a verdict's phrase, a new letter, the last card; a card put away.
+  if (a.kind === 'verdict' && b.kind !== 'verdict') cues.push(cue(a.stamp === 'met' && a.late ? 'verdict.metLate' : VERDICT[a.stamp]))
+  if (a.kind === 'letter' && b.kind !== 'letter') cues.push(cue('ui.letter'))
+  if (a.kind === 'last' && b.kind !== 'last') cues.push(cue('verdict.last'))
+  if (a.kind === 'build' && (b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last')) cues.push(cue('ui.card'))
+  return cues
+}
+
+/** What the screen shows of the hand and the advisor, frame to frame (the page's UI state, not the flow's). */
+export interface FbHand {
+  /** What is in hand, as a key (a part's id, `moving:<id>`, `stake`), or null. */
+  readonly held: string | null
+  readonly turn: string
+  /** The cell under the pointer while something is held, and whether the hand would take it there. */
+  readonly hover: number | null
+  readonly ok: boolean | null
+  /** A pen or building's card open. */
+  readonly inspecting: number | null
+  /** The advisor's line. */
+  readonly line: string
+}
+
+/**
+ * Round five: the hand and the advisor between frames: a card picked, the hand turned, the hand crossing
+ * from ground it would take to ground it would not (and back), a card opened, the advisor saying something
+ * new. `acted`: a click was taken this frame (its own sound says it; the hand emptied by it is not a put-down).
+ */
+export function fbHandSounds(before: FbHand, after: FbHand, acted: boolean): SoundCue[] {
+  const cues: SoundCue[] = []
+  if (after.held !== null && after.held !== before.held) cues.push(cue('ui.pick'))
+  else if (after.held === null && before.held !== null && !acted) cues.push(cue('ui.click', null, 0.5))
+  if (after.held !== null && after.held === before.held && after.turn !== before.turn) cues.push(cue('ui.turn'))
+  if (after.held !== null && after.held === before.held && after.hover !== null && before.hover !== null && after.ok !== null && before.ok !== null && after.ok !== before.ok) cues.push(cue(after.ok ? 'hand.ok' : 'hand.no'))
+  if (after.inspecting !== null && after.inspecting !== before.inspecting) cues.push(cue('ui.click'))
+  if (after.line !== before.line && after.line !== '') cues.push(cue('advisor.say'))
+  return cues
 }
