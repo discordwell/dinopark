@@ -22,6 +22,7 @@
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
 import { BRASS, BREACH_HUD, NIGHT_PRINT, RELAY_LOOK } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
+import { createSockets } from './sockets.ts'
 import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -41,15 +42,9 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05): a man spent is a face gone dark. */
 .fp-hud .faces .dead,.fp-hud .faces .culled{filter:brightness(${BREACH_HUD.faceDark})}
 .fp-hud .faces .changed{outline:2px solid var(--red);outline-offset:2px}
-.fp-hud .board{display:flex;gap:7px;font-size:10px}
-.fp-hud .board span{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
-.fp-hud .board i{display:block;width:${BREACH_HUD.boardLampPixels}px;height:${BREACH_HUD.boardLampPixels}px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #000}
-.fp-hud .board.big{gap:12px;font-size:13px}
-.fp-hud .board.big i{width:${BREACH_HUD.boardBigPixels}px;height:${BREACH_HUD.boardBigPixels}px}
-.fp-hud .board .done i{background:var(--dim)}
-.fp-hud .board .done::before,.fp-hud .board .done::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:125%;background:var(--copy);box-shadow:0 0 0 1px #000;transform-origin:50% 50%}
-.fp-hud .board .done::before{transform:translate(-50%,-50%) rotate(35deg)}
-.fp-hud .board .done::after{transform:translate(-50%,-50%) rotate(-35deg)}
+/* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
+.fp-hud .door{position:absolute;top:16px;right:16px}
+.fp-hud .door svg{display:block}
 .fp-hud .ammo{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px}
 /* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
@@ -93,7 +88,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="dying" hidden></div>
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
-    <div class="corner"><div class="faces" hidden></div><div class="board" hidden></div></div>
+    <div class="corner"><div class="faces" hidden></div></div>
+    <div class="door" hidden></div>
     <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="hold" hidden><i></i></div>
@@ -102,7 +98,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     dying: q('.dying'), wake: q('.wake'), near: q('.near'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
-    corner: q('.corner'), board: q('.board'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -118,7 +114,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
   const opening = createOpeningHud(root)
   const marks = createMarks()
-  const board = createBoard()
+  const sockets = createSockets(BREACH_HUD.boardSeconds)
   let chooseKey = ''
 
   return {
@@ -138,16 +134,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         if (el.near.style.background !== glow) el.near.style.background = glow
       }
       show(el.cross, hud.crosshair)
-
-      // R114, round twelve: the board up all night under the faces row, a job done crossed out.
-      const jobs = board.frame(view, frameSeconds)
-      show(el.board, jobs !== null)
-      if (jobs) {
-        if (el.board.classList.contains('big') !== jobs.big) el.board.classList.toggle('big', jobs.big)
-        set(el.board, jobs.lamps.map((l) => `<span${l.done ? ' class="done"' : ''}><i></i>${l.board}</span>`).join(''))
-      }
-      // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const px = root.clientHeight / NIGHT_PRINT.rows
+
+      // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
+      const door = sockets.frame(hud.jobs, frameSeconds)
+      show(el.door, door !== null)
+      set(el.door, door ? door.svg.replace('<svg ', `<svg width="${Math.round(door.width * px)}" height="${Math.round(door.height * px)}" `) : '')
+      // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
       const { faces } = detailStatus(hud.detail)
@@ -172,9 +165,14 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     },
     corner() {
       const frame = root.getBoundingClientRect()
-      const box = el.corner.getBoundingClientRect()
-      if (frame.width === 0 || frame.height === 0 || box.width === 0) return null
-      return { x: (2 * (box.right - frame.left)) / frame.width - 1, y: 1 - (2 * (box.bottom - frame.top)) / frame.height }
+      const faces = el.corner.getBoundingClientRect()
+      const door = el.door.getBoundingClientRect()
+      if (frame.width === 0 || frame.height === 0 || (faces.width === 0 && door.width === 0)) return null
+      const x = (px: number) => (2 * (px - frame.left)) / frame.width - 1
+      const y = (px: number) => 1 - (2 * (px - frame.top)) / frame.height
+      // The two top corners kept clear alike (the faces' at the left, the door's at the right), the wider and the lower of them.
+      const cuts = [...(faces.width > 0 ? [{ x: x(faces.right), y: y(faces.bottom) }] : []), ...(door.width > 0 ? [{ x: -x(door.left), y: y(door.bottom) }] : [])]
+      return { x: Math.max(...cuts.map((c) => c.x)), y: Math.min(...cuts.map((c) => c.y)) }
     },
     dispose() {
       root.remove()
@@ -254,31 +252,6 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         again = false
       }
       return { dry: dryLeft > 0, changed, again }
-    },
-  }
-}
-
-/**
- * R114: the strongpoint's board as the HUD shows it, a lamp per errand by its number (the map's
- * `MapMarker.board`, the door's lamp order). Round twelve (stranger H, finding 4: "the numbered dots show only
- * right after the map pickup and after a job is done; in between I could not see how many jobs were left"): the
- * board is up all night from the map's first take, small (BREACH_HUD.boardLampPixels), a lamp crossed out the frame
- * its relay comes on (no word), and `big` (BREACH_HUD.boardBigPixels) for BREACH_HUD.boardSeconds from the first
- * take and from each job done, so the change is seen. Null before there are errands. Presentation state kept from
- * the frames.
- */
-export function createBoard(): { frame(view: FirstPersonView, frameSeconds: number): { lamps: { board: number; done: boolean }[]; big: boolean } | null } {
-  let last: ReadonlySet<number> | null = null
-  let since = Infinity
-  return {
-    frame(view, frameSeconds) {
-      since += frameSeconds
-      const errands = (view.hud.map?.markers ?? []).flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn' }])).sort((a, b) => a.board - b.board)
-      if (errands.length === 0) return null
-      const done = new Set(errands.filter((e) => e.done).map((e) => e.board))
-      if (last === null || [...done].some((n) => !last!.has(n))) since = 0
-      last = done
-      return { lamps: errands, big: since < BREACH_HUD.boardSeconds }
     },
   }
 }

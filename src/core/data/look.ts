@@ -309,6 +309,19 @@ export const BRASS = {
 } as const
 
 /**
+ * Round fifteen (05 section 2, src/core/view/jobs.ts): a relay not at a pen takes the shape of a station or the lab
+ * standing within `nearCells` site cells of its box. The shelter's door (src/game/fp/sockets.ts) in the top right
+ * corner, in print pixels: each socket `socket` square, `gap` apart, `columns` to a row, in a door `frame` thick with
+ * a header `header` tall for its H; a socket just filled is outlined for BREACH_HUD.boardSeconds. Empty sockets glow
+ * the world door's dead-lamp red, a filled one is lit white with its job's shape.
+ */
+export const JOB_PLACE = { nearCells: 1.5 } as const
+export const SOCKETS = {
+  socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
+  door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf',
+} as const
+
+/**
  * R80: the beat after a death (src/game/fp/death.ts). The last sight is held the rules' WAKE.holdSeconds,
  * the eye turning over `turnSeconds` to put the animal that hit it (the rules' `by`; without one, the
  * nearest attacking within `reachMetres`) at the frame's centre, aimed at `aimHeight` of its height, the
@@ -470,15 +483,8 @@ export const MAP_FACE = {
   clawLine: 0.45,
   tickCells: 1,
   tickGap: 0.3,
-  /**
-   * R114, round ten: each errand a blot `errandMark` notes in radius (smaller than the route's own, which
-   * leads), its number in the hand's blue ink beside it, `digitCells` notes tall, `digitGap` notes off the
-   * blot's left edge, its strokes `digitLine` of the route's width; the same numbers as the board.
-   */
-  errandMark: 0.75,
-  digitCells: 1.5,
-  digitGap: 0.3,
-  digitLine: 0.8,
+  /** Round fifteen (05 section 2): a job is inked as its place's shape (src/assets/firstperson/places.ts), `shapeCells` notes wide, no number. */
+  shapeCells: 2.6,
   /**
    * Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each", and took a far pen for the
    * first): while you stand within `penNearCells` site cells of a pen's gate, the number on that gate at night is
