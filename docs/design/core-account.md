@@ -338,7 +338,38 @@ player do not follow the advisor and do not change.
 
 ### The night at the Ice Age's cut (step 4)
 
-See the table after the run (`node tools/core-nights.ts --seeds 1-60 --cuts 6 --jobs 3`), below.
+`node tools/core-nights.ts --seeds 1-60 --cuts 6 --jobs 3`: each player's park at the cut
+(`playGame(seed, player).park`; the follower's as at 942a37b6, before the named sale), its night played
+by the skilled and the first-timer night players, then the game on from the morning to the bell. The
+licence and the headline are played by then: the control room, the stations, the armoury (where there
+is a tyrannosaur) and the shelter are the player's own, and `cutOf` gives each with its cells and door
+(test in iceAge.test.ts).
+
+| player | night | ended | lead and an errand | pinned a minute | Act met | IPO first deadline / met, after the night |
+|---|---|---|---|---|---|---|
+| follower | skilled | 60/60 | 60/60 | 1 | 59 | 42 / 46 |
+| follower | first-timer | 55/60 | 60/60 | 0 | 59 | 42 / 46 |
+| optimiser | skilled | 60/60 | 60/60 | 0 | 60 | 57 / 58 |
+| optimiser | first-timer | 56/60 | 60/60 | 0 | 60 | 57 / 58 |
+| careful | skilled | 59/60 | 60/60 | 0 | 60 | 17 / 24 |
+| careful | first-timer | 59/60 | 60/60 | 0 | 60 | 17 / 24 |
+
+349 of 360 nights end; 04's "ends on every seed" is not met. The eleven that do not end walk for the
+hour without pinning (longest stand under 20 s): ten first-timer nights and careful seed 59's skilled
+night (the walker roams, never lights a relay, dies five times). They are gameplay's (asks/gameplay.md,
+with the seeds). Follower 58's skilled night ends but stands pressing for 222 s.
+
+### Final tables (round three's rules, be7aabab and after)
+
+`node tools/core-table.ts --seeds 1-200 --jobs 3` and, once, `--seeds 201-400` (night 'all'):
+
+| target | follower | optimiser | careful | met |
+|---|---|---|---|---|
+| 1-200 first deadline Seed / A / B / licence / headline / IPO | 99 / 95 / 65 / 71 / 74 / 75 | 99 / 98 / 100 / 97 / 97 / 93 | 99 / 98 / 83 / 74 / 55 / 39 | follower yes; optimiser over from B to the headline |
+| 201-400 the same | 99 / 93 / 64 / 75 / 78 / 77 | 100 / 99 / 100 / 94 / 93 / 90 | 100 / 99 / 83 / 70 / 52 / 37 | follower yes; optimiser in band from the licence |
+| stuck, 1-200 / 201-400 | 2% / 2% | 4% / 3% | 2% / 1% | yes |
+| three-star pens at the end, 1-200 / 201-400 | 47 / 44 | 66 / 65 | 55 / 55 | yes (19 and 21 points; they count pens broken in the night) |
+| cliff, rounds bridged at x0.9 / x1 / x1.1, 1-200 | 0.20 / 0.64 / 1.31 | 0.05 / 0.07 / 0.22 | 0.38 / 0.89 / 1.58 | yes (+0.67, +0.15, +0.69) |
 
 ### Rules added in round three
 
