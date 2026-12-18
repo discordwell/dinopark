@@ -22,8 +22,11 @@ export const FODDER = {
   forgetSeconds: 10,
   /** [contract J] Seconds `alert` lasts before the pack stalks. */
   alertSeconds: 0.5,
-  /** [contract J] World metres a second through the air. */
-  leapSpeed: 16,
+  /**
+   * [contract J] World metres a second through the air. Round ten, asked by actors (R125's leap read):
+   * 12, so a leap from `stalkMetres` lasts about 0.67 s, five draws at 8 frames a second (16 gave three).
+   */
+  leapSpeed: 12,
   /** [contract J] How far from the pack's cell centre its animals feed, world metres. */
   feedSpreadMetres: 2,
   /**
@@ -34,6 +37,22 @@ export const FODDER = {
    */
   standoffSeconds: 60,
   standoffCooldownSeconds: 30,
+  /**
+   * R125 (2026-12-18, "what jumps at you is seen jumping"): the first of a pack to leap first stands in
+   * your view `showSeconds` (within `stalkMetres` of you, in your line of look's `viewDegrees` either
+   * side, nothing between), then crouches. It comes round to `showMetres` in front of you, `showDegrees`
+   * to the left of your line of look (the rifle and the flare hand fill the frame's bottom middle and
+   * right), its pack fanned `COMPANION.fanDegrees` apart from there; out of your view it circles at its
+   * speed, `circleDegrees` of arc at a time and no farther out than `circleMetres`; inside it, at
+   * `showSpeed`, a walk. Once one has stood that long the rest may come from anywhere (the flank).
+   */
+  showSeconds: 2,
+  showMetres: 6.5,
+  showDegrees: 25,
+  viewDegrees: 35,
+  circleDegrees: 50,
+  circleMetres: 14,
+  showSpeed: 3.5,
 } as const
 
 /** r70, table 3.7: large animals. */
@@ -55,6 +74,12 @@ export const LARGE = {
   stampSeconds: 1.2,
   /** [contract J] A wandering animal picks a new cell of its territory this often. */
   wanderLegSeconds: 12,
+  /**
+   * R126 (e) (round ten, "what breaks a quiet stretch is seen"): a large animal that has noticed you
+   * steps `plantMetres` toward you at `plantSpeed`, then plants (Actor.planted).
+   */
+  plantMetres: 2,
+  plantSpeed: 2.5,
 } as const
 
 /** r71, table 3.5: the gallimimus flock. [contract J] It runs when you come this many cells close. */
@@ -76,8 +101,13 @@ export const HEADLINE = {
   strikeDraws: 12,
   callCells: 3,
   loseSightSeconds: 5,
-  /** Section 5: a strike begins at the nearest walkable cell this many cells away that you cannot see. */
+  /**
+   * Section 5: a strike begins at the nearest walkable cell this many cells away. R125 (2026-12-18): from
+   * where turning shows it: a cell you can see within `strikeConeDegrees` of your line of look first, then
+   * any you can see, and only when there is none one you cannot (section 5 had it start unseen).
+   */
   strikeStartCells: { min: 4, max: 6 },
+  strikeConeDegrees: 60,
 } as const
 
 /**
@@ -107,6 +137,14 @@ export const TRUCE = {
    * careful relay (18,14) woke four packs and made a 79.6-minute run.)
    */
   wakeWarnSeconds: 4,
+  /**
+   * Round ten, stranger H (the coordinator, 12:46Z: "the first loud act near a pack that is leaving you
+   * alone is answered by a warning that can be heeded ... it comes only if you keep on, every time until
+   * the player has a rifle"): unarmed, a loud act's warning runs `wakeWarnSeconds` and lapses; it turns
+   * only on another loud act heard after `heedSeconds` of it (time to hear the hiss and stop; no less
+   * than `warnBeforeAttackSeconds`, R81's warning, and less than `wakeWarnSeconds`).
+   */
+  heedSeconds: 3,
   /** R54: an ignoring large animal still hurts what blunders into it, within this many world metres. */
   blunderMetres: 6,
   /**
