@@ -135,6 +135,8 @@ function drawsFor(ctx: ParkRead, seed: Seed): LevelDraws {
 // ---------------------------------------------------------------- the cell graph (steps 3 and 4)
 
 const CELLS = SITE.width * SITE.height
+/** Every site cell, in index order. */
+const ALL_SITE_CELLS: readonly SiteCell[] = Array.from({ length: CELLS }, (_, i) => i as SiteCell)
 
 type Adjacency = readonly (readonly { readonly to: SiteCell; readonly cost: number }[])[]
 
@@ -723,7 +725,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const unpiled = (c: SiteCell, gate: SiteCell | null): SiteCell => {
     if (hunters(c) < PACK_SPAWNS.perRelayMax) return c
     const room = momentRelays.filter((r) => clear(r.cell) && hunters(r.cell) < PACK_SPAWNS.perRelayMax).sort((a, b) => hunters(a.cell) - hunters(b.cell) || walking(c, a.cell) - walking(c, b.cell) || a.id - b.id)
-    return room[0]?.cell ?? (gate !== null && clear(gate) ? gate : c)
+    if (room[0] !== undefined) return room[0].cell
+    if (gate === null) return c
+    // Its gate, or the walk cell nearest it out of the door's clear ground with room.
+    const fromGate = toward(gate)
+    const walk = ALL_SITE_CELLS.filter((x) => grid[x] === 'path' && clear(x) && hunters(x) < PACK_SPAWNS.perRelayMax && (fromGate[x] ?? Infinity) < Infinity)
+    return clear(gate) && hunters(gate) < PACK_SPAWNS.perRelayMax ? gate : (walk.sort((a, b) => (fromGate[a] as number) - (fromGate[b] as number) || a - b)[0] ?? c)
   }
   const place = (cell: SiteCell, species: PackSpecies, behaviour: LevelPack['behaviour'], strength: number, cause: Cause, gate: SiteCell | null = null): void => {
     const at = species === 'compy' ? awayFromDoor(cell) : unpiled(awayFromDoor(cell), gate)
