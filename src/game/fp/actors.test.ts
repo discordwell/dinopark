@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, HIT_READ, NOTICE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, HIT_READ, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
 import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -455,6 +455,71 @@ describe('the night animals', () => {
     busy.setPose('walk', walking.clipTime)
     actors.placed(walking, busy)
     expect(busy.root.userData.mantle).toBe(false)
+  })
+
+  // 05 rule 4: "Stay in a raptor's sight a moment and it rises, shadows you and hisses; back off and it settles." The rise
+  // is the warning a player answers, so it is seen to rise, to follow you and to settle, not a jump from pose to pose.
+  it('rises into its warning, turns its body after you with its head ahead, and settles back to its food over seconds', () => {
+    const actors = createActors()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    made.push(a)
+    // As the entity layer draws it each frame: the rules' place, heading and pose, then the actors.
+    const frame = (now: number, clip: EntityView['clip'], facing: number, kind?: Glint['kind'], clipTime = 1.14) => {
+      const e = { ...animal('actor:0', 'animal.velociraptor', 0, 9, facing, clip), clipTime }
+      a.root.position.set(0, 0, 9)
+      a.root.rotation.set(0, facing, 0)
+      a.setPose(clip!, e.clipTime)
+      actors.begin(view(kind ? [{ key: 'actor:0', kind }] : []), now)
+      actors.placed(e, a)
+      a.root.updateMatrixWorld(true)
+      return { yaw: a.root.rotation.y, head: new Vector3().setFromMatrixPosition(a.root.getObjectByName('skull')!.matrixWorld) }
+    }
+    const pose = (clip: 'eat' | 'warn' | 'idle', facing: number) => {
+      const b = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      made.push(b)
+      // The same animal's own looking round and stance (LIFE, STANCE), as the actors gave it.
+      Object.assign(b.root.userData, { lifeSeed: a.root.userData.lifeSeed, stance: a.root.userData.stance })
+      // Where the actors drew it (one warning you is eased back from the lens).
+      b.root.position.copy(a.root.position)
+      b.root.rotation.set(0, facing, 0)
+      b.setPose(clip, 1.14)
+      b.root.updateMatrixWorld(true)
+      return new Vector3().setFromMatrixPosition(b.root.getObjectByName('skull')!.matrixWorld)
+    }
+    // Feeding, its head down, turned 90 degrees off you.
+    const away = Math.PI / 2
+    let t = 0
+    for (; t < 1; t += 1 / 24) frame(t, 'eat', away)
+    const eating = frame(t, 'eat', away).head
+    expect(eating.distanceTo(pose('eat', away))).toBeLessThan(1e-6)
+    // It rises: the first frame of its warning is still low, and it stands its full warning only after RISE.riseSeconds.
+    const first = frame((t += 1 / 24), 'warn', Math.PI, 'marked')
+    expect(first.head.y).toBeLessThan(pose('warn', Math.PI).y - 0.2)
+    // Its body has not come round at once: a walking turn, the head ahead of it.
+    expect(Math.abs(first.yaw - away)).toBeLessThan(0.2)
+    let risen = first
+    for (const end = t + RISE.riseSeconds; t < end + 1e-9; ) risen = frame((t += 1 / 24), 'warn', Math.PI, 'marked')
+    expect(risen.head.y).toBeGreaterThan(eating.y + 0.3)
+    for (const end = t + 1; t < end; ) risen = frame((t += 1 / 24), 'warn', Math.PI, 'marked')
+    expect(risen.yaw).toBeCloseTo(Math.PI, 6)
+    expect(risen.head.distanceTo(pose('warn', Math.PI))).toBeLessThan(1e-6)
+    // You back off out of its sight: its warning's clock runs back, and from that frame it stands down, watching you.
+    const warned = risen.head.y
+    let down = frame((t += 1 / 24), 'warn', Math.PI, 'marked', 1.1)
+    for (let c = 1.1; c > 0.3; c -= 1 / 24) down = frame((t += 1 / 24), 'warn', Math.PI, 'marked', c)
+    expect(down.head.y).toBeLessThan(warned - 0.2)
+    // Seen again, it rises again.
+    for (let c = 0.3; c < 0.8; c += 1 / 24) risen = frame((t += 1 / 24), 'warn', Math.PI, 'marked', c)
+    expect(risen.head.y).toBeCloseTo(pose('warn', Math.PI).y, 1)
+    // And settles: watching, then feeding, its head coming down over RISE.settleSeconds, not in a frame.
+    frame((t += 1 / 24), 'idle', Math.PI, 'look')
+    for (const end = t + 1; t < end; ) frame((t += 1 / 24), 'idle', Math.PI, 'look')
+    const lowering = frame((t += 1 / 24), 'eat', away)
+    expect(lowering.head.y).toBeGreaterThan(pose('eat', away).y + 0.1)
+    let settled = lowering
+    for (const end = t + RISE.settleSeconds + 1; t < end; ) settled = frame((t += 1 / 24), 'eat', away)
+    expect(settled.yaw).toBeCloseTo(away, 6)
+    expect(settled.head.distanceTo(pose('eat', away))).toBeLessThan(1e-6)
   })
 
   it('leaves spoor once at a clear broken side bay of each loose pen, never on the gate\'s edge, and lets a pushed-out grille take its bay', () => {

@@ -720,7 +720,8 @@ export const EYES = {
   facingDegrees: 70,
   /**
    * Lane/actors round two (the coordinator: a flare's light turned the dilophosaurus' amber warning into a
-   * hunter's red): a warning pair takes at most this share of the red of signal light (a look takes .94).
+   * hunter's red): a warning pair takes at most this share of the red of signal light. Round seven (a risen pack
+   * under a station's red signal showed red eyes, not teal): every pair, whatever its tone.
    */
   markedRedMax: 0.3,
   /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
@@ -736,6 +737,8 @@ export const EYES = {
   still: ['animal.velociraptor', 'animal.dilophosaurus'] as const,
   stillTone: [0.3, 0.46, 0.4] as const,
   stillLit: [0.5, 0.64, 0.58] as const,
+  /** Round seven (a pack at 15 m under your torch showed cream eyes, not teal): a watching pair pales toward this teal-white. */
+  lookLit: [0.84, 1, 0.92] as const,
   dressing: ['animal.compy', 'animal.gallimimus'] as const,
   /**
    * Lane/actors round seven: past `smallFromMetres` an eye is one print pixel and the pair two apart, so two raptors
@@ -858,6 +861,16 @@ export const MANTLE = { metres: 2.2, spread: 1.15, tail: 0.35 } as const
  * the one before. It turns back to the rules' heading when you are `metres` + `leaveMetres` off.
  */
 export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 0.35, followSeconds: 0.55 } as const
+
+/**
+ * Lane/actors round seven, step 2 (05 rule 4: "Stay in a raptor's sight a moment and it rises, shadows you and hisses;
+ * back off and it settles"; src/game/fp/actors.ts `riseAndSettle`): a pack animal going between feeding, watching (idle)
+ * and its warning does not jump from pose to pose. Into its warning it rises over `riseSeconds`; out of it, and between
+ * feeding and watching, it eases over `settleSeconds`. Standing, feeding or warning, its body comes round to its heading
+ * at `turnDegreesPerSecond` and its head leads by up to `headDegrees`, so it is seen to follow you and, settling, to
+ * turn back to its food.
+ */
+export const RISE = { riseSeconds: 0.3, settleSeconds: 0.8, turnDegreesPerSecond: 150, headDegrees: 45, staleSeconds: 0.25 } as const
 
 /**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's

@@ -1,4 +1,4 @@
-// Usage: node tools/actors/eyes-stage.ts <state.json> <out dir> [--metres 48,36,24] [--packs 2] [--kills 0,1] [--tag name]
+// Usage: node tools/actors/eyes-stage.ts <state.json> <out dir> [--metres 48,36,24] [--packs 2] [--kills 0,1] [--tag name] [--pack id] [--stay] [--loose]
 // Round seven, step 1 (05 rule 4: "eyes show at 48 m"; a pair for each raptor of a pack that faces the player, countable at
 // 48, 36 and 24 m at 320 by 180): moves a whole raptor pack of a played breach state, laid out as the rules laid it, to open
 // ground and stands the player at each distance from its middle with a clear line to every member (sight-blocking colliders,
@@ -52,7 +52,12 @@ mkdirSync(outDir, { recursive: true })
 const RAPTORS = new Set(['velociraptor', 'dilophosaurus'])
 const packs = new Map<number, Actor[]>()
 for (const a of b.actors) if (a.pack !== null && RAPTORS.has(a.kind) && a.mode !== 'dead') packs.set(a.pack, [...(packs.get(a.pack) ?? []), a])
-const whole = [...packs.entries()].filter(([, members]) => members.length >= 2)
+const only = flag('--pack')
+/** --stay: the pack where the rules laid it, on its own ground (a warned raptor keeps to it, HUNTER_SIGHT.tetherMetres). */
+const stay = args.includes('--stay')
+/** --loose: as the night stands, with what grows and stands about and other animals near (a pack's own ground, step 2). */
+const loose = args.includes('--loose')
+const whole = [...packs.entries()].filter(([id, members]) => members.length >= 2 && (only === null || id === Number(only)))
 
 /** Facing as the rules keep it: yaw 0 looks along -Z (src/core/breach), so an actor faces the way (−sin, −cos). */
 const yawToward = (from: { x: number; z: number }, to: { x: number; z: number }): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
@@ -66,19 +71,19 @@ let used = 0
 const free = (at: { x: number; z: number }): boolean => raycast(colliders, at, { x: 1, z: 0 }, 0.5) === null && raycast(colliders, at, { x: -1, z: 0 }, 0.5) === null
 const clear = (a: { x: number; z: number }, m: { x: number; z: number }): boolean => {
   const gap = Math.hypot(m.x - a.x, m.z - a.z)
-  return raycast(colliders, a, { x: (m.x - a.x) / gap, z: (m.z - a.z) / gap }, gap - 0.5, (c) => c.blocksSight) === null && !hidden(a, m)
+  return raycast(colliders, a, { x: (m.x - a.x) / gap, z: (m.z - a.z) / gap }, gap - 0.5, (c) => c.blocksSight) === null && (loose || !hidden(a, m))
 }
 for (const [pack, members] of whole) {
   if (used >= packsWanted) break
   const middle = { x: members.reduce((s, a) => s + a.at.x, 0) / members.length, z: members.reduce((s, a) => s + a.at.z, 0) / members.length }
   const offsets = members.map((m) => ({ x: m.at.x - middle.x, z: m.at.z - middle.z }))
   const ids = new Set(members.map((m) => m.id))
-  const lonely = (at: { x: number; z: number }): boolean => b.actors.every((o) => ids.has(o.id) || o.mode === 'dead' || Math.hypot(o.at.x - at.x, o.at.z - at.z) >= EYES.showMetres + 12)
+  const lonely = (at: { x: number; z: number }): boolean => loose || b.actors.every((o) => ids.has(o.id) || o.mode === 'dead' || Math.hypot(o.at.x - at.x, o.at.z - at.z) >= EYES.showMetres + 12)
   // The pack is moved, as the rules laid it out, to the first open ground (a 4 m grid from the pack's own place outward)
   // with a clear view of every member from `d` metres.
   const spots: { d: number; at: { x: number; z: number }; to: { x: number; z: number } }[] = []
   for (const d of metres) {
-    search: for (let ring = 0; ring < 60; ring++) {
+    search: for (let ring = 0; ring < (stay ? 1 : 60); ring++) {
       for (let gx = -ring; gx <= ring; gx++)
         for (let gz = -ring; gz <= ring; gz++) {
           if (Math.max(Math.abs(gx), Math.abs(gz)) !== ring) continue
