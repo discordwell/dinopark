@@ -188,9 +188,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       const back: BreachState = { ...hit.state, player: strongpoint, phase: 'atStrongpoint', holding: null, headline: { ...hit.state.headline, phase: 'away' }, containFailed: hit.state.tick, wokeAt: hit.state.tick }
       return { ok: true, state: { ...act, breach: back }, events }
     }
-    // R135 (2): the night begun again keeps nobody's trail.
-    const { shotTrail: _trail, ...lost } = hit.state
-    const again = nightLost(lost, level)
+    const again = nightLost(hit.state, level)
     events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true })
     return { ok: true, state: { ...act, breach: again }, events }
   }
