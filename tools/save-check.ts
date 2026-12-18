@@ -1,23 +1,33 @@
 // Usage: node tools/save-check.ts
-// Proves the save on the built page, one browser, in four parts. The proof's player
-// (tools/proof/player.ts) drives the run through window.__dino on a plain page (no ?headless=1);
-// while it drives, the probe stubs requestAnimationFrame so the run moves only by its step calls.
-// Every reloaded page runs its real frame loop.
-//   1. Into Series A; a real click on a builder button leaves no focus for Space to press again;
-//      reload, see Continue, ask New run and keep the run, Continue: the state is the one before.
+// Proves the saves on the built page, one browser. Since round twelve the page plays the builder
+// (app/fbGame.ts, saved as its run in dinopark.builder) and then the night (saved as its state in
+// dinopark.run). The builder is driven through window.__fb with a run the advisor's follower plays in
+// Node (src/core/testing/fbPlay.ts), the night through window.__dino by the proof's player; while it
+// drives, the probe stubs requestAnimationFrame so nothing moves but its step calls.
+//   1. Into Series A; a real click on a palette tile leaves no focus for Space to press again;
+//      reload, see Continue, ask New run and keep the run, Continue: the park is the one before.
 //   2. ?headless=1 with that save in storage: no Continue, a new run, and not one storage access.
-//   3. New run (discarding the save), into the breach and past its first moves; reload, Continue:
-//      the same state, the pointer free, the paused sign, and no tick until the view is clicked;
-//      the look speed slider keeps the pause and is stored.
-//   4. Storage blocked: the game plays, says once that it cannot save, and asks before a reload.
-// Prints the save's size at the IPO and in the breach. Fails (non-zero exit) on any difference.
+//   3. New run (discarding the save), through Series A's verdict to the cut, into the night and past
+//      its first moves; reload, Continue: the same state, the pointer free, the paused sign, and no
+//      tick until the view is clicked; the look speed slider keeps the pause and is stored.
+//   4. A save from the old rules (a run in the old builder): refused in plain words and discarded,
+//      and a new run starts.
+//   5. Storage blocked: the game plays, says once that it cannot save, and asks before a reload.
+// Prints the saves' sizes. Fails (non-zero exit) on any difference.
 import type { Page } from 'playwright'
 import type { GameState } from '../src/contract/game.ts'
+import { newGame } from '../src/core/game.ts'
+import { seedOf } from '../src/core/ids.ts'
+import { encodeSave } from '../src/core/save.ts'
+import { playFollower } from '../src/core/testing/fbPlay.ts'
+import { CUT_AFTER_ROUND, type FbRun } from '../src/core/view/fbFlow.ts'
 import { driveBuild } from './drive.ts'
+import { feedRun } from './fb-drive.ts'
 import { proofPlayer } from './proof/player.ts'
 import { jsonDiff } from './proof/run.ts'
 
 const RUN_KEY = 'dinopark.run'
+const BUILDER_KEY = 'dinopark.builder'
 const log = (line: string): void => console.log(line)
 const check = (ok: boolean, what: string): void => {
   if (!ok) throw new Error(`FAILED: ${what}`)
@@ -26,8 +36,13 @@ const check = (ok: boolean, what: string): void => {
 
 const game = (page: Page): Promise<GameState> => page.evaluate(() => window.__dino!.state().game)
 const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-const saveBytes = (page: Page): Promise<number> =>
-  page.evaluate((key) => new TextEncoder().encode(window.localStorage.getItem(key) ?? '').length, RUN_KEY)
+const builderReady = (page: Page): Promise<unknown> => page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+const phase = (page: Page): Promise<string> => page.evaluate(() => window.__fb!.phase())
+/** The builder's park as plain JSON (its typed arrays as lists), to compare across a reload. */
+const builderPark = (page: Page): Promise<unknown> =>
+  page.evaluate(() => JSON.parse(JSON.stringify(window.__fb!.park(), (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v))))
+const saveBytes = (page: Page, key: string): Promise<number> =>
+  page.evaluate((key) => new TextEncoder().encode(window.localStorage.getItem(key) ?? '').length, key)
 const flag = (page: Page, name: string, on: boolean): Promise<void> =>
   page.evaluate(([name, on]) => (on ? sessionStorage.setItem(name as string, '1') : sessionStorage.removeItem(name as string)), [name, on] as const)
 /** A cancelable beforeunload, as the browser sends it: true when the page asks before leaving. */
@@ -38,8 +53,8 @@ const asksBeforeLeaving = (page: Page): Promise<boolean> =>
     return e.defaultPrevented
   })
 
-/** Plays the proof's run from a new game until `done`, through act and step; `seen` sees each state. */
-async function playUntil(page: Page, done: (s: GameState) => boolean, seen: (s: GameState) => Promise<void> = async () => {}): Promise<GameState> {
+/** Plays the night by the proof's player until `done`, through act and step. */
+async function playUntil(page: Page, done: (s: GameState) => boolean): Promise<GameState> {
   const player = proofPlayer()
   let state = await game(page)
   for (let moves = 0; !done(state); moves++) {
@@ -51,7 +66,6 @@ async function playUntil(page: Page, done: (s: GameState) => boolean, seen: (s: 
     }
     if (move.step !== undefined) await page.evaluate((s) => window.__dino!.step(s), move.step)
     state = await game(page)
-    await seen(state)
   }
   return state
 }
@@ -70,7 +84,15 @@ const frames = (page: Page, n: number): Promise<void> =>
 
 const firstScreen = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector<HTMLElement>('.card.first')?.innerText ?? null)
 
+// The follower's run on seed 1: to Series A's build, and to the cut.
+const SEED = 1
+const intoSeriesA = playFollower(SEED, (f) => f.park.round === 1 && f.beat.kind === 'build' && f.steps.at(-1)?.kind === 'act')
+const toTheCut = playFollower(SEED, (f) => f.beat.kind === 'end')
+const runOf = (steps: FbRun['steps']): FbRun => ({ seed: SEED, steps })
+if (toTheCut.park.round <= CUT_AFTER_ROUND) throw new Error('the follower did not get past Series A on seed 1')
+
 await driveBuild(3600, async (page, url) => {
+  page.on('pageerror', (e) => log(`  page error: ${e.message}`))
   page.on('dialog', (dialog) => {
     log(`  a ${dialog.type()} dialog came up; accepted`)
     void dialog.accept()
@@ -112,76 +134,76 @@ await driveBuild(3600, async (page, url) => {
       })
     }
   })
-  const plain = url('index.html?seed=1')
+  const plain = url(`index.html?seed=${SEED}`)
 
   log('1. Series A, reload, Continue')
   await page.goto(plain)
   await page.evaluate(() => window.localStorage.clear())
   await flag(page, 'probe.freeze', true)
   await page.reload()
-  await ready(page)
-  check((await firstScreen(page)) === null, 'a page with no save opens straight on the builder')
-  // No frame between the click and Space (the frame loop is stubbed), so the button is not redrawn away.
-  // The palette's fold button is on every builder screen (the coverage button shows only with a station in hand).
-  const fold = page.locator('button[data-action="fold"][data-fold="left"]')
-  await fold.click()
-  const folded = await fold.getAttribute('aria-label')
-  check(await page.evaluate(() => document.activeElement?.tagName !== 'BUTTON'), 'a real click on the palette fold leaves no button focused')
+  await builderReady(page)
+  check((await firstScreen(page)) === null, "a page with no save opens straight on the first round's letter")
+  check((await phase(page)) === 'letter', 'the letter is up')
+  await page.evaluate(() => window.__fb!.read())
+  await page.evaluate(() => window.__fb!.step(0))
+  // No frame between the click and Space (the frame loop is stubbed), so the tile is not redrawn away.
+  const tile = page.locator('button[data-action="hold"]').first()
+  await tile.click()
+  await page.evaluate(() => window.__fb!.step(0))
+  const held = await page.locator('button[data-action="hold"].on').count()
+  check(await page.evaluate(() => document.activeElement?.tagName !== 'BUTTON'), 'a real click on a palette tile leaves no button focused')
   await page.keyboard.press('Space')
   await page.keyboard.press('Enter')
-  await page.evaluate(() => window.__dino!.step(0))
-  check((await fold.getAttribute('aria-label')) === folded, 'Space and Enter did not press the palette fold again')
-  await fold.click()
-  const seriesA = await playUntil(page, (s) => s.act === 'build')
-  await page.evaluate(() => window.__dino!.step(0))
+  await page.evaluate(() => window.__fb!.step(0))
+  check(held === 1 && (await page.locator('button[data-action="hold"].on').count()) === 1, 'Space and Enter did not press the tile again (it is still held)')
+  await page.keyboard.press('Escape')
+  await feedRun(page, runOf(intoSeriesA.steps), 1)
+  const seriesA = await builderPark(page)
+  check(await page.evaluate(() => window.__fb!.park().round === 1), 'the page is in Series A')
   check(!(await asksBeforeLeaving(page)), 'with the run saved, leaving asks nothing')
+  log(`  the builder's save in Series A: ${await saveBytes(page, BUILDER_KEY)} bytes`)
   await flag(page, 'probe.freeze', false)
   await page.reload()
   const offer = await firstScreen(page)
   log(`  first screen: ${JSON.stringify(offer)}`)
-  check(offer !== null && /Series A, building the park\. Valued at \$\d+M\./.test(offer) && /Saved (just now|\d+ minutes? ago)\./.test(offer), 'the first screen offers to continue Series A, saying when')
+  check(offer !== null && /Series A, day \d+\. \d+ animals in the park\./.test(offer) && /Saved (just now|\d+ minutes? ago)\./.test(offer), 'the first screen offers to continue Series A, saying when')
   await page.getByRole('button', { name: 'New run' }).click()
   check(/Start a new run\?/.test((await firstScreen(page)) ?? ''), 'New run asks first')
   await page.getByRole('button', { name: 'Keep my run' }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
-  await ready(page)
-  const afterSeriesA = await game(page)
-  check(jsonDiff(seriesA, afterSeriesA) === null, `the continued state is the state before the reload (${jsonDiff(seriesA, afterSeriesA) ?? 'no difference'})`)
+  await builderReady(page)
+  const afterSeriesA = await builderPark(page)
+  check(jsonDiff(seriesA, afterSeriesA) === null, `the continued park is the park before the reload (${jsonDiff(seriesA, afterSeriesA) ?? 'no difference'})`)
+  check((await phase(page)) === 'build', 'and it is in the build')
 
   log('2. ?headless=1 with a save in storage')
   await page.goto(url('index.html?headless=1'))
-  await ready(page)
+  await builderReady(page)
   check((await firstScreen(page)) === null, 'no Continue')
-  check((await game(page)).act === 'seed', 'a new run')
-  await playUntil(page, (s) => s.act === 'seed' && s.park.pens.length > 0)
-  await page.evaluate(() => window.__dino!.step(1))
+  check((await phase(page)) === 'letter', 'a new run')
+  await feedRun(page, runOf(intoSeriesA.steps.slice(0, 3)))
+  await page.evaluate(() => window.__fb!.step(1))
   const calls = await page.evaluate(() => (window as unknown as { __storageCalls: number }).__storageCalls)
   check(calls === 0, `not one localStorage access while it played (${calls})`)
 
-  log('3. The breach, reload, Continue')
+  log('3. The cut, the night, reload, Continue')
   await flag(page, 'probe.freeze', true)
   await page.goto(plain)
   check(/Series A/.test((await firstScreen(page)) ?? ''), 'the save made before the headless page is still there')
-  await page.getByRole('button', { name: 'New run' }).click()
-  await page.getByRole('button', { name: 'Discard it and start again' }).click()
+  await page.getByRole('button', { name: 'New run' }).click({ timeout: 120_000 })
+  await page.getByRole('button', { name: 'Discard it and start again' }).click({ timeout: 120_000 })
+  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 120_000, polling: 200 })
+  check((await phase(page)) === 'letter', 'New run, confirmed, starts a new run')
+  await feedRun(page, runOf(toTheCut.steps))
   await ready(page)
-  check((await game(page)).act === 'seed', 'New run, confirmed, starts a new run')
-  let ipoBytes = 0
+  check((await game(page)).act === 'breach', "Series A's verdict, put away, is the cut to the night")
+  check(await page.evaluate((key) => window.localStorage.getItem(key) === null, BUILDER_KEY), "the cut cleared the builder's save")
   let breachMoves = 0
-  const breach = await playUntil(
-    page,
-    (s) => s.act === 'breach' && s.breach.phase === 'crossing' && ++breachMoves > 24,
-    async (s) => {
-      if (s.act === 'ipo' && ipoBytes === 0) {
-        await page.evaluate(() => window.__dino!.step(0))
-        ipoBytes = await saveBytes(page)
-      }
-    },
-  )
+  const breach = await playUntil(page, (s) => s.act === 'breach' && s.breach.phase === 'crossing' && ++breachMoves > 24)
   await flag(page, 'probe.freeze', false)
   await page.reload()
   const night = await firstScreen(page)
-  log(`  save size: ${ipoBytes} bytes at the IPO, ${await saveBytes(page)} bytes in the breach (written on leaving the page)`)
+  log(`  save size: ${await saveBytes(page, RUN_KEY)} bytes in the breach (written on leaving the page)`)
   log(`  first screen: ${JSON.stringify(night)}`)
   check(night !== null && /The breach: \d+ of \d+ relays on\./.test(night), 'the first screen offers to continue the breach')
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -203,15 +225,30 @@ await driveBuild(3600, async (page, url) => {
   const resumed = await game(page)
   check(resumed.act === 'breach' && breach.act === 'breach' && resumed.breach.tick > breach.breach.tick, 'a click on the view starts the night')
 
-  log('4. Storage blocked')
+  log('4. A save from the old rules')
+  // A run in the old builder, as the page before round twelve saved it: refused, not converted.
+  const old = newGame(seedOf(SEED))
+  // From a headless page, which never saves: the night's page would write its own save on leaving.
+  await page.goto(url('index.html?headless=1'))
+  await page.evaluate(([key, text]) => { window.localStorage.clear(); window.localStorage.setItem(key!, text!) }, [RUN_KEY, encodeSave(old as never, Date.now())] as const)
+  await page.goto(plain)
+  const refused = (await firstScreen(page)) ?? ''
+  log(`  first screen: ${JSON.stringify(refused)}`)
+  check(/could not be opened/.test(refused) && /rules have changed/.test(refused) && /discarded/.test(refused), 'the old save is refused in plain words')
+  await page.getByRole('button', { name: 'Start a new run' }).click()
+  await builderReady(page)
+  check((await phase(page)) === 'letter', 'and a new run starts')
+  check(await page.evaluate((key) => window.localStorage.getItem(key) === null, RUN_KEY), 'the old save is gone')
+
+  log('5. Storage blocked')
   await flag(page, 'probe.block', true)
   await flag(page, 'probe.freeze', true)
   await page.goto(plain)
-  await ready(page)
+  await builderReady(page)
   const status = await page.evaluate(() => document.getElementById('status')?.innerText ?? '')
   check(/will not let Dinopark save/.test(status), `it says it cannot save: ${JSON.stringify(status)}`)
-  check((await firstScreen(page)) === null && (await game(page)).act === 'seed', 'a new run starts')
-  await playUntil(page, (s) => s.act === 'seed' && s.park.pens.length > 0)
+  check((await firstScreen(page)) === null && (await phase(page)) === 'letter', 'a new run starts')
+  await feedRun(page, runOf(intoSeriesA.steps.slice(0, 3)))
   check(await asksBeforeLeaving(page), 'unsaved, leaving asks first')
   await flag(page, 'probe.block', false)
   await flag(page, 'probe.freeze', false)

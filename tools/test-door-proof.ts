@@ -16,7 +16,10 @@ import type { BreachAct, GameState } from '../src/contract/game.ts'
 import type { SiteCell } from '../src/contract/ids.ts'
 import { SITE } from '../src/core/data/scale.ts'
 import { cellX, cellY } from '../src/core/ids.ts'
-import { checkCommand } from '../src/core/park/commands.ts'
+import { advice } from '../src/core/frontback/players.ts'
+import { playFollower } from '../src/core/testing/fbPlay.ts'
+import { referencePark } from '../src/core/testing/referenceParks.ts'
+import { placeByClick } from './fb-drive.ts'
 import { nextBreachInput, nextOpeningInput } from '../src/core/scripted/breachBot.ts'
 import { nextFollowerInput } from '../src/core/scripted/followerBot.ts'
 import { aim, keyboard, pickTool, turn } from './proof/input.ts'
@@ -162,35 +165,6 @@ async function fromTheDoor(page: Page, run: Run): Promise<void> {
   await raiseMap(page, run)
 }
 
-/** A cell where a station can stand by the walk now, in the round the screen builds in. */
-function stationCell(g: GameState): BuilderCommand {
-  if (g.act !== 'operations' && g.act !== 'build' && g.act !== 'seed') throw new Error(`no builder in ${g.act}`)
-  const round = g.act === 'operations' ? 'betweenDays' : g.act === 'seed' ? 'seed' : g.round
-  const walk = new Set(g.park.walk)
-  const near = ALL_CELLS.filter((c) => !walk.has(c) && g.park.walk.some((w) => Math.abs(cellX(w) - cellX(c)) + Math.abs(cellY(w) - cellY(c)) === 1))
-  for (const cell of near) {
-    const command: BuilderCommand = { kind: 'placeStation', cell }
-    if (checkCommand(g.park, g.risk, command, round).ok) return command
-  }
-  throw new Error('no legal station by the walk')
-}
-
-/** Places `command` by its palette tile and a click on its cell. */
-async function placeByClick(page: Page, command: BuilderCommand): Promise<void> {
-  const before = JSON.stringify((await game(page)).park)
-  await pickTool(page, command)
-  const cell = command.kind === 'placeStation' ? command.cell : command.kind === 'placePen' ? command.corner : command.kind === 'placeView' ? command.cell : null
-  if (cell === null) throw new Error(`cannot click ${command.kind}`)
-  const at = await aim(page, cell)
-  await page.mouse.click(at.x, at.y)
-  // Between days a change goes to the console as a rebuild, applied on the next tick.
-  await step(page, TICK)
-  await step(page, TICK)
-  await page.keyboard.press('Escape')
-  await step(page, 0)
-  check(JSON.stringify((await game(page)).park) !== before, `a click placed ${command.kind} at (${cellX(cell)}, ${cellY(cell)})`)
-}
-
 const started = performance.now()
 const server = await preview({ root, logLevel: 'warn', preview: { port: 4317, strictPort: false, open: false } })
 const base = server.resolvedUrls?.local[0]
@@ -213,8 +187,10 @@ try {
     await page.goto(new URL('test/', base).href)
     if (first) await shot(page, run, 'test-page', 'The test page at /test/, which nothing in the game links to')
     await page.locator(`a[href="../?${address}"]`).click()
-    await ready(page)
-    await step(page, 0)
+    // The night's app, or the builder (app/fbGame.ts) when the address opens it.
+    await page.waitForFunction(() => window.__dino?.ready === true || window.__fb !== undefined, undefined, { timeout: 0, polling: 100 })
+    if (await page.evaluate(() => window.__dino?.ready === true)) await step(page, 0)
+    else await page.evaluate(() => window.__fb!.step(0))
   }
   const begin = (title: string, address: string, pressed: string): Run => {
     const run: Run = { title, address, pressed, frames: [] }
@@ -234,14 +210,15 @@ try {
     await fromTheDoor(page, run)
   }
   {
-    const run = begin('The compact park in the builder, then B', '/?park=compact', 'the link; the Security tile and a click on the map (a station); B; a click on the view; the opening played to the map')
+    const run = begin('The compact park in the builder, then B', '/?park=compact', "the link; the advisor's next part by its tile, R to turn it and a click on the map; B; a click on the view; the opening played to the map")
     await follow(run, 'park=compact')
-    let g = await game(page)
-    check(g.act === 'operations' && (await page.evaluate(() => window.__dino!.state().screen)) === 'builder', 'the park opens in the builder, at the bell')
-    await shot(page, run, 'builder', 'As the address opens: the compact park in the builder, between the last day and the bell')
-    await placeByClick(page, stationCell(g))
-    await shot(page, run, 'station', 'A station placed by its tile and a click')
-    const stations = g.park.stations.length + 1
+    check((await page.evaluate(() => window.__fb!.phase())) === 'build', 'the park opens in the builder, in its build after Series A')
+    await shot(page, run, 'builder', 'As the address opens: the compact park in the builder, after Series A')
+    const click = advice(referencePark('compact').park).click
+    if (click === null || (click.type !== 'pen' && click.type !== 'building')) throw new Error(`the advisor names no part to place on the compact park (${JSON.stringify(click)})`)
+    log(`  clicked ${await placeByClick(page, click)}`)
+    await shot(page, run, 'placed', "The advisor's next part placed by its tile and a click")
+    const pens = (await page.evaluate(() => window.__fb!.park().pens.length)) as number
     // A browser with a window grants the mouse a moment after it is asked: so here, for this one key
     // (stranger B, round seven: B took the mouse, and the opening ran unseen with no word on screen).
     await page.evaluate(() => {
@@ -256,12 +233,13 @@ try {
       }
     })
     await page.keyboard.press('KeyB')
+    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 100 })
     await step(page, 0)
     await page.waitForTimeout(600)
     await step(page, 2)
-    g = await game(page)
+    const g = await game(page)
     const paused = await page.evaluate(() => document.body.innerText.includes('Paused. Click the view to go on.'))
-    check(g.act === 'breach' && g.park.stations.length === stations && g.breach.opening?.beat === 'dome', 'B cuts to the attack on the park as changed, the new station in it')
+    check(g.act === 'breach' && g.park.pens.length === pens && g.breach.opening?.beat === 'dome', `B cuts to the attack on the park as changed (${pens} animals)`)
     check(g.act === 'breach' && g.breach.opening?.sinceCut === 0 && paused, `B opens the attack paused until a click, saying so, as the links do (${g.act === 'breach' ? g.breach.opening?.sinceCut : g.act} s since the cut)`)
     await page.evaluate(() => {
       HTMLCanvasElement.prototype.requestPointerLock = (window as unknown as { askLock: HTMLCanvasElement['requestPointerLock'] }).askLock
@@ -277,41 +255,47 @@ try {
     await follow(run, 'park=exposed')
     await shot(page, run, 'builder', 'As the address opens: the exposed park in the builder')
     await page.keyboard.press('Shift+KeyB')
+    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 100 })
     await step(page, 0)
     await fromTheDoor(page, run)
   }
   {
-    const run = begin('B in your own run, from the seed round', '/?attack=key', 'the link; the demo pen by its tile and a click; B; a click on the view; the opening to the map')
+    const run = begin('B in your own run, in Seed', '/?attack=key', "the link; the letter's button; the advisor's first animal by its tile and a click; B; a click on the view; the opening to the map")
     await follow(run, 'attack=key')
-    let g = await game(page)
-    check(g.act === 'seed' && g.park.pens.length === 0, 'a new run of your own, in the seed round')
-    const pen = g.act === 'seed' ? nextFollowerInput(g, { shape: 'linear', demo: null }) : null
-    if (pen === null || pen.command.kind !== 'placePen') throw new Error('the follower has no demo pen to place')
-    await placeByClick(page, pen.command)
-    await shot(page, run, 'demo-pen', 'Your run: the demo pen placed by a click, nothing else built')
-    const saved = await page.evaluate(() => localStorage.getItem('dinopark.run'))
+    check((await page.evaluate(() => window.__fb!.phase())) === 'letter', "a new run of your own, on Seed's letter")
+    await page.locator('button[data-action="close"]:visible').click()
+    await page.evaluate(() => window.__fb!.step(0))
+    const seedOfPage = await page.evaluate(() => window.__fb!.seed())
+    // The page's own seed: the follower's first pen there.
+    const own = playFollower(seedOfPage, (f) => f.steps.some((x) => x.kind === 'act')).steps.find((x) => x.kind === 'act')
+    if (own?.kind !== 'act' || (own.action.type !== 'pen' && own.action.type !== 'building')) throw new Error('the follower has no first pen on this seed')
+    log(`  clicked ${await placeByClick(page, own.action)}`)
+    await shot(page, run, 'first-pen', 'Your run: the first animal placed by a click, nothing else built')
+    const saved = await page.evaluate(() => localStorage.getItem('dinopark.builder'))
     check(saved !== null, 'the run is saved in this browser, as a plain page saves it')
     await page.keyboard.press('KeyB')
+    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 100 })
     await step(page, 0)
-    g = await game(page)
+    const g = await game(page)
     const said = await statusLine(page)
-    check(g.act === 'breach' && /added/.test(said), `B cuts to the attack on a park with only a pen, the door saying what it added (${JSON.stringify(said)})`)
+    check(g.act === 'breach' && g.park.pens.length === 1, `B cuts to the attack on a park with one animal (${JSON.stringify(said)})`)
     await shot(page, run, 'cut-supplied', 'B pressed: the dome, with the line on what the door added for the night')
     await clickView(page)
     await play(page, run, mapTaken, OPENING_BEATS.slice(3))
-    check((await page.evaluate(() => localStorage.getItem('dinopark.run'))) === saved, 'the night never wrote over your save')
+    check((await page.evaluate(() => localStorage.getItem('dinopark.builder'))) === saved, 'the night never wrote over your save')
+    check((await page.evaluate(() => localStorage.getItem('dinopark.run'))) === null, 'nor saved the night')
     // With a save found, the plain page asks Continue or New run before the game starts.
     await page.goto(base)
     await page.waitForSelector('.card.first', { timeout: 300_000 })
     const card = await page.evaluate(() => document.querySelector<HTMLElement>('.card.first')?.innerText ?? '')
-    check(/Continue/.test(card) && /seed round/.test(card), `the plain address offers your run as it was before B (${JSON.stringify(card.split('\n')[0])})`)
-    await shot(page, run, 'continue', 'The plain address afterwards: Continue offers the seed round as you left it')
+    check(/Continue/.test(card) && /Seed, day 1\. One animal/.test(card), `the plain address offers your run as it was before B (${JSON.stringify(card.split('\n').slice(0, 2).join(' / '))})`)
+    await shot(page, run, 'continue', 'The plain address afterwards: Continue offers Seed as you left it')
   }
   for (const form of ['1', 'door'] as const) {
     const run = begin(`The attack on the run saved in this browser${form === 'door' ? ', at the door' : ''}`, `/?attack=${form}`, form === '1' ? 'the link; a click on the view; the opening to the map; M held' : 'the link; a click on the view; to the map, E; M held')
     await follow(run, `attack=${form}`)
     const g = await game(page)
-    check(g.act === 'breach' && g.park.pens.length === 1, 'the attack is on the saved run: its one pen')
+    check(g.act === 'breach' && g.park.pens.length === 1, 'the attack is on the saved run: its one animal')
     if (form === '1') await fromTheCut(page, run)
     else await fromTheDoor(page, run)
   }

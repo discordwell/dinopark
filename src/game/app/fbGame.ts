@@ -1,0 +1,216 @@
+/**
+ * The builder of 04 (front and back) as a game in the page: the run's beats (src/core/view/fbFlow.ts),
+ * the screen's UI state (what is in hand, its turn, the open card), and the screen that draws them,
+ * from the first click to the cut. The rules are the core lane's (src/core/frontback).
+ */
+import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { ROUNDS } from '../../core/data/frontBack.ts'
+import type { Action } from '../../core/frontback/actions.ts'
+import type { Answer } from '../../core/frontback/day.ts'
+import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { placing } from '../../core/frontback/view.ts'
+import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
+import { FB_IDLE, cornerAt, fbFrame, sideOfHeld, type Held } from '../../core/view/fbView.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import { fbGuests } from '../builder/fbScene.ts'
+import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
+
+export type { FbRun } from '../../core/view/fbFlow.ts'
+
+export interface FbGame {
+  /** The run as it stands, for a save. */
+  run(): FbRun
+  readonly seed: number
+  readonly park: () => FbPark
+  /** The page's checks: do one thing as the player would. */
+  readonly hooks: FbHooks
+  dispose(): void
+}
+
+export interface FbHooks {
+  phase(): Beat['kind']
+  /** The run's seed: the site it is built on. */
+  seed(): number
+  park(): FbPark
+  /** Holds a palette part by id, turned `turn`, and clicks `cell` (the pen's middle, as the pointer would). */
+  place(partId: string, cell: number, turn: Turn): boolean
+  /** Puts away the letter or the verdict on screen. */
+  read(): void
+  runDay(): void
+  answer(rounds: Answer['rounds']): void
+  /** Where a site cell's middle is on the page, for a check's real click. */
+  screenAt(cell: number): { x: number; y: number } | null
+  /** The pen whose breakout stops the day for an answer, or null. */
+  waiting(): number | null
+  /** Moves the clock on, for a headless check. */
+  step(seconds: number): void
+  /** One click as the rules take it (a scripted player's), recorded like the player's own. */
+  act(action: Action): boolean
+  /** The pointer's cell and what the hand shows there, as the last frame drew it. */
+  hand(): { hover: number | null; corner: number | null; ok: boolean | null; refusal: string | null; turn: Turn }
+}
+
+export interface FbOptions {
+  /** A reload: the run replayed. */
+  readonly run?: FbRun
+  /** A park built elsewhere to open in its build (the test door). */
+  readonly at?: { readonly seed: number; readonly park: FbPark }
+  /** Hears every step, for the save. */
+  readonly onStep?: (run: FbRun) => void
+  /** Called with the park once the last round of this build is read: the cut. */
+  readonly onCut?: (park: FbPark, run: FbRun) => void
+  readonly headless?: boolean
+}
+
+/** Starts the game on `stage`: from `options.run` when given, else a new park on `seed`. */
+export function startFbGame(stage: Stage, seed: number, options: FbOptions = {}): FbGame {
+  let flow: Flow = options.run ? flowReplay(options.run) : options.at ? flowAt(options.at.seed, options.at.park) : flowStart(seed)
+  let held: Held | null = null
+  let turn: Turn = FB_IDLE.turn
+  let inspecting: number | null = null
+  const runOf = (): FbRun => ({ seed: flow.seed, steps: flow.steps })
+
+  /** Takes the next flow: saves a new step, says what the move earned, and calls the cut when it comes. */
+  const take = (next: Flow): void => {
+    const before = flow
+    flow = next
+    if (next.said) screen.react(next.said.text, next.said.seconds)
+    if (next.steps !== before.steps) options.onStep?.(runOf())
+    if (next.beat.kind === 'end' && before.beat.kind !== 'end') options.onCut?.(next.park, runOf())
+  }
+  const doAct = (action: Action): boolean => {
+    const next = flowAct(flow, action)
+    if (!next) return false
+    take(next)
+    return true
+  }
+
+  const overlay = document.createElement('div')
+  overlay.className = 'overlay'
+  document.body.append(overlay)
+  const screen = mountFbScreen({ stage, overlay }, {
+    pick(cell) {
+      if (flow.beat.kind !== 'build') return
+      if (!held) {
+        // A click on a pen opens its card: its name (click to rename), stars, lack, and the move.
+        const owner = flow.park.owner[cell] ?? -1
+        inspecting = flow.park.pens.some((p) => p.id === owner) ? owner : null
+        return
+      }
+      const corner = cornerAt(cell, sideOfHeld(flow.park, held))
+      const action: Action = held.kind === 'part' ? placing(held.part, corner, turn) : { type: 'move', id: held.id, corner, turn }
+      if (doAct(action) && (action.type === 'move' || action.type === 'pen')) held = null
+    },
+    hold(tile) {
+      inspecting = null
+      held = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part) ? null : { kind: 'part', part: tile.part }
+    },
+    turn() {
+      turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
+    },
+    putDown() {
+      held = null
+      inspecting = null
+    },
+    runDay() {
+      held = null
+      inspecting = null
+      take(flowRunDay(flow))
+    },
+    answer: (a) => take(flowAnswer(flow, a)),
+    closeLetter: () => take(flowRead(flow)),
+    closeVerdict: () => take(flowRead(flow)),
+    rename: (pen, name) => void doAct({ type: 'rename', id: pen, name }),
+    move(id) {
+      inspecting = null
+      held = { kind: 'moving', id }
+      const pen = flow.park.pens.find((p) => p.id === id)
+      if (pen) turn = pen.turn
+    },
+    closeCard() {
+      inspecting = null
+    },
+  })
+
+  const phaseOf = (beat: Beat): FbPhase => {
+    switch (beat.kind) {
+      case 'letter':
+      case 'build':
+      case 'end':
+        return { kind: beat.kind }
+      case 'day':
+        return beat.waiting ? { kind: 'siren', siren: beat.waiting } : { kind: 'day', t: beat.t }
+      case 'closing':
+        return { kind: 'day', t: 1 }
+      case 'verdict': {
+        const r = ROUNDS[beat.round]!
+        return { kind: 'verdict', party: r.partyId, stamp: beat.met ? 'met' : 'missed', counted: beat.counted, demand: r.guests }
+      }
+    }
+  }
+
+  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null, turn }
+  const draw = (seconds: number): void => {
+    const building = flow.beat.kind === 'build'
+    const hover = screen.hover()
+    const frame = fbFrame(flow.park, { held: building ? held : null, turn, hover })
+    lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn }
+    const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
+    const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(flow.park, t * FB_VIEW.daySeconds) : []
+    screen.draw({ park: flow.park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn }, seconds)
+    stage.render()
+  }
+
+  let raf = 0
+  let last = performance.now()
+  const loop = (now: number): void => {
+    const dt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    take(flowTick(flow, dt))
+    draw(now / 1000)
+    raf = requestAnimationFrame(loop)
+  }
+  if (!options.headless) raf = requestAnimationFrame(loop)
+  else draw(0)
+
+  const hooks: FbHooks = {
+    phase: () => flow.beat.kind,
+    seed: () => flow.seed,
+    park: () => flow.park,
+    place(id, cell, t) {
+      const tile = fbFrame(flow.park, FB_IDLE).palette.find((p) => p.id === id)
+      if (!tile) return false
+      const part: Held = { kind: 'part', part: tile.part }
+      return doAct(placing(tile.part, cornerAt(cell, sideOfHeld(flow.park, part)), t))
+    },
+    read: () => take(flowRead(flow)),
+    runDay: () => take(flowRunDay(flow)),
+    answer(rounds) {
+      const b = flow.beat
+      if (b.kind !== 'day' || !b.waiting) return
+      const team = b.waiting.answers[0]!.team
+      const a = b.waiting.answers.find((x) => x.team === team && x.rounds === rounds) ?? b.waiting.answers.find((x) => x.rounds === rounds)
+      if (a) take(flowAnswer(flow, a))
+    },
+    screenAt: (cell) => screen.screenAt(cell),
+    waiting: () => (flow.beat.kind === 'day' && flow.beat.waiting ? flow.beat.waiting.pen : null),
+    step(seconds) {
+      take(flowTick(flow, seconds))
+      draw(0)
+    },
+    hand: () => lastHand,
+    act: doAct,
+  }
+
+  return {
+    run: runOf,
+    seed: flow.seed,
+    park: () => flow.park,
+    hooks,
+    dispose() {
+      cancelAnimationFrame(raf)
+      screen.dispose()
+      overlay.remove()
+    },
+  }
+}

@@ -1,8 +1,9 @@
 // Usage: pnpm check:opening [seed]
 // Plays the breach's opening scene (R41, R51) on the built page with real keys and the mouse, and
 // photographs each beat into docs/proof/opening/01-cut.png to 07-map.png.
-// Node plays a scripted run to the IPO card; the page opens on that card (`?state=`), and a real click
-// on its button is the cut. From there the probe holds keys and moves the mouse as a person would
+// The page plays the builder (since round twelve, app/fbGame.ts) as the advisor's follower plays it in
+// Node (src/core/testing/fbPlay.ts) up to Series A's verdict, and a real click on the verdict's button
+// is the cut. From there the probe holds keys and moves the mouse as a person would
 // (turn to the tunnel, hold Shift and W, look back once, hold E at the door, E at the map) while it
 // steps the page's clock itself (requestAnimationFrame is stubbed, as tools/save-check.ts does), so
 // a software-drawn frame cannot make a beat pass unseen. It fails if the click does not hold the
@@ -16,11 +17,11 @@ import type { Page } from 'playwright'
 import type { OpeningState } from '../src/contract/breach.ts'
 import type { BreachAct, GameState } from '../src/contract/game.ts'
 import type { FirstPersonView } from '../src/contract/view.ts'
-import { advanceGame, newGame } from '../src/core/game.ts'
-import { seedOf } from '../src/core/ids.ts'
 import { GRAB_AT, mapReadyAt, openingPoint, planPoint } from '../src/core/breach/opening.ts'
 import { OPENING, OPENING_PLAN } from '../src/core/data/opening.ts'
-import { scriptedInput } from '../src/core/scripted/run.ts'
+import { playFollower } from '../src/core/testing/fbPlay.ts'
+import type { FbRun } from '../src/core/view/fbFlow.ts'
+import { feedRun } from './fb-drive.ts'
 import { driveBuild, isFlat, root } from './drive.ts'
 
 const seedArg = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a)) ?? 1)
@@ -30,16 +31,11 @@ const fail = (what: string): never => {
   throw new Error(`FAILED: ${what}`)
 }
 
-/** The run as the IPO card shows it, played in Node by the scripted thrill-seeker. */
-function toTheCard(): GameState {
-  let state: GameState = newGame(seedOf(seedArg))
-  for (let i = 0; i < 400_000; i++) {
-    if (state.act === 'ipo' && state.outcome !== 'bridge') return state
-    const next = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
-    if (!next.ok) fail(`the scripted run was refused in ${state.act}`)
-    state = next.state
-  }
-  return fail('the scripted run never reached a public IPO')
+/** The follower's run on this seed, to the cut: every step but the last, which is the verdict's click. */
+function toTheVerdict(): FbRun {
+  const f = playFollower(seedArg, (x) => x.beat.kind === 'end')
+  if (f.beat.kind !== 'end' || f.steps.at(-1)?.kind !== 'read') fail('the follower did not reach the cut')
+  return { seed: seedArg, steps: f.steps.slice(0, -1) }
 }
 
 /** One mouse pixel turns this many radians at the standard look speed (src/game/tech/input.ts). */
@@ -116,35 +112,37 @@ async function frame(page: Page, file: string, what: string, l: Look): Promise<v
   log(`  docs/proof/opening/${file}.png: ${what} (beat ${o?.beat ?? (l.game.act === 'breach' ? l.game.breach.phase : l.game.act)}, ${o ? `${o.sinceCut.toFixed(1)} s after the cut` : 'after the opening'}; help "${l.help}")`)
 }
 
-/** Opens the page on the IPO card with its clock stubbed, and clicks the card's button: the cut. */
-async function cut(page: Page, url: (file: string) => string): Promise<Look> {
-  await page.goto(url(`index.html?seed=${seedArg}&state=opening/ipo.json`))
+/** Opens the plain page with its clock stubbed, plays the builder to Series A's verdict, and clicks the verdict's button: the cut. */
+async function cut(page: Page, url: (file: string) => string, run: FbRun): Promise<Look> {
+  await page.goto(url(`index.html?seed=${seedArg}`))
+  await page.evaluate(() => window.localStorage.clear())
+  await page.reload()
   // Polled on a timer: the default polls on requestAnimationFrame, which is stubbed here.
-  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
-  await page.evaluate(() => window.__dino!.step(0))
-  const button = page.locator('.card button.primary')
-  log(`  the card says "${(await page.locator('.card h1').textContent()) ?? ''}" and its button "${(await button.textContent()) ?? ''}"`)
+  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 200 })
+  await feedRun(page, run)
+  await page.evaluate(() => window.__fb!.step(0))
+  const button = page.locator('button[data-action="verdict"]')
+  log(`  the verdict says "${((await page.locator('.fb-letter, .dp-letter').first().textContent().catch(() => '')) ?? '').slice(0, 80)}" and its button "${(await button.textContent()) ?? ''}"`)
   // The click leaves the mouse on the button: later turns move it level from there.
   const box = await button.boundingBox()
-  if (!box) fail('the card has no button on screen')
+  if (!box) fail('the verdict has no button on screen')
   mouseX = Math.round(box!.x + box!.width / 2)
   mouseY = Math.round(box!.y + box!.height / 2)
   await button.click({ timeout: 60_000, position: { x: mouseX - box!.x, y: mouseY - box!.y } })
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
   await step(page, STEP)
   const l = await look(page)
   if (opening(l.game)?.beat !== 'dome') fail(`the button did not cut to the dome (act ${l.game.act})`)
   if (!l.locked) fail('the click that cut to the breach did not hold the mouse')
-  if (await page.locator('.lock').isVisible()) fail('a "click to look" sign stands between the card and the claw')
-  log('  ok: the card\'s click holds the mouse; no sign between the card and the dome')
+  if (await page.locator('.lock').isVisible()) fail('a "click to look" sign stands between the verdict and the claw')
+  log("  ok: the verdict's click holds the mouse; no sign between the verdict and the dome")
   return l
 }
 
 await driveBuild(3600, async (page, url) => {
   const started = performance.now()
-  const card = toTheCard()
-  log(`seed ${seedArg}: the scripted run reached the IPO card (${card.act === 'ipo' ? card.outcome : card.act}) in ${Math.round((performance.now() - started) / 1000)} s`)
-  await mkdir(join(root, 'dist', 'opening'), { recursive: true })
-  await writeFile(join(root, 'dist', 'opening', 'ipo.json'), JSON.stringify(card))
+  const run = toTheVerdict()
+  log(`seed ${seedArg}: the follower reached Series A's verdict in ${run.steps.length} steps, ${Math.round(performance.now() - started)} ms`)
   await rm(out, { recursive: true, force: true })
   await mkdir(out, { recursive: true })
   // The page's frame loop runs only through window.__dino.step from here.
@@ -154,7 +152,7 @@ await driveBuild(3600, async (page, url) => {
 
   // ---- the first play: run, look back once, shut the door, take the map
   log('playing the opening as a person would')
-  let l = await cut(page, url)
+  let l = await cut(page, url, run)
   await step(page, 0.2)
   await frame(page, '01-cut', 'the cut: in the dome, facing the console', await look(page))
 
@@ -233,7 +231,7 @@ await driveBuild(3600, async (page, url) => {
 
   // ---- the second play: stand still
   log('standing still')
-  await cut(page, url)
+  await cut(page, url, run)
   await page.evaluate(() => document.querySelector('.fp-hud')?.setAttribute('data-probe', 'first'))
   l = await until(page, 'the raptor catching the player', (x) => (opening(x.game)?.deaths ?? 0) >= 1, 6, STEP)
   await frame(page, 'still-1-caught', 'caught: the frame goes red and the scene starts again at the grab', l)

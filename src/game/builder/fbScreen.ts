@@ -1,0 +1,502 @@
+/**
+ * The builder of 04 (front and back) on screen: the park from above (topDownScene.ts) with the few
+ * words 04 and the brief allow: the party's top strip, the palette's names, the advisor's one line,
+ * a day's one line at its end, and a party's letter when a round opens. Everything else is a picture:
+ * the gate sign over each pen (its stars and the one thing it lacks), art/signs' hand before the click
+ * (the ghost, the path and lane it would lay with their prices, the stars and the change in guests, or
+ * the refusal), the purple glow on the room the player sits in.
+ *
+ * The screen computes no rule: it draws the frame `fbFrame` makes from the core lane's functions.
+ */
+import type { Object3D } from 'three'
+import { assetSpec } from '../../contract/asset-names.ts'
+import type { EntityView, GuestView } from '../../contract/view.ts'
+import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
+import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { OWNER_LINES } from '../../core/data/advisor.ts'
+import type { Answer, Siren } from '../../core/frontback/day.ts'
+import { enterCost } from '../../core/frontback/ways.ts'
+import { H, W, buildingById, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { STAR_ROUND } from '../../core/frontback/rules.ts'
+import type { GateSign } from '../../core/frontback/view.ts'
+import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, occupiedRoom, penEntities } from './fbScene.ts'
+import { ownerMoment, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
+import { BUTTON, LACK_LABEL, LETTER, ticketOf } from '../../core/view/fbWords.ts'
+import type { PartyId } from '../../core/data/frontBack.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
+import { createPanel, esc, money, mountOverlay } from './panels.ts'
+import { createTopDownScene, type CellMark } from './topDownScene.ts'
+
+const M = CELL_WORLD_METRES
+
+/** What the game asks the screen to show beside the park and the frame. */
+export type FbPhase =
+  | { readonly kind: 'letter' }
+  | { readonly kind: 'build' }
+  | { readonly kind: 'day'; readonly t: number }
+  | { readonly kind: 'siren'; readonly siren: Siren }
+  | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: 'met' | 'missed'; readonly counted: number; readonly demand: number }
+  | { readonly kind: 'end' }
+
+export interface FbModel {
+  readonly park: FbPark
+  readonly frame: FbFrame
+  readonly phase: FbPhase
+  /** A pen whose card is open (its name, stars and lack, its move). */
+  readonly inspecting: number | null
+  /** The day's guests walking in, while a day runs. */
+  readonly guests: readonly GuestView[]
+  /** What is in hand, and which way it is turned, whether or not the pointer is over the site. */
+  readonly held: Held | null
+  readonly turn: Turn
+}
+
+export interface FbHandlers {
+  pick(cell: number): void
+  hold(tile: PaletteTile): void
+  turn(): void
+  putDown(): void
+  runDay(): void
+  answer(answer: Answer): void
+  closeLetter(): void
+  closeVerdict(): void
+  rename(pen: number, name: string): void
+  move(id: number): void
+  closeCard(): void
+}
+
+export interface FbScreen {
+  draw(model: FbModel, seconds: number): void
+  /** The site cell under the pointer, or null. */
+  hover(): number | null
+  /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
+  screenAt(cell: number): { x: number; y: number } | null
+  /** The advisor says `text` for a few seconds (a star earned, a day's end). */
+  react(text: string, seconds: number): void
+  dispose(): void
+}
+
+const CSS = `
+.fb-strip{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:586px;height:52px;pointer-events:none;color:#123849;font:15px Arial,sans-serif;box-shadow:1px 4px 0 #03263355}
+.fb-strip>svg,.fb-strip>.bg>svg{position:absolute;inset:0;width:100%;height:100%}
+.fb-strip>*{position:absolute;white-space:nowrap}
+.fb-strip .seal{left:10px;top:5px;width:42px;height:42px}
+.fb-strip .seal svg{width:100%;height:100%;display:block}
+.fb-strip strong{left:60px;top:6px;font:700 16px Georgia,serif}
+.fb-strip .says{left:60px;top:27px;font-size:15px}
+.fb-strip .guests{left:351px;top:12px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
+.fb-strip .guests svg{width:24px;height:22px}
+.fb-strip .guests span{font-size:75%;color:#45616a;font-weight:600}
+.fb-strip .date{left:517px;top:3px;width:59px;height:45px}
+.fb-strip .date svg{position:absolute;inset:0;width:100%;height:100%}
+.fb-strip .date b{position:absolute;left:0;right:0;top:4px;text-align:center;color:#fff5d5;font-size:8px;letter-spacing:.06em}
+.fb-strip .date span{position:absolute;left:0;right:0;top:19px;text-align:center;font:800 21px Georgia,serif}
+.fb-cash{top:8px;right:8px;padding:8px 12px;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:150px}
+.fb-cash .m{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.fb-cash button.go{padding:8px 14px}
+.fb-pal{top:8px;left:8px;width:196px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.fb-pal .dp-tile{min-height:44px}
+.fb-pal .dp-tile .ic{width:36px;height:36px}
+.fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
+.fb-pal .dp-tile.on{background:var(--gold);border-color:var(--ink)}
+.fb-pal .turn{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;font-size:15px}
+.fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
+.fb-pal .turn svg{width:50px;height:50px}
+.fb-pal .turn kbd{font:700 12px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
+.fb-letter{left:50%;top:50%;transform:translate(-50%,-58%) scale(1.5);width:352px;height:174px;padding:0;border:0;border-radius:0;background:none;box-shadow:1px 5px 0 #03263355;font:16px Arial,sans-serif}
+.fb-letter>svg{position:absolute;inset:0;width:100%;height:100%}
+.fb-letter>*{position:absolute;white-space:nowrap}
+.fb-letter .seal{left:13px;top:9px;width:62px;height:62px}
+.fb-letter .seal svg{width:100%;height:100%;display:block}
+.fb-letter strong{left:82px;top:22px;font:700 21px Georgia,serif}
+.fb-letter .says{left:27px;top:75px;font-size:18px}
+.fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
+.fb-letter .guests svg{width:36px;height:32px}
+.fb-letter .date{left:253px;top:95px;width:76px;height:59px;transform:rotate(-6deg)}
+.fb-letter .date svg{position:absolute;inset:0;width:100%;height:100%}
+.fb-letter .date b{position:absolute;left:0;right:0;top:6px;text-align:center;color:#fff5d5;font-size:10px;letter-spacing:.06em}
+.fb-letter .date span{position:absolute;left:0;right:0;top:24px;text-align:center;font:800 28px Georgia,serif}
+.fb-letter button.go{left:auto;right:-6px;bottom:-34px;font-size:14px;padding:4px 14px}
+.fb-letter .stamp{left:200px;top:100px;padding:2px 10px;border:4px solid currentColor;border-radius:6px;font:900 30px Georgia,serif;letter-spacing:.08em;transform:rotate(-12deg);opacity:.86}
+.fb-letter .stamp.met{color:#148363}
+.fb-letter .stamp.missed{color:#ed4034}
+.fb-siren{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;border-color:#ed4034;box-shadow:0 0 0 4px rgba(237,64,52,.35),3px 4px 0 rgba(6,60,68,.34)}
+.fb-siren .who{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800}
+.fb-siren .who .ic{width:36px;height:36px}
+.fb-siren .who .bell{width:22px;height:22px;flex:none}
+.fb-siren .pair{display:flex;gap:6px}
+.fb-siren .pair button{flex:1;display:flex;flex-direction:column;align-items:center;padding:6px 8px;font-size:15px}
+.fb-siren .pair button small{font-size:14px;font-variant-numeric:tabular-nums;color:#ed4034}
+.fb-card{padding:8px 10px;display:flex;flex-direction:column;gap:6px;width:200px}
+.fb-card .row{display:flex;align-items:center;gap:8px}
+.fb-card .ic{width:34px;height:34px;flex:none}
+.fb-card input{font:700 16px system-ui;width:100%;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
+.fb-card .stars{font-size:20px;letter-spacing:2px;color:#507883}
+.fb-card .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
+.fb-card .lack{width:30px;height:30px;flex:none}
+.fb-card .x{margin-left:auto;padding:0 8px}
+@media (max-width:1100px){.fb-strip{transform:translateX(-50%) scale(.8);transform-origin:top center}.fb-pal{width:170px}}
+@media (max-width:820px){.fb-strip{left:214px;transform:scale(.62);transform-origin:top left}}
+`
+
+/** The hand's turn picture: the pen from above, its front (pale, the deck) on the side it faces, its back (brown, the keeper gate) opposite. */
+const TURN_SVG = `<svg viewBox="-24 -24 48 48" aria-hidden="true"><rect x="-13" y="-13" width="26" height="26" rx="2" fill="#8fbf6a" stroke="#123849" stroke-width="2.5"/><rect x="-7" y="-23" width="14" height="9" rx="2" fill="#ffe2ad" stroke="#123849" stroke-width="2"/><rect x="-5" y="14" width="10" height="8" rx="1" fill="#a55635" stroke="#123849" stroke-width="2"/><path d="M15 -20a19 19 0 0 1 6 12" fill="none" stroke="#123849" stroke-width="2.5"/><path d="M22 -6l-1-6-5 3" fill="none" stroke="#123849" stroke-width="2.5"/></svg>`
+/** Degrees the picture turns for each turn: its pale front drawn north at 0; the plan's north is up and to the right, so the picture turns 45 more, then is flattened as the plan is. */
+const TURN_DEG: Readonly<Record<Turn, number>> = { north: 0, east: 90, south: 180, west: 270 }
+
+/** The siren's bell, drawn. */
+const BELL = `<svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-4 0-6 3-6 7v5l-2 3h16l-2-3v-5c0-4-2-7-6-7z" fill="#ed4034" stroke="#123849" stroke-width="1.6"/><circle cx="12" cy="20.5" r="2" fill="#123849"/></svg>`
+
+/** The lack's pictures for the pen's card, drawn as the gate sign's pennant draws them. */
+const LACK_SVG: Readonly<Record<'path' | 'bowl' | 'eye', string>> = {
+  path: `<svg class="lack" viewBox="0 0 30 30"><rect width="30" height="30" rx="5" fill="#ffb928"/><path d="M5 14q10 9 20 0" fill="none" stroke="#123849" stroke-width="3"/><path d="M8 18l-2 4M15 20v4M22 18l2 4" stroke="#123849" stroke-width="2.5"/></svg>`,
+  bowl: `<svg class="lack" viewBox="0 0 30 30"><rect width="30" height="30" rx="5" fill="#2aa5b5"/><path d="M5 13h20q-1 10-10 10T5 13z" fill="#123849"/><ellipse cx="15" cy="13" rx="10" ry="3.5" fill="#fff5d5" stroke="#123849" stroke-width="2"/></svg>`,
+  eye: `<svg class="lack" viewBox="0 0 30 30"><rect width="30" height="30" rx="5" fill="#ed4034"/><path d="M3 15q12-12 24 0q-12 12-24 0z" fill="#fff5d5"/><circle cx="15" cy="15" r="4" fill="#123849"/><path d="M6 25L24 5" stroke="#123849" stroke-width="3"/></svg>`,
+}
+
+const tileIcon = (t: PaletteTile): string =>
+  t.part.type === 'pen' ? glyph({ tool: 'pen', species: t.part.species }) : glyph({ tool: 'building', building: t.part.kind === 'yard' ? 'lab' : t.part.kind === 'control' ? 'bunker' : t.part.kind === 'shelter' ? 'strongpoint' : 'lab' }) ?? ''
+
+/** The palette id of the part in hand (the game keeps it in the frame's hand, or in its own ui when the pointer is off the site). */
+const heldId = (held: FbModel['held']): string | null => {
+  const h = held
+  if (!h || h.kind !== 'part') return null
+  return h.part.type === 'pen' ? `pen.${h.part.species}.${h.part.fence}` : `building.${h.part.kind}`
+}
+
+export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement }, on: FbHandlers): FbScreen {
+  const { overlay } = host
+  const unmount = mountOverlay(overlay)
+  const style = document.createElement('style')
+  style.textContent = CSS + ADVISOR_CSS
+  overlay.append(style)
+  const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell))
+  const advisor = createAdvisor(overlay)
+
+  // The top strip: the party's mark, its one sentence, guests today against the number asked, the day it is due.
+  const strip = document.createElement('div')
+  strip.className = 'fb-strip'
+  strip.setAttribute('role', 'status')
+  overlay.append(strip)
+  let stripKey = ''
+
+  const cash = createPanel(overlay, 'fb-cash', (action) => {
+    if (action === 'run') on.runDay()
+  })
+  const pal = createPanel(overlay, 'fb-pal', (action, data) => {
+    if (action === 'turn') return on.turn()
+    if (action === 'hold') {
+      const tile = shownTiles.find((t) => t.id === data.id)
+      if (tile) on.hold(tile)
+    }
+  })
+  let shownTiles: readonly PaletteTile[] = []
+  const letter = createPanel(overlay, 'fb-letter', (action) => {
+    if (action === 'close') on.closeLetter()
+    if (action === 'verdict') on.closeVerdict()
+  })
+  const siren = createPanel(overlay, 'fb-siren', (action, data) => {
+    const a = sirenAnswers[Number(data.i)]
+    if (action === 'answer' && a) on.answer(a)
+  })
+  let sirenAnswers: readonly Answer[] = []
+  const card = createPanel(overlay, 'fb-card', (action, data) => {
+    if (action === 'move') on.move(Number(data.id))
+    if (action === 'x') on.closeCard()
+  })
+  card.el.addEventListener('change', (e) => {
+    const input = e.target
+    if (input instanceof HTMLInputElement && input.dataset.pen) on.rename(Number(input.dataset.pen), input.value)
+  })
+  card.el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.target.blur()
+  })
+
+  const canvas = host.stage.renderer.domElement
+  const onContext = (e: MouseEvent) => {
+    e.preventDefault()
+    on.putDown()
+  }
+  canvas.addEventListener('contextmenu', onContext)
+  const onKey = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement) return
+    if (e.code === 'KeyR' && !e.repeat) on.turn()
+    if (e.code === 'Escape') on.putDown()
+  }
+  window.addEventListener('keydown', onKey)
+
+  // ---------------------------------------------------------------- the plan's entities, laid again only when the park changes
+
+  let laid: { park: FbPark; skip: number; entities: readonly EntityView[] } | null = null
+  const entitiesOf = (park: FbPark, skip: number) => {
+    if (laid?.park !== park || laid.skip !== skip) laid = { park, skip, entities: fbEntities(park, skip) }
+    return laid.entities
+  }
+
+  /** The ghost of what is held, tinted by whether it can go there. */
+  const ghostOf = (park: FbPark, h: HandFrame): EntityView[] => {
+    const tint = h.preview.ok ? 'ghostOk' : 'ghostBad'
+    if (squareCells(h.corner, h.side) === null) return []
+    if (h.held.kind === 'part') {
+      const part = h.held.part
+      if (part.type === 'pen') return ghostly(penEntities({ id: park.nextId, corner: h.corner, species: part.species, turn: h.turn, fence: part.fence }, tint), h)
+      return ghostly(buildingEntities({ id: park.nextId, kind: part.kind, corner: h.corner, turn: h.turn, armoury: false }, tint), h)
+    }
+    const pen = penById(park, h.held.id)
+    if (pen) return ghostly(penEntities({ ...pen, corner: h.corner, turn: h.turn }, tint), h)
+    const b = buildingById(park, h.held.id)
+    return b ? ghostly(buildingEntities({ ...b, corner: h.corner, turn: h.turn }, tint), h) : []
+  }
+  /**
+   * The ghost's own keys, new for each cell and turn (the still layer knows a part by its key alone), and
+   * its animal stands still where it would go. Its floor is the cell marks, green or red.
+   */
+  const ghostly = (entities: readonly EntityView[], h: HandFrame): EntityView[] =>
+    entities.map((e) => ({ ...e, key: `ghost:${h.corner}:${h.turn}:${h.preview.ok}:${e.key}`, clip: e.clip === 'idle' ? null : e.clip }))
+
+  // ---------------------------------------------------------------- art/signs' hand before the click
+
+  let handShown: { key: string; root: Object3D; dispose(): void } | null = null
+  /** A route in walking order: from the cell it joins, through the laid cells, to the end it was laid for. */
+  const routeOf = (cells: readonly number[], parent: Int16Array, y: number) => {
+    if (cells.length === 0) return null
+    const order = [...cells].reverse()
+    const join = parent[order[0]!]!
+    return (join >= 0 ? [join, ...order] : order).map((c) => ({ ...cellCentre(c), y }))
+  }
+  const handObject = (park: FbPark, h: HandFrame | null, mpp: number): Object3D | null => {
+    if (!h) {
+      handShown?.dispose()
+      handShown = null
+      return null
+    }
+    const key = `${JSON.stringify(h.held)}:${h.corner}:${h.turn}:${park.nextId}:${park.cashM}:${mpp.toFixed(3)}`
+    if (handShown?.key === key) return handShown.root
+    handShown?.dispose()
+    const pr = h.preview
+    const part = h.held.kind === 'part' ? h.held.part : null
+    const isPen = part ? part.type === 'pen' : penById(park, (h.held as { id: number }).id) !== undefined
+    const species = part?.type === 'pen' ? part.species : h.held.kind === 'moving' ? penById(park, h.held.id)?.species : undefined
+    const spotCell = isPen && species ? penEnds({ id: -1, species, corner: h.corner, turn: h.turn, fence: 'wire', name: '' }).front : (squareCells(h.corner, h.side) ?? [h.corner])[0]!
+    const spot = { ...cellCentre(spotCell >= 0 ? spotCell : h.corner), y: 2.83 }
+    let placement: Placement
+    if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal) }
+    else {
+      const after = pr.after
+      // Each route's price is the core's own: what laying each of its cells costs.
+      const priceOf = (cells: readonly number[], mode: 'path' | 'lane') => cells.reduce((n, c) => n + enterCost(park, mode, c), 0)
+      const path = routeOf(pr.laid.path, after.pathParent, 0.2)
+      const lane = routeOf(pr.laid.lane, after.laneParent, 0.2)
+      const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p.species) / 2) * M, z: (yOf(p.corner) + sideOf(p.species) / 2) * M, y: 3 }))
+      const spoils = park.round >= STAR_ROUND.unspoilt ? pr.spoiledBy.map((c) => ({ ...cellCentre(c), y: 3 })) : []
+      placement = {
+        spot,
+        stars: (pr.stars ?? undefined) as Stars,
+        guests: Math.round(pr.guestsDelta),
+        seen: fed,
+        spoils,
+        ...(path ? { path: { cells: path, price: money(priceOf(pr.laid.path, 'path')) } } : {}),
+        ...(lane ? { lane: { cells: lane, price: money(priceOf(pr.laid.lane, 'lane')) } } : {}),
+      }
+    }
+    const made = handPreview(placement, mpp)
+    handShown = { key, root: made.root, dispose: () => made.dispose() }
+    return made.root
+  }
+
+  // ---------------------------------------------------------------- drawing
+
+  const drawStrip = (f: FbFrame, phase: FbPhase) => {
+    // While a letter is up it says all of this itself.
+    strip.hidden = phase.kind === 'letter' || phase.kind === 'verdict'
+    const L = LETTER[f.party]
+    const key = `${f.party}:${f.bar.guests}:${f.bar.counted}:${f.bar.demand}:${f.bar.deadline}`
+    if (key === stripKey) return
+    stripKey = key
+    // Guests today against the number asked: what counts, which is none while the Act is breached.
+    strip.innerHTML = `${stationery(f.party, true)}<div class="seal">${seal(f.party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
+      `<div class="guests">${guestsMark}${f.bar.counted} <span>/ ${f.bar.demand}</span></div>` +
+      `<div class="date">${dater(f.party)}<b>BY DAY</b><span>${f.bar.deadline}</span></div>`
+    strip.setAttribute('aria-label', `${L.from}: ${L.says} Guests today ${f.bar.counted} of ${f.bar.demand}, by day ${f.bar.deadline}.`)
+  }
+
+  const drawLetter = (m: FbModel) => {
+    const p = m.phase
+    letter.el.hidden = p.kind !== 'letter' && p.kind !== 'verdict'
+    if (letter.el.hidden) return
+    const party = p.kind === 'verdict' ? p.party : m.frame.party
+    const L = LETTER[party]
+    const guests = p.kind === 'verdict' ? `${p.counted} <span>/ ${p.demand}</span>` : `${m.frame.letter.guests}`
+    const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${p.stamp === 'met' ? 'MET' : 'MISSED'}</div>` : ''
+    const day = p.kind === 'verdict' ? '' : `<div class="date">${dater(party)}<b>BY DAY</b><span>${m.frame.letter.byDay}</span></div>`
+    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
+      `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
+      `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`)
+  }
+
+  const drawPalette = (m: FbModel) => {
+    const f = m.frame
+    shownTiles = f.palette
+    const held = heldId(m.held)
+    const building = m.phase.kind === 'build'
+    pal.el.hidden = !building
+    const tiles = f.palette.map((t) =>
+      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}" data-action="hold" data-id="${t.id}" ${t.affordable ? '' : 'disabled'} title="${esc(t.name)}">` +
+      `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${money(t.priceM)}</span></span></span></button>`).join('')
+    // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
+    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><kbd>R</kbd></button>` : ''
+    pal.set(`<div class="dp-tiles">${tiles}</div>${turn}`)
+  }
+
+  const drawCash = (m: FbModel) => {
+    const f = m.frame
+    cash.el.hidden = m.phase.kind === 'letter' || m.phase.kind === 'verdict' || m.phase.kind === 'end'
+    const can = m.phase.kind === 'build'
+    const ready = f.need.kind === 'open' || f.need.kind === 'save' || f.need.kind === 'no-room'
+    cash.set(`<div class="m">${money(f.bar.cashM)}</div><button class="go${can && ready ? '' : ' shut'}" data-action="run" ${can ? '' : 'disabled'}>${esc(BUTTON.runDay)} ${f.bar.day + 1}</button>`)
+  }
+
+  const drawSiren = (m: FbModel) => {
+    const p = m.phase
+    siren.el.hidden = p.kind !== 'siren'
+    if (p.kind !== 'siren') return
+    const pen = penById(m.park, p.siren.pen)
+    if (!pen) return
+    // The nearest team's two answers, each with its bill, before the click (04 3.10, R118 (2)).
+    const team = p.siren.answers[0]!.team
+    const pair = (['stun', 'lethal'] as const).map((r) => p.siren.answers.find((a) => a.team === team && a.rounds === r) ?? p.siren.answers.find((a) => a.rounds === r)!)
+    sirenAnswers = pair
+    siren.set(`<div class="who">${BELL}${glyph({ tool: 'pen', species: pen.species })}<span>${esc(pen.name)}</span></div>` +
+      `<div class="pair">${pair.map((a, i) => `<button data-action="answer" data-i="${i}">${esc(a.rounds === 'stun' ? BUTTON.stun : BUTTON.lethal)}<small>-${money(a.billM)}</small></button>`).join('')}</div>`)
+    const sq = { x: (xOf(pen.corner) + sideOf(pen.species) / 2) * M, z: (yOf(pen.corner) + sideOf(pen.species) / 2) * M }
+    const at = scene.toScreen(sq.x, sq.z) ?? { x: innerWidth / 2, y: innerHeight / 3 }
+    siren.el.style.left = `${Math.min(innerWidth - 230, Math.max(8, at.x - 110))}px`
+    siren.el.style.top = `${Math.min(innerHeight - 200, Math.max(70, at.y - 150))}px`
+  }
+
+  const drawCard = (m: FbModel) => {
+    const pen = m.inspecting === null ? undefined : penById(m.park, m.inspecting)
+    card.el.hidden = !pen || m.phase.kind !== 'build'
+    if (!pen) return
+    const sign: GateSign | undefined = m.frame.signs.find((s) => s.pen === pen.id)
+    const stars = sign?.stars ?? 0
+    const lack = sign?.lack ?? null
+    const starRow = [0, 1, 2].map((i) => (i < stars ? '<b>&#9733;</b>' : '&#9734;')).join('')
+    const focused = document.activeElement instanceof HTMLInputElement && card.el.contains(document.activeElement)
+    if (!focused) {
+      card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
+        `<div class="row"><span class="stars" aria-label="${stars} stars">${starRow}</span>${lack ? `<span title="${esc(LACK_LABEL[lack])}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}<button data-action="move" data-id="${pen.id}" style="margin-left:auto">&#10021; ${money(1)}</button></div>`)
+    }
+    const at = scene.toScreen((xOf(pen.corner) + sideOf(pen.species)) * M, yOf(pen.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
+    card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`
+    card.el.style.top = `${Math.min(innerHeight - 120, Math.max(70, at.y - 40))}px`
+  }
+
+  let lineShown = ''
+  let lastHeld: string | null = null
+  const ownerSaid = new Set<OwnerMoment>()
+  let owner: { moment: OwnerMoment; pens: number; from: number } | null = null
+  return {
+    draw(m, seconds) {
+      const f = m.frame
+      drawStrip(f, m.phase)
+      drawLetter(m)
+      drawPalette(m)
+      drawCash(m)
+      drawSiren(m)
+      drawCard(m)
+      // The advisor's one line: the need, in the build; the owner's line the first time the animals open (R118 (5)).
+      // The owner's lines, each once, where R118 (5) puts them; each stands until the next pen goes down.
+      const moment = ownerMoment(m.park)
+      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: seconds }
+      if (owner && m.park.pens.length !== owner.pens) { ownerSaid.add(owner.moment); owner = null }
+      const ownerNow = owner && seconds - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
+      const line = m.phase.kind === 'build' ? (ownerNow ?? f.line) : ''
+      if (line !== lineShown) {
+        lineShown = line
+        advisor.instruct({ key: line, text: line })
+      }
+      advisor.frame(seconds)
+
+      // A part taken in hand whose good spot (the advisor's) is off the view: the view glides to it, so a
+      // first-timer is never left holding a pen over the trees round the gate (round twelve's frames).
+      const heldNow = m.phase.kind === 'build' ? heldId(m.held) : null
+      if (heldNow !== null && heldNow !== lastHeld && f.suggested.length > 0) {
+        const xs = f.suggested.map((c) => cellCentre(c))
+        const mid = { x: xs.reduce((a, c) => a + c.x, 0) / xs.length, z: xs.reduce((a, c) => a + c.z, 0) / xs.length }
+        const at = scene.toScreen(mid.x, mid.z)
+        const margin = FB_VIEW.spotMarginPixels
+        if (!at || at.x < margin || at.y < margin || at.x > innerWidth - margin || at.y > innerHeight - margin) scene.glide(mid.x, mid.z, Infinity, FB_VIEW.glideSeconds)
+      }
+      lastHeld = heldNow
+      const hand = m.phase.kind === 'build' ? f.hand : null
+      const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
+      const base = entitiesOf(m.park, skip)
+      const ghost = hand ? ghostOf(m.park, hand) : []
+      const marks: CellMark[] = []
+      // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
+      for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
+      // One good spot for the part the advisor names, while it is in hand.
+      if (m.phase.kind === 'build') for (const c of f.suggested) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.35 })
+      // The pen the advisor's need is about: its back gate's cell when it is hungry, its front when its view is spoilt.
+      if (m.phase.kind === 'build' && f.needPen !== null) {
+        const pen = penById(m.park, f.needPen)
+        if (pen) {
+          const end = f.need.kind === 'bowl' ? penEnds(pen).back : penEnds(pen).front
+          if (end >= 0) marks.push({ cell: end as never, colour: '#ffb928', opacity: 0.55 })
+        }
+      }
+      if (hand) for (const c of squareCells(hand.corner, hand.side) ?? []) marks.push({ cell: c as never, colour: hand.preview.ok ? '#7bd389' : '#ed4034', opacity: 0.3 })
+      if (m.phase.kind === 'siren') {
+        const pen = penById(m.park, m.phase.siren.pen)
+        if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.32 })
+      }
+      if (m.inspecting !== null) {
+        const pen = penById(m.park, m.inspecting)
+        if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
+      }
+      const room = occupiedRoom(m.park)
+      scene.frame(seconds, {
+        entities: ghost.length ? [...base, ...ghost] : base,
+        pens: fbPenPlans(m.park),
+        marks,
+        opening: fbOpening(m.park),
+        meadow: fbMeadow(m.park),
+        dressed: true,
+        pointing: hand === null && m.phase.kind === 'build' && m.held !== null,
+        wayIn: m.park.pens.length === 0,
+        arriving: m.phase.kind === 'day',
+        guests: m.guests,
+        commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
+        extra: m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) : handObject(m.park, null, 0),
+      })
+    },
+    hover: () => scene.hover() as number | null,
+    screenAt(cell) {
+      const c = cellCentre(cell)
+      return scene.toScreen(c.x, c.z) ?? null
+    },
+    react(text, secs) {
+      advisor.react(text, secs)
+    },
+    dispose() {
+      handShown?.dispose()
+      canvas.removeEventListener('contextmenu', onContext)
+      window.removeEventListener('keydown', onKey)
+      scene.dispose()
+      advisor.dispose()
+      for (const p of [cash, pal, letter, siren, card]) p.dispose()
+      strip.remove()
+      style.remove()
+      unmount()
+    },
+  }
+}
+
+/** The species' gate sign variant, for a test that the sign the plan draws carries the core's name and stars. */
+export const signVariant = (s: GateSign): number => gateSign(s.species, s.name, s.stars)
+export const signSize = assetSpec('prop.sign.gate').size
