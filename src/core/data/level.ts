@@ -212,9 +212,11 @@ export const BAND = {
    * the first rifle's load at least `firstLoadMin`, any other rack at least `rackMin`. Round nine's table
    * (tools/night-trace.ts, scripted parks seeds 1-5): 1.5 left skilled players 11-16 rounds at the
    * strongpoint on three of four personas; 1.25 brings more of them to a third of a load, with first-timer
-   * deaths still 0-2 a night.
+   * deaths still 0-2 a night. Round ten, step 6: back to 1.5. With R125's packs standing in view the
+   * scripted players shoot more, and at 1.25 three of five careful first-timer nights (seeds 2, 3, 5) ran
+   * dry before the last relay and never ended; at 1.5 all three escape (tools/night-trace.ts careful:N firstTimer).
    */
-  ammo: { perRoundNeeded: 1.25, firstLoadMin: 8, rackMin: 4 },
+  ammo: { perRoundNeeded: 1.5, firstLoadMin: 8, rackMin: 4 },
 } as const
 
 /**
