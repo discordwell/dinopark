@@ -166,8 +166,8 @@ export interface BreachLevel {
    */
   readonly strongpointStep: SiteCell
   /**
-   * R90: the relays the way out needs, at most `STRONGPOINT.doorRelaysMax`: the strongpoint's door has a
-   * lamp for each and opens when all of them are on. Absent (a level from before R90): every relay.
+   * 05 rule 7: the M jobs on the board (the band's, 5 to 7: BAND_05.jobs), in the tour's order; the shelter's door
+   * opens at K of them, K = M - JOB.leftOver. Absent (a level from before R90): every relay.
    */
   readonly doorRelays?: readonly RelayId[]
   readonly lab: SiteCell

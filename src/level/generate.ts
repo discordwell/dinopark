@@ -32,7 +32,7 @@ import { lineOfSight } from '../core/geom/ray.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import { HELD_05 } from '../core/data/held.ts'
 import { BAND_05 } from '../core/data/frontBack.ts'
-import { bandOf, type Band } from '../core/frontback/band.ts'
+import { bandOf, type Band, type BandSite } from '../core/frontback/band.ts'
 import { nightSiteOf } from './band.ts'
 
 export function generateBreachLevel(park: PublicPark, risk: RiskRecord, seed: Seed, held: Held05 = HELD_05): BreachLevel {
@@ -53,8 +53,8 @@ export function generateWithDraws(park: PublicPark, risk: RiskRecord, seed: Seed
   return build(ctx, seed, { ...drawn, ...given, ties }, held).level
 }
 
-/** The level and the band it was placed by (05 rule 12), for the tools that check the band against core's (tools/night-band.ts). */
-export function generateWithBand(park: PublicPark, risk: RiskRecord, seed: Seed, held: Held05 = HELD_05): { readonly level: BreachLevel; readonly band: Band } {
+/** The level, the band it was placed by (05 rule 12) and the ground the band read, for the tools that check the band against core's (tools/night-band.ts). */
+export function generateWithBand(park: PublicPark, risk: RiskRecord, seed: Seed, held: Held05 = HELD_05): { readonly level: BreachLevel; readonly band: Band; readonly site: BandSite } {
   const ctx = readPark(park, risk)
   return build(ctx, seed, drawsFor(ctx, seed), held)
 }
@@ -288,7 +288,7 @@ function estimateMinutes(tourCells: number, packs: number, relays: number): numb
 
 // ---------------------------------------------------------------- the level
 
-function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { readonly level: BreachLevel; readonly band: Band } {
+function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { readonly level: BreachLevel; readonly band: Band; readonly site: BandSite } {
   const { park, risk, headline } = ctx
   const names = new Map(park.detail.map((m) => [m.id, m.name]))
   const nameOf = (id: MemberId): string => names.get(id) ?? `member ${id}`
@@ -422,7 +422,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   /** A refuge's door: the cell beside it on the walk's paving, else the first open one. */
   const doorStep = (station: SiteCell): SiteCell =>
     neighbours(station).filter((c) => grid[c] !== 'blocked' && walking(c, door) !== Infinity).sort((a, b) => Number(grid[b] === 'path') - Number(grid[a] === 'path') || a - b)[0] ?? station
-  const band = bandOf(nightSiteOf({
+  const bandSite = nightSiteOf({
     park,
     grid: nightGrid,
     adj: site.adj,
@@ -430,10 +430,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     pens: ctx.pens,
     animals,
     stations: nightPark.stations.map((cell) => ({ cell, door: doorStep(cell), built: !supplied.includes(cell) })),
+    mouths: new Set(site.tunnels.filter((t) => t.open).flatMap((t) => [t.labDoor, t.hatch])),
     gateOf: (pen) => gateInside(park, pen),
     culled: culled.length,
     inRoom: ctx.inRoom !== null,
-  }), seed)
+  })
+  const band = bandOf(bandSite, seed)
   const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
     const cells = ctx.pens.find((p) => p.id === pen)
     if (!cells) return null
@@ -493,10 +495,17 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   // Held decision 8 off (R122): the rifle lies at a station, the first rifle's: of the stations rule 60 lets
   // hold a rack, the one whose walk from the door through the lead job is at least the first rifle's walk,
   // the shortest such; else the longest. Its rack holds the rifle's own rounds as well as the band's.
+  // R122 (2026-12-18): and, where a station allows, no other job's box within BAND.firstLegClearMetres of that
+  // walk, so nothing on the way to the rifle asks to be pulled; the station with the fewest such first.
   const viaLead = (s: SiteCell): number => (leadRelay === undefined ? walking(door, s) : walking(door, leadRelay.cell) + walking(leadRelay.cell, s))
+  const onFirstLeg = (s: SiteCell): number => {
+    const lines = wayLines(leadRelay === undefined ? [door, s] : [door, leadRelay.cell, s])
+    return momentRelays.filter((r) => lineGap(lines, r.box) <= BAND.firstLegClearMetres).length
+  }
   const firstRifle = held.rifleAtDoor
     ? null
-    : ([...staffable].filter((s) => viaLead(s) < Infinity).sort((a, b) => byFirstRifleWalk(viaLead(a), viaLead(b), holdSteps) || a - b)[0] ?? null)
+    : ([...staffable].filter((s) => viaLead(s) < Infinity).map((s) => ({ s, on: onFirstLeg(s) }))
+        .sort((a, b) => a.on - b.on || byFirstRifleWalk(viaLead(a.s), viaLead(b.s), holdSteps) || a.s - b.s)[0]?.s ?? null)
 
   // Packs (r78, r79): the band's raptors, and the compies as dressing.
   const packs: LevelPack[] = []
@@ -688,7 +697,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     spawn: spawnOf(doors.bunker, CELL_WORLD_METRES),
     opening,
   }
-  return { level, band }
+  return { level, band, site: bandSite }
 }
 
 /**

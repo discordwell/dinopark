@@ -17,7 +17,7 @@ import { SPECIES } from '../core/data/species.ts'
 import type { BandPen, BandSite, StepKind } from '../core/frontback/band.ts'
 import { neighbours, penCells } from '../core/park/footprint.ts'
 import { cellX, cellY } from '../core/ids.ts'
-import type { Door } from './geometry.ts'
+import { relayCellOf, type Door } from './geometry.ts'
 
 export interface NightSiteInput {
   readonly park: PublicPark
@@ -29,6 +29,8 @@ export interface NightSiteInput {
   readonly animals: readonly LevelAnimal[]
   /** Each refuge the night has (the park's stations and those it supplied) and the cell its door opens on. */
   readonly stations: readonly { readonly cell: SiteCell; readonly door: SiteCell; readonly built: boolean }[]
+  /** The cells where use takes you underground (an open keeper tunnel's hatch and lab door, r73): no job stands there. */
+  readonly mouths: ReadonlySet<SiteCell>
   /** The pen's keeper gate (geometry.ts `gateInside`), the pen's back. */
   readonly gateOf: (pen: PenState) => Door
   readonly culled: number
@@ -48,14 +50,17 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
     [doors.bunker.inside, doors.bunker.outside],
     [doors.strongpoint.inside, doors.strongpoint.outside],
   ])
-  // The pen's front: its deck where guests saw it, else the cell beside it nearest the walk's paving.
+  // The pen's front: where guests saw it (a glass tunnel's mouth, where the walk leaves it: R29), else the
+  // cell beside it nearest the walk's paving.
   const decks = new Map<PenId, SiteCell>()
-  for (const v of park.views) if (!decks.has(v.pen) && v.cells[0] !== undefined) decks.set(v.pen, v.cells[0])
+  for (const v of park.views) {
+    const at = relayCellOf(v, park.walk)
+    if (!decks.has(v.pen) && !penAt.has(at)) decks.set(v.pen, at)
+  }
   const frontOf = (pen: PenState): SiteCell => {
     const deck = decks.get(pen.id)
     if (deck !== undefined) return deck
-    const own = new Set(penCells(pen))
-    const beside = [...new Set(penCells(pen).flatMap((c) => neighbours(c)))].filter((c) => !own.has(c) && grid[c] !== 'blocked')
+    const beside = [...new Set(penCells(pen).flatMap((c) => neighbours(c)))].filter((c) => !penAt.has(c) && grid[c] !== 'blocked')
     return beside.sort((a, b) => Number(grid[b] === 'path') - Number(grid[a] === 'path') || a - b)[0] ?? penCells(pen)[0]!
   }
   // The cut's ground: firm on the ways, a seen pen's front and a refuge's doorstep; forest outside pens; meadow elsewhere.
@@ -94,6 +99,14 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
       next.get(a)!.push([b, seconds(a as SiteCell, b), kindOf(a as SiteCell, b)])
     }
   }
+  // A job is never pulled from inside a refuge: a place on a refuge's cell (the old park may stand a station on
+  // the lab's doorstep) is that refuge's door (found on followerLinear 7, the lab job held from inside station 522).
+  // Nor where use takes you underground: a place on an open tunnel's mouth is no place (-1, off the graph; found on
+  // twistAware 2, whose skilled night never ended: each pull at the lab's door went down the tunnel instead).
+  const place = (c: SiteCell): number => {
+    const at = doorOf.get(c) ?? c
+    return input.mouths.has(at) ? -1 : at
+  }
   const stateOf = (pen: PenState): BandPen['state'] => {
     const a = input.animals.find((x) => x.pen === pen.id)
     return a?.state === 'headline' ? 'headline' : a?.state === 'loose' ? 'loose' : 'held'
@@ -110,15 +123,15 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
     controlRoom: doors.bunker.inside,
     wayOut: doors.strongpoint.inside,
     exit: doors.strongpoint.outside,
-    labDoor: doors.lab.outside,
+    labDoor: place(doors.lab.outside),
     pens: input.pens.map((pen) => {
       const sp = SPECIES[pen.species].breach
       return {
         id: pen.id as number,
         name: SPECIES[pen.species].name,
         species: pen.species,
-        front: frontOf(pen),
-        back: input.gateOf(pen).outside,
+        front: place(frontOf(pen)),
+        back: place(input.gateOf(pen).outside),
         state: stateOf(pen),
         moat: pen.tier === 3,
         hunter: FB_SPECIES[pen.species].tags.includes('hunter'),
