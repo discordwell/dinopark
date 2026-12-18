@@ -4,10 +4,12 @@
  * its type. Almost no words (R35; the owner: "There's way too much text."): what the world can say,
  * the world says. Each element is small and separate, built from the view model's facts:
  *
- * - the brass row (round fifteen, 05): a cartridge a round under the sight, a spent one an empty place, up while armed (brass.ts);
- * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed): your lives (R116).
- *   It shows while the map is up in your hands, where you take stock, and when one of them is spent (R80), that one
- *   outlined and named, drawn living while the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
+ * - the brass row (round fifteen, 05): a cartridge a round under the sight, a spent one an empty place, up while armed
+ *   and down with the map (brass.ts, ammoOf);
+ * - the detail, a face a man as the night prints it (art/night-life: plain, patched, crossed), up all night and no word
+ *   (round fifteen; strangers local-1 and -4 read "0/6 ALIVE" over the row while they still played: the six are the men,
+ *   your own life is the hands and the rifle). One spent is outlined in the paper's colour (R132 (2)), drawn living while
+ *   the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
  * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
  * - R114: the strongpoint's board under the faces row, its lamps numbered as on the door, up all night (round twelve), a job done crossed out;
  * - the hold at a relay or a gate, as a bar that fills;
