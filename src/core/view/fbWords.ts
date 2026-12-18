@@ -170,8 +170,9 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
   investors: { from: 'The investors', says: 'Give guests an unspoilt view.' },
   ministry: { from: 'The Ministry', says: 'Operate under the Dinosaur Parks Act.' },
   // Not "Give guests a scene.": the headline is met by guests alone and the advisor never names a scene
-  // (core, 13:04Z), so the letter says what a scene is worth rather than asking for one.
-  tourism: { from: 'The Tourist Board', says: `A scene draws ${Math.round(SCENE_BONUS * 100)}% more guests.` },
+  // (core, 13:04Z), so the letter says what a scene is worth rather than asking for one. Round fifteen: and
+  // what one is (stranger I lost 25 minutes and the round to "a scene", never told what it was: 176 to 255).
+  tourism: { from: 'The Tourist Board', says: `Three kinds of hunter, grazer or giant side by side make a scene: ${Math.round(SCENE_BONUS * 100)}% more guests.` },
   underwriters: { from: 'The underwriters', says: 'Fill the park for the float.' },
 }
 
