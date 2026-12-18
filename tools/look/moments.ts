@@ -1,7 +1,7 @@
-// Usage: node tools/look/moments.ts <out dir> [--parks compact,sprawling,exposed] [--players screen] [--kinds shot,refilled,relayOn,headlineCall] [--before 0.5] [--most 3]
+// Usage: node tools/look/moments.ts <out dir> [--parks compact,sprawling,exposed] [--players screen] [--kinds shot,refilled,relayOn,headlineCall] [--before 0.5] [--most 3] [--after]
 // Round fifteen (05's screen): plays the reference parks' nights (cut to the attack) with the scripted night players and
 // keeps the state `--before` seconds ahead of the first `--most` events of each kind (a shot, a rack's refill, a job
-// done, the headline's call), named <park>-<player>-<kind>-<tick>.json, for tools/look/shots.ts to open on the built page.
+// done, the headline's call; with --after, the state just after it instead), named <park>-<player>-<kind>-<tick>.json, for tools/look/shots.ts to open on the built page.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
@@ -27,6 +27,7 @@ const players = (flag('--players')?.split(',') ?? ['screen']) as BreachProfile[]
 const kinds = flag('--kinds')?.split(',') ?? ['shot', 'refilled', 'relayOn', 'headlineCall']
 const before = Math.max(1, Math.round(Number(flag('--before') ?? 0.5) * TICK_HZ))
 const most = Number(flag('--most') ?? 3)
+const after = args.includes('--after')
 const NIGHT_TICKS = Number(flag('--minutes') ?? 20) * 60 * TICK_HZ
 
 for (const name of parks) {
@@ -48,7 +49,7 @@ for (const name of parks) {
         if (n >= most) continue
         seen.set(e.kind, n + 1)
         const file = `${name}-${profile}-${e.kind}-${state.breach.tick}.json`
-        writeFileSync(join(out, file), JSON.stringify(ring[0]))
+        writeFileSync(join(out, file), JSON.stringify(after ? next.state : ring[0]))
         console.log(`${name} ${profile} ${(state.breach.tick / TICK_HZ).toFixed(1)} s: ${e.kind} rounds ${state.breach.rounds} -> ${file}`)
       }
       state = next.state
