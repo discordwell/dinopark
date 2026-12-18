@@ -45,3 +45,19 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
   The cable's pale collars now return the eye's light as the kerb's cat's eyes do, so the lead's run across the meadow shows as a dotted line ahead out to 32 m. Nothing new is lit: the collars were there.
   The meadow away from a cable is still black.
 - Measured (`tools/look/door-minute.ts`, near-black share of the first minute's walk, main 7f5a4b98 / this branch before the collars): sprawling 75.9 / 75.9 %, exposed 74.3 / 74.1 %, compact 80.0 / 79.9 %. The marks are a handful of pixels and do not move this number; the frames are the proof.
+
+## The new strangers (C and D, build a44c42a8/0168bd22)
+
+- `09-board-at-the-maps-first-take.jpg`, compact at the door, 1 s after E on the map. Stranger D: "the four-lamp board that explains the goal sits on the strongpoint's wall where I met it by chance at 17:50". The board now also shows as it stands for 3.5 s the moment the map is first taken (and where you wake on a loaded night), under the lives row, so the count is told at the door. Before: the lives row alone.
+- Stranger C: the chevron at the edge "did not move when I turned 400 px, so for the next 8 min I took it for decoration". Behind you it was already doubled (07); now the inner one beats 1.5 times a second (LEAD_POINTER.behindHz) so the pair reads as live.
+- Stranger D's "YOUR DETAIL 3/6 ALIVE" paused on the cut, then 5/6: not on this branch's head. Exposed from the cut, standing still (.audit/r10/cutx): no row until the claw's grab at 4 s, then 5/6 with the claw's man crossed, then the rest of the cull told 1.5 s apart (4/6, 3/6).
+- Stranger C's and D's relay "box hidden, the mark disappears when you get close": on this head the mast's red points (06) run from the diamond to the box, and the box's own lamp shows red at 15 m.
+- The red corner-bracket (the bunker's `command` light) and the white funnel (the searchlight): art's marks; asked in asks/art.md whether the bracket may print white on the night, as red is the errands' colour.
+- The black meadow: the lawn is the brochure stock's material (press.ts), which the night's ink does not touch; a wet-lawn sheen of the mist bank is proposed to art in asks/art.md. Not fixed here.
+
+## 6. The core lane's parks under the new rules
+
+- `parks/<player>-r<round>-first-minute.jpg`: `playGame(1, player)` at the end of round 1 and of round 5, through `nightOf` and `atTheDoor`, the first minute's walk at 0, 20 and 40 s (`tools/look/door-minute.ts`). Each reads like the reference parks: the lamps, the relay's diamond and bolt, the board with as many lamps as the park's errands (2 to 5), the H.
+- `parks/careful-r5-route.jpg`: route frames 0, 8, 16, 24 and 32 (`tools/look/route-frames.ts --every 20`): 35 frames, none with under 200 lit pixels.
+- `parks/careful-r1-route-through-buildings.jpg`: on careful, optimiser round 1 and follower round 5 the walk out of the door runs into a drawn building and stops, and the route passes under a station's stairs. Told to core (nightOf stands a 2 by 2 building on one cell).
+- Not done: blue ink for what the night supplied (`level.supplied`) waits on gameplay round nine reaching main.
