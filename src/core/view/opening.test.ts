@@ -13,14 +13,14 @@ import { advanceBreach } from '../acts/breach.ts'
 import { mapInReach, mapTakeable, openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { BITE_STAGE, HANDS, KEYCAP_AT } from '../data/look.ts'
+import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { distance, dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
 import { breachScenery } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { keycapLine } from './keycaps.ts'
-import { biting, SET } from './opening.ts'
+import { biting, doorWheel, SET } from './opening.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 
 /** R100: the rules' own test of whether E now takes the map. */
@@ -116,7 +116,16 @@ describe('R41 the opening, beat by beat on screen', () => {
     const door = at((s) => s.act.breach.opening?.beat === 'door')
     expect(door.line).toBe('Hold E')
     // Round fifteen (05 section 6): the E stands on the door's wheel.
-    expect(door.view.keycaps?.[0]?.at).toMatchObject({ y: KEYCAP_AT.doorWheel })
+    // Round fifteen: on the open leaf beside the doorway, not in it (its first frames floated it in the empty doorway),
+    // and with the leaf as it swings: shut, the wheel is in the doorway's frame, on the leaf's outer face.
+    const wheel = door.view.keycaps?.[0]?.at
+    expect(wheel?.y).toBeCloseTo(DOOR_WHEEL.onLeaf.y)
+    const open = planPoint(level, { x: wheel!.x, z: wheel!.z })
+    expect(open.u).toBeGreaterThan(1.2)
+    expect(open.v).toBeLessThan(-0.5)
+    const shut = planPoint(level, { x: doorWheel(level, 1).x, z: doorWheel(level, 1).z })
+    expect(shut.u).toBeCloseTo(DOOR_WHEEL.hinge.x + DOOR_WHEEL.onLeaf.x)
+    expect(shut.v).toBeCloseTo(-(DOOR_WHEEL.hinge.z + DOOR_WHEEL.onLeaf.z))
     expect(helpLine(door.act, IDLE_UI, 'touch')).toBe('Hold Use to shut the door.')
     const half = at((s) => (s.act.breach.opening?.doorShut ?? 0) >= 0.5)
     expect(half.view.opening?.doorShut).toBeCloseTo(half.act.breach.opening!.doorShut)

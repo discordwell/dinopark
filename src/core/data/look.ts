@@ -319,12 +319,20 @@ export const JOB_PLACE = { nearCells: 1.5 } as const
 
 /**
  * Round fifteen (05 section 6): where a keycap stands on what it works, metres above the ground: the tunnel's mouth at
- * eye height, the bunker door's wheel, the map where it lies, a relay's lever over its box's top, a pen's gate. In the
+ * eye height, the map where it lies, a relay's lever over its box's top, a pen's gate. In the
  * frame (src/game/fp/keycaps.ts) each key is `key` print pixels square (Shift `shift` wide), `gap` apart, a held key
  * with a bar under it; one with no place in the world stands `above` print rows over the frame's bottom; one out of
  * the frame stands at its edge, `edge` print pixels in, on the side it lies.
  */
-export const KEYCAP_AT = { tunnel: 1.6, doorWheel: 1.25, map: 1.0, lever: 1.5, gate: 1.4 } as const
+export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4 } as const
+
+/**
+ * The bunker door's wheel, where its E stands, as src/assets/looks/brochure/assets/opening.door.ts builds it, in the
+ * door's own metres (x to the right seen from outside, z out of the doorway): on the leaf at `onLeaf` from the leaf's
+ * hinge pin, the pin at `hinge`, the leaf swung `openDegrees` about it while the door stands open and back to 0 as use
+ * is held (the clip's smoothstep). The round's first frames had the E floating in the empty doorway.
+ */
+export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { x: 1.2, z: 0.32 }, openDegrees: 100 } as const
 export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85 } as const
 
 /**

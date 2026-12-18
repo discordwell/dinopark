@@ -14,7 +14,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, mapReadyAt, mapTakeable, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { BITE_STAGE, HANDS, KEYCAP_AT, MAP_FACE } from '../data/look.ts'
+import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT, MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -453,12 +453,22 @@ export function openingKeycaps(act: BreachAct): Keycap[] {
       return [{ keys: ['Shift', 'W'], at: at(level, { u: 0, v: OPENING_PLAN.tunnel.lengthMetres }, KEYCAP_AT.tunnel), hold: true }]
     }
     case 'door':
-      return [{ keys: ['E'], at: at(level, { u: 0, v: 0 }, KEYCAP_AT.doorWheel), hold: true }]
+      return [{ keys: ['E'], at: doorWheel(level, o.doorShut), hold: true }]
     case 'outside':
       return []
     case 'map':
       return mapTakeable(level, o, b.player.at) && !biting(o) ? [{ keys: ['E'], at: at(level, OPENING_PLAN.map, KEYCAP_AT.map) }] : []
   }
+}
+
+/** The door's wheel in the world, on its leaf as far swung shut as `shut` (DOOR_WHEEL; the door's u is its x, its v is -z). */
+export function doorWheel(level: BreachLevel, shut: number): Vec3 {
+  const t = Math.min(1, Math.max(0, shut))
+  const angle = ((1 - t * t * (3 - 2 * t)) * DOOR_WHEEL.openDegrees * Math.PI) / 180
+  const { onLeaf: w, hinge } = DOOR_WHEEL
+  const x = hinge.x + w.x * Math.cos(angle) + w.z * Math.sin(angle)
+  const z = hinge.z - w.x * Math.sin(angle) + w.z * Math.cos(angle)
+  return at(level, { u: x, v: -z }, w.y)
 }
 
 /**
