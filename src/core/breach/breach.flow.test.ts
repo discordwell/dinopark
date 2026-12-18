@@ -28,7 +28,7 @@ vi.mock('./animals/spawn.ts', () => ({
 vi.mock('./animals/step.ts', () => ({
   stepAnimals: (_level: BreachLevel, input: AnimalTickInput): AnimalTickResult => {
     animals.inputs.push(input)
-    return { actors: input.actors, attention: input.attention, headline: input.headline, activeFlares: input.activeFlares, hits: animals.queued.shift() ?? [], events: [], fallOn: null }
+    return { actors: input.actors, attention: input.attention, headline: input.headline, activeFlares: input.activeFlares, hits: animals.queued.shift() ?? [], events: [] }
   },
 }))
 

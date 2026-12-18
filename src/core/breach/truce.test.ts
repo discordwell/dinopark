@@ -45,7 +45,6 @@ function base(lvl: BreachLevel, over: Partial<AnimalTickInput>): AnimalTickInput
     walkedCells: 0,
     doorGrace: false,
     lit: false,
-    companion: null,
     ...over,
   }
 }
@@ -211,14 +210,6 @@ describe('R72: the small ones never hunt you for noise', () => {
     expect(r.events.some((e) => e.kind === 'scatter')).toBe(true)
     expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
   })
-
-  test('the companion still turns them on you (R81: those that had not seen its warning warn first)', () => {
-    const r = run(level, { player: at(11, 10), companion: { stage: 'break', at: at(11, 10).at } }, 1)
-    expect(statesOf(r.attention).every((s) => s === 'warning')).toBe(true)
-    expect(r.attention[0]?.by).toBe('companion')
-    const later = run(level, { player: at(11, 10), companion: { stage: 'break', at: at(11, 10).at } }, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) + 2, (t) => (t === 0 ? {} : { companion: null }))
-    expect(statesOf(later.attention).every((s) => s === 'hostile')).toBe(true)
-  })
 })
 
 describe('R54: large animals under the truce', () => {
@@ -244,11 +235,5 @@ describe('R54: large animals under the truce', () => {
     const r = run(lvl, { player: p, noises: [{ kind: 'shot', at: p.at, cells: TRUCE.noise.shot.cells }] }, 15 * TICK_HZ)
     expect(r.events.some((e) => e.kind === 'charge')).toBe(false)
     expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
-  })
-
-  test('made hostile by the companion, it charges as before', () => {
-    const p = { ...player, at: { x: penMiddle.x, z: penMiddle.z - 3 * m } }
-    const r = run(lvl, { player: p, companion: { stage: 'break', at: p.at } }, 15 * TICK_HZ)
-    expect(r.events.some((e) => e.kind === 'charge')).toBe(true)
   })
 })

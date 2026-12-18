@@ -74,6 +74,10 @@ export const VISION = {
  * other leap at you that tick is spent, and the animals the break turned within `breakCells` of the
  * body, and every one crouched or leaping at you, fall on the member for `fallOnSeconds` before they
  * come for you.
+ * R108 (2026-12-18) retired all of the above: you do not see the detail, nobody walks your trail and no
+ * clock runs. The rules still read `stepInMetres` (where a member who dies for you falls, `Hit.fell`)
+ * and `fanDegrees` and `shadowMetres` (a warned pack's shadow spots); the rest stay only while the
+ * look lane's view and look pages still name them, and go when they do.
  */
 export const COMPANION = {
   closeMetres: 2.5,
