@@ -73,7 +73,7 @@ await driveBuild(40 * 60, async (page, url) => {
       shots.push(file)
     }
     const after = await rounds()
-    const heard = await page.evaluate(() => ((window as unknown as { __heard?: { sound: string }[] }).__heard ?? []).map((h) => h.sound))
+    const heard = await page.evaluate(() => ((window as unknown as { __heard?: { key: string }[] }).__heard ?? []).map((h) => h.key))
     const hit = await page.evaluate(() => {
       const g = window.__dino!.state().game
       return g.act === 'breach' ? g.breach.actors.filter((a) => a.mode === 'dead').length : -1
