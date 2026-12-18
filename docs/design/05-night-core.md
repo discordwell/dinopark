@@ -247,7 +247,7 @@ Series-A night never offers it.
 | The gap, six-round parks | the first-timer's cost spans 2.0 or less | met: 1.46 |
 | Two nights | each pair of reference parks differs by 10 points in the skilled player's walk or fights in the dark | met: walk 53, 41, 28%; fights 48, 29, 18% |
 
-`sim.mjs` meets 106 of 127 (*sim*). Each miss is a number in rule 12 or a script; step 8 of
+`sim.mjs` meets 106 of 127 (*sim*; 94 since section 9 items 11 and 12, which were measured on parks from the real cut). Each miss is a number in rule 12 or a script; step 8 of
 section 11 closes it, or changes its target here with the reason. R129 (3) stays the test of the
 restart: on the reference parks the first-timer loses 17, 14 and 6 first nights of 100 (*sim*). Its
 fallback, a man every second time, means nothing without saves, so a miss in the core brings the
