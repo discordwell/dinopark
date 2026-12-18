@@ -21,7 +21,6 @@
 import type { BreachAct, EndingAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { endingCard } from '../../core/breach/ending.ts'
-import { cellX, cellY } from '../../core/ids.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
 import { squareCells, type FbPark } from '../../core/frontback/park.ts'
 import { BUILDING_SIDE } from '../../core/data/frontBack.ts'
@@ -76,11 +75,11 @@ const NOTE_MS = 12_000
 const DOOR_FORMS = ['1', 'door', 'key'] as const
 type AttackForm = (typeof DOOR_FORMS)[number]
 
-const xy = (cell: number): string => `(${cellX(cell as never)}, ${cellY(cell as never)})`
 const SUPPLIED_NAMES: Readonly<Record<Supplied['what'], string>> = { pen: 'a first animal', bunker: 'a command center', strongpoint: 'a strongpoint', station: 'a station', walk: 'a walk', view: 'a viewing point' }
 function suppliedLine(supplied: readonly Supplied[]): string | null {
   if (supplied.length === 0) return null
-  const parts = supplied.map((s) => `${SUPPLIED_NAMES[s.what]}${'cell' in s ? ` at ${xy(s.cell)}` : 'corner' in s ? ` at ${xy(s.corner)}` : ''}`)
+  // What, never where: a proof player read the places as a cheat sheet (proofj, finding 25).
+  const parts = supplied.map((s) => SUPPLIED_NAMES[s.what])
   return `Test door: the park lacked what the night needs, so it added ${parts.join(', ')}.`
 }
 
