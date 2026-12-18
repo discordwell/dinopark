@@ -148,6 +148,7 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Relays and lights in the breach.
+  // Breach 10 + packs (0–4). dead up, hold by share, on down.
   { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
