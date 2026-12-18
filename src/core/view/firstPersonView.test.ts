@@ -17,6 +17,7 @@ import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { forward } from '../geom/vec2.ts'
 import { penCells } from '../park/footprint.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { pending } from '../../testing/pending.ts'
@@ -199,6 +200,17 @@ describe('the breach world', () => {
     const v = breachView(withBreach({ tick, hits: [hit] }), [])
     expect(v.camera.hitSecondsAgo).toBeCloseTo(0.5)
     expect(keyed(v, 'member:0')).toMatchObject({ asset: 'person.detail', clip: 'death' })
+    // art/night-life: one who dies for you steps in 3.5 m in front of you, facing you, and the view names the leaper they took.
+    const p = act.breach.player
+    const ahead = forward(p.yaw)
+    const member = keyed(v, 'member:0')!
+    expect(member.at.x - p.at.x).toBeCloseTo(ahead.x * COMPANION.stepInMetres)
+    expect(member.at.z - p.at.z).toBeCloseTo(ahead.z * COMPANION.stepInMetres)
+    expect(Math.sin(member.facing) * ahead.x + Math.cos(member.facing) * ahead.z).toBeCloseTo(-1)
+    expect(v.intercept).toEqual({ member: 'member:0', by: null })
+    const leaper = { id: actorId(0), kind: 'velociraptor' as const, at: { x: p.at.x + ahead.x, z: p.at.z + ahead.z }, facing: 0, mode: 'dead' as const, timer: 0, rounds: 0, pack: packId(0), pen: null, cause: null }
+    expect(breachView(withBreach({ tick, hits: [hit], actors: [leaper] }), []).intercept).toEqual({ member: 'member:0', by: 'actor:0' })
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, died: false }], actors: [leaper] }), []).intercept).toBeUndefined()
     // The rules take a member who died out of the party (R55), so once the hit has shown, they are gone.
     const later = breachView(withBreach({ tick: tickOf(900), hits: [hit], withYou: [], party: [], dead: [memberId(0)] }), [])
     expect(later.camera.hitSecondsAgo).toBeNull()

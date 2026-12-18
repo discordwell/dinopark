@@ -5,7 +5,7 @@
  * the world says. Each element is small and separate, built from the view model's facts:
  *
  * - the ammunition, as a few marks, when it changes or a dry trigger is pulled, then it fades;
- * - the detail, each by their face as the night prints it (Astra's art/faces: plain, hit, lost), only when one of them is lost (R80), that one outlined, then it fades; the claw's man is the first, at the grab;
+ * - the detail, YOUR DETAIL n/6 ALIVE over each face as the night prints it (art/night-life: plain, patched, crossed), only when one of them is lost (R80), that one outlined, then it fades; the claw's man is the first, at the grab;
  * - R80: the red beat after a death (death.ts), the same every time;
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the edge of the frame on the side where it is;
@@ -18,7 +18,7 @@
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
 import { BREACH_HUD } from '../../core/data/look.ts'
-import { detail } from '../../assets/looks/brochure/ui/detail.ts'
+import { detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
 
@@ -29,10 +29,11 @@ const CSS = `
 body:has(.fp-hud) .help{background:none;border-radius:0;color:var(--copy,#dce4e2);font:700 13px/1.3 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 0 2px #000,0 1px 0 #000;bottom:18px}
 .fp-hud .fade{transition:opacity ${BREACH_HUD.fadeSeconds}s linear;opacity:0}
 .fp-hud .fade.shown{transition:none;opacity:1}
-.fp-hud .members{position:absolute;top:16px;left:16px;display:flex;gap:6px}
+.fp-hud .members{position:absolute;top:16px;left:16px}
+.fp-hud .members b{display:block;margin-bottom:6px;white-space:pre}
+.fp-hud .faces{display:flex;gap:6px}
 .fp-hud .members i{display:block;width:${BREACH_HUD.facePixels}px;height:${BREACH_HUD.facePixels}px;border-radius:50%}
 .fp-hud .members i svg{display:block;width:100%;height:100%}
-.fp-hud .members .waiting,.fp-hud .members .culled{opacity:.45}
 .fp-hud .members .changed{outline:2px solid var(--red);outline-offset:2px;opacity:1}
 .fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
 .fp-hud .rounds{display:flex;gap:2px}
@@ -66,7 +67,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   root.innerHTML = `<style>${CSS}</style>
     <div class="dying" hidden></div>
     <div class="near" hidden></div>
-    <div class="members fade"></div>
+    <div class="members fade"><b></b><div class="faces"></div></div>
     <div class="ammo fade"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="hold" hidden><i></i></div>
@@ -74,7 +75,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    dying: q('.dying'), near: q('.near'), members: q('.members'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    dying: q('.dying'), near: q('.near'), members: q('.members'), label: q('.members b'), faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
     cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -113,7 +114,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.cross, hud.crosshair)
 
       shown(el.members, now.members)
-      set(el.members, hud.detail.map((d) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faceOf(d)}</i>`).join(''))
+      // art/night-life (the coordinator, 2026-12-18): the row's one label reads YOUR DETAIL 4/6 ALIVE, and nothing more
+      // ("There's way too much text"). A cross on every one lost, culled or dead; a patch on the hurt.
+      const { label, faces } = detailStatus(hud.detail)
+      set(el.label, label)
+      set(el.faces, hud.detail.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
 
       shown(el.ammo, now.ammo && (hud.roundsMax > 0 || hud.flares > 0))
       set(el.rounds, Array.from({ length: hud.roundsMax }, (_, i) => `<i${i < hud.rounds ? '' : ' class="spent"'}></i>`).join(''))
@@ -219,11 +224,4 @@ export function bearingOf(view: FirstPersonView, key: string): number | null {
   const ahead = -dx * Math.sin(yaw) - dz * Math.cos(yaw)
   const side = dx * Math.cos(yaw) - dz * Math.sin(yaw)
   return ((Math.atan2(side, ahead) * 180) / Math.PI + 360) % 360
-}
-
-/** A member's face as the night prints it: hurt with the aid mark, struck through when lost, plain otherwise (src/assets/looks/brochure/ui/detail.ts). */
-function faceOf(d: HudView['detail'][number]): string {
-  const face = detail[d.name] ?? detail[d.member]
-  if (!face) return ''
-  return d.state === 'injured' ? face.hit : d.state === 'dead' ? face.lost : face.night
 }

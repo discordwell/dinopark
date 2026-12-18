@@ -14,6 +14,7 @@ import type { BreakdownLine, FearBand, GateReport, Moment, ValueChange, ValueGau
 import type { ActName } from './game.ts'
 import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
+import type { BreachLevel } from './level.ts'
 import type { DayReport } from './operations.ts'
 
 export interface Vec3 {
@@ -241,6 +242,12 @@ export interface FirstPersonView {
   /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
   readonly killedBy?: string
   /**
+   * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
+   * where it can be told, the key of the animal whose blow it was, so the renderer stages the two
+   * together (the kit's `stageHit`): the guard steps into the leap and takes it on the shoulder.
+   */
+  readonly intercept?: { readonly member: string; readonly by: string | null }
+  /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key
    * of a dead lamp that blinks on the refusal (a station waiting for power), if any.
@@ -267,6 +274,8 @@ export interface SceneryView {
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
   readonly plan?: { readonly site: { readonly width: number; readonly height: number; readonly cellWorldMetres: number }; readonly entities: readonly EntityView[]; readonly meadow?: MeadowView }
+  /** The level's pens and what is loose (art/night-life: the dome's monitor charts the real breach from them, the kit's `breachChart`). */
+  readonly pens?: BreachLevel['animals']
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
 }

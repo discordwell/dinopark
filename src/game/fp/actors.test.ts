@@ -92,5 +92,25 @@ describe('the night animals', () => {
     place(actors, animal('opening:small', 'animal.gallimimus', 9, 9, 0, 'death'))
     expect(actors.pairs()).toHaveLength(1)
   })
+
+  // Found playing (lane/actors, seed 2 careful, r8-p-c14): the tick a dilophosaurus' leap landed, the member
+  // killed it and it was drawn standing dead 1.2 m from the eye, so the frame was the inside of its head.
+  it('holds the leaper at the shoulder of the guard who steps into it, off the lens, and lets it go after', () => {
+    const actors = createActors()
+    const stage = (seconds: number) => {
+      actors.begin({ ...view([]), intercept: { member: 'member:2', by: 'actor:7' } })
+      // You at the origin looking +Z; the leaper landed dead 1.2 m ahead; the guard falls 3.5 m ahead, facing you.
+      const raptor = place(actors, { ...animal('actor:7', 'animal.velociraptor', 0, 1.2, Math.PI, 'death'), clipTime: seconds })
+      place(actors, { ...animal('member:2', 'person.detail', 0, 3.5, Math.PI, 'death'), asset: 'person.detail', clipTime: seconds })
+      return raptor.root.position
+    }
+    const early = stage(0.1)
+    expect(Math.hypot(early.x, early.z)).toBeGreaterThan(3.5)
+    const contact = stage(0.32)
+    expect(Math.hypot(contact.x, contact.z - 3.5)).toBeLessThan(2.2)
+    // After the kit's strike it lies where the rules put it.
+    const after = stage(1)
+    expect(after.z).toBeCloseTo(1.2)
+  })
 })
 

@@ -73,7 +73,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
-  const actors = createActors()
+  const actors = createActors(scenery.pens)
   const movingLights = createMovingLights()
   // Every fixture's kind is collected before any culling: the scenery's once, the moving things' each frame.
   const stillMarks = printer ? stillViews.flatMap((e) => (e.asset.startsWith('opening.') ? [] : entityLights(e))).filter(tagged) : []
