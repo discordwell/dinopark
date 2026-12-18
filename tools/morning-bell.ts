@@ -9,7 +9,7 @@ import type { Seed } from '../src/contract/ids.ts'
 import { ROUNDS } from '../src/core/data/frontBack.ts'
 import { act } from '../src/core/frontback/actions.ts'
 import { runDay } from '../src/core/frontback/day.ts'
-import { mendedReading } from '../src/core/frontback/hand.ts'
+import { mendedReading, reading } from '../src/core/frontback/hand.ts'
 import { morningAfter } from '../src/core/frontback/morning.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import type { FbPark } from '../src/core/frontback/park.ts'
@@ -22,9 +22,10 @@ const from = Number(process.argv[2] ?? 1)
 const to = Number(process.argv[3] ?? 10)
 
 /** The night as the door's N ends it: contained, every animal out of its pen broken, one at a station lost. */
-function morningOf(park: FbPark, seed: number): FbPark {
+function morningOf(park: FbPark, seed: number, unbroken = false): FbPark {
   const { act: night } = nightOf(park, seed as Seed)
-  return morningAfter(park, nightReportOf(park, night.level, endNight(night, park).card))
+  const report = nightReportOf(park, night.level, endNight(night, park).card)
+  return morningAfter(park, unbroken ? { ...report, broken: [] } : report)
 }
 
 interface Day { day: number; clicks: number; broken: number; counted: number; demand: number; stuck: boolean; verdict: string }
@@ -68,6 +69,8 @@ for (const g of games) {
   const { park, days, refused } = toBell(morning)
   const ipo = park.record.filter((r) => r.round === morning.round).at(-1) ?? null
   const mendDays = days.findIndex((d) => d.broken === 0)
+  // The same morning with no pen broken: whether the night's breakage is what cost the bell.
+  const whole = toBell(morningOf(cut, g.seed, true)).park.record.filter((r) => r.round === morning.round).at(-1) ?? null
   const row = {
     park: g.name,
     seed: g.seed,
@@ -83,6 +86,9 @@ for (const g of games) {
     // Days run with a pen still broken at the day's start (all of them when some never mend).
     mendingDays: mendDays < 0 ? days.length : mendDays,
     stillBroken: park.broken.length,
+    stillLacks: reading(park).pens.filter((r) => r.broken).map((r) => `${r.pen.name || r.pen.id}:${r.lack}`),
+    metUnbroken: whole?.met ?? null,
+    guestsUnbroken: whole?.guests ?? null,
     met: ipo?.met ?? null,
     late: ipo?.late ?? null,
     bridged: ipo?.bridged ?? null,
@@ -100,5 +106,6 @@ console.log(
   `summary: ${rows.length} mornings (${rows.length - played.length} at the bell already); of the ${played.length} before the bell: met ${played.filter((r) => r.met).length} ` +
     `(late ${played.filter((r) => r.met && r.late).length}, after a bridge ${played.filter((r) => r.met && r.bridged).length}), missed ${played.filter((r) => r.met === false).length}; ` +
     `broken at dawn ${played.map((r) => `${r.broken}/${r.pens}`).join(' ')}; days mending ${played.map((r) => r.mendingDays).join(' ')}; ` +
-    `first move ${[...new Set(played.map((r) => `${r.firstNeed}->${r.firstClick}`))].join(', ')}; stuck days ${played.reduce((a, r) => a + r.stuckDays.length, 0)}; never mended ${played.filter((r) => r.stillBroken > 0).length}`,
+    `first move ${[...new Set(played.map((r) => `${r.firstNeed}->${r.firstClick}`))].join(', ')}; stuck days ${played.reduce((a, r) => a + r.stuckDays.length, 0)}; never mended ${played.filter((r) => r.stillBroken > 0).length}; ` +
+    `met with no pen broken ${played.filter((r) => r.metUnbroken).length}`,
 )
