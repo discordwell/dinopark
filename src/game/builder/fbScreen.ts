@@ -121,6 +121,10 @@ const CSS = `
 .fb-pal .dp-tile .ic{width:36px;height:36px}
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
 .fb-pal .dp-tile.on{background:var(--gold);border-color:var(--ink)}
+/* Stranger I (007, 270): the advisor's card was filled gold like a card in hand, and a click on the land did
+   nothing. The card he names is ringed and pulses; only a card in hand is filled. */
+.fb-pal .dp-tile.wanted{background:#fffaea;box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
+@keyframes fb-want{50%{box-shadow:inset 0 0 0 3px var(--gold),0 0 0 4px rgba(255,185,40,.55)}}
 .fb-pal .turn{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;font-size:15px}
 .fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
 .fb-pal .turn svg{width:50px;height:50px}
