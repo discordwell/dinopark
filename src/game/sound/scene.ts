@@ -12,7 +12,6 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { DAY_BED, GROWTH } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
-import { fedAt } from '../../core/breach/hits.ts'
 import { holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS } from '../../core/data/breach.ts'
 import type { Eating } from './feeding.ts'
@@ -170,10 +169,9 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
-  const fed = fedAt(b)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
-    if (!eatingNow(a.mode, b.attention[id], fed.has(a.id))) return
+    if (!eatingNow(a.mode, b.attention[id])) return
     const key = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     const metres = Math.hypot(a.at.x - p.x, a.at.z - p.z)
     const best = eating.get(key)
@@ -227,16 +225,13 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnima
   }
 }
 
-/** Modes in which an animal fed by your death (R91) may lie eating; any other is it up and about. */
-const LIES: ReadonlySet<Actor['mode']> = new Set(['feeding', 'rest', 'wander', 'home'])
-
 /**
- * R89, R91: whether an animal is eating with its head down: feeding, and its sight clock at rest (above
- * 0 it has looked up at you, firstPersonView.ts shows it so), or fed on your death and lying still.
+ * R89: whether an animal is eating with its head down: feeding, and its sight clock at rest (above
+ * 0 it has looked up at you, firstPersonView.ts shows it so). R91's feeding on your death left the rules in round five.
  */
-export function eatingNow(mode: Actor['mode'], attention: ActorAttention | undefined, fed: boolean): boolean {
+export function eatingNow(mode: Actor['mode'], attention: ActorAttention | undefined): boolean {
   if (attention && (attention.state !== 'ignoring' || attention.noticed > 0)) return false
-  return mode === 'feeding' || (fed && LIES.has(mode))
+  return mode === 'feeding'
 }
 
 /** The animal a placed cue comes from: the nearest one heard within a few metres of where it plays. */

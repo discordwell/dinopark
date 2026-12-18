@@ -723,7 +723,7 @@ const barred: Voice = (s) => {
   })
 }
 
-/** R89, R91: an animal feeding: tearing, chewing, a bone now and then; a big animal slower and lower. */
+/** R89: an animal feeding: tearing, chewing, a bone now and then; a big animal slower and lower. */
 const feed: Voice = (s, kind) => {
   const v = VOICES.feed
   const size = sizeOf(kind ?? 'velociraptor')
