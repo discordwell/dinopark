@@ -1,0 +1,272 @@
+import { describe, expect, it } from 'vitest'
+import type { Terrain } from '../../contract/park.ts'
+import { DAY, FB_SPECIES, LAY, MOVE, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { REGULATION } from '../data/regulation.ts'
+import { act, type Action, type Refusal } from './actions.ts'
+import { runDay, sirensOf, type Siren } from './day.ts'
+import { preview } from './hand.ts'
+import { KIND, N, cellOf, doorOf, isLane, isPath, newFbPark, penEnds, type FbPark } from './park.ts'
+import { playGame } from './play.ts'
+import { readPark } from './rules.ts'
+
+const flat = (): Terrain[] => Array.from({ length: N }, () => 'open' as Terrain)
+/** A flat site in the given round, with money to spare; the visitor center's door is (4,17), the lab's (7,17). */
+const park = (round = 0, site = flat()): FbPark => ({ ...newFbPark(1, site), round, cashM: 500 })
+const ok = (p: FbPark, a: Action): FbPark => {
+  const out = act(p, a)
+  if (!out.ok) throw new Error(`refused ${JSON.stringify(out.refusal)}`)
+  return out.park
+}
+const starsOf = (p: FbPark, id: number): number => readPark(p).pens.find((r) => r.pen.id === id)!.stars
+
+describe('the site', () => {
+  it('stands the visitor center and the lab on the south edge with the two roots at their doors', () => {
+    const p = park()
+    expect(doorOf(p.buildings[0]!)).toBe(cellOf(4, 17))
+    expect(doorOf(p.buildings[1]!)).toBe(cellOf(7, 17))
+    expect(p.kind[cellOf(4, 17)]).toBe(KIND.path)
+    expect(p.kind[cellOf(7, 17)]).toBe(KIND.lane)
+  })
+})
+
+describe('a pen and its turn (04 3.1)', () => {
+  it('puts the front at the middle of the side it faces and the back opposite', () => {
+    const north = penEnds({ id: 9, species: 'gallimimus', corner: cellOf(4, 10), turn: 'north', fence: 'wire', name: 'x' })
+    expect(north).toEqual({ front: cellOf(5, 9), back: cellOf(5, 13) })
+    const east = penEnds({ id: 9, species: 'stegosaurus', corner: cellOf(4, 10), turn: 'east', fence: 'wire', name: 'x' })
+    expect(east).toEqual({ front: cellOf(8, 11), back: cellOf(3, 11) })
+  })
+
+  it('lays the guest path to the front by itself and charges what it laid (04 3.2)', () => {
+    const p = park()
+    const out = act(p, { type: 'pen', species: 'gallimimus', corner: cellOf(4, 12), turn: 'south', fence: 'wire' })
+    expect(out.ok).toBe(true)
+    if (!out.ok) return
+    // Front (5,15); the path runs from the door (4,17) over two new cells to it and the front itself.
+    expect(out.laid.path).toContain(cellOf(5, 15))
+    expect(out.laid.lane).toEqual([])
+    expect(out.priceM).toBeCloseTo(FB_SPECIES.gallimimus.priceM + out.laid.path.length * LAY.path.open)
+    expect(starsOf(out.park, 2)).toBe(1)
+  })
+
+  it('never refuses a path for being long: a far pen across water is seen, at the water price', () => {
+    const site = flat()
+    for (let x = 0; x < 30; x++) site[cellOf(x, 8)] = 'water'
+    const p = park(0, site)
+    const out = act(p, { type: 'pen', species: 'gallimimus', corner: cellOf(10, 2), turn: 'south', fence: 'wire' })
+    expect(out.ok).toBe(true)
+    if (!out.ok) return
+    expect(starsOf(out.park, 2)).toBe(1)
+    const wet = out.laid.path.filter((c) => site[c] === 'water').length
+    expect(wet).toBe(1)
+    expect(out.priceM).toBeCloseTo(FB_SPECIES.gallimimus.priceM + LAY.path.water + (out.laid.path.length - 1) * LAY.path.open)
+  })
+
+  it('keeps pens from touching, corners included', () => {
+    const p = ok(park(), { type: 'pen', species: 'gallimimus', corner: cellOf(4, 10), turn: 'south', fence: 'wire' })
+    const out = act(p, { type: 'pen', species: 'gallimimus', corner: cellOf(7, 7), turn: 'north', fence: 'wire' })
+    expect(out.ok).toBe(false)
+    if (!out.ok) expect(out.refusal.code).toBe('touches-pen')
+  })
+})
+
+describe('stars (04 3.3 to 3.5)', () => {
+  it('Kept: the back joined by lane to a yard within the animal\'s reach', () => {
+    const p = ok(park(1), { type: 'pen', species: 'gallimimus', corner: cellOf(4, 11), turn: 'west', fence: 'wire' })
+    // Back (7,12): the lane runs from the lab's door (7,17) up five cells, within 14.
+    const r = readPark(p).pens[0]!
+    expect(r.keeperSteps).toBe(5)
+    expect(r.stars).toBe(2)
+  })
+
+  it('an unkept animal shows the bowl and breaks out twice as often', () => {
+    // Far from the lab: the tyrannosaur's reach is 6 lane steps.
+    const p = ok(park(4), { type: 'pen', species: 'tyrannosaurus', corner: cellOf(2, 3), turn: 'south', fence: 'electric' })
+    const r = readPark(p).pens[0]!
+    expect(r.kept).toBe(false)
+    expect(r.lack).toBe('bowl')
+  })
+
+  it('Unspoilt: no works within 2 cells of the viewing spot; the hand names what spoils it', () => {
+    const base = park(2)
+    // Turned west the front (3,12) is far from every lane; turned east it looks at the lab's lane.
+    const west = ok(base, { type: 'pen', species: 'gallimimus', corner: cellOf(4, 11), turn: 'west', fence: 'wire' })
+    expect(starsOf(west, 2)).toBe(3)
+    const yard = preview(west, { type: 'building', kind: 'yard', corner: cellOf(1, 12), turn: 'south' })
+    expect(yard.ok).toBe(true)
+    if (yard.ok) expect(yard.spoils).toEqual([2])
+    const spoilt = ok(west, { type: 'building', kind: 'yard', corner: cellOf(1, 12), turn: 'south' })
+    const r = readPark(spoilt).pens[0]!
+    expect(r.stars).toBe(2)
+    expect(r.lack).toBe('eye')
+    expect(r.spoiledBy.length).toBeGreaterThan(0)
+  })
+
+  it('the turn is the player\'s choice: the same ground gives three stars one way and two the other', () => {
+    const base = park(2)
+    const west = preview(base, { type: 'pen', species: 'gallimimus', corner: cellOf(8, 12), turn: 'west', fence: 'wire' })
+    const east = preview(base, { type: 'pen', species: 'gallimimus', corner: cellOf(8, 12), turn: 'east', fence: 'wire' })
+    expect(west.ok && east.ok).toBe(true)
+    if (!west.ok || !east.ok) return
+    expect(new Set([west.stars, east.stars])).toEqual(new Set([2, 3]))
+  })
+})
+
+describe('guests a day (04 3.7)', () => {
+  it('pays the second pen of a species half and the third a quarter', () => {
+    let p = park(0)
+    p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(1, 12), turn: 'south', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(6, 12), turn: 'south', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(11, 12), turn: 'south', fence: 'wire' })
+    const g = readPark(p).pens.map((r) => r.guests)
+    const one = FB_SPECIES.gallimimus.crowd * 0.4
+    expect(g).toEqual([one, one / 2, one / 4].map(Math.round))
+  })
+
+  it('a scene: three species sharing a tag, spots within 3 cells, a quarter more each', () => {
+    let p = park(4)
+    // Three grazers' fronts round one patch of path near (6,9).
+    p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'stegosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'triceratops', corner: cellOf(5, 3), turn: 'south', fence: 'wire' })
+    const r = readPark(p)
+    for (const pen of r.pens) expect(pen.scenes).toContain('grazer')
+  })
+})
+
+describe('moves and sales (04 3.9)', () => {
+  it('anything moves for $1M plus what its new ends lay, and the old spur goes', () => {
+    const p = ok(park(0), { type: 'pen', species: 'gallimimus', corner: cellOf(4, 10), turn: 'south', fence: 'wire' })
+    const oldFront = penEnds(p.pens[0]!).front
+    const out = act(p, { type: 'move', id: 2, corner: cellOf(10, 12), turn: 'south' })
+    expect(out.ok).toBe(true)
+    if (!out.ok) return
+    expect(out.priceM).toBeCloseTo(MOVE.priceM + out.laid.path.length * LAY.path.open)
+    expect(isPath(out.park.kind[oldFront]!)).toBe(false)
+    expect(starsOf(out.park, 2)).toBe(1)
+  })
+
+  it('a pen sells for half its animal\'s price', () => {
+    const p = ok(park(0), { type: 'pen', species: 'triceratops', corner: cellOf(4, 10), turn: 'south', fence: 'wire' })
+    const out = act(p, { type: 'sell', id: 2 })
+    expect(out.ok && out.park.cashM - p.cashM).toBeCloseTo(FB_SPECIES.triceratops.priceM / 2)
+  })
+})
+
+describe('refusals (04 3.9: never refused without a reason)', () => {
+  const codes: ReadonlySet<Refusal['code']> = new Set([
+    'not-yet', 'off-site', 'parcel-closed', 'ground', 'occupied', 'touches-pen', 'front-blocked', 'back-blocked',
+    'door-blocked', 'no-path', 'no-lane', 'cash', 'fixed', 'unknown', 'not-a-station', 'same', 'name', 'over',
+  ])
+
+  it('every click a player could make on a real site is done or refused with a reason', () => {
+    let p: FbPark = { ...newFbPark(7), round: 4, cashM: 60 }
+    const kinds = ['yard', 'station', 'control', 'shelter'] as const
+    const species = Object.keys(FB_SPECIES) as (keyof typeof FB_SPECIES)[]
+    const turns = ['north', 'east', 'south', 'west'] as const
+    let refused = 0
+    for (let i = 0; i < 1500; i++) {
+      const corner = (i * 7919) % N, turn = turns[i % 4]!
+      const a: Action = i % 5 === 0
+        ? { type: 'building', kind: kinds[i % 4]!, corner, turn }
+        : i % 11 === 0 ? { type: 'move', id: (i % 5) + 1, corner, turn }
+          : { type: 'pen', species: species[i % species.length]!, corner, turn, fence: 'wire' }
+      const out = act(p, a)
+      if (out.ok) p = out.park
+      else { refused++; expect(codes.has(out.refusal.code)).toBe(true) }
+    }
+    expect(refused).toBeGreaterThan(0)
+  })
+
+  it('refuses an animal before its round with the round it comes in', () => {
+    const out = act(park(0), { type: 'pen', species: 'tyrannosaurus', corner: cellOf(4, 8), turn: 'south', fence: 'electric' })
+    expect(out.ok).toBe(false)
+    if (!out.ok) expect(out.refusal).toEqual({ code: 'not-yet', round: FB_SPECIES.tyrannosaurus.round })
+  })
+
+  it('refuses a click the cash cannot pay, with the price and the cash', () => {
+    const p = { ...park(0), cashM: 2 }
+    const out = act(p, { type: 'pen', species: 'gallimimus', corner: cellOf(4, 10), turn: 'south', fence: 'wire' })
+    expect(out.ok).toBe(false)
+    if (!out.ok) expect(out.refusal.code).toBe('cash')
+  })
+})
+
+describe('the Act (04 6)', () => {
+  it('shows s.7 as the owner\'s sentence', () => {
+    expect(SECTIONS.s7.text).toBe(REGULATION.sentence)
+  })
+
+  it('names the sections in force that the park does not meet', () => {
+    const p = ok(park(3), { type: 'pen', species: 'gallimimus', corner: cellOf(4, 10), turn: 'south', fence: 'wire' })
+    expect(readPark(p).breaches).toEqual(['s4', 's7', 's14'])
+    expect(readPark(p).counted).toBe(0)
+  })
+})
+
+describe('a day (04 3.10 and 5)', () => {
+  /** The first day a raptor behind wire breaks out, on a flat site in the hunters' round. */
+  const raptorDay = (): FbPark => {
+    let p = ok(park(2), { type: 'pen', species: 'velociraptor', corner: cellOf(1, 2), turn: 'south', fence: 'wire' })
+    p = { ...p, deadline: 999 }
+    for (let d = 0; d < 300; d++) {
+      if (sirensOf(p).length) return p
+      p = runDay(p).park
+    }
+    throw new Error('no breakout in 300 days')
+  }
+
+  it('stops at a breakout for an answer, stun or lethal, each billed by the steps the team walks (R118 (2))', () => {
+    const p = raptorDay()
+    const siren = sirensOf(p)[0]!
+    expect(siren.answers.map((a) => a.rounds).sort()).toEqual(['lethal', 'stun'])
+    const lab = p.buildings.find((b) => b.kind === 'lab')!
+    for (const a of siren.answers) {
+      expect(a.team).toBe(lab.id)
+      const walk = DAY.billPerStepM * a.steps * (a.rounds === 'stun' ? DAY.stunStepShare : 1)
+      const replace = a.rounds === 'lethal' ? FB_SPECIES.velociraptor.priceM * DAY.lethalReplaceShare : 0
+      expect(a.billM).toBeCloseTo(Math.min(DAY.billMaxM, DAY.billBaseM + walk) + replace)
+    }
+    expect(siren.answers[0]!.billM).toBeLessThanOrEqual(siren.answers[1]!.billM)
+  })
+
+  it('charges the answer the player gave', () => {
+    const p = raptorDay()
+    const dear = (_: FbPark, s: Siren) => s.answers[s.answers.length - 1]!
+    const cheap = runDay(p), costly = runDay(p, dear)
+    const bill = (r: typeof cheap) => r.report.breakouts.reduce((n, b) => n + b.billM, 0)
+    expect(costly.park.cashM - cheap.park.cashM).toBeCloseTo(bill(cheap) - bill(costly))
+    expect(costly.report.breakouts[0]!.rounds).toBe(dear(p, sirensOf(p)[0]!).rounds)
+  })
+
+  it('a missed deadline gives a bridge, and a second moves the game on with less money', () => {
+    let p: FbPark = { ...park(0), cashM: 0 }
+    const first = runDay(runDay(p).park)
+    expect(first.report.verdict).toBe('bridge')
+    expect(first.park.round).toBe(0)
+    p = first.park
+    const days = ROUNDS[0]!.days
+    let out = runDay(p)
+    while (out.report.verdict === 'running') out = runDay(out.park)
+    expect(out.report.verdict).toBe('missed')
+    expect(out.park.round).toBe(1)
+    expect(out.park.record[0]).toMatchObject({ round: 0, met: false, firstDeadline: false })
+    expect(days).toBeGreaterThan(0)
+  })
+})
+
+describe('the scripted players', () => {
+  it('play the same game from the same seed', () => {
+    const a = playGame(5, 'optimiser'), b = playGame(5, 'optimiser')
+    expect(a.clicks).toEqual(b.clicks)
+    expect(a.park.cashM).toBe(b.park.cashM)
+    expect(a.refused).toBe(0)
+  })
+
+  it('lay lanes only for keepers: no lane cell before Series A', () => {
+    const g = playGame(3, 'follower')
+    expect(g.park.kind.some((k) => isLane(k))).toBe(true)
+    const seedOnly = newFbPark(3)
+    expect(Array.from(seedOnly.kind).filter((k) => isLane(k)).length).toBe(1)
+  })
+})

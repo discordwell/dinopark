@@ -1,0 +1,158 @@
+/**
+ * A day of the builder's new core: breakouts and their bills (04 3.10), the gate's takings, upkeep,
+ * and the round's demand checked at the day's end, with the bridge on a missed deadline (04 5).
+ */
+import { ARMOURY, BRIDGE, BUILDING_SIDE, DAY, FB_BUILDING, FB_FENCE, FB_SPECIES, ROUNDS, STARS } from '../data/frontBack.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { createRng } from '../rng.ts'
+import { buildingsOf, doorOf, draftOf, sideOf, squareGap, type FbBuilding, type FbPark } from './park.ts'
+import { layLanesForStandingPens } from './actions.ts'
+import { STAR_ROUND, readPark, teamSteps } from './rules.ts'
+
+/** R118 (2): the rounds a team carries to a breakout. */
+export type Rounds = 'stun' | 'lethal'
+
+/** One way to answer a siren: a team from a door, with rounds, and what it will cost (04 3.10). */
+export interface Answer {
+  /** The building the team leaves from; -1 when no team can reach the pen. */
+  readonly team: number
+  readonly rounds: Rounds
+  /** Steps the team walks; DAY.unreachableSteps when none could reach. */
+  readonly steps: number
+  readonly billM: number
+}
+
+/** A breakout by day: the model stops here for an answer (R118 (2)). */
+export interface Siren {
+  readonly pen: number
+  /** Every answer the player can give, cheapest first. */
+  readonly answers: readonly Answer[]
+}
+
+export interface Breakout {
+  readonly pen: number
+  readonly team: number
+  readonly rounds: Rounds
+  readonly steps: number
+  readonly billM: number
+}
+
+/** How a player answers a siren. The screen asks the person; the scripted players answer by policy. */
+export type AnswerPolicy = (park: FbPark, siren: Siren) => Answer
+
+/** The scripted players' standing order: the cheapest answer. */
+export const cheapestAnswer: AnswerPolicy = (_park, siren) => siren.answers[0]!
+
+export interface DayReport {
+  readonly day: number
+  readonly guests: number
+  /** Guests counted toward the demand (none while the Act is breached). */
+  readonly counted: number
+  readonly takingsM: number
+  readonly upkeepM: number
+  readonly breakouts: readonly Breakout[]
+  /** What the day's end decided about the round. */
+  readonly verdict: 'met' | 'running' | 'bridge' | 'missed'
+}
+
+/** The chance a pen breaks out today (04 3.4, 3.10, 6 s.4). */
+export function breakoutChance(park: FbPark, penId: number, kept: boolean): number {
+  const pen = park.pens.find((p) => p.id === penId)!
+  const side = sideOf(pen.species)
+  const watched = buildingsOf(park, 'control').some((b) => squareGap(b.corner, BUILDING_SIDE, pen.corner, side) <= DAY.controlWatchCells)
+  return FB_SPECIES[pen.species].menace * FB_FENCE[pen.fence].risk
+    * (park.round >= STAR_ROUND.kept && !kept ? STARS.unkeptRisk : 1)
+    * (watched ? DAY.controlWatchRisk : 1)
+}
+
+/** The buildings a team answers a pen's breakout from: stations, or before there are any the lab; armouries for a large predator (s.11). */
+function teamsFor(park: FbPark, large: boolean): FbBuilding[] {
+  const stations = buildingsOf(park, 'station')
+  if (large) return stations.filter((s) => s.armoury)
+  if (stations.length) return stations
+  return buildingsOf(park, 'lab')
+}
+
+function billOf(steps: number, rounds: Rounds, species: SpeciesId): number {
+  const walk = DAY.billPerStepM * steps * (rounds === 'stun' ? DAY.stunStepShare : 1)
+  const replace = rounds === 'lethal' ? FB_SPECIES[species].priceM * DAY.lethalReplaceShare : 0
+  return Math.min(DAY.billMaxM, DAY.billBaseM + walk) + replace
+}
+
+/** The day's breakouts, each with the answers it can be given. Breakouts draw from the map seed, the day and the pen, so every player meets the same dice. */
+export function sirensOf(park: FbPark): Siren[] {
+  const day = park.day + 1
+  const out: Siren[] = []
+  for (const r of readPark(park).pens) {
+    const roll = createRng(park.mapSeed).fork(`day:${day}:pen:${r.pen.id}`).next()
+    if (roll >= breakoutChance(park, r.pen.id, r.kept)) continue
+    const answers: Answer[] = []
+    const teams = teamsFor(park, FB_SPECIES[r.pen.species].large)
+    for (const b of teams) {
+      const s = teamSteps(park, [doorOf(b)], r.pen)
+      if (s < 0) continue
+      for (const rounds of ['stun', 'lethal'] as const) answers.push({ team: b.id, rounds, steps: s, billM: billOf(s, rounds, r.pen.species) })
+    }
+    if (!answers.length) {
+      for (const rounds of ['stun', 'lethal'] as const) {
+        answers.push({ team: -1, rounds, steps: DAY.unreachableSteps, billM: billOf(DAY.unreachableSteps, rounds, r.pen.species) })
+      }
+    }
+    answers.sort((a, b) => a.billM - b.billM || a.steps - b.steps)
+    out.push({ pen: r.pen.id, answers })
+  }
+  return out
+}
+
+/** Runs the day after the build phase, stopping at each siren for `answer` (R118 (2)). */
+export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { park: FbPark; report: DayReport } {
+  const reading = readPark(park)
+  const draft = draftOf(park)
+  const day = park.day + 1
+  const breakouts: Breakout[] = []
+  for (const siren of sirensOf(park)) {
+    const a = answer(park, siren)
+    if (!siren.answers.includes(a)) throw new Error('an answer must be one of the siren\'s answers')
+    breakouts.push({ pen: siren.pen, team: a.team, rounds: a.rounds, steps: a.steps, billM: a.billM })
+  }
+  // A breach of the Act keeps the round from being met; the gate still takes money (ruling C2).
+  const takingsM = reading.guests * DAY.ticketM
+  let upkeepM = 0
+  for (const b of park.buildings) upkeepM += FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0)
+  draft.cashM += takingsM - upkeepM - breakouts.reduce((n, b) => n + b.billM, 0)
+  draft.day = day
+  const target = ROUNDS[park.round]!
+  const met = reading.counted >= target.guests
+  let verdict: DayReport['verdict'] = 'running'
+  let next: FbPark = draft
+  if (met || day >= park.deadline) {
+    if (met || park.bridged) {
+      verdict = met ? 'met' : 'missed'
+      draft.record.push({ round: park.round, firstDeadline: met && !park.bridged, met, day, guests: reading.counted })
+      next = openNextRound(draft, met ? park.grantShare : BRIDGE.secondMissGrantShare)
+    } else {
+      verdict = 'bridge'
+      draft.bridged = true
+      draft.deadline = park.deadline + BRIDGE.days
+      draft.cashM += BRIDGE.loanM
+      draft.grantShare = park.grantShare * BRIDGE.nextGrantShare
+    }
+  }
+  return { park: next, report: { day, guests: reading.guests, counted: reading.counted, takingsM, upkeepM, breakouts, verdict } }
+}
+
+/** Opens the next round, or ends the build after the IPO. */
+function openNextRound(park: FbPark, grantShare: number): FbPark {
+  const round = park.round + 1
+  const spec = ROUNDS[round]
+  if (!spec) return { ...park, over: true }
+  const opened: FbPark = {
+    ...park,
+    round,
+    cashM: park.cashM + spec.grantM * grantShare,
+    deadline: park.day + spec.days,
+    bridged: false,
+    grantShare: 1,
+  }
+  return round === STAR_ROUND.kept ? layLanesForStandingPens(opened) : opened
+}

@@ -285,6 +285,13 @@ export const BREACH_HUD = { ammoSeconds: 3, detailSeconds: 4, cullTellSeconds: 1
  */
 export const DEATH_BEAT = { turnSeconds: 0.3, reachMetres: 12, aimHeight: 0.5, fill: 0.6 } as const
 
+/**
+ * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
+ * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
+ * stations, so a station is "the station".
+ */
+export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign' } as const
+
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {
   /** The guest walk's paving, drawn inside its 24 m cell; the rest of the cell is verge and meadow. */

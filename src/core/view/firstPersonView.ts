@@ -724,7 +724,6 @@ function holdLength({ breach: b, level }: BreachAct): number {
   return target && 'relay' in target ? holdSecondsOf(level.relays.find((r) => r.id === target.relay) ?? { kind: 'moment' }) : HOLDS.containSeconds
 }
 
-
 export function promptOf(act: BreachAct): Prompt | null {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
@@ -1291,9 +1290,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     relaysTotal: level.relays.length,
     objective: objectiveOf(act, relaysOn),
     prompt: promptOf(act),
-    // R87: a relay's hold shows on its box (holds, below). Round nine (look, 2026-12-18): and as the bar, as the gate's
-    // does: both strangers let go of E at a relay thinking the hold broken; nothing they looked at moved. Its share is
-    // the relay's progress, kept across holds (R115).
+    // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
+    // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
     hold: holdShare(level, b),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
     crosshair: b.armed && b.phase !== 'ended',
