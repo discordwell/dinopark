@@ -39,7 +39,7 @@ const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moa
 const cell = (c: number): SiteCell => c as SiteCell
 
 /** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
-function doorSide(b: FbBuilding): SiteCell {
+export function doorSide(b: FbBuilding): SiteCell {
   const door = doorOf(b)
   const inside = squareCells(b.corner, BUILDING_SIDE)!
   return cell(inside.find((c) => Math.abs((c % W) - (door % W)) + Math.abs(((c / W) | 0) - ((door / W) | 0)) === 1) ?? inside[0]!)
@@ -205,12 +205,15 @@ export function nightOf(park: FbPark, seed: Seed): Cut {
 
 /**
  * What the night reports back to the morning (morning.ts), read from the night as it is today: the
- * level's animals that were out (loose, or the headline's), by pen, and the detail the ending card
- * says died or were culled, each at the station they waited in (the level's stations stand on a cell
- * of their building's footprint) or -1 when they were with the player.
+ * level's animals that were out (loose, or the headline's), by pen, but a pen behind a moat, which
+ * holds its animal all night (05 section 5); and the detail the ending card says died or were culled,
+ * each at the station they waited in (the level's stations stand on a cell of their building's
+ * footprint: a man 05's rule 3 cuts off waits at his, so he is named there), or -1 when they were
+ * with the player or died in the cull, whom the morning names at the control room (R130).
  */
 export function nightReportOf(park: FbPark, level: BreachLevel, card: EndingCard): NightReport {
-  const broken = [...new Set(level.animals.filter((a) => a.state !== 'held').map((a) => a.pen as number))]
+  const moat = new Set(park.pens.filter((p) => p.fence === 'moat').map((p) => p.id))
+  const broken = [...new Set(level.animals.filter((a) => a.state !== 'held' && !moat.has(a.pen as number)).map((a) => a.pen as number))]
   const buildingAt = (c: number): number => park.buildings.find((b) => squareCells(b.corner, BUILDING_SIDE)!.includes(c))?.id ?? -1
   const fallen = card.fates
     .filter((f) => f.fate === 'died' || f.fate === 'culled')

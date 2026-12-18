@@ -8,7 +8,8 @@
  */
 import * as T from 'three'
 import type { MapNoteKind } from '../../contract/breach.ts'
-import type { FirstPersonView, MapGround, MapView } from '../../contract/view.ts'
+import type { FirstPersonView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
+import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../assets/firstperson/places.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -183,20 +184,14 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // blot and its number on the rim the way it lies, so no numbered mark is ever hidden.
         for (const m of rimErrands(map.markers, at, { r, near, px0, py0, cx, cy })) {
           rimMark(ctx, 'relay', m.x, m.y, m.ux, m.uy, ink * F.rimShare, F.noteLine)
-          const h = ink * F.digitCells
+          // Round fifteen: its place's shape inside the rim beside its blot, on the side away from the rim.
+          const w = ink * F.shapeCells
           const out = ink * F.rimShare * F.relayMark + F.noteLine
-          // The number inside the rim beside its blot, on the side away from the rim.
-          const [nx, ny] = [m.x - m.ux * (2 * out + h), m.y - m.uy * (2 * out + h)]
-          const [dx, dy] = [nx - (h * DIGIT_WIDTH) / 2, ny - h / 2]
-          ctx.lineCap = 'round'
-          ctx.lineJoin = 'round'
-          for (const [style, width] of [[F.paper, F.noteLine * F.routeLine * F.digitLine * (1 + 2 * F.routeHalo)], [F.blue, F.noteLine * F.routeLine * F.digitLine]] as const) {
-            ctx.strokeStyle = style
-            ctx.lineWidth = width
-            ctx.beginPath()
-            digit(ctx, m.board, dx, dy, h)
-            ctx.stroke()
-          }
+          const [nx, ny] = [m.x - m.ux * (2 * out + w / 2), m.y - m.uy * (2 * out + w / 2)]
+          ctx.fillStyle = F.paper
+          inkShape(ctx, m.shape, nx, ny, w, F.noteLine * F.routeLine * F.routeHalo)
+          ctx.fillStyle = F.blue
+          inkShape(ctx, m.shape, nx, ny, w, 0)
         }
       }
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
@@ -398,43 +393,18 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const reach = (kind: MapView['route'][number]['kind']) => (kind === 'relay' ? blot : s * (kind === 'station' ? F.stationRing : F.goalRing + F.ringGap))
   const stops = map.route.map((stop) => ({ kind: stop.kind, done: stop.done, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
   // R114, round ten: every errand (a relay the board numbers), its blot hollow once thrown, and its number.
-  const errands = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', at: at(m.x, m.y) }]))
-  const errand = s * F.errandMark
+  // Round fifteen (05 section 2): each job inked with its place's shape, no number; crossed once pulled.
+  const errands = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', at: at(m.x, m.y), shape: m.shape ?? 'lever' }]))
+  const errand = (s * F.shapeCells) / 2
   // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
   const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
-  const numbers = (): void => {
-    ctx.beginPath()
-    const h = s * F.digitCells
-    const marks = [...errands.map((e) => ({ at: e.at, r: errand })), ...stops.map((stop) => ({ at: stop.at, r: reach(stop.kind) })), ...(wake ? [{ at: wake, r: reach('station') }] : [])]
-    const spots = numberSpots(errands, marks, { w: h * DIGIT_WIDTH, h }, errand + s * F.digitGap)
-    errands.forEach(({ board, done }, i) => {
-      const [x, y] = spots[i]!
-      digit(ctx, board, x, y, h)
-      // Round eleven (stranger E, sprawling-159: "the map's printed numbers stay the same after relays are done"): a
-      // done errand's number is struck through, as he crosses off a list.
-      if (done) {
-        const w = h * DIGIT_WIDTH * (1 + 1.25 * (String(board).length - 1))
-        ctx.moveTo(x + h * DIGIT_WIDTH - w - h * 0.2, y + h * 0.6)
-        ctx.lineTo(x + h * DIGIT_WIDTH + h * 0.2, y + h * 0.4)
-      }
-    })
+  // The shapes, filled, grown by `grow` all round (the paper halo under them).
+  const shapes = (grow: number): void => {
+    for (const e of errands) inkShape(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, grow)
   }
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
     ctx.beginPath()
-    for (const e of errands) {
-      const [x, y] = e.at
-      if (e.done) {
-        // Round eleven: crossed out, an X through its hollow ring.
-        ctx.moveTo(x + errand, y)
-        ctx.arc(x, y, errand, 0, Math.PI * 2)
-        const d = errand * F.crossOut
-        ctx.moveTo(x - d, y - d)
-        ctx.lineTo(x + d, y + d)
-        ctx.moveTo(x + d, y - d)
-        ctx.lineTo(x - d, y + d)
-      }
-    }
     stops.forEach((stop, i) => {
       const [x, y] = stop.at
       const rings = stop.kind === 'goal' ? [F.goalRing, F.goalRing + F.ringGap] : stop.kind === 'station' ? [F.stationRing] : []
@@ -500,7 +470,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   }
   const blots = (grow: number): void => {
     ctx.beginPath()
-    const dark = [...stops.filter((stop) => stop.kind === 'relay' && !stop.done).map((stop) => [stop.at, reach('relay')] as const), ...errands.filter((e) => !e.done).map((e) => [e.at, errand] as const)]
+    const dark = stops.filter((stop) => stop.kind === 'relay' && !stop.done).map((stop) => [stop.at, reach('relay')] as const)
     for (const [[x, y], r] of dark) {
       ctx.moveTo(x + r + grow, y)
       ctx.arc(x, y, r + grow, 0, Math.PI * 2)
@@ -518,9 +488,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.stroke()
   asides()
   ctx.stroke()
-  ctx.lineWidth = line * F.digitLine + (halo - line)
-  numbers()
-  ctx.stroke()
+  shapes((halo - line) / 2)
   ctx.lineWidth = halo
   blots((halo - line) / 2)
   woken()
@@ -535,13 +503,27 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.stroke()
   asides()
   ctx.stroke()
+  shapes(0)
   blots(0)
   woken()
   ctx.stroke()
-  ctx.lineWidth = line * F.digitLine
-  numbers()
-  ctx.stroke()
+  // The cross over a pulled job's shape, on top of it.
   ctx.lineWidth = line
+  ctx.beginPath()
+  for (const e of errands.filter((x) => x.done)) {
+    const d = errand * F.crossOut
+    const [x, y] = e.at
+    ctx.moveTo(x - d, y - d)
+    ctx.lineTo(x + d, y + d)
+    ctx.moveTo(x + d, y - d)
+    ctx.lineTo(x - d, y + d)
+  }
+  ctx.strokeStyle = F.paper
+  ctx.lineWidth = halo
+  ctx.stroke()
+  ctx.strokeStyle = F.blue
+  ctx.lineWidth = line
+  ctx.stroke()
   ctx.lineWidth = line * F.clawLine
   packs()
   ctx.stroke()
@@ -558,26 +540,6 @@ function claws(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): 
     ctx.moveTo(ox - s * 0.22, y + s * 0.5)
     ctx.quadraticCurveTo(ox - s * 0.02, y, ox + s * 0.22, y - s * 0.5)
   }
-}
-
-/**
- * Round ten (the numbers crowded a station's ring on compact and each other on exposed): where each errand's
- * number is written, its box's top left, on the side of its blot (left, right, below, above, in that
- * preference) that leaves the box farthest from every other mark (`marks`: a centre and a radius) and every
- * number already placed, `gap` from the blot's centre to the box's near edge.
- */
-export function numberSpots(errands: readonly { readonly at: readonly [number, number] }[], marks: readonly { readonly at: readonly [number, number]; readonly r: number }[], box: { readonly w: number; readonly h: number }, gap: number): [number, number][] {
-  const placed: { at: readonly [number, number]; r: number }[] = []
-  const half = Math.hypot(box.w, box.h) / 2
-  return errands.map(({ at: [x, y] }) => {
-    const sides: [number, number][] = [[x - gap - box.w / 2, y], [x + gap + box.w / 2, y], [x, y + gap + box.h / 2], [x, y - gap - box.h / 2]]
-    const room = ([cx, cy]: [number, number]): number =>
-      Math.min(Infinity, ...[...marks.filter((m) => m.at[0] !== x || m.at[1] !== y), ...placed].map((m) => Math.hypot(cx - m.at[0], cy - m.at[1]) - m.r))
-    // A side is taken over the one before it only when it leaves clearly more room, so a lone errand keeps its number on the left.
-    const best = sides.reduce((a, b) => (room(b) > room(a) + half * 0.25 && room(a) < half * 2 ? b : a))
-    placed.push({ at: best, r: half })
-    return [best[0] - box.w / 2, best[1] - box.h / 2]
-  })
 }
 
 /** A digit's width, a share of its height. */
@@ -728,8 +690,8 @@ export function rimErrands(
   markers: MapView['markers'],
   at: (x: number, y: number) => readonly [number, number],
   c: Pick<ReturnType<typeof circleOf>, 'r' | 'near' | 'px0' | 'py0' | 'cx' | 'cy'>,
-): { board: number; x: number; y: number; ux: number; uy: number }[] {
-  const out: { board: number; x: number; y: number; ux: number; uy: number }[] = []
+): { board: number; shape: PlaceShape; x: number; y: number; ux: number; uy: number }[] {
+  const out: { board: number; shape: PlaceShape; x: number; y: number; ux: number; uy: number }[] = []
   for (const m of markers) {
     if (m.board === undefined || m.kind !== 'relay') continue
     const [sx, sy] = at(m.x, m.y)
@@ -737,7 +699,7 @@ export function rimErrands(
     const dy = (sy - c.py0) * c.near
     const d = Math.hypot(dx, dy)
     if (d <= c.r || Math.hypot(sx - c.cx, sy - c.cy) > c.r) continue
-    out.push({ board: m.board, x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d })
+    out.push({ board: m.board, shape: m.shape ?? 'lever', x: c.cx + (dx / d) * c.r, y: c.cy + (dy / d) * c.r, ux: dx / d, uy: dy / d })
   }
   return out
 }
@@ -899,4 +861,11 @@ function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y
     ctx.stroke()
   }
   ctx.restore()
+}
+
+/** Round fifteen: a place's shape (src/assets/firstperson/places.ts) filled in the current fill, `w` wide, centred on `x, y`, each run grown by `grow`. */
+function inkShape(ctx: CanvasRenderingContext2D, shape: PlaceShape, x: number, y: number, w: number, grow: number): void {
+  const p = w / PLACE_WIDTH
+  const [x0, y0] = [x - w / 2, y - (p * PLACE_HEIGHT) / 2]
+  for (const r of placeRuns(shape)) ctx.fillRect(x0 + r.x * p - grow, y0 + r.y * p - grow, r.w * p + 2 * grow, p + 2 * grow)
 }

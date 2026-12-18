@@ -4,6 +4,7 @@ import { walkCheck } from '../park/facts.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { nightOf, nightReportOf, parkStateOf } from './night.ts'
+import { cutOf } from './cut.ts'
 import { morningAfter } from './morning.ts'
 import type { FbPark } from './park.ts'
 import { playNight } from '../testing/night.ts'
@@ -87,6 +88,27 @@ describe('the new park at night (the generator as it is today)', () => {
       }
       expect(blocked, label).toEqual([])
     }
+  })
+
+  it("reports a moat's pen as held, a man who waited at a station at it, and the cull's dead at the room (05 section 5; R130)", () => {
+    const at = playGame(1, 'follower').park
+    const night = nightOf(at, 1 as Seed)
+    const { level, park: old } = night.act
+    // The night as built lets a moated animal out on a tie or as the headline; 05 holds it all night.
+    const out = level.animals.find((a) => a.state !== 'held')!
+    const moated = { ...at, pens: at.pens.map((p) => (p.id === out.pen ? { ...p, fence: 'moat' as const } : p)) }
+    // A man cut off at a built station (05 rule 3: the night will post him there) is named at it.
+    const station = at.buildings.find((b) => b.kind === 'station')!
+    const cell = level.stations.find((s) => cutOf(at).buildings.find((b) => b.id === station.id)!.cells.includes(s.cell))!.cell
+    const posted = old.detail[1]!
+    const withPost = { ...level, stations: level.stations.map((s) => (s.cell === cell ? { ...s, waiting: [posted.id] } : s)) }
+    const report = nightReportOf(moated, withPost, {
+      ending: 'escape', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
+      fates: old.detail.map((m) => ({ member: m.id, name: m.name, fate: m.id === posted.id || level.detail.culled.includes(m.id) ? 'culled' as const : 'survived' as const })),
+    })
+    expect(report.broken).not.toContain(out.pen)
+    expect(report.fallen).toContainEqual({ name: posted.name, building: station.id })
+    for (const id of level.detail.culled.filter((m) => m !== posted.id)) expect(report.fallen).toContainEqual({ name: old.detail.find((m) => m.id === id)!.name, building: -1 })
   })
 
   it('cuts at any moment the test door asks: at the Ice Age\'s cut, plots staked, and the morning after', () => {

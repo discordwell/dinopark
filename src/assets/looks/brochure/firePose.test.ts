@@ -15,7 +15,7 @@ const W = 320
 const H = 180
 
 /** The print's pixels the held rifle and hands cover at a clip and time (camera space, the camera at the origin). */
-function heldMask(clip: string, t: number): Uint8Array {
+function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle'): Uint8Array {
   const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
@@ -38,8 +38,8 @@ function heldMask(clip: string, t: number): Uint8Array {
       }
     }
   }
-  for (const name of ['fp.rifle', 'fp.hands'] as const) {
-    const piece = getAsset(name, assetSpec(name).size, 0, 'breach')
+  for (const name of [gun, 'fp.hands'] as const) {
+    const piece = getAsset(name, assetSpec(name).size, name === 'fp.hands' && gun === 'fp.heavy' ? 1 : 0, 'breach')
     // Hung on the camera, as the screen hangs it (the brochure's equipment drops its display stand then).
     new T.Group().add(piece.root)
     piece.setPose(clip, t)
@@ -89,9 +89,9 @@ function covered(mask: Uint8Array, metres: number): number {
 
 describe('the fire pose', () => {
   // The brochure's rifle and hands (equipment.ts carry) stand for src/assets/firstperson's in every look.
-  it('leaves an animal on the line of the shot at 6 to 13 m in view for the whole kick', () => {
+  it.each(['fp.rifle','fp.heavy'] as const)('%s leaves an animal on the line of the shot at 6 to 13 m in view for the whole kick', gun => {
     for (let t = 0; t <= fpLengths.fire; t += fpLengths.fire / 12) {
-      const mask = heldMask('fire', t)
+      const mask = heldMask('fire', t, gun)
       expect(covered(mask, 6), `6 m at ${t.toFixed(2)} s`).toBeLessThan(0.1)
       for (const metres of [8, 10, 13]) expect(covered(mask, metres), `${metres} m at ${t.toFixed(2)} s`).toBe(0)
     }

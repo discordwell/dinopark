@@ -143,6 +143,14 @@ for (const night of [false, true])
       night ? 1 : 2,
     )
     measure(
+      'prop.sign.gate',
+      residentOrder.flatMap((animal) =>
+        (['path', 'bowl', 'eye', null] as const).map(need => brokenSign(animal, '88888888', need)),
+      ),
+      night ? 644 : 478,
+      1,
+    )
+    measure(
       'prop.sign.scene',
       sceneTags.flatMap((tag) => [sceneBanner(tag, 1), sceneBanner(tag, 2), sceneBanner(tag, 3)]),
       1000,
