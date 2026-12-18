@@ -676,22 +676,13 @@ function hitSecondsAgo(b: BreachState): number | null {
 
 /**
  * art/night-life: the member falling for you now (the last hit, lethal, within its window) and the
- * animal whose blow it was. The rules keep no attacker on the hit, so it is told from what lies
- * there: the leaper a member kills lands dead within reach of where you stand, the nearest such.
- * Gameplay is asked for the hit's `by`; a large animal's blow is not told yet (null).
+ * animal whose blow it was, the hit's `by` (a save from before it was kept has none).
  */
 function interceptOf(b: BreachState): FirstPersonView['intercept'] | null {
   const hit = lastHit(b)
   const ago = hitSecondsAgo(b)
   if (!hit || ago === null || hit.takenBy === 'player' || !hit.died) return null
-  const reach = REACH.fodderMetres + FODDER.leapSpeed / TICK_HZ
-  let by: string | null = null
-  let best = reach
-  for (const a of b.actors) {
-    if (a.mode !== 'dead' || (a.pack === null && a.kind !== 'compy')) continue
-    const gap = Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z)
-    if (gap <= best) [best, by] = [gap, `actor:${a.id}`]
-  }
+  const by = hit.by === undefined ? null : hit.by === 'headline' ? 'headline' : `actor:${hit.by}`
   return { member: `member:${hit.takenBy}`, by }
 }
 
@@ -1131,33 +1122,27 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const walking = next !== undefined && Math.hypot(next.at.x - p.at.x, next.at.z - p.at.z) > LOOK.partyStillMetres
     entities.push(entity(`member:${p.member}`, 'person.detail', on(p.at), { facing: facingOfYaw(p.facing), clip: walking ? 'walk' : 'idle', clipTime: seconds + p.member * 0.41, variant: p.member }))
   }
+  // R108 (the coordinator's reading): a member who died taking a hit for you lies where he fell
+  // (`Hit.fell`, frozen when written) for the rest of the night, the only time you see who was with you,
+  // and then the place you pass again. The fall plays in the hit's window and stays at its last pose.
+  for (const h of b.hits) {
+    if (h.takenBy === 'player' || !h.fell || h.tick > b.tick || entities.some((e) => e.key === `member:${h.takenBy}`)) continue
+    entities.push(entity(`member:${h.takenBy}`, 'person.detail', on(h.fell.at), {
+      facing: facingOfYaw(h.fell.yaw),
+      clip: 'death',
+      clipTime: (b.tick - h.tick) / TICK_HZ,
+      variant: h.takenBy,
+    }))
+  }
+  // r84: one who takes a hit and lives appears in front of you and stops it, for the hit's window.
   if (hit && ago !== null && hit.takenBy !== 'player' && !entities.some((e) => e.key === `member:${hit.takenBy}`)) {
     const large = hit.cause.kind === 'headline' || hit.cause.kind === 'fence' || hit.cause.kind === 'stun'
-    // R77: the one who steps in at the first break falls where the rules put them, and lies there after.
-    const steppedAt = b.companion.fallOn?.member === hit.takenBy ? on(b.companion.fallOn.at) : null
-    // art/night-life: one who dies for you steps in COMPANION.stepInMetres in front of you, as at the first break.
-    entities.push(entity(`member:${hit.takenBy}`, 'person.detail', steppedAt ?? ahead(hit.died ? COMPANION.stepInMetres : LOOK.memberAhead, 0), {
+    entities.push(entity(`member:${hit.takenBy}`, 'person.detail', ahead(hit.died ? COMPANION.stepInMetres : LOOK.memberAhead, 0), {
       facing: facingOfYaw(b.player.yaw + Math.PI),
       clip: hit.died ? 'death' : large ? 'tackle' : 'fire',
       clipTime: ago,
       variant: hit.takenBy,
     }))
-  }
-
-  // R77: the member who stepped in front of you at the first break, once r84 has shown them falling
-  // in front of you, lies where they fell, the animals on them, for the rest of the breach.
-  const fallOn = b.companion.fallOn
-  if (fallOn) {
-    const begun = b.tick - Math.round((COMPANION.fallOnSeconds - fallOn.seconds) * TICK_HZ)
-    const fell = [...b.hits].reverse().find((h) => h.takenBy !== 'player' && (fallOn.seconds <= 0 || h.tick <= begun))
-    if (fell && fell.takenBy !== 'player' && !entities.some((e) => e.key === `member:${fell.takenBy}`)) {
-      entities.push(entity(`member:${fell.takenBy}`, 'person.detail', on(fallOn.at), {
-        facing: facingToward({ x: fallOn.at.x - b.player.at.x, z: fallOn.at.z - b.player.at.z }),
-        clip: 'death',
-        clipTime: (b.tick - fell.tick) / TICK_HZ,
-        variant: fell.takenBy,
-      }))
-    }
   }
 
   const rigs = relayRigs(level, park)
