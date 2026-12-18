@@ -15,6 +15,11 @@ describe('ground labels', () => {
     }
   })
 
+  it("writes a day's share of the takings in millions, as the bars write money", () => {
+    const r = { ...report('loved'), moved: { label: 'of the year’s takings', value: 15.24, unit: 'millions' } } as DayReport
+    expect(dayLabel(r)[0]!.text).toBe('$15.2M of the year’s takings')
+  })
+
   it('hides pen names and stop numbers afar only', () => {
     const names = [{ x: 0, z: 0, text: 'Pen 01', kind: 'pen' }, { x: 0, z: 0, text: '2', kind: 'stop' }]
     expect(labelsShown(names, true)).toEqual([])
