@@ -9,7 +9,7 @@ import { morningAfter, parkOpen } from './morning.ts'
 import { KIND, W, doorOf, isLane, occupiedRoom, penEnds, squareCells, xOf, type FbPark } from './park.ts'
 import { stepsFrom } from './ways.ts'
 import { parkAtRound, playGame } from './play.ts'
-import { PLAYER, advice, advise, mendClick, newMemo, stakeClick, thriftyFollower, zonePlan } from './players.ts'
+import { PLAYER, advice, advise, mendClick, newMemo, sensibleClick, stakeClick, thriftyFollower, zonePlan } from './players.ts'
 import { mendedReading, preview } from './hand.ts'
 import { iceAge, mendOrder, palette } from './view.ts'
 import { readPark } from './rules.ts'
@@ -390,6 +390,12 @@ describe('the morning after (04 8.5)', () => {
     let r = runDay(p)
     while (!r.report.late) { p = r.park; r = runDay(p) }
     expect(r.report.nearMiss).toEqual({ counted: 1484, demand: 1500, feeM: NEAR_MISS.feeM, columns: 0 })
+    // "Every new pen I tried showed fewer guests": not stuck by the rules (04 9). The land by Sprout takes
+    // pens that gain; only those whose lane passes Sprout's viewing spot lose, and the hand names Sprout.
+    const click = sensibleClick(r.park)!
+    const shown = preview(r.park, click)
+    expect(shown.ok && shown.guestsDelta).toBeGreaterThan(0)
+    expect(shown.ok && shown.priceM).toBeLessThanOrEqual(r.park.cashM)
     const met = runDay(r.park)
     expect(met.report).toMatchObject({ verdict: 'met', nearMiss: { counted: 1484, demand: 1500, feeM: NEAR_MISS.feeM } })
   })
