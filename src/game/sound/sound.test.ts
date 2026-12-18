@@ -132,6 +132,15 @@ describe("the night's core in sound (round four)", () => {
     expect(stirredBy({ state: 'warning', by: 'sight' } as never)).toBe('found')
   })
 
+  // Found by stranger J (finding 22): station.save sounded at a spot by the H where no station was seen (the
+  // barred strongpoint's step saves, R90). Look's round fourteen silenced it; this holds it.
+  it('hears no station where none is seen: a save on the barred step is silent, a station still saves aloud', () => {
+    const hearing = { actorAt: () => null, packAt: () => null, armed: true, barredStep: 412 } as never
+    const save = (at: number) => soundsFor([{ kind: 'saved', at }] as unknown as GameEvent[], hearing).map((c) => c.sound)
+    expect(save(412)).toEqual([])
+    expect(save(907)).toEqual(['door.open', 'station.save'])
+  })
+
   it("tells the big one 10 s off from 35 s off by at least 10 dB, and its chest goes as it is further", () => {
     const at = (seconds: number) => hearCue({ sound: 'big.call', at: { x: 0, y: 0, z: -seconds * BIG_CALL.metresPerSecond }, volume: 1 }, { x: 0, y: 1.7, z: 0, yaw: 0 })
     expect(20 * Math.log10(at(10).gain / at(35).gain)).toBeGreaterThanOrEqual(10)
