@@ -13,7 +13,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BREACH_HUD, EYES, FOOTFALLS, HANDS, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BREACH_HUD, EYES, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -132,6 +132,24 @@ describe('the breach HUD', () => {
     const holding = withBreach({ ...near.breach, holding: { target: { relay: relayId(0) }, seconds: 40 }, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds * share : 0)) })
     const held = breachView(holding, []).entities.filter((e) => e.key === 'held:hands' || e.key === 'held:rifle')
     expect(held.map((e) => [e.key, e.clip, e.clipTime])).toEqual([['held:hands', 'hold', share], ['held:rifle', 'hold', share]])
+  })
+
+  // Round sixteen (the kit's night core, "Grip and keys"): the lever's E is the kit's lit keycap on its face, sliding
+  // down with the handle as the hold goes on; the screen draws no keycap of its own over it.
+  test('the lever\'s E is the kit\'s keycap on its face, down with the handle, and the screen draws none for it', () => {
+    const near = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(12, 10), walkedMetres: 40 } })
+    const cap = breachView(near, []).keycaps?.find((k) => k.keys.includes('E'))
+    expect(cap?.onObject).toBe(true)
+    const keyAt = (v: ReturnType<typeof breachView>) => v.entities.find((e) => e.asset === 'prop.keycap')
+    const up = keyAt(breachView(near, []))!
+    const box = keyed(breachView(near, []), 'relay:0')!
+    expect(up).toMatchObject({ key: 'keycap:relay:0', variant: 0, facing: box.facing })
+    expect(up.at.y).toBeCloseTo(box.at.y + LEVER.keyY)
+    expect(Math.hypot(up.at.x - box.at.x, up.at.z - box.at.z)).toBeCloseTo(LEVER.keyZ)
+    const half = withBreach({ ...near.breach, relayProgress: near.breach.relayProgress.map((_, i) => (i === 0 ? HOLDS.relaySeconds / 2 : 0)) })
+    expect(keyAt(breachView(half, []))!.at.y).toBeCloseTo(box.at.y + LEVER.keyY - LEVER.travel / 2)
+    const far = withBreach({ phase: 'crossing', player: { ...act.breach.player, at: at(2, 2) } })
+    expect(keyAt(breachView(far, []))).toBeUndefined()
   })
 
   // R87: the hold is read from a step back with the park in view, on the box, not as a thin bar at the frame's centre.

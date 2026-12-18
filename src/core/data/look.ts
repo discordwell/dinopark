@@ -174,7 +174,17 @@ export const PEN_GATE = { nightVariant: 100 } as const
 export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 } } as const
 
 /** Round sixteen: the kit's lever (relay.box by night): `variant` + the packs its red lenses show, up to `lenses`. */
-export const LEVER = { variant: 10, lenses: 4 } as const
+export const LEVER = {
+  variant: 10,
+  lenses: 4,
+  /**
+   * The E on its lit face (the kit's "Grip and keys": leverGrip(share) plus [0, -.104, .009]): the keycap's base in the
+   * case's frame, `keyY` up and `keyZ` out with the handle up, sliding down `travel` as the hold's share goes 0 to 1.
+   */
+  keyY: 1.416,
+  keyZ: 0.452,
+  travel: 0.78,
+} as const
 
 /**
  * art/left at night: the belongings lie on the walk's paving (`pavingY`, the walk's top), kept

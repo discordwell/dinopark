@@ -147,6 +147,11 @@ export interface Keycap {
   readonly keys: readonly ('E' | 'M' | 'W' | 'Shift' | 'F')[]
   readonly at: Vec3 | null
   readonly hold?: true
+  /**
+   * Round sixteen (the kit's night core, "Grip and keys"): the key is drawn on the object itself, a `prop.keycap` among
+   * the entities (on the lever's lit face, sliding with the handle), so the screen draws no keycap of its own for it.
+   */
+  readonly onObject?: true
 }
 
 /**

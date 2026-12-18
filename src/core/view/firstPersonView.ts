@@ -1219,6 +1219,16 @@ export function strongpointDoor(on: readonly boolean[]): number {
 }
 
 /**
+ * Round sixteen (the kit's night core, "Grip and keys"): the lever's E, the kit's lit keycap (variant 0, E) on the
+ * handle's face, `LEVER.keyY` up and `LEVER.keyZ` out in the case's frame turned by its facing, sliding down with the
+ * hold's `share` as the handle does.
+ */
+function leverKey(box: Vec3, facing: number, share: number, relay: RelayId): EntityView {
+  const out = LEVER.keyZ
+  return entity(`keycap:relay:${relay}`, 'prop.keycap', v3(box.x + Math.sin(facing) * out, box.y + LEVER.keyY - LEVER.travel * share, box.z + Math.cos(facing) * out), { facing, variant: 0 })
+}
+
+/**
  * R79, art/left: how a station's shell reads. Lit: its room, no one on watch (R108, R116: nobody of the detail is drawn
  * waiting), and (round sixteen, the kit's night core, "Window") its rack's rounds as brass inside the window,
  * `STATION_ROOM.brass` + n for n up to `STATION_ROOM.brassMost`, the lower eight first; a rack drawn to nothing shows
@@ -1301,6 +1311,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   const rigs = relayRigs(level, park)
   const errands = doorRelaysOf(level)
+  // Round sixteen: the relay whose E the keycaps show stands on its lever's face (keycapsOf: onObject).
+  const keyOn = (() => {
+    const cap = keycapsOf(act).find((k) => k.onObject && k.at !== null)
+    return cap?.at ? level.relays.find((r) => r.box.x === cap.at!.x && r.box.z === cap.at!.z)?.id : undefined
+  })()
   level.relays.forEach((r, i) => {
     const lit = b.relaysOn[i] ?? false
     const at = on(r.box)
@@ -1312,6 +1327,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // lead and every pulled lever show none.
     const packs = lit || !errands.includes(r.id) || !hornsWhenOn(r) ? 0 : Math.min(LEVER.lenses, packsInEarshot(b, r.box))
     entities.push(entity(`relay:${r.id}`, 'relay.box', at, { clip: lit ? 'on' : 'dead', facing, variant: LEVER.variant + packs }))
+    if (keyOn === r.id) entities.push(leverKey(at, facing, Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), r.id))
     entities.push(entity(`beacon:${r.id}`, 'marker.relay', at, { clip: lit ? 'on' : 'dead', tint: lit ? 'highlight' : 'none', facing, variant }))
   })
   // An electric pen fence is dead until a relay of its pen is on (the scenery holds the other fences).

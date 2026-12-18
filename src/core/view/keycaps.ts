@@ -24,7 +24,8 @@ export function keycapsOf(act: BreachAct): Keycap[] {
       const target = b.holding?.target
       const held = target && 'relay' in target ? level.relays.find((r) => r.id === target.relay) : undefined
       const relay = held ?? relayInReach(level, b)
-      if (relay) return [{ keys: ['E'], at: { x: relay.box.x, y: KEYCAP_AT.lever, z: relay.box.z }, hold: true }]
+      // Round sixteen: the lever's E is the kit's keycap on its face (firstPersonView.ts leverKey).
+      if (relay) return [{ keys: ['E'], at: { x: relay.box.x, y: KEYCAP_AT.lever, z: relay.box.z }, hold: true, onObject: true }]
       const since = b.tick / TICK_HZ - BREACH_HUD.mapHintSeconds
       if (b.map !== null && b.map.heldOnce !== true && since >= 0 && since < BREACH_HUD.mapHintShowSeconds) return [{ keys: ['M'], at: null, hold: true }]
       return []

@@ -162,7 +162,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.faces, hud.detail.map((d, i) => `<i class="${d.state}${now.changed.has(d.member) ? ' changed' : ''}">${faces[i] ?? ''}</i>`).join(''))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
-      set(el.keys, (view.keycaps ?? []).map((cap) => {
+      set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
         const pic = keycapSvg(cap)
         const w = root.clientWidth
         const h = root.clientHeight
