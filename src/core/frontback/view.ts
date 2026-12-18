@@ -1,0 +1,159 @@
+/**
+ * What the builder's screens read from the new core, as values (R118 (1): the core names a refusal,
+ * a need and a lack as values; the screen owns one table of pictures and words for them). Three
+ * things the screen draws all the time: the gate sign on every pen, the hand when a part is held
+ * over a cell, and the top bar.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import {
+  FB_BUILDING, FB_FENCE, FB_SPECIES, ROUNDS, SECTIONS,
+  type FenceKind, type PartyId, type SectionId, type Tag,
+} from '../data/frontBack.ts'
+import { REFUSAL_CODES, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
+import { reading, preview, type Preview } from './hand.ts'
+import type { FbPark, Turn } from './park.ts'
+import { advise, type Need } from './players.ts'
+import type { Lack } from './rules.ts'
+
+// ------------------------------------------------------------------ the gate sign
+
+/** The sign at a pen's front (art/signs' `prop.sign.gate`): the animal, its name, its stars and the one thing it lacks. */
+export interface GateSign {
+  readonly pen: number
+  readonly species: SpeciesId
+  /** Up to NAME_MAX characters, the default from ANIMAL_NAMES until the player renames it. */
+  readonly name: string
+  readonly stars: 0 | 1 | 2 | 3
+  /** The pennant: closed eye ('path'), bowl ('bowl'), crossed eye ('eye'); null at three stars or before the round that asks for it. */
+  readonly lack: Lack
+  readonly scenes: readonly Tag[]
+  readonly guests: number
+}
+
+export function gateSigns(park: FbPark): GateSign[] {
+  return reading(park).pens.map((r) => ({
+    pen: r.pen.id,
+    species: r.pen.species,
+    name: r.pen.name,
+    stars: r.stars,
+    lack: r.lack,
+    scenes: r.scenes,
+    guests: r.guests,
+  }))
+}
+
+// ------------------------------------------------------------------ the palette and the hand
+
+/** A placeable part: an action without its cell and turn (builder's ask, 07:09Z). */
+export type Part =
+  | { readonly type: 'pen'; readonly species: SpeciesId; readonly fence: FenceKind }
+  | { readonly type: 'building'; readonly kind: PlaceableBuilding }
+
+/** A stable id per part, for the palette's pictures: `pen.<species>.<fence>` or `building.<kind>`. */
+export type PartId = `pen.${SpeciesId}.${FenceKind}` | `building.${PlaceableBuilding}`
+
+export const partId = (part: Part): PartId => (part.type === 'pen' ? `pen.${part.species}.${part.fence}` : `building.${part.kind}`)
+
+export interface PaletteEntry {
+  readonly id: PartId
+  readonly part: Part
+  /** The round it comes in; the screen shows it locked before then. */
+  readonly round: number
+  readonly ready: boolean
+  /** The part's own price, before the path and lane the hand will show. */
+  readonly priceM: number
+}
+
+const BUILDINGS: readonly PlaceableBuilding[] = ['yard', 'station', 'control', 'shelter']
+
+/** Everything the player can hold, in a stable order: animals by the round they come in, then buildings. */
+export function palette(park: FbPark): PaletteEntry[] {
+  const out: PaletteEntry[] = []
+  const species = (Object.keys(FB_SPECIES) as SpeciesId[]).sort((a, b) => FB_SPECIES[a].round - FB_SPECIES[b].round)
+  for (const s of species) {
+    for (const fence of Object.keys(FB_FENCE) as FenceKind[]) {
+      const part: Part = { type: 'pen', species: s, fence }
+      const round = FB_SPECIES[s].round
+      out.push({ id: partId(part), part, round, ready: park.round >= round, priceM: FB_SPECIES[s].priceM + FB_FENCE[fence].priceM })
+    }
+  }
+  for (const kind of BUILDINGS) {
+    const part: Part = { type: 'building', kind }
+    const round = FB_BUILDING[kind].round
+    out.push({ id: partId(part), part, round, ready: park.round >= round, priceM: FB_BUILDING[kind].priceM })
+  }
+  return out
+}
+
+/** The click a held part makes at a cell and turn. */
+export const placing = (part: Part, corner: number, turn: Turn): Action =>
+  part.type === 'pen' ? { ...part, corner, turn } : { ...part, corner, turn }
+
+/**
+ * The hand (04 3.8): a part held over a cell with a turn. Either everything the click would do
+ * (the path and lane laid with their price, the pen's stars, the change in guests, what its spot
+ * sees and what spoils it, which pens it would spoil or feed, the scenes it counts toward) or the
+ * refusal's value. The same function the scripted players choose by.
+ */
+export const hand = (park: FbPark, part: Part, corner: number, turn: Turn): Preview => preview(park, placing(part, corner, turn))
+
+/**
+ * The same for a part already standing, lifted and held somewhere new ($1M plus what it lays).
+ * Every other click on a standing part (sell, fence, certify, rename) previews the same way: `preview(park, action)`.
+ */
+export const handMoving = (park: FbPark, id: number, corner: number, turn: Turn): Preview => preview(park, { type: 'move', id, corner, turn })
+
+// ------------------------------------------------------------------ the top bar
+
+/** The top bar's one sentence, as values: "{party} wants {demand} guests a day by day {deadline}. Guests today {guests}." */
+export interface TopBar {
+  readonly round: number
+  readonly partyId: PartyId
+  readonly demand: number
+  /** Guests a day the park draws now. */
+  readonly guests: number
+  /** Guests counted toward the demand: 0 while a section of the Act is breached. */
+  readonly counted: number
+  readonly day: number
+  readonly deadline: number
+  readonly daysLeft: number
+  /** The deadline was missed once and the bridge is running (04 5). */
+  readonly bridged: boolean
+  readonly cashM: number
+  /** Sections in force the park breaches; s.7's text is the owner's sentence (SECTIONS.s7.text). */
+  readonly breaches: readonly SectionId[]
+  /** The one need the advisor names. */
+  readonly need: Need
+  readonly over: boolean
+}
+
+export function topBar(park: FbPark): TopBar {
+  const r = reading(park)
+  const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
+  return {
+    round: park.round,
+    partyId: round.partyId,
+    demand: round.guests,
+    guests: r.guests,
+    counted: r.counted,
+    day: park.day,
+    deadline: park.deadline,
+    daysLeft: Math.max(0, park.deadline - park.day),
+    bridged: park.bridged,
+    cashM: park.cashM,
+    breaches: r.breaches,
+    need: advise(park),
+    over: park.over,
+  }
+}
+
+/** Sections in force by the round: what the screen's copy of the Act lists. */
+export const sectionsInForce = (park: FbPark): SectionId[] =>
+  (Object.keys(SECTIONS) as SectionId[]).filter((s) => park.round >= SECTIONS[s].round)
+
+// ------------------------------------------------------------------ the values the screen's tables must cover
+
+export const LACKS: readonly Exclude<Lack, null>[] = ['path', 'bowl', 'eye']
+export const NEED_KINDS: readonly Need['kind'][] = ['section', 'bowl', 'animal', 'no-room', 'eye', 'open']
+export { REFUSAL_CODES }
+export type { Refusal, Need, Lack }

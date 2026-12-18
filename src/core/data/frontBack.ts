@@ -45,15 +45,6 @@ export const FB_SPECIES: Readonly<Record<SpeciesId, FbSpecies>> = {
   tyrannosaurus: { side: 5, priceM: 30, crowd: 420, menace: 0.05, reach: 6, large: true, tags: ['cretaceous', 'large', 'hunter'], round: 4 },
 }
 
-export const TAG_NAMES: Readonly<Record<Tag, string>> = {
-  jurassic: 'Jurassic',
-  cretaceous: 'Cretaceous',
-  large: 'Giants',
-  small: 'Small fry',
-  hunter: 'Hunters',
-  grazer: 'Grazers',
-}
-
 export type FenceKind = 'wire' | 'electric' | 'moat'
 export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; risk: number; view: number }>> = {
   /** [draft E] prices and risk; the moat's view cut ("a moat costs appeal") [draft E]. */
@@ -66,6 +57,8 @@ export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; risk: number
 export const STAR_SHARE = [0, 0.4, 0.7, 1] as const
 /** 04 3.7: 100, 50 or 25 percent for the first, second and later pen of a species. [04] */
 export const NOVELTY = [1, 0.5, 0.25] as const
+/** 04 3.4: a scene is this many species sharing a tag, their spots within STARS.sceneCells of each other (rules.ts scenesOf looks for the two mates). [04] */
+export const SCENE_SPECIES = 3
 /** 04 3.7: a quarter more for each scene the pen is in. [04] */
 export const SCENE_BONUS = 0.25
 

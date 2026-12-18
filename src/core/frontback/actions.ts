@@ -25,7 +25,7 @@ export type Action =
   | { readonly type: 'certify'; readonly id: number; readonly weapons: number }
   | { readonly type: 'rename'; readonly id: number; readonly name: string }
 
-/** Why a click is refused. Every refusal carries one; screen.ts words it. */
+/** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
   | { readonly code: 'not-yet'; readonly round: number }
   | { readonly code: 'off-site' }
@@ -45,6 +45,14 @@ export type Refusal =
   | { readonly code: 'same' }
   | { readonly code: 'name' }
   | { readonly code: 'over' }
+
+/** Every refusal code, for the screen's test that its table has an entry for each (R118 (1)). */
+const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
+  'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
+  'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
+  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true,
+}
+export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
 export type Outcome =
   | { readonly ok: true; readonly park: FbPark; readonly priceM: number; readonly laid: Laid }
@@ -156,8 +164,15 @@ function standBuilding(draft: Draft, base: FbPark, b: FbBuilding, ignore: number
   return { priceM: lane.priceM, laid: { path: [], lane: lane.cells } }
 }
 
-/** The name the next animal gets until the player changes it. */
-export const defaultName = (id: number): string => ANIMAL_NAMES[id % ANIMAL_NAMES.length]!
+/** The name the next animal gets until the player changes it: the first of the list, from its id on, that no standing pen wears. */
+export function defaultName(park: FbPark): string {
+  const worn = new Set(park.pens.map((p) => p.name))
+  for (let i = 0; i < ANIMAL_NAMES.length; i++) {
+    const name = ANIMAL_NAMES[(park.nextId + i) % ANIMAL_NAMES.length]!
+    if (!worn.has(name)) return name
+  }
+  return ANIMAL_NAMES[park.nextId % ANIMAL_NAMES.length]!
+}
 
 /** The park with one pen or building taken up and what only it used pruned: what a move starts from. */
 const lifts = new WeakMap<FbPark, Map<number, FbPark>>()
@@ -185,7 +200,7 @@ export function act(park: FbPark, action: Action): Outcome {
       const sp = FB_SPECIES[action.species]
       if (sp.round > park.round) return refuse({ code: 'not-yet', round: sp.round })
       const draft = draftOf(park)
-      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park.nextId) }
+      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park) }
       const stood = standPen(draft, park, pen, -1)
       if ('code' in stood) return refuse(stood)
       draft.pens.push(pen)

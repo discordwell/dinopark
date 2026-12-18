@@ -6,16 +6,16 @@
  * so they never see more than a person holding the part would.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { FB_SPECIES, TAG_NAMES, type Tag } from '../data/frontBack.ts'
+import { FB_SPECIES, SCENE_SPECIES, type Tag } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from './actions.ts'
 import { endsOf, penEnds, sideOf, type FbPark } from './park.ts'
 import { STAR_ROUND, readPark, sceneCount, type ParkReading } from './rules.ts'
 
+/** Gold lines: one scene the spot would count toward, as "have of need" for the screen to word ("Hunters 2 of 3"). */
 export interface SceneProgress {
   readonly tag: Tag
-  /** "Hunters 2 of 3". */
-  readonly label: string
   readonly have: number
+  readonly need: number
 }
 
 export type Preview =
@@ -61,7 +61,7 @@ export function preview(park: FbPark, action: Action): Preview {
     const front = penEnds(pen.pen).front
     for (const tag of FB_SPECIES[pen.pen.species].tags) {
       const have = sceneCount(out.park, front, tag)
-      scenes.push({ tag, have, label: `${TAG_NAMES[tag]} ${Math.min(have, 3)} of 3` })
+      scenes.push({ tag, have: Math.min(have, SCENE_SPECIES), need: SCENE_SPECIES })
     }
   }
   return {
