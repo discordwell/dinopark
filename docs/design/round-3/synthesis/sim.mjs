@@ -34,7 +34,7 @@ const RULE = {
   armoury: { shells: 3, carry: 1 }, // 10
   orderSlack: 0.1, // 05 section 8: the careful park may cost up to one man in ten nights more
   gapMost: 2, // 05 section 8: the first-timer's cost on the six-round parks spans at most this much (half a lost night)
-  band: { walk: [1500, 2100], gap: 30, gapMost: 45, metresPerRaptor: 40, pull: 0.5, roundsPerRaptor: 1.6, jobs: [5, 7], minRounds: 14, packMost: 2, sirenWakes: Infinity }, // 12; sirenWakes rule 11's
+  band: { walk: [1500, 2100], gap: 30, gapMost: 45, metresPerRaptor: 40, pull: 0.3, roundsPerRaptor: 1.6, jobs: [5, 7], minRounds: 14, packMost: 2, sirenWakes: 2 }, // 12; sirenWakes rule 11's (core round seven: pull and sirenWakes, 05 section 9 items 13 and 15)
 }
 const ROSTER = 6 // the detail's six (src/core/data/risk.ts ROSTER)
 const CELL = 24

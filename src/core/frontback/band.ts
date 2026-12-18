@@ -1,7 +1,7 @@
 /**
  * 05 rule 12, the band, as a pure function over the park at the cut (05 section 11 step 2; the
  * night's generator calls it at step 6). "Jobs: the place nearest the door, then each farthest from
- * those chosen, until the walk is long enough. Raptors: the park's own loose hunters moved halfway to
+ * those chosen, until the walk is long enough. Raptors: the park's own loose hunters moved part of the way (R134) to
  * a middle set by the walk; a guard at each job but the first; one beside every stretch of a likely
  * walk, spaced wider until the count fits; two to a pack at most; over the count, the park's packs
  * farthest from the walk sleep all night, and then the walk's raptors farthest from it are not placed
@@ -280,7 +280,7 @@ export function bandOf(site: BandSite, seed: number, held: Pick<Held05, 'bandOnl
     const spots = near(j.node, 1).filter((x) => free(x) && !quiet(x) && x !== j.node).sort((a, b) => lit(a) - lit(b) || R() - 0.5)
     if (spots.length && !packs.some((p) => p.kind !== 'door' && cheb(p.node, j.node) <= 1)) { addPack(spots[0]!, 2, 'guard'); packs[packs.length - 1]!.job = j.id }
   }
-  // The amount: the park's own loose raptors, pulled half the way to the middle.
+  // The amount: the park's own loose raptors, pulled part of the way to the middle (BAND_05.pull, R134).
   const tourCells = new Set(chosen.cells)
   for (const p of packs) if (p.kind === 'guard') p.size = 1
   const ownAll = packs.filter((p) => p.kind === 'own')

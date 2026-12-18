@@ -340,8 +340,11 @@ export const BAND_05 = {
   jobsLeft: 2,
   /** The middle: one raptor per this many metres of the walk. [guess] */
   metresPerRaptor: 40,
-  /** The pull: the share of the way from the park's own raptors to the middle. [guess] */
-  pull: 0.5,
+  /**
+   * The pull: the share of the way from the park's own raptors to the middle. [tuned, core round seven: R134
+   * lets it be 0.3 to 0.5; 0.3 loses the fewest parks more than one first night in five, 05 section 9 item 13]
+   */
+  pull: 0.3,
   /** Pacing: a raptor beside every this many seconds of a likely walk, widening by `gapStep` to `gapMost`. [sim] */
   gapS: 30,
   gapStep: 5,
@@ -359,8 +362,11 @@ export const BAND_05 = {
   rifleStart: 6,
   /** The rifle holds this many, and no rack gives more (05 section 9 item 14). [guess], from A */
   rifleHolds: 12,
-  /** Rule 11: the siren wakes this many sleeping packs near the way home at most, the nearest the way first (05 section 9 item 15). */
-  sirenWakes: Infinity as number,
+  /**
+   * Rule 11: the siren wakes this many sleeping packs near the way home at most, the nearest the way first.
+   * [tuned, core round seven: every pack within earshot before; 05 section 9 item 15]
+   */
+  sirenWakes: 2,
   /** A rack stands at a station this many cells or more from the door (the larger axis). [guess] */
   rackFromDoorCells: 4,
   /** An armoury's rack holds this many shares. [guess] */

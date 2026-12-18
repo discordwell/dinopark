@@ -30,7 +30,7 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     }
   })
 
-  it("serves the park's own loose raptors pulled half the way to one per 40 m of the walk", () => {
+  it("serves the park's own loose raptors pulled part of the way (R134) to one per 40 m of the walk", () => {
     const b = bandOf(site, 1)
     expect(b.middle).toBe(Math.round(b.tourM / BAND_05.metresPerRaptor))
     const want = Math.round(b.own + BAND_05.pull * (b.middle - b.own))
