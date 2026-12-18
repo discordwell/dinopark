@@ -176,35 +176,30 @@ describe('the night animals', () => {
   })
 
   // Round three, step 2 (strangers C and D: "raptor packs were never seen alive before they hit"): the
-  // striker waited 8 to 12 m off in the dark, eyes only. Out of any pool, the body under the eyes is a pale shape.
-  it('draws an animal whose eyes are on you a pale shape at the edge of the light, and gives its own colours back in a pool, close in or calm', () => {
+  // striker waited 8 to 12 m off in the dark, eyes only. The body under the eyes is outlined; its own colours stay.
+  it('outlines an animal whose eyes are on you at the edge of the light, keeping its own colours, and not close in or calm', () => {
     const actors = createActors()
-    const colours = (a: AssetInstance) => {
-      const out = new Set<number>()
-      a.root.traverse((o) => {
-        const m = (o as Mesh).material as MeshBasicMaterial | undefined
-        if ((o as Mesh).isMesh && m && !Array.isArray(m)) out.add(m.color?.getHex() ?? -1)
-      })
+    const hulls = (a: AssetInstance) => {
+      const out: boolean[] = []
+      a.root.traverse((o) => o.name === 'hunter-edge' && out.push(o.visible))
       return out
     }
     const raptor = animal('actor:3', 'animal.velociraptor', 0, 10, Math.PI, 'attack')
-    const hunting = (lamps: FirstPersonView['lamps'] = []) => actors.begin({ ...view([{ key: 'actor:3', kind: 'marked' }]), lamps })
-    hunting()
+    actors.begin(view([{ key: 'actor:3', kind: 'marked' }]))
     const a = place(actors, raptor)
-    expect(colours(a)).toEqual(new Set([HUNTER_EDGE.colour]))
-    // A post's pool over it: its own colours.
-    hunting([{ key: 'lamp:1', at: { x: 2, y: 4, z: 10 }, colour: 0xffffff, on: true }])
-    actors.placed(raptor, a)
-    expect(colours(a).has(HUNTER_EDGE.colour)).toBe(false)
-    // In the eye's own light, and calm, too.
-    hunting()
+    const parts: Mesh[] = []
+    a.root.traverse((o) => (o as Mesh).isMesh && o.name !== 'hunter-edge' && parts.push(o as Mesh))
+    expect(hulls(a)).toHaveLength(parts.length)
+    expect(hulls(a).every(Boolean)).toBe(true)
+    for (const part of parts) expect(((part.material as MeshBasicMaterial).color?.getHex?.() ?? 0) === HUNTER_EDGE.colour).toBe(false)
+    // In the eye's own light, and calm: no outline.
     a.root.position.set(0, 0, 4)
     actors.placed({ ...raptor, at: { x: 0, y: 0, z: 4 } }, a)
-    expect(colours(a).has(HUNTER_EDGE.colour)).toBe(false)
+    expect(hulls(a).some(Boolean)).toBe(false)
     a.root.position.set(0, 0, 10)
     actors.begin(view([]))
     actors.placed(raptor, a)
-    expect(colours(a).has(HUNTER_EDGE.colour)).toBe(false)
+    expect(hulls(a).some(Boolean)).toBe(false)
   })
 
   it('leaves spoor once at a clear broken side bay of each loose pen, never on the gate\'s edge, and lets a pushed-out grille take its bay', () => {

@@ -189,9 +189,8 @@ function strikerIn(state: BreachAct, key: string): { body: boolean; eyes: boolea
   if (!e) return { body: false, eyes: false, cone: false, turned: false, trace: '-' }
   const lit = poolsOf(view)
   const marked = view.glints.some((g) => g.key === key && g.kind === 'marked')
-  const lamps = view.lamps.filter((l) => l.on)
-  const edge = (j: Judged) =>
-    edgeOn && marked && j.verdict === 'dark' && j.metres >= HUNTER_EDGE.fromMetres && !lamps.some((l) => Math.hypot(l.at.x - e.at.x, l.at.z - e.at.z) < HUNTER_EDGE.unlitMetres)
+  // HUNTER_EDGE outlines a dark one whose eyes are on you; a lit one is seen anyway.
+  const edge = (j: Judged) => edgeOn && marked && j.verdict === 'dark' && j.metres >= HUNTER_EDGE.fromMetres
   const bodyIn = (eye: Eye) => {
     const j = judge(eye, e, lit, new Set())
     const shape = j.verdict === 'far' && j.metres <= FAR_SHAPES.toMetres && (j.band ?? 0) >= SEEN_PIXELS

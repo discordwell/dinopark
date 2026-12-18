@@ -11,7 +11,7 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { MeshBasicMaterial, type Material, type Mesh } from 'three'
+import { BackSide, Mesh as ThreeMesh, MeshBasicMaterial, type Material, type Mesh } from 'three'
 import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -42,7 +42,6 @@ export interface Actors {
 /** `pens`: the level's, for the dome's monitor. */
 export function createActors(pens: SceneryView['animals'] = []): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
-  let lamps: readonly Vec3[] = []
   let you = { x: 0, z: 0 }
   let eye = { x: 0, y: 0, z: 0 }
   const shapes = farShapes()
@@ -64,7 +63,6 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
     begin(view) {
       bare = (globalThis as { __fpBare?: 'eyes' | 'animals' }).__fpBare
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
-      lamps = view.lamps.filter((l) => l.on).map((l) => l.at)
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
       pairs = []
@@ -122,7 +120,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
       }
       const kind = looking.get(e.key)
-      shapes.place(e, instance, eye, kind === 'marked' && e.clip !== 'death' && !lamps.some((l) => Math.hypot(l.x - e.at.x, l.z - e.at.z) < HUNTER_EDGE.unlitMetres))
+      shapes.place(e, instance, eye, kind === 'marked' && e.clip !== 'death')
       if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
     pairs: () => (bare ? [] : pairs),
@@ -134,16 +132,33 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
  * R102, lane/actors round two (FAR_SHAPES): an animal past the fog's first metres is a flat dark shape
  * against the fog's lit band, and one past `depthMetres` is scaled about the eye to stand there on its
  * own line of sight, so it covers in the frame just what it would where it stands and the far plane
- * no longer swallows it. Round three (HUNTER_EDGE): nearer, one `hunting` you out of any pool is a
- * paler flat shape under its eyes. Its own materials come back when it comes in or into the light.
+ * no longer swallows it. Its own materials come back when it comes in. Round three (HUNTER_EDGE): nearer,
+ * one `hunting` you is outlined by a pale hull behind each of its parts.
  */
 export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, hunting?: boolean): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
-  const edge = new WeakMap<AssetInstance, MeshBasicMaterial>()
+  // HUNTER_EDGE: each part's pale hull, drawn behind it and a little larger, so a lit body keeps its own colours and a dark one is outlined.
+  const hulls = new WeakMap<AssetInstance, Mesh[]>()
+  const rim = new MeshBasicMaterial({ color: HUNTER_EDGE.colour, side: BackSide })
+  const rims = (instance: AssetInstance, on: boolean): void => {
+    let made = hulls.get(instance)
+    if (!made && !on) return
+    if (!made) {
+      made = meshes(instance).map((mesh) => {
+        const hull = new ThreeMesh(mesh.geometry, rim)
+        hull.name = 'hunter-edge'
+        hull.scale.setScalar(HUNTER_EDGE.hull)
+        mesh.add(hull)
+        return hull
+      })
+      hulls.set(instance, made)
+    }
+    for (const hull of made) hull.visible = on
+  }
   const meshes = (instance: AssetInstance): Mesh[] => {
     const out: Mesh[] = []
-    instance.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
+    instance.root.traverse((o) => (o as Mesh).isMesh && o.name !== 'hunter-edge' && out.push(o as Mesh))
     return out
   }
   return {
@@ -154,15 +169,7 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
       // stands out of the band, and the more so crossing a lit pool.
       const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres
-      if (!far && hunting && metres >= HUNTER_EDGE.fromMetres) {
-        let material = edge.get(instance)
-        if (!material) edge.set(instance, (material = new MeshBasicMaterial({ color: HUNTER_EDGE.colour })))
-        for (const mesh of meshes(instance)) {
-          if (!own.has(mesh)) own.set(mesh, mesh.material)
-          mesh.material = material
-        }
-        return
-      }
+      rims(instance, !far && hunting && metres >= HUNTER_EDGE.fromMetres)
       if (!far) {
         for (const mesh of meshes(instance)) {
           const was = own.get(mesh)
