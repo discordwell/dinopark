@@ -50,6 +50,8 @@ export interface RoundRecord {
   /** Met by its first deadline (no bridge). */
   readonly firstDeadline: boolean
   readonly met: boolean
+  /** It went to the bridge before it was decided. */
+  readonly bridged: boolean
   readonly day: number
   readonly guests: number
 }

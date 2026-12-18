@@ -7,8 +7,8 @@ import { FB_SPECIES, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action } from './actions.ts'
 import { runDay, type DayReport } from './day.ts'
 import { reading } from './hand.ts'
-import { newFbPark, type FbPark } from './park.ts'
-import { PLAYER, fitsAnywhere, newMemo, sensibleClick, unlockedSpecies, type PlayerName } from './players.ts'
+import { TURNS, W, newFbPark, xOf, type FbPark } from './park.ts'
+import { PLAYER, PLAYERS, fitsAnywhere, newMemo, sensibleClick, unlockedSpecies, type PlayerName } from './players.ts'
 
 /** Clicks one build phase may take before the day is opened anyway. */
 const MAX_CLICKS_PER_PHASE = 40
@@ -44,16 +44,26 @@ export interface GameLog {
   readonly refused: number
 }
 
-/**
- * One game. With `stopAtRound`, it stops when that round (0 is Seed) opens, before its first click,
- * and the log's park is the park then: the cut after two rounds is `stopAtRound: 2`.
- */
+export interface PlayOptions {
+  /** Stop when this round (0 is Seed) opens, before its first click: the log's park is the park then. */
+  readonly stopAtRound?: number
+  /**
+   * The share of placing clicks a person slips on (FB_PLAYERS.peopleSlipShare is the measured
+   * guess): the same part turned another way or one cell off, wherever the rules take it. Seeded by
+   * the map seed, the player and the click, so a game with slips is as repeatable as one without.
+   */
+  readonly slipShare?: number
+}
+
+/** One game; the scripted players never slip unless `options.slipShare` says so. */
 export function playGame(
   seed: number,
   player: PlayerName,
   onClick?: (park: FbPark, action: Action, after: FbPark) => void,
-  stopAtRound?: number,
+  options: PlayOptions = {},
 ): GameLog {
+  const { stopAtRound, slipShare = 0 } = options
+  const roll = seeded(seed * 7919 + PLAYERS.indexOf(player) * 104729 + 1)
   let park = newFbPark(seed)
   const memo = newMemo()
   const phases: PhaseLog[] = []
@@ -65,8 +75,9 @@ export function playGame(
     if (stopAtRound !== undefined && park.round >= stopAtRound) break
     let n = 0
     for (; n < MAX_CLICKS_PER_PHASE; n++) {
-      const action = decide(park, memo)
-      if (!action) break
+      const chosen = decide(park, memo)
+      if (!chosen) break
+      const action = slipShare > 0 && roll() < slipShare ? slipOf(park, chosen, roll) : chosen
       const out = act(park, action)
       if (!out.ok) { refused++; break }
       onClick?.(park, action, out.park)
@@ -88,4 +99,36 @@ export function playGame(
 }
 
 /** The park when round `round` opens, before its first click (0 is Seed; 6 or more, the park at the end). */
-export const parkAtRound = (seed: number, player: PlayerName, round: number): FbPark => playGame(seed, player, undefined, round).park
+export const parkAtRound = (seed: number, player: PlayerName, round: number): FbPark => playGame(seed, player, undefined, { stopAtRound: round }).park
+
+/** A small seeded generator (mulberry32): the same seed gives the same slips on every machine. */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * A person's slip on a placing click: the part turned one of the other three ways, or set down one
+ * cell off, the first of those in a random order that the rules take. Other clicks, and a placing
+ * click no slip of which the rules take, go as chosen.
+ */
+function slipOf(park: FbPark, action: Action, roll: () => number): Action {
+  if (action.type !== 'pen' && action.type !== 'building' && action.type !== 'move') return action
+  const turns = TURNS.filter((t) => t !== action.turn).map((turn) => ({ ...action, turn }))
+  const x = xOf(action.corner)
+  const nudged = [-1, 1, -W, W]
+    .filter((d) => !(d === -1 && x === 0) && !(d === 1 && x === W - 1))
+    .map((d) => ({ ...action, corner: action.corner + d }))
+  const options: Action[] = [...turns, ...nudged]
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(roll() * (i + 1))
+    ;[options[i], options[j]] = [options[j]!, options[i]!]
+  }
+  return options.find((a) => act(park, a).ok) ?? action
+}

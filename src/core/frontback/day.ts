@@ -2,7 +2,7 @@
  * A day of the builder's new core: breakouts and their bills (04 3.10), the gate's takings, upkeep,
  * and the round's demand checked at the day's end, with the bridge on a missed deadline (04 5).
  */
-import { ARMOURY, BRIDGE, BUILDING_SIDE, DAY, FB_BUILDING, FB_FENCE, FB_SPECIES, ROUNDS, STARS } from '../data/frontBack.ts'
+import { ARMOURY, BRIDGE, BUILDING_SIDE, DAY, FB_BUILDING, FB_FENCE, FB_SPECIES, NEAR_MISS, ROUNDS, STARS } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng } from '../rng.ts'
 import { buildingsOf, doorOf, draftOf, sideOf, squareGap, type FbBuilding, type FbPark, type FbPen } from './park.ts'
@@ -144,10 +144,18 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   const met = reading.counted >= target.guests
   let verdict: DayReport['verdict'] = 'running'
   let next: FbPark = draft
-  if (met || day >= park.deadline) {
+  // A near miss on the first deadline is met a day late for a fee (NEAR_MISS; off while its share is 0).
+  const near = !met && !park.bridged && day >= park.deadline && reading.breaches.length === 0 && reading.counted >= target.guests * (1 - NEAR_MISS.share) && NEAR_MISS.share > 0
+  if (near) {
+    verdict = 'met' // a day late: the record says it was not the first deadline
+    draft.cashM -= NEAR_MISS.feeM
+    draft.day = day + 1
+    draft.record.push({ round: park.round, firstDeadline: false, met: true, bridged: false, day: day + 1, guests: reading.counted })
+    next = openNextRound(draft, park.grantShare)
+  } else if (met || day >= park.deadline) {
     if (met || park.bridged) {
       verdict = met ? 'met' : 'missed'
-      draft.record.push({ round: park.round, firstDeadline: met && !park.bridged, met, day, guests: reading.counted })
+      draft.record.push({ round: park.round, firstDeadline: met && !park.bridged, met, bridged: park.bridged, day, guests: reading.counted })
       next = openNextRound(draft, met ? park.grantShare : BRIDGE.secondMissGrantShare)
     } else {
       verdict = 'bridge'

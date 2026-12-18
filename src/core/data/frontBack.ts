@@ -195,6 +195,14 @@ export const BRIDGE = {
   columns: 2,
 } as const
 
+/**
+ * A near miss (core lane's proposal (b), round two, for the coordinator to rule): a round whose
+ * counted guests fall short of the demand by less than `share` of it on its deadline is met a day
+ * late for `feeM`, where a miss of any size is otherwise a bridge. `share` 0 is the rule off: 04 as
+ * ruled. [guess]
+ */
+export const NEAR_MISS = { share: 0, feeM: 3 } as const
+
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
 export const START = {
   visitorCenterColumn: 4,
@@ -228,4 +236,11 @@ export const FB_PLAYERS = {
   carefulReserveM: 4,
   /** What the optimiser and the careful player count a cell of ground as worth, $M. [guess] */
   landM: 0.5,
+  /**
+   * The share of placing clicks a person slips on (a turn or one cell wrong), for the cliff measured
+   * on players that err as people do (tools/core-table.ts --slips people). Not measured on people:
+   * one placing click in ten, as the strangers' notes on the old builder had about one placement in
+   * eight or ten moved or sold soon after. [guess]
+   */
+  peopleSlipShare: 0.1,
 } as const
