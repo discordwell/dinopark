@@ -6,6 +6,7 @@
 import type { DayReport } from '../../contract/operations.ts'
 import { cellX, cellY } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { money } from './panels.ts'
 import type { GroundLabel } from './topDownScene.ts'
 
 /** The label kinds that are names, shown only close in. */
@@ -19,6 +20,7 @@ export function labelsShown(labels: readonly GroundLabel[], afar: boolean): read
 export function dayLabel(r: DayReport | null): GroundLabel[] {
   if (!r) return []
   const n = Math.round(r.moved.value)
-  const value = r.moved.unit === 'percent' ? `${n}%` : r.moved.unit === 'seconds' ? `${n}` : `$${n.toLocaleString('en-US')}`
+  // Millions as the bars write money ($15.2M): "$15 of the year's takings" read as fifteen dollars.
+  const value = r.moved.unit === 'percent' ? `${n}%` : r.moved.unit === 'seconds' ? `${n}` : money(r.moved.value)
   return [{ x: (cellX(r.cell) + 0.5) * CELL_WORLD_METRES, z: (cellY(r.cell) + 0.5) * CELL_WORLD_METRES, text: `${value} ${r.moved.label}`, kind: r.kind === 'hurt' ? 'alarm' : 'day' }]
 }
