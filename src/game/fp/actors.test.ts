@@ -64,6 +64,9 @@ describe('the night animals', () => {
     expect(far.root.position.distanceTo(new Vector3(0, 0, 20))).toBeLessThan(1e-9)
     const away = place(actors, animal('actor:2', 'animal.dilophosaurus', 0, 3, 0, 'warn'))
     expect(away.root.position.distanceTo(new Vector3(0, 0, 3))).toBeLessThan(1e-9)
+    // Found playing (seed 2 careful, r8-p-c14): a leaper a member shot lay dead at 1.2 m, facing you, the eye inside its head.
+    const shot = place(actors, { ...animal('actor:3', 'animal.dilophosaurus', 0, 1.2, Math.PI, 'death'), clipTime: 0 })
+    expect(shot.root.position.z).toBeGreaterThan(1.2 + 2.5)
   })
 
   it('stages the bite on the mark at scale 1, its large one taking the small one, lit by the one post', () => {
@@ -108,9 +111,10 @@ describe('the night animals', () => {
     expect(Math.hypot(early.x, early.z)).toBeGreaterThan(3.5)
     const contact = stage(0.32)
     expect(Math.hypot(contact.x, contact.z - 3.5)).toBeLessThan(2.2)
-    // After the kit's strike it lies where the rules put it.
+    // After the kit's strike it lies on its own line from you, drawn back off the lens.
     const after = stage(1)
-    expect(after.z).toBeCloseTo(1.2)
+    expect(after.x).toBeCloseTo(0)
+    expect(after.z).toBeGreaterThan(2)
   })
 })
 

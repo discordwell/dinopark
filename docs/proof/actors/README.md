@@ -55,3 +55,37 @@ Where the game falls short of the photograph:
   small" rather than as a compy. The lamp's glass is above the frame, so only its banner shows.
 - "PRESS E TO PICK UP THE MAP" is printed under the look from the start of the map beat. The
   photograph has no words.
+
+## Step 3: the detail
+
+The same night as step 1, played on from there. The third of the dilophosaurs' blows is lethal.
+
+- [10, the hit](10-hit-game.png) ([beside `detail-after-2`](10-hit-beside-packet.png)). The guard
+  has stepped 3.5 m out in front of you. He has turned his back on you and taken the leaper on the
+  shoulder (`stageHit`, with the attacker the view names in `FirstPersonView.intercept`). The row
+  over the six faces reads YOUR DETAIL 3/6 ALIVE: three crosses (dead and culled), no .45 fade.
+- [11, a second later](11-after-hit-game.png) ([beside `detail-after-5`](11-after-beside-packet.png)).
+  The fallen guard has gone. The rules keep neither where he fell nor which way he lay, so once the
+  1.6 s hit window ends the view has nothing to draw him from. Gameplay has been asked for those
+  fields (`asks/gameplay.md`). Until they land, only the first break's step-in stays on the ground
+  (R77's `fallOn`).
+
+Also found playing: a leaper that a member shoots lands dead 1.2 m from you, facing you, and the eye
+was inside its head (`.audit` frames, kept as [03](03-hit-before-stagehit-game.png)'s neighbour).
+A dead animal facing you is now drawn back from the lens by `approachFace`, as one that warns you
+is. There is a regression test in `src/game/fp/actors.test.ts`.
+
+## Step 4: the first frame and the claw
+
+Seed 1, thrill park, from the IPO card.
+
+- [12, the first frame](12-first-frame-game.png) ([beside `dome-after-0`](12-first-frame-beside-packet.png)).
+  The dome's monitor charts this level's pens (`breachChart`): the escaped ones are red, the arrow
+  breaks out through the headline's pen, and BREACH shows on the right. The guard faces you with a
+  hand up (`stageGrab`, `panic`).
+- [13, the claw](13-claw-game.png) and [14, the grab](14-grab-game.png)
+  ([beside `dome-after-3`](14-grab-beside-packet.png)). The three hooks close round his uniform at
+  half sweep and lift him with the wrist.
+
+Where the game falls short: at the grab the faces row already shows three crosses (two culled
+before the night, and the man in the claw), so the first loss a stranger sees reads as three.

@@ -18,8 +18,12 @@ import { EYES } from '../../core/data/look.ts'
 
 type Species = keyof typeof EYES.assets
 
-/** Clips in which an animal facing you is warning you or coming for you. */
-const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run'])
+/**
+ * Clips in which an animal facing you is warning you or coming for you, or has just been killed on
+ * you: a leaper a member shoots lands dead at the rules' reach, and drawn there the eye was inside its
+ * head (found playing, lane/actors round one).
+ */
+const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run', 'death'])
 
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
