@@ -19,7 +19,14 @@ interface Summary {
   missed: number
   phases: number
   stuck: number
+  idle: number
   noFit: number
+  poor: number
+  /** Per round: guests counted at the end of its first day, and the best day before its deadline. */
+  firstDay: number[]
+  /** Per round: build phases, and of them stuck. */
+  roundPhases: number[]
+  roundStuck: number[]
   pens: number
   threeStar: number
   guests: number
@@ -54,7 +61,12 @@ function summarise(seed: number, player: PlayerName): Summary {
     missed: firstDeadline.filter((x) => !x).length,
     phases: g.phases.length,
     stuck: g.phases.filter((p) => p.stuck).length,
+    idle: g.phases.filter((p) => p.idle).length,
     noFit: g.phases.filter((p) => p.noFit).length,
+    poor: g.phases.filter((p) => p.poor).length,
+    firstDay: ROUNDS.map((_, i) => g.phases.find((p) => p.round === i)?.counted ?? 0),
+    roundPhases: ROUNDS.map((_, i) => g.phases.filter((p) => p.round === i).length),
+    roundStuck: ROUNDS.map((_, i) => g.phases.filter((p) => p.round === i && p.stuck).length),
     pens: r.pens.length,
     threeStar: r.pens.filter((p) => p.stars === 3).length,
     guests: r.guests,
@@ -108,8 +120,16 @@ if (process.argv.includes('--worker')) {
   ROUNDS.forEach((r, i) => row(`first deadline met: ${r.name}`, (xs) => pct(xs.filter((x) => x.firstDeadline[i]).length, xs.length)))
   row('first deadlines met, all rounds', (xs) => pct(xs.reduce((n, x) => n + x.firstDeadline.filter(Boolean).length, 0), xs.length * ROUNDS.length))
   row('rounds missed a game (no first deadline)', (xs) => mean(xs.map((x) => x.missed)).toFixed(2))
-  row('build phases stuck (demand unmet, no click)', (xs) => pct(xs.reduce((n, x) => n + x.stuck, 0), xs.reduce((n, x) => n + x.phases, 0)))
+  row('phases idle (demand unmet, no click)', (xs) => pct(xs.reduce((n, x) => n + x.idle, 0), xs.reduce((n, x) => n + x.phases, 0)))
+  row('phases stuck: no click would add guests', (xs) => pct(xs.reduce((n, x) => n + x.stuck, 0), xs.reduce((n, x) => n + x.phases, 0)))
   row('  of which no pen fits anywhere', (xs) => pct(xs.reduce((n, x) => n + x.noFit, 0), xs.reduce((n, x) => n + x.phases, 0)))
+  row('  of which no animal within the cash', (xs) => pct(xs.reduce((n, x) => n + x.poor, 0), xs.reduce((n, x) => n + x.phases, 0)))
+  ROUNDS.forEach((r, i) => row(`stuck phases in ${r.name}`, (xs) => `${xs.reduce((n, x) => n + x.roundStuck[i]!, 0)} of ${xs.reduce((n, x) => n + x.roundPhases[i]!, 0)}`))
+  ROUNDS.forEach((r, i) => row(`guests after ${r.name}'s first day (10/50/90)`, (xs) => {
+    const v = xs.map((x) => x.firstDay[i]!).sort((a, b) => a - b)
+    const q = (p: number): number => v[Math.min(v.length - 1, Math.floor(p * v.length))] ?? 0
+    return `${q(0.1)}/${q(0.5)}/${q(0.9)}`
+  }))
   row('pens at three stars, at the end', (xs) => pct(xs.reduce((n, x) => n + x.threeStar, 0), xs.reduce((n, x) => n + x.pens, 0)))
   row('pens at the end (mean)', (xs) => mean(xs.map((x) => x.pens)).toFixed(1))
   row('guests a day at the end (mean)', (xs) => mean(xs.map((x) => x.guests)).toFixed(0))

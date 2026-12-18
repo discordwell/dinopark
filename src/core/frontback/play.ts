@@ -3,12 +3,12 @@
  * phases and days until the IPO round is decided. Deterministic: the same seed and player give the
  * same game on every machine.
  */
-import { ROUNDS } from '../data/frontBack.ts'
+import { FB_SPECIES, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action } from './actions.ts'
 import { runDay, type DayReport } from './day.ts'
 import { reading } from './hand.ts'
 import { newFbPark, type FbPark } from './park.ts'
-import { PLAYER, fitsAnywhere, newMemo, unlockedSpecies, type PlayerName } from './players.ts'
+import { PLAYER, fitsAnywhere, newMemo, sensibleClick, unlockedSpecies, type PlayerName } from './players.ts'
 
 /** Clicks one build phase may take before the day is opened anyway. */
 const MAX_CLICKS_PER_PHASE = 40
@@ -18,9 +18,19 @@ export interface PhaseLog {
   readonly day: number
   readonly clicks: number
   /** The demand was not met and the player made no click. */
+  readonly idle: boolean
+  /**
+   * 04 9: of those, no click the cash can pay would add guests a day, or the Act is breached and
+   * the player found no way to meet it (sensibleClick).
+   */
   readonly stuck: boolean
-  /** Of those: no pen of any species on offer fits anywhere in the open parcels. */
+  /** Of the stuck: no pen of any species on offer fits anywhere in the open parcels. */
   readonly noFit: boolean
+  /** Of the stuck: something fits, but no animal on offer is within the cash. */
+  readonly poor: boolean
+  /** Guests counted at the day's end, and the round's demand. */
+  readonly counted: number
+  readonly demand: number
 }
 
 export interface GameLog {
@@ -55,8 +65,11 @@ export function playGame(seed: number, player: PlayerName, onClick?: (park: FbPa
     }
     const r = reading(park)
     const unmet = r.counted < ROUNDS[park.round]!.guests
-    const stuck = unmet && n === 0
-    phases.push({ round: park.round, day: park.day + 1, clicks: n, stuck, noFit: stuck && !unlockedSpecies(park).some((s) => fitsAnywhere(park, s)) })
+    const idle = unmet && n === 0
+    const stuck = idle && sensibleClick(park) === null
+    const noFit = stuck && !unlockedSpecies(park).some((s) => fitsAnywhere(park, s))
+    const poor = stuck && !noFit && !unlockedSpecies(park).some((s) => FB_SPECIES[s].priceM + 1 <= park.cashM)
+    phases.push({ round: park.round, day: park.day + 1, clicks: n, idle, stuck, noFit, poor, counted: r.counted, demand: ROUNDS[park.round]!.guests })
     const ran = runDay(park)
     days.push(ran.report)
     park = ran.park

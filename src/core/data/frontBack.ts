@@ -161,12 +161,12 @@ export interface FbRound {
 }
 
 export const ROUNDS: readonly FbRound[] = [
-  { name: 'Seed', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 30, guests: 160, days: 2, maxX: 11 },
-  { name: 'Series A', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 45, guests: 520, days: 3, maxX: 15 },
-  { name: 'Series B', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 55, guests: 1000, days: 3, maxX: 19 },
-  { name: 'The licence', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 50, guests: 1200, days: 3, maxX: 22 },
-  { name: 'The headline', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 70, guests: 1700, days: 3, maxX: 25 },
-  { name: 'IPO', party: 'The underwriters', adds: 'The largest parcel', grantM: 70, guests: 2300, days: 4, maxX: 29 },
+  { name: 'Seed', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 30, guests: 160, days: 2, maxX: 14 },
+  { name: 'Series A', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 45, guests: 500, days: 3, maxX: 17 },
+  { name: 'Series B', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 55, guests: 950, days: 3, maxX: 20 },
+  { name: 'The licence', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 50, guests: 1100, days: 3, maxX: 23 },
+  { name: 'The headline', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 70, guests: 1400, days: 3, maxX: 26 },
+  { name: 'IPO', party: 'The underwriters', adds: 'The largest parcel', grantM: 70, guests: 1650, days: 4, maxX: 29 },
 ]
 
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
@@ -187,3 +187,17 @@ export const ANIMAL_NAMES: readonly string[] = [
 
 /** Longest name the sign takes. [guess] */
 export const NAME_MAX = 16
+
+/**
+ * The scripted players' own numbers (src/core/frontback/players.ts). Not rules: how each player
+ * judges a click.
+ */
+export const FB_PLAYERS = {
+  /** Past the demand, the optimiser buys only at this many guests a day per $M. [guess] */
+  optimiserMinRatio: 4,
+  carefulMinRatio: 4,
+  /** Past the demand, the careful player keeps this much cash. [guess] */
+  carefulReserveM: 4,
+  /** What the optimiser and the careful player count a cell of ground as worth, $M. [guess] */
+  landM: 0.5,
+} as const

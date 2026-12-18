@@ -58,7 +58,8 @@ export function runDay(park: FbPark): { park: FbPark; report: DayReport } {
     const steps = s < 0 ? DAY.unreachableSteps : s
     breakouts.push({ pen: r.pen.id, steps, billM: Math.min(DAY.billMaxM, DAY.billBaseM + DAY.billPerStepM * steps) })
   }
-  const takingsM = reading.counted * DAY.ticketM
+  // A breach of the Act keeps the round from being met; the gate still takes money (ruling C2).
+  const takingsM = reading.guests * DAY.ticketM
   let upkeepM = 0
   for (const b of park.buildings) upkeepM += FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0)
   draft.cashM += takingsM - upkeepM - breakouts.reduce((n, b) => n + b.billM, 0)
