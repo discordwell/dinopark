@@ -1,0 +1,135 @@
+/**
+ * Unit `level`. 05 rule 12 in the night (05 section 11 step 8): the night's own walk graph read as
+ * core's `BandSite`, so `bandOf` (src/core/frontback/band.ts) places the night's jobs, raptors and
+ * racks on the ground the player walks. It reads the night as `siteOf` reads the cut (core round six,
+ * its seven differences, asks/gameplay.md 2026-12-18T21:25Z): a step costs the cut's seconds at a walk
+ * on firm, meadow or forest ground (6); a refuge, the control room and the shelter are entered only by
+ * their own door (5, 7); a pen is crossed only through its one gate, the keeper's, when its animal is
+ * held (4), and across its fence when it is out (3); ties are the night's roll (1). What the old park
+ * does not carry the night cannot read: no yards, no armouries, and the keeper lane is walked as path.
+ */
+import type { PenId, SiteCell } from '../contract/ids.ts'
+import type { CellKind, LevelAnimal } from '../contract/level.ts'
+import type { PenState, PublicPark } from '../contract/park.ts'
+import { GROUND, PLAYER } from '../core/data/breach.ts'
+import { BAND_05, FB_SPECIES } from '../core/data/frontBack.ts'
+import { SPECIES } from '../core/data/species.ts'
+import type { BandPen, BandSite, StepKind } from '../core/frontback/band.ts'
+import { neighbours, penCells } from '../core/park/footprint.ts'
+import { cellX, cellY } from '../core/ids.ts'
+import type { Door } from './geometry.ts'
+
+export interface NightSiteInput {
+  readonly park: PublicPark
+  readonly grid: readonly CellKind[]
+  /** The night's steps (generate.ts's adjacency): which cells join, before the band's own seconds. */
+  readonly adj: readonly (readonly { readonly to: SiteCell }[])[]
+  readonly doors: { readonly bunker: Door; readonly strongpoint: Door; readonly lab: Door }
+  readonly pens: readonly PenState[]
+  readonly animals: readonly LevelAnimal[]
+  /** Each refuge the night has (the park's stations and those it supplied) and the cell its door opens on. */
+  readonly stations: readonly { readonly cell: SiteCell; readonly door: SiteCell; readonly built: boolean }[]
+  /** The pen's keeper gate (geometry.ts `gateInside`), the pen's back. */
+  readonly gateOf: (pen: PenState) => Door
+  readonly culled: number
+  readonly inRoom: boolean
+}
+
+const cheb = (a: number, b: number): number => Math.max(Math.abs(cellX(a as SiteCell) - cellX(b as SiteCell)), Math.abs(cellY(a as SiteCell) - cellY(b as SiteCell)))
+
+/** The night's graph as the band reads a cut (`siteOf`). */
+export function nightSiteOf(input: NightSiteInput): BandSite {
+  const { park, grid, adj, doors } = input
+  const penAt = new Map<SiteCell, PenId>()
+  for (const pen of input.pens) for (const c of penCells(pen)) penAt.set(c, pen.id)
+  // A refuge, the control room and the shelter: one cell, entered only from its door (core's (5) and (7)).
+  const doorOf = new Map<SiteCell, SiteCell>([
+    ...input.stations.map((s) => [s.cell, s.door] as const),
+    [doors.bunker.inside, doors.bunker.outside],
+    [doors.strongpoint.inside, doors.strongpoint.outside],
+  ])
+  // The pen's front: its deck where guests saw it, else the cell beside it nearest the walk's paving.
+  const decks = new Map<PenId, SiteCell>()
+  for (const v of park.views) if (!decks.has(v.pen) && v.cells[0] !== undefined) decks.set(v.pen, v.cells[0])
+  const frontOf = (pen: PenState): SiteCell => {
+    const deck = decks.get(pen.id)
+    if (deck !== undefined) return deck
+    const own = new Set(penCells(pen))
+    const beside = [...new Set(penCells(pen).flatMap((c) => neighbours(c)))].filter((c) => !own.has(c) && grid[c] !== 'blocked')
+    return beside.sort((a, b) => Number(grid[b] === 'path') - Number(grid[a] === 'path') || a - b)[0] ?? penCells(pen)[0]!
+  }
+  // The cut's ground: firm on the ways, a seen pen's front and a refuge's doorstep; forest outside pens; meadow elsewhere.
+  const firm = new Set<SiteCell>()
+  grid.forEach((k, i) => {
+    if (k === 'path' || k === 'glass') firm.add(i as SiteCell)
+  })
+  for (const d of decks.values()) firm.add(d)
+  for (const room of doorOf.keys()) for (const c of [room, ...neighbours(room)]) firm.add(c)
+  const speed = (c: SiteCell): number => (firm.has(c) ? GROUND.firm : grid[c] === 'forest' && !penAt.has(c) ? GROUND.forest : GROUND.meadow)
+  const half = BAND_05.cellM / 2
+  const seconds = (a: SiteCell, b: SiteCell): number => Math.round((half / (PLAYER.walk * speed(a)) + half / (PLAYER.walk * speed(b))) * 10) / 10
+  const kindOf = (a: SiteCell, b: SiteCell): StepKind => {
+    if (doorOf.has(a) || doorOf.has(b)) return 'door'
+    const pa = penAt.get(a), pb = penAt.get(b)
+    if (pa !== undefined && pa === pb) return 'pen'
+    if (pa !== undefined || pb !== undefined) return grid[a] === 'gate' || grid[b] === 'gate' ? 'gate' : 'fence'
+    return grid[a] === 'path' && grid[b] === 'path' ? 'path' : 'ground'
+  }
+  const ok = (a: SiteCell, b: SiteCell): boolean => {
+    if (cheb(a, b) !== 1) return false // a keeper tunnel is not a step the cut has
+    const da = doorOf.get(a), db = doorOf.get(b)
+    return (da === undefined || da === b) && (db === undefined || db === a)
+  }
+  const nodes: number[] = []
+  const next = new Map<number, (readonly [number, number, StepKind])[]>()
+  grid.forEach((k, i) => {
+    if (k !== 'blocked') {
+      nodes.push(i)
+      next.set(i, [])
+    }
+  })
+  for (const a of nodes) {
+    for (const { to: b } of adj[a] ?? []) {
+      if (!next.has(b) || !ok(a as SiteCell, b)) continue
+      next.get(a)!.push([b, seconds(a as SiteCell, b), kindOf(a as SiteCell, b)])
+    }
+  }
+  const stateOf = (pen: PenState): BandPen['state'] => {
+    const a = input.animals.find((x) => x.pen === pen.id)
+    return a?.state === 'headline' ? 'headline' : a?.state === 'loose' ? 'loose' : 'held'
+  }
+  const lit = new Set<number>()
+  grid.forEach((k, i) => {
+    if (k === 'path' || k === 'glass') lit.add(i)
+  })
+  return {
+    nodes,
+    next,
+    lit,
+    start: doors.bunker.outside,
+    controlRoom: doors.bunker.inside,
+    wayOut: doors.strongpoint.inside,
+    exit: doors.strongpoint.outside,
+    labDoor: doors.lab.outside,
+    pens: input.pens.map((pen) => {
+      const sp = SPECIES[pen.species].breach
+      return {
+        id: pen.id as number,
+        name: SPECIES[pen.species].name,
+        species: pen.species,
+        front: frontOf(pen),
+        back: input.gateOf(pen).outside,
+        state: stateOf(pen),
+        moat: pen.tier === 3,
+        hunter: FB_SPECIES[pen.species].tags.includes('hunter'),
+        large: FB_SPECIES[pen.species].large,
+        packs: sp.role.kind === 'fodder' ? sp.role.packsWhenLoose : 0,
+        strength: sp.strength,
+      }
+    }),
+    yards: [],
+    stations: input.stations.map((s) => ({ node: s.cell, door: s.door, built: s.built, armoury: false })),
+    culled: input.culled,
+    inRoom: input.inRoom,
+  }
+}

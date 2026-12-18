@@ -20,7 +20,7 @@ import { neighbours, penCells } from '../core/park/footprint.ts'
 import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
-import { biteOf, capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
+import { biteOf, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
 import { BITE, OPENING } from '../core/data/opening.ts'
 import { SPECIES_IDS } from '../core/data/species.ts'
 import { buildingDoor, cellCentre, levelNav, spawnOf } from './geometry.ts'
@@ -153,15 +153,6 @@ describe('the level is playable', () => {
       for (const r of level.relays) expect(toured.filter((id) => id === r.id), `${name}: relay ${r.id}`).toHaveLength(1)
       if (moments.every((r) => r.kind === 'exhibit')) expect(level.coverage.share, name).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     })
-  })
-
-  test('R20: over ten, the lowest-thrill moment of an exhibit that keeps another goes first', () => {
-    const m = (pen: number, thrill: number, order: number) => ({ pen: penId(pen), thrill, order })
-    const moments = [m(0, 5, 0), m(1, 1, 1), m(0, 2, 2), m(2, 9, 3), m(0, 2, 4), m(1, 3, 5)]
-    // Pen 1's 1 is lowest, and pen 1 keeps its 3; then pen 0's later 2.
-    expect(capRelays(moments, 4)).toEqual([m(0, 5, 0), m(0, 2, 2), m(2, 9, 3), m(1, 3, 5)])
-    // With one moment left to each exhibit, nothing more goes.
-    expect(capRelays(moments, 2)).toEqual([m(0, 5, 0), m(2, 9, 3), m(1, 3, 5)])
   })
 
   // The referee's section 4 measures walking over open ground (cost 1), so tours cut across the park;
