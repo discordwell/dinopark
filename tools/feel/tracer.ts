@@ -42,10 +42,9 @@ await driveBuild(40 * 60, async (page, url) => {
   await page.clock.install()
   for (const [name, metres, height] of CASES) {
     const placed = armedNight(park, 10, metres === null ? { alone: true } : { alone: true, target: { kind: 'velociraptor', metres } })
-    const pitch = metres === null ? (height * Math.PI) / 180 : Math.atan2(height - PLAYER.eyeHeight, metres)
     // Feeding and not yet aware of you, so it stays where it was put through the seconds the map takes to go down (a
     // hunting one comes on): 05 rule 2's sure first shot then also counts the sight within 2 degrees of its middle.
-    const act: BreachAct = { ...placed, breach: { ...placed.breach, player: { ...placed.breach.player, pitch }, attention: placed.breach.attention.map(() => IGNORING) } }
+    const act: BreachAct = { ...placed, breach: { ...placed.breach, attention: placed.breach.attention.map(() => IGNORING) } }
     await writeFile(join(root, 'dist', 'feel-tracer.json'), JSON.stringify(act))
     await page.goto(url('index.html?state=feel-tracer.json'))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
@@ -59,6 +58,21 @@ await driveBuild(40 * 60, async (page, url) => {
     await page.clock.runFor(3000)
     const locked = await page.evaluate(() => document.pointerLockElement !== null)
     if (!locked) throw new Error('the view did not hold the mouse')
+    // Where the raptor and the eye are now; the hand turns the sight onto it at the height asked (one held look).
+    const aimed = await page.evaluate(({ metres, height, eye }) => {
+      const g = window.__dino!.state().game
+      if (g.act !== 'breach') throw new Error('not the breach')
+      const p = g.breach.player
+      const r = metres === null ? undefined : g.breach.actors[0]
+      const d = r ? Math.hypot(r.at.x - p.at.x, r.at.z - p.at.z) : 0
+      const yaw = r ? Math.atan2(-(r.at.x - p.at.x), -(r.at.z - p.at.z)) : p.yaw
+      const pitch = r ? Math.atan2(height - eye, d) : (height * Math.PI) / 180
+      const turn = Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw))
+      window.__dino!.act({ hold: { yawDelta: turn, pitchDelta: pitch - p.pitch } })
+      return { metres: d, mode: r?.mode ?? null }
+    }, { metres, height, eye: PLAYER.eyeHeight })
+    await page.clock.runFor(4 * FRAME_MS)
+    await page.evaluate(() => void ((window as unknown as { __window?: unknown; __dino: { act(i: unknown): unknown } }).__dino.act({ hold: { yawDelta: 0, pitchDelta: 0 } })))
     await page.evaluate(() => void ((window as unknown as { __heard: unknown[] }).__heard = []))
     const rounds = () => page.evaluate(() => {
       const g = window.__dino!.state().game
@@ -81,6 +95,6 @@ await driveBuild(40 * 60, async (page, url) => {
       const g = window.__dino!.state().game
       return g.act === 'breach' ? g.breach.actors.filter((a) => a.mode === 'dead').length : -1
     })
-    console.log(`${name}: ${before - after} round(s) spent, raptors down ${hit}; sounds ${heard.join(' ') || 'none'}; 6 frames at 60 per game second in ${((Date.now() - wall) / 1000).toFixed(1)} s of the machine's time; ${shots[0]} ...`)
+    console.log(`${name} (the raptor ${aimed.metres.toFixed(1)} m off, ${aimed.mode ?? 'none'}): ${before - after} round(s) spent, raptors down ${hit}; sounds ${heard.join(' ') || 'none'}; 6 frames at 60 per game second in ${((Date.now() - wall) / 1000).toFixed(1)} s of the machine's time; ${shots[0]} ...`)
   }
 })
