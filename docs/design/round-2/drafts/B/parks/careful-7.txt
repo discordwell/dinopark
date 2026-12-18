@@ -1,0 +1,28 @@
+careful, seed 7: value $374M, attack at 19.6 min
+|C:::::::::H                   |
+|~~~~~~~~:~~~~                 |
+|~       ::  ~~~~              |
+|         :     ~~    ~=~~   ~~|
+|         :      ~~~~~~  ~~~~~~|
+|     TTTT:            gggs    |
+|SSSSsTTTT:            ggg:ccc |
+|SSSS:TTTT:        ....ggg:ccc |
+|SSSS:TTTT:        ."^...##ccc |
+|SSSS##...:  rrrccc."^"  ##    |
+|   ^##   :  rrrccc. ^XXXXrrr  |
+|   ^ DDDD:  rrrccc. ^XXXXrrr  |
+|   ^ DDDD:SSSS##::A ^XXXXrrr  |
+|   ^ DDDD:SSSS##    ^XXXX     |
+|  "^"DDDD:SSSS.ddd  ^ """     |
+|  "^TTTT##SSSS.ddd      ##    |
+|  "^TTTT##.....ddd .....##    |
+|    TTTTccc: .......  ddd     |
+|    TTTTcccA  VV VV   ddd     |
+|        ccc   VV VV   ddd     |
+# plaza  . guest path  : service road  s station  A armoury  C command center  H shelter  V visitor center, lab  ~ river  = bridge  ^ ridge  " forest
+r raptor  c compy  d dilophosaurus  g gallimimus  S stegosaurus  T triceratops  D diplodocus  X tyrannosaur
+plaza at 14,12: raptor, compy, dilo, stego -> Small + Hunter + Jurassic
+plaza at 8,15: stego, diplo, trike, compy -> Jurassic + Giant + Gentle
+plaza at 24,8: rex, galli, raptor, compy -> Cretaceous + Hunter + Small
+plaza at 4,9: diplo, trike, stego -> Giant + Gentle
+plaza at 24,15: dilo -> no theme

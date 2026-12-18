@@ -1,0 +1,23 @@
+....DDDDD.tttt.......---ccc...
+....DDDDD.tttt.......-..ccc...
+....DDDDD.ttttYY....--..ccc~~~
+..--DDDDD=ttttYY-----.~~=~~~..
+~~-~DDDDD=~~~----~~~~~~.=.....
+..-~~~=~~=~~.--~~~.....==.....
+..-...====rrrr-~~......=DDDDD.
+.-----+.YYrrrr---------+DDDDD.
+.-ssss+-YYrrrr-.......-=DDDDD.
+.-ssss=--.rrrr-..^^^^^-=DDDDD.
+.-ssss==+++AA.-ccc===+++DDDDD.
+.-ssss=.YY+AA.-ccc=SS-^+-----^
+.-...==.YY+AA.-ccc=SS-^===..-^
+.gggg=tttt-AA.-HH.=YY-^..=..-^
+.gggg=tttt-----HH==YY.^..=..-^
+.gggg=tttt-ccc----+TTTTT.TTTTT
+.gggg=tttt-ccc.ddd=TTTTT.TTTTT
+....======+ccc.ddd=TTTTT.TTTTT
+...CCVV.LL+====ddd=TTTTT.TTTTT
+...CCVV.LL....=====TTTTT.TTTTT
+
+= path  - lane  + underpass  V visitor center  L lab  Y keeper yard  S station  A armoury  C control room  H assembly point
+pens: g gallimimus t triceratops s stegosaurus D diplodocus c compy d dilophosaurus r velociraptor T tyrannosaur   ~ river  ^ ridge

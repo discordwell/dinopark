@@ -28,6 +28,8 @@ export interface Session {
   /** One 30 Hz tick: the held input (and its presses) to the breach, or the next command to operations. */
   tick(): void
   takeEvents(): GameEvent[]
+  /** The test door (app/testDoor.ts): the run replaced by another state, as a new act starts, the screens' UI at rest. */
+  replace(next: GameState): void
 }
 
 export function createSession(start: GameState, advance: (state: GameState, input: GameInput) => Advance = advanceGame): Session {
@@ -104,6 +106,13 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
       const taken = events
       events = []
       return taken
+    },
+    replace(next) {
+      events.push({ kind: 'actChanged', from: game.act, to: next.act })
+      game = next
+      ui = IDLE_UI
+      commands.length = 0
+      input.releaseAll()
     },
   }
 }

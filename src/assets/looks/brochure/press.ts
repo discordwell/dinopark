@@ -6,7 +6,7 @@ import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
 import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
-import { fieldsGLSL, groundFields } from './fields.ts'
+import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
 
 export type Light = [...V, number, Signal?, Pool?] // negative power selects a red safety lamp
@@ -35,25 +35,43 @@ export function lookStock(look: Look) {
 }
 
 function printShop(night: boolean) {
-  const site = new T.Vector2(720, 480)
-  const fields = night ? null : new T.DataTexture(groundFields(30, 20, []).data, 256, 256)
-  if (fields) {
-    fields.generateMipmaps = true
-    fields.magFilter = T.LinearFilter
-    fields.minFilter = T.LinearMipmapLinearFilter
-    fields.wrapS = fields.wrapT = T.RepeatWrapping
-    fields.needsUpdate = true
+  const site = night ? new T.Vector2() : new T.Vector2(720, 480)
+  // Preserve the walked grass RGB (also sampled inside exhibits). Only
+  // its spare alpha receives the same half-cell labels as the day scene.
+  function nightGrass() {
+    const pixels = new Uint8Array(128 * 128 * 4)
+    if (typeof document === 'undefined') return pixels
+    const grass = wear('grass', true)
+    const canvas = grass.image as HTMLCanvasElement
+    const src = canvas.getContext('2d')!.getImageData(0, 0, 128, 128).data
+    for (let j = 0; j < 128; j++) pixels.set(src.subarray(j * 512, j * 512 + 512), (127 - j) * 512)
+    grass.dispose()
+    return pixels
   }
+  const fields = night
+    ? new T.DataTexture(nightGrass(), 128, 128)
+    : new T.DataTexture(groundFields(30, 20, []).data, 256, 256)
+  fields.generateMipmaps = !night
+  fields.magFilter = night ? T.NearestFilter : T.LinearFilter
+  fields.minFilter = night ? T.NearestFilter : T.LinearMipmapLinearFilter
+  fields.wrapS = fields.wrapT = T.RepeatWrapping
+  fields.needsUpdate = true
+  let bound: Uint8Array | undefined
   function setGround(field: ReturnType<typeof groundFields>) {
-    if (!fields || fields.image.data === field.data) return
-    fields.image.data = field.data
+    if (bound === field.data) return
+    bound = field.data
+    if (night) {
+      for (let j = 0; j < 128; j++)
+        for (let i = 0; i < 128; i++)
+          fields.image.data[4 * (i + j * 128) + 3] = bound[4 * (i + apron + (j + apron) * field.width) + 3]!
+    } else fields.image.data = bound
     site.set(field.w, field.d)
     fields.needsUpdate = true
   }
   const maps = {
     sheet: plates(night),
     pen: paddock(night),
-    lawn: fields ?? wear('grass', true),
+    lawn: fields,
     paving: wear('path', night),
     ...(night ? { patina: wear('wall', true), scales: wear('skin', true) } : {}),
   }
@@ -115,13 +133,6 @@ function printShop(night: boolean) {
             float height=world.y-transform[3].y;
             world.y-=height*.87*yieldToStep;
             world.xz+=offset*min(1.,height)*.46*yieldToStep;
-          }
-        #endif
-        #ifndef NIGHT
-          if(paint.w==${tile.card}.) {
-            vec3 right=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x);
-            world-=mat3(transform)*vec3(paint.r,0.,paint.g);
-            world+=right*paint.b*length(transform[0].xyz);
           }
         #endif
         norm=normalize(mat3(transform)*normal);
@@ -193,8 +204,8 @@ function printShop(night: boolean) {
       uniform vec3 sun;
       #ifndef NIGHT
       uniform float time;
-      ${fieldsGLSL}
       #endif
+      ${fieldsGLSL}
       #ifdef NIGHT
       uniform sampler2D patina,scales;
       ${lightGLSL}
@@ -233,9 +244,18 @@ function printShop(night: boolean) {
         }
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
           #ifdef NIGHT
-            base=texture2D(lawn,world.xz/12.).rgb;
+            vec3 blades=texture2D(lawn,world.xz/12.).rgb;
+            if(site.x>0.) base=ground(world.xz)*(.48+.64*blades.g);
+            else if(kind==2) base=blades;
           #else
-            base=ground(world.xz,kind);
+            base=ground(world.xz);
+            // Keep the same soil and stamps on the crest, with a step
+            // in value so its far edge reads against the flat behind it.
+            if(kind==${tile.summit} || kind==${tile.slope}) {
+              if(n.y>.92) base+=vec3(.061,.086,.057);
+              else if(dot(n,sun)>.27) base+=vec3(.024,.041,.031);
+              else base*=vec3(.88,.82,.86);
+            }
           #endif
         }
         if(kind==${tile.water} || kind==${tile.bank} || kind==${tile.moat}) {
@@ -245,39 +265,36 @@ function printShop(night: boolean) {
           float wave=curl+.54*sin(.64*p.x+.33*p.y+.53*time)+.32*sin(2.3*p.y-.17*p.x-.91*time);
           float flash=smoothstep(1.12,1.68,wave+.32*sin(.27*p.y+.41*p.x));
           bool channel=kind==${tile.moat};
-          float depth=channel?1.:base.r+.028*wave;
+          // Let the sandbar continue through cell boundaries. A slow change
+          // of width and a cross-current displace the waterline along each
+          // bank. The deepest channel is never uncovered.
+          float bar=.5+.32*sin(.084*world.x+.13*world.z)+.18*cos(.163*world.x-.091*world.z);
+          float mark=.18+.42*bar;
+          float depth=channel?1.:base.r+.017*wave-mark;
           #ifdef NIGHT
             if(!channel) {
-              base=mix(vec3(.95,.77,.42),vec3(.11,.67,.67),smoothstep(.18,.26,depth));
-              base+=.26*(1.-smoothstep(.0,.052,abs(depth-.21)));
-              base*=1.-.63*smoothstep(.25,.93,depth);
+              base=mix(vec3(.95,.77,.42),vec3(.11,.67,.67),smoothstep(-.04,.04,depth));
+              base+=.26*(1.-smoothstep(.0,.052,abs(depth)));
+              base*=1.-.63*smoothstep(0.,.69,depth);
             }
-            base+=.32*flash*smoothstep(.25,.5,depth);
+            base+=.32*flash*smoothstep(0.,.25,depth);
           #else
             if(!channel) {
-              vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.24,1.,depth));
-              vec3 sand=mix(vec3(.93,.72,.35),vec3(1.,.89,.57),smoothstep(.0,.19,depth));
-              base=mix(sand,pool,smoothstep(.23,.32,depth));
-              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.035,.10,abs(depth-.29)));
+              vec3 pool=mix(vec3(.32,.88,.79),vec3(.018,.67,.77),smoothstep(.03,.56,depth));
+              vec3 land=base.r<.08?vec3(.83,.57,.278):depth<-.14?vec3(.99,.85,.51):vec3(.92,.68,.34);
+              base=depth<0.?land:pool;
+              base=mix(base,vec3(1.,.99,.84),1.-smoothstep(.022,.071,abs(depth)));
             }
-            base+=smoothstep(.24,.49,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
+            base+=smoothstep(.05,.23,depth)*(.025*wave+.39*flash)*vec3(1.,.64,.51);
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
         #ifndef NIGHT
-          if(kind==${tile.card}) {
-            // Limit the coarsest mip to the gutter between neighbouring crowns.
-            float lod=clamp(log2(1024.*max(length(dFdx(st)),length(dFdy(st)))),0.,3.4);
-            vec4 leaf=textureLod(sheet,st,lod);
-            if(leaf.a<.43) discard;
-            gl_FragColor=vec4(leaf.rgb/max(.59,leaf.a),1.);
-            return;
-          }
           if(kind==${tile.shade}) {
-            base=mix(ground(world.xz,kind),vec3(.025,.235,.265),.34);
+            base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
           }
           if(kind==${tile.shore}) {
-            base=mix(ground(world.xz,kind),vec3(.933,.71,.396),ink.r/.933);
+            base=ink.r>.29 ? vec3(.99,.868,.583) : ground(world.xz);
           }
           if(kind==${tile.lagoon}) {
             // Running light on broad shallows and the far reef.

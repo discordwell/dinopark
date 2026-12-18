@@ -10,7 +10,7 @@ Pip still smiles over the ticket windows. The grin is shallower, the eye smaller
 
 Give the map a clear hierarchy. The largest signs belong to attractions, the next to pens, the smallest to people following the walk. Repeat the gold, cream and red on parasols, lamp banners, flower beds and fence pennants. Pale uprights and sea-green rails keep the animal visible. Give each gate one upright two-digit sign on the plan and both faces of both posts on foot. The leaves can swing away without taking the number with them.
 
-The 52 walkers in the close park wear twelve outfits across four combinations of hat, hair, skin and pack. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Meadow and shell bands cross the survey and fade into the beach. Inside the fence, cut the turquoise water, stone shelves and worn earth as shapes so their edges stay sharp close in.
+The 52 walkers in the close park wear twelve outfits across four combinations of hat, hair, skin and pack. The older plates use 1.43× at map scale and 1.9× at park distance. The game draws them at life size close in and on foot. Compare proportions at scale 1. Separate walkers by lane, phase and direction. Mix slender arecas, tiered dark almonds, tall lime crowns and low copper crowns. Leave gaps between stands. Five sheets of colour meet along cut edges, from the meadow to the shell beach. Inside the fence, cut the turquoise water, stone shelves and worn earth as shapes so their edges stay sharp close in.
 
 
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night let a lamp pull the same ochre bars and chipped teeth out of the dark. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
@@ -152,7 +152,7 @@ At radius r use q = max(0, 1 − r²/R²). Multiply min(2.2, P × pulse × q² /
 
 * **Arrival and yard.** Keep the hall against the south edge with +Z out, its red arch on the walk side and the adjacent lab shuttered. Keep the hover names for the far zoom. The hall, lab, service road and windsock already select their day form. Keep `vehicle.helicopter` off the builder, its thumbnails and held plan. This checkout already omits it in `src/core/view/builderView.ts`. On foot keep the separate helicopter on the lit pad at Y 8.01 when the relays are on.
 * **Site.** Keep the two gate aprons and the 22 m approach to [the way in](#the-way-in). Stretch `ground.park` to the survey and run [the island](#the-island) out to sea. The continuous south verge belongs to the walked scene.
-* **Trees.** Set `PLAN_LOOK.treeScale` (pens and walks too) to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Leave the understorey separate. If a grove is sparse, add stems. At 2.5× a single palm stood over 20 m high.
+* **Trees.** Set `PLAN_LOOK.treeScale` (pens and walks too) to `[1, 1]` in `src/core/data/planLook.ts`. Do the same for `DRESSING.treeScale` and `palmScale` in `src/core/data/look.ts` for `src/core/view/dressing.ts`. Keep the seeded draws so the next tree stays put. Keep these input scales. Use the sizes and extra stems returned by [landForms](#the-island) on the plan. Leave the understorey separate. At 2.5× a single palm stood over 20 m high.
 * **Truce rules.** [Eye-height review and photographs](brochure/truce/review.md) · [Frame comparison](brochure/truce/frames.md). At `63c3686`, `COMPANION.watchers` omits stegosaurus, triceratops and diplodocus. Let those three **respond** to a companion warning they see. Keep the clock starters a separate decision under R62. In `step.ts`, route the warned flock and gentle giant through shadow movement before fleeing or wandering. Keep the giant's 6 m stamp and its immunity to hunting. Keep noise and scatter separate from companion attention under R72–73. Separate packs sharing a feed around the ring in `spawn.ts`. Lab actors 2/5, 3/6 and 4/7 occupy identical coordinates even after the approach.
 * **First-person view.** In `src/core/view/firstPersonView.ts` face +Z at the player and select `warn` for all eight species throughout warning, including moving stalk and wander, feeding, alert and rest. Leave actual attacks, charge, leap, stagger and death alone. A hunter merely looking up still uses idle. Use continuous elapsed seconds since warning began, including for the companion. Its attention timer reads zero and the companion clock can run backwards. Keep the display up through the stop. Give an unalerted feed a steady broadside heading chosen at the start of feeding, including compys.
 * **Feet.** In the renderer use `poseShadow(instance, seconds, metres, lift)` from the brochure kit for moving warnings. Accumulate signed travel along local +Z in metres per actor from actual displacement. For a stop, freeze metres, ease lift from 1 to 0 over 0.12 s and stay on that sample while seconds continue. This leaves the supporting foot planted even if a collision stops the actor early. Resume from the same metres. For an animal standing throughout, `setPose('warn', seconds)` suffices. Pose before updating the pack. Only the legs differ between these calls.
@@ -278,19 +278,29 @@ Supply the **day** seats to both calls. Append each set once. `walkRadius` alrea
 **Pens and destinations.** Use [the exhibit placement](#inside-the-fence) and keep the gate opening unchanged. Keep whole 8 m bays, +Z out, and the existing electric state. Wire has a deep teal rail and white posts, electric a gold rail and red caps, heavy a continuous cream wall. The low guest rail stays red. The broken bay still has a gap. Colour at the widest step comes from the viewing platform's red stripes, the feed deck's gold canvas, the station's turquoise roof, and runs of red awnings, teal parasols and gold flags. For `station.security` select **12** in builder, console and paper-map placements (including previews). Keep the current map scales and the night duty variants 0–11. The platforms need no new variants.
 ### The island
 
-[Fields and headlands, comparison and costs](brochure/ground/review.md) · [Fields](../../../src/assets/looks/brochure/fields.ts) · [Placement](../../../src/assets/looks/brochure/land.ts) · [Proof adapter](../../../src/lookspage/ground/placement.ts) · [Checks](../../../src/assets/looks/brochure/land.test.ts) · [Earlier island](brochure/land/review.md)
+[Day ground and costs](brochure/day-ground/review.md) · [Proof](../../../look-day-ground.html) · [Earlier fields and headlands](brochure/ground/review.md) · [Fields](../../../src/assets/looks/brochure/fields.ts) · [Placement](../../../src/assets/looks/brochure/land.ts) · [Proof adapter](../../../src/lookspage/ground/placement.ts) · [Checks](../../../src/assets/looks/brochure/land.test.ts) · [Earlier island](brochure/land/review.md)
 
 **Day and paper.** Import the helpers from the brochure index. Apply the same layout in `topDownScene.ts` (builder and console) and both orientations of `parkPicture.ts` (including the held map). Use the existing 24 m cells, survey, seed, picking, movement and collision. Keep the rectangular `ground.park` at grade, terrain at .01, pen at .02, road at .03 and walks at .04. Keep the blue background `#139ec5`, the existing water clock and the interior trees. Leave the old `surround:` scatter and plane out.
 
 1. **Colour at every cell.** Use the original still list after omitting penned forest floors, before adding the approach. On a change of site dimensions or of the standing forest, water or ridge centres, cache `const field = groundFields(site.width, site.height, still)`. Immediately before drawing each day camera, including the one-off paper exposure, call `lookStock('builder').setGround(field)`. Stock is shared. Rebinding the same object costs no upload. Restore the current plan's field and clock at the next plan draw. The ground and shelf use this same map, so no per-cell mesh or tint is needed.
-2. **Coast.** Change `wayIn(site, hall, still)` to accept those entities. Filter `vergeTiles(width, height, gate)` to `t.variant >= 2` **before** creating day pieces. Keep the approach, loop and four road runs exactly once through the existing hall branch. Replace the old coast call with one `coastPiece(width, height, gate, still)` even without a hall. Dimensions are cell counts, `gate = hall ? Math.round(hall.at.x / 24) - 1 : -1`. Include perimeter ridge centres in the hall cache key, or cache by the returned coast variant. Keep its key, full JS number, centre [12 × width, −1, 12 × height], yaw 0, scale 1 and null length. The low 18 bits still encode the survey. Two further runs encode the generator's two possible ridge contacts, including a corner or a ridge parallel to the sea. A 32-bit cast loses the second run. The 4096 m sheet draws once outside the projected shadow pass.
+2. **Coast and landmarks.** The current `dayPlanner` and `wayIn` calls already supply the layout. Keep one `coastPiece(width, height, gate, terrain)` even without a hall. Use cell counts and all `ground.water` and `ground.ridge` centres. Use `gate = hall ? Math.round(hall.at.x / 24) - 1 : -1`. Keep the returned key and **full JS number** for caching and instancing. Bits 0–17 give the survey, 18–43 give the two possible ridge contacts and 44–52 choose sites from the island's immutable seeded river cells. Inside the coast, `landmarkPieces(variant)` returns local metre offsets for the great almond, stone arch and spring. They are already part of the same draw. Never place the records separately. Keep the coast centred at [12 × width, −1, 12 × height], yaw 0, scale 1 and null length, outside the stencil pass. Retain only the two gate aprons from `vergeTiles` and the existing approach, loop and four road runs when the hall exists.
 3. **Crossings and woods.** Keep `islandForms(near)` calling `landForms` once on a fresh seeded list per layout change. Include both a `ground.ridge` and a `ground.path` or `ground.service-road` with **identical X,Z cell centres** for every crossed cell. Give the ridge its original four joins, even through the crossing. A road spanning several cells must supply its occupied centres to the helper before batching. Include asset, centre and raw variant in the layout and shadow cache keys, and preserve the returned variant in each clone or instance key. Rebuild on paving removal too. The helper adds 0/16/32 for broad, saddle or fluted rock and bit 64 for a level cutting. It clears ridge joins between consecutive cut cells and ends each remaining spur short of the 8 m walk or 6 m road. Keep pedestrians and paving at their usual grade. Seed 1 day two crosses at (252,396), ridge mask 10, walk mask 5. Water keeps its existing eight bank phases.
-4. Keep forest floor keys and their `:tree:n` suffixes and the pen floor lengths. The four surviving neighbours determine the exposed fringe. Its first stem survives, with 4–10 m thinning at the edges. Outside pens `landForms` selects `plant.sea-almond` 3–5 for green, lime and copper. `arrivalPieces` selects its own day crowns. Keep the original trees 0–2 on foot. Inside pens [the exhibit layout](#inside-the-fence) replaces the trees.
+4. Keep forest floor keys and their `:tree:n` suffixes and the pen floor lengths. The four surviving neighbours determine the exposed fringe. Its first stem survives, with 4–10 m thinning at the edges. Outside pens `landForms` selects `plant.sea-almond` 3–5 for spreading green, tall lime and double copper crowns. Preserve the returned .62–1 scales and `sapling:` keys in the same tree batches. Regenerate from the original still list after clearing a cell. These extra trees only dress surviving forest cells on the plan. `arrivalPieces` selects its own day crowns. Keep the original trees 0–2 on foot. Inside pens [the exhibit layout](#inside-the-fence) replaces the trees.
 5. **Open ground.** In `island.ts` use the same arguments for `meadowPieces(width, height, meadow.seed, clear)` and `scrubPieces(width, height, meadow.seed, clear)`. Concatenate them inside `dayGround` before `besideLife(..., life)`. Keep the existing `cellAt(i,j)` lookup in `meadow.clear`, with zero-based column and row, excluding wet or occupied cells and all access reservations. Each clump fits its cell after turning and returns in place when construction is removed. Preserve keys, facing, height and scale. Instance `plant.meadow` by variant in the existing unshadowed layer, patch 100000 m, up to six draws. The poppies, daisies, buttercups and stones keep variants 0–3. Low flowering scrub uses 4 and shell with pale flowers uses 5. These pieces have no clips, lights or game effects.
 
-**How it chooses the ground.** The strongest nearby forest within 68 m brings fern and dapple, water within 49 m brings shell, and ridge within 43 m brings sandstone. The three influences fade from full inside 10 m. Fern covers rock, rock covers shell. Between them, broad irregular bands of seed gold, apricot, meadow and blue-green scrub cross the survey line, giving way to sand by the water. World-space brush marks soften the transitions. The day lawn's existing 256² RGBA map holds the three influences and the brush. Crowns, rocks and shrubs use the spare day space in the 1024² sign sheet. The wrecked jeep only samples the broken-glass panel at night.
+**How it chooses the ground.** Meadow, seed grass and scrub cover open land. Surviving woods extend the scrub, water adds shell, and a ridge adds ochre. In a tie they win in that order. At each 12 m corner the existing 256² map holds one soil index in alpha. The shader picks the colour covering most of the sample and trims its edge. Only the folded grass, leaf and broken shell stamps in RGB use filtered mips. They repeat every 24 m. The crest samples the same ground. Stems, shrubs, cliff faces and shore rocks use solid triangles.
 
-**Breach.** Only the held print takes the revised day scene. Keep `arrivalScenery`'s south row and approach, the original `meadowPieces` 0–3 in short culling patches, forest litter, night trees and rock. Leave the offshore mesh, day fields and additional scrub out of the walked scene. As before, call `landForms` only for the water sublist at Y 0. Use R102 print, fog and lights with time in seconds. The flowers bend at the eye. Water catches coloured reflections under lamps. The containment moat stays straight against its wall.
+**Breach renderer.** In `mountFirstPerson` in `src/game/fp/fpScreen.ts`, bind the same field once per breach site before the first draw. Import `groundFields` and `lookStock` from the brochure index. Use the day plan already on the scenery. It contains the surviving forest floors and every water and ridge centre. The helper ignores the other entities.
+
+```ts
+if (breach && scenery.plan) {
+  const { site, entities } = scenery.plan
+  const field = groundFields(site.width, site.height, entities)
+  lookStock('breach').setGround(field)
+}
+```
+
+Rebind the cached field if another breach site uses the shared stock. The 128² night grass keeps its wear in RGB and takes the same indices in alpha. Unbound night studies retain the original print. Keep the existing `riverForms` at grade, night trees and scales, forest litter, `walkNight` (already includes both meadow helpers), south verge, R102 pools, fog and clock. Keep the additional plan saplings and coast mesh off the walked level. All three landmarks lie outside buildable land. No new core records, collision, lights, paths or clips.
 
 ### What the day left behind
 
@@ -418,11 +428,12 @@ Measured unrotated bounds in metres at scale 1, across variants. The existing co
 
 | Plant | Width | Height | Depth |
 |---|---:|---:|---:|
-| Sea almond | 5.89 | 6.57–7.47 by day, 6.42–7.33 without sunlit leaf tips at night | 5.82 |
+| Sea almond 0–2 | 5.89 | 6.57–7.47 by day, 6.42–7.33 without sunlit leaf tips at night | 5.82 |
+| Sea almond 3–5 | 6.01–7.67 | 6.34–7.48 | 5.02–6.47 |
 | Areca | 4.92–5.34 | 8.33 | 5.04–5.54 |
-| Heliconia by day | 4.38–4.68 | 4.07 | 3.95–4.07 |
+| Heliconia by day | 4.68 | .87 | 4.71 |
 | Heliconia at night | 4.64–4.96 | .91 | 4.20–4.44 |
-| Rosette at night | 1.55–1.85 | .71–.80 | 1.50–1.85 |
+| Rosette | 1.55–1.85 | .71–.80 | 1.50–1.85 |
 
 `warn` starts on the first tick. Breathing periods in seconds are 1.2 for compy, 2.4 for gallimimus, 3.2 for stegosaurus, 3.6 for triceratops, 4.2 for diplodocus, 1.8 for velociraptor, 2.4 for dilophosaurus and 2.8 for apex. The apex also has a 2.7 s `eat`. Keep warning time continuous past a full breath so the long neck stays down. Rearing, turning and opening the arms extend the posed outline beyond the resting dimensions. Keep scale 1. Compys and gallimimus can share a species batch. The stock reads each individual's flush through instance colour. Keep deforming necks, quills and forearms out of shared batches.
 
@@ -735,11 +746,11 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fx.tracer` | 36 | 36 | 1/1 | 0 |
 | `gate.pen` | 538 | 576 | 3/3 | 524 |
 | `gate.site` | 1154 | 1727 | 1/1 | 100 |
-| `ground.coast` | 39,895 | 36,279 | 1/1 | 0 |
+| `ground.coast` | 37,276 | 32,383 | 1/1 | 0 |
 | `ground.drive` | 450 | 454 | 1/1 | 0 |
 | `ground.exhibit` | 9008 | 9008 | 1/1 | 420 |
 | `ground.forecourt` | 520 | 635 | 1/1 | 0 |
-| `ground.forest` | 234 | 279 | 1/1 | 0 |
+| `ground.forest` | 134 | 279 | 1/1 | 0 |
 | `ground.moat` | 198 | 222 | 1/1 | 0 |
 | `ground.park` | 2 | 2 | 1/1 | 0 |
 | `ground.path` | 162 | 270 | 1/1 | 0 |
@@ -760,9 +771,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `person.guest` | 268 | 268 | 5/5 | 32 |
 | `person.keeper` | 1178 | 1180 | 7/7 | 64 |
 | `plant.areca` | 426 | 426 | 1/1 | 426 |
-| `plant.heliconia` | 466 | 398 | 1/1 | 466 |
-| `plant.meadow` | 224 | 224 | 1/1 | 0 |
-| `plant.rosette` | 80 | 60 | 1/1 | 8 |
+| `plant.heliconia` | 43 | 398 | 1/1 | 7 |
+| `plant.meadow` | 212 | 224 | 1/1 | 0 |
+| `plant.rosette` | 60 | 60 | 1/1 | 8 |
 | `plant.sea-almond` | 482 | 476 | 1/1 | 26 |
 | `platform.deck` | 2444 | 2008 | 1/1 | 144 |
 | `platform.viewing` | 3118 | 2815 | 1/1 | 144 |
@@ -800,9 +811,11 @@ The exhibit row also samples all eight residents at their survey sizes with ids 
 
 The strongpoint row includes the six-lamp maximum measured separately with variant 405. The default two-lamp instance uses 2,408 triangles. The broken span row includes numbered 105. The unnumbered fallback uses 209. Numbered gate 105 uses 560 open and 520 shut. The [door comparison](brochure/doors/frames.md) lists the new variants.
 
-The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 26,390 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the illustrated trees (70 triangles and 26 projected).
+The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 24,224 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the tiered trees (68 triangles and 22 projected).
 
 ## Photographs
+
+[The island in daylight](brochure/day-ground/review.md) uses [look-day-ground.html](../../../look-day-ground.html). Compare the seven matching cameras, the two seeds, the first pass and the final quarter-size sheet. B flips the print and the arrows step through the views. Run `node src/lookspage/day-ground/shots.ts --publish` for the day photographs and append `pools` for the R102 swatches.
 
 [The daytime siren](brochure/day-loose/review.md) uses `look-day-loose.html`. Step with the arrows, flip with B or compare side by side. The two quarter-size sheets show the first and second pass.
 [Night walk](brochure/night-read/review.md) uses [look-night-read.html](../../../look-night-read.html). Select the distance and light for each pair. T switches to thumbnails. Run `node src/lookspage/night-read/shots.ts` to renew the revised photographs.

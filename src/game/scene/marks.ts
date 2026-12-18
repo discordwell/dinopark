@@ -21,7 +21,7 @@ import type { NightPrint } from './print.ts'
 export type Tagged = readonly [number, number, number, number, Signal]
 export const tagged = (l: Light): l is Light & Tagged => l[4] !== undefined
 
-/** R88: a hand-lamp behind a station's shutters (LampView `handlamp:`), at the shutters' centre; `phase` keeps two from walking in step. */
+/** R88, R102: a hand-lamp behind an unpowered station's shutters, where the station's 'torch' light is (night.ts handLamps); `phase` keeps two from flickering in step. */
 export interface HandLamp {
   readonly x: number
   readonly y: number
@@ -142,7 +142,7 @@ export function createMarks(print: NightPrint): Marks {
         ...lights.map(([x, y, z, , kind]) => [x, y, z, kind] as const),
         ...doorLamps.map((l) => [l.x, l.y, l.z, l] as const),
         ...deckLamps.map((l) => [l.x, l.y, l.z, DECK] as const),
-        ...handLamps.map((l) => [l.x + handLampOffset(seconds, l.phase), l.y, l.z, l] as const),
+        ...handLamps.map((l) => [l.x, l.y, l.z, l] as const),
         ...holds.map((h) => [h.x, h.y, h.z, h] as const),
         // Only the cat's eyes within the eye light's return; the rest are not looked at.
         ...reflectors.filter((r) => Math.abs(r.x - camera.position.x) < REFLECTORS.reach && Math.abs(r.z - camera.position.z) < REFLECTORS.reach).map((r) => [r.x, r.y, r.z, REFLECTOR] as const),
@@ -206,22 +206,17 @@ export function createMarks(print: NightPrint): Marks {
 
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
 
-/** Metres along the shutters, from their centre, that the hand-lamp has walked by `seconds`: across and back, never in step with another. */
-export function handLampOffset(seconds: number, phase: number): number {
-  const L = HAND_LAMP
-  const t = (2 * Math.PI * seconds) / L.sweepSeconds
-  return L.halfWidth * ((1 - L.wander) * Math.sin(t + phase) + L.wander * Math.sin(t * L.wanderRate + 2 * phase))
-}
-
 /**
  * R88: the hand-lamp's light through the shutters' gaps, as the kit draws a mark: short warm dashes one
- * above the other, more of them near, fading out at HAND_LAMP.reach, each flickering as the lamp swings.
+ * above the other, more of them near, fading out at HAND_LAMP.reach and (R102) in from HAND_LAMP.nearFrom, each
+ * flickering as the lamp swings.
  */
 export function handLampPrint(metres: number, seconds: number, phase: number, strike: Strike): void {
   const L = HAND_LAMP
   if (metres > L.reach) return
   const near = metres <= FAR_LIGHTS.sizes[0][0]
-  const fade = Math.min(1, (L.reach - metres) / (L.reach - L.full))
+  if (metres <= L.nearFrom) return
+  const fade = Math.min(1, (L.reach - metres) / (L.reach - L.full), (metres - L.nearFrom) / (L.nearFull - L.nearFrom))
   const gaps = near ? L.gapsNear : L.gapsFar
   for (let k = 0; k < gaps; k++) {
     const flicker = 1 - L.flicker * (0.5 + 0.5 * Math.sin(seconds * L.flickerHz + k * 2.1 + phase))

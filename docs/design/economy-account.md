@@ -589,3 +589,72 @@ seeker still contains with one member and loses (gameplay's bot). Five nights ne
 contain-walk death loop (thrill seeker seed 27, 543 deaths in 90 minutes) and four first-timer parks
 that never reach the strongpoint. These parks are not in `batch all`. The card's share is approximate
 in one case (above) until the choice's tick is recorded.
+
+## Round six: one number for a round, contain reads the fact (rule 58, R97)
+
+The round began with R103, the bridge, and was narrowed by the owner's ADDENDUM-4 (the builder's core
+is being redesigned): R103 to R105 are dropped for now. What was measured for R103 is kept below for
+the design round; its code is on the branch lane/economy-parked, not on trunk.
+
+**One event, one number (rule 58).** At Series B the builder saw the board's $35.6M on the card and
+the value move +$31.4M. The cause was the bell, not the screen: the IPO valuation took each incident's
+10%, each kill's 2%, the drill's loss and the seat's share of the whole rating valuation, cash
+included, so money in the bank was shrunk by the week's events, against rule 8. Now cash counts at
+face value at the bell too: the shares are of the park less its cash, and the valuation never falls
+below its cash. So a round's money moves the value by exactly its amount. The one number the player
+is shown for a round's money is that amount: `ConsoleView.seriesB.amountM`, and the Series B entry of
+`ConsoleView.moves` is the same field (`weekMoves`), so the card and the value bar cannot disagree.
+The advisor's two lines write it the way the screens write money ($35.6M). A test plays careful seed 1
+to Series B, adds a guests-hurt siren answered with lethal rounds, and checks that the value moves by
+exactly the board's money (src/core/acts/seriesB.test.ts). The careful park's first bell rose from
+0.95 to 0.99 gates (median), since its banked Series B is no longer drilled; the follower's from
+0.87 to 0.89; the first-timers' by under 0.01.
+
+**Contain reads the fact (R97).** `nightFacts` uses `BreachState.containFrom` (gameplay's, on trunk):
+contain was tried when the rules recorded the tick, and every death from that tick on is a death
+while containing. Regression test: a lone member lost on the contain walk before a walk back and a
+later save (src/core/ratings/stakes.test.ts).
+Measured with `node tools/play-node.ts choice thrillSeeker,twistAware,firstTimerDaring 1 30 2`
+(.audit/r6-choice.json; compared by .audit/tools/agree.py): the ending card's share agrees with the
+night's exact facts on 262 of 262 ended nights, 91 of them with contain tried. In round five the
+guess agreed on 246 of 254; the 8 that differed were a lone member lost before a walk back, counted
+once and 10 points too generous. Nine of the daring first-timer's 60 nights did not end within the
+cap (asks/gameplay.md, 05:55Z).
+
+**The builder's two small asks.** The console says "Guests in. Watch the pens." on the first day only;
+a quiet day after it says nothing. The day guests loved shows its figure in $M like every other sum:
+the moment's share of a year at the gate (`DayReport.moved.unit` 'millions'), since a day's share in
+$M rounds to $0.0M.
+
+**Said, not fixed.** The choice card shows contain as if nobody else is lost, while each death while
+containing costs 20 points; whether it needs a fourth mark is the look lane's and the owner's
+(asks/look.md, 04:45Z). With one member a contain is finished 3 times in 38; whether one member can
+finish one is the gameplay lane's (asks/gameplay.md, 04:45Z).
+
+**R103, measured and parked.** "Probably like an IPO mechanic where you're incentivized to build
+the most dangerous park you can survive." A careful player who just misses the first bell and builds
+with the bridge ends well ahead of one who just makes it. `node tools/play-node.ts bridge <players>
+1 30 2 <out.json>` (on lane/economy-parked) plays each park to its first bell; a park that went
+public there is also played on through a forced bridge from that same bell. A park that missed is
+compared with the gate it missed. The founder's end is the IPO valuation times the stake the founder
+holds. "Before" is trunk's rules (.audit/r6-bridge-before.*); the second column of each pair is the
+proposal on the parked branch: cash at face value (on trunk with this round) and the bridge's
+investors taking 55% of the founder's stake, said on the bridge card ("A $20M bridge round for 55% of
+your stake, and 3 more days."), the ending's share and the strongpoint's numbers of the stake held.
+
+| Player | Seeds | Missed the first bell, before / after | First bell in gates (median, a miss counted at the gate), before / after | Founder through the bridge in gates, before | after | Bridge ahead of the first bell, before | after | Worst bridge / first, before | after |
+|---|---|---|---|---|---|---|---|---|---|
+| careful | 30 | 21 / 19 | 1.00 / 1.00 | 1.81 | 0.83 | 30 | 0 | 2.18 | 0.98 |
+| firstTimerLinear | 30 | 0 / 0 | 2.23 / 2.23 | 2.07 | 0.94 | 8 | 0 | 1.02 | 0.46 |
+| firstTimerDaring | 30 | 0 / 0 | 2.89 / 2.89 | 2.65 | 1.20 | 5 | 0 | 1.05 | 0.47 |
+| firstTimerGentle | 30 | 0 / 0 | 1.16 / 1.18 | 1.34 | 0.60 | 29 | 0 | 1.94 | 0.86 |
+| followerLinear | 30 | 27 / 27 | 1.00 / 1.00 | 1.29 | 0.58 | 30 | 0 | 1.80 | 0.80 |
+| thrillSeeker | 30 | 0 / 0 | 3.76 / 3.76 | 3.52 | 1.58 | 16 | 0 | 1.06 | 0.48 |
+| twistAware | 30 | 0 / 0 | 3.12 / 3.12 | 2.87 | 1.29 | 1 | 0 | 1.00 | 0.45 |
+
+
+The binding park is careful seed 22, whose bridge ends at 2.18 times the gate it missed: a stake of
+at least 54.2% is needed. At 55% no park of 210 ends ahead through the bridge, nor careful, the gentle
+first-timer and the advisor's follower on seeds 31 to 60 (90 parks, worst 0.94). The price of it: the
+advisor's follower, which misses its first bell on 27 of 30 seeds doing what the advisor says, ends at
+0.58 gates of the founder's stake where it ended at 1.29.

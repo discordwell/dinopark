@@ -1,6 +1,6 @@
 import { contour, fill } from './terrain.ts'
 import { type Cut, PI, random, tile, type V } from './ink.ts'
-import { almond, fern, sandstone, hibiscus, shale } from './foliage.ts'
+import { spray } from './foliage.ts'
 
 // Inset, height for each terrace where two cells meet. The centre of the
 // crest stays at six metres, but its sides and nose wear away independently.
@@ -20,8 +20,16 @@ function cutting(m: Cut, mask: number) {
       c.at([0, 0, 0], (-i * PI) / 2, () => {
         if (!(mask & (1 << i))) {
           if (!mask && !shadow) {
-            c.card(sandstone, 8.2, 0, -9.1, 5.4, 2.6)
-            c.card(fern, 6.4, 0, -8.7, 2.7, 1.32)
+            c.lathe(
+              (_, j) => (j ? '#ffce7e' : '#aa5743'),
+              [
+                [0, 2.12, 1.92, 8.4, -9],
+                [1.58, 1.61, 1.45, 8.4, -9],
+                [2, 0.91, 0.87, 8.2, -9],
+              ],
+              5,
+            )
+            spray(c, 6.8, 0, -8.3, 1.28, 0.81, 5)
           }
           return
         }
@@ -37,15 +45,15 @@ function cutting(m: Cut, mask: number) {
         for (const s of [-1, 1]) {
           const rows = courses.map(([u, y]) => row(u, y, s))
           if (!shadow) {
-            const colours = ['#b27551', '#efad6a', '#ffdb91', '#85ba46']
+            const colours = ['#914742', '#d27a43', '#ffd181', '#85ba46']
             for (let j = 0; j < 4; j++) {
               c.surface = j === 3 ? tile.slope : tile.enamel
               const a = rows[j]!,
                 b = rows[j + 1]!
               for (let k = 0; k < 3; k++) c.quad(colours[j]!, a[k]!, a[k + 1]!, b[k + 1]!, b[k]!)
             }
-            if (mask !== 15) c.card(s === 1 ? fern : sandstone, s * 4.7, 0, -6.76, 3.2, 1.63)
-            if (mask !== 15) c.card(fern, s * 2.5, 3.76, -8.88, 3.6, 1.9)
+            c.surface = tile.enamel
+            if (mask !== 15) spray(c, s * 4.7, 0, -7.26, 1.24, 0.88, 4)
           }
           const rim = rows[4]!
           if (shadow) {
@@ -111,37 +119,46 @@ export function outcrop(m: Cut, variant: number) {
       m.surface = tile.enamel
       for (let j = 1; j < foot.length; j++) {
         const k = j - 1
-        const col = r() < 0.54 ? '#e8a162' : '#f5b670'
-        m.wash('#a86751', '#d99560', foot[k]!, foot[j]!, step[j]!, step[k]!)
-        m.wash('#c88458', col, step[k]!, step[j]!, rock[j]!, rock[k]!)
-        m.quad('#ffda92', rock[k]!, rock[j]!, rim[j]!, rim[k]!)
+        const light = r() < 0.51
+        m.quad(light ? '#994c3b' : '#83403e', foot[k]!, foot[j]!, step[j]!, step[k]!)
+        m.tri(light ? '#ce7140' : '#ae5341', step[k]!, step[j]!, rock[j]!)
+        m.tri(
+          j % 2 ? (light ? '#ed9853' : '#d57c4b') : light ? '#d17a47' : '#b3613f',
+          step[k]!,
+          rock[j]!,
+          rock[k]!,
+        )
+        m.quad('#ffda87', rock[k]!, rock[j]!, rim[j]!, rim[k]!)
         m.surface = tile.slope
         m.quad('#8db34a', rim[k]!, rim[j]!, top[j]!, top[k]!)
         m.surface = tile.enamel
       }
-      // Leave room at the joins. Large companion boulders split the
-      // lip, half-buried chips carry it out into the surrounding talus.
-      for (let j = 1; j < foot.length - 1; j++) {
-        const [x, , z] = foot[j]!
-        const w = Math.min((11.95 - Math.max(Math.abs(x), Math.abs(z))) * 2, 2.8 + 3.9 * r())
-        const h = w * (0.38 + r() * 0.34)
-        const green = (j + side + form) % 3 === 0
-        m.card(green ? fern : r() > 0.54 ? sandstone : shale, x, 0, z, w, h)
-        const [u, y, v] = step[j]!
-        const bough = j === 2 ? (side % 2 ? hibiscus : almond) : fern
-        m.card(
-          bough,
-          u,
-          y * 0.64,
-          v,
-          Math.min(w + 0.56, 2 * (11.92 - Math.max(Math.abs(u), Math.abs(v)))),
-          (j === 2 ? 2.69 : 1.53) + r() * 0.84,
+      // Tuff chips and spiky purslane in the clefts. Reserve the
+      // last triangles for the four extra join fans.
+      const p = foot[Math.floor(foot.length / 2)]!
+      const [x, , z] = p
+      const w = Math.min(11.96 - Math.max(Math.abs(x), Math.abs(z)), 1.82)
+      if ((side + form) % 2) spray(m, x, 0, z, w, 0.89, 5)
+      else {
+        // Triangular column with a sloping cap.
+        m.lathe(
+          (_, j) => (j ? '#ffbe6a' : '#a4583d'),
+          [
+            [0, w, w, x, z],
+            [0.94 * w, 0.86 * w, 0.76 * w, x, z],
+            [1.21 * w, 0.47 * w, 0.54 * w, x - 0.13 * w, z],
+          ],
+          3,
+          false,
         )
-        const [a, t, b] = rim[j]!
-        if (j === 2) m.card(fern, a, Math.max(0, t - 0.52), b, Math.min(w, 3.95), Math.min(2.46, 6.48 - t))
+        const c: V = [x - 0.13 * w, 1.21 * w, z]
+        const p = (i: number): V => [
+          c[0] + 0.47 * w * Math.sin((2 * PI * i) / 3),
+          c[1],
+          z + 0.54 * w * Math.cos((2 * PI * i) / 3),
+        ]
+        m.tri('#ffda87', p(0), p(1), p(2))
       }
-      const [x, , z] = foot[Math.floor(foot.length / 2)]!
-      m.card(shale, x * 0.8, 0.03, z, 1.87, 0.76)
     },
     form,
   )

@@ -21,9 +21,10 @@ import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, type Light } fro
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { CLOSED_CENTER, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { CLOSED_CENTER, DRESSING, HAND_LAMP, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
+import type { HandLamp } from './marks.ts'
 
 const P = NIGHT_PRINT
 const f = (n: number) => n.toFixed(4)
@@ -33,10 +34,20 @@ export interface NightLight {
   /** Lights and inks every stand-in material under `root`, which draws `asset`, by the look's model; hides any three.js light in it. */
   apply(root: T.Object3D, asset: string): void
   /** This frame's lamps (the brief lights first, then the lit lamps, the lights the moving things carry and the scenery's nearest `eye`, up to the slots), for the stock and the stand-ins alike. */
-  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number, moving?: readonly Light[]): void
+  frame(lamps: readonly LampView[], brief: readonly BriefLight[], eye: T.Vector3, time: number, moving?: readonly Light[], more?: NightFrame): void
   /** The lights the scenery carries (entityLights), in the world. */
   readonly carried: readonly Light[]
   dispose(): void
+}
+
+/**
+ * R102 (docs/art/looks/brochure.md "Night light R102"): what else a frame tells the light. `held`: the
+ * lights in your hand (the carried flare's tip), kept after the brief lights and ahead of every other
+ * candidate; `interior`: the opening's room and tunnel, which keep their paper print.
+ */
+export interface NightFrame {
+  readonly held?: readonly Light[]
+  readonly interior?: boolean
 }
 
 /** What every patched material reads, shared by reference. */
@@ -49,6 +60,13 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   // The view already submits the stage lamps. brief.ts times the nearest broken bay.
   const carried = scenery.flatMap(e =>
     e.asset.startsWith('opening.') || e.asset === 'fence.broken' ? [] : entityLights(e))
+  // R102: each banner's torch under its banner, in the world (dressing.ts bannerPosts), lit but for its dip.
+  const banners = scenery.filter((e) => e.key.startsWith('banner:')).map((e) => {
+    posed.position.set(e.at.x, e.at.y, e.at.z)
+    posed.rotation.set(0, e.facing, 0)
+    posed.scale.setScalar(e.scale)
+    return { light: worldLights(posed, [[...DRESSING.banner.light, undefined, 'torch']])[0]!, index: Number(e.key.slice('banner:'.length)) }
+  })
   const patina = shop.maps.patina
   if (!patina) throw new Error("the look's breach stock has no wall wear")
   const uniforms: Uniforms = {
@@ -124,18 +142,18 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = []) {
+    frame(lamps, brief, eye, time, moving = [], { held = [], interior = false } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
         .map((l): Light => [l.at.x, P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : P.power.walkLamp])
-        .concat(carried, moving)
+        .concat(carried, moving, lit(banners, time))
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
-      lights.push(...near)
+      lights.push(...held, ...near)
       lights.length = Math.min(lights.length, lampSlots)
-      shop.setLights({ ...P.lighting, lamps: lights, time, viewport: [viewport.x, viewport.y] })
+      shop.setLights({ ...P.lighting, lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
     },
     dispose() {
       for (const m of clones) m.dispose()
@@ -146,6 +164,13 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
 }
 
 const posed = new T.Object3D()
+
+/** The banners' torches not in their dip this moment: each dips for a moment every few seconds, out of step with the next. */
+function lit(banners: readonly { light: Light; index: number }[], time: number): Light[] {
+  const B = DRESSING.banner
+  const dipping = (i: number) => (((time - i * B.staggerSeconds) % B.everySeconds) + B.everySeconds) % B.everySeconds < B.dipSeconds
+  return banners.flatMap((b) => (dipping(b.index) ? [] : [b.light]))
+}
 /** Effect shaders already given the look's ink (inkCopy), for the life of the page. */
 const inked = new WeakSet<T.Material>()
 
@@ -180,14 +205,26 @@ export function createMovingLights(which: (asset: string) => boolean = (a) => MO
   return (entities) =>
     entities.flatMap((e) => {
       if (!which(e.asset)) return []
-      const state = [e.asset, e.clip, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length,
-        e.asset === 'vehicle.helicopter' ? e.clipTime : 0].join('|')
+      // A moving tail, and (R102) the hand-lamp walking behind an unpowered station's shutters.
+      const timed = e.asset === 'vehicle.helicopter' || (e.asset === 'station.security' && e.clip === 'unpowered')
+      const state = [e.asset, e.clip, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length, timed ? e.clipTime : 0].join('|')
       const cached = memo.get(e.key)
       if (cached?.state === state) return cached.points
       const points = entityLights(e)
       memo.set(e.key, { state, points })
       return points
     })
+}
+
+/**
+ * R102: the hand-lamp behind each unpowered station's shutters, where the station's own 'torch' light
+ * is this frame (its 5 s walk), so the mark (marks.ts) sits on the lamp the cage and slots show.
+ */
+export function handLamps(entities: readonly EntityView[]): HandLamp[] {
+  return entities.flatMap((e) =>
+    e.asset === 'station.security' && e.clip === 'unpowered'
+      ? entityLights(e).filter((l) => l[5] === 'torch').map(([x, y, z]) => ({ x, y, z, phase: e.at.x * HAND_LAMP.phasePerMetre }))
+      : [])
 }
 
 const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security'])
@@ -260,7 +297,10 @@ const LIGHT = `{
   vec3 lookAxis = abs(lookN);
   vec2 lookFace = lookAxis.y > .7 ? lookWorld.xz : vec2(lookAxis.x > lookAxis.z ? lookWorld.z : lookWorld.x, -lookWorld.y);
   float lookDirt = texture2D(lookPatina, lookFace / ${f(P.wear.every)}).r;
-  vec3 lookBase = sRGBTransferOETF(vec4(clamp(diffuseColor.rgb, 0., 1.), 1.)).rgb * (${f(P.wear.base)} + ${f(P.wear.dirt)} * lookDirt);
+  vec3 lookBase = sRGBTransferOETF(vec4(clamp(diffuseColor.rgb, 0., 1.), 1.)).rgb;
+  // R102: outside, the park keeps its own ink under a lamp, soured green, the roof red brought down to rust.
+  if (!dp.interior) lookBase = mix(vec3(luma(lookBase)), lookBase, ${f(P.sour.keep)}) * ${v3(P.sour.cast)};
+  lookBase *= ${f(P.wear.base)} + ${f(P.wear.dirt)} * lookDirt;
   float lookLight, lookPools = 0.;
   vec3 lookRed, lookShine;
   vec2 lookSpot;
@@ -277,22 +317,30 @@ const LIGHT = `{
   reflectedLight.indirectSpecular = vec3(0.);
 }`
 
-/** The look's ink, in place of three.js's output: grey paper with signal red kept, the fog and its bank of mist, the darker edge, RGB555 stepped by a Bayer threshold. */
+/**
+ * The look's ink, in place of three.js's output. A lit surface outside keeps the colour LIGHT gave it;
+ * inside (the opening's room and tunnel), and for every unlit material, the copier's grey with signal red
+ * kept. Then the stock's order (R102): the surface fades by the fog, the glow is added, the edge darkens,
+ * and the air (the fog's colour and the moving horizon) comes in over the last metres, so a silhouette
+ * holds against the mist until it is nearly gone. RGB555 at the nearest level.
+ */
 const INK = `{
   vec3 lookRay = lookWorldAt() - cameraPosition;
   float lookDistance = length(lookRay);
   vec3 lookEye = lookRay / max(lookDistance, 1e-4);
   vec3 c = sRGBTransferOETF(vec4(max(outgoingLight, 0.), 1.)).rgb;
   vec3 inked = mix(copy(luma(c)), signal * c.r, smoothstep(${f(P.redShare[0])}, ${f(P.redShare[1])}, (c.r - max(c.g, c.b)) / max(c.r, 1e-4)));
-  float fog = fogAmount(lookDistance);
-  #ifdef LOOK_ADDED
-    inked *= 1. - fog;
-  #else
-    inked = inked * (1. - fog) + (dp.fog.colour + vec3(mistBank(lookEye.y))) * fog;
+  #ifdef LOOK_LIT
+    if (!dp.interior) inked = c;
   #endif
-  inked += lookGlow;
+  float fog = fogAmount(lookDistance);
   vec2 spot = (gl_FragCoord.xy - .5 * viewport) / viewport.y;
-  gl_FragColor = vec4(screen(inked * vignette(spot)), diffuseColor.a);
+  inked = (inked * (1. - fog) + lookGlow) * vignette(spot);
+  #ifndef LOOK_ADDED
+    float lookVeil = fog * smoothstep(dp.fog.near + ${f(P.veilFrom)} * (dp.fog.far - dp.fog.near), dp.fog.far, lookDistance);
+    inked += (dp.fog.colour + horizon(lookEye, time)) * lookVeil;
+  #endif
+  gl_FragColor = vec4(screen(inked), diffuseColor.a);
 }`
 
 /** The look's ink at the end of an effect's own shader: grey paper with signal red kept, faded into the dark by its depth. */

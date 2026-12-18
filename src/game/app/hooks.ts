@@ -37,6 +37,8 @@ import { createSession } from './session.ts'
 
 export interface App {
   readonly hooks: DinoHooks
+  /** The test door (app/testDoor.ts): replaces the run with `next`; a first-person state waits for a click, as a page opened on one does. */
+  replace(next: GameState): void
 }
 
 /** A mounted screen behind one type: it draws the view it was mounted for, or a placeholder panel. */
@@ -171,8 +173,9 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * `saving` saves the run after each discrete input, at SAVE_EVENTS and when the page is hidden or
  * left; never on a plain tick.
  */
-export function createApp(stage: Stage, seed: Seed, options: { readonly headless: boolean; readonly start?: GameState; readonly saving?: Saving }): App {
+export function createApp(stage: Stage, seed: Seed, options: { readonly headless: boolean; readonly start?: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi> }): App {
   const session = createSession(options.start ?? newGame(seed))
+  if (options.ui) session.setUi(options.ui)
   const { saving } = options
   /** A discrete input was accepted since the last draw, which saves it. */
   let unsaved = false
@@ -242,6 +245,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
   }
 
   let mounted: Mounted | null = null
+  /** The run was replaced since the last draw: its screen mounts as the page's first does. */
+  let replaced = false
   let time = 0
   const draw = (alpha: number, frameSeconds: number): void => {
     const { game, ui } = session
@@ -251,8 +256,8 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     const missing: string[] = []
     const view = attempt(() => viewOf(game, ui, events), missing)
     const key = mountKey(game, ui) + (view ? '' : ':placeholder')
-    if (mounted?.key !== key) {
-      const opening = mounted === null
+    if (mounted?.key !== key || replaced) {
+      const opening = mounted === null || replaced
       mounted?.dispose()
       overlay.replaceChildren()
       session.input.releaseAll()
@@ -261,6 +266,7 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
       const screen = (view && mountScreen(game, ui, host, missing)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }
     }
+    replaced = false
     // Headless draws each tick exactly as it is.
     mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
     const touchUp = touch?.sync(firstPerson()) ?? false
@@ -300,5 +306,10 @@ export function createApp(stage: Stage, seed: Seed, options: { readonly headless
     },
     step: (seconds) => loop.advance(seconds),
   }
-  return { hooks }
+  const replace = (next: GameState): void => {
+    session.replace(next)
+    previous = null
+    replaced = true
+  }
+  return { hooks, replace }
 }

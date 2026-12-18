@@ -1,0 +1,43 @@
+Draft B simulation: 240 seeds x 3 players, 30x20 grid, a day is 24 s. Spreads are 10th / median / 90th percentile.
+Targets $M: Seed 12, Series A 80, Series B 165, Licence inspection, IPO 300. Night bands: walk 1440 to 2016 m, danger 35 +-15%.
+
+== follower ==
+reaches the attack: 100%   rings the first bell: 5%   rings it after the bridge: 3%   listed below the goal: 92%   earlier rounds closed late (mean of 3): 0.88
+minutes of play at the attack: 21.2 / 26.6 / 31.2   park day: 46 / 59 / 71
+minutes when each round closed (median): Seed 0.5, Series A 1.3, Series B 7.9, Licence 9.2, IPO 23.9
+park value $M at the bell: 56 / 184 / 288   at the attack: 125 / 225 / 300   placements: 22 / 27 / 30   cash left $M: 3 / 7 / 22
+pens: 10 / 12 / 14   plazas: 5 / 6 / 7   themed plazas: 1 / 3 / 4   plazas with two or more themes (mean): 1.9   pens on two plazas (mean): 2.0   most pens on one plaza: 4
+stuck (enough cash for any part, and no move): 4% of games, 0.3 days a game   park finished before the bell (nothing left to buy): 0% of games, 0.0 days   a wanted part had no legal spot: 54%   longest wait before the bell, days: 6 / 9 / 15
+day breakouts: 4.9 a game   plaza-days shut: 13.5   security as the animals judge it: 0.13 / 0.32 / 0.56   days the animals wait after the bell: 3 / 4 / 5
+NIGHT  stations: 2.9   armouries: 1.0   hunters: 7.4   hunters open to two plazas: 1.4   hunters within 150 m of the command center: 2.0
+NIGHT  command center to nearest armoury, m: 96 / 384 / 792   to nearest station: 72 / 240 / 528   to the shelter: 384 / 600 / 936   relay to nearest station (mean), m: 174 / 252 / 372   relay to nearest armoury (mean), m: 316 / 444 / 701
+NIGHT  walk through every plaza, m: 1632 / 2160 / 2808  ->  after the generator: 1560 / 1800 / 1992   in the length band: 100%   tasks: 4 / 5 / 6   parks sent round by errands: 11%   share of pens the walk passes, %: 71 / 92 / 100
+NIGHT  danger before correction: 35.4 / 63.6 / 94.2  ->  after: 32.4 / 33.8 / 35.7   in the danger band: 97%   share of hunters awake: 0.35 / 0.53 / 0.96
+
+== optimiser ==
+reaches the attack: 100%   rings the first bell: 80%   rings it after the bridge: 15%   listed below the goal: 5%   earlier rounds closed late (mean of 3): 0.00
+minutes of play at the attack: 10.0 / 13.8 / 20.0   park day: 20 / 29 / 43
+minutes when each round closed (median): Seed 0.4, Series A 1.1, Series B 2.7, Licence 3.8, IPO 11.4
+park value $M at the bell: 301 / 315 / 342   at the attack: 308 / 348 / 399   placements: 20 / 24 / 28   cash left $M: 4 / 10 / 17
+pens: 10 / 12 / 14   plazas: 4 / 5 / 6   themed plazas: 4 / 4 / 5   plazas with two or more themes (mean): 3.5   pens on two plazas (mean): 5.4   most pens on one plaza: 4
+stuck (enough cash for any part, and no move): 7% of games, 0.1 days a game   park finished before the bell (nothing left to buy): 0% of games, 0.0 days   a wanted part had no legal spot: 50%   longest wait before the bell, days: 4 / 6 / 9
+day breakouts: 3.4 a game   plaza-days shut: 9.0   security as the animals judge it: 0.20 / 0.35 / 0.50   days the animals wait after the bell: 3 / 4 / 5
+NIGHT  stations: 1.9   armouries: 1.0   hunters: 6.8   hunters open to two plazas: 3.1   hunters within 150 m of the command center: 3.1
+NIGHT  command center to nearest armoury, m: 144 / 216 / 624   to nearest station: 120 / 192 / 432   to the shelter: 336 / 432 / 816   relay to nearest station (mean), m: 173 / 235 / 408   relay to nearest armoury (mean), m: 216 / 330 / 571
+NIGHT  walk through every plaza, m: 1416 / 2016 / 2544  ->  after the generator: 1536 / 1752 / 1968   in the length band: 100%   tasks: 4 / 5 / 6   parks sent round by errands: 24%   share of pens the walk passes, %: 78 / 100 / 100
+NIGHT  danger before correction: 41.7 / 68.9 / 107.4  ->  after: 32.9 / 34.0 / 37.6   in the danger band: 94%   share of hunters awake: 0.35 / 0.49 / 0.81
+
+== careful ==
+reaches the attack: 100%   rings the first bell: 36%   rings it after the bridge: 33%   listed below the goal: 31%   earlier rounds closed late (mean of 3): 0.03
+minutes of play at the attack: 16.3 / 21.0 / 24.9   park day: 34 / 46 / 55
+minutes when each round closed (median): Seed 0.5, Series A 1.3, Series B 3.5, Licence 4.8, IPO 17.0
+park value $M at the bell: 252 / 314 / 342   at the attack: 275 / 329 / 370   placements: 24 / 29 / 33   cash left $M: 6 / 15 / 44
+pens: 11 / 13 / 15   plazas: 4 / 5 / 6   themed plazas: 3 / 4 / 5   plazas with two or more themes (mean): 3.1   pens on two plazas (mean): 2.3   most pens on one plaza: 4
+stuck (enough cash for any part, and no move): 11% of games, 0.5 days a game   park finished before the bell (nothing left to buy): 0% of games, 0.0 days   a wanted part had no legal spot: 64%   longest wait before the bell, days: 4 / 5 / 8
+day breakouts: 3.5 a game   plaza-days shut: 4.8   security as the animals judge it: 0.76 / 1.00 / 1.00   days the animals wait after the bell: 7 / 8 / 8
+NIGHT  stations: 3.6   armouries: 2.6   hunters: 7.2   hunters open to two plazas: 0.0   hunters within 150 m of the command center: 0.1
+NIGHT  command center to nearest armoury, m: 384 / 696 / 984   to nearest station: 312 / 624 / 792   to the shelter: 240 / 240 / 720   relay to nearest station (mean), m: 72 / 96 / 216   relay to nearest armoury (mean), m: 80 / 200 / 416
+NIGHT  walk through every plaza, m: 2280 / 2784 / 3240  ->  after the generator: 1584 / 1824 / 2016   in the length band: 98%   tasks: 2 / 3 / 4   parks sent round by errands: 4%   share of pens the walk passes, %: 46 / 64 / 86
+NIGHT  danger before correction: 18.8 / 35.4 / 52.4  ->  after: 30.1 / 37.5 / 38.5   in the danger band: 90%   share of hunters awake: 0.74 / 1.08 / 1.60
+
+ran in 7.0 s

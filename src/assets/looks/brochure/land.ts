@@ -17,7 +17,10 @@ export function coastPiece(
   )
     throw RangeError('Invalid coastal site or entrance')
   const base = (width << 12) | (depth << 6) | (gate + 1)
-  const variant = base + 2 ** 18 * headlands(width, depth, terrain)
+  // The river is immutable and already comes from the map seed. Use
+  // its plan as the seed for the three coastal sites. No dependence
+  // on removable trees, traversal order, clock or player construction.
+  const variant = base + 2 ** 18 * headlands(width, depth, terrain) + 2 ** 44 * riverSeed(terrain)
   return {
     key: 'coast:' + variant,
     asset: 'ground.coast',
@@ -30,6 +33,36 @@ export function coastPiece(
     clipTime: 0,
     tint: 'none',
   }
+}
+
+function riverSeed(terrain: readonly EntityView[]) {
+  let h = 0
+  for (const { asset, at } of terrain)
+    if (asset === 'ground.water') {
+      const place = Math.floor(at.x / 24) + 64 * Math.floor(at.z / 24)
+      const hash = Math.imul(place + 1, 0x9e3779b1)
+      h ^= hash ^ (hash >>> 15)
+    }
+  return h & 511
+}
+
+export type Landmark = { kind: 'arch' | 'almond' | 'falls'; x: number; z: number }
+
+/** Local metres on the shelf. Each footprint fits a 33 m circle, entirely
+ * outside the survey. The causeway curves up to 18 m east of the gate. */
+export function landmarkPieces(variant: number): Landmark[] {
+  const { w, d, x } = survey(variant)
+  if (w < 120 || d < 80) return []
+  const word = Math.floor(variant / 2 ** 44)
+  const r = random(Math.imul(word + 7, 0x7f4a7c15))
+  const tree = (x !== null && x > 0 ? -1 : 1) * Math.max(77, w * (0.05 + 0.29 * r()))
+  const stream = (r() - 0.64) * w
+  const west = (r() + 0.08) * d * 0.89
+  return [
+    { kind: 'almond', x: tree, z: d + 37 },
+    { kind: 'arch', x: -w - 40, z: west },
+    { kind: 'falls', x: stream, z: -d - 39 },
+  ]
 }
 
 // The site generator lays two straight ridges of at most seven cells.
@@ -68,7 +101,7 @@ export function rockContacts(variant: number) {
     depth = d / 12
   const n = 2 * (width + depth)
   const contacts: { x: number; z: number }[] = []
-  for (let code = Math.floor(variant / 2 ** 18); code > 0; code = Math.floor(code / runBase)) {
+  for (let code = Math.floor((variant % 2 ** 44) / 2 ** 18); code > 0; code = Math.floor(code / runBase)) {
     const start = code % 256,
       length = Math.floor((code % runBase) / 256)
     for (let j = 0; j < length; j++) {
@@ -122,9 +155,24 @@ export function meadowPieces(
   return out
 }
 
+// Group by the surviving floor. The seeded bearing of the oldest tree
+// gives each stand a different sheltered side. Preserve surveyed trunks,
+// and choose size and species by role in the group. Keep the short forms
+// above three metres and the field layer below one.
+function grove(e: EntityView, index: number, forest: boolean, opening: boolean): EntityView {
+  const form = (e.variant ?? 0) % 3
+  const sun = 0.5 + 0.5 * Math.sin(2.31 * e.facing)
+  if (e.asset === 'plant.heliconia') return { ...e, variant: 0, scale: 0.86 + 0.14 * sun }
+  const scale = index === 0 ? (opening ? 0.72 : 1) : 0.64 + 0.36 * sun
+  if (e.asset === 'plant.areca') return { ...e, variant: 1, scale }
+  const copper = form === 2 && index === 0
+  const species = copper ? 2 : forest && index === 0 ? 0 : sun < 0.52 ? 1 : 0
+  return { ...e, scale, variant: 3 + species }
+}
+
 /** Pass the plan after removing penned floors. The builder names a forest
  * tree with its floor's key plus :tree:n. Preserve the first at every edge,
- * all the trees on interior cells, and anything without a standing floor. */
+ * along with the exposed edge. Only standing woodland grows new saplings. */
 export function landForms(entities: readonly EntityView[]): EntityView[] {
   const woods = new Set(entities.filter((e) => e.asset === 'ground.forest').map((e) => e.at.x + ',' + e.at.z))
   const pens = entities.filter((e) => e.asset === 'ground.pen')
@@ -135,58 +183,122 @@ export function landForms(entities: readonly EntityView[]): EntityView[] {
       .map((e) => e.at.x + ',' + e.at.z),
   )
   const edges = new Map<string, EntityView>()
-  const forms = entities.map((e) => {
-    const { x, z } = e.at
-    const col = Math.floor(x / 24),
-      row = Math.floor(z / 24)
-    if (e.asset === 'plant.sea-almond' && (e.variant ?? 0) < 3) {
-      // A remaining forest tree without its floor belongs to a paddock.
-      const floor = e.key.split(':tree:')[0]!
-      if (floor.startsWith('terrain:') && !floors.has(floor)) return e
-      if (pens.some((p) => Math.max(Math.abs(x - p.at.x), Math.abs(z - p.at.z)) < (p.length ?? 0) / 2)) return e
-      return { ...e, variant: 3 + (e.variant ?? 0) }
+  const forms = entities
+    .filter((e) => !e.key.startsWith('sapling:'))
+    .map((e) => {
+      const { x, z } = e.at
+      const col = Math.floor(x / 24),
+        row = Math.floor(z / 24)
+      if (e.asset === 'plant.sea-almond' && (e.variant ?? 0) < 3) {
+        // A remaining forest tree without its floor belongs to a paddock.
+        const floor = e.key.split(':tree:')[0]!
+        if (floor.startsWith('terrain:') && !floors.has(floor)) return e
+        if (pens.some((p) => Math.max(Math.abs(x - p.at.x), Math.abs(z - p.at.z)) < (p.length ?? 0) / 2)) return e
+        return { ...e, variant: 3 + (e.variant ?? 0) }
+      }
+      if (e.asset === 'ground.forest') {
+        const mask =
+          Number(woods.has(x + ',' + (z - 24))) +
+          2 * Number(woods.has(x + 24 + ',' + z)) +
+          4 * Number(woods.has(x + ',' + (z + 24))) +
+          8 * Number(woods.has(x - 24 + ',' + z))
+        const floor = { ...e, variant: mask }
+        if (mask !== 15) edges.set(e.key, floor)
+        return floor
+      }
+      if (e.asset !== 'ground.ridge' && e.asset !== 'ground.water') return e
+      const form =
+        e.asset === 'ground.water' ? (col * 3 + row) & 7 : Math.abs(Math.floor(col * 0.43 + row * 1.47)) % 3
+      let mask = (e.variant ?? 0) & 15
+      const cut = e.asset === 'ground.ridge' && paving.has(x + ',' + z)
+      // Consecutive cut cells share a level opening, never two end walls.
+      if (cut) {
+        if (paving.has(x + ',' + (z - 24))) mask &= ~1
+        if (paving.has(x + 24 + ',' + z)) mask &= ~2
+        if (paving.has(x + ',' + (z + 24))) mask &= ~4
+        if (paving.has(x - 24 + ',' + z)) mask &= ~8
+      }
+      return { ...e, variant: mask + 16 * form + (cut ? 64 : 0) }
+    })
+  const anchors = new Map(
+    forms.filter((e) => e.key.endsWith(':tree:0')).map((e) => [e.key.split(':tree:')[0]!, e]),
+  )
+  const open = (e: EntityView) =>
+    Math.sin(0.068 * e.at.x - 0.042 * e.at.z) + 0.67 * Math.cos(0.076 * e.at.z) > 0.79
+  const stands = new Map<string, EntityView[]>()
+  const grown: EntityView[] = []
+  for (const e of forms) {
+    const [key, suffix] = e.key.split(':tree:')
+    const anchor = anchors.get(key!)
+    const forest = floors.has(key!)
+    const index = Number(suffix)
+    if (!anchor || !Number.isInteger(index) || (!forest && !key!.startsWith('meadow:'))) {
+      grown.push(e)
+      continue
     }
-    if (e.asset === 'ground.forest') {
-      const mask =
-        Number(woods.has(x + ',' + (z - 24))) +
-        2 * Number(woods.has(x + 24 + ',' + z)) +
-        4 * Number(woods.has(x + ',' + (z + 24))) +
-        8 * Number(woods.has(x - 24 + ',' + z))
-      const floor = { ...e, variant: mask }
-      if (mask !== 15) edges.set(e.key, floor)
-      return floor
+    const floor = edges.get(key!)
+    if (index && floor) {
+      const dx = e.at.x - floor.at.x,
+        dz = e.at.z - floor.at.z
+      const mask = floor.variant!
+      const margin = Math.min(
+        mask & 1 ? 24 : 12 + dz,
+        mask & 2 ? 24 : 12 - dx,
+        mask & 4 ? 24 : 12 - dz,
+        mask & 8 ? 24 : 12 + dx,
+      )
+      if (margin < 7 + 3 * Math.sin(0.53 * e.at.x - 0.49 * e.at.z)) continue
     }
-    if (e.asset !== 'ground.ridge' && e.asset !== 'ground.water') return e
-    const form =
-      e.asset === 'ground.water' ? (col * 3 + row) & 7 : Math.abs(Math.floor(col * 0.43 + row * 1.47)) % 3
-    let mask = (e.variant ?? 0) & 15
-    const cut = e.asset === 'ground.ridge' && paving.has(x + ',' + z)
-    // Consecutive cut cells share a level opening, never two end walls.
-    if (cut) {
-      if (paving.has(x + ',' + (z - 24))) mask &= ~1
-      if (paving.has(x + 24 + ',' + z)) mask &= ~2
-      if (paving.has(x + ',' + (z + 24))) mask &= ~4
-      if (paving.has(x - 24 + ',' + z)) mask &= ~8
+    // A hand-authored stand can start with a palm rather than an almond.
+    if (forest && anchor.asset !== 'plant.sea-almond') {
+      grown.push(e)
+      continue
     }
-    return { ...e, variant: mask + 16 * form + (cut ? 64 : 0) }
-  })
-  if (!edges.size) return forms
-  return forms.filter((e) => {
-    const i = e.key.indexOf(':tree:')
-    if (i < 0 || e.key.endsWith(':tree:0')) return true
-    const floor = edges.get(e.key.slice(0, i))
-    if (!floor) return true
-    const dx = e.at.x - floor.at.x,
-      dz = e.at.z - floor.at.z
-    const mask = floor.variant!
-    const margin = Math.min(
-      mask & 1 ? 24 : 12 + dz,
-      mask & 2 ? 24 : 12 - dx,
-      mask & 4 ? 24 : 12 - dz,
-      mask & 8 ? 24 : 12 + dx,
+    const opening = forest && open(anchor)
+    if (
+      index &&
+      e.asset !== 'plant.heliconia' &&
+      (opening || Math.hypot(e.at.x - anchor.at.x, e.at.z - anchor.at.z) < 4.5)
     )
-    return margin >= 7 + 3 * Math.sin(0.53 * e.at.x - 0.49 * e.at.z)
-  })
+      continue
+    const plant = grove(e, index, forest, opening)
+    grown.push(plant)
+    if (forest) {
+      const stand = stands.get(key!) ?? []
+      stand.push(plant)
+      stands.set(key!, stand)
+    }
+  }
+  // Little groups of suckers grow from the shelter of a mature stem.
+  // Leave entire neighbouring stands open, and no overhang into a cell
+  // a player can clear. The silhouettes share the existing tree batches.
+  for (const floor of forms) {
+    const stem = anchors.get(floor.key),
+      stand = stands.get(floor.key)
+    if (!stem || !stand || open(stem)) continue
+    const r = random(Math.floor(stem.facing * 1e6))
+    const count = 3 + Math.floor(4 * r())
+    for (let n = 0; n < 24 && stand.length < count + 3; n++) {
+      const a = stem.facing + 2.4 * n
+      const reach = 4 + 8 * r()
+      const x = stem.at.x + reach * Math.sin(a),
+        z = stem.at.z + reach * Math.cos(a)
+      const scale = 0.62 + 0.38 * r()
+      if (Math.max(Math.abs(x - floor.at.x), Math.abs(z - floor.at.z)) + 4.25 * scale > 12) continue
+      if (stand.some((p) => Math.hypot(p.at.x - x, p.at.z - z) < 4.1)) continue
+      const tree = {
+        ...stem,
+        key: 'sapling:' + floor.key + ':' + n,
+        at: { x, z, y: stem.at.y },
+        facing: a,
+        scale,
+        variant: r() > 0.69 ? 4 : 3,
+      }
+      stand.push(tree)
+      grown.push(tree)
+    }
+  }
+  return grown
 }
 
 /** Small understorey on empty day cells only. Its taller, salt-tolerant

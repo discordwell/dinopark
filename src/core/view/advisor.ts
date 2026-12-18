@@ -128,11 +128,13 @@ export function consoleAdvice(act: OperationsAct): AdvisorLine {
     return line(`loose:${loose.id}`, CONSOLE_LINES.loose.replace('{species}', name).replace('{risk}', risk.replace('{place}', view ? VIEW_PLACES[view.kind] : '')))
   }
   if (ops.alarms.some((a) => a.state.phase === 'responding')) return line('responding', CONSOLE_LINES.responding)
-  if (ops.phase.phase === 'day') return line('running', CONSOLE_LINES.running)
+  // A line the player has read is not said again on the next quiet day (the builder's 03:10Z ask).
+  if (ops.phase.phase === 'day') return ops.day === 1 ? line('running', CONSOLE_LINES.running) : line('quiet', CONSOLE_LINES.quiet)
   if (ops.day >= ops.lastDay) return line('lastDay', CONSOLE_LINES.lastDay)
   if (seriesBToSpend(act)) {
     const paid = park.rounds.find((r) => r.kind === 'seriesB')?.amountM ?? 0
-    return line('seriesB', CONSOLE_LINES.seriesB.replace('{day}', String(ops.day)).replace('{amount}', `$${Math.round(paid)}M`))
+    // R93: one number for the round, written as the screens write money, the same as its move of the value.
+    return line('seriesB', CONSOLE_LINES.seriesB.replace('{day}', String(ops.day)).replace('{amount}', `$${paid.toFixed(1)}M`))
   }
   return ops.day === 0 ? line('firstDay', CONSOLE_LINES.firstDay) : line(`nextDay:${ops.day}`, CONSOLE_LINES.nextDay.replace('{day}', String(ops.day)))
 }
