@@ -1,7 +1,7 @@
 // Usage: node tools/feel/tracer.ts [park] [out dir, default .audit/f2/tracer]
 // The feel lane, round two, step 1 ("the tracer of a hit and of a miss at 5, 20 and 40 m, level and looking down and
-// up: does a miss still read as aiming high?"). The built page on a reference park's night, armed, one raptor hunting
-// you `metres` straight ahead (tools/feel/night.ts), the sight held at a height; the mouse held with a real click and
+// up: does a miss still read as aiming high?"). The built page on a reference park's night, armed, one raptor feeding
+// `metres` straight ahead (tools/feel/night.ts), the sight held at a height; the mouse held with a real click and
 // one real press. The page's clock is Playwright's, paused and moved on by hand a sixtieth of a second at a time, so
 // the page draws 60 frames per game second however slowly the machine draws them (this machine draws 10 to 14 a
 // second). Saves the frames from the press to a tenth of a second after it (1280x800), and prints for each whether
@@ -19,7 +19,7 @@ const [parkArg = 'compact', outArg = '.audit/f2/tracer'] = process.argv.slice(2)
 const park = parkArg as ReferenceParkName
 const out = join(root, outArg)
 await mkdir(out, { recursive: true })
-const HUNTING: ActorAttention = { state: 'hostile', seconds: 1e6, by: 'shot', noticed: 0 }
+const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
 const FRAME_MS = 1000 / 60
 const RAPTOR_MIDDLE = 0.76
 
@@ -30,7 +30,7 @@ const CASES: [string, number | null, number][] = [
   ['hit-40m-on-body', 40, RAPTOR_MIDDLE],
   ['miss-5m-level', 5, PLAYER.eyeHeight],
   ['miss-20m-level', 20, PLAYER.eyeHeight],
-  ['miss-40m-level', 40, PLAYER.eyeHeight],
+  ['miss-40m-over-back', 40, 2.5],
   ['miss-20m-over-back', 20, 2.1],
   ['none-level', null, 0],
   ['none-down-5deg', null, -5],
@@ -43,7 +43,9 @@ await driveBuild(40 * 60, async (page, url) => {
   for (const [name, metres, height] of CASES) {
     const placed = armedNight(park, 10, metres === null ? { alone: true } : { alone: true, target: { kind: 'velociraptor', metres } })
     const pitch = metres === null ? (height * Math.PI) / 180 : Math.atan2(height - PLAYER.eyeHeight, metres)
-    const act: BreachAct = { ...placed, breach: { ...placed.breach, player: { ...placed.breach.player, pitch }, attention: placed.breach.attention.map(() => HUNTING) } }
+    // Feeding and not yet aware of you, so it stays where it was put through the seconds the map takes to go down (a
+    // hunting one comes on): 05 rule 2's sure first shot then also counts the sight within 2 degrees of its middle.
+    const act: BreachAct = { ...placed, breach: { ...placed.breach, player: { ...placed.breach.player, pitch }, attention: placed.breach.attention.map(() => IGNORING) } }
     await writeFile(join(root, 'dist', 'feel-tracer.json'), JSON.stringify(act))
     await page.goto(url('index.html?state=feel-tracer.json'))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
