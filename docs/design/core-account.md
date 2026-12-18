@@ -400,3 +400,174 @@ Numbered on from R124's fourteen; (15) and (16) are R127's.
     view to mend with the round's demand met.
 27. The advisor names the pen to sell when nothing on offer fits (step 5).
 28. While the night is ahead no click is taken and no day runs.
+
+## Round four (2026-12-18)
+
+R128 in the core, the headline's letter and the advisor, and the advisor's pace on the project. Every
+table is `node tools/core-table.ts --seeds 1-200 --jobs 3` (night 'all': every pen broken) unless it
+says otherwise; patches are `FB_PATCH` / `FB_ROUNDS` on that command.
+
+### One zone (R128 (1))
+
+After the first part, a part must share an edge with a part already staked (`ICE_AGE.oneZone`,
+`touchesZone` in iceAge.ts). A part apart is refused `{ code: 'off-site' }`: the zone is the mammoths'
+site, and the builder already words that code. `stakeCorners(park)` (actions.ts), carried as
+`iceAge(park).corners`, lists every corner the next part may take, money aside, for the hand to show
+before the click.
+
+The scripted players keep the ground: once the project opens they plan the zone (`zonePlan`, players.ts:
+the first corner from the east edge, north first, whose zone grows to all seven parts, each next part
+beside the zone and nearest its middle) and stand no pen or building on the parts not yet staked
+(`planGround`, `FB_PLAYERS.keepZoneParts`). The ways the rules lay may still cross it. The judge of
+"stuck" (`sensibleClick`, `fitsAnywhere(.., false)`) counts that ground as free: building there is a
+sensible click, the player only chose not to.
+
+At 8a45317c (IPO demand still 1680), by how much ground the players keep:
+
+| ground kept | cut by the Nth part / a last-day pick-up / the bell, follower; optimiser; careful | IPO first deadline |
+|---|---|---|
+| none | 34/27/40; 29/1/71; 4/62/35 | 71 / 95 / 38 |
+| none until the first part is staked, then seven | 34/26/41; 30/1/70; 4/61/35 | 79 / 95 / 44 |
+| four parts from the letter | 42/27/32; 67/1/33; 26/48/27 | 58 / 79 / 29 |
+| seven parts from the letter (in) | 67/21/12; 88/0/13; 69/24/8 | 48 / 65 / 18 |
+
+Without the ground kept the follower is cut by the Nth part in a third of its games: its pens fill the
+last parcel and no part fits beside the first. With it the rule goes in (67, then 72 and 71 on both
+sets at the head). The ground is not free: seven 3 by 3 parts are 63 cells of the IPO's 120 new ones,
+and the IPO's first deadline fell to 48 / 65 / 18. That is a demand tuned for a parcel the round no
+longer has, so the IPO's demand is now 1500 (was 1680), swept with the ground kept:
+
+| IPO demand | IPO first deadline | stuck |
+|---|---|---|
+| 1550 | 67 / 80 / 33 | 4 / 8 / 8% |
+| 1500 (in) | 77 / 87 / 45 | 3 / 6 / 7% |
+| 1450 | 84 / 92 / 56 | 2 / 5 / 6% |
+
+1500 puts the follower and the optimiser in their bands. No loosening of the rule was needed; the two
+the brief named (a part within one cell; the first part held to where seven fit) are not in.
+
+### The morning (R128 (2) and (3))
+
+`morningAfter` puts the bell `ICE_AGE.morningDays` (2) ahead or as far as it was, whichever is more. A
+cut in a near miss's day late keeps that day's verdict for the moved bell (day.ts). A cut at the bell
+still has a morning that only records the night.
+
+The advisor reads the park through `mendedReading` (hand.ts): a broken pen that is seen and kept counts
+as mended, since it mends at the day's end. While any pen mends he names no new animal (no 'animal',
+'no-room' or 'save'): he says 'open' and the project's next part. A broken pen that lacks its keeper is
+his first need, 'bowl' with the yard that keeps it. Playing that need found a bug: `Preview.feeds`
+read a yard's effect by stars, and a broken pen has none, so no yard ever fed one and the need had no
+click. `feeds` is now read by kept (equal for a pen that is not broken); regression test in
+iceAge.test.ts. No broken pen lacked its path on 2010 pens at the cut (seeds 1-60, all three players),
+so there is no 'path' need. A build phase short of the demand only by pens that mend by themselves is
+not idle (play.ts reads `mendedReading` too).
+
+How the IPO ends with every pen broken, IPO demand 1500, before (`ADVISOR.countsMending` false,
+`ICE_AGE.morningDays` 0) and after (26fb8c1f; the head's numbers are in the final table):
+
+| | follower | optimiser | careful |
+|---|---|---|---|
+| before: by its bell / a day late / bridged / missed | 73 / 13 / 5 / 10 | 87 / 10 / 0 / 4 | 44 / 23 / 2 / 32 |
+| after | 77 / 17 / 1 / 6 | 87 / 10 / 0 / 4 | 46 / 32 / 0 / 23 |
+
+The bell moves only for a cut nearer it than two days; most cuts come earlier (the optimiser's on day
+1 of three), which is why the optimiser does not move.
+
+The advisor's first three needs on the morning after, follower, seeds 1-20 (`node tools/core-morning.ts`;
+seeds 4 and 15 are cut at the bell and have no build after). Before: 8 of 18 mornings named a new
+animal while a pen mended (seed 1: "no-room tyrannosaurus" with every pen mending). After: none.
+
+| seed | first needs after (day: need) |
+|---|---|
+| 1 | d12 open (+ next part); d13 eye velociraptor; d13 open |
+| 2 | d11 open (+ next part); d12 no-room dilophosaurus, sell gallimimus; d12 animal dilophosaurus |
+| 3 | d17 open; d18 no-room tyrannosaurus; d19 no-room dilophosaurus, sell gallimimus |
+| 5 | d9 open (+ next part) |
+| 6 | d9 open |
+| 7 | d8 open (+ next part); d9 eye dilophosaurus; d9 section s7 |
+| 8 | d6 open (+ next part) |
+| 9 | d8 open (+ next part); d9 eye gallimimus; d9 section s7 |
+| 10 | d13 open (+ next part) |
+| 11 | d8 open (+ next part); d9 animal gallimimus; d9 save dilophosaurus |
+| 12 | d8 open (+ next part); d9 eye velociraptor; d9 open |
+| 13 | d6 open (+ next part); d7 no-room diplodocus |
+| 14 | d7 open (+ next part); d8 eye gallimimus; d8 eye velociraptor |
+| 16 | d10 open (+ next part); d11 eye triceratops; d11 open |
+| 17 | d7 open (+ next part); d8 eye stegosaurus; d8 open |
+| 18 | d11 open (+ next part); d12 no-room diplodocus; d13 no-room velociraptor, sell velociraptor |
+| 19 | d12 open (+ next part) |
+| 20 | d13 open (+ next part) |
+
+Three-star pens, at the cut and at the end, since the end counts pens broken in the night (head,
+1-200): follower 54 / 46, optimiser 79 / 64, careful 66 / 53. The separation is 25 points at the cut and
+18 at the end, so 04's 15 holds both ways.
+
+### The headline's letter and the advisor (rule 31)
+
+04 5 gives each round one demand and the headline one new thing, scenes. Making the demand need a
+scene would be a second demand, so the advisor names the scene: where scenes are in force and the park
+is short, the animal that makes a scene a species short comes first, its need `{ kind: 'animal',
+species, scene: { tag, have, need } }` with the click that makes it (`ADVISOR.namesScene`).
+
+| | headline / IPO first deadline, follower | a scene standing after the headline / named |
+|---|---|---|
+| off | 74 / 77 | 12% / 0% |
+| a species short (in) | 75 / 78 | 21% / 16% |
+| also two species short (`ADVISOR.sceneShort` 2) | 64 / 72 | 24% / 90% |
+
+Building toward a scene two species short names one nearly always and rarely finishes it, at 11 points
+of the headline, so it is off. The headline is met by guests alone; the builder lane is told to word
+the letter's scene as an offer, not a demand.
+
+### The advisor's pace on the project (step 4)
+
+What the scripted players do from the project's letter to the cut (`node tools/core-project.ts`):
+
+| | clicks, median (parts / pens / other, mean) | build days, median; on the letter's day | cut by part: every part in one run on one day |
+|---|---|---|---|
+| follower, before | 8 (4.0 / 2.1 / 2.5) | 1; 66% | 90% |
+| optimiser | 7 (4.1 / 1.1 / 1.6) | 1; 91% | 99% |
+| careful | 13 (4.3 / 3.1 / 6.2) | 1; 55% | 82% |
+| follower, after (3 a day) | 9 (3.9 / 2.1 / 3.3) | 2; 4% | 6% |
+
+A person does not mark out four parts in one breath unless the screen keeps asking, and the advisor
+did: he named the next part each time nothing pressed, and after a part is staked nothing presses. So
+he now names at most `ADVISOR.partsADay` (3) parts a day (plots carry their `day`). Two a day drops
+the follower's cuts by the Nth part to 41% (a fifth part falls on the last day, where lifting it is the
+cut); one a day leaves only last-day pick-ups. At three: by part / pick-up / bell 72 / 12 / 17, the cut
+on day 1 / 2 / 3 of the round 4 / 69 / 27%. The optimiser and the careful player do not follow the
+advisor and still stake in one run; for the optimiser that is its nature (it meets the demand on day
+1 and has nothing better to buy), and it is the player a stranger is least like.
+
+### Final tables (head, round four's rules)
+
+| target | follower | optimiser | careful | met |
+|---|---|---|---|---|
+| 1-200 first deadline Seed / A / B / licence / headline / IPO | 99 / 95 / 65 / 71 / 75 / 79 | 99 / 98 / 100 / 97 / 97 / 87 | 99 / 98 / 83 / 74 / 55 / 46 | follower yes; optimiser over from B to the headline |
+| 201-400 the same, run once | 99 / 93 / 64 / 75 / 79 / 83 | 100 / 99 / 100 / 94 / 93 / 87 | 100 / 99 / 83 / 70 / 52 / 42 | follower's IPO 3 over 80; optimiser in band from the licence |
+| stuck, 1-200 / 201-400 | 3% / 2% | 6% / 5% | 7% / 6% | no for two: before the cut 2/3/1% and 1/2/0%, from the cut's day on 7/11/22% and 4/10/23% |
+| three-star pens at the cut / at the end, 1-200 | 54 / 46 | 79 / 64 | 66 / 53 | yes (25 and 18 points) |
+| cut by the Nth part / pick-up / bell, 1-200 | 72 / 12 / 17 | 91 / 0 / 10 | 70 / 15 / 15 | follower by part over half on both sets (71 on 201-400) |
+| IPO ends by its bell / a day late / bridged / missed, 1-200 | 79 / 16 / 0 / 6 | 87 / 10 / 0 / 4 | 46 / 32 / 0 / 23 | |
+
+Stuck from the cut's day on is a park whose zone has taken its last ground, short of the demand, with
+pens broken: nothing fits and the player waits for the bell. It is the round's cost of one zone and
+is said to the coordinator; before the cut the target holds.
+
+### Rules added or changed in round four
+
+Numbered on from 28.
+
+29. One zone (R128 (1)): after the first part, a part shares an edge with a part already staked; a part
+    apart is refused as 'off-site'. The hand is given every corner the next part may take.
+30. The IPO's demand is 1500 guests a day (was 1680): the zone's 63 cells come out of its parcel.
+31. Where scenes are in force and the park is short of the demand, the advisor names first the animal
+    that makes a scene a species short, with the scene in his need.
+32. The morning after puts the bell two days ahead or as far as it was, whichever is more (R128 (2)); a
+    near miss's day late waits for the moved bell.
+33. On the morning after the advisor counts a broken pen that is seen and kept as mended, names no new
+    animal while one mends, and names first a broken pen that lacks its keeper (R128 (3)).
+34. A yard that keeps a broken pen feeds it (`Preview.feeds` is read by kept, not by stars).
+35. The advisor names at most three of the Ice Age's parts a day.
+36. 04 9's judge of idle and stuck counts a pen that mends by itself as mended, and the ground a player
+    keeps for the zone as free.
