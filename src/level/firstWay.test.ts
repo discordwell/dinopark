@@ -68,7 +68,8 @@ describe('R129 (5): nobody waits on the way to the first rifle', () => {
       const next = advanceGame(state, { act: 'breach', input: step.input })
       if (!next.ok) throw new Error(JSON.stringify(next.refusal))
       state = next.state
-      if (state.act === 'breach') expect(state.breach.deaths ?? [], 'died unarmed').toEqual([])
+      // Round twelve: deaths are the player's hits (BreachState.deaths went with the reloads).
+      if (state.act === 'breach') expect(state.breach.hits.filter((h) => h.takenBy === 'player'), 'died unarmed').toEqual([])
     }
     expect(state.act === 'breach' && state.breach.armed).toBe(true)
   }, 240_000)

@@ -8,15 +8,18 @@ import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { HUNTER_SIGHT } from '../data/animals.ts'
+import { FODDER, HUNTER_SIGHT } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { cellCentreWorld, memberId, packId, seedOf } from '../ids.ts'
+import { cellCentreWorld, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { feedingSpot, spawnActors } from './animals/spawn.ts'
-import { IGNORING, shadowSpot } from './animals/step.ts'
+import { IGNORING, shadowSpot, stepAnimals } from './animals/step.ts'
+import { HOSTILE } from '../../testing/attention.ts'
+import { playOpening } from '../../testing/opening.ts'
+import { startBreach } from './start.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
@@ -94,6 +97,77 @@ describe('R108: you do not see the detail', () => {
     const r = play(at, 0.5, () => ({ ...IDLE_INPUT, use: true }))
     expect(r.events.some((e) => e.kind === 'memberJoined')).toBe(false)
     expect(r.act.breach.withYou).toEqual([])
+  })
+})
+
+// 05 rule 3 (round twelve, 05 step 4): "A man for a raptor." The detail is the roster's six less the cut's
+// cull (and those injured off the island); a man the cut cut off waits, undrawn, at his station until you
+// come in. Every hit a man takes kills him and the raptor that struck; the next window is a second longer.
+// With nobody with you the hit lands on you, and the night begins again at the door, whole. Nothing saves.
+describe('05 rule 3: a man for a raptor', () => {
+  const opened = (): BreachAct => playOpening({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level: base, breach: startBreach(park, risk, base) }).act
+  const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
+
+  test('at the door the man the cut cut off waits at his station; walking in, he joins you, and nothing saves', () => {
+    const a = opened()
+    expect(base.detail.scattered.map((x) => x.member)).toEqual([memberId(2)])
+    expect(a.breach.withYou).not.toContain(memberId(2))
+    expect(a.breach.waiting).toEqual([{ station: cell(10, 10), members: [memberId(2)] }])
+    let state = a
+    const events = []
+    for (let i = 0; i < 60 * TICK_HZ && state.breach.player.inside === null; i++) {
+      const r = advanceBreach(state, east(state))
+      if (!r.ok || r.state.act !== 'breach') throw new Error('the breach stopped')
+      events.push(...r.events)
+      state = r.state
+    }
+    expect(state.breach.player.inside).toBe(cell(10, 10))
+    expect(events).toContainEqual({ kind: 'memberJoined', member: memberId(2), station: cell(10, 10) })
+    expect(state.breach.withYou).toContain(memberId(2))
+    expect(events.some((e) => e.kind === 'saved')).toBe(false)
+    expect(state.breach.save.at).toBe('door')
+  })
+
+  test('the first raptor to crouch after a man died gives a span to shoot in FODDER.pounce.afterManSeconds longer, and the next does not', () => {
+    const raptors: BreachLevel = { ...level, packs: level.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+    const you = { ...corridorBreachState(raptors).player, at: corridorPoint(9, 10), yaw: -Math.PI / 2 }
+    // One raptor 7 m in front of you, hunting you, one of its pack having leapt (it comes straight on).
+    const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: you.at.x + 7 + k * 20, z: you.at.z }, mode: 'stalk' as const, timer: 0, ...(k === 2 ? { mode: 'dead' as const, struck: true as const } : {}) }))
+    const input = { tick: tickOf(1), player: you, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: corridorBreachState(raptors).headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    const crouch = (longer: boolean): number => stepAnimals(raptors, { ...input, ...(longer ? { longerWindow: true } : {}) }).actors.find((x) => x.mode === 'crouch')?.timer ?? NaN
+    expect(crouch(true) - crouch(false)).toBeCloseTo(FODDER.pounce.afterManSeconds, 6)
+    // In the whole core the longer window is spent on that crouch.
+    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level: raptors, breach: { ...corridorBreachState(raptors), player: you, actors, attention: actors.map(() => HOSTILE), longerWindow: true } }
+    const r = advanceBreach(act, IDLE_INPUT)
+    if (!r.ok || r.state.act !== 'breach') throw new Error('the breach stopped')
+    expect(r.state.breach.actors.some((x) => x.mode === 'crouch')).toBe(true)
+    expect(r.state.breach.longerWindow).toBeUndefined()
+  })
+
+  test('with nobody with you a hit lands on you, and the night begins again at the door, whole', () => {
+    const a = opened()
+    const p = a.breach.player.at
+    // Far down the walk, the rifle spent, a rack drawn, a relay on, every man gone; a raptor mid-leap at you.
+    const raptor = { ...spawnActors(base)[0]!, kind: 'velociraptor' as const, at: { x: p.x + 60 + 1, z: p.z }, mode: 'leap' as const, timer: 0.5, facing: Math.PI / 2 }
+    const away = { ...a.breach.player, at: { x: p.x + 60, z: p.z } }
+    const actors = a.breach.actors.map((x, i) => (i === 0 ? raptor : x))
+    const breach: BreachState = { ...a.breach, tick: tickOf(a.breach.tick + 3000), player: away, rounds: 0, withYou: [], dead: [memberId(0)], waiting: [], relaysOn: [true], racksTaken: [cell(10, 10)], actors, attention: actors.map((_, i) => (i === 0 ? HOSTILE : IGNORING)), doorSince: null }
+    const r = advanceBreach({ ...a, breach }, IDLE_INPUT)
+    if (!r.ok || r.state.act !== 'breach') throw new Error('the breach stopped')
+    // Held decision 8 off (the published night): unarmed at the door again.
+    expect(r.events).toContainEqual({ kind: 'reloaded', at: 'door', armed: false, nightLost: true })
+    const back = r.state.breach
+    expect(back.lostNights).toEqual([breach.tick + 1])
+    expect(back.player.at).toEqual(a.breach.player.at)
+    expect(back.rounds).toBe(base.start.rounds)
+    expect(back.armed).toBe(false)
+    expect(back.dead).toEqual([])
+    expect(back.waiting).toEqual(a.breach.waiting)
+    expect(back.withYou).toEqual(a.breach.withYou)
+    // R131 (2026-12-18): what was pulled stays pulled.
+    expect(back.relaysOn).toEqual([true])
+    expect(back.racksTaken).toEqual([])
+    expect(back.tick).toBe(breach.tick + 1)
   })
 })
 
