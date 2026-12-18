@@ -40,3 +40,47 @@ Counts, from the door shut at 172 to the stop at 1372 (20 game minutes):
 - deaths: 1, unseen. A second silent restart in the tunnel.
 - A: 2. B: 200 s (17 percent). L: 549 s (46 percent).
 - ending: none. The H door stayed barred; I never learned what turns a lamp green.
+
+## Park 2: exposed, at the door
+
+Link `park=exposed&attack=door`, same worker and frame rate. The night opens at 3.5 s.
+
+| clock | what happened | frame |
+|---|---|---|
+| 3.5 | Paused at the door: a T. rex biting a raptor under a street lamp, a red diamond on its back, the map at my feet. Detail already 3/6 | `exposed-095.jpg` |
+| 22.6 | Map in hands: a different postcard; filled blob, ring and triple ring close together south of centre | `exposed-097.jpg` |
+| 45 | The T. rex walks off up the only paving, the red diamond riding over it. A: I did not want to follow | `exposed-098.jpg` |
+| 165-173 | Death: hiss, call, chitter from the left, then `player.die`; never saw it. Back at the door | `exposed-106.jpg` |
+| 284-296 | Death: hisses, a call, animal steps closing, a raptor in the air at my face | `exposed-114.jpg` |
+| 366-449 | B: crouch-walking (C) a black meadow toward a searchlight | |
+| 449-574 | A: a red diamond by the searchlight and feeding beside me at full loudness; I stayed crouched and moved off | `exposed-122.jpg` |
+| 591-624 | The H building: barred, six red lamps. L: nothing says what lights them | `exposed-128.jpg` |
+| 694-912 | A red diamond over nothing led to a box under a mast. "HOLD E" vanished the moment I pressed; nothing showed while I held; I let go twice thinking it broken; the third hold (30 s) gave `relay.on` and the lever swung up | `exposed-137.jpg`, `exposed-143.jpg` |
+| 990 | Back at the H door: all six lamps still red | `exposed-146.jpg` |
+| 1000-1138 | A white diamond now over the done relay. The white "eyes" I had steered around for two parks are a station's two lit windows | `exposed-150.jpg`, `exposed-154.jpg` |
+| 1168 | Walking into the station's door: rifle and flare, no word | `exposed-155.jpg` |
+
+Counts, from the door at 3.5 to the stop at 1203 (20 game minutes):
+
+- door to map: 19 s. Door to the first thing used: 909 s (the relay). Door to the first weapon: 1165 s.
+- first shot: none. Shooting never mattered.
+- walking between things to do: 19 s, about 750 s (with two deaths), 256 s.
+- with me: nobody. Detail 3/6 all night, never seen.
+- deaths: 2, the same raptor pack, the same sounds in the same order as park 1.
+- A: 3. B: 126 s (10 percent). L: 352 s (29 percent).
+- ending: none.
+
+## The two nights side by side
+
+The same night twice, in a different arrangement. Both had the same postcard map, the same H building
+with six red lamps that never changed, the same kind of relay box, the same station that hands over a
+rifle when you walk into it, the same big animal chewing on a three-second loop, and the same raptor
+pack that kills you in the dark seven seconds after its first hiss. Exposed was harder only at its
+start: half the detail gone before the first frame and a T. rex up the one path. It was not longer and
+it sent me to no other kind of place.
+
+The owner wants every park in one band of difficulty, a good park "a little bit harder", and the layout
+to matter ("they have to go around the park"). From these two plays I could not feel either. In compact
+I walked the length of the park and back and never did what the night wanted; in exposed everything I
+found sat in one cluster south of centre. The layout decided how long I walked between nothing and
+nothing, not what I had to do.
