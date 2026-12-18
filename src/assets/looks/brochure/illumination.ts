@@ -4,9 +4,10 @@ import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
 export const lampSlots = 16
 export const nightDefaults = {
   /** The fog closes radially from `near` to `far` metres into the black, where a low bank of mist (`bank` at the horizon, thinning by `sharpness` above and below `at`) is all that shows. */
-  fog: { near: 10, far: 34, bank: .243, sharpness: 4.4, at: .032, colour: [0, 0, 0] as Readonly<V> },
-  /** Light without a lamp: ambient plus a Lambert term toward `toward` (normalised in the shader). */
+  fog: { near: 10, far: 34, bank: .246, sharpness: 3.84, at: .042, colour: [0, 0, 0] as Readonly<V> },
+  /** Keep the opening stage and tunnel on the original lamp and paper curve. */
   interior: false,
+  /** Light without a lamp, ambient plus a Lambert term toward the normalised direction. */
   ambient: 0.012,
   lambert: 0.024,
   toward: [0.5, 0.8, -0.3] as V,
@@ -94,7 +95,7 @@ vec3 horizon(vec3 dir, float clock) {
   float drift=sin(dot(dir.xz,vec2(-13.,8.))+clock*.093);
   float bank=mistBank(dir.y-.042*bend-.021*drift);
   float low=mistBank((dir.y+.012+.019*bend)*2.8);
-  return vec3(.62,.89,.82)*(bank*(.72+.17*drift)+.35*low);
+  return vec3(.66,.89,.79)*(bank*(.70+.16*drift)+.32*low);
 }
 `
 
@@ -102,9 +103,14 @@ const vec3 = (v: readonly number[]) => 'vec3(' + v.map(x => x.toFixed(4)).join('
 export const lightGLSL = `
 ${fogGLSL}
 uniform vec4 lamps[${lampSlots}];
-uniform int lampCount;
+uniform int lampCount, deckCount;
+uniform float deckY;
+int lightCount(float height) {
+  return min(height,cameraPosition.y)>=deckY ? deckCount : lampCount;
+}
 uniform vec4 falloff[${lampSlots}];
-uniform vec3 tint[${lampSlots}];
+uniform float arcOn;
+uniform vec4 tint[${lampSlots}];
 uniform vec2 viewport;
 uniform float time;
 const vec3 signal=${vec3(print.signal)};
@@ -127,36 +133,37 @@ float vignette(vec2 spot) {
 }
 // Integrate a compact lens glow along the visible part of the ray. The
 // same light reaches the fog behind a bulb even where no mesh intervenes.
-float air(int i, vec3 eye, float distanceToEye) {
-  vec3 lamp=lamps[i].xyz-cameraPosition;
-  float along=dot(lamp,eye);
-  vec3 d=lamp-eye*along;
-  float core=max(0.,1.-dot(d,d)*falloff[i].w);
-  float front=smoothstep(0.,.37,along)*(1.-smoothstep(.05,.56,along-distanceToEye));
-  return front*core*core*(1.-smoothstep(dp.glow.from,dp.glow.by,along));
-}
-vec3 vapour(int i, vec3 eye, float distanceToEye) {
-  float g=air(i,eye,distanceToEye);
-  return tint[i]*(dp.glow.strength*min(4.,abs(lamps[i].w))*g);
+// Project from the shaded point back along the eye ray. Reuse the
+// surface-to-source vector and squared distance from the direct term.
+vec3 vapour(int i, vec3 delta, float rr, vec3 eye, float origin, float limit) {
+  float projection=dot(delta,eye);
+  float along=origin+projection;
+  float core=1.-max(0.,rr-projection*projection)*falloff[i].w;
+  if(core<=0. || along<0. || along>limit+.56) return vec3(0.);
+  float front=smoothstep(0.,.37,along)*(1.-smoothstep(.05,.56,along-limit));
+  return tint[i].rgb*(tint[i].w*front*core*core*(1.-smoothstep(dp.glow.from,dp.glow.by,along)));
 }
 void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, int kind, float reflective,
                 out float light, out vec3 bounce, out vec3 shine, out vec3 glow, out vec2 spot) {
   float lambert=max(0.,dot(n,normalize(dp.toward)));
   light=dp.interior?.036+.081*lambert:dp.ambient+dp.lambert*lambert;
   bounce=vec3(0.); shine=vec3(0.); glow=vec3(0.);
-  float reach=9./dp.lamp.reach;
-  float spread=dp.lamp.spread/.14;
-  float breath=.78+.22*cos(4.*time+1.8);
-  for(int i=0;i<lampCount;i++){
+  bool water=kind==${tile.water} || kind==${tile.pond};
+  float crest=0.;
+  if(water) crest=sin(world.z*21.+world.x*2.+time*2.)+
+                  .72*sin(world.z*32.-world.x*3.7-time)+.49*sin(world.x*7.+world.z*9.);
+  float closeUp=.77*(1.-smoothstep(.59,.91,distanceToEye));
+  int count=lightCount(world.y);
+  for(int i=0;i<count;i++){
     vec3 delta=lamps[i].xyz-world;
     float rr=dot(delta,delta);
-    float power=lamps[i].w;
-    float pulse=power<0.?breath:1.;
-    vec3 col=tint[i];
-    if(col.b==1. && col.r<.8) pulse*=step(.58,sin(time*5.1)+.45*sin(time*37.));
+    glow+=vapour(i,delta,rr,eye,distanceToEye,distanceToEye);
     vec4 shape=falloff[i];
-    float cone=max(0.,1.-rr*shape.x*reach*reach);
-    float direct=shape.y*cone*cone/(1.+spread*shape.z*rr);
+    float cone=max(0.,1.-rr*shape.x);
+    if(cone==0. && !water && !dp.interior) continue;
+    float power=lamps[i].w;
+    vec3 col=tint[i].rgb;
+    float direct=shape.y*cone*cone/(1.+shape.z*rr);
     float wrap=dp.lamp.wrap+.21;
     if(dp.interior) {
       float f=max(0.,1.-sqrt(rr)/dp.lamp.reach);
@@ -164,40 +171,38 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
       wrap=dp.lamp.wrap;
     }
     float cosine=max(0.,dot(n,delta)*inversesqrt(max(.0001,rr)));
-    float lit=min(dp.lamp.cap,direct*pulse)*mix(wrap,1.,cosine);
-    // Preserve the modelling of the weapon and fingers right at the lens.
-    if(distanceToEye<.71 && rr<1.) lit*=.26;
+    float lit=min(dp.lamp.cap,direct)*mix(wrap,1.,cosine);
+    lit*=1.-closeUp*(1.-smoothstep(.4,1.2,rr));
     if(col.b==1. && col.r==1.) light+=lit;
     else bounce+=col*lit;
-    glow+=vapour(i,eye,distanceToEye)*pulse;
     // Pools of water break the long vertical reflection of each fixture.
     // Follow the far bank beyond the wet walk reflection, broken by wavelets.
-    if((kind==${tile.water} || kind==${tile.pond}) && rr<1024. && dot(delta.xz,eye.xz)>0.) {
+    if(water && rr<1024. && dot(delta.xz,eye.xz)>0.) {
       vec2 dir=eye.xz/max(length(eye.xz),.001);
       float across=dot(delta.xz,vec2(-dir.y,dir.x));
       float range=dot(delta.xz,dir);
       float miss=delta.y+range*eye.y/max(length(eye.xz),.001);
-      float crest=sin(world.z*21.+world.x*2.+time*2.)+
-                  .72*sin(world.z*32.-world.x*3.7-time)+.49*sin(world.x*7.+world.z*9.);
       float column=abs(across+.34*crest)/(.12+.042*range);
       float band=abs(miss+crest*1.8)/(1.1+.18*range);
       float sparkle=smoothstep(-.22,.82,crest);
-      shine+=col*(.145*abs(power)*sparkle)*exp(-column*column-band*band);
+      shine+=col*(.145*abs(power)*sparkle*min(1.,shape.y*4.))*exp(-column*column-band*band);
     }
     if(wet>0. && cone>0. && rr<dp.wet.within*dp.wet.within) {
       vec3 h=normalize(normalize(delta)-eye);
-      shine+=col*wet*pow(max(h.y,0.),dp.wet.exponent)*min(3.,abs(power))*dp.wet.strength*cone;
+      shine+=col*wet*pow(max(h.y,0.),dp.wet.exponent)*min(3.,abs(power))*dp.wet.strength*cone*min(1.,shape.y*4.);
     }
   }
   spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;
   float torch=dp.eye.power*exp(-dot(spot,spot)*dp.eye.spread)*(max(0.,dot(-eye,n))+reflective)*(1.-smoothstep(dp.eye.from,dp.eye.by,distanceToEye));
-  if(!dp.interior && distanceToEye>.71) {
+  if(!dp.interior) {
     // The low edge of the existing eye light returns from paving and mud.
     // Keep it attached to the sight, even where a run has no working lamp.
     vec2 aim=spot+vec2(.035,.195);
     float pool=max(0.,1.-dot(aim,aim)*dp.eye.spread*.45);
     float fill=dp.eye.power*pool*pool*(.39+.72*max(0.,dot(-eye,n))+reflective);
-    torch=max(torch*.72,fill*(1.-smoothstep(dp.eye.from,min(10.,dp.eye.by),distanceToEye)));
+    float low=max(torch*.75,fill*(1.-smoothstep(dp.eye.from,min(10.,dp.eye.by),distanceToEye)));
+    torch=mix(torch,low,smoothstep(.59,.91,distanceToEye));
+    torch*=1.-.8*smoothstep(.09,.37,bounce.r-bounce.b);
   }
   light+=torch+dp.feet*max(n.y,0.)*(1.-smoothstep(0.,4.,distanceToEye));
 }

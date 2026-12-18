@@ -13,7 +13,10 @@ export default define('fence.wire', (press) => {
     m.box(gold, x, 2.78, 0, .5, .24, .3)
     m.box(blue, x, 2.94, 0, .5, .12, .3)
   }
-  m.box(sea, 0, 2.452, 0, 7.54, .625, .263)
+  if (m.night) {
+    for (const s of [-1,1]) m.panel(sea,0,2.452,s*.13,7.54,.625)
+    m.quad(blue,[-3.77,2.76,.13],[3.77,2.76,.13],[3.77,2.76,-.13],[-3.77,2.76,-.13])
+  } else m.box(sea, 0, 2.452, 0, 7.54, .625, .263)
   for (let i = 0; i < 3; i++) {
     const y = .53 + .74 * i
     const a: V = [-3.85,y,0], b: V = [3.85,y,0], dip: V = [0,y-.26,0]
@@ -29,7 +32,7 @@ export default define('fence.wire', (press) => {
     if (m.night) m.panel(paper,x,1.29,.043,.086,1.79)
     else m.box(paper, x, 1.29, 0, .086, 1.79, .086)
     m.at([x,2.15,.142], 0, () => {
-      m.disc(i ? gold : red, 0, 0, 0, .363, .363, m.night ? 4 : 6)
+      m.disc(i ? gold : red, 0, 0, 0, .363, .363, 6)
     }, 1, 0, Math.PI / 2)
   }
   m.shadowShape((c) => {

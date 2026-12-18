@@ -1,3 +1,4 @@
+import { Mesh, Vector3 } from 'three'
 import type { Light } from '../press.ts'
 import {
   define,
@@ -27,13 +28,16 @@ export const STRONGPOINT_DECK_HEIGHT = 8.01
 
 function flightDeck(m: Cut) {
   const { concrete, steel, slate } = m.night ? night : day
-  course(m, m.night ? ink : gold, 6.72, 0.64, 19.7, 19.7, 3.21)
-  course(m, concrete, 7.36, 0.38, 20, 20, 3.31)
+  if (!m.night) {
+    course(m, gold, 6.72, 0.64, 19.7, 19.7, 3.21)
+    course(m, concrete, 7.36, 0.38, 20, 20, 3.31)
+  }
   course(m, slate, 7.74, 0.25, 19.8, 19.8, 3.26)
   const y = STRONGPOINT_DECK_HEIGHT
   m.at([0, y, 0], 0, () => {
     m.disc(gold, 0, -0.013, 0, 6.61, 6.61, 40)
     m.disc(m.night ? sea : blue, 0, -0.006, 0, 6.02, 6.02, 40)
+    if (m.night) m.surface = tile.leaflet
     for (const s of [-1, 1]) m.box(paper, s * 1.78, -0.01, 0, 1.13, 0.02, 6.72)
     m.box(paper, 0, -0.01, 0, 2.43, 0.02, 1.19)
     if (m.night) for (let i = 0; i < 24; i++) {
@@ -162,10 +166,20 @@ function vault(m: Cut, open: boolean, variant: number) {
   for (const s of [-1, 1]) m.label(stripe, s * 2.71, 5.22, 9.76, 1.07, 0.48)
 }
 
-export default define('building.strongpoint', (press, variant) =>
-  switchPose('closed', 'open', (open) => {
+export default define('building.strongpoint', (press, variant) => {
+  let padEnd = 0
+  const asset = switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
     const { concrete, steel, slate } = m.night ? night : day
+    // The two shells share an identical roof prefix. Inside its convex
+    // footprint the slab hides the storeys below, even looking down.
+    if (m.night) {
+      flightDeck(m)
+      padEnd = m.vertexCount
+      m.surface = tile.enamel
+      course(m, ink, 6.72, 0.64, 19.7, 19.7, 3.21)
+      course(m, concrete, 7.36, 0.38, 20, 20, 3.31)
+    }
     course(m, steel, 0, 0.26, 19.98, 19.98, 2.61)
     m.at([0, 0, -3.72], 0, () => course(m, concrete, 0.24, 5.71, 18.47, 11.37, 1.34))
     course(m, slate, 5.82, 0.28, 19.1, 18.99, 2.49)
@@ -185,35 +199,48 @@ export default define('building.strongpoint', (press, variant) =>
       for (const x of [-6.1, 6.1]) m.box(steel, x, 6.52, s * 8.61, 0.83, 1.31, 1.12)
     }
     vault(m, open, variant)
-    flightDeck(m)
+    if (!m.night) flightDeck(m)
     m.shadowShape((a) => {
       course(a, ink, 0, 7.99, 19.94, 19.94, 2.94)
       a.box(ink, -6.56, 10.34, -6.56, 4.31, 4.68, 4.31)
       a.post(ink, -6.56, 14.27, -6.56, 0.93, 3.39, 0.33, 6)
     })
     return m
-  }, { seconds: 3.2 }),
-  (clip) => {
-    const lights: Light[] = [
-      [-5.92, 4.22, 9.62, 4.38],
-      [5.92, 4.22, 9.62, 4.38],
-      [-6.56, 15.63, -6.56, 6, 'rescue'],
-      [0, 7.24, 10.08, 3.8],
+  }, { seconds: 3.2 })
+  if (press.night) {
+    const eye = new Vector3()
+    for (const shell of asset.root.children) {
+      if (!(shell instanceof Mesh)) continue
+      shell.onBeforeRender = (_, __, camera) => {
+        shell.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))
+        const x = Math.abs(eye.x), z = Math.abs(eye.z)
+        if (eye.y >= STRONGPOINT_DECK_HEIGHT && x < 9 && z < 9 && x + z < 15)
+          shell.geometry.setDrawRange(0, padEnd)
+      }
+      shell.onAfterRender = () => shell.geometry.setDrawRange(0, Infinity)
+    }
+  }
+  return asset
+}, (clip) => {
+  const lights: Light[] = [
+    [-5.92, 4.22, 9.62, 4.38, undefined, 'vault'],
+    [5.92, 4.22, 9.62, 4.38, undefined, 'vault'],
+    [-6.56, 15.63, -6.56, 6, 'rescue'],
+    [0, 7.24, 10.08, 3.8, undefined, 'vault'],
 
-      [-6.56, 11.36, -4.37, 9],
-      [-4.42, 11.36, -6.56, 7],
-      [-6, 8.38, 9.36, 8],
-      [3, 8.38, 9.36, 7],
-      [9.36, 8.38, 0, 6],
-      [-9.36, 8.38, -3, 8],
-      [0, 8.38, -9.36, 8],
-      [-3, 8.38, -9.36, 7],
-    ]
-    for (const s of [-1, 1]) lights.push([s * 2.68, 2.53, 9.95, clip === 'open' ? 3.4 : .74])
-    if (clip === 'open') lights.push([0, 4.37, 7.82, 6], [0, 3.33, 2.36, 7])
-    return lights
-  },
-)
+    [-6.56, 11.36, -4.37, 9],
+    [-4.42, 11.36, -6.56, 7],
+    [-6, 8.38, 9.36, 8, undefined, 'runway'],
+    [3, 8.38, 9.36, 7, undefined, 'runway'],
+    [9.36, 8.38, 0, 6, undefined, 'runway'],
+    [-9.36, 8.38, -3, 8, undefined, 'runway'],
+    [0, 8.38, -9.36, 8, undefined, 'runway'],
+    [-3, 8.38, -9.36, 7, undefined, 'runway'],
+  ]
+  for (const s of [-1, 1]) lights.push([s * 2.68, 2.53, 9.95, clip === 'open' ? 3.4 : .74, undefined, 'vault'])
+  if (clip === 'open') lights.push([0, 4.37, 7.82, 6, undefined, 'vault'], [0, 3.33, 2.36, 7, undefined, 'vault'])
+  return lights
+})
 
 // The original two lights were painted across the seam of the door. Put the
 // relays on the fixed frame, in level order, so they stay put when it opens.

@@ -61,7 +61,7 @@ export default define('station.security', (press, member) => {
     const m = new Cut(press)
     nightShift(m, false, true)
     const start = m.vertexCount
-    handLamp(m)
+    m.at([0, 1.99, 0], 0, () => handLamp(m))
     const unpowered = m.finish(false)
     // Keep the lamp behind the grille in the room's one draw. Seek from
     // the original vertices, including after restoring a save or a shift.
@@ -72,7 +72,7 @@ export default define('station.security', (press, member) => {
       const [x,y] = lampAt(t)
       for (let i = start; i < p.count; i++) {
         const j = (i - start) * 3
-        p.setXY(i, x + original[j]!, y + original[j + 1]!)
+        p.setXY(i, x + original[j]!, y - 1.99 + original[j + 1]!)
       }
       p.needsUpdate = true
     })
@@ -176,8 +176,11 @@ export default define('station.security', (press, member) => {
 const black = '#081018'
 function rack(m: Cut) {
   m.box(ink, 0, 1.54, 0, 2.13, 1.58, .22)
+  // Stamp the back of the rack as well. In first person the open
+  // cradle can fill the whole print between two rows of rifles.
+  m.surface = tile.security
+  m.quad('#647373', [-.99,.83,.12], [.99,.83,.12], [.99,2.25,.12], [-.99,2.25,.12], [0,0,1024,1024])
   m.surface = tile.leaflet
-  m.panel('#647373', 0, 1.54, .12, 1.98, 1.42)
   for (const s of [-1, 1]) {
     m.panel(sea, s * .52, 1.54, .14, .08, 1.38)
     m.panel(black, 0, 1.54 + s * .71, .14, 2, .055)
@@ -312,6 +315,15 @@ function dispatch(m: Cut, member: number) {
   m.surface = tile.enamel
 }
 
+// Negative U marks a frosted side light. The shield runs across its
+// bottom rail, leaving the upper pane clear for the figure inside.
+function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number) {
+  const a = x - w/2, b = x + w/2, top = y + h/2, bottom = y - h/2
+  m.surface = tile.security
+  m.quad(medium, [a,bottom,z], [b,bottom,z], [b,top,z], [a,top,z], [-1024,0,1024,1024])
+  m.surface = tile.enamel
+}
+
 function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
@@ -320,8 +332,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
   m.surface = tile.security
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
   if (staffed) {
-    m.surface = tile.cap
-    for (const x of [-1, 1]) m.panel(medium, x, 2.04, -2.08, 1.77, 1.08)
+    for (const x of [-1, 1]) frosted(m, x, 2.04, -2.08, 1.77, 1.08)
     if (onWatch) profile(m, .84, -2.094, 1)
   }
   m.surface = tile.enamel
@@ -345,8 +356,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
       }
       m.panel(ink, 0, 1.98, .17, 3.44, 1.19)
       if (staffed) {
-        m.surface = tile.cap
-        for (const d of [-1, 1]) m.panel(medium, d * .87, 1.98, .19, 1.49, 1.03)
+        for (const d of [-1, 1]) frosted(m, d * .87, 1.98, .19, 1.49, 1.03)
         if (onWatch) profile(m, -s * .99, .2, -s)
       } else shutters(m, 0, .19)
       m.surface = tile.leaflet
@@ -386,7 +396,6 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0) {
     m.at([-1.42, 0, -1.68], 0, () => rack(m))
   } else if (waiting) {
     m.panel(black, .85, 2.04, 1.61, 3.64, 1.33)
-    m.surface = tile.leaflet
     m.surface = tile.shutter
     for (let i = 0; i < 6; i++) m.panel('#849083', .85, 1.55 + .203 * i, 1.85, 3.61, .122)
     m.surface = tile.leaflet

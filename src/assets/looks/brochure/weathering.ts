@@ -82,11 +82,11 @@ export function enamel(c: Pen) {
   }
   score(c,'#8b0000','M33 63l14-5 8-1 11-5M40 64l14-4M89 76l10 1 16-8M89 80l13-2',1.4)
   c.globalCompositeOperation='lighter'
-  // Shield and a pair of arrows round to the front. A barred service
-  // plate never takes a prompt. Leave cut-outs where the bars meet.
+  // One lock under a dispatch shield. Short bars and bolted edges
+  // distinguish the sealed plate from a door you can use.
   cut(c,'#00ff00','M39 22L64 12 89 22 86 57 64 79 42 57ZM64 19L45 26 48 54 64 70 80 54 83 26Z')
   cut(c,'#00ff00','M64 25l4 13 14 0-11 8 4 13-11-8-11 8 4-13-11-8h14Z')
-  cut(c,'#00ff00','M6 45l12-13v8h15v10H18v8ZM122 45l-12-13v8H95v10h15v8Z')
+  cut(c,'#00ff00','M8 26h5v5H8ZM115 26h5v5h-5ZM8 65h5v5H8ZM115 65h5v5h-5ZM7 45h24v5H7ZM97 45h24v5H97Z')
   c.fillStyle='#00ff00'
   c.font='900 19px "DejaVu Sans",sans-serif'
   c.textAlign='center'

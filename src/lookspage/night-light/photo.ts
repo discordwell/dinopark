@@ -113,12 +113,22 @@ function expose(view: View, day = false) {
       if (view === 'gate') face(-1.85,9.6,-.4,0,1.88,28)
       else face(2.04,5.1,3.1,.4,3.06,17)
       break
+    case 'feed':
+      pen(false)
+      for (let j = -2; j <= 2; j++) put('fence.electric',j*8,0,0,0,'on')
+      post(6.7,2)
+      face(-.5,6.4,1.35,0,1.94,19)
+      break
+    case 'seal':
+    case 'woken':
     case 'grille':
     case 'counter':
     case 'plate':
       put('ground.service-road',0,0,0,16,'',.014)
-      put('station.security',0,0,0, day ? 12 : 0, view === 'counter' ? 'staffed' : 'unpowered')
+      put('station.security',0,0,0, day ? 12 : 0, view === 'counter' || view === 'woken' || view === 'seal' ? 'staffed' : 'unpowered')
       if (view === 'grille') face(-.9,4.17,-.42,1.87,2.1,15)
+      else if (view === 'seal') face(-.95,-2.8,-1,-2.09,1.73,13)
+      else if (view === 'woken') face(-.64,-1.13,-.64,-1.82,1.65,13)
       else if (view === 'plate') face(.97,-2.52,.63,-2.05,1.6,13)
       else face(-2.86,9.43,-.37,1.87,1.83,16)
       break
@@ -140,6 +150,13 @@ function expose(view: View, day = false) {
       verge(-13,11,2)
       face(1,24,0,5,4,49)
       break
+    case 'arch':
+      put('building.visitor-center')
+      walk(-27,24)
+      verge(-14,-10,1)
+      post(5,-18)
+      face(0,-31,0,-10,4.8,47)
+      break
     case 'pad':
       put('building.strongpoint',0,0,0,131,'open')
       face(-1,8.2,0,0,8.1,41,8.01)
@@ -151,6 +168,14 @@ function expose(view: View, day = false) {
       post(-3,-11)
       post(4.3,11)
       face(-1,14,1,2,.65,44)
+      break
+    case 'silhouette':
+      walk(-7,48)
+      put('animal.apex',-.5,-16,1.37,0,'idle')
+      verge(-7,-12,2)
+      verge(10,-18,1)
+      post(4.9,-4,false)
+      face(-1,5,0,-16,2.6,42)
       break
     case 'switch':
       walk(12,24)

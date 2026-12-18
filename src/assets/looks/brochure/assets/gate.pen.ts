@@ -38,7 +38,7 @@ export default define('gate.pen', (press, variant) => {
     m.post(red, x, 5.77, 0.26, 0.24, 0.32, 0.19, 6)
     m.surface = tile.enamel
     if (m.night) for (const sign of [-1, 1]) {
-      m.at([x,3.44,sign*.77], sign < 0 ? PI : 0, () => {
+      m.at([x*.972,3.44,sign*.77], sign < 0 ? PI : 0, () => {
         if (reinforced) {
           m.surface = tile.leaflet
           m.panel([blue, red, gold, sea][penNumber(variant)%4]!, 0, -.01, -.01, 1.29, 1.95)

@@ -9,10 +9,15 @@ export const views = {
   dome: 'Command from the walk',
   grille: '08  /  Behind the grille',
   counter: 'Security with the power back',
+  seal: 'Security after the relay, from behind',
+  woken: 'The rack inside the staffed station',
+  feed: 'Electric fence under load',
   pond: 'The floodplain',
   hall: 'The ticket windows',
+  arch: 'The entrance from the park',
   pad: 'The landing pad',
   river: 'The river at the turn',
+  silhouette: 'Across a dark walk',
   switch: 'At the relay',
 }
 export type View = keyof typeof views
