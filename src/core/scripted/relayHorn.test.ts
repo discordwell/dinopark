@@ -80,7 +80,8 @@ function cases(lead = false, parks: readonly Park[] = testParks()): Case[] {
         const at = spotsBy(level, box).find((p) => hunters.every((a) => distance(a.at, p) > HUNTER_SIGHT.darkMetres || !lineOfSight(colliders, a.at, p)))
         if (at === undefined) continue
         const yaw = Math.atan2(-(box.x - at.x), -(box.z - at.z))
-        const relayProgress = level.relays.map((r) => (r.id === relay.id ? holdSecondsOf(r) - 1 / TICK_HZ : 0))
+        // R115: the horn sounds as the hold begins (R87 had it as the relay came on, one tick from done).
+        const relayProgress = level.relays.map(() => 0)
         const breach: BreachState = { ...start, phase: 'crossing', opening: null, relayProgress, withYou: [], party: [], player: { ...start.player, at, yaw } }
         const act: BreachAct = { version: 1, seed: seedOf(seed), act: 'breach', park, risk, level, breach }
         if (relayInReach(level, breach)?.id !== relay.id) continue
@@ -91,7 +92,7 @@ function cases(lead = false, parks: readonly Park[] = testParks()): Case[] {
   return out
 }
 
-/** The relay turned on with one tick of use, then `then` for SECONDS; the player's hits and whether the relay called anyone. */
+/** One tick of use at the relay, its hold beginning (R115: its horn), then `then` for SECONDS; the player's hits and whether the relay called anyone. */
 function play(c: Case, then: (act: BreachAct, mind: BotMind) => { input: FirstPersonInput; mind: BotMind }): { taken: number; called: boolean; events: GameEvent[] } {
   let state: GameState = c.act
   let mind = FRESH_MIND
@@ -140,21 +141,29 @@ describe('R87: the first relay teaches the night\'s rule', () => {
  */
 describe('R101: the lead relay comes on quietly', () => {
   const parks = [...testParks(), ...strangersParks()]
-  test('the tick it comes on: no horn, no relay noise, nobody searching; another relay still horns', () => {
+  // R115 (2026-12-18): the horn sounds as a hold begins; the lead relay's whole hold and its coming on stay quiet.
+  test('the tick its hold begins and the tick it comes on: no horn, no relay noise, nobody searching; another relay horns as its hold begins', () => {
     for (const { name, park, risk, seed } of parks) {
       const level = generateBreachLevel(park, risk, seedOf(seed))
       const start = startBreach(park, risk, level)
       for (const relay of level.relays.filter((r) => r.kind === 'lead' || r.id === level.doorRelays?.[0])) {
         const at = spotsBy(level, relay.box).find((p) => relayInReach(level, { player: { ...start.player, at: p }, relaysOn: start.relaysOn })?.id === relay.id)
         if (at === undefined) throw new Error(`${name} ${seed}: no spot at relay ${relay.id}`)
-        const relayProgress = level.relays.map((r) => (r.id === relay.id ? holdSecondsOf(r) - 1 / TICK_HZ : 0))
-        const breach: BreachState = { ...start, phase: 'crossing', opening: null, relayProgress, withYou: [], party: [], player: { ...start.player, at } }
-        const next = advanceBreach({ version: 1, seed: seedOf(seed), act: 'breach', park, risk, level, breach }, { ...IDLE_INPUT, use: true })
-        if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
         const lead = relay.kind === 'lead'
-        expect(next.events.filter((e) => e.kind === 'relayOn'), `${name} ${seed} relay ${relay.id}`).toEqual([{ kind: 'relayOn', relay: relay.id, horn: !lead }])
-        expect(next.state.breach.noises.some((n) => n.kind === 'relay'), `${name} ${seed} relay ${relay.id}`).toBe(!lead)
-        if (lead) expect(next.state.breach.actors.filter((x) => x.mode === 'search'), `${name} ${seed}`).toEqual([])
+        const tick = (progress: number) => {
+          const relayProgress = level.relays.map((r) => (r.id === relay.id ? progress : 0))
+          const breach: BreachState = { ...start, phase: 'crossing', opening: null, relayProgress, withYou: [], party: [], player: { ...start.player, at } }
+          const next = advanceBreach({ version: 1, seed: seedOf(seed), act: 'breach', park, risk, level, breach }, { ...IDLE_INPUT, use: true })
+          if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+          return { events: next.events, breach: next.state.breach }
+        }
+        const begins = tick(0)
+        expect(begins.breach.noises.some((n) => n.kind === 'relay'), `${name} ${seed} relay ${relay.id} begins`).toBe(!lead)
+        if (lead) expect(begins.breach.actors.filter((x) => x.mode === 'search'), `${name} ${seed}`).toEqual([])
+        const on = tick(holdSecondsOf(relay) - 1 / TICK_HZ)
+        expect(on.events.filter((e) => e.kind === 'relayOn'), `${name} ${seed} relay ${relay.id}`).toEqual([{ kind: 'relayOn', relay: relay.id, horn: !lead }])
+        expect(on.breach.noises.some((n) => n.kind === 'relay'), `${name} ${seed} relay ${relay.id} comes on`).toBe(false)
+        if (lead) expect(on.breach.actors.filter((x) => x.mode === 'search'), `${name} ${seed}`).toEqual([])
       }
     }
   }, 600_000)
