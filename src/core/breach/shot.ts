@@ -1,5 +1,5 @@
 /**
- * The feel lane, round two. R135 (1) (2026-12-18, the owner's words): "A shot goes where the sight points, up and
+ * The feel lane, round two. R135 (1) (the coordinator's ruling of 2026-12-18, reversible; not the owner's words): "A shot goes where the sight points, up and
  * down as well as across ... it hits an animal only if the line passes its body, with the same width up and down as
  * across." The round flies from the eye along the sight, yaw and pitch, and stops at the first wall, the ground or
  * the rifle's range. An animal's body is a spine standing at its place, and the round meets it when it passes
@@ -22,12 +22,12 @@ export interface Spine {
 
 const heightOf = (kind: Actor['kind']): number => assetSpec((kind in SPECIES ? SPECIES[kind as keyof typeof SPECIES] : PACKS[kind as keyof typeof PACKS]).asset).size[1]
 
-/** The spine a round must pass within `radius` of: from the ground to the drawn top, lifted while it leaps. */
+/** The spine a round must pass within `radius` of: from the ground to SHOT_BODY.overMetres over the drawn top (R135 (3)), lifted while it leaps. */
 export function spineOf(a: Actor): Spine {
   const height = heightOf(a.kind)
   const radius = SHOT_RADIUS[a.kind]
   const lift = a.mode === 'leap' ? SHOT_BODY.leapLiftShare * height : 0
-  return { low: Math.min(radius, height / 2), high: Math.max(height - radius, height / 2) + lift, radius }
+  return { low: Math.min(radius, height / 2), high: Math.max(height + SHOT_BODY.overMetres - radius, height / 2) + lift, radius }
 }
 
 /** Where the sight's line is, metres above the ground, `metres` out along the ground from the eye. */

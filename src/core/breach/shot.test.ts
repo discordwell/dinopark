@@ -56,8 +56,9 @@ describe('R135 (1): the shot reads the sight’s height', () => {
     expect(shot(metres, 'stalk', RAPTOR_TOP + 2)).toBe(false)
   })
 
-  it.each(RANGES)('the sight held level, over a raptor’s back at %i m, misses it', (metres) => {
-    expect(shot(metres, 'stalk', PLAYER.eyeHeight)).toBe(false)
+  // R135 (3): the eye is 0.13 m over a raptor's back, and nobody sees that gap in the dark.
+  it.each(RANGES)('the sight held level meets a raptor on level ground at %i m', (metres) => {
+    expect(shot(metres, 'stalk', PLAYER.eyeHeight)).toBe(true)
   })
 
   it('a round into the ground short of a raptor misses it', () => {

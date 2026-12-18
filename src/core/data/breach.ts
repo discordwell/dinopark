@@ -41,7 +41,7 @@ export const AMMO = {
   /** R17: you carry one flare at most. */
   maxFlares: 1,
   /**
-   * R135 (2) (2026-12-18, the owner's words): "A shot also hits a raptor where it stood at any moment of the quarter
+   * R135 (2) (the coordinator's ruling of 2026-12-18, reversible; not the owner's words): "A shot also hits a raptor where it stood at any moment of the quarter
    * second before the press, so that a person who put the sight on a crossing animal and pressed is not told they
    * missed." Set by the feel lane's measure (tools/feel/late.ts).
    */
@@ -72,6 +72,13 @@ export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
  */
 export const SHOT_BODY = {
   leapLiftShare: 0.31,
+  /**
+   * R135 (3): the body is taken this much taller than it is drawn. Across, the shot's width already reaches about
+   * 0.3 m past a raptor seen from the front; up, it reached nothing, so the sight held level (the eye is 1.65 m up, a
+   * raptor's back 1.52 m) missed every raptor on level ground by 0.13 m, in the dark. With it a level sight meets a
+   * raptor and the sky half a metre over its back still misses.
+   */
+  overMetres: 0.25,
 } as const
 
 /**
