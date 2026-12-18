@@ -33,8 +33,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('ui.place')]
     case 'removed':
       return [cue('ui.click')]
+    // R39: a day begun in a seat that watches a pen is a risk the rules record as the day starts; it is
+    // not a refusal, and the player did nothing to hear (the refusal's buzz came with every day's chime:
+    // proof, 2026-12-18 04:56Z; sound lane).
     case 'riskTaken':
-      return [cue('ui.refuse', null, 0.6)]
+      return []
     // operations
     case 'siren':
       return [cue('park.siren')]

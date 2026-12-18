@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { GameEvent } from '../../contract/game.ts'
+import type { GameEvent, GameState } from '../../contract/game.ts'
+import { advanceGame, newGame } from '../../core/game.ts'
+import { seedOf } from '../../core/ids.ts'
+import { scriptedInput } from '../../core/scripted/run.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import { FEED } from '../../core/data/sound.ts'
 import { lawGain } from './held.ts'
@@ -82,4 +85,24 @@ describe('a death and a life spent (round three)', () => {
   it('hears the strike as its roar, without a sting nothing on screen explains (proof, the fifth night)', () => {
     expect(sounds({ kind: 'strikeStart', from: { x: 5, z: 5 } })).toEqual(['animal.roar'])
   })
+})
+
+describe('the day opening (round three)', () => {
+  // Found by proof (2026-12-18 04:56Z): the refusal's buzz played with the chime and the crowd at "Open the
+  // park" and at every day's start, because a day begun in a seat records a risk (R39) and the risk was voiced
+  // as a refusal.
+  it('opens a day with the chime and the crowd and no refusal', () => {
+    let state: GameState = newGame(seedOf(1))
+    let opened: readonly GameEvent[] | null = null
+    for (let i = 0; i < 200_000 && !opened && state.act !== 'breach'; i++) {
+      const next = advanceGame(state, scriptedInput(state, 'thrillSeeker'))
+      if (!next.ok) throw new Error('refused')
+      state = next.state
+      if (next.events.some((e) => e.kind === 'dayStarted') && next.events.some((e) => e.kind === 'riskTaken')) opened = next.events
+    }
+    expect(opened?.map((e) => e.kind)).toContain('riskTaken')
+    const sounds = soundsFor(opened!).map((c) => c.sound)
+    expect(sounds).toContain('park.chime')
+    expect(sounds).not.toContain('ui.refuse')
+  }, 60_000)
 })
