@@ -46,12 +46,12 @@ export const LOOK = {
   /** Metres ahead of the eye where a member appears to take a hit. */
   memberAhead: 1.4,
   /**
-   * The muzzle flash at the rifle's muzzle as the fire pose holds it (src/assets/firstperson/pose.ts): metres
+   * The muzzle flash at the rifle's muzzle as the fire pose holds it (src/assets/looks/brochure/equipment.ts): metres
    * ahead of the eye, to its right and below it. Round thirteen: the pose fires low and right, off the line of the shot.
    */
-  muzzleAhead: 1.3,
+  muzzleAhead: 1.23,
   muzzleRight: 0.19,
-  muzzleBelow: 0.2,
+  muzzleBelow: 0.14,
   /** Height of the rifle's line of fire for tracers and blood, metres. */
   shotHeight: 1.4,
   treesPerForestCell: 3,

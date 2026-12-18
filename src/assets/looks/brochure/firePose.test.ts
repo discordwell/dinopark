@@ -5,11 +5,11 @@
  */
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { PLAYER } from '../../core/data/breach.ts'
-import { hands } from './hands.ts'
-import { fpLengths } from './pose.ts'
-import { rifle } from './rifle.ts'
+import { NIGHT_PRINT } from '../../../core/data/look.ts'
+import { PLAYER } from '../../../core/data/breach.ts'
+import { assetSpec } from '../../../contract/asset-names.ts'
+import { getAsset } from '../../registry.ts'
+import { fpLengths } from '../../firstperson/pose.ts'
 
 const W = 320
 const H = 180
@@ -26,7 +26,8 @@ function heldMask(clip: string, t: number): Uint8Array {
   }
   const edge = (p: [number, number], q: [number, number], x: number, y: number) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])
   const fill = (a: T.Vector3, b: T.Vector3, c: T.Vector3) => {
-    if (a.z > -NIGHT_PRINT.near && b.z > -NIGHT_PRINT.near && c.z > -NIGHT_PRINT.near) return
+    // Nothing nearer than the near plane is drawn (a held piece reaches back past the eye).
+    if (a.z > -NIGHT_PRINT.near || b.z > -NIGHT_PRINT.near || c.z > -NIGHT_PRINT.near) return
     const P = [toPixel(a), toPixel(b), toPixel(c)] as const
     const xs = P.map((p) => p[0])
     const ys = P.map((p) => p[1])
@@ -37,8 +38,10 @@ function heldMask(clip: string, t: number): Uint8Array {
       }
     }
   }
-  for (const def of [rifle, hands]) {
-    const piece = def.make()
+  for (const name of ['fp.rifle', 'fp.hands'] as const) {
+    const piece = getAsset(name, assetSpec(name).size, 0, 'breach')
+    // Hung on the camera, as the screen hangs it (the brochure's equipment drops its display stand then).
+    new T.Group().add(piece.root)
     piece.setPose(clip, t)
     piece.root.updateMatrixWorld(true)
     piece.root.traverse((n) => {
@@ -85,6 +88,7 @@ function covered(mask: Uint8Array, metres: number): number {
 }
 
 describe('the fire pose', () => {
+  // The brochure's rifle and hands (equipment.ts carry) stand for src/assets/firstperson's in every look.
   it('leaves an animal on the line of the shot at 6 to 13 m in view for the whole kick', () => {
     for (let t = 0; t <= fpLengths.fire; t += fpLengths.fire / 12) {
       const mask = heldMask('fire', t)

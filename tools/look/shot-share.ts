@@ -6,7 +6,8 @@
 // src/game/fp/actors.ts draws the one animal at no size, so run this on a build that has it). Each frame is drawn
 // four times: as played; without the hit animal; without your hands, rifle and muzzle flash (window.__fpNoHeld,
 // src/game/fp/fpScreen.ts); and without both. The animal's pixels as played over its pixels with nothing of yours
-// in front is the share that shows. Prints per shot the share frame by frame; writes <out dir>/share.json.
+// in front is the share that shows; a frame whose draw is not steady (drawn twice, differing) counts as none.
+// Prints per shot the share frame by frame; writes <out dir>/share.json.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { driveBuild, root } from '../drive.ts'
@@ -32,6 +33,8 @@ for (const g of given) {
 
 interface Frame { readonly s: number; readonly shows: number; readonly whole: number; readonly share: number | null }
 const results: { name: string; key: string; frames: Frame[] }[] = []
+/** Print pixels two draws of one moment may differ by and still count as the same picture (lane/actors' NOISE). */
+const NOISE = 12
 
 await driveBuild(8 * 3600, async (page, url) => {
   const served = join(root, 'dist', 'shot-states')
@@ -75,14 +78,21 @@ await driveBuild(8 * 3600, async (page, url) => {
     await page.evaluate(() => [0, 1, 2].forEach(() => window.__dino!.step(0)))
     const frames: Frame[] = []
     const measure = async (label: string, s: number) => {
-      const played = await draw(label, name, key, false, false)
-      const without = await draw(`${label}-bare`, name, key, true, false)
-      const alone = await draw(`${label}-unheld`, name, key, false, true)
-      const none = await draw(`${label}-unheld-bare`, name, key, true, true)
-      await draw('reset', name, key, false, false)
-      const shows = await differ(played, without)
-      const whole = await differ(alone, none)
-      frames.push({ s, shows, whole, share: whole > 0 ? Math.min(1, shows / whole) : null })
+      // A draw that differs from the same moment drawn again (it happens on this machine now and then, by thousands
+      // of print pixels; lane/actors found it) is noise: the four are drawn again, up to three times.
+      for (let tries = 0; ; tries++) {
+        const played = await draw(label, name, key, false, false)
+        const without = await draw(`${label}-bare`, name, key, true, false)
+        const alone = await draw(`${label}-unheld`, name, key, false, true)
+        const none = await draw(`${label}-unheld-bare`, name, key, true, true)
+        const again = await draw('reset', name, key, false, false)
+        const drift = await differ(played, again)
+        if (drift > NOISE && tries < 2) continue
+        const shows = await differ(played, without)
+        const whole = await differ(alone, none)
+        frames.push({ s, shows, whole, share: whole > 0 && drift <= NOISE ? Math.min(1, shows / whole) : null })
+        return
+      }
     }
     await measure('before', 0)
     await page.evaluate((dt) => {
