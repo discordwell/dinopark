@@ -419,6 +419,12 @@ export const MAP_FACE = {
   tickCells: 1,
   tickGap: 0.3,
   /**
+   * R114, round ten: each errand's number in the hand's blue ink beside its blot, `digitCells` notes tall,
+   * `digitGap` notes off the blot's left edge, its strokes the route's width; the same numbers as the board.
+   */
+  digitCells: 1.7,
+  digitGap: 0.35,
+  /**
    * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
    * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim
    * pointing out of the circle the way the stop lies, `rimArrow` of the mark's size long.

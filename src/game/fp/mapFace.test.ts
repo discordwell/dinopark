@@ -15,7 +15,7 @@ const M = 24
 const picture: Picture = { canvas: { width: SITE.width * M, height: SITE.height * M } as HTMLCanvasElement, toPicture: (x, z) => ({ u: x / (SITE.width * M), v: z / (SITE.height * M) }) }
 const map = (built: readonly [number, number][]): MapView => ({
   ground: Array.from({ length: SITE.width * SITE.height }, (_, i) => (built.some(([x, y]) => x + y * SITE.width === i) ? 'walk' : 'meadow')),
-  pens: [], markers: [], facing: 0, raisedSeconds: 0, circle: null, notes: [], route: [],
+  pens: [], markers: [], facing: 0, raisedSeconds: 0, circle: null, notes: [], route: [], wake: null,
 })
 
 describe('the map in your hands (R42)', () => {

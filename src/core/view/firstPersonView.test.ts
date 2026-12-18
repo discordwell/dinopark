@@ -617,7 +617,12 @@ describe('dark stations', () => {
     const line = (on: boolean) => view(on).hud.map?.route.map(({ done: _, ...stop }) => stop)
     expect(line(true)).toEqual(line(false))
     expect(view(false).hud.map?.route.map((s) => s.done)).toEqual([false, false, false])
-    expect(view(true).hud.map?.route.map((s) => s.done)).toEqual([true, true, false])
+    expect(view(true).hud.map?.route.map((s) => s.done)).toEqual([true, false, false])
+    // Round ten (R80, R119): the station is ticked while it is where you will wake, and the map says where that is.
+    const saved = breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, relaysOn: act.breach.relaysOn.map(() => true), save: { ...act.breach.save, at: st.cell } }, powered), []).hud.map
+    expect(saved?.route.map((s) => s.done)).toEqual([true, true, false])
+    expect(saved?.wake).toEqual(centre(st.cell))
+    expect(view(true).hud.map?.wake).toBeNull()
     // R116: nobody waits in it, so before its power it is shut and dark with no hand-lamp; lit, stocked, once the relay is on.
     expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('empty')
     expect(view(false).lamps.some((l) => l.key.startsWith('handlamp:'))).toBe(false)

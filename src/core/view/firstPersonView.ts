@@ -796,17 +796,17 @@ function mapOf(act: BreachAct): MapView | null {
     circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
     route: routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
+    wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
   }
 }
 
-/** Round eight: a relay of the route that is on, a station whose relay is on (woken), noted on the paper as it happens. */
+/**
+ * Round eight: a relay of the route that is on, noted on the paper as it happens. Round ten: the station
+ * is ticked while it is where you will wake (the map's one tick for a station, `MapView.wake`).
+ */
 function stopDone(level: BreachLevel, b: BreachState, stop: { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }): boolean {
   if (stop.kind === 'relay') return level.relays.some((r) => r.cell === stop.cell && (b.relaysOn[r.id] ?? false))
-  if (stop.kind === 'station') {
-    const s = level.stations.find((s) => s.cell === stop.cell)
-    return s !== undefined && !s.dark && (s.poweredBy === undefined || (b.relaysOn[s.poweredBy] ?? false))
-  }
-  return false
+  return stop.kind === 'station' && b.save.at === stop.cell
 }
 
 type RouteStop = Omit<MapView['route'][number], 'done'> & { readonly cell: SiteCell }
