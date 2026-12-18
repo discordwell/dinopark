@@ -71,15 +71,18 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .near{position:absolute;inset:0;animation:fp-pulse 1.1s ease-in-out infinite}
 @keyframes fp-pulse{50%{opacity:.5}}
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
-/* R119: where you wake, one line through the red beat (and the tunnel's catch, opening/hud.ts). */
+/* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
 .fp-hud .wake{position:absolute;left:0;right:0;top:calc(50% - 60px);text-align:center;font-size:20px}
 .fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
 export interface Hud {
-  /** `red`: R80's red beat after a death, 0 to 1 (death.ts); `line`: R119's where you wake, shown with it. */
-  draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null): void
+  /**
+   * `red`: R80's red beat after a death, 0 to 1 (death.ts); `line`: R119's where you wake, from the red beat until it
+   * is read (WAKE_READ); `woke`: a plain waking's line stands, so the row of faces stays up with the man just lost.
+   */
+  draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null, woke?: boolean): void
   /** Round twelve: the bottom right of the top-left corner's faces and job dots in the frame's device coordinates, which the lead's arrow keeps clear of. */
   corner(): { x: number; y: number } | null
   dispose(): void
@@ -124,14 +127,14 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   let chooseKey = ''
 
   return {
-    draw(view, frameSeconds, red = 0, line = null) {
+    draw(view, frameSeconds, red = 0, line = null, woke = false) {
       const hud = view.hud
       show(el.dying, red > 0)
       if (red > 0) el.dying.style.opacity = (BREACH_HUD.deathRed * red).toFixed(2)
-      show(el.wake, red > 0 && line !== null)
-      if (red > 0 && line !== null && el.wake.textContent !== line) el.wake.textContent = line
+      show(el.wake, line !== null)
+      if (line !== null && el.wake.textContent !== line) el.wake.textContent = line
       opening.draw(view)
-      const now = marks.frame(view, frameSeconds)
+      const now = marks.frame(view, frameSeconds, woke)
       // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
       const bearing = tellBearing(view)
       show(el.near, bearing !== null)
@@ -221,11 +224,12 @@ export interface MarksNow {
  * while the eye is turned to him (witness.ts) and is crossed as it turns back. R129 (6): the view's rows
  * cross out each one the opening takes as it takes him (src/core/view/cuts.ts), so the row starts whole and
  * shows at each, the claw's man first. R129 (1): one lost for good when you go down is crossed as the view
- * comes back (the kept last sight still holds the row as it was). Faces that come back (a reload's, or R129
+ * comes back (the kept last sight still holds the row as it was), and stays up, named, while the waking's line stands
+ * (`woke`, WAKE_READ). Faces that come back (a reload's, or R129
  * (2)'s night begun again at the door, whole) show the row (`again`). A row that first appears is no loss.
  * Presentation state only, kept from the frames; the first frame raises nothing.
  */
-export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number): MarksNow } {
+export function createMarks(): { frame(view: FirstPersonView, frameSeconds: number, woke?: boolean): MarksNow } {
   let ammoLeft = 0
   let membersLeft = 0
   let lastAmmo: string | null = null
@@ -236,7 +240,7 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   let spent = new Set<number>()
   let spentAgo = 0
   return {
-    frame(view, frameSeconds) {
+    frame(view, frameSeconds, woke = false) {
       const hud = view.hud
       ammoLeft -= frameSeconds
       membersLeft -= frameSeconds
@@ -264,6 +268,8 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         }
       }
       lastStates = states
+      // Round fourteen (WAKE_READ): while a plain waking's line stands, the row stays up with the man it cost marked.
+      if (woke && changed.size > 0) membersLeft = Math.max(membersLeft, frameSeconds)
       if (membersLeft <= 0) {
         changed = new Set()
         again = false

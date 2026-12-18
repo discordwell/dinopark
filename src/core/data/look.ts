@@ -303,7 +303,17 @@ export const DEATH_BEAT = { turnSeconds: 0.3, reachMetres: 12, aimHeight: 0.5, f
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
  */
-export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign' } as const
+export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left. The night begins again' } as const
+
+/**
+ * Look, round fourteen (stranger J, twice: "back at the bunker door, every relay red, with no word on screen"; the line
+ * stood through the red beat alone, WAKE.redSeconds, two frames at J's four a second). A waking's line (WAKE_LINES:
+ * at the station, at the door, or `again` for R129 (2)'s night begun again) stands from the red beat until the player
+ * has moved for `movedSeconds` or `seconds` have passed, whichever is later; through it a plain waking keeps the row
+ * of faces up with the man just lost crossed and named (hud.ts). Moving is the eye's ground position changing by more
+ * than `stillMetres` from one frame to the next. The tunnel's catch keeps R119's red beat alone.
+ */
+export const WAKE_READ = { seconds: 4, movedSeconds: 2, stillMetres: 0.001 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {

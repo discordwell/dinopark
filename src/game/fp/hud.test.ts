@@ -123,6 +123,18 @@ describe('the HUD says where and only what was lost', () => {
     expect(marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), BREACH_HUD.detailSeconds)).toMatchObject({ members: false, again: false })
   })
 
+  // Round fourteen (stranger J: "every one of my six deaths came with the row already at 0/6 ... no face was left to cross
+  // out"; the cost showed for BREACH_HUD.detailSeconds whatever the line said). The row stands, the lost man marked, as
+  // long as the waking's line does (WAKE_READ, death.ts), and fades when it goes.
+  it('the man a waking cost stays marked as long as the waking line stands', () => {
+    const marks = createMarks()
+    marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), 0.1)
+    marks.frame(view([row(0, 'dead'), row(1, 'withYou')], {}, { reloads: 1 }), 0.1, true)
+    const one = [row(0, 'dead'), row(1, 'withYou')]
+    for (let t = 0; t < 3 * BREACH_HUD.detailSeconds; t += 0.25) expect(marks.frame(view(one, {}, { reloads: 1 }), 0.25, true)).toMatchObject({ members: true, changed: new Set([0]) })
+    expect(marks.frame(view(one, {}, { reloads: 1 }), 0.25, false)).toMatchObject({ members: false })
+  })
+
   // R114, round ten: "a count on screen goes up each time one is done" (stranger A). Round twelve, stranger H (finding
   // 4): "the numbered dots show only right after the map pickup and after a job is done; in between I could not see
   // how many jobs were left". The board is up all night, a job crossed out the frame it is done, large for a moment then.
