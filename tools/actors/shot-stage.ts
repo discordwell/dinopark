@@ -1,4 +1,4 @@
-// Usage: node tools/actors/shot-stage.ts <state.json> <out dir> [--metres 10,20,30] [--kind velociraptor,compy] [--per 2] [--aside deg] [--aim]
+// Usage: node tools/actors/shot-stage.ts <state.json> <out dir> [--metres 10,20,30] [--kind velociraptor,compy] [--per 2] [--aside deg] [--aim] [--from deg]
 // Round six, step 2 ("a hit is seen on the animal at once ... on a raptor at 10, 20 and 30 metres"): stands the player,
 // armed, at each distance from living animals of the given kinds in a played breach state, on open ground with a clear
 // line to the animal (nothing that blocks sight, the rules' fireRay), facing its middle, and writes each as a shot state
@@ -6,6 +6,7 @@
 // rules had it (feeding, resting, walking); the trigger is pulled by shot-frames.ts. --aside turns the eye that many degrees
 // right of the animal, so it stands left of the rifle in the frame (tools/actors/feed-frames.ts looks without firing);
 // --aim pitches the eye to the animal's eyes (EYES.assets watch height), as one aims at what one means to shoot.
+// --from starts the search round the animal that many degrees from its rules facing (180: the side the drawn animal faces).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { GameState } from '../../src/contract/game.ts'
@@ -26,6 +27,7 @@ const kinds = (flag('--kind') ?? 'velociraptor').split(',')
 const per = Number(flag('--per') ?? 2)
 const aside = (Number(flag('--aside') ?? 0) * Math.PI) / 180
 const aim = args.includes('--aim')
+const from = (Number(flag('--from') ?? 0) * Math.PI) / 180
 const state = JSON.parse(readFileSync(stateFile, 'utf8')) as Extract<GameState, { act: 'breach' }>
 const b = state.breach
 const colliders = levelColliders(state.level)
@@ -39,7 +41,7 @@ for (const d of metres) {
     if (found >= per) break
     if (a.mode === 'dead' || !kinds.includes(a.kind) || b.opening !== null) continue
     for (let i = 0; i < TURNS; i++) {
-      const turn = a.facing + (2 * Math.PI * i) / TURNS
+      const turn = a.facing + from + (2 * Math.PI * i) / TURNS
       const dir = { x: -Math.sin(turn), z: -Math.cos(turn) }
       const at = { x: a.at.x - dir.x * d, z: a.at.z - dir.z * d }
       // Standing room, and a clear line to the animal's near side (sight-blocking colliders, as fireRay).
