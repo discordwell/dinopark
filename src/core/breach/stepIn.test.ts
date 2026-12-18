@@ -78,7 +78,8 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     expect(down - i).toBe(span)
   }, 60_000)
 
-  it('a relay hold lets go when a member steps in, and keeps what was held', () => {
+  // R132 (1) (2026-12-18), over R123's let-go: two strangers, "Every 'member.hit' broke the hold".
+  it('R132 (1): a relay hold runs on through a member stepping in; only letting go ends it', () => {
     // Hold at the corridor's relay with the pack made hostile beside it.
     const act = start()
     const relay = level.relays[0]
@@ -90,8 +91,9 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     const before = states[i - 1]?.breach
     const after = states[i + 1]?.breach
     expect(before?.holding).not.toBeNull()
-    expect(after?.holding).toBeNull()
-    expect(after?.relayProgress[relay.id]).toBeGreaterThanOrEqual(before?.relayProgress[relay.id] ?? 0)
+    // Still held, and further on, unless the hold finished on that very tick.
+    if (!(after?.relaysOn[relay.id] ?? false)) expect(after?.holding).not.toBeNull()
+    expect(after?.relayProgress[relay.id]).toBeGreaterThan(before?.relayProgress[relay.id] ?? 0)
   }, 60_000)
 
   it('a large one that struck from nearer than he steps in: he falls between you and it, short of it', () => {

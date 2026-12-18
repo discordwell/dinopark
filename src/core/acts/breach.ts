@@ -99,9 +99,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = { ...b, player, rounds, flares, nextId }
 
   // ---- R19: the relay you hold use at. R115: the horn sounds the tick the hold begins (R87 had it when it came on)
-  // R123: in the moments after a member steps in the hold lets go by itself, keeping what was held.
+  // R132 (1) (2026-12-18, over R123's let-go): "Every 'member.hit' broke the hold". Nothing breaks a pull
+  // but letting go or going down: the hold runs on while use is held, a member's step-in or not.
   const shield = shielded(b, level)
-  const relay = input.use && !shield ? relayInReach(level, b) : null
+  const relay = input.use ? relayInReach(level, b) : null
   // R101: the lead relay comes on quietly.
   const comesOn = relay !== null && hornsWhenOn(relay) && !(b.relaysOn[relay.id] ?? false) && (b.relayProgress[relay.id] ?? 0) <= HOLD_EPSILON ? relay.box : null
 
