@@ -29,3 +29,17 @@ describe('the lead\'s ways are made before the map is taken', () => {
     expect(breachView(act, []).hud.map?.leads?.length).toBeGreaterThan(1)
   })
 })
+
+// R129 (2): the screen holds on the bunker door swinging shut only for a night lost (src/game/fp/death.ts); an
+// ordinary reload, which brings back the men who fell since the save, is not one.
+describe('a night begun again', () => {
+  it('is told in the frame of its reload, and only then', () => {
+    const park = buildPark(PLANS.THRILL_SEEKER)
+    const risk = riskOf(PLANS.THRILL_SEEKER)
+    const level = generateBreachLevel(park, risk, seedOf(1))
+    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: { ...startBreach(park, risk, level), opening: null } }
+    expect(breachView(act, [{ kind: 'reloaded', at: 'door', armed: false, nightLost: true }]).again).toBe(true)
+    expect(breachView(act, [{ kind: 'reloaded', at: 'door', armed: false }]).again).toBeUndefined()
+    expect(breachView(act, []).wakeAt).toBeDefined()
+  })
+})

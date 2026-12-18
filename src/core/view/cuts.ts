@@ -17,11 +17,12 @@ export interface Cut {
 }
 
 /**
- * Who the opening takes and when. Gameplay's round eleven puts this on the level (`level.detail.cuts`);
- * until it lands, the same from the level's culled and the opening's own beats: the claw's man at the
- * grab, the others spread evenly through the outside beat's turn of the view (OPENING.viewTurnSeconds).
+ * Who the opening takes and when: the level's (`level.detail.cuts`, gameplay's round eleven); on a level from
+ * before it, the same from its culled and the opening's beats: the claw's man at the grab, the others spread
+ * evenly through the outside beat's turn of the view (OPENING.viewTurnSeconds).
  */
 export function cutsOf(level: BreachLevel): readonly Cut[] {
+  if (level.detail.cuts) return level.detail.cuts
   const { culled, inRoom } = level.detail
   const others = culled.filter((m) => m !== inRoom)
   return [

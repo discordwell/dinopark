@@ -314,10 +314,9 @@ function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
   const rigs = level.relays.map((r): RelayRig => {
     const box = r.box
     const first = lamps.find((l) => l.key === `lamp:${r.lamps[0]}`) ?? lamps.find((l) => l.relay === r.id)
-    if (!first) return { facing: 0, cable: null }
-    const dx = first.at.x - box.x
-    const dz = first.at.z - box.z
-    const facing = Math.atan2(dx, dz)
+    // Gameplay's round eleven (look's ask of 14:27Z): the level turns the case as it collides (LevelRelay.facing); the box stands so.
+    if (!first) return { facing: r.facing ?? 0, cable: null }
+    const facing = r.facing ?? Math.atan2(first.at.x - box.x, first.at.z - box.z)
     // The box's frame into the world: three.js turns local +Z toward +X by `facing`.
     const [sx, sy, sz] = CABLE.shoe
     const c = Math.cos(facing)
@@ -754,10 +753,9 @@ export function promptOf(act: BreachAct): Prompt | null {
 }
 
 /**
- * R129 (2): the reload of a night lost (nobody left: it begins again at the door, whole). Gameplay's round eleven
- * puts `nightLost` on the `reloaded` event; read as it lands, so the view needs no change when it does.
+ * R129 (2): the reload of a night lost (nobody left: it begins again at the door, whole), the rules' `nightLost`.
  */
-const nightLost = (e: BreachEvent): boolean => e.kind === 'reloaded' && 'nightLost' in e && e.nightLost === true
+const nightLost = (e: BreachEvent): boolean => e.kind === 'reloaded' && e.nightLost === true
 
 /**
  * Look, round thirteen: what a waking turns the eye to (WAKE_TURN): the bunker door, the strongpoint, or the
