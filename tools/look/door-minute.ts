@@ -1,10 +1,10 @@
 // Usage: node tools/look/door-minute.ts <out dir> [--parks compact,sprawling,exposed] [--every seconds]
 // Round nine's first minute outside the door, on the test door's reference parks (public/test/parks):
-// each park cut to the night as the test page cuts it (cutAt, atTheDoor), the map taken and lowered, then frames
-// from the built game at 960x540 with the eye stood (window.__fpEye) at the door facing the eight
-// compass points, and along the line the map draws (manRoute, routeLeg) at the walk's
-// pace (PLAYER.walk, 3 m/s) every --every seconds (default 2) up to 60, facing along the line. The man
-// stays at the door in the rules: animals, lamps and relays are as they are at the night's first step.
+// each park cut to the night as the test page cuts it (cutAt, atTheDoor) and the map taken. Then frames
+// from the built game at 960x540: at the door, the eye turned (window.__fpEye) to the eight compass
+// points; and the man walked in the rules along the line the map draws (manRoute, routeLeg), forward
+// at the walk's pace, turning at each bend, the map down, every --every seconds (default 2) up to 60,
+// each frame his own eye over the state as walked (animals, marks and the map's ink as they are then).
 //
 // Each frame prints two numbers. Near-black: Astra's measure (docs/art/looks/brochure/night-light/review.md),
 // the share of the frame under 35 of 255 after a 3x3 mean at 320x180, the frame's print size. Lit: pixels
@@ -15,9 +15,10 @@
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import type { SiteCell } from '../../src/contract/ids.ts'
-import { PLAYER } from '../../src/core/data/breach.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { decodeSave } from '../../src/core/save.ts'
@@ -38,6 +39,8 @@ const every = Number(flag('--every') ?? 2)
 /** Lit pixels (of 960x540) that make a frame worth the eye's look: a lamp's pool, a lit pane, a banner. */
 const LIT_SEEN = 400
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const
+/** A bend of the line counts as reached this near. */
+const BEND_METRES = 2
 
 /** The night as the test page opens it at `?park=<name>&attack=door`, with the map then taken. */
 async function outside(name: string): Promise<BreachAct> {
@@ -51,51 +54,41 @@ async function outside(name: string): Promise<BreachAct> {
     state = next.state
   }
   if (state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
-  // The map down, as it is once the walker looks away from it (tools/look/route-frames.ts does the same).
-  const map = state.breach.map && { ...state.breach.map, raisedSeconds: 0, circle: null }
-  return { ...state, breach: { ...state.breach, map } }
+  return state
 }
 
-interface Eye { readonly name: string; readonly x: number; readonly z: number; readonly yaw: number; readonly seconds: number | null }
+interface Shot { readonly name: string; readonly state: BreachAct; readonly yaw: number | null; readonly seconds: number | null }
 
-/** The door's eight looks and the first leg's walk, `every` seconds apart. */
-function eyesOf(act: BreachAct): Eye[] {
-  const { level, park, breach } = act
+/** The door's eight looks, then the man walked along the map's line, a state every `every` seconds. */
+function shotsOf(start: BreachAct): Shot[] {
+  const { level, park } = start
   const m = level.cellWorldMetres
   const centre = (c: SiteCell) => ({ x: (cellX(c) + 0.5) * m, z: (cellY(c) + 0.5) * m })
-  const at = breach.player.at
   // Yaw 0 looks to -Z, the map's north; a compass heading h (clockwise) is yaw -h.
-  const eyes: Eye[] = COMPASS.map((c, i) => ({ name: `door-${c}`, x: at.x, z: at.z, yaw: (-i * Math.PI) / 4, seconds: null }))
+  const shots: Shot[] = COMPASS.map((c, i) => ({ name: `door-${c}`, state: start, yaw: (-i * Math.PI) / 4, seconds: null }))
   // The whole line, leg after leg, as the map draws it.
-  const line = [{ x: at.x, z: at.z }]
+  const line: { x: number; z: number }[] = []
   let from = level.door
   for (const stop of manRoute(level)) {
     line.push(...routeLeg(level, park, from, stop.cell).map(centre))
     from = stop.cell
   }
-  if (line.length < 2) return eyes
-  const lengths = line.slice(1).map((b, i) => Math.hypot(b.x - line[i]!.x, b.z - line[i]!.z))
-  const total = lengths.reduce((a, b) => a + b, 0)
-  /** The point `d` metres along the line, facing the point 6 m on (the way a walker looks ahead). */
-  const along = (d: number) => {
-    let rest = Math.min(d, total)
-    for (const [i, length] of lengths.entries()) {
-      if (rest <= length || i === lengths.length - 1) {
-        const [a, b] = [line[i]!, line[i + 1]!]
-        const f = length === 0 ? 0 : rest / length
-        return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f }
-      }
-      rest -= length
-    }
-    return line[line.length - 1]!
+  let state: GameState = start
+  let bend = 0
+  const ticks = 60 * TICK_HZ
+  for (let t = 0; t <= ticks && state.act === 'breach'; t++) {
+    if (t % Math.round(every * TICK_HZ) === 0) shots.push({ name: `walk-${String(t / TICK_HZ).padStart(2, '0')}s`, state, yaw: null, seconds: t / TICK_HZ })
+    const { at, yaw } = state.breach.player
+    while (bend < line.length - 1 && Math.hypot(line[bend]!.x - at.x, line[bend]!.z - at.z) < BEND_METRES) bend++
+    const to = line[bend]
+    if (!to) break
+    const want = Math.atan2(-(to.x - at.x), -(to.z - at.z))
+    const turn = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw))
+    const next = advanceGame(state, { act: 'breach', input: { ...IDLE_INPUT, moveZ: Math.abs(turn) < 0.6 ? 1 : 0, yawDelta: turn } })
+    if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+    state = next.state
   }
-  for (let s = 0; s <= 60 && s * PLAYER.walk <= total; s += every) {
-    const p = along(s * PLAYER.walk)
-    const ahead = along(s * PLAYER.walk + 6)
-    const yaw = Math.hypot(ahead.x - p.x, ahead.z - p.z) < 0.5 ? eyes.at(-1)!.yaw : Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z))
-    eyes.push({ name: `walk-${String(s).padStart(2, '0')}s`, x: p.x, z: p.z, yaw, seconds: s })
-  }
-  return eyes
+  return shots
 }
 
 /** Astra's near-black: the share under 35/255 of the 3x3 mean of the frame at 320x180, in grey. */
@@ -115,13 +108,19 @@ await driveBuild(3600, async (page, url) => {
   const served = join(root, 'dist', 'look-states')
   await mkdir(served, { recursive: true })
   for (const [name, act] of states) {
-    await writeFile(join(served, `door-${name}.json`), JSON.stringify(act))
-    await page.goto(url(`index.html?headless=1&seed=1&state=look-states/door-${name}.json`))
-    await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-    const rows: { eye: Eye; near: number; lit: number }[] = []
-    for (const eye of eyesOf(act)) {
+    const rows: { shot: Shot; near: number; lit: number }[] = []
+    let loaded: BreachAct | null = null
+    for (const shot of shotsOf(act)) {
+      if (shot.state !== loaded) {
+        await writeFile(join(served, `door-${name}.json`), JSON.stringify(shot.state))
+        await page.goto(url(`index.html?headless=1&seed=1&state=look-states/door-${name}.json`))
+        await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+        loaded = shot.state
+      }
+      const { at, pitch } = shot.state.breach.player
+      const eye = shot.yaw === null ? null : { x: at.x, z: at.z, y: 1.65, yaw: shot.yaw, pitch }
       const lit = await page.evaluate((e) => {
-        ;(window as unknown as { __fpEye?: unknown }).__fpEye = { x: e.x, z: e.z, y: 1.65, yaw: e.yaw, pitch: 0.02 }
+        ;(window as unknown as { __fpEye?: unknown }).__fpEye = e ?? undefined
         window.__dino!.step(0)
         const gl = document.querySelector<HTMLCanvasElement>('body > canvas')!.getContext('webgl2')!
         const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight]
@@ -137,17 +136,18 @@ await driveBuild(3600, async (page, url) => {
           }
         return (n * 960 * 540) / (width * height)
       }, eye)
-      const file = join(out, `${name}-${eye.name}.png`)
+      const file = join(out, `${name}-${shot.name}.png`)
       await page.screenshot({ path: file })
       const near = nearBlack(file)
-      rows.push({ eye, near, lit })
-      console.log(`${name}-${eye.name}.png  ${eye.x.toFixed(0)},${eye.z.toFixed(0)}  yaw ${((eye.yaw * 180) / Math.PI).toFixed(0)}  near-black ${(near * 100).toFixed(1)}%  lit ${lit.toFixed(0)}`)
+      rows.push({ shot, near, lit })
+      const yaw = shot.yaw ?? shot.state.breach.player.yaw
+      console.log(`${name}-${shot.name}.png  ${at.x.toFixed(0)},${at.z.toFixed(0)}  yaw ${((yaw * 180) / Math.PI).toFixed(0)}  near-black ${(near * 100).toFixed(1)}%  lit ${lit.toFixed(0)}`)
     }
     const mean = (r: typeof rows) => (r.length === 0 ? 0 : (100 * r.reduce((a, b) => a + b.near, 0)) / r.length)
-    const door = rows.filter((r) => r.eye.seconds === null)
-    const walk = rows.filter((r) => r.eye.seconds !== null)
+    const door = rows.filter((r) => r.shot.seconds === null)
+    const walk = rows.filter((r) => r.shot.seconds !== null)
     const seen = walk.find((r) => r.lit >= LIT_SEEN)
-    const line = `${name}: door eight ways near-black ${mean(door).toFixed(1)}% (lit in ${door.filter((r) => r.lit >= LIT_SEEN).length} of 8); walk near-black ${mean(walk).toFixed(1)}% over ${walk.length} frames; first walk frame with ${LIT_SEEN}+ lit pixels at ${seen ? `${seen.eye.seconds} s` : 'none in 60 s'}`
+    const line = `${name}: door eight ways near-black ${mean(door).toFixed(1)}% (lit in ${door.filter((r) => r.lit >= LIT_SEEN).length} of 8); walk near-black ${mean(walk).toFixed(1)}% over ${walk.length} frames; first walk frame with ${LIT_SEEN}+ lit pixels at ${seen ? `${seen.shot.seconds} s` : 'none in 60 s'}`
     summary.push(line)
   }
 })
