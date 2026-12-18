@@ -57,7 +57,7 @@ interface Sim {
   run: string
 }
 interface SimPark { park: ParkFile }
-interface SimState { lost: boolean; menLost: number; t: number; rounds: number; dry: number; kills: number; shots: number }
+interface SimState { events: { text?: string }[]; lost: boolean; menLost: number; t: number; rounds: number; dry: number; kills: number; shots: number }
 const hash = (s: string): number => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)
 
 interface SimNight {
@@ -260,6 +260,8 @@ if (mode === 'port') {
       `jobs equal (places and names) on ${jobsEqual} of ${SEEDS} seeds, names on ${namesEqual}${firstDiff.length ? `\n    first: ${firstDiff[0]}` : ''}`)
   }
 } else if (mode === 'cost') {
+  /** What a man died to, and how a night was lost, by the lines sim.mjs's night logs (first attempts). */
+  const CAUSES = [['raptor', 'dies with it'], ['big', 'it feeds on him'], ['large', 'is thrown'], ['lostTruce', 'nobody steps in a second time'], ['lostNoMen', 'nobody left: the night is lost'], ['break', 'the truce breaks']] as const
   // 05 section 8's costs on parks from the real cut: each park's band (bandOf) played by sim.mjs's skilled
   // player and first-timer on --nights night seeds. One JSON line a park. --ref adds the three reference
   // parks; --builders and --from/--to choose the scripted builders' six-round parks (the game's seed).
@@ -275,7 +277,8 @@ if (mode === 'port') {
     const site = siteOf(cut)
     const G = S.load(fileOf(x.park, cut) as object)
     const rows = { served: [] as number[], own: [] as number[], want: [] as number[], tour: [] as number[], gapS: [] as number[], jobs: [] as number[], rounds: [] as number[] }
-    const per = { skilled: { cost: [] as number[], lost: 0, quiet: [] as number[], idle: [] as number[], men: [] as number[], min: [] as number[] }, first: { cost: [] as number[], lost: 0, quiet: [] as number[], idle: [] as number[], men: [] as number[], min: [] as number[] } }
+    const fresh = () => ({ cost: [] as number[], lost: 0, dry: 0, quiet: [] as number[], idle: [] as number[], men: [] as number[], min: [] as number[], causes: {} as Record<string, number> })
+    const per = { skilled: fresh(), first: fresh() }
     for (let seed = 1; seed <= nights; seed++) {
       const b = bandOf(site, seed)
       rows.served.push(b.served); rows.own.push(b.own); rows.want.push(Math.round(b.own + BAND_05.pull * (b.middle - b.own)))
@@ -289,10 +292,12 @@ if (mode === 'port') {
         const M = S.minutes(E.last)
         r.quiet.push(M.gap); r.idle.push(M.idle / M.per.length); r.men.push(E.first.menLost)
         r.min.push(E.tries.reduce((t, y) => t + y.t, 0) / 60)
+        for (const e of E.first.events) for (const [cause, text] of CAUSES) if (e.text?.includes(text)) r.causes[cause] = (r.causes[cause] ?? 0) + 1
+        if (E.first.dry > 0) r.dry++
       }
     }
     const mean = (xs: readonly number[]): number => Math.round((1000 * xs.reduce((a, b) => a + b, 0)) / Math.max(1, xs.length)) / 1000
-    const pl = (r: (typeof per)['first']) => ({ cost: mean(r.cost), lost: r.lost, quiet: median(r.quiet), idle: mean(r.idle), men: median(r.men), min: median(r.min) })
+    const pl = (r: (typeof per)['first']) => ({ cost: mean(r.cost), lost: r.lost, dry: r.dry, quiet: Math.round(median(r.quiet)), idle: mean(r.idle), men: median(r.men), min: Math.round(10 * median(r.min)) / 10, causes: r.causes })
     console.log(JSON.stringify({
       park: x.park, builder: x.builder, seed: x.seed, served: median(rows.served), servedMin: Math.min(...rows.served), own: median(rows.own), want: median(rows.want),
       tour: median(rows.tour), gapS: median(rows.gapS), jobs: median(rows.jobs), rounds: median(rows.rounds), skilled: pl(per.skilled), first: pl(per.first),
