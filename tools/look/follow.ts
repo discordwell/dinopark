@@ -24,6 +24,8 @@ import { parkAtRound } from '../../src/core/frontback/play.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
 import { outside } from './outside.ts'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const args = process.argv.slice(2)
 const flag = (name: string): string | null => {
@@ -33,6 +35,8 @@ const flag = (name: string): string | null => {
 const names = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'))
 const minutes = Number(flag('--minutes') ?? 25)
 const animals = args.includes('--animals')
+// --states dir: the night as it stands the first time each place shows its V and its edge arrow, for tools/look/walk.ts.
+const statesDir = flag('--states')
 
 /** The night just outside the door with the map taken; `cut` is the new-rules night (follower seed 1 at the builder's cut). */
 export async function start(name: string): Promise<BreachAct> {
@@ -71,6 +75,7 @@ export async function follow(name: string): Promise<Followed> {
   let lastPlace = ''
   let history: { x: number; z: number }[] = []
   let blockedSince = 0
+  const saved = new Set<string>()
   let tick = 0
   const clock = () => (tick / TICK_HZ).toFixed(0)
   for (let t = 0; t < minutes * 60 * TICK_HZ; t++) {
@@ -101,6 +106,11 @@ export async function follow(name: string): Promise<Followed> {
         const fov = (view.camera.fovDegrees * Math.PI) / 180
         const half = Math.atan(Math.tan(fov / 2) * (16 / 9))
         const v = l.clear && Math.abs(bearing) < half
+        const shown = `${place}:${v ? 'v' : 'arrow'}`
+        if (statesDir && !saved.has(shown) && t > TICK_HZ) {
+          saved.add(shown)
+          writeFileSync(join(statesDir, `${name}-${String(saved.size).padStart(2, '0')}-${v ? 'v' : 'arrow'}-${l.kind}.json`), JSON.stringify(s))
+        }
         if (!v) {
           const x = compassPointer(bearing).x
           if (lastX !== null && Math.sign(x) !== Math.sign(lastX) && Math.abs(x - lastX) > 0.5 && Math.abs(bearing) < Math.PI - 0.2) {
@@ -157,6 +167,7 @@ const bearingOf = (yaw: number, eye: { x: number; z: number }, to: { x: number; 
 const turnTo = (yaw: number, eye: { x: number; z: number }, to: { x: number; z: number }): number => Math.max(-0.12, Math.min(0.12, -bearingOf(yaw, eye, to) * 0.5))
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  if (statesDir) mkdirSync(statesDir, { recursive: true })
   for (const name of names.length ? names : ['compact', 'exposed', 'sprawling', 'cut']) {
     const f = await follow(name)
     console.log(`${f.name}: under ${f.under}, stuck ${f.stuck}, flips ${f.flips}, far ${f.far} m, ${f.ended ? 'ended' : 'not ended'} at ${f.seconds.toFixed(0)} s; ${f.reached.join(', ')}`)
