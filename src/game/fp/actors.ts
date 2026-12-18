@@ -16,7 +16,7 @@ import { animalGaze, approachFace, breachChart, spoorPieces, stageBite, stageGra
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { BODY_ROOM, EYES, FAR_SHAPES, NOTICE, WATCH } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FAR_SHAPES, MANTLE, NOTICE, WATCH } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -56,6 +56,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let posted = false
   let intercept: FirstPersonView['intercept']
   const animals = new Map<string, AssetInstance>()
+  /** Where the fallen members lie, this frame's and last frame's (the entity layer may place him after his animal). */
+  let men: Vec3[] = []
+  let menBefore: Vec3[] = []
   /** Each corpse's gap from you when it fell on you (Infinity: it was not falling on you), kept for the night. */
   const fallen = new Map<string, number>()
   const charted = new WeakSet<AssetInstance>()
@@ -78,6 +81,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       posted = false
       intercept = view.intercept
       animals.clear()
+      menBefore = men
+      men = []
       dome = null
       claw = null
     },
@@ -104,6 +109,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       // art/night-life: the leaper is held at the guard's shoulder for the kit's first 0.81 s of his
       // fall, then lies where the rules put it. R123: his fall is played across the scene (WITNESS.fall).
+      if (e.asset === 'person.detail' && e.clip === 'death') men.push(e.at)
       if (intercept && e.key === intercept.member && e.clip === 'death') {
         const by = intercept.by === null ? undefined : animals.get(intercept.by)
         stageHit(instance, e.at, e.facing, fallShare(intercept.seconds) * instance.clipLength('death'), by?.clips.includes('leap') ? by : undefined)
@@ -116,6 +122,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const gap = Math.hypot(to.x, to.z)
       const facing = gap < 1e-6 || (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap >= Math.cos((EYES.facingDegrees * Math.PI) / 180)
       turns.place(e, instance, you, now)
+      mantleOver(e, instance, [...men, ...menBefore])
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -141,6 +148,18 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
+
+/**
+ * Round four, step 3 (MANTLE): a fodder animal eating beside a fallen member is the one R123 keeps busy on him;
+ * it is posed again mantling over him (runners.ts reads `mantle` on its root), and one that has left him is not.
+ */
+export function mantleOver(e: EntityView, instance: AssetInstance, men: readonly Vec3[]): void {
+  if (!PACK.has(e.asset)) return
+  const over = e.clip === 'eat' && men.some((m) => Math.hypot(m.x - e.at.x, m.z - e.at.z) <= MANTLE.metres)
+  if (over === (instance.root.userData.mantle === true)) return
+  instance.root.userData.mantle = over
+  if (e.clip) instance.setPose(e.clip, e.clipTime)
+}
 
 /** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */
 const turnTo = (at: Vec3, facing: number, you: { x: number; z: number }): number => {
