@@ -10,11 +10,11 @@ Before is main 9024cbd6 (`/tmp` worktree, the same tools copied in). After is la
 | park | door, 8 ways, near-black | walk 0 to 60 s, near-black | first walk frame something lit and nameable, by eye |
 |---|---:|---:|---|
 | compact, before | 49.3% | 79.8% | 30 s: two banners, dim, the paving under them black |
-| compact, after | 49.2% | 79.2% | 30 s: the same two banners and their pool on the paving |
+| compact, after | 48.2% | 77.7% | 10 s: two lit banners on the bunker's road and their pools |
 | sprawling, before | 44.5% | 76.6% | 10 s: a banner and the parasol, dim, ground black |
-| sprawling, after | 44.4% | 74.2% | 10 s: the banner's pool lights the ground, the parasol and the bins in it |
+| sprawling, after | 42.6% | 73.5% | 0 s: a lit banner on the road at the door; 10 s its pool lights the parasol and the bins |
 | exposed, before | 43.2% | 75.4% | 30 s (the relay at the walk's bend) |
-| exposed, after | 43.1% | 75.3% | 30 s (unchanged: 10 to 20 s is meadow off any walk) |
+| exposed, after | 42.3% | 74.8% | 10 s: a lit banner on the road west of the door; then one in view every 10 s |
 
 The "lit" count the tool prints is not used above for after: the white bolt beside a relay's diamond (below) is itself 150 to 2000 lit pixels, so it says "lit at 0 s" in every park. The seconds above are read off the frames (`01` to `03`).
 
@@ -24,7 +24,7 @@ Route frames with under 200 lit pixels (`route-frames.ts`, its old count of "und
 |---|---:|---:|
 | compact | 4 of 25 | 0 of 25 |
 | sprawling | 3 of 31 | 0 of 31 |
-| exposed | 5 of 22 | 4 of 22 |
+| exposed | 5 of 22 | 3 of 22 |
 
 Compact's four frames turn over the 200 line by the bolt alone (each gains 153 pixels: `04`, left column). Its frame 005 and on gain the banner's larger pool.
 
@@ -32,17 +32,18 @@ Astra's photographs run 60 to 72% near-black. The walk is still 74 to 79%. Her p
 
 ## What changed, each for a stranger's line
 
-1. A banner's torch lights about 6.5 m round its foot at any height (`src/assets/looks/brochure/lights.ts`, the `torch` row). Its pool now shows from the next post.
-2. A fence lamp's far mark shows only within 30 m (`MARK_REACH.fenceMetres`). The row of red dashes on the horizon that both strangers read as eyes is gone (`04`, top left against top right).
-3. A white bolt beside every dead or held relay's diamond, and a white lintel joining a staffed station's two panes (`MARK_GLYPHS`). Stranger A read the diamond as a goal, an animal and a person, and the panes as eyes.
-4. The lead goes on after the station to the nearest relay still dead, then the way out. When its mark cannot show (off the frame, behind you, past 120 m) a chevron at the frame's edge points to it (`LEAD_POINTER`). Stranger B lost the diamond for minutes between switches. In `01` to `03` the chevron points back to the relay at the door that the measuring walk passes without throwing.
-5. The map's "you" is an arrow with a point; each rim mark is a blue arrowhead on the circle pointing out to its stop, with the stop's mark just inside (`05`). Stranger B read the mark backwards three times and the rim rings as places.
-6. A relay being held shows on its box and beacon (the case windows fill with the hold, `relayHold.ts`) and on the HUD's hold bar, now 240 x 10 px with a border. Both strangers let go of E thinking the hold broken.
-7. A loose pen's broken bay carries its pen's number. A banner the survey put beside a lit kiosk comes down and the kiosk stays (52 to 48 banners in compact, 87 to 84 sprawling, 50 to 47 exposed).
+1. The banner survey takes in the service road from the bunker's door to the walk (`dressing.ts` doorRoad). Compact's first 30 s and exposed's whole first leg were walked on that road, which the survey skipped as not the guests' walk: 8 more posts in compact, 12 in exposed, 3 in sprawling, none within 5.4 m of another.
+2. A banner's torch lights about 6.5 m round its foot at any height (`src/assets/looks/brochure/lights.ts`, the `torch` row). Its pool now shows from the next post.
+3. A fence lamp's far mark shows only within 30 m (`MARK_REACH.fenceMetres`). The row of red dashes on the horizon that both strangers read as eyes is gone (`04`, top left against top right).
+4. A white bolt beside every dead or held relay's diamond, and a white lintel joining a staffed station's two panes (`MARK_GLYPHS`). Stranger A read the diamond as a goal, an animal and a person, and the panes as eyes.
+5. The lead goes on after the station to the nearest relay still dead, then the way out. When its mark cannot show (off the frame, behind you, past 120 m) a chevron at the frame's edge points to it (`LEAD_POINTER`). Stranger B lost the diamond for minutes between switches. In `01` to `03` the chevron points back to the relay at the door that the measuring walk passes without throwing.
+6. The map's "you" is an arrow with a point; each rim mark is a blue arrowhead on the circle pointing out to its stop, with the stop's mark just inside (`05`). Stranger B read the mark backwards three times and the rim rings as places.
+7. A relay being held shows on its box and beacon (the case windows fill with the hold, `relayHold.ts`) and on the HUD's hold bar, now 240 x 10 px with a border. Both strangers let go of E thinking the hold broken.
+8. A loose pen's broken bay carries its pen's number. A banner the survey put beside a lit kiosk comes down and the kiosk stays (52 to 48 banners in compact, 87 to 84 sprawling, 50 to 47 exposed).
 
 ## Not done
 
-- The meadows between walks are black for 10 to 20 s at a time (exposed, `03`). Nothing of R102 lights open ground.
+- Exposed's route frames 003 and 004 (the road's bend south-west of the door) and 015 stay under 200 lit pixels: the new posts stand on the road's verge just outside those frames. Open meadow between walks has nothing of R102 to light it.
 - The supplied things of a park cut early are not marked in blue ink on the map: the rules' view does not say which were supplied (asked of gameplay and builder, 07:58Z).
 - The map's relay numbers wait for gameplay's board numbers (`MapMarker.board`, on lane/gameplay, not yet on main).
 - The black field south of the glass tunnel: not re-counted this round.
