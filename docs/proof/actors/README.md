@@ -149,7 +149,7 @@ rest is the rules' (asked of gameplay with these numbers, R113).
 ## Round two: the man who took the hit stays, and is seen
 
 - [18, he stays](18-fallen-stays-game.png). Sprawling park, first-timer night: a member who died
-  taking a hit lies where `Hit.fell` put him, here 13 s and more after; you walk past him again.
+  taking a hit lies where `Hit.fell` put him, here 20 and 27 s after their hits; you walk back past them.
 - For the hit's window the drawn eye turns to the member falling (src/game/fp/witness.ts), since the
   hit lands toward what struck, often behind you. Tested in witness.test.ts; not yet photographed.
 
