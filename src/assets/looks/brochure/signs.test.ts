@@ -94,6 +94,22 @@ it('extends just the feet under a crowded sign, undoing the change when space op
   b.dispose()
 })
 
+it('keeps the bolt of a tipped sign in place through spacing and removal', () => {
+  const a = make('prop.sign.gate', brokenSign('gallimimus', 'Rook', 'bowl'))
+  const b = make('prop.sign.gate', 2)
+  b.root.position.set(12, 0, 12)
+  const p = (a.root as Mesh).geometry.getAttribute('position')
+  const x = p.getX(0)
+  spaceSigns([a.root, b.root], 175, 900)
+  expect(p.getY(0)).toBeLessThan(0)
+  expect((p.getX(0) - x) * Math.cos(-0.23) - p.getY(0) * Math.sin(-0.23)).toBeCloseTo(0)
+  spaceSigns([a.root], 175, 900)
+  expect(p.getY(0)).toBeCloseTo(0)
+  expect(p.getX(0)).toBeCloseTo(x)
+  a.dispose()
+  b.dispose()
+})
+
 for (const night of [false, true])
   it('bounds all cuts in ' + (night ? 'breach' : 'builder') + ' without extra lights or shadows', () => {
     function measure(name: AssetName, variants: number[], limit: number, draws: number) {
@@ -123,7 +139,7 @@ for (const night of [false, true])
       residentOrder.flatMap((animal) =>
         [0, 1, 2, 3].map((_, i) => gateSign(animal, '88888888', i as 0 | 1 | 2 | 3)),
       ),
-      800,
+      night ? 644 : 478,
       night ? 1 : 2,
     )
     measure(

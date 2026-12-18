@@ -210,7 +210,9 @@ export function expose(view: View) {
     for (const [i, index] of [1, 2, 3, 4].entries()) {
       const { x, z } = boards[index]!.position
       const pan = h === 12 ? -8 : -5
-      applyIso(camera, { step, target: { x: x + pan, z: z + pan } }, 1.6)
+      // Keep the offending shed in the same crop as the striped flag.
+      const side = index === 3 && view === 'opening' ? 14 : 0
+      applyIso(camera, { step, target: { x: x + pan + side, z: z + pan - side } }, 1.6)
       stage.render()
       c.drawImage(
         stage.renderer.domElement,

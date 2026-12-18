@@ -10,7 +10,23 @@ type Mount = {
   gauge: number
   max: number
   lift: number
-  feet: number[]
+  tilted: boolean
+  feet: [index: number, x: number][]
+}
+const tilt = -0.23
+const pivotHeight = 0.46
+
+function seatFeet(mesh: Mesh, mount: Mount) {
+  const p = mesh.geometry.getAttribute('position')
+  for (const [i, x] of mount.feet) {
+    if (!mount.tilted) p.setY(i, -mount.lift)
+    else {
+      // Extend vertically in screen space. Leave the snapped strap
+      // hanging and keep the surviving bolt on the post through a lift.
+      p.setXY(i, x - mount.lift * Math.sin(tilt), -mount.lift * Math.cos(tilt))
+    }
+  }
+  p.needsUpdate = true
 }
 const mounts = new WeakMap<Object3D, Mount>()
 function scaleAt({ gauge, max }: Mount, h: number, height: number) {
@@ -19,8 +35,8 @@ function scaleAt({ gauge, max }: Mount, h: number, height: number) {
 
 export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene = false, tilted = false) {
   const p = mesh.geometry.getAttribute('position')
-  const feet: number[] = []
-  for (let i = 0; i < supports; i++) if (Math.abs(p.getY(i)) < 0.001) feet.push(i)
+  const feet: Mount['feet'] = []
+  for (let i = 0; i < supports; i++) if (Math.abs(p.getY(i)) < 0.001) feet.push([i, p.getX(i)])
   const mount: Mount = {
     halfWidth: tilted ? halfWidth + 0.65 : halfWidth,
     top: scene ? 13.85 : tilted ? 5.2 : 3.45,
@@ -28,6 +44,7 @@ export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene
     gauge: scene ? 0.019 : 0.026,
     max: scene ? 3.9 : 4.65,
     lift: 0,
+    tilted,
     feet,
   }
   mounts.set(mesh, mount)
@@ -44,8 +61,8 @@ export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene
       world.multiply(offset.makeTranslation(0, mount.lift * scale, 15 + 3 * scale))
       world.multiply(offset.makeScale(scale, scale, 1))
       if (tilted) {
-        world.multiply(offset.makeTranslation(0, 0.46, 0))
-        world.multiply(offset.makeRotationZ(-0.23))
+        world.multiply(offset.makeTranslation(0, pivotHeight, 0))
+        world.multiply(offset.makeRotationZ(tilt))
       }
     })
     // The true bounds don't contain the enlarged face at a screen edge.
@@ -95,8 +112,6 @@ export function spaceSigns(roots: readonly Object3D[], halfHeight: number, cssHe
     seated.sort((a, b) => a.top - b.top)
     if (m.lift === raise / scale) continue
     m.lift = raise / scale
-    const p = root.geometry.getAttribute('position')
-    for (const i of m.feet) p.setY(i, -m.lift)
-    p.needsUpdate = true
+    seatFeet(root, m)
   }
 }
