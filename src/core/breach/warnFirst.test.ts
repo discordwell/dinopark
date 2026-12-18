@@ -10,9 +10,9 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { PackSpecies } from '../../contract/park.ts'
 import { TRUCE } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { cellCentreWorld, tickOf } from '../ids.ts'
+import { cellCentreWorld, penId, tickOf } from '../ids.ts'
 import { corridorBreachState, corridorLevel, corridorWithAnimal } from '../../testing/levels.ts'
-import { spawnActors, startHeadline } from './animals/spawn.ts'
+import { heldHome, spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING, stepAnimals } from './animals/step.ts'
 
 const corridor = corridorLevel()
@@ -97,7 +97,9 @@ describe('R81: nothing kills you without having warned you', () => {
   })
 
   test.each(['stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus', 'velociraptor'] as const)('a held %s whose pen you walk into', (species) => {
-    expectWarnedFirst(play(corridorWithAnimal(species, 'held'), { player: near(penMiddle, 4) }, 15))
+    // R99: it keeps at home by its exhibit; you walk in beside it.
+    const lvl = corridorWithAnimal(species, 'held')
+    expectWarnedFirst(play(lvl, { player: near(heldHome(lvl, penId(7)), 4) }, 15))
   })
 
   test('leave its ground while it warns and it lets you go', () => {
