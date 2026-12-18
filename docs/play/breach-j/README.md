@@ -169,3 +169,108 @@ Each finding has one line in the asks file named after it.
 - **Positions:** my private notes (`.audit/`, not committed) say where the map marks lie relative to
   me (night 1 frames 011 and 012, night 2 frame 145). Nothing in this folder says where a relay,
   station or the H is. The test page printed the stations it added; I did not copy them.
+
+## Read after the verdict: stranger H, and rulings R125, R126 and R129
+
+I wrote everything above before opening these files (apart from the three lines of H's I printed by
+mistake, said above). Then I read `docs/play/breach-h/README.md` and R125, R126 and R129 in
+`docs/design/03-rulings-from-the-owner.md`. Both are the same on main at f4e069f9 as on my build.
+H played build ffb56824 at 1 to 8 fps and had no pause. I played cf729681 at 5 to 30 fps and paused
+to read.
+
+### Stranger H's sixteen findings
+
+1. **The opening ran on, "CAUGHT" before I knew a raptor was there:** met, in part. A 3 s hold at
+   sprawling's door was "too late" and sent me back to the EXIT sign. But the pause worked, and I had
+   seen the raptor coming down the tunnel (`s01`).
+2. **"YOUR DETAIL 4/6 ALIVE" before anything happened:** met on compact, which starts at the door with
+   two faces already crossed. Not met on sprawling from the cut: I saw the claw take Okafor. Abara
+   crossed out during the opening without my seeing why.
+3. **Map pickup works, with a fast prompt:** met. On compact my E press before the prompt did nothing.
+4. **The numbered dots show only after pickup and after a job:** met its opposite. The dots were in
+   the corner of every frame, crossed as I finished each relay.
+5. **A relay answers "HOLD E" from one face only:** met its opposite. I reached relay 2's box by three
+   different routes and got the prompt each time within a step.
+6. **The chevron sits over empty ground or behind a wall; the edge arrow flips sides:** met. It
+   flipped sides among the barriers by relay 2. Once it stood over a kiosk wall with no prompt.
+7. **Red diamonds over relays; a white icon by stations:** not met. I saw neither. A relay had a
+   red-lamp post and the chevron over it. A live station had a lit window with rifles in it.
+8. **The pack's hiss ladder, then death 1.3 s after `animal.tell` by something never seen:** the
+   ladder, met: my best warning. Never seeing the killer, met its opposite: every death of mine shows
+   the raptor that did it (`c08`, `c15`, `c16`).
+9. **Death: red, then somewhere else, no words:** met. The one exception was my first death on
+   sprawling, which said "YOU WAKE AT THE STATION". The second death's restart at the door had no
+   words on either night.
+10. **Sprawling's stations dead, E did nothing; left click and F did nothing:** met. Dead station
+    at 5:10 (`s07`). F with no flare in hand did nothing.
+11. **Running into a station gave the rifle with no prompt:** met on both parks.
+12. **Shots never killed anything seen; targets vanished; shots drew hissing:** met its opposite.
+    About 11 raptors died to my rifle across both nights, bursting red in view (`s15`). Half of it
+    stands: a miss shows nothing, and ten shots in a row missed (`c14`).
+13. **The first relay by the door did not count toward the numbered jobs:** not met. Every relay I
+    held was numbered. Relay 1 was by the door on compact.
+14. **The hold stopped and restarted with E down; a guard's hit broke the hold:** the stop and
+    restart, not met. A guard's hit breaking the hold, met (compact 17:15).
+15. **People: a still teal figure by the start; a body in a cap; no guard ever stepped in:** met.
+    My teal figure stood on sprawling's boardwalk and was gone 2.5 s later (`s13`). Bodies lay where
+    packs had been. No guard ever stepped in front of a hit that I saw.
+16. **No ending in either park:** met.
+
+### R125, what jumps at you is seen jumping
+
+- **The first of a pack to leap comes from where I am looking and is in view for at least 2 s:** met
+  as written. Whenever I turned toward the hisses, a raptor was there in front of me (`c04`, `c10`).
+  The three by relay 2 stood in view for many seconds before they came (`c07`, `c13`).
+- **The warning hiss comes from the same side:** met as written. At relay 4 the hisses were on my
+  right and the pack came from the right; at relay 2, on the left and from the left.
+- **The rest may flank once one has been seen:** met as written. The third raptor at relay 4 waited
+  half hidden behind the relay post, calling, until I turned and found it (`c12`).
+- **A large animal's charge is seen or heard to start from far off:** never noticed. I met no large
+  animal at night after the door.
+- **The band's counts stay:** never noticed. A player cannot see this.
+
+### R126, one lead, and nothing you cannot see
+
+- **(a) One lead, one chevron over the next place and at the screen edge; places carry their own
+  light:** met as written, and misread at first. There was one white chevron and nothing else in the
+  air, a red lamp at each relay and a lit sign at each live station. For a park I took the chevron's
+  bent edge form for a corner marker.
+- **The 12:46Z addition, the chevron stands only over a place where E or a door does something:**
+  misread. Over the target it was always right. At the edge it seemed to me to lead along the walk
+  and swing as I passed obstacles, so I read it as a path guide, not as pointing straight at the
+  place. Once it stood over a kiosk wall, and the relay was behind it.
+- **(b) E at a dead station turns the lead to the relay that wakes it, and the map inks the line:**
+  never noticed. At the dead station (`s07`) I saw nothing happen. The chevron took me to relay 3
+  next, which may have been this rule working, but I did not read it so. I never saw a line inked on
+  the map.
+- **(c) Whatever blocks a walk is drawn and lit:** met as written. What blocked me was red barriers,
+  posts and walls I could see. Nothing invisible stopped me.
+- **(d) The hold prompt from every side at hand's reach:** met as written (H's finding 5, the
+  opposite).
+- **(e) A quiet stretch ends with a seen animal at least every other time:** met as written. On
+  sprawling's long walk a small black animal stood on the path ahead and moved off. On compact,
+  feeders kept to the edges of the light.
+- **(f) My own death shows what killed me before the red:** met as written. Every death frame holds the
+  raptor (`c08`, `c15`, `c16`).
+
+### R129, going down costs a man, and the last man costs the night
+
+- **(1) A death costs one member for good; his face crosses out as the view comes back:** never
+  noticed. Every one of my six deaths came with the row already at 0/6, because the pack had killed
+  the guards first, so no face was left to cross out.
+- **(2) With nobody left, going down loses the night; it begins again at the door:** misread. I met
+  it as "the second death restarts the night". With the row at 0/6 my next death still woke me at
+  the station, and only the one after it sent me to the door. Nothing on screen said which death
+  would be the last, so on both nights the restart came as a shock (`s11`, `c09`).
+- **(3) Kept only if the scripted first-timer loses no more than one night in five:** never noticed.
+  This is a measurement, not something a player sees. I lost the night twice in 20 minutes on
+  compact and once on sprawling.
+- **(4) Nothing that takes a hold is outside the numbered jobs; the relay by the door is job 1:** met
+  as written. Relay 1 was the first cross on the board, close to the door on compact.
+- **(5) Nobody waits on the way to the first rifle:** met as written. On compact nothing stood
+  between the door, relay 1 and the station. On sprawling I met packs only at relays, never on the
+  walk, though my walk to the first rifle was 16 minutes of being lost.
+- **(6) The row of faces starts whole, and the opening crosses them out one at a time:** met as
+  written on sprawling from the cut (Okafor to the claw, then Abara). Misread on compact at the door:
+  it starts at 4/6 with two faces crossed before anything has happened, and I read that, as H did,
+  as two already lost.
