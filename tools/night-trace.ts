@@ -1,4 +1,4 @@
-// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json]
+// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to|fb:player:rounds:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json]
 // A scripted park is `careful:1-10` (a persona of src/core/scripted/personas.ts and its seeds, played to
 // the breach by its scripted builder). `json` adds one JSON line of the counts per night (for tables).
 // Round eight (R113, R115): one night on a reference park (built as the test page builds it, cut to the attack),
@@ -26,6 +26,10 @@ import { seedOf } from '../src/core/ids.ts'
 import type { Persona } from '../src/core/scripted/personas.ts'
 import { runToBreach } from '../src/core/scripted/run.ts'
 import { doorOpen, refugeDark } from '../src/core/breach/power.ts'
+import { nightOf } from '../src/core/frontback/night.ts'
+import type { FbPark } from '../src/core/frontback/park.ts'
+import { playGame } from '../src/core/frontback/play.ts'
+import type { PlayerName } from '../src/core/frontback/players.ts'
 
 const args = process.argv.slice(2)
 const quiet = args.includes('quiet') || args.includes('json')
@@ -35,6 +39,24 @@ const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== '
 /** The nights to play: a reference park cut to the attack, or a persona's park played to its breach. */
 function starts(spec: string): { readonly name: string; readonly start: () => BreachAct }[] {
   if (spec === 'all') return REFERENCE_PARK_NAMES.flatMap(starts)
+  // Round nine (step 5): `fb:<player>:<rounds>:<from>-<to>`, a park of the new builder (04) played by the core
+  // lane's scripted player through that many rounds (6: to the end), converted to the night by `nightOf`.
+  const fb = /^fb:([a-zA-Z]+):(\d+):(\d+)-(\d+)$/.exec(spec)
+  if (fb) {
+    const [, player, rounds, from, to] = fb as unknown as [string, PlayerName, string, string, string]
+    return Array.from({ length: Number(to) - Number(from) + 1 }, (_, i) => Number(from) + i).map((seed) => ({
+      name: `fb:${player}:${rounds}:${seed}`,
+      start: () => {
+        let at: FbPark | null = null
+        const game = playGame(seed, player, (_p, _a, after) => {
+          if (after.round >= Number(rounds) && at === null) at = after
+        })
+        const cut = nightOf(at ?? game.park, seedOf(seed))
+        if (cut.act.act !== 'breach') throw new Error(`${player} seed ${seed} gave no night`)
+        return cut.act
+      },
+    }))
+  }
   const persona = /^([a-zA-Z]+):(\d+)-(\d+)$/.exec(spec)
   if (persona) {
     const [, who, from, to] = persona as unknown as [string, Persona, string, string]
