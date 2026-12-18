@@ -8,6 +8,7 @@ import { IDLE_INPUT, type Actor, type ActorAttention, type BreachState } from '.
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AMMO, PLAYER, SHOT_RADIUS } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import { seedOf } from '../ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
@@ -108,5 +109,39 @@ describe('05 rule 2 read up and down: the sure first shot is sure when the sight
 
   it('the sight in the ground before it: it misses', () => {
     expect(shot(far, 'feeding', -3, { attention: IGNORING })).toBe(false)
+  })
+})
+
+describe('R135 (2): a person’s quarter second is allowed for', () => {
+  /**
+   * A raptor hunting you crosses your line `metres` off at `speed` m/s; the sight is put on its middle where it stood
+   * `ago` seconds before the press, and held. Moved by hand each tick, as tools/feel/late.ts moves it.
+   */
+  function crossing(metres: number, speed: number, ago: number): boolean {
+    const s = corridorBreachState(level)
+    const template: Actor = { ...spawnActors(level)[0]!, mode: 'stalk', timer: 0 }
+    const watching: ActorAttention = { state: 'warning', seconds: 1e6, by: 'shot', noticed: 0 }
+    const pressAt = TICK_HZ
+    const at = (tick: number) => ({ x: you.x + metres, z: you.z - (speed * (tick - pressAt)) / TICK_HZ + speed * ago })
+    const aimed = at(pressAt - Math.round(ago * TICK_HZ))
+    const player = { ...s.player, at: you, yaw: Math.atan2(-(aimed.x - you.x), -(aimed.z - you.z)), pitch: Math.atan2(RAPTOR_TOP / 2 - PLAYER.eyeHeight, metres) }
+    let act: BreachAct = { version: 1, seed: seedOf(7), act: 'breach', park, risk, level, breach: { ...s, armed: true, rounds: 10, withYou: [], player, actors: [], attention: [] } }
+    for (let tick = 0; tick <= pressAt; tick++) {
+      const next = advanceBreach({ ...act, breach: { ...act.breach, player, actors: [{ ...template, at: at(tick) }], attention: [watching] } }, { ...IDLE_INPUT, fire: tick === pressAt })
+      if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+      const e = next.events.find((x) => x.kind === 'shot')
+      if (tick === pressAt) return e?.kind === 'shot' && e.hit !== null
+      act = next.state
+    }
+    throw new Error('no press')
+  }
+
+  it.each([10, 20, 30])('the sight put on a raptor crossing at 4.4 m/s %i m off, pressed a quarter second later: it is hit', (metres) => {
+    expect(crossing(metres, 4.4, 0)).toBe(true)
+    expect(crossing(metres, 4.4, AMMO.trailSeconds)).toBe(true)
+  })
+
+  it('where it stood half a second before the press is not where it is: a miss', () => {
+    expect(crossing(20, 4.4, 2 * AMMO.trailSeconds)).toBe(false)
   })
 })

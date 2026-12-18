@@ -40,6 +40,12 @@ export const AMMO = {
   stationFlares: 1,
   /** R17: you carry one flare at most. */
   maxFlares: 1,
+  /**
+   * R135 (2) (2026-12-18, the owner's words): "A shot also hits a raptor where it stood at any moment of the quarter
+   * second before the press, so that a person who put the sight on a crossing animal and pressed is not told they
+   * missed." Set by the feel lane's measure (tools/feel/late.ts).
+   */
+  trailSeconds: 0.25,
   /** [contract J] */
   fireSeconds: 0.3,
   rangeCells: 3,

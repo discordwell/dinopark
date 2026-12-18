@@ -85,7 +85,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (rounds > 0) {
       rounds -= 1
       player = { ...player, cooldown: Math.round(AMMO.fireSeconds * TICK_HZ) }
-      const shot = fireRay(level, player, b.actors, b.attention)
+      const shot = fireRay(level, player, b.actors, b.attention, b.shotTrail ?? [])
       shotFrom = player.at
       shotHit = shot.hit
       events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit })
@@ -170,7 +170,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // 05 rule 3: the longer window is spent on the first raptor to crouch after the man.
   const crouched = animals.actors.some((a, i) => a.mode === 'crouch' && b.actors[i]?.mode !== 'crouch')
   const { longerWindow: _spent, ...unspent } = b
-  b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
+  // R135 (2): the actors as they stood this tick join the trail a round reads.
+  const shotTrail = [b.actors, ...(b.shotTrail ?? [])].slice(0, Math.round(AMMO.trailSeconds * TICK_HZ))
+  b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares, shotTrail }
   events.push(...animals.events)
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
@@ -186,7 +188,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       const back: BreachState = { ...hit.state, player: strongpoint, phase: 'atStrongpoint', holding: null, headline: { ...hit.state.headline, phase: 'away' }, containFailed: hit.state.tick, wokeAt: hit.state.tick }
       return { ok: true, state: { ...act, breach: back }, events }
     }
-    const again = nightLost(hit.state, level)
+    // R135 (2): the night begun again keeps nobody's trail.
+    const { shotTrail: _trail, ...lost } = hit.state
+    const again = nightLost(lost, level)
     events.push({ kind: 'reloaded', at: 'door', armed: again.armed, nightLost: true })
     return { ok: true, state: { ...act, breach: again }, events }
   }
@@ -322,11 +326,12 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
 
 /**
  * r81: the ray meets the first standing actor within range, short of any wall; R135 (1): and of the ground, and
- * only where it passes the body up and down as well as across (shotMeets). 05 rule 2: a shot fired within
+ * only where it passes the body up and down as well as across (shotMeets); R135 (2): where the animal stands or stood in
+ * `trail`, the ticks of the quarter second before. 05 rule 2: a shot fired within
  * `AMMO.sureDegrees` of the middle of a one-hit animal that has not seen you (ignoring you, its sight clock at
  * nothing), across and up and down, and nearer than what the ray meets never misses it.
  */
-function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[], attention: readonly ActorAttention[]): { to: Vec2; hit: ActorId | null } {
+function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[], attention: readonly ActorAttention[], trail: readonly (readonly Actor[])[]): { to: Vec2; hit: ActorId | null } {
   const dir = forward(player.yaw)
   const range = AMMO.rangeCells * level.cellWorldMetres
   const colliders = levelColliders(level)
@@ -335,8 +340,12 @@ function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor
   let best: { id: ActorId; t: number } | null = null
   for (const actor of actors) {
     if (actor.mode === 'dead') continue
-    const t = shotMeets(player, actor, actor.at, best?.t ?? wall)
-    if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
+    // R135 (2): where it stands, or where it stood in the quarter second before the press.
+    for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
+      if (was === undefined || was.id !== actor.id || was.mode === 'dead') continue
+      const t = shotMeets(player, was, was.at, best?.t ?? wall)
+      if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
+    }
   }
   const sure = (FODDER.roundsToDrop > 0 ? actors : []).filter((a) => {
     const att = attention[a.id]
