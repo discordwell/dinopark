@@ -5,12 +5,54 @@ for what the game is. Do not edit them. Where a design document departs from
 them, it says so and says why.
 
 This file holds two things: the owner's design document as he last sent it, and
-his playtest feedback, newest first. Where a later passage disagrees with an
+his playtest feedback and direction, newest first. Where a later passage disagrees with an
 earlier one, the later one wins. The first version of the design document, from
 2026-12-16, is in this file's git history.
 
 A `[...]` marks a passage the owner set aside on 2026-12-17. He will introduce
 it when it is needed. Do not design for it or guess at it.
+
+---
+
+## The three challenges, 2026-12-17
+
+Sent after the art restart and the first-half fixes reached the site (it served
+`bda009f` at the time). A passage about build machines came first; it is not about
+the game and is not kept here. The bracketed lines mark where he pasted from his
+own notes.
+
+> As I see it there are three challenges here:
+> 1. We need the city builder to function as a full game in its own right. And not just function, it has to have Core city builder mechanics. I'm going to make a decision I might want to change later on, which is that the game should be playable quickly. This is actually something where I have some difficulty deciding because I think that there's a lot of advantage in having players really get emotionally invested in their dinoparks and then they get to see them in, shall we say, a whole new light? This is going to require more build capacity to add more customization options and I'm not sure if we should be doing this right now before we have the core gameplay loop. But if players want to name their dinosaurs, we should let them do that. If they want to paint their pen, even if they want to paint their dinosaurs, we can have genetics research for dinosaur coloring!
+>
+> So when you think about it, city builders like Pharaoh and Zeus, what they did is they introduced mechanics incrementally. Different game levels also had different challenges and gimmicks and they let you start from scratch to rebuild regularly.
+>
+> So kind of a good base would be something where it's a bit of a logistics challenge. Like you have to fit, I don't know, with Rollercoaster Tycoon: it's like, how do you fit all the rides and the paths together? How do you build a ride where a bunch of stuff has already been made?
+>
+> I guess Rollercoaster Tycoon is a bit different from Pharaoh, where it's like, okay, how do you build a city block? You have food houses that require resources so it could be like, okay, you have to. Dinosaurs need keeper access. Somebody has to feed them and take their shit out but also you have to provide sort of an entertaining Dinosaur experience to your guests. I found the mechanic with paths confusing as designed. Maybe it's not quite the right concept. I don't know what the best core challenge for a dinosaur zoo is (Dino Park Tycoon). It was just paying for your dinos to be fed, building housing, and really just trying to get the money together to build a parking lot as soon as possible (because that brought people in more than anything else). Factorio is like, "Okay you have all this logistics. How does it fit? How does your coal and your copper get into your integrated circuit factories and how does that go to your rocket? How do you manage it while being efficient because every conveyor belt costs money and time?
+>
+> [pasted from his notes:]
+>
+> So it could be theming, where you want to subdivide it in a way: every dinosaur experience or little area has multiple dinosaurs with the same vibe together. You have your chill. You could have your vibes be like Jurassic period, Jurassic, Triassic, Cretaceous, or maybe some subperiods. I need to actually learn paleontology, or biggest dinosaurs, smallest dinosaurs.
+>
+> You give people a lot of different themes that they can stack and then they have to build. They get to decide which themes they want to go for and how they're going to spread them out. Can you have one dino do double duty in two areas, that kind of thing? I don't know.
+>
+> Maybe another concept I was playing with is regulations, especially around security: giving an excuse to not be totally caught pants flapping in the wind but not present it as "Oh this is going to be the big twist." Just be like, "Yeah the government has required that every dinosaur park operator must do blah blah blah," and you now have to satisfy this condition with the minimum amount of spend and disruption.
+>
+> [end of the pasted notes]
+>
+> But I don't know. You can do research on what makes a good city builder or good sim game because this does need to play as a perfectly good self-contained experience.
+>
+> 2. We need the survival horror aspect to land. The game itself absolutely must be build from the player's park, but we want to make it a bit more consistent. So if the player made very good decisions we make it a little bit harder on them. If they made very bad decisions, we make it a little bit easier on them. So if they Built their whole park in mind so that from every point you can just very easily get to the exit. We're going to make it so that in order to exit they have to do certain things in the park and they have to go around the park. The no grouping up thing is mostly mechanical. It's to explain that you don't see the security team unless they're taking a hit for you. And why you play as a first person going around the park to fix shit. Basically it needs to play as a good survival horror shooter even if I just make some prebuilt park.
+>
+> 3. We need the conversion to land as well. I'm kind of going into this in part two But they are running around their own park so this does, in fact, inform a lot of the design decisions for both sides of the equation. Essentially we want to give the players the option to shoot themselves in the foot. Something I'm thinking is that some security is presented as something that the government has forced upon them and they have to follow the letter of the law. The letter of the law includes things like I don't know, a manned security station within 500 m of every main path And then it gives you a few ways to kind of cheat the system a bit. So you put everything in some super out-of-the-way place because it may have a negative impact on desirability or you put them all together as much as possible.
+>
+> one example might be you're required to have three Heavy weapons that are specifically made to stop a dinosaur per large predator. Now the problem is you have to distribute those to your security stations. Making a security station compliant as a heavy weapon storage is expensive so if you're trying to survive you want those all over the place. You want them distributed. The security stations have to be distributed but normal gamer instinct to try and optimize the game means they'll put all of them in a single station because then you only have to pay the extra armory cost once.
+>
+> And conversion does mean building the level that is the player's park. They are playing in the park that they themselves made.
+>
+> This is kind of going back to the attack after IPO. I get the default. I want it to come as a surprise. I want it to be something where they're planning a new bit for their park or they're deep into the weeds in the game and suddenly they're forced into first-person, just straight survival mode. The obvious advantage of the default are that their park has to be built up to a certain level first so it's actually interesting and they've gotten invested in it. I'm also kind of thinking of something where after you survive the attack, you have the option to continue playing as a citybuilder. Ideally they're kind of at the point of the game where they've figured out their stuff. They're still tweaking things but now it's just: you built your roller coasters and you're done. Now you just wait for an hour until the timer hits and you can score the park and move on. It's just starting to turn, or even a little bit before that. They're thinking, "Oh no I have to make my new ice zone because it's going to be based on the Ice Age and they're bringing back mammoths and shit." Then bam, dinosaurs attack and suddenly your world gets turned upside down and he just has to survive. But we want to time it and the timing should also be that if they do a good job with security then it almost becomes harder because the dinosaurs will wait.
+>
+> Art and game are much improved. I'm kind of rethinking the whole dinosaur experience because it makes building the walkways just fucking confusing. I don't know. Just cook on it and when you're ready give me an updated build.
 
 ---
 
