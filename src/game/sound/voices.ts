@@ -4,8 +4,8 @@
  * itself; the cue's volume and its place are already in `s.out` (src/game/sound/engine.ts).
  */
 import type { SoundName } from '../../contract/view.ts'
-import { CALLS, DAY_CUES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, KINDS, PAIN, PAIN_SHAPE, VOICES } from '../../core/data/sound.ts'
-import { between, filter, formantVoice, envelope, gain, noise, osc, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
+import { CALLS, DAY_CUES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, VOICES } from '../../core/data/sound.ts'
+import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
 export type AnimalKind = keyof typeof KINDS
@@ -210,8 +210,8 @@ const sizeOf = (kind: AnimalKind | null): number => (kind ? KINDS[kind].size : K
 const hiss: Voice = (s, kind) => {
   const v = VOICES.hiss
   const size = sizeOf(kind)
-  const seconds = v.seconds * (0.85 + size * 0.3)
-  const band = v.bandHz + (1 - size) * v.smallHz
+  const seconds = v.seconds * (0.85 + size * 0.3) * (0.9 + s.rng() * 0.25)
+  const band = (v.bandHz + (1 - size) * v.smallHz) * higher(s)
   const rise = seconds * v.riseShare
   const out = envelope(s.ctx)
   out.connect(s.out)
@@ -229,8 +229,113 @@ const hiss: Voice = (s, kind) => {
   teeth.connect(filter(s.ctx, 'highpass', v.airHz)).connect(gain(s.ctx, v.air)).connect(out)
   // The rattle in the throat: a lower band trembling fast, the thing a person comes to know.
   const throat = noise(s, s.t, seconds)
-  const shake = tremolo(s, v.rattleHz * (1.3 - size * 0.4), 0.9, seconds, 'square')
-  throat.connect(filter(s.ctx, 'bandpass', v.throatHz * (1.4 - size * 0.5), v.throatQ)).connect(shake).connect(gain(s.ctx, v.throat * 2)).connect(out)
+  const shake = tremolo(s, v.rattleHz * (1.3 - size * 0.4) * rougher(s), 0.9, seconds, 'square')
+  throat.connect(filter(s.ctx, 'bandpass', v.throatHz * (1.4 - size * 0.5) * higher(s), v.throatQ)).connect(shake).connect(gain(s.ctx, v.throat * 2)).connect(out)
+}
+
+/** Round three: how much higher a pack's own voice is (its `bend`, in cents, as a ratio for its noises' bands). */
+const higher = (s: Strike): number => 2 ** ((((s.who ?? 0.5) - 0.5) * 2 * PACK_VOICE.cents) / 1200)
+/** And how much faster its throat rattles. */
+const rougher = (s: Strike): number => 1 + ((s.who ?? 0.5) - 0.5) * 2 * PACK_VOICE.rattleShare
+
+/** A pack's breath forced out through the nose, two or three short huffs. */
+const huff: Voice = (s, kind) => {
+  const v = PACK_VOICE.huff
+  const low = 1.3 - sizeOf(kind) * 0.5
+  let t = s.t
+  for (let i = Math.round(between(s.rng, v.count)); i > 0; i--) {
+    const n = noise(s, t, v.seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.level * (0.7 + s.rng() * 0.3), 0.008, v.seconds)
+    n.connect(filter(s.ctx, 'bandpass', v.hz * low * higher(s), v.q)).connect(e).connect(s.out)
+    t += v.seconds + between(s.rng, v.gapSeconds)
+  }
+}
+
+/** The jaws: two to four hard clacks of teeth, close together. */
+const clack: Voice = (s) => {
+  const v = PACK_VOICE.clack
+  let t = s.t
+  for (let i = Math.round(between(s.rng, v.count)); i > 0; i--) {
+    tick({ ...s, t }, v.hz * higher(s) * (0.9 + s.rng() * 0.2), v.seconds, v.level, v.q)
+    t += between(s.rng, v.gapSeconds)
+  }
+}
+
+/** The throat's rattle alone, low, without the hiss: a purr that is not friendly. */
+const rattle: Voice = (s, kind) => {
+  const v = PACK_VOICE.rattle
+  const seconds = between(s.rng, v.seconds)
+  const n = noise(s, s.t, seconds)
+  const shake = tremolo(s, v.hz * rougher(s) * (1.2 - sizeOf(kind) * 0.4), 0.95, seconds, 'square')
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.level, seconds * 0.3, seconds, seconds * 0.25)
+  n.connect(filter(s.ctx, 'bandpass', v.bandHz * higher(s), v.q)).connect(shake).connect(e).connect(s.out)
+}
+
+/** A yip: its own call, angry and cut short. */
+const yip: Voice = (s, kind) => {
+  const cut = envelope(s.ctx)
+  cut.connect(s.out)
+  cut.gain.setValueAtTime(1, s.t)
+  cut.gain.setValueAtTime(1, s.t + 0.16)
+  cut.gain.linearRampToValueAtTime(0, s.t + 0.2)
+  callOf({ ...s, out: cut }, kind ?? 'velociraptor', ANGRY)
+}
+
+const WARNINGS = { hiss, huff, clack, rattle, yip } as const
+type Warning = keyof typeof WARNINGS
+
+/**
+ * Round three: one warning of a pack that has noticed you (PACK_VOICE), drawn by what stirred it, in
+ * its own voice. Returns which, for the log.
+ */
+export function warningOf(s: Strike, kind: AnimalKind | null): Warning {
+  const weights: Readonly<Partial<Record<Warning, number>>> = s.stir === 'roused' ? PACK_VOICE.roused : PACK_VOICE.found
+  const names = Object.keys(weights) as Warning[]
+  let r = s.rng() * names.reduce((n, w) => n + (weights[w] ?? 0), 0)
+  const which = names.find((w) => (r -= weights[w] ?? 0) <= 0) ?? 'hiss'
+  WARNINGS[which](into(s, VOICES.hiss.level), kind)
+  return which
+}
+
+/** Round three: a pack roused by a loud act, the first time it is heard: its hiss, and a burst of yelps high over it, rising. */
+export function alarmOf(s: Strike, kind: AnimalKind | null): void {
+  const v = PACK_VOICE.alarm
+  hiss(into(s, VOICES.hiss.level), kind)
+  let t = s.t
+  const n = Math.round(between(s.rng, v.yelps))
+  for (let i = 0; i < n; i++) {
+    yip(bent(into({ ...s, t }, v.level), v.cents + i * 60, v.cents + i * 60 + 150, 0.2), kind)
+    t += between(s.rng, v.gapSeconds)
+  }
+}
+
+/**
+ * Round three: the tell, the last moment before a leap (PACK_VOICE.tell): a sharp intake, then a
+ * throat click quickening, cut by a snap as it leaves the ground. Its own dice, so it never varies.
+ */
+export function tellOf(s: Strike, kind: AnimalKind | null): void {
+  const v = PACK_VOICE.tell
+  const t0 = s.t
+  const own: Strike = { ...into(s, v.level), rng: seeded(v.seed) }
+  const low = 1.3 - sizeOf(kind) * 0.5
+  const intake = noise(own, t0, v.intakeSeconds)
+  const band = filter(s.ctx, 'bandpass', v.intakeHz[0], 2)
+  band.frequency.setValueAtTime(v.intakeHz[0] * low, t0)
+  band.frequency.exponentialRampToValueAtTime(v.intakeHz[1] * low, t0 + v.intakeSeconds)
+  const ie = envelope(s.ctx)
+  swell(ie.gain, t0, 0.9, v.intakeSeconds * 0.7, v.intakeSeconds, 0.02)
+  intake.connect(band).connect(ie).connect(own.out)
+  // The clicks quicken: at `fromHz` as the intake ends, `toHz` at the snap.
+  let t = t0 + v.intakeSeconds
+  const end = t0 + v.seconds
+  while (t < end - 0.02) {
+    const share = (t - t0 - v.intakeSeconds) / (v.seconds - v.intakeSeconds)
+    tick({ ...own, t }, v.clickHz * low * (1 + share * 0.4), 0.012, v.click[0] + share * (v.click[1] - v.click[0]), v.clickQ)
+    t += 1 / (v.fromHz + (v.toHz - v.fromHz) * share)
+  }
+  tick({ ...own, t: end }, v.snapHz * low, 0.03, v.snap, 2)
 }
 
 const chitter: Voice = (s, kind) => {
@@ -335,6 +440,8 @@ const roar: Voice = (s, kind) => {
 /** A bend in cents for every oscillator of a sound, from `from` to `to` over `seconds`. */
 function bent(s: Strike, from: number, to: number, seconds: number): Strike {
   const bend = new ConstantSourceNode(s.ctx, { offset: from })
+  // On top of the pack's own voice.
+  s.bend?.connect(bend.offset)
   bend.offset.setValueAtTime(from, s.t)
   bend.offset.linearRampToValueAtTime(to, s.t + seconds)
   bend.start(s.t)
@@ -806,7 +913,9 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
-  'animal.hiss': (s, kind) => hiss(into(s, VOICES.hiss.level), kind),
+  'animal.hiss': (s, kind) => {
+    warningOf(s, kind)
+  },
   'animal.step': footfall,
   'animal.feed': (s, kind) => feed(into(s, VOICES.feed.level), kind),
   'pack.chitter': (s, kind) => chitter(into(s, VOICES.chitter.level), kind),

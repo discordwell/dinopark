@@ -40,25 +40,30 @@ after the last change to the rules or numbers (cd4b92b1).
 
 ## The targets
 
-Seeds 1 to 200 (cd4b92b1):
+Seeds 1 to 200, at 16731b72 (the last change to rules or numbers was cd4b92b1; 16731b72 moved an
+even side's gates to its higher middle for the art, a geometry fix, and both seed sets were run
+again on it without any change after):
 
 | target | follower | optimiser | careful | met |
 |---|---|---|---|---|
-| first deadline, follower 60-80%: Seed / A / B / licence / headline / IPO | 99 / 95 / 77 / 79 / 67 / 74 | | | B to IPO yes; Seed and A no (onboarding) |
-| first deadline, optimiser 85-95% | | 99 / 96 / 99 / 95 / 94 / 95 | | licence to IPO yes; Seed, A, B over |
-| all rounds | 82% | 96% | 78% | |
-| stuck at most 5% of build phases | 5.4% (112 of 2070) | 4.9% (67 of 1369) | 2.0% (44 of 2173) | follower no, others yes |
-| three-star pens, optimiser over follower by 15 points | 58% | 86% | 73% | yes (28 points) |
-| cliff: missed rounds at goals x0.9 / x1 / x1.1 move by under 1 | 0.27 / 1.10 / 2.27 | 0.08 / 0.23 / 0.77 | 0.49 / 1.29 / 2.61 | optimiser yes; follower +1.17 no; careful +1.32 no |
+| first deadline: Seed / A / B / licence / headline / IPO | 99 / 95 / 66 / 81 / 65 / 79 | 99 / 98 / 100 / 97 / 96 / 95 | 99 / 98 / 83 / 80 / 57 / 43 | follower 60-80 from B on but the licence (81); optimiser 85-95 at the IPO only, over elsewhere |
+| all rounds | 81% | 97% | 76% | |
+| stuck at most 5% of build phases | 5.1% (105 of 2058) | 5.4% (72 of 1344) | 1.3% (30 of 2240) | careful yes; follower and optimiser just over |
+| three-star pens, optimiser over follower by 15 points | 58% | 85% | 69% | yes (27 points) |
+| cliff: missed rounds at goals x0.9 / x1 / x1.1 move by under 1 | 0.41 / 1.16 / 2.60 | 0.05 / 0.17 / 0.66 | 0.46 / 1.42 / 2.72 | optimiser yes; follower (+1.44) and careful (+1.30) no |
 
-Held-out seeds 201 to 400, run once:
+Held-out seeds 201 to 400 (first run at cd4b92b1, once; again at 16731b72 for the geometry fix):
 
 | target | follower | optimiser | careful | met |
 |---|---|---|---|---|
-| first deadline: Seed / A / B / licence / headline / IPO | 98 / 96 / 79 / 82 / 65 / 79 | 100 / 97 / 99 / 96 / 92 / 96 | 100 / 97 / 91 / 76 / 59 / 49 | as above, licence 82 one over |
-| stuck | 5.6% (113 of 2022) | 4.0% (54 of 1358) | 0.9% (19 of 2192) | follower no |
-| three-star pens | 59% | 85% | 70% | yes (26 points) |
-| cliff x0.9 / x1 / x1.1 | 0.28 / 1.03 / 2.49 | 0.02 / 0.20 / 0.71 | 0.41 / 1.29 / 2.62 | optimiser yes, the others no |
+| first deadline: Seed / A / B / licence / headline / IPO | 99 / 95 / 67 / 83 / 67 / 74 | 100 / 99 / 99 / 98 / 93 / 95 | 100 / 99 / 84 / 74 / 55 / 48 | as above |
+| stuck | 4.3% (89 of 2088) | 3.2% (43 of 1343) | 0.6% (13 of 2234) | yes |
+| three-star pens | 58% | 85% | 71% | yes (27 points) |
+| cliff x0.9 / x1 / x1.1 | 0.29 / 1.16 / 2.48 | 0.01 / 0.17 / 0.82 | 0.51 / 1.42 / 2.60 | optimiser yes, the others no |
+
+At cd4b92b1 (the first held-out run) the numbers were within a few points of these: follower
+82%/83% of first deadlines on 1-200/201-400, optimiser 96%/97%, careful 78%/79%; stuck 5.4%/5.6%
+follower, 4.9%/4.0% optimiser; three stars 58 vs 86 and 59 vs 85.
 
 ## What limits each number
 
@@ -68,15 +73,15 @@ Held-out seeds 201 to 400, run once:
   I left them as the onboarding.
 - The follower's later rounds are limited by land and by what the advisor names: once it has filled
   the parcel with what the advisor named first, nothing fits, and the sale-and-replace it is offered
-  rarely pays. That is also where its stuck phases are (the headline and the IPO hold 79 of its 112):
+  rarely pays. That is also where its stuck phases are (the headline and the IPO hold 78 of its 105):
   a missed round repeats its stuck phase through the bridge's days.
 - The optimiser is limited by the parcel size in the headline and IPO rounds (the T. rex needs 5 by 5
   and its Act sections); in Series B it has slack, hence 99%.
 - The careful player is limited by cash in the licence and the IPO: moats, spare stations and a
   second armoury.
 - The cliff fails for the follower and the careful player because a deterministic player's guests
-  sit in a narrow band (Series B's first day: follower 904 to 1114 between the 10th and 90th
-  percentile), so a 10% higher demand crosses most of the band at once. The bridge does not catch
+  sit in a narrow band (Series B's first day at cd4b92b1: follower 904 to 1114 between the 10th
+  and 90th percentile), so a 10% higher demand crosses most of the band at once. The bridge does not catch
   it: the follower's limit is land, and two more days add takings, not room. Tried and not enough:
   a gentler bridge (more of the next grant kept), three-day rounds, and the bridge opening two (and
   four) columns of the next parcel early (kept at two: it moved the follower's stuck from 7% to 5%,
