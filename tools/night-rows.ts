@@ -11,6 +11,11 @@ import type { BreachAct, GameState } from '../src/contract/game.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { advanceGame } from '../src/core/game.ts'
+import { cellCentreWorld } from '../src/core/ids.ts'
+import { findPath } from '../src/core/geom/nav.ts'
+import { distance, type Vec2 } from '../src/core/geom/vec2.ts'
+import { levelNav } from '../src/level/geometry.ts'
+import { PLAYER } from '../src/core/data/breach.ts'
 import type { Held05 } from '../src/contract/level.ts'
 import { ALL_05, HELD_05 } from '../src/core/data/held.ts'
 import { holding05 } from '../src/core/breach/held.ts'
@@ -68,6 +73,8 @@ interface Row {
   readonly firstShot: number | null
   readonly kills: number
   readonly shots: number
+  /** R131 (4): for each lost night, seconds at a sprint from the door back to where you fell. */
+  readonly walksBack: readonly number[]
 }
 
 function play(park: string, act: BreachAct, profile: BreachProfile): Row {
@@ -82,6 +89,7 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
   let kills = 0
   let shots = 0
   let roundsLeft: number | null = null
+  const walksBack: number[] = []
   while (state.act === 'breach' && tick < NIGHT_TICKS_MAX) {
     const b = state.breach
     const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
@@ -96,7 +104,13 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
       if (e.kind === 'actorDown') kills++
       if (e.kind === 'hit' && e.hit.takenBy !== 'player' && e.hit.died) menLost++
       if (e.kind === 'reloaded' && e.lost !== undefined) menLost++
-      if (e.kind === 'reloaded' && e.nightLost === true) nightsLost++
+      if (e.kind === 'reloaded' && e.nightLost === true) {
+        nightsLost++
+        // R131 (4): the run back from the door to where you fell, on the nav grid at a sprint.
+        const path = findPath(levelNav(state.level), cellCentreWorld(state.level.door, state.level.cellWorldMetres), b.player.at)
+        const metres = path === null ? 0 : path.reduce((sum, p, i) => sum + (i === 0 ? 0 : distance(path[i - 1] as Vec2, p)), 0)
+        walksBack.push(Math.round(metres / PLAYER.sprint))
+      }
     }
     if (next.state.act !== 'breach' && roundsLeft === null) roundsLeft = b.rounds
     if (next.state.act === 'breach') {
@@ -109,16 +123,16 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     tick++
   }
   const ended = state.act === 'ending' ? state.card.ending : 'none'
-  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots }
+  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack }
 }
 
 const pad = (s: string | number, n: number): string => String(s).padEnd(n)
-if (!json) console.log(`${pad('park', 20)}${pad('player', 11)}${pad('ended', 8)}${pad('min', 6)}${pad('men', 4)}${pad('left', 5)}${pad('dry', 4)}${pad('lost', 5)}${pad('1st', 6)}${pad('kills', 6)}shots`)
+if (!json) console.log(`${pad('park', 20)}${pad('player', 11)}${pad('ended', 8)}${pad('min', 6)}${pad('men', 4)}${pad('left', 5)}${pad('dry', 4)}${pad('lost', 5)}${pad('1st', 6)}${pad('kills', 6)}${pad('shots', 6)}back s`)
 for (const spec of specs.flatMap(expand)) {
   const act = start(spec)
   for (const profile of profiles) {
     const r = play(spec, act, profile)
     if (json) console.log(`JSON ${JSON.stringify(r)}`)
-    else console.log(`${pad(r.park, 20)}${pad(r.profile, 11)}${pad(r.ended, 8)}${pad(r.minutes.toFixed(1), 6)}${pad(r.menLost, 4)}${pad(r.roundsLeft ?? '-', 5)}${pad(r.dry, 4)}${pad(r.nightsLost, 5)}${pad(r.firstShot === null ? '-' : r.firstShot.toFixed(0), 6)}${pad(r.kills, 6)}${r.shots}`)
+    else console.log(`${pad(r.park, 20)}${pad(r.profile, 11)}${pad(r.ended, 8)}${pad(r.minutes.toFixed(1), 6)}${pad(r.menLost, 4)}${pad(r.roundsLeft ?? '-', 5)}${pad(r.dry, 4)}${pad(r.nightsLost, 5)}${pad(r.firstShot === null ? '-' : r.firstShot.toFixed(0), 6)}${pad(r.kills, 6)}${pad(r.shots, 6)}${r.walksBack.join(',')}`)
   }
 }
