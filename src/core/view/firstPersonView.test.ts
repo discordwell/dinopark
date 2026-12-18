@@ -209,14 +209,39 @@ describe('the breach world', () => {
     expect(member.at.x - p.at.x).toBeCloseTo(ahead.x * COMPANION.stepInMetres)
     expect(member.at.z - p.at.z).toBeCloseTo(ahead.z * COMPANION.stepInMetres)
     expect(Math.sin(member.facing) * ahead.x + Math.cos(member.facing) * ahead.z).toBeCloseTo(-1)
+    // A save from before the hit kept its `by` names no leaper; the hit's `by` is the one staged with the guard.
     expect(v.intercept).toEqual({ member: 'member:0', by: null })
-    const leaper = { id: actorId(0), kind: 'velociraptor' as const, at: { x: p.at.x + ahead.x, z: p.at.z + ahead.z }, facing: 0, mode: 'dead' as const, timer: 0, rounds: 0, pack: packId(0), pen: null, cause: null }
-    expect(breachView(withBreach({ tick, hits: [hit], actors: [leaper] }), []).intercept).toEqual({ member: 'member:0', by: 'actor:0' })
-    expect(breachView(withBreach({ tick, hits: [{ ...hit, died: false }], actors: [leaper] }), []).intercept).toBeUndefined()
-    // The rules take a member who died out of the party (R55), so once the hit has shown, they are gone.
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: actorId(0) }] }), []).intercept).toEqual({ member: 'member:0', by: 'actor:0' })
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, by: 'headline' as const }] }), []).intercept).toEqual({ member: 'member:0', by: 'headline' })
+    expect(breachView(withBreach({ tick, hits: [{ ...hit, died: false, by: actorId(0) }] }), []).intercept).toBeUndefined()
+    // A save from before `Hit.fell`: once the hit has shown, he is gone.
     const later = breachView(withBreach({ tick: tickOf(900), hits: [hit], withYou: [], party: [], dead: [memberId(0)] }), [])
     expect(later.camera.hitSecondsAgo).toBeNull()
     expect(keyed(later, 'member:0')).toBeUndefined()
+  })
+
+  // lane/actors round one, found playing: the guard who died for you vanished 1.6 s after, at the end of the
+  // hit's window. R108 (the coordinator's reading): he lies where he fell for the rest of the night.
+  test('R108: a member who died taking a hit lies where he fell, facing where you stood, for the rest of the night', () => {
+    const p = act.breach.player
+    const fell = { at: { x: p.at.x + 2, z: p.at.z - 3 }, yaw: 0.7 }
+    const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true, by: 'headline' as const, fell }
+    for (const ticks of [76, 900]) {
+      // Walked on: he stays where he fell, whoever stands where.
+      const v = breachView(withBreach({ tick: tickOf(ticks), hits: [hit], player: { ...p, at: { x: p.at.x + 40, z: p.at.z } }, withYou: [], party: [], dead: [memberId(0)] }), [])
+      const member = keyed(v, 'member:0')!
+      expect(member).toMatchObject({ asset: 'person.detail', clip: 'death', variant: 0 })
+      expect(member.at.x).toBeCloseTo(fell.at.x)
+      expect(member.at.z).toBeCloseTo(fell.at.z)
+      const toward = forward(fell.yaw)
+      expect(Math.sin(member.facing) * toward.x + Math.cos(member.facing) * toward.z).toBeCloseTo(1)
+      expect(member.clipTime).toBeCloseTo((ticks - 75) / TICK_HZ)
+    }
+    // Two who fell lie in their two places.
+    const second = { ...hit, tick: tickOf(300), takenBy: memberId(1), fell: { at: { x: p.at.x - 5, z: p.at.z }, yaw: 0 } }
+    const both = breachView(withBreach({ tick: tickOf(400), hits: [hit, second], withYou: [], party: [], dead: [memberId(0), memberId(1)] }), [])
+    expect(keyed(both, 'member:0')?.at.x).toBeCloseTo(fell.at.x)
+    expect(keyed(both, 'member:1')?.at.x).toBeCloseTo(p.at.x - 5)
   })
 
   test('r83, R5, R79: a member waiting at a lit station is its figure inside; at a dark one they stand at the door until collected', () => {
@@ -317,6 +342,14 @@ describe('the truce on screen', () => {
     expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
+    // Lane/actors round two: a member taking a hit for you plays in the bottom middle, so the hands sink out
+    // of the frame for the hit's window, unless you fire; then they come back.
+    const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
+    const near = { ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }], hits: [hit] }
+    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBe(-HANDS.stagedDrop)
+    expect(y(breachView(withBreach({ ...near, tick: tickOf(90), player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
+    expect(y(breachView(withBreach({ ...near, tick: tickOf(900) }), []))).toBe(0)
+    expect(y(breachView(withBreach({ ...near, tick: tickOf(90), hits: [{ ...hit, takenBy: 'player' as const }] }), []))).toBe(0)
   })
 
   // Found reading the view in round eight: the screen's event filter dropped doorBarred, so a barred
@@ -331,18 +364,15 @@ describe('the truce on screen', () => {
     expect(breachView(act, []).refused).toBeUndefined()
   })
 
-  test('R55: each member with you is drawn where the rules put them, walking toward their next trail point', () => {
+  // R108 (the owner, 2026-12-18: "you don't see the security team unless they're taking a hit for you"),
+  // overturning R55's party drawn on your trail; rule 139 keeps the party empty, and the view draws none.
+  test('R108: nobody of the detail is drawn following you, wherever the rules would stand them', () => {
     const member = memberId(0)
     const trail = [{ seq: 5, at: at(10, 10) }]
-    const walking = breachView(withBreach({ withYou: [member], party: [{ member, at: at(8, 10), facing: 0, next: 5 }], trail }), [])
-    expect(keyed(walking, `member:${member}`)).toMatchObject({ asset: 'person.detail', clip: 'walk', at: { x: at(8, 10).x, z: at(8, 10).z } })
-    const still = breachView(withBreach({ withYou: [member], party: [{ member, at: at(10, 10), facing: 0, next: 5 }], trail }), [])
-    expect(keyed(still, `member:${member}`)?.clip).toBe('idle')
-    // Regression (round six, played from the IPO card): three members who had just joined stood exactly where
-    // you stood, and their bodies drawn round the eye filled the frame with dark shapes.
-    const here = act.breach.player.at
-    const joined = breachView(withBreach({ withYou: [member], party: [{ member, at: here, facing: 0, next: 5 }], trail }), [])
-    expect(keyed(joined, `member:${member}`)).toBeUndefined()
+    for (const spot of [at(8, 10), at(10, 10)]) {
+      const v = breachView(withBreach({ withYou: [member], party: [{ member, at: spot, facing: 0, next: 5 }], trail }), [])
+      expect(keyed(v, `member:${member}`)).toBeUndefined()
+    }
   })
 
   test('R54, R59: an animal that has noticed you (warning) faces you; one that ignores you faces where the rules point it', () => {
@@ -505,7 +535,8 @@ describe('the truce on screen', () => {
     const b = act.breach
     const body = { x: b.player.at.x + 1, z: b.player.at.z }
     const compy = { id: actorId(0), kind: 'compy' as const, at: { x: body.x + 0.4, z: body.z }, facing: -Math.PI / 2, mode: 'feeding' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
-    const hit = { tick: tickOf(600), cause: { kind: 'feeding' as const, site: 'lab' as const, view: null }, takenBy: memberId(0), died: true }
+    // The rules write where he fell on the hit (`Hit.fell`, the step-in's own place); the view draws him there.
+    const hit = { tick: tickOf(600), cause: { kind: 'feeding' as const, site: 'lab' as const, view: null }, takenBy: memberId(0), died: true, fell: { at: body, yaw: b.player.yaw } }
     const hostile = { state: 'hostile' as const, seconds: COMPANION.hostileSeconds, by: 'companion' as const, noticed: 0 }
     const at = (tick: number, seconds: number) =>
       breachView(withBreach({ tick: tickOf(tick), hits: [hit], actors: [compy], attention: [hostile], withYou: [], party: [], dead: [memberId(0)], companion: { ...b.companion, breaks: 1, fallOn: { at: body, seconds, actors: [actorId(0)] } } }), [])

@@ -1,0 +1,242 @@
+// Usage: node tools/actors/seen.ts [--parks compact,sprawling,exposed] [--players skilled,firstTimer] [--json out.json]
+// How much animal a player sees (lane/actors round two, step 1). Plays each reference park's night
+// (tools/test-door/parks.ts, cut to the attack) with the scripted night players, and once a second of
+// game clock reads the first-person view as the screen gets it and asks, for every animal entity,
+// what stands between it and the 320 x 180 print, in this order:
+//   far    beyond the night eye's far plane (NIGHT_PRINT.far: nothing is drawn past the fog)
+//   out    its box projects outside the frame
+//   small  its box projects to fewer than SEEN_PIXELS print pixels (a silhouette fills about half its box)
+//   hands  more than half its projected box lies under the hands (the bottom-middle of the frame)
+//   dark   no pool of light reaches it (R102: outside a pool the night is black)
+//   seen   none of these
+// Each second counts as seen when any animal is `seen`; as eyes when the view lists a glint for an
+// animal whose head is in the frame inside the far plane. It prints, per night: seconds, seconds seen,
+// seconds with eyes, the longest stretch with neither, the same for the first ten minutes, and which
+// limit stopped the nearest animal in each second nothing was seen. Occlusion by buildings, trees and
+// fences is not counted, so `seen` is an upper bound; tools/actors/seen-frames.ts checks a sample of
+// seconds against the real print.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import type { BreachAct, GameState } from '../../src/contract/game.ts'
+import type { EntityView, FirstPersonView, LampView } from '../../src/contract/view.ts'
+import { assetSpec } from '../../src/contract/asset-names.ts'
+import { EYES, NIGHT_PRINT } from '../../src/core/data/look.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { advanceGame } from '../../src/core/game.ts'
+import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
+import { cutAt } from '../../src/core/testing/cut.ts'
+import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
+import { breachView } from '../../src/core/view/firstPersonView.ts'
+import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
+import type { BreachProfile } from '../../src/core/data/bot.ts'
+import { buildReferencePark } from '../test-door/parks.ts'
+
+// The measure's own thresholds (a tool's, not the game's).
+const W = 320
+const H = 180
+/** "More than a handful" of the print's pixels. */
+const SEEN_PIXELS = 12
+/** A silhouette covers about this share of its projected box. */
+const FILL = 0.5
+/** The hands: the bottom-middle of the frame, as shares of width and height (measured on the print with the rifle and flare up). */
+const HANDS = { x0: 0.3, x1: 0.95, y0: 0.62 }
+/** Reaches of the pools (docs/art/looks/brochure.md, "Night light R102", table): a walk or station post, a flare, the eye's own return. */
+const POOL = { post: 10.4, flare: 7.1, eye: 8, handLamp: 3.5 }
+const NIGHT_SECONDS_MAX = 60 * 60
+const FIRST_MINUTES = 10
+
+const args = process.argv.slice(2)
+const flag = (name: string): string | null => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args[i + 1] ?? null) : null
+}
+const parks = (flag('--parks')?.split(',') ?? REFERENCE_PARK_NAMES) as ReferenceParkName[]
+const players = (flag('--players')?.split(',') ?? ['skilled', 'firstTimer']) as BreachProfile[]
+
+type Verdict = 'far' | 'out' | 'small' | 'hands' | 'dark' | 'seen'
+const ORDER: readonly Verdict[] = ['far', 'out', 'small', 'hands', 'dark', 'seen']
+
+interface Eye { x: number; y: number; z: number; yaw: number; pitch: number; f: number }
+
+function eyeOf(view: FirstPersonView): Eye {
+  const c = view.camera
+  return { x: c.at.x, y: c.at.y, z: c.at.z, yaw: c.yaw, pitch: c.pitch, f: H / 2 / Math.tan((NIGHT_PRINT.fovDegrees * Math.PI) / 360) }
+}
+
+/** A world point on the print (pixels, y down), or null behind the eye. Three's camera: yaw about +Y, looking down -Z at yaw 0. */
+function project(eye: Eye, x: number, y: number, z: number): { u: number; v: number; d: number } | null {
+  const dx = x - eye.x
+  const dy = y - eye.y
+  const dz = z - eye.z
+  const cy = Math.cos(eye.yaw)
+  const sy = Math.sin(eye.yaw)
+  // Into the camera's frame: undo yaw, then pitch.
+  const rx = cy * dx - sy * dz
+  const rz0 = sy * dx + cy * dz
+  const cp = Math.cos(eye.pitch)
+  const sp = Math.sin(eye.pitch)
+  const ry = cp * dy + sp * rz0
+  const rz = -sp * dy + cp * rz0
+  const ahead = -rz
+  if (ahead < 0.05) return null
+  return { u: W / 2 + (eye.f * rx) / ahead, v: H / 2 - (eye.f * ry) / ahead, d: ahead }
+}
+
+const isAnimal = (e: EntityView): boolean => e.asset in EYES.assets && !e.key.startsWith('opening:')
+
+interface Judged { verdict: Verdict; metres: number; pixels: number; range: 'lit' | 'frame' | null; resident: boolean; band?: number }
+
+function judge(eye: Eye, e: EntityView, lit: (x: number, z: number) => boolean, residents: ReadonlySet<string>): Judged {
+  const metres = Math.hypot(e.at.x - eye.x, e.at.z - eye.z)
+  const resident = residents.has(e.key)
+  const shown = framed(eye, e)
+  if (metres > NIGHT_PRINT.far) {
+    // What the far plane hides: an animal in the frame and big enough, and whether a lit pool holds it.
+    const range = shown && shown.pixels >= SEEN_PIXELS ? (lit(e.at.x, e.at.z) ? 'lit' : 'frame') : null
+    // Against the fog's lit band, which starts at the horizon: the part of its box above the eye's level.
+    const horizon = H / 2 + eye.f * Math.tan(eye.pitch)
+    const band = shown ? Math.max(0, Math.min(shown.cv1, horizon) - shown.cv0) * (shown.cu1 - shown.cu0) * FILL : 0
+    return { verdict: 'far', metres, pixels: shown?.pixels ?? 0, range, resident, band }
+  }
+  const base = { metres, range: null, resident }
+  if (!shown) return { ...base, verdict: 'out', pixels: 0 }
+  const { box, pixels, cu0, cu1, cv0, cv1 } = shown
+  if (pixels < SEEN_PIXELS) return { ...base, verdict: 'small', pixels }
+  const hx0 = Math.max(cu0, HANDS.x0 * W), hx1 = Math.min(cu1, HANDS.x1 * W), hy0 = Math.max(cv0, HANDS.y0 * H)
+  const under = hx1 > hx0 && cv1 > hy0 ? (hx1 - hx0) * (cv1 - hy0) : 0
+  if (under > box / 2) return { ...base, verdict: 'hands', pixels }
+  if (!lit(e.at.x, e.at.z) && metres > POOL.eye) return { ...base, verdict: 'dark', pixels }
+  return { ...base, verdict: 'seen', pixels }
+}
+
+/** The animal's box on the print, clipped to the frame; null outside it. */
+function framed(eye: Eye, e: EntityView) {
+  const [sx, sy, sz] = assetSpec(e.asset).size
+  const s = e.scale
+  const cf = Math.cos(e.facing)
+  const sf = Math.sin(e.facing)
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity
+  for (const a of [-0.5, 0.5]) for (const b of [0, 1]) for (const c of [-0.5, 0.5]) {
+    const lx = a * sx * s
+    const lz = c * sz * s
+    const p = project(eye, e.at.x + cf * lx + sf * lz, e.at.y + b * sy * s, e.at.z - sf * lx + cf * lz)
+    if (!p) continue
+    u0 = Math.min(u0, p.u); u1 = Math.max(u1, p.u); v0 = Math.min(v0, p.v); v1 = Math.max(v1, p.v)
+  }
+  const cu0 = Math.max(0, u0), cu1 = Math.min(W, u1), cv0 = Math.max(0, v0), cv1 = Math.min(H, v1)
+  if (!(cu1 > cu0 && cv1 > cv0)) return null
+  const box = (cu1 - cu0) * (cv1 - cv0)
+  return { box, pixels: box * FILL, cu0, cu1, cv0, cv1 }
+}
+
+function poolsOf(view: FirstPersonView): (x: number, z: number) => boolean {
+  const on = view.lamps.filter((l: LampView) => l.on)
+  const held = view.entities.some((e) => e.key === 'held:flare')
+  const lamps = view.entities.filter((e) => e.key.startsWith('station:') && e.clip === 'unpowered')
+  return (x, z) =>
+    on.some((l) => Math.hypot(l.at.x - x, l.at.z - z) < (l.key.startsWith('flare:') ? POOL.flare : POOL.post)) ||
+    (held && Math.hypot(view.camera.at.x - x, view.camera.at.z - z) < POOL.flare) ||
+    lamps.some((s) => Math.hypot(s.at.x - x, s.at.z - z) < POOL.handLamp)
+}
+
+interface Second { t: number; seen: boolean; eyes: boolean; nearest: Verdict | null; nearestMetres: number | null; animals: number; farLit: boolean; farFrame: boolean; residentSeen: boolean; eyesFar: boolean; band: boolean }
+
+function eyesShow(eye: Eye, view: FirstPersonView, range = NIGHT_PRINT.far + 2): boolean {
+  const byKey = new Map(view.entities.map((e) => [e.key, e]))
+  return view.glints.some((g) => {
+    const e = byKey.get(g.key)
+    if (!e) return false
+    const metres = Math.hypot(e.at.x - eye.x, e.at.z - eye.z)
+    // The renderer reads the pair from the posed head; past the far plane only a fallback anchor to 36 m.
+    if (metres > range) return false
+    const warn = (EYES.assets as Record<string, { warn: readonly number[] }>)[e.asset]!.warn
+    const cf = Math.cos(e.facing), sf = Math.sin(e.facing)
+    const p = project(eye, e.at.x + sf * warn[2]! * e.scale, e.at.y + warn[1]! * e.scale, e.at.z + cf * warn[2]! * e.scale)
+    return p !== null && p.u >= 0 && p.u < W && p.v >= 0 && p.v < H
+  })
+}
+
+/** `--dump n`: the states of up to n seconds of each verdict per night go to .audit/look-states, to photograph with tools/look/walk.ts. */
+const dump = Number(flag('--dump') ?? 0)
+/** `--every s --states dir`: the state every s seconds of each night, as <park>-<player>-<second>.json, for tools/actors/seen-frames.ts. */
+const every = Number(flag('--every') ?? 0)
+const statesDir = flag('--states')
+if (statesDir) mkdirSync(statesDir, { recursive: true })
+
+function playSeconds(start: BreachAct, profile: BreachProfile, name: string): Second[] {
+  const dumped = new Map<string, number>()
+  let state: GameState = start
+  let mind: BotMind = FRESH_MIND
+  const out: Second[] = []
+  for (let tick = 0; state.act === 'breach' && tick < NIGHT_SECONDS_MAX * TICK_HZ; tick++) {
+    if (tick % TICK_HZ === 0 && state.breach.opening === null) {
+      if (statesDir && every > 0 && (tick / TICK_HZ) % every === 0) writeFileSync(`${statesDir}/${name}-${profile}-${String(tick / TICK_HZ).padStart(4, '0')}.json`, JSON.stringify(state))
+      const view = breachView(state, [])
+      const eye = eyeOf(view)
+      const lit = poolsOf(view)
+      const animals = view.entities.filter(isAnimal).filter((e) => e.clip !== 'death')
+      const held = new Set(state.level.animals.filter((p) => p.state === 'held').map((p) => p.pen))
+      const residents = new Set(state.breach.actors.filter((a) => a.pen !== null && held.has(a.pen)).map((a) => `actor:${a.id}`))
+      const judged = animals.map((e) => judge(eye, e, lit, residents)).sort((a, b) => a.metres - b.metres)
+      const seen = judged.some((j) => j.verdict === 'seen')
+      // The limit that held back the nearest animal (the one most worth seeing).
+      const best = judged.reduce<(typeof judged)[number] | null>((b, j) => (b === null || ORDER.indexOf(j.verdict) > ORDER.indexOf(b.verdict) ? j : b), null)
+      const kind = seen ? 'seen' : best?.verdict === 'far' && judged.some((j) => j.range === 'lit') ? 'farlit' : (best?.verdict ?? 'none')
+      if (dump > 0 && (dumped.get(kind) ?? 0) < dump && tick % (TICK_HZ * 20) === 0) {
+        dumped.set(kind, (dumped.get(kind) ?? 0) + 1)
+        writeFileSync(`.audit/look-states/seen-${name}-${profile}-${tick / TICK_HZ}-${kind}.json`, JSON.stringify(state))
+      }
+      out.push({ t: tick / TICK_HZ, seen, eyes: eyesShow(eye, view), nearest: best?.verdict ?? null, nearestMetres: judged[0]?.metres ?? null, animals: animals.length, farLit: judged.some((j) => j.range === 'lit'), farFrame: judged.some((j) => j.range !== null), residentSeen: judged.some((j) => j.resident && j.verdict === 'seen'), eyesFar: eyesShow(eye, view, Infinity), band: judged.some((j) => (j.band ?? 0) >= SEEN_PIXELS) })
+    }
+    const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
+    mind = step.mind
+    const next = advanceGame(state, { act: 'breach', input: step.input })
+    if (!next.ok) throw new Error(`refused: ${JSON.stringify(next.refusal)}`)
+    state = next.state
+  }
+  return out
+}
+
+function summary(seconds: readonly Second[]) {
+  let longest = 0, run = 0
+  for (const s of seconds) {
+    run = s.seen || s.eyes ? 0 : run + 1
+    longest = Math.max(longest, run)
+  }
+  const blind = seconds.filter((s) => !s.seen)
+  const limits = Object.fromEntries(ORDER.slice(0, -1).map((v) => [v, blind.filter((s) => s.nearest === v).length]))
+  const near = seconds.map((s) => s.nearestMetres).filter((m): m is number => m !== null).sort((a, b) => a - b)
+  return {
+    seconds: seconds.length,
+    seen: seconds.filter((s) => s.seen).length,
+    eyes: seconds.filter((s) => s.eyes).length,
+    either: seconds.filter((s) => s.seen || s.eyes).length,
+    longestNeither: longest,
+    limits,
+    nearestMedianMetres: near.length ? Math.round(near[Math.floor(near.length / 2)]!) : null,
+    within34: near.filter((m) => m <= NIGHT_PRINT.far).length,
+    // Seconds nothing was seen but an animal past the far plane stood in the frame, big enough: in a lit pool, at all.
+    farLit: blind.filter((s) => s.farLit).length,
+    farFrame: blind.filter((s) => s.farFrame).length,
+    residentSeen: seconds.filter((s) => s.residentSeen).length,
+    // Seconds an animal looks at you from past the far plane with its head in the frame.
+    eyesFar: seconds.filter((s) => s.eyesFar && !s.eyes).length,
+    // Seconds nothing was seen but an animal past the far plane stands a handful of pixels above the horizon, against the fog.
+    band: blind.filter((s) => s.band).length,
+  }
+}
+
+const report: Record<string, unknown> = {}
+for (const name of parks) {
+  const { act } = cutAt(buildReferencePark(name))
+  for (const profile of players) {
+    const seconds = playSeconds(act, profile, name)
+    const all = summary(seconds)
+    const first = summary(seconds.filter((s) => s.t - seconds[0]!.t < FIRST_MINUTES * 60))
+    report[`${name}/${profile}`] = { all, first }
+    const line = (s: ReturnType<typeof summary>) =>
+      `${s.seconds} s: seen ${s.seen}, eyes ${s.eyes}, either ${s.either}, longest neither ${s.longestNeither} s; nearest animal median ${s.nearestMedianMetres} m, within ${NIGHT_PRINT.far} m in ${s.within34} s; unseen because ${Object.entries(s.limits).map(([k, v]) => `${k} ${v}`).join(', ')}; past the far plane in frame ${s.farFrame} s, in a lit pool ${s.farLit} s; a pen's resident seen ${s.residentSeen} s; eyes on you from past the far plane ${s.eyesFar} s; past the far plane above the horizon ${s.band} s`
+    console.log(`${name} ${profile}\n  night  ${line(all)}\n  10 min ${line(first)}`)
+  }
+}
+const json = flag('--json')
+if (json) writeFileSync(json, JSON.stringify(report, null, 1))
