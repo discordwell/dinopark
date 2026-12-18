@@ -742,10 +742,13 @@ export function nextBreachStep(
   const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
   // R60: rounds and the rifle are only where the detail waits (the radio names those stations).
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
-  const lockers = [...lit, level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
+  // R121: rounds only where a rack is still full (the strongpoint keeps none).
+  const lockers = lit.filter((c) => !b.racksTaken.includes(c) && (level.stations.find((s) => s.cell === c)?.rounds ?? 0) > 0)
   // R53: unarmed, it makes for the nearest staffed station first, for the rifle; R74: where that
   // station waits for a relay's power (the roll call says which), for that relay first.
-  const armory = b.armed ? null : nearestRefuge(level, b, lit, p, false)
+  // R122: the first rifle's station (its rack holds the first load, R121), its relay first while it is dark.
+  const firstRifle = level.firstRifle === undefined ? lit : lit.includes(level.firstRifle) ? [level.firstRifle] : []
+  const armory = b.armed ? null : nearestRefuge(level, b, firstRifle, p, false)
   // The relay first on the tour first (R95(a): the lead relay's station is the first rifle's).
   const waitingFor = level.stations.flatMap((s) => (s.poweredBy !== undefined && !b.relaysOn[s.poweredBy] ? [s.poweredBy] : []))
   const power = b.armed || armory !== null || waitingFor.length === 0 ? undefined : Math.min(...waitingFor)

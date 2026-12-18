@@ -187,6 +187,12 @@ export const BAND = {
    * the way to the rifle asks to be held.
    */
   firstLegClearMetres: 12,
+  /**
+   * R121 (2026-12-18): the night's whole count of rounds, `perRoundNeeded` times the rounds that would kill
+   * every hunter pack the night holds, shared among the lit stations by the errands each comes before;
+   * the first rifle's load at least `firstLoadMin`, any other rack at least `rackMin`. Starting values.
+   */
+  ammo: { perRoundNeeded: 1.25, firstLoadMin: 8, rackMin: 4 },
 } as const
 
 /**

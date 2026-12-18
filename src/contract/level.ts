@@ -179,6 +179,12 @@ export interface BreachLevel {
     readonly dark: boolean
     /** R74: a staffed station with no power until this relay is on: till then dark, as a dark station is. Absent: powered from the start. */
     readonly poweredBy?: RelayId
+    /**
+     * R121 (2026-12-18): the rounds its rack holds, given once and then empty for the night: at the first
+     * rifle's station the rifle's first load, at each later one a rack's worth (the band's count); none
+     * in a dark station.
+     */
+    readonly rounds: number
   }[]
   /**
    * R122 (2026-12-18): the first rifle's station, the one the lead relay wakes, on the walk from the lead

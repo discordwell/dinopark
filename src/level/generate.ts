@@ -873,6 +873,32 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     if (spot === undefined) break
     packs[packs.indexOf(moving)] = { ...moving, cell: spot.c }
   }
+  // R121 (2026-12-18): ammunition is counted out. The night's whole count is the rounds that would kill
+  // every hunter pack it holds (raptors and dilophosaurs: a pack's count times its strength, the rounds an
+  // animal takes) times BAND.ammo.perRoundNeeded. It is shared among the lit stations in the tour's order
+  // by the errands each one comes before (up to the next lit station): the first rifle's station holds the
+  // first load (at least BAND.ammo.firstLoadMin), a station after the last errand or off the tour a
+  // rack's least; none more than the rifle holds.
+  const needed = packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count * p.strength, 0)
+  const total = Math.round(needed * BAND.ammo.perRoundNeeded)
+  const litCells = new Set(stations.filter((s) => !s.dark).map((s) => s.cell))
+  const firstRack = leadStation ?? firstWay?.station ?? null
+  const errandsBefore = new Map<SiteCell, number>()
+  let racking: SiteCell | null = null
+  for (const o of order) {
+    if (o.relay === null && litCells.has(o.cell) && !errandsBefore.has(o.cell)) {
+      racking = o.cell
+      errandsBefore.set(o.cell, 0)
+    } else if (o.relay !== null && o.relay.kind !== 'lead' && racking !== null) errandsBefore.set(racking, (errandsBefore.get(racking) ?? 0) + 1)
+  }
+  const errandCount = [...errandsBefore.values()].reduce((sum, n) => sum + n, 0)
+  const rack = (cell: SiteCell): number => {
+    if (!litCells.has(cell)) return 0
+    const share = errandCount === 0 ? (cell === firstRack ? total : 0) : (total * (errandsBefore.get(cell) ?? 0)) / errandCount
+    const least = cell === firstRack ? BAND.ammo.firstLoadMin : BAND.ammo.rackMin
+    return Math.min(AMMO.stationRounds, Math.max(least, Math.round(share)))
+  }
+  const racked = stations.map((s) => ({ ...s, rounds: rack(s.cell) }))
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: (relayOf.get(o.relay) as LevelRelay).id } : { station: o.cell }))
   // R90, round eight (BAND, R114): the way out needs every errand, in the tour's order, at most six (the
   // door's lamps). The lead relay is not one: it wakes the first rifle's station, which is reason enough to throw it.
@@ -902,7 +928,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     packs,
     strikeDistances: [...draws.strikeDistances],
     memberRolls: [...draws.memberRolls],
-    stations,
+    stations: racked,
     closedCenters: park.otherCenters.map((corner) => {
       const d = buildingDoor(park, 'bunker', corner)
       return { corner, door: d.inside, step: d.outside }

@@ -13,7 +13,7 @@ import type { SiteCell } from '../contract/ids.ts'
 import type { SpeciesId } from '../contract/park.ts'
 import { SITE, CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
-import { PLAYER } from '../core/data/breach.ts'
+import { AMMO, PLAYER } from '../core/data/breach.ts'
 import { QUIET } from '../core/breach/party.ts'
 import { cellAt, cellCentreWorld, memberId, packId, penId, relayId, riskActIndex, tickOf, viewId } from '../core/ids.ts'
 import { groundSpeedOf } from '../level/geometry.ts'
@@ -54,7 +54,7 @@ export function corridorLevel(): BreachLevel {
     packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
     strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
     memberRolls: [0.81, 0.12],
-    stations: [{ cell: station, waiting: [memberId(2)], dark: false }],
+    stations: [{ cell: station, waiting: [memberId(2)], dark: false, rounds: AMMO.stationRounds }],
     detail: {
       injured: [memberId(1)],
       culled: [memberId(3), memberId(4), memberId(5)],
@@ -132,6 +132,7 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
     relaysOn: level.relays.map(() => false),
     relayProgress: level.relays.map(() => 0),
     flaredStations: [],
+    racksTaken: [],
     headline: { strikeIndex: 0, walkedCells: 0, phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0, lure: null },
     actors: [],
     attention: [],

@@ -587,7 +587,7 @@ describe('R60: the first rifle is not at the door', () => {
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
     const byDoor = l.stations.find((s) => s.cell === cell(14, 10))
     const west = l.stations.find((s) => s.cell === cell(9, 8))
-    expect(byDoor).toEqual({ cell: cell(14, 10), waiting: [], dark: true })
+    expect(byDoor).toEqual({ cell: cell(14, 10), waiting: [], dark: true, rounds: 0 })
     expect(west?.dark).toBe(false)
     expect(west?.waiting.length).toBeGreaterThan(0)
     // Nobody is said to wait there. (The lead relay stands at its corner, ahead of the map: the roll call names that relay by its cell.)

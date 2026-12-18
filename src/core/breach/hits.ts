@@ -95,7 +95,10 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
   // R91: what you switched on or picked up before you died stays: a relay that sounded is on, a rifle taken is yours.
   const relaysOn = snapshot.relaysOn.map((on, id) => on || state.relaysOn[id] === true)
   const relayProgress = snapshot.relayProgress.map((s, id) => (state.relaysOn[id] === true ? (state.relayProgress[id] ?? s) : s))
-  const kit = snapshot.armed || !state.armed ? {} : { armed: true, rounds: state.rounds, flares: state.flares }
+  // R121 (2026-12-18): ammunition is counted out: you wake with the rounds you had when you died, and a
+  // rack taken since the save stays empty.
+  const kit = snapshot.armed || !state.armed ? { rounds: state.armed ? state.rounds : snapshot.rounds } : { armed: true, rounds: state.rounds, flares: state.flares }
+  const racksTaken = [...snapshot.racksTaken, ...state.racksTaken.filter((c) => !snapshot.racksTaken.includes(c))]
   return {
     ...state,
     ...snapshot,
@@ -104,6 +107,7 @@ export function reload(state: BreachState, level: BreachLevel): BreachState {
     relaysOn,
     relayProgress,
     ...kit,
+    racksTaken,
     fed: fedAfter(state, death),
     // The strike list runs on through a reload: rewound to the save, a lone player out of flares met
     // the same strike at the same place on every retry and could never finish.

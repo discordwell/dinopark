@@ -120,14 +120,37 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     return state.breach
   }
 
-  it('you carry one flare: a station gives one the first time you come in without one, and never again; rounds refill every visit', () => {
+  // Amended round nine (R121, 2026-12-18): rounds no longer refill every visit; the rack gives once.
+  it('you carry one flare: a station gives one the first time you come in without one, and never again; its rack gives once', () => {
     const empty = { ...quiet(), flares: 0, rounds: 3 }
     const first = enter(empty)
     expect(first.flares).toBe(1)
     expect(first.rounds).toBe(AMMO.stationRounds)
     const second = enter({ ...first, flares: 0, rounds: 3 })
     expect(second.flares).toBe(0)
-    expect(second.rounds).toBe(AMMO.stationRounds)
+    expect(second.rounds).toBe(3)
+  })
+
+  // R121 (2026-12-18): "a station's rack holds a count, given once ... a rack once taken is empty for the
+  // rest of the night ... A station never tops the rifle up to full."
+  it('R121: a rack gives its count once, no more than the rifle holds, and stays empty through a death', () => {
+    const racked: BreachLevel = { ...level, stations: level.stations.map((st) => ({ ...st, rounds: 10 })) }
+    const enterIn = (b: BreachState): BreachState => {
+      let state: GameState = { ...actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } }), level: racked }
+      for (let i = 0; i < 12 * TICK_HZ && state.act === 'breach' && state.breach.player.inside === null; i++) state = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 }).state
+      if (state.act !== 'breach') throw new Error('left the breach')
+      return state.breach
+    }
+    const first = enterIn({ ...quiet(), rounds: 3 })
+    expect(first.rounds).toBe(13)
+    expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
+    expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
+    expect(enterIn({ ...quiet(), rounds: AMMO.stationRounds - 1 }).rounds).toBe(AMMO.stationRounds)
+    // Died since the save with 1 round: you wake with 1, and the rack is still empty.
+    const died: BreachState = { ...first, rounds: 1, save: { at: racked.stations[0]?.cell ?? first.save.at, snapshot: { ...first.save.snapshot, racksTaken: [] } } }
+    const back = reload(died, racked)
+    expect(back.rounds).toBe(1)
+    expect(back.racksTaken).toEqual(first.racksTaken)
   })
 
   it('a station keeps its flare while you still carry one', () => {
@@ -286,7 +309,8 @@ describe('R22: what a reload restores', () => {
     const saved: BreachState = { ...base, ...snapshot, save: { at: cell(10, 10), snapshot: { ...snapshot } } }
     const dead: BreachState = { ...saved, rounds: 0, flares: 0, withYou: [], dead: [memberId(0)], hits: [{ tick: tickOf(5), cause: { kind: 'scatter' }, takenBy: memberId(0), died: true }] }
     const back = reload(dead, level)
-    expect(back.rounds).toBe(24)
+    // R121 (round nine, 2026-12-18): ammunition is counted out: you wake with the rounds you died with.
+    expect(back.rounds).toBe(0)
     expect(back.flares).toBe(1)
     expect(back.reloads).toBe(1)
     expect(back.actors[0]).toEqual(near)

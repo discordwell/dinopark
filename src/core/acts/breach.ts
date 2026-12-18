@@ -226,8 +226,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
 /** What a save stores: the breach less its save, hit log, reloads, phase, hold and ending. */
 export function snapshotOf(b: BreachState): BreachSnapshot {
-  const { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, headline, actors, attention, activeFlares } = b
-  return { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, headline, actors, attention, activeFlares }
+  const { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, racksTaken, headline, actors, attention, activeFlares } = b
+  return { tick, player, armed, rounds, flares, withYou, waiting, dead, relaysOn, relayProgress, flaredStations, racksTaken, headline, actors, attention, activeFlares }
 }
 
 /**
@@ -331,17 +331,23 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   }
   // R17: a station's one flare is yours the first time you come in with a hand free for it.
   const flare = !b.flaredStations.includes(station) && b.flares < AMMO.maxFlares
+  // R121 (2026-12-18): ammunition is counted out. A rack gives its count once, as much as the rifle holds,
+  // and is then empty for the night; nothing tops the rifle up. The strongpoint keeps no rack.
+  const rack = b.racksTaken.includes(station) ? 0 : (level.stations.find((s) => s.cell === station)?.rounds ?? 0)
   const next: BreachState = {
     ...b,
-    // R53: the first station gives the rifle; every station refills it.
+    // R53: the first station gives the rifle.
     armed: true,
-    rounds: AMMO.stationRounds,
+    rounds: Math.min(AMMO.stationRounds, b.rounds + rack),
     flares: flare ? Math.min(AMMO.maxFlares, b.flares + AMMO.stationFlares) : b.flares,
     flaredStations: flare ? [...b.flaredStations, station] : b.flaredStations,
+    racksTaken: rack > 0 ? [...b.racksTaken, station] : b.racksTaken,
     // r92: back in the strongpoint on the contain walk, you may choose again.
     phase: station === level.strongpoint && (b.phase === 'crossing' || b.phase === 'contain') ? 'atStrongpoint' : b.phase,
   }
-  events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
+  if (rack > 0 || flare) events.push({ kind: 'refilled', rounds: next.rounds, flares: next.flares })
+  // R121: a rack taken before is empty, and says so as you come in (R95(d)'s answer, unasked).
+  if (rack === 0 && station !== level.strongpoint) events.push({ kind: 'rackEmpty', station })
   events.push({ kind: 'saved', at: station })
   return { ...next, save: { at: station, snapshot: snapshotOf(next) } }
 }

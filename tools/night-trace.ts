@@ -135,10 +135,10 @@ function trace(name: string, start: BreachAct, profile: BreachProfile): string {
       lastRounds = nb.armed ? nb.rounds : null
       if (armedAt === null && nb.armed) armedAt = tick
       if (nb.armed && nb.rounds === 0 && !(b.armed && b.rounds === 0)) dry++
-      for (const e of events) if (e.kind === 'refilled') rackRounds += e.rounds
+      if (events.some((e) => e.kind === 'refilled')) rackRounds += nb.rounds - (b.armed ? b.rounds : 0)
       if (firstHornAt === null && events.some((e) => e.kind === 'noise' && e.noise.kind === 'relay')) firstHornAt = tick
       if (!nb.armed) errandsUnarmed += events.filter((e) => e.kind === 'relayOn' && e.horn).length
-      if (events.some((e) => e.kind === 'refilled') && nb.player.inside === level.strongpoint) roundsAtStrongpoint = b.armed ? b.rounds : null
+      if (nb.player.inside === level.strongpoint && b.player.inside !== level.strongpoint && roundsAtStrongpoint === null) roundsAtStrongpoint = b.armed ? b.rounds : null
       const d = distance(b.player.at, nb.player.at)
       if (d < 2) metres += d
       if (mapAt < 0 && nb.map !== null && nb.opening === null) mapAt = tick

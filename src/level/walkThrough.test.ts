@@ -9,6 +9,7 @@
 import { describe, expect, test } from 'vitest'
 import type { BreachLevel } from '../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../contract/park.ts'
+import { AMMO } from '../core/data/breach.ts'
 import { BAND, STRONGPOINT } from '../core/data/level.ts'
 import { cellCentreWorld, seedOf } from '../core/ids.ts'
 import { runToBreach } from '../core/scripted/run.ts'
@@ -62,6 +63,12 @@ function checkFirstRifle(n: Night): void {
     const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len))
     return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz))
   }
+  // R121 (2026-12-18): the first rifle's rack holds the first load; a dark station none; no rack more than the rifle holds.
+  for (const st of level.stations) {
+    if (st.dark) expect(st.rounds, n.name).toBe(0)
+    expect(st.rounds, n.name).toBeLessThanOrEqual(AMMO.stationRounds)
+  }
+  expect(level.stations.find((st) => st.cell === level.firstRifle)?.rounds ?? 0, n.name).toBeGreaterThanOrEqual(BAND.ammo.firstLoadMin)
   for (const r of level.relays.filter((x) => x.kind !== 'lead')) {
     const nearest = Math.min(...line.slice(1).map((a, i) => gap(r.box, line[i] as never, a)))
     expect(nearest, `${n.name}: errand relay ${r.id}`).toBeGreaterThan(BAND.firstLegClearMetres)

@@ -176,6 +176,8 @@ export interface BreachSnapshot {
   readonly relayProgress: readonly number[]
   /** R17: stations (and the strongpoint) whose one flare you have taken. */
   readonly flaredStations: readonly SiteCell[]
+  /** R121: stations whose rack you have taken: empty for the rest of the night, through every reload. */
+  readonly racksTaken: readonly SiteCell[]
   readonly headline: HeadlineState
   readonly actors: readonly Actor[]
   /** R54: each actor's attention, by actor id (actor ids run from 0 in `actors` order). */
