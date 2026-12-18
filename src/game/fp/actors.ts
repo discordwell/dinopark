@@ -28,6 +28,8 @@ type Species = keyof typeof EYES.assets
  * head (found playing, lane/actors round one).
  */
 const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run'])
+/** A marked animal in one of these is coming for you, not warning you off. */
+const COMING: ReadonlySet<string> = new Set(['attack', 'leap', 'charge', 'run'])
 
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
@@ -150,9 +152,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
       const kind = looking.get(e.key)
-      // Round six (stranger J: "at 40 m small feeders look like raptors"): a feeder facing you shows its own tone, a
-      // look included (EYES.feed); only one coming for you shows amber.
-      if (FEEDERS.has(e.asset) && kind !== 'marked') {
+      // Round six (stranger J: "at 40 m small feeders look like raptors"; "teal watching, orange coming"): a feeder
+      // facing you shows its own tone (EYES.feed), feeding, looking or warning (R72: the small ones never hunt you for
+      // noise); only one the rules have marked that runs at you shows amber.
+      const coming = kind === 'marked' && e.clip !== null && COMING.has(e.clip)
+      if (FEEDERS.has(e.asset) && !coming) {
         if (facing && e.clip !== 'death') pairs.push({ ...animalGaze(e.asset, instance.root, false), feeder: true })
       } else if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
     },
