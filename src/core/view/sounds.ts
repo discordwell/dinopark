@@ -26,6 +26,8 @@ export interface BreachHearing {
   readonly armed: boolean
   /** R87: where a relay's box stands, so its horn is heard from there. */
   readonly relayAt?: (id: RelayId) => Vec2 | null
+  /** Round sixteen: the packs a job's horn at `at` calls, the same count its lever's lenses show (jobs.ts packsInEarshot). */
+  readonly hornCalls?: (at: Vec2) => number
   /**
    * Round fourteen (stranger J: "I heard station.save each time I passed a spot by the H, and never saw a station
    * there"): the strongpoint while its door is barred. A save on its step (R90) opens no door and is no station.
@@ -116,11 +118,15 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 1)]
       return []
     // R115 (gameplay 07:50Z): the relay's horn sounds the tick its hold begins, from its box. Round four (05 rule 6,
-    // stranger J's finding 21): it is the job's horn, one blast for each pack in its earshot (the engine counts them
-    // from the scene until the rules say), so a horn that calls nothing sounds like nothing coming; no longer the
-    // night's loudest sound (a shot is).
-    case 'noise':
-      return event.noise.kind === 'relay' ? [cue('job.horn', ground(event.noise.at))] : []
+    // stranger J's finding 21): it is the job's horn, one blast for each pack in its earshot, so a horn that calls
+    // nothing sounds like nothing coming; no longer the night's loudest sound (a shot is). Round sixteen (sound's
+    // 22:02Z): the count is now the view's, jobs.ts's packsInEarshot (`hearing.hornCalls`), the lenses lit on the lever;
+    // the engine counts from the scene only when a cue carries none.
+    case 'noise': {
+      if (event.noise.kind !== 'relay') return []
+      const horn = cue('job.horn', ground(event.noise.at))
+      return [hearing?.hornCalls ? { ...horn, count: hearing.hornCalls(event.noise.at) } : horn]
+    }
     // R77, R123: the member who steps in front of you is heard where they step: his boots skidding in and his shout (round four).
     case 'steppedIn':
       return [cue('member.step', ground(event.at))]
