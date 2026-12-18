@@ -52,8 +52,38 @@ The exhibits light one thrill frame. Cat's eyes on pen fences gave nothing: ever
 
 - The navy tick on a woken relay is shaped like an arrow and reads as a second needle beside the red one (`r8/15-thrill-done-tick-reads-as-a-second-needle.png`, `r8/16-thrill-back-at-the-woken-relay.png`). After the play a woken relay's blot became a hollow ring (`r8/19-woken-relay-hollow.png`), so solid means still to wake; a hollow relay ring is now close to a station's ring, and the tick still looks like an arrow.
 - In the careful park the lead relay's enlarged mark floated a few metres beside the relay's post, not on it.
-- Buildings you can walk into are not drawn from inside, so a stranger inside one sees a way out that is not there.
-- The thrill walk south of the glass tunnel made about 2 m/s with the run key held, and I could not see why.
+- Buildings you can walk into are not drawn from inside, so a stranger inside one sees a way out that is not there. The gameplay lane says the walk-in was never meant: lane/gameplay d651b88 shuts the visitor centre at night with no door gap (not on main yet). The night must then show it as a shut building with no doorway.
+- The thrill walk south of the glass tunnel made about 2 m/s with the run key held. That is the rules: meadow ground walks at 0.7 of the paving's pace, and the sprint is spent after 6 s.
+
+## The night's light (R102), hooked up
+
+Astra's packet "Night light R102" (docs/art/looks/brochure.md), wired after main's 4ba0ceb. Before is b672ff6 (main merged, nothing hooked up). After is c4f07ee.
+
+- The print rounds each level to the nearest step; the second full-frame Bayer threshold is gone.
+- The held map paints on a 192 x 122 sheet with smoothing off and a nearest filter. The thin route still reads at the held pose (`r8/20-map-sheet-before-left-after-right.png`).
+- The flare in your hand is a light at its tip, kept ahead of every other light but the brief ones, in a throw only until it leaves the hand. The opening's room and tunnel are `interior` for the stock.
+- A lit stand-in outside keeps its own colour soured green; the copier's grey only inside. The fog fades the surface, the glow and the edge come next, and the moving horizon comes in over the fog's last metres.
+- The hand-lamp mark sits on the unpowered station's own torch light (turned with the station, walked by its 5 s clip) and fades in over 11 to 22 m.
+- Battery-lit banners on dead posts wherever the walk runs more than 16 m from a pool at the night's start (every relay off), one within 8 m of each turn, junction and tunnel mouth, each torch dipping for 0.12 s every 5 s. 107 posts in the thrill park, 43 in the careful one; no point of either walk is left more than 8 m along it from a pool (`node .audit/banner-gaps.ts`).
+
+### The judge's five outdoor places, beside Astra's photographs
+
+Neither seed-2 park has a live electric fence (every pen is loose by the breach), so "wire" became a broken pen gate. I set no eye at an ice-cream stall (the kiosks come from the day's walk life, laid in the renderer, which my eye list does not see), so "ices" became a turn of the walk. Eyes over the careful park's `r8-c2` (`.audit/r8/five.sh`). Near-black is Astra's measure (bytes under 35 of the 3 x 3 mean at 320 x 180); on her own PNGs it gives her numbers exactly. Frames: `r8/21-five-places-before-after-astra.png` (each row: before, after, her photograph).
+
+| place | game before | game after | Astra after |
+|---|---:|---:|---:|
+| gate | 79.7% | 79.7% | 66.9% |
+| between pools | 84.8% | 85.5% | 65.7% |
+| outside | 79.7% | 78.9% | 72.1% |
+| wire (a broken gate here) | 71.2% | 71.6% | 60.2% |
+| a turn (for ices) | 87.8% | 88.0% | 65.9% |
+
+Where the game falls short of the photographs, plainly:
+- The banners stand and read as posts with a banner, but their torch pools (3.5 m reach from 3 m up) light under 2 m of ground and do not show from the next post. Between pools stays as black as before.
+- The hands are down when nothing is near (step 5), so the held flare's red pool is absent from every one of these frames. Astra's wire, between and turn photographs all carry it.
+- The photographs' paving, palms and dropped belongings read under a lit lantern; in the game the walk lamps are dead at the night's start, so the paving reads only in the eye's own pool. The day's dropped belongings are laid (walkNight.ts) but none lay inside these five frames.
+- The banner survey counts gates and stations as pools, not the walk's ice-cream kiosks (they are laid in the renderer, after the survey), so a stall may get a banner beside it.
+- The gate is the best match: numbered piers, open leaves and the exhibit sign read in both.
 
 # The second stranger's two parks, played again (round seven)
 
@@ -258,3 +288,18 @@ Fixed from this play: the map's plan ringed an unpowered station (cac160d, regre
 - **Staffed station (white panes):** not met in either park, because no station is staffed until relay 0.
 - **Live relay (white crossbar):** seen at the box.
 - **Visitor center wings:** not in view.
+
+### Frame time
+
+`.audit/r8/worst.sh`: `node tools/look/frames.ts --time 10` (ten draws with a one-pixel read back after each), before and after alternated twice, on this machine's SwiftShader with other lanes at work. Milliseconds per frame, round 1 / round 2:
+
+| view | before | after |
+|---|---|---|
+| r8-t2 (the most triangles: 54,621, 44 calls) | 318 / 290 | 307 / 400 |
+| wire, the broken gate (the slowest before) | 415 / 271 | 461 / 228 |
+| a turn | 302 / 194 | 235 / 252 |
+
+Calls and triangles are the same but for the banner posts (one to two more calls, 310 to 620 more triangles where posts stand). The spread between rounds (up to 190 ms on one view) is larger than any difference between before and after, so I read no change.
+
+The map sheet at the held pose: `r8/20-map-sheet-before-left-after-right.png`. The route, rings and claws still read on the coarser sheet. The needle inside the circle is harder to make out than before.
+
