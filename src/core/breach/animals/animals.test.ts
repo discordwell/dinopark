@@ -209,6 +209,18 @@ describe('fodder notices (table 3.7)', () => {
   const alerts = (lvl: BreachLevel, p: PlayerState, shot: boolean) =>
     stepAnimals(lvl, input({ actors: spawnActors(lvl), player: p, shotFrom: shot ? p.at : null })).events.some((e) => e.kind === 'packAlerted')
 
+  // Found by sound (2026-12-18 20:12Z, careful seed 1, first-timer): a raptor feeding and hostile 4 m off,
+  // busy over a member or in its standoff's cooldown, sent packAlerted every tick, a wall of chitter.
+  it('one that cannot come (busy over a member, or giving up a standoff) alerts nobody', () => {
+    const near = at(pack.x - 1.5 * m, pack.z)
+    const [first, ...rest] = spawnActors(level)
+    if (first === undefined) throw new Error('fixture changed')
+    const only = (a: Actor) => stepAnimals(level, input({ actors: [a, ...rest.map((x) => ({ ...x, mode: 'dead' as const }))], player: near })).events.filter((e) => e.kind === 'packAlerted')
+    expect(only(first)).toHaveLength(1)
+    expect(only({ ...first, busy: { seconds: 1, dies: true } })).toEqual([])
+    expect(only({ ...first, standoff: -5 })).toEqual([])
+  })
+
   it('table 3.7: 2 cells in sight walking, 1 crouched, 3 after a shot', () => {
     const at15 = at(pack.x - 1.5 * m, pack.z)
     const at25 = at(pack.x - 2.5 * m, pack.z)

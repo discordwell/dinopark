@@ -380,6 +380,9 @@ function packsAlerted(t: Tick): PackId[] {
   for (const a of t.input.actors) {
     // R81: only a pack that has turned (its warning shown) comes, so its chitter means they are coming.
     if (a.pack === null || (a.mode !== 'feeding' && a.mode !== 'search') || attentionOf(t, a).state !== 'hostile') continue
+    // Found by sound (2026-12-18 20:12Z): one busy over a member (R123) or giving up a standoff stays
+    // feeding and cannot come, so it alerts nobody; counted, its pack was alerted every tick it stood there.
+    if (a.busy !== undefined || (a.standoff ?? 0) < 0) continue
     // R72: a small one you shoot scatters with the rest that heard the shot; it does not come for you.
     if ((a.id === t.input.shotHit && !small(a)) || t.heard.has(a.id) || noticesYou(t, a)) out.add(a.pack)
   }
