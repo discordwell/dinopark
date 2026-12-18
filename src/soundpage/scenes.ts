@@ -31,8 +31,8 @@ export interface Sample {
 
 const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die', 'animal.feed']
 const OTHER_CUES: readonly SoundName[] = [
-  'relay.on', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'player.wake', 'member.hit', 'contain.failed', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
-  'flare.throw', 'flare.burn', 'station.save', 'station.refill', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
+  'job.horn', 'job.done', 'big.call', 'night.siren', 'rack.take', 'member.step', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'player.wake', 'member.hit', 'contain.failed', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
+  'flare.throw', 'flare.burn', 'station.save', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
   'ui.click', 'ui.place', 'ui.refuse', 'ui.cash', 'ui.card', 'park.chime', 'park.crowd', 'park.siren', 'park.ambience',
 ]
 
@@ -43,9 +43,9 @@ export const SAMPLES: readonly Sample[] = [
   { name: 'animal.hiss:right-4m', cue: cue('animal.hiss', v3(4, 0), 2), kind: 'velociraptor', seconds: 3 },
   { name: 'animal.hiss:behind-8m', cue: cue('animal.hiss', v3(0, 8), 2), kind: 'velociraptor', seconds: 3 },
   { name: 'animal.hiss:right-30m', cue: cue('animal.hiss', v3(30, -5), 2), kind: 'velociraptor', seconds: 3 },
-  { name: 'relay.on:at-8m', cue: cue('relay.on', v3(3, -7), 2.5), kind: null, seconds: 5 },
+  { name: 'job.horn:at-8m', cue: { ...cue('job.horn', v3(3, -7)), count: 2 }, kind: null, seconds: 5 },
   ...(['paving', 'grass'] as const).flatMap((surface) => (['step.walk', 'step.sprint'] as const).map((sound) => ({ name: `${sound}:${surface}`, cue: cue(sound, null, 0.4), kind: null, seconds: 1.5, surface }))),
-  ...OTHER_CUES.map((sound) => ({ name: sound, cue: cue(sound), kind: null, seconds: sound.startsWith('flare') || sound === 'relay.on' || sound === 'sting.ending' ? 5 : 3 })),
+  ...OTHER_CUES.map((sound) => ({ name: sound, cue: cue(sound), kind: null, seconds: sound === 'night.siren' ? 13 : sound.startsWith('flare') || sound === 'job.horn' || sound === 'sting.ending' ? 5 : 3 })),
 ]
 
 /** A sample as a timeline: in the night (or the day, for the first half's cues), with its animal standing where it sounds. */
@@ -255,7 +255,7 @@ function packWarns(stirred: 'found' | 'roused', pack: number, horn: boolean, war
   for (let t = 0; t < 8; t += 0.1) slices.push({ t, scene: nightScene({ x: 0, z: 0 }, 'grass', warns ? raptors(t) : []), listener: EAR })
   const at = (i: number, t: number) => v3(near(i, t).x, near(i, t).z)
   const cues: Timeline['cues'][number][] = []
-  if (horn) cues.push({ t: 0.5, cue: cue('relay.on', v3(3, -7), 2.5) })
+  if (horn) cues.push({ t: 0.5, cue: { ...cue('job.horn', v3(3, -7)), count: 1 } })
   if (warns) {
     for (let i = 0; i < 5; i++) cues.push({ t: 0.5, cue: cue('animal.hiss', at(i, 0.5), 2) })
     for (let k = 1; 0.5 + k * 1.2 < 4.6; k++) cues.push({ t: 0.5 + k * 1.2, cue: cue('animal.hiss', at(k % 5, 0.5 + k * 1.2), 2) })
@@ -281,7 +281,7 @@ export const NIGHT_TABLE: readonly { readonly sound: SoundName; readonly volume:
   { sound: 'animal.die', volume: 1, kind: 'velociraptor', placed: true },
   { sound: 'animal.step', volume: 1, kind: 'diplodocus', placed: true },
   { sound: 'step.sprint', volume: 0.3, kind: 'compy', placed: true },
-  { sound: 'relay.on', volume: 2.5, kind: null, placed: true },
+  { sound: 'job.horn', volume: 1, kind: null, placed: true },
   { sound: 'relay.breaker', volume: 1, kind: null, placed: true },
   { sound: 'relay.already', volume: 1, kind: null, placed: true },
   { sound: 'station.dead', volume: 1, kind: null, placed: true },
@@ -294,7 +294,7 @@ export const NIGHT_TABLE: readonly { readonly sound: SoundName; readonly volume:
   { sound: 'rifle.reload', volume: 1, kind: null, placed: false },
   { sound: 'flare.throw', volume: 1, kind: null, placed: false },
   { sound: 'step.walk', volume: 0.4, kind: null, placed: false },
-  { sound: 'station.refill', volume: 1, kind: null, placed: false },
+  { sound: 'rack.take', volume: 1, kind: null, placed: false },
   { sound: 'door.open', volume: 1, kind: null, placed: false },
   { sound: 'door.barred', volume: 1, kind: null, placed: false },
   { sound: 'radio.rollCall', volume: 1, kind: null, placed: false },
@@ -311,7 +311,7 @@ const tableName = (r: (typeof NIGHT_TABLE)[number]): string => `${r.sound}${r.ki
 function tableAt(r: (typeof NIGHT_TABLE)[number], metres: number): Timeline {
   const at = r.placed ? v3(0, -metres) : null
   const scene: SoundScene = { kind: 'quiet', space: 'night', animals: r.kind && at ? [beast(at.x, at.z, r.kind)] : [] }
-  return { seconds: r.sound === 'relay.on' || r.sound.startsWith('flare') || r.sound === 'sting.ending' || r.sound === 'contain.failed' ? 5 : 3, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: 0.1, cue: cue(r.sound, at, r.volume) }] }
+  return { seconds: r.sound === 'job.horn' || r.sound.startsWith('flare') || r.sound === 'sting.ending' || r.sound === 'contain.failed' ? 5 : 3, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: 0.1, cue: cue(r.sound, at, r.volume) }] }
 }
 
 /** Scenes made to be measured (round three), rendered by name with `render.ts scene` and not on the page. */

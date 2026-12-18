@@ -61,16 +61,23 @@ export type SoundName =
   | 'ui.click' | 'ui.refuse' | 'ui.cash' | 'ui.card' | 'ui.place'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
-  | 'relay.on' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.refill' | 'station.dead' | 'rack.empty'
-  | 'step.walk' | 'step.sprint'
+  | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
+  | 'night.siren' | 'big.call'
+  | 'step.walk' | 'step.sprint' | 'step.crouch'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
-  | 'member.shout' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
+  | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
 
 export interface SoundCue {
   readonly sound: SoundName
   /** Null for sounds without a place (UI, radio, music). */
   readonly at: Vec3 | null
   readonly volume: number
+  /**
+   * Round four: how many, where a sound counts: the packs a job's horn calls (one blast each; none is a
+   * horn that calls nothing), the rounds a rack gives (one each). Absent: the engine counts the packs in
+   * the horn's earshot itself, and a rack gives one.
+   */
+  readonly count?: number
 }
 
 // ---------------------------------------------------------------- first person: the breach
