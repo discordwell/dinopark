@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
 import { BREACH_HUD, WITNESS } from '../../core/data/look.ts'
-import { bearingOf, createMarks, tellBearing } from './hud.ts'
+import { bearingOf, createBoard, createMarks, tellBearing } from './hud.ts'
 
 type Row = HudView['detail'][number]
 const row = (member: number, state: Row['state']): Row => ({ member: memberId(member), name: `M${member}`, state })
@@ -117,5 +117,17 @@ describe('the HUD says where and only what was lost', () => {
     expect([...last.changed]).toEqual([3])
     expect(last.untold.size).toBe(0)
     expect(last.members).toBe(true)
+  })
+
+  // R114, round ten: "a count on screen goes up each time one is done" (stranger A), and the door's six lamps never changed for him.
+  it('the board shows for a moment at each errand thrown, numbered as the map numbers them, the new lamp turning white', () => {
+    const board = createBoard()
+    const marker = (n: number, on: boolean) => ({ kind: on ? 'relayOn' : 'relay', x: 0, y: 0, label: String(n), board: n }) as const
+    const at = (on: readonly number[]) => view([], {}, { map: { markers: [marker(2, on.includes(2)), marker(1, on.includes(1)), { kind: 'relay', x: 0, y: 0, label: '' }] } as unknown as HudView['map'] })
+    expect(board.frame(at([]), 0.1)).toBeNull()
+    expect(board.frame(at([]), 0.1)).toBeNull()
+    expect(board.frame(at([2]), 0.1)).toEqual([{ board: 1, on: false }, { board: 2, on: false }])
+    expect(board.frame(at([2]), BREACH_HUD.boardTurnSeconds)).toEqual([{ board: 1, on: false }, { board: 2, on: true }])
+    expect(board.frame(at([2]), BREACH_HUD.boardSeconds)).toBeNull()
   })
 })

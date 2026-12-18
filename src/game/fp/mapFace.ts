@@ -309,6 +309,12 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const stops = map.route.map((stop) => ({ kind: stop.kind, done: stop.done, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
   // R114, round ten: every errand (a relay the board numbers), its blot hollow once thrown, and its number.
   const errands = map.markers.flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn', at: at(m.x, m.y) }]))
+  const errand = s * F.errandMark
+  const numbers = (): void => {
+    ctx.beginPath()
+    const h = s * F.digitCells
+    for (const { at: [x, y], board } of errands) digit(ctx, board, x - errand - s * F.digitGap - h * DIGIT_WIDTH, y - h / 2, h)
+  }
   // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
   const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
   // The lines and rings as one path; the relay's blot filled apart.
@@ -317,15 +323,9 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
     for (const e of errands) {
       const [x, y] = e.at
       if (e.done) {
-        ctx.moveTo(x + reach('relay'), y)
-        ctx.arc(x, y, reach('relay'), 0, Math.PI * 2)
+        ctx.moveTo(x + errand, y)
+        ctx.arc(x, y, errand, 0, Math.PI * 2)
       }
-      const h = s * F.digitCells
-      digit(ctx, e.board, x - reach('relay') - s * F.digitGap - h * DIGIT_WIDTH, y - h / 2, h)
-    }
-    if (wake) {
-      ctx.moveTo(wake[0] + reach('station'), wake[1])
-      ctx.arc(wake[0], wake[1], reach('station'), 0, Math.PI * 2)
     }
     stops.forEach((stop, i) => {
       const [x, y] = stop.at
@@ -348,22 +348,34 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
     ctx.beginPath()
     for (const stop of map.route) for (const p of stop.shuns) claws(ctx, ...at(p.x, p.y), s * F.clawCells)
   }
+  const ticked = (x: number, y: number, kind: MapView['route'][number]['kind']) => {
+    const d = reach(kind) * Math.SQRT1_2 + s * F.tickGap
+    tick(ctx, x + d, y - d, s * F.tickCells)
+  }
   const asides = (): void => {
     ctx.beginPath()
-    const ticked = (x: number, y: number, kind: MapView['route'][number]['kind']) => {
-      const d = reach(kind) * Math.SQRT1_2 + s * F.tickGap
-      tick(ctx, x + d, y - d, s * F.tickCells)
-    }
     for (const stop of map.route) if (stop.done) ticked(...at(stop.x, stop.y), stop.kind)
-    for (const e of errands) if (e.done) ticked(...e.at, 'relay')
-    if (wake) ticked(...wake, 'station')
+    for (const e of errands) {
+      if (!e.done) continue
+      const d = errand * Math.SQRT1_2 + s * F.tickGap
+      tick(ctx, e.at[0] + d, e.at[1] - d, s * F.tickCells)
+    }
+  }
+  // Over the blots, so a station beside an errand still shows its ring and tick.
+  const woken = (): void => {
+    ctx.beginPath()
+    if (!wake) return
+    const r = reach('station')
+    ctx.moveTo(wake[0] + r, wake[1])
+    ctx.arc(wake[0], wake[1], r, 0, Math.PI * 2)
+    ticked(...wake, 'station')
   }
   const blots = (grow: number): void => {
     ctx.beginPath()
-    const dark = [...stops.filter((stop) => stop.kind === 'relay' && !stop.done).map((stop) => stop.at), ...errands.filter((e) => !e.done).map((e) => e.at)]
-    for (const [x, y] of dark) {
-      ctx.moveTo(x + reach('relay') + grow, y)
-      ctx.arc(x, y, reach('relay') + grow, 0, Math.PI * 2)
+    const dark = [...stops.filter((stop) => stop.kind === 'relay' && !stop.done).map((stop) => [stop.at, reach('relay')] as const), ...errands.filter((e) => !e.done).map((e) => [e.at, errand] as const)]
+    for (const [[x, y], r] of dark) {
+      ctx.moveTo(x + r + grow, y)
+      ctx.arc(x, y, r + grow, 0, Math.PI * 2)
     }
     ctx.fill()
   }
@@ -378,7 +390,13 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   ctx.stroke()
   asides()
   ctx.stroke()
+  ctx.lineWidth = line * F.digitLine + (halo - line)
+  numbers()
+  ctx.stroke()
+  ctx.lineWidth = halo
   blots((halo - line) / 2)
+  woken()
+  ctx.stroke()
   ctx.lineWidth = line * F.clawLine + (halo - line)
   packs()
   ctx.stroke()
@@ -390,6 +408,12 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   asides()
   ctx.stroke()
   blots(0)
+  woken()
+  ctx.stroke()
+  ctx.lineWidth = line * F.digitLine
+  numbers()
+  ctx.stroke()
+  ctx.lineWidth = line
   ctx.lineWidth = line * F.clawLine
   packs()
   ctx.stroke()

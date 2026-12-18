@@ -663,15 +663,15 @@ const nameOf = (park: ParkState, id: MemberId): string => park.detail.find((d) =
 
 function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
-  // R116: every living member is with you from the door, a life; nobody waits anywhere to be found.
+  // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
+  // the door the rules still keep those not in the dome apart, but they are as alive.
   return park.detail.map((d) => ({
     member: d.id,
     name: d.name,
-    state: b.withYou.includes(d.id) ? 'withYou'
-      : b.dead.includes(d.id) ? 'dead'
+    state: b.dead.includes(d.id) ? 'dead'
       : level.detail.culled.includes(d.id) ? 'culled'
       : level.detail.injured.includes(d.id) ? 'injured'
-      : 'dead',
+      : 'withYou',
   }))
 }
 

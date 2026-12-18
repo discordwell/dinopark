@@ -100,6 +100,9 @@ describe('the breach HUD', () => {
     const rows = (a: BreachAct) => breachView(a, []).hud.detail.map((d) => `${d.name}:${d.state}`)
     expect(rows(withBreach({ withYou: [memberId(0), memberId(2)] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
     expect(rows(act).every((r) => !r.endsWith(':waiting'))).toBe(true)
+    // Round ten, found in the frames of the tunnel: in the opening the members not yet with you (the rules' waiting,
+    // emptied at the door) drew as dead, YOUR DETAIL 0/6 ALIVE at the claw.
+    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 
