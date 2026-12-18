@@ -173,7 +173,12 @@ export interface BreachLevel {
    * door, a dark refuge as a dark station is (it saves; nobody in it, nothing in its locker). Absent
    * in levels made before.
    */
-  readonly closedCenters?: readonly { readonly corner: SiteCell; readonly door: SiteCell }[]
+  readonly closedCenters?: readonly {
+    readonly corner: SiteCell
+    readonly door: SiteCell
+    /** The cell outside its doorway, the side its dome's wall is open toward. */
+    readonly step: SiteCell
+  }[]
   readonly detail: {
     readonly injured: readonly MemberId[]
     /** The cull (r63 as amended by R52): the member in the room, whom the claw takes, first. */

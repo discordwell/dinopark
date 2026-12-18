@@ -71,7 +71,10 @@ export function corridorLevel(): BreachLevel {
       colliders: [],
       navCellSize: 1,
       agentRadius: 0.4,
-      safeZones: [{ kind: 'station', cell: station, bounds: { min: stationCorner, max: { x: stationCorner.x + m, z: stationCorner.z + m } } }],
+      safeZones: [
+        { kind: 'station', cell: station, bounds: { min: stationCorner, max: { x: stationCorner.x + m, z: stationCorner.z + m } } },
+        { kind: 'strongpoint', cell: cell(15, 10), bounds: { min: { x: 15 * m, z: 10 * m }, max: { x: 16 * m, z: 11 * m } } },
+      ],
       groundSpeed: groundSpeedOf({ views: [], stations: [station] }, grid),
     },
     // Facing the door, east: yaw 0 faces -z and a positive yaw turns left (vec2.forward).

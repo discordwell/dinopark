@@ -73,6 +73,18 @@ export const LEVEL_WORLD = {
   gateWidth: 6,
   /** The doorway in a building's wall. */
   doorWidth: 6,
+  /**
+   * Walls where the building is drawn (look's asks of 2026-12-17 22:50Z, 22:52Z, 2026-12-18 00:20Z;
+   * docs/art/looks/brochure.md "Doors at night"). A command center you did not sit in is walled by its
+   * dome (building.bunker's radius) in `domeSegments` straight pieces, open where its doorway is drawn,
+   * |X| < `centerDoorHalfWidth` m on the side toward its door; the strongpoint by its drawn square
+   * (building.strongpoint), its doorway `doorWidth` wide toward its door. An open pen gate (gate.pen,
+   * `open`) collides its two leaves and hanging arm: its full span less the passage |X| <
+   * `openGate.passageHalfWidth` m, from `openGate.fromMetres` inside the fence to `toMetres` outside it.
+   */
+  domeSegments: 24,
+  centerDoorHalfWidth: 1.7,
+  openGate: { passageHalfWidth: 0.85, fromMetres: 3.1, toMetres: 3 },
   /** r74: tree trunks in a forest cell, at these fractions of the cell. */
   trunkRadius: 0.5,
   trunkSpots: [

@@ -119,7 +119,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door; its step saves
   if (barred && player.inside === null && player.underground === null) {
-    const step = (p: PlayerState): boolean => distance(nearestOfCell(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
+    const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
     if (input.use && !b.useHeld && step(player)) events.push({ kind: 'doorBarred' })
     // A step save never holds a hunt under way, or every reload would die in the same leap (seed 59).
     const hunted = b.attention.some((a) => a.state === 'hostile')
@@ -256,18 +256,22 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): voi
   if (on !== null) return void events.push({ kind: 'relayAlreadyOn', relay: on.id })
   const refuges = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door)]
   const inside = player.inside !== null && refuges.includes(player.inside) ? player.inside : null
-  const at = inside ?? (player.underground === null ? refuges.find((c) => distance(nearestOfCell(level, c, player.at), player.at) <= PLAYER.useRangeMetres) : undefined) ?? null
+  const at = inside ?? (player.underground === null ? refuges.find((c) => distance(nearestOfRefuge(level, c, player.at), player.at) <= PLAYER.useRangeMetres) : undefined) ?? null
   if (at === null) return
   if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: poweredBy(level, at) })
   else if (inside !== null) events.push({ kind: 'rackEmpty', station: inside })
 }
 
 /** The nearest point of a cell to `at`: where you stand at its door. */
-function nearestOfCell(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
+/** Walls where the building is drawn: a refuge's own safe zone (the strongpoint's square, a dome's room) where it has one, else its cell. */
+function nearestOfRefuge(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
   const m = level.cellWorldMetres
-  const x0 = (cell % SITE.width) * m
-  const z0 = Math.floor(cell / SITE.width) * m
-  return { x: Math.min(x0 + m, Math.max(x0, at.x)), z: Math.min(z0 + m, Math.max(z0, at.z)) }
+  const zone = level.geometry.safeZones.find((z) => z.kind !== 'underground' && z.cell === cell)
+  const x0 = zone?.bounds.min.x ?? (cell % SITE.width) * m
+  const z0 = zone?.bounds.min.z ?? Math.floor(cell / SITE.width) * m
+  const x1 = zone?.bounds.max.x ?? x0 + m
+  const z1 = zone?.bounds.max.z ?? z0 + m
+  return { x: Math.min(x1, Math.max(x0, at.x)), z: Math.min(z1, Math.max(z0, at.z)) }
 }
 
 /**

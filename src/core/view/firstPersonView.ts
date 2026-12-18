@@ -934,7 +934,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const c of level.closedCenters ?? []) {
     const cells = buildingCells('bunker', c.corner)
     const centre = cellsCentre(cells, m)
-    const door = centreOf(doorwayOf(level, `center:${c.corner}`, c.door), m)
+    const door = centreOf(c.step, m)
     const doorCell = centreOf(c.door, m)
     const gap = { x: (doorCell.x + door.x) / 2, z: (doorCell.z + door.z) / 2 }
     const inside = b.player.inside !== null && cells.includes(b.player.inside)

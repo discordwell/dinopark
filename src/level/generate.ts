@@ -750,7 +750,10 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     strikeDistances: [...draws.strikeDistances],
     memberRolls: [...draws.memberRolls],
     stations,
-    closedCenters: park.otherCenters.map((corner) => ({ corner, door: buildingDoor(park, 'bunker', corner).inside })),
+    closedCenters: park.otherCenters.map((corner) => {
+      const d = buildingDoor(park, 'bunker', corner)
+      return { corner, door: d.inside, step: d.outside }
+    }),
     detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered },
     rollCall,
     start: { rounds: AMMO.startRounds, flares: AMMO.startFlares },

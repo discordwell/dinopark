@@ -581,7 +581,7 @@ describe('R39: the command centers you did not sit in (the builder lane\'s ask o
     const two = { ...park, otherCenters: [corner as SiteCell] }
     const level = generateBreachLevel(two, riskOf(PLANS.CAREFUL), seedOf(1))
     const door = buildingDoor(two, 'bunker', corner as SiteCell).inside
-    expect(level.closedCenters).toEqual([{ corner, door }])
+    expect(level.closedCenters).toEqual([{ corner, door, step: buildingDoor(two, 'bunker', corner as SiteCell).outside }])
     for (const c of buildingCells('bunker', corner as SiteCell)) expect(level.grid[c]).toBe(c === door ? 'bunker' : 'blocked')
     expect(level.geometry.safeZones).toContainEqual(expect.objectContaining({ kind: 'center', cell: door }))
     expect(level.bunker).toBe(park.bunker)

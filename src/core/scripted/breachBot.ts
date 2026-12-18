@@ -771,7 +771,9 @@ export function nextBreachStep(
     if (b.player.inside !== null) return out(IDLE_INPUT)
     const refuge = nearestRefuge(level, b, stations, p, false)
     if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
-    return out(backOff(level, b, search))
+    // Away from the searchers as they come, not from the box: a box on a pad in a corner of its cell
+    // leaves the player at it with no way that is away from it (found by relayHorn.test after R95(a)).
+    return out(backOff(level, b, searchersAt(b) ?? search))
   }
 
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
@@ -876,6 +878,13 @@ function searchedNear(b: BreachState): Vec2 | null {
     if (distance(a.searchAt, b.player.at) <= HUNTER_SIGHT.litMetres + RELAY_SEARCH.circleMetres) return a.searchAt
   }
   return null
+}
+
+/** R87: where the packs searching a relay near you are, on average; null if none is. */
+function searchersAt(b: BreachState): Vec2 | null {
+  const near = b.actors.filter((a) => a.mode === 'search' && a.searchAt !== undefined && distance(a.searchAt, b.player.at) <= HUNTER_SIGHT.litMetres + RELAY_SEARCH.circleMetres)
+  if (near.length === 0) return null
+  return { x: near.reduce((s, a) => s + a.at.x, 0) / near.length, z: near.reduce((s, a) => s + a.at.z, 0) / near.length }
 }
 
 /** R59: the nearest animal warning you by its own sight, if any. */

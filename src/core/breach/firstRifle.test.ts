@@ -45,7 +45,7 @@ describe('R60: dark stations', () => {
 
 describe('R88: a station is empty, waiting for power, or staffed', () => {
   test('the three states, from the level and the relays on', () => {
-    const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })), closedCenters: [{ corner: cell(3, 3), door: cell(4, 4) }] }
+    const waiting: BreachLevel = { ...lit, stations: lit.stations.map((s) => ({ ...s, poweredBy: relayId(0) })), closedCenters: [{ corner: cell(3, 3), door: cell(4, 4), step: cell(4, 5) }] }
     const station = lit.stations[0]!.cell
     expect(stationState(waiting, [false], station)).toBe('waitingForPower')
     expect(stationState(waiting, [true], station)).toBe('staffed')
@@ -61,7 +61,7 @@ describe('R39: a command center you did not sit in', () => {
     const centered: BreachLevel = {
       ...lit,
       stations: [],
-      closedCenters: [{ corner: cell(10, 9), door: cell(10, 10) }],
+      closedCenters: [{ corner: cell(10, 9), door: cell(10, 10), step: cell(9, 10) }],
       geometry: { ...lit.geometry, safeZones: lit.geometry.safeZones.map((z) => (z.cell === cell(10, 10) ? { ...z, kind: 'center' as const } : z)) },
     }
     const { breach, events } = enter(centered)
