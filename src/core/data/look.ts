@@ -751,6 +751,21 @@ export const WITNESS = {
 } as const
 
 /**
+ * Lane/actors round three, step 5 (src/game/fp/actors.ts; the brief: "the head that turns to follow
+ * you"): a large plant-eater standing, walking or warning within `metres` of you turns its neck and
+ * head to you, `neckShare` of the turn at the withers and the rest at the poll, at most `maxDegrees`
+ * either side of its body. The turn comes in over the last `fadeMetres` as you close, so it never snaps.
+ */
+export const WATCH = {
+  metres: 30,
+  fadeMetres: 8,
+  neckShare: 0.7,
+  maxDegrees: 70,
+  assets: ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus'],
+  clips: ['idle', 'walk', 'warn'],
+} as const
+
+/**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn
  * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
  */
