@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, dotToBlot, fitted, inkLayers, inkedNotes, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -230,5 +230,47 @@ describe('jobs\' shapes step aside on the paper', () => {
   it('leaves shapes already apart where they are', () => {
     const spread: [number, number][] = [[0, 0], [50, 0], [0, 50]]
     expect(stepAside(spread, 20)).toEqual(spread)
+  })
+})
+
+// Look round seventeen (stranger K, x-027 and x-089: "the red arrowhead for me showed in two zooms of four"; at the door a
+// dark-blue claw where it should be): the red fill was drawn under the man's plan, whose rings and blots covered it.
+describe('you over the ink', () => {
+  /** A 2D context that keeps each fill's colour and alpha in the order drawn, and does nothing else. */
+  const recording = () => {
+    const fills: { style: unknown; alpha: number }[] = []
+    const state: Record<string | symbol, unknown> = { globalAlpha: 1, fillStyle: '#000' }
+    const stack: Record<string | symbol, unknown>[] = []
+    const ctx = new Proxy(state, {
+      get: (t, k) => {
+        if (k === 'fill') return () => fills.push({ style: t.fillStyle, alpha: t.globalAlpha as number })
+        if (k === 'save') return () => stack.push({ ...t })
+        if (k === 'restore') return () => Object.assign(t, stack.pop())
+        if (k === 'measureText') return () => ({ width: 10 })
+        if (k in t) return t[k]
+        return () => undefined
+      },
+      set: (t, k, v) => ((t[k] = v), true),
+    }) as unknown as CanvasRenderingContext2D
+    return { ctx, fills }
+  }
+  it('draws your red arrowhead last, over the plan\'s ring and blot where you stand', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    const here = { x: 5, y: 5 }
+    const m: MapView = {
+      ...map([]),
+      route: [{ kind: 'station', x: here.x, y: here.y, via: [], shuns: [], done: false }, { kind: 'goal', x: here.x + 1, y: here.y, via: [], shuns: [], done: false }],
+      markers: [{ kind: 'relay', x: here.x, y: here.y, board: 1 } as MapView['markers'][number]],
+    }
+    const { ctx, fills } = recording()
+    const you = (part: 'under' | 'over') => {
+      if (part === 'under') {
+        ctx.fillStyle = MAP_FACE.red
+        ctx.fill()
+      }
+    }
+    inkLayers(ctx, m, at, 10, 1, [], null, you)
+    expect(fills.length).toBeGreaterThan(1)
+    expect(fills.at(-1)?.style).toBe(MAP_FACE.red)
   })
 })

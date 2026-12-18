@@ -139,12 +139,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       // Before the circle, you on the whole map from the first frame it is up: the wedge's fill under the
       // route, its outline and the dot over it, so the route's first stop is never hidden in the wedge.
       const open = me && !(map.circle && grow > 0) ? (part: 'under' | 'over') => you(ctx, part, ...at(me.x, me.y), (yaw) => paperHeading(at, me, yaw), map.facing, F.wedgeOpenPixels, F.wedgeLine) : null
-      notes(ctx, map, at, ink, F.noteLine)
-      open?.('under')
-      plan(ctx, map, at, ink, F.noteLine)
-      line(ctx, inked, at, ink, F.noteLine)
-      if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink, F.noteLine)
-      open?.('over')
+      inkLayers(ctx, map, at, ink, F.noteLine, inked, pulsing, open)
       if (open) pens(ctx, map, ...at(me!.x, me!.y), F.wedgeOpenPixels, ink, F.noteLine)
       if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), ink * F.refugeCells, F.noteLine)
       if (map.circle && grow > 0) {
@@ -165,12 +160,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // You, and the way you face through the paper's own projection (paperHeading): the relay you
         // are walking to lies in front of you, inside the see-through wedge.
         const held = (part: 'under' | 'over') => you(ctx, part, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
-        notes(ctx, map, at, ink / near, F.noteLine / near)
-        held('under')
-        plan(ctx, map, at, ink / near, F.noteLine / near, blot / near)
-        line(ctx, inked, at, ink / near, F.noteLine / near)
-        if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
-        held('over')
+        inkLayers(ctx, map, at, ink / near, F.noteLine / near, inked, pulsing, held, blot / near)
         pens(ctx, map, px0, py0, (r * F.wedgeShare) / near, ink / near, F.noteLine / near)
         if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), (ink * F.refugeCells) / near, F.noteLine / near)
         ctx.restore()
@@ -223,6 +213,32 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       material.dispose()
     },
   }
+}
+
+/**
+ * The man's ink on the paper and you over it: the notes faint and first, the man's plan, the inked links, a pulse, then
+ * you whole on top (`you`, null before you are on the map). Look round seventeen (stranger K, x-027 and x-089: "the red
+ * arrowhead for me showed in two zooms of four"; a dark-blue claw where it should be): your red fill was drawn under the
+ * plan, so wherever the plan's rings and blots met you (by the door, a station, a job) only your outline showed. Now
+ * the fill and the outline are drawn last, the fill see-through (MAP_FACE.wedgeAlpha) so the route still shows in it.
+ */
+export function inkLayers(
+  ctx: CanvasRenderingContext2D,
+  map: MapView,
+  at: (x: number, y: number) => readonly [number, number],
+  s: number,
+  note: number,
+  inked: Parameters<typeof line>[1],
+  pulsing: { readonly cells: Parameters<typeof pulse>[1]; readonly k: number } | null,
+  you: ((part: 'under' | 'over') => void) | null,
+  blot?: number,
+): void {
+  notes(ctx, map, at, s, note)
+  plan(ctx, map, at, s, note, blot)
+  line(ctx, inked, at, s, note)
+  if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, s, note)
+  you?.('under')
+  you?.('over')
 }
 
 /** Round twelve: one thing the map draws, and how far it lies on the paper from you, in face pixels. */
