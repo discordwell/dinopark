@@ -746,6 +746,15 @@ export const EYES = {
   /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
   nearPixels: 2,
   nearMetres: 12,
+  /**
+   * Lane/actors round six (stranger J: "at 40 m small feeders look like raptors"; "teal watching, orange coming"):
+   * a compy at 15 m is a raptor at 40 m on the print, body and eyes alike, so a feeder's eyes are its own tone,
+   * neither teal nor amber: lilac, shown whenever it faces you (feeding too), whatever it makes of you. Lit by your
+   * torch it pales toward `feedLit`, keeping its hue (the other tones pale toward a warm white that reads amber).
+   */
+  feed: [0.74, 0.56, 1] as const,
+  feedLit: [0.9, 0.84, 1] as const,
+  feeders: ['animal.compy'] as const,
   assets: {
     'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05, warn: [0, 0.63, 0.06, 0.05] },
     'animal.gallimimus': { warn: [0, 3.38, 0.74, 0.22] },

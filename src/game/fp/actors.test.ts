@@ -58,6 +58,36 @@ describe('the night animals', () => {
     expect(actors.pairs()).toEqual([])
   })
 
+  // Stranger J (round six, compact 8:00): "Fired 3 shots at two dark shapes by a box ... small feeders, not hunters. I
+  // could not tell them apart at 40 m." A compy at 15 m is a raptor at 40 m on the print; its eyes are its own tone.
+  it('shows a feeder facing you its own eyes, feeding, looking or warning, neither teal nor amber; one coming shows amber', () => {
+    const actors = createActors()
+    const facing = animal('actor:0', 'animal.compy', -0.5, 15, Math.PI, 'eat')
+    const away = animal('actor:1', 'animal.compy', 0.5, 15, 0, 'idle')
+    const raptor = animal('actor:2', 'animal.velociraptor', 3, 40, Math.PI, 'eat')
+    const dead = animal('actor:3', 'animal.compy', 1, 12, Math.PI, 'death')
+    actors.begin(view([]), 0)
+    for (const e of [facing, away, raptor, dead]) place(actors, e)
+    const [pair, ...rest] = actors.pairs()
+    expect(rest).toEqual([])
+    expect(pair).toMatchObject({ feeder: true, marked: false })
+    expect(pair!.left.x).toBeLessThan(0)
+    // Low: at a compy's head, under a raptor's.
+    expect(pair!.left.y).toBeLessThan(0.6)
+    actors.begin(view([{ key: 'actor:0', kind: 'look' }]), 0)
+    place(actors, { ...facing, clip: 'idle' })
+    expect(actors.pairs()).toMatchObject([{ feeder: true }])
+    // Found on the built page (compact, 200 s, compies under the deck at 10 and 15 m): a compy that has seen you warns,
+    // and its eyes were a raptor's amber.
+    actors.begin(view([{ key: 'actor:0', kind: 'marked' }]), 0)
+    place(actors, { ...facing, clip: 'warn' })
+    expect(actors.pairs()).toMatchObject([{ feeder: true }])
+    actors.begin(view([{ key: 'actor:0', kind: 'marked' }]), 0)
+    place(actors, { ...facing, clip: 'run' })
+    expect(actors.pairs()).toMatchObject([{ marked: true }])
+    expect(actors.pairs()[0]!.feeder).toBeUndefined()
+  })
+
   it('draws a warning animal back from the lens close in, and leaves one far off and one turned away where the rules stand them', () => {
     const actors = createActors()
     actors.begin(view([]), 0)
