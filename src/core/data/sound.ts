@@ -702,6 +702,26 @@ export const DAY_VOICES = {
   setDown: { hz: 120, toHz: 70, seconds: 0.2, gain: 0.8 },
   /** A pen: its fence posts knocked in, its wire drawn tight; then its animal's voice from inside, softly. */
   pen: { level: 0.3, posts: [0, 0.11, 0.2], postHz: [430, 390, 460], postSeconds: 0.09, wireAt: 0.28, wireHz: 2600, wireSeconds: 0.26, wireTremHz: 32, callAt: 0.55, call: 0.55 },
+  /**
+   * Round six (R136): a broken pen mended, the first half's best small sound. The last nails driven home
+   * (`blows`, each quicker and higher, a knock and its tick), the pen's gate swung to (`creak`, a sweep of
+   * wood) and its latch dropping (`latch`), then a warm wooden-and-bell climb (`notes`, a major arpeggio to
+   * the octave, rung longer than a star's) and its animal's voice from inside, glad (`callAt`, `call`).
+   */
+  /** Round six: pens mended together (a day's end) are heard one after another, this far apart. */
+  mendGapSeconds: 0.7,
+  mend: {
+    level: 0.26,
+    blows: [[0, 520], [0.19, 560], [0.33, 610]],
+    blowSeconds: 0.08,
+    creak: { at: 0.47, seconds: 0.32, fromHz: 380, toHz: 900, q: 9, gain: 0.35 },
+    latch: { at: 0.8, hz: 1500, seconds: 0.03, gain: 0.8, thudHz: 150, thud: 0.6 },
+    notes: [[0.92, 392], [1.02, 493.88], [1.12, 587.33], [1.24, 783.99]],
+    noteSeconds: 1.3,
+    bell: 0.35,
+    callAt: 1.5,
+    call: 0.5,
+  },
   /** A keeper yard: two feed sacks dropped and a pail's clank. */
   yard: { level: 0.3, sacks: [0, 0.16], sackHz: 380, sackSeconds: 0.16, pailAt: 0.3, pailHz: 1240, pailPartials: [1, 1.48, 2.31, 3.12], pailSeconds: 0.5 },
   /** A security station: set down, and its two-tone bleep coming on. */

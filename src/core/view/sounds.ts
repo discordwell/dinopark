@@ -249,6 +249,8 @@ function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
     } else if (was.corner !== b.corner || was.turn !== b.turn) cues.push(cue('build.move', buildingMiddle(b)))
     else if (!was.armoury && b.armoury) cues.push(cue('build.armoury', buildingMiddle(b)))
   }
+  // R136 (round six): a pen that leaves `broken` is mended, paid for now or in its turn at a day's end.
+  cues.push(...mendedSounds(before, after))
   const plots = new Set(before.plots.map((p) => p.id))
   for (const p of after.plots) if (!plots.has(p.id)) cues.push(cue('build.stake', squareMiddle(p.corner, p.side)))
   // A sale: money in.
@@ -258,6 +260,15 @@ function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
   const cells = laid(after.pathParent) + laid(after.laneParent) - laid(before.pathParent) - laid(before.laneParent)
   if (cells > 0 && cues.length > 0) cues.push({ ...cue('build.path', cues[0]!.at), count: 1 + cells / DAY_VOICES.path.cells })
   return cues
+}
+
+/** R136 (round six): each pen mended between `before` and `after`, where it stands, one after another a beat apart. */
+function mendedSounds(before: FbPark, after: FbPark): SoundCue[] {
+  const still = new Set(after.broken)
+  return before.broken
+    .filter((id) => !still.has(id))
+    .flatMap((id) => after.pens.filter((p) => p.id === id))
+    .map((p, i) => ({ ...cue('build.mend', penMiddle(p)), ...(i > 0 ? { after: i * DAY_VOICES.mendGapSeconds } : {}) }))
 }
 
 /** Stars won or lost by the pens that already stood, as one bright cue and one falling one. */
@@ -302,7 +313,7 @@ export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
     const answer = a.answers.get(b.waiting.pen)
     cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
   }
-  if (b.kind === 'day' && a.kind !== 'day') cues.push(cue('ui.cash', null, 0.8), ...starSounds(before.park, after.park))
+  if (b.kind === 'day' && a.kind !== 'day') cues.push(cue('ui.cash', null, 0.8), ...starSounds(before.park, after.park), ...mendedSounds(before.park, after.park))
   // The cards: a verdict's phrase, a new letter, the last card; a card put away.
   if (a.kind === 'verdict' && b.kind !== 'verdict') cues.push(cue(a.stamp === 'met' && a.late ? 'verdict.metLate' : VERDICT[a.stamp]))
   if (a.kind === 'letter' && b.kind !== 'letter') cues.push(cue('ui.letter'))

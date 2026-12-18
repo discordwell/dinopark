@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { SoundName } from '../../contract/view.ts'
-import { PLAYER, newMemo, type PlayerName } from '../frontback/players.ts'
-import { followerMove } from '../testing/fbPlay.ts'
-import { flowAct, flowAnswer, flowRead, flowRunDay, flowStart, flowTick, type Flow } from './fbFlow.ts'
+import type { Seed } from '../../contract/ids.ts'
+import { ICE_AGE } from '../data/frontBack.ts'
+import { nightOf, nightReportOf } from '../frontback/night.ts'
+import { PLAYER, newMemo, stakeClick, type PlayerName } from '../frontback/players.ts'
+import { followerMove, playFollower } from '../testing/fbPlay.ts'
+import { flowAct, flowAnswer, flowMorning, flowRead, flowRunDay, flowStart, flowTick, type Flow } from './fbFlow.ts'
 import { fbHandSounds, fbSoundsFor, type FbHand } from './sounds.ts'
 
 /** Every cue the flow sounds from the first letter to the cut, as `player` plays it on `seed`. */
@@ -86,4 +89,35 @@ describe('the hand heard', () => {
   it('hears the advisor say something new', () => {
     expect(fbHandSounds(idle, { ...idle, line: 'b' }, false).map((c) => c.sound)).toEqual(['advisor.say'])
   })
+})
+
+// Round six (R136; stranger L on the morning: "the pens mending" heard nothing): a pen that mends is heard
+// mending, where it stands, at the day's end it mends on, and once.
+describe('the morning after heard (round six)', () => {
+  it('sounds each broken pen as it mends, at its pen', () => {
+    let cut = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
+    for (let i = 0; i < ICE_AGE.parts.length && cut.beat.kind === 'build'; i++) cut = flowAct(cut, stakeClick(cut.park)!)!
+    const night = nightOf(cut.park, cut.seed as Seed)
+    if (night.act.act !== 'breach') throw new Error('no breach')
+    const { level, park } = night.act
+    const report = nightReportOf(cut.park, level, {
+      ending: 'contain', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
+      fates: park.detail.map((m) => ({ member: m.id, name: m.name, fate: 'survived' as const })),
+    })
+    let f = flowMorning(cut, report)!
+    const broken = f.park.broken
+    expect(broken.length).toBeGreaterThan(0)
+    const mended: { pen: number; at: { x: number; z: number } | null }[] = []
+    for (let moves = 0; moves < 20_000 && f.park.broken.length > 0; moves++) {
+      const next = followerMove(f) ?? flowRead(f)
+      for (const c of fbSoundsFor(f, next)) if (c.sound === 'build.mend') mended.push({ pen: -1, at: c.at })
+      for (const id of f.park.broken.filter((id) => !next.park.broken.includes(id))) mended.push({ pen: id, at: null })
+      f = next
+    }
+    const sounds = mended.filter((m) => m.pen === -1)
+    const pens = mended.filter((m) => m.pen !== -1).map((m) => m.pen)
+    expect(pens.sort()).toEqual([...broken].sort())
+    expect(sounds).toHaveLength(broken.length)
+    for (const s of sounds) expect(s.at).not.toBeNull()
+  }, 60_000)
 })

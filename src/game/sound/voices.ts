@@ -1266,5 +1266,10 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
     DAY_VOICE['build.pen'](s)
     if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.pen.callAt }, DAY_VOICES.pen.call * DAY_VOICES.pen.level), kind)
   },
+  // Round six (R136): a pen mended, and its animal back in it.
+  'build.mend': (s, kind) => {
+    DAY_VOICE['build.mend'](s)
+    if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.mend.callAt }, DAY_VOICES.mend.call * DAY_VOICES.mend.level), kind)
+  },
 }
 
