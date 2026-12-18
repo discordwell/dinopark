@@ -546,8 +546,11 @@ function actorEntity(a: Actor, seconds: number, attention: ActorAttention | unde
     clip = warn
     clipTime = warnedFor(attention, companion) ?? seconds + a.id * 0.37
   } else if (looking || (warning && STANDS.has(a.mode))) clip = clipOf(asset, 'idle')
-  // R50: the gentle one's stamp lands as its swing ends: its attack is played across the swing.
-  if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.swingSeconds)
+  // R50: the gentle one's stamp lands as its swing ends: its attack is played across the whole stamp
+  // (art/night-life), held at contact on the landing tick.
+  if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.stampSeconds)
+  // art/night-life: a hunter charging without a charge of its own (the tyrant, whose timer stays 0) runs on a moving clock.
+  if (a.mode === 'charge' && clip === 'run') clipTime = seconds + a.id * 0.37
   // R54, R59: an animal that has noticed you keeps its eyes on you as it shadows you. One feeding
   // with its sight clock at rest keeps the heading it settled to its food with (the rules' own).
   const toYou = facingToward({ x: player.x - a.at.x, z: player.z - a.at.z })
@@ -597,41 +600,18 @@ function footfalls(entities: readonly EntityView[], player: Vec2, seconds: numbe
   return out
 }
 
-/** Clips in which an animal's head is carried as it moves; in any other it stands, head up. */
-const MOVING_CLIPS: ReadonlySet<ClipName> = new Set(['walk', 'run', 'charge', 'leap', 'attack'])
-
 /**
- * R54, R55, R59: the eyes of an animal that looks at you, two points at its head while it faces you:
- * pale while a hunter's sight clock runs, red once it warns or comes for you. Feeding with its head
- * down, ignoring you, it shows none.
+ * R54, R55, R59: the eyes of an animal that looks at you, a pair at its head while it faces you
+ * within EYES.facingDegrees: pale while a hunter's sight clock runs, red once it warns or comes for
+ * you. Feeding with its head down or dead, it shows none. The renderer reads the pair from the
+ * animal's own posed head (docs/art/looks/brochure.md, Night life), so the view names only whose.
  */
-interface EyeAnchors {
-  readonly watch?: readonly [number, number]
-  readonly moving?: readonly [number, number]
-  readonly half?: number
-  readonly warn: readonly [number, number, number, number]
-  readonly settleSeconds?: number
-}
-
 function eyesOf(e: EntityView, kind: Glint['kind'], player: Vec2): Glint[] {
-  const eyes = (EYES.assets as Readonly<Record<string, EyeAnchors>>)[e.asset]
-  if (!eyes || e.clip === 'eat' || e.clip === 'death') return []
+  if (!(e.asset in EYES.assets) || e.clip === 'eat' || e.clip === 'death') return []
   const to = { x: player.x - e.at.x, z: player.z - e.at.z }
-  const front = { x: Math.sin(e.facing), z: Math.cos(e.facing) }
   const gap = Math.hypot(to.x, to.z)
-  if (gap > 1e-6 && (front.x * to.x + front.z * to.z) / gap < Math.cos((EYES.facingDegrees * Math.PI) / 180)) return []
-  const anchor = ((): readonly [number, number, number, number] | null => {
-    if (e.clip === 'warn') return e.clipTime >= (eyes.settleSeconds ?? 0) ? eyes.warn : null
-    const head = e.clip !== null && MOVING_CLIPS.has(e.clip) ? eyes.moving : eyes.watch
-    return head && eyes.half !== undefined ? [0, head[0], head[1], eyes.half] : null
-  })()
-  if (!anchor) return []
-  const [across, up, ahead, half] = anchor
-  return [-1, 1].map((side) => {
-    const x = (across + side * half) * e.scale
-    const z = ahead * e.scale
-    return { kind, at: v3(e.at.x + x * Math.cos(e.facing) + z * Math.sin(e.facing), e.at.y + up * e.scale, e.at.z - x * Math.sin(e.facing) + z * Math.cos(e.facing)) }
-  })
+  if (gap > 1e-6 && (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap < Math.cos((EYES.facingDegrees * Math.PI) / 180)) return []
+  return [{ key: e.key, kind }]
 }
 
 /** What an actor's attention shows in its eyes: none while it ignores you with its sight clock at rest. */
