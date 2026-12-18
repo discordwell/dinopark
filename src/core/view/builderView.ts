@@ -237,19 +237,6 @@ export function nameAt(park: ParkState, cell: SiteCell): string | null {
   return terrain === undefined || terrain === 'open' ? null : TERRAIN_NAME[terrain]
 }
 
-/**
- * R85: the cells a drag with the walk tool lays: what it crossed, less the walk it started on and the
- * walk it came back to. Its first cell is beside the walk it left; its last, beside the walk it joins.
- */
-export function drawnWalk(walk: readonly SiteCell[], crossed: readonly SiteCell[]): SiteCell[] {
-  const on = new Set(walk)
-  let from = 0
-  let to = crossed.length
-  while (from < to && on.has(crossed[from]!)) from++
-  while (to > from && on.has(crossed[to - 1]!)) to--
-  return crossed.slice(from, to)
-}
-
 /** The command the held tool makes at the hovered cell, and the cells it covers; null when it has no target. */
 export function commandAt(park: ParkState, cursor: BuilderCursor): { readonly command: BuilderCommand; readonly cells: readonly SiteCell[] } | null {
   const cell = cursor.hover
@@ -489,7 +476,7 @@ const GATE_OF: Readonly<Record<BuildRound, Gate>> = { seed: 'seriesA', seriesA: 
 const ROUND_TITLES: Readonly<Record<BuildRound, string>> = { seed: 'Seed round', seriesA: 'Series A', bridge: 'Bridge round', betweenDays: 'Rebuild' }
 const roundTitle = (state: SeedAct | BuildAct | OperationsAct, round: BuildRound): string => (state.act === 'operations' && seriesBToSpend(state) ? 'Series B' : ROUND_TITLES[round])
 
-export const soundsOf = (events: readonly GameEvent[]): SoundCue[] => (events.length > 0 ? soundsFor(events) : [])
+const soundsOf = (events: readonly GameEvent[]): SoundCue[] => (events.length > 0 ? soundsFor(events) : [])
 
 /** Operations between days shows the builder for r56's rebuild. */
 export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: BuilderCursor, events: readonly GameEvent[]): BuilderView {
