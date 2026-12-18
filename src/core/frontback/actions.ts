@@ -1,0 +1,306 @@
+/**
+ * Every click of the builder's new core, as a pure function from a park to the next park or to a
+ * refusal with its reason (04 3.9: the game never refuses a click without showing why).
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import {
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_GROUND, FB_FENCE, FB_SPECIES, MOVE, NAME_MAX,
+  type BuildingKind, type FenceKind,
+} from '../data/frontBack.ts'
+import {
+  KIND, draftOf, endsOf, inParcel, isLane, penEnds, ringOf, sideOf, squareCells,
+  type Draft, type FbBuilding, type FbPark, type FbPen, type Turn,
+} from './park.ts'
+import { STAR_ROUND } from './rules.ts'
+import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
+
+export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
+
+export type Action =
+  | { readonly type: 'pen'; readonly species: SpeciesId; readonly corner: number; readonly turn: Turn; readonly fence: FenceKind }
+  | { readonly type: 'building'; readonly kind: PlaceableBuilding; readonly corner: number; readonly turn: Turn }
+  | { readonly type: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn }
+  | { readonly type: 'sell'; readonly id: number }
+  | { readonly type: 'fence'; readonly id: number; readonly fence: FenceKind }
+  | { readonly type: 'certify'; readonly id: number; readonly weapons: number }
+  | { readonly type: 'rename'; readonly id: number; readonly name: string }
+
+/** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
+export type Refusal =
+  | { readonly code: 'not-yet'; readonly round: number }
+  | { readonly code: 'off-site' }
+  | { readonly code: 'parcel-closed'; readonly cell: number }
+  | { readonly code: 'ground'; readonly cell: number }
+  | { readonly code: 'occupied'; readonly cell: number }
+  | { readonly code: 'touches-pen'; readonly cell: number }
+  | { readonly code: 'front-blocked'; readonly cell: number }
+  | { readonly code: 'back-blocked'; readonly cell: number }
+  | { readonly code: 'door-blocked'; readonly cell: number }
+  | { readonly code: 'no-path'; readonly cell: number }
+  | { readonly code: 'no-lane'; readonly cell: number }
+  | { readonly code: 'cash'; readonly priceM: number; readonly cashM: number }
+  | { readonly code: 'fixed' }
+  | { readonly code: 'unknown'; readonly id: number }
+  | { readonly code: 'not-a-station' }
+  | { readonly code: 'same' }
+  | { readonly code: 'name' }
+  | { readonly code: 'over' }
+
+/** Every refusal code, for the screen's test that its table has an entry for each (R118 (1)). */
+const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
+  'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
+  'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
+  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true,
+}
+export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
+
+export type Outcome =
+  | { readonly ok: true; readonly park: FbPark; readonly priceM: number; readonly laid: Laid }
+  | { readonly ok: false; readonly refusal: Refusal }
+
+/** The cells an action laid, for the hand to draw before the click. */
+export interface Laid {
+  readonly path: readonly number[]
+  readonly lane: readonly number[]
+}
+
+const refuse = (refusal: Refusal): Outcome => ({ ok: false, refusal })
+const NONE: Laid = { path: [], lane: [] }
+
+/** Cache of the two fields per park: parks are values, so a field never goes stale. */
+const fields = new WeakMap<FbPark, { path?: Field; lane?: Field }>()
+export function cachedField(park: FbPark, mode: Mode): Field {
+  let f = fields.get(park)
+  if (!f) { f = {}; fields.set(park, f) }
+  return (f[mode] ??= fieldOf(park, mode))
+}
+
+/** A pen stands on open ground or forest (the trees stay inside its fence); a building on open ground only. */
+export const groundTakes = (t: string, isPen: boolean): boolean => t === 'open' || (isPen && t === 'forest' && FB_GROUND.penOnForest)
+
+/** The cells a footprint covers, or the first reason it cannot stand there. */
+function footprint(park: FbPark, corner: number, side: number, isPen: boolean, ignore: number): number[] | Refusal {
+  if (corner < 0) return { code: 'off-site' }
+  const cells = squareCells(corner, side)
+  if (!cells) return { code: 'off-site' }
+  for (const c of cells) {
+    if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
+    if (!groundTakes(park.terrain[c]!, isPen)) return { code: 'ground', cell: c }
+    if (park.kind[c] !== KIND.free && !(ignore >= 0 && park.owner[c] === ignore)) return { code: 'occupied', cell: c }
+  }
+  if (isPen) {
+    for (const c of ringOf(corner, side)) if (park.kind[c] === KIND.pen && !(ignore >= 0 && park.owner[c] === ignore)) return { code: 'touches-pen', cell: c }
+  }
+  return cells
+}
+
+/** An end cell may take a route: on the site, in the parcel, not a ridge, a pen or a building. */
+function endFree(park: FbPark, c: number, own: readonly number[]): boolean {
+  if (c < 0 || !inParcel(park, c) || park.terrain[c] === 'ridge') return false
+  if (own.includes(c)) return false
+  const k = park.kind[c]!
+  return k !== KIND.pen && k !== KIND.building
+}
+
+/** Lays the route of `mode` to `target` on the draft, using the cached field when its route misses the new footprint. */
+function lay(draft: Draft, base: FbPark, mode: Mode, target: number, fresh: readonly number[]): { cells: number[]; priceM: number } | null {
+  const cached = cachedField(base, mode)
+  let route = routeTo(draft, mode, cached, target)
+  let field = cached
+  const clash = (cells: readonly number[]): boolean => cells.some((c) => fresh.includes(c) || draft.kind[c] !== base.kind[c])
+  if (!route || clash(route.cells)) {
+    field = fieldOf(draft, mode)
+    route = routeTo(draft, mode, field, target)
+  }
+  if (!route) return null
+  layRoute(draft, mode, field, route.cells)
+  return route
+}
+
+function occupy(draft: Draft, cells: readonly number[], kind: number, id: number): void {
+  for (const c of cells) { draft.kind[c] = kind; draft.owner[c] = id }
+}
+
+function vacate(draft: Draft, id: number): void {
+  for (let c = 0; c < draft.owner.length; c++) if (draft.owner[c] === id) { draft.kind[c] = KIND.free; draft.owner[c] = -1 }
+}
+
+function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
+  if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
+  draft.cashM -= priceM
+  return { ok: true, park: draft, priceM, laid }
+}
+
+/** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. */
+function standPen(draft: Draft, base: FbPark, pen: FbPen, ignore: number): { priceM: number; laid: Laid } | Refusal {
+  const side = sideOf(pen.species)
+  const cells = footprint(base, pen.corner, side, true, ignore)
+  if (!Array.isArray(cells)) return cells
+  const { front, back } = endsOf(pen.corner, side, pen.turn)
+  if (!endFree(base, front, cells)) return { code: 'front-blocked', cell: front }
+  // The keeper gate stands from the first round, though lanes come with Series A (04 3.1).
+  if (!endFree(base, back, cells)) return { code: 'back-blocked', cell: back }
+  const lanes = draft.round >= STAR_ROUND.kept
+  occupy(draft, cells, KIND.pen, pen.id)
+  const path = lay(draft, base, 'path', front, cells)
+  if (!path) return { code: 'no-path', cell: front }
+  let lane: { cells: number[]; priceM: number } | null = { cells: [], priceM: 0 }
+  if (lanes) {
+    lane = lay(draft, base, 'lane', back, cells)
+    if (!lane) return { code: 'no-lane', cell: back }
+  }
+  return { priceM: path.priceM + lane.priceM, laid: { path: path.cells, lane: lane.cells } }
+}
+
+function standBuilding(draft: Draft, base: FbPark, b: FbBuilding, ignore: number): { priceM: number; laid: Laid } | Refusal {
+  const cells = footprint(base, b.corner, BUILDING_SIDE, false, ignore)
+  if (!Array.isArray(cells)) return cells
+  const door = endsOf(b.corner, BUILDING_SIDE, b.turn).front
+  if (!endFree(base, door, cells)) return { code: 'door-blocked', cell: door }
+  occupy(draft, cells, KIND.building, b.id)
+  // Every works joins the lane, which is one tree from the lab's door; a yard feeds by lane steps from its door.
+  const lane = lay(draft, base, 'lane', door, cells)
+  if (!lane) return { code: 'no-lane', cell: door }
+  return { priceM: lane.priceM, laid: { path: [], lane: lane.cells } }
+}
+
+/** The name the next animal gets until the player changes it: the first of the list, from its id on, that no standing pen wears. */
+export function defaultName(park: FbPark): string {
+  const worn = new Set(park.pens.map((p) => p.name))
+  for (let i = 0; i < ANIMAL_NAMES.length; i++) {
+    const name = ANIMAL_NAMES[(park.nextId + i) % ANIMAL_NAMES.length]!
+    if (!worn.has(name)) return name
+  }
+  return ANIMAL_NAMES[park.nextId % ANIMAL_NAMES.length]!
+}
+
+/** The park with one pen or building taken up and what only it used pruned: what a move starts from. */
+const lifts = new WeakMap<FbPark, Map<number, FbPark>>()
+export function lifted(park: FbPark, id: number): FbPark {
+  let m = lifts.get(park)
+  if (!m) { m = new Map(); lifts.set(park, m) }
+  let out = m.get(id)
+  if (!out) {
+    const draft = draftOf(park)
+    vacate(draft, id)
+    draft.pens = draft.pens.filter((p) => p.id !== id)
+    draft.buildings = draft.buildings.filter((b) => b.id !== id)
+    prune(draft)
+    out = draft
+    m.set(id, out)
+  }
+  return out
+}
+
+/** Applies one action. Never throws for a click a player could make; refuses with a reason instead. */
+export function act(park: FbPark, action: Action): Outcome {
+  if (park.over) return refuse({ code: 'over' })
+  switch (action.type) {
+    case 'pen': {
+      const sp = FB_SPECIES[action.species]
+      if (sp.round > park.round) return refuse({ code: 'not-yet', round: sp.round })
+      const draft = draftOf(park)
+      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park) }
+      const stood = standPen(draft, park, pen, -1)
+      if ('code' in stood) return refuse(stood)
+      draft.pens.push(pen)
+      draft.nextId++
+      return finish(draft, sp.priceM + FB_FENCE[action.fence].priceM + stood.priceM, stood.laid)
+    }
+    case 'building': {
+      const spec = FB_BUILDING[action.kind]
+      if (spec.round > park.round) return refuse({ code: 'not-yet', round: spec.round })
+      const draft = draftOf(park)
+      const b: FbBuilding = { id: park.nextId, kind: action.kind, corner: action.corner, turn: action.turn, armoury: false, weapons: 0 }
+      const stood = standBuilding(draft, park, b, -1)
+      if ('code' in stood) return refuse(stood)
+      draft.buildings.push(b)
+      draft.nextId++
+      return finish(draft, spec.priceM + stood.priceM, stood.laid)
+    }
+    case 'move': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      const b = park.buildings.find((x) => x.id === action.id)
+      if (!pen && !b) return refuse({ code: 'unknown', id: action.id })
+      if (b && (b.kind === 'visitorCenter' || b.kind === 'lab')) return refuse({ code: 'fixed' })
+      const draft = draftOf(park)
+      // Take it up, drop what only it used, and stand it again: its ends lay afresh (04 3.9).
+      vacate(draft, action.id)
+      if (pen) draft.pens = draft.pens.filter((p) => p.id !== pen.id)
+      if (b) draft.buildings = draft.buildings.filter((x) => x.id !== b.id)
+      prune(draft)
+      const lifted: FbPark = { ...draft }
+      if (pen) {
+        const moved: FbPen = { ...pen, corner: action.corner, turn: action.turn }
+        const stood = standPen(draft, lifted, moved, -1)
+        if ('code' in stood) return refuse(stood)
+        draft.pens.push(moved)
+        draft.pens.sort((p, q) => p.id - q.id)
+        return finish(draft, MOVE.priceM + stood.priceM, stood.laid)
+      }
+      const moved: FbBuilding = { ...b!, corner: action.corner, turn: action.turn }
+      const stood = standBuilding(draft, lifted, moved, -1)
+      if ('code' in stood) return refuse(stood)
+      draft.buildings.push(moved)
+      draft.buildings.sort((p, q) => p.id - q.id)
+      return finish(draft, MOVE.priceM + stood.priceM, stood.laid)
+    }
+    case 'sell': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen) return park.buildings.some((b) => b.id === action.id) ? refuse({ code: 'fixed' }) : refuse({ code: 'unknown', id: action.id })
+      const draft = draftOf(park)
+      vacate(draft, pen.id)
+      draft.pens = draft.pens.filter((p) => p.id !== pen.id)
+      prune(draft)
+      return finish(draft, -FB_SPECIES[pen.species].priceM * MOVE.sellShare, NONE)
+    }
+    case 'fence': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen) return refuse({ code: 'unknown', id: action.id })
+      if (pen.fence === action.fence) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, fence: action.fence } : p))
+      return finish(draft, Math.max(0, FB_FENCE[action.fence].priceM - FB_FENCE[pen.fence].priceM), NONE)
+    }
+    case 'certify': {
+      if (park.round < 4) return refuse({ code: 'not-yet', round: 4 })
+      const b = park.buildings.find((x) => x.id === action.id)
+      if (!b) return refuse({ code: 'unknown', id: action.id })
+      if (b.kind !== 'station') return refuse({ code: 'not-a-station' })
+      if (action.weapons < 0 || (b.armoury && action.weapons === 0)) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      draft.buildings = draft.buildings.map((x) => (x.id === b.id ? { ...x, armoury: true, weapons: x.weapons + action.weapons } : x))
+      return finish(draft, (b.armoury ? 0 : ARMOURY.certifyM) + action.weapons * ARMOURY.weaponM, NONE)
+    }
+    case 'rename': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen) return refuse({ code: 'unknown', id: action.id })
+      const name = action.name.trim()
+      if (!name || name.length > NAME_MAX) return refuse({ code: 'name' })
+      const draft = draftOf(park)
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, name } : p))
+      return finish(draft, 0, NONE)
+    }
+  }
+}
+
+/**
+ * When Series A opens, keepers arrive (04 5): every pen standing gets its lane laid from the lane
+ * that exists, at the lane's price, in the order the pens were placed. A pen whose back is blocked
+ * keeps no lane; its sign shows the bowl and the advisor offers the move.
+ */
+export function layLanesForStandingPens(park: FbPark): FbPark {
+  const draft = draftOf(park)
+  for (const pen of park.pens) {
+    const { back } = penEnds(pen)
+    if (back < 0 || !inParcel(draft, back) || draft.terrain[back] === 'ridge') continue
+    const k = draft.kind[back]!
+    if (k === KIND.pen || k === KIND.building || isLane(k)) continue
+    const field = fieldOf(draft, 'lane')
+    const route = routeTo(draft, 'lane', field, back)
+    if (!route) continue
+    layRoute(draft, 'lane', field, route.cells)
+    draft.cashM -= route.priceM
+  }
+  return draft
+}
