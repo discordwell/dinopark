@@ -137,6 +137,14 @@ export const TRUCE = {
    * careful relay (18,14) woke four packs and made a 79.6-minute run.)
    */
   wakeWarnSeconds: 4,
+  /**
+   * Round ten, stranger H (the coordinator, 12:46Z: "the first loud act near a pack that is leaving you
+   * alone is answered by a warning that can be heeded ... it comes only if you keep on, every time until
+   * the player has a rifle"): unarmed, a loud act's warning runs `wakeWarnSeconds` and lapses; it turns
+   * only on another loud act heard after `heedSeconds` of it (time to hear the hiss and stop; no less
+   * than `warnBeforeAttackSeconds`, R81's warning, and less than `wakeWarnSeconds`).
+   */
+  heedSeconds: 3,
   /** R54: an ignoring large animal still hurts what blunders into it, within this many world metres. */
   blunderMetres: 6,
   /**

@@ -158,6 +158,10 @@ const scattering = (a: Actor): boolean => a.mode === 'flee' && a.timer > EPSILON
 /** A pack shares one attention; any other actor has its own. */
 const groupOf = (a: Actor): string => (a.pack === null ? `a${a.id}` : `p${a.pack}`)
 
+/** Round ten (TRUCE.heedSeconds): unarmed, a warning by a loud act (not a relay's call) is one you can heed. */
+const heeds = (input: AnimalTickInput, was: ActorAttention): boolean =>
+  input.unarmed === true && was.state === 'warning' && was.seconds > 0 && isNoise(was.by) && was.by !== 'relay'
+
 /** A loud act's kind, as an attention's cause (R54). */
 const isNoise = (by: ActorAttention['by']): by is NoiseKind => by === 'shot' || by === 'sprint' || by === 'flare' || by === 'relay'
 
@@ -187,7 +191,10 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     // R61, R73, R81: a warning that turns (a loud act's, or any cause's before its first hostility) counts down, then turns.
     if (was.state === 'warning' && was.seconds > EPSILON) {
       const turnsIn = was.seconds - TICK_SECONDS
-      return turnsIn > EPSILON ? { ...was, seconds: turnsIn, noticed } : { state: 'hostile', seconds: hostileFor(was.by), by: was.by, noticed }
+      if (turnsIn > EPSILON) return { ...was, seconds: turnsIn, noticed }
+      // Round ten (TRUCE.heedSeconds): unarmed, a loud act's warning heeded lapses.
+      if (heeds(input, was)) return { ...IGNORING, noticed }
+      return { state: 'hostile', seconds: hostileFor(was.by), by: was.by, noticed }
     }
     // R89: a truce pack that has noticed you only looks (`animalLooks`, below).
     if (noticed >= HUNTER_SIGHT.warnSeconds - EPSILON && !truce.has(groupOf(a))) return { state: 'warning', seconds: 0, by: 'sight', noticed }
@@ -215,8 +222,14 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     // one (R72), no plant-eater, no held exhibit.
     const hearers = alive.filter((a) => hears(a, noise.at, noise.cells) && huntsBySight(a.kind) && !(a.pack === null && heldAt(level, a)))
     const awake = [...new Set(hearers.map(groupOf))].filter((key) => inGroup(key).some((a) => attention[a.id]?.state !== 'ignoring'))
-    // Those already awake hear it: the hostile stay hostile and come again.
-    for (const key of awake) for (const a of inGroup(key)) if (attention[a.id]?.state === 'hostile') turn(a, seconds, noise.kind)
+    // Those already awake hear it: the hostile stay hostile and come again; unarmed, one warned by an
+    // earlier loud act that you kept on past TRUCE.heedSeconds turns now (round ten).
+    for (const key of awake) {
+      for (const a of inGroup(key)) {
+        const was = input.attention[a.id] ?? IGNORING
+        if (attention[a.id]?.state === 'hostile' || (noise.kind !== 'relay' && heeds(input, was) && (was.warned ?? 0) >= TRUCE.heedSeconds - EPSILON)) turn(a, seconds, noise.kind)
+      }
+    }
     if (noise.kind === 'relay') {
       // R87: the relay has come on. Every pack feeding at it, and the nearest other group that hears it
       // when none is awake (R73), comes to the relay, warning; the hostile stay hostile.
