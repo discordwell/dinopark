@@ -365,6 +365,8 @@ export const BAND_05 = {
   rifleStart: 6,
   /** The rifle holds this many, and no rack gives more (05 section 9 item 14). [guess], from A */
   rifleHolds: 12,
+  /** Rule 11: the siren wakes this many sleeping packs near the way home at most, the nearest the way first (05 section 9 item 15). */
+  sirenWakes: Infinity as number,
   /** A rack stands at a station this many cells or more from the door (the larger axis). [guess] */
   rackFromDoorCells: 4,
   /** An armoury's rack holds this many shares. [guess] */

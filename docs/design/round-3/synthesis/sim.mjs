@@ -34,7 +34,7 @@ const RULE = {
   armoury: { shells: 3, carry: 1 }, // 10
   orderSlack: 0.1, // 05 section 8: the careful park may cost up to one man in ten nights more
   gapMost: 2, // 05 section 8: the first-timer's cost on the six-round parks spans at most this much (half a lost night)
-  band: { walk: [1500, 2100], gap: 30, gapMost: 45, metresPerRaptor: 40, pull: 0.5, roundsPerRaptor: 1.6, jobs: [5, 7], minRounds: 14, packMost: 2 }, // 12
+  band: { walk: [1500, 2100], gap: 30, gapMost: 45, metresPerRaptor: 40, pull: 0.5, roundsPerRaptor: 1.6, jobs: [5, 7], minRounds: 14, packMost: 2, sirenWakes: Infinity }, // 12; sirenWakes rule 11's
 }
 const ROSTER = 6 // the detail's six (src/core/data/risk.ts ROSTER)
 const CELL = 24
@@ -312,7 +312,7 @@ function play(N, P, seed, attempt = 1, learned = false) {
   const S = {
     t: 0, at: start, rounds: RULE.rifle.start, men: N.men, shells: 0, done: new Set(), lit: new Set(G.lit0),
     packs: N.packs.map((p) => ({ ...p })), larges: N.larges.map((l) => ({ ...l })), racks: new Map(N.racks),
-    entered: new Set(), events: [], lost: false, out: false, siren: false, shots: 0, kills: 0, menLost: 0,
+    entered: new Set(), events: [], lost: false, out: false, siren: false, sirenPacks: 0, sirenWoke: 0, killsAtSiren: 0, shots: 0, kills: 0, menLost: 0,
     dry: 0, firstShot: null, met: new Set(), fought: new Set(), bigCharges: 0, learned, refuge: false,
     big: { node: N.bigHome, state: N.bigHome === null ? 'none' : 'home', until: 0, to: null }, shellsAt: new Map(N.stations.filter((s) => s.armoury).map((s) => [s.node, RULE.armoury.shells])),
     posted: new Set(N.posted), breaking: false, grace: 0, walked: 0, breaks: 0, hissed: 0, faced: { lit: 0, dark: 0 }, steps: { lit: 0, dark: 0 },
@@ -622,7 +622,7 @@ function play(N, P, seed, attempt = 1, learned = false) {
     S.t += RULE.pull
     S.done.add(j.id)
     log(`${j.name} pulled: lamp ${S.done.size} of ${N.K}${raptorsCalled ? `; the horn calls ${raptorsCalled}` : '; the horn calls nothing'}`, raptorsCalled > 0)
-    if (S.done.size >= N.K) { S.siren = true; bigHear(exit, true) } else if (S.done.size >= 2) bigHear(j.node)
+    if (S.done.size >= N.K) { S.siren = true; S.killsAtSiren = S.kills; bigHear(exit, true) } else if (S.done.size >= 2) bigHear(j.node)
     for (const p of calls) if (!S.lost) fightPack(p, j.node, { standing: true })
     bigTick()
     if (S.lost || S.siren) return
@@ -660,8 +660,7 @@ function play(N, P, seed, attempt = 1, learned = false) {
   function wayHome(to) {
     const quick = route(to)
     const dark = route(to, null, null, [...S.lit].filter((n) => cheb(n, to) > 1 && cheb(n, S.at) > 1))
-    const woken = (way) => S.packs.filter((p) => p.state === 'asleep' && way.some((c) => metres(c, p.node) <= RULE.carry))
-    const risk = (way) => woken(way).reduce((a, p) => a + p.size * (way.some((c) => cheb(c, p.node) <= 1 && lit(c)) ? 1 : 0.4), 0)
+    const risk = (way) => sirenWoken(way).reduce((a, p) => a + p.size * (way.some((c) => cheb(c, p.node) <= 1 && lit(c)) ? 1 : 0.4), 0)
     const secs = (way) => way.slice(1).reduce((a, c, k) => a + seconds(G, way[k], c), 0) * P.pace
     let way = quick
     if (dark && quick && dark.join() !== quick.join()) {
@@ -674,12 +673,20 @@ function play(N, P, seed, attempt = 1, learned = false) {
     sirenWakes(way)
     return way
   }
+  // the sleeping packs within earshot of the way, the nearest it first, as many as the siren has left to wake
+  // (rule 11's count: RULE.band.sirenWakes packs in all, core round seven, 05 section 9 item 15)
+  function sirenWoken(way) {
+    const off = (p) => Math.min(...way.map((c) => metres(c, p.node)))
+    const close = S.packs.filter((p) => p.state === 'asleep' && off(p) <= RULE.carry).sort((a, b) => off(a) - off(b))
+    return close.slice(0, Math.max(0, (N.sirenWakes ?? RULE.band.sirenWakes) - S.sirenPacks))
+  }
   function sirenWakes(way) {
     let n = 0
-    for (const p of S.packs) {
-      if (p.state !== 'asleep' || !way.some((c) => metres(c, p.node) <= RULE.carry)) continue
+    for (const p of sirenWoken(way)) {
       p.state = 'awake'
       n++
+      S.sirenPacks++
+      S.sirenWoke += p.size
       // it comes beside the way, off it
       if (way.includes(p.node) || !way.some((c) => cheb(c, p.node) <= 1)) p.node = near(G, way.reduce((a, b) => (metres(a, p.node) <= metres(b, p.node) ? a : b)), 1).filter((x) => !way.includes(x)).sort((a, b) => metres(a, p.node) - metres(b, p.node))[0] ?? p.node
     }
