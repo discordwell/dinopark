@@ -189,6 +189,13 @@ export const PANEL_CSS = `
 .dp-pen .mt i{display:block;width:52px;height:5px;border-radius:3px;background:var(--rule)}
 .dp-pen .mt i>b{display:block;height:100%;border-radius:3px}
 .dp-pen .mt small{display:block;font-size:10px;color:var(--dim);line-height:1.3}
+.dp-ring{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.dp-esc{display:flex;align-items:center;gap:2px;font-size:12px;margin-top:3px}
+.dp-esc small{margin-left:6px}
+.dp-moment{text-align:center;padding:6px 4px 8px;border-bottom:1px solid rgba(0,0,0,.1);margin-bottom:6px}
+.dp-moment small{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.dp-moment b{display:block;font-size:28px;line-height:1.1;color:var(--leaf)}
+.dp-moment p{margin:4px 0 0;font-size:12px}
 .dp-legend{display:flex;gap:14px;padding:2px 8px 2px 41px;font-size:11px;color:var(--dim);line-height:1}
 .dp-legend span{display:flex;align-items:center;gap:5px}
 .dp-legend i{display:block;width:18px;height:4px;border-radius:2px}

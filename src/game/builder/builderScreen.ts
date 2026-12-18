@@ -25,6 +25,7 @@ import { ADVISOR_CSS, createAdvisor, type Face } from './advisor.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
 import { createPanel, esc, money, moneyDelta, mountOverlay, staffCard } from './panels.ts'
+import { riskNote } from './danger.ts'
 import { barLegend, BAR_WORDS, mendAt, penCard, penLine } from './penLines.ts'
 import { barNotes, track, type Figure, type noteOf } from './figures.ts'
 import { createPick } from './pick.ts'
@@ -304,10 +305,11 @@ export const mountBuilder: MountBuilder = (host) => {
   const topHtml = (v: BuilderView) => {
     const blocked = v.advance.refusals.length > 0
     const notes = barNotes(figures.cash, figures.score, time)
-    const cash = figureHtml(figures.cash, notes.cash, `<b class="m">${money(v.cashM)}</b>`, moneyDelta)
+    // Each figure named where it first appears (round seven's blind judge: two unnamed dollar figures and a bare '/ $355.0M').
+    const cash = figureHtml(figures.cash, notes.cash, `<span class="dim">Cash</span> <b class="m">${money(v.cashM)}</b>`, moneyDelta)
     const score = v.demo
-      ? figureHtml(figures.score, notes.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)}</span>`, (d) => signed(d))
-      : figureHtml(figures.score, notes.score, `Value <b class="m">${money(v.gauge.valueM)}</b>${pendingHtml(v)}<span class="dim"> / ${money(v.gauge.targetM)}</span>`, moneyDelta)
+      ? figureHtml(figures.score, notes.score, `Thrill <b>${v.demo.thrill.toFixed(1)}</b><span class="dim"> / ${v.demo.needed.toFixed(1)} goal</span>`, (d) => signed(d))
+      : figureHtml(figures.score, notes.score, `Value <b class="m">${money(v.gauge.valueM)}</b>${pendingHtml(v)}<span class="dim"> / ${money(v.gauge.targetM)} goal</span>`, moneyDelta)
     return [
       '<div class="row">',
       // Astra's emblem, the park's mark, heads the bar (ui/emblem.ts at 24 px).
@@ -448,10 +450,12 @@ export const mountBuilder: MountBuilder = (host) => {
     const value = !v.demo ? g.value : null
     if (value) {
       if (Math.abs(value.deltaM) >= 0.05) lines.push(`<span class="${value.deltaM >= 0 ? 'up' : 'down'}">Value ${moneyDelta(value.deltaM)}</span> <span class="dim">${esc(VALUE_CAUSES[value.cause])}</span>`)
-      // R75: what seeing it would add, and what seeing it costs (its platform and the path it brings).
-      const seenCost = value.seenCostM ? ` <span class="dim">for ${money(value.seenCostM)}</span>` : ''
-      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>${seenCost}`)
+      // R75: what seeing it would add: one number and one cause (the fourth stranger could not read "for $12.6M").
+      if (value.seenDeltaM !== null && Math.abs(value.seenDeltaM) >= 0.05) lines.push(`<span class="${value.seenDeltaM >= 0 ? 'up' : 'down'}">${moneyDelta(value.seenDeltaM)} once seen</span>`)
     }
+    // R94: what the part risks, beside what it adds.
+    const risk = !v.demo ? riskNote(g.risk) : ''
+    if (risk) lines.push(risk)
     return { html: lines.join(' '), ok: true }
   }
 
