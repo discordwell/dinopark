@@ -398,6 +398,8 @@ interface ArcRun {
   readonly loops: number
   readonly views: number
   readonly profitAYearM: number
+  /** The week's clock (seconds of running day, days end to end) at each siren of the first half. */
+  readonly sirenClock: readonly number[]
   readonly night: { readonly minutes: number; readonly relays: number; readonly tourCells: number; readonly publicCells: number; readonly animals: number; readonly ending: string | null } | null
   readonly stuck: string | null
 }
@@ -466,6 +468,7 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
   let inIpo = false
   let daysInStretch = 0
   let stuck: string | null = null
+  const sirenClock: number[] = []
   const funded = (s: GameState): number => ('park' in s ? s.park.rounds.reduce((a, r) => a + r.amountM, 0) : 0)
   const close = (s: GameState): void => {
     if (open === null) return
@@ -493,6 +496,11 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
       break
     }
     if (state.act === 'operations') ticks++
+    if (next.state.act === 'operations') {
+      const ops = next.state.ops
+      const inDay = ops.phase.phase === 'day' ? ops.phase.tickInDay : 0
+      for (const e of next.events) if (e.kind === 'siren') sirenClock.push((ops.day - 1) * OPERATIONS.secondsPerDay + inDay / TICK_HZ)
+    }
     const command: BuilderCommand | null =
       (input.act === 'seed' || input.act === 'build') && input.input.kind === 'command'
         ? input.input.command
@@ -566,6 +574,7 @@ function playArc(persona: Player, seed: number, withNight: boolean): ArcRun {
     loops,
     views: park?.views.length ?? 0,
     profitAYearM: 'park' in state ? ratePark(state.park, state.risk).profitM : 0,
+    sirenClock,
     night,
     stuck,
   }
@@ -593,6 +602,8 @@ function reportArc(all: readonly ArcRun[]): void {
     const moves = runs.map((r) => Math.abs(r.largestMove.deltaM) / FUNDING.ipoGateM)
     const first = runs.flatMap((r) => (r.bells[0] ? [r.bells[0]] : []))
     const q = (xs: number[]): string => `${f1(median(xs))} (p10 ${f1(quantile(xs, 0.1))}, p90 ${f1(quantile(xs, 0.9))})`
+    const gaps = runs.flatMap((r) => r.sirenClock.slice(1).map((t, i) => t - (r.sirenClock[i] as number))).filter((g) => g >= 0)
+    console.log(`  sirens: gaps between one and the next on the day's clock ${gaps.length > 0 ? `${q(gaps)} s, shortest ${f1(Math.min(...gaps))} s, under 3 s ${gaps.filter((g) => g < 3).length} of ${gaps.length}` : 'none'}`)
     console.log(`  R94: sirens in the opening week ${q(first.map((b) => b.sirens))}; what they cost $${q(first.map((b) => b.sirenCostM))}M; weeks with no siren past the forced one ${first.filter((b) => b.sirens <= OPERATIONS.minBreaches).length} of ${first.length}`)
     console.log(`  R83: first bell in gates ${f2(median(firstBells))} (p10 ${f2(quantile(firstBells, 0.1))}, p90 ${f2(quantile(firstBells, 0.9))}); contain offered ${contain} of ${runs.length}; largest move in gates ${f2(median(moves))} (max ${f2(Math.max(...moves))}, by ${JSON.stringify(tally(runs, (r) => [r.largestMove.kind]))})`)
     const nights = runs.flatMap((r) => (r.night ? [r.night] : []))

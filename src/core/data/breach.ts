@@ -215,17 +215,27 @@ export const HOLDS = {
   containStrikeCells: 3,
 } as const
 
-/** r94 and R1: the founder share, only as the ending card's score line. R97 prices contain as a gamble (src/core/ratings/stakes.ts). */
+/**
+ * r94 and R1: the founder share, only as the ending card's score line. R97 (2026-12-18): contain is a
+ * gamble whose stakes are on its card (src/core/ratings/stakes.ts). Priced over the scripted players'
+ * nights, seeds 1 to 30, both profiles, each choice played from the same arrival at the strongpoint
+ * (`pnpm play:node choice all 1 30 4`, docs/design/economy-account.md round five): a contain is
+ * finished by 24 of 39 arrivals with two or more of the detail, 3 of 38 with one and none of 60 with
+ * nobody. At these prices contain pays 1.26 times the escape on average with two of the detail and
+ * 1.55 with three or more, and 0.25 with one and 0.20 with nobody; at r94's (35, a death the same
+ * either way, a failed contain the escape less its deaths) it paid 2.10 and 2.43 with two and three,
+ * so the card was a formality for anyone who could finish.
+ */
 export const FOUNDER_SHARE = {
   /** R97: contain pays the whole value only if it is finished. */
   containPercent: 100,
-  /** R97: escape pays what it pays for certain. */
-  escapePercent: 35,
+  /** R97: escape pays what it pays for certain. It was 35 (r94), against which a finished contain paid twice and more. */
+  escapePercent: 45,
   perDeathPercent: 10,
   /** R97: each death while containing costs twice what a death costs on the way out. */
   containDeathTimes: 2,
-  /** R97: a contain that fails pays less than the escape that was refused. */
-  failedPercent: 25,
+  /** R97: a contain that fails pays less than the escape that was refused: 15 points under it, less its deaths, with no floor. */
+  failedPercent: 30,
   floorPercent: 5,
 } as const
 
