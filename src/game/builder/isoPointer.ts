@@ -61,6 +61,19 @@ const PAN_KEYS: Record<string, readonly [number, number]> = {
 }
 
 /**
+ * How far the pan keys and the window's edges move the view's target over one frame of `seconds`:
+ * `across` and `up` are the summed key directions. The frame's time is capped, so a slow frame never
+ * throws the view; a held key moves it the same distance each frame, steadily.
+ */
+export function panBy(across: number, up: number, seconds: number, step: number): Vec2 {
+  if (!across && !up) return { x: 0, z: 0 }
+  const length = Math.hypot(across, up)
+  const metres = PLAN_LOOK.edgePanRate * 2 * halfHeight(step) * Math.min(seconds, PLAN_LOOK.panStepSeconds)
+  // Screen up is away from the camera along the ground, foreshortened: the same pixels need more metres.
+  return add(scale(SCREEN_RIGHT, (across / length) * metres), scale(SCREEN_UP, ((up / length) * metres) / Math.sin((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180)))
+}
+
+/**
  * The cells a drawing press crosses: `line` and then the cells from its last to `to`, a step at a time
  * along one side then the other, as a road is laid; a cell already on the line takes the line back to it.
  */
@@ -92,6 +105,8 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   let hovered: Hover | null = null
   let lit = false
   const held = new Set<string>()
+  /** Pan keys pressed since the last frame: a tap let go before a frame still moves the view one frame. */
+  const tapped = new Set<string>()
 
   const highlight = new Mesh(
     new PlaneGeometry(grid.cellSize * 0.94, grid.cellSize * 0.94).rotateX(-Math.PI / 2),
@@ -220,7 +235,10 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   }
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return
-    if (e.code in PAN_KEYS) held.add(e.code)
+    if (e.code in PAN_KEYS) {
+      held.add(e.code)
+      if (!e.repeat) tapped.add(e.code)
+    }
     if (e.repeat) return
     const middle = () => {
       const r = rect()
@@ -232,6 +250,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   const onKeyUp = (e: KeyboardEvent) => held.delete(e.code)
   const onBlur = () => {
     held.clear()
+    tapped.clear()
     mouse = null
   }
   canvas.addEventListener('pointerdown', onDown)
@@ -251,11 +270,14 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     frame(seconds) {
       let across = 0
       let up = 0
-      for (const code of held) {
+      for (const code of new Set([...held, ...tapped])) {
         const [x, z] = PAN_KEYS[code] ?? [0, 0]
         across += x
         up += z
       }
+      // A tap gets one frame's pan even when the frame is quicker than the tap's own share.
+      const tap = [...tapped].some((c) => !held.has(c))
+      tapped.clear()
       // At the window's edges, as the city builders pan; a line being drawn goes on with the view.
       if (mouse && (!press || press.line)) {
         const edge = PLAN_LOOK.edgePanPixels
@@ -264,13 +286,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
         if (mouse.y <= edge) up += 1
         if (mouse.y >= window.innerHeight - 1 - edge) up -= 1
       }
-      if (across || up) {
-        const length = Math.hypot(across, up)
-        const metres = PLAN_LOOK.edgePanRate * 2 * halfHeight(view.step) * seconds
-        // Screen up is away from the camera along the ground, foreshortened: the same pixels need more metres.
-        const ground = add(scale(SCREEN_RIGHT, (across / length) * metres), scale(SCREEN_UP, ((up / length) * metres) / Math.sin((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180)))
-        show({ ...view, target: add(view.target, ground) })
-      }
+      if (across || up) show({ ...view, target: add(view.target, panBy(across, up, tap ? PLAN_LOOK.panStepSeconds : seconds, view.step)) })
       place()
       updateHover()
       if (press?.dragging && press.line && hovered && (across || up)) {

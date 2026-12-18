@@ -22,9 +22,10 @@ import { enterCost } from '../../core/frontback/ways.ts'
 import { H, W, buildingById, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
-import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, occupiedRoom, penEntities } from './fbScene.ts'
-import { fitsOf, ownerMoment, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { BUTTON, LACK_LABEL, LETTER, ticketOf } from '../../core/view/fbWords.ts'
+import type { Lack } from '../../core/frontback/rules.ts'
+import { buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedRoom, penEntities } from './fbScene.ts'
+import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
+import { BUTTON, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import type { PartyId } from '../../core/data/frontBack.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
@@ -39,7 +40,7 @@ export type FbPhase =
   | { readonly kind: 'build' }
   | { readonly kind: 'day'; readonly t: number }
   | { readonly kind: 'siren'; readonly siren: Siren }
-  | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: 'met' | 'missed'; readonly counted: number; readonly demand: number }
+  | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: 'met' | 'missed' | 'bridge'; readonly counted: number; readonly demand: number; readonly byDay: number }
   | { readonly kind: 'end' }
 
 export interface FbModel {
@@ -53,6 +54,8 @@ export interface FbModel {
   /** What is in hand, and which way it is turned, whether or not the pointer is over the site. */
   readonly held: Held | null
   readonly turn: Turn
+  /** The pen whose name was just clicked on its sign: its card's name field takes the keys. */
+  readonly naming: number | null
 }
 
 export interface FbHandlers {
@@ -65,6 +68,8 @@ export interface FbHandlers {
   closeLetter(): void
   closeVerdict(): void
   rename(pen: number, name: string): void
+  /** A click on a gate sign's name: its pen's card opens with the name ready to type over (R111). */
+  nameSign(pen: number): void
   move(id: number): void
   closeCard(): void
 }
@@ -92,6 +97,7 @@ const CSS = `
 .fb-strip .guests{left:351px;top:12px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
 .fb-strip .guests svg{width:24px;height:22px}
 .fb-strip .guests span{font-size:75%;color:#45616a;font-weight:600}
+.fb-strip .guests i{position:absolute;left:30px;top:24px;font:italic 600 11px Arial,sans-serif;color:#45616a}
 .fb-strip .date{left:517px;top:3px;width:59px;height:45px}
 .fb-strip .date svg{position:absolute;inset:0;width:100%;height:100%}
 .fb-strip .date b{position:absolute;left:0;right:0;top:4px;text-align:center;color:#fff5d5;font-size:8px;letter-spacing:.06em}
@@ -107,6 +113,7 @@ const CSS = `
 .fb-pal .turn{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;font-size:15px}
 .fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
 .fb-pal .turn svg{width:50px;height:50px}
+.fb-pal .turn b{font-weight:700}
 .fb-pal .turn kbd{font:700 12px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
 .fb-letter{left:50%;top:50%;transform:translate(-50%,-58%) scale(1.5);width:352px;height:174px;padding:0;border:0;border-radius:0;background:none;box-shadow:1px 5px 0 #03263355;font:16px Arial,sans-serif}
 .fb-letter>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -125,6 +132,9 @@ const CSS = `
 .fb-letter .stamp{left:200px;top:100px;padding:2px 10px;border:4px solid currentColor;border-radius:6px;font:900 30px Georgia,serif;letter-spacing:.08em;transform:rotate(-12deg);opacity:.86}
 .fb-letter .stamp.met{color:#148363}
 .fb-letter .stamp.missed{color:#ed4034}
+.fb-letter .stamp.bridge{color:#c86a00;font-size:24px}
+.fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
+.fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-siren{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;border-color:#ed4034;box-shadow:0 0 0 4px rgba(237,64,52,.35),3px 4px 0 rgba(6,60,68,.34)}
 .fb-siren .who{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800}
 .fb-siren .who .ic{width:36px;height:36px}
@@ -167,6 +177,15 @@ const heldId = (held: FbModel['held']): string | null => {
   const h = held
   if (!h || h.kind !== 'part') return null
   return h.part.type === 'pen' ? `pen.${h.part.species}.${h.part.fence}` : `building.${h.part.kind}`
+}
+
+/** The held part's name, as the palette names it. */
+function heldName(park: FbPark, held: Held): string {
+  if (held.kind === 'part') return held.part.type === 'pen' ? animalName(held.part.species) : PART_NAME[held.part.kind as keyof typeof PART_NAME] ?? held.part.kind
+  const pen = penById(park, held.id)
+  if (pen) return animalName(pen.species)
+  const b = buildingById(park, held.id)
+  return b ? (PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind) : ''
 }
 
 export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement }, on: FbHandlers): FbScreen {
@@ -232,9 +251,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   // ---------------------------------------------------------------- the plan's entities, laid again only when the park changes
 
-  let laid: { park: FbPark; skip: number; entities: readonly EntityView[] } | null = null
-  const entitiesOf = (park: FbPark, skip: number) => {
-    if (laid?.park !== park || laid.skip !== skip) laid = { park, skip, entities: fbEntities(park, skip) }
+  let laid: { park: FbPark; skip: number; lanes: number; entities: readonly EntityView[] } | null = null
+  /** `lanes`: lane cells up to this many steps from their door are drawn (Infinity: all, -1: none). */
+  const entitiesOf = (park: FbPark, skip: number, lanes = Infinity) => {
+    if (laid?.park !== park || laid.skip !== skip || laid.lanes !== lanes) {
+      const depth = lanes === Infinity ? null : laneDepths(park)
+      laid = { park, skip, lanes, entities: fbEntities(park, skip, depth ? (c) => depth[c]! <= lanes : undefined) }
+    }
     return laid.entities
   }
 
@@ -242,20 +265,24 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
    * While a siren sounds, its pen's animal stands outside its back gate, walking off: the breakout the
    * card asks about (round twelve's frames: in its pen, a stranger took the siren for a false alarm).
    */
-  const loose = (entities: readonly EntityView[], park: FbPark, penId: number): readonly EntityView[] => {
+  const looseAt = (park: FbPark, penId: number): { x: number; z: number; facing: number } | null => {
     const pen = penById(park, penId)
-    if (!pen) return entities
+    if (!pen) return null
     const ends = penEnds(pen)
     const gate = ends.back >= 0 ? ends.back : ends.front
-    if (gate < 0) return entities
+    if (gate < 0) return null
     const middle = squareCells(pen.corner, sideOf(pen.species)) ?? []
     const c = middle.reduce((a, x) => ({ x: a.x + cellCentre(x).x / middle.length, z: a.z + cellCentre(x).z / middle.length }), { x: 0, z: 0 })
     const g = cellCentre(gate)
     const len = Math.hypot(g.x - c.x, g.z - c.z) || 1
-    const out = { x: g.x + ((g.x - c.x) / len) * FB_VIEW.looseMetres, z: g.z + ((g.z - c.z) / len) * FB_VIEW.looseMetres }
-    const key = `pen:${pen.id}:animal`
+    return { x: g.x + ((g.x - c.x) / len) * FB_VIEW.looseMetres, z: g.z + ((g.z - c.z) / len) * FB_VIEW.looseMetres, facing: Math.atan2(g.x - c.x, g.z - c.z) }
+  }
+  const loose = (entities: readonly EntityView[], park: FbPark, penId: number): readonly EntityView[] => {
+    const out = looseAt(park, penId)
+    if (!out) return entities
+    const key = `pen:${penId}:animal`
     // A key the scene's amble does not know, so the animal is not walked back inside its fence.
-    return entities.map((e) => (e.key === key ? { ...e, key: `pen:${pen.id}:loose`, at: { x: out.x, y: e.at.y, z: out.z }, facing: Math.atan2(g.x - c.x, g.z - c.z), clip: 'walk' } : e))
+    return entities.map((e) => (e.key === key ? { ...e, key: `pen:${penId}:loose`, at: { x: out.x, y: e.at.y, z: out.z }, facing: out.facing, clip: 'walk' } : e))
   }
 
   /** The ghost of what is held, tinted by whether it can go there. */
@@ -335,12 +362,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // While a letter is up it says all of this itself.
     strip.hidden = phase.kind === 'letter' || phase.kind === 'verdict'
     const L = LETTER[f.party]
-    const key = `${f.party}:${f.bar.guests}:${f.bar.counted}:${f.bar.demand}:${f.bar.deadline}`
+    // While the build goes on the number is what the next day will bring (stranger G's frames: 128 / 100
+    // read as already met); while a day runs it counts up as the guests come in.
+    const counted = phase.kind === 'day' ? Math.round(f.bar.counted * Math.min(1, phase.t)) : f.bar.counted
+    const forecast = phase.kind === 'build'
+    const key = `${f.party}:${f.bar.guests}:${counted}:${f.bar.demand}:${f.bar.deadline}:${forecast}`
     if (key === stripKey) return
     stripKey = key
     // Guests today against the number asked: what counts, which is none while the Act is breached.
     strip.innerHTML = `${stationery(f.party, true)}<div class="seal">${seal(f.party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
-      `<div class="guests">${guestsMark}${f.bar.counted} <span>/ ${f.bar.demand}</span></div>` +
+      `<div class="guests">${guestsMark}${counted} <span>/ ${f.bar.demand}</span>${forecast ? `<i>${esc(FORECAST)}</i>` : ''}</div>` +
       `<div class="date">${dater(f.party)}<b>BY DAY</b><span>${f.bar.deadline}</span></div>`
     strip.setAttribute('aria-label', `${L.from}: ${L.says} Guests today ${f.bar.counted} of ${f.bar.demand}, by day ${f.bar.deadline}.`)
   }
@@ -352,8 +383,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const party = p.kind === 'verdict' ? p.party : m.frame.party
     const L = LETTER[party]
     const guests = p.kind === 'verdict' ? `${p.counted} <span>/ ${p.demand}</span>` : `${m.frame.letter.guests}`
-    const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${p.stamp === 'met' ? 'MET' : 'MISSED'}</div>` : ''
-    const day = p.kind === 'verdict' ? '' : `<div class="date">${dater(party)}<b>BY DAY</b><span>${m.frame.letter.byDay}</span></div>`
+    const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}</div>` : ''
+    // A bridge's card carries the round's new date: the change of the date is seen on it, never only on the strip.
+    const byDay = p.kind === 'verdict' ? (p.stamp === 'bridge' ? p.byDay : null) : m.frame.letter.byDay
+    const day = byDay === null ? '' : `<div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>`
     letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`)
@@ -366,10 +399,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const building = m.phase.kind === 'build'
     pal.el.hidden = !building
     const tiles = f.palette.map((t) =>
-      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}" data-action="hold" data-id="${t.id}" ${t.affordable ? '' : 'disabled'} title="${esc(t.name)}">` +
+      `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}" data-action="hold" data-id="${t.id}" ${t.affordable ? '' : 'disabled'} title="${esc(t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${money(t.priceM)}</span></span></span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
-    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><kbd>R</kbd></button>` : ''
+    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
     pal.set(`<div class="dp-tiles">${tiles}</div>${turn}`)
   }
 
@@ -399,23 +432,72 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     siren.el.style.top = `${Math.min(innerHeight - 200, Math.max(70, at.y - 150))}px`
   }
 
+  let naming: number | null = null
   const drawCard = (m: FbModel) => {
     const pen = m.inspecting === null ? undefined : penById(m.park, m.inspecting)
     card.el.hidden = !pen || m.phase.kind !== 'build'
-    if (!pen) return
+    if (!pen) {
+      naming = null
+      return
+    }
     const sign: GateSign | undefined = m.frame.signs.find((s) => s.pen === pen.id)
     const stars = sign?.stars ?? 0
     const lack = sign?.lack ?? null
     const starRow = [0, 1, 2].map((i) => (i < stars ? '<b>&#9733;</b>' : '&#9734;')).join('')
     const focused = document.activeElement instanceof HTMLInputElement && card.el.contains(document.activeElement)
-    if (!focused) {
+    const newlyNamed = m.naming === pen.id && naming !== pen.id
+    if (!focused || newlyNamed) {
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
         `<div class="row"><span class="stars" aria-label="${stars} stars">${starRow}</span>${lack ? `<span title="${esc(LACK_LABEL[lack])}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}<button data-action="move" data-id="${pen.id}" style="margin-left:auto">&#10021; ${money(1)}</button></div>`)
+      if (newlyNamed) {
+        // One click on the sign's name and the keys type over it (R111).
+        const input = card.el.querySelector('input')
+        input?.focus()
+        input?.select()
+      }
     }
+    naming = m.naming
     const at = scene.toScreen((xOf(pen.corner) + sideOf(pen.species)) * M, yOf(pen.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
     card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`
     card.el.style.top = `${Math.min(innerHeight - 120, Math.max(70, at.y - 40))}px`
   }
+
+  // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
+  // should let them do that"): one click opens its card with the name ready to type over.
+  const names: HTMLButtonElement[] = []
+  const drawNames = (m: FbModel, entities: readonly EntityView[]) => {
+    const on = m.phase.kind === 'build' && m.held === null
+    const mpp = scene.metresPerPixel()
+    const boards = on ? entities.filter((e) => e.asset === 'prop.sign.gate') : []
+    while (names.length < boards.length) {
+      const b = document.createElement('button')
+      b.className = 'fb-name'
+      b.dataset.action = 'name'
+      overlay.append(b)
+      names.push(b)
+    }
+    names.forEach((el, i) => {
+      const e = boards[i]
+      const at = e ? scene.toScreen(e.at.x, e.at.z, e.at.y + signSize[1] / 2) : null
+      const w = signSize[0] / mpp, h = signSize[1] / mpp
+      el.hidden = !e || !at || w < FB_VIEW.nameMinPixels
+      if (el.hidden || !e || !at) return
+      const pen = e.key.split(':')[1]!
+      if (el.dataset.pen !== pen) {
+        el.dataset.pen = pen
+        el.setAttribute('aria-label', `Name ${m.frame.signs.find((x) => String(x.pen) === pen)?.name ?? ''}`)
+      }
+      el.style.left = `${at.x - w / 2}px`
+      el.style.top = `${at.y - h / 2}px`
+      el.style.width = `${w}px`
+      el.style.height = `${h}px`
+    })
+  }
+  const onName = (e: MouseEvent) => {
+    const t = e.target
+    if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen))
+  }
+  overlay.addEventListener('click', onName)
 
   // The ground the held part fits on, worked out once per park, part and turn.
   let fits: { key: string; park: FbPark | null; cells: readonly number[] } = { key: '', park: null, cells: [] }
@@ -431,6 +513,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let phaseShown = ''
   let lastHeld: string | null = null
   const ownerSaid = new Set<OwnerMoment>()
+  const lacksSaid = new Set<Exclude<Lack, null>>()
+  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark } | null = null
+  let sirenShown: number | null = null
+  let lanesLaidFor = -1
+  let layingFrom: number | null = null
   let owner: { moment: OwnerMoment; pens: number; from: number } | null = null
   return {
     draw(m, seconds) {
@@ -442,20 +529,65 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawCash(m)
       drawSiren(m)
       drawCard(m)
-      // The advisor's one line: the need, in the build; the owner's line the first time the animals open (R118 (5)).
-      // The owner's lines, each once, where R118 (5) puts them; each stands until a part is taken in hand or the next pen goes down.
       // A letter opens on a clean page: the last day's line has been said on the verdict, and would read as the new party's.
       if (m.phase.kind === 'letter' && phaseShown !== 'letter') advisor.hush()
+
+      // The breakout is seen: while its card is up the view glides to the animal outside its gate, and back after
+      // (round twelve's frames: at the far zoom a stranger could miss it, "I still do not know what happened").
+      const sirenPen = m.phase.kind === 'siren' ? m.phase.siren.pen : null
+      if (sirenPen !== sirenShown) {
+        const at = sirenPen === null ? null : looseAt(m.park, sirenPen)
+        if (at) scene.glide(at.x, at.z, FB_VIEW.sirenStep, FB_VIEW.glideSeconds)
+        else if (sirenShown !== null) scene.glideBack(FB_VIEW.glideSeconds)
+        sirenShown = sirenPen
+      }
+
+      // The lab's lanes, laid for the pens already standing when Series A opens, are drawn being laid from its
+      // door once the letter is put away, with the advisor's word for them (stranger G: "a track I did not build").
+      let lanes = Infinity
+      if (m.park.round === STAR_ROUND.kept && lanesLaidFor !== m.park.round) {
+        if (m.phase.kind === 'letter') lanes = -1
+        else if (m.phase.kind === 'build') {
+          if (layingFrom === null) {
+            layingFrom = clock
+            if (m.park.kind.some((k, c) => k !== 0 && laneDepths(m.park)[c]! >= 0)) advisor.react(LANES_LAID, FB_VIEW.reactSeconds)
+          }
+          const deepest = Math.max(0, ...laneDepths(m.park))
+          lanes = Math.floor((clock - layingFrom) * FB_VIEW.laneCellsPerSecond)
+          if (lanes > deepest) {
+            lanesLaidFor = m.park.round
+            lanes = Infinity
+          }
+        }
+      }
       phaseShown = m.phase.kind
+
+      // The advisor's one line in the build, the first that applies: the owner's line where R118 (5) puts it;
+      // the held part fitting nowhere on our land, with the way out; a lack's first time on a sign, named with
+      // its pennant and what mends it, until the next part goes down; else the one need.
       const moment = ownerMoment(m.park)
       if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock }
       // It leaves at the first part taken in hand (the coordinator, 08:58Z (d): the clone line covered the map while the player worked).
       if (owner && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
       const ownerNow = owner && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
-      const line = m.phase.kind === 'build' ? (ownerNow ?? f.line) : ''
-      if (line !== lineShown) {
-        lineShown = line
-        advisor.instruct({ key: line, text: line })
+      if (intro && intro.park !== m.park) {
+        lacksSaid.add(intro.lack)
+        intro = null
+      }
+      if (!intro && m.phase.kind === 'build') {
+        const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
+        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park }
+      }
+      const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0 ? FITS_NOWHERE(heldName(m.park, m.held)) : null
+      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' ? LACK_SVG[f.need.kind] : ''
+      const said: { text: string; pic: string } = m.phase.kind !== 'build' ? { text: '', pic: '' }
+        : ownerNow ? { text: ownerNow, pic: '' }
+        : nowhere ? { text: nowhere, pic: '' }
+        : intro ? { text: LACK_FIRST[intro.lack](intro.name), pic: LACK_SVG[intro.lack] }
+        : { text: f.line, pic: needPic }
+      if (said.text + said.pic !== lineShown) {
+        lineShown = said.text + said.pic
+        advisor.instruct({ key: said.text, text: said.text, pic: said.pic })
       }
       advisor.frame(seconds)
 
@@ -472,7 +604,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       lastHeld = heldNow
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
-      const base = m.phase.kind === 'siren' ? loose(entitiesOf(m.park, skip), m.park, m.phase.siren.pen) : entitiesOf(m.park, skip)
+      const base = m.phase.kind === 'siren' ? loose(entitiesOf(m.park, skip, lanes), m.park, m.phase.siren.pen) : entitiesOf(m.park, skip, lanes)
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
@@ -493,12 +625,17 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (m.phase.kind === 'siren') {
         const pen = penById(m.park, m.phase.siren.pen)
         if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.32 })
+        // The ground the animal stands on outside, ringed brighter than its pen.
+        const at = looseAt(m.park, m.phase.siren.pen)
+        const cell = at ? Math.floor(at.z / M) * W + Math.floor(at.x / M) : -1
+        if (at && cell >= 0 && cell < W * H) marks.push({ cell: cell as never, colour: '#ed4034', opacity: 0.6 })
       }
       if (m.inspecting !== null) {
         const pen = penById(m.park, m.inspecting)
         if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
       }
       const room = occupiedRoom(m.park)
+      drawNames(m, base)
       scene.frame(seconds, {
         entities: ghost.length ? [...base, ...ghost] : base,
         pens: fbPenPlans(m.park),
@@ -527,6 +664,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       handShown?.dispose()
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('keydown', onKey)
+      overlay.removeEventListener('click', onName)
+      for (const el of names) el.remove()
       scene.dispose()
       advisor.dispose()
       for (const p of [cash, pal, letter, siren, card]) p.dispose()
@@ -538,5 +677,5 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 }
 
 /** The species' gate sign variant, for a test that the sign the plan draws carries the core's name and stars. */
-export const signVariant = (s: GateSign): number => gateSign(s.species, s.name, s.stars)
+export const signVariant = (s: GateSign): number => gateSign(s.species, s.name, s.stars, s.lack !== null)
 export const signSize = assetSpec('prop.sign.gate').size

@@ -9,7 +9,7 @@ import type { Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
-import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
+import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
 import { FB_IDLE, cornerAt, fbFrame, sideOfHeld, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
@@ -68,6 +68,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let held: Held | null = null
   let turn: Turn = FB_IDLE.turn
   let inspecting: number | null = null
+  /** The pen whose sign's name was just clicked (R111), until its card closes. */
+  let naming: number | null = null
   const runOf = (): FbRun => ({ seed: flow.seed, steps: flow.steps })
 
   /** Takes the next flow: saves a new step, says what the move earned, and calls the cut when it comes. */
@@ -95,6 +97,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
         // A click on a pen opens its card: its name (click to rename), stars, lack, and the move.
         const owner = flow.park.owner[cell] ?? -1
         inspecting = flow.park.pens.some((p) => p.id === owner) ? owner : null
+        naming = null
         return
       }
       const corner = cornerAt(cell, sideOfHeld(flow.park, held))
@@ -121,6 +124,11 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     closeLetter: () => take(flowRead(flow)),
     closeVerdict: () => take(flowRead(flow)),
     rename: (pen, name) => void doAct({ type: 'rename', id: pen, name }),
+    nameSign(pen) {
+      if (flow.beat.kind !== 'build' || held) return
+      inspecting = pen
+      naming = pen
+    },
     move(id) {
       inspecting = null
       held = { kind: 'moving', id }
@@ -129,6 +137,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     },
     closeCard() {
       inspecting = null
+      naming = null
     },
   })
 
@@ -143,8 +152,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       case 'closing':
         return { kind: 'day', t: 1 }
       case 'verdict': {
-        const r = ROUNDS[beat.round]!
-        return { kind: 'verdict', party: r.partyId, stamp: beat.met ? 'met' : 'missed', counted: beat.counted, demand: r.guests }
+        return { kind: 'verdict', party: ROUNDS[beat.round]!.partyId, stamp: beat.stamp, counted: beat.counted, demand: beat.demand, byDay: beat.byDay }
       }
     }
   }
@@ -153,11 +161,12 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
     const hover = screen.hover()
-    const frame = fbFrame(flow.park, { held: building ? held : null, turn, hover })
+    const park = parkOnScreen(flow)
+    const frame = fbFrame(park, { held: building ? held : null, turn, hover })
     lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn }
     const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
-    const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(flow.park, t * FB_VIEW.daySeconds) : []
-    screen.draw({ park: flow.park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn }, seconds)
+    const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
+    screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming }, seconds)
     stage.render()
   }
 

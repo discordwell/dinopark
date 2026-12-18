@@ -18,6 +18,8 @@ export const ADVISOR_CSS = `
 .dp-advisor .say::before{content:"";position:absolute;left:-9px;bottom:12px;border:7px solid transparent;border-right-color:#123849;border-left:0}
 .dp-advisor .say.react{background:#ffe467}
 .dp-advisor .say.long{font-size:14px}
+.dp-advisor .say .pic{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.4em;margin-right:6px}
+.dp-advisor .say .pic svg{width:100%;height:100%;display:block}
 /* An instruction that is also its own button (R75: Series B's line opens the rebuild). */
 .dp-advisor .say.act{cursor:pointer;background:#136372;color:#fff5d5}
 .dp-advisor .say.act::after{content:" \\25B8"}
@@ -30,8 +32,11 @@ export const ADVISOR_CSS = `
 `
 
 export interface Advisor {
-  /** The round's instruction: shown whenever no reaction is; with `act`, a click on it does that. */
-  instruct(line: AdvisorLine, act?: () => void): void
+  /**
+   * The round's instruction: shown whenever no reaction is; with `act`, a click on it does that. `pic` is
+   * markup drawn before the words (a gate sign's pennant, so the line and the sign are seen to be one).
+   */
+  instruct(line: AdvisorLine & { readonly pic?: string }, act?: () => void): void
   /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat), with `face`. A later reaction replaces it. */
   react(text: string, seconds: number, delay?: number, face?: Face): void
   /** Puts the reaction away, so the instruction (or silence) shows at once. */
@@ -51,6 +56,7 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
   const faceEl = el.querySelector('.face') as HTMLDivElement
   let face: Face = 'neutral'
   let instruction = ''
+  let pic = ''
   let reaction: { text: string; from: number; until: number; face: Face } | null = null
   let time = 0
   let shown: string | null = null
@@ -69,7 +75,8 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
     // During a beat the advisor says nothing.
     const silent = live !== null && time < live.from
     const text = silent ? '' : live ? live.text : instruction
-    const key = `${silent}:${live !== null}:${text}`
+    const picNow = silent || live ? '' : pic
+    const key = `${silent}:${live !== null}:${text}:${picNow}`
     // The face follows the line, and goes back to neutral when the reaction ends.
     const nextFace = live && !silent ? live.face : 'neutral'
     if (nextFace !== face) {
@@ -78,7 +85,7 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
     }
     if (key === shown) return
     shown = key
-    say.innerHTML = esc(text)
+    say.innerHTML = (picNow ? `<span class="pic" aria-hidden="true">${picNow}</span>` : '') + esc(text)
     say.hidden = text === ''
     say.classList.toggle('react', live !== null)
     say.classList.toggle('long', text.length > 90)
@@ -88,6 +95,7 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
   return {
     instruct(line, act) {
       instruction = line.text
+      pic = line.pic ?? ''
       if ((act ?? null) !== action) shown = null
       action = act ?? null
       show()

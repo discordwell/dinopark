@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { advice } from '../frontback/players.ts'
 import { sirensOf } from '../frontback/day.ts'
-import { CUT_AFTER_ROUND, flowAct, flowAnswer, flowRead, flowReplay, flowRunDay, flowStart, flowTick, type Flow } from './fbFlow.ts'
+import { CUT_AFTER_ROUND, flowAct, flowAnswer, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, type Flow } from './fbFlow.ts'
+import { fbFrame, FB_IDLE } from './fbView.ts'
+import { ROUNDS } from '../data/frontBack.ts'
 
 /** Builds as the follower would until the advisor says the park is ready, then stops. */
 function buildToOpen(f: Flow): Flow {
@@ -81,6 +83,41 @@ describe('the builder flow', () => {
     const day = g.steps.at(-1)!
     expect(day.kind).toBe('day')
     if (day.kind === 'day') expect(day.answers.find(([pen]) => pen === waiting!.pen)?.[2]).toBe('lethal')
+  })
+
+  // Stranger G, round twelve (frames 024, 025): the next party's strip, its money and the lab's lane were up
+  // while this party's day closed, before its verdict.
+  it('shows this party\'s park until its verdict is put away, then the next party\'s letter', () => {
+    const built = buildToOpen(flowRead(flowStart(16)))
+    let f = dayOut(built)
+    expect(f.beat.kind).toBe('closing')
+    expect(f.park.round).toBe(1)
+    for (; f.beat.kind === 'closing'; f = flowTick(f, 0.5)) expect(fbFrame(parkOnScreen(f), FB_IDLE).party).toBe(ROUNDS[0]!.partyId)
+    expect(f.beat.kind).toBe('verdict')
+    expect(fbFrame(parkOnScreen(f), FB_IDLE).party).toBe(ROUNDS[0]!.partyId)
+    // The lab's lanes to the standing pens come with the next round, not before its letter.
+    expect(f.park.kind).not.toEqual(built.park.kind)
+    expect(parkOnScreen(f).kind).toEqual(built.park.kind)
+    f = flowRead(f)
+    expect(f.beat.kind).toBe('letter')
+    expect(fbFrame(parkOnScreen(f), FB_IDLE).party).toBe(ROUNDS[1]!.partyId)
+  })
+
+  // The coordinator's hand play, round twelve: a missed day moved the date with no card.
+  it('gives a bridge its own card with the new date, and the build goes on after it', () => {
+    let f = flowRead(flowStart(1))
+    for (let i = 0; i < 4 && f.beat.kind !== 'verdict'; i++) {
+      f = dayOut(f)
+      while (f.beat.kind === 'closing') f = flowTick(f, 0.5)
+    }
+    expect(f.beat.kind).toBe('verdict')
+    if (f.beat.kind !== 'verdict') return
+    expect(f.beat.stamp).toBe('bridge')
+    expect(f.beat.byDay).toBe(f.park.deadline)
+    expect(f.beat.byDay).toBeGreaterThan(ROUNDS[0]!.days)
+    const after = flowRead(f)
+    expect(after.beat.kind).toBe('build')
+    expect(flowReplay({ seed: after.seed, steps: after.steps }).beat).toEqual(after.beat)
   })
 
   it('a reload replays the run to the same park and beat', () => {

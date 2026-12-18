@@ -22,7 +22,7 @@ import { H, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, type Step } from '../src/core/view/fbFlow.ts'
-import { LETTER } from '../src/core/view/fbWords.ts'
+import { LANES_LAID, LETTER, STAMP } from '../src/core/view/fbWords.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { ROUNDS } from '../src/core/data/frontBack.ts'
 import { driveBuild, root } from './drive.ts'
@@ -98,6 +98,7 @@ const near = async (page: Page, name: string, corner: number, side: number): Pro
   await step(page, 0.6)
 }
 let last: { corner: number; side: number } | null = null
+let renamed = false
 
 /** Clicks the visible button that does `action`. */
 async function press(page: Page, action: string, nth = 0): Promise<void> {
@@ -112,7 +113,8 @@ async function runDay(page: Page, label: string): Promise<void> {
   let sirens = 0
   for (let i = 0; i < 4000 && ['day', 'closing'].includes(await phase(page)); i++) {
     if ((await page.evaluate(() => window.__fb!.waiting())) !== null) {
-      await step(page, 0)
+      // The view glides to the loose animal while the card is up; the frame is what a person sees a moment on.
+      await step(page, FB_VIEW.glideSeconds + 0.1)
       if (sirens === 0) await shot(page, `${label}-siren`)
       await read(page, `${label}: the breakout`)
       if (sirens === 0) {
@@ -168,6 +170,33 @@ await driveBuild(3600, async (page, url) => {
   await page.keyboard.press('Escape')
   await step(page, 0)
 
+  // A pan key moves the view by the same small amount however slow the frame, and a tap moves it too
+  // (stranger G at three frames a second: held, the view was thrown to the sea; tapped, it did not move).
+  // The cell nearest the window's middle.
+  const probe = await page.evaluate(({ w, h }) => {
+    let best = 0, gap = Infinity
+    for (let c = 0; c < w * h; c++) {
+      const at = window.__fb!.screenAt(c)
+      const d = at ? Math.hypot(at.x - innerWidth / 2, at.y - innerHeight / 2) : Infinity
+      if (d < gap) { gap = d; best = c }
+    }
+    return best
+  }, { w: W, h: H })
+  const where = (): Promise<{ x: number; y: number } | null> => page.evaluate((c) => window.__fb!.screenAt(c), probe)
+  const moved = async (how: () => Promise<void>): Promise<number> => {
+    const a = await where()
+    await how()
+    const b = await where()
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : -1
+  }
+  const slow = await moved(async () => { await page.keyboard.down('KeyD'); await step(page, 3); await page.keyboard.up('KeyD') })
+  const quick = await moved(async () => { await page.keyboard.down('KeyA'); await step(page, 1 / 30); await page.keyboard.up('KeyA') })
+  const tap = await moved(async () => { await page.keyboard.press('ArrowLeft'); await step(page, 1 / 30) })
+  const width = page.viewportSize()?.width ?? 960
+  check(slow > 0 && slow < width / 4, `a pan key held through a 3 s frame moves the view ${Math.round(slow)} px, under a quarter of the window`)
+  check(quick > 0 && tap > 0, `a held key at 30 frames a second (${Math.round(quick)} px) and a tap of an arrow (${Math.round(tap)} px) move it`)
+  await moved(async () => { await page.keyboard.down('KeyA'); await step(page, 3); await page.keyboard.up('KeyA'); await step(page, 0) })
+
   log('3. The test door stays shut')
   await page.keyboard.press('b')
   await page.keyboard.press('Shift+B')
@@ -192,6 +221,21 @@ await driveBuild(3600, async (page, url) => {
         // A click the screen has no button for yet (a sale, a fence): as the rules take it.
         check(await page.evaluate((x) => window.__fb!.act(x as never), a as never), `${a.type} taken`)
       }
+      if (round === 0 && a.type === 'pen' && !renamed) {
+        // R111: one click on a gate sign's name, and the keys type over it.
+        renamed = true
+        const pen = await page.evaluate(() => window.__fb!.park().pens.at(-1)!.id)
+        const sign = page.locator(`button[data-action="name"][data-pen="${pen}"]:visible`)
+        check((await sign.count()) === 1, 'the new pen\'s sign has its name to click')
+        await sign.click()
+        await step(page, 0)
+        await page.keyboard.type('Rex')
+        await page.keyboard.press('Enter')
+        await step(page, 0)
+        const named = await page.evaluate((id) => window.__fb!.park().pens.find((p) => p.id === id)?.name, pen)
+        check(named?.toUpperCase() === 'REX', `one click on the sign's name and typing renamed the pen (${named})`)
+        await press(page, 'x')
+      }
       if (steps[i + 1]?.kind !== 'act') {
         await read(page, `${label}: built`)
         await shot(page, `${label}-built`)
@@ -200,9 +244,17 @@ await driveBuild(3600, async (page, url) => {
     } else if (s.kind === 'day') await runDay(page, label)
     else {
       const p = await phase(page)
-      // A verdict is the round just decided; the park has already moved to the next.
-      const of = p === 'verdict' ? `r${round - 1}` : label
+      // A verdict is the round just decided; the park has already moved to the next, unless it is a bridge.
+      const bridge = p === 'verdict' && (await page.locator('.fb-letter .stamp.bridge').count()) > 0
+      const of = p === 'verdict' && !bridge ? `r${round - 1}` : label
       const text = await read(page, `${of}: the ${p}`)
+      if (p === 'verdict') {
+        // Stranger G (frames 024, 025): the next party's strip was up before this party's verdict.
+        const party = ROUNDS[bridge ? round : round - 1]!.partyId
+        const next = ROUNDS[round]!.partyId
+        check(text.includes(LETTER[party].from) && (bridge || !text.includes(LETTER[next].from)), `${of}: the verdict is ${LETTER[party].from}'s, and nothing of the next party shows yet`)
+        if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
+      }
       // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
       if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
       await shot(page, `${of}-${p}`)
@@ -213,6 +265,13 @@ await driveBuild(3600, async (page, url) => {
         check(!/Day \d+:/.test(await read(page, `${of}: the verdict, a while on`)), `${of}: the day's line goes after ${FB_VIEW.dayEndSeconds} s`)
       }
       await press(page, p === 'verdict' ? 'verdict' : 'close')
+      if (p === 'letter' && round === 1) {
+        // The lab's lanes to the pens already standing are drawn being laid (stranger G: "a track I did not build").
+        await step(page, 0.5)
+        check((await read(page, 'r1: the lanes laid')).includes(LANES_LAID), 'r1: the advisor names the lanes as they are laid')
+        await shot(page, 'r1-lanes')
+        await step(page, 3)
+      }
     }
   }
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
