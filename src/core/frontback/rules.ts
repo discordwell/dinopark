@@ -4,7 +4,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, NOVELTY, SCENE_BONUS, SECTIONS, STARS, STAR_SHARE,
+  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, MEND, NOVELTY, SCENE_BONUS, SECTIONS, STARS, STAR_SHARE,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
 import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
@@ -193,6 +193,71 @@ export function readPark(park: FbPark): ParkReading {
   const total = Math.round(guests)
   return { pens, guests: total, breaches, counted: breaches.length ? 0 : total }
 }
+
+/** 04 8.5: the broken pens that do not mend now; a broken pen mends by the same needs as its stars, seen and kept. */
+export function stillBroken(park: FbPark, reading: ParkReading = readPark(park)): readonly number[] {
+  if (!park.broken.length) return park.broken
+  return park.broken.filter((id) => !reading.pens.some((r) => r.pen.id === id && r.seen && r.kept))
+}
+
+/**
+ * R136 (1): a broken pen's turn. `days` is the day's ends until a keeper yard mends it, 1 for the end
+ * of the day about to run; null while `need` keeps it from mending (not seen: 'path'; seen but no
+ * yard's keepers reach its back with food: 'bowl').
+ */
+export interface MendTurn {
+  readonly pen: number
+  readonly days: number | null
+  readonly need: 'path' | 'bowl' | null
+}
+
+const turnsOf = new WeakMap<FbPark, readonly MendTurn[]>()
+/**
+ * R136 (1): at a day's end each keeper yard (the lab is the first, 04 3.4) mends one broken pen that is
+ * seen and that its own keepers reach with food, the nearest to it first: across all yards, the pairs
+ * of yard and pen in order of lane steps (then the yard placed first, then the pen), each yard and each
+ * pen taken once a day. The days ahead are played the same way on the park as it stands, so a pen's
+ * turn is a promise only while nothing is built: a yard placed or a pen paid for moves the queue up.
+ * One row per broken pen, in the order of `park.broken`.
+ */
+export function mendTurns(park: FbPark, reading: ParkReading = readPark(park)): readonly MendTurn[] {
+  if (!park.broken.length) return []
+  let out = turnsOf.get(park)
+  if (out) return out
+  const yards = park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').sort((a, b) => a.id - b.id)
+  const steps = yards.map((y) => stepsFrom(park, [doorOf(y)], isLane))
+  const pairs: { steps: number; yard: number; pen: number }[] = []
+  const need = new Map<number, 'path' | 'bowl'>()
+  for (const id of park.broken) {
+    const r = reading.pens.find((p) => p.pen.id === id)
+    if (!r) continue
+    if (!r.seen) { need.set(id, 'path'); continue }
+    const { back } = penEnds(r.pen)
+    let any = false
+    yards.forEach((_, i) => {
+      const s = back >= 0 ? steps[i]![back]! : -1
+      if (s >= 0 && s <= FB_SPECIES[r.pen.species].reach) { pairs.push({ steps: s, yard: i, pen: id }); any = true }
+    })
+    if (!any) need.set(id, 'bowl')
+  }
+  pairs.sort((a, b) => a.steps - b.steps || a.yard - b.yard || a.pen - b.pen)
+  const day = new Map<number, number>()
+  for (let d = 1; day.size + need.size < park.broken.length; d++) {
+    const busy = new Set<number>()
+    let mended = 0
+    for (const p of pairs) {
+      if (busy.has(p.yard) || day.has(p.pen)) continue
+      busy.add(p.yard); day.set(p.pen, d); mended++
+    }
+    if (!mended) break
+  }
+  out = park.broken.map((pen) => ({ pen, days: day.get(pen) ?? null, need: day.has(pen) ? null : need.get(pen) ?? 'bowl' }))
+  turnsOf.set(park, out)
+  return out
+}
+
+/** R136 (2): what mending a broken pen now costs, a share of what its animal and fence cost to build. */
+export const mendPriceM = (pen: FbPen): number => MEND.share * (FB_SPECIES[pen.species].priceM + FB_FENCE[pen.fence].priceM)
 
 /** Steps a team walks from `from` doors to a pen, over path and lane, to its front or its back. */
 export function teamSteps(park: FbPark, from: readonly number[], pen: FbPen): number {

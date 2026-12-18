@@ -634,19 +634,20 @@ Read by `bandOf`. Gameplay need not read it; it is the design round's park-file 
 - `pens[]`: id, name, species, front, back, `state` ('loose', 'held' or 'headline'), moat, hunter, large, packs, strength.
 - `yards[]` (their doors), `stations[]` (node, door, built, armoury), `culled` and `inRoom` (the night's cull, which the cut does not decide).
 
-### `bandOf(site, nightSeed): Band` (band.ts), 05 rule 12
+### `bandOf(site, nightSeed, held = HELD_05): Band` (band.ts), 05 rule 12
 
 Read by gameplay at 05 step 8 (the band in generate.ts) and by `postedOf` for the morning. A pure
-function of the cut and the night's seed.
+function of the cut and the night's seed. `held.bandOnlyAdds` is 05 decision 4 (the band never serves fewer than
+the park's own), the one switch in src/core/data/held.ts; the night passes its level's `held05` (round seven).
 
 - `jobs[]`: id, `node` (a pen's front or back gate, a yard's door, the lab's door or a station's door), `name` ("<pen>'s front", "<pen>'s back gate", "a yard", "the lab", "station n"), `pen` (or null). The first is the place nearest the door, then each farthest from those chosen, 5 to 7, until the walk is 1,500 to 2,100 m. Gameplay (the levers), look (the ink).
 - `k`: the sockets, K of the M jobs (K = M − 2). Gameplay, look.
 - `tourM`, `tour[]`: the walk from the door through K jobs to the way out, metres and cells. The checks (05 step 8: tours within 10 percent of the sim's).
-- `own`: the park's own loose raptors, two to a pack. `middle`: one raptor a `metresPerRaptor` of the walk. The amount is `own` pulled halfway to `middle`. The checks.
+- `own`: the park's own loose raptors, two to a pack. `middle`: one raptor a `metresPerRaptor` of the walk. The amount is `own` pulled `BAND_05.pull` of the way to `middle` (0.3 since round seven, R134). The checks.
 - `served`: raptors in play, the door's pair aside: the amount. Since round six it never exceeds the amount where pacing alone would (see below). The checks.
 - `packs[]`: each pack's `node`, `size` (1 or 2), `kind` ('door' the pair by the door, 'own' a loose hunter's at its back gate, 'guard' one by a job, 'walk' the pacing), `held` (one of the park's own the band keeps asleep all night), `pen` (an own pack's pen), `nearM` (how far its nearest animal stands from the way beside it: the band's draw, for the night to place it). Gameplay (spawns).
 - `larges[]`: each large animal out but the big one: `pen`, `node` (its front), `nearM` (how far it stands from it). Gameplay.
-- `rounds`: rounds in the night, the rifle's included; `racks` (station cell to rounds; none within `rackFromDoorCells` of the door when another station is farther; an armoury a double share). Gameplay (racks), look (brass through the glass).
+- `rounds`: rounds in the night, the rifle's included; `racks` (station cell to rounds; none within `rackFromDoorCells` of the door when another station is farther; an armoury a double share; since round seven none more than `BAND_05.rifleHolds`, the rest on to the next rack along the walk, then the stations by the door). Gameplay (racks), look (brass through the glass).
 - `bigOne`: the big one's pen (the headline if large and not moated, else the strongest large animal out), or null. Gameplay.
 - `gapS`: the pacing spacing the count fitted at (30 to 45 s). The checks.
 - `men`: the detail, the roster's six less the cull. `posted[]`: the built station cells where a cut-off man waits (rule 3), nearest the door first. Gameplay (rule 3), the morning (`postedOf`).
@@ -666,3 +667,10 @@ It reads the night as built today (the level and the ending card), not the band.
 - `ending`: 'contain' or 'escape'. The morning keeps it on the attack for the screen.
 - `broken[]`: the pens whose animals were out (loose, or the headline's), but a moat's pen, which held all night. The morning marks them broken (no stars until mended).
 - `fallen[]`: the detail who died or were culled, each with `building` (the station building they waited in, or -1 for those with the player or culled, whom the morning names at the control room: R130). The morning names them.
+
+## Round seven (2026-12-18): what changed for the builder and the night
+
+- `act` mends in the open park (R133): after every accepted click on a park whose bell has rung and whose night's ending is behind it, a broken pen seen and kept leaves `broken`. `mendOpen(park)` and `parkOpen(park)` (morning.ts) are the rule on its own, for the builder's put-away of the last card; `morningAfter` itself mends nothing, so the last card shows the night's broken pens. `stillBroken(park)` (rules.ts) is the same need the day's end reads.
+- `Laid.pathM`, `Laid.laneM` (actions.ts): what the click paid for each route it laid. A move re-lays on the park with the part lifted and pruned, so only the core can price it; for any accepted click `priceM` is the part's own price (or `MOVE.priceM`) plus the two. Read by the builder's hand (fbScreen.ts).
+- Rule 11's count, `BAND_05.sirenWakes` (2): the siren wakes at most that many sleeping packs within earshot of the way home, the nearest the way first. Gameplay reads it when it builds rule 11's waking; `sim.mjs` plays it.
+- The band's tuning: `BAND_05.pull` 0.3 and `rifleHolds` 12 (05 section 9, items 13 and 14).

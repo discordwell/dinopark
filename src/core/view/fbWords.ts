@@ -35,6 +35,9 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   same: () => 'NO CHANGE',
   name: () => '8 LETTERS MAX',
   over: () => 'BUILD IS OVER',
+  // Core (round eight, R136 (2)): a mend refused; the words are the builder's to change.
+  'not-broken': () => 'NOT BROKEN',
+  lacks: (r) => (r.code === 'lacks' && r.lack === 'path' ? 'NO WAY THERE' : 'NOT FED'),
 }
 
 /**
@@ -86,6 +89,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane.` : ''),
   // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
   path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),
+  // Core (round eight, R136 (2)): a broken pen whose turn comes after the bell; the words are the builder's to change.
+  mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}'s turn to mend comes after the bell. Mend it now.` : ''),
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     ? `A ${speciesName(n.species).toLowerCase()} would make a scene of ${SCENE_NAME[n.scene.tag]}: ${Math.round(SCENE_BONUS * 100)}% more guests at each of its pens.`

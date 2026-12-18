@@ -42,7 +42,7 @@ describe('the words table (R118 (1))', () => {
   })
 
   it("says why a day's guests counted for nothing while the Act is breached", () => {
-    const day = { day: 6, guests: 1232, counted: 0, takingsM: 1, upkeepM: 1, breakouts: [], verdict: 'running', late: false } as const
+    const day = { day: 6, guests: 1232, counted: 0, takingsM: 1, upkeepM: 1, breakouts: [], verdict: 'running', late: false, mended: [] } as const
     expect(DAY_END.running(day, 1100)).toContain('1232 guests came')
     expect(DAY_END.running(day, 1100)).toContain('the Act')
     expect(DAY_END.running({ ...day, counted: 1232 }, 1100)).toBe('Day 6: 1232 guests of 1100.')
