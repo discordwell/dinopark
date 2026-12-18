@@ -7,13 +7,17 @@ import { tile } from './ink.ts'
 import { advisor } from './ui/advisor.ts'
 import { cards } from './ui/cards.ts'
 import { emblem } from './ui/emblem.ts'
+import { pennants } from './ui/pennants.ts'
 import { glyph, icons } from './ui/icons.ts'
 
 it('supplies standalone, repeatable prints without words or dependencies', () => {
   const pictures = Object.values(cards).flatMap(group => Object.values(group))
   expect(pictures).toHaveLength(7)
-  expect(Object.keys(icons)).toHaveLength(23)
-  for (const art of [...pictures, ...Object.values(icons), ...Object.values(advisor), ...Object.values(emblem)]) {
+  expect(Object.keys(icons)).toHaveLength(25)
+  expect(icons.yard).not.toBe(icons.lab)
+  expect(glyph({ tool: 'building', building: 'yard' })).toBe(icons.yard)
+  expect(glyph({ tool: 'turn' })).toBe(icons.turn)
+  for (const art of [...pictures, ...Object.values(pennants), ...Object.values(icons), ...Object.values(advisor), ...Object.values(emblem)]) {
     expect(art).toMatch(/^<svg .*viewBox="0 0 \d+ \d+".*<\/svg>$/)
     expect(art).not.toMatch(/<(text|image|use|style)|\bid=|href|url\(|font/i)
   }

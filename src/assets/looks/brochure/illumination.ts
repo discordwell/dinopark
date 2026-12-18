@@ -1,5 +1,5 @@
 import { tile, type V } from './ink.ts'
-import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
+import { LAWN_SHEEN, NIGHT_PRINT as print } from '../../../core/data/look.ts'
 
 export const lampSlots = 16
 export const nightDefaults = {
@@ -24,6 +24,8 @@ export const nightDefaults = {
   wet: { exponent: 63, strength: 0.41, within: 14 },
   /** Low layer around the knees, separate from the distant bank. */
   mist: { height: 0.85, sharpness: 0.65, from: 6, by: 20, strength: 0.065 },
+  /** Round eleven: wet lawn catching the mist at a grazing look (LAWN_SHEEN in src/core/data/look.ts). */
+  sheen: { ...LAWN_SHEEN },
   /** Optional diffuse fill at the player's feet. */
   feet: 0,
 }
@@ -39,6 +41,7 @@ export interface LightControls {
   glow?: Partial<Model['glow']>
   wet?: Partial<Model['wet']>
   mist?: Partial<Model['mist']>
+  sheen?: Partial<Model['sheen']>
   feet?: number
   /** Disable paper, edge and RGB555 for a scene that applies them in its own print pass. */
   print?: boolean
@@ -50,7 +53,7 @@ export function adjust(model: Model, state: LightControls) {
   for (const key of ['ambient', 'lambert', 'feet'] as const)
     if (state[key] !== undefined) model[key] = state[key]
   if (state.toward) model.toward = [...state.toward]
-  for (const key of ['lamp', 'glow', 'wet', 'mist'] as const)
+  for (const key of ['lamp', 'glow', 'wet', 'mist', 'sheen'] as const)
     if (state[key]) Object.assign(model[key], state[key])
   if (typeof state.eye === 'number') model.eye.power = state.eye
   else if (state.eye) Object.assign(model.eye, state.eye)
@@ -70,6 +73,7 @@ struct BrochureEye { float power, spread, from, by; };
 struct BrochureWet { float within, exponent, strength; };
 struct BrochureGlow { float strength, red, white, from, by; };
 struct BrochureMist { float height, sharpness, from, by, strength; };
+struct BrochureSheen { float strength, grazing, from, by; };
 struct BrochureModel {
   bool interior;
   float ambient, lambert, feet;
@@ -80,6 +84,7 @@ struct BrochureModel {
   BrochureWet wet;
   BrochureGlow glow;
   BrochureMist mist;
+  BrochureSheen sheen;
 };
 uniform BrochureModel dp;
 float fogAmount(float r) { return smoothstep(dp.fog.near,dp.fog.far,r); }

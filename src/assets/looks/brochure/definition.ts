@@ -16,7 +16,8 @@ export function define(name: AssetName, build: (press: Press, variant: number) =
       if (look === 'builder' && variant === distantResident && name.startsWith('animal.')) return distant(asset)
       if (look === 'breach') {
         if (name.startsWith('animal.')) nightCoat(asset.root, tile.pelt)
-        if (name === 'person.detail' || name === 'person.keeper') nightCoat(asset.root, tile.uniform)
+        if (name === 'person.detail' || name === 'person.keeper')
+          nightCoat(asset.root, tile.uniform, name === 'person.detail' && variant >= 12 && variant < 18)
         if (name === 'opening.claw') nightCoat(asset.root, tile.talon)
       }
       return asset

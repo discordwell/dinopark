@@ -527,6 +527,13 @@ function printShop(night: boolean) {
           float mist=exp(-abs(world.y-dp.mist.height)*dp.mist.sharpness)*smoothstep(dp.mist.from,dp.mist.by,distanceToEye);
           ${coatGLSL}
           vec3 low=vec3(.59,.88,.79)*dp.mist.strength*mist;
+          // Round eleven, the black meadow: wet lawn at a grazing look catches the mist bank, in its blades.
+          if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {
+            float grazing=pow(1.-clamp(dot(-eye,n),0.,1.),dp.sheen.grazing);
+            // In the grass's own colour, so it reads as wet lawn, not as the river's water.
+            vec3 blades=texture2D(lawn,world.xz/12.).rgb;
+            low+=blades*(.35+.9*blades.g)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
+          }
           vec3 surface=paint+bounce*max(.121,stock)+shine+low;
           float edge=vignette(spot);
           // Let silhouettes cut the bank until the very last metres.

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { drop as landing } from './detail.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { Vec3 } from '../../../contract/view.ts'
 import { Cut, cream, gold, ink, instance, PI, tau, type Press, type V } from './ink.ts'
@@ -14,6 +15,7 @@ export interface Staff {
   hat: (m: Cut) => void
   gear: (m: Cut) => void
   dispatch?: boolean
+  release?: boolean
   rifle?: T.Mesh
   beard?: boolean
 }
@@ -177,6 +179,12 @@ export function staff(press: Press, kit: Staff) {
     death: 1.14,
     ...(keeper ? { interact: 1.66 } : { aim: 1.34, fire: 0.51, tackle: 0.86, wait: 3.55, wave: 1.69, panic: 2.2 }),
   }
+  // Recover the exact floor transform in the moving torso's frame
+  // after solving the arms and floor. Only the release variants do this.
+  const released = kit.release ? new T.Matrix4() : null
+  const finalAim = kit.release
+    ? new T.Quaternion().setFromEuler(new T.Euler(0, landing.facing, landing.roll, 'YXZ'))
+    : null
   let floorAtRest: number | undefined
   const model = instance(root, lengths, (clip, t) => {
     const u = t / (lengths[clip] ?? 1)
@@ -223,7 +231,7 @@ export function staff(press: Press, kit: Staff) {
       -body.rotation.x * 0.71 + 0.279 * reach + 0.045 * Math.cos(a) - 0.067 * drop,
       0.269 * aim +
         (waiting ? 0.76 : clip === 'idle' ? 0.43 : 0.081) * Math.sin(a + 0.52) +
-        0.61 * drop -
+        (kit.release ? -1.17 : 0.61) * drop -
         0.16 * lean,
       0.043 * Math.sin(2 * a) + 0.18 * lean,
     )
@@ -283,6 +291,7 @@ export function staff(press: Press, kit: Staff) {
       }
     })
     if (rifle) {
+      rifle.visible = !kit.release || p < 1
       rifle.position.set(
         0.081 - 0.049 * aim,
         0.167 + 0.19 * aim + 0.034 * Number(waiting) - 0.018 * feet,
@@ -296,7 +305,7 @@ export function staff(press: Press, kit: Staff) {
       )
       if (drop) {
         // Let the stock fall away from the chest onto the paving.
-        rifle.position.lerp(target.set(0.633, 0.154, 0.093), drop)
+        rifle.position.lerp(target.set(kit.release ? -0.633 : 0.633, 0.154, 0.093), drop)
         rifle.rotation.set(0.44 - 2.011 * drop, -1.021 * (1 - drop), 0.16 * (1 - drop), 'YXZ')
       }
       if (panic) {
@@ -339,6 +348,20 @@ export function staff(press: Press, kit: Staff) {
         restOnFloor(pelvis)
         if (p === 1) floorAtRest = pelvis.position.y
       }
+    }
+    if (released && finalAim && rifle && p > 0.66 && p < 1) {
+      const t = ease((p - 0.66) / 0.34)
+      figure.updateMatrix()
+      pelvis.updateMatrix()
+      body.updateMatrix()
+      released.copy(figure.matrix).multiply(pelvis.matrix).multiply(body.matrix).invert()
+      target.set(0, 0, -landing.centre).applyQuaternion(finalAim)
+      target.x += landing.x
+      target.z += landing.z
+      target.y += landing.y + 0.16 * (1 - t)
+      rifle.position.lerp(target.applyMatrix4(released), t)
+      inverse.copy(figure.quaternion).multiply(pelvis.quaternion).multiply(body.quaternion).invert().multiply(finalAim)
+      rifle.quaternion.slerp(inverse, t)
     }
   })
   model.setPose('idle', 0)
