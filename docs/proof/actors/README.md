@@ -70,8 +70,8 @@ The same night as step 1, played on from there. The third of the dilophosaurs' b
   fields (`asks/gameplay.md`). Until they land, only the first break's step-in stays on the ground
   (R77's `fallOn`).
 
-Also found playing: a leaper that a member shoots lands dead 1.2 m from you, facing you, and the eye
-was inside its head (`.audit` frames, kept as [03](03-hit-before-stagehit-game.png)'s neighbour).
+Also found playing: a leaper that a member shoots lands dead 1.2 m from you, facing you, and for
+that tick the eye was inside its head.
 A dead animal facing you is now drawn back from the lens by `approachFace`, as one that warns you
 is. There is a regression test in `src/game/fp/actors.test.ts`.
 
@@ -87,5 +87,5 @@ Seed 1, thrill park, from the IPO card.
   ([beside `dome-after-3`](14-grab-beside-packet.png)). The three hooks close round his uniform at
   half sweep and lift him with the wrist.
 
-Where the game falls short: at the grab the faces row already shows three crosses (two culled
-before the night, and the man in the claw), so the first loss a stranger sees reads as three.
+Where the game falls short: at the grab the faces row already shows three crosses, because the
+culled count as lost as well as the man in the claw. So the first loss a stranger sees reads as three.
