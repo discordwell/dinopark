@@ -311,7 +311,7 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
       lostFirst: card === null || lostNights > 0,
       lostNights,
       deaths: card?.reloads ?? stuck?.reloads ?? 0,
-      menLost: card ? card.fates.filter((f) => f.fate === 'died').length : (stuck?.dead.length ?? 0) - level.detail.culled.length,
+      menLost: card ? card.fates.filter((f) => f.fate === 'died').length : (stuck?.dead ?? []).filter((d) => !level.detail.culled.includes(d)).length,
       roundsAtShelter,
       dry,
       packsMet: met.size,
