@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { arrivalPieces, leftPieces, lookStock, meadowPieces, walkPieces, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { arrivalPieces, exhibitPieces, leftPieces, lookStock, meadowPieces, walkPieces, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { cellAt, penId } from '../../core/ids.ts'
@@ -32,12 +32,10 @@ function enclosure(species: Resident, id: number, x: number, z: number, night: b
   const pen: PenPlan = { pen: penId(id), species: species === 'compy' ? 'gallimimus' : species,
     x, z, span, tier, animal, watched: false, defectFound: false, hungry: false, unseen: false, feeding: null }
   gates.push({ x: gx, z: gz })
-  put('ground.pen', x + mid, z + mid, { variant: id, scale: span / 32, length: span }, night ? 0 : .02)
+  entities.push(...exhibitPieces(species, pen, id))
   if (!night) {
     pens.push(pen)
     put(species === 'compy' ? 'animal.compy' : SPECIES[species].asset, x + mid, z + mid, { key: animal, clip: 'idle' })
-    for (const [i, a, b] of [[0, .17, .62], [1, .45, .53], [2, .81, .69]] as const)
-      put('plant.sea-almond', x + a * span, z + b * span, { variant: i })
   }
   const fence = tier === 3 ? 'fence.heavy' : tier === 2 ? 'fence.electric' : 'fence.wire'
   for (let i = 0; i < cells * 3; i++) {
