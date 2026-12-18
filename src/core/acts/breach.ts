@@ -132,7 +132,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R55, R62: the party walks your trail; the companion clock
   const lit = litAt(level, b.relaysOn, player.at)
-  const walked = stepParty(b, player, distance(before.at, player.at) > 1e-9)
+  const walked = stepParty(b, player, distance(before.at, player.at) > 1e-9, relay !== null)
   const clock = tickClock(level, b, player, walked.party, lit)
   b = { ...b, ...walked, companion: clock.clock }
 
