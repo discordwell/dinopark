@@ -10,6 +10,7 @@ import * as T from 'three'
 import type { MapNoteKind } from '../../contract/breach.ts'
 import type { FirstPersonView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../assets/firstperson/places.ts'
+import { jobInk, jobShapes, type JobShape } from '../../assets/looks/brochure/jobs.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -194,6 +195,10 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         }
         for (const m of rim) {
           const [nx, ny] = [cx + Math.cos(m.a) * r, cy + Math.sin(m.a) * r]
+          if (kitShape(m.shape)) {
+            jobInk(ctx, m.shape, nx, ny, w)
+            continue
+          }
           ctx.fillStyle = F.paper
           inkShape(ctx, m.shape, nx, ny, w, F.noteLine * F.routeLine * F.routeHalo)
           ctx.fillStyle = F.blue
@@ -413,8 +418,13 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   // Round ten: where you will wake, a station's ring and tick, when the route does not ring it already.
   const wake = map.wake && !map.route.some((stop) => stop.kind === 'station' && stop.done) ? at(map.wake.x, map.wake.y) : null
   // The shapes, filled, grown by `grow` all round (the paper halo under them).
+  // Round sixteen: a shape the kit inks (jobInk: its own pale outline, its blue, its cross once pulled) is the kit's;
+  // only one it has not (a bare lever) is my own grid on the paper halo, crossed below.
   const shapes = (grow: number): void => {
-    for (const e of errands) inkShape(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, grow)
+    for (const e of errands) {
+      if (!kitShape(e.shape)) inkShape(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, grow)
+      else if (grow === 0) jobInk(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, e.done)
+    }
   }
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
@@ -533,7 +543,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   // The cross over a pulled job's shape, on top of it.
   ctx.lineWidth = line
   ctx.beginPath()
-  for (const e of errands.filter((x) => x.done)) {
+  for (const e of errands.filter((x) => x.done && !kitShape(x.shape))) {
     const d = errand * F.crossOut
     const [x, y] = e.at
     ctx.moveTo(x - d, y - d)
@@ -889,6 +899,11 @@ function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y
 }
 
 /** Round fifteen: a place's shape (src/assets/firstperson/places.ts) filled in the current fill, `w` wide, centred on `x, y`, each run grown by `grow`. */
+/** Round sixteen: a place the kit's ten shapes draw (src/assets/looks/brochure/jobs.ts jobShapes). */
+function kitShape(shape: PlaceShape | undefined): shape is JobShape {
+  return shape !== undefined && (jobShapes as readonly string[]).includes(shape)
+}
+
 function inkShape(ctx: CanvasRenderingContext2D, shape: PlaceShape, x: number, y: number, w: number, grow: number): void {
   const p = w / PLACE_WIDTH
   const [x0, y0] = [x - w / 2, y - (p * PLACE_HEIGHT) / 2]
