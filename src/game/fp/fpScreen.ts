@@ -83,6 +83,22 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const marks = printer ? createMarks(printer) : null
   // Round eleven (R126): the marks the last frame drew, by kind, for the look tools (tools/look/errand-marks.ts).
   ;(window as unknown as { __fpMarks?: unknown }).__fpMarks = () => marks?.counted() ?? {}
+  // Round eleven (R126 c): the nearest drawn front face along each ray through the world (not the animals), metres
+  // and the asset that drew it, or null for none, for the look tools (tools/look/blocks.ts); play never calls it.
+  ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number, number, number, number, number])[], far: number) => {
+    const caster = new T.Raycaster()
+    caster.far = far
+    root.updateMatrixWorld(true)
+    const owner = (o: T.Object3D | null): string => {
+      while (o && !/^[a-z]+\.|^patch:|@/.test(o.name)) o = o.parent
+      return o ? o.name.replace(/@.*/, '') : 'other'
+    }
+    return rays.map(([x, y, z, dx, dy, dz]) => {
+      caster.set(new T.Vector3(x, y, z), new T.Vector3(dx, dy, dz).normalize())
+      const hit = caster.intersectObject(root, true).find((h) => (h.object as T.Mesh).isMesh && !owner(h.object).startsWith('animal.'))
+      return hit ? [hit.distance, owner(hit.object)] : null
+    })
+  }
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null

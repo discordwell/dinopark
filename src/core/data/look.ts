@@ -781,3 +781,15 @@ export const WATCH = {
  * within `borderMetres` of the hall's middle, and `roadRuns` runs of road (240 m each) lead off south.
  */
 export const ARRIVAL_NIGHT = { borderMetres: 72, roadRuns: 1 } as const
+
+/**
+ * Round eleven, R126 (c): "whatever blocks a walk is drawn and lit by the torch at arm's length" (strangers E and
+ * F: hands up against a fence nothing named, exposed-042, breach-f 190; slid inside a dome wall, breach-f 175).
+ * The check (tools/look/blocks.ts): stand the walker against every collider that blocks a walk, every
+ * `stepMetres` of its outline, wherever the rules let it stand there (clear of every collider by PLAYER.radius);
+ * at each of `heights` metres a ray toward the collider must meet a drawn front face within `reachMetres` of
+ * the collider's face. A ray that meets nothing, or meets it beyond, is a block nothing draws; a ray that
+ * starts inside drawn geometry meets only back faces, so a collider inside a drawn wall fails too. Water is
+ * left out: it stops a walk on the cells its tiles are drawn on, and is seen, not met.
+ */
+export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.5], reachMetres: 0.4 } as const
