@@ -38,10 +38,11 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
     const chance = landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder
     const died = roll < chance
-    // R123 (actors 09:40Z): between you and the animal: a pack animal is moved on past him (onMember);
-    // one that is not stays where it struck, and he falls no farther than it stands.
+    // R123 (actors 09:29Z, 09:37Z): between you and the animal: a pack animal is moved on past him
+    // (onMember); one that is not stays where it struck, and he falls `busyMetres` short of it.
     const striker = landing.by === 'headline' ? undefined : next.actors[landing.by]
-    const fell = fellAt(level, next, landing.at, striker?.pack != null ? COMPANION.stepInMetres : Math.min(COMPANION.stepInMetres, distance(next.player.at, landing.at)))
+    const short = Math.max(0, distance(next.player.at, landing.at) - COMPANION.busyMetres)
+    const fell = fellAt(level, next, landing.at, striker?.pack != null ? COMPANION.stepInMetres : Math.min(COMPANION.stepInMetres, short))
     const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell } : {}) }
     events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
     hitThisTick.add(member)

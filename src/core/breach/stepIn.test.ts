@@ -14,7 +14,9 @@ import { TICK_HZ } from '../data/scale.ts'
 import { seedOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { corridorLevel } from '../../testing/levels.ts'
+import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
+import { memberId } from '../ids.ts'
+import { resolveHits } from './hits.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { startBreach } from './start.ts'
@@ -98,4 +100,14 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     expect(after?.holding).toBeNull()
     expect(after?.relayProgress[relay.id]).toBeGreaterThanOrEqual(before?.relayProgress[relay.id] ?? 0)
   }, 60_000)
+
+  it('a large one that struck from nearer than he steps in: he falls between you and it, short of it', () => {
+    const b = { ...corridorBreachState(level), withYou: [memberId(1)] }
+    const at = { x: b.player.at.x + 2, z: b.player.at.z }
+    const { state } = resolveHits(b, level, [{ by: 'headline', at, cause: { kind: 'headline' }, large: true }])
+    const fell = state.hits.at(-1)?.fell
+    if (fell === undefined) throw new Error('the member lived (the fixture rolls changed)')
+    expect(distance(fell.at, b.player.at)).toBeCloseTo(2 - COMPANION.busyMetres, 5)
+    expect(distance(fell.at, at)).toBeLessThan(distance(b.player.at, at))
+  })
 })
