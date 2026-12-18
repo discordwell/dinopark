@@ -33,29 +33,8 @@ const STEP = 0.5
  */
 const OPEN_GATE_REACH = 0.19 + 2.72 * Math.sin(1.11) + 0.15
 
-/**
- * Waiting on look (asks/look.md, 2026-12-18 round ten): an open pen's gate is drawn on the ring cell
- * the view picks (firstPersonView.ts gateCell, the cell nearest the walk, its edge north or south
- * first) and collides where the park's gate is (geometry.ts gateInside, the day's gate); where the two
- * disagree the leaves stand on a fence with no gate drawn on it (compact pen 3's beside the first
- * rifle's station). Those pens are the ones whose drawn gate stands more than `MISPLACED_METRES` from
- * its piers; their leaves, and nothing else, are expected undrawn until look draws the gate at
- * gateInside, when this list empties by itself.
- */
-const MISPLACED_METRES = 3
-
 function waitingOnLook(act: BreachAct, drawn: readonly EntityView[]): string[] {
-  const colliders = act.level.geometry.colliders
   const out: string[] = []
-  for (const c of colliders) {
-    const m = /^gate:(\d+):a:pier$/.exec(c.id)
-    if (!m || c.shape.kind !== 'wall') continue
-    const b = colliders.find((o) => o.id === `gate:${m[1]}:b:pier`)
-    if (!b || b.shape.kind !== 'wall') continue
-    const mid = { x: (c.shape.a.x + b.shape.a.x) / 2, z: (c.shape.a.z + b.shape.a.z) / 2 }
-    const gate = drawn.find((e) => e.key === `pen:${m[1]}:gate`)
-    if (!gate || Math.hypot(gate.at.x - mid.x, gate.at.z - mid.z) > MISPLACED_METRES) out.push(`gate:${m[1]}:a:leaf`, `gate:${m[1]}:b:leaf`)
-  }
   // Round eleven (look's ask of 14:27Z): a relay's case is the box and its forks as look measured them
   // (LEVEL_WORLD.relayCase) in the frame the level gives it (LevelRelay.facing); until the view turns the
   // drawn box to that facing, its case is waiting on look.
@@ -119,7 +98,7 @@ function undrawn(act: BreachAct): { undrawn: string[]; waiting: string[] } {
   const drawn = drawnSolids(act)
   const out: string[] = []
   for (const c of act.level.geometry.colliders) {
-    if (!c.blocksMove || c.id.startsWith('site:')) continue
+    if (!c.blocksMove) continue
     // A relay's case is look's measured footprint of the box and its forks; it is drawn where the box faces as the level says.
     const relay = /^relay:(\d+):case:/.exec(c.id)
     if (relay) {
