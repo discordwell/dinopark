@@ -741,15 +741,22 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       advisor.frame(seconds)
 
-      // A part taken in hand whose good spot (the advisor's) is off the view: the view glides to it, so a
-      // first-timer is never left holding a pen over the trees round the gate (round twelve's frames).
+      // A part taken in hand that fits nowhere in view: the view glides to the advisor's good spot, so a
+      // first-timer is never left holding a pen over the trees round the gate (round twelve's frames). Only
+      // then: stranger I lost his place each time a card was picked (029, 055, 092, 128, 179, 211), the view
+      // leaving ground where the part fitted for the advisor's one spot.
       const heldNow = m.phase.kind === 'build' ? heldId(m.held) : null
       if (heldNow !== null && heldNow !== lastHeld && f.suggested.length > 0) {
-        const xs = f.suggested.map((c) => cellCentre(c))
-        const mid = { x: xs.reduce((a, c) => a + c.x, 0) / xs.length, z: xs.reduce((a, c) => a + c.z, 0) / xs.length }
-        const at = scene.toScreen(mid.x, mid.z)
         const margin = FB_VIEW.spotMarginPixels
-        if (!at || at.x < margin || at.y < margin || at.x > innerWidth - margin || at.y > innerHeight - margin) scene.glide(mid.x, mid.z, Infinity, FB_VIEW.glideSeconds)
+        const inView = (c: number): boolean => {
+          const w = cellCentre(c)
+          const at = scene.toScreen(w.x, w.z)
+          return at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin
+        }
+        if (!fitsNow(m).some(inView)) {
+          const xs = f.suggested.map((c) => cellCentre(c))
+          scene.glide(xs.reduce((a, c) => a + c.x, 0) / xs.length, xs.reduce((a, c) => a + c.z, 0) / xs.length, Infinity, FB_VIEW.glideSeconds)
+        }
       }
       lastHeld = heldNow
       const hand = m.phase.kind === 'build' ? f.hand : null
