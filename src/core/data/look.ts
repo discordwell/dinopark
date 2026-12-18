@@ -775,21 +775,32 @@ export const EYES = {
   facingDegrees: 70,
   /**
    * Lane/actors round two (the coordinator: a flare's light turned the dilophosaurus' amber warning into a
-   * hunter's red): a warning pair takes at most this share of the red of signal light (a look takes .94).
+   * hunter's red): a warning pair takes at most this share of the red of signal light. Round seven (a risen pack
+   * under a station's red signal showed red eyes, not teal): every pair, whatever its tone.
    */
   markedRedMax: 0.3,
   /** An eye is one frame pixel, and this many within `nearMetres`, so a compy's at ten metres reads in a red-lit frame. */
   nearPixels: 2,
   nearMetres: 12,
   /**
-   * Lane/actors round six (stranger J: "at 40 m small feeders look like raptors"; "teal watching, orange coming"):
-   * a compy at 15 m is a raptor at 40 m on the print, body and eyes alike, so a feeder's eyes are its own tone,
-   * neither teal nor amber: lilac, shown whenever it faces you (feeding too), whatever it makes of you. Lit by your
-   * torch it pales toward `feedLit`, keeping its hue (the other tones pale toward a warm white that reads amber).
+   * Lane/actors round seven (05 rule 4: "eyes show at 48 m"; the player counts pairs of eyes against the brass, so
+   * every lit pair is one raptor a round can drop): no pair is drawn farther than `showMetres`. A raptor (`still`'s
+   * kinds) that faces you asleep or feeding shows a dim pair in `stillTone` (pale toward `stillLit` under your
+   * torch); one risen and watching shows teal, one coming amber. Compies and gallimimus are dressing and show none.
    */
-  feed: [0.74, 0.56, 1] as const,
-  feedLit: [0.9, 0.84, 1] as const,
-  feeders: ['animal.compy'] as const,
+  showMetres: 48,
+  still: ['animal.velociraptor', 'animal.dilophosaurus'] as const,
+  stillTone: [0.3, 0.46, 0.4] as const,
+  stillLit: [0.5, 0.64, 0.58] as const,
+  /** Round seven (a pack at 15 m under your torch showed cream eyes, not teal): a watching pair pales toward this teal-white. */
+  lookLit: [0.84, 1, 0.92] as const,
+  dressing: ['animal.compy', 'animal.gallimimus'] as const,
+  /**
+   * Lane/actors round seven: a pair whose eyes stand truly under this many print pixels from its middle (a raptor's past
+   * about 18 m) is drawn an eye a pixel at each eye's own place, so two raptors of a pack at 24 to 48 m are two pairs
+   * as far apart as their heads, not a smear of drawn eyes; nearer, the drawn eye of three pixels or more.
+   */
+  smallBelowPixels: 2.5,
   assets: {
     'animal.compy': { watch: [0.43, 0.34], moving: [0.38, 0.36], half: 0.05, warn: [0, 0.63, 0.06, 0.05] },
     'animal.gallimimus': { warn: [0, 3.38, 0.74, 0.22] },
@@ -831,6 +842,15 @@ export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colo
  * swings shut behind you, as it did in the opening: again, not a fault.
  */
 export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, litPane: { x: 0.85, z: 2.19 } } as const
+
+/**
+ * Lane/actors round seven, step 3 (05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor
+ * with him"; src/game/fp/actors.ts `stepIn`): the member spent for you is not found standing where he falls. For the first
+ * `runSeconds` of his scene he runs in from beside you (`sideMetres` to the side his place is on, `backMetres` behind where
+ * you stood when it began) to the rules' place, as the eye turns to him (WITNESS.inSeconds), and only then takes it and
+ * goes down, his fall played over the rest of the scene.
+ */
+export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as const
 
 export const WITNESS = {
   inSeconds: 0.35,
@@ -905,6 +925,16 @@ export const MANTLE = { metres: 2.2, spread: 1.15, tail: 0.35 } as const
  * the one before. It turns back to the rules' heading when you are `metres` + `leaveMetres` off.
  */
 export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 0.35, followSeconds: 0.55 } as const
+
+/**
+ * Lane/actors round seven, step 2 (05 rule 4: "Stay in a raptor's sight a moment and it rises, shadows you and hisses;
+ * back off and it settles"; src/game/fp/actors.ts `riseAndSettle`): a pack animal going between feeding, watching (idle)
+ * and its warning does not jump from pose to pose. Into its warning it rises over `riseSeconds`; out of it, and between
+ * feeding and watching, it eases over `settleSeconds`. Standing, feeding or warning, its body comes round to its heading
+ * at `turnDegreesPerSecond` and its head leads by up to `headDegrees`, so it is seen to follow you and, settling, to
+ * turn back to its food.
+ */
+export const RISE = { riseSeconds: 0.3, settleSeconds: 0.8, turnDegreesPerSecond: 150, headDegrees: 45, staleSeconds: 0.25 } as const
 
 /**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's
