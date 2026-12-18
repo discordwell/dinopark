@@ -26,7 +26,8 @@ export function riskNote(risk: GhostView['risk']): string {
   if (!risk || Math.abs(risk.weekCostM) < 0.05) return ''
   // Each figure keeps its word and its ring on one line when the tip wraps (round eight: "Risk" ended a line, its sum began the next).
   const ring = risk.chance === null ? '' : ` <span class="dp-nw">${chanceRing(risk.chance)}${pct(risk.chance)}</span>`
-  return `<span class="dp-nw ${risk.weekCostM > 0 ? 'down' : 'up'}">Risk ${moneyDelta(-risk.weekCostM)}</span>${ring}`
+  // Risk taken off (a station, a seat) says so: 'Risk +$4.3M' read as more risk (round eight).
+  return `<span class="dp-nw ${risk.weekCostM > 0 ? 'down' : 'up'}">${risk.weekCostM > 0 ? 'Risk' : 'Safer'} ${moneyDelta(-risk.weekCostM)}</span>${ring}`
 }
 
 /** A move of the value with its cause in a word, as the ghost says a cause. */

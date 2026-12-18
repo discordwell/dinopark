@@ -502,6 +502,18 @@ describe('the builder view', () => {
     }
   })
 
+  test('R98: a shut main button names the part it waits for, so the palette lights that part and not a sentence', () => {
+    const v = builderView({ ...build, park: { ...build.park, bunker: null } }, IDLE_UI.cursor, [])
+    expect(v.advance.label).toBe('Open the park')
+    expect(v.advance.lacks).toEqual({ tool: 'building', building: 'bunker' })
+    expect(v.palette.some((e) => e.tool.tool === 'building' && e.tool.building === 'bunker')).toBe(true)
+    expect(builderView(build, IDLE_UI.cursor, []).advance.lacks).toBeNull()
+    // The seed's demo waits for an animal: the button shows the first the palette offers, and that row is lit.
+    const seed = builderView(newGame(seedOf(1)) as SeedAct, IDLE_UI.cursor, [])
+    expect(seed.advance.lacks?.tool).toBe('pen')
+    expect(seed.palette.find((e) => e.shown && e.tool.tool === 'pen')?.tool).toEqual(seed.advance.lacks)
+  })
+
   test('r56: between operations days the builder runs the rebuild round', () => {
     const v = builderView(opsAct({ phase: { phase: 'betweenDays' } }), IDLE_UI.cursor, [])
     expect(v.round).toBe('betweenDays')

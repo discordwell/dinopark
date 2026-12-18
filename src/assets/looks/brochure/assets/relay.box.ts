@@ -1,4 +1,4 @@
-import { highVoltage, pilot } from '../power.ts'
+import { highVoltage, pilot, withHold } from '../power.ts'
 import { define, Cut, gold, ink, switchPose, paper, red, sea, tile, stripe } from '../kit.ts'
 
 export default define('relay.box', (press) => {
@@ -46,14 +46,14 @@ export default define('relay.box', (press) => {
   const root = m.finish()
   // One all-round fresnel lens. The dead relay shows red, the reset one
   // shows white and the knife switch seats in the upper detent.
-  return switchPose('dead', 'on', (on) => {
+  return withHold(switchPose('dead', 'on', (on) => {
     const a = new Cut(press)
     a.box(red, 0.25, on ? 1.4 : 1.09, 0.401, 0.47, 0.15, 0.096)
     for (let i = -2; i <= 2; i++) a.panel('#a5292c', 0.25 + i * 0.073, on ? 1.4 : 1.09, 0.45, 0.028, 0.104)
     a.surface = on ? tile.lit : tile.stop
     a.post(on ? paper : red, 0, 2.07, -0.075, 0.255, 0.26, 0.205)
     return a
-  }, { root, cast: false })
+  }, { root, cast: false }))
 }, clip => clip === 'on' ? [[0, 2.07, -.075, 1.25]] : [])
 
 // Recess the switchgear so even the throw of the handle fits the 90 cm case.
@@ -68,21 +68,23 @@ function breaker(m: Cut) {
   m.panel(black, .164, 1.27, .118, .701, 1)
   for (const x of [-.57, .57]) for (const y of [.75, 1.74]) {
     m.panel(black, x, y, .13, .073, .073)
-    m.panel(paper, x, y, .14, .057, .014)
   }
   // Porcelain terminals, visible travel and a single way to close the knife.
   for (const x of [-.072, .4]) {
-    m.box(paper, x, 1.28, .162, .127, .162, .11)
-    m.box(gold, x, 1.66, .158, .14, .182, .068)
+    m.panel(paper, x, 1.28, .202, .127, .162)
+    m.panel(gold, x, 1.66, .192, .14, .182)
   }
   for (const y of [1.3, 1.49]) for (const s of [-1, 1]) {
     m.at([.164 + s * .07, y, .129], 0, () => m.panel(paper, 0, 0, 0, .194, .055), 1, -s * .72)
   }
+  m.surface = tile.enamelRed
   for (const z of [.125, -.437]) {
     m.at([z > 0 ? -.412 : 0, 1.32, z], 0, () => {
       highVoltage(m)
     }, z > 0 ? 1 : [-2, 2, -1])
   }
+  for (const s of [-1, 1]) m.at([s*.684, 1.32, -.16], s*Math.PI/2, () => highVoltage(m))
+  m.surface = tile.leaflet
   // Horn and spreading sound under the lightning warning. No lettering.
   m.panel(black, -.55, .986, .142, .094, .102)
   m.quad(black, [-.53, .94, .142], [-.419, .871, .142], [-.419, 1.102, .142], [-.53, 1.031, .142])
@@ -95,20 +97,43 @@ function breaker(m: Cut) {
   // Two exposed leads disappear under the mast, out past the right shoe.
   for (const s of [-1, 1]) {
     m.beam(black, [s * .49, .63, 0], [s * .55, .35, .24], .109)
-    m.beam(gold, [s * .55, .38, .24], [s * .56, .3, .24], .123)
+    m.panel(gold, s*.55, .34, .31, .123, .082)
   }
   m.surface = tile.enamel
-  m.box(black, 0, 1.944, -.075, .56, .097, .42)
+  // A row of porcelain windows on every edge of the cover. On a close
+  // approach the crown and the old progress mark are above the camera.
+  m.box(black, 0, 1.773, -.14, 1.394, .12, .612)
+  const windows = m.vertexCount
+  for (let i = 0; i < 6; i++) for (let side = 0; side < 4; side++) {
+    const narrow = side % 2
+    m.at([0, 1.77, -.14], side * Math.PI/2, () =>
+      m.panel('#324a51', (i-2.5)*(narrow ? .094 : .213), 0, narrow ? .699 : .309,
+        narrow ? .064 : .17, .085))
+  }
   const root = m.finish(false)
-  return switchPose('dead', 'on', on => {
+  const asset = switchPose('dead', 'on', on => {
     const a = new Cut(m.press)
     a.surface = tile.leaflet
-    const y = on ? 1.68 : .91
+    const y = on ? 1.594 : .91
     for (const x of [-.072, .4]) a.beam(paper, [x, 1.27, .21], [x, y, .355], .081)
     a.surface = tile.enamelRed
     a.box(red, .164, y, .354, .84, .182, .185)
     for (const x of [-.193, -.14, .467, .52]) a.panel(ink, x, y, .448, .028, .181)
-    a.at([0, 2.078, -.075], 0, () => pilot(a, on))
+    a.at([0, 2.028, -.075], 0, () => pilot(a, on))
     return a
   }, { root, cast: false })
+  const paint = root.geometry.getAttribute('paint')
+  const travel = (root.children[0] as typeof root).geometry.getAttribute('position')
+  const rest = travel.array.slice()
+  const up = (root.children[1] as typeof root).geometry.getAttribute('position')
+  return withHold(asset, share => {
+    for (let i = windows; i < paint.count; i++) {
+      const filled = Math.floor((i-windows)/24) < Math.ceil(share*6)
+      paint.setXYZW(i, filled ? 1 : 50/255, filled ? .97 : 74/255, filled ? .81 : 81/255, filled ? tile.lit : tile.enamel)
+    }
+    // The two casts have identical topology. Seek from rest every time.
+    for (let i = 0; i < travel.array.length; i++)
+      travel.array[i] = rest[i]! + (up.array[i]! - rest[i]!) * share
+    travel.needsUpdate = paint.needsUpdate = true
+  })
 }

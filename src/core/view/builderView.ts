@@ -12,7 +12,7 @@ import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { Gate, GateReport, ValueChange, ValueGauge } from '../../contract/ratings.ts'
 import { shownValue, type ShownValue } from '../ratings/shown.ts'
-import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, GhostView, GroundOutline, MeadowView, PaletteEntry, WalkRun, PenPlan, RatingsPanel, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
+import type { BuilderCursor, BuilderTool, BuilderView, CommandCenterView, EntityView, ExhibitRecord, GhostView, GroundOutline, MeadowView, PaletteEntry, WalkRun, PenPlan, RatingsPanel, SeatReach, SoundCue, Vec3, WalkMarker } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { REACTION_LINES } from '../data/advisor.ts'
 import { FUNDING, MONEY } from '../data/economy.ts'
@@ -180,6 +180,11 @@ export function penPlans(park: ParkState, risk: RiskRecord, ahead: DaysAhead = W
     weekChance: week.get(pen.id)?.chance ?? 0,
     breakoutCostM: week.get(pen.id)?.breakoutCostM ?? 0,
   }))
+}
+
+/** Each pen's exhibit record, for the paper map and the breach to lay the same exhibit the builder does (brochure.md "Inside the fence"). */
+export function exhibitRecords(park: ParkState): ExhibitRecord[] {
+  return park.pens.map((pen) => ({ pen: pen.id, species: pen.species, x: cellX(pen.corner) * M, z: cellY(pen.corner) * M, span: penSide(pen) * M, feeding: feedingAt(park, pen) }))
 }
 
 /** R94: the opening days a park being built or rebuilt still has ahead of it. */
@@ -552,12 +557,23 @@ function convexHull(points: readonly { x: number; z: number }[]): GroundOutline 
 
 /** R39: the park's command centers, the one the player sits in first, and how far each would watch. */
 export function commandCenters(park: ParkState): CommandCenterView[] {
+  return commandCenterCorners(park).map((corner) => ({ ...centerAt(corner), corner, occupied: corner === park.bunker }))
+}
+
+/** A command center at `corner`: its middle and side, and how far it watches, in world metres. */
+function centerAt(corner: SiteCell): SeatReach['center'] {
   const footprint = PARTS[BUILDING_PART.bunker].footprint ?? { w: 1, h: 1 }
   const span = Math.max(footprint.w, footprint.h) * M
-  return commandCenterCorners(park).map((corner) => {
-    const at = centreOf(buildingCells('bunker', corner))
-    return { x: at.x, z: at.z, span, corner, occupied: corner === park.bunker, watchMetres: SEAT.watchCells * M + span / 2 }
-  })
+  const at = centreOf(buildingCells('bunker', corner))
+  return { x: at.x, z: at.z, span, watchMetres: SEAT.watchCells * M + span / 2 }
+}
+
+/** R39: what a command center placed or moved into by `command` would watch, for its reach on the plan; null for any other part. */
+function seatOf(park: ParkState, command: BuilderCommand): SeatReach | null {
+  const corner = command.kind === 'occupy' ? command.corner : command.kind === 'placeBuilding' && command.building === 'bunker' ? command.corner : null
+  if (corner === null) return null
+  const watched = watchedPens({ bunker: corner, pens: park.pens }, corner)
+  return { center: centerAt(corner), watched: watched.map((p) => ({ x: cellX(p.corner) * M, z: cellY(p.corner) * M, span: penSide(p) * M })) }
 }
 
 // ---------------------------------------------------------------- rounds, the palette and the ghost
@@ -875,7 +891,7 @@ function ghostOf(park: ParkState, risk: RiskRecord, round: BuildRound, cursor: B
   if (!at) return null
   const check = checkCommand(park, risk, at.command, round)
   const spur = at.command.kind === 'placeView' && round !== 'seed' ? (spurTo(park, at.command.cell)?.cells ?? []) : []
-  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round), risk: riskOf(park, risk, at.command, round), spur }
+  if (check.ok) return { cells: at.cells, ok: true, costM: check.costM, why: [], refusals: [], command: at.command, after: forecast(park, risk, at.command, round), value: valueOf(park, risk, at.command, round), risk: riskOf(park, risk, at.command, round), spur, seat: seatOf(park, at.command) }
   const short = check.refusals.find((r) => r.code === 'cannotAfford')
   return {
     cells: at.cells,
@@ -979,6 +995,25 @@ export function advanceWhy(park: ParkState, refusal: Refusal): string {
   }
 }
 
+/** R98: the part in the palette that answers a refusal of the main button, or null when none does (the walk lays itself). */
+function lacksFor(refusal: Refusal | undefined, palette: readonly PaletteEntry[]): BuilderTool | null {
+  if (!refusal) return null
+  // The demo waits for an animal: the first one the palette shows is the one it lights (the seed's palette is the demo's animals).
+  if (refusal.code === 'missing' && refusal.what === 'demoPen') return palette.find((e) => e.shown && e.tool.tool === 'pen')?.tool ?? null
+  if (refusal.code === 'regulation') return { tool: 'station' }
+  if (refusal.code !== 'missing') return null
+  switch (refusal.what) {
+    case 'bunker':
+    case 'strongpoint':
+      return { tool: 'building', building: refusal.what }
+    case 'demoMoment':
+    case 'view':
+      return { tool: 'view', kind: 'platform' }
+    default:
+      return null
+  }
+}
+
 function advanceOf(park: ParkState, risk: RiskRecord, round: BuildRound): { label: string; refusals: readonly Refusal[] } {
   if (round === 'betweenDays') return { label: 'Back to the console', refusals: [] }
   const command: BuilderCommand = round === 'seed' ? { kind: 'presentDemo' } : { kind: 'openPark' }
@@ -1007,6 +1042,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
   const demo = round === 'seed' ? demoOf(park, risk) : null
   const checked = advanceOf(park, risk, round)
   const advance = checked
+  const shownPalette = palette(park, round).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') }))
   return {
     act: state.act,
     round,
@@ -1016,11 +1052,11 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     pens: penPlans(park, risk, daysAheadOf(state)),
     opening: openingGround(park),
     meadow: meadowOf(park),
-    plaza: [...buildingCells('visitorCenter', park.visitorCenter), ...buildingCells('lab', park.lab)],
+    plaza: buildingCells('lab', park.lab),
     commandCenters: commandCenters(park),
     staff: allStationStaff(park),
     cashM: cashOf(park),
-    palette: palette(park, round).map((e) => ({ ...e, shown: introduced(e, park, round === 'seed') })),
+    palette: shownPalette,
     ghost: ghostOf(park, risk, round, cursor),
     route: park.walk,
     walkState: walkStateOf(park),
@@ -1031,7 +1067,7 @@ export function builderView(state: SeedAct | BuildAct | OperationsAct, cursor: B
     ratings,
     gauge: gaugeOf(ratings.gate, round === 'seed' ? null : shownValue(park, risk)),
     demo,
-    advance: { label: advance.label, refusals: advance.refusals.map((r) => advanceWhy(park, r)) },
+    advance: { label: advance.label, refusals: advance.refusals.map((r) => advanceWhy(park, r)), lacks: lacksFor(advance.refusals[0], shownPalette) },
     advice: builderAdvice(state, advance.refusals, demo),
     hoverName: cursor.tool.tool === 'inspect' && cursor.hover !== null ? nameAt(park, cursor.hover) : null,
     pensOnWalk: pensOnWalk(park),

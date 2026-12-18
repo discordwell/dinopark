@@ -1,13 +1,14 @@
 import { eventPower } from '../fixtures.ts'
-import { define, Cut, cream, gold, ink, instance, paper, red, sea, tile, type V, footprint, warning } from '../kit.ts'
+import { define, Cut, cream, gold, ink, instance, paper, red, sea, tile, type V, footprint, warning, numberPlate } from '../kit.ts'
 
 export default define('fence.broken', (press, variant) => {
-  const loose = press.night && variant === 1
+  // Loose pens also place the unvaried bay. No hanging placard on
+  // either night cut, and no upright crown on the collapsed pier.
+  const loose = press.night
   const m = new Cut(press)
   // A single full-height alarm still works. Its world light in game/scene/brief
   // is fixed to this point. Keep the middle clear even when the bay stands alone.
   for (const x of [-3.62, 3.62]) m.box(sea, x, 0.38, -0.43, 0.76, 0.76, 1.26)
-  if (m.night) m.surface = tile.fence
   if (loose) m.surface = tile.leaflet
   m.beam(cream, [3.62, 0.54, -0.43], [3.72, 4.28, -0.25], 0.42)
   m.surface = tile.enamel
@@ -16,27 +17,31 @@ export default define('fence.broken', (press, variant) => {
   m.post(red, 3.72, 4.51, -0.25, 0.27, 0.42, 0.2, 6)
   m.surface = tile.enamel
   if (loose) m.surface = tile.leaflet
-  m.box(paper, -3.62, 1, -0.46, 0.45, 1.25, 0.45)
-  m.beam(paper, [-3.62, 1.53, -0.46], [-2.6, 2.31, 1.45], 0.42)
-  m.box(loose ? ink : red, -2.6, 2.31, 1.45, 0.54, 0.34, 0.54)
+  m.box(paper, -3.62, loose ? .74 : 1, -.46, .45, loose ? .82 : 1.25, .45)
+  const numbered = loose && variant >= 100
+  const [hinge, tip] = numbered ? [1.76, .65] : loose ? [1.03, .38] : [1.53, 2.31]
+  m.beam(paper, [-3.62, hinge, -.46], [-2.6, tip, 1.45], .42)
+  if (!loose) m.box(red, -2.6, 2.31, 1.45, .54, .34, .54)
 
-  // Fold the rails in two planes. The bright shear faces and surviving
-  // pennants point down the exit path, always towards local +Z.
+  // Fold the rails out toward the walk on local +Z. The breaks
+  // on the short side fall to the turf around the bent steel.
+  const drops = loose ? [[.48, .95, 1.21], [.91, 1.78, 2.62]] : [[.66, .94, -.49], [.84, .56, 1.74]]
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
       const h = loose && s > 0 ? 1.14 + i * 1.21 : s > 0 ? 1 + i * 1.4 : 0.81 + 0.39 * i
-      const drop = loose && s > 0 ? [.91, 1.78, 2.62][i]! : s > 0 ? [0.84, 0.56, 1.74][i]! : [0.66, 0.94, -0.49][i]!
+      const drop = drops[s > 0 ? 1 : 0]![i]!
       const x = s * (1.17 + 0.37 * ((i + s + 1) % 3))
       const a: V = [s * 3.62, h, -0.32]
       const b: V = [s * 2.77, h - drop * 0.21, -0.05]
       const c: V = [x, h - drop, 1.18 + i * 0.27]
-      if (loose) m.surface = tile.leaflet
-      const color = loose ? sea : i === 2 ? gold : m.night ? '#759393' : sea
+      const color = i === 2 ? gold : sea
       for (const [p, q] of [[a, b], [b, c]] as const) {
         const up = ([x, y, z]: V): V => [x, y + 0.18, z]
         const back = ([x, y, z]: V): V => [x, y + 0.18, z - 0.17]
+        if (loose) m.surface = tile.enamelRed
         m.quad(color, p, q, up(q), up(p))
         m.quad(paper, up(p), up(q), back(q), back(p))
+        if (loose) m.surface = tile.enamel
         m.quad(ink, p, q, back(q), back(p))
       }
       // Bare fractures return the torch more strongly than painted steel.
@@ -55,7 +60,14 @@ export default define('fence.broken', (press, variant) => {
       m.panel(ink, 3.68, y, -.016, .55, .3)
       m.panel(cream, 3.71, y, 0, .162, .128)
     }
-    m.at([3.69, 1.74, .013], 0, () => m.label(warning, 0, 0, 0, .59, .8, true))
+
+    // Lay the number against the wreckage away from the alarm.
+    // The number falls with this piece instead of dangling on a wire.
+    if (numbered) m.at([-2.21, 2.1, .47], .07, () => {
+      m.box(ink, 0, 0, 0, 2, 1.62, .11)
+      for (const s of [-1, 1]) m.at([0,0,s*.063], s < 0 ? Math.PI : 0, () =>
+        numberPlate(m, variant, 1.85, 1.5))
+    }, 1, .24, -.29)
     // A pair of cut wire ends curled down onto the turf.
     for (const x of [-1.1, 1.31]) {
       m.quad(paper, [x, .45, 1.37], [x + .06, .45, 1.37], [x + .26, .2, 1.61], [x + .19, .2, 1.61])
@@ -72,12 +84,18 @@ export default define('fence.broken', (press, variant) => {
     m.tri(red, [-2.62, 2.18, 1.45], [-2.32, 1.36, 1.34], [-1.72, 1.48, 1.64])
     m.tri(gold, [-2.32, 1.36, 1.34], [-2, 0.51, 1.21], [-1.48, 0.83, 1.59])
   }
-  m.beam(sea, [-1.84, 0.32, 0.35], [1.43, 0.16, 0.82], 0.21)
-  m.beam(gold, [-2, 0.22, 1.16], [1, 0.13, 1.72], 0.17)
+  if (!loose) {
+    m.beam(sea, [-1.84, 0.32, 0.35], [1.43, 0.16, 0.82], 0.21)
+    m.beam(gold, [-2, 0.22, 1.16], [1, 0.13, 1.72], 0.17)
+  } else {
+    // The sheared bottom rail lies flat below both boots.
+    m.quad(sea, [-1.84,.03,.35], [1.43,.03,.82], [1.43,.03,1], [-1.84,.03,.53])
+  }
   if (m.night) m.surface = tile.leaflet
   for (let i = 0; i < 4; i++) {
     const x = i * 0.78 - 1.65, z = i * 0.13 + 0.36
-    m.quad(paper, [x, 0.29, z], [x + 0.15, 0.29, z], [x - 0.02, 0.17, z + 0.86], [x - 0.19, 0.17, z + 0.86])
+    const h = loose ? .04 : .29, end = loose ? .035 : .17
+    m.quad(paper, [x, h, z], [x + .15, h, z], [x - .02, end, z + .86], [x - .19, end, z + .86])
   }
   // The track goes out, across the displaced panel and onto the walk.
   m.at([0.3, 0.036, -0.31], Math.PI - 0.18, () => {
