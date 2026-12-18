@@ -807,4 +807,36 @@ describe('dark stations', () => {
     const v = breachView(withBreach({}), [])
     expect(keyed(v, 'building:strongpoint')?.variant).toBe(strongpointDoor(doorRelaysOf(act.level).map((id) => act.breach.relaysOn[id] ?? false)))
   })
+
+  // Round fourteen (stranger J, compact 15:45: "ten rounds at three raptors walking at me and hit none; the muzzle flash
+  // showed well to the right of the small centre dot, and nothing marked a hit or a miss"). The tracer ran from under
+  // the eye at 1.4 m, a short upright stroke under the dot on the print, and a miss left no mark.
+  test('a shot is drawn from the muzzle to where the dot is, and a round that ends on a wall or the ground strikes a spark', () => {
+    const p = act.breach.player
+    const range = AMMO.rangeCells * level.cellWorldMetres
+    const dir = forward(p.yaw)
+    const shot = (metres: number, hit: ActorId | null) => ({ kind: 'shot', from: p.at, to: { x: p.at.x + dir.x * metres, z: p.at.z + dir.z * metres }, hit }) as const
+    const fx = (v: ReturnType<typeof breachView>, part: string) => v.entities.find((e) => e.key.startsWith('fx:') && e.key.endsWith(`:${part}`))
+    // Level: the tracer's far end is on the line of sight at the round's distance, the centre of the frame.
+    const level0 = breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, null)])
+    const tracer = fx(level0, 'tracer')!
+    const muzzle = fx(level0, 'muzzle')!
+    const far = { x: 2 * tracer.at.x - muzzle.at.x, z: 2 * tracer.at.z - muzzle.at.z }
+    expect(Math.hypot(far.x - (p.at.x + dir.x * 20), far.z - (p.at.z + dir.z * 20))).toBeLessThan(1e-6)
+    expect(tracer.at.y).toBeCloseTo(PLAYER.eyeHeight, 6)
+    // A wall at 20 m: a spark where it struck; a hit: none (the animal's own mark); out to the range in the open: none.
+    expect(fx(level0, 'spark')?.at).toMatchObject({ x: expect.closeTo(far.x, 6), z: expect.closeTo(far.z, 6) })
+    expect(fx(breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(20, actorId(1))]), 'spark')).toBeUndefined()
+    expect(fx(breachView(withBreach({ player: { ...p, pitch: 0 } }), [shot(range, null)]), 'spark')).toBeUndefined()
+    // Looking down at 10 degrees, the line of sight meets the ground first: the round is drawn landing there.
+    const down = breachView(withBreach({ player: { ...p, pitch: -0.1745 } }), [shot(range, null)])
+    const hitsGround = (PLAYER.eyeHeight - 0.05) / Math.tan(0.1745)
+    const spark = fx(down, 'spark')!
+    expect(Math.hypot(spark.at.x - p.at.x, spark.at.z - p.at.z)).toBeCloseTo(hitsGround, 4)
+    expect(spark.at.y).toBeCloseTo(0.05, 6)
+    // The flash stays at the muzzle, under the line of sight, when you look down (it stood level ahead, over the rifle).
+    const flash = fx(down, 'muzzle')!
+    const ahead = (flash.at.x - p.at.x) * dir.x + (flash.at.z - p.at.z) * dir.z
+    expect(Math.atan2(flash.at.y - PLAYER.eyeHeight, ahead)).toBeLessThan(-0.1745)
+  })
 })

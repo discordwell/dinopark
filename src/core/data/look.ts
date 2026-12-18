@@ -303,7 +303,17 @@ export const DEATH_BEAT = { turnSeconds: 0.3, reachMetres: 12, aimHeight: 0.5, f
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
  */
-export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign' } as const
+export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left. The night begins again' } as const
+
+/**
+ * Look, round fourteen (stranger J, twice: "back at the bunker door, every relay red, with no word on screen"; the line
+ * stood through the red beat alone, WAKE.redSeconds, two frames at J's four a second). A waking's line (WAKE_LINES:
+ * at the station, at the door, or `again` for R129 (2)'s night begun again) stands from the red beat until the player
+ * has moved for `movedSeconds` or `seconds` have passed, whichever is later; through it a plain waking keeps the row
+ * of faces up with the man just lost crossed and named (hud.ts). Moving is the eye's ground position changing by more
+ * than `stillMetres` from one frame to the next. The tunnel's catch keeps R119's red beat alone.
+ */
+export const WAKE_READ = { seconds: 4, movedSeconds: 2, stillMetres: 0.001 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {
@@ -906,3 +916,15 @@ export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetre
  * to a relay or the doorway ends `inset` metres inside the hand's reach, so the walk stops where the prompt shows.
  */
 export const WAY = { offWalkCost: 2.5, lookaheadMetres: 60, nearestMetres: 4, stationReach: 5, inset: 0.5 } as const
+
+/**
+ * Look, round fourteen (stranger J: "I fired ten rounds at three raptors walking at me and hit none ... the muzzle flash
+ * showed well to the right of the small centre dot, and nothing marked a hit or a miss"). A shot is drawn going where
+ * the dot is (firstPersonView.ts shotLine): the tracer runs from the muzzle to the point of the line of sight at the
+ * round's distance (the rules' ray, which reads the yaw alone), or to where that line meets the ground at
+ * `groundMetres` up when you look down; a round that ends on a wall or the ground, hitting nothing, strikes a spark
+ * there at `sparkScale` (fx.spark is a metre high, lit by its own light). A hit's mark is the animal's, drawn by the
+ * actors lane (HIT_READ). The muzzle flash is drawn at `flashScale` of the asset: at full size its star stood as wide as a
+ * raptor at 15 m beside the dot and hid the tracer's first metres (tools/actors/shot-frames.ts --shots at 4 fps).
+ */
+export const SHOT_READ = { groundMetres: 0.05, sparkScale: 0.6, flashScale: 0.55 } as const

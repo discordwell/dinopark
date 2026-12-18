@@ -15,7 +15,7 @@ import { gateInside, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WAKE_TURN, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -1154,6 +1154,25 @@ function heldEntities(walked: number, sprinting: boolean, holdingSeconds: number
 }
 
 /** The breach's frame, with the opening scene drawn into it while it plays (src/core/view/opening.ts). */
+/**
+ * Look, round fourteen (SHOT_READ): where a shot is drawn to go. The rules' round flies level along your yaw to `shot.to`
+ * (an animal, a wall, or the rifle's `range`); the drawing ends it on your line of sight at that distance, so it goes
+ * where the dot is, or sooner where that line meets the ground. `struck`: the round hit nothing and ended on a wall
+ * or the ground, where a spark shows it landed; a round that flies out to its range in the open strikes nothing seen.
+ */
+export function shotLine(eye: Vec3, pitch: number, shot: { readonly from: Vec2; readonly to: Vec2; readonly hit: unknown }, range: number): { end: Vec3; struck: boolean } {
+  const dx = shot.to.x - shot.from.x
+  const dz = shot.to.z - shot.from.z
+  const along = Math.hypot(dx, dz)
+  if (along === 0) return { end: eye, struck: false }
+  const slope = Math.tan(pitch)
+  const ground = slope < 0 ? (eye.y - SHOT_READ.groundMetres) / -slope : Infinity
+  const reach = Math.min(along, ground)
+  const end = { x: eye.x + (dx / along) * reach, y: Math.max(SHOT_READ.groundMetres, eye.y + slope * reach), z: eye.z + (dz / along) * reach }
+  const wall = along < range - 1e-6
+  return { end, struck: shot.hit === null && (ground < along || wall) }
+}
+
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
   return openingFrame(act, parkFrame(act, events))
@@ -1305,18 +1324,25 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   happened.forEach((e, i) => {
     const key = `fx:${b.tick}:${i}`
     if (e.kind === 'shot') {
-      const muzzle = ahead(LOOK.muzzleAhead, eye.y - LOOK.muzzleBelow)
-      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', v3(muzzle.x - look.z * LOOK.muzzleRight, muzzle.y, muzzle.z + look.x * LOOK.muzzleRight), { facing: facingOfYaw(b.player.yaw), clip: 'fire' }))
-      const dx = e.to.x - e.from.x
-      const dz = e.to.z - e.from.z
+      // The muzzle as the fire pose holds it, turned with the eye's pitch (round fourteen: it stood level ahead, so a
+      // shot looking down at a compy flashed above the rifle).
+      const cos = Math.cos(b.player.pitch)
+      const sin = Math.sin(b.player.pitch)
+      const out = LOOK.muzzleAhead * cos + LOOK.muzzleBelow * sin
+      const at = v3(eye.x + look.x * out - look.z * LOOK.muzzleRight, eye.y + LOOK.muzzleAhead * sin - LOOK.muzzleBelow * cos, eye.z + look.z * out + look.x * LOOK.muzzleRight)
+      entities.push(entity(`${key}:muzzle`, 'fx.muzzle', at, { facing: facingOfYaw(b.player.yaw), clip: 'fire', scale: SHOT_READ.flashScale }))
+      const line = shotLine(eye, b.player.pitch, e, AMMO.rangeCells * level.cellWorldMetres)
+      const dx = line.end.x - at.x
+      const dz = line.end.z - at.z
       const along = Math.hypot(dx, dz)
       if (along > 0) {
-        entities.push(entity(`${key}:tracer`, 'fx.tracer', v3((e.from.x + e.to.x) / 2, LOOK.shotHeight, (e.from.z + e.to.z) / 2), {
+        entities.push(entity(`${key}:tracer`, 'fx.tracer', v3((at.x + line.end.x) / 2, line.end.y, (at.z + line.end.z) / 2), {
           facing: facingToward({ x: dx, z: dz }),
           clip: 'fire',
           scale: along / assetSpec('fx.tracer').size[2],
         }))
       }
+      if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', on(e.to, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'hit') {
       entities.push(entity(`${key}:blood`, 'fx.blood', ahead(LOOK.memberAhead, LOOK.shotHeight), { clip: 'attack' }))
