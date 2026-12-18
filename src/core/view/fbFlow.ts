@@ -5,13 +5,14 @@
  * the list of what the player did, so a save is that list and a reload replays it.
  */
 import { FB_VIEW } from '../data/fbLook.ts'
-import { ROUNDS } from '../data/frontBack.ts'
+import { ICE_AGE, ROUNDS } from '../data/frontBack.ts'
+import { nightAhead } from '../frontback/iceAge.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { runDay, sirensOf, type Answer, type Siren } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
 import { sirenTimes } from './fbView.ts'
-import { DAY_END, STAR_EARNED } from './fbWords.ts'
+import { DAY_END, DAY_LATE, MET_LATE_LINE, STAR_EARNED } from './fbWords.ts'
 
 /** One thing the player did, in the order they did it: the run. */
 export type Step =
@@ -26,8 +27,12 @@ export interface FbRun {
   readonly steps: readonly Step[]
 }
 
-/** For this build the cut comes after Series A's verdict (round twelve's brief, step 3; R118 (3) moves it out later). */
-export const CUT_AFTER_ROUND = 1
+/**
+ * The round whose verdict, put away, is the cut when no click has made it first: the IPO, decided at its
+ * bell (round thirteen, step 6; Series B at step 3, the licence at 4, the headline at 5). Inside the IPO
+ * the Ice Age project's Nth part staked, or a part lifted on the last day, is the cut at that click (04 8).
+ */
+export const CUT_AFTER_ROUND = ICE_AGE.round
 
 /**
  * A day that decided something: the round met or missed, or a bridge (more days: a card like a verdict,
@@ -35,10 +40,15 @@ export const CUT_AFTER_ROUND = 1
  * the day left it in its own round, drawn until the card is put away, so the next party's strip, money
  * and lanes never come before this party's verdict (stranger G: "the next party's strip already up").
  */
+export type Stamp = 'met' | 'missed' | 'bridge' | 'late'
+
 export type Verdict = {
   readonly kind: 'verdict'
   readonly round: number
-  readonly stamp: 'met' | 'missed' | 'bridge'
+  /** 'late': short by under NEAR_MISS.share on the deadline, the round runs one day more (R127 (1)). */
+  readonly stamp: Stamp
+  /** A round met on its day late, for NEAR_MISS's fee: the MET card says so. */
+  readonly late: boolean
   readonly counted: number
   readonly demand: number
   /** The day the round is due by now: the bridge's new date. */
@@ -82,6 +92,8 @@ export function flowAct(f: Flow, action: Action): Flow | null {
   const before = new Map(reading(f.park).pens.map((r) => [r.pen.id, r.stars]))
   // A star earned by a pen already standing is said in a word or two, once.
   const earned = reading(out.park).pens.find((r) => before.has(r.pen.id) && r.stars > before.get(r.pen.id)!)
+  // 04 8.3, 8.4: the click that brings the attack is the cut, there and then.
+  if (nightAhead(out.park)) return recorded(f, { kind: 'act', action }, { park: out.park, beat: { kind: 'end' }, said: null })
   return recorded(f, { kind: 'act', action }, { park: out.park, said: earned && earned.stars > 0 ? { text: STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name), seconds: FB_VIEW.reactSeconds } : null })
 }
 
@@ -89,7 +101,7 @@ export function flowAct(f: Flow, action: Action): Flow | null {
 export function flowRead(f: Flow): Flow {
   const b = f.beat
   if (b.kind === 'letter') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
-  if (b.kind === 'verdict') return recorded(f, { kind: 'read' }, { beat: b.stamp === 'bridge' ? { kind: 'build' } : b.round >= CUT_AFTER_ROUND ? { kind: 'end' } : { kind: 'letter' } })
+  if (b.kind === 'verdict') return recorded(f, { kind: 'read' }, { beat: b.stamp === 'bridge' || b.stamp === 'late' ? { kind: 'build' } : b.round >= CUT_AFTER_ROUND ? { kind: 'end' } : { kind: 'letter' } })
   return f
 }
 
@@ -125,14 +137,16 @@ function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; 
   // The day's own park: its takings in, its bills paid, the day moved on; the next round's grant and lanes wait for its letter.
   const billsM = r.breakouts.reduce((n, b) => n + b.billM, 0)
   const shown: FbPark = ran.park.round === f.park.round ? ran.park : { ...f.park, day: r.day, cashM: f.park.cashM + r.takingsM - r.upkeepM - billsM, breakouts: ran.park.breakouts }
-  const next: Verdict | { kind: 'build' } = r.verdict === 'running'
+  // A near miss is a card of its own, as a bridge is (R127 (1)): the round runs one day more.
+  const stamp: Stamp | null = r.verdict === 'running' ? (r.late ? 'late' : null) : r.verdict
+  const next: Verdict | { kind: 'build' } = stamp === null
     ? { kind: 'build' }
-    : { kind: 'verdict', round: f.park.round, stamp: r.verdict === 'met' ? 'met' : r.verdict === 'missed' ? 'missed' : 'bridge', counted: r.counted, demand, byDay: r.verdict === 'bridge' ? ran.park.deadline : f.park.deadline, shown }
+    : { kind: 'verdict', round: f.park.round, stamp, late: stamp === 'met' && f.park.late, counted: r.counted, demand, byDay: stamp === 'bridge' || stamp === 'late' ? ran.park.deadline : f.park.deadline, shown: stamp === 'late' ? ran.park : shown }
   return {
     park: ran.park,
     next,
     step: { kind: 'day', answers: sirens.map((s, i) => [s.pen, chosen[i]!.team, chosen[i]!.rounds] as const) },
-    line: DAY_END[r.verdict](r, demand),
+    line: r.late ? DAY_LATE(r, demand) : r.verdict === 'met' && f.park.late ? MET_LATE_LINE(r, demand) : DAY_END[r.verdict](r, demand),
     shown,
   }
 }
@@ -161,7 +175,7 @@ export function flowReplay(run: FbRun): Flow {
   for (const step of run.steps) {
     if (step.kind === 'act') {
       const out = act(f.park, step.action)
-      f = { ...f, park: out.ok ? out.park : f.park, steps: [...f.steps, step] }
+      f = { ...f, park: out.ok ? out.park : f.park, steps: [...f.steps, step], ...(out.ok && nightAhead(out.park) ? { beat: { kind: 'end' } as const } : {}) }
     } else if (step.kind === 'read') f = flowRead(f)
     else {
       const answers = new Map(sirensOf(f.park).flatMap((s) => {

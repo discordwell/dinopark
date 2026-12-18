@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { LACKS, NEED_KINDS, REFUSAL_CODES } from '../frontback/view.ts'
-import { LACK_FIRST, LACK_LABEL, LETTER, NEED_LINE, REFUSAL_TICKET } from './fbWords.ts'
+import { KIND, newFbPark } from '../frontback/park.ts'
+import { DAY_END, LACK_FIRST, LACK_LABEL, LETTER, NEED_LINE, REFUSAL_TICKET, TAKEN_BY, ticketOf } from './fbWords.ts'
 
 describe('the words table (R118 (1))', () => {
   it('has a ticket for every refusal, a line for every need, a label for every lack, a letter for every party', () => {
@@ -18,5 +19,28 @@ describe('the words table (R118 (1))', () => {
       expect(text.length, code).toBeLessThanOrEqual(16)
     }
   })
-})
 
+  it('says whose a taken cell is, never a bare TAKEN on what is drawn as open grass', () => {
+    const park = newFbPark(1)
+    const pen = park.kind.indexOf(KIND.free)
+    park.kind[pen] = KIND.pen
+    expect(ticketOf({ code: 'occupied', cell: pen }, park)).toBe('PEN HERE')
+    for (const k of Object.values(KIND).filter((k) => k !== KIND.free)) {
+      expect(TAKEN_BY[k], `kind ${k}`).not.toBe('TAKEN')
+      expect(TAKEN_BY[k].length).toBeLessThanOrEqual(16)
+    }
+  })
+
+  it("says why a day's guests counted for nothing while the Act is breached", () => {
+    const day = { day: 6, guests: 1232, counted: 0, takingsM: 1, upkeepM: 1, breakouts: [], verdict: 'running', late: false } as const
+    expect(DAY_END.running(day, 1100)).toContain('1232 guests came')
+    expect(DAY_END.running(day, 1100)).toContain('the Act')
+    expect(DAY_END.running({ ...day, counted: 1232 }, 1100)).toBe('Day 6: 1232 guests of 1100.')
+  })
+
+  it("names the scene an animal would make when the advisor's need carries one", () => {
+    const need = { kind: 'animal', species: 'velociraptor', scene: { tag: 'hunter', have: 2, need: 3 } } as const
+    expect(NEED_LINE.animal(need, () => '')).toContain('scene of hunters')
+    expect(NEED_LINE.animal({ kind: 'animal', species: 'velociraptor' }, () => '')).toContain('pull them in')
+  })
+})

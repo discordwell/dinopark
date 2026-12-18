@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { advice } from '../frontback/players.ts'
+import { advice, stakeClick } from '../frontback/players.ts'
 import { sirensOf } from '../frontback/day.ts'
 import { CUT_AFTER_ROUND, flowAct, flowAnswer, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, type Flow } from './fbFlow.ts'
 import { fbFrame, FB_IDLE } from './fbView.ts'
-import { ROUNDS } from '../data/frontBack.ts'
+import { BRIDGE, ICE_AGE, ROUNDS } from '../data/frontBack.ts'
+import { nightAhead } from '../frontback/iceAge.ts'
+import { maxXOf } from '../frontback/park.ts'
+import { playFollower } from '../testing/fbPlay.ts'
 
 /** Builds as the follower would until the advisor says the park is ready, then stops. */
 function buildToOpen(f: Flow): Flow {
@@ -25,10 +28,10 @@ function dayOut(f: Flow): Flow {
 }
 
 describe('the builder flow', () => {
-  it('goes letter, build, day, line, verdict, and the next letter; Series A ends in the cut', () => {
+  it('goes letter, build, day, line, verdict, and the next letter; the cut round\'s verdict ends it', () => {
     let f = flowRead(flowStart(16))
     const seen: string[] = []
-    for (let day = 0; day < 12 && f.beat.kind !== 'end'; day++) {
+    for (let day = 0; day < 40 && f.beat.kind !== 'end'; day++) {
       f = dayOut(buildToOpen(f))
       seen.push(f.beat.kind)
       while (f.beat.kind === 'closing') f = flowTick(f, 0.5)
@@ -118,6 +121,39 @@ describe('the builder flow', () => {
     const after = flowRead(f)
     expect(after.beat.kind).toBe('build')
     expect(flowReplay({ seed: after.seed, steps: after.steps }).beat).toEqual(after.beat)
+  })
+
+  // R127 (1), core's ask: a deadline short by under a tenth is a card of its own, and the next day's MET says "a day late".
+  it('gives a near miss its own card, A DAY LATE, with the bridge\'s columns open; the next day is met a day late', () => {
+    const late = [16, 1, 2, 3, 4, 5, 6, 7, 8].map((seed) => playFollower(seed, (f) => f.beat.kind === 'verdict' && f.beat.stamp === 'late')).find((f) => f.beat.kind === 'verdict')
+    expect(late).toBeDefined()
+    const f = late!
+    if (f.beat.kind !== 'verdict') return
+    expect(f.park.late).toBe(true)
+    expect(f.beat.byDay).toBe(f.park.deadline)
+    expect(maxXOf(f.park)).toBe(ROUNDS[f.park.round]!.maxX + BRIDGE.columns)
+    const round = f.park.round
+    const next = playFollower(f.seed, (g) => g.beat.kind === 'verdict' && g.steps.length > f.steps.length, f)
+    expect(next.beat.kind).toBe('verdict')
+    if (next.beat.kind !== 'verdict') return
+    expect(next.beat.round).toBe(round)
+    if (next.beat.stamp === 'met') expect(next.beat.late).toBe(true)
+    else expect(next.beat.stamp).toBe('bridge')
+  })
+
+  // 04 8.3: the Ice Age project's Nth part staked is the cut at that click, with no verdict between.
+  it('ends at the click that stakes the part the animals were waiting for', () => {
+    let f = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
+    expect(f.park.project).toBe(true)
+    for (let i = 0; i < ICE_AGE.parts.length && f.beat.kind === 'build'; i++) {
+      const click = stakeClick(f.park)
+      expect(click, `part ${i}: cash ${f.park.cashM}`).not.toBeNull()
+      f = flowAct(f, click!)!
+    }
+    expect(f.beat.kind).toBe('end')
+    expect(nightAhead(f.park)).toBe(true)
+    expect(f.park.plots.length).toBe(f.park.attack!.parts)
+    expect(flowReplay({ seed: f.seed, steps: f.steps }).beat.kind).toBe('end')
   })
 
   it('a reload replays the run to the same park and beat', () => {

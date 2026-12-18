@@ -3,18 +3,23 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ROUNDS, type PartyId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
-import type { Preview } from '../frontback/hand.ts'
+import { preview as previewOf, type Preview } from '../frontback/hand.ts'
+import { nextPart } from '../frontback/iceAge.ts'
 import { H, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { gateSigns, hand, handMoving, palette, partId, placing, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
+import { gateSigns, hand, handMoving, iceAge, palette, partId, placing, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { LETTER, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
-export type Held = { readonly kind: 'part'; readonly part: Part } | { readonly kind: 'moving'; readonly id: number }
+export type Held =
+  | { readonly kind: 'part'; readonly part: Part }
+  | { readonly kind: 'moving'; readonly id: number }
+  /** The Ice Age project's next part, to stake (04 8.3). */
+  | { readonly kind: 'stake' }
 
 export interface FbUi {
   readonly held: Held | null
@@ -63,6 +68,30 @@ export interface FbFrame {
   readonly suggested: readonly number[]
   /** The last open column of the site: the round's parcel (04 5); the ground beyond waits for a later round. */
   readonly parcelMaxX: number
+  /** The Ice Age project's tile while a part is left to stake (04 8: never how many; nothing counts down). */
+  readonly stake: StakeTile | null
+}
+
+export interface StakeTile {
+  readonly side: number
+  readonly priceM: number
+  readonly affordable: boolean
+  /** Nothing is staked yet: the project has just opened, and its letter's sentence is the advisor's. */
+  readonly first: boolean
+}
+
+/** The click a held thing makes at `corner`. */
+export function heldAction(held: Held, corner: number, turn: Turn): Action {
+  if (held.kind === 'part') return placing(held.part, corner, turn)
+  if (held.kind === 'moving') return { type: 'move', id: held.id, corner, turn }
+  return { type: 'stake', corner }
+}
+
+/** The project's tile, from the core's own view of it. */
+export function stakeTile(park: FbPark): StakeTile | null {
+  const p = iceAge(park)
+  if (!p.open || p.next === null || p.nightAhead) return null
+  return { side: p.next, priceM: ICE_AGE.stakeM, affordable: ICE_AGE.stakeM <= park.cashM + 1e-9, first: p.staked === 0 }
 }
 
 /**
@@ -71,18 +100,31 @@ export interface FbFrame {
  */
 export function shownPalette(park: FbPark, need: Need): PaletteTile[] {
   const named = need.kind === 'animal' || need.kind === 'save' || need.kind === 'no-room' ? need.species : null
-  const yardHint = need.kind === 'bowl'
+  // The building the need asks for: a yard for a hungry pen, the part a section of the Act wants.
+  const wanted = need.kind === 'bowl' ? 'yard' : need.kind === 'section' ? SECTION_PART[need.section] : null
   return palette(park)
-    .filter((e) => e.ready && (e.part.type === 'pen' ? e.part.fence === 'wire' : e.part.kind === 'yard'))
+    .filter((e) => e.ready && (e.part.type === 'pen' ? e.part.fence === fenceShown(park, e.part.species) : SHOWN_BUILDINGS.includes(e.part.kind)))
     .map((e) => ({
       id: e.id,
       part: e.part,
       name: e.part.type === 'pen' ? animalName(e.part.species) : PART_NAME[e.part.kind],
       priceM: e.priceM,
       affordable: e.priceM <= park.cashM + 1e-9,
-      hinted: e.part.type === 'pen' ? e.part.species === named && need.kind === 'animal' : yardHint,
+      hinted: e.part.type === 'pen' ? e.part.species === named && need.kind === 'animal' : e.part.kind === wanted,
     }))
 }
+
+/**
+ * The one fence the palette offers each animal: wire, and for a large predator once s.9 is in force the
+ * cheaper of the two it allows, electric (04 6: "half the price, and no moat hiding the animal").
+ */
+export const fenceShown = (park: FbPark, s: SpeciesId): 'wire' | 'electric' => (FB_SPECIES[s].large && park.round >= SECTIONS.s9.round ? 'electric' : 'wire')
+
+/** The buildings the palette offers once their round opens: keeper yards (Series A), then the Act's (the licence). */
+const SHOWN_BUILDINGS: readonly string[] = ['yard', 'station', 'control', 'shelter']
+
+/** The part each section of the Act asks for, so the palette lights it while the advisor reads the section. */
+export const SECTION_PART: Readonly<Record<SectionId, 'control' | 'station' | 'shelter' | null>> = { s4: 'control', s7: 'station', s9: null, s11: null, s14: 'shelter' }
 
 /** The moments the owner's three advisor lines are about (R118 (5)); the words stay in src/core/data/advisor.ts. */
 export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'
@@ -102,6 +144,7 @@ export function ownerMoment(park: FbPark): OwnerMoment | null {
 /** The square a held part covers, centred on the pointer's cell. */
 export function sideOfHeld(park: FbPark, held: Held): number {
   if (held.kind === 'part') return held.part.type === 'pen' ? sideOf(held.part.species) : 2
+  if (held.kind === 'stake') return nextPart(park) ?? ICE_AGE.parts[0]!
   const pen = penById(park, held.id)
   return pen ? sideOf(pen.species) : 2
 }
@@ -123,8 +166,7 @@ export function fitsOf(park: FbPark, held: Held, turn: Turn): readonly number[] 
   const cells = new Set<number>()
   for (let corner = 0; corner < W * H; corner++) {
     if (xOf(corner) > W - side || yOf(corner) > H - side) continue
-    const action: Action = held.kind === 'part' ? placing(held.part, corner, turn) : { type: 'move', id: held.id, corner, turn }
-    if (!act(park, action).ok) continue
+    if (!act(park, heldAction(held, corner, turn)).ok) continue
     for (const c of squareCells(corner, side) ?? []) cells.add(c)
   }
   return [...cells]
@@ -135,7 +177,7 @@ export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
   if (!ui.held || ui.hover === null) return null
   const side = sideOfHeld(park, ui.held)
   const corner = cornerAt(ui.hover, side)
-  const preview = ui.held.kind === 'part' ? hand(park, ui.held.part, corner, ui.turn) : handMoving(park, ui.held.id, corner, ui.turn)
+  const preview = ui.held.kind === 'part' ? hand(park, ui.held.part, corner, ui.turn) : ui.held.kind === 'moving' ? handMoving(park, ui.held.id, corner, ui.turn) : previewOf(park, { type: 'stake', corner })
   return { corner, side, turn: ui.turn, held: ui.held, preview }
 }
 
@@ -162,6 +204,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     needPen,
     suggested,
     parcelMaxX: maxXOf(park),
+    stake: stakeTile(park),
   }
 }
 

@@ -123,8 +123,8 @@ function tellNoSave(): void {
  * The night and the morning after: the app of acts (app/hooks.ts) on a breach or an ending. It saves
  * the night when `saving` is given; `arm` is the test door's, when the address opened it.
  */
-function playNight(start: GameState, nightSeed: Seed, saving: Saving | undefined, cutByClick = false): App {
-  const app = createApp(stage, nightSeed, { headless, start, saving, cutByClick })
+function playNight(start: GameState, saving: Saving | undefined, cutByClick = false): App {
+  const app = createApp(stage, { headless, start, saving, cutByClick })
   window.__dino = app.hooks
   // A reload, a closed tab or the mouse's back button would end a night that cannot be saved, so the
   // browser asks first, until the ending card. A night that saves is saved here (and on pagehide).
@@ -146,7 +146,7 @@ try {
   if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
-    if (start) playNight(start, seed, undefined)
+    if (start) playNight(start, undefined)
   } else {
     // The game: the builder (app/fbGame.ts) on the new rules, Seed and Series A, then the cut to the
     // night on that park (the core's nightOf), and the morning after. The builder's run and the night
@@ -166,7 +166,7 @@ try {
       night = ((await firstScreen(ownNight.found, Date.now(), () => ownNight.clear())) ?? undefined) as BreachAct | undefined
     }
     if (night) {
-      playNight(night, night.seed, nightSaving)
+      playNight(night, nightSaving)
       if (door && show) door.arm(() => {}, show, true)
     } else {
       let run: FbRun | undefined
@@ -185,7 +185,7 @@ try {
         if (!door) builderSaving?.clear()
         game.dispose()
         const act = door ? door.cut(park, parkSeed, atDoor) : nightOf(park, parkSeed as Seed).act
-        playNight(act, act.seed, nightSaving, byClick)
+        playNight(act, nightSaving, byClick)
       }
       const game = startFbGame(stage, run?.seed ?? seed, {
         headless,

@@ -5,6 +5,8 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { N, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
+import { parkAtRound } from '../../core/frontback/play.ts'
+import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
 import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo } from './fbScene.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
@@ -105,5 +107,17 @@ describe('the frame', () => {
     const f = fbFrame(newFbPark(1, flat()), FB_IDLE)
     expect(f.need.kind).toBe('animal')
     expect(f.line.length).toBeGreaterThan(0)
+  })
+})
+
+describe('scenes named on the plan (04 3.7, the headline)', () => {
+  it("hangs one scene banner per scene a pen stands in, from the headline's round, and none before", () => {
+    const headline = parkAtRound(16, 'careful', STAR_ROUND.scenes + 1)
+    const scenes = readPark(headline).pens.reduce((n, p) => n + p.scenes.length, 0)
+    expect(scenes).toBeGreaterThan(0)
+    expect(fbEntities(headline).filter((e) => e.asset === 'prop.sign.scene')).toHaveLength(scenes)
+    const before = parkAtRound(16, 'careful', STAR_ROUND.scenes - 1)
+    expect(readPark(before).pens.every((p) => p.scenes.length === 0)).toBe(true)
+    expect(fbEntities(before).some((e) => e.asset === 'prop.sign.scene')).toBe(false)
   })
 })

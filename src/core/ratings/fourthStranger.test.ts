@@ -13,7 +13,7 @@ import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { applyCommand } from '../park/commands.ts'
 import { nextFirstTimerInput } from '../scripted/firstTimerBot.ts'
-import { penNumber } from '../view/builderView.ts'
+import { penNumber } from '../view/parkPlan.ts'
 import { valueChange } from './valueChange.ts'
 
 interface Step {

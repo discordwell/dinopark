@@ -5,12 +5,13 @@
  */
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
-import type { Action } from '../../core/frontback/actions.ts'
+import { act, type Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
+import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, sideOfHeld, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, sideOfHeld, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -47,7 +48,7 @@ export interface FbHooks {
   /** One click as the rules take it (a scripted player's), recorded like the player's own. */
   act(action: Action): boolean
   /** The pointer's cell and what the hand shows there, as the last frame drew it. */
-  hand(): { hover: number | null; corner: number | null; ok: boolean | null; refusal: string | null; turn: Turn }
+  hand(): { hover: number | null; corner: number | null; ok: boolean | null; refusal: string | null; turn: Turn; spoils: number }
 }
 
 export interface FbOptions {
@@ -86,6 +87,16 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     take(next)
     return true
   }
+  /**
+   * Anything lifted into the hand is the core's pickUp (04 8.4: on the IPO's last day with the project
+   * open, it is the cut). Sent only where the core says it does something, so a save holds no idle steps.
+   */
+  const lift = (): boolean => {
+    const out = act(flow.park, { type: 'pickUp' })
+    if (!out.ok || out.park === flow.park) return false
+    doAct({ type: 'pickUp' })
+    return flow.beat.kind === 'end'
+  }
 
   const overlay = document.createElement('div')
   overlay.className = 'overlay'
@@ -96,17 +107,25 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       if (!held) {
         // A click on a pen opens its card: its name (click to rename), stars, lack, and the move.
         const owner = flow.park.owner[cell] ?? -1
-        inspecting = flow.park.pens.some((p) => p.id === owner) ? owner : null
+        // A click on a pen or on one of the player's buildings opens its card.
+        inspecting = flow.park.pens.some((p) => p.id === owner) || flow.park.buildings.some((b) => b.id === owner && b.kind !== 'visitorCenter' && b.kind !== 'lab') ? owner : null
         naming = null
         return
       }
       const corner = cornerAt(cell, sideOfHeld(flow.park, held))
-      const action: Action = held.kind === 'part' ? placing(held.part, corner, turn) : { type: 'move', id: held.id, corner, turn }
-      if (doAct(action) && (action.type === 'move' || action.type === 'pen')) held = null
+      const action = heldAction(held, corner, turn)
+      if (doAct(action) && (action.type === 'move' || action.type === 'pen' || action.type === 'stake')) held = null
     },
     hold(tile) {
       inspecting = null
-      held = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part) ? null : { kind: 'part', part: tile.part }
+      const same = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part)
+      if (!same && lift()) return
+      held = same ? null : { kind: 'part', part: tile.part }
+    },
+    stake() {
+      inspecting = null
+      if (held?.kind === 'stake') held = null
+      else if (!lift()) held = { kind: 'stake' }
     },
     turn() {
       turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
@@ -131,9 +150,14 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     },
     move(id) {
       inspecting = null
+      if (lift()) return
       held = { kind: 'moving', id }
-      const pen = flow.park.pens.find((p) => p.id === id)
-      if (pen) turn = pen.turn
+      const placed = flow.park.pens.find((p) => p.id === id) ?? flow.park.buildings.find((b) => b.id === id)
+      if (placed) turn = placed.turn
+    },
+    certify(id) {
+      // s.11: the weapons the Act still wants go in with the certificate (R120 (4): with the tyrannosaur's round).
+      void doAct({ type: 'certify', id, weapons: Math.max(0, weaponsNeeded(flow.park) - weaponsHeld(flow.park)) })
     },
     closeCard() {
       inspecting = null
@@ -152,18 +176,18 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       case 'closing':
         return { kind: 'day', t: 1 }
       case 'verdict': {
-        return { kind: 'verdict', party: ROUNDS[beat.round]!.partyId, stamp: beat.stamp, counted: beat.counted, demand: beat.demand, byDay: beat.byDay }
+        return { kind: 'verdict', party: ROUNDS[beat.round]!.partyId, stamp: beat.stamp, late: beat.late, counted: beat.counted, demand: beat.demand, byDay: beat.byDay }
       }
     }
   }
 
-  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null, turn }
+  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null, turn, spoils: 0 }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
     const hover = screen.hover()
     const park = parkOnScreen(flow)
     const frame = fbFrame(park, { held: building ? held : null, turn, hover })
-    lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn }
+    lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + frame.hand.preview.spoils.length : 0 }
     const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming }, seconds)

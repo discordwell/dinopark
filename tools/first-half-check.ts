@@ -18,17 +18,39 @@ import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { OWNER_LINES } from '../src/core/data/advisor.ts'
 import { FB_VIEW } from '../src/core/data/fbLook.ts'
-import { H, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
+import { H, TURNS, W, cellOf, sideOf, xOf, yOf } from '../src/core/frontback/park.ts'
+import { STAR_ROUND } from '../src/core/frontback/rules.ts'
+import { hand } from '../src/core/frontback/view.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
-import { CUT_AFTER_ROUND, type Step } from '../src/core/view/fbFlow.ts'
-import { LANES_LAID, LETTER, STAMP } from '../src/core/view/fbWords.ts'
+import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
+import { stakeClick } from '../src/core/frontback/players.ts'
+import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LETTER, MET_LATE, STAMP } from '../src/core/view/fbWords.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
-import { ROUNDS } from '../src/core/data/frontBack.ts'
+import { FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
+import { REGULATION } from '../src/core/data/regulation.ts'
 import { driveBuild, root } from './drive.ts'
-import { placeByClick } from './fb-drive.ts'
+import { certifyByClick, placeByClick, stakeByClick } from './fb-drive.ts'
 
-const SEED = Number(process.argv[3] ?? 1)
+/** The run plays every round on screen: with no seed given, the first whose follower stands a tyrannosaur and certifies an armoury before the cut (seed 16 stopped doing so with R128). */
+/**
+ * The run the page is clicked through: the follower's, and once the Ice Age project opens its parts staked
+ * as the core's own players stake them, until the click that is the cut (04 8.3).
+ */
+function runFor(seed: number): Flow {
+  let run = playFollower(seed, (f) => f.beat.kind === 'end' || (f.beat.kind === 'build' && f.park.project))
+  for (let i = 0; i < ICE_AGE.parts.length && run.beat.kind === 'build'; i++) {
+    const click = stakeClick(run.park)
+    run = (click && flowAct(run, click)) ?? playFollower(seed, (f) => f.beat.kind === 'end', run)
+  }
+  return run.beat.kind === 'end' ? run : playFollower(seed, (f) => f.beat.kind === 'end', run)
+}
+/** Every round on screen is played: a tyrannosaur stands and an armoury is certified before the cut. */
+const playsItAll = (seed: number): boolean => {
+  const acts = runFor(seed).steps.flatMap((s) => (s.kind === 'act' ? [s.action] : []))
+  return acts.some((a) => a.type === 'certify') && acts.some((a) => a.type === 'pen' && FB_SPECIES[a.species].large)
+}
+const SEED = process.argv[3] ? Number(process.argv[3]) : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
 const out = process.argv[2] ?? join(root, 'shots', 'first-half')
 mkdirSync(out, { recursive: true })
 const log = (line: string): void => console.log(line)
@@ -99,6 +121,8 @@ const near = async (page: Page, name: string, corner: number, side: number): Pro
 }
 let last: { corner: number; side: number } | null = null
 let renamed = false
+let underwhelmed = false
+let saidIceAge = false
 
 /** Clicks the visible button that does `action`. */
 async function press(page: Page, action: string, nth = 0): Promise<void> {
@@ -107,8 +131,12 @@ async function press(page: Page, action: string, nth = 0): Promise<void> {
   await step(page, 0)
 }
 
-/** The day by its button: the clock stepped, each breakout answered by its card's first button (stun). */
-async function runDay(page: Page, label: string): Promise<void> {
+/**
+ * The day by its button: the clock stepped, each breakout answered by the card's button for the answer
+ * the run gave (Stun or Lethal). Round thirteen: always Stun drifted the page's money from the run's
+ * where the follower's first answer was lethal, and a later tile could not be paid for.
+ */
+async function runDay(page: Page, label: string, answers: readonly (readonly [number, unknown, 'stun' | 'lethal'])[] = []): Promise<void> {
   await press(page, 'run')
   let sirens = 0
   for (let i = 0; i < 4000 && ['day', 'closing'].includes(await phase(page)); i++) {
@@ -121,7 +149,8 @@ async function runDay(page: Page, label: string): Promise<void> {
         const pen = await page.evaluate(() => { const fb = window.__fb!; const id = fb.waiting(); return fb.park().pens.find((p) => p.id === id) ?? null })
         if (pen) await near(page, `${label}-siren`, pen.corner, sideOf(pen.species))
       }
-      await press(page, 'answer', 0)
+      const pen = await page.evaluate(() => window.__fb!.waiting())
+      await press(page, 'answer', answers.find(([p]) => p === pen)?.[2] === 'lethal' ? 1 : 0)
       sirens++
     } else await step(page, 0.25)
     if (i === 12) {
@@ -204,9 +233,10 @@ await driveBuild(3600, async (page, url) => {
   check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'B and Shift+B do nothing in the builder')
   check(await page.evaluate(() => document.getElementById('test-door-note') === null), 'no test door line')
 
-  log('2. Seed and Series A by clicks')
-  const run = playFollower(SEED, (f) => f.beat.kind === 'end')
-  check(run.park.round > CUT_AFTER_ROUND, `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps)`)
+  log(`2. Seed to ${ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
+  const run = runFor(SEED)
+  const staked = run.park.plots.length
+  check(run.beat.kind === 'end', `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps, ${staked} part(s) of the Ice Age staked)`)
   const steps: readonly Step[] = run.steps.slice(1)
   for (const [i, s] of steps.entries()) {
     const round = await page.evaluate(() => window.__fb!.park().round)
@@ -217,9 +247,30 @@ await driveBuild(3600, async (page, url) => {
         log(`  clicked ${await placeByClick(page, a)}`)
         last = { corner: a.corner, side: a.type === 'pen' ? sideOf(a.species) : 2 }
       }
+      else if (a.type === 'certify') log(`  clicked ${await certifyByClick(page, a.id)}`)
+      else if (a.type === 'stake') {
+        if (!saidIceAge) {
+          // 04 8.1: the project's sentence is the advisor's until its first part is staked.
+          saidIceAge = true
+          check((await read(page, `${label}: the project opens`)).includes(ICE_AGE_LETTER), `${label}: the Ice Age project opens with its sentence`)
+          await shot(page, `${label}-ice-age`)
+        }
+        log(`  clicked ${await stakeByClick(page, a)}`)
+        // The part the animals waited for is the cut at its click: the night has begun, and the rest is its.
+        if (await page.evaluate(() => window.__dino !== undefined)) break
+      }
       else {
         // A click the screen has no button for yet (a sale, a fence): as the rules take it.
         check(await page.evaluate((x) => window.__fb!.act(x as never), a as never), `${a.type} taken`)
+        // The page draws on its own frames: one now, so the palette shows what the money can buy after it.
+        await step(page, 0)
+      }
+      if (a.type === 'pen' && FB_SPECIES[a.species].large && !underwhelmed) {
+        // R118 (5): the owner's "Underwhelmed?" a beat after the first large predator arrives.
+        underwhelmed = true
+        await step(page, FB_VIEW.ownerBeatSeconds + 0.2)
+        check((await read(page, `${label}: the first large predator`)).includes(OWNER_LINES.underwhelmed), `${label}: a beat after the ${a.species} arrives the advisor says the owner's "Underwhelmed?"`)
+        await shot(page, `${label}-underwhelmed`)
       }
       if (round === 0 && a.type === 'pen' && !renamed) {
         // R111: one click on a gate sign's name, and the keys type over it.
@@ -241,11 +292,19 @@ await driveBuild(3600, async (page, url) => {
         await shot(page, `${label}-built`)
         if (last) await near(page, `${label}-built`, last.corner, last.side)
       }
-    } else if (s.kind === 'day') await runDay(page, label)
+    } else if (s.kind === 'day') {
+      await runDay(page, label, s.answers)
+      // The page's money is the run's after every day: a drift shows here, not three clicks on as a dead tile.
+      const want = flowReplay({ seed: SEED, steps: run.steps.slice(0, i + 2) }).park.cashM
+      const got = await page.evaluate(() => window.__fb!.park().cashM)
+      check(Math.abs(got - want) < 1e-6, `${label}: after the day the page's money is the run's (${got.toFixed(2)} and ${want.toFixed(2)})`)
+    }
     else {
       const p = await phase(page)
       // A verdict is the round just decided; the park has already moved to the next, unless it is a bridge.
-      const bridge = p === 'verdict' && (await page.locator('.fb-letter .stamp.bridge').count()) > 0
+      // A bridge and a near miss (A DAY LATE) keep the round: the park has not moved on.
+      const late = p === 'verdict' && (await page.locator('.fb-letter .stamp.late').count()) > 0
+      const bridge = (p === 'verdict' && (await page.locator('.fb-letter .stamp.bridge').count()) > 0) || late
       const of = p === 'verdict' && !bridge ? `r${round - 1}` : label
       const text = await read(page, `${of}: the ${p}`)
       if (p === 'verdict') {
@@ -253,11 +312,15 @@ await driveBuild(3600, async (page, url) => {
         const party = ROUNDS[bridge ? round : round - 1]!.partyId
         const next = ROUNDS[round]!.partyId
         check(text.includes(LETTER[party].from) && (bridge || !text.includes(LETTER[next].from)), `${of}: the verdict is ${LETTER[party].from}'s, and nothing of the next party shows yet`)
-        if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
+        if (late) check(text.includes(STAMP.late) && text.includes(MET_LATE.split(',')[0]!), `${of}: a near miss is a card (${STAMP.late}) that says it is met tomorrow, a day late`)
+        else if (bridge) check(text.includes(STAMP.bridge), `${of}: a bridge is a card with its days (${STAMP.bridge})`)
+        // The new date is on the card, in the stamp (not under it).
+        const due = `${BY_DAY} ${await page.evaluate(() => window.__fb!.park().deadline)}`
+        if (bridge) check(text.includes(due), `${of}: the card's stamp gives the new date (${due})`)
       }
       // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
       if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
-      await shot(page, `${of}-${p}`)
+      await shot(page, `${of}-${late ? 'late' : p}`)
       if (p === 'verdict') {
         // The day's line goes after its seconds, by the same clock the page's frames run (round twelve: the
         // hooks' step drew the screen at no time at all, and the page's own frames at the time since it loaded).
@@ -265,6 +328,62 @@ await driveBuild(3600, async (page, url) => {
         check(!/Day \d+:/.test(await read(page, `${of}: the verdict, a while on`)), `${of}: the day's line goes after ${FB_VIEW.dayEndSeconds} s`)
       }
       await press(page, p === 'verdict' ? 'verdict' : 'close')
+      if (p === 'letter' && round === SECTIONS.s7.round) {
+        // The licence: the Ministry's letter carries the Act's sections, s.7 in the owner's words (dated in regulation.ts).
+        check(text.includes(REGULATION.sentence), "r3: the Ministry's letter carries s.7 as the owner's sentence, word for word")
+        await step(page, 0.2)
+        const licensed = await page.locator('button[data-action="hold"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-id') ?? ''))
+        check(['building.control', 'building.station', 'building.shelter'].every((id) => licensed.includes(id)), `r3: the palette offers the Act's buildings (${licensed.filter((t) => t.startsWith('building.')).join(', ')})`)
+        await shot(page, 'r3-build')
+        // A station in hand shows what the stations would cover (s.7's 500 m, along the walks).
+        await page.locator('button[data-action="hold"][data-id="building.station"]').click()
+        await step(page, FB_VIEW.glideSeconds + 0.2)
+        await read(page, 'r3: a station in hand')
+        await shot(page, 'r3-station-held')
+        await page.keyboard.press('Escape')
+        await step(page, 0)
+      }
+      if (p === 'letter' && round === STAR_ROUND.scenes) {
+        // The headline: the tyrannosaur on sale behind the electric fence s.9 asks for (04 6).
+        await step(page, 0.2)
+        const tiles = await page.locator('button[data-action="hold"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-id') ?? ''))
+        check(tiles.includes('pen.tyrannosaurus.electric'), `r4: the palette offers the tyrannosaur behind the electric fence (${tiles.filter((t) => t.includes('tyrannosaurus')).join(', ')})`)
+        await shot(page, 'r4-build')
+      }
+      if (p === 'letter' && round === 2) {
+        // Series B: the owner's line on the first hunters (R118 (5)), and the hand's red line from what it
+        // holds to the view it would spoil (04 3.8), found by moving a keeper yard along the pens' fronts.
+        await step(page, 0.2)
+        check((await read(page, 'r2: the build opens')).includes(OWNER_LINES.expect), "r2: the advisor says the owner's line on the first hunters")
+        await shot(page, 'r2-hunters')
+        // A small hunter's pen held where works stand within two cells of its spot: the spots the core's hand
+        // gives a red line, found in Node on the same park (playFollower to this build), tried until one is in view.
+        await page.locator('button[data-action="hold"][data-id="pen.dilophosaurus.wire"]').click()
+        await step(page, FB_VIEW.glideSeconds + 0.2)
+        const atB = playFollower(SEED, (f) => f.park.round === 2 && f.beat.kind === 'build').park
+        const spots = TURNS.flatMap((t) => Array.from({ length: W * H }, (_, c) => ({ c, t })))
+          .filter(({ c, t }) => { const h = hand(atB, { type: 'pen', species: 'dilophosaurus', fence: 'wire' }, c, t); return h.ok && h.spoiledBy.length > 0 })
+        let red = false
+        let tried = 0
+        for (const { c, t } of spots) {
+          const middle = cellOf(xOf(c) + 1, yOf(c) + 1)
+          const at = await page.evaluate((x) => window.__fb!.screenAt(x), middle)
+          if (!at || at.x < 220 || at.y < 70) continue
+          tried++
+          for (let i = 0; i < 4 && (await page.evaluate(() => window.__fb!.hand().turn)) !== t; i++) {
+            await page.keyboard.press('r')
+            await step(page, 0)
+          }
+          await page.mouse.move(at.x, at.y)
+          await step(page, 0)
+          if ((await page.evaluate(() => window.__fb!.hand().spoils)) > 0) { red = true; break }
+          if (tried >= 12) break
+        }
+        check(red, `r2: a pen held where works stand by its spot draws the red line to them (${spots.length} such spots, ${tried} tried in view)`)
+        await shot(page, 'r2-red-line')
+        await page.keyboard.press('Escape')
+        await step(page, 0)
+      }
       if (p === 'letter' && round === 1) {
         // The lab's lanes to the pens already standing are drawn being laid (stranger G: "a track I did not build").
         await step(page, 0.5)
@@ -274,8 +393,9 @@ await driveBuild(3600, async (page, url) => {
       }
     }
   }
+  if (CUT_AFTER_ROUND >= FB_SPECIES.tyrannosaurus.round) check(underwhelmed, `the headline's tyrannosaur was placed by clicks on seed ${SEED} and the owner's line followed it`)
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-  check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), "Series A's verdict, put away, is the cut to the night")
+  check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), staked > 0 ? `the Ice Age's part staked by the last click is the cut to the night (${run.park.attack?.by})` : `${ROUNDS[CUT_AFTER_ROUND]!.name}'s verdict, put away, is the cut to the night`)
   await page.evaluate(() => window.__dino!.step(0.2))
   writeFileSync(join(out, 'r1-cut.png'), await page.screenshot())
   frames.push({ file: 'r1-cut.png', words: 0, text: '' })

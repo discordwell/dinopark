@@ -12,7 +12,7 @@ import { advanceGame, newGame } from '../../core/game.ts'
 import { seedOf } from '../../core/ids.ts'
 import type { Persona } from '../../core/scripted/personas.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
-import { openingGround } from '../../core/view/builderView.ts'
+import { openingGround } from '../../core/view/parkPlan.ts'
 import { applyIso, createIsoCamera, isoGroundAt, isoScreenAt, openingIso, zoomAbout } from '../../gfx/rigs/iso.ts'
 
 /** The park as `persona` leaves it when Series A ends. */

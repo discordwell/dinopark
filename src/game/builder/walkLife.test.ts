@@ -15,7 +15,7 @@ import { advanceGame, newGame } from '../../core/game.ts'
 import { cellAt, seedOf } from '../../core/ids.ts'
 import type { Persona } from '../../core/scripted/personas.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
-import { meadowOf } from '../../core/view/builderView.ts'
+import { meadowOf } from '../../core/view/parkPlan.ts'
 import { walkLife } from './walkLife.ts'
 
 function seriesAEnd(persona: Persona) {

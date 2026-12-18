@@ -3,6 +3,8 @@
  * how long its beats last. Drawing only; the rules' numbers are in frontBack.ts.
  */
 export const FB_VIEW = {
+  /** Palette tiles shown full (name over price) before each goes to one line, so the column fits a 540 px window. */
+  paletteFullTiles: 8,
   /** art/signs: the gate sign stands this many metres over its gate's base. */
   signLift: 5.15,
   /** art/signs: on the plan the front gate is `gate.pen` variant 1800 + its number, the bare lintel under the sign. */
@@ -40,6 +42,9 @@ export const FB_VIEW = {
   laneCellsPerSecond: 6,
   /** A gate sign narrower than this many CSS pixels on screen has no name button over it (too small to aim at). */
   nameMinPixels: 18,
+  /** A scene banner stands this many metres out from its pen's front gate, and two banners at one spot this far apart. */
+  bannerOutMetres: 6,
+  bannerApartMetres: 10,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
   glowCells: 2.7,
 } as const

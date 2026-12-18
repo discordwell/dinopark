@@ -10,6 +10,7 @@ import { partId } from '../src/core/frontback/view.ts'
 import type { FbRun, Step } from '../src/core/view/fbFlow.ts'
 import { cornerAt } from '../src/core/view/fbView.ts'
 import { FB_VIEW } from '../src/core/data/fbLook.ts'
+import { ICE_AGE } from '../src/core/data/frontBack.ts'
 
 /** Seconds the page's clock moves per step while a day runs. */
 const DAY_STEP = 0.25
@@ -94,4 +95,44 @@ async function inView(page: Page, cell: number): Promise<{ x: number; y: number 
     await page.evaluate(() => window.__fb!.step(0.6))
   }
   throw new Error(`cell (${xOf(cell)}, ${yOf(cell)}) stays off the view`)
+}
+
+/** A part of the Ice Age project staked as a person does it: its tile, then a click where its square goes. */
+export async function stakeByClick(page: Page, action: Extract<Action, { type: 'stake' }>): Promise<string> {
+  const before = await page.evaluate(() => window.__fb!.park().plots.length)
+  // The part's side: the next in the project's order (the tile says no number; nothing counts down).
+  const side = ICE_AGE.parts[before]!
+  await page.locator('button[data-action="stake"]').click()
+  await page.evaluate((s) => window.__fb!.step(s), FB_VIEW.glideSeconds + 0.2)
+  const cell = middleFor(action.corner, side)
+  const at = await inView(page, cell)
+  await page.mouse.move(at.x, at.y)
+  await page.evaluate(() => window.__fb!.step(0))
+  const hand = await page.evaluate(() => window.__fb!.hand())
+  if (hand.corner !== action.corner) throw new Error(`the stake's hand is at ${hand.corner}, not ${action.corner}`)
+  await page.mouse.click(at.x, at.y)
+  await page.evaluate(() => window.__fb!.step(0))
+  const after = await page.evaluate(() => (window.__fb ? window.__fb.park().plots.length : -1))
+  const cut = await page.evaluate(() => window.__fb?.phase() === 'end' || window.__dino !== undefined)
+  if (after !== before + 1 && !cut) throw new Error(`clicking the Ice Age's part at (${xOf(action.corner)}, ${yOf(action.corner)}) staked nothing`)
+  return `the Ice Age's part at (${xOf(action.corner)}, ${yOf(action.corner)})${cut ? ': the cut' : ''}`
+}
+
+/** An armoury certified as a person does it: a click on the station opens its card, and its Armoury button. */
+export async function certifyByClick(page: Page, id: number): Promise<string> {
+  const station = await page.evaluate((i) => window.__fb!.park().buildings.find((b) => b.id === i) ?? null, id)
+  if (!station) throw new Error(`no building ${id} to certify`)
+  const at = await inView(page, cellOf(xOf(station.corner) + 1, yOf(station.corner) + 1))
+  await page.mouse.click(at.x, at.y)
+  await page.evaluate(() => window.__fb!.step(0))
+  const button = page.locator(`button[data-action="certify"][data-id="${id}"]`)
+  if ((await button.count()) !== 1) throw new Error(`the station's card (building ${id}) has no Armoury button`)
+  const label = (await button.innerText()).trim()
+  await button.click()
+  await page.evaluate(() => window.__fb!.step(0))
+  const after = await page.evaluate((i) => window.__fb!.park().buildings.find((b) => b.id === i)!, id)
+  if (!after.armoury) throw new Error(`clicking ${label} on building ${id} certified nothing`)
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => window.__fb!.step(0))
+  return `${label} on the station at (${xOf(station.corner)}, ${yOf(station.corner)}): ${after.weapons} weapons`
 }

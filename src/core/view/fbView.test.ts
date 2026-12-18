@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { FB_SPECIES } from '../data/frontBack.ts'
+import { FB_SPECIES, SECTIONS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { H, W, newFbPark, squareCells } from '../frontback/park.ts'
 import { placing } from '../frontback/view.ts'
-import { playGame } from '../frontback/play.ts'
-import { fitsOf, ownerMoment } from './fbView.ts'
+import { parkAtRound, playGame } from '../frontback/play.ts'
+import { fitsOf, ownerMoment, shownPalette } from './fbView.ts'
 
 describe("the owner's three lines (R118 (5))", () => {
   it('the cloning line belongs to the first look at the animals, before the first pen', () => {
@@ -36,5 +36,21 @@ describe('the ground a held part fits on', () => {
     }
     expect(covered.size).toBeGreaterThan(0)
     expect(lit).toEqual(covered)
+  })
+})
+
+describe('the palette at the licence and the headline', () => {
+  it("offers the Act's buildings when the Ministry's round opens, and lights the one the section read out wants", () => {
+    const park = parkAtRound(16, 'follower', SECTIONS.s7.round)
+    const tiles = shownPalette(park, { kind: 'section', section: 's7' })
+    expect(tiles.map((t) => t.id)).toEqual(expect.arrayContaining(['building.control', 'building.station', 'building.shelter']))
+    expect(tiles.filter((t) => t.hinted).map((t) => t.id)).toEqual(['building.station'])
+  })
+
+  it('offers a large predator behind the electric fence once s.9 is in force, and every other animal behind wire', () => {
+    const park = parkAtRound(16, 'follower', SECTIONS.s9.round)
+    const pens = shownPalette(park, { kind: 'open' }).flatMap((t) => (t.part.type === 'pen' ? [t.part] : []))
+    expect(pens.some((p) => p.species === 'tyrannosaurus' && p.fence === 'electric')).toBe(true)
+    for (const p of pens) expect(p.fence).toBe(FB_SPECIES[p.species].large ? 'electric' : 'wire')
   })
 })

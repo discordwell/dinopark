@@ -76,7 +76,9 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     // Built here by its scripted player from the rules this page was built with: no file to go stale.
     const found = referencePark(name)
     if (form === '1' || form === 'door') night = cut(found.park, found.seed, form === 'door')
-    else park = found
+    // In the builder the park opens the moment before its cut: the attack not yet come, so the builder
+    // takes clicks (from the IPO the cut is inside the round, and a park at it refuses every click).
+    else park = { ...found, park: { ...found.park, attack: null } }
   } else if (form === '1' || form === 'door') {
     const builder = own.builder?.found
     const saved = own.night?.found

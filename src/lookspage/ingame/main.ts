@@ -9,7 +9,7 @@ import { lookStock, shadowPass, vergeTiles } from '../../assets/looks/brochure/i
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { startSeedAct } from '../../core/acts/seed.ts'
 import { cellX, seedOf } from '../../core/ids.ts'
-import { parkEntities } from '../../core/view/builderView.ts'
+import { parkEntities } from '../../core/view/parkPlan.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'

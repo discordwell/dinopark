@@ -212,8 +212,8 @@ try {
   {
     const run = begin('The compact park in the builder, then B', '/?park=compact', "the link; the advisor's next part by its tile, R to turn it and a click on the map; B; a click on the view; the opening played to the map")
     await follow(run, 'park=compact')
-    check((await page.evaluate(() => window.__fb!.phase())) === 'build', 'the park opens in the builder, in its build after Series A')
-    await shot(page, run, 'builder', 'As the address opens: the compact park in the builder, after Series A')
+    check((await page.evaluate(() => window.__fb!.phase())) === 'build', 'the park opens in the builder, in its build at the IPO')
+    await shot(page, run, 'builder', 'As the address opens: the compact park in the builder, at the IPO')
     const click = advice(referencePark('compact').park).click
     if (click === null || (click.type !== 'pen' && click.type !== 'building')) throw new Error(`the advisor names no part to place on the compact park (${JSON.stringify(click)})`)
     log(`  clicked ${await placeByClick(page, click)}`)

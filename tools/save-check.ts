@@ -7,7 +7,7 @@
 //   1. Into Series A; a real click on a palette tile leaves no focus for Space to press again;
 //      reload, see Continue, ask New run and keep the run, Continue: the park is the one before.
 //   2. ?headless=1 with that save in storage: no Continue, a new run, and not one storage access.
-//   3. New run (discarding the save), through Series A's verdict to the cut, into the night and past
+//   3. New run (discarding the save), through the cut round's verdict to the cut, into the night and past
 //      its first moves; reload, Continue: the same state, the pointer free, the paused sign, and no
 //      tick until the view is clicked; the look speed slider keeps the pause and is stored.
 //   4. A save from the old rules (a run in the old builder): refused in plain words and discarded,
@@ -20,7 +20,7 @@ import { newGame } from '../src/core/game.ts'
 import { seedOf } from '../src/core/ids.ts'
 import { encodeSave } from '../src/core/save.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
-import { CUT_AFTER_ROUND, type FbRun } from '../src/core/view/fbFlow.ts'
+import type { FbRun } from '../src/core/view/fbFlow.ts'
 import { driveBuild } from './drive.ts'
 import { feedRun } from './fb-drive.ts'
 import { proofPlayer } from './proof/player.ts'
@@ -89,7 +89,8 @@ const SEED = 1
 const intoSeriesA = playFollower(SEED, (f) => f.park.round === 1 && f.beat.kind === 'build' && f.steps.at(-1)?.kind === 'act')
 const toTheCut = playFollower(SEED, (f) => f.beat.kind === 'end')
 const runOf = (steps: FbRun['steps']): FbRun => ({ seed: SEED, steps })
-if (toTheCut.park.round <= CUT_AFTER_ROUND) throw new Error('the follower did not get past Series A on seed 1')
+// From the IPO the cut is inside the round (04 8), so the flow's end is the cut, not a round passed.
+if (toTheCut.beat.kind !== 'end') throw new Error('the follower did not reach the cut on seed 1')
 
 await driveBuild(3600, async (page, url) => {
   page.on('pageerror', (e) => log(`  page error: ${e.message}`))
@@ -196,7 +197,7 @@ await driveBuild(3600, async (page, url) => {
   check((await phase(page)) === 'letter', 'New run, confirmed, starts a new run')
   await feedRun(page, runOf(toTheCut.steps))
   await ready(page)
-  check((await game(page)).act === 'breach', "Series A's verdict, put away, is the cut to the night")
+  check((await game(page)).act === 'breach', "the cut round's verdict, put away, is the cut to the night")
   check(await page.evaluate((key) => window.localStorage.getItem(key) === null, BUILDER_KEY), "the cut cleared the builder's save")
   let breachMoves = 0
   const breach = await playUntil(page, (s) => s.act === 'breach' && s.breach.phase === 'crossing' && ++breachMoves > 24)
