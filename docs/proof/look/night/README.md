@@ -10,7 +10,7 @@ The same seed-2 parks (`s2-thrill-ipo.json`, `s2-careful-ipo.json`), from the IP
 | first relay on, alive | relay 0 at 1:57 | the lead relay at about 0:58, 34 m from the map, under 10 s of E | relay 0 at 2:12 | the lead relay at about 0:50, 8 m from the map, under 10 s of E |
 | deaths on the way | 1 | 0 | 0 | 1, at about 1:55: hisses, then dead 5 s later, after I left the line to pass a stegosaurus (my script walked on through the hisses) |
 | first rifle | 4:05, 4 members | 2:02, 4 members | 2:44, 3 members | 2:55, 3 members |
-| the strongpoint's door | 5:53 | 4:56, the step saves. Three members died in a fight where I ran off the line through the claws (2:20) | 7:59 | 7:51; one white lamp and five red on the door |
+| the strongpoint's door | 5:53 | 4:56, the step saves. Three members died in a fight where I ran off the line through the claws (2:20) | 7:59 | 7:51, about 7 m short of the step (the save comes within about 3 m); one white lamp and five red on the door |
 | needs a stranger lacks | 4 | 2 episodes, 5 prints and a collider listing (below) | 5 | 2 episodes, 12 prints (below) |
 
 ## Where I used what a stranger does not have
@@ -34,7 +34,7 @@ Careful:
 7. The pens on the way are their exhibits now: rocks, conifers, palms and a rock arch where the plain floor was (`r8/09-thrill-pen-diplodocus-exhibit.png`, `r8/pens-before-left-after-right.png`).
 8. Between landmarks the field is still black but for red dashes (step 3, below).
 9. The strongpoint shows its ring of red deck lamps from about 80 m, and its door's ^H^, bar and row of relay lamps from about 40 m (`r8/12-thrill-strongpoint-door.png`, `r8/13-careful-strongpoint-door.png`).
-10. At the careful door the step saves. At the thrill door I heard no save and no clunk.
+10. At the careful door the step saves within about 3 m of the doors. At the thrill door I stopped about 7 m short, where the bar and lamps already fill the frame, and heard neither the save nor the clunk.
 
 ## Step 3: the black field, counted
 
@@ -50,7 +50,7 @@ The exhibits light one thrill frame. Cat's eyes on pen fences gave nothing: ever
 
 ## Still wrong
 
-- The navy tick on a woken relay is shaped like an arrow and reads as a second needle beside the red one (`r8/15-thrill-done-tick-reads-as-a-second-needle.png`, `r8/16-thrill-back-at-the-woken-relay.png`).
+- The navy tick on a woken relay is shaped like an arrow and reads as a second needle beside the red one (`r8/15-thrill-done-tick-reads-as-a-second-needle.png`, `r8/16-thrill-back-at-the-woken-relay.png`). After the play a woken relay's blot became a hollow ring (`r8/19-woken-relay-hollow.png`), so solid means still to wake; a hollow relay ring is now close to a station's ring, and the tick still looks like an arrow.
 - In the careful park the lead relay's enlarged mark floated a few metres beside the relay's post, not on it.
 - Buildings you can walk into are not drawn from inside, so a stranger inside one sees a way out that is not there.
 - The thrill walk south of the glass tunnel made about 2 m/s with the run key held, and I could not see why.

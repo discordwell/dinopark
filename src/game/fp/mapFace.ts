@@ -292,7 +292,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const line = note * F.routeLine
   const halo = line * (1 + 2 * F.routeHalo)
   const reach = (kind: MapView['route'][number]['kind']) => (kind === 'relay' ? blot : s * (kind === 'station' ? F.stationRing : F.goalRing + F.ringGap))
-  const stops = map.route.map((stop) => ({ kind: stop.kind, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
+  const stops = map.route.map((stop) => ({ kind: stop.kind, done: stop.done, at: at(stop.x, stop.y), via: stop.via.map((p) => at(p.x, p.y)) }))
   // The lines and rings as one path; the relay's blot filled apart.
   const path = (): void => {
     ctx.beginPath()
@@ -302,6 +302,11 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
       for (const r of rings) {
         ctx.moveTo(x + s * r, y)
         ctx.arc(x, y, s * r, 0, Math.PI * 2)
+      }
+      // A relay already woken is its blot's ring, hollow: in round eight's play its solid blot read as one still to wake.
+      if (stop.kind === 'relay' && stop.done) {
+        ctx.moveTo(x + reach('relay'), y)
+        ctx.arc(x, y, reach('relay'), 0, Math.PI * 2)
       }
       const next = stops[i + 1]
       if (next) leg(ctx, [stop.at, ...next.via, next.at], reach(stop.kind), reach(next.kind))
@@ -325,7 +330,7 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const blots = (grow: number): void => {
     ctx.beginPath()
     for (const stop of stops) {
-      if (stop.kind !== 'relay') continue
+      if (stop.kind !== 'relay' || stop.done) continue
       const [x, y] = stop.at
       ctx.moveTo(x + reach('relay') + grow, y)
       ctx.arc(x, y, reach('relay') + grow, 0, Math.PI * 2)
