@@ -105,6 +105,14 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   }
 }
 
+/**
+ * R108 (the owner, addendum 4, 2026-12-18): nobody of the detail is drawn following you; a member is seen
+ * waiting at a station, or in the moment of taking a hit for you, and where he fell. Until the view stops
+ * sending the party walking your trail (gameplay's lane), the screen leaves those out: `walk` and `idle`
+ * are the party's clips, never a waiting one's (`wait`) or a hit's (`death`, `tackle`, `fire`).
+ */
+export const followsYou = (e: EntityView): boolean => e.key.startsWith('member:') && (e.clip === 'walk' || e.clip === 'idle')
+
 /** Flat ground a drag may cross; water is blocked ground and stops it. */
 const CROSSABLE = (asset: string): boolean => asset.startsWith('ground.') && asset !== 'ground.water'
 
