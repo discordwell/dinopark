@@ -50,6 +50,22 @@ export function expose(view: string) {
   }
   const signs:ReturnType<typeof prop>[]=[]
   put('ground.park',{x:360,y:0,z:240},{length:720,scale:.75})
+  if(view==='plots'){
+    for(const [i,n] of [3,4,5].entries()) {
+      const a=[-4.5,0,5.5][i]!
+      prop('prop.plot',c(a,-a),n)
+      put('prop.lamp', c(a+.9,-a+n/2+.27),{clip:'on'})
+      put('plant.areca', c(a-.23,-a+n/2+.9))
+      for(let j=0;j<n;j++)put('ground.path',c(a+j-(n-1)/2,-a+(n+1)/2,.04),{variant:10})
+    }
+    scene.frame(time,{entities,guests,marks:[],pens:[]})
+    const camera=createIsoCamera()
+    applyIso(camera,{target:c(1,-1),step:stepFor(170)},1.6)
+    stage.useCamera(camera)
+    stage.render()
+    const {calls,triangles}=stage.renderer.info.render
+    return {calls,triangles}
+  }
   for(const [i,g] of gates.entries()){
     const species=subjects[i]!, s=SPECIES[species], span=s.builder.side*24
     const turned = placing && i===1
@@ -151,11 +167,15 @@ function night(view:string) {
   for (const z of [12,36])prop('ground.path',0,.04,z,5)
   for (const i of [-1,1]) {
     prop('prop.lamp',i*5.4,0,7+i*3,0,'on')
-    prop('plant.areca',i*10,0,8+i)
+    prop('plant.areca',i*(view==='night-plot'?16:10),0,8+i)
     prop('plant.sea-almond',i*14,0,-4)
-    for(let j=1;j<4;j++)prop('fence.heavy',i*8*j,0,0)
+    if(view!=='night-plot')for(let j=1;j<4;j++)prop('fence.heavy',i*8*j,0,0)
   }
-  if(view==='night-gate'){
+  if(view==='night-plot'){
+    prop('prop.plot',0,0,-36,3)
+    camera.position.set(-10.8,1.65,12)
+    camera.lookAt(-9,3.1,0)
+  }else if(view==='night-gate'){
     prop('gate.pen',0,0,0,102,'open')
     prop('prop.sign.gate',0,5.15,0,gateSign('velociraptor','Fig',2))
     camera.position.set(-1,1.65,12)
