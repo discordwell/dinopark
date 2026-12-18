@@ -11,13 +11,13 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { MeshBasicMaterial, type Material, type Mesh } from 'three'
+import { MeshBasicMaterial, Quaternion, type Material, type Mesh, type Object3D } from 'three'
 import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, STANCE, WATCH } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, RISE, STANCE, STEP_IN, WATCH, WITNESS } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -28,8 +28,6 @@ type Species = keyof typeof EYES.assets
  * head (found playing, lane/actors round one).
  */
 const TOWARD_YOU: ReadonlySet<string> = new Set(['warn', 'attack', 'leap', 'charge', 'run'])
-/** A marked animal in one of these is coming for you, not warning you off. */
-const COMING: ReadonlySet<string> = new Set(['attack', 'leap', 'charge', 'run'])
 
 const isAnimal = (asset: string): asset is Species => asset in EYES.assets
 
@@ -50,6 +48,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let eye = { x: 0, y: 0, z: 0 }
   const shapes = farShapes()
   const turns = noticeYou()
+  const rises = riseAndSettle()
   const hits = hitRead()
   let now = 0
   let pairs: Gaze[] = []
@@ -58,6 +57,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let post: { key: string; lights: Light[] } | null = null
   let posted = false
   let intercept: FirstPersonView['intercept']
+  let camera: FirstPersonView['camera'] | null = null
+  /** Where the member of the scene set off from: beside where you stood when his scene began. */
+  let setOff: { member: string; at: Vec3 } | null = null
   const animals = new Map<string, AssetInstance>()
   /** Where the fallen members lie, this frame's and last frame's (the entity layer may place him after his animal). */
   let men: Vec3[] = []
@@ -85,6 +87,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       large = null
       posted = false
       intercept = view.intercept
+      camera = view.camera
+      if (!intercept) setOff = null
       hits.begin(view, seconds)
       animals.clear()
       menBefore = men
@@ -116,9 +120,10 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // art/night-life: the leaper is held at the guard's shoulder for the kit's first 0.81 s of his
       // fall, then lies where the rules put it. R123: his fall is played across the scene (WITNESS.fall).
       if (e.asset === 'person.detail' && e.clip === 'death') men.push(e.at)
-      if (intercept && e.key === intercept.member && e.clip === 'death') {
+      if (intercept && e.key === intercept.member && e.clip === 'death' && camera) {
         const by = intercept.by === null ? undefined : animals.get(intercept.by)
-        stageHit(instance, e.at, e.facing, fallShare(intercept.seconds) * instance.clipLength('death'), by?.clips.includes('leap') ? by : undefined)
+        if (setOff?.member !== e.key) setOff = { member: e.key, at: besideYou(camera, e.at) }
+        stepIn(instance, e, intercept.seconds, setOff.at, by?.clips.includes('leap') ? by : undefined)
       }
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
@@ -133,6 +138,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const facing = gap < 1e-6 || (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap >= Math.cos((EYES.facingDegrees * Math.PI) / 180)
       turns.place(e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
+      rises.place(e, instance, now)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -151,14 +157,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
-      const kind = looking.get(e.key)
-      // Round six (stranger J: "at 40 m small feeders look like raptors"; "teal watching, orange coming"): a feeder
-      // facing you shows its own tone (EYES.feed), feeding, looking or warning (R72: the small ones never hunt you for
-      // noise); only one the rules have marked that runs at you shows amber.
-      const coming = kind === 'marked' && e.clip !== null && COMING.has(e.clip)
-      if (FEEDERS.has(e.asset) && !coming) {
-        if (facing && e.clip !== 'death') pairs.push({ ...animalGaze(e.asset, instance.root, false), feeder: true })
-      } else if (kind) pairs.push(animalGaze(e.asset, instance.root, kind === 'marked'))
+      const tone = eyeTone(e, looking.get(e.key), facing, gap)
+      if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
@@ -167,7 +167,22 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
-const FEEDERS: ReadonlySet<string> = new Set(EYES.feeders)
+const STILL: ReadonlySet<string> = new Set(EYES.still)
+const DRESSING: ReadonlySet<string> = new Set(EYES.dressing)
+
+/**
+ * Round seven (05 rule 4; stranger J: "teal when watching and orange when coming"): what an animal's eyes show you,
+ * from what the rules make of you (`kind`, the view's glint) and its clip. The player counts the pairs against the brass,
+ * so a pair is drawn only for what a round can drop or what will charge, facing you, within EYES.showMetres: a raptor
+ * asleep or feeding shows a dim pair (`still`); risen and warning, or looking up, teal (`look`); coming, amber.
+ * Compies and gallimimus are dressing (05 section 10) and show none.
+ */
+export function eyeTone(e: EntityView, kind: Glint['kind'] | undefined, facing: boolean, gap: number): 'still' | 'look' | 'coming' | null {
+  if (!facing || gap > EYES.showMetres || e.clip === 'death' || DRESSING.has(e.asset)) return null
+  if (kind === 'marked') return e.clip === 'warn' ? 'look' : 'coming'
+  if (kind === 'look') return 'look'
+  return STILL.has(e.asset) ? 'still' : null
+}
 
 /** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
 const seedOf = (key: string): number => {
@@ -201,6 +216,40 @@ export function fallen(entities: readonly EntityView[], intercept: FirstPersonVi
   return out
 }
 
+/** STEP_IN: the spot beside the eye, on the side the member's place is on and a little behind, where he sets off from. */
+export function besideYou(camera: FirstPersonView['camera'], to: Vec3): Vec3 {
+  const ahead = { x: -Math.sin(camera.yaw), z: -Math.cos(camera.yaw) }
+  const right = { x: Math.cos(camera.yaw), z: -Math.sin(camera.yaw) }
+  const side = (to.x - camera.at.x) * right.x + (to.z - camera.at.z) * right.z < 0 ? -1 : 1
+  return {
+    x: camera.at.x + right.x * side * STEP_IN.sideMetres - ahead.x * STEP_IN.backMetres,
+    y: to.y,
+    z: camera.at.z + right.z * side * STEP_IN.sideMetres - ahead.z * STEP_IN.backMetres,
+  }
+}
+
+/**
+ * Round seven, step 3 (STEP_IN; 05 rule 3: "a man steps in, in view, and dies taking the raptor with him"): the member of
+ * the scene runs in from `from` (beside you) to the rules' place over STEP_IN.runSeconds, facing where he runs, while the
+ * leaper is still in the air; then he turns to you, takes it on the shoulder (the kit's stageHit) and goes down over the
+ * rest of the scene, so his fall still ends at WITNESS.holdUntilSeconds (fallShare's keys, played on the time left).
+ */
+export function stepIn(instance: AssetInstance, e: EntityView, seconds: number, from: Vec3, leaper?: AssetInstance): void {
+  const run = STEP_IN.runSeconds
+  if (seconds < run) {
+    const k = smooth(seconds / run)
+    const at = { x: from.x + (e.at.x - from.x) * k, y: e.at.y, z: from.z + (e.at.z - from.z) * k }
+    stageHit(instance, at, e.facing, 0, leaper)
+    const dx = e.at.x - from.x
+    const dz = e.at.z - from.z
+    if (Math.hypot(dx, dz) > 1e-6) instance.root.rotation.y = Math.atan2(dx, dz)
+    if (instance.clips.includes('run')) instance.setPose('run', seconds)
+    return
+  }
+  const stretched = ((seconds - run) * WITNESS.holdUntilSeconds) / (WITNESS.holdUntilSeconds - run)
+  stageHit(instance, e.at, e.facing, fallShare(stretched) * instance.clipLength('death'), leaper)
+}
+
 /** STANCE: 0 as drawn, 1 low, 2 tall: the place's own turn of the three, then one on per id, so neighbours in a pack differ. */
 export const stanceOf = (e: EntityView): number => {
   const id = Number(e.key.slice(e.key.lastIndexOf(':') + 1)) || 0
@@ -218,6 +267,113 @@ export function mantleOver(e: EntityView, instance: AssetInstance, men: readonly
   if (over === (instance.root.userData.mantle === true)) return
   instance.root.userData.mantle = over
   if (e.clip) instance.setPose(e.clip, e.clipTime)
+}
+
+/** Clips a pack animal goes between while it has not come for you: feeding, watching and warning (05 rule 4). */
+const STANDING: ReadonlySet<string | null> = new Set(['eat', 'idle', 'warn'])
+const wrap = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle))
+const smooth = (t: number): number => t * t * (3 - 2 * t)
+
+/**
+ * Round seven, step 2 (RISE; 05 rule 4: "it rises, shadows you and hisses; back off and it settles"): a pack animal
+ * between feeding, watching and warning eases from the pose it showed to the one the rules ask for, rising into its
+ * warning over RISE.riseSeconds and settling out of it over RISE.settleSeconds; and its body comes round to its heading
+ * at a walking turn while its head leads, so a watcher is seen to follow you and a settler to turn back to its food.
+ * One whose warning's clock runs back (you have left its sight) is drawn standing down at once.
+ * Called after the pose and the NOTICE turn; the bones' own transforms are blended (the root keeps the rules' place).
+ */
+export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance, now: number): void } {
+  const q = new Quaternion()
+  const r = new Quaternion()
+  interface Shown { clip: string | null; warned: number; at: number; yaw: number; bones: Object3D[]; posed: Float64Array; out: Float64Array; written: boolean; from: Float64Array | null; since: number; fade: number }
+  const shown = new WeakMap<AssetInstance, Shown>()
+  const read = (bones: readonly Object3D[], into: Float64Array): void =>
+    bones.forEach((b, i) => {
+      const k = i * 10
+      into.set([b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w, b.scale.x, b.scale.y, b.scale.z], k)
+    })
+  const write = (bones: readonly Object3D[], from: Float64Array): void =>
+    bones.forEach((b, i) => {
+      const k = i * 10
+      b.position.set(from[k]!, from[k + 1]!, from[k + 2]!)
+      b.quaternion.set(from[k + 3]!, from[k + 4]!, from[k + 5]!, from[k + 6]!)
+      b.scale.set(from[k + 7]!, from[k + 8]!, from[k + 9]!)
+    })
+  return {
+    place(e, instance, now) {
+      if (!PACK.has(e.asset)) return
+      const { root } = instance
+      let s = shown.get(instance)
+      if (!s || now - s.at > RISE.staleSeconds) {
+        const bones: Object3D[] = []
+        root.traverse((o) => o !== root && bones.push(o))
+        s = { clip: e.clip, warned: e.clip === 'warn' ? e.clipTime : 0, at: now, yaw: root.rotation.y, bones, posed: new Float64Array(bones.length * 10), out: new Float64Array(bones.length * 10), written: false, from: null, since: now, fade: 0 }
+        shown.set(instance, s)
+        read(bones, s.posed)
+        s.out.set(s.posed)
+        return
+      }
+      // Its warning's clock is its sight clock past the mark (firstPersonView warnedFor): running back, you are out of its
+      // sight and it stands down, so it is drawn watching from the first frame, not hissing on for seconds.
+      let clip = e.clip
+      if (clip === 'warn') {
+        const back = e.clipTime < s.warned - 1e-6 || (s.clip === 'idle' && e.clipTime <= s.warned + 1e-6)
+        s.warned = e.clipTime
+        if (back && instance.clips.includes('idle')) instance.setPose((clip = 'idle'), now)
+      }
+      const cur = new Float64Array(s.bones.length * 10)
+      read(s.bones, cur)
+      // A bone this frame's pose left alone still holds last frame's blend: it is put back to what the pose gave it.
+      if (s.written)
+        for (let i = 0; i < s.bones.length; i++) {
+          const k = i * 10
+          let same = true
+          for (let j = 0; j < 10 && same; j++) same = cur[k + j] === s.out[k + j]
+          if (same) cur.set(s.posed.subarray(k, k + 10), k)
+        }
+      const dt = now - s.at
+      s.at = now
+      const standing = STANDING.has(clip)
+      if (clip !== s.clip) {
+        s.from = standing && STANDING.has(s.clip) ? s.out.slice() : null
+        s.since = now
+        s.fade = clip === 'warn' ? RISE.riseSeconds : RISE.settleSeconds
+        s.clip = clip
+      }
+      s.posed = cur
+      const share = s.from ? (now - s.since) / s.fade : 1
+      if (s.from && share < 1) {
+        const k = smooth(Math.max(0, share))
+        const out = new Float64Array(cur.length)
+        for (let i = 0; i < s.bones.length; i++) {
+          const b = i * 10
+          for (const j of [0, 1, 2, 7, 8, 9]) out[b + j] = s.from[b + j]! + (cur[b + j]! - s.from[b + j]!) * k
+          q.set(s.from[b + 3]!, s.from[b + 4]!, s.from[b + 5]!, s.from[b + 6]!)
+          r.set(cur[b + 3]!, cur[b + 4]!, cur[b + 5]!, cur[b + 6]!)
+          q.slerp(r, k)
+          out.set([q.x, q.y, q.z, q.w], b + 3)
+        }
+        write(s.bones, out)
+        s.out = out
+        s.written = true
+      } else {
+        s.from = null
+        if (s.written) write(s.bones, cur)
+        s.out = cur.slice()
+        s.written = false
+      }
+      // The body comes round at a walking turn, the head ahead of it; out of these clips it is where the rules put it.
+      const wanted = root.rotation.y
+      if (!standing) return void (s.yaw = wanted)
+      const most = (RISE.turnDegreesPerSecond * Math.PI) / 180
+      const off = wrap(wanted - s.yaw)
+      s.yaw = wrap(s.yaw + Math.max(-most * dt, Math.min(most * dt, off)))
+      root.rotation.y = s.yaw
+      const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
+      const lead = (RISE.headDegrees * Math.PI) / 180
+      if (head) head.rotation.y += Math.max(-lead, Math.min(lead, wrap(wanted - s.yaw)))
+    },
+  }
 }
 
 /** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */
