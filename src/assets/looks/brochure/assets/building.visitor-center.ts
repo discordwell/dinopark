@@ -1,3 +1,4 @@
+import { mosaic } from '../approach.ts'
 import {
   Cut,
   blue,
@@ -16,7 +17,6 @@ import {
   type Press,
   define,
   badge,
-  footprint,
   flat,
   type V,
   banner,
@@ -306,22 +306,7 @@ function hall(press: Press) {
     m.disc(col, 0, y, 3, r, r, 24)
   }
   m.surface = tile.enamel
-  for (const [r, y, col] of [
-    [2.88, 0.046, '#fff1c6'],
-    [2.67, 0.049, orange],
-    [2.49, 0.052, gold],
-    [1.93, 0.055, '#ffe792'],
-  ] as const)
-    m.disc(col, 0, y, 11.85, r, r, 16)
-  m.surface = tile.print
-  m.quad(
-    paper,
-    [-1.34, 0.058, 13.19],
-    [1.34, 0.058, 13.19],
-    [1.34, 0.058, 10.51],
-    [-1.34, 0.058, 10.51],
-    footprint,
-  )
+  m.at([0, .048, 11.85], 0, () => mosaic(m, 2.88))
   return instance(m.finish())
 }
 

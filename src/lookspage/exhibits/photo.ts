@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { arrivalPieces, exhibitPieces, leftPieces, lookStock, meadowPieces, walkPieces, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
+import { arrivalPieces, commandGlow, commandReach, serviceApproaches, servicePad, exhibitPieces, leftPieces, lookStock, meadowPieces, walkPieces, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { cellAt, penId } from '../../core/ids.ts'
@@ -66,8 +66,9 @@ function avenue(x: number, z: number, count: number) {
 }
 
 function command(night: boolean) {
-  put('building.bunker', 420, 204, { clip: night ? 'breached' : 'closed', scale: night ? 1 : 1.29 })
+  put('building.bunker', 420, 204, { variant: night ? 0 : 1, clip: night ? 'breached' : 'closed', scale: night ? 1 : 1.29 })
   if (night) {
+    entities.push(servicePad(entities.at(-1)!))
     put('ground.service-road', 420, 236, { length: 6, scale: 48 / 24 })
     put('prop.lamp', 415, 223, { clip: 'on' })
     return
@@ -124,8 +125,17 @@ function day(view: string) {
     }
   }
   const h = halfHeight(step) * .76 * Math.SQRT2
-  scene.frame(time, { entities, pens, guests, marks: [], wayIn: plaza,
-    commandCenters: seat ? [{ x: 420, z: 204, corner: cellAt(17, 8)!, span: 24, occupied: true, watchMetres: 108 }] : [],
+  if (seat) {
+    const ring = commandGlow()
+    ring.position.set(420,.09,204)
+    stage.scene.add(ring)
+    if (view === 'reach') {
+      const rule = commandReach({x:420,z:204,span:24,watchMetres:108},(x,z) =>
+        Math.abs(z-108)>14 && Math.abs(z-300)>14 && !(z>190 && (Math.abs(x-324)<14 || Math.abs(x-420)<14)))
+      if (rule) stage.scene.add(rule)
+    }
+  }
+  scene.frame(time, { entities: serviceApproaches(entities), pens, guests, marks: [], wayIn: plaza,
     opening: { min: at(target.x - h, target.z - h), max: at(target.x + h, target.z + h) } })
   if (!plaza) {
     const camera = createIsoCamera()

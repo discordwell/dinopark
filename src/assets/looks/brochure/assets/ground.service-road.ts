@@ -1,35 +1,53 @@
-import { define, Cut, gold, instance, paper, tile, flat } from '../kit.ts'
+import { define, Cut, gold, instance, paper, tile, flat, sea, blue, PI } from '../kit.ts'
 
-export default define('ground.service-road', (press) => {
-  const m = new Cut(press)
-  // The builder uses a square apron. On foot the renderer stretches Z
-  // along the road. Keep the paving in world space and signs out of the strip.
-  if (m.night) m.surface = tile.walk
-  flat(m, m.night ? '#c4bd9d' : '#eeb779', 0, 0, 0, 24, 24)
+// Marble inset down the shoulder of each 8 m run. Mirror the public walk's
+// 3.5 m clear half-width. The narrow breach strip stretches on local Z.
+function shoulder(m: Cut, x: number, z: number, length: number, width: number, s: number) {
   m.surface = tile.enamel
-  for (let j = -2; j <= 2; j++) {
-    flat(m, m.night ? '#9c9c81' : '#c78451', 0, 0.002, j * 4.8, 24, 0.054)
-    flat(m, m.night ? '#949e8a' : '#c78451', j * 4.8, 0.003, 0, 0.042, 24)
-  }
-  for (const s of [-1, 1]) {
-    flat(m, m.night ? '#758a7f' : '#bb724c', s * 10, 0.005, 0, 1.42, 24)
-    flat(m, paper, s * 9.2, 0.007, 0, 0.29, 24)
-    for (let j = -3; j < 3; j++) flat(m, gold, s * 10, 0.009, j * 4 + 2, 1.1, 2.3)
-    // Twin tyre tracks terminate in a fishtail at night.
-    for (const x of [2.06, 5.76]) {
-      flat(m, m.night ? '#9c9589' : '#e1a564', s * x, 0.006, 0, 0.41, 24)
-      if (m.night && s < 0) {
-        const a = s * x
-        m.quad(
-          '#4f4d46',
-          [a - 0.41, 0.01, 4],
-          [a + 0.41, 0.01, 4],
-          [a + 1.67, 0.01, -3],
-          [a + 1.08, 0.01, -3],
-        )
-        m.tri('#4f4d46', [a + 1.08, 0.01, -3], [a + 1.67, 0.01, -3], [a + 1.84, 0.01, -6])
+  flat(m, sea, s*x, .003, z, width, length)
+  flat(m, paper, s*(x-width*.38), .005, z, width*.19, length)
+  for (let j = 0; j < 3; j++)
+    flat(m, j === 1 ? gold : blue, s*(x+width*.1), .007, z + (j-1)*length/3, width*.53, length*.245)
+}
+
+export default define('ground.service-road', (press, variant) => {
+  const m = new Cut(press)
+  m.surface = tile.walk
+  if (variant === 16) {
+    // One court under the station or dome. Leave a broad landing on all
+    // four faces so any service arm can meet the step without a seam.
+    flat(m, paper, 0, 0, 0, 24, 24)
+    for (let i=0; i<4; i++) m.at([0,0,0], i*PI/2, () => {
+      for (const s of [-1,1]) shoulder(m,11.53,s*8.03,6.34,.9,1)
+    })
+  } else if (m.night) {
+    flat(m, paper, 0, 0, 0, 24, 24)
+    for (const s of [-1,1]) {
+      shoulder(m,10.52,0,24,2.96,s)
+      // The two tyres still fishtail on the approach.
+      for (const x of [2.06,5.76]) {
+        const a = s*x
+        flat(m,'#9c9589',a,.006,0,.41,24)
+        if (s < 0) {
+          m.quad('#4f4d46',[a-.41,.01,4],[a+.41,.01,4],[a+1.67,.01,-3],[a+1.08,.01,-3])
+          m.tri('#4f4d46',[a+1.08,.01,-3],[a+1.67,.01,-3],[a+1.84,.01,-6])
+        }
       }
     }
+  } else {
+    const mask = variant & 15 || 5
+    flat(m, paper, 0, 0, 0, 8, 8)
+    for (let i=0; i<4; i++) m.at([0,0,0], -i*PI/2, () => {
+      m.surface = tile.walk
+      if (mask & (1 << i)) {
+        flat(m, paper, 0, 0, -8, 8, 8)
+        for (const s of [-1,1]) shoulder(m,3.75,-8,8,.5,s)
+      } else {
+        m.surface = tile.enamel
+        flat(m, sea, 0, .003, -3.75, 8, .5)
+        flat(m, gold, 0, .005, -3.73, 4, .21)
+      }
+    })
   }
   return instance(m.finish(false))
 })
