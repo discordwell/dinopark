@@ -9,7 +9,7 @@
  *   It shows while the map is up in your hands, where you take stock, and when one of them is spent (R80), that one
  *   outlined and named, drawn living while the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
  * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
- * - R114: the strongpoint's board where the faces row is, for a moment at each errand's relay thrown, its lamps numbered as on the door and the new one turning white;
+ * - R114: the strongpoint's board under the faces row, its lamps numbered as on the door, up all night (round twelve), a job done crossed out;
  * - the hold at a relay or a gate, as a bar that fills;
  * - the headline's tell (R13), a red pulse at the edge of the frame on the side where it is;
  * - the strongpoint's choice, two buttons;
@@ -39,10 +39,15 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .members i svg{display:block;width:100%;height:100%}
 .fp-hud .members .changed{outline:2px solid var(--red);outline-offset:2px;opacity:1}
 .fp-hud .members u{display:block;margin-top:6px;text-decoration:none;color:var(--red);min-height:1.3em}
-.fp-hud .board{display:flex;gap:12px}
-.fp-hud .board span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.fp-hud .board{display:flex;gap:7px;font-size:10px}
+.fp-hud .board span{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
 .fp-hud .board i{display:block;width:${BREACH_HUD.boardLampPixels}px;height:${BREACH_HUD.boardLampPixels}px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #000}
-.fp-hud .board i.on{background:var(--copy);box-shadow:0 0 8px 2px var(--copy),0 0 0 2px #000}
+.fp-hud .board.big{gap:12px;font-size:13px}
+.fp-hud .board.big i{width:${BREACH_HUD.boardBigPixels}px;height:${BREACH_HUD.boardBigPixels}px}
+.fp-hud .board .done i{background:var(--dim)}
+.fp-hud .board .done::before,.fp-hud .board .done::after{content:"";position:absolute;left:50%;top:0;width:2px;height:140%;background:var(--copy);box-shadow:0 0 0 1px #000;transform-origin:50% 0}
+.fp-hud .board .done::before{transform:translateX(-50%) rotate(40deg) translateY(-10%)}
+.fp-hud .board .done::after{transform:translateX(-50%) rotate(-40deg) translateY(-10%)}
 .fp-hud .ammo{position:absolute;left:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px}
 .fp-hud .rounds{display:flex;gap:2px}
 .fp-hud .rounds i{display:block;width:3px;height:12px;background:var(--copy);box-shadow:0 0 0 1px #000}
@@ -133,11 +138,14 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }
       show(el.cross, hud.crosshair)
 
-      // R114: the board in the faces row's place for its moment; under the row when the lives show too (the map's first take).
-      const lamps = board.frame(view, frameSeconds)
-      show(el.board, lamps !== null)
-      if (lamps) set(el.board, lamps.map((l) => `<span><i${l.on ? ' class="on"' : ''}></i>${l.board}</span>`).join(''))
-      show(el.members, lamps === null || now.members)
+      // R114, round twelve: the board up all night under the faces row, a job done crossed out.
+      const jobs = board.frame(view, frameSeconds)
+      show(el.board, jobs !== null)
+      if (jobs) {
+        if (el.board.classList.contains('big') !== jobs.big) el.board.classList.toggle('big', jobs.big)
+        set(el.board, jobs.lamps.map((l) => `<span${l.done ? ' class="done"' : ''}><i></i>${l.board}</span>`).join(''))
+      }
+      show(el.members, jobs === null || !jobs.big || now.members)
       shown(el.members, now.members)
       // art/night-life (the coordinator, 2026-12-18): the row's one label reads YOUR DETAIL 4/6 ALIVE, and nothing more
       // ("There's way too much text"). A cross on every one lost, culled or dead; a patch on the hurt.
@@ -268,36 +276,25 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
 
 /**
  * R114: the strongpoint's board as the HUD shows it, a lamp per errand by its number (the map's
- * `MapMarker.board`, the door's lamp order), white once its relay is on. Shown for
- * BREACH_HUD.boardSeconds from the frame an errand's relay comes on, that one still red until
- * BREACH_HUD.boardTurnSeconds in; null when it is not shown. Presentation state kept from the frames.
- * Round ten, stranger D ("the four-lamp board that explains the goal sits on the strongpoint's wall where I
- * met it by chance at 17:50"): the board also shows, as it stands, for BREACH_HUD.boardSeconds from the frame
- * the errands first appear (the map's first take at the door, or where you wake on a loaded night).
+ * `MapMarker.board`, the door's lamp order). Round twelve (stranger H, finding 4: "the numbered dots show only
+ * right after the map pickup and after a job is done; in between I could not see how many jobs were left"): the
+ * board is up all night from the map's first take, small (BREACH_HUD.boardLampPixels), a lamp crossed out the frame
+ * its relay comes on (no word), and `big` (BREACH_HUD.boardBigPixels) for BREACH_HUD.boardSeconds from the first
+ * take and from each job done, so the change is seen. Null before there are errands. Presentation state kept from
+ * the frames.
  */
-export function createBoard(): { frame(view: FirstPersonView, frameSeconds: number): { board: number; on: boolean }[] | null } {
+export function createBoard(): { frame(view: FirstPersonView, frameSeconds: number): { lamps: { board: number; done: boolean }[]; big: boolean } | null } {
   let last: ReadonlySet<number> | null = null
-  let fresh: ReadonlySet<number> = new Set()
   let since = Infinity
   return {
     frame(view, frameSeconds) {
       since += frameSeconds
-      const errands = (view.hud.map?.markers ?? []).flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, on: m.kind === 'relayOn' }])).sort((a, b) => a.board - b.board)
+      const errands = (view.hud.map?.markers ?? []).flatMap((m) => (m.board === undefined ? [] : [{ board: m.board, done: m.kind === 'relayOn' }])).sort((a, b) => a.board - b.board)
       if (errands.length === 0) return null
-      const on = new Set(errands.filter((e) => e.on).map((e) => e.board))
-      const first = last === null
-      const added = first ? [] : [...on].filter((n) => !last!.has(n))
-      last = on
-      if (first) {
-        fresh = new Set()
-        since = 0
-      }
-      if (added.length > 0) {
-        fresh = new Set(added)
-        since = 0
-      }
-      if (since >= BREACH_HUD.boardSeconds) return null
-      return errands.map((e) => ({ board: e.board, on: e.on && !(fresh.has(e.board) && since < BREACH_HUD.boardTurnSeconds) }))
+      const done = new Set(errands.filter((e) => e.done).map((e) => e.board))
+      if (last === null || [...done].some((n) => !last!.has(n))) since = 0
+      last = done
+      return { lamps: errands, big: since < BREACH_HUD.boardSeconds }
     },
   }
 }

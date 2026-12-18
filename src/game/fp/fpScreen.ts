@@ -139,6 +139,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
   ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()
+  ;(window as unknown as { __fpMapKnot?: unknown }).__fpMapKnot = () => mapFace.knot()
   const overWorld = createHeldOverWorld()
   // Round eight: the hands come up and go down over HANDS.seconds, not in one frame (the view says where they hang).
   const heldY = new Map<string, number>()
