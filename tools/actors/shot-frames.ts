@@ -32,8 +32,10 @@ for (const g of given) {
   else for (const f of (await readdir(join(root, g))).filter((f) => f.startsWith('shot-') && f.endsWith('.json')).sort()) files.push(join(root, g, f))
 }
 
-interface Frame { readonly s: number; readonly body: number; readonly red: number; readonly mode: string }
-const results: { name: string; key: string; landed: boolean; frames: Frame[] }[] = []
+interface Frame { readonly s: number; readonly body: number; readonly red: number; readonly mode: string; readonly drift: number }
+/** Print pixels two draws of one moment may differ by and still count as the same picture. */
+const NOISE = 12
+const results: { name: string; key: string; landed: boolean; noise: number; frames: Frame[] }[] = []
 
 await driveBuild(8 * 3600, async (page, url) => {
   const served = join(root, 'dist', 'shot-states')
@@ -73,25 +75,41 @@ await driveBuild(8 * 3600, async (page, url) => {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     const frames: Frame[] = []
     const shoot = async (label: string, s: number) => {
+      // Normal, bare, normal again: a draw that differs from the one before it with nothing changed (it happens on this
+      // machine now and then, by thousands of print pixels) is noise; the trio is drawn again, up to three times.
+      let tries = 0
+      for (;;) {
       const png = await page.screenshot({ ...(keep ? { path: join(out, `${name}-${label}.png`) } : {}), timeout: 300_000 })
       await page.evaluate((k) => {
         ;(globalThis as { __fpBare?: string; __fpBareOnly?: string }).__fpBare = 'animals'
         ;(globalThis as { __fpBareOnly?: string }).__fpBareOnly = k
         window.__dino!.step(0)
       }, key)
-      const bare = await page.screenshot({ timeout: 300_000 })
+      const bare = await page.screenshot({ ...(keep ? { path: join(out, `${name}-${label}-bare.png`) } : {}), timeout: 300_000 })
       await page.evaluate(() => {
         ;(globalThis as { __fpBare?: string }).__fpBare = undefined
         ;(globalThis as { __fpBareOnly?: string }).__fpBareOnly = undefined
       })
+      await page.evaluate(() => window.__dino!.step(0))
+      const again = await page.screenshot({ timeout: 300_000 })
+      const drift = (await differ(`data:image/png;base64,${png.toString('base64')}`, `data:image/png;base64,${again.toString('base64')}`)).body
+      if (drift > NOISE && ++tries < 3) continue
       const d = await differ(`data:image/png;base64,${png.toString('base64')}`, `data:image/png;base64,${bare.toString('base64')}`)
       const mode = await page.evaluate((k) => {
         const g = window.__dino!.state().game
         return g.act === 'breach' ? (g.breach.actors[Number(k.slice('actor:'.length))]?.mode ?? '-') : '-'
       }, key)
-      frames.push({ s, ...d, mode })
+      frames.push({ s, ...d, mode, drift })
+      return
+      }
     }
+    // The first draws after a load still settle (found: the same state's first frame differed from its second by
+    // thousands of print pixels), so three are drawn first; the noise left is printed from two more.
+    await page.evaluate(() => [0, 1, 2].forEach(() => window.__dino!.step(0)))
+    const a = await page.screenshot({ timeout: 300_000 })
     await page.evaluate(() => window.__dino!.step(0))
+    const b = await page.screenshot({ timeout: 300_000 })
+    const noise = (await differ(`data:image/png;base64,${a.toString('base64')}`, `data:image/png;base64,${b.toString('base64')}`)).body
     await shoot('before', 0)
     await page.evaluate((dt) => {
       window.__dino!.act({ hold: { fire: true } })
@@ -109,8 +127,8 @@ await driveBuild(8 * 3600, async (page, url) => {
       if (i > 1) await page.evaluate((dt) => window.__dino!.step(dt), 1 / fps)
       await shoot(String(i).padStart(2, '0'), i / fps)
     }
-    results.push({ name, key, landed, frames })
-    console.log(`${name} (${key}): ${frames.map((f) => `${f.s.toFixed(2)} ${f.body}${f.red ? `/r${f.red}` : ''} ${f.mode}`).join(' | ')}`)
+    results.push({ name, key, landed, noise, frames })
+    console.log(`${name} (${key}, noise ${noise}): ${frames.map((f) => `${f.s.toFixed(2)} ${f.body}${f.red ? `/r${f.red}` : ''}${f.drift > NOISE ? `~${f.drift}` : ''} ${f.mode}`).join(' | ')}`)
   }
 })
 

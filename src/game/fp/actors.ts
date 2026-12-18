@@ -17,7 +17,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, WATCH } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FAR_SHAPES, HIT_READ, LIFE, MANTLE, NOTICE, STANCE, WATCH } from '../../core/data/look.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -123,6 +123,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       animals.set(e.key, instance)
       // LIFE: each animal's own seed for the clips' looking round, so a pack on one clock does not move as one.
       instance.root.userData.lifeSeed ??= seedOf(e.key)
+      // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.
+      if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const to = { x: you.x - e.at.x, z: you.z - e.at.z }
       const gap = Math.hypot(to.x, to.z)
@@ -167,6 +169,13 @@ const seedOf = (key: string): number => {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
   h ^= h >>> 16
   return ((h >>> 0) / 4294967296) * LIFE.seedSeconds
+}
+
+/** STANCE: 0 as drawn, 1 low, 2 tall: the place's own turn of the three, then one on per id, so neighbours in a pack differ. */
+export const stanceOf = (e: EntityView): number => {
+  const id = Number(e.key.slice(e.key.lastIndexOf(':') + 1)) || 0
+  const place = seedOf(`${Math.round(e.at.x / STANCE.placeMetres)}|${Math.round(e.at.z / STANCE.placeMetres)}`) / LIFE.seedSeconds
+  return (Math.floor(place * STANCE.kinds) + id) % STANCE.kinds
 }
 
 /**

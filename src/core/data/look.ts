@@ -845,6 +845,15 @@ export const NOTICE = { metres: 10, leaveMetres: 2, packMetres: 8, turnSeconds: 
 export const BODY_ROOM = { marginMetres: 0.45 } as const
 
 /**
+ * Lane/actors round five, step 4 (stranger H: "the same trio of raptors standing in a row under the waypoint ... the
+ * same in both parks"): at night a raptor or dilophosaur standing or warning holds one of `kinds` stances of its own,
+ * chosen where it is first drawn (its place and its id, so a pack's members differ and the same pack differs by park
+ * and place): as the kit draws it; `low`, hunched forward over its feet by that many radians with its head kept level
+ * on you; or `tall`, reared back by that many radians, head level. The lit eyes stay where the head is.
+ */
+export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6 } as const
+
+/**
  * Lane/actors round five, step 1 (src/game/fp/actors.ts `hitRead`; stranger H: "Targets vanished from the next
  * frame"; "I could not tell what the rifle was for"): a round that lands is seen to land. The animal the shot's
  * blood is within `matchMetres` of flashes flat `colour` until `flashSeconds` after the rifle's fire pose (AMMO.fireSeconds,

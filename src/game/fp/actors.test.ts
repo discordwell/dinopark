@@ -11,7 +11,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
 import { HIT_READ, NOTICE, WITNESS } from '../../core/data/look.ts'
-import { createActors, spoorStills } from './actors.ts'
+import { createActors, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
 const made: AssetInstance[] = []
@@ -156,6 +156,32 @@ describe('the night animals', () => {
     expect(down.root.position.z).toBeCloseTo(13 + HIT_READ.throwMetres, 5)
     frame(20)
     expect(place(actors, { ...dead, key: 'actor:8' }).root.position.z).toBe(13)
+  })
+
+  // Round five, step 4 (stranger H, s-037 and e-107): "the same trio of raptors standing in a row under the
+  // waypoint ... the same in both parks".
+  it('stands a waiting pack each in a stance of its own, which changes with the place, and keeps each head on you', () => {
+    const at = (key: string, x: number, z: number) => animal(key, 'animal.velociraptor', x, z, Math.PI, 'idle')
+    const trio = [at('actor:12', 0, 13), at('actor:13', 1, 13), at('actor:14', 2, 13)].map(stanceOf)
+    expect(new Set(trio).size).toBe(3)
+    // The same three ids in another place: not the same stances in the same order.
+    const places = [[40, 80], [-120, 30], [300, 300], [7, -60]].map(([x, z]) => [12, 13, 14].map((i) => stanceOf(at(`actor:${i}`, x!, z!))).join(''))
+    expect(new Set([trio.join(''), ...places]).size).toBeGreaterThan(1)
+    // Drawn: tall carries the head higher than as drawn, low carries it lower; the head stays level in both.
+    const skull = (stance: number) => {
+      const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      made.push(a)
+      a.root.userData.stance = stance
+      a.setPose('idle', 0.4)
+      a.root.updateMatrixWorld(true)
+      const head = a.root.getObjectByName('skull')!
+      return { y: head.getWorldPosition(new Vector3()).y, pitch: new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (head.quaternion.constructor as new () => typeof head.quaternion)())).y }
+    }
+    const [plain, low, tall] = [0, 1, 2].map(skull)
+    expect(tall!.y).toBeGreaterThan(plain!.y + 0.05)
+    expect(low!.y).toBeLessThan(plain!.y - 0.05)
+    expect(Math.abs(low!.pitch - plain!.pitch)).toBeLessThan(0.08)
+    expect(Math.abs(tall!.pitch - plain!.pitch)).toBeLessThan(0.08)
   })
 
   // lane/actors round two (tools/actors/seen.ts): the rules keep most animals 50 to 150 m off the route,
