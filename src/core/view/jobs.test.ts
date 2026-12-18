@@ -1,25 +1,32 @@
 import { describe, expect, it } from 'vitest'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { doorRelaysOf } from '../breach/power.ts'
+import { doorRelaysOf, stationState } from '../breach/power.ts'
 import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { breachView } from './firstPersonView.ts'
-import { jobLampsOf, jobsOf, packsInEarshot, racksOf } from './jobs.ts'
+import { calledRefugeOf, jobLampsOf, jobsOf, packsInEarshot, racksOf } from './jobs.ts'
 import { JOB_LAMPS } from '../data/look.ts'
+import { cellX, cellY } from '../ids.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+
+/** At the door with the map taken, as the opening's runner takes it. */
+function mapTaken(name: (typeof REFERENCE_PARK_NAMES)[number]) {
+  let act = atTheDoor(cutAt(buildReferencePark(name)).act)
+  for (let i = 0; act.breach.opening !== null && i < 600; i++) {
+    const next = advanceBreach(act, nextOpeningInput(act))
+    if (next.state.act !== 'breach') throw new Error('the night ended at the door')
+    act = next.state
+  }
+  return act
+}
 
 // Round fifteen (05 section 2): the door counts today's jobs (the relays the way out needs), each with its place's shape.
 describe('the jobs the shelter door counts', () => {
   for (const name of REFERENCE_PARK_NAMES) {
     it(`${name}: a socket a job, a pen's job its animal, and a job pulled filled`, () => {
-      let act = atTheDoor(cutAt(buildReferencePark(name)).act)
-      // The map taken, as the opening's runner takes it.
-      for (let i = 0; act.breach.opening !== null && i < 600; i++) {
-        const next = advanceBreach(act, nextOpeningInput(act))
-        if (next.state.act !== 'breach') throw new Error('the night ended at the door')
-        act = next.state
-      }
+      const act = mapTaken(name)
       const jobs = jobsOf(act)
       expect(jobs.sockets).toBe(doorRelaysOf(act.level).length)
       expect(jobs.jobs.every((j) => !j.done)).toBe(true)
@@ -58,5 +65,26 @@ describe('red lamps on a job and a rack through the glass', () => {
     for (const r of racksOf(act)) expect(r.rounds).toBeGreaterThan(0)
     const taken = { ...act, breach: { ...act.breach, racksTaken: act.level.stations.map((s) => s.cell) } }
     expect(racksOf(taken)).toEqual([])
+  })
+})
+
+// Round fifteen (05 section 7.8): the big one's call lights the nearest lit station on the map.
+describe('the big one\'s call on the map', () => {
+  const at = mapTaken('compact')
+  const act = (phase: 'away' | 'called' | 'striking') => ({ ...at, breach: { ...at.breach, relaysOn: at.breach.relaysOn.map(() => true), headline: { ...at.breach.headline, phase } } })
+  it('lights nothing before the call, and the nearest lit station from the call until the strike is over', () => {
+    expect(calledRefugeOf(act('away'))).toBeNull()
+    const m = at.level.cellWorldMetres
+    const you = at.breach.player.at
+    const away = (cell: SiteCell) => Math.hypot((cellX(cell) + 0.5) * m - you.x, (cellY(cell) + 0.5) * m - you.z)
+    const lit = at.level.stations.filter((s) => stationState(at.level, act('called').breach.relaysOn, s.cell) === 'staffed').map((s) => s.cell)
+    expect(lit.length).toBeGreaterThan(1)
+    const nearest = [...lit].sort((a, b) => away(a) - away(b))[0]
+    expect(calledRefugeOf(act('called'))).toBe(nearest)
+    expect(calledRefugeOf(act('striking'))).toBe(nearest)
+    // On the map's paper, at its cell's centre; absent before the call.
+    expect(breachView(act('called'), []).hud.map?.refuge).toEqual({ x: cellX(nearest!) + 0.5, y: cellY(nearest!) + 0.5 })
+    expect(breachView(act('away'), []).hud.map).not.toBeNull()
+    expect(breachView(act('away'), []).hud.map?.refuge).toBeUndefined()
   })
 })

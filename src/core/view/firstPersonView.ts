@@ -20,7 +20,7 @@ import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animal
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { jobLampsOf, jobShapeOf, jobsOf, racksOf } from './jobs.ts'
+import { calledRefugeOf, jobLampsOf, jobShapeOf, jobsOf, racksOf } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
@@ -835,6 +835,7 @@ function mapOf(act: BreachAct): MapView | null {
     return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), name: penLabel(pen.id), gate: { x: cellX(gate) + 0.5, y: cellY(gate) + 0.5 }, loose: animal !== undefined && animal.state !== 'held' }
   })
   const { circle, notes, raisedSeconds } = b.map
+  const refuge = calledRefugeOf(act)
   return {
     ground: mapGround(level, park),
     pens,
@@ -847,6 +848,7 @@ function mapOf(act: BreachAct): MapView | null {
     wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
     supplied: (level.supplied ?? []).map((s) => at(s.cell)),
     leads: leadsOf(act),
+    ...(refuge === null ? {} : { refuge: at(refuge) }),
   }
 }
 

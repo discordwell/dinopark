@@ -82,3 +82,18 @@ export function racksOf(act: BreachAct): { at: Vec3; rounds: number }[] {
     return [{ at, rounds }]
   })
 }
+
+/**
+ * The big one's call as a picture (05 section 7.8, "its call comes ... and the nearest station lights on the map", the
+ * horror judge's reading of draft A): while it has called and until its strike is over (today's headline, phase
+ * 'called' or 'striking'), the lit station nearest you, where nothing attacks; null otherwise, or with none lit.
+ * When the rules' big one lands, the phase it is coming in replaces the headline's.
+ */
+export function calledRefugeOf(act: BreachAct): SiteCell | null {
+  const { breach: b, level } = act
+  if (b.headline.phase !== 'called' && b.headline.phase !== 'striking') return null
+  const m = level.cellWorldMetres
+  const lit = level.stations.filter((s) => stationState(level, b.relaysOn, s.cell) === 'staffed')
+  const away = (cell: SiteCell) => Math.hypot((cellX(cell) + 0.5) * m - b.player.at.x, (cellY(cell) + 0.5) * m - b.player.at.z)
+  return lit.reduce<SiteCell | null>((best, s) => (best === null || away(s.cell) < away(best) ? s.cell : best), null)
+}

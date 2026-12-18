@@ -201,6 +201,11 @@ export interface MapView {
    */
   readonly supplied: readonly { readonly x: number; readonly y: number }[]
   /**
+   * Round fifteen (05 section 7.8, the big one's call as a picture): the lit station nearest you, at its site cell
+   * centre, lit on the map from the big one's call until its strike is over; absent otherwise.
+   */
+  readonly refuge?: { readonly x: number; readonly y: number }
+  /**
    * Round twelve (R126 (a) and its addition of 12:46Z: "the V stands only over the place where E or the door
    * works"): the places the night's one lead can name, in the order it takes them: the route's relay while it is
    * dead, the first rifle's station while you are unarmed, the errands still dead nearest first, any other dead

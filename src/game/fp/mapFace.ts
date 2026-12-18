@@ -122,7 +122,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       const pulsing = asked && beat !== null && beat < 1 ? { cells: asked.cells, k: beat } : null
       const dead = map.markers.filter((m) => m.kind === 'relay')
       const inked = links.filter((l) => dead.some((m) => same(m, l.to)))
-      const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), inked.length, map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)]])
+      const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), inked.length, map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)], map.refuge ?? null])
       if (key === shown) return
       shown = key
       if (me) knot = knotOf(map, at, me, circleOf(at, me, 1, metres).r)
@@ -145,6 +145,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink, F.noteLine)
       open?.('over')
       if (open) pens(ctx, map, ...at(me!.x, me!.y), F.wedgeOpenPixels, ink, F.noteLine)
+      if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), ink * F.refugeCells, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
         const { r, near, px0, py0, cx, cy, blot } = circleOf(at, c, grow, metres)
@@ -170,6 +171,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, ink / near, F.noteLine / near)
         held('over')
         pens(ctx, map, px0, py0, (r * F.wedgeShare) / near, ink / near, F.noteLine / near)
+        if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), (ink * F.refugeCells) / near, F.noteLine / near)
         ctx.restore()
         ctx.lineWidth = 3
         ctx.strokeStyle = F.line
@@ -856,4 +858,26 @@ function inkShape(ctx: CanvasRenderingContext2D, shape: PlaceShape, x: number, y
   const p = w / PLACE_WIDTH
   const [x0, y0] = [x - w / 2, y - (p * PLACE_HEIGHT) / 2]
   for (const r of placeRuns(shape)) ctx.fillRect(x0 + r.x * p - grow, y0 + r.y * p - grow, r.w * p + 2 * grow, p + 2 * grow)
+}
+
+/**
+ * Round fifteen (05 section 7.8): the station the big one's call lights, a gold lamp `w` across with a ring of rays in
+ * the line's ink, so it is the one bright thing on the paper.
+ */
+function refugeLamp(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, line: number): void {
+  const r = w / 2
+  ctx.lineWidth = line
+  ctx.strokeStyle = F.line
+  ctx.beginPath()
+  for (let i = 0; i < F.refugeRays; i++) {
+    const a = (i / F.refugeRays) * Math.PI * 2
+    ctx.moveTo(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75)
+    ctx.lineTo(x + Math.cos(a) * r * F.refugeReach, y + Math.sin(a) * r * F.refugeReach)
+  }
+  ctx.stroke()
+  ctx.fillStyle = F.gold
+  ctx.beginPath()
+  ctx.arc(x, y, r * 0.55, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
 }

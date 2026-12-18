@@ -347,6 +347,12 @@ export const RACK_MARKS = { at: { x: 0.85, y: 1.2, z: 2.05 }, tick: [1, 2], gap:
 export const SOCKETS = {
   socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
   door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf',
+  /**
+   * The siren as a picture (05 section 7.11: the last socket sounds it): a beacon `beacon` print pixels wide on the
+   * door's top, dark until every socket is filled; then it flashes (`blinkSeconds` on, as long off, with its rays) for
+   * `sirenSeconds`, and stays lit: the way home is awake. A door first seen with every socket filled shows it lit.
+   */
+  beacon: 5, beaconTall: 3, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a',
 } as const
 
 /**
@@ -513,6 +519,13 @@ export const MAP_FACE = {
   tickGap: 0.3,
   /** Round fifteen (05 section 2): a job is inked as its place's shape (src/assets/firstperson/places.ts), `shapeCells` notes wide, no number. */
   shapeCells: 2.6,
+  /**
+   * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
+   * notes across in the line's ink, with `refugeRays` rays out to `refugeReach` of its width, over everything else.
+   */
+  refugeCells: 2.4,
+  refugeRays: 8,
+  refugeReach: 1.15,
   /**
    * Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each", and took a far pen for the
    * first): while you stand within `penNearCells` site cells of a pen's gate, the number on that gate at night is
