@@ -9,7 +9,7 @@
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { DEATH_BEAT, NIGHT_PRINT } from '../../core/data/look.ts'
+import { DEATH_BEAT, NIGHT_PRINT, WAKE_LINES } from '../../core/data/look.ts'
 
 export interface DeathFrame {
   /** The view to draw this frame: the kept last sight during the beat, the live view after it. */
@@ -18,6 +18,16 @@ export interface DeathFrame {
   readonly red: number
   /** True while the kept last sight is drawn in place of the live view. */
   readonly beat: boolean
+  /** R119: where you wake, in one line, while the red beat runs; null otherwise. */
+  readonly line: string | null
+}
+
+/**
+ * R119: the line for a waking, from the rules' caption on the frame of the reload (captionOf in
+ * firstPersonView.ts: "You died. Back outside the bunker door." or "... at the last station.").
+ */
+export function wakeLine(caption: string | null): string {
+  return caption !== null && /station/i.test(caption) ? WAKE_LINES.station : WAKE_LINES.door
 }
 
 /**
@@ -93,21 +103,21 @@ export function lastSight(from: FirstPersonView, killer: EntityView | null, seco
 /** Presentation state kept from the frames: the last view, and the beat while it runs. */
 export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: number): DeathFrame } {
   let last: FirstPersonView | null = null
-  let beat: { from: FirstPersonView; killer: EntityView | null; seconds: number } | null = null
+  let beat: { from: FirstPersonView; killer: EntityView | null; seconds: number; line: string } | null = null
   return {
     frame(view, frameSeconds) {
       // A reload is a death in the breach (the opening's catch keeps reloads at 0).
-      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0 }
+      if (last !== null && view.opening === null && view.hud.reloads > last.hud.reloads) beat = { from: last, killer: killerOf(last, view.killedBy), seconds: 0, line: wakeLine(view.hud.caption) }
       else if (beat) beat.seconds += frameSeconds
       last = view
-      if (!beat) return { view, red: 0, beat: false }
-      if (beat.seconds < WAKE.holdSeconds) return { view: lastSight(beat.from, beat.killer, beat.seconds), red: 0, beat: true }
+      if (!beat) return { view, red: 0, beat: false, line: null }
+      if (beat.seconds < WAKE.holdSeconds) return { view: lastSight(beat.from, beat.killer, beat.seconds), red: 0, beat: true, line: null }
       const after = (beat.seconds - WAKE.holdSeconds) / WAKE.redSeconds
       if (after >= 1) {
         beat = null
-        return { view, red: 0, beat: false }
+        return { view, red: 0, beat: false, line: null }
       }
-      return { view, red: 1 - after, beat: false }
+      return { view, red: 1 - after, beat: false, line: beat.line }
     },
   }
 }
