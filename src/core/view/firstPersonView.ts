@@ -1071,10 +1071,15 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
 
   const hl = b.headline
-  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker') {
+  // R123: a member it took stops its strike and the rules send it away, standing where it struck; for his
+  // scene it is drawn there over him, so what took him is seen.
+  const struck = sceneOf(b)
+  const over = hl.phase === 'away' && struck?.hit.by === 'headline' && struck.hit.fell !== undefined ? struck.hit.fell.at : null
+  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null) {
     const asset = SPECIES[level.headline.species].asset
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : hl.phase === 'striking' ? clipOf(asset, 'run') : clipOf(asset, 'walk')
-    const e = entity('headline', asset, on(hl.at), { facing: facingOfYaw(hl.facing), clip, clipTime: seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : clipOf(asset, 'walk')
+    const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
+    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)
     // Striking, it hunts you: its eyes are on you.
     if (hl.phase === 'striking') glints.push(...eyesOf(e, 'marked', b.player.at))

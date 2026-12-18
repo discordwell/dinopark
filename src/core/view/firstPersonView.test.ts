@@ -240,6 +240,20 @@ describe('the breach world', () => {
     expect(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1)).toBeUndefined()
   })
 
+  // Found on the built page (sprawling, screen player, 732 s): the headline's strike ends the tick a member
+  // stops it and the rules send it away where it stands, so the man fell to nothing. R123: what took him is seen.
+  test('R123: the headline a member stopped stands over him for his scene, where the rules left it', () => {
+    const p = act.breach.player
+    const hl = { ...act.breach.headline, phase: 'away' as const, at: { x: p.at.x, z: p.at.z + 2.5 } }
+    const hit = { tick: tickOf(300), cause: { kind: 'headline' as const }, takenBy: memberId(1), died: true, by: 'headline' as const, fell: { at: { x: p.at.x, z: p.at.z + 3.5 }, yaw: 0 } }
+    const at = (s: number) => breachView(withBreach({ tick: tickOf(Math.round(s * 30)), hits: [hit], headline: hl, withYou: [], party: [], dead: [memberId(1)] }), [])
+    const drawn = keyed(at(11), 'headline')
+    expect(drawn).toMatchObject({ at: { x: expect.closeTo(p.at.x), z: expect.closeTo(p.at.z + 2.5) }, clip: 'attack' })
+    // Facing him (+Z from it).
+    expect(Math.cos(drawn!.facing)).toBeCloseTo(1)
+    expect(keyed(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1), 'headline')).toBeUndefined()
+  })
+
   // lane/actors round one, found playing: the guard who died for you vanished 1.6 s after, at the end of the
   // hit's window. R108 (the coordinator's reading): he lies where he fell for the rest of the night.
   test('R108: a member who died taking a hit lies where he fell, facing where you stood, for the rest of the night', () => {
