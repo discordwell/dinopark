@@ -22,7 +22,7 @@ import { pending } from '../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { penNumber } from './builderView.ts'
-import { breachScenery, breachView, manRoute, routeLeg, strongpointDoor, tornRails } from './firstPersonView.ts'
+import { breachScenery, breachView, manRoute, routeLeg, routeWay, strongpointDoor, tornRails } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { IDLE_UI } from './screen.ts'
 
@@ -565,7 +565,11 @@ describe('dark stations', () => {
     const view = (relayOn: boolean) => breachView(withBreach({ map: { raisedSeconds: 2, circle: null, notes: [] }, relaysOn: act.breach.relaysOn.map(() => relayOn) }, powered), [])
     expect(view(false).hud.map?.route.map(({ kind, x, y }) => ({ kind, x, y }))).toEqual([{ kind: 'relay', ...centre(relay.cell) }, { kind: 'station', ...centre(st.cell) }, { kind: 'goal', ...centre(level.strongpoint) }])
     // The ink does not change as the night goes; the station's panes do.
-    expect(view(true).hud.map?.route).toEqual(view(false).hud.map?.route)
+    // The same line either way; round eight: the relay on and its station woken are noted on it as they happen.
+    const line = (on: boolean) => view(on).hud.map?.route.map(({ done: _, ...stop }) => stop)
+    expect(line(true)).toEqual(line(false))
+    expect(view(false).hud.map?.route.map((s) => s.done)).toEqual([false, false, false])
+    expect(view(true).hud.map?.route.map((s) => s.done)).toEqual([true, true, false])
     // art/doors: people in it and no power is its own shell, a face at the grille and a lamp moving behind it.
     expect(keyed(view(false), `station:${st.cell}`)?.clip).toBe('unpowered')
     expect(keyed(view(true), `station:${st.cell}`)?.clip).toBe('staffed')
@@ -631,6 +635,10 @@ describe('dark stations', () => {
     // And back on the walk past it.
     expect(way.at(-1)).toBe(to)
     expect(way.length).toBeGreaterThan(2)
+    // Round eight, found playing round seven's thrill park ("the line bends round the packs and nothing
+    // says why"): the pack it bends round is named with the way, and a straight way names none.
+    expect(routeWay({ ...open, packs: [pack] }, park, from, to).shuns).toEqual([pack.cell])
+    expect(routeWay(open, park, from, to).shuns).toEqual([])
   })
 
   // Found playing the second stranger's careful park: inside a command center you did not sit in, the

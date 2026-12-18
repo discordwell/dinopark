@@ -128,9 +128,18 @@ export interface MapView {
    * R88: the man's plan, his route in blue ink at pickup, in order and at site cell centres: the relay to
    * throw first (absent when the station he means has power already), the station it wakes, the strongpoint.
    * `via`: the bends of the line from the stop before to this one, in site cells (along the walk, round
-   * where packs lie); empty for a straight line and for the first stop.
+   * where packs lie); empty for a straight line and for the first stop. `shuns`: the packs the line from
+   * the stop before bends round, where they lay when the night began, in site cells (round eight: the
+   * reason for a bend is on the paper). `done`: the relay is on, the station woken (its relay is on).
    */
-  readonly route: readonly { readonly kind: 'relay' | 'station' | 'goal'; readonly x: number; readonly y: number; readonly via: readonly { readonly x: number; readonly y: number }[] }[]
+  readonly route: readonly {
+    readonly kind: 'relay' | 'station' | 'goal'
+    readonly x: number
+    readonly y: number
+    readonly via: readonly { readonly x: number; readonly y: number }[]
+    readonly shuns: readonly { readonly x: number; readonly y: number }[]
+    readonly done: boolean
+  }[]
 }
 
 export interface HudView {

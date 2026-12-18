@@ -830,21 +830,33 @@ function mapOf(act: BreachAct): MapView | null {
     raisedSeconds,
     circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
-    route: routeOf(level, park),
+    route: routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
   }
 }
 
-const routeMemo = new WeakMap<BreachLevel, MapView['route']>()
+/** Round eight: a relay of the route that is on, a station whose relay is on (woken), noted on the paper as it happens. */
+function stopDone(level: BreachLevel, b: BreachState, stop: { readonly kind: 'relay' | 'station' | 'goal'; readonly cell: SiteCell }): boolean {
+  if (stop.kind === 'relay') return level.relays.some((r) => r.cell === stop.cell && (b.relaysOn[r.id] ?? false))
+  if (stop.kind === 'station') {
+    const s = level.stations.find((s) => s.cell === stop.cell)
+    return s !== undefined && !s.dark && (s.poweredBy === undefined || (b.relaysOn[s.poweredBy] ?? false))
+  }
+  return false
+}
 
-/** R88 and the careful park's death on the line: the man's route with each leg's bends, in site cells. */
-function routeOf(level: BreachLevel, park: ParkState): MapView['route'] {
+type RouteStop = Omit<MapView['route'][number], 'done'> & { readonly cell: SiteCell }
+const routeMemo = new WeakMap<BreachLevel, readonly RouteStop[]>()
+
+/** R88 and the careful park's death on the line: the man's route with each leg's bends and the packs it bends round, in site cells. */
+function routeOf(level: BreachLevel, park: ParkState): readonly RouteStop[] {
   const memo = routeMemo.get(level)
   if (memo) return memo
   const centre = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
   const stops = manRoute(level)
   const route = stops.map((stop, i) => {
     const before = stops[i - 1]
-    return { kind: stop.kind, ...centre(stop.cell), via: before ? routeLeg(level, park, before.cell, stop.cell).slice(1, -1).map(centre) : [] }
+    const way = before ? routeWay(level, park, before.cell, stop.cell) : null
+    return { kind: stop.kind, cell: stop.cell, ...centre(stop.cell), via: way ? way.cells.slice(1, -1).map(centre) : [], shuns: way ? way.shuns.map(centre) : [] }
   })
   routeMemo.set(level, route)
   return route
@@ -861,6 +873,15 @@ function routeOf(level: BreachLevel, park: ParkState): MapView['route'] {
  * straight lines that bend where the way bends. From the level alone, the same every time.
  */
 export function routeLeg(level: BreachLevel, park: ParkState, from: SiteCell, to: SiteCell): readonly SiteCell[] {
+  return routeWay(level, park, from, to).cells
+}
+
+/**
+ * `routeLeg`'s way and the packs it bends round (round eight: "the line bends round the packs and
+ * nothing says why"): each pack the plain way passes within MAN_ROUTE.packReach of that the drawn way
+ * keeps farther from, at its cell.
+ */
+export function routeWay(level: BreachLevel, park: ParkState, from: SiteCell, to: SiteCell): { readonly cells: readonly SiteCell[]; readonly shuns: readonly SiteCell[] } {
   const R = MAN_ROUTE
   const width = SITE.width
   const height = level.grid.length / width
@@ -876,7 +897,8 @@ export function routeLeg(level: BreachLevel, park: ParkState, from: SiteCell, to
   // Where the packs lie: their own cell and its ring cost the most, the next ring less. A feeding party
   // of compys is fodder, no danger to walk past (PACKS.compy); a hunting party is.
   const near = new Float64Array(level.grid.length)
-  for (const p of level.packs.filter((p) => p.species !== 'compy' || p.behaviour === 'hunting')) {
+  const dangerous = level.packs.filter((p) => p.species !== 'compy' || p.behaviour === 'hunting')
+  for (const p of dangerous) {
     const [px, py] = [cellX(p.cell), cellY(p.cell)]
     for (let dy = -R.packReach; dy <= R.packReach; dy++) {
       for (let dx = -R.packReach; dx <= R.packReach; dx++) {
@@ -924,18 +946,21 @@ export function routeLeg(level: BreachLevel, park: ParkState, from: SiteCell, to
   }
   const length = (cells: readonly number[]): number => cells.slice(1).reduce((sum, c, i) => sum + Math.hypot((c % width) - (cells[i]! % width), Math.floor(c / width) - Math.floor(cells[i]! / width)), 0)
   const plain = cheapest(false)
-  if (!plain) return [from, to]
+  if (!plain) return { cells: [from, to], shuns: [] }
   const round = cheapest(true)
   // The way round a pack, unless it is more than `detourMax` times as long as the plain way: then he
   // draws the plain way past it, as a careful person who has no other way walks it.
   const cells = round && length(round) <= R.detourMax * length(plain) ? round : plain
+  const closest = (way: readonly number[], p: SiteCell) => Math.min(...way.map((c) => chebyshev(c as SiteCell, p)))
+  const shuns = cells === plain ? [] : dangerous.filter((p) => closest(plain, p.cell) <= R.packReach && closest(cells, p.cell) > closest(plain, p.cell)).map((p) => p.cell)
   // Its corners: a cell is kept where the way turns.
-  return cells.filter((c, i) => {
+  const corners = cells.filter((c, i) => {
     const a = cells[i - 1]
     const b = cells[i + 1]
     if (a === undefined || b === undefined) return true
     return (c % width) - (a % width) !== (b % width) - (c % width) || Math.floor(c / width) - Math.floor(a / width) !== Math.floor(b / width) - Math.floor(c / width)
   }) as SiteCell[]
+  return { cells: corners, shuns }
 }
 
 /**

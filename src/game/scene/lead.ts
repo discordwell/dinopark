@@ -25,9 +25,8 @@ export function createLead(metres: number): (view: FirstPersonView) => Lead | nu
     const map = view.hud.map
     if (!map) return null
     const relay = map.route.find((s) => s.kind === 'relay')
-    const dead = relay && map.markers.some((m) => m.kind === 'relay' && m.x === relay.x && m.y === relay.y)
     const within = LEAD.withinCells * metres
-    if (relay && dead) return { x: relay.x * metres, z: relay.y * metres, kind: 'fault', within }
+    if (relay && !relay.done) return { x: relay.x * metres, z: relay.y * metres, kind: 'fault', within }
     const station = map.route.find((s) => s.kind === 'station')
     if (!station) return null
     const key = `${station.x},${station.y}`

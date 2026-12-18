@@ -5,13 +5,13 @@ import { doorLamps } from './door.ts'
 import { createLead } from './lead.ts'
 
 const M = 24
-const route: MapView['route'] = [
-  { kind: 'relay', x: 2.5, y: 2.5, via: [] },
-  { kind: 'station', x: 6.5, y: 2.5, via: [] },
-  { kind: 'goal', x: 9.5, y: 9.5, via: [] },
+const route = (relayOn: boolean): MapView['route'] => [
+  { kind: 'relay', x: 2.5, y: 2.5, via: [], shuns: [], done: relayOn },
+  { kind: 'station', x: 6.5, y: 2.5, via: [], shuns: [], done: relayOn },
+  { kind: 'goal', x: 9.5, y: 9.5, via: [], shuns: [], done: false },
 ]
 const view = (relayOn: boolean, eye = { x: 2.5 * M, z: 4 * M }): FirstPersonView =>
-  ({ camera: { at: { ...eye, y: 1.65 } }, hud: { map: { route, markers: [{ kind: relayOn ? 'relayOn' : 'relay', x: 2.5, y: 2.5, label: '1' }] } } }) as unknown as FirstPersonView
+  ({ camera: { at: { ...eye, y: 1.65 } }, hud: { map: { route: route(relayOn), markers: [{ kind: relayOn ? 'relayOn' : 'relay', x: 2.5, y: 2.5, label: '1' }] } } }) as unknown as FirstPersonView
 
 describe('R95(c): light leads to the next stop of the man\'s route', () => {
   it('the dead relay first, then the station it woke until you stand at it, then nothing', () => {
