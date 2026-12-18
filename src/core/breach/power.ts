@@ -20,6 +20,12 @@ export function doorRelaysOf(level: BreachLevel): readonly RelayId[] {
   return level.doorRelays ?? level.relays.map((r) => r.id)
 }
 
+/** R114: a relay's lamp on the strongpoint's board, 1-based in the order the way out needs them; null for one it does not need (the lead). */
+export function boardNumberOf(level: BreachLevel, relay: RelayId): number | null {
+  const at = doorRelaysOf(level).indexOf(relay)
+  return at < 0 ? null : at + 1
+}
+
 /** R90: the strongpoint's door is open once every relay the way out needs is on. */
 export function doorOpen(level: BreachLevel, relaysOn: readonly boolean[]): boolean {
   return doorRelaysOf(level).every((id) => relaysOn[id] === true)
@@ -60,11 +66,13 @@ function boxInReach(level: BreachLevel, player: Pick<BreachState['player'], 'at'
 }
 
 /**
+ * R115 (2026-12-18): "the horn sounds when the hold begins": the tick a hold starts on a relay with no
+ * progress yet, so what it wakes arrives while the hold runs.
  * R101 (the fifth stranger's careful park, 2026-12-18): "the first switch is safe". The lead relay is
  * where a person learns the switch, so its coming on calls nothing: no horn. The horn's lesson (R87)
  * belongs to the relays after it, when the player has a rifle and has seen the truce.
  */
 export const hornsWhenOn = (relay: Pick<LevelRelay, 'kind'>): boolean => relay.kind !== 'lead'
 
-/** r77, R95(a): the seconds of held use that turn a relay on: the lead relay's are short. */
-export const holdSecondsOf = (relay: Pick<LevelRelay, 'kind'>): number => (relay.kind === 'lead' ? HOLDS.leadSeconds : HOLDS.relaySeconds)
+/** r77, R95(a): the seconds of held use that turn a relay on: the lead relay's are short; R115: so is a quiet one's. */
+export const holdSecondsOf = (relay: Pick<LevelRelay, 'kind' | 'quiet'>): number => (relay.kind === 'lead' ? HOLDS.leadSeconds : relay.quiet === true ? HOLDS.quietSeconds : HOLDS.relaySeconds)

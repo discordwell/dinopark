@@ -49,10 +49,11 @@ function checkWalk(n: Night): void {
   // Each exhibit once: one exhibit relay a pen, every one of them a stop on the tour.
   expect(new Set(exhibits.map((r) => r.pen)).size, n.name).toBe(exhibits.length)
   for (const r of exhibits) expect(toured.filter((t) => t?.id === r.id), `${n.name}: exhibit relay ${r.id}`).toHaveLength(1)
-  // A pen's other moments are not stops: the walk is through the park, not round each pen.
-  expect(toured.every((t) => t?.kind === 'exhibit' || t?.kind === 'lead'), n.name).toBe(true)
-  // The way out needs the exhibits' relays, in the tour's order, as many as the door has lamps.
-  const inOrder = toured.filter((t) => t?.kind === 'exhibit').map((t) => t?.id)
+  // Round eight (BAND, 04 section 7): every relay is a stop, and the way out needs every one but the
+  // lead, in the tour's order, as many as the door has lamps; a pen's other moments are stops only
+  // where the band added them to take the walk across the park.
+  expect(level.relays.every((r) => toured.filter((t) => t?.id === r.id).length === 1), n.name).toBe(true)
+  const inOrder = toured.filter((t) => t?.kind !== 'lead').map((t) => t?.id)
   expect(level.doorRelays, n.name).toEqual(inOrder.slice(0, STRONGPOINT.doorRelaysMax))
   // The route brings the pens into sight.
   const built = builtOf(park)

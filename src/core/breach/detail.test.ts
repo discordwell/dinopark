@@ -2,7 +2,7 @@
  * R108 (amends rule 97, R44, R55, R62): you do not see the detail. The members you have found are
  * lives that take a lethal hit for you (r84); nobody walks your trail, and no companion clock runs, so
  * nothing warns or turns on you for standing with them. Use at a station's door no longer leaves them
- * there; with nobody with you it still calls out those waiting.
+ * there; R116: nor does it call anyone out, since the detail is with you from the door.
  */
 import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
@@ -86,15 +86,14 @@ describe('R108: you do not see the detail', () => {
     expect(r.act.breach.withYou).toEqual([memberId(0)])
   })
 
-  test('with nobody with you, use at its door calls out the members waiting there', () => {
+  // R116 (2026-12-18): the detail is with you from the door, so nobody is called out at one (it was R62's
+  // 'Come with me'); the breach's opening hands them all over (breach.flow.test.ts, r83).
+  test('R116: with nobody with you, use at a station door calls nobody out', () => {
     const door = { x: corridorPoint(10, 10).x - 14, z: corridorPoint(10, 10).z }
     const at = closeAct({ actors: [], attention: [], withYou: [], player: { ...closeAct().breach.player, at: door } })
-    const waiting = at.breach.waiting.find((w) => w.station === cell(10, 10))?.members ?? []
-    expect(waiting.length).toBeGreaterThan(0)
     const r = play(at, 0.5, () => ({ ...IDLE_INPUT, use: true }))
-    expect(r.events.filter((e) => e.kind === 'memberJoined')).toHaveLength(waiting.length)
-    expect(r.act.breach.withYou).toEqual(waiting)
-    expect(r.act.breach.party).toEqual([])
+    expect(r.events.some((e) => e.kind === 'memberJoined')).toBe(false)
+    expect(r.act.breach.withYou).toEqual([])
   })
 })
 
