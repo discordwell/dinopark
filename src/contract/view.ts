@@ -255,8 +255,9 @@ export interface FirstPersonView {
    * art/night-life: while a member who took a lethal hit for you falls (r84, R77), their entity's key and,
    * where it can be told, the key of the animal whose blow it was, so the renderer stages the two
    * together (the kit's `stageHit`): the guard steps into the leap and takes it on the shoulder.
+   * `seconds`: how far into R123's scene (WITNESS), which a later hit inside it never restarts.
    */
-  readonly intercept?: { readonly member: string; readonly by: string | null }
+  readonly intercept?: { readonly member: string; readonly by: string | null; readonly seconds: number }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key

@@ -9,6 +9,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
+import { WITNESS } from '../../core/data/look.ts'
 import { createActors, spoorStills } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -152,10 +153,11 @@ describe('the night animals', () => {
 
   // Found playing (lane/actors, seed 2 careful, r8-p-c14): the tick a dilophosaurus' leap landed, the member
   // killed it and it was drawn standing dead 1.2 m from the eye, so the frame was the inside of its head.
-  it('holds the leaper at the shoulder of the guard who steps into it, off the lens, and lets it go after', () => {
+  // R123: the scene holds about two seconds of the rules' clock: the leaper stays on him through the hold, and he goes down by its end.
+  it('holds the leaper at the shoulder of the guard who steps into it, off the lens, through the scene\'s hold, and lets it go after', () => {
     const actors = createActors()
     const stage = (seconds: number) => {
-      actors.begin({ ...view([]), intercept: { member: 'member:2', by: 'actor:7' } })
+      actors.begin({ ...view([]), intercept: { member: 'member:2', by: 'actor:7', seconds } })
       // You at the origin looking +Z; the leaper landed dead 1.2 m ahead; the guard falls 3.5 m ahead, facing you.
       const raptor = place(actors, { ...animal('actor:7', 'animal.velociraptor', 0, 1.2, Math.PI, 'death'), clipTime: seconds })
       place(actors, { ...animal('member:2', 'person.detail', 0, 3.5, Math.PI, 'death'), asset: 'person.detail', clipTime: seconds })
@@ -163,10 +165,12 @@ describe('the night animals', () => {
     }
     const early = stage(0.1)
     expect(Math.hypot(early.x, early.z)).toBeGreaterThan(3.5)
-    const contact = stage(0.32)
-    expect(Math.hypot(contact.x, contact.z - 3.5)).toBeLessThan(2.2)
+    for (const held of [0.45, 1, 1.25]) {
+      const contact = stage(held)
+      expect(Math.hypot(contact.x, contact.z - 3.5)).toBeLessThan(2.2)
+    }
     // After the kit's strike it lies on its own line from you, drawn back off the lens.
-    const after = stage(1)
+    const after = stage(WITNESS.holdUntilSeconds)
     expect(after.x).toBeCloseTo(0)
     expect(after.z).toBeGreaterThan(2)
   })
