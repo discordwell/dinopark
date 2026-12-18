@@ -312,7 +312,7 @@ function play(N, P, seed, attempt = 1, learned = false) {
   const S = {
     t: 0, at: start, rounds: RULE.rifle.start, men: N.men, shells: 0, done: new Set(), lit: new Set(G.lit0),
     packs: N.packs.map((p) => ({ ...p })), larges: N.larges.map((l) => ({ ...l })), racks: new Map(N.racks),
-    entered: new Set(), events: [], lost: false, out: false, siren: false, sirenPacks: 0, sirenWoke: 0, killsAtSiren: 0, shots: 0, kills: 0, menLost: 0,
+    entered: new Set(), events: [], lost: false, out: false, siren: false, sirenPacks: 0, sirenWoke: 0, killsAtSiren: 0, menAtSiren: 0, shots: 0, kills: 0, menLost: 0,
     dry: 0, firstShot: null, met: new Set(), fought: new Set(), bigCharges: 0, learned, refuge: false,
     big: { node: N.bigHome, state: N.bigHome === null ? 'none' : 'home', until: 0, to: null }, shellsAt: new Map(N.stations.filter((s) => s.armoury).map((s) => [s.node, RULE.armoury.shells])),
     posted: new Set(N.posted), breaking: false, grace: 0, walked: 0, breaks: 0, hissed: 0, faced: { lit: 0, dark: 0 }, steps: { lit: 0, dark: 0 },
@@ -622,7 +622,7 @@ function play(N, P, seed, attempt = 1, learned = false) {
     S.t += RULE.pull
     S.done.add(j.id)
     log(`${j.name} pulled: lamp ${S.done.size} of ${N.K}${raptorsCalled ? `; the horn calls ${raptorsCalled}` : '; the horn calls nothing'}`, raptorsCalled > 0)
-    if (S.done.size >= N.K) { S.siren = true; S.killsAtSiren = S.kills; bigHear(exit, true) } else if (S.done.size >= 2) bigHear(j.node)
+    if (S.done.size >= N.K) { S.siren = true; S.killsAtSiren = S.kills; S.menAtSiren = S.menLost; bigHear(exit, true) } else if (S.done.size >= 2) bigHear(j.node)
     for (const p of calls) if (!S.lost) fightPack(p, j.node, { standing: true })
     bigTick()
     if (S.lost || S.siren) return

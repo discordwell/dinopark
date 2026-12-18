@@ -57,7 +57,7 @@ interface Sim {
   run: string
 }
 interface SimPark { park: ParkFile }
-interface SimState { events: { text?: string }[]; lost: boolean; menLost: number; t: number; rounds: number; dry: number; kills: number; shots: number; siren: boolean; sirenWoke: number; killsAtSiren: number }
+interface SimState { events: { text?: string }[]; lost: boolean; menLost: number; t: number; rounds: number; dry: number; kills: number; shots: number; siren: boolean; sirenWoke: number; killsAtSiren: number; menAtSiren: number }
 const hash = (s: string): number => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)
 
 interface SimNight {
@@ -278,7 +278,7 @@ if (mode === 'port') {
     const site = siteOf(cut)
     const G = S.load(fileOf(x.park, cut) as object)
     const rows = { served: [] as number[], own: [] as number[], want: [] as number[], tour: [] as number[], gapS: [] as number[], jobs: [] as number[], rounds: [] as number[] }
-    const fresh = () => ({ cost: [] as number[], lost: 0, sirenLost: 0, sirens: 0, woke: 0, homeKills: 0, dry: 0, quiet: [] as number[], idle: [] as number[], men: [] as number[], min: [] as number[], left: [] as number[], causes: {} as Record<string, number> })
+    const fresh = () => ({ cost: [] as number[], lost: 0, sirenLost: 0, sirens: 0, woke: 0, homeKills: 0, menLost: 0, sirenMen: 0, dry: 0, quiet: [] as number[], idle: [] as number[], men: [] as number[], min: [] as number[], left: [] as number[], causes: {} as Record<string, number> })
     const per = { skilled: fresh(), first: fresh() }
     for (let seed = 1; seed <= nights; seed++) {
       const b = bandOf(site, seed)
@@ -291,7 +291,8 @@ if (mode === 'port') {
         r.cost.push(E.first.menLost + (E.first.lost ? 4 : 0))
         if (E.first.lost) r.lost++
         // Rule 11 on first attempts: nights lost after the siren sounded, and on nights that reach it the raptors it woke and those shot on the way home.
-        if (E.first.siren) { r.sirens++; r.woke += E.first.sirenWoke; r.homeKills += E.first.kills - E.first.killsAtSiren; if (E.first.lost) r.sirenLost++ }
+        r.menLost += E.first.menLost
+        if (E.first.siren) { r.sirenMen += E.first.menLost - E.first.menAtSiren; r.sirens++; r.woke += E.first.sirenWoke; r.homeKills += E.first.kills - E.first.killsAtSiren; if (E.first.lost) r.sirenLost++ }
         const M = S.minutes(E.last)
         r.quiet.push(M.gap); r.idle.push(M.idle / M.per.length); r.men.push(E.first.menLost)
         r.min.push(E.tries.reduce((t, y) => t + y.t, 0) / 60)
@@ -301,7 +302,7 @@ if (mode === 'port') {
       }
     }
     const mean = (xs: readonly number[]): number => Math.round((1000 * xs.reduce((a, b) => a + b, 0)) / Math.max(1, xs.length)) / 1000
-    const pl = (r: (typeof per)['first']) => ({ cost: mean(r.cost), lost: r.lost, sirenLost: r.sirenLost, sirens: r.sirens, woke: r.woke, homeKills: r.homeKills, dry: r.dry, quiet: Math.round(median(r.quiet)), idle: mean(r.idle), men: median(r.men), min: Math.round(10 * median(r.min)) / 10, left: r.left.length ? median(r.left) : null, causes: r.causes })
+    const pl = (r: (typeof per)['first']) => ({ cost: mean(r.cost), lost: r.lost, sirenLost: r.sirenLost, sirens: r.sirens, woke: r.woke, homeKills: r.homeKills, menLost: r.menLost, sirenMen: r.sirenMen, dry: r.dry, quiet: Math.round(median(r.quiet)), idle: mean(r.idle), men: median(r.men), min: Math.round(10 * median(r.min)) / 10, left: r.left.length ? median(r.left) : null, causes: r.causes })
     console.log(JSON.stringify({
       park: x.park, builder: x.builder, seed: x.seed, nights, served: median(rows.served), servedMin: Math.min(...rows.served), own: median(rows.own), want: median(rows.want),
       tour: median(rows.tour), gapS: median(rows.gapS), jobs: median(rows.jobs), rounds: median(rows.rounds), skilled: pl(per.skilled), first: pl(per.first),
@@ -323,7 +324,7 @@ if (mode === 'port') {
   // cost spans 2.0 or less across the builders' medians; (c) every park loses 3 to 20 first-timer first
   // nights of 100; (d) the least any park is served; (e) the longest quiet stretch (median a park).
   type Row = { park: string; builder: string; seed: number; served: number; servedMin: number; own: number; want: number; tour: number; gapS: number
-    skilled: { cost: number; lost: number; quiet: number; idle: number; men: number; min: number; sirenLost?: number; sirens?: number; woke?: number; homeKills?: number }; first: Row['skilled'] }
+    skilled: { cost: number; lost: number; quiet: number; idle: number; men: number; min: number; sirenLost?: number; sirens?: number; woke?: number; homeKills?: number; menLost?: number; sirenMen?: number }; first: Row['skilled'] }
   // First nights lost are counted out of 100 (a file of 50 nights a park counts each twice).
   const rows: Row[] = argv.slice(1).filter((a) => a.endsWith('.jsonl')).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Row & { nights?: number }))
     .map((r) => { const k = 100 / (r.nights ?? Number(opt('--nights', '100'))); return { ...r, skilled: { ...r.skilled, lost: r.skilled.lost * k, sirenLost: (r.skilled.sirenLost ?? 0) * k }, first: { ...r.first, lost: r.first.lost * k, sirenLost: (r.first.sirenLost ?? 0) * k } } })
@@ -350,7 +351,7 @@ if (mode === 'port') {
     const all = rows.filter((r) => r[key].sirens !== undefined)
     if (all.length) {
       const tot = (f: (r: Row) => number, rs: Row[] = all): number => rs.reduce((t, r) => t + f(r), 0)
-      const line = (rs: Row[]): string => `lost after the siren ${(tot((r) => r[key].sirenLost!, rs) / Math.max(1, tot((r) => r[key].lost, rs))).toFixed(2)} of lost; ` +
+      const line = (rs: Row[]): string => `lost after the siren ${(tot((r) => r[key].sirenLost!, rs) / Math.max(1, tot((r) => r[key].lost, rs))).toFixed(2)} of lost; men ${(tot((r) => r[key].sirenMen ?? 0, rs) / Math.max(1, tot((r) => r[key].menLost ?? 0, rs))).toFixed(2)} of men lost, cost ${((tot((r) => r[key].sirenMen ?? 0, rs) + 4 * tot((r) => r[key].sirenLost! / (100 / ((r as Row & { nights?: number }).nights ?? 100)), rs)) / Math.max(1, tot((r) => (r[key].menLost ?? 0) + 4 * r[key].lost / (100 / ((r as Row & { nights?: number }).nights ?? 100)), rs))).toFixed(2)} of cost; ` +
         `woke ${(tot((r) => r[key].woke!, rs) / Math.max(1, tot((r) => r[key].sirens!, rs))).toFixed(2)}, shot on the way home ${(tot((r) => r[key].homeKills!, rs) / Math.max(1, tot((r) => r[key].sirens!, rs))).toFixed(2)} raptors a night that reaches it`
       console.log(`        siren: all ${line(all)}`)
       for (const b of ['careful', 'optimiser', 'follower']) console.log(`               ${b.padEnd(9)} ${line(all.filter((r) => r.builder === b))}`)
