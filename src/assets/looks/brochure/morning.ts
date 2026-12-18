@@ -1,3 +1,4 @@
+import { drop } from './detail.ts'
 import type { EntityView } from '../../../contract/view.ts'
 import { wreathName } from './signs.ts'
 
@@ -72,4 +73,48 @@ export function wreathPieces(building: EntityView, fallen: readonly string[]): E
       tint: 'none',
     }
   })
+}
+
+/** Supply only once the member's death pose has settled. */
+export function fallenPieces(member: EntityView): EntityView[] {
+  const k = member.scale
+  const base = { clip: null, clipTime: 0, length: null, scale: k, tint: 'none' } as const
+  return [
+    {
+      ...base,
+      key: member.key + ':fall',
+      asset: 'prop.fall',
+      at: local(member, 0, 0.021, 0),
+      facing: member.facing,
+    },
+    {
+      ...base,
+      key: member.key + ':rifle',
+      asset: 'prop.rifle',
+      at: local(member, drop.x * k, 0.006, drop.z * k),
+      facing: member.facing + drop.facing,
+      variant: (member.variant ?? 0) % 6,
+    },
+  ]
+}
+
+/** Inside the existing spoor reservation, on the outward side, clear
+ * of the toes and the passage. These offsets are relative to the spoor. */
+export function spoorLamp(spoor: EntityView): EntityView {
+  const [x, z] = (
+    [
+      [-1.92, 1.54],
+      [1.86, 1.96],
+      [1.72, 2.44],
+      [-1.88, 1.95],
+    ] as const
+  )[spoor.variant ?? 0]!
+  return {
+    ...spoor,
+    key: spoor.key + ':lamp',
+    asset: 'prop.handlamp',
+    variant: 0,
+    at: local(spoor, x, 0, z),
+    facing: spoor.facing - 0.86,
+  }
 }

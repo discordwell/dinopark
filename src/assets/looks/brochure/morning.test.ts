@@ -3,7 +3,15 @@ import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import type { EntityView } from '../../../contract/view.ts'
 import { getAsset } from '../../registry.ts'
-import { repairPieces, wreathPieces, wreathName, worldLights } from './index.ts'
+import {
+  fallenPieces,
+  spoorPieces,
+  spoorLamp,
+  repairPieces,
+  wreathPieces,
+  wreathName,
+  worldLights,
+} from './index.ts'
 import { readName } from './signs.ts'
 
 const base: EntityView = {
@@ -81,4 +89,55 @@ function check(asset: AssetName, variants: number[], budget: number) {
 it('keeps the plan additions in the stock in one draw each', () => {
   check('prop.repair', [0, 1, 2], 650)
   check('prop.wreath', ['Lee', 'Okafor', '88888888'].map(wreathName), 800)
+})
+
+it('hands off the rifle once and restores the carried gun on a seek', () => {
+  for (let variant = 12; variant < 18; variant++) {
+    const a = getAsset('person.detail', assetSpec('person.detail').size, variant, 'breach')
+    const end = a.clipLength('death')
+    const meshes = (time: number) => {
+      a.setPose('death', time)
+      const visible: Mesh[] = []
+      a.root.traverseVisible((o) => {
+        if (o instanceof Mesh) visible.push(o)
+      })
+      return visible
+    }
+    const before = meshes(end - 0.001)
+    const atRest = meshes(end)
+    expect(before.length - atRest.length).toBe(1)
+    expect(meshes(end + 20)).toEqual(atRest)
+    expect(meshes(end - 0.001)).toEqual(before)
+    for (const facing of turns) {
+      const member = { ...base, asset: 'person.detail' as const, facing, variant }
+      const [mark, gun] = fallenPieces(member)
+      expect(mark!.at).toEqual({ ...member.at, y: 0.021 })
+      expect(gun!.variant).toBe(variant - 12)
+      expect(Math.hypot(gun!.at.x - member.at.x, gun!.at.z - member.at.z)).toBeCloseTo(1.13)
+    }
+    a.dispose()
+  }
+})
+
+it('adds just one local torch inside the accepted spoor', () => {
+  for (const species of ['tyrannosaurus', 'velociraptor', 'triceratops', 'stegosaurus'] as const)
+    for (const facing of turns) {
+      let available = 0
+      const [spoor] = spoorPieces('break', species, base.at, facing, (_, radius) => {
+        available = radius
+        return true
+      })
+      const lamp = spoorLamp(spoor!)
+      expect(Math.hypot(lamp.at.x - spoor!.at.x, lamp.at.z - spoor!.at.z) + 0.45).toBeLessThan(available)
+      const a = getAsset(lamp.asset, assetSpec(lamp.asset).size, 0, 'breach')
+      a.root.position.copy(lamp.at)
+      a.root.rotation.y = facing
+      const light = worldLights(a.root)
+      expect(light).toHaveLength(1)
+      expect(light[0]!.slice(3)).toEqual([1.45, undefined, 'torch'])
+      a.dispose()
+    }
+  check('prop.handlamp', [0], 300)
+  check('prop.fall', [0], 100)
+  check('prop.rifle', [0, 1, 2, 3, 4, 5], 220)
 })

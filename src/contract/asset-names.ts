@@ -60,6 +60,7 @@ export const ASSETS = [
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   // Builder variants 6–11 repeat the six staff in order, empty-handed.
+  // Breach 12–17 is the same roster with the rifle handed off to prop.rifle at the end of death.
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   // Guest outfits 0–11. Four hat shapes in each of three colourways.
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic', 'flee'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
@@ -160,6 +161,9 @@ export const ASSETS = [
   // Morning dressing only. Three whole bays in the plan, centred on the fence line, +Z out.
   { name: 'prop.repair', size: [24, 4.8, 14], pivot: 'base', clips: [], what: 'A tear in wire (0), electric fence (1) or moat wall (2), with replacement stock.' },
   { name: 'prop.wreath', size: [1.6, 1.8, 1], pivot: 'base', clips: [], what: 'Flowers and a single name by the station door. Variant from wreathName.' },
+  { name: 'prop.fall', size: [2.6, .02, 2.2], pivot: 'base', clips: [], what: 'Dark impression under the settled detail, aligned to the member.' },
+  { name: 'prop.rifle', size: [.5, .12, .84], pivot: 'base', clips: [], what: 'The same rifle dropped on its side, muzzle +Z, roster 0–5.' },
+  { name: 'prop.handlamp', size: [.82, .4, .42], pivot: 'base', clips: [], what: 'A lit battery lamp on its side at the tracks.' },
   // prop.left variants 0–5: pushchair, Pip, drinks tray, sun hat, camera, souvenir bag.
   { name: 'prop.left', size: [1.5, 1.3, 1.4], pivot: 'base', clips: [], what: 'Visitor belongings on the day walk, dropped in the rush at night.' },
   { name: 'prop.balloons', size: [2, 2.6, 1.6], pivot: 'base', clips: [], what: 'Two souvenir balloons on a shared tie. A stranded red one at night.' },

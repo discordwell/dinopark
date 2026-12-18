@@ -12,5 +12,10 @@ export const views = {
   wire: 'Through the wire',
   moat: 'Across the moat',
   station: 'The door',
+  'night-3': 'The bench · 3 m',
+  'night-8': 'The bench · 8 m',
+  'night-15': 'The bench · 15 m',
+  'night-dark': 'The bench · 20 m',
+  'night-lamp': 'The tracks · one hand lamp',
 }
 export type View = keyof typeof views

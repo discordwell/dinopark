@@ -1,3 +1,4 @@
+import { night } from './night.ts'
 import * as T from 'three'
 import { createStage } from '../../gfx/stage.ts'
 import { applyIso, createIsoCamera, stepFor, halfHeight } from '../../gfx/rigs/iso.ts'
@@ -37,6 +38,7 @@ const signs = [
 ] as const
 
 export function expose(view: View) {
+  if (view.startsWith('night-')) return night(view)
   if (view === 'palette') {
     document.body.style.cssText = 'display:grid;place-content:center;gap:64px;height:100vh;background:#fff5d5'
     for (const size of [168, 40, 28]) {
