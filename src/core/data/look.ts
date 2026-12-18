@@ -487,9 +487,8 @@ export const MAP_FACE = {
    */
   northUp: false,
   /**
-   * You: a dot where you stand and an arrow from it the way you face as the paper's own projection
-   * draws it: a shaft `shaftWidth` of its length wide, then a head `needleWidth` of its length wide
-   * from `headFrom` of its length to its point. Round nine: both strangers through the test door read
+   * You: an arrow the way you face as the paper's own projection draws it (round nine: a dot, a shaft and a head;
+   * round fourteen: one arrowhead, below). Round nine: both strangers through the test door read
    * round eight's needle (wide at the dot, pointed at its far end) the wrong way at first, its fat end as
    * the head; an arrow's head is its widest part. Its length is `wedgeShare` of the circle's radius;
    * before the circle it is `wedgeOpenPixels` long on the whole map.
@@ -497,11 +496,16 @@ export const MAP_FACE = {
   wedgeShare: 0.5,
   /** Before the circle: 46 (was 30, lost under the plan on the whole park at a glance, the fourth night). */
   wedgeOpenPixels: 46,
-  needleWidth: 0.5,
-  shaftWidth: 0.16,
-  headFrom: 0.5,
-  /** The wedge's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
-  wedgeAlpha: 0.55,
+  /**
+   * Round fourteen (stranger J read round nine's dot, shaft and head backwards for minutes, breach-j s12): you are one
+   * arrowhead, its point `arrowTip` of its length ahead of where you stand, its back `arrowWidth` of its length
+   * across, with a notch cut `arrowNotch` of its length into the back's middle.
+   */
+  arrowTip: 0.55,
+  arrowWidth: 0.8,
+  arrowNotch: 0.35,
+  /** The arrow's fill lets this much of its red over the paper; its outline is `wedgeLine` pixels of the face. */
+  wedgeAlpha: 0.85,
   wedgeLine: 3,
   paper: '#f4e9c8',
   line: '#123849',

@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, type Picture, numberSpots } from './mapFace.ts'
+import { circleOf, circleZoom, dotToBlot, fitted, inkedNotes, onFace, paperHeading, rimErrands, rimStops, type Picture, numberSpots, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -179,5 +179,21 @@ describe('the errands\' numbers keep clear of the other marks', () => {
     const spots = numberSpots([{ at: [50, 50] }, { at: [64, 50] }], [{ at: [50, 50], r: 3 }, { at: [64, 50], r: 3 }], box, 5)
     const apart = Math.hypot(spots[0]![0] - spots[1]![0], spots[0]![1] - spots[1]![1])
     expect(apart).toBeGreaterThan(box.w)
+  })
+
+  // Round fourteen (stranger J, breach-j s12: "I read it backwards for several minutes"): round nine's dot, shaft and
+  // head had a blot at each end. You are one arrowhead with a notch in its back: turned end for end it is not itself.
+  it('you are one arrowhead, its point ahead of where you stand, a notch in its back, readable one way only', () => {
+    const [tip, right, notch, left] = youArrow(0, 0, [1, 0], 20) as [[number, number], [number, number], [number, number], [number, number]]
+    expect(tip[0]).toBeGreaterThan(0)
+    expect(right[0]).toBeLessThan(0)
+    expect(left[0]).toBe(right[0])
+    // The notch is cut into the back, toward the point, and the back is wider than any width near the point.
+    expect(notch[0]).toBeGreaterThan(right[0])
+    expect(notch[0]).toBeLessThan(tip[0])
+    expect(Math.abs(right[1] - left[1])).toBeGreaterThan(0.5 * 20)
+    // Turned half round about where you stand, the point lands where no corner was.
+    const turned = youArrow(0, 0, [-1, 0], 20)
+    expect(turned.some(([x, y]) => Math.hypot(x - tip[0], y - tip[1]) < 1e-9)).toBe(false)
   })
 })
