@@ -46,7 +46,7 @@ export function dutyPhoto(variant: number): Rect {
     c.save()
     c.setTransform(.3, 0, 0, .3, x / 2, y / 2)
     c.lineJoin = c.lineCap = 'round'
-    draw(parser.parseFromString(detail[i]!.night, 'image/svg+xml').documentElement)
+    draw(parser.parseFromString(detail[i]!.station, 'image/svg+xml').documentElement)
     c.restore()
   }
   printed.add(canvas)

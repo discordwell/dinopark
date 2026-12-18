@@ -24,7 +24,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
   | 'empty' | 'staffed' | 'unpowered'
-  | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'warn' | 'charge' | 'leap'
+  | 'idle' | 'walk' | 'run' | 'attack' | 'roar' | 'death' | 'stunned' | 'eat' | 'seize' | 'warn' | 'charge' | 'leap'
   | 'aim' | 'fire' | 'reload' | 'throw' | 'interact' | 'tackle' | 'wait' | 'wave' | 'panic' | 'flutter'
   | 'open' | 'closed' | 'dead' | 'on' | 'breached' | 'takeoff' | 'burn' | 'wreck'
 
@@ -44,7 +44,7 @@ const CELL = 24 // the default CELL_WORLD_METRES, so tiles cover one cell
 
 export const ASSETS = [
   // Animals: one per species in src/core/data/species.ts, plus the lab's compys.
-  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
+  { name: 'animal.apex', size: [2.8, 5.9, 12.6], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'warn', 'seize'], what: 'Tyrannosaurus, the Giltjaw apex: its pen in the builder, the bunker breaker and the hunting headline in the breach.' },
   { name: 'animal.gallimimus', size: [1.05, 3.27, 5.06], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Gallimimus, a starter herbivore: a harmless flock in its pen and, loose, scattering across the walk.' },
   { name: 'animal.stegosaurus', size: [2.25, 4.15, 8.15], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'stunned', 'warn'], what: 'Stegosaurus, the armoured starter herbivore: a slow large animal holding its territory in the breach.' },
   { name: 'animal.triceratops', size: [2.45, 3.85, 8.05], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn'], what: 'Triceratops, the frilled herbivore: a large animal that charges in the breach.' },
@@ -58,7 +58,7 @@ export const ASSETS = [
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
   { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
-  { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
+  { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
   // Guest outfits 0–11. Four hat shapes in each of three colourways.
   { name: 'person.guest', size: [0.68, 1.7, 0.4], pivot: 'base', clips: [...PERSON_CLIPS, 'wave', 'panic'], what: 'A guest on the walk in the builder and the console, panicking in an incident.' },
   { name: 'person.keeper', size: [0.61, 1.75, 0.42], pivot: 'base', clips: [...PERSON_CLIPS, 'interact'], what: 'A keeper at the lab and the pens in the builder; bodies at feeding sites in the breach.' },
@@ -136,6 +136,7 @@ export const ASSETS = [
   { name: 'prop.ices', size: [5, 5.4, 3.6], pivot: 'base', clips: [], what: 'Ice cream kiosk with a striped awning and a double scoop on its roof.' },
   { name: 'prop.bin', size: [2.4, 1.3, 1.3], pivot: 'base', clips: [], what: 'Paired litter bins with a gold lid and a white lid.' },
   { name: 'prop.sign.pip', size: [3, 4, 0.8], pivot: 'base', clips: [], what: 'Pip signpost pointing along the walk.' },
+  { name: 'prop.spoor', size: [6.4, 3.6, 7.2], pivot: 'base', clips: [], what: 'At a break, facing out. 0 Giltjaw kill, 1 raptor drag, 2 horn-bent grille, 3 stegosaurus gouges.' },
   // prop.left variants 0–5: pushchair, Pip, drinks tray, sun hat, camera, souvenir bag.
   { name: 'prop.left', size: [1.5, 1.3, 1.4], pivot: 'base', clips: [], what: 'Visitor belongings on the day walk, dropped in the rush at night.' },
   { name: 'prop.balloons', size: [2, 2.6, 1.6], pivot: 'base', clips: [], what: 'Two souvenir balloons on a shared tie. A stranded red one at night.' },
