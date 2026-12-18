@@ -15,7 +15,7 @@ import { advanceBreach } from '../core/acts/breach.ts'
 import { openingPoint } from '../core/breach/opening.ts'
 import { holdSecondsOf } from '../core/breach/power.ts'
 import { insideOf } from '../core/breach/player.ts'
-import { HOLDS } from '../core/data/breach.ts'
+import { JOB } from '../core/data/breach.ts'
 import { RELAY_PAD } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 import { TICK_HZ } from '../core/data/scale.ts'
@@ -71,9 +71,8 @@ function checkLead(n: Night): void {
   // Found by proof's r1 (2026-12-18): a lead relay in a station's cell was held from inside that refuge,
   // unseen, and the walk away along the cell's edge went in and out of the station 69 times.
   for (const r of level.relays) expect(insideOf(level, r.box), `${n.name}: relay ${r.id} held from inside a refuge`).toBeNull()
-  // R95(c): it wakes a station, the first rifle's, the tour's next stop.
-  const woken = level.stations.find((s) => s.poweredBy === lead?.id)
-  if (level.stations.some((s) => !s.dark)) expect(level.tour.waypoints[1], n.name).toEqual({ station: woken?.cell })
+  // R122: the first rifle's station is the tour's next stop (05 step 5: it waits for no power).
+  if (level.firstRifle !== undefined) expect(level.tour.waypoints[1], n.name).toEqual({ station: level.firstRifle })
 }
 
 /** The lead relay's bearing from the map's spot, in degrees off the line from the door through it. */
@@ -141,7 +140,7 @@ describe('R95(a): the first relay is seen from where the map is picked up; R95(e
     }
   }, 300_000)
 
-  test('its hold is short: ten seconds of use turn the lead relay on; a moment\'s relay keeps its 45', () => {
+  test('05 rule 6: every job, the lead too, is pulled by the same few seconds of use', () => {
     const corridor = corridorLevel()
     const relay = corridor.relays[0]
     if (!relay) throw new Error('the corridor has a relay')
@@ -155,12 +154,13 @@ describe('R95(a): the first relay is seen from where the map is picked up; R95(e
       for (let t = 0; t < 60 * TICK_HZ && onAt < 0; t++) {
         const next = advanceBreach(act, { ...IDLE_INPUT, use: true })
         if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
-        if (next.events.some((e) => e.kind === 'relayOn')) onAt = (t + 1) / TICK_HZ
+        if (next.events.some((e) => e.kind === 'jobPulled')) onAt = (t + 1) / TICK_HZ
         act = next.state
       }
       expect(onAt, kind).toBeCloseTo(holdSecondsOf({ kind }), 1)
     }
-    expect(holdSecondsOf({ kind: 'lead' })).toBe(HOLDS.leadSeconds)
-    expect(HOLDS.leadSeconds).toBeLessThan(HOLDS.relaySeconds)
+    // 05 rule 6: one kind of job, one pull.
+    expect(holdSecondsOf({ kind: 'lead' })).toBe(JOB.pullSeconds)
+    expect(holdSecondsOf({ kind: 'exhibit' })).toBe(JOB.pullSeconds)
   })
 })

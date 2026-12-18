@@ -231,15 +231,12 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
       }
     }
     if (noise.kind === 'relay') {
-      // R87: the relay has come on. Every pack feeding at it, and the nearest other group that hears it
-      // when none is awake (R73), comes to the relay, warning; the hostile stay hostile.
-      const at = cellOfWorld(noise.at, m)
-      const packs = hearers.filter((a) => a.pack !== null && level.packs.find((p) => p.id === a.pack)?.cell === at).map(groupOf)
-      const nearest = awake.length > 0 ? [] : [...hearers].filter((a) => a.pack !== null).sort((x, y) => distance(x.at, noise.at) - distance(y.at, noise.at) || x.id - y.id).slice(0, 1).map(groupOf)
-      for (const key of new Set([...packs, ...nearest])) {
-        const group = inGroup(key)
-        if (group.some((a) => attention[a.id]?.state === 'hostile')) continue
-        for (const a of group) {
+      // 05 rule 6: a blast of a pulled job's horn calls one pack: the nearest in its carry not yet called (not
+      // searching, not coming for you). It comes to the job and searches round it, warning (R87).
+      const called = (a: Actor): boolean => a.mode === 'search' || search.has(a.id) || attention[a.id]?.state === 'hostile'
+      const next = [...hearers].filter((a) => a.pack !== null && !inGroup(groupOf(a)).some(called)).sort((x, y) => distance(x.at, noise.at) - distance(y.at, noise.at) || x.id - y.id)[0]
+      if (next !== undefined) {
+        for (const a of inGroup(groupOf(next))) {
           attention[a.id] = { state: 'warning', seconds: 0, by: 'relay', noticed: attention[a.id]?.noticed ?? 0 }
           search.set(a.id, noise.at)
         }

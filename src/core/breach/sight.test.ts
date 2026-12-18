@@ -145,12 +145,10 @@ describe('R59: a hunter notices you by sight', () => {
 })
 
 describe('R57, R59: where the light is', () => {
-  test('a walk cell is lit only while the relay that powers its lamp is on', () => {
-    const on = corridor.relays.map(() => true)
-    const off = corridor.relays.map(() => false)
-    expect(litAt(corridor, on, corridorPoint(8, 10))).toBe(true)
-    expect(litAt(corridor, off, corridorPoint(8, 10))).toBe(false)
+  // 05 step 5: a job lights nothing; the lamps of the walk burn all night (section 5's lit way).
+  test('a walk cell with lamps is lit from the start, whatever is pulled', () => {
+    expect(litAt(corridor, corridorPoint(8, 10))).toBe(true)
     // Open ground has no lamp.
-    expect(litAt(corridor, on, corridorPoint(8, 12))).toBe(false)
+    expect(litAt(corridor, corridorPoint(8, 12))).toBe(false)
   })
 })

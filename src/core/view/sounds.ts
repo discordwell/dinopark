@@ -141,6 +141,12 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the lead relay (no horn) as every other (sound lane, round three).
     case 'relayOn':
       return [cue('relay.breaker', where(hearing?.relayAt?.(event.relay)))]
+    // Gameplay thirteen (05 step 5), the two lines that keep this switch whole: `jobPulled` replaces `relayOn`
+    // and plays what it played; `lastSocket` comes with `doorOpen`. The sound lane maps both (asks/sound.md).
+    case 'jobPulled':
+      return [cue('relay.breaker', where(event.at))]
+    case 'lastSocket':
+      return []
     case 'doorOpen':
       return [cue('door.open')]
     case 'doorBarred':

@@ -90,7 +90,7 @@ export interface LevelRelay {
   readonly pen: PenId | null
   /**
    * `exhibit`: an exhibit's best moment; `moment`: any other moment on the walk (R20). R95(a) `lead`:
-   * the route's first relay, seen from where the map is picked up, its hold short (HOLDS.leadSeconds).
+   * the route's first relay, seen from where the map is picked up: 05 rule 1's first job, which calls nothing.
    */
   readonly kind: 'lead' | 'exhibit' | 'moment'
   /**
@@ -109,15 +109,10 @@ export interface LevelRelay {
   /**
    * R57: the walk and service road cells whose lamps this relay powers, each cell under one relay. R95(c):
    * in the order they light: first the walk from the relay to the station it powers (a station's
-   * `poweredBy`), relay end first, then the rest, nearest the relay first. They light when `relaysOn[id]`.
+   * `poweredBy`), relay end first, then the rest, nearest the relay first. 05 step 5 (a job lights nothing,
+   * section 5's lit way): every one of them is lit all night, from the start.
    */
   readonly lamps: readonly SiteCell[]
-  /**
-   * R115 (2026-12-18): "a hold in which nothing can happen is cut to the few seconds the hand needs":
-   * no hunter pack stands within its horn's carry when the night starts (TRUCE.noise.relay.cells), so
-   * its hold is HOLDS.quietSeconds.
-   */
-  readonly quiet?: true
 }
 
 export type TourWaypoint = { readonly relay: RelayId } | { readonly station: SiteCell }
