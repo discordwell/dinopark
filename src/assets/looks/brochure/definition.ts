@@ -1,10 +1,20 @@
+import { BufferGeometry, Float32BufferAttribute, Mesh } from 'three'
 import { withLights, type Fixtures, type LitDef } from './lights.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
-import { tile, type Press } from './ink.ts'
+import { instance, tile, type Press } from './ink.ts'
 import { distant, distantResident } from './distant.ts'
 import { nightCoat } from './living.ts'
 import { lookStock } from './press.ts'
+
+/** No model or draw in the builder. Retain the catalogue pivot and clip contract. */
+export function nightOnly(press: Press, lengths: Record<string,number> = {}) {
+  const point = new BufferGeometry()
+  point.setAttribute('position',new Float32BufferAttribute([0,0,0],3))
+  const root = new Mesh(point,press.stock)
+  root.visible = false
+  return instance(root,lengths)
+}
 
 /** Keep the public dimensions in the contract and the ink supply at scene scope. */
 export function define(name: AssetName, build: (press: Press, variant: number) => AssetInstance, lights?: Fixtures): LitDef {
