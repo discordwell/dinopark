@@ -198,8 +198,42 @@ export const VOICES = {
   /** An animal hurt and dying (PAIN has each animal's): how loud, on top of its call's level. */
   hurt: { level: 1 },
   die: { level: 1 },
-  /** R87: Astra's horn on the relay's box: a motor horn spinning up to two rough tones a sour interval apart, long. */
-  horn: { level: 0.3, seconds: 2.6, spinSeconds: 0.35, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.25 },
+  /**
+   * R87, 05 rule 6 (round four): the job's horn on its box, Astra's motor horn spinning up to two rough
+   * tones a sour interval apart. It calls the packs in earshot one at a time: one blast a pack
+   * (`blastSeconds` each, `gapSeconds` apart, at most `most`), each pack's blast a little louder than the
+   * last (`louder` dB more a pack), so three packs are three blasts and loud. A horn that calls nothing
+   * is `none`: the motor spins up, coughs and dies, `noneDb` under one blast, short: nothing coming.
+   * (Stranger J: the relay's horn at 2.5 was the loudest sound of the night on the first instant of every
+   * hold, and by the fourth only meant "here comes death".)
+   */
+  jobHorn: { level: 0.32, blastSeconds: 0.95, gapSeconds: 0.42, most: 5, louder: 1.5, spinSeconds: 0.3, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.18, none: { seconds: 0.45, peakHz: 150, noneDb: -14, cough: 0.06 } },
+  /**
+   * 05 rule 6, round four: a job done, its socket filled: the lever's ratchet going over (`ratchets`),
+   * home with a heavy clunk, and far off (unplaced, mostly room) a great iron bolt dropping into a socket
+   * on the shelter's door, a low ring that says the door counted it.
+   */
+  jobDone: { level: 0.2, ratchets: [0, 0.07, 0.13, 0.18], ratchetHz: 2100, clunkAt: 0.24, clunkHz: 110, toHz: 55, clunkSeconds: 0.25, clunk: 1, bodyHz: 420, body: 6, boltAt: 0.75, boltHz: [196, 294, 466], boltSeconds: 2.2, bolt: 0.5, boltWet: 3 },
+  /**
+   * 05 rule 8, round four: the big one's call, in its own voice, says how far it is (`BIG_CALL` the law).
+   * It calls twice: its call, then `again` (`afterSeconds` scaled by its size), a fourth lower and softer,
+   * falling, which no other animal's warning does. Its chest (all under `chestHz`) is whole within `nearMetres` and falls `chestDb` by `farMetres`, so a
+   * near call is a body in the chest and a far one only its throat.
+   */
+  bigCall: { level: 2.6, chestHz: 220, chestDb: -18, again: { afterSeconds: 1.5, level: 0.6, cents: -500, fallCents: 200 } },
+  /**
+   * 05 rule 11, round four: the siren at the last socket: the park's rotor siren on the shelter's roof
+   * winding up from `fromHz` to `hz` over `upSeconds`, holding, winding down, `cycles` times. It sits
+   * high (nothing of it under `highPassHz`) and steps down `duckDb` under the big one's call, so the
+   * call is heard through it.
+   */
+  siren: { level: 0.32, cycles: 2, upSeconds: 2.2, holdSeconds: 1.4, downSeconds: 2.6, fromHz: 180, hz: 780, harmonics: [1, 2, 3], highPassHz: 520, lowPassHz: 3200, wobbleHz: 0.7, wobbleCents: 25, duck: { to: 0.25, downSeconds: 0.08, holdSeconds: 2.4, backSeconds: 1.2 } },
+  /**
+   * 05 rules 10 and 1, round four: rounds taken from a rack, heard counted into the rifle: one brass
+   * round pressed home a click and a ping (`hz`) each, `everySeconds` apart, as many as taken up to
+   * `most`, then the bolt worked once (rifle.reload's).
+   */
+  rackTake: { level: 0.08, everySeconds: 0.16, most: 12, hz: [5600, 6100, 5300], q: 30, ring: 0.06, click: 0.9, clickHz: 1500, boltAfter: 0.12 },
   /**
    * Round three, R101, R115: a relay comes on: a heavy breaker thrown home (a hard knock, the arm's
    * clatter settling), then the lamps' mains hum swelling in and holding a moment. Nothing like the horn.
@@ -220,7 +254,7 @@ export const VOICES = {
    * R90: the strongpoint's barred door tried: the handle gives, and the bar jumps in its brackets and
    * holds, a few iron knocks that ring (`hz` each, a little apart), over the door's own dull body.
    */
-  barred: { level: 0.5, handleHz: 2600, knocks: [0, 0.07, 0.16, 0.22], hz: [1180, 1420, 1100, 1300], ringQ: 14, ringSeconds: 0.25, bodyHz: 190, bodyQ: 1.4, bodySeconds: 0.15, body: 1.6 },
+  barred: { level: 0.25, handleHz: 2600, knocks: [0, 0.07, 0.16, 0.22], hz: [1180, 1420, 1100, 1300], ringQ: 14, ringSeconds: 0.25, bodyHz: 190, bodyQ: 1.4, bodySeconds: 0.15, body: 1.6 },
   /**
    * R89, R91: an animal feeding where it lies: tearing, a bone cracking now and then, wet chewing, so
    * it is heard before it is seen. Bigger animals chew slower and lower (`size` scales the pace and band).
@@ -230,7 +264,9 @@ export const VOICES = {
   steps: {
     paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
     grass: { level: 0.2, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
-    sprint: { gain: 1.35, shorter: 0.7 },
+    sprint: { gain: 2.3, shorter: 0.7, spray: 1.5, sprayHz: 2600 },
+    /** Round four: crouched, a slow soft roll of the foot, `gain` of a walk's and duller (`lowpassHz`): heard, barely. */
+    crouch: { gain: 0.22, lowpassHz: 1400, longer: 1.6 },
     /** The pitch and loudness of each step differ by up to this share, so a walk is not a metronome. */
     jitter: 0.12,
   },
@@ -241,8 +277,17 @@ export const VOICES = {
   breath: { level: 0.25, cycleSeconds: 0.95, inShare: 0.42, formants: [620, 1250, 2600], formantQ: 3.5, buildSeconds: 4, easeSeconds: 3, fastest: 0.62, gapSeconds: 0.6 },
   /** A member of the detail shouting: a man's voice, two syllables. */
   shout: { level: 0.39, hz: 165, syllables: [[0, 0.16, [700, 1220]], [0.2, 0.24, [480, 1750]]], rise: 1.25, breath: 0.2 },
-  /** A member dying: a cry that breaks and falls. */
-  memberDie: { level: 0.28, seconds: 0.8, hz: 230, toHz: 120, formants: [760, 1300], breakHz: 9, breakCents: 40 },
+  /**
+   * A member dying: a last breath out, falling, and his radio's channel left open (`carrier`: a thin hiss
+   * in the radio's band, no voice in it) until it clicks off. Round four: the shout was his cry too, and a
+   * person could take one for the other (docs/proof/sound/night.md).
+   */
+  memberDie: { level: 0.3, seconds: 0.9, breathHz: [520, 1100], breathQ: 3, carrierAt: 0.5, carrierSeconds: 1.8, carrierHz: 1700, carrierQ: 1.2, carrier: 0.18, clickHz: 2500 },
+  /**
+   * Round four, R108, R123: a man of the detail steps in front of you, in view: his boots skidding in
+   * (`skids`, gravel) and his shout over them.
+   */
+  memberStep: { level: 0.5, skids: [0, 0.11, 0.2], skidHz: 1900, skidSeconds: 0.12, skid: 0.7, shoutAt: 0.16 },
   /** R80: you die: the bite, bone, and your breath cut short. */
   playerDie: { level: 0.43, seconds: 1.4, crunchSeconds: 0.25, crunchHz: 900, crack: 9, thudHz: 55, thud: 0.9, gaspHz: 1100, gaspSeconds: 0.3 },
   /**
@@ -259,22 +304,29 @@ export const VOICES = {
    * Round three, R108, R116: a member of the detail takes the blow meant for you: the body hit (a
    * heavy thud and the gear on it clattering), their cry cut short, and their radio bursting once and dead.
    */
-  memberHit: { level: 0.25, thudHz: 75, thudSeconds: 0.25, thud: 1, gearHz: 2600, gear: 0.35, gears: [0.02, 0.06, 0.11], cryAt: 0.05, crySeconds: 0.22, burstAt: 0.3, burstSeconds: 0.35, burst: 0.5 },
+  memberHit: { level: 0.45, thudHz: 75, thudSeconds: 0.25, thud: 1, gearHz: 2600, gear: 0.35, gears: [0.02, 0.06, 0.11], cryAt: 0.05, crySeconds: 0.22, burstAt: 0.3, burstSeconds: 0.35, burst: 0.5 },
   /**
    * Round three, R97: the contain failed: the pen's gate swinging off its lock, a long iron groan
    * falling (`fromHz` to `toHz`) and its ring, heard at the red beat with the waking.
    */
   containFailed: { level: 1.4, seconds: 2.4, fromHz: 420, toHz: 170, q: 14, ringHz: [610, 890], ring: 0.25, knockAt: 2.2, knock: 1 },
-  /** A rifle: the crack, the body and the night throwing it back. */
-  shot: { level: 0.58, crackSeconds: 0.018, crackHz: 3000, bodyHz: 95, toHz: 45, bodySeconds: 0.3, body: 0.8, boomHz: 400 },
-  dry: { level: 1.0, hz: 3300, seconds: 0.025 },
+  /**
+   * A rifle: the crack, the body, and (round four: a shot is heard 48 m off, 05 rule 5) the park throwing
+   * it back: `echoes` slaps off the far buildings (seconds after, each darker), then a long low roll.
+   */
+  shot: { level: 0.62, crackSeconds: 0.018, crackHz: 3000, bodyHz: 95, toHz: 45, bodySeconds: 0.3, body: 0.8, boomHz: 400, echoes: [[0.21, 0.32, 2600], [0.47, 0.22, 1500], [0.83, 0.13, 900]], rollSeconds: 2.4, rollHz: 160, roll: 0.35 },
+  /**
+   * Round four, 05 rule 1: the rifle empty: the trigger's light click, then the striker's snap on nothing,
+   * a hollow knock (`knockHz`) with the spring left ringing (`ringHz`), and no shot. Nothing else in the
+   * night clicks twice that close and then rings.
+   */
+  dry: { level: 0.2, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
   reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
   flareThrow: { level: 0.84, seconds: 0.35, fromHz: 900, toHz: 300 },
   /** A flare sputtering: crackle over a steady hiss. */
   flareBurn: { level: 0.14, seconds: 3, hissHz: 5200, pops: 22, popHz: 1500 },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
-  refill: { level: 0.7, rattles: 9, everySeconds: 0.045, hz: 3200 },
   /** The radio: a squelch, then a voice too garbled to make out. */
   radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
   rollCall: { seconds: 1.1, beepHz: 1750, beepSeconds: 0.09 },
@@ -283,6 +335,15 @@ export const VOICES = {
   /** The ending card. */
   ending: { level: 0.37, seconds: 3, hz: [196, 294, 392], decay: 2.2 },
 } as const
+
+/**
+ * Round four, 05 rule 8: the big one's call heard by its own law, not 1 / distance from 10 m: whole within
+ * `nearMetres`, falling as (near / distance) ^ `power` beyond, steeper than any other sound, so its
+ * loudness tells how far (at 4.8 m a second, 05's big one: 10 s off is 48 m, 35 s off 168 m, 19.6 dB apart
+ * by the law; the night's reverb holds up the far one, and the meter reads about 10). `farMetres` is
+ * where its chest is all gone (VOICES.bigCall).
+ */
+export const BIG_CALL = { nearMetres: 40, power: 1.8, farMetres: 170, metresPerSecond: 4.8 } as const
 
 /** The first half's cues: the park's own sounds, never a hint of the night. */
 export const DAY_CUES = {
@@ -389,7 +450,7 @@ export const FEED = {
  * sight stalks (hisses, the throat's rattle alone, a huff, the jaws clacking), one `roused` by a loud
  * act is agitated (more clacks, yips) and opens with an `alarm`, its hiss with a burst of yelps a fifth
  * above its call (`cents`) over it, the first time it is heard. Now and then another of the pack answers (`reply`). The last `tell.seconds` before a
- * raptor leaps (its crouch, FODDER.crouchSeconds) are its `tell`: a sharp intake and a throat click
+ * raptor leaps (its crouch, which the rules time; gameplay round twelve) are its `tell`: a sharp intake and a throat click
  * quickening from `fromHz` to `toHz`, cut by a snap; made with its own dice (`tell.seed`) so it is the
  * same every time and can be learnt.
  */
@@ -403,6 +464,8 @@ export const PACK_VOICE = {
   clack: { count: [2, 4], gapSeconds: [0.055, 0.13], hz: 1900, q: 7, seconds: 0.02, level: 0.8 },
   rattle: { seconds: [0.45, 0.85], hz: 27, bandHz: 760, q: 3, level: 1.6 },
   alarm: { yelps: [3, 5], gapSeconds: [0.07, 0.17], forgetSeconds: 20, level: 0.45, cents: 700 },
+  /** Round four: a pack a flare draws (scene.ts `lured`) calls, at this share of a warning's level, instead of warning you. */
+  lured: 0.35,
   tell: { seed: 7, seconds: 0.8, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
 } as const
 
@@ -559,4 +622,39 @@ export const GROWTH = {
   fullGuests: 120,
   bellGuests: 120,
   voiceMetres: 4,
+} as const
+
+/**
+ * Round four: how the night's sounds are measured (src/soundpage/night.ts, tools/sound/table.ts). Each
+ * row is rendered alone in the night's space for `seconds` (a bed for `bedSeconds`), its cue at
+ * `startSeconds`, a placed one `aheadMetres` ahead (where the law of distance has not yet begun, so it is
+ * heard at its own volume). The bed hears `farAnimals` far off. `bigHearsMetres` is 05's guess at how far
+ * the big one hears a horn (rule 8), for the reach column until gameplay builds it.
+ */
+export const NIGHT_PROOF = {
+  seconds: 4,
+  startSeconds: 0.1,
+  aheadMetres: 10,
+  bedSeconds: 40,
+  bigHearsMetres: 200,
+  /** A pack's warnings are measured as a run of this many, the view's beat apart. */
+  ladder: 5,
+  /** The big one's call is measured this many seconds off (05 section 6: "35 s off by her loudness", then 20, then at 10). */
+  bigSeconds: [10, 20, 35],
+  /** The siren is measured from the shelter this far off; the big one's call starts under it this many seconds in, its third second of winding up. */
+  sirenMetres: 60,
+  callUnderSirenSeconds: 2,
+  /** Step 4: a pack's warnings measured `marginMetres` off over the night's bed, starting `marginAfterSeconds` in (the bed settled). */
+  marginMetres: 24,
+  marginAfterSeconds: 12,
+  farAnimals: [[-70, -60, 'velociraptor'], [90, -20, 'stegosaurus'], [-40, 100, 'triceratops'], [120, 80, 'tyrannosaurus']],
+  /**
+   * Two rows a person could take for each other: their third-octave profiles (dB under their loudest
+   * third, floored at `floorDb`) differ by less than `bandDb` on average, and their loudness every 20 ms
+   * from their starts (the first `envelopeSeconds`, dB under their loudest, floored) by less than
+   * `shapeDb`, over the steps where either is within `bodyDb` of its loudest (the sound, not its reverb).
+   */
+  confuse: { floorDb: -30, bandDb: 4, shapeDb: 5, bodyDb: 20, envelopeSeconds: 3 },
+  /** The spectrogram pictures: FFT size and hop, the frequency range on a log axis, the height, and the dB range of the colour. */
+  picture: { fft: 2048, hop: 512, lowHz: 40, highHz: 16000, height: 160, pxPerSecond: 80, maxWidth: 640, rangeDb: 80 },
 } as const

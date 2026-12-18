@@ -391,9 +391,10 @@ describe('the breach world', () => {
   })
 
   // Round eleven (R121, R122): three strangers did not notice they were armed; the rounds from a rack are heard going into the rifle.
+  // Sound round four: one click a round and the bolt worked after them, as one sound (rack.take).
   test('a refill is heard at the station and in the rifle', () => {
     const sounds = breachView(withBreach({ armed: true, rounds: 8 }), [{ kind: 'refilled', rounds: 8, flares: 1 }]).sounds.map((c) => c.sound)
-    expect(sounds).toEqual(expect.arrayContaining(['station.refill', 'rifle.reload']))
+    expect(sounds).toEqual(expect.arrayContaining(['rack.take']))
   })
 
   // Round eleven (gameplay's round nine, 04 section 7: "When something has changed he'll note it on the map in blue ink"):

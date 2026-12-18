@@ -97,3 +97,58 @@ Frame rate (`op=fps`): 3.9 at the first screen, 4.7 on day 1, 1.2 on days 2 and 
 24. **298. A near miss earns a day and "2 more columns" of land;** I never found where the columns were before the cut. Builder.
 25. **300. The cut** comes mid-click with no transition; the first frame is dark and grainy enough to read as a broken render for a second. Look.
 26. **305. A man runs at the door I am told to shut.** The one moral choice in the game; waiting for him got me caught at once (307). Gameplay.
+
+## Against the design and the owner's words
+
+Read after the verdict was committed: `docs/owner-notes.md` and sections 1 to 8 of `docs/design/04-builder-core.md` (sections 9 to 11 are on the same page and I read them too).
+
+### What 04 says the player understands or decides
+
+| 04 | What it says the player gets | Did I |
+|---|---|---|
+| 1 | Guests pay for what they see; every pen has a front and a back; the park is worth most when guests never see the back | **Did**, from round 3 (the eye boxes, then turning Rook and Juniper) |
+| 2 | One sentence on screen from a named party, one number, one deadline; money is spent, guests are asked for | **Did.** The strip was the clearest thing in the game. Money stopped mattering after round 1 because it refilled between rounds unexplained |
+| 3.1 | A pen is turned before it is placed; front and back; no pen touches another | **Did** for the turn, though not until round 3 (Turn [R] was on screen from round 1). "TOO CLOSE" I guessed meant too close to the raptor next door; I never learned it means touching |
+| 3.2 | Placing lays both ends with their price; a path is never wrong, only long | **Did.** But "$INFINITYM" (051) and "PATH HERE" say a path can be wrong, and a pen's new path could shut the whole park (205, 269) |
+| 3.3 | Seen: one star | **Did** |
+| 3.4 | Kept: two stars, a lane to a yard within the animal's reach (14, 10 or 6 steps); a hungry animal breaks out twice as often | **Half.** Bowl, yard and second star, yes. The reach, no: Fig (T. rex) and Tumble stayed hungry with lanes to yards and nothing said why. Hunger and breakouts, no: I took breakouts as random |
+| 3.5 | Unspoilt: three stars, no works within 2 cells; a red line to what spoils it | **Did**, helped by the advisor's "two cells off its front" (049). The red lines I read only after placing |
+| 3.6 | A scene: three species sharing a tag, seen from spots within 3 cells; a banner counting "2 of 3" | **Did not.** I never saw a banner or a count, and missed the round that asked for one |
+| 3.7 | Guests by stars, and less for the second and later pen of a species | **Opposite.** A third dilophosaurus at +2 read to me as a bad spot, not as a repeat species |
+| 3.8 | The hand shows everything before the click, a gold line to what it would see | **Half.** Path, lane, stars and number, yes. No gold line ever. The park closing on a new path, no |
+| 3.9 | Anything moves for $1M; a pen sells; if nothing fits the advisor says so and offers the move; no click refused without a reason | **Half.** Moves, yes, but one priced $1.0M cost $5.5M (079). No sell found. "No room for a tyrannosaurus" was said while a spot fitted. Clicks on a sign, the strip and the advisor did nothing, without a reason |
+| 3.10 | A breakout's bill grows with the walk from the nearest station | **Did not.** Stun prices ran $1.7M to $3.0M; I never linked them to stations |
+| 4 | "Turn a pen until its front finds a path and its back finds a lane, and keep the lane out of the guests' sight." | **Did**, by round 3, from two of the advisor's lines and the eye box |
+| 5 | One new thing each round, on a fresh parcel; a missed deadline gives a bridge; nothing ends the game; 15 to 25 minutes | **Half.** New things rounds 1 to 4, yes; round 5's I never found; round 6 nothing new, as written. Fresh parcels I noticed only in round 6. The bridge, yes ("A DAY LATE by day 5", "$3M"). It took me 144 minutes, 48 of them lost |
+| 6 | The Act's letters read as paperwork, not the subject; the cheap way is legal and each has a small day price | **Did** read it as paperwork. Did not see the cheat: no ruler for 500 m, no fence or moat to choose (s.9), and one armoury only because I found one upgrade, not because I chose it. I did hide the stations and the shelter so no pen lost a star, as the cheap way predicts |
+| 7 | The control room's purple glow; at night the control room is where the claw comes in | **Half.** I first read the glow as the lab's land; I saw it move to the control room in round 4. The night did open in a dome with a tunnel behind |
+| 8.1 | In the IPO round, the Ice Age: "Mammoths land in ten days. Mark out their ground." Several parts | **Half.** I marked one plot and saw no further part asked for |
+| 8.3 | The cut is a click while building; nothing counts down; the bell is still ahead | **Did**, exactly: I was hunting for land with a raptor in hand, expecting the float |
+| 9 | A stranger can say what they are doing at ten moments, and is never refused a click without the reason | **9 of 10** goals said; refused without a reason at least 6 times (007, 060, 118, 119, 197, 198) |
+
+### The owner's sentences on the first half, and this build
+
+| He wrote | This build |
+|---|---|
+| "it didn't have a clear sense of direction or objective or gameplay mechanics" | **Answers it for rounds 1 to 4**: one party, one number, one date, and each pen's sign naming its next need. Round 5 lost direction again |
+| "it's not a city builder ... it does just feel like a pile of stuff" | **Half.** Round 3 is a real fitting puzzle. By rounds 5 and 6 the land is full and you put whatever fits wherever it fits: a pile again |
+| "I found the mechanic with paths confusing as designed" / "it makes building the walkways just fucking confusing" | **Answers it.** I never drew a path; one line taught me both colours. "$INFINITYM", "PATH HERE" and unlabelled red crosses still cloud it |
+| "the city builder to function as a full game in its own right" with "Core city builder mechanics" | **Half.** Front and back, turning, feeding and hiding the works are a core. Money and land run out of meaning by the end |
+| "the game should be playable quickly" | **No**: 144 minutes for me, on a slow machine, a third of it lost |
+| "if players want to name their dinosaurs, we should let them do that" | **Half.** Every pen has a name on its sign and a name box in its panel; I did not try renaming |
+| "introduced mechanics incrementally" (Pharaoh, Zeus) | **Yes**, one per round through round 4 |
+| "how do you fit all the rides and the paths together? How do you build ... where a bunch of stuff has already been made?" | **Yes in round 3**; later the fitting became a hunt for any free square |
+| "Dinosaurs need keeper access ... but also you have to provide ... an entertaining Dinosaur experience to your guests" | **Yes.** It is the whole of what I understood |
+| "every dinosaur experience or little area has multiple dinosaurs with the same vibe together ... one dino do double duty" | **Not on screen.** Scenes were never shown to me |
+| regulations "not present it as 'Oh this is going to be the big twist'" | **Yes.** The Ministry read as one bureaucrat among six |
+| "a manned security station within 500 m of every main path ... a few ways to kind of cheat the system" | **Half.** The rule is there and stations went out of sight, but nothing showed the 500 m, so I did not feel I was cheating anything |
+| "three Heavy weapons ... per large predator ... they'll put all of them in a single station" | **Yes, by accident.** One armoury; I did not know there was a choice |
+| "I want it to come as a surprise ... they're planning a new bit for their park ... ice zone ... mammoths" | **Yes.** It came while I was planning |
+| "being forced to manually build initial stuff ... a visitor center. Okay why? There's way too much text." | **Answers it.** No visitor centre; pens from the first click. About 800 words in 144 minutes; the advisor's jokes are the part to cut |
+| "As a person you don't really exist in the game world until breakout" | **Yes.** I never saw myself until the night |
+| "a happy fun place to live in with lots of bright colors", then "basically horror" | **Yes.** The builder is bright and clean (096, 257); the night is grey, grainy and dark (300) |
+| "Mild breaches ... pick between stun gun vs lethals" | **Yes**, four times; a card, not a little RTS |
+| "a T-Rex and the game asks you 'Underwhelmed? That's apex predators for you.'" | **Yes**, word for word (270) |
+| "there's a purple glow to show which command center you're occupying" | **There, but misread** as the lab's land until round 4 |
+| "the dinosaurs will wait" if security is good | **Cannot judge** from one park |
+| "options to just Trigger the attack early ... with some prebuilt park" | **Not on screen** for a player; not judged |

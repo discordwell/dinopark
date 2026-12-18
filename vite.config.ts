@@ -25,7 +25,7 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       // Every look-<batch>.html proof page is an input, so an art batch adds a page without editing this file.
-      input: { game: 'index.html', viewer: 'viewer.html', tech: 'tech.html', look: 'look.html', sounds: 'sounds.html', ...Object.fromEntries(readdirSync(import.meta.dirname).filter((f) => /^look-[a-z0-9-]+\.html$/.test(f)).map((f) => [f.slice(5, -5), f])) },
+      input: { game: 'index.html', viewer: 'viewer.html', tech: 'tech.html', look: 'look.html', sounds: 'test/sounds.html', ...Object.fromEntries(readdirSync(import.meta.dirname).filter((f) => /^look-[a-z0-9-]+\.html$/.test(f)).map((f) => [f.slice(5, -5), f])) },
     },
   },
   test: {

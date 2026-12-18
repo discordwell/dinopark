@@ -3,7 +3,7 @@
 // at each state tools/actors/shot-stage.ts wrote (with --aside, so the animal stands clear of the rifle), lets the night
 // run without firing, and at each 1/fps s counts on the print the named animal's body (drawn against it drawn at no size)
 // and every pair of eyes (drawn against drawn without eyes), the eyes' pixels sorted by their tone's hue: teal (a look),
-// amber (marked: coming), the feeder's (EYES.feed), or none of them (the white catch-light, the black slit). A 960x540
+// amber (marked: coming), a still raptor's (EYES.stillTone), or none of them (the white catch-light, the black slit). A 960x540
 // shot is the 320x180 print at 3x, so nine shot pixels are one print pixel.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -38,7 +38,7 @@ const hueOf = ([r, g, b]: readonly number[]): number => {
   return (h * 60 + 360) % 360
 }
 /** The gaze shader's tones (src/assets/looks/brochure/gaze.ts), by hue. */
-const TONES = { teal: hueOf([0.66, 0.94, 0.82]), amber: hueOf([1, 0.58, 0.13]), feed: hueOf(EYES.feed) }
+const TONES = { teal: hueOf([0.66, 0.94, 0.82]), amber: hueOf([1, 0.58, 0.13]), still: hueOf(EYES.stillTone) }
 
 interface Frame { readonly s: number; readonly body: number; readonly eyes: Record<string, number> }
 const results: { name: string; key: string; frames: Frame[] }[] = []
