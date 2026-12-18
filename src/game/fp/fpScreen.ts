@@ -186,7 +186,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
-  const witness = createWitness((yawDelta) => host.hold({ yawDelta }))
+  const witness = createWitness((yawDelta, pitchDelta) => host.hold({ yawDelta, pitchDelta }))
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null

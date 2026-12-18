@@ -50,12 +50,18 @@ describe('the eye turns to the member spent for you', () => {
   // four seconds.
   it('turns your aim to him as his scene begins, once, so the eye is given back facing him', () => {
     const turns: number[] = []
-    const witness = createWitness((d) => turns.push(d))
+    const pitches: number[] = []
+    const witness = createWitness((d, p) => {
+      turns.push(d)
+      pitches.push(p)
+    })
     const at = (s: number, yaw: number) => witness({ ...view(s), camera: { ...view(s).camera, yaw } })
     // He fell behind you (+Z); you looked along -Z.
     expect(at(0, 0).camera.yaw).toBeCloseTo(0)
     expect(turns).toHaveLength(1)
     expect(Math.abs(Math.cos(turns[0]!) + 1)).toBeLessThan(1e-9)
+    // And down to his face, so he and what is on him stand clear of the hands once the eye is given back.
+    expect(pitches[0]).toBeCloseTo(Math.atan2(1.8 * WITNESS.aimHeight - 1.65, 3.5))
     // From the next tick the rules' yaw faces him, and the eye still comes round from where you looked.
     const faced = turns[0]!
     const half = at(WITNESS.inSeconds / 2, faced).camera.yaw

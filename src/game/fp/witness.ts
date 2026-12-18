@@ -51,9 +51,10 @@ function toward(eye: Vec3, member: EntityView): { yaw: number; pitch: number } {
 /**
  * Round five, step 2: the screen's witness. Each frame it draws `witnessed`, and on the first frame of a member's
  * scene it asks `turn` (the screen's held input) to turn your look by the angle to him, so the rules' aim faces
- * him from the next tick; the eye still comes round from where you looked.
+ * him from the next tick (and down to him, so he and what is on him stand clear of the hands after); the eye
+ * still comes round from where you looked.
  */
-export function createWitness(turn: (yawDelta: number) => void): (view: FirstPersonView) => FirstPersonView {
+export function createWitness(turn: (yawDelta: number, pitchDelta: number) => void): (view: FirstPersonView) => FirstPersonView {
   let scene: { member: string; from: number } | null = null
   return (view) => {
     const now = view.intercept
@@ -64,9 +65,9 @@ export function createWitness(turn: (yawDelta: number) => void): (view: FirstPer
     }
     if (scene?.member !== now.member) {
       scene = { member: now.member, from: view.camera.yaw }
-      const { yaw } = toward(view.camera.at, member)
+      const { yaw, pitch } = toward(view.camera.at, member)
       const delta = Math.atan2(Math.sin(yaw - view.camera.yaw), Math.cos(yaw - view.camera.yaw))
-      if (now.seconds < WITNESS.holdUntilSeconds) turn(delta)
+      if (now.seconds < WITNESS.holdUntilSeconds) turn(delta, pitch - view.camera.pitch)
     }
     return witnessed(view, scene.from)
   }
