@@ -30,7 +30,7 @@ States: `tools/look/outside.ts` (each reference park just outside the door, map 
   The numbers are the door's: `boardNumberOf` is the index in `doorRelaysOf`, which is the door lamp's bit (`strongpointDoor`), and the door's art writes `digit(i + 1)` under lamp i.
 - `05-board-at-a-relay-thrown-main-left-after-right.jpg`, compact errand 1 with a second of its hold left: at 0.3 s held, 1.2 s (relay on), 2.2 s.
   Main shows nothing when the relay comes on. Now the board is up where the faces row is, its four lamps numbered 1 to 4 as on the door; lamp 1 turns white 0.7 s in, and the board goes after 3.5 s.
-  The HUD draws no objective count, so there is no third count to disagree.
+  The HUD draws no objective count on the night's screen; the view's own objective line and relay count (`hud.objective`, `relaysOn`, `relaysTotal`) now count the same errands, `doorRelaysOf` (dd610b73), so nothing a page or tool reads disagrees.
 - Not yet right: on compact, station 340 stands beside errand 4, and on exposed station (9,13) beside errand 1, so the wake ring and the errand's number crowd each other at the whole map's size; they part inside the circle.
 
 ## 5. My own list from round nine
