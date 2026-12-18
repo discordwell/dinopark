@@ -464,6 +464,19 @@ export const MAP_FACE = {
   digitGap: 0.3,
   digitLine: 0.8,
   /**
+   * Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each", and took a far pen for the
+   * first): while you stand within `penNearCells` site cells of a pen's gate, the number on that gate at night is
+   * written under you on the map, its top `penBelow` of your arrow's length below where you stand (clear of the arrow
+   * whichever way it points), in the line's ink on a paper halo as the errands' numbers are, `penCells` notes tall,
+   * its strokes `penLine` of the route's width. Only that one: every pen's number at its pen crowded the errands'
+   * numbers (relays stand by the pens: compact's "14" ran under errand 3), and a paper plate round them closed up into
+   * a dark block at the print's size.
+   */
+  penNearCells: 2.5,
+  penBelow: 0.65,
+  penCells: 1.8,
+  penLine: 0.8,
+  /**
    * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
    * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim
    * pointing out of the circle the way the stop lies, `rimArrow` of the mark's size long.
