@@ -5,9 +5,11 @@
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { SiteCell } from '../../src/contract/ids.ts'
 import type { BreachLevel } from '../../src/contract/level.ts'
+import type { ParkState } from '../../src/contract/park.ts'
 import { SITE } from '../../src/core/data/scale.ts'
 import { cellX, cellY } from '../../src/core/ids.ts'
 import { serviceRoads } from '../../src/core/park/facts.ts'
+import { deadEnds, walkedAgain } from '../../src/core/park/loop.ts'
 import { renderPark } from '../../src/testing/parks.ts'
 
 export interface LevelNumbers {
@@ -35,6 +37,36 @@ export interface LevelNumbers {
   readonly coverageShare: number
   /** The generator's estimate in minutes (section 4, step 9). */
   readonly estimateMinutes: number
+}
+
+/** R85: the guests' walk as a route: what it walks twice, and where it turns back. */
+export interface WalkNumbers {
+  readonly walkCells: number
+  /** Walk cells the guests walk a second time or more (r27b). */
+  readonly walkedAgain: number
+  /** The tips of the walk's spurs (R85: at night each is a dead end). */
+  readonly deadEnds: number
+  /** Dead ends with no viewing point on their tip: a spur the guests walk out and back for nothing. */
+  readonly blindEnds: number
+}
+
+export function walkNumbers(park: Pick<ParkState, 'walk' | 'views'>): WalkNumbers {
+  const viewCells = new Set<SiteCell>(park.views.flatMap((v) => v.cells))
+  const tips = deadEnds(park.walk).map((i) => park.walk[i] as SiteCell)
+  return { walkCells: park.walk.length, walkedAgain: walkedAgain(park.walk), deadEnds: tips.length, blindEnds: tips.filter((c) => !viewCells.has(c)).length }
+}
+
+/**
+ * Why the two parks fail as the shapes they are meant to be, or nothing: a spur that ends at no
+ * viewing point in either, and a sprawling park that walks no less of its route twice than the
+ * linear one, though its walk is a loop (R85).
+ */
+export function walkFaults(linear: WalkNumbers, sprawling: WalkNumbers): string[] {
+  return [
+    ...(linear.blindEnds > 0 ? [`the linear park's walk has ${linear.blindEnds} dead end(s) at no viewing point`] : []),
+    ...(sprawling.blindEnds > 0 ? [`the sprawling park's walk has ${sprawling.blindEnds} dead end(s) at no viewing point`] : []),
+    ...(sprawling.walkedAgain >= linear.walkedAgain ? [`the sprawling park walks ${sprawling.walkedAgain} cells again, the linear ${linear.walkedAgain}: the loop saves nothing`] : []),
+  ]
 }
 
 const step = (a: SiteCell, b: SiteCell): readonly [number, number] => [cellX(b) - cellX(a), cellY(b) - cellY(a)]
