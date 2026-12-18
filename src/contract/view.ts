@@ -119,6 +119,11 @@ export interface MapMarker {
   readonly label: string
   /** A relay's share held so far, 0 to 1 (R19 keeps it when you let go). */
   readonly progress?: number
+  /**
+   * R114 (look's ask of 2026-12-18 07:38Z): a relay's number on the strongpoint's board, 1-based in
+   * `doorRelaysOf` order (`boardNumberOf`); absent for one the way out does not need (the lead).
+   */
+  readonly board?: number
   /** A station that still holds its one flare (R18). */
   readonly flare?: boolean
 }
