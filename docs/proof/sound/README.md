@@ -136,7 +136,7 @@ Silent on purpose: `animalLooks` and `pairLooks` (the eating stopping is the loo
 node tools/sound/render.ts samples [match]          # each sound alone, volume 1, 6 m ahead
 node tools/sound/render.ts scene day-seed day-open cut night sprint death
 node tools/sound/render.ts parts [match]            # the beds part by part, and ten minutes of the day (--step 0.2)
-node tools/sound/record.ts start|day2|cut|night|death [persona] [seed] [profile]
+node tools/sound/record.ts cut|night|death|hit [persona] [seed] [profile]
 node tools/sound/render.ts timeline .audit/sound/play/<recording>.json --cues
 node tools/sound/compare.ts <before dir> <after dir> [--markdown]   # the sounds that carry meaning, both readings
 node tools/sound/tune-report.ts [minutes] [growth] [seed]           # the tune read as music
