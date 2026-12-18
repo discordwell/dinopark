@@ -16,6 +16,7 @@ import { distance, type Vec2 } from '../core/geom/vec2.ts'
 import { cellCentreWorld, cellX, cellY, seedOf } from '../core/ids.ts'
 import { buildingRefusals } from '../core/park/commands.ts'
 import { insideOf } from '../core/breach/player.ts'
+import { buildingCells } from '../core/park/footprint.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
 import { generateBreachLevel } from './generate.ts'
 import { buildingDoor, buildingDoors, gateInside, levelColliders, levelNav } from './geometry.ts'
@@ -78,16 +79,23 @@ describe('walls where the building is drawn', () => {
 
   // Look's ask of 2026-12-18 05:15Z (careful seed 2): the visitor center's door let you walk into a
   // walled cell the night draws no inside for, a dead end 25 m from the strongpoint's lit door.
-  test('the visitor center is shut at night: walking at its door stops you at its cell', () => {
+  test('the visitor center is shut at night: walking at its door stops you at its drawn wall, not at its cell (R126 (c))', () => {
     const door = buildingDoors(withCenter).visitorCenter
     expect(level.grid[door.inside]).toBe('blocked')
     const from = cellCentreWorld(door.outside, level.cellWorldMetres)
     const to = cellCentreWorld(door.inside, level.cellWorldMetres)
     const end = walk(level, from, to, level.cellWorldMetres)
+    // Where it is drawn: building.visitor-center's footprint at the middle of its cells (breachScenery).
+    const cells = buildingCells('visitorCenter', withCenter.visitorCenter as SiteCell).map((c) => cellCentreWorld(c, level.cellWorldMetres))
+    const c = { x: cells.reduce((t, p) => t + p.x, 0) / cells.length, z: cells.reduce((t, p) => t + p.z, 0) / cells.length }
+    const [sx, , sz] = assetSpec('building.visitor-center').size
+    const gap = Math.max(Math.abs(end.x - c.x) - sx / 2, Math.abs(end.z - c.z) - sz / 2)
+    // At its face by the walker's radius: inside its cell, where its whole cell stopped you before.
+    expect(gap).toBeGreaterThanOrEqual(r - 1e-3)
+    expect(gap).toBeLessThan(r + 0.05)
     const out = unit(door.inside, door.outside)
     const edge = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 }
-    // Still on the outside of the cell's edge, by the walker's radius.
-    expect((end.x - edge.x) * out.x + (end.z - edge.z) * out.z).toBeGreaterThanOrEqual(r - 1e-6)
+    expect((end.x - edge.x) * out.x + (end.z - edge.z) * out.z).toBeLessThan(0)
   })
 
   test('the strongpoint: its drawn square stops you, not its cell; its doorway faces the step', () => {
@@ -105,7 +113,7 @@ describe('walls where the building is drawn', () => {
     expect(insideOf(level, walk(level, front, c, distance(front, c)))).toBe(level.strongpoint)
   })
 
-  test('an open pen gate: the passage |X| < 0.85 m is clear, its leaves and arm either side are not', () => {
+  test('an open pen gate is solid where it is drawn: its leaves swung out toward the walk and its piers (R126 (c))', () => {
     const loose = level.animals.find((a) => a.state !== 'held')
     const pen = careful.pens.find((p) => p.id === loose?.pen)
     if (!pen) throw new Error('the careful park has a loose pen')
@@ -116,15 +124,16 @@ describe('walls where the building is drawn', () => {
     const ci = cellCentreWorld(gate.inside, m)
     const mid = { x: ci.x + out.x * m / 2, z: ci.z + out.z * m / 2 }
     const at = (t: number, d: number): Vec2 => ({ x: mid.x + along.x * t + out.x * d, z: mid.z + along.z * t + out.z * d })
-    // Straight through the middle: through.
-    const through = walk(level, at(0, 6), at(0, -6), 12)
-    expect(distance(through, at(0, -6))).toBeLessThan(0.01)
-    // Through a leaf, 2.5 m to the side: stopped before the fence's line.
-    for (const side of [-2.5, 2.5]) {
-      const leaf = walk(level, at(side, 6), at(side, -6), 12)
-      const crossed = (leaf.x - mid.x) * out.x + (leaf.z - mid.z) * out.z
-      expect(crossed).toBeGreaterThan(LEVEL_WORLD.openGate.toMetres)
+    const crossed = (p: Vec2): number => (p.x - mid.x) * out.x + (p.z - mid.z) * out.z
+    // Between the drawn leaves' tips: through, both ways. (It was a 1.7 m way, |X| < 0.85, through a gate drawn 2.6 m open.)
+    for (const t of [0, -0.9, 0.9]) {
+      expect(distance(walk(level, at(t, 6), at(t, -6), 12), at(t, -6))).toBeLessThan(0.01)
+      expect(distance(walk(level, at(t, -6), at(t, 6), 12), at(t, 6))).toBeLessThan(0.01)
     }
+    // Into a leaf from the walk, 2.5 m to the side: stopped on the walk's side of the fence's line.
+    for (const side of [-2.5, 2.5]) expect(crossed(walk(level, at(side, 6), at(side, -6), 12))).toBeGreaterThan(0)
+    // Into a pier from the pen: stopped on the pen's side of it.
+    for (const side of [-3.5, 3.5]) expect(crossed(walk(level, at(side, -6), at(side, 6), 12))).toBeLessThan(0)
   })
 })
 

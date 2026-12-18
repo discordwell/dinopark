@@ -11,6 +11,7 @@ import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
 import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
 import { GROUND } from '../core/data/breach.ts'
 import { LEVEL, LEVEL_WORLD } from '../core/data/level.ts'
+import { OPENING_PLAN } from '../core/data/opening.ts'
 import { SITE } from '../core/data/scale.ts'
 import { createColliderSet, type ColliderSet } from '../core/geom/colliders.ts'
 import { buildNavGrid, type NavGrid } from '../core/geom/nav.ts'
@@ -215,8 +216,38 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
     ...(['visitorCenter', 'lab', 'bunker', 'strongpoint'] as const).map((kind) => ({ kind: kind as string, door: doors[kind], cells: buildingCells(kind, park[kind]) })),
     ...park.otherCenters.map((corner) => ({ kind: `center:${corner}`, door: buildingDoor(park, 'bunker', corner), cells: buildingCells('bunker', corner) })),
   ]
+  /** The middle of a building's cells, where the night draws it (breachScenery's cellsCentre). */
+  const middle = (cells: readonly SiteCell[]): Vec2 => {
+    const at = cells.map((c) => cellCentreWorld(c, m))
+    return { x: at.reduce((t, p) => t + p.x, 0) / at.length, z: at.reduce((t, p) => t + p.z, 0) / at.length }
+  }
   for (const { kind, door, cells } of buildings) {
     const own = new Set(cells)
+    // R126 (c) (2026-12-18, "nothing that cannot be seen stops a walk"): the shut visitor center and the
+    // lab are solid where they are drawn, their asset's footprint at the middle of their cells. (Their
+    // whole cells were boxed: up to 12 m of open ground round each that stopped you with nothing there.)
+    if (kind === 'visitorCenter' || kind === 'lab') {
+      const [sx, , sz] = assetSpec(kind === 'lab' ? 'building.lab' : 'building.visitor-center').size
+      const c = middle(cells)
+      box(`${kind}:drawn`, { x: c.x - sx / 2, z: c.z - sz / 2 }, { x: c.x + sx / 2, z: c.z + sz / 2 }, true)
+      continue
+    }
+    // R126 (c): the command center you sat in is the opening's set, which nobody goes back into: its
+    // tunnel's berm from the door inward and its dome beyond (OPENING_PLAN, opening.tunnel and the torn
+    // building.bunker the night draws there). Its cell's walls stood up to 12 m out from the tunnel and
+    // left the dome, which stands past the cell, open to walk into (strangers E and F: "an invisible
+    // block in the dark", "I walked into the wall and slid inside it").
+    if (kind === 'bunker') {
+      const out = outward(door)
+      const edgeAt = { x: (cellX(door.inside) + 0.5 + out.x / 2) * m, z: (cellY(door.inside) + 0.5 + out.z / 2) * m }
+      const inward = (v: number, u: number): Vec2 => ({ x: edgeAt.x - out.x * v + out.z * u, z: edgeAt.z - out.z * v + out.x * u })
+      const half = (assetSpec('opening.tunnel').size[0] as number) / 2
+      const a = inward(0, -half)
+      const b = inward(OPENING_PLAN.tunnel.lengthMetres, half)
+      box('bunker:tunnel', { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) }, true)
+      colliders.push({ id: 'bunker:dome', shape: { kind: 'circle', center: inward(OPENING_PLAN.tunnel.lengthMetres + OPENING_PLAN.domeRadiusMetres, 0), radius: (assetSpec('building.bunker').size[0] as number) / 2 }, blocksMove: true, blocksSight: true })
+      continue
+    }
     // Walls where the building is drawn: a spare command center's dome, the strongpoint's square.
     if (cells.length === 1 && kind.startsWith('center:')) {
       domeWalls(kind, door, (assetSpec('building.bunker').size[0] as number) / 2)
@@ -278,11 +309,12 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
       const half = (assetSpec('gate.pen').size[0] as number) / 2
       const along = { x: Math.abs(out.z), z: Math.abs(out.x) }
       const g = W.openGate
+      const p = (t: number, d: number): Vec2 => ({ x: mid.x + along.x * t + out.x * d, z: mid.z + along.z * t + out.z * d })
       for (const s of [-1, 1]) {
-        const p = (t: number, d: number): Vec2 => ({ x: mid.x + along.x * t + out.x * d, z: mid.z + along.z * t + out.z * d })
-        const p1 = p(s * g.passageHalfWidth, -g.fromMetres)
-        const p2 = p(s * half, g.toMetres)
-        box(`gate:${pen.id}:${s < 0 ? 'a' : 'b'}`, { x: Math.min(p1.x, p2.x), z: Math.min(p1.z, p2.z) }, { x: Math.max(p1.x, p2.x), z: Math.max(p1.z, p2.z) }, false)
+        const side = s < 0 ? 'a' : 'b'
+        wall(`gate:${pen.id}:${side}:pier`, p(s * g.hingeAlong, 0), p(s * half, 0), g.pierThickness, false)
+        const tip = p(s * (g.hingeAlong - g.leafMetres * Math.cos(g.swingRadians)), g.hingeOut + g.leafMetres * Math.sin(g.swingRadians))
+        wall(`gate:${pen.id}:${side}:leaf`, p(s * g.hingeAlong, g.hingeOut), tip, g.leafThickness, false)
       }
       continue
     }
