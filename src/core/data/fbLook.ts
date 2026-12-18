@@ -48,6 +48,14 @@ export const FB_VIEW = {
   /** A scene banner stands this many metres out from its pen's front gate, and two banners at one spot this far apart. */
   bannerOutMetres: 6,
   bannerApartMetres: 10,
+  /**
+   * Round fifteen: a pen broken in the night reads from where the view opens (1280 by 800, the opening zoom):
+   * its broken board hangs this much larger (lifted with it, standing on its gate), and its ground is washed
+   * in the look's alert red this strongly, until it mends.
+   */
+  brokenSignScale: 1.8,
+  brokenWash: '#ed4034',
+  brokenWashOpacity: 0.3,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
   glowCells: 2.7,
 } as const

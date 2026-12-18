@@ -99,7 +99,7 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
       case 'ending':
         panel.dataset.outcome = 'ending'
         if (view.deaths.length) parts.push(element('h2', '', 'The dead'), list('deaths', view.deaths))
-        parts.push(element('p', 'score', view.score))
+        if (view.score !== null) parts.push(element('p', 'score', view.score))
         button.textContent = morning ? TO_THE_MORNING : 'Play again'
         button.onclick = morning ?? (() => location.reload())
         break
