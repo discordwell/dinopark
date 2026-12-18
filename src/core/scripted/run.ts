@@ -321,6 +321,8 @@ function playOn(start: GameState, options: RunOptions, stop: (state: GameState) 
       // R17: a flare thrown in a strike draws the headline for 20 seconds.
       if (next.state.breach.headline.lure !== null && state.breach.headline.lure === null) tally('strikeLured')
       if (next.state.breach.flaredStations.length > state.breach.flaredStations.length) tally('stationFlare')
+      // R27: the crossing's length, the night's ticks to the first arrival at the strongpoint.
+      if (next.state.breach.phase === 'atStrongpoint' && counts.arrivedTick === undefined) counts.arrivedTick = ticks.breach
     }
     const t = state.act === 'operations' ? ` ${clock(ticks.operations)}` : state.act === 'breach' ? ` ${clock(ticks.breach)}` : ''
     for (const event of next.events) {

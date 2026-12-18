@@ -231,13 +231,15 @@ describe("section 9's level", () => {
     expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 10), cell(13, 11), cell(15, 12), cell(21, 12)])
     expect(inOrder.map((r) => r.kind)).toEqual(['lead', 'exhibit', 'exhibit', 'exhibit'])
     expect(l.relays.filter((r) => r.kind !== 'lead')).toHaveLength(6)
-    // R30: the relays within 4 cells of the door, (13,11), (15,12) and (12,11), keep no pack; theirs wait
-    // at the relays beyond them. R89: one crowd pack spreads to (17,12), on the tour's longest stretch
-    // with no life in sight. R60, R74, R95: the west station (9,8) waits for the lead relay's power, and
-    // the dilophosaurus pack feeds on the way through it, at (9,11), out of the lead's earshot. No pack
-    // feeds at the lead. In relay order: the lead, the three exhibits, the three other moments.
-    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 0, 4, 1, 0, 4])
-    expect(l.packs.filter((p) => p.cell === cell(17, 12)).map((p) => p.species)).toEqual(['compy'])
+    // R30: the relays within 4 cells of the door, (13,11), (15,12) and (12,11), keep no pack of their
+    // own; theirs wait at the relays beyond them. R89: the crowd's second pack and a compy pack fed with
+    // others at the T. rex deck (15,14) spread to the tour's longest stretches with no life in sight,
+    // (13,11) and (15,11), inside the door's 4 cells but beyond its 2 (DOOR.feedingClearCells). R60, R74,
+    // R95: the west station (9,8) waits for the lead relay's power, and the dilophosaurus pack feeds on
+    // the way through it, at (9,11), out of the lead's earshot. No pack feeds at the lead. In relay
+    // order: the lead, the three exhibits, the three other moments.
+    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 1, 0, 4, 1, 0, 3])
+    expect(l.packs.filter((p) => p.cell === cell(15, 11) || p.cell === cell(13, 11)).map((p) => p.species)).toEqual(['compy', 'compy'])
     expect(l.packs.filter((p) => p.cell === cell(9, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
     expect(l.stations.find((s) => s.cell === cell(9, 8))?.poweredBy).toBe(inOrder[0]?.id)
     // R74: the tour reaches a powered station only after the relay that powers it.
@@ -421,12 +423,14 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
       for (const s of seeds) {
         const level = generateBreachLevel(park, risk, s)
         const door = cellCentre(level, level.door)
-        const far = (c: SiteCell): boolean => Math.hypot(cellCentre(level, c).x - door.x, cellCentre(level, c).z - door.z) / level.cellWorldMetres > DOOR.clearCells
-        for (const p of level.packs) expect(far(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBe(true)
+        const cells = (c: SiteCell): number => Math.hypot(cellCentre(level, c).x - door.x, cellCentre(level, c).z - door.z) / level.cellWorldMetres
+        // R89 over R30 (round seven): the compies spread along the route may feed nearer, never within
+        // DOOR.feedingClearCells; they do not hunt (R72).
+        const spread = (p: (typeof level.packs)[number]): boolean => p.species === 'compy' && p.cause.kind === 'feeding'
+        for (const p of level.packs) expect(cells(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBeGreaterThan(spread(p) ? DOOR.feedingClearCells : DOOR.clearCells)
         // Every pack still waits at a relay, but R60's one hunter pack on the way to the first rifle and
-        // the crowd's packs R89 spreads along the route.
-        const crowd = (p: (typeof level.packs)[number]): boolean => p.cause.kind === 'feeding' && p.cause.site === 'crowd'
-        const atRelay = level.packs.filter((p) => crowd(p) || level.relays.some((r) => r.cell === p.cell))
+        // the compies R89 spreads along the route (the crowd's after the first, and any fed with others).
+        const atRelay = level.packs.filter((p) => spread(p) || level.relays.some((r) => r.cell === p.cell))
         expect(level.packs.length - atRelay.length, name).toBeLessThanOrEqual(1)
       }
     })
@@ -577,8 +581,8 @@ describe('R60: the first rifle is not at the door', () => {
     each((name, park, risk) => {
       for (const s of seeds) {
         const l = generateBreachLevel(park, risk, s)
-        // R89: the crowd's packs spread along the tour are off the relays too.
-        const off = l.packs.filter((p) => !l.relays.some((r) => r.cell === p.cell) && !(p.cause.kind === 'feeding' && p.cause.site === 'crowd'))
+        // R89: the compies spread along the tour are off the relays too.
+        const off = l.packs.filter((p) => !l.relays.some((r) => r.cell === p.cell) && !(p.species === 'compy' && p.cause.kind === 'feeding'))
         expect(off.length, name).toBeLessThanOrEqual(1)
         for (const p of off) {
           // R89: it looks, and lets you pass.

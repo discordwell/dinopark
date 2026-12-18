@@ -753,8 +753,11 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
   const homes = animals
     .filter((a) => a.state === 'held')
     .flatMap((a) => cellOfWorld(heldHome({ relays: litRelays, animals, cellWorldMetres: m, door: doors.bunker.outside }, a.pen), m) ?? [])
+  // Round seven: and every other compy pack fed with others at one relay (the lab's, an incident's):
+  // with the packs at the route's relays (R99) a relay could hold five, and the hold before it none.
   const crowd = packs.filter((p) => p.cause.kind === 'feeding' && p.cause.site === 'crowd').slice(1)
-  for (const moving of crowd) {
+  const piled = packs.filter((p, i) => p.species === 'compy' && p.cause.kind === 'feeding' && p.cause.site !== 'crowd' && packs.findIndex((q) => q.cell === p.cell) !== i)
+  for (const moving of [...crowd, ...piled]) {
     const others = packs.filter((p) => p !== moving)
     const alive = (c: SiteCell): boolean =>
       others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) || homes.some((h) => cellsApart(h, c) <= PACK_SPAWNS.routeSeeCells)
@@ -776,7 +779,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws): BreachLevel {
     const middle = best.steps / 2
     const spot = best.cells
       .map(({ c, at }, i) => ({ c, at, i }))
-      .filter(({ c }) => clear(c))
+      .filter(({ c }) => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
       // On the walk where it can be, else on the ground the tour crosses (an open pen, a meadow).
       .sort((a, b) => Number(grid[b.c] === 'path') - Number(grid[a.c] === 'path') || Math.abs(a.at - middle) - Math.abs(b.at - middle) || a.i - b.i)[0]
     if (spot === undefined) break

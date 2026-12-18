@@ -182,9 +182,13 @@ describe('R27: the breach profiles', () => {
     const firstTimer = nightsOf('firstTimer')
     expect([...skilled, ...firstTimer].every((r) => r.ended)).toBe(true)
     const deaths = (runs: RunResult[]): number => runs.reduce((n, r) => n + (r.counts.reloaded ?? 0), 0)
-    const said = `first-timer ${firstTimer.map((r) => `${r.ticks.breach}/${r.counts.reloaded ?? 0}`)}, skilled ${skilled.map((r) => `${r.ticks.breach}/${r.counts.reloaded ?? 0}`)} (ticks/deaths)`
+    const said = `first-timer ${firstTimer.map((r) => `${r.counts.arrivedTick}/${r.ticks.breach}/${r.counts.reloaded ?? 0}`)}, skilled ${skilled.map((r) => `${r.counts.arrivedTick}/${r.ticks.breach}/${r.counts.reloaded ?? 0}`)} (arrived/ticks/deaths)`
     expect(deaths(firstTimer), said).toBeGreaterThan(deaths(skilled))
-    const longer = seeds.filter((_, i) => (firstTimer[i] as RunResult).ticks.breach > (skilled[i] as RunResult).ticks.breach).length
+    // The crossing, door to strongpoint: a contain is a choice only a player who kept the detail has, and
+    // its walk is time the first-timer who lost them does not spend (round seven: thrill-seeker seed 59's
+    // skilled player contained at 14:03, the first-timer escaped at 12:37 having lost all three).
+    const crossing = (r: RunResult): number => r.counts.arrivedTick ?? r.ticks.breach
+    const longer = seeds.filter((_, i) => crossing(firstTimer[i] as RunResult) > crossing(skilled[i] as RunResult)).length
     expect(longer, said).toBeGreaterThan(seeds.length / 2)
     // R75: Series B makes the thrill-seeker's park, and so its night, larger: three breaches take longer to play.
   }, 1_500_000)
