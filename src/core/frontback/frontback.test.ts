@@ -10,7 +10,7 @@ import { playGame } from './play.ts'
 import { readPark } from './rules.ts'
 
 const flat = (): Terrain[] => Array.from({ length: N }, () => 'open' as Terrain)
-/** A flat site in the given round, with money to spare; the visitor center's door is (4,17), the lab's (7,17). */
+/** A flat site in the given round, with money to spare; the visitor center's door is (5,17), the lab's (8,17). */
 const park = (round = 0, site = flat()): FbPark => ({ ...newFbPark(1, site), round, cashM: 500 })
 const ok = (p: FbPark, a: Action): FbPark => {
   const out = act(p, a)
@@ -22,10 +22,10 @@ const starsOf = (p: FbPark, id: number): number => readPark(p).pens.find((r) => 
 describe('the site', () => {
   it('stands the visitor center and the lab on the south edge with the two roots at their doors', () => {
     const p = park()
-    expect(doorOf(p.buildings[0]!)).toBe(cellOf(4, 17))
-    expect(doorOf(p.buildings[1]!)).toBe(cellOf(7, 17))
-    expect(p.kind[cellOf(4, 17)]).toBe(KIND.path)
-    expect(p.kind[cellOf(7, 17)]).toBe(KIND.lane)
+    expect(doorOf(p.buildings[0]!)).toBe(cellOf(5, 17))
+    expect(doorOf(p.buildings[1]!)).toBe(cellOf(8, 17))
+    expect(p.kind[cellOf(5, 17)]).toBe(KIND.path)
+    expect(p.kind[cellOf(8, 17)]).toBe(KIND.lane)
   })
 })
 
@@ -34,7 +34,8 @@ describe('a pen and its turn (04 3.1)', () => {
     const north = penEnds({ id: 9, species: 'gallimimus', corner: cellOf(4, 10), turn: 'north', fence: 'wire', name: 'x' })
     expect(north).toEqual({ front: cellOf(5, 9), back: cellOf(5, 13) })
     const east = penEnds({ id: 9, species: 'stegosaurus', corner: cellOf(4, 10), turn: 'east', fence: 'wire', name: 'x' })
-    expect(east).toEqual({ front: cellOf(8, 11), back: cellOf(3, 11) })
+    // An even side's gates stand on its higher middle, where art/back draws them.
+    expect(east).toEqual({ front: cellOf(8, 12), back: cellOf(3, 12) })
   })
 
   it('lays the guest path to the front by itself and charges what it laid (04 3.2)', () => {
@@ -73,9 +74,9 @@ describe('a pen and its turn (04 3.1)', () => {
 describe('stars (04 3.3 to 3.5)', () => {
   it('Kept: the back joined by lane to a yard within the animal\'s reach', () => {
     const p = ok(park(1), { type: 'pen', species: 'gallimimus', corner: cellOf(4, 11), turn: 'west', fence: 'wire' })
-    // Back (7,12): the lane runs from the lab's door (7,17) up five cells, within 14.
+    // Back (7,12): the lane runs from the lab's door (8,17) six steps, within 14.
     const r = readPark(p).pens[0]!
-    expect(r.keeperSteps).toBe(5)
+    expect(r.keeperSteps).toBe(6)
     expect(r.stars).toBe(2)
   })
 
@@ -104,11 +105,12 @@ describe('stars (04 3.3 to 3.5)', () => {
 
   it('the turn is the player\'s choice: the same ground gives three stars one way and two the other', () => {
     const base = park(2)
-    const west = preview(base, { type: 'pen', species: 'gallimimus', corner: cellOf(8, 12), turn: 'west', fence: 'wire' })
-    const east = preview(base, { type: 'pen', species: 'gallimimus', corner: cellOf(8, 12), turn: 'east', fence: 'wire' })
-    expect(west.ok && east.ok).toBe(true)
-    if (!west.ok || !east.ok) return
-    expect(new Set([west.stars, east.stars])).toEqual(new Set([2, 3]))
+    // Facing south its spot is beside the lab's lane; facing north it looks away from it.
+    const north = preview(base, { type: 'pen', species: 'gallimimus', corner: cellOf(8, 12), turn: 'north', fence: 'wire' })
+    const south = preview(base, { type: 'pen', species: 'gallimimus', corner: cellOf(8, 12), turn: 'south', fence: 'wire' })
+    expect(north.ok && south.ok).toBe(true)
+    if (!north.ok || !south.ok) return
+    expect(new Set([north.stars, south.stars])).toEqual(new Set([2, 3]))
   })
 })
 

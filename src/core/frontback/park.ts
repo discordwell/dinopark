@@ -114,7 +114,8 @@ export function squareCells(corner: number, side: number): number[] | null {
  * (04 3.1: the front is the viewing spot, mid-side; the back is the keeper gate). -1 off the site.
  */
 export function endsOf(corner: number, side: number, turn: Turn): { front: number; back: number } {
-  const x = xOf(corner), y = yOf(corner), m = (side - 1) >> 1
+  // The higher middle of an even side (builder, 08:25Z: art/back puts both gates of a 4-cell pen on its third cell).
+  const x = xOf(corner), y = yOf(corner), m = side >> 1
   const north = cellOf(x + m, y - 1), south = cellOf(x + m, y + side)
   const west = cellOf(x - 1, y + m), east = cellOf(x + side, y + m)
   switch (turn) {

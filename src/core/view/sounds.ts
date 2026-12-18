@@ -33,8 +33,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('ui.place')]
     case 'removed':
       return [cue('ui.click')]
+    // R39: a day begun in a seat that watches a pen is a risk the rules record as the day starts; it is
+    // not a refusal, and the player did nothing to hear (the refusal's buzz came with every day's chime:
+    // proof, 2026-12-18 04:56Z; sound lane).
     case 'riskTaken':
-      return [cue('ui.refuse', null, 0.6)]
+      return []
     // operations
     case 'siren':
       return [cue('park.siren')]
@@ -74,9 +77,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // A large animal's attack begins, heard where it stands (gameplay lane; look may pick a better sound)
     case 'windup':
       return [cue('animal.roar', ground(event.at), event.attack === 'charge' ? 0.8 : 0.5)]
+    // Round three (sound lane): your death is one sound, the same every time; a member of the detail taking the
+    // blow for you (R108, R116) is theirs: their body hit, their cry cut short, their radio dead, so you hear someone paid.
     case 'hit':
       if (event.hit.takenBy === 'player') return [cue('player.die')]
-      return event.hit.died ? [cue('member.shout'), cue('member.die')] : [cue('member.shout')]
+      return event.hit.died ? [cue('member.hit'), cue('member.die')] : [cue('member.hit')]
     case 'memberJoined':
       return [cue('radio.chatter', atCell(event.station), 0.6)]
     case 'memberWaits':
@@ -99,8 +104,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       if (event.state === 'warning') return [cue('animal.hiss', ground(event.at), WARNING.hissVolume)]
       if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 0.6)]
       return []
+    // R115 (gameplay 07:50Z): the relay's horn sounds the tick its hold begins, from its box: Astra's horn, the loudest sound in the night.
     case 'noise':
-      return []
+      return event.noise.kind === 'relay' ? [cue('relay.on', ground(event.noise.at), RELAY_LOOK.hornVolume)] : []
     // R77: the member who steps in front of you is heard where they step (gameplay lane; look may pick a better sound)
     case 'steppedIn':
       return [cue('member.shout', ground(event.at))]
@@ -110,8 +116,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('step.sprint', ground(event.at), 0.3)]
     // R80: the save loaded after a death; a gun is heard only by a player who carries one (the event
     // says whether you wake armed, gameplay lane 2026-12-17).
+    // Round three, R119: the waking at the red beat, one sound, the same every time (the engine holds it to the beat).
     case 'reloaded':
-      return !event.armed || (hearing && !hearing.armed) ? [] : [cue('rifle.reload')]
+      return [cue('player.wake'), ...(!event.armed || (hearing && !hearing.armed) ? [] : [cue('rifle.reload')])]
     // R80: entering a station that saves is heard as its door and the save.
     case 'saved':
       return [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
@@ -119,23 +126,24 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('station.refill')]
     case 'holdProgress':
       return []
-    // R87: a relay is loud when it comes on: Astra's horn on its box, the loudest sound in the night, heard from the box.
-    // R101: the lead relay has no horn; until the sound lane voices a breaker, it is a door's clunk at the box.
+    // R101, R115: a relay comes on at the end of its hold: its breaker thrown home and its lamps' hum, at the box,
+    // the lead relay (no horn) as every other (sound lane, round three).
     case 'relayOn':
-      return event.horn ? [cue('relay.on', where(hearing?.relayAt?.(event.relay)), RELAY_LOOK.hornVolume)] : [cue('door.open', where(hearing?.relayAt?.(event.relay)), 0.6)]
+      return [cue('relay.breaker', where(hearing?.relayAt?.(event.relay)))]
     case 'doorOpen':
       return [cue('door.open')]
     case 'doorBarred':
       // R90: a locked door tried: the bar jumps in its brackets and holds, at your hand (sound lane).
       return [cue('door.barred')]
-    // R95(d): nothing answers use with nothing. Until the sound lane voices them (a dead click, a running
-    // breaker, an empty rack), each is the locked sound, quieter, at the thing (gameplay lane).
+    // R95(d): nothing answers use with nothing, and no two of these are a door (sound lane, round three): a refuge
+    // with no power is a switch that does not catch and a dead tube; a relay already on, its lever dry on the
+    // stop over its hum; an empty rack, a hand on bare hooks.
     case 'stationDead':
-      return [cue('door.barred', atCell(event.station), 0.5)]
+      return [cue('station.dead', atCell(event.station))]
     case 'relayAlreadyOn':
-      return [cue('door.barred', where(hearing?.relayAt?.(event.relay)), 0.4)]
+      return [cue('relay.already', where(hearing?.relayAt?.(event.relay)))]
     case 'rackEmpty':
-      return [cue('door.barred', atCell(event.station), 0.4)]
+      return [cue('rack.empty', atCell(event.station))]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []
@@ -150,8 +158,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('radio.rollCall')]
     case 'headlineCall':
       return [cue('animal.call', ground(event.from))]
+    // Round three: the strike is its roar from where it comes; the sting that came with it came with nothing to
+    // see (proof, the fifth night) and is gone (sound lane).
     case 'strikeStart':
-      return [cue('sting.strike'), cue('animal.roar', ground(event.from))]
+      return [cue('animal.roar', ground(event.from))]
     case 'strikeEnd':
       return []
     case 'flareThrown':
@@ -161,8 +171,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'ended':
       return [cue('sting.ending')]
     case 'containFailed':
-      // R97: the contain failed with your death; the death is heard already, and the strike's sting is the failure's (gameplay lane, for the sound lane to voice).
-      return []
+      // R97: the contain failed with your death: the pen's gate swinging off its lock, heard at the red beat after the death (sound lane).
+      return [cue('contain.failed')]
     case 'actChanged':
       return [cue('ui.card')]
   }
