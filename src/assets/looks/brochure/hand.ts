@@ -8,82 +8,136 @@ import { round, starRow, type Stars } from './signs.ts'
 // either end. The routing rule supplies the price and clear ticket seat.
 type Point = { x: number; z: number; y?: number }
 type Route = { cells: readonly Point[]; price: string; ticket?: Point }
-export type Placement = { spot: Point } & (
+export type Placement = { spot: Point; quoteSide?: -1 | 0 | 1 } & (
   | { reason: string }
-  | { stars: Stars; guests: number; seen: readonly Point[]; spoils: readonly Point[]; path?: Route; lane?: Route }
+  | {
+      stars: Stars
+      guests: number
+      seen: readonly Point[]
+      spoils: readonly Point[]
+      path?: Route
+      lane?: Route
+    }
 )
 
-const paving = '#ffecbf', clay = '#a55635'
+const paving = '#ffecbf',
+  clay = '#a55635'
 function route(m: Cut, cells: readonly Point[], keeper: boolean) {
-  const width = keeper ? 6 : 8, ground = keeper ? clay : paving
-  const y = keeper ? .14 : .21
+  const width = keeper ? 6 : 8,
+    ground = keeper ? clay : paving
+  const y = keeper ? 0.14 : 0.21
   for (const [i, a] of cells.entries()) {
     const b = cells[i + 1]
     flat(m, ground, a.x, y, a.z, width, width)
     if (!b) continue
-    const x = b.x - a.x, z = b.z - a.z, run = Math.hypot(x, z)
+    const x = b.x - a.x,
+      z = b.z - a.z,
+      run = Math.hypot(x, z)
     m.at([a.x, y, a.z], Math.atan2(x, z), () => {
       flat(m, ground, 0, 0, run / 2, width, run)
       // Cut the chalk seams away from the turns and from crossings.
-      for (const s of [-1, 1]) for (let d = 6; d <= run - 6; d += 6)
-        flat(m, keeper ? '#ffdc93' : '#84644d', s * (width / 2 - .6), .025, d, .72, 3.6)
+      for (const s of [-1, 1])
+        for (let d = 6; d <= run - 6; d += 6)
+          flat(m, keeper ? '#ffdc93' : '#84644d', s * (width / 2 - 0.6), 0.025, d, 0.72, 3.6)
     })
   }
 }
 
 // Print ribbons in the fixed plan's right/up basis so a north-east run
-// has the same gauge and breaks as an east-west run. Keep depth constant
-// across each length to prevent a fence cutting a solid line into dashes.
+// has the same gauge and breaks as an east-west run. Keep an even depth
+// offset above the park so long lines cannot climb over their prices.
 function ribbon(m: Cut, a: Point, b: Point, bad: boolean, unit: number) {
-  const dx = b.x - a.x, dz = b.z - a.z, dy = (b.y ?? 0) - (a.y ?? 0)
-  const right = (dx - dz) * Math.SQRT1_2, up = dy * Math.sqrt(.75) - (dx + dz) * Math.SQRT1_2 * .5
-  const depth = Math.max(0, (dx + dz) * Math.sqrt(.375) + dy * .5)
+  const dx = b.x - a.x,
+    dz = b.z - a.z,
+    dy = (b.y ?? 0) - (a.y ?? 0)
+  const right = (dx - dz) * Math.SQRT1_2,
+    up = dy * Math.sqrt(0.75) - (dx + dz) * Math.SQRT1_2 * 0.5
+  const depth = (dx + dz) * Math.sqrt(0.375) + dy * 0.5
   const run = Math.hypot(right, up) / unit
   if (!run) return
-  m.at([0, 0, depth + 28], 0, () => {
-    const col = bad ? red : '#ffd32d', edge = bad ? '#fff8df' : '#6a4120'
-    const count = bad ? Math.max(1, Math.round(run / 17)) : 1, step = run / count
-    for (let i = 0; i < count; i++) {
-      const x = step * (i + .5), w = step * (bad ? .64 : 1)
-      m.panel(edge, x, 0, 0, w, 5)
-      m.panel(col, x, 0, .12, w, 3.1)
-    }
-    m.at([run, 0, .25], 0, () => {
-      if (bad) {
-        for (const s of [-1, 1]) m.at([0, 0, 0], 0, () => {
-          m.panel(edge, 0, 0, 0, 7, 20)
-          m.panel(col, 0, 0, .16, 4, 17)
-        }, 1, s * PI / 4)
-      } else {
-        round(m, edge, 0, 0, 0, 6.4)
-        round(m, col, 0, 0, .12, 4.8)
+  m.at(
+    [0, 0, bad ? 29 : 28],
+    0,
+    () => {
+      const col = bad ? red : '#ffd32d',
+        edge = bad ? '#fff8df' : '#6a4120'
+      const count = bad ? Math.max(1, Math.round(run / 17)) : 1,
+        step = run / count
+      for (let i = 0; i < count; i++) {
+        const x = step * (i + 0.5),
+          w = step * (bad ? 0.64 : 1)
+        const l = x - w / 2,
+          r = x + w / 2
+        for (const [paint, half, z] of [
+          [edge, 2.5, 0],
+          [col, 1.55, 0.12],
+        ] as const) {
+          const start = (depth * l) / run + z,
+            end = (depth * r) / run + z
+          m.quad(paint, [l, -half, start], [r, -half, end], [r, half, end], [l, half, start])
+        }
       }
-    }, 1, -Math.atan2(up, right))
-  }, [unit, unit, 1], Math.atan2(up, right))
+      m.at(
+        [run, 0, depth + 0.25],
+        0,
+        () => {
+          if (bad) {
+            for (const s of [-1, 1])
+              m.at(
+                [0, 0, 0],
+                0,
+                () => {
+                  m.panel(edge, 0, 0, 0, 7, 20)
+                  m.panel(col, 0, 0, 0.16, 4, 17)
+                },
+                1,
+                (s * PI) / 4,
+              )
+          } else {
+            round(m, edge, 0, 0, 0, 6.4)
+            round(m, col, 0, 0, 0.12, 4.8)
+          }
+        },
+        1,
+        -Math.atan2(up, right),
+      )
+    },
+    [unit, unit, 1],
+    Math.atan2(up, right),
+  )
 }
 
-function ticket(m: Cut, copy: string, trim: string, stars?: Stars) {
+function ticket(m: Cut, copy: string, trim: string, stars?: Stars, side = 0) {
   const text = copy.toUpperCase().replace(/[^ A-Z0-9'$.+?/-]/gu, '?')
-  const w = 11 * text.length, left = stars !== undefined ? 74 : trim === red ? 21 : 0
-  m.at([0, 0, 48], 0, () => {
-    m.tri(ink, [-7, 8, 0], [7, 8, 0], [0, 0, 0])
+  const w = 11 * text.length,
+    left = stars !== undefined ? 74 : trim === red ? 21 : 0
+  const shift = (side * (w + left)) / 2
+  m.at([shift, 0, 48], 0, () => {
+    m.tri(ink, [-7 - shift, 8, 0], [7 - shift, 8, 0], [-shift, 0, 0])
     m.panel(ink, 0, 19, 0, w + left + 16, 26)
-    m.panel(trim, 0, 30, .05, w + left + 16, 4)
+    m.panel(trim, 0, 30, 0.05, w + left + 16, 4)
     if (stars !== undefined) {
-      starRow(m, stars, -w / 2 - 10, 18, .1, 16)
-      round(m, paper, 22 - w / 2, 22, .1, 3.1)
-      round(m, paper, 22 - w / 2, 14.5, .1, 5.5, 3.4)
+      starRow(m, stars, -w / 2 - 10, 18, 0.1, 16)
+      round(m, paper, 22 - w / 2, 22, 0.1, 3.1)
+      round(m, paper, 22 - w / 2, 14.5, 0.1, 5.5, 3.4)
     }
-    if (trim === red) m.at([-w / 2 - 9, 18, .1], 0, () => {
-      m.panel(red, 0, 0, 0, 4, 17)
-      m.panel(red, 0, 0, 0, 17, 4)
-    }, 1, PI / 4)
-    lettering(m, text, left / 2, 18.5, .12, w, 13, paper)
+    if (trim === red)
+      m.at(
+        [-w / 2 - 9, 18, 0.1],
+        0,
+        () => {
+          m.panel(red, 0, 0, 0, 4, 17)
+          m.panel(red, 0, 0, 0, 17, 4)
+        },
+        1,
+        PI / 4,
+      )
+    lettering(m, text, left / 2, 18.5, 0.12, w, 13, paper)
   })
 }
 
-const priceAt=(r:Route)=>r.ticket ?? r.cells[Math.floor(r.cells.length / 2)]!
-const gauge=(metresPerPixel:number)=>Math.min(.48, Math.max(.06, metresPerPixel))
+const priceAt = (r: Route) => r.ticket ?? r.cells[Math.floor(r.cells.length / 2)]!
+const gauge = (metresPerPixel: number) => Math.min(0.48, Math.max(0.06, metresPerPixel))
 
 /** One disposable instance in world space. Recut on placement or zoom
  * change, never for a pointer motion within the same cell. */
@@ -95,7 +149,7 @@ export function handPreview(hand: Placement, metresPerPixel: number) {
     const centre: V = [p.x, p.y ?? 0, p.z]
     m.at(centre, PI / 4, draw, [scale, scale, 1], 0, -PI / 6)
   }
-  if ('reason' in hand) at(hand.spot, () => ticket(m, hand.reason, red), unit)
+  if ('reason' in hand) at(hand.spot, () => ticket(m, hand.reason, red, undefined, hand.quoteSide), unit)
   else {
     const { spot, seen, spoils, guests, stars } = hand
     for (const r of [hand.lane, hand.path]) {
@@ -108,7 +162,7 @@ export function handPreview(hand: Placement, metresPerPixel: number) {
       for (const b of seen) ribbon(m, spot, b, false, unit)
       for (const b of spoils) ribbon(m, spot, b, true, unit)
     })
-    at(spot, () => ticket(m, guests >= 0 ? '+' + guests : String(guests), gold, stars), unit)
+    at(spot, () => ticket(m, guests >= 0 ? '+' + guests : String(guests), gold, stars, hand.quoteSide), unit)
   }
   return instance(m.finish(false))
 }

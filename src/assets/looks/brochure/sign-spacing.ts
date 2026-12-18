@@ -12,64 +12,87 @@ type Mount = {
   lift: number
   feet: number[]
 }
-const mounts = new WeakMap<Object3D,Mount>()
-function scaleAt({gauge,max}:Mount,h:number,height:number) {
-  return Math.max(1,Math.min(max,gauge*h*900/height))
+const mounts = new WeakMap<Object3D, Mount>()
+function scaleAt({ gauge, max }: Mount, h: number, height: number) {
+  return Math.max(1, Math.min(max, (gauge * h * 900) / height))
 }
 
-export function planPrint(mesh: Mesh, halfWidth:number, supports:number, scene=false) {
+export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene = false) {
   const p = mesh.geometry.getAttribute('position')
-  const feet:number[]=[]
-  for(let i=0;i<supports;i++)if(Math.abs(p.getY(i))<.001)feet.push(i)
-  const mount:Mount={halfWidth, top:scene?13.85:3.45,bottom:scene?6.9:0,gauge:scene?.019:.026,max:scene?3.9:4.65,lift:0,feet}
-  mounts.set(mesh,mount)
-  const base = new Vector3(), offset = new Matrix4()
-  function hook(face:Mesh) {
+  const feet: number[] = []
+  for (let i = 0; i < supports; i++) if (Math.abs(p.getY(i)) < 0.001) feet.push(i)
+  const mount: Mount = {
+    halfWidth,
+    top: scene ? 13.85 : 3.45,
+    bottom: scene ? 6.9 : 0,
+    gauge: scene ? 0.019 : 0.026,
+    max: scene ? 3.9 : 4.65,
+    lift: 0,
+    feet,
+  }
+  mounts.set(mesh, mount)
+  const base = new Vector3(),
+    offset = new Matrix4()
+  function hook(face: Mesh) {
     atDraw(face, (world, camera, renderer) => {
       if (!(camera instanceof OrthographicCamera)) return
       const h = (camera.top - camera.bottom) / (2 * camera.zoom)
       const height = renderer.domElement.clientHeight || renderer.domElement.height
-      const scale = scaleAt(mount,h,height)
+      const scale = scaleAt(mount, h, height)
       base.setFromMatrixPosition(world)
       world.extractRotation(camera.matrixWorld).setPosition(base)
       world.multiply(offset.makeTranslation(0, mount.lift * scale, 15 + 3 * scale))
       world.multiply(offset.makeScale(scale, scale, 1))
     })
     // The true bounds don't contain the enlarged face at a screen edge.
-    face.frustumCulled=false
+    face.frustumCulled = false
   }
   hook(mesh)
-  for(const child of mesh.children)hook(child as Mesh)
+  for (const child of mesh.children) hook(child as Mesh)
 }
 
 // The builder has one fixed projection. Its right/up distances in metres
 // are independent of pan. Seat the lower faces first, then raise just the
 // colliding plaque or cloth. Recompute from scratch, including on removal.
-export function spaceSigns(roots:readonly Object3D[],halfHeight:number,cssHeight:number) {
-  const gap=2*halfHeight/cssHeight*4
-  const seated:{left:number;right:number;bottom:number;top:number}[]=[]
-  const signs=roots.flatMap(root=>{
-    const m=mounts.get(root)
-    if(!m)return []
-    const {x,y,z}=root.getWorldPosition(new Vector3())
-    const scale=scaleAt(m,halfHeight,cssHeight)
-    const centre=(x-z)*Math.SQRT1_2, base=y*Math.sqrt(.75)-(x+z)*Math.SQRT1_2*.5
-    const w=m.halfWidth*scale
-    return [{root:root as Mesh,m,scale,left:centre-w,right:centre+w,bottom:base+m.bottom*scale,top:base+m.top*scale}]
-  }).sort((a,b)=>a.bottom-b.bottom || a.left-b.left)
-  for(const sign of signs) {
-    const {root,m,scale,left,right,bottom,top}=sign
-    let raise=0
-    for(const other of seated) {
-      if(left>=other.right+gap || right<=other.left-gap || top+raise+gap<=other.bottom)continue
-      raise=Math.max(raise,other.top+gap-bottom)
+export function spaceSigns(roots: readonly Object3D[], halfHeight: number, cssHeight: number) {
+  const gap = ((2 * halfHeight) / cssHeight) * 4
+  const seated: { left: number; right: number; bottom: number; top: number }[] = []
+  const signs = roots
+    .flatMap((root) => {
+      const m = mounts.get(root)
+      if (!m) return []
+      const { x, y, z } = root.getWorldPosition(new Vector3())
+      const scale = scaleAt(m, halfHeight, cssHeight)
+      const centre = (x - z) * Math.SQRT1_2,
+        base = y * Math.sqrt(0.75) - (x + z) * Math.SQRT1_2 * 0.5
+      const w = m.halfWidth * scale
+      return [
+        {
+          root: root as Mesh,
+          m,
+          scale,
+          left: centre - w,
+          right: centre + w,
+          bottom: base + m.bottom * scale,
+          top: base + m.top * scale,
+        },
+      ]
+    })
+    .sort((a, b) => a.bottom - b.bottom || a.left - b.left)
+  for (const sign of signs) {
+    const { root, m, scale, left, right, bottom, top } = sign
+    let raise = 0
+    for (const other of seated) {
+      if (left >= other.right + gap || right <= other.left - gap || top + raise + gap <= other.bottom)
+        continue
+      raise = Math.max(raise, other.top + gap - bottom)
     }
-    seated.push({left,right,bottom:bottom+raise,top:top+raise})
-    seated.sort((a,b)=>a.top-b.top)
-    if(m.lift===raise/scale)continue
-    m.lift=raise/scale
-    const p=root.geometry.getAttribute('position')
-    for(const i of m.feet)p.setY(i,-m.lift)
-    p.needsUpdate=true
+    seated.push({ left, right, bottom: bottom + raise, top: top + raise })
+    seated.sort((a, b) => a.top - b.top)
+    if (m.lift === raise / scale) continue
+    m.lift = raise / scale
+    const p = root.geometry.getAttribute('position')
+    for (const i of m.feet) p.setY(i, -m.lift)
+    p.needsUpdate = true
   }
 }
