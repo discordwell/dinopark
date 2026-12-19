@@ -1,0 +1,1 @@
+var e=[`gallimimus`,`stegosaurus`,`triceratops`,`diplodocus`,`dilophosaurus`,`velociraptor`,`tyrannosaurus`,`compy`],t=[`middle`,`wide`,`neighbours`,...e,`plaza`,`command`,`reach`,`night-gate`,...e.map(e=>`night-`+e),`night-plaza`,`night-command`];export{t as n,e as t};

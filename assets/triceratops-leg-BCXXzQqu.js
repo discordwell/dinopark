@@ -1,0 +1,1 @@
+var e=new URL(`triceratops-leg-D1b60lbF.png`,import.meta.url).href;export{e as default};

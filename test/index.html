@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dinopark: the test door</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #14161a; color: #e8e6e0; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 32px 0 6px; color: #ffd166; }
+  p { margin: 4px 0 12px; max-width: 80ch; color: #c9c6bd; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; border-bottom: 1px solid #2a2d33; }
+  th { color: #8f8c84; font-weight: 600; font-size: 14px; }
+  a { color: #7fd1c7; }
+  /* A link in the parks' table is its whole cell, on one line (stranger L: "The morning" wrapped, and a click on its lower line did nothing). */
+  td a { display: block; white-space: nowrap; }
+  code, kbd { font: 14px/1.4 ui-monospace, monospace; }
+  kbd { background: #2a2d33; border-radius: 4px; padding: 1px 6px; }
+  .muted { color: #8f8c84; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>The test door</h1>
+<p>Ways straight into the attack, for testing the second half without building a park first. The game does not link to this page, and a plain visit to the game shows none of it. Every link opens the game in this tab; the browser's back button comes back here.</p>
+
+<h2>The attack on a prebuilt park</h2>
+<p>Three reference parks, each built under the new rules by one of the core's scripted players (the optimiser and the careful player) and kept at the moment this build cuts to the night: the IPO's cut, inside the Ice Age project. The night adds what its rules need (stations, a control room) beside the walk; the attack page says what it added.</p>
+<table>
+  <tr><th>Park</th><th>The claw first, about 14 seconds of scene</th><th>The map at your feet, not yet taken</th><th>Change the park, then B</th><th>The morning after</th></tr>
+  <tr><td><b>compact</b><br><span class="muted">The optimiser's park on seed 4: ten animals, every one kept; about the shortest night's tour any park gives.</span></td>
+    <td><a href="../?park=compact&amp;attack=1" title="?park=compact&amp;attack=1">From the cut</a></td>
+    <td><a href="../?park=compact&amp;attack=door" title="?park=compact&amp;attack=door">At the door</a></td>
+    <td><a href="../?park=compact" title="?park=compact">In the builder</a></td>
+    <td><a href="../?park=compact&amp;morning=1" title="?park=compact&amp;morning=1">The morning</a></td></tr>
+  <tr><td><b>sprawling</b><br><span class="muted">The careful player's park on seed 33: twelve animals, an 87-cell path and an 88-cell lane; the longest tour.</span></td>
+    <td><a href="../?park=sprawling&amp;attack=1" title="?park=sprawling&amp;attack=1">From the cut</a></td>
+    <td><a href="../?park=sprawling&amp;attack=door" title="?park=sprawling&amp;attack=door">At the door</a></td>
+    <td><a href="../?park=sprawling" title="?park=sprawling">In the builder</a></td>
+    <td><a href="../?park=sprawling&amp;morning=1" title="?park=sprawling&amp;morning=1">The morning</a></td></tr>
+  <tr><td><b>exposed</b><br><span class="muted">The optimiser's park on seed 16: twelve animals, two of them out of any keeper's reach, hungry.</span></td>
+    <td><a href="../?park=exposed&amp;attack=1" title="?park=exposed&amp;attack=1">From the cut</a></td>
+    <td><a href="../?park=exposed&amp;attack=door" title="?park=exposed&amp;attack=door">At the door</a></td>
+    <td><a href="../?park=exposed" title="?park=exposed">In the builder</a></td>
+    <td><a href="../?park=exposed&amp;morning=1" title="?park=exposed&amp;morning=1">The morning</a></td></tr>
+</table>
+<p>The attack opens paused, by a link or by <kbd>B</kbd>: click the view to start. In the builder the park is in its build the moment before the IPO's cut, the Ice Age's parts staked so far standing: the next part of Mammoth ground staked is the cut, as in the game (exposed was cut at the bell, so there only <kbd>B</kbd> starts the attack). Or press <kbd>B</kbd> to start the attack on the park as it stands.</p>
+<p><b>The morning after</b> opens the park on the morning after its night, as if the night had ended the way <kbd>N</kbd> ends it (below), without playing it.</p>
+
+<h2>From the night to the morning</h2>
+<p>In any night opened from this page (the links above, <kbd>B</kbd>, or the cut on <b>Your run, B armed</b>), <kbd>N</kbd> ends the night at once, contained, with one of the detail who waited at one of your stations lost. The ending card comes up; its button, <b>To the morning</b>, opens the morning after in the same park: broken pens with their broken signs, the lost named at their stations, the bell two days ahead or as far as it was. A night started by <kbd>B</kbd> before the park's own cut has no morning: its card's button, <b>Back to the park</b>, loads the page again on the park as it was.</p>
+<p>To play the whole game and reach the morning in your own run: play on <a href="../?attack=key" title="?attack=key">Your run, B armed</a> from the start (or open it on a run saved at its cut, and Continue: the night starts again from the cut), play the night a while, press <kbd>N</kbd>, then <b>To the morning</b>. That morning is saved in this browser like any run: a reload offers to continue it.</p>
+
+<h2>The attack early, in your own park</h2>
+<table>
+  <tr><th>Link</th><th>What it does</th></tr>
+  <tr><td><a href="../?attack=key" title="?attack=key">Your run, B armed</a></td><td>Your own run, as the plain game plays it (Continue offers your save), with <kbd>B</kbd> armed: press it at any moment of the builder and the attack starts on the park as it stands.</td></tr>
+  <tr><td><a href="../?attack=1" title="?attack=1">Your run, attacked now</a></td><td>The attack at once on the run saved in this browser, from the cut.</td></tr>
+  <tr><td><a href="../?attack=door" title="?attack=door">Your run, at the door</a></td><td>The same, starting at the door.</td></tr>
+</table>
+<p><kbd>B</kbd> starts the attack from the cut, the opening scene first; <kbd>Shift</kbd>+<kbd>B</kbd> starts it at the door. The key works only on a page opened with one of these addresses; without one it does nothing.</p>
+<p>The night is made from the park by the core's conversion (<code>nightOf</code>): the path and lane become the walk, each pen's front its viewing point, and a park with no control room or shelter gets each on the free ground nearest the gate. What the night still lacks (the stations its regulation asks for) is added, not paid for, and a line at the left of the screen says what was added.</p>
+
+<h2>The move</h2>
+<p>The zoo's end, as the owner gave it: the follower's park at the end of Series B, then the news, the regulatory clock in months and the assistant's lines. Pay the lobbyists or not; once the island is named, move when you choose, or the clock's end moves you. A month passes every minute, or at <b>Next month</b>. The island itself is not built: the last card says so and brings you back here.</p>
+<table>
+  <tr><th>Link</th><th>What it does</th></tr>
+  <tr><td><a href="../?move=1&amp;seed=1" title="?move=1&amp;seed=1">The move</a></td><td>Seed 1's zoo at the move. <code>seed=</code> picks another.</td></tr>
+</table>
+
+<h2>Other pages</h2>
+<p><a href="../test/sounds.html" title="test/sounds.html">The sounds</a>: every night sound, a button, its measured line and its picture.</p>
+
+<h2>Your saved run is safe</h2>
+<p>None of these links writes over the run saved in this browser. A reference park is never saved: a reload starts it again as it was. With <b>Your run, B armed</b> your run saves as usual; pressing <kbd>B</kbd> stops it saving, so a reload brings back your run as it stood before the attack. At its own cut it stays saved as it was at the cut (the night itself is not saved here), and the morning after is saved when the night ends. <b>Your run, attacked now</b> and <b>at the door</b> read your save and never write it. This was chosen so a test can never cost a real run.</p>
+
+<h2>The keys of the night</h2>
+<table>
+  <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrows</td><td>move</td></tr>
+  <tr><td>the mouse</td><td>look (click the view first so it holds the mouse; <kbd>Esc</kbd> lets go and pauses)</td></tr>
+  <tr><td><kbd>Shift</kbd></td><td>run</td></tr>
+  <tr><td><kbd>C</kbd></td><td>crouch</td></tr>
+  <tr><td><kbd>M</kbd> or <kbd>Tab</kbd>, held</td><td>the map</td></tr>
+  <tr><td><kbd>E</kbd></td><td>use: shut the door in the opening, take the map, hold at a relay, at a station's door</td></tr>
+  <tr><td>left click</td><td>fire, once you have the rifle</td></tr>
+  <tr><td><kbd>F</kbd></td><td>throw a flare</td></tr>
+  <tr><td><kbd>N</kbd></td><td>(only from this page) end the night now, and go on to the morning</td></tr>
+</table>
+<p class="muted">The page builds each reference park when you open it, by its scripted player under the rules of the game it opens (<code>src/core/testing/referenceParks.ts</code>), so a park is never of older rules than the game.</p>
+</main>
+<script>
+  // Opened as /test without its slash, "../" would leave the site: resolve the links from /test/.
+  if (!location.pathname.endsWith('/')) {
+    const base = new URL(location.pathname + '/', location.href)
+    for (const a of document.querySelectorAll('a[href^="../"]')) a.href = new URL(a.getAttribute('href'), base).href
+  }
+</script>
+</body>
+</html>

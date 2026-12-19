@@ -1,0 +1,1 @@
+var e=new URL(`triceratops-hide-DPBTVSzW.png`,import.meta.url).href;export{e as default};

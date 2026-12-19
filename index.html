@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dinopark</title>
+    <meta name="description" content="Build a dinosaur park, open it to guests and take it public." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314201c'/%3E%3Cpath d='M3 12h10M4 12V8l3-3h4l2 2-2 1H9v4' stroke='%23ffd23f' stroke-width='1.6' fill='none'/%3E%3C/svg%3E" />
+    <style>body{color:#1d1d1b;background:#14201c;margin:0;font:16px system-ui,sans-serif;overflow:hidden}canvas{touch-action:none;display:block}#status{z-index:6;color:#fff;background:#14201ce0;border-radius:6px;max-width:min(640px,100vw - 56px);margin:0;padding:6px 12px;position:fixed;top:16px;left:16px}.overlay{pointer-events:none;position:fixed;inset:0}.overlay>*{pointer-events:auto}.panel{background:#faf7f0f5;border:1px solid #c9c2b2;border-radius:6px;padding:20px 24px;box-shadow:0 6px 24px #00000040}.panel h1{margin:0 0 12px;font-size:28px}.panel h2{text-transform:uppercase;letter-spacing:.06em;color:#6b6150;margin:16px 0 6px;font-size:16px}.panel ul{margin:0;padding-left:20px;line-height:1.5}.panel .muted{color:#6b6150;font-size:14px}.panel button.primary{font:inherit;color:#fff;cursor:pointer;background:#2f5d3a;border:0;border-radius:4px;margin-top:20px;padding:10px 20px;font-weight:600}.panel button.primary:focus-visible{outline-offset:2px;outline:3px solid #e0a526}.panel .choices{flex-wrap:wrap;align-items:baseline;gap:12px;display:flex}.panel button.secondary{font:inherit;color:#1d1d1b;cursor:pointer;background:0 0;border:1px solid #8f8571;border-radius:4px;margin-top:20px;padding:9px 18px}.panel button.secondary:focus-visible{outline-offset:2px;outline:3px solid #e0a526}.card{width:min(560px,90vw);max-height:calc(100vh - 84px);position:absolute;top:calc(50% - 22px);left:50%;overflow:auto;transform:translate(-50%,-50%)}.card[data-outcome=failed] h1,.card[data-outcome=bridge] h1,.card[data-outcome=sold] h1{color:#9b3a1e}.card .gaps li,.card .deaths li{color:#7a2e17}.card .score{margin:16px 0 0;font-size:22px;font-weight:700}.help{z-index:5;pointer-events:none;color:#fff6c8;text-align:center;background:#14201ce0;border-radius:6px;max-width:min(720px,70vw);padding:5px 12px;font:14px system-ui,sans-serif;position:fixed;bottom:6px;left:50%;transform:translate(-50%)}.help:empty{display:none}.lock{z-index:5;pointer-events:none;color:#fff6c8;background:#14201ce0;border-radius:6px;padding:8px 16px;font:600 18px system-ui,sans-serif;position:fixed;top:58%;left:50%;transform:translate(-50%)}.lock[hidden]{display:none}.lock .speed{pointer-events:auto;justify-content:center;align-items:center;gap:8px;margin-top:6px;font:14px system-ui,sans-serif;display:flex}.lock .speed input{accent-color:#ffd23f;width:140px}.lock .speed span{text-align:left;min-width:3.5em}.placeholder{max-width:420px;position:absolute;top:16px;left:16px}</style>
+    <script type="module" crossorigin src="./assets/game-AxA9ocTe.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BonPLR5H.js">
+    <link rel="modulepreload" crossorigin href="./assets/scale-BBZrlAFU.js">
+    <link rel="modulepreload" crossorigin href="./assets/species-DSxUpTQE.js">
+    <link rel="modulepreload" crossorigin href="./assets/parts-BgIuL_tV.js">
+    <link rel="modulepreload" crossorigin href="./assets/asset-names-ZfrbG0Ce.js">
+    <link rel="modulepreload" crossorigin href="./assets/look-DGwt-60A.js">
+    <link rel="modulepreload" crossorigin href="./assets/animals-B1xl3ltO.js">
+    <link rel="modulepreload" crossorigin href="./assets/colliders-F84ILNko.js">
+    <link rel="modulepreload" crossorigin href="./assets/nav-BjWLNtzx.js">
+    <link rel="modulepreload" crossorigin href="./assets/risk-pKJKyLyO.js">
+    <link rel="modulepreload" crossorigin href="./assets/rng-Bpz8x5eJ.js">
+    <link rel="modulepreload" crossorigin href="./assets/footprint-B0ity94Y.js">
+    <link rel="modulepreload" crossorigin href="./assets/geometry-BD8061CI.js">
+    <link rel="modulepreload" crossorigin href="./assets/guardScene-Dh0zk-QT.js">
+    <link rel="modulepreload" crossorigin href="./assets/hand-By7zBovi.js">
+    <link rel="modulepreload" crossorigin href="./assets/sounds-P69CExZt.js">
+    <link rel="modulepreload" crossorigin href="./assets/move-zmi_ahh1.js">
+    <link rel="modulepreload" crossorigin href="./assets/opening-DEn2UTVW.js">
+    <link rel="modulepreload" crossorigin href="./assets/ray-BJkJ_fti.js">
+    <link rel="modulepreload" crossorigin href="./assets/operations-CMMc1GpM.js">
+    <link rel="modulepreload" crossorigin href="./assets/planLook-C37Snhnx.js">
+    <link rel="modulepreload" crossorigin href="./assets/parkPlan-DQ0PIq3J.js">
+    <link rel="modulepreload" crossorigin href="./assets/party-BZUkoPUu.js">
+    <link rel="modulepreload" crossorigin href="./assets/firstPersonView-B55vD6sx.js">
+    <link rel="modulepreload" crossorigin href="./assets/rules-DEhZ_DDe.js">
+    <link rel="modulepreload" crossorigin href="./assets/breachBot-DWRTa1UT.js">
+    <link rel="modulepreload" crossorigin href="./assets/generate-CYdeU2gQ.js">
+    <link rel="modulepreload" crossorigin href="./assets/newPark-Bov-d4LH.js">
+    <link rel="modulepreload" crossorigin href="./assets/seed-BPjuklne.js">
+    <link rel="modulepreload" crossorigin href="./assets/guests-CYKR3xec.js">
+    <link rel="modulepreload" crossorigin href="./assets/three.core-B0OI2Xfd.js">
+    <link rel="modulepreload" crossorigin href="./assets/three.module-CbwqJPfR.js">
+    <link rel="modulepreload" crossorigin href="./assets/stage-DC1drDsA.js">
+    <link rel="modulepreload" crossorigin href="./assets/followerBot-BkiJha7J.js">
+    <link rel="modulepreload" crossorigin href="./assets/night-DvfAling.js">
+    <link rel="modulepreload" crossorigin href="./assets/fbWords--yY1fSXo.js">
+    <link rel="modulepreload" crossorigin href="./assets/players-BD122Wc1.js">
+    <link rel="modulepreload" crossorigin href="./assets/fbView-B5g9gwmC.js">
+    <link rel="modulepreload" crossorigin href="./assets/fbFlow-oT_m0rTd.js">
+    <link rel="modulepreload" crossorigin href="./assets/print-DXjAQjMF.js">
+    <link rel="modulepreload" crossorigin href="./assets/emblem-BoE9fgKu.js">
+    <link rel="modulepreload" crossorigin href="./assets/builderView-D8MAY_r7.js">
+    <link rel="modulepreload" crossorigin href="./assets/consoleView-nGAEciKf.js">
+    <link rel="modulepreload" crossorigin href="./assets/press-BythBOfv.js">
+    <link rel="modulepreload" crossorigin href="./assets/person.detail-DiLM11Zu.js">
+    <link rel="modulepreload" crossorigin href="./assets/detail-DtDwDzJi.js">
+    <link rel="modulepreload" crossorigin href="./assets/registry-CpPo64jM.js">
+    <link rel="modulepreload" crossorigin href="./assets/lighting-jDqh4Enp.js">
+    <link rel="modulepreload" crossorigin href="./assets/entities-Dm3BcQg3.js">
+    <link rel="modulepreload" crossorigin href="./assets/night-Bhps6ubV.js">
+    <link rel="modulepreload" crossorigin href="./assets/points-bLWHBYH6.js">
+    <link rel="modulepreload" crossorigin href="./assets/signals-Z_h1OHiP.js">
+    <link rel="modulepreload" crossorigin href="./assets/marks-BWcu17ca.js">
+    <link rel="modulepreload" crossorigin href="./assets/spoor-B9zja7pE.js">
+    <link rel="modulepreload" crossorigin href="./assets/actors-C46mpaUI.js">
+    <link rel="modulepreload" crossorigin href="./assets/print-gMRUMq3q.js">
+    <link rel="modulepreload" crossorigin href="./assets/left-Ob8t-LPm.js">
+    <link rel="modulepreload" crossorigin href="./assets/dayPens-BM-000-r.js">
+    <link rel="modulepreload" crossorigin href="./assets/firstPerson-CZyvgTLO.js">
+    <link rel="modulepreload" crossorigin href="./assets/held-16HXY8UB.js">
+    <link rel="modulepreload" crossorigin href="./assets/mapFace-D1oIMRa1.js">
+    <link rel="modulepreload" crossorigin href="./assets/iso-KA2EUZWD.js">
+    <link rel="modulepreload" crossorigin href="./assets/parkPicture-C3Vk9ngb.js">
+    <link rel="modulepreload" crossorigin href="./assets/fpScreen-B8tTK_AZ.js">
+    <link rel="modulepreload" crossorigin href="./assets/engine-WiKZh6Rg.js">
+    <link rel="modulepreload" crossorigin href="./assets/sound-pkcmfVB1.js">
+    <link rel="modulepreload" crossorigin href="./assets/loop-BuJ5mfM-.js">
+    <link rel="modulepreload" crossorigin href="./assets/cards-SeYrSQTk.js">
+    <link rel="modulepreload" crossorigin href="./assets/snapshot-C5grRBa7.js">
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-R788qrqa.js">
+  </head>
+  <body>
+    <p id="status">Dinopark is loading.</p>
+  </body>
+</html>

@@ -1,0 +1,1 @@
+var e=new URL(`inside-wall-uVATjn7z.png`,import.meta.url).href;export{e as default};

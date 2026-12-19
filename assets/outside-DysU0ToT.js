@@ -1,0 +1,1 @@
+var e=new URL(`outside-ag-Xjhdr.png`,import.meta.url).href;export{e as default};

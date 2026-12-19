@@ -1,0 +1,1 @@
+var e={watchCells:4,soonerCells:3,valuationShare:.1,pointsPerDay:8},t={seat:{points:e.pointsPerDay}},n=[`Okafor`,`Reyes`,`Dana`,`Marsh`,`Abara`,`Lindqvist`],r={firstMember:1},i={chance:.35};export{r as a,e as i,t as n,n as r,i as t};

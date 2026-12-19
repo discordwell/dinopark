@@ -1,0 +1,1 @@
+var e=new URL(`landing-before-BN6iNU-K.png`,import.meta.url).href;export{e as default};

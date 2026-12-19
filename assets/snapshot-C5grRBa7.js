@@ -1,0 +1,1 @@
+var e=null;function t(t){e?.then(e=>e.close(),()=>{});try{(e=createImageBitmap(t)).catch(()=>{})}catch{e=null}}function n(t){let n=e;e=null,n?.then(e=>t.getContext(`bitmaprenderer`)?.transferFromImageBitmap(e),()=>{})}var r=()=>e!==null;export{t as n,n as r,r as t};

@@ -1,0 +1,1 @@
+var e={width:30,height:20,cellPaperMetres:50},t={rivers:1,riverMinRow:1,riverMaxRow:6,riverBendChance:.35,ridges:2,ridgeMinCells:4,ridgeMaxCells:7,forests:4,forestMinRadius:1.2,forestMaxRadius:2.3,drySouthRows:2},n=1/30,r=t=>t/e.cellPaperMetres,i=(t,n=24)=>t/e.cellPaperMetres*n,a=(t,n=24)=>t/n*e.cellPaperMetres;export{i as a,r as i,t as n,a as o,n as r,e as t};

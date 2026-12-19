@@ -1,0 +1,1 @@
+var e={seconds:0,stage:`quiet`,breaks:0};export{e as t};
