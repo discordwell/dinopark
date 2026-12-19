@@ -397,11 +397,39 @@ const month: DayVoice = (s) => {
   tick(later(s, v.tickAt), v.tickHz, 0.02, 0.5, 8)
 }
 
-/** Sound eight: the clock card: a desk timer wound, then its tick-tock. */
+/** Sound eight: the clock card: a desk timer wound, then a wood block's tick-tock. */
 const clock: DayVoice = (s) => {
   const v = D.moveCards.clock
-  for (let i = 0; i < v.winds; i++) tick(later(s, (i * v.windSeconds) / v.winds), v.windHz, 0.01, 0.5, 8)
-  for (let i = 0; i < v.ticks; i++) tick(later(s, v.tickAt + i * v.tickEvery), v.tickHz[i % 2]!, 0.03, 0.8, 10)
+  for (let i = 0; i < v.winds; i++) tick(later(s, (i * v.windSeconds) / v.winds), v.windHz, 0.01, v.wind, 4)
+  for (let i = 0; i < v.ticks; i++) bar(later(s, v.tickAt + i * v.tickEvery), v.hz[i % 2]!, v.partials, v.tick)
+}
+
+/** Sound eight: the good news: a small brass band's ta-da, two chords up. */
+const good: DayVoice = (s) => {
+  const v = D.moveCards.good
+  for (const [at, hz, seconds] of v.chords) {
+    const c = later(s, at)
+    const e = envelope(s.ctx)
+    swell(e.gain, c.t, v.gain, 0.02, seconds, Math.min(0.1, seconds / 2))
+    const lp = filter(s.ctx, 'lowpass', v.lowpassHz, 0.8)
+    lp.connect(e).connect(s.out)
+    for (const f of hz) osc(c, 'sawtooth', f, c.t, seconds).connect(lp)
+  }
+}
+
+/** Sound eight: the island named: a steel drum's arpeggio up, each note bent up into place. */
+const island: DayVoice = (s) => {
+  const v = D.moveCards.island
+  v.notes.forEach((hz, i) => {
+    const n = later(s, i * v.gap)
+    for (const [ratio, g, seconds] of v.partials) {
+      const o = osc(n, 'sine', hz * ratio * 2 ** (-v.bendCents / 1200), n.t, seconds)
+      o.frequency.exponentialRampToValueAtTime(hz * ratio, n.t + 0.04)
+      const e = envelope(s.ctx)
+      strike(e.gain, n.t, v.gain * g, 0.003, seconds)
+      o.connect(e).connect(s.out)
+    }
+  })
 }
 
 /** Sound eight: a card of the move on the verdicts' mallet and reed, with its own touch before the phrase. */
@@ -461,10 +489,10 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'park.plot': (s) => plot(into(s, D.plot.level)),
   'park.threat': (s) => threat(into(s, D.threat.level)),
   'park.month': (s) => month(into(s, D.month.level)),
-  'move.good': (s) => moveCard(D.moveCards.good, null)(into(s, D.moveCards.level)),
+  'move.good': (s) => good(into(s, D.moveCards.level)),
   'move.bad': (s) => moveCard(D.moveCards.bad, null)(into(s, D.moveCards.level)),
-  'move.clock': (s) => clock(into(s, D.moveCards.level * 1.5)),
+  'move.clock': (s) => clock(into(s, D.moveCards.clock.level)),
   'move.lobby': (s) => moveCard(D.moveCards.lobby, knock)(into(s, D.moveCards.level)),
   'move.lease': (s) => moveCard(D.moveCards.lease, scratch)(into(s, D.moveCards.level)),
-  'move.island': (s) => moveCard(D.moveCards.island, null)(into(s, D.moveCards.level)),
+  'move.island': (s) => island(into(s, D.moveCards.level)),
 }

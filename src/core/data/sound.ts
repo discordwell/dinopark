@@ -1010,7 +1010,7 @@ export const DAY_VOICES = {
    */
   threat: { level: 0.1, fromHz: 880, toHz: 1175, seconds: 0.32, wobbleHz: 9, wobbleCents: 30, blockAt: 0.34, blockHz: 1800, blockQ: 12 },
   /** The calendar's month: its page torn off and riffled, and a soft tick. */
-  month: { level: 0.16, tearSeconds: 0.18, tearHz: [1800, 4200], riffleAt: 0.15, riffles: 5, riffleEvery: 0.035, riffleHz: 2800, tickAt: 0.4, tickHz: 1400 },
+  month: { level: 0.4, tearSeconds: 0.18, tearHz: [1800, 4200], riffleAt: 0.15, riffles: 5, riffleEvery: 0.035, riffleHz: 2800, tickAt: 0.4, tickHz: 1400 },
   /**
    * The move's cards (R148, R150), each a short phrase on the verdicts' mallet and reed, none like a verdict: the good news
    * (up, bright), the bad news (a cartoon's falling shrug, not doom), the clock (a desk timer wound, then its tick-tock),
@@ -1019,12 +1019,15 @@ export const DAY_VOICES = {
    */
   moveCards: {
     level: 0.14,
-    good: { notes: [[0.15, 587.33], [0.25, 739.99], [0.35, 880], [0.55, 1174.66]], noteSeconds: 0.4, reed: 0.2, gain: 0.9 },
+    /** Its own: a small brass band's ta-da, two chords up (a verdict is a mallet; the island a steel drum). */
+    good: { chords: [[0.1, [587.33, 739.99, 880], 0.18], [0.34, [783.99, 987.77, 1174.66], 0.75]], lowpassHz: 2600, gain: 0.35 },
     bad: { notes: [[0.15, 493.88], [0.45, 466.16], [0.75, 440], [1.05, 415.3]], noteSeconds: 0.35, reed: 0.7, gain: 1.1 },
     lobby: { notes: [[0.3, 523.25], [0.55, 587.33]], noteSeconds: 0.35, reed: 0.6, gain: 1.1 },
     lease: { notes: [[0.5, 392], [0.5, 493.88], [0.5, 587.33], [0.8, 783.99]], noteSeconds: 0.9, reed: 0.35, gain: 0.8 },
-    island: { notes: [[0.1, 523.25], [0.2, 659.25], [0.3, 783.99], [0.4, 1046.5], [0.5, 1318.5], [0.6, 1567.98]], noteSeconds: 0.5, reed: 0, gain: 0.9 },
-    clock: { windSeconds: 0.5, winds: 9, windHz: 3000, tickAt: 0.7, ticks: 4, tickEvery: 0.5, tickHz: [2200, 1600] },
+    /** A steel drum's arpeggio up: its partials (`partials`: [ratio, gain, seconds]), each note bent up into place (`bendCents`). */
+    island: { notes: [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], gap: 0.1, partials: [[1, 1, 0.5], [2, 0.5, 0.3], [3, 0.3, 0.2]], bendCents: 60, gain: 0.8 },
+    /** The desk timer: its key wound (`winds` clicks), then a wood block's tick and tock (`hz`, its partials). */
+    clock: { level: 0.5, windSeconds: 0.5, winds: 9, windHz: 3000, wind: 0.9, tickAt: 0.7, ticks: 4, tickEvery: 0.5, hz: [1600, 1200], partials: [[1, 1, 0.06], [2.7, 0.3, 0.03]], tick: 0.9 },
     knock: { at: [0, 0.14], hz: 320 },
     scratch: { seconds: 0.35, hz: 5200 },
   },
