@@ -3,6 +3,7 @@
  * before the click (07 section 21), so `priceOfAct` is what the screen reads and `islandAct` what the click does.
  */
 import { BUILD, FIELD, ISLAND_ICE, ISLAND_MAP, SET_M, eggOfKind, type Setting } from '../data/island.ts'
+import { signMonth, suggestedKeep } from './herd.ts'
 import type { Island, IslandAct, IslandRefusal, OurZone, ZoneUse } from './state.ts'
 import { draftOf, frozen, isOurs, resortNear, touchesOurs, type Draft } from './zones.ts'
 
@@ -21,9 +22,11 @@ const price = (priceM: number): Priced => ({ ok: true, priceM })
 
 /** What the act would cost now, or why it cannot be done (cash aside). */
 export function priceOfAct(island: Island, a: IslandAct): Priced {
-  if (island.cut) return no
+  // Nothing is built between the cut and the morning (the night is ahead).
+  if (island.cut && island.morning === null) return no
   if (a.do === 'runway') return island.runway ? no : price(BUILD.runway.priceM)
-  if (a.do === 'stake') return island.ice.asked !== null && island.ice.zone !== null ? price(ISLAND_ICE.stakeM) : no
+  // Rule 14: a part staked on the marked zone, at most ISLAND_ICE.partsAMonth a month (the marking is the first part).
+  if (a.do === 'stake') return island.ice.asked === null || island.ice.zone === null ? why('not-asked') : island.ice.stakedThisMonth >= ISLAND_ICE.partsAMonth ? why('most') : price(ISLAND_ICE.stakeM)
   const z = island.zones[a.zone]
   if (!z) return no
   if (a.do === 'take') {
@@ -33,7 +36,14 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
     if (z.land === 'town') return { ok: false, refusal: z.priceM > island.cashM ? { code: 'cash', priceM: z.priceM, cashM: island.cashM } : { code: 'town' } }
     return touchesOurs(island, z) ? price(z.priceM) : { ok: false, refusal: { code: 'not-next-to-ours' } }
   }
-  if (a.do === 'ice') return island.ice.asked !== null && island.ice.zone === null && z.land === 'wild' ? price(z.priceM) : no
+  // Rule 14: the Ice Age's zone is marked out on high land: a wild one is bought with the marking and stays wild; one of
+  // ours is marked as it stands.
+  if (a.do === 'ice') {
+    if (island.ice.asked === null) return why('not-asked')
+    if (island.ice.zone !== null) return why('most')
+    if (z.terrain !== 'high' || z.land === 'town') return why('not-high')
+    return price(z.land === 'wild' ? z.priceM : 0)
+  }
   if (!isOurs(z)) return { ok: false, refusal: { code: 'not-ours' } }
   const b = z.buildings
   switch (a.do) {
@@ -71,14 +81,18 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
   }
 }
 
-function setUse(use: ZoneUse, to: Setting): Draft<ZoneUse> {
+/**
+ * The zone's use in its new setting. R161 (4): setting a zone to Hunt sets its keep at the sign's suggestion (`suggested`)
+ * when it is off, so the hunters shoot down to it and not the whole pack; a keep the player set stays.
+ */
+function setUse(use: ZoneUse, to: Setting, suggested: number): Draft<ZoneUse> {
   const track = use.setting !== 'locked' && use.track
   const keep = use.setting !== 'locked' ? use.keep : null
   switch (to) {
     case 'locked': return { setting: 'locked' }
     case 'tours': return { setting: 'tours', track: true, keep }
     case 'roam': return { setting: 'roam', track, keep }
-    case 'hunt': return { setting: 'hunt', track, keep, singles: use.setting === 'hunt' ? [...use.singles] : [] }
+    case 'hunt': return { setting: 'hunt', track, keep: keep ?? suggested, singles: use.setting === 'hunt' ? [...use.singles] : [] }
   }
 }
 
@@ -108,7 +122,8 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     case 'set': {
       // The switch raises what the setting needs (rule 4): the track for tours, a resort where none stands in reach.
       if (a.to !== 'locked' && !resortNear(island, island.zones[a.zone]!)) z!.buildings.resorts++
-      z!.use = setUse((island.zones[a.zone] as OurZone).use, a.to)
+      const was = island.zones[a.zone] as OurZone
+      z!.use = setUse(was.use, a.to, suggestedKeep(was, signMonth(island)))
       if (a.to === 'tours' && z!.toursSince === null) z!.toursSince = d.month
       break
     }
@@ -150,7 +165,7 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     }
     case 'paint': z!.pens[a.pen]!.attention++; break
     case 'ice': if (d.ice.asked !== null) { d.ice.zone = a.zone; d.ice.parts++ } break
-    case 'stake': if (d.ice.asked !== null) d.ice.parts++; break
+    case 'stake': if (d.ice.asked !== null) { d.ice.parts++; d.ice.stakedThisMonth++ } break
   }
   for (const o of d.zones) if (isOurs(o)) o.pens = o.pens.filter((pn) => pn.heads > 0)
   d.cashM -= p.priceM
