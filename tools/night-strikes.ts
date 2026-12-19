@@ -1,4 +1,4 @@
-// Usage: node tools/night-strikes.ts [--who firstTimer|skilled] [--parks compact,sprawling,exposed] [--seeds 1-10]
+// Usage: node tools/night-strikes.ts [--who firstTimer|skilled|backTurner] [--parks compact,sprawling,exposed] [--seeds 1-10]
 // R139 as the owner now holds it ("The problem with smart enemies is that if the player doesn't see it it doesn't
 // matter."; night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."; six opening
 // catches "with nothing ever seen"): for each hit that lands on the player (a hurt, a man's scene, a death) and each
@@ -11,7 +11,8 @@
 import type { Vec2 } from '../src/core/geom/vec2.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
-import { playNight, type NightPlayer } from './night-measure.ts'
+import { playNight } from './night-measure.ts'
+import type { BreachProfile } from '../src/core/data/bot.ts'
 import { doorNight } from './night-lead.ts'
 import type { GameState } from '../src/contract/game.ts'
 import { advanceGame } from '../src/core/game.ts'
@@ -22,7 +23,7 @@ const flag = (name: string, or: string): string => {
   const i = args.indexOf(name)
   return i >= 0 ? (args[i + 1] ?? or) : or
 }
-const who = flag('--who', 'firstTimer') as NightPlayer
+const who = flag('--who', 'firstTimer') as BreachProfile
 const parks = flag('--parks', 'compact,sprawling,exposed').split(',') as ReferenceParkName[]
 const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
 
@@ -33,7 +34,7 @@ const inView = (eye: Vec2, yaw: number, at: Vec2): boolean => {
   return Math.abs(Math.atan2(right, ahead)) <= Math.PI / 4
 }
 
-export function strikesOf(park: ReferenceParkName, seed: number, player: NightPlayer) {
+export function strikesOf(park: ReferenceParkName, seed: number, player: BreachProfile) {
   const start = doorNight(park, seed)
   // The last second of (eye, yaw, where each striker stood): actors by id, 'headline', and the opening's raptor.
   const past: { eye: Vec2; yaw: number; at: Map<string, Vec2> }[] = []
@@ -41,7 +42,7 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: NightPl
   const catches: { seen: boolean; t: number }[] = []
   const menGaps: number[] = []
   let hurtAt: number | null = null
-  playNight(start, player, (t) => {
+  const { final, ticks } = playNight(start, player, (t) => {
     if (t.before.act !== 'breach') return
     const b = t.before.breach
     const at = new Map<string, Vec2>()
@@ -72,6 +73,8 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: NightPl
     deaths: count(hits.filter((h) => h.kind === 'death')),
     catches: count(catches),
     menGaps,
+    ending: final.act === 'ending' ? final.card.ending : 'none',
+    minutes: Math.round(ticks / TICK_HZ / 6) / 10,
   }
 }
 

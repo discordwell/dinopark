@@ -27,6 +27,7 @@ import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
 import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
 import { clearLine, costFrom, fieldTo, nextPoint } from '../breach/way.ts'
+import { leadOf } from '../breach/lead.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
 
@@ -541,6 +542,8 @@ export function nextBreachStep(
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
   if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
+  // R154: the back-turner walks the lead and looks only where it walks.
+  if (!p.facesAnimals) return out(walkTheLead(act, p))
   // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): it lost you at a
   // station's door and waits there to see you come out; stepping out at once and back in on its charge, a night went on
   // for ever (scripted.test R27, the thrill-seeker's seed 13 first-timer, dry in station 310). Inside, it waits until
@@ -663,6 +666,17 @@ export function nextBreachStep(
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
   return out(walkTo(level, b, goal, home && coming && !p.sprintOnlyInStrike, p, ...sneakRound(goal)))
+}
+
+/** R154: one tick of the back-turner: on along the lead, E held where the lead's job is in reach; nothing else. */
+function walkTheLead(act: BreachAct, p: Profile): FirstPersonInput {
+  const { level, breach: b } = act
+  const lead = leadOf(level, b)
+  if (lead === null) return IDLE_INPUT
+  const relay = lead.kind === 'job' ? level.relays.find((r) => r.id === lead.job) : undefined
+  if (relay !== undefined && atBox(level, b, relay.cell, relay.box)) return holdUse(b, relay.box)
+  const cell = cellOfWorld(lead.at, level.cellWorldMetres) ?? level.strongpoint
+  return walkTo(level, b, { at: lead.at, why: lead.kind === 'home' ? 'strongpoint' : lead.kind === 'rack' ? 'station' : 'relay', cell }, false, p)
 }
 
 /** Round eight: the screen-only player's goal for the walk, or null while it stands looking round or at the map. */

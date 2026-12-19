@@ -86,6 +86,8 @@ export const BREACH_PROFILES = {
     sprintsEverywhere: false,
     /** 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station to mend when one is this many seconds' walk away or nearer (0: never). */
     mendWithinSeconds: 40,
+    /** R154: it turns to face what comes at it (to shoot it, back off from it or step off its line). */
+    facesAnimals: true,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -104,6 +106,7 @@ export const BREACH_PROFILES = {
     openFireAfterDeaths: 1,
     sprintsEverywhere: false,
     mendWithinSeconds: 15,
+    facesAnimals: true,
   },
   /**
    * Round eight (the two strangers of 2026-12-18 and the coordinator's 06:59Z ask): a first-timer who
@@ -129,6 +132,7 @@ export const BREACH_PROFILES = {
     openFireAfterDeaths: 1,
     sprintsEverywhere: false,
     mendWithinSeconds: 0,
+    facesAnimals: true,
   },
   /**
    * Round eleven (R129 (5), the coordinator's measure from stranger H): the screen player, frightened. It
@@ -151,6 +155,32 @@ export const BREACH_PROFILES = {
     openFireAfterDeaths: 1,
     sprintsEverywhere: true,
     mendWithinSeconds: 0,
+    facesAnimals: true,
+  },
+  /**
+   * R154 (round seventeen's measure): a player who never turns to face an animal. It walks the lead (the screen's next
+   * place, `leadOf`) looking only where it walks, holds E where the lead's job is in reach, never fires, never backs
+   * off and never steps off a charge's line. Running with your back to them must be neither safety nor a hit from
+   * nowhere: this is the player that shows which.
+   */
+  backTurner: {
+    reactionSeconds: 1.2,
+    waypointPauseSeconds: 0,
+    fightPauseSeconds: 0,
+    hitShare: 0.5,
+    missRadians: 0.35,
+    shootsFeeding: false,
+    sprintOnlyInStrike: true,
+    offWalkCost: 2.5,
+    learnPerDeath: 0,
+    drySeconds: 0,
+    retreatAfterDeaths: 99,
+    sneaksAfterDeaths: 99,
+    gawkSeconds: 0,
+    openFireAfterDeaths: 99,
+    sprintsEverywhere: false,
+    mendWithinSeconds: 0,
+    facesAnimals: false,
   },
 } as const
 
