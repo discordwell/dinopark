@@ -17,6 +17,7 @@ import { parkOpen } from '../../core/frontback/morning.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
+import { cream } from '../../assets/looks/brochure/ui/print.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
@@ -153,7 +154,7 @@ const CSS = `
 .fb-letter .seal svg{width:100%;height:100%;display:block}
 .fb-letter strong{left:82px;top:22px;font:700 21px Georgia,serif}
 .fb-letter .says{left:27px;top:75px;font-size:18px}
-.fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a}
+.fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding-right:4px}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
 .fb-letter .guests em{font:600 15px Arial,sans-serif;color:#45616a;font-style:normal}
 .fb-letter .guests span{font-size:60%;color:#45616a;font-weight:600}
