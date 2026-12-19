@@ -45,7 +45,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 /**
  * One tick of looking and stepping on firm ground (r80): the new yaw and pitch, the unit direction of
  * the step, the stance, the sprint time left and the metres walked. Sprint spends sprint time, which
- * comes back only while you are not trying to sprint.
+ * comes back while you are not running.
  */
 export function stride(player: PlayerState, input: FirstPersonInput, dt: number): { readonly yaw: number; readonly pitch: number; readonly dir: Vec2; readonly stance: Stance; readonly sprintLeft: number; readonly metres: number } {
   const yaw = wrapAngle(player.yaw + input.yawDelta)
@@ -53,9 +53,14 @@ export function stride(player: PlayerState, input: FirstPersonInput, dt: number)
   const wish = add(scale(right(yaw), input.moveX), scale(forward(yaw), input.moveZ))
   const push = Math.min(1, length(wish))
   const dir = push === 0 ? wish : scale(wish, push / length(wish))
+  // Round sixteen, Addendum 21 (f) (night-local-7: "Running lasts about one second, then you walk"): a run already
+  // going spends the sprint time to its end; a new one starts only with `sprintResumeSeconds` in hand, and the time comes
+  // back on every tick you are not running, Shift held or not (it came back only with Shift let go, so a player who
+  // keeps it down walked on empty and got a second's run from each short let-go).
   const wantsSprint = input.sprint && !input.crouch && push > 0
-  const sprintTime = wantsSprint ? Math.min(dt, player.sprintLeft) : 0
-  const sprintLeft = wantsSprint
+  const canSprint = player.stance === 'sprint' ? player.sprintLeft > 0 : player.sprintLeft >= PLAYER.sprintResumeSeconds - 1e-9
+  const sprintTime = wantsSprint && canSprint ? Math.min(dt, player.sprintLeft) : 0
+  const sprintLeft = sprintTime > 0
     ? player.sprintLeft - sprintTime
     : Math.min(PLAYER.sprintSeconds, player.sprintLeft + PLAYER.sprintRecoverPerSecond * dt)
   const stance: Stance = input.crouch ? 'crouch' : sprintTime > 0 ? 'sprint' : 'walk'
@@ -89,7 +94,7 @@ function walkAboveGround(level: BreachLevel, from: Vec2, delta: Vec2, use: boole
   const step = roundPosts(level, from, delta)
   const { position } = moveCircle(set, from, step, PLAYER.radius)
   // The feel lane, round two (step 4): stopped near a wall's end, the step turns along the wall toward it.
-  const turned = roundCorner(set, from, step, position)
+  const turned = roundCorner(set, from, step, position) ?? slideAlong(set, from, step, position)
   const round = turned === null ? position : moveCircle(set, from, turned, PLAYER.radius).position
   return { at: clampToBounds(level, distance(from, round) > distance(from, position) ? round : position), underground: null }
 }
@@ -106,6 +111,49 @@ function walkAboveGround(level: BreachLevel, from: Vec2, delta: Vec2, use: boole
 function roundCorner(set: ReturnType<typeof levelColliders>, from: Vec2, step: Vec2, reached: Vec2): Vec2 | null {
   const metres = length(step)
   if (metres === 0 || dot(sub(reached, from), step) / metres >= metres / 2) return null
+  const best = faceHit(set, reached, step)
+  if (best === null) return null
+  const axis = sub(best.b, best.a)
+  const span = length(axis)
+  if (span === 0) return null
+  const u = scale(axis, 1 / span)
+  const t = dot(sub(reached, best.a), u)
+  const lean = dot(step, u)
+  const toB = Math.abs(lean) > 0.1 * metres ? lean > 0 : span - t < t
+  const left = Math.max(0, toB ? span - t : t)
+  if (left > PLAYER.cornerMetres) return null
+  // An end is a corner only where the wall's line goes on free past it: not a joint with the next span of a fence.
+  const end = toB ? best.b : best.a
+  const r = PLAYER.radius
+  const past = add(end, scale(u, (toB ? 1 : -1) * (r + best.half + 0.05)))
+  const there = collidersIn(set, { min: { x: past.x - r, z: past.z - r }, max: { x: past.x + r, z: past.z + r } }, (c) => c.blocksMove)
+  if (there.some((c) => signedDistance(c.shape, past).distance < r)) return null
+  return scale(u, toB ? metres : -metres)
+}
+
+/**
+ * Round sixteen, Addendum 21 (f) (night-local-6: "I ran into a picnic table, a wall, a building front and a fence, and
+ * stopped dead each time"): a step held short by a wall's or a box's face that leans along it by more than
+ * PLAYER.slideLeanDegrees from straight at it is turned along that face at its full length, so you slide along what
+ * you hit at the pace you ran; only a step nearly straight at a face stops there.
+ */
+function slideAlong(set: ReturnType<typeof levelColliders>, from: Vec2, step: Vec2, reached: Vec2): Vec2 | null {
+  const metres = length(step)
+  if (metres === 0 || dot(sub(reached, from), step) / metres >= metres * 0.99) return null
+  const best = faceHit(set, reached, step)
+  if (best === null) return null
+  const axis = sub(best.b, best.a)
+  const span = length(axis)
+  if (span === 0) return null
+  const u = scale(axis, 1 / span)
+  const lean = dot(step, u)
+  if (Math.abs(lean) < Math.sin((PLAYER.slideLeanDegrees * Math.PI) / 180) * metres) return null
+  return scale(u, lean > 0 ? metres : -metres)
+}
+
+/** The wall's or box's face the circle stopped at `reached` is pressed against, a step on along `step`. */
+function faceHit(set: ReturnType<typeof levelColliders>, reached: Vec2, step: Vec2): { a: Vec2; b: Vec2; half: number } | null {
+  const metres = length(step)
   const ahead = add(reached, scale(step, 0.05 / metres))
   const r = PLAYER.radius
   const near = collidersIn(set, { min: { x: ahead.x - r, z: ahead.z - r }, max: { x: ahead.x + r, z: ahead.z + r } }, (c) => c.blocksMove && c.shape.kind !== 'circle')
@@ -127,22 +175,7 @@ function roundCorner(set: ReturnType<typeof levelColliders>, from: Vec2, step: V
       if (gap < r && (best === null || gap < best.gap)) best = { a, b, half, gap }
     }
   }
-  if (best === null) return null
-  const axis = sub(best.b, best.a)
-  const span = length(axis)
-  if (span === 0) return null
-  const u = scale(axis, 1 / span)
-  const t = dot(sub(reached, best.a), u)
-  const lean = dot(step, u)
-  const toB = Math.abs(lean) > 0.1 * metres ? lean > 0 : span - t < t
-  const left = Math.max(0, toB ? span - t : t)
-  if (left > PLAYER.cornerMetres) return null
-  // An end is a corner only where the wall's line goes on free past it: not a joint with the next span of a fence.
-  const end = toB ? best.b : best.a
-  const past = add(end, scale(u, (toB ? 1 : -1) * (r + best.half + 0.05)))
-  const there = collidersIn(set, { min: { x: past.x - r, z: past.z - r }, max: { x: past.x + r, z: past.z + r } }, (c) => c.blocksMove)
-  if (there.some((c) => signedDistance(c.shape, past).distance < r)) return null
-  return scale(u, toB ? metres : -metres)
+  return best
 }
 
 /** The point of segment a-b nearest `p`. */

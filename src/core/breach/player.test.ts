@@ -14,7 +14,7 @@ import { BITE } from '../data/opening.ts'
 import { spawnActors } from './animals/spawn.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { cell } from '../../testing/parks.ts'
-import { movePlayer, stopAtBodies } from './player.ts'
+import { movePlayer, stopAtBodies, stride } from './player.ts'
 
 const level = corridorLevel()
 const DT = 1 / TICK_HZ
@@ -51,6 +51,26 @@ describe('walking (r74, r80)', () => {
     const moved = movePlayer(level, rested, { ...ahead, sprint: true }, 1)
     expect(distance(moved.player.at, rested.at)).toBeCloseTo(PLAYER.sprint, 5)
     expect(moved.player.stance).toBe('sprint')
+  })
+
+  // Addendum 21 (f), night-local-7: "Running lasts about one second, then you walk": Shift held down, the run never came back.
+  it('Shift and W held for twenty seconds: a full run, then runs of sprintResumeSeconds with walks between, never a one-second run', () => {
+    let p = standingAt(7, 10)
+    const runs: number[] = []
+    let run = 0
+    for (let t = 0; t < 20 * TICK_HZ; t++) {
+      const s = stride(p, { ...ahead, sprint: true }, DT)
+      p = { ...p, stance: s.stance, sprintLeft: s.sprintLeft }
+      if (s.stance === 'sprint') run += DT
+      else if (run > 0) {
+        runs.push(run)
+        run = 0
+      }
+    }
+    if (run > 0) runs.push(run)
+    expect(runs[0]).toBeCloseTo(PLAYER.sprintSeconds, 1)
+    expect(runs.length).toBeGreaterThanOrEqual(3)
+    for (const r of runs.slice(1, -1)) expect(r).toBeGreaterThanOrEqual(PLAYER.sprintResumeSeconds - 0.1)
   })
 
   it('r80: crouching wins over sprinting', () => {
