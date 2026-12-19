@@ -38,6 +38,19 @@ const start = (): BreachAct => {
   return { ...a, breach: { ...a.breach, withYou: [memberId(0), memberId(2)], waiting: a.breach.waiting.map((w) => ({ ...w, members: [] })) } }
 }
 const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
+/**
+ * Round sixteen (R139 as the owner's: a hit lands only after its striker has stood a second in your frame): east, but
+ * turned to face the nearest raptor coming at you within 15 m, as a person does who hears it.
+ */
+const eastFacing = (a: BreachAct): FirstPersonInput => {
+  const p = a.breach.player
+  const near = a.breach.actors
+    .filter((x) => x.mode !== 'dead' && x.mode !== 'feeding' && distance(x.at, p.at) < 15)
+    .sort((x, y) => distance(x.at, p.at) - distance(y.at, p.at))[0]
+  if (near === undefined) return east(a)
+  const want = Math.atan2(-(near.at.x - p.at.x), -(near.at.z - p.at.z))
+  return { ...IDLE_INPUT, yawDelta: Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)) }
+}
 
 /** Each tick's state and events, `input` given each tick, until `seconds` pass or the night begins again. */
 function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, seconds: number): { states: BreachAct[]; events: GameEvent[][] } {
@@ -61,7 +74,7 @@ const raptor = (b: BreachState): Actor => ({ id: actorId(0), kind: 'velociraptor
 
 describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () => {
   it('walking into a raptor pack with two men: hurt first, then a man\'s scene, and well again after it', () => {
-    const { states, events } = play(start(), east, 120)
+    const { states, events } = play(start(), eastFacing, 120)
     const all = events.flat()
     const kinds = all.filter((e) => e.kind === 'hurt' || e.kind === 'guardSaves' || e.kind === 'mended').map((e) => e.kind)
     expect(kinds[0]).toBe('hurt')
