@@ -9,13 +9,15 @@ import { describe, expect, it } from 'vitest'
 import { doorNight } from './night-lead.ts'
 
 const PINNED = {
-  compact: '377674ef33',
-  sprawling: '70586d8cee',
-  exposed: 'ee1bbbe4c8',
-  // Re-pinned 2026-12-19, round twenty-two: R172 (1)'s walk as long as its fights shortens the three islands' walks (e2eeb860).
+  // Re-pinned 2026-12-19, round twenty-two: R172 (2)'s racks (BAND_05.closeRoundsPerRaptor, roundsMost).
+  compact: '21ceb94038',
+  sprawling: '6da2b5b548',
+  exposed: '2cd04eaf8e',
+  // Re-pinned 2026-12-19, round twenty-two: R172 (1)'s walk as long as its fights shortens the three islands' walks (e2eeb860),
+  // rich also moved by a main change between 3f300c0f and 71a7022e; fenced again for R172 (2)'s racks.
   thin: '02c1104dad',
   rich: '3953e790fd',
-  fenced: '0c4f9abf76',
+  fenced: '808547e643',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {

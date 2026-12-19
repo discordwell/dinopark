@@ -613,6 +613,18 @@ export const BAND_05 = {
    */
   metresPerFight: 300,
   /**
+   * R172 (2): rounds for each raptor beside the walk past the fights counted (how close the fights come): the test parks'
+   * rounds go from 17 to 19 back to 21 to 23, R172 (3)'s most, and an island whose pairs are no closer than
+   * `metresPerFight` is as it was. [tuned, round twenty-two] Undo: 0.
+   */
+  closeRoundsPerRaptor: 0.5,
+  /**
+   * R172 (3) (the owner's: "the rounds a test park holds do not rise above what they were before this ruling's
+   * measurements began (21 to 23)"; his side's "Do not raise it to make the night kinder"): the most a night's rounds
+   * come to, the rifle's included, whatever the fights. [the owner's] Undo: Infinity.
+   */
+  roundsMost: 23,
+  /**
    * R172 (1): the shortest walk a place with few hunters is given, metres (its walk is a pair each `metresPerFight` of
    * the hunters it holds, down to this). [tuned, round twenty-two] Undo: walkM's and island's own.
    */

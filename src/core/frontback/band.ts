@@ -498,8 +498,14 @@ export function bandOf(site: BandSite, seed: number): Band {
    * Edited by pack, 2026-12-19 (gameplay's yes, 17:09Z). R164 (the coordinator's): the racks are sized by the fight, `roundsPerFight` for today's and
    * `woundRoundsPerFight` for the second (lane/pack, behind the test door), on the same holders by the same rule.
    */
-  const placed = (perFight: number): { racks: Map<number, number>; rounds: number } => {
-    const total = B.roundsFrom === 'fights' ? Math.max(B.rifleStart, Math.round(perFight * fights)) : Math.max(B.minRounds, Math.round(B.roundsPerRaptor * inPlay))
+  /**
+   * R172 (2) (the owner's, 2026-12-19: "the racks are sized from the level by a rule with a term for how close the fights
+   * come together"): `closeRounds` more for each raptor beside the walk past the fights counted, where the walk passes
+   * pairs closer together than one each `metresPerFight` (the test parks: 17 to 19 beside, 10 to 11 counted). Today's
+   * fight only; the second fight's racks are as lane/pack measures them.
+   */
+  const placed = (perFight: number, closeRounds: number): { racks: Map<number, number>; rounds: number } => {
+    const total = B.roundsFrom === 'fights' ? Math.max(B.rifleStart, Math.min(B.roundsMost, Math.round(perFight * fights + closeRounds * (beside - fights)))) : Math.max(B.minRounds, Math.round(B.roundsPerRaptor * inPlay))
     const racked = stations.filter((s) => cheb(s.node, start) >= B.rackFromDoorCells)
     const shareOf = (s: BandStation): number => (s.armoury ? B.armouryShares : 1)
     const along = (n: number): number => chosen.cells.reduce((best, c, i) => (cheb(c, n) < cheb(chosen.cells[best]!, n) ? i : best), 0)
@@ -534,8 +540,8 @@ export function bandOf(site: BandSite, seed: number): Band {
     const rounds = total - over
     return { racks, rounds }
   }
-  const { racks, rounds } = placed(B.roundsPerFight)
-  const second = placed(B.woundRoundsPerFight)
+  const { racks, rounds } = placed(B.roundsPerFight, B.closeRoundsPerRaptor)
+  const second = placed(B.woundRoundsPerFight, 0)
 
   const posted = postedFrom(stations, (n) => seconds(start, n), site.culled, site.inRoom)
 

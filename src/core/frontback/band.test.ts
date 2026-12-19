@@ -154,10 +154,12 @@ describe('05 rule 12, the band, over the park at the cut', () => {
 
   // Round nineteen, step 3 (stranger T: "26 rounds came to hand for 21 kills"; core's 11:50Z): the rounds follow the fights
   // a walk is likely to have, not the raptors in the park, on BAND_05.racksMost racks at most.
-  it('puts BAND_05.roundsPerFight rounds a raptor beside the walk, the rifle\'s at least, on racks 4 cells or more from the door, an armoury a double share', () => {
+  it('puts BAND_05.roundsPerFight rounds a fight counted beside the walk (R172: more where pairs come closer, roundsMost at most), the rifle\'s at least, on racks 4 cells or more from the door, an armoury a double share', () => {
     const b = bandOf(site, 1)
     expect(b.fights).toBeGreaterThan(0)
-    expect(b.rounds).toBe(Math.max(BAND_05.rifleStart, Math.round(BAND_05.roundsPerFight * b.fights)))
+    // R172 (2), (3): and more where the walk passes pairs closer than it counts, to BAND_05.roundsMost at the most.
+    expect(b.rounds).toBeGreaterThanOrEqual(Math.min(BAND_05.roundsMost, Math.max(BAND_05.rifleStart, Math.round(BAND_05.roundsPerFight * b.fights))))
+    expect(b.rounds).toBeLessThanOrEqual(BAND_05.roundsMost)
     expect([...b.racks.values()].reduce((s, n) => s + n, 0)).toBe(b.rounds - BAND_05.rifleStart)
     expect([...b.racks.values()].filter((n) => n > 0).length).toBeLessThanOrEqual(BAND_05.racksMost)
     const start = cut.controlRoom!.door
