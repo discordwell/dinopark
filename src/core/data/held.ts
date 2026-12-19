@@ -7,7 +7,7 @@
 import type { Held05 } from '../../contract/level.ts'
 
 // Held for the owner, Addendum 12, 2026-12-18: every switch false until he rules.
-export const HELD_05: Held05 = { everyHitKillsTheMan: false, bandOnlyAdds: false, noFlares: false }
+export const HELD_05: Held05 = { bandOnlyAdds: false, noFlares: false }
 
 /** 05 as written: every held decision taken its way. */
-export const ALL_05: Held05 = { everyHitKillsTheMan: true, bandOnlyAdds: true, noFlares: true }
+export const ALL_05: Held05 = { bandOnlyAdds: true, noFlares: true }

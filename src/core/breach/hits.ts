@@ -1,105 +1,200 @@
 /**
- * Unit `breach-core`. The detail as lives (round twelve, over r86's reloads and R91's feeding): each
- * lethal hit is taken by a member with you, in view (R108, R123). With held decision 6 on (05 rule 3) he
- * dies and takes a pack animal that struck with him, and the next raptor gives longer
- * (`FODDER.pounce.afterManSeconds`); off, r84's roll says whether he dies (DETAIL_BREACH.dieTakingHit) and
- * R123's busy seconds follow. With nobody left with you, the hit lands on you and the night begins again
- * at the door, whole (R129 (2)).
+ * Unit `breach-core`. 05 rule 3 as the owner ruled it on 2026-12-19 (docs/owner-notes.md, "The guard who saves you"),
+ * one state machine: well, hurt, a man's scene, well again.
+ *
+ * The owner, 2026-12-19: "yes you can take a hit yourself." So a hit that lands on you well hurts you and no man is
+ * spent (his side's reading: two states and no bar); after it the striker and its pack cannot land another for
+ * YOU_HURT.spellSeconds (the coordinator's, reversible). Hurt mends in a lit station at once or after
+ * YOU_HURT.mendQuietSeconds with nothing landing (`mend`).
+ *
+ * The owner, 2026-12-19: "if a dinosaur is about to claw you to death or eat you there's a sudden gunshot and the guard
+ * runs in. The dinosaur turns and jumps on him instead. Both die". So a hit that lands on you hurt is taken by the man
+ * who has been with you longest, in one scene in front of you (`guardSaves`), and you are well again; nothing else lands
+ * for SAVE.sceneSeconds. A pack hunter dies with him and both bodies stay. The owner, 2026-12-19: "Larger threats are
+ * stunned and damaged but not killed." So a large animal or the big one is stunned where it met him and damaged; the
+ * man is still lost (his side's reading). With no man left, the hit on you hurt ends the night: it begins again at the
+ * door, whole (R129 (2)).
  */
-import type { Actor, AnimalTickResult, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
+import type { Actor, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { ActorId, MemberId } from '../../contract/ids.ts'
-import { COMPANION, DETAIL_BREACH, PLAYER } from '../data/breach.ts'
-import { HELD_05 } from '../data/held.ts'
+import type { MemberId } from '../../contract/ids.ts'
+import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
-import { levelColliders } from '../../level/geometry.ts'
+import { levelColliders, levelNav } from '../../level/geometry.ts'
+import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
+import { clearLine } from './way.ts'
 
-/**
- * Every landed hit is taken by the member who has been with you longest; with nobody with you, it lands on
- * you. Held decision 6 off: the n-th member hit of the breach uses `level.memberRolls[n % length]` and he
- * dies when the roll is below the death chance (no rolls drawn: he dies).
- */
+/** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
+export const landingNow = (b: Pick<BreachState, 'hurt' | 'withYou'>): 'hurts' | 'saves' | 'kills' =>
+  b.hurt === undefined ? 'hurts' : b.withYou.length > 0 ? 'saves' : 'kills'
+
+const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
+
+/** 05 rule 3: the hit that lands this tick (the animals land one a tick at most), as the state machine takes it. */
 export function resolveHits(state: BreachState, level: BreachLevel, hits: AnimalTickResult['hits']): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
-  let next = state
-  const events: BreachEvent[] = []
-  // R23: a member takes at most one hit in a tick.
-  const hitThisTick = new Set<MemberId>()
-  for (const landing of hits) {
-    // r84: the member who has been with you longest takes it; R23: the next one if they took one this tick.
-    const member = next.withYou.find((m) => !hitThisTick.has(m))
-    if (member === undefined) {
-      // R129 (2): with nobody with you, it lands on you; the caller begins the night again. Nothing else lands.
-      const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
-      events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
-      return { state: { ...next, hits: [...next.hits, hit] }, events }
-    }
-    // R123 (actors 09:29Z, 09:37Z): between you and the animal: a pack animal is moved on past him
-    // (onMember); one that is not stays where it struck, and he falls `busyMetres` short of it.
-    const striker = landing.by === 'headline' ? undefined : next.actors[landing.by]
-    const short = Math.max(0, distance(next.player.at, landing.at) - COMPANION.busyMetres)
-    const fell = fellAt(level, next, landing.at, striker?.pack != null ? COMPANION.stepInMetres : Math.min(COMPANION.stepInMetres, short))
-    const always = (level.held05 ?? HELD_05).everyHitKillsTheMan
-    const n = next.hits.filter((h) => h.takenBy !== 'player').length
-    const roll = level.memberRolls[n % level.memberRolls.length] ?? 0
-    const died = always || roll < (landing.large ? DETAIL_BREACH.dieTakingHit.large : DETAIL_BREACH.dieTakingHit.fodder)
-    const hit: Hit = { tick: next.tick, cause: landing.cause, takenBy: member, died, by: landing.by, ...(died ? { fell } : {}) }
-    events.push({ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: next.player.at, yaw: next.player.yaw } })
-    hitThisTick.add(member)
-    next = {
-      ...next,
-      actors: landing.by === 'headline' ? next.actors : next.actors.map((a) => (a.id === landing.by ? onMember(level, next, a, fell.at, died) : a)),
-      hits: [...next.hits, hit],
-      withYou: died ? next.withYou.filter((m) => m !== member) : next.withYou,
-      dead: died ? [...next.dead, member] : next.dead,
-      // 05 rule 3: the next raptor gives longer.
-      ...(always ? { longerWindow: true as const } : {}),
-    }
+  const landing = hits[0]
+  if (landing === undefined) return { state, events: [] }
+  const b = state
+  const striker = landing.by === 'headline' ? undefined : b.actors[landing.by]
+  // Well: it hurts you, and the striker and its pack hold off a spell.
+  if (b.hurt === undefined) {
+    const spell = { by: landing.by, pack: striker?.pack ?? null, until: tickOf(b.tick + ticks(YOU_HURT.spellSeconds)) }
+    const actors = striker?.pack != null ? b.actors.map((a) => (a.id === striker.id ? recoil(level, b, a) : a)) : b.actors
+    return { state: { ...b, actors, hurt: { at: b.tick, by: landing.by }, spell }, events: [{ kind: 'hurt', by: landing.by, at: landing.at }] }
   }
-  return { state: next, events }
+  const member = b.withYou[0]
+  if (member === undefined) {
+    // R129 (2): hurt, with nobody with you: it lands on you; the caller begins the night again.
+    const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
+    return { state: { ...b, hits: [...b.hits, hit] }, events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }] }
+  }
+  // Hurt, with a man: his scene, and you are well again.
+  const large = landing.large || striker?.pack == null
+  const ground = groundOf(level, b)
+  const from = sideOf(b, ground, large)
+  const fell = fellAt(level, b, landing.at, large, from)
+  const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell }
+  const save: BreachEvent = {
+    kind: 'guardSaves',
+    member,
+    by: landing.by,
+    at: fell.at,
+    from,
+    shotFrom: shotFromOf(b, fell.at, from),
+    clear: ground,
+    downInSeconds: large ? SAVE.downSeconds.large : SAVE.downSeconds.pack,
+    sceneSeconds: SAVE.sceneSeconds,
+    ...(large ? { stunSeconds: SAVE.stunSeconds } : {}),
+  }
+  const { hurt: _well, spell: _spent, ...well } = b
+  return {
+    state: {
+      ...well,
+      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a) : diesWith(level, b, a, fell.at, from)) : a)),
+      headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick) : b.headline,
+      hits: [...b.hits, hit],
+      withYou: b.withYou.filter((m) => m !== member),
+      dead: [...b.dead, member],
+      // 05 rule 3: the next raptor gives longer.
+      longerWindow: true,
+    },
+    events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }, save],
+  }
 }
 
 /**
- * R123: a pack animal that struck stands `COMPANION.busyMetres` beyond where the member who stepped in
- * falls, on his far side from you, facing him. Held decision 6 on (05 rule 3): it dies with him as the
- * scene ends. Off: if he died it is busy with him for the scene and the busy seconds, then comes on; if
- * he lived he killed it, and it drops as the scene ends.
+ * 05 rule 3, Addendum 15: hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing (a
+ * hit landing on you hurt is a man's scene or the night's end, so nothing has landed since `hurt.at`). `inLitStation`:
+ * you stand in a station that is lit.
  */
-function onMember(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, died: boolean): Actor {
-  if (a.pack === null) return a
+export function mend(b: BreachState, inLitStation: boolean): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
+  if (b.hurt === undefined) return { state: b, events: [] }
+  const why = inLitStation ? 'station' : b.tick - b.hurt.at >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
+  if (why === null) return { state: b, events: [] }
+  const { hurt: _mended, ...well } = b
+  return { state: well, events: [{ kind: 'mended', why }] }
+}
+
+/** The spell a hurting hit leaves, while it lasts (AnimalTickInput.spell). */
+export const spellNow = (b: Pick<BreachState, 'spell' | 'tick'>): BreachState['spell'] =>
+  b.spell !== undefined && b.tick < b.spell.until ? b.spell : undefined
+
+/** A pack hunter that hurt you springs back YOU_HURT.recoilMetres from you and comes again: a new stalk, a new window. */
+function recoil(level: BreachLevel, b: BreachState, a: Actor): Actor {
+  const out = sub(a.at, b.player.at)
+  const gap = Math.hypot(out.x, out.z)
+  const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
+  const at = moveCircle(levelColliders(level), a.at, scale(dir, YOU_HURT.recoilMetres), level.geometry.agentRadius).position
+  const { toldAt: _told, ...rest } = a
+  return { ...rest, at, mode: 'stalk', timer: 0, facing: Math.atan2(-(b.player.at.x - at.x), -(b.player.at.z - at.z)), struck: true }
+}
+
+/**
+ * The owner, 2026-12-19: "The dinosaur turns and jumps on him instead. Both die". The pack hunter lies where the scene
+ * puts it (SAVE.raptorBody: beyond where he falls, to the side he came from), facing him, and drops as the scene ends.
+ */
+function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from: 'left' | 'right' | 'behind'): Actor {
   const out = sub(fell, b.player.at)
   const gap = Math.hypot(out.x, out.z)
   const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
-  const at = moveCircle(levelColliders(level), fell, scale(dir, COMPANION.busyMetres), level.geometry.agentRadius).position
+  const side = from === 'right' ? 1 : -1
+  const step = add(scale(dir, SAVE.raptorBody.beyond), scale(rightOf(dir), side * SAVE.raptorBody.aside))
+  const at = moveCircle(levelColliders(level), fell, step, level.geometry.agentRadius).position
   const back = sub(fell, at)
-  const always = (level.held05 ?? HELD_05).everyHitKillsTheMan
-  const seconds = always || !died ? COMPANION.sceneSeconds : COMPANION.sceneSeconds + COMPANION.busySeconds
-  return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds, dies: always || !died } }
+  return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: SAVE.sceneSeconds, dies: true } }
+}
+
+/** The owner, 2026-12-19: "Larger threats are stunned and damaged but not killed." Down where it met him, then it rises, damaged. */
+function stunned(a: Actor): Actor {
+  return { ...a, mode: 'stunned', timer: SAVE.stunSeconds + SAVE.riseSeconds, damaged: true }
+}
+
+function stunnedHeadline(h: HeadlineState, tick: Hit['tick']): HeadlineState {
+  const { goal: _g, hits: _h, framed: _f, toldAt: _t, ...rest } = h
+  return { ...rest, phase: 'away', unseenFor: 0, lure: null, until: tickOf(tick + ticks(SAVE.stunSeconds + SAVE.riseSeconds)), stunned: true, damaged: true }
+}
+
+/** Right of a heading on the ground (Three's camera: yaw 0 looks along -Z, +X on the right). */
+const rightOf = (dir: Vec2): Vec2 => ({ x: -dir.z, z: dir.x })
+
+/** Metres open from where you stand, to SAVE.clearCapMetres, each way as you look (05 rule 3: the staging chooses by the ground). */
+function groundOf(level: BreachLevel, b: BreachState): { readonly left: number; readonly right: number; readonly ahead: number; readonly behind: number } {
+  const nav = levelNav(level)
+  const you = b.player.at
+  const ahead = forward(b.player.yaw)
+  const right = rightOf(ahead)
+  const open = (dir: Vec2): number => {
+    let m = 0
+    while (m < SAVE.clearCapMetres && clearLine(nav, you, add(you, scale(dir, m + SAVE.clearStepMetres)))) m += SAVE.clearStepMetres
+    return m
+  }
+  return { left: open(scale(right, -1)), right: open(right), ahead: open(ahead), behind: open(scale(ahead, -1)) }
 }
 
 /**
- * R123: whether a member stepped in within the scene before `tick` (held decision 6 off: and the busy
- * seconds after it): nothing lands on you then. `level` says which; without it, as HELD_05.
+ * Where the man comes from, by what the ground allows (actors 02:20Z): left or right when SAVE.runMetres is open to that
+ * side, behind when SAVE.behind is; of those that are, the next after the last scene's, so a night does not repeat one.
+ * A large animal's man comes from a side (his run is the long one). Nothing open: the left, the frame's.
  */
-export function shielded(b: Pick<BreachState, 'hits' | 'tick'>, level?: Pick<BreachLevel, 'held05'>): boolean {
-  const last = b.hits.findLast((h) => h.takenBy !== 'player')
-  const seconds = (level?.held05 ?? HELD_05).everyHitKillsTheMan ? COMPANION.sceneSeconds : COMPANION.sceneSeconds + COMPANION.busySeconds
-  return last !== undefined && b.tick - last.tick < Math.round(seconds * TICK_HZ)
+function sideOf(b: BreachState, ground: ReturnType<typeof groundOf>, large: boolean): 'left' | 'right' | 'behind' {
+  const open = (['left', 'right', 'behind'] as const).filter((s) =>
+    s === 'behind' ? !large && ground.behind >= SAVE.behind.back && ground.left >= SAVE.behind.left : ground[s] >= SAVE.runMetres - SAVE.nearerMetres,
+  )
+  if (open.length === 0) return 'left'
+  const before = b.hits.filter((h) => h.takenBy !== 'player').length
+  return open[before % open.length] as 'left' | 'right' | 'behind'
+}
+
+/** Where he fires from as the scene begins (actors 02:20Z): SAVE.runMetres to his side of where he falls and SAVE.nearerMetres nearer you; behind, past your left shoulder. */
+function shotFromOf(b: BreachState, fell: Vec2, from: 'left' | 'right' | 'behind'): Vec2 {
+  const ahead = forward(b.player.yaw)
+  const right = rightOf(ahead)
+  if (from === 'behind') return add(b.player.at, add(scale(ahead, -SAVE.behind.back), scale(right, -SAVE.behind.left)))
+  return add(fell, add(scale(right, (from === 'right' ? 1 : -1) * SAVE.runMetres), scale(ahead, -SAVE.nearerMetres)))
 }
 
 /**
- * Where a member who dies taking a hit falls: `metres` (COMPANION.stepInMetres, or less when what struck stands nearer) from you toward what struck
- * (straight ahead when it struck from where you stand), short of anything solid; facing back to where you stood.
+ * Where he falls: a pack hunter's scene SAVE.stepInMetres from you toward what struck, short of anything solid; a large
+ * animal's SAVE.large ahead of you and to the side he came from (its head is on you, its body beyond). Facing back to
+ * where you stood.
  */
-function fellAt(level: BreachLevel, b: BreachState, by: Vec2, metres: number): { readonly at: Vec2; readonly yaw: number } {
+function fellAt(level: BreachLevel, b: BreachState, by: Vec2, large: boolean, from: 'left' | 'right' | 'behind'): { readonly at: Vec2; readonly yaw: number } {
   const you = b.player.at
   const gap = distance(you, by)
-  const dir = gap > 0 ? scale(sub(by, you), 1 / gap) : forward(b.player.yaw)
-  const at = moveCircle(levelColliders(level), you, scale(dir, metres), PLAYER.radius).position
+  const dir = !large && gap > 0 ? scale(sub(by, you), 1 / gap) : forward(b.player.yaw)
+  const step = large ? add(scale(dir, SAVE.large.ahead), scale(rightOf(dir), (from === 'right' ? 1 : -1) * SAVE.large.aside)) : scale(dir, Math.min(SAVE.stepInMetres, gap))
+  const at = moveCircle(levelColliders(level), you, step, PLAYER.radius).position
   const back = sub(you, at)
-  return { at, yaw: Math.atan2(-back.x, -back.z) + 0 }
+  return { at, yaw: Math.atan2(-back.x, -back.z) }
+}
+
+/** 05 rule 3: a man's scene began within SAVE.sceneSeconds before `tick`: nothing lands on you then. */
+export function shielded(b: Pick<BreachState, 'hits' | 'tick'>): boolean {
+  const last = b.hits.findLast((h) => h.takenBy !== 'player')
+  return last !== undefined && b.tick - last.tick < ticks(SAVE.sceneSeconds)
 }
 
 /** Whether a hit list ends in the player's death. */
@@ -123,7 +218,8 @@ export function nightLost(died: BreachState, level: BreachLevel): BreachState {
 export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState {
   const cut = b.cut === undefined ? b.save.snapshot : doorSnapshot(level, b.cut.player, b.cut.tick)
   // R135 (2): the night begun again keeps nobody's trail (a save, which begins it again, neither).
-  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, ...rest } = b
+  // 05 rule 3: at the door again you are well.
+  const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, hurt: _hurt, spell: _spell, ...rest } = b
   return {
     ...rest,
     ...cut,

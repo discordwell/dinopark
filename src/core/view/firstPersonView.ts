@@ -495,6 +495,8 @@ const MODE_CLIPS: Readonly<Record<ActorMode, readonly ClipName[]>> = {
   lured: ['walk'],
   // R87 (gameplay): searching a relay's platform; look's to draw as a sniffing, head-down search.
   search: ['walk'],
+  // Edited by the gameplay lane, 2026-12-19 (05 rule 3, Addendum 15, asked by actors at 02:00Z): down where a man's shot stunned it.
+  stunned: ['stunned', 'idle'],
 }
 /** Modes whose clip plays once from the mode's start, so the clip time is the mode's timer. Others loop on the tick. */
 const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge', 'swing'])

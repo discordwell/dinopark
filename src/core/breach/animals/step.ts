@@ -11,7 +11,7 @@ import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { BIG_ONE, STRIKE_WARNING, FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
-import { COMPANION, HOLDS, JOB } from '../../data/breach.ts'
+import { COMPANION, HOLDS, JOB, SAVE } from '../../data/breach.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
 import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
@@ -458,15 +458,20 @@ function fleeing(t: Tick, a: Actor, then: Actor['mode']): Actor {
   return a.timer - TICK_SECONDS <= EPSILON ? { ...a, at, mode: then, timer: 0 } : { ...a, at, timer: a.timer - TICK_SECONDS }
 }
 
-/** R123: whether a hit can land on you this tick: none has yet, and no member stepped in a moment ago. */
+/** Whether a hit can land on you this tick: none has yet, and no man's scene is playing (05 rule 3). */
 const open = (t: Tick): boolean => !t.shielded && t.hits.length === 0
 
-/** R123: busy with the member who stepped in: it stays on him; he killed it, it drops as the scene ends; else, done, it comes on. */
+/** Addendum 15: the striker that hurt you and its pack hold off their spell (BreachState.spell). */
+const spelled = (t: Tick, by: ActorId | 'headline', pack: PackId | null): boolean => {
+  const s = t.input.spell
+  return s !== undefined && (s.by === by || (pack !== null && s.pack === pack))
+}
+
+/** 05 rule 3 ("Both die", the owner, 2026-12-19): on the man who stepped in, it stays on him and drops as his scene ends. */
 function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
   const seconds = busy.seconds - TICK_SECONDS
   if (seconds > EPSILON) return { ...a, busy: { ...busy, seconds } }
   const { busy: _done, ...free } = a
-  if (!busy.dies) return { ...free, mode: 'stalk', timer: 0, facing: yawTo(a.at, t.player.at) }
   t.events.push({ kind: 'actorDown', actor: a.id, by: 'member' })
   return { ...free, mode: 'dead', timer: 0 }
 }
@@ -634,7 +639,13 @@ function showSpot(t: Tick, a: Actor): { spot: Vec2; inSight: boolean } {
 
 // ---------------------------------------------------------------- large animals (r70, r71, r82, section 5)
 
+/** Its pace: its species', and a share of it once a man's shot has stunned it (05 rule 3, Addendum 15: "damaged"). */
+const paceOf = (a: Actor): number => speedOf(a.kind) * (a.damaged === true ? SAVE.damagedPace : 1)
+
 function stepLarge(t: Tick, a: Actor): Actor {
+  // 05 rule 3 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed."): down where it met the
+  // man until it has risen, then it walks home and rests, as after a hit.
+  if (a.mode === 'stunned') return a.timer - TICK_SECONDS > EPSILON ? { ...a, timer: a.timer - TICK_SECONDS } : { ...a, mode: 'rest', timer: LARGE.restWalkCells }
   const spec = SPECIES[a.kind as keyof typeof SPECIES]
   const role = spec.breach.role
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
@@ -645,7 +656,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
   const flare = lure(t, a.at)
   const attacking = a.mode === 'alert' || a.mode === 'charge' || a.mode === 'swing'
   if (t.input.flareThrown && attacking) return { ...a, mode: 'lured', timer: 0 }
-  if (flare && a.mode !== 'rest') return { ...walkTo(t, a, flare.at, speedOf(a.kind)), mode: 'lured' }
+  if (flare && a.mode !== 'rest') return { ...walkTo(t, a, flare.at, paceOf(a)), mode: 'lured' }
   if (a.mode === 'lured') return { ...a, mode: 'home' }
 
   if (a.mode !== 'wander' && a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
@@ -692,15 +703,15 @@ function stepLarge(t: Tick, a: Actor): Actor {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
       t.events.push({ kind: 'charge', actor: a.id, at: a.at })
       const run = distance(a.at, t.player.at) + LARGE.chargeOvershootMetres
-      return { ...a, mode: 'charge', timer: run / speedOf(a.kind), facing: yawTo(a.at, t.player.at) }
+      return { ...a, mode: 'charge', timer: run / paceOf(a), facing: yawTo(a.at, t.player.at) }
     }
     case 'charge': {
       if (role.kind === 'large' && role.attack === 'hunt') {
         if (t.safe || !inTerritory) return { ...a, mode: 'home', timer: 0 }
-        const moved = walkTo(t, a, t.player.at, speedOf(a.kind))
+        const moved = walkTo(t, a, t.player.at, paceOf(a))
         return reaches(t, moved.at) ? attacked(t, moved) : moved
       }
-      const step = speedOf(a.kind) * dt
+      const step = paceOf(a) * dt
       const at = moveCircle(levelColliders(t.level), a.at, { x: -Math.sin(a.facing) * step, z: -Math.cos(a.facing) * step }, t.level.geometry.agentRadius).position
       const moved = { ...a, at, timer: a.timer - dt }
       if (reaches(t, at)) return attacked(t, moved)
@@ -718,7 +729,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
       return left <= EPSILON ? { ...moved, mode: 'wander', timer: 0 } : { ...moved, timer: left }
     }
     case 'home': {
-      const moved = walkTo(t, a, home, speedOf(a.kind))
+      const moved = walkTo(t, a, home, paceOf(a))
       return distance(moved.at, home) <= REACH.largeMetres ? { ...moved, mode: 'wander', timer: 0 } : moved
     }
     default:
@@ -771,7 +782,7 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   // R81: in its pen, it warns first, facing you, and charges once hostile.
   if (attentionOf(t, a).state !== 'hostile') return { ...a, mode: 'home', facing: yawTo(a.at, t.player.at) }
   if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
-  const moved = { ...walkTo(t, a, t.player.at, speedOf(a.kind)), mode: 'charge' as const }
+  const moved = { ...walkTo(t, a, t.player.at, paceOf(a)), mode: 'charge' as const }
   if (!reaches(t, moved.at)) return moved
   // R139: unwarned, it stands over you, telling, until its hit may land.
   const hit = land(t, moved, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
@@ -833,7 +844,7 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
  * stood in your frame lately and has not told long enough ago tells now and holds (`held`).
  */
 function land(t: Tick, a: Actor, large: boolean): { readonly landed: boolean; readonly held?: Actor } {
-  if (t.safe || !open(t)) return { landed: false }
+  if (t.safe || !open(t) || spelled(t, a.id, a.pack)) return { landed: false }
   if (!warned(t, a.framed, a.toldAt)) return { landed: false, held: told(t, a.id, a) }
   const cause = a.cause ?? (a.pen === null ? null : { kind: 'fence' as const, pen: a.pen })
   if (!cause) return { landed: true }
@@ -933,7 +944,7 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   const speed = headlineSpeed(t)
   if (h.phase === 'away') {
     if (h.until !== undefined && tick < h.until) return h
-    const { until: _done, ...home } = h
+    const { until: _done, stunned: _up, ...home } = h
     return { ...home, ...walkPoint(t, h.at, penCentre(t.level, big.pen), speed) }
   }
   // 'called': it charges when it sees you (05 rule 4's sight: farther in the light, nearer crouched); a station is safe.
@@ -968,7 +979,8 @@ function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
 function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const p = t.player
   const hits = (h.hits ?? 0) + (t.input.shotBigOne === true ? 1 : 0)
-  if (hits >= BIG_ONE.hitsToTurn) {
+  // 05 rule 3, Addendum 15: once a man's shot has stunned it, one hit fewer turns it.
+  if (hits >= BIG_ONE.hitsToTurn - (h.damaged === true ? 1 : 0)) {
     t.events.push({ kind: 'strikeEnd', why: 'turned' })
     return goHome(h, ticksAfter(t, BIG_ONE.restSeconds))
   }
@@ -996,12 +1008,15 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
     ? { ...h, hits, ...walkPoint(t, h.at, p.at, speed), unseenFor }
     : { ...h, hits, at: ahead(t, h.at, h.facing, speed), unseenFor }
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
-  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t)) return framedMoved
+  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t) || spelled(t, 'headline', null)) return framedMoved
   // R139: unwarned, it stands over you, roaring, until its hit may land.
   if (!warned(t, framedMoved.framed, h.toldAt)) return told(t, 'headline', framedMoved)
   t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
-  t.events.push({ kind: 'strikeEnd', why: 'member' })
-  return goHome(moved, ticksAfter(t, BIG_ONE.feedSeconds))
+  // 05 rule 3, Addendum 15: its hit hurt you and it goes home to rest as when turned; or a man's shot stunned it
+  // where it met him (breach-core's resolveHits lays it down: Headline.stunned).
+  const hurts = (t.input.landing ?? 'hurts') === 'hurts'
+  t.events.push({ kind: 'strikeEnd', why: hurts ? 'hurt' : 'member' })
+  return goHome(moved, ticksAfter(t, BIG_ONE.restSeconds))
 }
 
 /** r91: the charge lost you; it searches where it was (after the siren, it goes back to the shelter's door). */
@@ -1026,7 +1041,8 @@ export function bigOneHears(level: BreachLevel, h: HeadlineState, tick: TickNo, 
   const none = { headline: h, events: [] }
   if (level.bigOne === undefined || h.phase === 'contain') return none
   if (siren) {
-    if (h.phase === 'striking') return { headline: { ...h, siren: true }, events: [] }
+    // 05 rule 3, Addendum 15: stunned, it lies where it is; it is deaf to horns after, and goes home when it rises.
+    if (h.phase === 'striking' || h.stunned === true) return { headline: { ...h, siren: true }, events: [] }
     const { until: _u, hits: _h, ...rest } = h
     const door = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
     return { headline: { ...rest, phase: 'called', goal: door, siren: true, unseenFor: 0, lure: null }, events: [{ kind: 'bigOneCalls', from: h.at }] }
@@ -1113,7 +1129,7 @@ function stepContain(t: Tick, h: HeadlineState): HeadlineState {
   const near = !t.safe && distance(t.player.at, gate) / t.level.cellWorldMetres <= HOLDS.containStrikeCells + EPSILON
   if (!near) return { ...h, ...walkPoint(t, h.at, home, speed) }
   const moved = withFramed({ ...h, ...walkPoint(t, h.at, t.player.at, speed) }, framedNext(t, h.framed, h.at))
-  if (!reaches(t, moved.at) || !open(t)) return moved
+  if (!reaches(t, moved.at) || !open(t) || spelled(t, 'headline', null)) return moved
   // R139: unwarned, it stands over you, telling, until its hit may land.
   if (!warned(t, moved.framed, h.toldAt)) return told(t, 'headline', moved)
   t.hits.push({ by: 'headline', at: moved.at, cause: { kind: 'headline' }, large: true })
@@ -1121,9 +1137,9 @@ function stepContain(t: Tick, h: HeadlineState): HeadlineState {
   return { ...back, at: home }
 }
 
-/** The big one's own pace (05 rule 8); in contain, the headline's. */
+/** The big one's own pace (05 rule 8), a share of it once damaged (05 rule 3, Addendum 15); in contain, the headline's. */
 function headlineSpeed(t: Tick): number {
-  return SPECIES[t.level.bigOne?.species ?? t.level.headline.species].breach.speedWorld
+  return SPECIES[t.level.bigOne?.species ?? t.level.headline.species].breach.speedWorld * (t.input.headline.damaged === true ? SAVE.damagedPace : 1)
 }
 
 function newestFlare(t: Tick): Flare | null {

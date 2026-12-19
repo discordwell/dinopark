@@ -307,8 +307,7 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | n
   for (const actor of b.actors) {
     if (actor.mode === 'dead' || actor.rounds <= 0) continue
     const d = distance(b.player.at, actor.at)
-    // R123: one busy with the member who stepped in comes on when it is done: shoot it while it is busy.
-    const hostile = comes(b, actor) || actor.busy?.dies === false
+    const hostile = comes(b, actor)
     if (d > (hostile ? range : reach)) continue
     if (!hostile && !(feeding && actor.mode === 'feeding')) continue
     if (!lineOfSight(colliders, b.player.at, actor.at)) continue
@@ -615,6 +614,13 @@ export function nextBreachStep(
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
   if (tick < pauseUntil && !threat) return out({ ...IDLE_INPUT, map: true })
+
+  // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
+  // when one is very near: it does not yet know a station mends).
+  if (b.hurt !== undefined && !threat && p.mendWithinSeconds > 0) {
+    const ward = nearestRefuge(level, b, lit.filter((c) => c !== level.strongpoint), p, false)
+    if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= p.mendWithinSeconds) return out(walkTo(level, b, ward, false, p, ...sneakRound(ward)))
+  }
 
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
