@@ -49,3 +49,44 @@ guards from scenery".
   keeper 16 on the compact night, before and after, 6 m off (`scene-frames.ts --at 163,196,170`).
 - The "18 booth" is pen 17's broken gate (`gate.pen` variant 118); its cream uprights and red lamp stand head-high and may be
   what read as standing figures in tan (they did not change: Astra's art).
+
+# Step 3: one clock and one place for a stunned animal (03b9a72e)
+
+The rules' `downInSeconds`, `sceneSeconds`, the shield, the stun and the rise all come from `GUARD_SCENE` and the scene
+`guardSceneOf` chose (`guardDown`, `guardSceneSeconds`, `GUARD_SCENE_LONGEST` 3.8 s; it was 3.25 s, shorter than saveAhead's
+3.35 s). A stunned large animal or big one lies where its scene laid it (`stunDownAt`) and rises there. Risen, the big one
+is drawn walking home hurt (`hurtWalk`), standing once home or while the rules hold it (`until`), never gone the frame it rises.
+
+# Step 4: the animals' bodies against what they want (R150)
+
+What the owner's passage gives each kind: they would sooner not fight and would take easy prey; hit and alive, they leave
+quickly; staff with rifles are the threat.
+
+| kind | what it wants | what its body said (main) | now |
+|---|---|---|---|
+| wild pack (compy, dilophosaur, raptor) | not to fight a rifle; to watch, and take you when it is easy | a warned raptor stands frills up, jaws open, facing the gun, for its whole warning, in the rifle's sights | standing with your rifle on it (10 degrees), it stands quiet, half turned away (50 degrees, its eyes still on you); moving as it shadows you it keeps its warning (the owner's "shadowing you and hissing a warning"); off the gun, as before |
+| wild pack that lost one | to hold off and watch from the dark | its members stand where the rules' fan puts them, close: three pairs read apart at 12 m in about 60% of frames (round ten) | unchanged: where they stand is the rules' (asked of gameplay) |
+| exhibit animal (triceratops, stegosaurus, diplodocus) | its ground; hit and alive, to go | after its blow or a man's stun the rules' `rest` walks it home, but it was drawn in its standing clip: it glided home upright and Astra's hurt gaits never showed | walking home it is drawn walking, in `hurtWalk` when a stun hurt it; standing once home |
+| exhibit triceratops winding up | to charge | its 1 s wind-up plays `roar`: a stand-and-scream at the gun before the run | unchanged (R139 wants a tell; a lowered head needs Astra's art: asked) |
+| big one | to take what is easy; turned, to go | turned by three hits it vanished: the rules keep it standing where it turned for 60 s, undrawn, then walk it home undrawn | unchanged until the rules walk it home at once (asked of gameplay); once they mark it hurt the view already draws it limping home |
+
+Frames (`tools/actors/body-frames.ts --shots` and `rise-frames.ts`, states staged on the compact night 30 s after the map):
+
+- `wary-left-warn-unarmed-right-under-the-gun.jpg`, `wary-crop-left-warn-right-under-the-gun.jpg`: the same raptor warned
+  by sight at 12 m, lit. Left, as main draws it (and as it still is unarmed or off your aim): frill up, facing you. Right,
+  your rifle on it: frill down, side on, standing.
+- `trike-home-top-hurt-bottom-unhurt.jpg`: a triceratops 16 m off walking home in the rules' `rest`, 0, 0.75 and 1.75 s.
+  Top, stunned before: `hurtWalk`, head low. Bottom, after its own blow: `walk`. On main both were the upright `idle`.
+
+Played: a raptor warned by sight runs to its tether at 7 m/s and turns at 5 s; standing still in its sight it never came
+to its spot before it turned, so the quiet stand shows when it has room to stop (its spot nearer than it can run in its
+warning) or in a standing mode.
+
+# Step 5: the paint and the name by night
+
+No. Nothing is painted by day: the day has no paint (docs/design/04 section 10: "Paint and colour genetics wait"), `PenState`
+holds no paint and no name, `LevelAnimal` carries neither into the night, and Astra's animals take no variant. The night
+can only draw a painted animal once the park state carries the paint (core) and the art has painted looks (Astra). Asked of
+both; the test parks get one painted animal each when the field exists.
+
+# Step 6: `saveArtOf` deleted (354ad869).
