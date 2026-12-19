@@ -70,7 +70,8 @@ const CSS = `
 .mv .chat .say svg{display:block;width:160px;max-width:100%;height:auto;margin-top:6px;border-radius:6px}
 .mv .chat .say.old{opacity:.6}
 .mv .card{position:fixed;left:min(max(50%,622px),calc(100% - 246px));top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));background:#fff8e0;border:3px solid #123849;border-radius:12px;padding:14px 16px;box-shadow:4px 6px 0 #03263366;display:flex;flex-direction:column;gap:10px}
-.mv .card .print svg{display:block;width:100%;height:auto;border-radius:8px}
+/* Round twenty-three: at 960x540 the last card's sum and button ran past the card's foot; the picture gives way. */
+.mv .card .print svg{display:block;width:auto;max-width:100%;height:auto;max-height:calc(100vh - 300px);margin:0 auto;border-radius:8px}
 .mv .card .head{font:700 17px Georgia,serif;margin-right:.3em}
 .mv .card p{margin:0;font-size:16px}
 .mv .card .go{align-self:flex-end}

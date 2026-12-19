@@ -368,6 +368,12 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   const sumRows = [MOVE_WORDS.sum.carried(landing.cashM), MOVE_WORDS.sum.landing(landed.priceM), MOVE_WORDS.sum.left(landed.leftM)]
   check(last.includes(MOVE_WORDS.endMoved(run.park.pens.length, moved.month)) && sumRows.every((r) => last.includes(r)) && last.split('$').length === 4, `the last card says the sum the zoo carries (core's zooAtTheMove, ${sum}), what the landing costs and what is left: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
   await read(page, 'the move: the last card')
+  // Round twenty-three: at 960x540 the button ran past the card's foot, inside its scroll.
+  const box = await page.evaluate(() => {
+    const c = document.querySelector('.mv .card')!.getBoundingClientRect(), g = document.querySelector('.mv .card .go')!.getBoundingClientRect()
+    return { fits: c.top >= 0 && c.bottom <= innerHeight && g.bottom <= c.bottom, card: [Math.round(c.top), Math.round(c.bottom)], go: Math.round(g.bottom), h: innerHeight }
+  })
+  check(box.fits, `the last card and its button stand inside the window (${JSON.stringify(box)})`)
   await shot(page, 'm-last')
   // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)
   await page.evaluate(() => void (window.requestAnimationFrame = (window as unknown as { __frames: typeof requestAnimationFrame }).__frames))
