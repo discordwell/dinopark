@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../../core/data/words.ts'
 import { ANIMAL_BAR, SETTINGS } from '../../core/data/island.ts'
-import { CAN_BE_HUNTED, FEEDS_TITLE, HUNTER_LINE, ICE_WORD, iceParts, viewWord } from './islandWords.ts'
+import { CAN_BE_HUNTED, FEEDS_TITLE, MORNING_BAR, HUNTER_LINE, ICE_WORD, iceParts, viewWord } from './islandWords.ts'
 import { islandGameAtTheCut } from '../../core/testing/islands.ts'
 import { islandView } from '../../core/island/view.ts'
 import { ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, guestsAgainstBeds, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
@@ -37,7 +37,7 @@ const SHOWN = [
   // Art's own words in its prints: the chip's and the keep's (src/assets/looks/brochure/island/sign.ts).
   'Security 4', 'Keep off',
   // Round three, step 10's arrivals.
-  HUNTER_LINE, `${CAN_BE_HUNTED} ${islandMoney(5)}`, FEEDS_TITLE, viewWord(1.25), `${ICE_WORD} ${iceParts(2, 7)} ${islandMoney(0.5)}`,
+  HUNTER_LINE, `${CAN_BE_HUNTED} ${islandMoney(5)}`, FEEDS_TITLE, viewWord(1.25), MORNING_BAR.mammoths(9, 3, 7), MORNING_BAR.town(120), `${ICE_WORD} ${iceParts(2, 7)} ${islandMoney(0.5)}`,
 ]
 
 describe("the island screen's words", () => {

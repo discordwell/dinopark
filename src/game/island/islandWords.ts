@@ -89,6 +89,11 @@ export const letterLine = (id: LetterId, count: number, ask: number, by: number)
 export const personMonth = (index: number): number => index + 1
 /** "Month N" for the rules' month index. */
 export const monthWord = (index: number): string => `Month ${personMonth(index)}`
+/** The top bar after the morning (core's TopBar 'mammoths' and 'town', 07 step 11): the mammoths' date and ground, then the town at its price. */
+export const MORNING_BAR = {
+  mammoths: (landsAt: number, parts: number, of: number): string => `Mammoths land in month ${personMonth(landsAt)}: ${ICE_WORD} ${parts} of ${of}`,
+  town: (priceM: number): string => `The town: ${islandMoney(priceM)}`,
+}
 
 /** The land's names, for the hover's "Grass $4M". */
 export const LAND_WORD: Readonly<Record<IslandTerrain, string>> = { grass: 'Grass', forest: 'Forest', scrub: 'Scrub', beach: 'Beach', high: 'High land' }

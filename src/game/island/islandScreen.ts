@@ -40,7 +40,7 @@ import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandView
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
   ASSISTANT, BUILD_WORD, BUY_AGAIN, CAN_BE_HUNTED, HOVER, HUNTER_LINE, ICE_WORD, ISLAND_LINES, LETTER_SHORT, REFUSAL, builds, guestsAgainstBeds, iceParts, islandMoney, letterLine, lotName,
-  monthWord, pieceName, FEEDS_TITLE, viewWord,
+  monthWord, pieceName, FEEDS_TITLE, viewWord, MORNING_BAR,
 } from './islandWords.ts'
 
 /** Where the island starts: its seed, what the zoo hands it, and whether the move has already said his line. */
@@ -850,13 +850,17 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const bar = board.bar
     const L = bar.kind === 'letter' ? bar.letter : null
     const next = bar.kind === 'letter' ? bar.next : null
-    const key = moment ? `met:${moment.text}` : L ? `${L.id}:${L.count}:${L.by}:${p?.guests ?? ''}:${next}` : 'night'
+    const key = moment ? `met:${moment.text}` : L ? `${L.id}:${L.count}:${L.by}:${p?.guests ?? ''}:${next}` : JSON.stringify(bar)
     if (key === letterKey) return
     letterKey = key
     letterEl.classList.toggle('met', moment !== null)
     const id = moment?.id ?? L?.id
     if (!id) {
-      letterEl.hidden = true
+      // After the morning with no letter open, the rules' bar names the goal left: the mammoths' date, then the town.
+      letterEl.hidden = bar.kind !== 'mammoths' && bar.kind !== 'town'
+      letterEl.style.borderLeftColor = ''
+      if (bar.kind === 'mammoths') letterEl.innerHTML = `<span class="seal">${mammothIcon}</span><span>${esc(MORNING_BAR.mammoths(bar.landsAt, bar.parts, bar.of))}</span>`
+      else if (bar.kind === 'town') letterEl.innerHTML = `<span class="seal">${SEALS.council.mark()}</span><span>${esc(MORNING_BAR.town(bar.priceM))}</span>`
       return
     }
     letterEl.hidden = false
