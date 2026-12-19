@@ -103,6 +103,8 @@ interface Row {
    * a tell's time (1.5 s) before. Driven to none.
    */
   readonly r139: number
+  /** R139's hits, each: the second it landed, its striker and the kind, its seconds in the frame of the three before, and since its tell. */
+  readonly bare: readonly { readonly s: number; readonly by: ActorId | 'headline'; readonly kind: string; readonly framed: number; readonly told: number | null }[]
   /** R139: each hit's warning, seconds: the more of its seconds in your frame of the three before, and the seconds since its tell (to 3). */
   readonly warnings: readonly number[]
   /** Look's ask (23:06Z): for each hit whose striker was never in your frame this attack, metres from you where its attack began. */
@@ -166,6 +168,7 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
   const largeWarned = new Set<ActorId>()
   const firstSeen = new Map<ActorId, number>()
   let r139 = 0
+  const bare: { s: number; by: ActorId | 'headline'; kind: string; framed: number; told: number | null }[] = []
   const warnings: number[] = []
   const unframed: number[] = []
   /** R139, per striker ('headline' the big one): the ticks it stood in your frame, its last tell, its attack's start. */
@@ -188,7 +191,11 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
         const told = toldAt.get(by)
         const sinceTell = told === undefined ? 0 : Math.min(W.windowSeconds, (tick - told) / TICK_HZ)
         warnings.push(Math.max(inWindow, sinceTell))
-        if (inWindow < W.framedSeconds - 1e-6 && sinceTell < W.tellSeconds - 1e-6) r139++
+        if (inWindow < W.framedSeconds - 1e-6 && sinceTell < W.tellSeconds - 1e-6) {
+          r139++
+          const kind = by === 'headline' ? (state.level.bigOne?.species ?? 'headline') : (b.actors[by]?.kind ?? '?')
+          bare.push({ s: Math.round(tick / TICK_HZ), by, kind, framed: inWindow, told: told === undefined ? null : (tick - told) / TICK_HZ })
+        }
         const a = attack.get(by)
         if (a !== undefined && !a.seen) unframed.push(Math.round(a.from))
       }
@@ -256,7 +263,7 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     tick++
   }
   const ended = state.act === 'ending' ? state.card.ending : 'none'
-  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack, short, unwarned, r139, warnings, unframed }
+  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack, short, unwarned, r139, bare, warnings, unframed }
 }
 
 const pad = (s: string | number, n: number): string => String(s).padEnd(n)

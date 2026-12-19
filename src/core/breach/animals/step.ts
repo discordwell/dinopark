@@ -5,7 +5,7 @@
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
-import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Flare, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { BIG_ONE, STRIKE_WARNING, FLARE, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
@@ -852,18 +852,36 @@ function inFrame(t: Tick, at: Vec2): boolean {
   return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 + EPSILON && sees(t, at)
 }
 
-/** R139: the frame clock, a second of the last three: up in the frame, down at half the pace out of it. */
-function framedNext(t: Tick, framed: number | undefined, at: Vec2): number {
-  const W = STRIKE_WARNING
-  const down = W.framedSeconds / (W.windowSeconds - W.framedSeconds)
-  return inFrame(t, at) ? Math.min(W.windowSeconds, (framed ?? 0) + TICK_SECONDS) : Math.max(0, (framed ?? 0) - down * TICK_SECONDS)
+/** R139: its stretch in your frame after this tick: grown by a tick while in it, begun again after a gap, kept while out. */
+function framedNext(t: Tick, framed: Framed | undefined, at: Vec2): Framed | undefined {
+  if (!inFrame(t, at)) return framed
+  const tick = t.input.tick as number
+  const going = framed !== undefined && (framed.at as number) >= tick - 1
+  return { seconds: going ? Math.min(STRIKE_WARNING.windowSeconds, framed.seconds + TICK_SECONDS) : TICK_SECONDS, at: t.input.tick }
+}
+
+/**
+ * R139: seconds of the last three it stood in your frame, read from its last stretch (an earlier, shorter one is not
+ * kept, so this may read short of the truth, never over it: a hit it holds tells first instead).
+ */
+function framedLately(t: Tick, framed: Framed | undefined): number {
+  if (framed === undefined) return 0
+  const age = ((t.input.tick as number) - (framed.at as number)) / TICK_HZ
+  return Math.max(0, Math.min(framed.seconds, STRIKE_WARNING.windowSeconds - age))
+}
+
+/** `x` with its frame record set, the key gone when there is none (state must round-trip through JSON). */
+function withFramed<A extends { readonly framed?: Framed }>(x: A, framed: Framed | undefined): A {
+  if (framed !== undefined) return { ...x, framed }
+  const { framed: _f, ...rest } = x
+  return rest as A
 }
 
 /** Coming at you, or awake to you (warning or hostile): its frame clock runs. */
 const minding = (t: Tick, a: Actor): boolean => a.mode !== 'dead' && (ATTACKING.includes(a.mode) || attentionOf(t, a).state !== 'ignoring')
 
 function framing(t: Tick, a: Actor): Actor {
-  return minding(t, a) ? { ...a, framed: framedNext(t, a.framed, a.at) } : a
+  return minding(t, a) ? withFramed(a, framedNext(t, a.framed, a.at)) : a
 }
 
 /** Out of an attack and asleep to you, the frame clock and the tell are forgotten. */
@@ -874,9 +892,9 @@ function unframed(t: Tick, a: Actor): Actor {
 }
 
 /** R139: may its hit land now? In the frame long enough lately, or told long enough ago. */
-function warned(t: Tick, framed: number | undefined, toldAt: TickNo | undefined): boolean {
+function warned(t: Tick, framed: Framed | undefined, toldAt: TickNo | undefined): boolean {
   const W = STRIKE_WARNING
-  if ((framed ?? 0) >= W.framedSeconds - EPSILON) return true
+  if (framedLately(t, framed) >= W.framedSeconds - EPSILON) return true
   return toldAt !== undefined && (t.input.tick as number) - (toldAt as number) >= Math.round(W.tellSeconds * TICK_HZ)
 }
 
@@ -888,8 +906,8 @@ function told<A extends { readonly toldAt?: TickNo; readonly at: Vec2 }>(t: Tick
 }
 
 /** R139: at an attack's start, a striker not in your frame lately tells at once, so its hit need not wait. */
-function tellIfUnseen<A extends { readonly toldAt?: TickNo; readonly framed?: number; readonly at: Vec2 }>(t: Tick, by: ActorId | 'headline', a: A): A {
-  return (a.framed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON ? a : told(t, by, a)
+function tellIfUnseen<A extends { readonly toldAt?: TickNo; readonly framed?: Framed; readonly at: Vec2 }>(t: Tick, by: ActorId | 'headline', a: A): A {
+  return framedLately(t, a.framed) >= STRIKE_WARNING.framedSeconds - EPSILON ? a : told(t, by, a)
 }
 
 // ---------------------------------------------------------------- the big one (05 rules 8 and 11) and the contain walk (r93)
@@ -902,10 +920,12 @@ const ticksAfter = (t: Tick, seconds: number): TickNo => tickOf((t.input.tick as
  * 05 rule 8: the big one at home, going home, feeding or resting (`away`), coming to a horn or the shelter's
  * door and searching there (`called`), or charging (`striking`). A level with none keeps it at home.
  */
-function stepHeadline(t: Tick, h: HeadlineState): HeadlineState {
-  if (h.phase === 'contain') return stepContain(t, h)
+function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
+  if (was.phase === 'contain') return stepContain(t, was)
   const big = t.level.bigOne
-  if (big === undefined) return h
+  if (big === undefined) return was
+  // R139: coming to a call, you may watch it come, and a charge after counts that.
+  const h = was.phase === 'called' ? withFramed(was, framedNext(t, was.framed, was.at)) : was
   if (h.phase === 'striking') return stepCharge(t, h)
   // The rifle kills nothing larger (05 rule 2): a round that hits it brings it on.
   if (t.input.shotBigOne === true) return startCharge(t, h, 1)
@@ -937,8 +957,7 @@ function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
 function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
   t.events.push({ kind: 'strikeStart', from: h.at })
   const { until: _u, ...rest } = h
-  const framed = inFrame(t, h.at) ? TICK_SECONDS : 0
-  return tellIfUnseen(t, 'headline', { ...rest, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0, lure: null, framed })
+  return tellIfUnseen(t, 'headline', { ...rest, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0, lure: null })
 }
 
 /**
@@ -976,7 +995,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const moved: HeadlineState = seen
     ? { ...h, hits, ...walkPoint(t, h.at, p.at, speed), unseenFor }
     : { ...h, hits, at: ahead(t, h.at, h.facing, speed), unseenFor }
-  const framedMoved = { ...moved, framed: framedNext(t, h.framed, moved.at) }
+  const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
   if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t)) return framedMoved
   // R139: unwarned, it stands over you, roaring, until its hit may land.
   if (!warned(t, framedMoved.framed, h.toldAt)) return told(t, 'headline', framedMoved)
@@ -1093,7 +1112,7 @@ function stepContain(t: Tick, h: HeadlineState): HeadlineState {
   const gate = cellCentreWorld(t.level.ending.headlineGate, t.level.cellWorldMetres)
   const near = !t.safe && distance(t.player.at, gate) / t.level.cellWorldMetres <= HOLDS.containStrikeCells + EPSILON
   if (!near) return { ...h, ...walkPoint(t, h.at, home, speed) }
-  const moved = { ...h, ...walkPoint(t, h.at, t.player.at, speed), framed: framedNext(t, h.framed, h.at) }
+  const moved = withFramed({ ...h, ...walkPoint(t, h.at, t.player.at, speed) }, framedNext(t, h.framed, h.at))
   if (!reaches(t, moved.at) || !open(t)) return moved
   // R139: unwarned, it stands over you, telling, until its hit may land.
   if (!warned(t, moved.framed, h.toldAt)) return told(t, 'headline', moved)

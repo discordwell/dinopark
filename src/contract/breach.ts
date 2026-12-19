@@ -76,6 +76,12 @@ export type ActorMode =
   /** R87: come to a relay that has come on and search its platform (`searchAt`); `timer` is the seconds left. */
   | 'search'
 
+/** R139: a stretch an animal stood in your frame: `seconds` long, its last tick `at`. */
+export interface Framed {
+  readonly seconds: number
+  readonly at: Tick
+}
+
 export interface Actor {
   readonly id: ActorId
   readonly kind: SpeciesId | PackSpecies
@@ -115,10 +121,11 @@ export interface Actor {
    */
   readonly struck?: true
   /**
-   * R139 (2026-12-19): seconds this attacker has stood in your frame lately (STRIKE_WARNING): up while it is in it,
-   * down at half the pace while not, so a second of the last three counts. Absent: 0, or not attacking.
+   * R139 (2026-12-19): its last stretch in your frame (STRIKE_WARNING): `seconds` long, ending at tick `at` (this
+   * tick while it is in it). The share of it within the last three seconds is what counts. Absent: not lately, or
+   * not minding you.
    */
-  readonly framed?: number
+  readonly framed?: Framed
   /** R139: the tick it gave its tell (`tell`) in this attack. Absent: it has not. */
   readonly toldAt?: Tick
   /**
@@ -160,8 +167,8 @@ export interface HeadlineState {
   readonly hits?: number
   /** 'called' and after: the siren has sounded (05 rule 11); no horn calls it again. */
   readonly siren?: true
-  /** R139: as `Actor.framed`, while it charges. */
-  readonly framed?: number
+  /** R139: as `Actor.framed`, while it comes at you. */
+  readonly framed?: Framed
   /** R139: as `Actor.toldAt`, while it charges. */
   readonly toldAt?: Tick
 }
