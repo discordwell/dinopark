@@ -137,6 +137,8 @@ describe('the builder flow', () => {
     const f = late!
     if (f.beat.kind !== 'verdict') return
     expect(f.park.late).toBe(true)
+    // Stranger Y: the strip asked the round's number (440) on the day late, where the day's own (396) counts.
+    expect(fbFrame(f.park, FB_IDLE).bar.demand).toBe(nearMissNeeds(ROUNDS[f.park.round]!.guests))
     expect(f.beat.byDay).toBe(f.park.deadline)
     expect(maxXOf(f.park)).toBe(ROUNDS[f.park.round]!.maxX + BRIDGE.columns)
     const round = f.park.round
