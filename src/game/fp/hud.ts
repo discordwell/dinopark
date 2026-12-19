@@ -26,6 +26,7 @@ import type { FirstPersonView, HudView } from '../../contract/view.ts'
 import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { hurtSvg } from './hurt.ts'
+import { saveArtOf, saveDown } from './save.ts'
 import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
@@ -150,7 +151,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.wake, line !== null)
       if (line !== null && el.wake.textContent !== line) el.wake.textContent = line
       opening.draw(view)
-      const now = marks.frame(view, frameSeconds, woke)
+      const now = marks.frame({ ...view, hud: { ...hud, detail: inScene(view) } }, frameSeconds, woke)
       // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
       const bearing = tellBearing(view)
       show(el.near, bearing !== null)
@@ -187,7 +188,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
       show(el.faces, hud.detail.length > 0)
-      set(el.faces, facesRow(hud.detail, now.changed))
+      set(el.faces, facesRow(inScene(view), now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
@@ -265,6 +266,24 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
  */
 export function doorPixels(door: { readonly height: number; readonly big?: boolean }, px: number, frameHeight: number): number {
   return door.big ? Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height) : px
+}
+
+/**
+ * Round nineteen (05 rule 3: "the guard runs in. The dinosaur turns and jumps on him instead. Both die", the owner,
+ * 2026-12-19): the man of the scene playing in front of you (`intercept`) keeps his face lit in the row until he is down
+ * in the art's scene (save.ts saveDown), so his face goes out as he falls, not at the shot that begins it. A man the art
+ * has no scene for goes dark as the rules spend him.
+ */
+export function inScene(view: FirstPersonView): HudView['detail'] {
+  const scene = view.intercept
+  if (!scene) return view.hud.detail
+  const asset = scene.by === null ? undefined : view.entities.find((e) => e.key === scene.by)?.asset
+  const art = asset === undefined ? null : saveArtOf(scene.member, asset)
+  if (art === null) return view.hud.detail
+  const down = saveDown({ member: scene.member, by: scene.by ?? '', ...art, mark: { x: 0, y: 0, z: 0 }, yaw: 0, start: 0 })
+  if (scene.seconds >= down) return view.hud.detail
+  const id = Number(scene.member.slice(scene.member.lastIndexOf(':') + 1))
+  return view.hud.detail.map((d) => (d.member === id && d.state === 'dead' ? { ...d, state: 'withYou' } : d))
 }
 
 export function facesRow(rows: HudView['detail'], changed: ReadonlySet<number>): string {
