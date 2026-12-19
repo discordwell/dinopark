@@ -588,9 +588,11 @@ export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } 
 /**
  * Look round twenty-four, step 3 (the held hands and rifle cost 14 to 23 ms a frame at the door, each fragment lit through
  * the kit's 16 lamp slots, look r23's door-parts.ts): a held piece is lit by the `lamps` nearest the eye of the frame's
- * lamps, the eye's light and the muzzle's flash; the world keeps all sixteen. Undo: 16.
+ * lamps, the eye's light and the muzzle's flash; the world keeps all sixteen. Measured on the same frames from the two
+ * builds (tools/look/held-pairs.ts, .audit/r24/held4, the door and under a lit lamp of each test park): with 4, no pixel
+ * differs from sixteen; with 3, sprawling's door darkened the hands by up to 58 of 255 (8% of the frame). Undo: 16.
  */
-export const HELD_LIGHT = { lamps: 3 } as const
+export const HELD_LIGHT = { lamps: 4 } as const
 
 /**
  * Look round twenty-four (R157 (1): "Each job not yet done stands under a light of its own, high enough to be seen over
