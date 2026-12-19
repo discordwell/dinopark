@@ -118,7 +118,7 @@ if (sampled) {
       let n: number | undefined = id
       while (n !== undefined && /three\.|^$/.test(byId.get(n)!.callFrame.url.split('/').pop() ?? '')) n = parent.get(n)
       const c = n === undefined ? null : byId.get(n)!.callFrame
-      const k = c ? `${c.functionName || '(anon)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}` : '(top)'
+      const k = `${c ? `${c.functionName || '(anon)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}` : '(top)'} -> ${byId.get(id)!.callFrame.functionName} (${byId.get(parent.get(id) ?? -1)?.callFrame.functionName ?? ''})`
       at.set(k, (at.get(k) ?? 0) + (sampled.timeDeltas[i] ?? 0))
     })
     for (const [k, us] of [...at].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`from\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame`)
