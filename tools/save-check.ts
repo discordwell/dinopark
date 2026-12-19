@@ -240,14 +240,16 @@ await driveBuild(3600, async (page, url) => {
   check(jsonDiff(atDoor, await game(page)) === null, `the continued breach is the night before the reload, begun again at the door (${jsonDiff(atDoor, await game(page)) ?? 'no difference'})`)
   check(await page.evaluate(() => document.pointerLockElement === null), 'the pointer is free')
   const paused = await sign()
-  check(paused.shown && paused.text.startsWith('Paused. Click the view to go on.'), `the sign says so: ${JSON.stringify(paused.text)}`)
+  // The coordinator, 2026-12-19: since look's round twenty-five the one box says how to look around until this page's
+  // view has first held the mouse, and "Paused" only after that; a reloaded night has not held it yet.
+  check(paused.shown && paused.text.startsWith('Click the view to look around.'), `the sign says so: ${JSON.stringify(paused.text)}`)
   await frames(page, 5)
   check(jsonDiff(atDoor, await game(page)) === null, 'five frames later not one tick has run')
   await page.locator('.lock .speed input').click()
   await frames(page, 2)
   const stored = await page.evaluate(() => window.localStorage.getItem('dinopark.lookSpeed'))
   check(stored !== null && Number(stored) !== 1, `the look speed slider set and stored a speed (${stored})`)
-  check(jsonDiff(atDoor, await game(page)) === null && (await sign()).text.startsWith('Paused'), 'and the night is still paused')
+  check(jsonDiff(atDoor, await game(page)) === null && (await sign()).shown, 'and the night still waits under its sign')
   await page.mouse.click(200, 200)
   await frames(page, 3)
   const resumed = await game(page)

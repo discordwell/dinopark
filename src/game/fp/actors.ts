@@ -13,12 +13,13 @@
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
 import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
@@ -117,7 +118,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const man = started && view.entities.find((x) => x.key === started.member)
       if (started && man && !saves.has(man.key)) {
         const into = intercept?.member === man.key ? intercept.seconds : 0
-        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, ...placeOf(started.scene, view.camera.at, man.at.y, view.camera.yaw), start: seconds - into })
+        const stood = started.striker === undefined ? {} : { stood: { ...started.striker, yaw: Math.atan2(view.camera.at.x - started.striker.x, view.camera.at.z - started.striker.z) } }
+        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, ...placeOf(started.scene, view.camera.at, man.at.y, view.camera.yaw), start: seconds - into, ...stood })
       }
       // A reload back past his death, or a new night: his scene is undone.
       for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)
@@ -182,14 +184,16 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
       // Round fourteen, step 4 (R150): it wears the coat it was painted by day, in Astra's night paint (setCoat); unpainted, its own.
-      const coat = coats[e.key]
-      setCoat(instance, coat !== undefined && Object.hasOwn(coatInk, coat) ? (coat as Coat) : null)
+      const named = coats[e.key]
+      const coat = named !== undefined && Object.hasOwn(coatInk, named) ? (named as Coat) : null
+      setCoat(instance, coat)
       // LIFE: each animal's own seed for the clips' looking round, so a pack on one clock does not move as one.
       instance.root.userData.lifeSeed ??= seedOf(e.key)
       // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.
       if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
       e = gaits.place(e, instance, now)
+      lurch(e, instance, you)
       e = holding(e, instance, now)
       if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
@@ -198,7 +202,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       turns.place(e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
       rises.place(e, instance, now)
-      headOn(e, instance, you)
+      headOn(e, instance, you, looking.has(e.key))
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -218,13 +222,14 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const on = [...saves.values()].findLast((x) => x.by === e.key && !x.free)
       if (on) {
         // R154: it struck from where it stood in your frame; the scene begins there (GUARD_SCENE.struck).
-        if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? null
+        // Round fifteen: not drawn the frame before, where the rules say it stood (gameplay's `guardSaves.striker`), facing you.
+        if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? on.stood ?? null
         on.animal = instance
         playSave(on, sceneSeconds(on))
       }
       const r = instance.root
       drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
-      shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
+      shapes.place(e, instance, eye, reads(e, looking.has(e.key)), coat)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
@@ -422,8 +427,11 @@ export function holding(e: EntityView, instance: AssetInstance, now: number): En
  * HOLD: a watching hunter keeps its head on you as its body shifts and turns under it (as far as `headDegrees` from the
  * body's line), its clip's own looking round kept at `searchShare` on top, so it looks off and comes back to you.
  */
-export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }): void {
-  if (e.clip !== 'watch') return
+export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, looking = false): void {
+  // Round fifteen, step 4 (lane/pack's second fight: a turned pair follows you in view, walking with you): a pack hunter on
+  // the move whose eyes the view says are on you (its glints) keeps its head on you as it walks or limps.
+  const moving = looking && PACK.has(e.asset) && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun')
+  if (e.clip !== 'watch' && !moving) return
   const { root } = instance
   const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
   if (!head?.parent) return
@@ -582,7 +590,7 @@ export const farFlash = { value: 0 }
  * Round ten, step 2 (NIGHT_BODY): one that `reads` is drawn, nearer, in the kit's own night stock with NIGHT_BODY defined
  * (the same uniforms), which darkens it and lets it cut the fog and the mist on its way out to the far shape.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean): void } {
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean, coat?: Coat | null): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
   const bodies = new WeakMap<Material, Material>()
@@ -612,7 +620,7 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
     return body
   }
   return {
-    place(e, instance, eye, reads = false) {
+    place(e, instance, eye, reads = false, coat = null) {
       if (e.asset === 'animal.compy') return
       const { root } = instance
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
@@ -642,7 +650,10 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       if (!material) shape.set(instance, (material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })))
       material.opacity = opacity
       const lit = Math.min(1, Math.max(0, farFlash.value)) * Math.max(0, 1 - metres / FAR_SHAPES.flashByMetres)
-      material.color.set(FAR_SHAPES.colour).lerp(flashColour.set(FAR_SHAPES.flashColour), lit)
+      material.color.set(FAR_SHAPES.colour)
+      // Round fifteen, step 6: a painted one's shape is a dark of its coat's colour (FAR_SHAPES.coatShare).
+      if (coat) material.color.lerp(flashColour.set(coatInk[coat]), FAR_SHAPES.coatShare)
+      material.color.lerp(flashColour.set(FAR_SHAPES.flashColour), lit)
       for (const mesh of meshes(instance)) {
         own.set(mesh, mesh.material)
         mesh.material = material
@@ -701,11 +712,13 @@ export function hitRead(): {
         const into = hit ? now - hit.at : Infinity
         // Round fourteen (art/answers, "A round lands at frame 0"): a rig with Astra's own flinch recoils over its planted
         // feet for the clip's length and only then turns its head to you; the others stagger in their stunned sag.
+        // Round fifteen: its flinch begins as its short flash ends (HIT_READ.recoilFlashSeconds), so the two read in order.
         const recoils = instance.clips.includes('flinch')
+        const from = recoils ? HIT_READ.recoilFlashSeconds : 0
         const flinch = recoils ? instance.clipLength('flinch') : instance.clipLength('stunned') * HIT_READ.flinchShare
-        const looksFrom = recoils ? flinch : 0
+        const looksFrom = from + (recoils ? flinch : 0)
         if (!hit || into >= looksFrom + HIT_READ.lookSeconds) return
-        if (recoils && into < flinch) instance.setPose('flinch', into)
+        if (recoils && into >= from && into < from + flinch) instance.setPose('flinch', into - from)
         else if (!recoils && flinch > 0 && into < flinch) {
           instance.setPose('stunned', into)
           const push = HIT_READ.knockMetres * Math.sin((Math.PI * into) / flinch)
@@ -739,8 +752,11 @@ export function hitRead(): {
       // The rifle's fire pose stands over the line of the shot for AMMO.fireSeconds (found on the print at 4 frames a
       // second, round five), so the flash runs past it, and shows on the first frame drawn once it is over.
       const into = hit ? now - hit.at : Infinity
-      if (!hit || (hit.drawn && into >= AMMO.fireSeconds + HIT_READ.flashSeconds)) return
-      if (into >= AMMO.fireSeconds) hit.drawn = true
+      // Round fifteen: one with Astra's flinch flashes only as the round lands (HIT_READ.recoilFlashSeconds), then recoils.
+      const recoils = instance.clips.includes('flinch')
+      const lasts = recoils ? HIT_READ.recoilFlashSeconds : AMMO.fireSeconds + HIT_READ.flashSeconds
+      if (!hit || (hit.drawn && into >= lasts)) return
+      if (recoils || into >= AMMO.fireSeconds) hit.drawn = true
       const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
       instance.root.traverse((o) => {
         const mesh = o as Mesh
@@ -833,6 +849,22 @@ export function gait(): { place(e: EntityView, instance: AssetInstance, now: num
     instance.setPose(clip, share * length)
     return { ...e, clip, clipTime: share * length }
   }
+}
+
+/**
+ * Round fifteen, step 3 (HURT_GAIT): a large animal or the big one limping sags on its weak hip the harder the further it is
+ * from you, on her own weak beat, so what survives of the lurch at 12 pixels is a shape that rocks and dips.
+ */
+function lurch(e: EntityView, instance: AssetInstance, you: { readonly x: number; readonly z: number }): void {
+  if (e.clip !== 'limp' || PACK.has(e.asset)) return
+  const length = instance.clipLength('limp')
+  if (length <= 0) return
+  const far = Math.min(1, Math.max(0, (Math.hypot(e.at.x - you.x, e.at.z - you.z) - HURT_GAIT.fromMetres) / (HURT_GAIT.fullMetres - HURT_GAIT.fromMetres)))
+  if (far === 0) return
+  const { buckle } = breakdown((e.clipTime / length) % 1)
+  const root = instance.root
+  root.rotation.z += HURT_GAIT.roll * buckle * far
+  root.position.y -= HURT_GAIT.drop * assetSpec(e.asset).size[1] * e.scale * buckle * far
 }
 
 /** The ground speed Astra cut each limp for (art/answers): the large animals' wander, or a hunter's own pace once damaged. */

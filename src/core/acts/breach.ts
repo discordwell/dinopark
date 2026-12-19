@@ -10,7 +10,8 @@ import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInp
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { bigOneHears, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
+import { bigOneHears, sirenWakes } from '../breach/animals/step.ts'
+import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { landingNow, mend, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
@@ -136,7 +137,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lit = litAt(level, player.at)
 
   // ---- the animals and the headline (unit breach-animals)
-  const animals = stepAnimals(level, {
+  // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
+  const animals = stepPackAnimals(level, {
     tick: b.tick,
     player,
     from: before.at,
@@ -155,7 +157,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),
     ...(spellNow(b) === undefined ? {} : { spell: spellNow(b) }),
-  })
+  }, b.fight, preyOf(b))
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down.
@@ -171,8 +173,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const { longerWindow: _spent, ...unspent } = b
   // R135 (2): the actors as they stood this tick join the trail a round reads.
   const shotTrail = [b.actors, ...(b.shotTrail ?? [])].slice(0, Math.round(AMMO.trailSeconds * TICK_HZ))
+  const unstepped = b
   b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, shotTrail }
   events.push(...animals.events)
+  // lane/pack, 2026-12-19: the second fight's wounds, runs, follows and rises, from this tick's change (none under today's).
+  events.push(...packEventsOf(unstepped, b))
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
   // again at the door, whole (R129 (2)). There are no saves (05 step 4).

@@ -1,0 +1,106 @@
+// Usage: node tools/pack-fight.ts [--fights today,wound] [--who firstTimer,slow,skilled] [--parks compact,sprawling,exposed] [--seeds 1-10] [--check]
+// lane/pack, 2026-12-19: the two fights side by side (docs/design/round-6/pack.md). One JSON row a night, played from the door
+// by a scripted player: hurts, men lost, deaths, rounds fired and the lowest the rifle held, kills and wounds, minutes, whether
+// the night ended, and under the second fight how often the followers rose and came in and what brought them.
+// `--check` (07 section 19, step 3): every rise happened on easy prey (the rifle empty or the player hurt), and every hit a
+// turned pair landed came after its rise's warning (R81: 3 s) and a second in the frame (R139); exits 1 on any that did not.
+import type { BreachProfile } from '../src/core/data/bot.ts'
+import type { Fight } from '../src/contract/breach.ts'
+import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
+import { TICK_HZ } from '../src/core/data/scale.ts'
+import { STRIKE_WARNING, TRUCE } from '../src/core/data/animals.ts'
+import { withFight } from '../src/core/breach/animals/pack.ts'
+import { playNight } from './night-measure.ts'
+import { doorNight } from './night-lead.ts'
+
+const args = process.argv.slice(2)
+const flag = (name: string, or: string): string => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args[i + 1] ?? or) : or
+}
+const fights = flag('--fights', 'today,wound').split(',') as ('today' | Fight)[]
+const whos = flag('--who', 'firstTimer,slow,skilled').split(',') as BreachProfile[]
+const parks = flag('--parks', 'compact,sprawling,exposed').split(',') as ReferenceParkName[]
+const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
+const check = args.includes('--check')
+
+export function packNight(park: ReferenceParkName, seed: number, who: BreachProfile, fight: 'today' | Fight) {
+  const door = doorNight(park, seed)
+  const start = fight === 'today' ? door : withFight(door, fight)
+  let hurts = 0
+  let men = 0
+  let deaths = 0
+  let fired = 0
+  let dry = 0
+  let lowest = Infinity
+  let kills = 0
+  let wounds = 0
+  let runs = 0
+  const rises: Record<string, number> = { empty: 0, hurt: 0 }
+  let cameIn = 0
+  let landedByTurned = 0
+  const bad: string[] = []
+  // Each animal's last rise (tick) and whether the rifle was empty or the player hurt then; each animal's run of ticks in the frame.
+  const rose = new Map<number, number>()
+  const { final, ticks } = playNight(start, who, (t) => {
+    if (t.before.act !== 'breach') return
+    const b = t.before.breach
+    if (b.opening === null) lowest = Math.min(lowest, b.rounds)
+    const sec = (b.tick as number) / TICK_HZ
+    for (const e of t.events) {
+      if (e.kind === 'shot') fired++
+      if (e.kind === 'dryFire') dry++
+      if (e.kind === 'actorDown' && e.by !== 'member') {
+        const a = b.actors[e.actor]
+        if (a !== undefined && a.pack !== null) kills++
+      }
+      if (e.kind === 'hurt') hurts++
+      if (e.kind === 'hit') (e.hit.takenBy === 'player' ? deaths++ : men++)
+      if ((e.kind === 'hurt' || e.kind === 'hit') && e.by !== 'headline') {
+        const by = e.kind === 'hurt' ? e.by : e.hit.by
+        const a = by === undefined || by === 'headline' ? undefined : b.actors[by]
+        if (a?.turned !== undefined) {
+          landedByTurned++
+          const at = rose.get(a.id)
+          const warned = at !== undefined && ((b.tick as number) - at) / TICK_HZ >= TRUCE.warnBeforeAttackSeconds - 1 / TICK_HZ
+          const framed = a.framed !== undefined && a.framed.seconds >= STRIKE_WARNING.framedSeconds - 1e-9
+          if (!warned || !framed) bad.push(`${park} ${seed} ${who} t=${sec.toFixed(1)}: actor ${a.id} landed (rose ${at === undefined ? 'never' : ((at as number) / TICK_HZ).toFixed(1)}, framed ${a.framed?.seconds ?? 0})`)
+        }
+      }
+    }
+    if (t.after.act !== 'breach') return
+    const after = t.after.breach
+    for (const e of t.events) {
+      if (e.kind === 'packWounded') wounds++
+      if (e.kind === 'packRuns') runs++
+      if (e.kind === 'packRises') {
+        rises[e.why] = (rises[e.why] ?? 0) + 1
+        const easy = (after.armed && after.rounds === 0) || after.hurt !== undefined || after.hits.some((h) => (after.tick as number) - (h.tick as number) <= TICK_HZ)
+        if (!easy) bad.push(`${park} ${seed} ${who} t=${sec.toFixed(1)}: pack ${e.pack} rose on prey not easy (rounds ${after.rounds})`)
+        for (const a of after.actors) if (a.pack === e.pack && a.turned?.phase === 'rise') rose.set(a.id, after.tick as number)
+      }
+    }
+    for (const a of after.actors) if (a.turned?.phase === 'in' && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
+  })
+  return {
+    fight, park, seed, who,
+    hurts, men, deaths, fired, dry, lowest: lowest === Infinity ? null : lowest, kills, wounds, runs, rises, cameIn, landedByTurned,
+    minutes: Math.round(ticks / TICK_HZ / 6) / 10,
+    ended: final.act === 'ending' ? final.card.ending : 'none',
+    lostNights: final.act === 'breach' ? (final.breach.lostNights?.length ?? 0) : null,
+    bad,
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  let failed = 0
+  for (const fight of fights) for (const who of whos) for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) {
+    const row = packNight(park, seed, who, fight)
+    failed += row.bad.length
+    console.log(JSON.stringify(row))
+  }
+  if (check) {
+    console.error(failed === 0 ? 'check: every rise on easy prey, every landing by a turned pair after its warning and a second in the frame' : `check: ${failed} failed`)
+    if (failed > 0) process.exit(1)
+  }
+}

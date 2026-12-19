@@ -4,13 +4,13 @@
  * warning you is drawn back from the lens while the rules keep its place.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Box3, Vector3, type Material, type Mesh, type MeshBasicMaterial, type ShaderMaterial } from 'three'
+import { Box3, Vector3, type Color, type Material, type Mesh, type MeshBasicMaterial, type ShaderMaterial } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, GUARD_SCENE, HIT_READ, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE } from '../../core/data/breach.ts'
@@ -262,6 +262,76 @@ describe('the night animals', () => {
     expect(codes(a)).toBe(codes(b))
   })
 
+  // Round fifteen, step 4 (lane/pack's second fight, docs/design/round-6/pack.md: a turned pair "keeps keepMetres from you ...
+  // and walks with you"): one walking or limping with its eyes on you keeps its head on you; one walking past does not.
+  it('keeps the head of a pack hunter walking or limping with its eyes on you on you, and leaves one not looking its own', () => {
+    const skullOff = (clip: EntityView['clip'], looking: boolean) => {
+      const actors = createActors()
+      // 16 m off to your front left, walking across your look (facing +X), 90 degrees off you.
+      const e = animal('actor:8', 'animal.velociraptor', -6, 15, Math.PI / 2, clip)
+      actors.begin(view(looking ? [{ key: 'actor:8', kind: 'look' }] : []), 20)
+      const a = place(actors, e)
+      a.root.updateMatrixWorld(true)
+      const skull = a.root.getObjectByName('skull')!
+      const d = skull.getWorldDirection(new Vector3())
+      const at = skull.getWorldPosition(new Vector3())
+      return Math.abs(Math.atan2(Math.sin(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)), Math.cos(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)))) * (180 / Math.PI)
+    }
+    for (const clip of ['walk', 'limp'] as const) {
+      expect(skullOff(clip, true), clip).toBeLessThan(90 - HOLD.headDegrees + 15)
+      expect(skullOff(clip, false), clip).toBeGreaterThan(60)
+    }
+  })
+
+  // Round fifteen, step 3 (round fourteen's frames: "From behind at 30 m in the dark, the hurt stegosaurus is a black blob ...
+  // Its limp does not read"): far off, the weak hip's sag is drawn larger (HURT_GAIT); near, it is Astra's limp alone.
+  it('rocks a hurt large animal far off harder on its weak beat than one near you', () => {
+    const rocking = (metres: number) => {
+      const actors = createActors()
+      const a = getAsset('animal.stegosaurus', assetSpec('animal.stegosaurus').size, 0, 'breach')
+      made.push(a)
+      let most = 0
+      let deepest = 0
+      // Walking straight away from you at the large animals' wander, over two strides' worth of frames.
+      for (let i = 0; i < 120; i++) {
+        const seconds = 10 + i / 30
+        const e = { ...animal('actor:4', 'animal.stegosaurus', 0, metres + 1.5 * (i / 30), 0, 'limp'), clipTime: seconds }
+        actors.begin({ ...view([]), entities: [e] }, seconds)
+        a.root.position.set(e.at.x, 0, e.at.z)
+        a.root.rotation.set(0, 0, 0, 'YXZ')
+        a.setPose('limp', e.clipTime)
+        actors.placed(e, a)
+        most = Math.max(most, a.root.rotation.z)
+        deepest = Math.min(deepest, a.root.position.y)
+      }
+      return { most, deepest }
+    }
+    const near = rocking(6)
+    const far = rocking(30)
+    expect(far.most - near.most).toBeGreaterThan(0.8 * HURT_GAIT.roll)
+    expect(far.deepest - near.deepest).toBeLessThan(-0.8 * HURT_GAIT.drop * assetSpec('animal.stegosaurus').size[1])
+  })
+
+  // Round fifteen, step 6 (round fourteen's frames: "past 24 m any coat is gone (far shapes)"): far off, a painted animal is a
+  // dark of its coat's colour, the unpainted ones the flat dark shape.
+  it('draws a painted animal past the far shapes\' start in a dark of its coat, an unpainted one in the flat dark', () => {
+    const actors = createActors()
+    const painted = animal('actor:5', 'animal.stegosaurus', -3, 40, Math.PI, 'idle')
+    const plain = animal('actor:6', 'animal.stegosaurus', 3, 40, Math.PI, 'idle')
+    actors.begin({ ...view([]), entities: [painted, plain], coats: { 'actor:5': 'rust' } }, 3)
+    const colourOf = (a: AssetInstance) => {
+      let c: Color | undefined
+      a.root.traverse((o) => (o as Mesh).isMesh && (c ??= ((o as Mesh).material as MeshBasicMaterial).color))
+      return c!
+    }
+    const a = colourOf(place(actors, painted))
+    const b = colourOf(place(actors, plain))
+    expect(b.getHex()).toBe(FAR_SHAPES.colour)
+    // Redder than the flat dark, and still dark.
+    expect(a.r - a.g).toBeGreaterThan(b.r - b.g + 0.05)
+    expect(Math.max(a.r, a.g, a.b)).toBeLessThan(0.35)
+  })
+
   // Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "They'll retreat quickly.").
   it('steps a hurt animal in Astra\'s limp by the ground it covers, a hunter at its hurt pace in its limping run', () => {
     const go = (asset: AssetName, metresPerSecond: number) => {
@@ -372,19 +442,26 @@ describe('the night animals', () => {
       expect(flashed(hit), key).toBe(true)
       const struckAt = headAt(hit)
       const length = hit.clipLength('flinch')
+      // Round fifteen (round fourteen's frames: the flash covered the whole flinch): the flash is over before it recoils.
+      const recoil = 0.1 + HIT_READ.recoilFlashSeconds
+      frame(recoil - 0.01)
+      const flashing = place(actors, big)
+      expect(flashed(flashing), key).toBe(true)
+      expect(headAt(flashing).distanceTo(struckAt), key).toBeLessThan(1e-6)
       // At its peak the head is thrown back along its own line and up, its feet where they were: it did not fall.
-      frame(0.1 + 0.11)
+      frame(recoil + 0.11)
       const peak = place(actors, big)
+      expect(flashed(peak), key).toBe(false)
       const back = headAt(peak).sub(struckAt)
       expect(-(back.x * Math.sin(big.facing) + back.z * Math.cos(big.facing)), key).toBeGreaterThan(0.05)
       expect(back.y, key).toBeGreaterThan(-0.05)
       expect([peak.root.position.x, peak.root.position.z], key).toEqual([big.at.x, big.at.z])
       // Its head stays its own through the flinch, and comes round to you after it.
       expect(Math.abs(head(peak) - off), key).toBeLessThan(15)
-      frame(0.1 + length + 0.3)
+      frame(recoil + length + 0.3)
       expect(head(place(actors, big)), key).toBeLessThan(off - 20)
       // And back to its own heading once the look is over.
-      frame(0.1 + length + HIT_READ.lookSeconds + 0.1)
+      frame(recoil + length + HIT_READ.lookSeconds + 0.1)
       expect(head(place(actors, big)), key).toBeCloseTo(off, 3)
     }
   })
@@ -672,8 +749,30 @@ describe('the night animals', () => {
     }
     // Six ways down: three scenes, each also from the right.
     expect(ends.size).toBe(6)
-    // Round twelve: from your right (as they mostly come) he falls left of the middle, clear of your rifle on the right.
-    for (const clip of ['saveSide', 'saveAhead']) expect(Math.atan2(ends.get(`${clip} mirrored`)!.x, -ends.get(`${clip} mirrored`)!.z), clip).toBeLessThan((-2 * Math.PI) / 180)
+    // Round fifteen: from your left (as they mostly come) he falls left of the middle, clear of your rifle on the right; from
+    // your right, right of it (he keeps to his side of your look, GUARD_SCENE.frame).
+    for (const clip of ['saveSide', 'saveAhead']) {
+      expect(Math.atan2(ends.get(clip)!.x, -ends.get(clip)!.z), clip).toBeLessThan((-2 * Math.PI) / 180)
+      expect(Math.atan2(ends.get(`${clip} mirrored`)!.x, -ends.get(`${clip} mirrored`)!.z), clip).toBeGreaterThan((2 * Math.PI) / 180)
+    }
+  })
+
+  // Round fifteen (gameplay's guardSaves.striker; the brief: "the scene opens on the striker where guardSaves[].striker says it
+  // stands"): one not drawn the frame before begins where the rules say it stood, facing you, not on Astra's mark.
+  it('begins the scene on its striker where the rules say it stood when it was not drawn the frame before', () => {
+    const actors = createActors()
+    const scene = { kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveSide', mirror: false, fits: true } as const
+    const stood = { x: 0.9, y: 0, z: -1.6 }
+    const man = { ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: 0.05 }
+    // The rules have it dead elsewhere already (diesWith), and it was never drawn before this frame.
+    const raptor = animal('actor:7', 'animal.velociraptor', -2, -6, 0, 'death')
+    actors.begin({ ...view([]), entities: [man, raptor], guardSave: { member: 'member:1', by: 'actor:7', scene, striker: stood }, intercept: { member: 'member:1', by: 'actor:7', seconds: 0.05 } }, 0.05)
+    place(actors, man)
+    const a = place(actors, raptor)
+    expect(Math.hypot(a.root.position.x - stood.x, a.root.position.z - stood.z)).toBeLessThan(1e-6)
+    // Facing you (Three's yaw turns +Z onto the eye at the origin).
+    const toYou = Math.atan2(0 - stood.x, 0 - stood.z)
+    expect(Math.abs(Math.atan2(Math.sin(a.root.rotation.y - toYou), Math.cos(a.root.rotation.y - toYou)))).toBeLessThan(1e-6)
   })
 
   // Round twelve (stranger P, breach-p: "four guards died for me, and only once did I see the guard arrive before he died").

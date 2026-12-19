@@ -132,10 +132,13 @@ export interface Letters {
 /** The hunter's quest (rule 12, section 8): `comes` is the month he came, `step` how many of his four he has had. */
 export interface Quest { readonly comes: number | null; readonly step: 0 | 1 | 2 | 3 | 4 }
 
-/** The Ice Age (rule 14): not yet asked, or asked with its hidden N, its zone once marked and the parts staked. */
+/**
+ * The Ice Age (rule 14): not yet asked, or asked with its hidden N, its zone once marked (a high zone), the parts so far
+ * (the marking the first) and the stakes made this month (at most ISLAND_ICE.partsAMonth).
+ */
 export type IceAge =
   | { readonly asked: null }
-  | { readonly asked: number; readonly n: number; readonly zone: ZoneIndex | null; readonly parts: number }
+  | { readonly asked: number; readonly n: number; readonly zone: ZoneIndex | null; readonly parts: number; readonly stakedThisMonth: number }
 
 /** How the day ended: the click on the Ice Age's Nth part, or the last letter's bell. */
 export interface IslandCut { readonly month: number; readonly by: 'part' | 'bell' }
@@ -187,11 +190,26 @@ export interface Island {
    * What the month's end measured, the newest last: guests in beds, guests who wanted to come, the month's net, and
    * what happened in each zone of ours (MonthReport's zones).
    */
-  readonly history: readonly { readonly filled: number; readonly wanted: number; readonly netM: number; readonly zones: readonly ZoneMonth[] }[]
+  readonly history: readonly { readonly filled: number; readonly wanted: number; readonly netM: number; readonly kitchenM: number; readonly zones: readonly ZoneMonth[] }[]
   readonly ledger: Ledger
   /** The month the first red head showed, and the month a pack first crashed, or null. */
   readonly firstRed: number | null
   readonly firstCrash: number | null
+  /** The morning after the night (morning.ts), once it has come; null before the night. */
+  readonly morning: IslandMorning | null
+}
+
+/**
+ * The morning after the night on the island (07 section 9, rule 19): how the night ended (the plane mended, or the run
+ * for the town), the month the strip opens again (the town shuts it two months; the plane leaves it open), and what
+ * the night cost: the men lost, by name, and the heads lost from each pen, herd and pack.
+ */
+export interface IslandMorning {
+  readonly ending: 'plane' | 'town'
+  /** The month the strip lands guests again: the morning's own after the plane, two months on after the town. */
+  readonly stripOpens: number
+  readonly fallen: readonly string[]
+  readonly lost: readonly { readonly zone: ZoneIndex; readonly from: 'pen' | 'herd' | 'pack'; readonly species: SpeciesId; readonly heads: number }[]
 }
 
 /**
@@ -246,6 +264,10 @@ export type IslandRefusal =
   | { readonly code: 'locked' }
   /** Nothing to do it with: an opened crate, no heads, a pack too small to move from. */
   | { readonly code: 'none' }
+  /** The Ice Age's letter has not come (rule 14), or its zone is not marked yet (a stake). */
+  | { readonly code: 'not-asked' }
+  /** The Ice Age's zone is marked out on high land only (rule 14). */
+  | { readonly code: 'not-high' }
   | { readonly code: 'not-allowed' }
 
 /** What happened in one zone at the month's end (07 section 6), for the sign's arrows and the tables. */
@@ -264,6 +286,8 @@ export interface ZoneMonth {
   readonly served: number
   readonly sold: number
   readonly shot: number
+  /** What its kills paid, $M: the hunters' shots and the hunter's own (in `takingsM` too). */
+  readonly killsM: number
   readonly crashed: boolean
   readonly rating: number
   readonly guests: number
@@ -285,8 +309,13 @@ export interface MonthReport {
   readonly wanted: number
   readonly netM: number
   readonly letter: LetterOutcome | { readonly id: LetterId; readonly how: 'bridged' } | null
+  /** What the letter met this month paid in (R161: a letter met pays), $M; 0 in a month no letter was met. */
+  readonly grantM: number
   readonly hunterCame: boolean
   readonly questPaidM: number
+  /** What the restaurants served (heads) and took ($M) this month. */
+  readonly served: number
+  readonly kitchenM: number
   readonly iceAsked: boolean
   /** The first red head showed at this month's end. */
   readonly firstRed: boolean
