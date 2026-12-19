@@ -42,10 +42,12 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   if (island.cut) throw new Error('endMonth: the island is cut')
   const d = draftOf(island)
   const month = d.month
-  const per = new Map<number, { born: number; hungry: number; eaten: number; young: number; starved: number; moved: number; served: number; sold: number; shot: number; crashed: boolean }>()
-  const rec = (z: Draft<OurZone>) => {
+  type Per = { born: number; hungry: number; eaten: number; young: number; starved: number; moved: number; served: number; sold: number; shot: number; crashed: boolean; takingsM: number; shooters: number }
+  const none = (): Per => ({ born: 0, hungry: 0, eaten: 0, young: 0, starved: 0, moved: 0, served: 0, sold: 0, shot: 0, crashed: false, takingsM: 0, shooters: 0 })
+  const per = new Map<number, Per>()
+  const rec = (z: Draft<OurZone>): Per => {
     const k = zoneIndexOf(z)
-    if (!per.has(k)) per.set(k, { born: 0, hungry: 0, eaten: 0, young: 0, starved: 0, moved: 0, served: 0, sold: 0, shot: 0, crashed: false })
+    if (!per.has(k)) per.set(k, none())
     return per.get(k)!
   }
   // 1. The herd's step in every open zone (rule 5: a locked zone does not step).
@@ -99,6 +101,8 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
         z.peak = left
         shooters += take
         rec(z).shot += take
+        rec(z).shooters += take
+        rec(z).takingsM += take * killOfKind(kind)
         questKill(kind)
       }
     }
@@ -117,8 +121,8 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     const served = Math.min(over, covers)
     covers -= served
     over -= served
-    if (served) { const m = served * (isLargeKind(kind) ? KEEP.restaurantLargeM : KEEP.restaurantSmallM); kitchenM += m; d.ledger.kitchen += m; rec(z).served += served }
-    if (over) { const m = over * eggOfKind(kind) * KEEP.sellShare; salesM += m; d.ledger.sales += m; rec(z).sold += over }
+    if (served) { const m = served * (isLargeKind(kind) ? KEEP.restaurantLargeM : KEEP.restaurantSmallM); kitchenM += m; d.ledger.kitchen += m; rec(z).served += served; rec(z).takingsM += m }
+    if (over) { const m = over * eggOfKind(kind) * KEEP.sellShare; salesM += m; d.ledger.sales += m; rec(z).sold += over; rec(z).takingsM += m }
   }
   // 3. The hunter's own shot: the single animal he asked for, in a hunt zone (section 8).
   if (d.quest.comes !== null) {
@@ -128,6 +132,8 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
       z.use.singles.splice(z.use.singles.indexOf(want.kind), 1)
       huntM += killOfKind(want.kind)
       shooters++
+      rec(z).shooters++
+      rec(z).takingsM += killOfKind(want.kind)
       d.cashM += want.payM
       d.ledger.quest += want.payM
       questM += want.payM
@@ -143,17 +149,18 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   let wanted = 0
   let gate = 0
   let billM = 0
-  const rows: { z: OurZone; see: number; pens: number; rating: number; bill: number; guests: number }[] = []
+  const rows: { z: OurZone; see: number; pens: number; gate: number; rating: number; bill: number; guests: number; takingsM: number }[] = []
   for (const z of ours) {
     const rating = ratingOf(d as unknown as Island, z)
     const draw = drawOf(d as unknown as Island, z, rating)
     const bill = billOf(z, rating)
     billM += bill
-    const row = { z, see: 0, pens: 0, rating, bill, guests: 0 }
+    const row = { z, see: 0, pens: 0, gate: 0, rating, bill, guests: 0, takingsM: 0 }
     rows.push(row)
     if (!resortNear(d as unknown as Island, z)) continue
     row.see = draw.see
     row.pens = draw.pens
+    row.gate = draw.gate
     wanted += draw.see
     gate += draw.gate
   }
@@ -162,6 +169,9 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   let filled = hunterBeds
   let moneyM = hunterBeds * FEES.roomM
   for (const row of rows) {
+    // The zone's kills and its cut's money, its hunters' rooms (the beds they took, by the zone they shot in) and its day visitors.
+    const p = per.get(zoneIndexOf(row.z)) ?? none()
+    row.takingsM += p.takingsM + (shooters ? (hunterBeds * FEES.roomM * p.shooters) / shooters : 0) + row.gate * FEES.gateM
     if (!row.see) continue
     const z = row.z
     const n = row.see * share
@@ -175,6 +185,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     const by = z.use.setting === 'locked' || z.use.setting === 'hunt' || loose < n / 2 ? 'locked' : z.use.setting
     d.ledger[by] += m
     moneyM += m
+    row.takingsM += m
   }
   moneyM += gate * FEES.gateM
   d.ledger.locked += gate * FEES.gateM
@@ -206,7 +217,17 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   if (d.clicks.length) d.lastClicked = d.clicks[d.clicks.length - 1]!
   d.clicks = []
   const filledN = Math.round(filled)
-  d.history.push({ filled: filledN, wanted: wanted + shooters, netM })
+  // What the sign shows when the next month opens (herd.ts signMonth for month + 1).
+  const signAt = d.readings.signFields === 'sim' ? month : month + 1
+  const zones: ZoneMonth[] = rows.map((row) => {
+    const { takingsM: _t, shooters: _s, ...r } = per.get(zoneIndexOf(row.z)) ?? none()
+    const z = row.z
+    return {
+      zone: zoneIndexOf(z), setting: z.use.setting, holds: !!(z.herd || z.pack || z.pens.length), ...r, rating: row.rating, guests: row.guests, billM: row.bill,
+      takingsM: row.takingsM, prey: z.herd?.n ?? 0, hunters: z.pack?.n ?? 0, red: redOf(z, signAt),
+    }
+  })
+  d.history.push({ filled: filledN, wanted: wanted + shooters, netM, zones })
   // 6. The letter (rule 9): met when the count reaches the ask; short at its date, the bridge once; then missed.
   let letter: MonthReport['letter'] = null
   const openLetter = (i: number): void => {
@@ -251,10 +272,6 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
       iceAsked = true
     }
   }
-  const zones: ZoneMonth[] = rows.map((row) => {
-    const r = per.get(zoneIndexOf(row.z)) ?? { born: 0, hungry: 0, eaten: 0, young: 0, starved: 0, moved: 0, served: 0, sold: 0, shot: 0, crashed: false }
-    return { zone: zoneIndexOf(row.z), setting: row.z.use.setting, holds: !!(row.z.herd || row.z.pack || row.z.pens.length), ...r, rating: row.rating, guests: row.guests, billM: row.bill }
-  })
   // 9. The last letter's bell, if the Ice Age's part has not come first.
   const bell = bellRung(d as unknown as Island)
   if (bell) d.cut = { month, by: 'bell' }

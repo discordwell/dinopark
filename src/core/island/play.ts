@@ -34,6 +34,12 @@ export function movesAt(player: IslandPlayer, lease: number): number {
 export const lobbiesOf = (player: IslandPlayer, seed: number): boolean => PLAYER_RULES.lobbiesOnOddSeeds.includes(player) && seed % 2 === 1
 const leaseOf = (lobbied: boolean): number => MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter - (lobbied ? MOVE_CLOCK.lobbyCutsMonths : 0)
 
+/** The zoo a player lands with on a seed (any player but the optimiser, who tries every month: see playIsland). */
+export function zooOf(player: Exclude<IslandPlayer, 'optimiser'>, seed: number, source: ZooSource): ZooAtTheMove {
+  const lobbied = lobbiesOf(player, seed)
+  return source(movesAt(player, leaseOf(lobbied)), lobbied)
+}
+
 function playFrom(player: IslandPlayer, seed: number, zoo: ZooAtTheMove, readings: IslandReadings): IslandGame {
   const landed = islandStart(seed, zoo, readings)
   let island = landed
@@ -70,9 +76,9 @@ export const earningOf = (g: IslandGame): number => g.months[g.months.length - 1
  * clock's end and moves on the one that leaves it most money: what it holds at the cut and six months of what it then earns.
  */
 export function playIsland(player: IslandPlayer, seed: number, source: ZooSource, readings: IslandReadings = ISLAND_READINGS): IslandGame {
+  if (player !== 'optimiser') return playFrom(player, seed, zooOf(player, seed, source), readings)
   const lobbied = lobbiesOf(player, seed)
   const lease = leaseOf(lobbied)
-  if (player !== 'optimiser') return playFrom(player, seed, source(movesAt(player, lease), lobbied), readings)
   let top: IslandGame | null = null
   let topScore = -Infinity
   for (let m = lease; m <= MOVE_CLOCK.months; m++) {

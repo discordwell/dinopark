@@ -5,8 +5,14 @@ import type { Island, OurZone, Zone, ZoneIndex } from './state.ts'
 
 /** A writable copy of a state, for a rule to work on before it hands the new state back. */
 export type Draft<T> = [T] extends [readonly (infer U)[]] ? Draft<U>[] : T extends object ? { -readonly [K in keyof T]: Draft<T[K]> } : T
-/** A deep copy with no two places sharing an object (structuredClone keeps a shared crate shared, so one penned would empty both). */
-export const draftOf = (island: Island): Draft<Island> => JSON.parse(JSON.stringify(island)) as Draft<Island>
+/**
+ * A deep copy with no two places sharing an object (structuredClone keeps a shared crate shared, so one penned would
+ * empty both). The history is only ever added to, so its months are shared, not copied.
+ */
+export const draftOf = (island: Island): Draft<Island> => {
+  const { history, ...rest } = island
+  return { ...(JSON.parse(JSON.stringify(rest)) as Omit<Draft<Island>, 'history'>), history: [...history] as Draft<Island>['history'] }
+}
 export const frozen = (d: Draft<Island>): Island => d as unknown as Island
 
 export const isOurs = <Z extends Pick<Zone, 'land'>>(z: Z): z is Extract<Z, { land: 'ours' }> => z.land === 'ours'

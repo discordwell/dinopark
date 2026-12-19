@@ -43,6 +43,8 @@ export interface Pen {
   /** Units of attention on this animal (rule 15), the zoo's count carried in its crate included. */
   readonly attention: number
   readonly fromZoo: boolean
+  /** The zoo's coat, carried from its crate; absent: as it came. */
+  readonly coat?: string
 }
 
 /** A field of plants, planted in `planted` (months from the landing); it feeds once FIELD.months have passed. */
@@ -107,6 +109,8 @@ export interface Crate {
   readonly attention: number
   /** Its pen's stars at the zoo, 0 to 3. */
   readonly stars: number
+  /** The coat the player painted it at the zoo (FbPen.coat, R150); absent: as it came. */
+  readonly coat?: string
 }
 
 /** What a letter came to: met by its date, met in the bridge's two months, or missed. */
@@ -179,8 +183,11 @@ export interface Island {
   /** Attention by view (rule 15): the zone of each click this month, in order, and the zone last clicked before it. */
   readonly clicks: readonly ZoneIndex[]
   readonly lastClicked: ZoneIndex | null
-  /** What the month's end measured, the newest last: guests in beds, guests who wanted to come, the month's net. */
-  readonly history: readonly { readonly filled: number; readonly wanted: number; readonly netM: number }[]
+  /**
+   * What the month's end measured, the newest last: guests in beds, guests who wanted to come, the month's net, and
+   * what happened in each zone of ours (MonthReport's zones).
+   */
+  readonly history: readonly { readonly filled: number; readonly wanted: number; readonly netM: number; readonly zones: readonly ZoneMonth[] }[]
   readonly ledger: Ledger
   /** The month the first red head showed, and the month a pack first crashed, or null. */
   readonly firstRed: number | null
@@ -218,8 +225,27 @@ export type IslandAct =
 /** Why an act was refused: the screen's words for these are 07 section 15's (NOT NEXT TO OURS, NOT OURS YET, NEED $N). */
 export type IslandRefusal =
   | { readonly code: 'not-next-to-ours' }
+  /** Taking a zone already ours, or the town (rule 2's $604M is for after the morning, 07 section 4). */
+  | { readonly code: 'ours' }
+  | { readonly code: 'town' }
   | { readonly code: 'not-ours' }
   | { readonly code: 'cash'; readonly priceM: number; readonly cashM: number }
+  /** The zone is already in this setting (the switch's lit button). */
+  | { readonly code: 'same' }
+  /** It stands already, or the zone has the most it can hold (two stations, two fields). */
+  | { readonly code: 'most' }
+  /** The zone's herd (or pack) is another kind: one herd and one pack a zone (rule 4). */
+  | { readonly code: 'other-kind' }
+  /** A stable stands only in a roam zone (07 section 5). */
+  | { readonly code: 'needs-roam' }
+  /** "Can be hunted" is ticked only in a hunt zone (rule 13). */
+  | { readonly code: 'needs-hunt' }
+  /** A guest escape stands only on the coast (R158, sim.mjs's reading). */
+  | { readonly code: 'not-coast' }
+  /** A locked zone has no keep: its animals neither breed nor eat (rule 5). */
+  | { readonly code: 'locked' }
+  /** Nothing to do it with: an opened crate, no heads, a pack too small to move from. */
+  | { readonly code: 'none' }
   | { readonly code: 'not-allowed' }
 
 /** What happened in one zone at the month's end (07 section 6), for the sign's arrows and the tables. */
@@ -242,6 +268,12 @@ export interface ZoneMonth {
   readonly rating: number
   readonly guests: number
   readonly billM: number
+  /** What the zone took at the month's end, $M: its guests' rooms and fees, its day visitors, its kills, what its cut served and sold. */
+  readonly takingsM: number
+  /** Its herd and pack after the month (the keep applied), and the red heads its sign shows for the month that opens. */
+  readonly prey: number
+  readonly hunters: number
+  readonly red: number
 }
 
 /** The month's end, as the top bar and the tables read it. */
