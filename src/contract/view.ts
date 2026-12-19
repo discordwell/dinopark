@@ -85,8 +85,8 @@ export type SoundName =
   // boots, the animal turning on him); a large animal stunned (its fall and its rise; its breathing is the scene's).
   | 'player.hurt' | 'player.mend.station' | 'player.mend.quiet' | 'member.rifle' | 'member.boot' | 'animal.turn' | 'animal.fall' | 'animal.rise'
   // Sound seven (stranger M, breach-m finding 7: "Running into the lake or a barrier runs in place with no bump or sound"):
-  // a step that goes nowhere.
-  | 'step.bump'
+  // a step that goes nowhere. Sound eight (gameplay's `blocked`, against water or solid): at the water's edge, a wade.
+  | 'step.bump' | 'step.bump.water'
 
 export interface SoundCue {
   readonly sound: SoundName

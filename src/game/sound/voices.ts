@@ -1143,6 +1143,27 @@ const bump: Voice = (s) => {
   v.kit.hz.forEach((hz, i) => tick(later(s, v.kit.at + i * 0.035), hz, 0.015, v.kit.gain, 4))
 }
 
+/** Sound eight: a step that goes nowhere at the water's edge: the boot slapping the shallows, drops falling back, your kit jolted. */
+const wade: Voice = (s) => {
+  const v = BUMP.water
+  const n = noise(s, s.t, v.slap.seconds)
+  const band = filter(s.ctx, 'bandpass', v.slap.hz, v.slap.q)
+  band.frequency.exponentialRampToValueAtTime(v.slap.toHz, s.t + v.slap.seconds)
+  const ne = envelope(s.ctx)
+  strike(ne.gain, s.t, v.slap.gain, 0.004, v.slap.seconds)
+  n.connect(band).connect(ne).connect(s.out)
+  for (let i = 0; i < v.drops.count; i++) {
+    const t = s.t + v.drops.at + s.rng() * v.drops.spread
+    const hz = v.drops.hz[0] + s.rng() * (v.drops.hz[1] - v.drops.hz[0])
+    const o = osc(s, 'sine', hz, t, v.drops.seconds)
+    o.frequency.exponentialRampToValueAtTime(hz * v.drops.rise, t + v.drops.seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, v.drops.gain * (0.5 + s.rng() * 0.5), 0.002, v.drops.seconds)
+    o.connect(e).connect(s.out)
+  }
+  BUMP.kit.hz.forEach((hz, i) => tick(later(s, BUMP.kit.at + i * 0.035), hz, 0.015, BUMP.kit.gain, 4))
+}
+
 /** Sound seven, 05 rule 3: the animal turning from you onto him: its feet wheeling under it, its angry call bent up as it goes. */
 const animalTurn: Voice = (s, kind) => {
   const k = kind ?? 'velociraptor'
@@ -1471,6 +1492,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'member.boot': (s) => memberBoot(into(s, SAVE_SOUND.boot.level), null),
   'animal.turn': animalTurn,
   'step.bump': (s) => bump(into(s, BUMP.level), null),
+  'step.bump.water': (s) => wade(into(s, BUMP.water.level), null),
   'animal.fall': (s, kind) => animalFall(into(s, STUN_SOUND.fall.level), kind),
   'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.

@@ -3,7 +3,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { WARNING } from '../data/look.ts'
-import { DAY_VOICES, HURT, SAVE_SOUND, VOICES } from '../data/sound.ts'
+import { BUMP, DAY_VOICES, HURT, SAVE_SOUND, VOICES } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -226,9 +226,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     case 'footstep':
       return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]
-    // Gameplay, round fifteen (2026-12-19), for exhaustiveness: sound maps `blocked` to step.bump (its ask of 03:40Z).
+    // Sound eight (gameplay's `blocked`, its answer to sound's ask of 03:40Z; stranger M ran in place at the lake's edge
+    // "with no bump or sound"): a step that went nowhere, at your feet, against the water a wade and against anything
+    // solid a bump, as hard as you went at it.
     case 'blocked':
-      return []
+      return [cue(event.against === 'water' ? 'step.bump.water' : 'step.bump', null, BUMP.stance[event.stance])]
     case 'ended':
       return [cue('sting.ending')]
     case 'containFailed':

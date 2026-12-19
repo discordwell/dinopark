@@ -491,6 +491,18 @@ export const BUMP = {
   scuff: { hz: 1500, q: 1.1, seconds: 0.12, gain: 1 },
   knock: { at: 0.03, hz: 130, toHz: 70, seconds: 0.14, gain: 1 },
   kit: { at: 0.05, hz: [2700, 3400], gain: 0.5 },
+  /**
+   * Sound eight (gameplay's `blocked`, 217fa19c): against the water, no knock and no scuff: the boot slapping into the
+   * shallows (`slap`, a wet band falling from `hz` to `toHz`) and the drops it threw falling back (`drops`: short
+   * bubbles, each rising from `hz` by `rise`, scattered over `spread` seconds). Your kit jolts as against a wall.
+   */
+  water: {
+    level: 0.2,
+    slap: { hz: 1100, toHz: 500, q: 1.4, seconds: 0.16, gain: 1 },
+    drops: { count: 6, at: 0.08, spread: 0.35, hz: [700, 1600], rise: 1.8, seconds: 0.04, q: 9, gain: 0.5 },
+  },
+  /** By how you went at it (the event's stance): a crouch barely, a sprint harder. */
+  stance: { crouch: 0.45, walk: 1, sprint: 1.7 },
 } as const
 
 /**

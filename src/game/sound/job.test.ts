@@ -11,6 +11,9 @@ import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { advanceBreach } from '../../core/acts/breach.ts'
 import { packsInEarshot } from '../../core/breach/power.ts'
 import { detailAtDoor } from '../../core/breach/start.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { Collider } from '../../core/geom/shapes.ts'
+import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { JOB } from '../../core/data/breach.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { VOICES } from '../../core/data/sound.ts'
@@ -138,4 +141,39 @@ describe('the roll call by count (sound eight)', () => {
       expect(level.rollCall.length, `${name}: ${level.rollCall.join(' | ')}`).toBeGreaterThan(0)
     })
   }
+})
+
+// Sound eight (gameplay's `blocked`, 217fa19c; stranger M ran in place at the lake's edge "with no bump or sound"): a step
+// that goes nowhere is heard through the rules and the view, a wade against the water and a bump against anything solid,
+// about once a stride and never while the step goes.
+describe('a step that goes nowhere, by ear (sound eight)', () => {
+  const base = corridorLevel()
+  const start = corridorBreachState(base)
+  const wall = (id: string): Collider => ({ id, shape: { kind: 'box', min: { x: start.player.at.x + 1, z: start.player.at.z - 5 }, max: { x: start.player.at.x + 2, z: start.player.at.z + 5 } }, blocksMove: true, blocksSight: true })
+  const heard = (collider: Collider | null, seconds: number): SoundCue[] => {
+    const act = cutAt(buildReferencePark(REFERENCE_PARK_NAMES[0]!)).act
+    if (act.act !== 'breach') throw new Error('no night')
+    const level: BreachLevel = { ...base, geometry: { ...base.geometry, colliders: collider ? [collider] : [] } }
+    let state: BreachAct = { ...act, level, breach: { ...corridorBreachState(level), player: { ...start.player, yaw: -Math.PI / 2 } } }
+    const cues: SoundCue[] = []
+    for (let t = 0; t < seconds * TICK_HZ; t++) {
+      const next = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 })
+      if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+      state = next.state
+      cues.push(...breachView(state, next.events).sounds.filter((c) => c.sound.startsWith('step.bump')))
+    }
+    return cues
+  }
+  it('against a wall, a bump; against the water, a wade; in the open, neither', () => {
+    const solid = heard(wall('wall'), 3)
+    expect(solid.length).toBeGreaterThan(2)
+    expect(new Set(solid.map((c) => c.sound))).toEqual(new Set(['step.bump']))
+    expect(new Set(heard(wall('water:10:5'), 3).map((c) => c.sound))).toEqual(new Set(['step.bump.water']))
+    expect(heard(null, 3)).toEqual([])
+  })
+  it('as hard as you went at it: a crouch softer than a walk, a sprint harder', () => {
+    const at = (stance: 'crouch' | 'walk' | 'sprint') => soundsFor([{ kind: 'blocked', stance, against: 'solid' }] as GameEvent[])[0]!.volume
+    expect(at('crouch')).toBeLessThan(at('walk'))
+    expect(at('sprint')).toBeGreaterThan(at('walk'))
+  })
 })
