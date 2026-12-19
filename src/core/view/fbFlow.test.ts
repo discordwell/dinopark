@@ -147,7 +147,7 @@ describe('the builder flow', () => {
       expect(next.beat.late).toBe(true)
       // The MET card's stamp reads the day's own near miss (round sixteen: it read the demand and the table).
       expect(next.beat.nearMiss).toMatchObject({ demand: next.beat.demand, feeM: NEAR_MISS.feeM })
-      expect(MET_LATE(next.beat.nearMiss!)).toBe(`needed ${nearMissNeeds(next.beat.demand)}, paid $${NEAR_MISS.feeM}M`)
+      expect(MET_LATE(next.beat.nearMiss!)).toBe(`needed ${nearMissNeeds(next.beat.demand)}, you paid $${NEAR_MISS.feeM}M`)
     } else expect(next.beat.stamp).toBe('bridge')
   })
 

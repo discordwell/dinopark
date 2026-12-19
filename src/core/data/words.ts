@@ -718,7 +718,7 @@ export const WORDS_JUDGED: readonly string[] = `
   shut unguarded
   another sharing sight placed third own spot be
   lost as began
-  where stands carried start
+  where stands carried start nothing offer fits cash before ends sent
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

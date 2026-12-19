@@ -261,7 +261,9 @@ try {
     await page.waitForTimeout(600)
     await step(page, 2)
     const g = await game(page)
-    const paused = await page.evaluate(() => document.body.innerText.includes('Paused. Click the view to go on.'))
+    // The night's one box says to click the view (look round twenty-five, app/hooks.ts signSays: "to look around" until the
+    // view has first held the mouse, "Paused ... to go on" after; hooks.ts does not load under node).
+    const paused = await page.evaluate(() => /Click the view to (look around|go on)\./.test(document.body.innerText))
     check(g.act === 'breach' && g.park.pens.length === pens && g.breach.opening?.beat === 'dome', `B cuts to the attack on the park as changed (${pens} animals)`)
     check(g.act === 'breach' && g.breach.opening?.sinceCut === 0 && paused, `B opens the attack paused until a click, saying so, as the links do (${g.act === 'breach' ? g.breach.opening?.sinceCut : g.act} s since the cut)`)
     await page.evaluate(() => {

@@ -1,16 +1,17 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { BRIDGE, DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN, FITS_CASH } from './fbWords.ts'
-import { playFollower } from '../testing/fbPlay.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN, FITS_CASH, SAVE_LAST } from './fbWords.ts'
+import { followerMove, playFollower } from '../testing/fbPlay.ts'
+import { flowRunDay, flowStart } from './fbFlow.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand, grantOf } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -142,6 +143,46 @@ describe('a tool the cash no longer pays for', () => {
     expect(heldPaid(poor, held)).toBe(false)
     expect(FITS_CASH('Keeper yard', heldPriceM(park, held), poor.cashM)).not.toMatch(/room|land/)
     for (const kind of ['control', 'shelter'] as const) expect(keptInHand(rich, { kind: 'part', part: { type: 'building', kind } }, { type: 'building', kind, corner: 0, turn: 'south' })).toBe(false)
+  })
+})
+
+// Stranger Y (whole-y, 025, 062): "$5.2M plus the day's $1.5M became $36.5M" with no line saying why; and (047) on a
+// round's last day, $0.2M short of the cheapest animal, "Save up: run a day and the gate pays."
+describe('money said where it moves', () => {
+  it("names the party's money at its round's first build, what a bridge left of it, and none once a day has run", () => {
+    const seen = new Set<number>()
+    for (const seed of [1, 4, 10]) {
+      let f = flowStart(seed)
+      for (let i = 0; i < 100_000; i++) {
+        const n = followerMove(f)
+        if (!n) break
+        if (n.park.round > f.park.round && n.park.round <= 4) {
+          let b = n
+          while (b.beat.kind !== 'build' && b.beat.kind !== 'end') b = followerMove(b)!
+          const g = grantOf(b.park)
+          expect(g).not.toBeNull()
+          const spec = ROUNDS[b.park.round]!
+          const last = b.park.record.at(-1)!
+          expect(g!.grantM).toBeCloseTo(spec.grantM * (!last.bridged ? 1 : last.met ? BRIDGE.nextGrantShare : BRIDGE.secondMissGrantShare), 9)
+          expect(fbFrame(b.park, FB_IDLE).bar).toBeDefined()
+          seen.add(g!.grantM / spec.grantM)
+          let c = flowRunDay(b)
+          while (c.beat.kind !== 'build' && c.beat.kind !== 'end') c = followerMove(c)!
+          if (c.park.round === b.park.round) expect(grantOf(c.park)).toBeNull()
+        }
+        f = n
+      }
+    }
+    // A round met (all of it), met after a bridge, and missed after one.
+    expect([...seen].sort()).toEqual([BRIDGE.secondMissGrantShare, BRIDGE.nextGrantShare, 1].sort())
+  })
+  it("says on a round's last day that nothing fits the cash before it ends, not to save up for a day", () => {
+    const park = playFollower(1, (f) => f.park.round === 1 && f.beat.kind === 'build').park
+    const last = { ...park, cashM: 0.1, day: park.deadline - 1 }
+    const before = { ...park, cashM: 0.1, day: park.deadline - 2 }
+    expect(advice(last).need.kind).toBe('save')
+    expect(fbFrame(last, FB_IDLE).line).toBe(SAVE_LAST)
+    expect(fbFrame(before, FB_IDLE).line).toBe(NEED_LINE.save({ kind: 'save', species: 'gallimimus' }, () => ''))
   })
 })
 

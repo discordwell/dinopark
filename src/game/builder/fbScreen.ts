@@ -34,8 +34,8 @@ import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { edgeMark } from './edgeMark.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { armouryOutOfReachM, heldPaid, heldPriceM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_CASH, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { armouryOutOfReachM, grantOf, heldPaid, heldPriceM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_CASH, GRANT_LINE, SPENT, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -147,6 +147,7 @@ const CSS = `
 .fb-strip .date span{position:absolute;left:0;right:0;top:19px;text-align:center;font:800 21px Georgia,serif}
 .fb-cash{top:8px;right:8px;padding:8px 12px;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:150px}
 .fb-cash .m{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.fb-cash .spent{text-align:right;color:#b3261e;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
 .fb-cash button.go{padding:8px 14px}
 .fb-cash .threat{width:150px;height:56px;align-self:flex-end}
 .fb-cash .threat svg{display:block;width:100%;height:100%}
@@ -876,6 +877,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     pal.set(`<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
   }
 
+  let cashSeen: number | null = null
+  let spent: { readonly text: string; readonly until: number } | null = null
   const drawCash = (m: FbModel) => {
     const f = m.frame
     cash.el.hidden = m.phase.kind === 'letter' || m.phase.kind === 'verdict' || m.phase.kind === 'end' || m.phase.kind === 'last'
@@ -893,9 +896,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const run = `<button class="go" data-action="run" ${can ? '' : 'disabled'}>${esc(BUTTON.runDay)} ${f.bar.day + 1}${to === null ? '' : `<span class="of"> of ${to}</span>`}</button>`
     const left = ice && ice.landsOn === null && !ice.landed && ice.next !== null ? `<div class="yday for">${esc(OPEN_RUN_LEFT(ice.parts.length - ice.staked))}</div>` : ''
     const yday = can && dayLine ? `<div class="yday">${esc(dayLine)}</div>` : ''
+    // Stranger Y: the party's money at the round's first build, and an answer's price as it leaves the cash.
+    const grant = can ? grantOf(m.park) : null
+    const paid = grant ? `<div class="yday">${esc(GRANT_LINE(grant.from, grant.grantM))}</div>` : ''
+    if (cashSeen !== null && f.bar.cashM < cashSeen - 0.05 && (m.phase.kind === 'day' || m.phase.kind === 'siren')) spent = { text: SPENT(cashSeen - f.bar.cashM), until: clock + FB_VIEW.reactSeconds }
+    cashSeen = f.bar.cashM
+    if (spent && clock > spent.until) spent = null
+    const out = spent ? `<div class="spent">${esc(spent.text)}</div>` : ''
     // R148: the threat meter, from the first pen (art/zoo's dial, its name cast on it); drawn anew only on a new reading.
     const threat = f.threat === null ? '' : `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}">${threatMeter(f.threat)}</div>`
-    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${threat}${run}${left}${yday}`)
+    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${out}${threat}${run}${left}${yday}${paid}`)
   }
 
   const drawSiren = (m: FbModel) => {

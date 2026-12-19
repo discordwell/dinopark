@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
+import { BRIDGE, BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
@@ -14,7 +14,7 @@ import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -115,6 +115,19 @@ const ONE_OFF: ReadonlySet<string> = new Set(['control', 'shelter'])
 export function keptInHand(park: FbPark, held: Held, action: Action): boolean {
   if (action.type !== 'building' || ONE_OFF.has(action.kind)) return false
   return heldPaid(park, held)
+}
+
+/**
+ * Round twenty-three, stranger Y (whole-y, 025, 062): "About $30M arrives between rounds with no line saying why." The
+ * money a round's party sent when it opened (core's openNextRound: ROUNDS[round].grantM, times what a bridge left of it),
+ * while no day of the round has run; null otherwise and in the first round, whose money is the start.
+ */
+export function grantOf(park: FbPark): { readonly from: string; readonly grantM: number } | null {
+  const spec = ROUNDS[park.round]
+  if (park.round < 1 || !spec || park.over || park.bridged || park.late || park.day !== park.deadline - spec.days) return null
+  const last = park.record.findLast((x) => x.round === park.round - 1)
+  const share = !last || !last.bridged ? 1 : last.met ? BRIDGE.nextGrantShare : BRIDGE.secondMissGrantShare
+  return { from: LETTER[spec.partyId].from, grantM: spec.grantM * share }
 }
 
 /** The click a held thing makes at `corner`. */
@@ -345,6 +358,8 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     need: a.need,
     line: a.need.kind === 'bowl' && a.click?.type === 'move' ? BOWL_MOVE(nameOf(a.need.pen))
       : towerMove && a.need.kind === 'animal' && a.need.scene ? (towerMove.corner === penById(park, towerMove.id)?.corner ? TOWER_TURN : TOWER_MOVE)(nameOf(towerMove.id), a.need.scene.tag)
+      // Stranger Y (047): "Save up: run a day" on the round's last day, with nothing left to buy in before its verdict.
+      : a.need.kind === 'save' && park.day + 1 >= park.deadline ? SAVE_LAST
       : NEED_LINE[a.need.kind](a.need, nameOf),
     needPen,
     suggested,

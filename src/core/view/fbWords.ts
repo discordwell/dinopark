@@ -206,13 +206,20 @@ export const SIREN_FIRST = (penName: string, fed: boolean): string => `${penName
 export const ESC_PUTS_DOWN = 'Still in hand for the next. Esc puts it down.'
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
+/** Round twenty-three, stranger Y (047): 'save' on the round's last day, when no day is left to buy in before the verdict. */
+export const SAVE_LAST = 'Nothing on offer fits the cash before the round ends. Run the day.'
+/** Round twenty-three, stranger Y (025, 062): the money a round's party sent, under the cash at the round's first build. */
+export const GRANT_LINE = (from: string, grantM: number): string => `${from} sent $${grantM.toFixed(1)}M.`
+/** Round twenty-three, stranger Y (044): what an answer to a breakout took from the cash, beside it, for a few seconds. */
+export const SPENT = (m: number): string => `−$${m.toFixed(1)}M`
 /** Round twenty-three, stranger Y (042): the held part is more than the cash, said as money, not as land. */
 export const FITS_CASH = (partName: string, priceM: number, cashM: number): string => `A ${partName.toLowerCase()} costs $${priceM.toFixed(1)}M, and we have $${cashM.toFixed(1)}M.`
 /** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
 export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press R.`
 
 /** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
-export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'A DAY LATE' }
+/** Round twenty-three, stranger Y (055): 'A DAY LATE' was stamped before the late day ran and read as final; the stamp says the round goes on. */
+export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'ONE MORE DAY' }
 
 /**
  * R127 (1), core's words for the card: a deadline short by under NEAR_MISS.share runs one day more, met
@@ -235,7 +242,7 @@ export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 -
  * Under MET on the card the day after a near miss, and the day's line: the number it took and what it
  * cost (stranger L: "MET, a day late, $3M" stamped on 1484 of 1500 with no word of why).
  */
-export const MET_LATE = (n: Pick<NearMiss, 'demand' | 'feeM'>): string => `needed ${nearMissNeeds(n.demand)}, paid $${n.feeM}M`
+export const MET_LATE = (n: Pick<NearMiss, 'demand' | 'feeM'>): string => `needed ${nearMissNeeds(n.demand)}, you paid $${n.feeM}M`
 /**
  * The small line under a verdict's stamp: a bridge's or a day late's new date, or what a met-late round needed and
  * paid. One function for the screen and the words lane's eye (src/core/view/shown.ts), so the two cannot drift.
