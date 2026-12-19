@@ -30,11 +30,11 @@ export const SAVE_RULES = rulesStamp(RULES)
 
 /**
  * The events after which the browser saves, besides every discrete input (a builder command, a
- * card's continue): a new act, the end of an operations day, and in the breach a relay on and a hit.
+ * card's continue): a new act, the end of an operations day, and in the breach a job pulled and a hit.
  * Never a plain tick. 05 step 4 (round twelve): the night has no saves, so a station's 'saved' and a
  * death's 'reloaded' are gone from here, and a night is written as it would begin again at the door.
  */
-export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged', 'dayEnded', 'relayOn', 'hit'])
+export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged', 'dayEnded', 'jobPulled', 'hit'])
 
 /** A run that can still be played: every act but the ending, which nothing saves. */
 export type LiveGame = Exclude<GameState, EndingAct>

@@ -234,10 +234,16 @@ export interface MapView {
    * dead, the first rifle's station while you are unarmed, the errands still dead nearest first, any other dead
    * relay (R126 (b): a dead station's), the strongpoint's doorway. Each in world metres: `at`, where something
    * happens (a dead relay's box, a station's middle, the doorway); `relay`, a relay's id; `here`, whether it
-   * happens where you stand now; `toward`, the point to head for on the walk there (the rules' nav, src/core/view/way.ts);
+   * happens where you stand now; `toward`, the point to head for on the walk there (the rules' lead, src/core/breach/lead.ts);
    * `clear`, the place itself is a straight walk away. Absent on a map drawn without a night (the looks pages).
    */
   readonly leads?: readonly LeadPlace[]
+  /**
+   * Look round seventeen (05 section 2; stranger K: the map's H "read as a helipad", and what the six relays open was
+   * learned at minute 19): the shelter's place on the paper (site cells, its cell's middle) and its door's sockets as the
+   * corner draws them. Absent on a map drawn without a night, or with no jobs.
+   */
+  readonly shelter?: { readonly x: number; readonly y: number; readonly jobs: JobsView }
 }
 
 /** Round twelve: one place the lead can name (MapView.leads). */
@@ -259,8 +265,6 @@ export interface HudView {
   readonly prompt: Prompt | null
   /** How far a hold at a relay or a gate has gone, 0 to 1, or null when nothing is held. */
   readonly hold: number | null
-  /** R123 (look round thirteen): the hold waits, use still held, while a member stands in front of you; it goes on when it can. Absent: it does not. */
-  readonly holdWaits?: true
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   readonly crosshair: boolean

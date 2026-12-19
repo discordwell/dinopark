@@ -26,23 +26,23 @@ const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const base = corridorLevel()
 const level: BreachLevel = { ...base, packs: base.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
-/** You stand on the walk at (9, 10), facing east down it; the corridor's relay lights the walk when it is on. */
+/** You stand on the walk at (9, 10), facing east down it; the walk's lamps burn all night (05 step 5), and the dark is the walk with none. */
 const you = corridorPoint(9, 10)
 const EAST = -Math.PI / 2
 
 /** The pack placed `ahead` metres east of you, hunting you, and you lit or not, with nobody of the detail. */
 function act(ahead: number, lit: boolean, edit: (actors: Actor[]) => Actor[] = (a) => a): BreachAct {
   const s = corridorBreachState(level)
+  const lvl: BreachLevel = lit ? level : { ...level, relays: level.relays.map((r) => ({ ...r, lamps: [] })) }
   const actors = edit(spawnActors(level).map((a, k) => ({ ...a, at: { x: you.x + ahead, z: you.z + (k - 1) * 1.5 }, mode: 'stalk' as const, timer: 0 })))
   const breach: BreachState = {
     ...s,
     player: { ...s.player, at: you, yaw: EAST },
     withYou: [],
-    relaysOn: [lit],
     actors,
     attention: actors.map(() => HOSTILE),
   }
-  return { version: 1, seed: seedOf(7), act: 'breach', park, risk, level, breach }
+  return { version: 1, seed: seedOf(7), act: 'breach', park, risk, level: lvl, breach }
 }
 
 /** Stand still facing east until the first hit lands; the tick each actor first stood within its leap of you, and the hit's tick. */

@@ -63,18 +63,14 @@ function ipoCard({ park, risk, valuation, report, outcome }: IpoAct): CardView {
   }
 }
 
-/** r94: the IPO valuation, the share you keep, each member's fate and the cause of each death. */
+/**
+ * r94: the IPO valuation, the share you keep and the cause of each death. Look round seventeen (05 section 6, "The
+ * ending card keeps its title (1 word), valuation (5 to 7), share (6) and each lost man's name and what took him
+ * (R123). Its 'you went back to a save N times' and the fates of the living are deleted."): no line of how the night
+ * ended, of how long it took or how often it began again, and no line for a man who lived.
+ */
 function endingCard({ card, park }: EndingAct): CardView {
-  const lines = [
-    endedLine(card),
-    card.sold ? `The park sold at ${money(card.valuationM)}.` : `The IPO valued the park at ${money(card.valuationM)}.`,
-    // Gameplay's 21:00Z (05 steps 3 and 4): there are no saves; `card.reloads` counts the nights lost and begun again at the door.
-    card.reloads === 0
-      ? `The breach took ${minutes(card.breachSeconds)}, in one night.`
-      : `The breach took ${minutes(card.breachSeconds)}, and the night began again ${card.reloads} ${card.reloads === 1 ? 'time' : 'times'}.`,
-    // The living here; the dead once each, with their cause, under the deaths (round four: every member was listed twice).
-    ...card.fates.filter((f) => f.fate === 'survived' || f.fate === 'injured').map((f) => `${f.name}: ${f.fate}`),
-  ]
+  const lines = [card.sold ? `The park sold at ${money(card.valuationM)}.` : `The IPO valued the park at ${money(card.valuationM)}.`]
   return {
     card: 'ending',
     ending: card.ending,
@@ -97,12 +93,6 @@ function nightCard({ card }: EndingAct, lost: readonly string[]): CardView {
   // R137: the dead in the morning's words, where each stood, as the map's sign for them says it ("the cull" was
   // the notes' word: stranger L "do not know what the cull is", and never found the two it named on the map).
   return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: lost, score: null }
-}
-
-const minutes = (seconds: number): string => {
-  const m = Math.floor(seconds / 60)
-  const s = Math.round(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
 }
 
 function deathLines(card: EndingCard, park: ParkState): string[] {
