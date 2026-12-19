@@ -35,10 +35,12 @@ async function timed(page: Page, change: string, act: () => Promise<void>): Prom
   await page.evaluate(() => {
     window.__t0 = Infinity
     window.__island!.timeDraws().length = 0
+    ;(window as unknown as { __prof: object }).__prof = {}
   })
   await act()
   await page.waitForTimeout(2500)
   const r = await page.evaluate(() => ({ t0: window.__t0!, draws: window.__island!.timeDraws() }))
+  console.log(change, JSON.stringify(await page.evaluate(() => (window as unknown as { __prof: Record<string, number> }).__prof), (_k, v) => (typeof v === 'number' ? Math.round(v) : v)))
   const after = r.draws.filter((d) => d.at >= r.t0)
   if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame after it`)
   const drew = after.filter((d) => d.drew)

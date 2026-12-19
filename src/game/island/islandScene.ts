@@ -577,9 +577,16 @@ export function createIslandScene(stage: Stage): IslandScene {
       }
       const far = drawn.half > ISLAND_LOOK.farHalf
       const before = queue.length
+      const P = ((window as unknown as { __prof?: Record<string, number> }).__prof ??= {})
+      let tp = performance.now()
+      const lap = (k: string): void => { const n = performance.now(); P[k] = Math.max(P[k] ?? 0, n - tp); P[k + 'Sum'] = (P[k + 'Sum'] ?? 0) + n - tp; tp = n }
+      const nb = patches.size
       syncPatches(look)
+      lap('sync')
+      P.built = (P.built ?? 0) + patches.size - nb
       syncCrates(look, far)
       syncOpening(look, seconds)
+      lap('crates')
       // Art's sea moves with the clock: drawn again whole this often while nothing else is to do (0: never).
       still += seconds
       const sea = ISLAND_LOOK.seaRedrawSeconds
@@ -595,14 +602,18 @@ export function createIslandScene(stage: Stage): IslandScene {
         let r = queue.shift()!
         while (queue.length > 0 && area(union(r, queue[0]!)) <= budget) r = union(r, queue.shift()!)
         draw(r)
-      } else if (quiet > R.quietFrames && ahead(look)) quiet = 0
+        lap('draw')
+        P.draws = (P.draws ?? 0) + 1
+      } else if (quiet > R.quietFrames && ahead(look)) { quiet = 0; lap('ahead'); P.aheads = (P.aheads ?? 0) + 1 }
       let showed = false
       if (queue.length === 0 && fresh && sameView(drawn, view)) {
         show()
         showed = true
       }
       follow()
+      lap('show')
       if (showed && timed) waitOut()
+      lap('wait')
       return showed
     },
     outView(aspect) {
