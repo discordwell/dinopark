@@ -15,6 +15,7 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
+import type { WayView } from '../../contract/way.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
@@ -23,6 +24,7 @@ import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
+import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
@@ -1003,28 +1005,33 @@ function mapOf(act: BreachAct): MapView | null {
   // R116: a station hands out nobody, so its mark carries no names.
   for (const s of level.stations) markers.push({ kind: 'station', ...at(s.cell), label: '' })
   markers.push({ kind: 'strongpoint', ...at(level.strongpoint), label: 'Strongpoint' })
-  markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
+  // lane/way (08 section 2.3): under the map's night the paper does not know where you are: no 'player' mark, only the circle.
+  if (level.way === undefined) markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
   const pens = park.pens.map((pen) => {
     const animal = level.animals.find((a) => a.pen === pen.id)
     return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), loose: animal !== undefined && animal.state !== 'held' }
   })
   const { circle, notes, raisedSeconds } = b.map
-  const refuge = calledRefugeOf(act)
+  // lane/way (src/contract/way.ts, MapNightView): under the map's night, the fan's middle for the facing, no route, no
+  // leads, no shelter's sockets and no called refuge; the fan, the rings and the points of interest in `way`.
+  const night = mapNightViewOf(act)
+  const refuge = night === undefined ? calledRefugeOf(act) : null
   return {
     ground: mapGround(level, park),
     pens,
     markers,
-    facing: b.player.yaw,
+    facing: night === undefined ? b.player.yaw : fanYawOf(act),
     raisedSeconds,
     circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
-    route: routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
+    route: night !== undefined ? [] : routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
     wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
     supplied: (level.supplied ?? []).map((s) => at(s.cell)),
-    leads: leadsOf(act),
+    leads: night !== undefined ? [] : leadsOf(act),
     ...(refuge === null ? {} : { refuge: at(refuge) }),
     // Look round seventeen (stranger K: the map's H "read as a helipad"): the shelter is its door with its sockets, as in the corner.
-    ...(doorRelaysOf(level).length > 0 ? { shelter: { ...at(level.strongpoint), jobs: jobsOf(act) } } : {}),
+    ...(night === undefined && doorRelaysOf(level).length > 0 ? { shelter: { ...at(level.strongpoint), jobs: jobsOf(act) } } : {}),
+    ...(night === undefined ? {} : { way: night }),
   }
 }
 
@@ -1704,7 +1711,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const lamps: LampView[] = walkLamps(level, park)
     .filter((l) => l.station === undefined || stationLit(level, b, l.station))
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
-  litWayLamps(level, b, lamps)
+  // lane/way (08 section 2.1): under the map's night no lamp burns brighter to lead the way; every lamp as built.
+  if (level.way === undefined) litWayLamps(level, b, lamps)
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
@@ -1726,7 +1734,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     caption: captionOf(act, happened),
     reloads: b.reloads,
     // Round fifteen (05 section 2): the shelter's door and its sockets.
-    ...(errands.length > 0 ? { jobs: jobsOf(act) } : {}),
+    ...(errands.length > 0 && level.way === undefined ? { jobs: jobsOf(act) } : {}),
   }
 
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
@@ -1751,13 +1759,15 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     keycaps: keycapsOf(act),
-    ...(errands.length > 0 ? { jobLights: jobLightsOf(act), litAhead: litAheadOf(level, eye, lamps, jobLightsOf(act)) } : {}),
+    ...(errands.length > 0 && level.way === undefined ? { jobLights: jobLightsOf(act), litAhead: litAheadOf(level, eye, lamps, jobLightsOf(act)) } : {}),
     ...(mends.length > 0 ? { mends } : {}),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...struckOf(happened),
     ...coatsOf(act),
     ...turnedOf(b),
+    // lane/way (src/contract/way.ts, WayView): the map's night's things and moments; absent on today's night.
+    ...wayFrameOf(act),
     ...hurt,
     ...refusedOf(act, happened),
   }
@@ -1849,4 +1859,10 @@ function refusedOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<First
   }
   if (!happened.some((e) => e.kind === 'doorBarred')) return {}
   return { refused: { waitingFor: doorRelaysOf(level).filter((id) => !(b.relaysOn[id] ?? false)).flatMap(boxOf) } }
+}
+
+/** lane/way: FirstPersonView.way under the map's night, as one spread; nothing on today's night. */
+function wayFrameOf(act: BreachAct): { readonly way?: WayView } {
+  const way = wayViewOf(act)
+  return way === undefined ? {} : { way }
 }

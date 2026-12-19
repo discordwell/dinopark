@@ -4,15 +4,17 @@
  * `&way=map` and nothing else), the level's things (`wayLevelOf`), and the night's own state (`MapNight`). The owner,
  * 2026-12-19: "we do not want a guiding arrow. It should indicate that you need to look at the map."
  */
-import type { BreachState } from '../../contract/breach.ts'
-import type { BreachAct } from '../../contract/game.ts'
+import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { MapNight, Way, WayLevel } from '../../contract/way.ts'
+import type { Bearings, MapNight, Way, WayLevel } from '../../contract/way.ts'
 import { BEARINGS, CHECKPOINT, MAP_LIE } from '../data/mapNight.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
+import { TICK_SECONDS } from '../data/scale.ts'
+import { wrapAngle } from './player.ts'
 import { buildingDoor, gateInside } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
 import { openingPoint } from './opening.ts'
@@ -84,4 +86,131 @@ export function signNear(way: WayLevel, at: Vec2): WayLevel['named'][number] | n
   let best: WayLevel['named'][number] | null = null
   for (const n of way.named) if (distance(n.at, at) <= BEARINGS.signMetres && (best === null || distance(n.at, at) < distance(best.at, at))) best = n
   return best
+}
+
+// ---------------------------------------------------------------- bearings (08 section 2.3)
+
+/** What one tick did that moves the bearings. */
+export interface BearingsTick {
+  readonly tick: Tick
+  /** The map is up this tick. */
+  readonly up: boolean
+  /** Metres you moved this tick, and the yaw you turned (radians, either way). */
+  readonly metres: number
+  readonly turned: number
+  /** On a run this tick. */
+  readonly running: boolean
+  /** A hit or a grab (a man's scene) landed this tick. */
+  readonly struck: boolean
+  /** A named thing is within BEARINGS.signMetres. */
+  readonly nearSign: boolean
+}
+
+const STANDING_METRES = 1e-6
+const circleRate = (BEARINGS.loosest.circleMetres - BEARINGS.tightestStanding.circleMetres) / BEARINGS.tightenSeconds
+const fanRate = (BEARINGS.loosest.fanDegrees - BEARINGS.tightestStanding.fanDegrees) / BEARINGS.tightenSeconds
+
+/**
+ * One tick of the bearings. With the map down they loosen: the circle by BEARINGS.circleGrowsMetres for each
+ * BEARINGS.metresWalked walked, the fan by BEARINGS.fanGrowsDegrees for each quarter turn, at BEARINGS.shakenRate times
+ * that on a run or for BEARINGS.shakenSeconds after a hit or a grab, never past the loosest. With it up they tighten, from
+ * the loosest to the standing tightest in BEARINGS.tightenSeconds, and no tighter than the walking tightest while you
+ * move. Up within BEARINGS.signMetres of a named thing, they are as tight as you can be at once.
+ */
+export function stepBearings(was: Bearings, t: BearingsTick, dt: number): Bearings {
+  const shakenUntil = t.struck ? ((t.tick + Math.round(BEARINGS.shakenSeconds / dt)) as Tick) : was.shakenUntil
+  const shaken = shakenUntil !== undefined && t.tick < shakenUntil
+  const kept = shakenUntil === undefined || !shaken ? {} : { shakenUntil }
+  const moving = t.metres > STANDING_METRES
+  if (t.up) {
+    const floor = moving ? BEARINGS.tightestWalking : BEARINGS.tightestStanding
+    if (t.nearSign) return { ...kept, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees, grewAt: was.grewAt }
+    const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * dt)
+    const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * dt)
+    return { ...kept, circleMetres, fanDegrees, grewAt: was.grewAt }
+  }
+  const rate = t.running || shaken ? BEARINGS.shakenRate : 1
+  const circleMetres = Math.min(BEARINGS.loosest.circleMetres, was.circleMetres + (BEARINGS.circleGrowsMetres * rate * t.metres) / BEARINGS.metresWalked)
+  const turnedDegrees = (Math.abs(t.turned) * 180) / Math.PI
+  const fanDegrees = Math.min(BEARINGS.loosest.fanDegrees, was.fanDegrees + (BEARINGS.fanGrowsDegrees * rate * turnedDegrees) / BEARINGS.quarterTurnDegrees)
+  const grew = circleMetres > was.circleMetres || fanDegrees > was.fanDegrees
+  return { ...kept, circleMetres, fanDegrees, grewAt: grew ? t.tick : was.grewAt }
+}
+
+/** A number in [0, 1) from two integers, the same every time (no state, no clock). */
+function unit(a: number, b: number, salt: number): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + salt * 0x27d4eb2f, 0xc2b2ae35)
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+/**
+ * R174: the circle and the fan as drawn, from the truth: the true place lies inside the circle, between BEARINGS.truthLeast
+ * and truthMost of its radius from the centre, and the true facing inside the fan as far off its middle line, both where
+ * the night's seed and the tick the bearings last loosened put them. `centre` world metres; `yaw` the fan's middle line.
+ */
+export function drawnBearings(seed: number, bearings: Bearings, at: Vec2, yaw: number): { readonly centre: Vec2; readonly radiusMetres: number; readonly yaw: number; readonly halfAngle: number } {
+  const span = BEARINGS.truthMost - BEARINGS.truthLeast
+  const off = BEARINGS.truthLeast + span * unit(seed, bearings.grewAt, 1)
+  const angle = 2 * Math.PI * unit(seed, bearings.grewAt, 2)
+  const centre = { x: at.x - Math.cos(angle) * off * bearings.circleMetres, z: at.z - Math.sin(angle) * off * bearings.circleMetres }
+  const halfAngle = (bearings.fanDegrees * Math.PI) / 180
+  const side = unit(seed, bearings.grewAt, 3) < 0.5 ? -1 : 1
+  const turn = side * (BEARINGS.truthLeast + span * unit(seed, bearings.grewAt, 4)) * halfAngle
+  return { centre, radiusMetres: bearings.circleMetres, yaw: yaw - turn, halfAngle }
+}
+
+// ---------------------------------------------------------------- the held map (08 section 2.2)
+
+/** 08 section 2.2: whether the map is up this tick under the map's night: the key held, and not knocked down (R81). */
+export const mapUpNow = (b: Pick<BreachState, 'map'>, input: Pick<FirstPersonInput, 'map'>): boolean => input.map === true && b.map !== null && b.map.knocked !== true
+
+/**
+ * 08 section 2.2: with the map up you walk and cannot run (the input's sprint is dropped before you move). The gun's
+ * lowering is the tick's own (acts/breach.ts reads `mapUpNow` before a press can fire).
+ */
+export function heldMapInput(b: Pick<BreachState, 'map' | 'mapNight'>, input: FirstPersonInput): FirstPersonInput {
+  return b.mapNight !== undefined && mapUpNow(b, input) && input.sprint ? { ...input, sprint: false } : input
+}
+
+/**
+ * One tick of the map's night after the rest of the tick: the bearings, the map up and down, the click that shows the
+ * points of interest, the lesson's first raise; and R56's circle, which under this night is the bearings circle, drawn
+ * from the first frame the map is up. `before` is the state the tick began with; `clicked`, a press of fire made with
+ * the map up (it did not fire).
+ */
+export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachState, clicked: boolean, events: GameEvent[]): BreachState {
+  const night = b.mapNight
+  const way = level.way
+  if (night === undefined || way === undefined || b.map === null) return b
+  const up = b.map.raisedSeconds > 0
+  const wasUp = before.map !== null && before.map.raisedSeconds > 0
+  const struck = events.some((e) => e.kind === 'hit' || e.kind === 'guardSaves')
+  const bearings = stepBearings(night.bearings, {
+    tick: b.tick,
+    up,
+    metres: before.player.underground === b.player.underground ? distance(before.player.at, b.player.at) : 0,
+    turned: wrapAngle(b.player.yaw - before.player.yaw),
+    running: b.player.stance === 'sprint',
+    struck,
+    nearSign: b.player.underground === null && signNear(way, b.player.at) !== null,
+  }, TICK_SECONDS)
+  if (up && !wasUp) events.push({ kind: 'mapUp' })
+  if (!up && wasUp) events.push({ kind: 'mapDown' })
+  const pointsShown = clicked ? night.pointsShown !== true : night.pointsShown === true
+  if (clicked) events.push({ kind: 'points', shown: pointsShown })
+  const raisedNow = up && !wasUp
+  const { pointsShown: _p, ...rest } = night
+  const next: MapNight = {
+    ...rest,
+    bearings,
+    ...(pointsShown ? { pointsShown: true as const } : {}),
+    ...(raisedNow ? { readAt: b.tick } : {}),
+    ...(raisedNow && night.lessonAt === undefined && night.armedAt !== undefined ? { lessonAt: b.tick } : {}),
+    upSeconds: night.upSeconds + (up ? TICK_SECONDS : 0),
+  }
+  const drawn = drawnBearings(level.seed, bearings, b.player.at, b.player.yaw)
+  const circle = up ? { at: drawn.centre, radiusMetres: drawn.radiusMetres } : null
+  return { ...b, mapNight: next, map: { ...b.map, circle } }
 }

@@ -157,9 +157,9 @@ export interface MapNightView {
  * board (`boarding`), the dead guard who held the rifle and the map at your feet.
  */
 export interface WayView {
-  /** The checkpoint's desk (world metres, as the scene's other things) and its facing (Three yaw); always standing. */
+  /** The checkpoint's desk (world metres, as the scene's other things) and its facing (yaw as PlayerState.yaw: 0 faces north, -z); always standing. */
   readonly checkpoint: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number }
-  /** The wrecked helicopters on the pad, each where it lies and its nose's yaw (Three yaw). Always in the level; found or not. */
+  /** The wrecked helicopters on the pad, each where it lies and its nose's yaw (as PlayerState.yaw). Always in the level; found or not. */
   readonly wrecks: readonly { readonly at: { readonly x: number; readonly z: number }; readonly facing: number }[]
   /** R178 (1): the radio at the airstrip, outside the shelter's shut door (world metres). */
   readonly radio: { readonly x: number; readonly z: number }

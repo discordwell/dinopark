@@ -20,6 +20,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
+import { heldMapInput, mapUpNow, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -52,6 +53,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
   // Round nineteen, step 5 (HELI_BOARD): boarding the helicopter, likewise.
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
+  // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
+  input = heldMapInput(b, input)
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   const before = b.player
@@ -84,7 +87,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // The feel lane (stranger local-3 put four rounds into a relay's box, "my own hands on the relay looked like a
   // raptor's claws"): while use is held at a relay both hands are on its handle and the rifle is lowered: no press counts.
   const atJob = input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null
-  const pressed = !atJob && (input.fire || (!waking && before.fireHeld === true))
+  // lane/way (08 section 2.2): under the map's night, with the map up the gun is lowered and does not fire; a click shows the points of interest.
+  const lowered = b.mapNight !== undefined && mapUpNow(b, input)
+  const clicked = lowered && input.fire
+  const pressed = !atJob && !lowered && (input.fire || (!waking && before.fireHeld === true))
   if (pressed && b.armed && player.cooldown > 0) player = { ...player, fireHeld: true }
   // R53: unarmed, the fire key does nothing.
   if (pressed && b.armed && player.cooldown === 0) {
@@ -95,7 +101,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       shotFrom = player.at
       shotHit = shot.hit
       shotBigOne = shot.bigOne
-      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}) })
+      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun }) })
     } else {
       events.push({ kind: 'dryFire' })
     }
@@ -229,6 +235,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
   b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, warnedNear) }
+  // lane/way: the map's night's bearings, the map up and down, the points of interest (absent on today's night).
+  b = stepMapNight(level, act.breach, b, clicked, events)
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
@@ -254,7 +262,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- round sixteen: the lead holds the place it names and the way it chose round an obstacle (leadOf)
-  const lead = leadOf(level, b)
+  // lane/way (08 section 2.1): under the map's night nothing points the way: no lead.
+  const lead = level.way === undefined ? leadOf(level, b) : null
   if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
 
   return { ok: true, state: { ...act, breach: b }, events }
