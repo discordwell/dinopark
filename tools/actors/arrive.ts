@@ -8,7 +8,7 @@
 //   before  seconds his chest was in the frame, nothing sight-blocking between, before the animal turned from you to him
 //   fall    whether he was in the frame as he lay down (the clip's `down`), and clear of your rifle and fist there
 //   row     seconds from the hit his face goes out (look's hud.ts inScene: guardDown), and the drawn down
-//   ear     seconds from the hit sound places member.die (sounds.ts saveCues, by its own choice of clip)
+//   ear     seconds from the hit sound places member.die (sounds.ts saveCues, on guardSceneOf's clip)
 // A man is "seen arriving" when `before` is at least ARRIVE_SECONDS.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -27,8 +27,7 @@ import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripte
 import { cutAt } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { REFERENCE_PARK_NAMES, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
-import { saveBeatsOf } from '../../src/core/view/sounds.ts'
-import { SAVE_SOUND } from '../../src/core/data/sound.ts'
+import { saveCues } from '../../src/core/view/sounds.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { stageSave } from '../../src/assets/looks/brochure/save.ts'
 import { levelColliders } from '../../src/level/geometry.ts'
@@ -164,7 +163,7 @@ function play(found: Found, from: 'left' | 'right', way: Way): Row {
     if (!r.ok || r.state.act !== 'breach') break
     state = r.state
   }
-  const ear = SAVE_SOUND.windUp + saveBeatsOf(save).down
+  const ear = saveCues(save, save.at, undefined, asset).find((c) => c.sound === 'member.die')!.after ?? 0
   return { park: found.park, from, way, clip: `${scene.clip}${scene.mirror ? '-r' : ''}`, before: seenBefore, firstSeen, turn, fall, clearOfHands, down, row: down, ear }
 }
 
