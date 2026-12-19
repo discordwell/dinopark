@@ -1,0 +1,23 @@
+import { saveBeats, type SaveClip, type SaveHunter } from '../../assets/looks/brochure/save.ts'
+
+export interface View {
+  clip: SaveClip
+  hunter: SaveHunter
+  member: number
+  mirror?: boolean
+}
+export const views = {
+  side: { clip: 'saveSide', hunter: 'animal.velociraptor', member: 0 },
+  shoulder: { clip: 'saveShoulder', hunter: 'animal.velociraptor', member: 1 },
+  ahead: { clip: 'saveAhead', hunter: 'animal.velociraptor', member: 5 },
+  right: { clip: 'saveSide', hunter: 'animal.velociraptor', member: 2, mirror: true },
+  sails: { clip: 'saveSide', hunter: 'animal.dilophosaurus', member: 3 },
+  pass: { clip: 'saveShoulder', hunter: 'animal.dilophosaurus', member: 4 },
+  chase: { clip: 'saveAhead', hunter: 'animal.dilophosaurus', member: 0 },
+} satisfies Record<string, View>
+
+export function frames({ clip }: View) {
+  const { meet, leap, down } = saveBeats[clip]
+  return [-0.5, 0, 0.16, clip === 'saveShoulder' ? 0.42 : clip === 'saveAhead' ? 1.02 : 0.53,
+    (leap + meet) / 2, meet + 0.07, meet + 0.55, down]
+}
