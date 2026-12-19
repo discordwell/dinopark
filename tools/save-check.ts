@@ -44,8 +44,21 @@ const check = (ok: boolean, what: string): void => {
 }
 
 const game = (page: Page): Promise<GameState> => page.evaluate(() => window.__dino!.state().game)
-const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
-const builderReady = (page: Page): Promise<unknown> => page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0 })
+/**
+ * How long a page may take to start its night or its builder. A stall is a failure with a sentence, not a gate that
+ * waits for ever (round twenty: stage 5 waited fifty minutes for a builder that never came, on a loaded worker).
+ */
+const START_MS = 300_000
+async function started(page: Page, what: string, test: () => boolean): Promise<void> {
+  try {
+    await page.waitForFunction(test, undefined, { timeout: START_MS, polling: 200 })
+  } catch {
+    const status = await page.evaluate(() => document.getElementById('status')?.textContent ?? null).catch(() => null)
+    throw new Error(`FAILED: ${what} did not start within ${START_MS / 1000} s${status ? ` (the page says "${status}")` : ' and the page says nothing'}: the page stalled`)
+  }
+}
+const ready = (page: Page): Promise<void> => started(page, 'the night', () => window.__dino?.ready === true)
+const builderReady = (page: Page): Promise<void> => started(page, 'the builder', () => window.__fb !== undefined)
 const phase = (page: Page): Promise<string> => page.evaluate(() => window.__fb!.phase())
 /** The builder's park as plain JSON (its typed arrays as lists), to compare across a reload. */
 const builderPark = (page: Page): Promise<unknown> =>
