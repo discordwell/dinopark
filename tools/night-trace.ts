@@ -1,4 +1,4 @@
-// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to|fb:player:rounds:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json] [night=<from>-<to>]
+// Usage: node tools/night-trace.ts <compact|sprawling|exposed|all|persona:from-to|fb:player:rounds:from-to> [skilled|firstTimer|screen|all] [every-seconds] [quiet] [json] [night=<from>-<to>] [held=05|<switch,...>]
 // `night=` plays each park (reference or fb) on those night seeds, the park built once (tools/night-parks.ts);
 // without it a park's night seed is its own, as the test page has it. Each night also prints 05 section 8's
 // columns as tools/night-measure.ts reads them (the line `(05)`, and `oracle` in the JSON).
@@ -14,7 +14,8 @@
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
 import { nightReader, playNight } from './night-measure.ts'
-import { nightOn, type ParkName } from './night-parks.ts'
+import { heldOfArg, nightOn, type ParkName } from './night-parks.ts'
+import { holding05 } from '../src/core/breach/held.ts'
 import { BAND_MEASURE, SCREEN_PROFILES, type BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
@@ -38,7 +39,9 @@ const args = process.argv.slice(2)
 const quiet = args.includes('quiet') || args.includes('json')
 const json = args.includes('json')
 const nightArg = args.find((a) => a.startsWith('night='))
-const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== 'quiet' && a !== 'json' && a !== nightArg)
+const heldArg = args.find((a) => a.startsWith('held='))
+const held = heldOfArg(heldArg?.slice('held='.length))
+const [which = 'all', who = 'all', everyArg = '10'] = args.filter((a) => a !== 'quiet' && a !== 'json' && a !== nightArg && a !== heldArg)
 const nightRange = nightArg === undefined ? null : (nightArg.slice('night='.length).split('-').map(Number) as [number, number?])
 const nightSeeds = nightRange === null ? [null] : Array.from({ length: (nightRange[1] ?? nightRange[0]) - nightRange[0] + 1 }, (_, i) => nightRange[0] + i)
 
@@ -54,7 +57,7 @@ function starts(spec: string): { readonly name: string; readonly start: (nightSe
       name: `fb:${player}:${rounds}:${seed}`,
       start: (nightSeed) => {
         // Rounds 6 is the park at the cut, kept (night-parks.ts); an earlier round is played to once a night.
-        if (Number(rounds) >= 6 && nightSeed !== null) return nightOn(`six-${player}-${seed}` as ParkName, nightSeed)
+        if (Number(rounds) >= 6 && nightSeed !== null) return nightOn(`six-${player}-${seed}` as ParkName, nightSeed, held)
         let at: FbPark | null = null
         const game = playGame(seed, player, (_p, _a, after) => {
           if (after.round >= Number(rounds) && at === null) at = after
@@ -80,7 +83,7 @@ function starts(spec: string): { readonly name: string; readonly start: (nightSe
   return [{
     name: spec,
     start: (nightSeed) => {
-      if (nightSeed !== null) return nightOn(spec as ParkName, nightSeed)
+      if (nightSeed !== null) return nightOn(spec as ParkName, nightSeed, held)
       return cutAt(buildReferencePark(spec as ReferenceParkName)).act
     },
   }]
@@ -274,7 +277,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
 
 for (const { name, start } of starts(which)) {
   for (const nightSeed of nightSeeds) {
-    const act = start(nightSeed)
+    const act = holding05(start(nightSeed), held)
     for (const profile of profiles) console.log(trace(nightSeed === null ? name : `${name}@${nightSeed}`, nightSeed, act, profile))
   }
 }
