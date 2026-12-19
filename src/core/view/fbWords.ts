@@ -252,6 +252,15 @@ export const MENDED = (names: readonly string[]): string => (names.length === 0 
 /** R136 (2): a broken pen's card button. */
 export const MEND_NOW = 'Mend'
 
+/**
+ * Round twenty-one, stranger U: a broken pen's card says what its hammer's number is, the days till the keepers mend
+ * it (she paid about $13M to mend five pens that would have mended themselves).
+ */
+export const MENDS_IN = (days: number): string => `Keepers mend it in ${days} ${days === 1 ? 'day' : 'days'}.`
+
+/** Round twenty-one, stranger U: the advisor's word when a pen is mended now: mended, not "is fed" or "view is clear". */
+export const MENDED_NOW = (name: string, stars: number): string => `${name} is mended ${'★'.repeat(stars)}`
+
 /** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
 export const MEND_BOWL = (name: string): string => `${name}’s fence is down and no keeper reaches it. Put a keeper yard beside its lane.`
 /** R128 (3), core's 'path' need on a broken pen (round fifteen): no guest reaches its front, so it is not seen and cannot mend. */
