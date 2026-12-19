@@ -19,10 +19,10 @@ const raptors: BreachLevel = { ...base, packs: base.packs.map((p) => ({ ...p, sp
 const at = corridorPoint(9, 10)
 
 /** One raptor east of you, 4 m off crouched to leap or 6 m off stalking; you face `yaw`. Returns each tick's result. */
-function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed?: Framed): AnimalTickResult[] {
+function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed?: Framed, cover?: AnimalTickInput['cover']): AnimalTickResult[] {
   const you = { ...corridorBreachState(raptors).player, at, yaw }
   const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + (crouched ? 4 : 6) + k * 40, z: at.z }, mode: crouched ? ('crouch' as const) : ('stalk' as const), timer: crouched ? 0.1 : 0, ...(k === 0 && framed ? { framed } : {}) }))
-  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false }
+  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false, ...(cover ? { cover } : {}) }
   const out: AnimalTickResult[] = []
   for (let t = from; t < from + seconds * TICK_HZ; t++) {
     const r = stepAnimals(raptors, { ...i, tick: tickOf(t) })
@@ -75,6 +75,19 @@ describe('R139: a warning before every hit', () => {
     const rs = night(Math.PI / 2, 12, true, 3, { seconds: 1.5, at: tickOf(0) })
     expect(rs.slice(0, TICK_HZ).some((r) => r.hits.length > 0)).toBe(false)
     expect(hitSeen(rs, Math.PI / 2)).toBe(true)
+  })
+
+  // Round twenty (look's 14:57Z; stranger U's hurt #1, a dilophosaur half behind a lamp post and no glow): a post between
+  // your eye and the animal hides it, so it is not in your frame and its frame clock does not run; one a metre aside of
+  // the line is seen.
+  it('a raptor a lamp post hides from you is not in your frame', () => {
+    const hidden = night(-Math.PI / 2, 0.2, false, 0, undefined, () => [{ x: at.x + 0.5, z: at.z }])
+    expect(hidden.every((r) => r.actors[0]!.framed === undefined)).toBe(true)
+    const aside = night(-Math.PI / 2, 0.2, false, 0, undefined, () => [{ x: at.x + 0.5, z: at.z + 1 }])
+    expect(aside.at(-1)!.actors[0]!.framed?.seconds).toBeGreaterThan(0.1)
+    // Behind you, or past the animal, a post hides nothing.
+    const behind = night(-Math.PI / 2, 0.2, false, 0, undefined, () => [{ x: at.x - 0.5, z: at.z }, { x: at.x + 9, z: at.z }])
+    expect(behind.at(-1)!.actors[0]!.framed?.seconds).toBeGreaterThan(0.1)
   })
 
   it('a raptor stalking in front of you gives no tell; you saw it come', () => {

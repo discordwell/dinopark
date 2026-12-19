@@ -22,7 +22,7 @@ import type { GuardScene } from '../../contract/view.ts'
 import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
 import { GUARD_SCENE, WITNESS } from '../data/look.ts'
 import { SPECIES } from '../data/species.ts'
-import { actorAsset, GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, stunDownAt } from '../guardScene.ts'
+import { actorAsset, GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, saveDownAt, stunDownAt } from '../guardScene.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
@@ -66,12 +66,18 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   const asset = landing.by === 'headline' ? SPECIES[level.headline.species].asset : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf({ member, from, clear: ground, ...stun }, asset)
   const downInSeconds = scene === null ? GUARD_SCENE_LONGEST - WITNESS.outSeconds : guardDown(scene)
-  const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell, downAt: tickOf(b.tick + ticks(downInSeconds)) }
+  // Round twenty (actors' 13:58Z (1)): a pack hunter's scene lays him and the animal where it leaves them (saveDownAt),
+  // following your eye until GUARD_SCENE.followSeconds as the scene does (`followScene`), so nothing jumps when the
+  // night is drawn without the scene.
+  const played = scene?.kind === 'pack' ? { clip: scene.clip, mirror: scene.mirror, hunter: scene.hunter } : undefined
+  const laid = played === undefined ? null : saveDownAt({ kind: 'pack', fits: true, ...played }, b.player.at, b.player.yaw)
+  const lay = laid === null ? fell : { at: laid.man.at, yaw: laid.man.facing }
+  const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell: lay, downAt: tickOf(b.tick + ticks(downInSeconds)), ...(played === undefined ? {} : { scene: played }) }
   const save: BreachEvent = {
     kind: 'guardSaves',
     member,
     by: landing.by,
-    at: fell.at,
+    at: lay.at,
     from,
     shotFrom: shotFromOf(b, fell.at, from),
     clear: ground,
@@ -85,7 +91,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   return {
     state: {
       ...well,
-      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene))) : a)),
+      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene), laid?.animal ?? null)) : a)),
       headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
       withYou: b.withYou.filter((m) => m !== member),
@@ -95,6 +101,21 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     },
     events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }, save],
   }
+}
+
+/**
+ * Round twenty (actors' 13:58Z (1)): while a pack hunter's man's scene still follows your eye (GUARD_SCENE.followSeconds
+ * from the hit), the rules lay him (`Hit.fell`) and the striker where it will leave them from where you stand and look
+ * now (guardScene.ts saveDownAt); after, they lie as last laid.
+ */
+export function followScene(b: BreachState): BreachState {
+  const i = b.hits.findLastIndex((h) => h.scene !== undefined)
+  const hit = b.hits[i]
+  if (hit?.scene === undefined || b.tick - hit.tick > ticks(GUARD_SCENE.followSeconds) || b.tick === hit.tick) return b
+  const laid = saveDownAt({ kind: 'pack', fits: true, ...hit.scene }, b.player.at, b.player.yaw)
+  const hits = b.hits.map((h, j) => (j === i ? { ...h, fell: { at: laid.man.at, yaw: laid.man.facing } } : h))
+  const actors = typeof hit.by === 'number' ? b.actors.map((a) => (a.id === hit.by ? { ...a, at: laid.animal.at, facing: laid.animal.facing } : a)) : b.actors
+  return { ...b, hits, actors }
 }
 
 /**
@@ -140,7 +161,8 @@ function recoil(level: BreachLevel, b: BreachState, a: Actor): Actor {
  * The owner, 2026-12-19: "The dinosaur turns and jumps on him instead. Both die". The pack hunter lies where the scene
  * puts it (SAVE.raptorBody: beyond where he falls, to the side he came from), facing him, and drops as the scene ends.
  */
-function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from: 'left' | 'right' | 'behind', sceneSeconds: number): Actor {
+function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from: 'left' | 'right' | 'behind', sceneSeconds: number, laid: Lies | null): Actor {
+  if (laid !== null) return { ...a, at: laid.at, facing: laid.facing, mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
   const out = sub(fell, b.player.at)
   const gap = Math.hypot(out.x, out.z)
   const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)

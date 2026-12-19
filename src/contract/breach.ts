@@ -191,6 +191,11 @@ export interface HeadlineState {
   readonly stunned?: true
   /** 05 rule 3, Addendum 15: stunned once, it is damaged: slower after, and one hit fewer turns it home. Absent: whole. */
   readonly damaged?: true
+  /**
+   * Round twenty (actors' 13:58Z (2)): 'away' after three hits turned it, the tick they did, until it is home (at its pen's
+   * centre) or comes again; the view draws it limping meanwhile. Absent otherwise.
+   */
+  readonly turnedAt?: Tick
 }
 
 /**
@@ -288,6 +293,12 @@ export interface Hit {
    * only from this tick. Absent on a hit that was not a man's scene, and in saves from before it.
    */
   readonly downAt?: Tick
+  /**
+   * Round twenty (actors' 13:58Z (1)): on a pack hunter's man's scene, the sequence the scene plays (guardScene.ts
+   * `guardSceneOf`): the rules lay `fell` and the striker's body where it leaves them (`saveDownAt`), following your eye
+   * until GUARD_SCENE.followSeconds after the hit as the scene does. Absent otherwise.
+   */
+  readonly scene?: { readonly clip: 'saveSide' | 'saveAhead' | 'saveShoulder'; readonly mirror: boolean; readonly hunter: 'animal.velociraptor' | 'animal.dilophosaurus' }
 }
 
 /**
@@ -739,6 +750,12 @@ export interface AnimalTickInput {
   readonly landing?: 'hurts' | 'saves' | 'kills'
   /** Addendum 15: the striker and pack that hurt you, which cannot land another until `until` (BreachState.spell). Absent: none. */
   readonly spell?: BreachState['spell']
+  /**
+   * Round twenty (look's 14:57Z, R139): the posts standing on the night's ground as the view draws them (walk lamps,
+   * station lamps, battery banners: src/core/breach/cover.ts), asked for only when the frame test needs them. An animal
+   * a post covers from your eye is not in your frame. Absent: nothing covers.
+   */
+  readonly cover?: () => readonly Vec2[]
 }
 
 export interface AnimalTickResult {

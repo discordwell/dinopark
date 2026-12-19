@@ -16,6 +16,7 @@ import { NIGHT_PRINT } from '../../data/look.ts'
 import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
+import { covered } from '../cover.ts'
 import { moveCircle } from '../../geom/move.ts'
 import { distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
@@ -913,7 +914,8 @@ const ATTACKING: readonly Actor['mode'][] = ['stalk', 'crouch', 'leap', 'alert',
 /** R139: you could see it: within half the frame's field of your line of look, nothing between. */
 function inFrame(t: Tick, at: Vec2): boolean {
   if (t.safe || distance(at, t.player.at) <= EPSILON) return false
-  return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 + EPSILON && sees(t, at)
+  // Round twenty (look's 14:57Z): nor one a post hides (cover.ts).
+  return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 + EPSILON && sees(t, at) && !(t.input.cover !== undefined && covered(t.player.at, at, t.input.cover()))
 }
 
 /** R139: its stretch in your frame after this tick: grown by a tick while in it, begun again after a gap, kept while out. */
@@ -1003,8 +1005,9 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   const speed = headlineSpeed(t)
   if (h.phase === 'away') {
     if (h.until !== undefined && tick < h.until) return h
-    const { until: _done, stunned: _up, ...home } = h
-    return { ...home, ...walkPoint(t, h.at, penCentre(t.level, big.pen), speed) }
+    const { until: _done, stunned: _up, turnedAt: _limp, ...home } = h
+    const walked = { ...home, ...walkPoint(t, h.at, penCentre(t.level, big.pen), speed) }
+    return h.turnedAt === undefined || distance(walked.at, penCentre(t.level, big.pen)) <= EPSILON ? walked : { ...walked, turnedAt: h.turnedAt }
   }
   // 'called': it charges when it sees you (05 rule 4's sight: farther in the light, nearer crouched); a station is safe.
   if (seesYou(t, h.at)) return startCharge(t, h, 0)
@@ -1026,7 +1029,7 @@ function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
 
 function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
   t.events.push({ kind: 'strikeStart', from: h.at })
-  const { until: _u, ...rest } = h
+  const { until: _u, turnedAt: _limp, ...rest } = h
   return tellIfUnseen(t, 'headline', { ...rest, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
 }
 
@@ -1041,7 +1044,8 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   // 05 rule 3, Addendum 15: once a man's shot has stunned it, one hit fewer turns it.
   if (hits >= BIG_ONE.hitsToTurn - (h.damaged === true ? 1 : 0)) {
     t.events.push({ kind: 'strikeEnd', why: 'turned' })
-    return goHome(h, ticksAfter(t, BIG_ONE.restSeconds))
+    // Round twenty (actors' 13:58Z (2)): turned, it is drawn limping until it is home or comes again.
+    return { ...goHome(h, ticksAfter(t, BIG_ONE.restSeconds)), turnedAt: t.input.tick }
   }
   if (p.underground !== null) return lostYou(t, h, 'underground')
   if (p.inside !== null) return lostYou(t, h, 'station')
@@ -1093,14 +1097,14 @@ export function bigOneHears(level: BreachLevel, h: HeadlineState, tick: TickNo, 
   if (siren) {
     // 05 rule 3, Addendum 15: stunned, it lies where it is; it is deaf to horns after, and goes home when it rises.
     if (h.phase === 'striking' || h.stunned === true) return { headline: { ...h, siren: true }, events: [] }
-    const { until: _u, hits: _h, ...rest } = h
+    const { until: _u, hits: _h, turnedAt: _limp, ...rest } = h
     const door = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
     return { headline: { ...rest, phase: 'called', goal: door, siren: true, unseenFor: 0 }, events: [{ kind: 'bigOneCalls', from: h.at }] }
   }
   if (h.siren === true || h.phase === 'striking' || sockets < BIG_ONE.hearsFromSocket) return none
   if (h.phase === 'away' && h.until !== undefined && tick < h.until) return none
   if (distance(h.at, job) > BIG_ONE.hearMetres + EPSILON) return none
-  const { until: _u, ...rest } = h
+  const { until: _u, turnedAt: _limp, ...rest } = h
   return { headline: { ...rest, phase: 'called', goal: job, unseenFor: 0 }, events: [{ kind: 'bigOneCalls', from: h.at }] }
 }
 

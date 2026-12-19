@@ -314,3 +314,13 @@ export const WOUND = {
   witnessesTurn: true,
   witnessMetres: 48,
 } as const
+
+/**
+ * Round twenty (look's 14:57Z; stranger U's hurt #1, docs/play/first-half-u/frames/297.jpg: "a dilophosaur half behind a
+ * lamp post, no red glow"; R139: what the player does not see does not count): an animal whose centre a post hides from
+ * your eye is not in your frame (src/core/breach/cover.ts). `postMetres`: the post's shaft as drawn
+ * (src/assets/looks/brochure/assets/prop.lamp.ts, 0.123 m at the shaft's foot), the half-width of the line it hides.
+ */
+export const COVER = {
+  postMetres: 0.12,
+} as const
