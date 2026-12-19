@@ -245,6 +245,23 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
   return best?.goal ?? null
 }
 
+/**
+ * Round twenty-two (R172 (3)): of the racks, the one whose way through it to `goal` is shortest, if that way is no more
+ * than `BOT.rackDetourMetres` longer than the way to `goal` alone.
+ */
+function rackOnTheWay(level: BreachLevel, b: BreachState, sites: readonly SiteCell[], goal: Goal, p: Profile): Goal | null {
+  const m = level.cellWorldMetres
+  const toGoal = fieldTo(level, goal.at, p.offWalkCost)
+  const direct = costFrom(level, toGoal, b.player.at)
+  let best: { goal: Goal; cost: number } | null = null
+  for (const cell of sites) {
+    const at = cellCentreWorld(cell, m)
+    const cost = costFrom(level, fieldTo(level, at, p.offWalkCost), b.player.at) + costFrom(level, toGoal, at)
+    if (best === null || cost < best.cost) best = { goal: { at, why: 'station', cell }, cost }
+  }
+  return best !== null && best.cost - direct <= BOT.rackDetourMetres ? best.goal : null
+}
+
 /** R72: a compy or gallimimus, which no loud act turns on you. */
 const small = (a: Actor): boolean => (SMALL.kinds as readonly string[]).includes(a.kind)
 
@@ -705,7 +722,10 @@ export function nextBreachStep(
   // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
   // dry, ran from one raptor toward a rack, turned home when it gave up, and met it again, for six hours).
   if (!home && ((b.rounds === 0 && coming) || b.rounds < want)) {
-    const station = nearestRefuge(level, b, lockers, p, false)
+    // Round twenty-two (R172 (3): the first-timer walked 3668 m to the skilled player's 1959 m, three trips for 2 rounds
+    // each before its third job): with rounds in hand it takes a rack only on its way, as a person who reads the racks'
+    // marks does; dry, the nearest.
+    const station = b.rounds === 0 ? nearestRefuge(level, b, lockers, p, false) : rackOnTheWay(level, b, lockers, goal, p)
     if (station && b.player.inside !== station.cell) return out(walkTo(level, b, station, coming && !p.sprintOnlyInStrike, p, ...sneakRound(station)))
   }
 
