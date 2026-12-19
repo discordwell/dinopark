@@ -127,12 +127,14 @@ export function turf(m: Cut, terrain: Terrain, index: number, far: boolean, clea
 // turn. The landward edge runs exactly under the outside survey line.
 export function coastline(m: Cut) {
   const sandbar = '#ffdc90', water='#20b9cc'
-  flat(m,water,0,0,0,7200,7200)
+  // Recess the ocean field. At whole island scale the depth error on
+  // clipped, kilometre-wide triangles can exceed the deck of a jetty.
+  flat(m,water,0,-8,0,7200,7200)
   const r=random(826)
   for(let i=0;i<1900;i++){
     const x=(r()-.5)*5800,z=(r()-.5)*5500
-    if(Math.abs(x)<1550&&Math.abs(z)<850) continue
-    m.at([x,.01,z],Math.PI/4,()=>{
+    if(Math.abs(x)<1470&&Math.abs(z)<750) continue
+    m.at([x,-4,z],Math.PI/4,()=>{
       m.disc(i%4?'#38c4d0':'#80e4df',0,0,0,6+r()*27,2.3,6)
       if(i%5===0) m.disc('#a4efea',-12,0,6,9,1.6,5)
     })
