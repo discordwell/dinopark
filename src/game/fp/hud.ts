@@ -28,6 +28,7 @@ import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
+import type { HudCorners } from '../scene/marks.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -56,7 +57,7 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
 .fp-hud .keys{position:absolute;inset:0}
 .fp-hud .keys svg{position:absolute;display:block;transform:translate(-50%,-50%)}
-.fp-hud .ammo{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px}
+.fp-hud .ammo{position:absolute;display:flex;align-items:flex-end;gap:10px}
 /* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
 .fp-hud .flares{display:flex;gap:4px}
@@ -88,7 +89,7 @@ export interface Hud {
    */
   draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null, woke?: boolean): void
   /** Round twelve: the bottom right of the top-left corner's faces and job dots in the frame's device coordinates, which the lead's arrow keeps clear of. */
-  corner(): { x: number; y: number } | null
+  corner(): HudCorners | null
   dispose(): void
 }
 
@@ -182,8 +183,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }).join(''))
       const { brass, flares } = ammoOf(hud, now.dry)
       show(el.ammo, brass !== null || flares > 0)
-      const bottom = `${Math.round(BRASS.bottom * px)}px`
+      // Round eighteen: in the bottom left corner, off the rifle (BRASS.left).
+      const [left, bottom] = [`${Math.round(BRASS.left * px)}px`, `${Math.round(BRASS.bottom * px)}px`]
       if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
+      if (el.ammo.style.left !== left) el.ammo.style.left = left
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
       set(el.flares, '<i></i>'.repeat(flares))
 
@@ -202,7 +205,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const y = (px: number) => 1 - (2 * (px - frame.top)) / frame.height
       // The two top corners kept clear alike (the faces' at the left, the door's at the right), the wider and the lower of them.
       const cuts = [...(faces.width > 0 ? [{ x: x(faces.right), y: y(faces.bottom) }] : []), ...(door.width > 0 ? [{ x: -x(door.left), y: y(door.bottom) }] : [])]
-      return { x: Math.max(...cuts.map((c) => c.x)), y: Math.min(...cuts.map((c) => c.y)) }
+      // Round eighteen: the brass row's plate in the bottom left, while it is up.
+      const ammo = el.ammo.hidden ? null : el.ammo.getBoundingClientRect()
+      return { x: Math.max(...cuts.map((c) => c.x)), y: Math.min(...cuts.map((c) => c.y)), ...(ammo && ammo.width > 0 ? { low: { x: x(ammo.right), y: y(ammo.top) } } : {}) }
     },
     dispose() {
       root.remove()

@@ -351,9 +351,12 @@ export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, b
  * holds more stacks rows `rowGap` apart. The row lies on a dark plate (`plate` opacity, `pad` pixels round) so it
  * reads in the dark and under the torch, its bottom `bottom` print pixels above the frame's. A dry trigger rings the
  * spent cases red (`dry`) for BREACH_HUD.ammoSeconds; `case` is the kit's dark case behind every round, left dark.
+ *
+ * Look round eighteen (the feel lane: the row "covers the rifle and the bottom of the view in every shot frame"): the plate
+ * stands in the bottom left corner, `left` and `bottom` print pixels in, clear of the rifle and its muzzle.
  */
 export const BRASS = {
-  perRow: 12, group: 4, width: 5, height: 13, gap: 1, groupGap: 3, rowGap: 2, pad: 2, plate: 0.72, bottom: 5,
+  perRow: 12, group: 4, width: 5, height: 13, gap: 1, groupGap: 3, rowGap: 2, pad: 2, plate: 0.72, bottom: 5, left: 5,
   dry: '#ff1506', case: '#091217',
 } as const
 
@@ -729,6 +732,16 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * `armFar` steps an arm at `farMetres` or more and grows to `armNear` at `nearMetres`, so walking at it is seen to close.
  */
 export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 160 } as const
+
+/**
+ * Look round eighteen (round seventeen's own finding: after the last socket in compact the lead home was an arrow at the
+ * top's middle, its walk's next turn 2.3 m ahead, which "can read as 'look up' rather than 'go forward'"): while the
+ * walk's next point lies within `aheadDegrees` of where you face (and the V is not over the place), the lead is an
+ * arrow lying on the ground ahead of you, from `fromMetres` to `toMetres` out along the walk, `lift` over your feet:
+ * a shaft `shaftHalf` either side, a head `headMetres` long and `headHalf` either side. It is hidden by what stands
+ * nearer than its ground less `pull` metres. Looked at from too high or low to hold it whole, the border's compass.
+ */
+export const LEAD_GROUND = { aheadDegrees: 34, fromMetres: 4.5, toMetres: 7.5, shaftHalf: 0.15, headHalf: 0.5, headMetres: 1.3, lift: 0.04, pull: 0.8 } as const
 
 export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 

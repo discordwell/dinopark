@@ -5,7 +5,8 @@
  */
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { NIGHT_PRINT } from '../../../core/data/look.ts'
+import { BRASS, NIGHT_PRINT } from '../../../core/data/look.ts'
+import { brassRow } from '../../../game/fp/brass.ts'
 import { PLAYER } from '../../../core/data/breach.ts'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
@@ -146,5 +147,20 @@ describe('what the fist holds through a pull', () => {
     expect(lit[0]).toBe(0)
     for (let i = 1; i < lit.length; i++) expect(lit[i], `lit at ${shares[i]}`).toBeGreaterThan(lit[i - 1]!)
     expect(seen('walk', 0.3, '#ffc653') + seen('walk', 0.3, '#4a3512')).toBe(0)
+  })
+})
+
+// The feel lane (round two, docs/proof/feel/tracer/hit-5m-on-body.jpg): the brass row in the bottom's middle "covers the
+// rifle and the bottom of the view in every shot frame". Round eighteen: its plate stands in the bottom left corner.
+describe('the brass row', () => {
+  it('covers nothing of the rifle at the ready, aiming or firing, two rows of it as published', () => {
+    const plate = brassRow(24, 24)!
+    const [left, top] = [BRASS.left, H - BRASS.bottom - plate.height]
+    for (const [clip, t] of [['walk', 0.3], ['idle', 0], ['aim', 0], ['fire', 0.05], ['fire', 0.2]] as const) {
+      const mask = heldMask(clip, t, 'fp.rifle', ['fp.rifle'])
+      let under = 0
+      for (let y = top; y < H - BRASS.bottom; y++) for (let x = left; x < left + plate.width; x++) under += mask[y * W + x]!
+      expect(under, `${clip} at ${t}`).toBe(0)
+    }
   })
 })

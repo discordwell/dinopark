@@ -1,7 +1,9 @@
+import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { LEAD_GROWS, LEAD_POINTER, MARK_REACH, ONE_LEAD } from '../../core/data/look.ts'
+import { LEAD_GROUND, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
+import { PLAYER } from '../../core/data/breach.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, compassPointer, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow } from './marks.ts'
+import { arrowPixels, chevronCells, compassPointer, edgePointer, groundArrow, leadArm, markShows, markShowsAtNight, oneWindow } from './marks.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -136,5 +138,56 @@ describe('a place you walk to is seen to near', () => {
     expect(leadArm(LEAD_GROWS.nearMetres)).toBe(LEAD_GROWS.armNear)
     for (let d = 10; d < 300; d += 5) expect(leadArm(d)).toBeGreaterThanOrEqual(leadArm(d + 5))
     expect(chevronCells(leadArm(20)).length).toBeGreaterThan(chevronCells(leadArm(150)).length)
+  })
+})
+
+// Look round seventeen's own finding (compact, after the last socket): the walk home's next turn 2.3 m straight ahead put
+// the edge arrow at the top's middle pointing up, which "can read as 'look up' rather than 'go forward'".
+describe('the lead straight ahead', () => {
+  const [W, H] = [320, 180]
+  const eye = (pitch = 0, yaw = 0) => {
+    const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
+    camera.position.set(0, PLAYER.eyeHeight, 0)
+    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    camera.updateMatrixWorld()
+    return camera
+  }
+  it('lies on the ground ahead, below the horizon, wider near than far, and points the way', () => {
+    const ahead = groundArrow(eye(), { x: 0, z: -2.3 }, W, H)!
+    expect(ahead.length).toBeGreaterThan(150)
+    // All of it under the frame's middle row (the horizon, looking level), across the middle.
+    expect(Math.max(...ahead.map(([, y]) => y))).toBeLessThan(H / 2)
+    const xs = ahead.map(([x]) => x)
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(W / 2, -1)
+    // Its far end (higher in the frame) is its point: the topmost row is narrower than the shaft's.
+    const rows = new Map<number, number>()
+    for (const [, y] of ahead) rows.set(y, (rows.get(y) ?? 0) + 1)
+    const top = Math.max(...rows.keys())
+    const neck = [...rows.entries()].filter(([y]) => y < top - 2).map(([, n]) => n)
+    expect(rows.get(top)!).toBeLessThan(Math.max(...neck))
+    // The ground's distance grows up the arrow, from LEAD_GROUND.fromMetres to toMetres.
+    const metres = ahead.map(([, , m]) => m)
+    expect(Math.min(...metres)).toBeGreaterThan(LEAD_GROUND.fromMetres - 0.5)
+    expect(Math.max(...metres)).toBeLessThan(LEAD_GROUND.toMetres + 0.5)
+  })
+  it('turns along the walk: a way ahead and to the right is drawn right of the middle', () => {
+    const right = groundArrow(eye(), { x: 5, z: -10 }, W, H)!
+    const xs = right.map(([x]) => x)
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeGreaterThan(W / 2 + 10)
+  })
+  it('is the border\'s compass instead for a way off to the side, or looked at from too high to hold whole', () => {
+    expect(groundArrow(eye(), { x: 10, z: -2 }, W, H)).toBeNull()
+    expect(groundArrow(eye(0.5), { x: 0, z: -10 }, W, H)).toBeNull()
+  })
+})
+
+// Round eighteen: the brass row moved to the bottom left corner, where the arrow for a place behind you on the left ran down to.
+describe('the arrow behind you on the left', () => {
+  it('stops above the brass row\'s plate in the bottom left, and runs to the corner without it', () => {
+    const low = { x: -0.4, y: -0.5 }
+    expect(compassPointer(-Math.PI + 0.1, -1, { x: -0.7, y: 0.7, low }).y).toBeCloseTo(low.y + LEAD_POINTER.hudGap)
+    expect(compassPointer(-Math.PI + 0.1, -1, { x: -0.7, y: 0.7 }).y).toBeLessThan(-0.7)
+    // On the right it goes on to its corner.
+    expect(compassPointer(Math.PI - 0.1, 1, { x: -0.7, y: 0.7, low }).y).toBeLessThan(-0.7)
   })
 })
