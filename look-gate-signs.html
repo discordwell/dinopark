@@ -3,10 +3,52 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Gate signs · Caldera Reserve</title>
+    <title>Gate signs and the lit way · Caldera Reserve</title>
+    <link rel="stylesheet" href="/src/lookspage/gate-signs/prints.css">
   </head>
   <body>
-    <main></main>
+    <main hidden>
+      <header>
+        <div>
+          <span class="reserve">Caldera Reserve</span>
+          <h1>Gate signs &amp; the lit way</h1>
+        </div>
+        <nav aria-label="Photographs">
+          <a href="#gates">By day</a>
+          <a href="#way">At night</a>
+        </nav>
+      </header>
+      <div class="controls">
+        <div role="group" aria-label="Design pass">
+          <button data-pass="first" aria-pressed="false">First pass</button>
+          <button data-pass="final" aria-pressed="true">Final pass</button>
+        </div>
+        <label><input id="enlarge" type="checkbox"> Enlarge pixels 2×</label>
+      </div>
+      <section id="gates">
+        <h2>Who lives here?</h2>
+        <p>Read the lower strip first. All nine names are the same. Try the wider view before opening the key.</p>
+        <p class="hint">Scroll each strip sideways to see every gate.</p>
+        <div id="rows"></div>
+        <details>
+          <summary>Species from left to right</summary>
+          <p>Gallimimus, stegosaurus, triceratops, diplodocus, dilophosaurus, velociraptor, tyrannosaurus, compy and mammoth.</p>
+        </details>
+        <h3>Three gates from frame 101 <small>1280 × 800 · original scale</small></h3>
+        <div id="trio" class="pairs"></div>
+        <details>
+          <summary>Residents and paint tins</summary>
+          <p>Sorrel is a gallimimus in moss. Fennel is a velociraptor in rust. Basil is a dilophosaurus in slate.</p>
+        </details>
+        <h3>During repairs</h3>
+        <div id="repairs" class="pairs"></div>
+      </section>
+      <section id="way">
+        <h2>Which way?</h2>
+        <p>Eye height 1.65 m · 52° vertical field of view · 320 × 180 night print</p>
+        <div id="distances"></div>
+      </section>
+    </main>
     <script type="module" src="/src/lookspage/gate-signs/main.ts"></script>
   </body>
 </html>
