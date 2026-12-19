@@ -83,6 +83,9 @@ let pastTheCut = false
 /** What a person can read on the page now, held against the spoilers, the roster and the door. */
 async function read(page: Page, where: string): Promise<string> {
   const text = await page.evaluate(() => document.body.innerText)
+  // R144 (the owner, 2026-12-19): the player is never shown the word "scene", in the builder before or after the night.
+  const scene = text.split('\n').find((l) => /\bscenes?\b/i.test(l))
+  if (scene !== undefined && (await page.evaluate(() => window.__fb !== undefined))) throw new Error(`FAILED: ${where}: ${JSON.stringify(scene)} says "scene"`)
   if (pastTheCut) return text
   for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
     if (seen.has(line)) continue

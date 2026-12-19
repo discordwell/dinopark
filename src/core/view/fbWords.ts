@@ -57,7 +57,7 @@ export const TAKEN_BY: Readonly<Record<Kind, string>> = {
 }
 
 /** A scene's name in the advisor's words, by the tag its three species share (04 3.6). */
-export const SCENE_NAME: Readonly<Record<Tag, string>> = { hunter: 'hunters', grazer: 'grazers', large: 'giants', small: 'small ones', jurassic: 'the Jurassic', cretaceous: 'the Cretaceous' }
+export const SCENE_NAME: Readonly<Record<Tag, string>> = { hunter: 'hunters', grazer: 'grazers', large: 'large ones', small: 'small ones', jurassic: 'Jurassic ones', cretaceous: 'Cretaceous ones' }
 
 /**
  * The ticket for a part of the Ice Age staked apart from the parts already staked (R128 (1): the zone is
@@ -96,7 +96,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}’s turn to mend comes after the bell. Mend it now on its card.` : ''),
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
-    ? `A ${speciesName(n.species).toLowerCase()} would make a scene of ${SCENE_NAME[n.scene.tag]}: ${Math.round(SCENE_BONUS * 100)}% more guests at each of its pens.`
+    // R144: the player never reads "scene": three kinds that share a mark, their platforms close, make a themed viewing tower.
+    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes a themed viewing tower: ${Math.round(SCENE_BONUS * 100)}% more guests at each of the three.`
     : `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.`),
   'no-room': () => 'No room left here. Move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
@@ -279,9 +280,9 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
   welfare: { from: 'The Animal Welfare Board', says: 'Keep every animal fed.' },
   investors: { from: 'The investors', says: 'Give guests an unspoilt view.' },
   ministry: { from: 'The Ministry', says: 'Operate under the Dinosaur Parks Act.' },
-  // Not "Give guests a scene.": the headline is met by guests alone and the advisor never names a scene
-  // (core, 13:04Z), so the letter says what a scene is worth rather than asking for one.
-  tourism: { from: 'The Tourist Board', says: `A scene draws ${Math.round(SCENE_BONUS * 100)}% more guests.` },
+  // The headline is met by guests alone (core, 13:04Z), so the letter says what a themed tower is worth rather
+  // than asking for one; R144: the thing on screen is the tower, never "a scene".
+  tourism: { from: 'The Tourist Board', says: `A themed viewing tower draws ${Math.round(SCENE_BONUS * 100)}% more guests.` },
   underwriters: { from: 'The underwriters', says: 'Fill the park for the float.' },
 }
 
@@ -290,7 +291,7 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
  * fifteen: stranger I lost 25 minutes and the round to "a scene", never told what one was: 176 to 255).
  */
 export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
-  tourism: 'Three kinds of hunter or grazer, side by side.',
+  tourism: 'Three kinds of hunter or grazer, their viewing platforms close.',
 }
 
 /** The one line at a day's end, by what the day decided. */

@@ -50,7 +50,7 @@ describe('the words table (R118 (1))', () => {
 
   it("names the scene an animal would make when the advisor's need carries one", () => {
     const need = { kind: 'animal', species: 'velociraptor', scene: { tag: 'hunter', have: 2, need: 3 } } as const
-    expect(NEED_LINE.animal(need, () => '')).toContain('scene of hunters')
+    expect(NEED_LINE.animal(need, () => '')).toContain('by the hunters makes a themed viewing tower')
     expect(NEED_LINE.animal({ kind: 'animal', species: 'velociraptor' }, () => '')).toContain('pull them in')
   })
 })
@@ -61,5 +61,25 @@ describe('the day late (R127 (1))', () => {
     expect(ipo).not.toMatch(/column/)
     expect(ipo).toMatch(/^Day 9: 1484 of 1500, .*\$3M\.$/)
     expect(DAY_LATE({ day: 5, counted: 700, nearMiss: { counted: 700, demand: 760, feeM: 3, columns: 2 } }, 760)).toContain('2 more columns are ours')
+  })
+})
+
+// R144 (the owner, 2026-12-19): scenes stay, and the player is never shown the word "scene". Every word table the
+// first half draws from, every function in it called with the values the screen gives it.
+describe('the words the first half shows', () => {
+  it('never say "scene"', async () => {
+    const tables = [await import('./fbWords.ts'), await import('../data/advisor.ts'), { SECTIONS: (await import('../data/frontBack.ts')).SECTIONS }]
+    const park = newFbPark(1)
+    const args: unknown[][] = [[], ['Bramble'], [{ code: 'cash', priceM: 1, cashM: 0 }, park], [3], [{ kind: 'animal', species: 'gallimimus', scene: { tag: 'hunter' } }, () => 'Bramble']]
+    const said: string[] = []
+    const walk = (v: unknown, depth: number): void => {
+      if (depth > 4) return
+      if (typeof v === 'string') said.push(v)
+      else if (typeof v === 'function') for (const a of args) { try { walk((v as (...x: unknown[]) => unknown)(...a), depth + 1) } catch { /* a function this argument does not suit */ } }
+      else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x, depth + 1)
+    }
+    for (const t of tables) walk(t, 0)
+    expect(said.length).toBeGreaterThan(100)
+    expect(said.filter((w) => /\bscenes?\b/i.test(w))).toEqual([])
   })
 })

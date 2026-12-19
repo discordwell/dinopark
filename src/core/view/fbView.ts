@@ -3,14 +3,15 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, STARS, type PartyId, type SectionId } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
+import { TOWER_LINE_ON } from '../data/advisor.ts'
 import { STAR_ROUND, breachesOf, largePens, uncoveredPath } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { LETTER, LOST_LINE, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
@@ -138,7 +139,21 @@ const SHOWN_BUILDINGS: readonly string[] = ['yard', 'station', 'control', 'shelt
 export const SECTION_PART: Readonly<Record<SectionId, 'control' | 'station' | 'shelter' | null>> = { s4: 'control', s7: 'station', s9: null, s11: null, s14: 'shelter' }
 
 /** The moments the owner's three advisor lines are about (R118 (5)); the words stay in src/core/data/advisor.ts. */
-export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'
+export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed' | 'tower'
+
+/**
+ * The owner's `tower` moment (R144): "the first time you place another pen nearby", read here as a pen just
+ * placed whose front stands within STARS.sceneCells of another pen's front (where the guests' platforms
+ * share their sights). The core's own moment replaces this when it lands (its round ten, step 3); until
+ * then TOWER_LINE_ON keeps it from being said.
+ */
+export function towerMoment(park: FbPark, before: FbPark | null): boolean {
+  if (before === null || park.pens.length <= before.pens.length) return false
+  const old = new Set(before.pens.map((p) => p.id))
+  const fronts = (pens: readonly FbPen[]) => pens.map((p) => penEnds(p).front).filter((c) => c >= 0)
+  const others = fronts(park.pens.filter((p) => old.has(p.id)))
+  return fronts(park.pens.filter((p) => !old.has(p.id))).some((f) => others.some((o) => Math.max(Math.abs(xOf(f) - xOf(o)), Math.abs(yOf(f) - yOf(o))) <= STARS.sceneCells))
+}
 
 /**
  * The owner's moment a change of the park brings, the latest first: the first tyrannosaurus put in its pen
@@ -151,7 +166,9 @@ export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'
  */
 export function ownerMoment(park: FbPark, before: FbPark | null): OwnerMoment | null {
   const rex = (p: FbPark) => p.pens.some((x) => x.species === 'tyrannosaurus')
-  if (rex(park)) return before !== null && !rex(before) ? 'underwhelmed' : null
+  if (rex(park) && before !== null && !rex(before)) return 'underwhelmed'
+  if (TOWER_LINE_ON && towerMoment(park, before)) return 'tower'
+  if (rex(park)) return null
   const hunters = (p: FbPark) => palette(p).some((e) => e.ready && e.part.type === 'pen' && FB_SPECIES[e.part.species].tags.includes('hunter'))
   if (hunters(park)) return before !== null && !hunters(before) ? 'expect' : null
   if (park.round === 0 && park.pens.length === 0) return 'clone'

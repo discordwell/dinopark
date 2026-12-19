@@ -8,7 +8,7 @@ import { readPark, uncoveredPath } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots, towerMoment } from './fbView.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -113,8 +113,8 @@ describe('the morning after', () => {
 // Stranger I (docs/play/first-half-i, 176 to 255): "A scene draws 25% more guests." and nothing said what a
 // scene is; the round was missed. The letter that asks for one says what one is: three kinds, one family, side by side.
 describe("the Tourist Board's letter", () => {
-  it('says what a scene is, in the advisor’s own family names', () => {
-    expect(LETTER.tourism.says.toLowerCase()).toContain('scene')
+  it('says what a themed viewing tower is, in the advisor’s own family names', () => {
+    expect(LETTER.tourism.says.toLowerCase()).toContain('themed viewing tower')
     const note = (LETTER_NOTE.tourism ?? '').toLowerCase()
     expect(note).toMatch(/three kinds/)
     expect(['hunter', 'grazer'].every((w) => note.includes(w))).toBe(true)
@@ -235,5 +235,25 @@ describe('a shut park, at the place', () => {
   it('lights nothing for any other part in hand', () => {
     const park = shutByPath()
     expect(stationSpots(park, { kind: 'part', part: { type: 'building', kind: 'shelter' } }, 'south')).toEqual([])
+  })
+})
+
+describe("the owner's tower line (R144)", () => {
+  const park = () => { const p = parkAtRound(3, 'follower', 1); return { ...p, cashM: 1000 } }
+  it('belongs to a pen just placed with its front near another pen’s front', () => {
+    const before = park()
+    let near: ReturnType<typeof act> | null = null, far: ReturnType<typeof act> | null = null
+    for (let c = 0; c < W * H && (!near || !far); c++) {
+      const out = act(before, placing({ type: 'pen', species: 'gallimimus', fence: 'wire' }, c, 'south'))
+      if (!out.ok) continue
+      if (towerMoment(out.park, before)) near ??= out
+      else far ??= out
+    }
+    expect(near).not.toBeNull()
+    expect(far).not.toBeNull()
+  })
+  it('is not said on a screen’s first frame, nor when no pen was placed', () => {
+    expect(towerMoment(park(), null)).toBe(false)
+    expect(towerMoment(park(), park())).toBe(false)
   })
 })
