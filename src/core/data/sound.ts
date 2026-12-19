@@ -297,9 +297,16 @@ export const VOICES = {
   steps: {
     paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
     grass: { level: 0.2, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
-    sprint: { gain: 2.3, shorter: 0.7, spray: 1.5, sprayHz: 2600 },
-    /** Round four: crouched, a slow soft roll of the foot, `gain` of a walk's and duller (`lowpassHz`): heard, barely. */
-    crouch: { gain: 0.22, lowpassHz: 1400, longer: 1.6 },
+    /**
+     * Sound nine (round eight: walk, sprint and crouch "differ only in loudness", 1.7 and 3.9 dB colour apart): a sprint's
+     * heel lands `heel` times harder and the kit on you rattles after it (`kit`: `ticks` ticks `gap` apart from `at`).
+     */
+    sprint: { gain: 1.6, shorter: 0.7, spray: 3, sprayHz: 2600, heel: 1, kit: { at: 0.05, ticks: 3, gap: 0.028, hz: 5400, q: 8, seconds: 0.014, gain: 4 } },
+    /**
+     * Round four: crouched, a slow soft roll of the foot, `gain` of a walk's and duller (`lowpassHz`): heard, barely.
+     * Sound nine: heel, then toe `toeAt` seconds after at `toe` of it, so a creep is two soft touches, not a quiet walk.
+     */
+    crouch: { gain: 0.22, lowpassHz: 1400, longer: 1.6, toeAt: 0.16, toe: 0.8 },
     /** The pitch and loudness of each step differ by up to this share, so a walk is not a metronome. */
     jitter: 0.12,
   },
