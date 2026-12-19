@@ -76,6 +76,7 @@ describe('R139: a warning before every hit', () => {
   it('a raptor stalking in front of you gives no tell; you saw it come', () => {
     const rs = night(-Math.PI / 2, 8, false)
     expect(rs.some((r) => r.hits.length > 0)).toBe(true)
-    expect(rs.some((r) => r.events.some((e) => e.kind === 'tell'))).toBe(false)
+    // R154: the rest of its pack come by the edge of your frame and may tell as they cut in; this one gave none.
+    expect(rs.some((r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))).toBe(false)
   })
 })
