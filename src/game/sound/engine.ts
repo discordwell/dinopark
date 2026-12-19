@@ -5,7 +5,7 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { BIG_CALL, FB_SOUND, HURT, KINDS, LIMP_GAIT, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
+import { BIG_CALL, FB_SOUND, HURT, KINDS, LIMP_GAIT, MIX, PACK_FOLLOW, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
@@ -473,9 +473,16 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           }
           // Sound eleven, the second fight: each follower's chuckle where it keeps its distance (follow.ts).
           follow ??= createFollow()
-          for (const c of follow.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.following) : [], now, until)) {
+          const behindYou = (a: HeardAnimal): boolean => hearCue({ sound: 'pack.follow', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 }, listener).ahead < 0
+          for (const c of follow.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.following) : [], now, until, scene.player, behindYou)) {
             const { node, heard } = place({ sound: 'pack.follow', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: 1 }, cues)
             VOICE['pack.follow'](animalStrike({ ctx, out: node, t: c.t, rng }, c.animal), c.animal.kind)
+            // Sound twelve: one behind you, while you stand still, shifts its feet on the ground after it chuckles.
+            if (c.feet !== undefined) {
+              const feet = place({ sound: 'animal.step', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: PACK_FOLLOW.feet.level }, cues)
+              for (const after of PACK_FOLLOW.feet.steps) VOICE['animal.step'](animalStrike({ ctx, out: feet.node, t: c.feet + after, rng }, c.animal), c.animal.kind)
+              started.push({ key: 'pack.follow:feet', gain: feet.heard.gain, pan: feet.heard.pan, at: c.feet, metres: feet.heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
+            }
             started.push({ key: 'pack.follow', gain: heard.gain, pan: heard.pan, at: c.t, metres: heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
           }
           // Sound eight, R152: the way out over the shelter once the door is open.

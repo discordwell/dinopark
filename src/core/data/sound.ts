@@ -240,6 +240,12 @@ export const PACK_FOLLOW = {
   level: 0.55, everySeconds: [3.2, 5.5], firstSeconds: 2.5, apartSeconds: 1,
   clicks: 4, clicksPerSecond: 6, clickHz: 1500, clickQ: 4, clickSeconds: 0.016, fall: 0.8,
   purrHz: 150, purrSeconds: 0.6, purr: 0.5, purrRattleHz: 22,
+  /**
+   * Sound twelve (sound eleven's finding: "Behind and in front sound alike to an ear"): while you stand still (not
+   * `stillMetres` in `stillSeconds`), a follower behind you shifts its feet on the ground `afterSeconds` after it
+   * chuckles: footfalls at `steps` seconds, at `level`. One in front you see; one behind you hear standing there.
+   */
+  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 2 },
 } as const
 
 /**
