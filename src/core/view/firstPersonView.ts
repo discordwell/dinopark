@@ -41,7 +41,7 @@ import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
-import { nightFacts } from '../breach/ending.ts'
+import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
@@ -806,22 +806,29 @@ function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
   // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
   // the door the rules still keep those not in the dome apart, but they are as alive.
-  // R129 (6): one the cut takes is alive in the row until the opening takes him (cuts.ts).
+  // R160 (2026-12-19): the row holds the men alive at the night's first frame. The cut's cull is fewer men, never crossed
+  // faces: those it took out of your frame are not in it, and the claw's man leaves it uncrossed once it has him unseen.
+  // Seen, he is alive in the row until the claw has him (cuts.ts), then crossed.
+  const cut = new Set(cutOff(level, b))
   const taken = new Set(cutsOf(level).filter((c) => cutYet(b.opening, c)).map((c) => c.member))
-  const culled = (id: MemberId) => level.detail.culled.includes(id) && (taken.has(id) || b.opening === null)
-  return park.detail.map((d) => ({
-    member: d.id,
-    name: d.name,
-    // Round sixteen (stranger P: the cross came seconds before or after the picture): crossed once both are down.
-    state: b.dead.includes(d.id) && seenDown(b, d.id) ? 'dead'
-      : culled(d.id) ? 'culled'
-      // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
-      // and lights as he joins (memberJoined, as you come in).
-      // In the opening the rules keep those not yet in the dome waiting too, as alive (round ten): not drawn waiting.
-      : b.opening === null && !b.withYou.includes(d.id) && b.waiting.some((w) => w.members.includes(d.id)) ? 'waiting'
-      : level.detail.injured.includes(d.id) ? 'injured'
-      : 'withYou',
-  }))
+  const room = level.detail.inRoom
+  const roomGone = room !== null && level.detail.culled.includes(room) && (taken.has(room) || b.opening === null)
+  const unseenYet = (id: MemberId) => id === room && b.grabSeen === undefined && !roomGone
+  return park.detail
+    .filter((d) => !cut.has(d.id) || unseenYet(d.id))
+    .map((d) => ({
+      member: d.id,
+      name: d.name,
+      // Round sixteen (stranger P: the cross came seconds before or after the picture): crossed once both are down.
+      state: b.dead.includes(d.id) && seenDown(b, d.id) ? 'dead'
+        : d.id === room && roomGone ? 'culled'
+        // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
+        // and lights as he joins (memberJoined, as you come in).
+        // In the opening the rules keep those not yet in the dome waiting too, as alive (round ten): not drawn waiting.
+        : b.opening === null && !b.withYou.includes(d.id) && b.waiting.some((w) => w.members.includes(d.id)) ? 'waiting'
+        : level.detail.injured.includes(d.id) ? 'injured'
+        : 'withYou',
+    }))
 }
 
 /** How long the hold in hand takes in all: its relay's hold, or the headline gate's. */

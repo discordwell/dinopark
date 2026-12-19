@@ -141,7 +141,9 @@ const OPENING_TICKS_MAX = 60 * 30
 
 /**
  * The breach at the door: the opening scene played by the skilled scripted runner until the view has
- * turned to the pair and the map lies at your feet, not yet taken (R51's `map` beat).
+ * turned to the pair and the map lies at your feet, not yet taken (R51's `map` beat). R160 (stranger T, at the door: "two
+ * faces were already crossed on my first frame"): the player's first frame is here, so the claw's man was not theirs to
+ * see: he is the cut's (`grabSeen` false), not a death of the night.
  */
 export function atTheDoor(act: BreachAct): BreachAct {
   let state = act
@@ -151,5 +153,5 @@ export function atTheDoor(act: BreachAct): BreachAct {
     if (!next.ok || next.state.act !== 'breach') throw new Error('the opening left the breach')
     state = next.state
   }
-  return state
+  return { ...state, breach: { ...state.breach, grabSeen: false } }
 }

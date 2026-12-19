@@ -141,13 +141,16 @@ describe('the breach HUD', () => {
   // R116: every living member is with you from the door; nobody is listed as waiting anywhere, even in a save from before.
   test('r62 to r65, R116: the detail lists every member as with you, injured or culled, then dead', () => {
     const rows = (a: BreachAct) => breachView(a, []).hud.detail.map((d) => `${d.name}:${d.state}`)
-    expect(rows(withBreach({ withYou: [memberId(0), memberId(2)] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
+    // R160: the cut's cull is fewer men, not crossed ones: after the opening, with the claw's man taken in your frame, he
+    // alone is crossed; taken unseen (or on a save from before), he is not in the row either.
+    expect(rows(withBreach({ withYou: [memberId(0), memberId(2)], grabSeen: true }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled'])
+    expect(rows(withBreach({ withYou: [memberId(0), memberId(2)] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou'])
     // 05 rule 3 over R116 (look round seventeen): a man the cut cut off waits at his station (the corridor's Dana) and
     // waits in the row; nobody else does.
     expect(rows(act).filter((r) => r.endsWith(':waiting'))).toEqual(['Dana:waiting'])
     // Round ten, found in the frames of the tunnel: in the opening the members not yet with you (the rules' waiting,
     // emptied at the door) drew as dead, YOUR DETAIL 0/6 ALIVE at the claw.
-    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening(level) }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:withYou', 'Abara:withYou', 'Lindqvist:withYou'])
+    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening(level) }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:withYou'])
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 

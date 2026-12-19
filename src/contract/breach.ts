@@ -364,6 +364,13 @@ export interface BreachState extends BreachSnapshot {
   readonly cut?: { readonly player: PlayerState; readonly tick: Tick }
   /** R129 (2): the ticks at which a night was lost (a death with nobody left) and begun again. Absent before any. */
   readonly lostNights?: readonly Tick[]
+  /**
+   * R160 (2026-12-19, "a face crosses only for a man who died in the frame"): whether the man in the room stood in your
+   * frame when the claw took him (`level.detail.inRoom`; NIGHT_PRINT.fovDegrees). Seen, his is the opening's death, crossed
+   * and named on the card; unseen, he is the cut's, as the rest of its cull, and goes from the row uncrossed. Absent: the
+   * claw has not come (or there was no man in the room).
+   */
+  readonly grabSeen?: boolean
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
   readonly longerWindow?: true
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */

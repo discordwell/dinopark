@@ -1,7 +1,8 @@
 /**
  * R129 (6), "the row of faces starts whole": strangers G and H read "YOUR DETAIL 4/6 ALIVE" before anything had
- * happened as two already lost (breach-h s-002, e-092). The row is whole at the cut; the claw's man crosses out at
- * the grab, each other one the cut takes during the opening, one at a time; all of them by the map.
+ * happened as two already lost (breach-h s-002, e-092). R160 (stranger T, compact from the cut: "three faces crossed
+ * during the scene and the door, and I saw none of them fall"): the row holds the men alive at the night's first frame,
+ * none crossed; the cut's others are fewer faces, never crossed ones; the claw's man crosses at the grab, in your frame.
  */
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
@@ -25,11 +26,14 @@ describe('the row of faces through the opening', () => {
       const level = generateBreachLevel(park, risk, seedOf(1))
       let act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }
       const culled = level.detail.culled
-      expect(culled.length).toBeGreaterThan(0)
-      // Each frame's count of faces crossed, and when it changed.
+      expect(culled.length).toBeGreaterThan(1)
+      const room = level.detail.inRoom
+      // Each frame's count of faces crossed, and when it changed; and how many faces the row held.
       const steps: { since: number; gone: number }[] = []
+      const held = new Set<number>()
       for (let i = 0; act.breach.opening !== null && i < 60 * 30; i++) {
         const rows = breachView(act, []).hud.detail
+        held.add(rows.length)
         const since = act.breach.opening.sinceCut
         if (steps.length === 0 || steps.at(-1)!.gone !== gone(rows)) steps.push({ since, gone: gone(rows) })
         const next = advanceBreach(act, openingRunner(act))
@@ -37,12 +41,14 @@ describe('the row of faces through the opening', () => {
         act = next.state
       }
       expect(act.breach.opening).toBeNull()
-      expect(gone(breachView(act, []).hud.detail)).toBe(culled.length)
-      // Whole at the cut; then up by one at a time, to the whole cull.
+      expect(room).not.toBeNull()
+      expect(act.breach.grabSeen).toBe(true)
+      // Whole at the cut, the cut's others not in it; the claw's man crossed at the grab, in the frame; nobody else.
+      expect([...held]).toEqual([park.detail.length - culled.length + 1])
+      expect(steps).toHaveLength(2)
       expect(steps[0]).toEqual({ since: 0, gone: 0 })
-      expect(steps.map((s) => s.gone)).toEqual(Array.from({ length: culled.length + 1 }, (_, k) => k))
-      // The claw's man first, at the grab.
-      if (level.detail.inRoom !== null) expect(steps[1]!.since).toBeCloseTo(GRAB_AT, 1)
+      expect(steps[1]!.since).toBeCloseTo(GRAB_AT, 1)
+      expect(gone(breachView(act, []).hud.detail)).toBe(1)
     })
   }
 })

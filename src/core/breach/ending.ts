@@ -1,10 +1,20 @@
 /** Unit `breach-core`. Rules 92 to 94: the ending card and the score line. */
+import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct, EndingCard } from '../../contract/game.ts'
-import type { Cause } from '../../contract/level.ts'
+import type { MemberId } from '../../contract/ids.ts'
+import type { BreachLevel, Cause } from '../../contract/level.ts'
 import type { NightFacts } from '../ratings/stakes.ts'
 import { founderShare } from '../ratings/stakes.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { seenDown } from './hits.ts'
+
+/**
+ * R160 (2026-12-19): the men the cut took before your frame could show them, the day's price, reported as fewer men and
+ * never as deaths: the cull, but the man in the room when the claw took him in your frame (`grabSeen`).
+ */
+export function cutOff(level: Pick<BreachLevel, 'detail'>, b: Pick<BreachState, 'grabSeen'>): readonly MemberId[] {
+  return level.detail.culled.filter((m) => !(m === level.detail.inRoom && b.grabSeen === true))
+}
 
 /** Every death of the breach, the player's included: each lethal hit that killed (r86, r94). */
 export const deathsOf = (act: BreachAct): number => act.breach.hits.filter((h) => h.died).length
@@ -32,6 +42,7 @@ export function endingCard(act: BreachAct): EndingCard {
   const { breach, level, park } = act
   const ending = breach.ending?.kind ?? 'escape'
   const sold = !park.ipo.reached
+  const cut = cutOff(level, breach)
   const fates = park.detail.map((member): EndingCard['fates'][number] => {
     const fate = level.detail.culled.includes(member.id)
       ? 'culled'
@@ -40,8 +51,9 @@ export function endingCard(act: BreachAct): EndingCard {
         : breach.dead.includes(member.id)
           ? 'died'
           : 'survived'
-    // Addendum 21 (g): the claw takes the member in the room before your eyes; the cull's others go off screen.
-    if (fate === 'culled') return { member: member.id, name: member.name, fate, shown: member.id === level.detail.inRoom }
+    // R160: the claw's man is shown when it took him in your frame (stranger T, at the door: "Okafor died at the control
+    // room", a scene the night never played); the cull's others are the cut's, never shown.
+    if (fate === 'culled') return { member: member.id, name: member.name, fate, shown: !cut.includes(member.id) }
     if (fate === 'died') return { member: member.id, name: member.name, fate, shown: breach.hits.some((h) => h.takenBy === member.id) && seenDown(breach, member.id) }
     return { member: member.id, name: member.name, fate }
   })
