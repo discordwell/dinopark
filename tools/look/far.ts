@@ -6,7 +6,8 @@
 // (no collider, nothing standing taller than 0.3 m within half a metre of it), the sight held level on the line.
 // The built page with its clock paused (Playwright's) and moved on by hand a sixtieth of a second at a time, as feel's
 // tracer.ts: `still`, the frame before any shot, then `flash`, the frame after a press with the sight 0.6 m over its
-// back (a miss, so it stands), and `after`, a quarter second later. 1280 x 800. Run it on a worker (on-worker.sh).
+// back (a miss, so it stands), and `after`, a quarter second later; and `empty`, the stand's still with nothing ahead. 1280
+// x 800. Run it on a worker (on-worker.sh).
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ActorAttention } from '../../src/contract/breach.ts'
@@ -90,7 +91,8 @@ await driveBuild(60 * 60, async (page, url) => {
         console.log(`${park} ${light}: no stand with a clear ${CLEAR} m`)
         continue
       }
-      for (const metres of distances) {
+      // 0: the stand with nothing ahead, the ground the raptor's frames are measured against (far-contrast.ts).
+      for (const metres of [0, ...distances]) {
         const raptor = base.breach.actors[0]!
         const at = { x: stand.at.x - Math.sin(stand.yaw) * metres, z: stand.at.z - Math.cos(stand.yaw) * metres }
         const act: BreachAct = {
@@ -98,8 +100,8 @@ await driveBuild(60 * 60, async (page, url) => {
           breach: {
             ...base.breach,
             player: { ...base.breach.player, at: stand.at, yaw: stand.yaw, pitch: 0 },
-            actors: [{ ...raptor, at, facing: stand.yaw + Math.PI / 2, mode: 'feeding', timer: 1e6 }],
-            attention: [IGNORING],
+            actors: metres === 0 ? [] : [{ ...raptor, at, facing: stand.yaw + Math.PI / 2, mode: 'feeding', timer: 1e6 }],
+            attention: metres === 0 ? [] : [IGNORING],
           },
         }
         await writeFile(join(root, 'dist', 'look-far.json'), JSON.stringify(act))
@@ -117,19 +119,20 @@ await driveBuild(60 * 60, async (page, url) => {
             const g = window.__dino!.state().game
             if (g.act !== 'breach') throw new Error('not the breach')
             const p = g.breach.player
-            const r = g.breach.actors[0]!
-            const yaw = Math.atan2(-(r.at.x - p.at.x), -(r.at.z - p.at.z))
-            const d = Math.hypot(r.at.x - p.at.x, r.at.z - p.at.z)
+            const r = g.breach.actors[0]
+            const yaw = r ? Math.atan2(-(r.at.x - p.at.x), -(r.at.z - p.at.z)) : p.yaw
+            const d = r ? Math.hypot(r.at.x - p.at.x, r.at.z - p.at.z) : 0
             const pitch = Math.atan2(height - eye, d || metres)
             window.__dino!.act({ hold: { yawDelta: Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)), pitchDelta: pitch - p.pitch } })
-            return { d, mode: r.mode }
+            return { d, mode: r?.mode ?? 'none' }
           }, { height, eye: PLAYER.eyeHeight, metres })
         const level = await turn(PLAYER.eyeHeight)
         await page.clock.runFor(4 * FRAME_MS)
         await page.evaluate(() => void window.__dino!.act({ hold: { yawDelta: 0, pitchDelta: 0 } }))
         await page.clock.runFor(30 * FRAME_MS)
-        const name = `${park}-${light}-${metres}m`
-        await page.screenshot({ path: join(out, `${name}-still.jpg`), type: 'jpeg', quality: 88 })
+        const name = metres === 0 ? `${park}-${light}-empty` : `${park}-${light}-${metres}m`
+        await page.screenshot({ path: join(out, `${name}-still.png`) })
+        if (metres === 0) continue
         await turn(OVER_BACK)
         await page.clock.runFor(4 * FRAME_MS)
         await page.evaluate(() => void window.__dino!.act({ hold: { yawDelta: 0, pitchDelta: 0 } }))
