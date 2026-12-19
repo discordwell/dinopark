@@ -54,3 +54,24 @@ storm line: the owner's judge and the cut wanted it and the engineer called it a
 the engineer wants it to come from the zone's size alone, with no rule that changes how many parts the plane needs,
 and A had such a rule. The synthesis takes A with the grafts
 above and says in 07 section 23 what it chose at each, and why.
+
+## The reviews and the strangers
+
+Two reviewers read 07 and result.md, and two strangers played `prototype/zone.html` with no instructions (their
+accounts are in `strangers/`, unchanged). The words reviewer found result.md marking four things shown that the table
+did not show, "hunters" used for both raptors and paying guests, a lodge and a resort that were one building, and
+more than one new thing at a time in the first hour. The engineer found that rule 8 said one keep and the sim played
+another, that the printed keep (C/8) let packs collapse, that each setting won only with its own stock and a tuned
+fee, that the 3-to-7 band was the comfort curve as typed, that rule 18 beat 05's rule 2 only at a guessed come-back
+share, that islands sat outside 05's band with its pull deleted, that a bare island had no night, and that the build
+order lost the test parks and the morning. Both strangers took, stocked and set a zone on the first try within 88
+seconds. Both stalled on prices nobody showed, on signs and switches that covered other zones, and on a letter's
+date that passed without a word.
+
+What changed: 07 takes the sim's keep (cut the pack to its number), suggests C/10, counts red heads from the prey's
+births and a crash only when a pack starves. It says tours is the best money on most land and calls the band an
+input and the two fights undecided. 05's pull is back, a bare island's parts lie in wild zones, and the airstrip is
+overrun. "Hunters" means people, the building is a resort, the third party is the investors, egg prices are fixed,
+and every button shows its price. The build order freezes the test parks before the island replaces rounds 4 to 6
+and brings the morning with it. The sim was run again and 07 section 20 prints its table. 07 section 24 answers each
+finding; result.md was cut to the nine things and links.
