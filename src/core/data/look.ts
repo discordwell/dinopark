@@ -865,11 +865,12 @@ export const DOOR_LAMPS = {
  * `seconds` (the screen eases them). Lane/actors round two ("the rifle and flare cover the bottom middle
  * of the frame, where the bite and the hit play"): while the opening's grab and bite play and a member
  * takes a hit for you, they sink `stagedDrop` metres, out of the frame. Round eleven (R121, R122; three
- * strangers did not notice they were armed): the first rifle comes up into the frame from `armFrom` metres
- * below. Look round twenty-two (R151, local-7: "Nothing told me I had picked it up."): it rises in the ready carry over
- * `armSeconds`, eased in and out, and the brass row rises into its corner with it.
+ * strangers did not notice they were armed): the first rifle is seen taken. Look round twenty-two (R151, local-7:
+ * "Nothing told me I had picked it up."; art/wayout afd4d3ca): the hands and rifle play the kit's `armAtDoor`,
+ * `armSeconds` long, and the brass row rises into its corner over the same seconds (it had them rise from `armFrom`
+ * metres below over 1.64 s, then 1 s, in the ready carry; the kit's clip replaced that).
  */
-export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armFrom: 0.5, armSeconds: 1 } as const
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armSeconds: 1.5 } as const
 
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const
