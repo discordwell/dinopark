@@ -407,6 +407,18 @@ export interface FirstPersonView {
    * dead station's cell centre, so the lead turns to the relay that wakes it and the map inks the line between them.
    */
   readonly refused?: { readonly waitingFor: readonly { readonly x: number; readonly y: number }[]; readonly lamp?: string; readonly station?: { readonly x: number; readonly y: number } }
+  /**
+   * Look round twenty-four (R157 (1)): a light over each of the night's jobs, at its lever (world metres): `next` the next
+   * in the night's order (it pulses), `todo` another not yet done (it burns low), `done` pulled (amber, as its socket),
+   * `off` not needed now (the shelter's door is open). Absent with no jobs or inside the opening.
+   */
+  readonly jobLights?: readonly JobLight[]
+}
+
+/** Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). */
+export interface JobLight {
+  readonly at: { readonly x: number; readonly z: number }
+  readonly state: 'next' | 'todo' | 'done' | 'off'
 }
 
 /**

@@ -8,10 +8,23 @@ const recess = 'M4 1.6H12L14.4 4V12L12 14.4H4L1.6 12V4Z'
 const bolt = 'M9 3L3 9H7L5 14L13 6H9L11 3Z'
 type Ink = CanvasRenderingContext2D
 type Draw = (path: string, colour: string) => void
+/**
+ * Look round twenty-four (R157 (1), edited by look in the kit's file): a job not yet done is teal, not red, on the corner
+ * sign, the held map, the shelter's board and the beacon's panel, as the light over it in the world (marks.ts jobLights):
+ * red is the danger's colour on this night (the hurt rim, the side glow, the eyes), and teal is the way-out sign's own
+ * helicopter's family, so the light to walk to reads as part of the way out. Done stays amber. Undo: '#fa3820',
+ * '#310e15', '#ff5136'.
+ */
+export const JOB_LAMP_INK = { todo: { bezel: '#2ec4c7', recess: '#0a2d33', bolt: '#94ebe3' }, done: { bezel: amber, bolt: dark } } as const
+/** One lamp of the sign in its 16 by 16 grid: its paths and colours in drawing order. */
+export function wayOutLamp(draw: Draw, on: boolean) {
+  lamp(draw, on)
+}
 function lamp(draw: Draw, on: boolean) {
-  draw(bezel, on ? amber : '#fa3820')
-  if (!on) draw(recess, '#310e15')
-  draw(bolt, on ? dark : '#ff5136')
+  const L = JOB_LAMP_INK
+  draw(bezel, on ? L.done.bezel : L.todo.bezel)
+  if (!on) draw(recess, L.todo.recess)
+  draw(bolt, on ? L.done.bolt : L.todo.bolt)
 }
 function brush(c: Ink): Draw {
   return (d, colour) => {

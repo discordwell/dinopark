@@ -20,7 +20,7 @@ import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../da
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
-import { calledRefugeOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
+import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
@@ -1539,6 +1539,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     keycaps: keycapsOf(act),
+    ...(errands.length > 0 ? { jobLights: jobLightsOf(act) } : {}),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...hurt,

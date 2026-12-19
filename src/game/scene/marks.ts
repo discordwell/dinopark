@@ -10,10 +10,11 @@
  * Astra's proof renderer, src/lookspage/night/signs.ts. A light with no fifth field (spill) has no mark. */
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
-import { wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
+import { wayOutLamp, wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
+import type { JobLight } from '../../contract/view.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -54,7 +55,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[] },
   ): void
   /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
   counted(): Readonly<Record<string, number>>
@@ -132,7 +133,7 @@ export function createMarks(print: NightPrint): Marks {
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
-    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null } = {}) {
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [] } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
@@ -189,6 +190,23 @@ export function createMarks(print: NightPrint): Marks {
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
+      }
+      // Look round twenty-four (R157 (1)): the jobs' lights, each whole or not at all by the scene's depth at its middle.
+      for (const light of jobLights) {
+        const value = jobLightValue(light.state, seconds)
+        if (value <= 0) continue
+        view.set(light.at.x, JOB_LIGHT.height, light.at.z).applyMatrix4(camera.matrixWorldInverse)
+        if (view.z >= 0) continue
+        projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
+        if (Math.abs(projected.x) > 1.3 || Math.abs(projected.y) > 1.3) continue
+        const u = (projected.x + 1) / 2
+        const v = (projected.y + 1) / 2
+        const picture = light.state === 'done' ? JOB_LAMP.done : JOB_LAMP.todo
+        const left = Math.round(u * w - picture.width / 2)
+        const top = Math.round(v * h + picture.height / 2)
+        if (!inFrame(left, top - picture.height, picture.width, picture.height)) continue
+        for (const p of picture.pixels) rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
+        count(`job:${light.state}`)
       }
       if (lead) {
         const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
@@ -387,6 +405,38 @@ export const WAY_OUT: Picture = (() => {
     }
   }
   return { pixels, width, height }
+})()
+
+/** Look round twenty-four (R157 (1)): a job light's brightness by its state at `seconds`: the next pulses, a job left once the door is open is dark. */
+export function jobLightValue(state: JobLight['state'], seconds: number): number {
+  const J = JOB_LIGHT
+  if (state === 'off') return 0
+  if (state === 'todo') return J.todo
+  if (state === 'done') return J.done
+  return J.next[0] + (J.next[1] - J.next[0]) * (0.5 + 0.5 * Math.cos(2 * Math.PI * J.hz * seconds))
+}
+
+/**
+ * Look round twenty-four (R157 (1): "the sign's lamp, the map's lamp and the light in the world are the same colour and
+ * shape"): the kit's job lamp (wayOutLamp, its 16-pixel grid) JOB_LIGHT.pixels print pixels square, not done and done,
+ * each pixel the colour of the last of its paths that covers its middle.
+ */
+export const JOB_LAMP: { readonly todo: Picture; readonly done: Picture } = (() => {
+  const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+  const of = (on: boolean): Picture => {
+    const layers: { shapes: [number, number][][]; c: [number, number, number] }[] = []
+    wayOutLamp((d, colour) => layers.push({ shapes: pathPolygons(d), c: rgb(colour) }), on)
+    const n = JOB_LIGHT.pixels
+    const pixels: Picture['pixels'][number][] = []
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const at = [(x + 0.5) * (16 / n), (y + 0.5) * (16 / n)] as const
+        const top = layers.findLast((l) => evenOdd(l.shapes, at[0], at[1]))
+        if (top) pixels.push({ x, y, w: 1, h: 1, c: top.c })
+      }
+    return { pixels, width: n, height: n }
+  }
+  return { todo: of(false), done: of(true) }
 })()
 
 /** An svg path of M, H, V, L and Z (absolute) as its closed polygons. */

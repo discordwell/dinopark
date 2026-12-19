@@ -578,6 +578,17 @@ export const WAY_OUT_BOARD = { nearWidth: 6 } as const
 export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } as const
 
 /**
+ * Look round twenty-four (R157 (1): "Each job not yet done stands under a light of its own, high enough to be seen over
+ * fences and sheds from anywhere outside; the next one in the night's order is the one that pulses"): over each job's
+ * lever, `height` metres up (over the trees' 7.5 m, the beacon's 11.2 m mast and the sheds), the sign's own job lamp
+ * (art/wayout's bezel and bolt, JOB_LAMP_INK) `pixels` print pixels square at any distance, drawn over the print like the
+ * helicopter's lights and hidden only by what the frame draws in front of its middle, so it shows past the 34 m far
+ * plane. The next job's pulses between `next` of full at `hz`; the others not done burn at `todo`; a pulled job's is
+ * amber at `done`, as its socket; with the shelter's door open the jobs left go dark.
+ */
+export const JOB_LIGHT = { height: 15, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4 } as const
+
+/**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
