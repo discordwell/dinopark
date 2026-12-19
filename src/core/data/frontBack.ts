@@ -613,6 +613,11 @@ export const BAND_05 = {
    */
   metresPerFight: 300,
   /**
+   * R172 (1): the shortest walk a place with few hunters is given, metres (its walk is a pair each `metresPerFight` of
+   * the hunters it holds, down to this). [tuned, round twenty-two] Undo: walkM's and island's own.
+   */
+  walkFloorM: 1200,
+  /**
    * R164 (the coordinator's, 2026-12-19, from lane/pack's table): the second fight's racks (behind the test door's
    * &fight=wound), placed as today's by `roundsPerFight`: a first-timer who wounds fires 10.7 rounds a night where today's
    * fight takes 17.6, so 1.2 x 10.7 / 17.6. Added by lane/pack. Undo: 1.2 (one number for both fights). Edited by the

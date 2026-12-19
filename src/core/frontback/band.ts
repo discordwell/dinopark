@@ -202,6 +202,21 @@ const metres = (a: number, b: number): number => B.cellM * Math.hypot(col(a) - c
 interface Paths { readonly dist: Map<number, number>; readonly prev: Map<number, number> }
 
 /** The band of the park at the cut, for one night's seed. */
+/**
+ * R172 (1) (the owner's, 2026-12-19: "the band's unit is the fight"): a place that owns its night and holds few hunters
+ * has a walk no longer than its pairs can fill, a pair every `metresPerFight`, down to `walkFloorM`; the night adds no
+ * animal, so the walk moves, not the count. A place the band adds to (05's test parks) keeps the walk it asks.
+ */
+function walkForFights(site: BandSite, walkM: readonly [number, number]): readonly [number, number] {
+  if (!ownsItsNight(site)) return walkM
+  const head0 = site.pens.find((p) => p.state === 'headline')
+  const loose = (p: BandPen): boolean => p.state === 'loose' || (p.state === 'headline' && !(head0?.moat ?? false))
+  const pens = site.pens.filter((p) => p.hunter && loose(p)).reduce((n, p) => n + (p.state === 'headline' ? Math.max(0, p.packs - 1) : p.packs) * B.packMost, 0)
+  const hunters = pens + (site.grounds ?? []).filter((g) => g.hunter && g.out).reduce((n, g) => n + g.head, 0)
+  const most = Math.max(B.walkFloorM, (hunters / B.packMost) * B.metresPerFight)
+  return most >= walkM[1] ? walkM : [Math.max(B.walkFloorM, most - (walkM[1] - walkM[0])), most]
+}
+
 export function bandOf(site: BandSite, seed: number): Band {
   const cache = new Map<number, Paths>()
   const paths = (from: number): Paths => {
@@ -277,7 +292,8 @@ export function bandOf(site: BandSite, seed: number): Band {
     return { metres: (cells.length - 1) * B.cellM, cells }
   }
   const sorted = [...pool].sort((a, b) => seconds(start, a.node) - seconds(start, b.node))
-  const [walkM, jobsMost] = site.island === true ? [B.island.walkM, B.island.jobsMost] : [B.walkM, B.jobs[1]]
+  const [placeWalkM, jobsMost] = site.island === true ? [B.island.walkM, B.island.jobsMost] : [B.walkM, B.jobs[1]]
+  const walkM = walkForFights(site, placeWalkM)
   const order = [...new Set([sorted[0]!, ...denPlaces])].slice(0, jobsMost)
   const farness = (c: { node: number }): number => Math.min(...order.map((j) => seconds(j.node, c.node)), seconds(start, c.node))
   while (order.length < Math.min(jobsMost, pool.length)) {
