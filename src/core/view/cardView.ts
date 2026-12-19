@@ -92,17 +92,33 @@ const endedLine = (card: EndingCard): string =>
 function nightCard({ card }: EndingAct, lost: readonly string[]): CardView {
   // R137: the dead in the morning's words, where each stood, as the map's sign for them says it ("the cull" was
   // the notes' word: stranger L "do not know what the cull is", and never found the two it named on the map).
-  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: lost, score: null }
+  const unseen = unseenDead(card)
+  const named = lost.filter((line) => !unseen.some((name) => line.startsWith(`${name} `)))
+  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: [...named, ...unseenLine(lost.length - named.length)], score: null }
 }
 
 function deathLines(card: EndingCard, park: ParkState): string[] {
-  return card.fates.flatMap((f) => {
+  const unseen = unseenDead(card)
+  const named = card.fates.flatMap((f) => {
+    if (unseen.includes(f.name)) return []
     if (f.fate === 'culled') return [`${f.name} died in the cull.`]
     if (f.fate !== 'died') return []
     const hit = card.hits.find((h) => h.died && h.takenBy === f.member)
     return [hit ? `${f.name} died: ${causeText(hit.cause, park)}.` : `${f.name} died.`]
   })
+  return [...named, ...unseenLine(unseen.length)]
 }
+
+/**
+ * Look round twenty-two (gameplay's Addendum 21 (g); local-5: "Okafor and Marsh 'died at the control room'. I saw nothing
+ * of this."): the card names only the dead whose fall the night showed (`shown`; a fate without it, as before the rule,
+ * is named) and counts the rest in one line.
+ */
+function unseenDead(card: EndingCard): string[] {
+  return card.fates.filter((f) => (f.fate === 'died' || f.fate === 'culled') && f.shown === false).map((f) => f.name)
+}
+
+const unseenLine = (n: number): string[] => (n === 0 ? [] : [n === 1 ? 'One more died where you did not see.' : `${n} more died where you did not see.`])
 
 const speciesOf = (park: ParkState, pen: number): string => {
   const found = park.pens.find((p) => p.id === pen)

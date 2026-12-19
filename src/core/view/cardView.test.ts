@@ -151,6 +151,28 @@ describe('the ending card (r94, r87)', () => {
     for (const name of ['Okafor', 'Reyes']) expect([...v.lines, ...v.deaths].filter((l) => l.includes(name))).toHaveLength(1)
   })
 
+  // Look round twenty-two (gameplay's Addendum 21 (g); local-5: "Okafor and Marsh 'died at the control room'. I saw nothing
+  // of this."): only a fall the night showed is named; the rest are a count.
+  test('names only the dead whose fall was shown and counts the rest, on both cards', () => {
+    const card = {
+      ...ending.card,
+      fates: [
+        { member: memberId(0), name: 'Okafor', fate: 'died', shown: false },
+        { member: memberId(1), name: 'Marsh', fate: 'culled', shown: false },
+        { member: memberId(2), name: 'Reyes', fate: 'died', shown: true },
+        { member: memberId(3), name: 'Dana', fate: 'survived' },
+      ],
+      hits: [{ tick: tickOf(90), cause: { kind: 'headline' }, takenBy: memberId(2), died: true }],
+    } as typeof ending.card
+    const v = cardView({ ...ending, card })
+    if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
+    expect(v.deaths).toEqual(['Reyes died: the headline.', '2 more died where you did not see.'])
+    const lost = ['Okafor died at the control room.', 'Marsh died at the control room.', 'Reyes died at the station.']
+    const night = cardView({ ...ending, card }, true, lost)
+    if (night.card !== 'ending') throw new Error(`got the ${night.card} card`)
+    expect(night.deaths).toEqual(['Reyes died at the station.', '2 more died where you did not see.'])
+  })
+
   test('r94: an escape shows the IPO valuation', () => {
     const v = cardView(ending)
     expect(v.lines.join(' ')).toContain('$900M')
