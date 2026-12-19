@@ -1174,7 +1174,12 @@ export const EYES = {
  * what it would where it stands. It fades to `farOpacity` at `toMetres`. Compys are too small to count.
  * A lit pool does not change it: there the fog would eat its colours, and a shape crossing the pool reads.
  */
-export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3, flashColour: 0x2c2c26, flashByMetres: 60 } as const
+/*
+ * Lane/actors round fifteen, step 6 (R150; round fourteen: "past 24 m any coat is gone"): a painted animal's far shape is
+ * its flat `colour` taken `coatShare` of the way to its coat's ink (Astra's coatInk), so it stays a dark shape against
+ * the band but a dark of its coat's colour, the one in the herd not like the others. [guess]
+ */
+export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3, flashColour: 0x2c2c26, flashByMetres: 60, coatShare: 0.22 } as const
 
 /**
  * Lane/actors round ten, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the
@@ -1232,6 +1237,18 @@ export const GUARD_SCENE = {
     'animal.diplodocus': [7.6, 6.5, 22, 0, 8],
     'animal.apex': [7.3, 7.9, 16.4, 0, 6.4],
   },
+  /**
+   * Lane/actors round fifteen, step 5 (the bodies at the cut: framed.ts measured the rules' Hit.fell 4.0 to 8.8 m from where
+   * the scene lays the man, the raptor 3.9 to 7.1 m): where each pack sequence lays both, as Astra's last keys
+   * (src/assets/looks/brochure/save.ts `paths`), [right, ahead, turn] from the scene's mark, unmirrored: the man (`guard`),
+   * a raptor (`runner`), a dilophosaurus (`sail`). src/core/guardScene.ts `saveDownAt` places them, so the rules can lay
+   * the bodies where the screen leaves them; save.test.ts holds these to her tracks.
+   */
+  saveDown: {
+    saveSide: { guard: [-1.02, 4.38, 1.61], runner: [1.03, 4.86, -1.21], sail: [1.97, 5.13, -1.36] },
+    saveShoulder: { guard: [-0.96, 4.25, 4.51], runner: [1.16, 4.49, -1.91], sail: [2.25, 4.94, -1.76] },
+    saveAhead: { guard: [-1.64, 7.2, 2.08], runner: [0.76, 6.44, -1.47], sail: [1.86, 6.17, -1.72] },
+  },
   stunDown: {
     'animal.triceratops': [2.12, 7.31, -0.93],
     'animal.stegosaurus': [0.46, 7.17, 1.48],
@@ -1245,11 +1262,16 @@ export const GUARD_SCENE = {
    * it hides the ground right of the middle); `ahead`: metres it stands further from your eye than Astra's mark (the animal
    * on you a step further off, the bodies above your hands). Measured by tools/actors/arrive.ts: his chest in the frame half
    * a second or more before the animal turns to him. `stun` for all four large animals.
+   * Round fifteen (stranger T, docs/play/breach-t p1-02: "the man stands right on my dot: did my round hit him?"): turned in,
+   * he ran onto your sight's line before the animal turned to him and stood there while it fell on him, so the raptor left
+   * your dot and a man took its place as you fired. A side sequence is not turned at all now: he runs in and stays on his
+   * side of your look, 14 degrees or more off it, the animal leaving your dot to go for him; from behind, past your shoulder,
+   * the scene is turned 10 degrees out to his side. Measured by tools/actors/framed.ts (his least metres to the sight's line).
    */
   frame: {
-    saveSide: { lean: { left: 15, right: 19 }, ahead: 1 },
-    saveAhead: { lean: { left: 10, right: 19 }, ahead: 1 },
-    saveShoulder: { lean: { left: 10, right: 10 }, ahead: 1 },
+    saveSide: { lean: { left: 0, right: 0 }, ahead: 2.5 },
+    saveAhead: { lean: { left: 0, right: 0 }, ahead: 2.5 },
+    saveShoulder: { lean: { left: -10, right: -10 }, ahead: 1 },
     stun: { lean: { left: 8, right: 24 }, ahead: 2 },
   },
   /**
@@ -1257,6 +1279,14 @@ export const GUARD_SCENE = {
    * on you turns and runs with you as you turn or run, until his first shot, so he comes in where you look then.
    */
   followSeconds: 0.5,
+  /**
+   * Lane/actors round fifteen (stranger T: "did my round hit him?"): until the animal leaves the ground for him (its clip's
+   * `leap` after his shot) his middle stays at least this many metres to the side of your look's line and of the line from
+   * your eye to the animal, so no round you fire at it passes him (save.test.ts holds every pack sequence to it). The side
+   * sequences keep 1.35 m or more; past your shoulder, an animal on you 26 degrees to his side, 1.3 m off, he passes 0.35 m
+   * from it.
+   */
+  offSight: 0.3,
   /**
    * Lane/actors round thirteen (R154: the striker stands in your frame when it strikes; the brief: "the scene starts there"):
    * the animal of a scene begins where it was drawn when it struck, not on Astra's mark, and comes to her track between
@@ -1336,6 +1366,16 @@ export const HOLD = { phaseStep: 0.618034, headDegrees: 60, searchShare: 0.3 } a
  * hunter of `assets` the view draws walking steps by the ground it covers, and stands in its idle once it has not moved
  * for `stillSeconds` (the rules move it once a tick, 1/30 s; a frame at 60 a second may fall between two).
  */
+/**
+ * Lane/actors round fifteen, step 3 (round fourteen's frames: "From behind at 30 m in the dark, the hurt stegosaurus is a
+ * black blob ... Its limp does not read"): a large animal or the big one limping (Astra's `limp`, src/game/fp/actors.ts
+ * `lurch`) sags on its weak hip harder the further off it is, so the lurch outlives the far shape: from `fromMetres`,
+ * growing to all of it by `fullMetres`, it rolls `roll` radians more onto that side and drops `drop` of its height more on
+ * each weak beat (her `breakdown` buckle, the hip giving at 12% of the stride). At 30 m a 12 to 15 pixel shape then rocks
+ * by about four print pixels a stride; near, it is her clip alone. [guess]
+ */
+export const HURT_GAIT = { fromMetres: 10, fullMetres: 24, roll: 0.22, drop: 0.07 } as const
+
 export const GAIT = { assets: ['animal.velociraptor', 'animal.dilophosaurus'] as readonly string[], stillSeconds: 0.1 } as const
 
 /**
@@ -1456,6 +1496,13 @@ export const HIT_READ = {
   lookSeconds: 2.5,
   lookInSeconds: 0.15,
   lookOutSeconds: 0.6,
+  /**
+   * Lane/actors round fifteen (round fourteen's frames: the flash, fireSeconds and flashSeconds, about 0.65 s at 20 frames a
+   * second, covered the whole 0.4 s flinch, so it was seen only as a flat white shape): a rig with Astra's `flinch` flashes
+   * for this long from the round (and on the first frame drawn after it, at any frame rate), then recoils in her clip, then
+   * turns its head to you: the round lands, the animal recoils, it looks at you, in that order. [guess]
+   */
+  recoilFlashSeconds: 0.12,
 } as const
 
 /**

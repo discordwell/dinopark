@@ -8,6 +8,7 @@
 import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
+import type { PenId } from '../../contract/ids.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
@@ -1372,9 +1373,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round twelve, step 3: risen from its stun it walks home hurt (the rules' 'away', damaged), and is drawn doing it, not
   // gone the frame it rises; home, it stands there hurt. Edited by the actors lane, round fourteen, step 3: whole too, out
   // of its pen it is drawn resting and going home (turned by three hits, after a call, after a man), not gone the tick
-  // it turns; whole and home, it is in its pen and not drawn, as before.
+  // it turns. Round fifteen (round fourteen's frames: walked home whole, it vanished at its pen's middle): home, whole or
+  // hurt, it stands there; it is never gone.
   const atHome = level.bigOne !== undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) <= REACH.largeMetres
-  const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined && (hl.damaged === true || !atHome)
+  const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined
   // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
   const home = limping && (atHome || (hl.until !== undefined && b.tick < hl.until))
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
@@ -1610,6 +1612,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...struckOf(happened),
+    ...coatsOf(act),
     ...hurt,
     ...refusedOf(act, happened),
   }
@@ -1640,7 +1643,32 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
   const striker = save.by === 'headline' ? undefined : act.breach.actors[save.by]
   const asset = save.by === 'headline' ? SPECIES[act.level.headline.species].asset : striker && actorAsset(striker)
   const scene = asset === undefined ? null : guardSceneOf(save, asset)
-  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene } }
+  // Round fifteen: and where the striker stood (gameplay's `striker`), for a scene whose animal was not drawn the frame before.
+  const stood = save.striker === undefined ? {} : { striker: on(save.striker.at) }
+  return scene === null ? {} : { guardSave: { member: `member:${save.member}`, by: save.by === 'headline' ? 'headline' : `actor:${save.by}`, scene, ...stood } }
+}
+
+/**
+ * Edited by the actors lane, round fifteen, step 6 (R150; core's LevelAnimal.coat): the coat each animal was painted by day,
+ * by entity key: every actor of a painted pen (held, loose or gone out of it) and the big one, from its level animal.
+ */
+function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
+  const { level, breach: b } = act
+  const coats: Record<string, string> = {}
+  const coatOf = (pen: PenId | null): string | undefined => (pen === null ? undefined : level.animals.find((a) => a.pen === pen)?.coat)
+  // A loose pack hunter's pen became packs (r78): the first of them out of a painted pen is the animal painted.
+  const worn = new Set<PenId>()
+  for (const a of b.actors) {
+    const cause = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)?.cause
+    const pen = a.pen ?? (cause?.kind === 'fence' && !worn.has(cause.pen) ? cause.pen : null)
+    const coat = coatOf(pen)
+    if (coat === undefined) continue
+    coats[`actor:${a.id}`] = coat
+    if (a.pen === null && pen !== null) worn.add(pen)
+  }
+  const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline')?.coat : coatOf(level.bigOne.pen)
+  if (big !== undefined) coats.headline = big
+  return Object.keys(coats).length === 0 ? {} : { coats }
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */
