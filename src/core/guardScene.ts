@@ -11,8 +11,10 @@
  */
 import type { BreachEvent } from '../contract/breach.ts'
 import type { GuardScene } from '../contract/view.ts'
-import { SAVE } from './data/breach.ts'
-import { GUARD_SCENE } from './data/look.ts'
+import type { Actor } from '../contract/breach.ts'
+import type { AssetName } from '../contract/asset-names.ts'
+import { PACKS, SPECIES } from './data/species.ts'
+import { GUARD_SCENE, WITNESS } from './data/look.ts'
 import { forward, right, type Vec2 } from './geom/vec2.ts'
 
 type GuardSaves = Extract<BreachEvent, { kind: 'guardSaves' }>
@@ -54,7 +56,7 @@ export function guardSceneOf(save: Pick<GuardSaves, 'member' | 'from' | 'clear' 
     const fall = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down
     const ways = sides.map((side) => ({ side, by: short(save.clear, side, GUARD_SCENE.stunClearance[species], GUARD_SCENE.frame.stun.ahead) }))
     const way = ways.find((w) => w.by <= 0) ?? ways.reduce((a, b) => (b.by < a.by ? b : a))
-    // The rules' stun runs from the hit and the rise after it (SAVE.stunSeconds, SAVE.riseSeconds): she lies the rest of it.
+    // The stun runs from the hit and the rise after it (GUARD_SCENE.stunSeconds, riseSeconds): she lies the rest of it.
     return { kind: 'stun', species, mirror: way.side === 'right', fits: way.by <= 0, holdSeconds: Math.max(0, (save.stunSeconds ?? fall) - fall) }
   }
   if (asset !== 'animal.velociraptor' && asset !== 'animal.dilophosaurus') return null
@@ -67,7 +69,7 @@ export function guardSceneOf(save: Pick<GuardSaves, 'member' | 'from' | 'clear' 
   const all = [...PACK_SIDES.flatMap((side) => FROM_A_SIDE.map((clip) => by(clip, side))), shoulder]
   const way = fitting ? fitting[Number(save.member) % fitting.length]! : shoulder.by <= 0 ? shoulder : all.reduce((a, b) => (b.by < a.by ? b : a))
   // The raptor big one (an alpha headline) is stunned by the rules, not killed: theirs again when they stand it up.
-  const risesAt = save.stunSeconds === undefined ? {} : { risesAt: save.stunSeconds + SAVE.riseSeconds }
+  const risesAt = save.stunSeconds === undefined ? {} : { risesAt: save.stunSeconds + GUARD_SCENE.riseSeconds }
   return { kind: 'pack', hunter: asset, clip: way.clip, mirror: way.side === 'right', fits: way.by <= 0, ...risesAt }
 }
 
@@ -79,6 +81,17 @@ export function guardShots(scene: GuardScene): readonly number[] {
 
 /** Seconds from the hit until he and the animal are down. */
 export const guardDown = (scene: GuardScene): number => GUARD_SCENE.windUp + GUARD_SCENE.beats[scene.kind === 'pack' ? scene.clip : 'saveApex'].down
+
+/**
+ * Round twelve, step 3 (one clock): the seconds a scene holds from the hit, both down and the screen's hold after
+ * (WITNESS.outSeconds); with no scene (an animal Astra drew none for), the longest. Nothing else lands on you meanwhile.
+ */
+export const GUARD_SCENE_LONGEST = GUARD_SCENE.windUp + Math.max(...Object.values(GUARD_SCENE.beats).map((b) => b.down)) + WITNESS.outSeconds
+export const guardSceneSeconds = (scene: GuardScene | null): number => (scene === null ? GUARD_SCENE_LONGEST : guardDown(scene) + WITNESS.outSeconds)
+
+/** The asset an actor of the night is drawn as: a pack's or a compy's, else its species'. */
+export const actorAsset = (a: Pick<Actor, 'pack' | 'kind'>): AssetName =>
+  a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset
 
 /**
  * Round twelve: where `scene` stands for an eye at `you` looking along `yaw` (PlayerState's and Three's camera's: 0 faces -Z):

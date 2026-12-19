@@ -23,7 +23,8 @@ import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
-import { forward, type Vec2 } from '../geom/vec2.ts'
+import { distance, forward, type Vec2 } from '../geom/vec2.ts'
+import { penCentre } from '../breach/animals/spawn.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
@@ -33,7 +34,7 @@ import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
-import { guardSceneOf } from '../guardScene.ts'
+import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
@@ -506,7 +507,6 @@ const MODE_CLIPS: Readonly<Record<ActorMode, readonly ClipName[]>> = {
 /** Modes whose clip plays once from the mode's start, so the clip time is the mode's timer. Others loop on the tick. */
 const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge', 'swing'])
 
-const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset)
 
 /**
  * Seconds since this warning began, from the rules' clocks: its sight clock past the warning mark,
@@ -675,7 +675,8 @@ function hitSecondsAgo(b: BreachState): number | null {
  * and a member who lived ended it, so a burst showed each man for one frame (strangers C and D).
  */
 function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number } | null {
-  const length = WITNESS.holdUntilSeconds + WITNESS.outSeconds
+  // Round twelve, step 3: as long as the longest scene (both down, and WITNESS.outSeconds), the rules' clock too.
+  const length = GUARD_SCENE_LONGEST
   let scene: Hit | null = null
   for (const hit of tonight(b)) {
     if (hit.takenBy === 'player' || !hit.died || hit.tick > b.tick) continue
@@ -1287,9 +1288,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Edited by the actors lane, 2026-12-19 (round eleven; Addendum 15): stunned by a man's shot, it lies where it met him
   // through its stun and rise (the man's scene poses it there, src/game/fp/save.ts), not only for his scene's seconds.
   const down = hl.stunned === true && over === null
-  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down) {
+  // Round twelve, step 3: risen from its stun it walks home hurt (the rules' 'away', damaged), and is drawn doing it, not
+  // gone the frame it rises; home, it stands there hurt.
+  const limping = hl.phase === 'away' && hl.damaged === true && !down && over === null && level.bigOne !== undefined
+  const home = limping && distance(hl.at, penCentre(level, level.bigOne!.pen)) <= REACH.largeMetres
+  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
     const asset = SPECIES[level.headline.species].asset
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : down ? clipOf(asset, 'stunned', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : down ? clipOf(asset, 'stunned', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
     const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)

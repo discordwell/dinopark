@@ -1052,6 +1052,11 @@ export const GUARD_SCENE = {
     saveApex: { plant: 0.94, leap: 1.07, meet: 1.36, down: 2.65, again: 0.8 },
   },
   riseSeconds: 3.8,
+  /**
+   * His side's guess (Addendum 15), moved here from the rules' SAVE in round twelve so the rules, the ear and the screen read
+   * one clock: a large animal or the big one his shot stuns lies down this long from the hit, then rises in `riseSeconds`. [guess]
+   */
+  stunSeconds: 20,
   clearance: {
     'animal.velociraptor': { saveSide: [6.1, 2.7, 5.9, 0], saveShoulder: [2.6, 2.6, 5.5, 3], saveAhead: [8.9, 2.5, 8.2, 0] },
     'animal.dilophosaurus': { saveSide: [6.1, 5.9, 8, 0], saveShoulder: [2.6, 5.1, 8, 3], saveAhead: [8.9, 5.5, 8.2, 0] },
