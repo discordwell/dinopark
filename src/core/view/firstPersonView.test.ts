@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -274,6 +274,17 @@ describe('the breach world', () => {
     expect([keyed(v, 'actor:1')?.clip, keyed(v, 'actor:2')?.clip, keyed(v, 'actor:3')?.clip]).toEqual(['eat', 'death', 'walk'])
     expect(keyed(v, 'actor:2')?.clipTime).toBe(0.5)
     expect(keyed(v, 'actor:1')?.asset).toBe('animal.compy')
+  })
+
+  // Round thirteen: a stunned large animal was drawn in the old 'stunned' sag for its whole stun wherever no man's scene posed
+  // it (a page opened during it), not Astra's fall, breathing hold and rise that the scene plays (art/stun).
+  test('a stunned large animal falls, lies breathing and rises on the rules\' clock', () => {
+    const total = GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds
+    const tri = (timer: number): Actor => ({ id: actorId(4), kind: 'triceratops', at: at(12, 10), facing: 0, mode: 'stunned', timer, rounds: -1, pack: null, pen: null, cause: null, damaged: true })
+    const drawn = (timer: number) => keyed(breachView(withBreach({ actors: [tri(timer)] }), []), 'actor:4')
+    expect(drawn(total - 1)).toMatchObject({ clip: 'stunFall', clipTime: expect.closeTo(1, 6) })
+    expect(drawn(total - 10)).toMatchObject({ clip: 'stunHold' })
+    expect(drawn(1)).toMatchObject({ clip: 'stunRise', clipTime: expect.closeTo(GUARD_SCENE.riseSeconds - 1, 6) })
   })
 
   // Look round twenty (R139, gameplay's `tell`): a striker that has told is in the HUD's strike tells, where it stands, with
