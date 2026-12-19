@@ -12,6 +12,7 @@ import type { FenceTier, SpeciesId } from '../../contract/park.ts'
 import type { EntityView, ExhibitRecord, GroundOutline, MeadowView, PenPlan, Vec3, WalkRun } from '../../contract/view.ts'
 import { lanePieces, penEnds as artEnds, yardPieces } from '../../assets/looks/brochure/front-back.ts'
 import { brokenSign, gateSign, type Stars } from '../../assets/looks/brochure/signs.ts'
+import { steppeFence, steppeHerd, steppePieces } from '../../assets/looks/brochure/mammoth.ts'
 import { brokenRun, memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { sceneBanner, type SceneTag } from '../../assets/looks/brochure/scene.ts'
 import { BUILDING_SIDE, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
@@ -19,6 +20,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { HERD_NAME } from '../../core/view/fbWords.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { H, W, KIND, TURNS, cellOf, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
@@ -257,6 +259,39 @@ export function groundEntities(g: Pick<FbGround, 'id' | 'species' | 'head' | 'ce
   return out
 }
 
+/**
+ * The mammoths landed (R138; art/mammoth 82180577, brochure.md "The mammoths land"): the staked parts'
+ * survey plots give way to art's steppe, one patch a part, its wire fence on the parts' outer edges with
+ * an opening at each of the herd's two gates, a pen's gate at the front and the keeper gate at the back,
+ * the gate sign with the mammoth's portrait, and the herd in its arrival pose, one animal a part.
+ */
+export function herdEntities(park: FbPark, stars: Stars, lack: Lack): EntityView[] {
+  const herd = park.herd
+  if (!herd) return []
+  const plots = park.plots.map((p) => ({ x: (xOf(p.corner) + p.side / 2) * M, z: (yOf(p.corner) + p.side / 2) * M }))
+  const own = new Set(herd.cells)
+  // A gate: the middle of the edge between its outside cell and the herd's cell beside it, facing out (+Z), as steppeFence turns its rails.
+  const gateOf = (outside: number) => {
+    const inside = [outside - W, outside + 1, outside + W, outside - 1].find((c) => own.has(c) && Math.abs(xOf(c) - xOf(outside)) <= 1)
+    if (inside === undefined) return null
+    const a = centre(inside), b = centre(outside)
+    const turn = b.z < a.z ? 0 : b.x > a.x ? 1 : b.z > a.z ? 2 : 3
+    return { at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, facing: ((2 - turn) * Math.PI) / 2, turn }
+  }
+  const front = herd.front >= 0 ? gateOf(herd.front) : null
+  const back = herd.back >= 0 ? gateOf(herd.back) : null
+  const gates = [front, back].filter((g): g is NonNullable<typeof g> => g !== null)
+  const out: EntityView[] = [...steppePieces(plots, herd.id), ...steppeFence(plots, herd.id, FB_VIEW.herdHalfHeight, gates.map((g) => g.at))]
+  if (front) {
+    out.push(entity(`pen:${herd.id}:gate`, 'gate.pen', v3(front.at.x, 0, front.at.z), { facing: front.facing, clip: 'closed', variant: FB_VIEW.bareLintel + fbPenNumber(herd.id) }))
+    out.push(entity(`pen:${herd.id}:sign`, 'prop.sign.gate', v3(front.at.x, FB_VIEW.signLift, front.at.z), { facing: front.facing, clip: 'idle', variant: gateSign('mammoth', HERD_NAME, stars, lack !== null) }))
+  }
+  // art: the keeper gate's variant 1 for a south or west back, 0 otherwise.
+  if (back) out.push(entity(`pen:${herd.id}:keeper`, 'gate.keeper', v3(back.at.x, 0, back.at.z), { facing: back.facing, clip: 'closed', variant: back.turn === 2 || back.turn === 3 ? 1 : 0 }))
+  out.push(...steppeHerd(plots, herd.id, FB_VIEW.herdHalfHeight))
+  return out
+}
+
 // ---------------------------------------------------------------- buildings
 
 /** The middle of a building's 2 by 2 footprint, in world metres. */
@@ -395,8 +430,10 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   out.push(entity('ground', 'ground.park', v3(width / 2, 0, height / 2), { length: width, scale: height / assetSpec('ground.park').size[2] }))
   const pens = penOfCells(park)
   const of = { water: (c: number) => park.terrain[c] === 'water', ridge: (c: number) => park.terrain[c] === 'ridge' }
+  // art/mammoth: the landed herd's steppe clears terrain and trees on exactly its cells.
+  const steppe = new Set(park.herd?.cells ?? [])
   park.terrain.forEach((t, c) => {
-    if (t === 'open') return
+    if (t === 'open' || steppe.has(c)) return
     const w = centre(c)
     if (t === 'water' || t === 'ridge') {
       out.push(entity(`terrain:${c}`, t === 'water' ? 'ground.water' : 'ground.ridge', v3(w.x, LAYER.terrain, w.z), { variant: joinMask(c, of[t]) }))
@@ -416,7 +453,10 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     out.push(gateSignEntity(p, r.stars, r.lack, r.broken))
     out.push(...sceneBanners(p, r.scenes.map((tag) => ({ tag, count: 3 as const }))))
   }
-  for (const plot of park.plots) out.push(plotEntity(plot))
+  if (park.herd) {
+    const h = reading(park).herd!
+    out.push(...herdEntities(park, h.stars, h.lack))
+  } else for (const plot of park.plots) out.push(plotEntity(plot))
   const broken = new Set(park.broken)
   const turns = park.grounds.length && park.broken.length ? mendTurns(park) : []
   for (const g of park.grounds) out.push(...groundEntities(g, broken.has(g.id), turns.some((t) => t.pen === g.id && t.days === 1)))

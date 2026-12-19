@@ -6,6 +6,10 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { N, W, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
+import { ICE_AGE } from '../../core/data/frontBack.ts'
+import { runDay } from '../../core/frontback/day.ts'
+import { nextPart, stakeCorners } from '../../core/frontback/iceAge.ts'
+import { morningAfter } from '../../core/frontback/morning.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
@@ -252,5 +256,29 @@ describe('an open ground on a test park (core round nine; coordinator 02:26Z)', 
     expect(whole.some((e) => e.asset === 'prop.repair')).toBe(false)
     expect(torn.filter((e) => e.asset === 'prop.repair')).toHaveLength(1)
     expect(groundEntities({ ...g, head: g.head - 3 }).filter((e) => e.key.includes(':animal:'))).toHaveLength(g.head - 3)
+  })
+})
+
+describe('the mammoths landed, as art/mammoth draws them', () => {
+  // The open park of seed 1 (iceAge.test's R142 park), every part staked where it first fits, run to the landing.
+  let p = parkAtRound(1, 'optimiser', ICE_AGE.round)
+  for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
+  p = { ...morningAfter(p, { ending: 'contain', broken: [], fallen: [] }), cashM: 100 }
+  while (nextPart(p) !== null) p = ok(p, { type: 'stake', corner: stakeCorners(p)[0]! })
+  while (!p.herd) p = runDay(p).park
+  const landed = p
+  const drawn = fbEntities(landed).filter((e) => e.key.startsWith(`pen:${landed.herd!.id}:`))
+
+  it('lays the steppe a patch a part, the survey plots gone, a mammoth a part and the gates at the herd\'s two ends', () => {
+    expect(fbEntities(landed).some((e) => e.asset === 'prop.plot')).toBe(false)
+    expect(drawn.filter((e) => e.asset === 'ground.steppe')).toHaveLength(landed.plots.length)
+    expect(drawn.filter((e) => e.asset === 'animal.mammoth')).toHaveLength(landed.plots.length)
+    expect(drawn.filter((e) => e.asset === 'gate.pen')).toHaveLength(1)
+    expect(drawn.filter((e) => e.asset === 'gate.keeper')).toHaveLength(landed.herd!.back >= 0 ? 1 : 0)
+    const sign = drawn.find((e) => e.asset === 'prop.sign.gate')!
+    const gate = drawn.find((e) => e.asset === 'gate.pen')!
+    expect([sign.at.x, sign.at.z]).toEqual([gate.at.x, gate.at.z])
+    const front = centre(landed.herd!.front)
+    expect(Math.hypot(gate.at.x - front.x, gate.at.z - front.z)).toBeCloseTo(M / 2)
   })
 })
