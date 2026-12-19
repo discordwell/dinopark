@@ -396,7 +396,7 @@ export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0
 export const JOB_LAMPS = { earshotMetres: 48 } as const
 export const SOCKETS = {
   socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
-  door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf',
+  door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf', fresh: '#ff1506',
   /**
    * The siren as a picture (05 section 7.11: the last socket sounds it): a beacon `beacon` print pixels wide on the
    * door's top, dark until every socket is filled; then it flashes (`blinkSeconds` on, as long off, with its rays) for
@@ -580,8 +580,13 @@ export const MAP_FACE = {
   shapeCells: 2.6,
   /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
   shapeApart: 1.4,
-  /** Round seventeen: the shelter is its door with its sockets (mapFace.ts shelterDoor), `doorShapes` of a job's shape wide. */
-  doorShapes: 1.3,
+  /**
+   * Round seventeen: the shelter is its door with its sockets (mapFace.ts shelterDoor), `doorShapes` of a job's shape
+   * wide. Round eighteen (round seventeen's finding: about 10 px sockets at playing size, "the first socket filling reads
+   * only if you look for it"): 1.3 became 2.2, and a filled socket carries its job's shape `doorShapeFill` of its width.
+   */
+  doorShapes: 2.2,
+  doorShapeFill: 0.8,
   /**
    * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
    * notes across edged in the line's ink, with `refugeRays` rays out to `refugeReach` of its half-width, over everything else.
