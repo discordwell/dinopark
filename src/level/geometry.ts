@@ -331,6 +331,23 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
     }
   }
 
+  // Core round nine (its ask 5): a ground's fence, on the edge between its cells and the rest, with a gate at its front
+  // and its keeper's back gate; open where its animals are out (as a pen's whose animal is out: no fence stands).
+  for (const g of park.grounds ?? []) {
+    if (g.out) continue
+    const inside = new Set(g.cells)
+    // Each gate opens from the ground's cell nearest it (as the night's walk graph reads it, ./band.ts).
+    const apart = (a: SiteCell, b: SiteCell): number => Math.max(Math.abs((a % SITE.width) - (b % SITE.width)), Math.abs(Math.floor(a / SITE.width) - Math.floor(b / SITE.width)))
+    const gates = [g.front, g.back].flatMap((out) => (out === null ? [] : [{ out, in: [...g.cells].sort((x, y) => apart(x, out) - apart(y, out) || x - y)[0] }]))
+    for (const c of g.cells) {
+      for (const { n, e } of sides(c)) {
+        if (n !== null && inside.has(n)) continue
+        if (n !== null && gates.some((x) => x.in === c && x.out === n)) wallWithGap(`groundFence:${g.id}:gate:${n}`, e, W.gateWidth, W.fenceThickness, false)
+        else wall(`groundFence:${g.id}:${c}:${n ?? 'edge'}`, e[0], e[1], W.fenceThickness, false)
+      }
+    }
+  }
+
   // Look's ask of 2026-12-18 01:06Z: a viewing platform's legs and stairs, as drawn.
   for (const view of park.views) {
     if (view.kind === 'glass') continue
