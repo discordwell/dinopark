@@ -844,6 +844,8 @@ export function promptOf(act: BreachAct): Prompt | null {
     const c = centreOf(cell, m)
     return Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres
   }
+  // Round nineteen, step 5: boarding asks nothing (input is ignored while you climb to the helicopter).
+  if (b.boarding !== undefined) return null
   if (b.phase === 'atStrongpoint') {
     const options = level.ending.containOffered ? (['contain', 'escape'] as const) : (['escape'] as const)
     const text = level.ending.containOffered ? 'Contain the park, or escape by helicopter' : 'Escape by helicopter'
