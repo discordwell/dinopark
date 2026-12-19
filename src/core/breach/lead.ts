@@ -16,13 +16,15 @@ import { AMMO, JOB } from '../data/breach.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { doorOpen, doorRelaysOf, rackAt } from './power.ts'
+import { openingPoint } from './opening.ts'
+import { OPENING_PLAN } from '../data/opening.ts'
 import { levelNav } from '../../level/geometry.ts'
 import { clearLine, costFrom, fieldTo, nextPoint } from './way.ts'
 
 export interface Lead {
-  /** A job to pull, a rack to draw (only with the rifle dry), or the shelter's open door. */
-  readonly kind: 'job' | 'rack' | 'home'
-  /** Where it happens: the job's lever, the station's cell middle, the shelter's cell middle. */
+  /** The map at the door (and the rifle with it) until it is taken; then a job to pull, a rack to draw (only with the rifle dry), or the shelter's open door. */
+  readonly kind: 'map' | 'job' | 'rack' | 'home'
+  /** Where it happens: the map where it lies at the door, the job's lever, the station's cell middle, the shelter's cell middle. */
   readonly at: Vec2
   /** The job, when `kind` is 'job'. */
   readonly job?: RelayId
@@ -35,12 +37,22 @@ export interface Lead {
 type Place = Omit<Lead, 'toward'>
 
 /** A lead's place as `BreachState.leadHeld` names it. */
-export const leadPlaceOf = (lead: Place): string => (lead.kind === 'job' ? `job:${lead.job}` : lead.kind === 'rack' ? `rack:${lead.station}` : 'home')
+export const leadPlaceOf = (lead: Place): string => (lead.kind === 'job' ? `job:${lead.job}` : lead.kind === 'rack' ? `rack:${lead.station}` : lead.kind)
 
-type Seen = Pick<BreachState, 'phase' | 'player' | 'relaysOn' | 'rounds' | 'racksTaken' | 'racksLeft'> & Partial<Pick<BreachState, 'pulls' | 'leadHeld'>>
+type Seen = Pick<BreachState, 'phase' | 'player' | 'relaysOn' | 'rounds' | 'racksTaken' | 'racksLeft'> & Partial<Pick<BreachState, 'pulls' | 'leadHeld' | 'opening'>>
 
-/** The lead from where you stand; null before the map is taken and once the night has ended. */
+/**
+ * The lead from where you stand; null inside the opening until you are out of the door, and once the night has ended.
+ * Round sixteen (the coordinator on the live site, 06:45Z: walked off from the door without E at the map, "for 78
+ * seconds: bare fists, no rounds strip, no crosshair, no lead"): out of the door with the map not yet taken, the lead
+ * is the map, from wherever you have wandered.
+ */
 export function leadOf(level: BreachLevel, b: Seen): Lead | null {
+  if (b.opening?.beat === 'map') {
+    const at = openingPoint(level, OPENING_PLAN.map)
+    const field = fieldTo(level, at, JOB.leadOffWalkCost)
+    return { kind: 'map', at, toward: nextPoint(level, field, b.player.at, at, Math.round(JOB.leadAimMetres / levelNav(level).cellSize)) }
+  }
   if (b.phase !== 'crossing' && b.phase !== 'atStrongpoint') return null
   const m = level.cellWorldMetres
   const reach = (place: Place): { place: Place; field: Float32Array; cost: number } | null => {

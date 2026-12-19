@@ -889,7 +889,8 @@ function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
 function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const { breach: b, level } = act
   const rules = leadOf(level, b)
-  if (rules === null) return []
+  // Round sixteen: the map at the door is the lead until it is taken; the paper is not in hand then, so none of it is drawn here.
+  if (rules === null || rules.kind === 'map') return []
   const eye = b.player.at
   const lead = { ...rules, toward: aimAlong(level, rules.at, eye, rules.toward) }
   const clear = Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6 || Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres

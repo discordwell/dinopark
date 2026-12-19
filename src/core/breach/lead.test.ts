@@ -10,10 +10,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { BreachState } from '../../contract/breach.ts'
-import { PLAYER } from '../data/breach.ts'
+import { JOB, PLAYER } from '../data/breach.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
-import { cutAt } from '../testing/cut.ts'
+import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { levelNav } from '../../level/geometry.ts'
@@ -22,7 +22,7 @@ import { OPENING_PLAN } from '../data/opening.ts'
 import { leadOf, leadPlaceOf } from './lead.ts'
 import { doorRelaysOf } from './power.ts'
 import type { RelayId } from '../../contract/ids.ts'
-import { clearLine, costFrom, fieldTo } from './way.ts'
+import { clearLine, costFrom, fieldTo, nextPoint } from './way.ts'
 
 const nights = REFERENCE_PARK_NAMES.map((name) => {
   const act = cutAt(buildReferencePark(name)).act
@@ -154,5 +154,30 @@ describe('a glance, then five seconds run blind: the lead still points on', () =
       expect(glances, name).toBeGreaterThan(10)
       expect(back / glances, `${name}: ${back} of ${glances} glances end with the lead behind`).toBeLessThanOrEqual(0.15)
     }, 120_000)
+  }
+})
+
+// Round sixteen (the coordinator on the live site, 2026-12-19T06:45Z, sprawling: walked off from the door without E at the
+// map: "For 78 seconds: bare fists, no rounds strip, no crosshair, no lead"): out of the door with the map not taken,
+// the lead is the map at the door, from wherever you have wandered, by the walkable way.
+describe('the map not yet taken: the lead is the map', () => {
+  for (const name of REFERENCE_PARK_NAMES) {
+    it(name, () => {
+      const act = atTheDoor(cutAt(buildReferencePark(name)).act)
+      const { level, breach: b } = act
+      expect(b.opening?.beat, name).toBe('map')
+      const map = openingPoint(level, OPENING_PLAN.map)
+      const nav = levelNav(level)
+      // Wandered 40 m off down the way to the first job.
+      const job = level.relays.find((r) => r.id === doorRelaysOf(level)[0])!
+      const field = fieldTo(level, job.box, JOB.leadOffWalkCost)
+      let at = map
+      for (let i = 0; i < 40; i++) at = nextPoint(level, field, at, job.box, 1)
+      const lead = leadOf(level, { ...b, player: { ...b.player, at } })
+      expect(lead?.kind, name).toBe('map')
+      expect(lead?.at, name).toEqual(map)
+      expect(clearLine(nav, at, lead!.toward), name).toBe(true)
+      expect(distance(lead!.toward, map), name).toBeLessThan(distance(at, map))
+    })
   }
 })
