@@ -1,4 +1,4 @@
-// Usage: node tools/cut-freeze.ts [parks, default compact,sprawling] [runs, default 3] [--profile]
+// Usage: node tools/cut-freeze.ts [parks, default compact,sprawling] [runs, default 3] [--profile] [--frame]
 // Round sixteen, step 3: the page stands still between the click that is the cut and the night's first frame
 // (sound's round five measured 23.9 s on a loaded worker). Opens each reference park's day in the builder (the
 // test door's ?park=<name>, its night not yet come), takes the Ice Age's stake from the palette and clicks the
@@ -6,7 +6,7 @@
 // made (nightOf), the night's app made (createApp), its first step (the screen and its scene), and its first frame
 // drawn (two animation frames after). The machine's load is printed beside each run. --profile adds a CPU profile
 // of the whole stop (built unminified, so the functions keep their names) and prints the heaviest functions.
-// Each run also times one builder frame before the click: drawn and read back (one pixel, so the GPU finishes it),
+// --frame also times one builder frame before the click: drawn and read back (one pixel, so the GPU finishes it),
 // and the same with the whole picture taken as a JPEG, as the builder's dispose takes it for the cards (snapshot.ts).
 // DRIVE_NO_BUILD=1 serves the dist/ already built.
 import { loadavg } from 'node:os'
@@ -20,6 +20,7 @@ import { driveBuild, root } from './drive.ts'
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const profile = process.argv.includes('--profile')
+const timeFrame = process.argv.includes('--frame')
 const parks = (args[0] ?? 'compact,sprawling').split(',') as ReferenceParkName[]
 const runs = Number(args[1] ?? 3)
 
@@ -55,7 +56,7 @@ await driveBuild(3600, async (page, url) => {
       await page.click('.fb-pal button[data-action="stake"]')
       await settle()
       const at = await page.evaluate((c) => window.__fb!.screenAt(c), cell)
-      const frame = await page.evaluate(async () => {
+      const frame = timeFrame && await page.evaluate(async () => {
         const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]!
         const gl = canvas.getContext('webgl2')!
         const next = () => new Promise((done) => requestAnimationFrame(done))
@@ -83,7 +84,7 @@ await driveBuild(3600, async (page, url) => {
       const wall = (Date.now() - clicked) / 1000
       const marks = await page.evaluate(() => Object.fromEntries(performance.getEntriesByType('mark').map((m) => [m.name, m.startTime])))
       const s = (a: string, b: string | number) => (((typeof b === 'number' ? b : marks[b]!) - marks[a]!) / 1000).toFixed(2)
-      console.log(`${name} run ${run + 1} (${at ? 'click' : 'act'}, load ${load}): click to first night frame ${wall.toFixed(2)} s wall; from the mark: builder off ${s('cut', 'cut:builder-gone')}, level ${s('cut:builder-gone', 'cut:level')}, app ${s('cut:level', 'night:app')}, first step ${s('night:app', 'cut:mounted')}, first frame ${s('cut:mounted', drawn)}, all ${s('cut', drawn)} s; before it, one builder frame (${frame.size}) drawn ${frame.drawn.toFixed(2)} s, drawn with its picture ${frame.picture.toFixed(2)} s`)
+      console.log(`${name} run ${run + 1} (${at ? 'click' : 'act'}, load ${load}): click to first night frame ${wall.toFixed(2)} s wall; from the mark: builder off ${s('cut', 'cut:builder-gone')}, level ${s('cut:builder-gone', 'cut:level')}, app ${s('cut:level', 'night:app')}, first step ${s('night:app', 'cut:mounted')}, first frame ${s('cut:mounted', drawn)}, all ${s('cut', drawn)} s${frame ? `; before it, one builder frame (${frame.size}) drawn ${frame.drawn.toFixed(2)} s, drawn with its picture ${frame.picture.toFixed(2)} s` : ''}`)
       if (cdp) {
         const { profile: p } = await cdp.send('Profiler.stop') as unknown as { profile: { nodes: Frame[]; samples: number[]; timeDeltas: number[] } }
         const byId = new Map(p.nodes.map((n) => [n.id, n]))
