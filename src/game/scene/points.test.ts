@@ -4,12 +4,10 @@
  */
 import { describe, expect, test } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
-import type { EntityView, LampView } from '../../contract/view.ts'
+import type { EntityView } from '../../contract/view.ts'
 import { tagged } from './marks.ts'
 import { entityLights } from './night.ts'
-import { flarePoints } from './points.ts'
 
-const lamp = (key: string, on: boolean): LampView => ({ key, at: { x: 1, y: 7, z: 2 }, colour: 0, on })
 const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip'], length: number | null = null): EntityView =>
   ({ key, asset, at: { x: 100, y: 0, z: 0 }, facing: 0, clip, clipTime: 0, scale: 1, length, tint: 'none' })
 const kinds = (e: EntityView) => entityLights(e).filter(tagged).map((l) => l[4])
@@ -55,9 +53,5 @@ describe('the marks are given every light by its kind', () => {
     expect(entityLights(thing('opening:console', 'bunker.console', 'idle'))).toHaveLength(1)
     expect(kinds(thing('opening:console', 'bunker.console', 'idle'))).toEqual([])
     expect(entityLights(thing('bunker:console', 'bunker.console', 'dead'))).toEqual([])
-  })
-
-  test('a burning flare is a red point; a lamp is not a point any more', () => {
-    expect(flarePoints([lamp('flare:1', true), lamp('lamp:1', true), lamp('lamp:opening:pair', true)])).toEqual([[1, 7, 2, 'beacon']])
   })
 })

@@ -108,6 +108,19 @@ describe('R41 the opening, beat by beat on screen', () => {
     expect(sounds.filter((c) => c === 'animal.die').length).toBe(0)
   })
 
+  // Stranger R (first-half-r, 09:01:15): "pack.chitter repeats about once a second (a pack of small animals chattering)".
+  test('look round twenty-three: the loose raptor chitters now and then, never a second apart and not on a beat', () => {
+    // Standing still: the raptor is loose until it catches you.
+    const stood = play(() => IDLE_INPUT, 60 * 12)
+    const first = new Map<string, number>()
+    for (const s of stood) for (const m of s.view.opening?.moments ?? []) if (m.key.startsWith('chitter') && !first.has(m.key)) first.set(m.key, s.act.breach.opening!.sinceCut)
+    const times = [...first.values()]
+    expect(times.length).toBeGreaterThanOrEqual(3)
+    const gaps = times.slice(1).map((t, i) => t - times[i]!)
+    for (const gap of gaps) expect(gap).toBeGreaterThan(1.4)
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(0.5)
+  })
+
   test('5, the door: one instruction and a bar while use is held; it swings shut', () => {
     const door = at((s) => s.act.breach.opening?.beat === 'door')
     expect(door.line).toBe('Hold E')
