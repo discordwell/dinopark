@@ -120,6 +120,18 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     })
   })
 
+  // Round nineteen, step 6 (core round thirteen: "206 of 210 ground packs in the level are one"; 05 rule 12, two to a
+  // pair): the walk's and the jobs' raptors come two to a pack, one single at most (an odd amount), the amount kept.
+  it('stands the walk\'s and the jobs\' raptors two to a pack, one single at most', () => {
+    for (const seed of [1, 2, 3, 33, 60]) {
+      for (const who of ['follower', 'careful'] as const) {
+        const b = bandOf(siteOf(cutOf(playGame(seed, who).park)), seed)
+        const placed = b.packs.filter((p) => (p.kind === 'walk' || p.kind === 'guard') && !p.held)
+        expect(placed.filter((p) => p.size === 1).length, `${who} ${seed}`).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+
   // Round nineteen, step 3 (stranger T: "26 rounds came to hand for 21 kills"; core's 11:50Z): the rounds follow the fights
   // a walk is likely to have, not the raptors in the park, on BAND_05.racksMost racks at most.
   it('puts BAND_05.roundsPerFight rounds a raptor beside the walk, the rifle\'s at least, on racks 4 cells or more from the door, an armoury a double share', () => {
