@@ -115,6 +115,13 @@ export interface Actor {
    */
   readonly struck?: true
   /**
+   * R139 (2026-12-19): seconds this attacker has stood in your frame lately (STRIKE_WARNING): up while it is in it,
+   * down at half the pace while not, so a second of the last three counts. Absent: 0, or not attacking.
+   */
+  readonly framed?: number
+  /** R139: the tick it gave its tell (`tell`) in this attack. Absent: it has not. */
+  readonly toldAt?: Tick
+  /**
    * R126 (e) (round ten): a large animal that has noticed you (its sight clock running, or warning you
    * off its ground) takes a step or two toward you and plants: the metres it has stepped so far, up to
    * LARGE.plantMetres; at that it stands planted, facing you. Absent: not noticing you.
@@ -153,6 +160,10 @@ export interface HeadlineState {
   readonly hits?: number
   /** 'called' and after: the siren has sounded (05 rule 11); no horn calls it again. */
   readonly siren?: true
+  /** R139: as `Actor.framed`, while it charges. */
+  readonly framed?: number
+  /** R139: as `Actor.toldAt`, while it charges. */
+  readonly toldAt?: Tick
 }
 
 /**
@@ -550,6 +561,12 @@ export type BreachEvent =
    * how loud says how far (BIG_CALL). Sound's ask of 20:00Z. `headlineCall` goes with it until sound maps this.
    */
   | { readonly kind: 'bigOneCalls'; readonly from: Vec2 }
+  /**
+   * R139 (2026-12-19): no hit comes with nothing before it. A striker that has not stood in your frame for a second
+   * lately tells where it is (sound places it at `at`, look marks that edge of the screen) at least
+   * STRIKE_WARNING.tellSeconds before its hit may land. The oracle's name and shape (asks/gameplay.md 00:28Z).
+   */
+  | { readonly kind: 'tell'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
   /** 05 rule 8: `turned`, three hits turned the big one home; `member`, a man stepped in and it feeds on him. */
   | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' | 'turned' }

@@ -190,6 +190,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // one's call as `bigOneCalls`, the event sound asked for at 20:00Z; `headlineCall` is no longer sent.
     case 'bigOneCalls':
       return [cue('big.call', ground(event.from))]
+    // Edited by the gameplay lane, 2026-12-19 (R139, told sound in asks/sound.md): the striker's tell, sent; sound's
+    // own voice for it (its 01:10Z proposal) replaces this silence.
+    case 'tell':
+      return []
     // Round three: the strike is its roar from where it comes; the sting that came with it came with nothing to
     // see (proof, the fifth night) and is gone (sound lane).
     case 'strikeStart':

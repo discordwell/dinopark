@@ -119,6 +119,18 @@ export const HEADLINE = {
 } as const
 
 /**
+ * R139 (2026-12-19, the owner): "Whatever kills the player is on screen for at least a second first." A hit on you
+ * or a man lands only if its striker stood in your frame (half `NIGHT_PRINT.fovDegrees` of your line of look,
+ * nothing between) for `framedSeconds` of the last `windowSeconds`, or told where it is (`tell`) `tellSeconds`
+ * before. The frame clock runs up in the frame and down at `framedSeconds / (windowSeconds - framedSeconds)` out of it.
+ */
+export const STRIKE_WARNING = {
+  framedSeconds: 1,
+  windowSeconds: 3,
+  tellSeconds: 1.5,
+} as const
+
+/**
  * 05 rule 8: the big one. From the `hearsFromSocket`-th socket on it hears a pulled job's horn `hearMetres` off and
  * comes, calling; it searches where the horn was for `searchSeconds`, then goes home. If it sees you (05 rule 4's
  * sight) it charges: `hitsToTurn` hits turn it home to rest `restSeconds`; otherwise a man steps in and it feeds on
