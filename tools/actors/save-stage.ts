@@ -62,7 +62,7 @@ for (const file of files) {
   for (const member of men) {
     const { clip, mirror } = saveClipOf(`member:${member}`, 'animal.velociraptor')
     const [l, r, f, k] = saveClearance['animal.velociraptor'][clip as 'saveSide']
-    const need: [number, number, number, number] = large ? [6, 6, 7, 2] : mirror ? [r, l, f, k] : [l, r, f, k]
+    const need: [number, number, number, number] = large ? [9, 9, 9, 2] : mirror ? [r, l, f, k] : [l, r, f, k]
     let yaw: number | null = null
     for (let i = 0; i < 72 && yaw === null; i++) if (fits((2 * Math.PI * i) / 72, need)) yaw = (2 * Math.PI * i) / 72
     if (yaw === null) {
