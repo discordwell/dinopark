@@ -445,7 +445,7 @@ export const FEED = {
   shift: { hz: 62, seconds: 0.4, thud: 0.9, scuffHz: 1700, scuffSeconds: 0.25, scuff: 0.35 },
   breath: { seconds: [0.45, 1.1], hz: 520, q: 2, level: 0.35 },
   pause: { seconds: [0.35, 2.6] },
-  voice: { level: 0.3, seconds: 1.3 },
+  voice: { level: 0.16, seconds: 1.3 },
 } as const
 
 /**
@@ -711,6 +711,8 @@ export const DAY_VOICES = {
    * (`blows`, each quicker and higher, a knock and its tick), the pen's gate swung to (`creak`, a sweep of
    * wood) and its latch dropping (`latch`), then a warm wooden-and-bell climb (`notes`, a major arpeggio to
    * the octave, rung longer than a star's) and its animal's voice from inside, glad (`callAt`, `call`).
+   * Best by its shape, not its loudness: about a pen built's level (at 0.26 its loudest 400 ms was -15.1,
+   * over the round's own verdict.met, docs/proof/sound/day.md of 42ef2aa4).
    */
   /**
    * Round six: pens mended together (a day's end) are heard one after another, `mendGapSeconds` apart, the first
@@ -719,7 +721,7 @@ export const DAY_VOICES = {
   mendGapSeconds: 0.7,
   mendMost: 3,
   mend: {
-    level: 0.26,
+    level: 0.15,
     blows: [[0, 520], [0.19, 560], [0.33, 610]],
     blowSeconds: 0.08,
     creak: { at: 0.47, seconds: 0.32, fromHz: 380, toHz: 900, q: 9, gain: 0.35 },
@@ -728,7 +730,7 @@ export const DAY_VOICES = {
     noteSeconds: 1.3,
     bell: 0.35,
     callAt: 1.5,
-    call: 0.5,
+    call: 1,
   },
   /**
    * R137, round six: one of the lost's cards opened from their sign: a low bell tolled once, long, quiet;
