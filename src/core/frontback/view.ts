@@ -12,9 +12,9 @@ import {
 import { REFUSAL_CODES, stakeCorners, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
 import { reading, preview, type Preview } from './hand.ts'
 import type { Attack, FbPark, Turn } from './park.ts'
-import { nextPart, nightAhead } from './iceAge.ts'
+import { landsOn, nextPart, nightAhead } from './iceAge.ts'
 import { advise, type Need } from './players.ts'
-import type { Lack } from './rules.ts'
+import { mendPriceM, mendTurns, type Lack } from './rules.ts'
 
 // ------------------------------------------------------------------ the gate sign
 
@@ -44,6 +44,24 @@ export function gateSigns(park: FbPark): GateSign[] {
     guests: r.guests,
     broken: r.broken,
   }))
+}
+
+// ------------------------------------------------------------------ the broken pens (R136)
+
+/** One broken pen's mending, as its hammer and card show it (R136; the builder's shape of 23:45Z). */
+export interface MendRow {
+  readonly pen: number
+  /** The day's ends until a keeper yard reaches it (1: the end of the day about to run); null while `need` keeps it from mending. */
+  readonly days: number | null
+  /** What `{ type: 'mend', id: pen }` costs now. Given for every row; `act` refuses the mend with `lacks` while `need` is set. */
+  readonly priceM: number
+  /** Not seen ('path') or no yard's keepers reach it with food ('bowl'): the need shows first. */
+  readonly need: 'path' | 'bowl' | null
+}
+
+/** One row per id in `park.broken`, in that order (by id). Empty when nothing is broken. */
+export function mendOrder(park: FbPark): MendRow[] {
+  return mendTurns(park, reading(park)).map((t) => ({ ...t, priceM: mendPriceM(park.pens.find((p) => p.id === t.pen)!) }))
 }
 
 // ------------------------------------------------------------------ the palette and the hand
@@ -129,6 +147,8 @@ export interface TopBar {
   /** The one need the advisor names. */
   readonly need: Need
   readonly over: boolean
+  /** R138 (1): the park's best day so far (its guests and the day), null before a day has run. */
+  readonly best: FbPark['best']
 }
 
 export function topBar(park: FbPark): TopBar {
@@ -148,6 +168,7 @@ export function topBar(park: FbPark): TopBar {
     breaches: r.breaches,
     need: advise(park),
     over: park.over,
+    best: park.best,
   }
 }
 
@@ -158,7 +179,9 @@ export const sectionsInForce = (park: FbPark): SectionId[] =>
 // ------------------------------------------------------------------ the values the screen's tables must cover
 
 export const LACKS: readonly Exclude<Lack, null>[] = ['path', 'bowl', 'eye']
-export const NEED_KINDS: readonly Need['kind'][] = ['section', 'bowl', 'animal', 'no-room', 'save', 'eye', 'open']
+/** Every need's kind, for the screen's test that its table has a line for each (R118 (1)); a record, so a new kind cannot be left out. */
+const NEED_KIND_SET: Readonly<Record<Need['kind'], true>> = { section: true, bowl: true, path: true, animal: true, 'no-room': true, save: true, eye: true, mend: true, open: true }
+export const NEED_KINDS = Object.keys(NEED_KIND_SET) as Need['kind'][]
 export { REFUSAL_CODES }
 export type { Refusal, Need, Lack }
 
@@ -186,8 +209,17 @@ export interface IceAgeView {
   readonly nightAhead: boolean
   /** When the cut came and how the night ended; null before the cut. */
   readonly attack: Attack | null
+  /**
+   * R138 (2): the day at whose end the mammoths land (every part staked, the letter's ten days up);
+   * null while parts are left to stake, and once they have landed. Parts left to stake: parts.length - staked.
+   */
+  readonly landsOn: number | null
+  readonly landed: boolean
 }
 
 export function iceAge(park: FbPark): IceAgeView {
-  return { open: park.project, parts: ICE_AGE.parts, staked: park.plots.length, next: nextPart(park), corners: stakeCorners(park), nightAhead: nightAhead(park), attack: park.attack }
+  return {
+    open: park.project, parts: ICE_AGE.parts, staked: park.plots.length, next: nextPart(park), corners: stakeCorners(park),
+    nightAhead: nightAhead(park), attack: park.attack, landsOn: landsOn(park), landed: park.herd !== null,
+  }
 }
