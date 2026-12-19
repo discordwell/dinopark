@@ -3,7 +3,7 @@
  * on the hand-built corridor level. Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
-import type { BreachAct } from '../../contract/game.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
@@ -323,6 +323,20 @@ describe('the breach world', () => {
     const hurt = breachView(withBreach({ tick, actors: [raptor], hurt: { at: tick, by: actorId(0) } }), [{ kind: 'hurt', by: actorId(0), at: at(12, 10) }])
     expect(hurt.guardSave).toBeUndefined()
     expect(hurt.intercept).toBeUndefined()
+  })
+
+  // Look round twenty (05 rule 3: nothing of your own hit while his scene plays): the hit he takes for you draws no blood
+  // burst before your eye; his scene, seen from the side, is what shows it. A man with no scene drawn keeps the burst.
+  test('a man\'s scene draws no blood before the eye in the frame of the hit', () => {
+    const raptor: Actor = { id: actorId(0), kind: 'velociraptor', at: at(12, 10), facing: 0, mode: 'dead', timer: 0, rounds: 0, pack: packId(0), pen: null, cause: null }
+    const tick = tickOf(90)
+    const hit = { tick, cause: { kind: 'scatter' as const }, takenBy: memberId(1), died: true, by: actorId(0) }
+    const state = withBreach({ tick, hits: [hit], actors: [raptor] })
+    const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
+    const blood = (events: GameEvent[]) => breachView(state, events).entities.filter((e) => e.asset === 'fx.blood')
+    const struck: GameEvent = { kind: 'hit', hit, by: actorId(0), at: at(12, 10), you: { at: at(10, 10), yaw: 0 } }
+    expect(blood([struck, save])).toEqual([])
+    expect(blood([struck])).toHaveLength(1)
   })
 
   // Addendum 15 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed"): risen, it goes on hurt.

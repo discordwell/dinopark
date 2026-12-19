@@ -1394,6 +1394,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity(`flare:${f.id}:glow`, 'fx.flare-glow', on(f.at, glowHeight), { clip: 'burn', clipTime: burnt }))
   }
 
+  const { guardSave: save } = guardSaveOf(act, happened)
   happened.forEach((e, i) => {
     const key = `fx:${b.tick}:${i}`
     if (e.kind === 'shot') {
@@ -1410,7 +1411,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       if (tracer) entities.push(entity(`${key}:tracer`, 'fx.tracer', tracer.at, { facing: tracer.facing, tilt: tracer.tilt, clip: 'fire', scale: tracer.metres / assetSpec('fx.tracer').size[2] }))
       if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', struck ? line.end : on(e.to, LOOK.shotHeight), { clip: 'attack' }))
-    } else if (e.kind === 'hit') {
+    } else if (e.kind === 'hit' && !(save !== undefined && save.member === `member:${e.hit.takenBy}`)) {
+      // Look round twenty (05 rule 3): a man's scene shows his hit itself, from the side; nothing lands before your eye.
       entities.push(entity(`${key}:blood`, 'fx.blood', ahead(LOOK.memberAhead, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'relayOn' || e.kind === 'jobPulled') {
       const id = e.kind === 'relayOn' ? e.relay : e.job
@@ -1513,7 +1515,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }),
     keycaps: keycapsOf(act),
     ...(intercept === null ? {} : { intercept }),
-    ...guardSaveOf(act, happened),
+    ...(save === undefined ? {} : { guardSave: save }),
     ...hurt,
     ...refusedOf(act, happened),
   }
