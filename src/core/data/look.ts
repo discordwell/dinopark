@@ -1233,8 +1233,8 @@ export const GUARD_SCENE = {
    * the scene is turned 10 degrees out to his side. Measured by tools/actors/framed.ts (his least metres to the sight's line).
    */
   frame: {
-    saveSide: { lean: { left: 0, right: 0 }, ahead: 1 },
-    saveAhead: { lean: { left: 0, right: 0 }, ahead: 1 },
+    saveSide: { lean: { left: 0, right: 0 }, ahead: 2.5 },
+    saveAhead: { lean: { left: 0, right: 0 }, ahead: 2.5 },
     saveShoulder: { lean: { left: -10, right: -10 }, ahead: 1 },
     stun: { lean: { left: 8, right: 24 }, ahead: 2 },
   },
