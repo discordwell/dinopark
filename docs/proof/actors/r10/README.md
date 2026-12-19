@@ -23,11 +23,27 @@ Where the eye likely is:
 | 1.1 to 1.7 | The leap from the raptor to the man | The pair, a third of the way in from the edge (save-shoulder-r-meet-1.46s.jpg) |
 | From the end | Both down on open ground in the lower middle | Stays there (save-ahead-down-3.58s.jpg) |
 
-These frames were drawn before ed8e65ed, so the hands are lowered here. From ed8e65ed the hands keep their ready carry through the scene, as the art asks.
+The save-compact-saveSide-r sheet was drawn at a464a302, with the hands in their ready carry through the scene, as the art asks (ed8e65ed). The other pack sheets were drawn before that commit, so the hands are lowered in them.
 
-## A large plant-eater (Addendum 15)
+## A large animal (Addendum 15; Astra's art/stun, in the view)
 
-The kit has no scene for a large plant-eater yet. Round ten's blocking plays instead (`stageLarge`, `SAVE_SCENE.large`): the animal stands head-down on you, turns to the man and charges him, and his second shot stuns it where it meets him. The missing clips are asked for in asks/art.md (02:00Z). save-sprawling-triceratops-left shows the blocking after b4ce7640, where the man goes down beyond its head and stays in the frame.
+The scene is Astra's `stageStun`, placed like the pack scenes. The man runs in firing and is thrown (triceratops, apex) or trampled (stegosaurus, diplodocus). The animal goes down and breathes through the stun (`SAVE_STUN.holdSeconds`, 20 s until the rules send the length), rises over 3.8 s, and is then handed back to the rules. The hands stay in the frame throughout.
+
+| Sheet | Animal | The man down (s) | Both down (s) | Rise (s) |
+|---|---|---:|---:|---:|
+| save-sprawling-triceratops-r | Triceratops, man from the right, `thrown` | 2.57 | 3.15 | 23.15 to 26.95 |
+| save-sprawling-stegosaurus | Stegosaurus, man from the left, `trampled` | 2.40 | 3.15 | 23.15 to 26.95 |
+| save-compact-diplodocus | Diplodocus, `trampled` | 2.40 | 3.15 | 23.15 to 26.95 |
+
+Where the eye likely is:
+
+| Time (s) | What is on screen | Where the eye is |
+|---|---|---|
+| 0 to 0.5 | The animal's head, coming at you | The middle of the frame |
+| 0.5 to 1.3 | It turns to the shot; the man runs in firing | The man, at the edge he comes from |
+| 1.86 | The blow (horn, tail spike or forefoot) | The man |
+| From 2.4 to 2.6 | He lands 1.2 m off | Where he lands |
+| From 3.15 | The animal down and breathing beside him | Between the two |
 
 ## The night body (step 2)
 
