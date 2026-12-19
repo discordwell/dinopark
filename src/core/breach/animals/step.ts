@@ -554,7 +554,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // R154: a hunter does not run at your rifle across open ground: farther than `circleMetres` it comes by the edge
       // of your frame; its pack's others close there; the striker, that near, cuts into your frame and comes.
       const far = distance(a.at, t.player.at) > FODDER.circleMetres + ARRIVED
-      const { spot, inSight } = striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres), inSight: false }
+      const { spot, inSight } = striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && peeking(t, a)), inSight: false }
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
       const moved = distance(a.at, spot) <= ARRIVED ? a : walkTo(t, a, spot, inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
       return { ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }
@@ -646,12 +646,25 @@ function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
  * of you, on the nearer edge of your frame (`FODDER.edgeDegrees` off your look). A pack's others close to `closeMetres`
  * so while its striker shows itself; a striker comes to `circleMetres` so before it cuts in.
  */
-function edgeSpot(t: Tick, a: Actor, metres: number): Vec2 {
+function edgeSpot(t: Tick, a: Actor, metres: number, peek = false): Vec2 {
   const p = t.player
   const now = turnFrom(p.yaw, yawTo(p.at, a.at))
-  const edge = (FODDER.edgeDegrees * Math.PI) / 180
+  // Round eighteen (round seventeen's own line: a pack's others hanging at the edge "can read as cowardly rather than
+  // clever"): a waiting one shows itself inside your frame's edge for a moment, then drops back (`FODDER.peek`).
+  const edge = ((peek ? NIGHT_PRINT.fovDegrees / 2 - FODDER.peek.insideDegrees : FODDER.edgeDegrees) * Math.PI) / 180
+  if (peek) {
+    const yaw = p.yaw + (now < 0 ? -1 : 1) * edge
+    return { x: p.at.x - Math.sin(yaw) * metres, z: p.at.z - Math.cos(yaw) * metres }
+  }
   const yaw = p.yaw + (Math.abs(now) >= edge ? now : (now < 0 ? -1 : 1) * edge)
   return { x: p.at.x - Math.sin(yaw) * metres, z: p.at.z - Math.cos(yaw) * metres }
+}
+
+/** Round eighteen: a pack's waiting other is showing itself now: `FODDER.peek.forSeconds` of every `everySeconds`, each at its own time. */
+function peeking(t: Tick, a: Actor): boolean {
+  const every = Math.round(FODDER.peek.everySeconds * TICK_HZ)
+  const phase = ((t.input.tick as number) + (a.id as number) * Math.round(FODDER.peek.staggerSeconds * TICK_HZ)) % every
+  return phase < Math.round(FODDER.peek.forSeconds * TICK_HZ)
 }
 
 /**
@@ -856,6 +869,8 @@ function territoryOf(level: BreachLevel, a: Actor): ReadonlySet<SiteCell> {
 
 function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.mode === 'dead') return a
+  // Round eighteen (stranger S's triceratops "showed nothing"): a round that strikes what the rifle does not stop is seen to.
+  if (a.id === t.input.shotHit && a.rounds < 0 && t.input.shotFrom !== null) t.events.push({ kind: 'flinch', actor: a.id, at: a.at, from: t.input.shotFrom })
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
