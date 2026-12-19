@@ -1,10 +1,8 @@
 /**
  * The island's first screen (07's build order step 7, behind the test door): how it draws the core's island and how long
- * its beats last. Drawing only; the rules' numbers are in island.ts. Every placeholder the art job (`art/island`) will
- * replace is one named entry of ISLAND_PLACEHOLDER, drawn by one named function of src/game/island/islandPieces.ts.
+ * its beats last. Drawing only; the rules' numbers are in island.ts. The pieces are art/island's
+ * (src/assets/looks/brochure/island), placed as its brochure.md says unless an entry here says otherwise.
  */
-import type { IslandTerrain } from './island.ts'
-
 export const ISLAND_LOOK = {
   /**
    * Seconds a month runs on the wall clock (the round-5 prototype's MONTH_SECONDS, "06: a month about a minute"); the
@@ -34,69 +32,49 @@ export const ISLAND_LOOK = {
   lineLeastSeconds: 3,
   /** Seconds a new pen's name stays up while the view is zoomed out (zoomed in, every pen's name shows). */
   newPenNameSeconds: 4,
-  /** A pen on the island is the zoo's pen drawn at this share of its size: a zone (15 by 10 cells) holds ten. */
-  penScale: 0.5,
-  /** The pens' places in a zone: cells from its north-west corner, in order (the landing's strip and buildings take its north). */
+  /**
+   * Below this half-height (metres) the camera is close and the pieces are art/island's close cuts, built only for the
+   * zones within `closeReach` of the one in the middle; above it, their map cuts for the whole island (art's `far: H > 500`).
+   */
+  farHalf: 500,
+  closeReach: 2,
+  /** The sun as art/island photographed the island (brochure.md, The island: "builder stock with sun [-0.49, 0.55, 0.71]"). */
+  sun: [-0.49, 0.55, 0.71] as readonly [number, number, number],
+  /** The sea behind the island's own coast (art's photographs' background). */
+  sea: '#20b9cc',
+  /**
+   * art/island's pen (72 to 120 m) drawn at this share of its size, so the landing's zone holds the zoo's crates (nine and
+   * more) beside the strip and a resort; art drew three at full size. A pen's animal stands in it at the same share.
+   */
+  penScale: 0.42,
+  /**
+   * The pens' places in a zone, local metres from its middle (+z toward the viewer's lower left), in order. The landing uses
+   * the first ten (its north is the strip's); another zone all.
+   */
   penSlots: [
-    [1.6, 5], [4.4, 5], [7.2, 5], [10, 5], [12.9, 5],
-    [1.6, 7.7], [4.4, 7.7], [7.2, 7.7], [10, 7.7], [12.9, 7.7],
-    [1.6, 1.6], [4.4, 1.6], [7.2, 1.6], [10, 1.6], [12.9, 1.6],
+    [-25, 36], [35, 36], [95, 36], [150, 36],
+    [-150, 92], [-90, 92], [-30, 92], [30, 92], [90, 92], [150, 92],
+    [-60, -40], [0, -40], [60, -40], [120, -40],
   ] as readonly (readonly [number, number])[],
-  /** The landing's pieces, in cells from its zone's north-west corner (07 rule 1: the strip along it, the control room at its near end, a resort beside it). */
+  landingPenSlots: 10,
+  /** The landing's pieces, local metres from its zone's middle, as art/island places them (brochure.md, Landing, resort and pens). */
   landing: {
-    /** The strip runs west to east along the zone's north edge, this many cells deep. */
-    strip: { fromX: 0.3, toX: 11, z: 0.5, depth: 1.6 },
-    /** The plane at the strip's west end; the crates beside it. */
-    plane: { x: 1.6, z: 1.4 },
-    crates: { x: 2.8, z: 2.7, step: 0.62, perRow: 8 },
-    control: { x: 12.3, z: 1.4 },
-    resort: { x: 14.1, z: 1.3 },
+    /** Ground kept clear of trees for the strip and the control room. */
+    clear: [[0, -56, 355, 106], [109, -19, 50, 50]] as readonly (readonly [number, number, number, number])[],
+    strip: { x: 0, z: -78, w: 254, d: 34 },
+    plane: { x: -50, z: -78, turn: Math.PI / 2, lift: 0.08 },
+    control: { x: 116, z: -23 },
+    /** The crates in rows by the plane: art's first row (-75 + 36i, -24), five to a row, the next row this far toward the viewer. */
+    crates: { x: -75, z: -24, step: 36, perRow: 5, rowStep: 22, w: 25, d: 18 },
   },
-  /** A second resort and more stand down the zone's east edge, this many cells apart; in another zone, from this cell on. */
-  resortStep: 1.5,
-  resortElsewhere: { x: 12.8, z: 2 },
-  /** The kit's crate (1.2 m) grown this many times, to be seen from the island's height; turned by this much, in this many ways. */
-  crateScale: 7,
-  crateTurn: 0.4,
-  crateTurns: 3,
-  /** The town's roofs on its zone: rows and columns of houses, and a house's side in cells. */
-  town: { rows: 4, cols: 6, side: 1.3, gap: 0.9 },
-  /** The edges as the screen draws them, in CSS pixels: a wild zone's dashes, our zone's solid line, the hovered zone's. */
-  edge: { wild: 1.6, wildDash: '7 6', ours: 3.4, hover: 3 },
+  /** Resorts: on the landing, then in another zone, in these places (local metres), and further ones this far east of the last. */
+  resortsLanding: [[-116, 40], [-136, -28]] as readonly (readonly [number, number])[],
+  resortsElsewhere: [[-136, -28], [-116, 40]] as readonly (readonly [number, number])[],
+  resortStepX: 90,
+  /** Ground a resort keeps clear (art: 78 by 64 m). */
+  resortClear: [78, 64] as readonly [number, number],
+  /** The town keeps this much of its zone clear (art: 325 by 214 m). */
+  townClear: [325, 214] as readonly [number, number],
   /** The threat meter's needle until the core reads one for the island (asks/core.md, 2026-12-19): low, as nothing is loose. */
   threatStandIn: 0.12,
-} as const
-
-/** The placeholders, each a flat colour until art/island lands; one entry, one thing to swap. */
-export const ISLAND_PLACEHOLDER = {
-  /** The land by its ground: bright, flat. */
-  land: {
-    grass: '#9fd65a',
-    forest: '#4f9e48',
-    scrub: '#cfc574',
-    beach: '#f4df9c',
-    high: '#c2b49a',
-  } as Readonly<Record<IslandTerrain, string>>,
-  /** The town's ground and its roofs. */
-  townGround: '#e9d3b4',
-  roofs: ['#e2553f', '#f08a3c', '#3f8fc9', '#f2c14e', '#d9534f', '#5bb4a8'],
-  walls: '#fff5e6',
-  /** The sea round the island. */
-  sea: '#139ec5',
-  /** The airstrip's tarmac and its painted line. */
-  strip: '#7d8a93',
-  stripLine: '#fff5d5',
-  /** The plane: body and wings. */
-  plane: '#f6f3ea',
-  planeTrim: '#2f6fa8',
-  /** The resort: walls and roof. */
-  resortWalls: '#fff2d6',
-  resortRoof: '#2fa7a0',
-  /** Edges: a wild zone's dashes, our zone's line, the hovered zone's fill. */
-  wildEdge: '#fff9e8',
-  oursEdge: '#123849',
-  /** Our zones' wash over their land, so the land that is ours reads at a glance from the whole island's height. */
-  oursFill: 'rgba(255,245,213,0.22)',
-  hoverFill: 'rgba(255,185,40,0.28)',
-  refusedFill: 'rgba(237,64,52,0.22)',
 } as const

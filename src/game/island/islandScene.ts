@@ -1,22 +1,21 @@
 /**
- * The island in three.js, in the game's fixed dimetric view (R38's angle, gfx/rigs/iso.ts): the 8 by 6 zones' land,
- * the town, the landing (the airstrip, the plane, the control room, the resorts), the zoo's crates by the plane and
- * the pens opened in our zones. Drawn only: every number it is given is the core's (islandFrame.ts). Zoomed out it
- * frames the whole island; zoomed in, one zone.
+ * The island in three.js, in the game's fixed dimetric view (R38's angle, gfx/rigs/iso.ts): art/island's pieces
+ * (src/assets/looks/brochure/island, loaded with this screen and nowhere else) placed as its brochure.md says: the sea and
+ * its coast, the 8 by 6 zones' ground, the town, the landing (the airstrip, the plane, the control room, the resorts), the
+ * zoo's crates by the plane and the pens opened in our zones. Drawn only: every number it is given is the core's
+ * (islandFrame.ts). Zoomed out it frames the whole island in the pieces' map cuts; zoomed in, one zone in their close cuts.
  */
-import { Color, Group, Vector3, type OrthographicCamera, type Object3D } from 'three'
-import type { EntityView } from '../../contract/view.ts'
+import { Color, Group, Vector3, type Object3D, type OrthographicCamera } from 'three'
+import { batchCopies, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { islandPiece, penSide, zoneCentre, type IslandPiece, type IslandVariant, type Reserve } from '../../assets/looks/brochure/island/index.ts'
+import type { AssetInstance } from '../../contract/assets.ts'
 import { ISLAND_MAP } from '../../core/data/island.ts'
-import { ISLAND_LOOK, ISLAND_PLACEHOLDER } from '../../core/data/islandLook.ts'
+import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { sideOf } from '../../core/frontback/park.ts'
 import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { buildingEntities, penEntities } from '../builder/fbScene.ts'
-import { createEntityLayer, type EntityLayer } from '../render/entities.ts'
-import type { IslandFrame, PenFrame } from './islandFrame.ts'
-import { landPiece, planePiece, resortPiece, stripPiece, townPiece } from './islandPieces.ts'
+import type { IslandFrame, ZoneFrame } from './islandFrame.ts'
 
 /** A zone's size in metres: 15 by 10 cells (07 rule 1). */
 export const ZONE_W = ISLAND_MAP.zoneCells.w * M
@@ -24,8 +23,11 @@ export const ZONE_D = ISLAND_MAP.zoneCells.h * M
 export const ISLAND_BOUNDS: Bounds = { min: { x: 0, z: 0 }, max: { x: ISLAND_MAP.w * ZONE_W, z: ISLAND_MAP.h * ZONE_D } }
 
 export const zoneBounds = (zx: number, zy: number): Bounds => ({ min: { x: zx * ZONE_W, z: zy * ZONE_D }, max: { x: (zx + 1) * ZONE_W, z: (zy + 1) * ZONE_D } })
-/** A point of a zone, in cells from its north-west corner, as world metres. */
-export const inZone = (zx: number, zy: number, cx: number, cz: number): Vec2 => ({ x: zx * ZONE_W + cx * M, z: zy * ZONE_D + cz * M })
+/** A point of a zone, in local metres from its middle, as world metres (art's placements are all local). */
+export const inZone = (zx: number, zy: number, x: number, z: number): Vec2 => {
+  const c = zoneCentre(zx, zy)
+  return { x: c.x + x, z: c.z + z }
+}
 
 /** What the camera shows: the ground point at the view's middle and half its height in metres. */
 export interface IslandView { readonly centre: Vec2; readonly half: number }
@@ -40,51 +42,75 @@ export interface IslandScene {
   inView(zx: number, zy: number, aspect: number): IslandView
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
   groundAt(px: number, py: number): Vec2 | null
+  /** Triangles and draw calls of the last frame (renderer.info). */
+  cost(): { triangles: number; calls: number }
   dispose(): void
 }
 
-/** The landing's pieces' places (07 rule 1), in world metres. */
+const L = ISLAND_LOOK.landing
+
+/** The landing's pieces' places (07 rule 1, art's layout), in world metres. */
 export function landingPlaces(landing: { readonly x: number; readonly y: number }) {
-  const L = ISLAND_LOOK.landing
-  const at = (cx: number, cz: number) => inZone(landing.x, landing.y, cx, cz)
-  const stripFrom = at(L.strip.fromX, L.strip.z)
-  const stripTo = at(L.strip.toX, L.strip.z + L.strip.depth)
+  const at = (x: number, z: number) => inZone(landing.x, landing.y, x, z)
+  const s = L.strip
   return {
-    strip: { min: stripFrom, max: stripTo } as Bounds,
+    strip: { min: at(s.x - s.w / 2, s.z - s.d / 2), max: at(s.x + s.w / 2, s.z + s.d / 2) } as Bounds,
     plane: at(L.plane.x, L.plane.z),
     control: at(L.control.x, L.control.z),
-    resort: (i: number) => at(L.resort.x, L.resort.z + i * ISLAND_LOOK.resortStep),
-    crate: (i: number) => at(L.crates.x + (i % L.crates.perRow) * L.crates.step, L.crates.z + Math.floor(i / L.crates.perRow) * L.crates.step),
+    crate: (i: number) => at(L.crates.x + (i % L.crates.perRow) * L.crates.step, L.crates.z + Math.floor(i / L.crates.perRow) * L.crates.rowStep),
   }
 }
 
-/** Where a pen stands: its zone's slot in order, in world metres. */
-export function penPlace(zx: number, zy: number, slot: number): Vec2 {
-  const s = ISLAND_LOOK.penSlots[slot % ISLAND_LOOK.penSlots.length]!
-  return inZone(zx, zy, s[0], s[1])
+/** A resort's place in its zone, local metres: the zone's resort places in order, then further east. */
+const resortLocal = (landing: boolean, i: number): readonly [number, number] => {
+  const list = landing ? ISLAND_LOOK.resortsLanding : ISLAND_LOOK.resortsElsewhere
+  const last = list[list.length - 1]!
+  return list[i] ?? [last[0] + (i - list.length + 1) * ISLAND_LOOK.resortStepX, last[1]]
 }
 
-const entity = (key: string, asset: EntityView['asset'], x: number, z: number, extra: Partial<EntityView> = {}): EntityView => ({
-  key, asset, at: { x, y: 0, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...extra,
-})
+/** A pen's slot in its zone, local metres. */
+const penLocal = (landing: boolean, slot: number): readonly [number, number] => {
+  const n = landing ? ISLAND_LOOK.landingPenSlots : ISLAND_LOOK.penSlots.length
+  return ISLAND_LOOK.penSlots[slot % n]!
+}
+
+/** Where a pen stands: its zone's slot in order, in world metres. */
+export function penPlace(zone: { readonly x: number; readonly y: number }, landing: boolean, slot: number): Vec2 {
+  const [x, z] = penLocal(landing, slot)
+  return inZone(zone.x, zone.y, x, z)
+}
+
+/** One piece in the world: what it is, its cut, and where it stands. */
+interface Placed {
+  readonly name: IslandPiece
+  readonly variant: IslandVariant
+  readonly x: number
+  readonly z: number
+  readonly y: number
+  readonly turn: number
+  readonly scale: number
+}
 
 export function createIslandScene(stage: Stage): IslandScene {
   const root = new Group()
   stage.scene.add(root)
   const background = stage.scene.background
-  stage.scene.background = new Color(ISLAND_PLACEHOLDER.sea)
+  stage.scene.background = new Color(ISLAND_LOOK.sea)
   const shadows = stage.renderer.shadowMap.enabled
   stage.renderer.shadowMap.enabled = false
   const camera: OrthographicCamera = createIsoCamera()
-  camera.far = 8000
+  camera.far = 20000
   stage.useCamera(camera)
+  const stock = lookStock('builder')
 
-  // The camera's offset from the point it looks at: the iso rig's own angle and distance.
+  // The camera's offset from the point it looks at: the iso rig's own angle, pulled back past the sea's rim.
   const probe = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: 2, z: 2 } }, 1)
-  const back = new Vector3().subVectors(probe.position, new Vector3(1, 0, 1))
+  const back = new Vector3().subVectors(probe.position, new Vector3(1, 0, 1)).setLength(8000)
 
+  let half = 1
   const place = (v: IslandView): void => {
     const aspect = innerWidth / innerHeight
+    half = v.half
     camera.left = -v.half * aspect
     camera.right = v.half * aspect
     camera.top = v.half
@@ -100,106 +126,168 @@ export function createIslandScene(stage: Stage): IslandScene {
     half: isoPictureCamera(b, aspect, margin).top,
   })
 
-  let built = false
-  const still = new Group()
-  root.add(still)
-  const layers: { key: string; group: Group; layer: EntityLayer; entities: EntityView[] }[] = []
-  const resorts = new Group()
-  root.add(resorts)
-  let resortKey = ''
-
-  /** A kit layer in its own group: placed at `at`, scaled by `s`, its entities shifted by `shift` first. */
-  const kit = (key: string, entities: EntityView[], at: Vec2, s: number, shift: Vec2): void => {
-    const group = new Group()
-    group.position.set(at.x, 0, at.z)
-    group.scale.setScalar(s)
-    const inner = new Group()
-    inner.position.set(-shift.x, 0, -shift.z)
-    group.add(inner)
-    root.add(group)
-    layers.push({ key, group, layer: createEntityLayer(inner), entities })
-  }
-  const unkit = (keep: (key: string) => boolean): void => {
-    for (let i = layers.length - 1; i >= 0; i--) {
-      const l = layers[i]!
-      if (keep(l.key)) continue
-      l.layer.dispose()
-      root.remove(l.group)
-      layers.splice(i, 1)
-    }
-  }
-
-  const build = (f: IslandFrame): void => {
-    built = true
+  /** What the island holds, as pieces: everything but the crates, which open, so are drawn on their own. */
+  const piecesOf = (f: IslandFrame, far: boolean, near: (z: ZoneFrame) => boolean): Placed[] => {
+    const out: Placed[] = []
+    const put = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y = 0.036, turn = 0, scale = 1): void =>
+      void out.push({ name, variant: { far, ...variant }, x, z, y, turn, scale })
+    put('sea', {}, ISLAND_BOUNDS.max.x / 2, ISLAND_BOUNDS.max.z / 2, -0.04)
+    const s = ISLAND_LOOK.penScale
     for (const z of f.zones) {
-      const b = zoneBounds(z.x, z.y)
-      const piece: Object3D = z.land === 'town' ? townPiece(ZONE_W, ZONE_D) : landPiece(z.terrain, ZONE_W, ZONE_D)
-      piece.position.set((b.min.x + b.max.x) / 2, 0, (b.min.z + b.max.z) / 2)
-      still.add(piece)
-    }
-    const landing = f.zones[f.landing]!
-    const p = landingPlaces(landing)
-    const strip = stripPiece(p.strip.max.x - p.strip.min.x, p.strip.max.z - p.strip.min.z)
-    strip.position.set((p.strip.min.x + p.strip.max.x) / 2, 0, (p.strip.min.z + p.strip.max.z) / 2)
-    const plane = planePiece()
-    plane.position.set(p.plane.x, 0, p.plane.z)
-    still.add(strip, plane)
-    // The kit's control room, as the zoo builds it (fbScene's buildingEntities), at the strip's near end.
-    kit('control', buildingEntities({ id: 0, kind: 'control', corner: 0, turn: 'south', armoury: false }), p.control, 1, { x: M, z: M })
-  }
-
-  /** The pens, each the zoo's pen drawn small in its zone's next slot. */
-  const penKey = (pen: PenFrame): string => `pen:${pen.zone}:${pen.pen}:${pen.species}:${pen.name}`
-  const syncPens = (f: IslandFrame): void => {
-    const want = new Set(f.pens.map(penKey))
-    unkit((k) => !k.startsWith('pen:') || want.has(k))
-    const have = new Set(layers.map((l) => l.key))
-    for (const pen of f.pens) {
-      const key = penKey(pen)
-      if (have.has(key)) continue
-      const z = f.zones[pen.zone]!
-      const at = penPlace(z.x, z.y, pen.pen)
-      const span = sideOf(pen.species) * M
-      kit(key, penEntities({ id: pen.pen + pen.zone * 100, corner: 0, species: pen.species, turn: 'south', fence: 'wire' }), at, ISLAND_LOOK.penScale, { x: span / 2, z: span / 2 })
-    }
-  }
-
-  /** The crates by the plane, the kit's own crate grown to be seen from the island's height. */
-  const syncCrates = (f: IslandFrame): void => {
-    const key = `crates:${f.crates.map((c) => c.index).join(',')}`
-    if (layers.some((l) => l.key === key)) return
-    unkit((k) => !k.startsWith('crates:'))
-    const p = landingPlaces(f.zones[f.landing]!)
-    const crates = f.crates.map((c, i) => {
-      const at = p.crate(i)
-      return entity(`crate:${c.index}`, 'prop.crate', at.x, at.z, { scale: ISLAND_LOOK.crateScale, facing: (i % ISLAND_LOOK.crateTurns) * ISLAND_LOOK.crateTurn })
-    })
-    kit(key, crates, { x: 0, z: 0 }, 1, { x: 0, z: 0 })
-  }
-
-  const syncResorts = (f: IslandFrame): void => {
-    const key = f.zones.map((z) => z.resorts).join('')
-    if (key === resortKey) return
-    resortKey = key
-    resorts.clear()
-    for (const z of f.zones) {
-      for (let i = 0; i < z.resorts; i++) {
-        const r = resortPiece()
-        const at = z.index === f.landing ? landingPlaces(z).resort(i) : inZone(z.x, z.y, ISLAND_LOOK.resortElsewhere.x, ISLAND_LOOK.resortElsewhere.z + i * ISLAND_LOOK.resortStep)
-        r.position.set(at.x, 0, at.z)
-        resorts.add(r)
+      if (!far && !near(z)) continue
+      const c = zoneCentre(z.x, z.y)
+      const clear: Reserve[] = []
+      const local = (name: IslandPiece, variant: IslandVariant, x: number, zz: number, y?: number, turn?: number, scale?: number): void =>
+        put(name, variant, c.x + x, c.z + zz, y, turn, scale)
+      const landing = z.index === f.landing
+      if (z.land === 'town') {
+        clear.push([0, 0, ISLAND_LOOK.townClear[0], ISLAND_LOOK.townClear[1]])
+        local('town', {}, 0, 0)
       }
+      if (landing) {
+        clear.push(...L.clear)
+        local('airstrip', {}, L.strip.x, L.strip.z)
+        local('control', {}, L.control.x, L.control.z)
+        local('plane', {}, L.plane.x, L.plane.z, L.plane.lift, L.plane.turn)
+        const rows = Math.ceil(f.crates.length / L.crates.perRow)
+        const rowMid = L.crates.x + ((L.crates.perRow - 1) * L.crates.step) / 2
+        for (let r = 1; r < rows; r++) clear.push([rowMid, L.crates.z + r * L.crates.rowStep, L.crates.perRow * L.crates.step, L.crates.rowStep])
+      }
+      for (let i = 0; i < z.resorts; i++) {
+        const [x, zz] = resortLocal(landing, i)
+        clear.push([x, zz, ISLAND_LOOK.resortClear[0], ISLAND_LOOK.resortClear[1]])
+        local('resort', { full: f.bedsFull }, x, zz)
+      }
+      for (const p of f.pens) {
+        if (p.zone !== z.index) continue
+        const [x, zz] = penLocal(landing, p.pen)
+        const n = penSide(p.species) * s
+        clear.push([x, zz + 4 * s, n + 3 * s, n + 12 * s])
+        local('pen', { species: p.species, terrain: z.terrain }, x, zz, 0.32, 0, s)
+        local('animal', { species: p.species }, x, zz + 0.16 * n, 0.36, -1, s)
+      }
+      local('ground', { terrain: z.terrain, zone: z.index, clear }, 0, 0, 0)
+    }
+    return out
+  }
+
+  // The pieces are made once each and kept while the island holds them (art: "Keep the sources"); one batch draws them.
+  const sources = new Map<string, AssetInstance>()
+  const sourceKey = (p: Placed): string => `${p.name}${JSON.stringify(p.variant)}@${p.x},${p.z},${p.y},${p.turn},${p.scale}`
+  let batch: { root: Group; dispose(): void } | null = null
+  let shadow: { mesh: Object3D; dispose(): void } | null = null
+  let worldKey = ''
+  const rebuild = (placed: readonly Placed[]): void => {
+    const keep = new Set<string>()
+    const copies = placed.map((p) => {
+      const k = sourceKey(p)
+      keep.add(k)
+      let asset = sources.get(k)
+      if (!asset) {
+        asset = islandPiece(p.name, p.variant)
+        if (p.name === 'animal') asset.setPose('idle', 0)
+        asset.root.position.set(p.x, p.y, p.z)
+        asset.root.rotation.y = p.turn
+        if (p.scale !== 1) asset.root.scale.multiplyScalar(p.scale)
+        asset.root.updateMatrixWorld(true)
+        sources.set(k, asset)
+      }
+      return { key: `${p.name}${JSON.stringify(p.variant)}`, asset }
+    })
+    for (const [k, a] of sources) {
+      if (keep.has(k)) continue
+      a.dispose()
+      sources.delete(k)
+    }
+    if (batch) {
+      root.remove(batch.root)
+      batch.dispose()
+    }
+    if (shadow) {
+      root.remove(shadow.mesh)
+      shadow.dispose()
+    }
+    const b = batchCopies(copies)
+    const sh = shadowPass([b.root])
+    batch = b
+    shadow = sh
+    root.add(b.root, sh.mesh)
+  }
+
+  // The crates by the plane, each art's hinged crate, its animal's name on the plate when close (as art says).
+  const crates = new Group()
+  root.add(crates)
+  let crateKey = ''
+  const crateAssets: AssetInstance[] = []
+  const syncCrates = (f: IslandFrame, far: boolean): void => {
+    const key = `${far}:${f.crates.map((c) => c.index).join(',')}`
+    if (key === crateKey) return
+    crateKey = key
+    for (const a of crateAssets.splice(0)) {
+      crates.remove(a.root)
+      a.dispose()
+    }
+    const p = landingPlaces(f.zones[f.landing]!)
+    f.crates.forEach((c, i) => {
+      const a = islandPiece('crate', far ? {} : { name: c.name })
+      a.setPose('closed', 0)
+      const at = p.crate(i)
+      a.root.position.set(at.x, 0.036, at.z)
+      crates.add(a.root)
+      crateAssets.push(a)
+    })
+  }
+
+  /** A crate opening where its pen now stands (art: "move the crate into the pen, play open from 0 to 0.6 s and remove it"). */
+  const opening: { asset: AssetInstance; t: number }[] = []
+  const knownPens = new Set<string>()
+  let seenPens = false
+  const syncOpening = (f: IslandFrame, seconds: number): void => {
+    for (const p of f.pens) {
+      const k = `${p.zone}:${p.pen}`
+      if (knownPens.has(k)) continue
+      knownPens.add(k)
+      if (!seenPens) continue
+      const at = penPlace(f.zones[p.zone]!, p.zone === f.landing, p.pen)
+      const a = islandPiece('crate', { name: p.name })
+      a.setPose('open', 0)
+      a.root.position.set(at.x, 1.1, at.z)
+      root.add(a.root)
+      opening.push({ asset: a, t: 0 })
+    }
+    seenPens = true
+    for (let i = opening.length - 1; i >= 0; i--) {
+      const o = opening[i]!
+      o.t += seconds
+      o.asset.setPose('open', o.t)
+      if (o.t < o.asset.clipLength('open')) continue
+      root.remove(o.asset.root)
+      o.asset.dispose()
+      opening.splice(i, 1)
     }
   }
 
+  let clock = 0
   return {
     look: place,
     frame(f, seconds) {
-      if (!built) build(f)
-      syncResorts(f)
-      syncPens(f)
-      syncCrates(f)
-      for (const l of layers) l.layer.sync(l.entities, seconds)
+      clock += seconds
+      const far = half > ISLAND_LOOK.farHalf
+      // Close, only the zones round the one in the view's middle are built (art: "cull whole offscreen zones").
+      const mid = isoGroundAt(camera, innerWidth, innerHeight, innerWidth / 2, innerHeight / 2)
+      const mx = mid ? Math.floor(mid.x / ZONE_W) : 0
+      const my = mid ? Math.floor(mid.z / ZONE_D) : 0
+      const r = ISLAND_LOOK.closeReach
+      const near = (z: ZoneFrame): boolean => Math.abs(z.x - mx) <= r && Math.abs(z.y - my) <= r
+      const pens = f.pens.map((p) => `${p.zone}.${p.pen}`).join(',')
+      const key = `${far}:${far ? '' : `${mx},${my}`}:${f.zones.map((z) => z.land.charAt(0) + z.resorts).join('')}:${f.bedsFull}:${pens}:${f.crates.length}`
+      if (key !== worldKey) {
+        worldKey = key
+        rebuild(piecesOf(f, far, near))
+      }
+      syncCrates(f, far)
+      syncOpening(f, seconds)
+      stock.setLights({ sun: [...ISLAND_LOOK.sun], time: clock })
       stage.render()
     },
     outView(aspect) {
@@ -210,8 +298,11 @@ export function createIslandScene(stage: Stage): IslandScene {
     inView: (zx, zy, aspect) => fit(zoneBounds(zx, zy), aspect, ISLAND_LOOK.inMargin),
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x, z, y),
     groundAt: (px, py) => isoGroundAt(camera, innerWidth, innerHeight, px, py),
+    cost: () => ({ triangles: stage.renderer.info.render.triangles, calls: stage.renderer.info.render.calls }),
     dispose() {
-      unkit(() => false)
+      for (const a of [...sources.values(), ...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
+      batch?.dispose()
+      shadow?.dispose()
       stage.scene.remove(root)
       stage.scene.background = background
       stage.renderer.shadowMap.enabled = shadows

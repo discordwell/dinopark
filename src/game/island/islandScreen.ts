@@ -7,15 +7,19 @@
  * are full; the month runs on the wall clock with its bar; the council's letter counts on the top bar.
  *
  * Words: islandWords.ts, and no others. Rules: the core's (islandFrame.ts reads them; it is the stand-in for the core's
- * own screen functions until they land). Placeholders: islandPieces.ts, one function each.
+ * own screen functions until they land). Pictures: art/island's (src/assets/looks/brochure/island), placed as its
+ * brochure.md's "The island" says: the edges, the heads on the crates, the resort's icon here; the pieces in islandScene.ts.
  */
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
 import { seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { zoneEdge, type Focus } from '../../assets/looks/brochure/island/edge.ts'
+import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
+import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { BUILD } from '../../core/data/island.ts'
-import { ISLAND_LOOK, ISLAND_PLACEHOLDER as P } from '../../core/data/islandLook.ts'
+import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { endMonth } from '../../core/island/month.ts'
 import { islandStart } from '../../core/island/start.ts'
 import type { Island, MonthReport, ZooAtTheMove } from '../../core/island/state.ts'
@@ -60,32 +64,29 @@ const CSS = `
 .il [hidden]{display:none!important}
 .il{position:fixed;inset:0;pointer-events:none;color:#123849;font:15px/1.35 system-ui,sans-serif;z-index:3;--ink:#123849;--stock:#fff5d5;--gold:#ffb928}
 .il svg.zones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.il svg.zones polygon{pointer-events:all;cursor:pointer}
-.il svg.zones polygon.wild{fill:transparent;stroke:${P.wildEdge};stroke-width:${ISLAND_LOOK.edge.wild};stroke-dasharray:${ISLAND_LOOK.edge.wildDash}}
-.il svg.zones polygon.town{fill:transparent;stroke:${P.wildEdge};stroke-width:${ISLAND_LOOK.edge.wild};stroke-dasharray:${ISLAND_LOOK.edge.wildDash}}
-.il svg.zones polygon.ours{fill:${P.oursFill};stroke:${P.oursEdge};stroke-width:${ISLAND_LOOK.edge.ours};stroke-linejoin:round}
-.il svg.zones polygon.hover{fill:${P.hoverFill};stroke-width:${ISLAND_LOOK.edge.hover}}
-.il svg.zones polygon.no{fill:${P.refusedFill}}
-.il svg.zones polygon.strip{fill:transparent;stroke:none}
-.il .panel{position:absolute;background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:2px 3px 0 #03263355;pointer-events:auto}
-.il .letter{top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 14px 5px 6px;font:600 16px Georgia,serif;white-space:nowrap;border-left:6px solid #2f8f6b}
-.il .letter .seal{width:40px;height:40px;flex:none}
+.il svg.zones polygon{pointer-events:all;cursor:pointer;fill:transparent;stroke:none}
+.il .edges,.il .focus{position:absolute;inset:0;pointer-events:none}
+.il .edges>div,.il .focus>div{position:absolute}
+.il .edges svg,.il .focus svg{display:block;width:100%;height:100%;overflow:visible}
+.il .panel{position:absolute;background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;pointer-events:auto}
+.il .letter{top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 16px 5px 6px;font:600 17px Georgia,serif;white-space:nowrap}
+.il .letter .seal{width:42px;height:42px;flex:none}
 .il .letter .seal svg{width:100%;height:100%;display:block}
 .il .letter b{font-variant-numeric:tabular-nums}
-.il .cash{top:8px;right:8px;padding:8px 10px;display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:150px}
-.il .cash .m{font:800 22px Arial,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
-.il .cash .mo{font:700 15px system-ui,sans-serif;display:flex;flex-direction:column;gap:3px}
-.il .cash .bar{height:7px;border:1.5px solid var(--ink);border-radius:4px;background:#fffaea;overflow:hidden}
+.il .threat{position:absolute;top:12px;left:22px;width:150px;height:56px;pointer-events:auto}
+.il .threat svg{display:block;width:100%;height:100%}
+.il .cash{top:12px;right:22px;padding:5px 12px;display:flex;align-items:center;gap:14px;min-height:42px}
+.il .cash .m{font:800 24px Arial,sans-serif;font-variant-numeric:tabular-nums;padding-right:14px;border-right:2px solid rgba(18,56,73,.35)}
+.il .cash .mo{font:700 16px Arial,sans-serif;display:flex;flex-direction:column;gap:4px;min-width:62px}
+.il .cash .bar{height:6px;border-radius:3px;background:rgba(18,56,73,.15);overflow:hidden}
 .il .cash .bar i{display:block;height:100%;background:var(--gold)}
-.il .cash .threat{width:150px;height:56px;align-self:flex-end}
-.il .cash .threat svg{display:block;width:100%;height:100%}
-.il .build{top:8px;left:8px;padding:6px;display:flex;flex-direction:column;gap:4px}
-.il .build button,.il .crates button{font:700 15px system-ui,sans-serif;color:var(--ink);background:#fffaea;border:2px solid var(--ink);border-radius:7px;padding:5px 10px;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:1px 2px 0 #03263333}
-.il .build button.on,.il .crates button.on{background:var(--gold)}
-.il .build button .pr{font-weight:600;color:rgba(18,56,73,.7)}
-.il .crates{position:absolute;display:flex;flex-direction:column;gap:3px;pointer-events:auto}
-.il .crates button{padding:2px 8px 2px 4px;font-size:13px;white-space:nowrap}
-.il .crates button svg{width:20px;height:20px;flex:none}
+.il .bar-bottom{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;max-width:calc(100% - 32px);flex-wrap:wrap;justify-content:center}
+.il .bar-bottom>span{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.il .bar-bottom button{font:700 15px Arial,sans-serif;color:var(--ink);background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;padding:4px 12px 4px 6px;cursor:pointer;display:flex;align-items:center;gap:9px;min-width:120px;height:52px}
+.il .bar-bottom button.on{background:var(--gold)}
+.il .bar-bottom button .pr{font-weight:600;color:rgba(18,56,73,.7)}
+.il .bar-bottom button .ic{width:36px;height:36px;flex:none}
+.il .bar-bottom button .ic svg{width:100%;height:100%;display:block}
 .il .tag{position:absolute;transform:translate(-50%,-100%);padding:1px 7px;border:2px solid var(--ink);border-radius:5px;background:var(--stock);font:700 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:1px 2px 0 #03263333}
 .il .tip{position:absolute;padding:2px 8px;border:2px solid var(--ink);border-radius:5px;background:var(--stock);font:800 14px Arial,sans-serif;white-space:nowrap;pointer-events:none;transform:translate(14px,-120%);box-shadow:1px 2px 0 #03263355}
 .il .ticket{position:absolute;transform:translate(-50%,-50%) rotate(-4deg);padding:3px 10px;border:2px solid #7a1410;border-radius:5px;background:#ed4034;color:#fff;font:900 15px Arial,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
@@ -93,9 +94,8 @@ const CSS = `
 .il .held{position:absolute;pointer-events:none;transform:translate(10px,10px);padding:2px 8px;border:2px dashed var(--ink);border-radius:6px;background:rgba(255,245,213,.92);font:700 13px system-ui,sans-serif;white-space:nowrap}
 ${ADVISOR_CSS}
 .il .dp-advisor .say{cursor:pointer}
+.il .dp-advisor{bottom:86px}
 `
-
-const CRATE_ICON = `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="13" rx="1.5" fill="#d9a35b" stroke="#123849" stroke-width="1.6"/><path d="M2 8h16M7 4v13M13 4v13" stroke="#123849" stroke-width="1.2"/></svg>`
 
 type Held = { readonly kind: 'crate'; readonly index: number } | { readonly kind: 'resort' } | null
 
@@ -109,11 +109,15 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const el = document.createElement('div')
   el.className = 'il'
   document.body.append(el)
-  el.innerHTML = `<svg class="zones"></svg><div class="tags"></div><div class="panel letter" role="status"></div><div class="panel cash"></div>` +
-    `<div class="panel build" hidden></div><div class="crates"></div><div class="tip" hidden></div><div class="fx"></div><div class="held" hidden></div>` +
+  el.innerHTML = `<div class="edges"></div><div class="focus" hidden></div><svg class="zones"></svg><div class="tags"></div>` +
+    `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}">${threatMeter(ISLAND_LOOK.threatStandIn)}</div>` +
+    `<div class="panel letter" role="status"></div><div class="panel cash"></div>` +
+    `<div class="bar-bottom"><span class="crates"></span><span class="build" hidden></span></div><div class="tip" hidden></div><div class="fx"></div><div class="held" hidden></div>` +
     `<div class="dp-advisor"><div class="face" title="${esc(ASSISTANT)}">${advisor.neutral}</div><div class="say" hidden></div></div>`
   const $ = <T extends Element>(s: string): T => el.querySelector(s) as T
   const svg = $<SVGSVGElement>('svg.zones')
+  const edgesEl = $<HTMLDivElement>('.edges')
+  const focusEl = $<HTMLDivElement>('.focus')
   const tags = $<HTMLDivElement>('.tags')
   const letterEl = $<HTMLDivElement>('.letter')
   const cashEl = $<HTMLDivElement>('.cash')
@@ -137,6 +141,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   let held: Held = null
   let hover: number | null = null
   let hoverStrip = false
+  /** The zone a click was refused on, edged red while its ticket shows. */
+  let refused: { zone: number; left: number } | null = null
   /** The resort's piece is on the build bar once the beds were first full (07 section 2: "the build bar lights the resort"). */
   let resortLit = false
   /** The newest pen and how long its name stays up while zoomed out. */
@@ -199,8 +205,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const p = at(zone)
       effect('ticket', text, { x: p.x, y: p.y + ISLAND_LOOK.ticketDrop }, ISLAND_LOOK.ticketSeconds, false)
     }
-    polyOf(zone)?.classList.add('no')
-    setTimeout(() => polyOf(zone)?.classList.remove('no'), ISLAND_LOOK.ticketSeconds * 1000)
+    refused = { zone, left: ISLAND_LOOK.ticketSeconds }
   }
 
   const click = (c: IslandClick): boolean => {
@@ -238,7 +243,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
 
   let polys: SVGPolygonElement[] = []
   let stripPoly: SVGPolygonElement | null = null
-  const polyOf = (zone: number): SVGPolygonElement | undefined => polys[zone]
   const buildPolys = (): void => {
     const ns = 'http://www.w3.org/2000/svg'
     polys = frame.zones.map((z) => {
@@ -368,6 +372,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       }
     }
     if (glide && (glide.t += s) >= ISLAND_LOOK.glideSeconds) glide = null
+    if (refused && (refused.left -= s) <= 0) refused = null
   }
 
   // ---------------------------------------------------------------- drawing
@@ -389,8 +394,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const key = `${frame.cashM.toFixed(1)}:${frame.month}`
     if (key !== cashKey) {
       cashKey = key
-      cashEl.innerHTML = `<div class="m">${esc(islandMoney(frame.cashM))}</div><div class="mo"><span>${esc(monthWord(frame.month))}</span><div class="bar"><i></i></div></div>` +
-        `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}">${threatMeter(ISLAND_LOOK.threatStandIn)}</div>`
+      cashEl.innerHTML = `<div class="m">${esc(islandMoney(frame.cashM))}</div><div class="mo"><span>${esc(monthWord(frame.month))}</span><div class="bar"><i></i></div></div>`
     }
     const bar = cashEl.querySelector('.bar i') as HTMLElement | null
     if (bar) bar.style.width = `${((inMonth / ISLAND_LOOK.monthSeconds) * 100).toFixed(1)}%`
@@ -401,27 +405,26 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const key = `${resortLit}:${held?.kind === 'resort'}`
     if (key === buildKey) return
     buildKey = key
-    buildEl.innerHTML = `<button class="${held?.kind === 'resort' ? 'on' : ''}" data-what="resort">${esc(BUILD_WORD.resort)} <span class="pr">${esc(islandMoney(BUILD.resort.priceM))}</span></button>`
+    buildEl.innerHTML = `<button class="${held?.kind === 'resort' ? 'on' : ''}" data-what="resort"><span class="ic">${buildIcon('resort')}</span>${esc(BUILD_WORD.resort)} <span class="pr">${esc(islandMoney(BUILD.resort.priceM))}</span></button>`
   }
   let crateKey = ''
   const drawCrates = (): void => {
     const key = `${frame.crates.map((c) => c.index).join(',')}:${held?.kind === 'crate' ? held.index : ''}`
-    if (key !== crateKey) {
-      crateKey = key
-      cratesEl.innerHTML = frame.crates.map((c) => `<button data-crate="${c.index}" class="${held?.kind === 'crate' && held.index === c.index ? 'on' : ''}">${CRATE_ICON}${esc(c.name)}</button>`).join('')
-    }
+    if (key === crateKey) return
+    crateKey = key
+    // The crates by name in the bar below, each with its animal's head (art/island's arrival frame).
+    cratesEl.innerHTML = frame.crates.map((c) => `<button data-crate="${c.index}" class="${held?.kind === 'crate' && held.index === c.index ? 'on' : ''}"><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
     cratesEl.hidden = frame.crates.length === 0
-    // By the plane, off our zone: left of the landing zone's west corner, the plane's row of crates beside it.
-    const L = frame.zones[frame.landing]!
-    const b = zoneBounds(L.x, L.y)
-    const west = scene.toScreen(b.min.x, b.max.z)
-    const plane = scene.toScreen(landingPlaces(L).plane.x, landingPlaces(L).plane.z)
-    const w = cratesEl.offsetWidth
-    const h = cratesEl.offsetHeight
-    cratesEl.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, west.x - w - 10))}px`
-    cratesEl.style.top = `${Math.max(70, Math.min(innerHeight - h - 80, (west.y + plane.y) / 2 - h / 2))}px`
   }
   let polyKey = ''
+  /** Every zone's edge as art draws it (brochure.md, Signs: "Boundary"), centred on its middle; ours over the wild. */
+  const pxPerM = (): number => innerHeight / (2 * view.half)
+  const edgeAt = (zone: number, land: 'wild' | 'ours' | 'town', focus?: Focus): string => {
+    const z = frame.zones[zone]!
+    const p = at(z.index)
+    const e = zoneEdge(pxPerM(), land, focus)
+    return `<div style="left:${(p.x - e.w / 2).toFixed(1)}px;top:${(p.y - e.h / 2).toFixed(1)}px;width:${e.w.toFixed(1)}px;height:${e.h.toFixed(1)}px">${e.art}</div>`
+  }
   const drawPolys = (): void => {
     const key = `${view.centre.x.toFixed(1)}:${view.centre.z.toFixed(1)}:${view.half.toFixed(2)}:${innerWidth}:${innerHeight}:${frame.zones.map((z) => z.land[0]).join('')}`
     if (key === polyKey) return
@@ -429,19 +432,31 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     for (const z of frame.zones) {
       const b = zoneBounds(z.x, z.y)
       const pts = [[b.min.x, b.min.z], [b.max.x, b.min.z], [b.max.x, b.max.z], [b.min.x, b.max.z]].map(([x, zz]) => scene.toScreen(x!, zz!))
-      const p = polys[z.index]!
-      p.setAttribute('points', pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' '))
-      p.classList.remove('wild', 'town', 'ours')
-      p.classList.add(z.land)
+      polys[z.index]!.setAttribute('points', pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' '))
     }
     const s = landingPlaces(frame.zones[frame.landing]!).strip
     const sp = [[s.min.x, s.min.z], [s.max.x, s.min.z], [s.max.x, s.max.z], [s.min.x, s.max.z]].map(([x, zz]) => scene.toScreen(x!, zz!))
     stripPoly!.setAttribute('points', sp.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' '))
-    // Our zones' solid edges over the wild zones' dashes where they meet.
-    for (const z of frame.zones) if (z.land === 'ours') svg.insertBefore(polys[z.index]!, stripPoly)
+    const wild = frame.zones.filter((z) => z.land === 'wild').map((z) => edgeAt(z.index, 'wild'))
+    const ours = frame.zones.filter((z) => z.land === 'ours').map((z) => edgeAt(z.index, 'ours'))
+    edgesEl.innerHTML = wild.join('') + ours.join('')
+    focusKey = ''
+  }
+  let focusKey = ''
+  /** The hovered zone edged white, or the refused one red with its cross (art's focus), over every other edge. */
+  const drawFocus = (): void => {
+    const zone = refused?.zone ?? (hoverStrip ? null : hover)
+    const focus: Focus = refused ? 'refused' : 'hover'
+    const z = zone === null ? null : frame.zones[zone]!
+    const key = z ? `${z.index}:${focus}:${polyKey}` : ''
+    if (key === focusKey) return
+    focusKey = key
+    focusEl.hidden = !z
+    if (!z) return
+    focusEl.innerHTML = edgeAt(z.index, z.land, focus)
   }
   const drawHover = (): void => {
-    for (const p of polys) p.classList.toggle('hover', Number(p.dataset.zone) === hover && !hoverStrip)
+    drawFocus()
     const z = hover === null ? null : frame.zones[hover]!
     const text = !z ? null : hoverStrip ? HOVER.airstrip : z.land === 'ours' ? HOVER.ours : z.land === 'town' ? HOVER.town : HOVER.wild(z.terrain, z.priceM)
     tip.hidden = text === null
@@ -463,8 +478,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const drawTags = (): void => {
     const shown = frame.pens.filter((p) => zoomed === p.zone || newPen?.key === `${p.zone}:${p.pen}`)
     const html = shown.map((p) => {
-      const z = frame.zones[p.zone]!
-      const at = penPlace(z.x, z.y, p.pen)
+      const at = penPlace(frame.zones[p.zone]!, p.zone === frame.landing, p.pen)
       const s = scene.toScreen(at.x, at.z, 0)
       return `<div class="tag" style="left:${s.x.toFixed(0)}px;top:${(s.y - 6).toFixed(0)}px">${esc(p.name)}</div>`
     }).join('')
@@ -488,6 +502,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     drawCrates()
     drawPolys()
     drawHover()
+    drawFocus()
     drawHeld()
     drawTags()
     drawLine()
