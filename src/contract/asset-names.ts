@@ -24,6 +24,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
   | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint'
+  | 'takePistol' | 'takeMap' | 'lower'
   | 'armAtDoor' | 'heliFar' | 'heliNear' | 'heliWait'
   | 'saveSide' | 'saveShoulder' | 'saveAhead' | 'saveApex' | 'rise'
   | 'stunFall' | 'stunHold' | 'stunRise' | 'hurtWalk' | 'hurtRun' | 'thrown' | 'trampled' | 'flinch'
@@ -64,11 +65,13 @@ export const ASSETS = [
 
   // People.
   // Breach hands 1 supports the heavy barrel and loads one shell.
-  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
+  // Hands 4 (hurt 6) carry the pistol. The paper and its own hands use fp.map 1.
+  { name: 'fp.pistol', size: [.08, .23, .35], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'empty', 'lower', 'takePistol', 'takeMap'], what: 'Service pistol stashed under the tunnel checkpoint desk, held in the right hand.' },
+  { name: 'fp.hands', size: [0.80, 0.40, 1.15], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'throw', 'interact', 'hold', 'empty', 'lower', 'takePistol', 'takeMap', 'flinch', 'armAtDoor'], what: "The player's gloved hands in first person, in the breach." },
   { name: 'fp.rifle', size: [0.10, 0.32, 1.0], pivot: 'eye', clips: ['idle', 'walk', 'run', 'aim', 'fire', 'reload', 'hold', 'flinch', 'armAtDoor'], what: "The player's rifle in first person during the breach." },
   { name: 'fp.heavy', size: [.17,.30,1.21], pivot: 'eye', clips: ['idle','walk','run','aim','fire','reload'], what: 'Single-shot heavy gun with the two red barrel bands, issued in the armoury at night.' },
   { name: 'fp.flare', size: [0.05, 0.05, 0.31], pivot: 'eye', clips: ['idle', 'throw', 'burn'], what: 'A road flare held in first person before it is thrown, to draw the headline off.' },
-  { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
+  { name: 'fp.map', size: [0.56, 0.4, 0.7], pivot: 'eye', clips: ['idle', 'takeMap'], what: 'The park map held open in both hands in first person, as it is picked up (R42).' },
   // Builder variants 6–11 repeat the six staff in order, empty-handed.
   // Breach 12–17 hides the rifle at the end of death. At the starting door, leave only the body and stain.
   { name: 'person.detail', size: [0.88, 1.8, 0.81], pivot: 'base', clips: [...PERSON_CLIPS, 'aim', 'fire', 'tackle', 'wait', 'wave', 'panic', ...SAVE_CLIPS, 'saveApex', 'thrown', 'trampled'], what: 'A member of the security detail: a dot on the console, beside you or waiting at a station in the breach, stepping in front of a lethal hit.' },
@@ -131,6 +134,7 @@ export const ASSETS = [
   { name: 'gate.keeper', size: [20, 10, 14], pivot: 'base', clips: ['closed', 'open'], what: 'The lifting back gate, feed hopper and wash station at a pen’s keeper lane.' },
   // 0 public barrier, 1 dividing rail, 2 running rail.
   { name: 'fence.service', size: [8, 2.5, 1], pivot: 'span', clips: [], what: 'Staff barrier facing a public crossing, or a side rail beside the walk.' },
+  { name: 'gate.containment', size: [24, 8, 4], pivot: 'base', clips: ['closed', 'open'], what: 'Armoured sliding barrier across the two-lane town road. The park sees the +Z face.' },
   { name: 'gate.site', size: [22, 11, 9], pivot: 'base', clips: [], what: 'Caldera Reserve turnstiles under a winged Pip sign, facing the shuttle at the south opening.' },
 
   // The parts table: the guest walk and its viewing points.
@@ -142,6 +146,7 @@ export const ASSETS = [
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },
 
   // The parts table: security, keeper tunnels and buildings.
+  { name: 'station.checkpoint', size: [4.8, 4.6, 3.1], pivot: 'base', clips: [], what: 'Automatic guard desk at the tunnel mouth. The open front and lamp face +Z.' },
   // Staffed breach variants add to member 0–5. +0 both, +6 after pickup,
   // +12 sentry only, +18 rifle only. The other clips ignore this offset.
   // Certified armoury adds 24 to the same station variant in either look.
@@ -167,6 +172,7 @@ export const ASSETS = [
   { name: 'opening.door', size: [3.2, 3.2, 0.6], pivot: 'base', clips: ['open', 'closed'], what: "The heavy door at the tunnel's end in its frame: standing open, then swung shut (closed at time 0 to 1 is how far), shaking as the raptor hits it." },
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The folded park map for the opening set. Omit on automatic issue at the door (R151).' },
+  { name: 'vehicle.helicopter-wreck', size: [14, 5.6, 14], pivot: 'base', clips: [], what: 'Destroyed rescue helicopter on its marked pad. 0 rolled, 1 nose down. Night only.' },
   // Breach helicopter nose +Z, open starboard side -X. The three heli clips loop in place for four seconds.
   { name: 'vehicle.helicopter', size: [11.7, 4, 13], pivot: 'base', clips: ['idle', 'takeoff', 'heliFar', 'heliNear', 'heliWait'], what: 'The escape helicopter on the strongpoint pad in the escape ending.' },
   { name: 'building.yard', size: [24, 12, 24], pivot: 'base', clips: [], what: 'Fenced feed store, truck and loading dock. One cell with a lane gate on +Z.' },
