@@ -22,6 +22,12 @@ export const NIGHT_MEASURE = {
   nightSeeds: 20,
   /** An hour of night: still going after it, the night is stuck and counted as lost. */
   nightMinutesMax: 60,
+  /**
+   * R139 (docs/design/03-rulings-from-the-owner.md): a hit on you or a man lands only if, in the `windowSeconds`
+   * before it, its striker was in the frame (tools/actors/frame.ts, as tools/actors/strikes.ts reads it) for
+   * `frameSeconds`, or gave its tell `tellLeadSeconds` or more before. A hit with neither is counted bare.
+   */
+  r139: { windowSeconds: 3, frameSeconds: 1, tellLeadSeconds: 1.5 },
 } as const
 
 /** 05 section 8's parks a builder for the order (five), and the first seed of each builder's (the dumps' parks). */

@@ -14,6 +14,9 @@
  *   left that no other beats in every cost.
  * - first shot, kills, shots, first night lost (R129 (2)'s `lostNights`), men lost, rounds at the
  *   shelter, ran dry, packs met and passed without a shot, walk and fights in the dark, the headline's strikes.
+ * - R139, for every hit on you or a man: the seconds its striker was in the frame in the 3 s before it, by the
+ *   actors lane's own measure (tools/actors/frame.ts `lookAt`, which tools/actors/strikes.ts reads), and how long
+ *   before it its tell came (a `tell` event, agreed with gameplay; until it raises one, none).
  */
 import type { BreachState, FirstPersonInput } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
@@ -32,6 +35,7 @@ import { cellCentreWorld } from '../src/core/ids.ts'
 import { FRESH_MIND, nextBreachStep, walkSecondsTo, type BotMind } from '../src/core/scripted/breachBot.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { levelColliders } from '../src/level/geometry.ts'
+import { lookAt } from './actors/frame.ts'
 
 /** The night players the oracle plays: 05's skilled player and first-timer. */
 export type NightPlayer = Extract<BreachProfile, 'skilled' | 'firstTimer'>
@@ -81,6 +85,31 @@ export function undominated(options: readonly Cost[]): readonly Cost[] {
 
 export type MomentKind = 'goal' | 'eyes' | 'large' | 'strike'
 
+/** R139: one hit on you or a man, and what came before it. */
+export interface HitBefore {
+  /** Seconds of night (from the cut). */
+  readonly t: number
+  /** The striker as the view keys it: `actor:<id>` or `headline`. */
+  readonly by: string
+  readonly on: 'you' | 'man'
+  /** Seconds the striker was in the frame in the window before the hit. */
+  readonly frame: number
+  /** Seconds before the hit that the striker's latest tell came, within the window; null for none. */
+  readonly tellLead: number | null
+  /** Neither a second in the frame nor a tell 1.5 s before (R139's numbers, NIGHT_MEASURE.r139). */
+  readonly bare: boolean
+}
+
+/**
+ * The tell R139 asks for, as gameplay will raise it: `{ kind: 'tell', by: ActorId | 'headline', at }` (name agreed in
+ * asks/gameplay.md). Read by its shape so the column stands before the event does; it reads none until then.
+ */
+function tellBy(e: GameEvent): string | null {
+  const t = e as { readonly kind: string; readonly by?: unknown }
+  if (t.kind !== 'tell') return null
+  return t.by === 'headline' ? 'headline' : typeof t.by === 'number' ? `actor:${t.by}` : null
+}
+
 /** One night's columns. Seconds count from the map taken; minutes from the cut, lost nights included. */
 export interface NightRow {
   readonly park: string
@@ -112,6 +141,8 @@ export interface NightRow {
   readonly darkWalkShare: number
   readonly darkShotShare: number
   readonly strikes: number
+  /** R139: every hit on you or a man after the opening, with the frame and the tell before it. */
+  readonly hits: readonly HitBefore[]
 }
 
 const isLarge = (kind: string): boolean => kind in SPECIES && SPECIES[kind as keyof typeof SPECIES].breach.role.kind === 'large'
@@ -123,8 +154,11 @@ export function measureNight(park: string, nightSeed: number, start: BreachAct, 
   return reader.row(park, nightSeed, player, final, ticks)
 }
 
-/** The reader alone: `read` each tick of a night begun at `start`, then `row` once it has ended. */
-export function nightReader(start: BreachAct): { readonly read: (t: Tick) => void; readonly row: (park: string, nightSeed: number, player: NightPlayer, final: GameState, ticks: number) => NightRow } {
+/**
+ * The reader alone: `read` each tick of a night begun at `start`, then `row` once it has ended. `r139WindowSeconds`
+ * widens R139's window only for tools/night-r139.ts, which checks the frame against tools/actors/strikes.ts's 10 s.
+ */
+export function nightReader(start: BreachAct, r139WindowSeconds: number = NIGHT_MEASURE.r139.windowSeconds): { readonly read: (t: Tick) => void; readonly row: (park: string, nightSeed: number, player: NightPlayer, final: GameState, ticks: number) => NightRow } {
   const level = start.level
   const colliders = levelColliders(level)
   const m = level.cellWorldMetres
@@ -148,6 +182,11 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
   const fought = new Set<PackId>()
   let inEyes = new Set<PackId>()
   const largeNear = new Set<number>()
+  /** R139: the acts before the last window's ticks (the latest last), and each striker's latest tell. */
+  const windowTicks = Math.round(r139WindowSeconds * TICK_HZ)
+  const ring: BreachAct[] = []
+  const tellAt = new Map<string, number>()
+  const hits: HitBefore[] = []
 
   const minute = (tick: number): (typeof minutes)[number] => {
     const i = Math.floor(seconds(tick - mapAt) / NIGHT_MEASURE.minuteSeconds)
@@ -199,8 +238,25 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
     ]
   }
 
+  /** R139: the hit's striker in the frame over the window, as tools/actors/strikes.ts reads its ring (the act before each tick). */
+  const hitBefore = (tick: number, by: number | 'headline', on: 'you' | 'man'): HitBefore => {
+    const key = by === 'headline' ? 'headline' : `actor:${by}`
+    const frame = ring.filter((r) => lookAt(r, key).frame).length / TICK_HZ
+    const told = tellAt.get(key)
+    const tellLead = told !== undefined && tick - told <= windowTicks ? seconds(tick - told) : null
+    const bare = frame < NIGHT_MEASURE.r139.frameSeconds && !(tellLead !== null && tellLead >= NIGHT_MEASURE.r139.tellLeadSeconds)
+    return { t: seconds(tick), by: key, on, frame, tellLead, bare }
+  }
+
   const read = ({ tick, before, after, events }: Tick): void => {
     const b = before.breach
+    ring.push(before)
+    if (ring.length > windowTicks) ring.shift()
+    for (const e of events) {
+      const told = tellBy(e)
+      if (told !== null) tellAt.set(told, tick)
+      if (e.kind === 'hit' && e.hit.by !== undefined && b.opening === null) hits.push(hitBefore(tick, e.hit.by, e.hit.takenBy === 'player' ? 'you' : 'man'))
+    }
     // The rounds in hand as the crossing ends at the shelter, before anything there refills the rifle.
     const home = after.act !== 'breach' || after.breach.phase === 'atStrongpoint' || after.breach.player.inside === level.strongpoint
     if (home && roundsAtShelter === null && b.phase === 'crossing' && b.armed) roundsAtShelter = b.rounds
@@ -327,6 +383,7 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
       darkWalkShare: walkDark / Math.max(1, walkDark + walkLit),
       darkShotShare: shotsDark / Math.max(1, shots),
       strikes,
+      hits,
     }
   }
   return { read, row }

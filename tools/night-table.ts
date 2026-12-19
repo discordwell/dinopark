@@ -14,6 +14,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NIGHT_MEASURE, NIGHT_TARGETS as T } from '../src/core/data/measure.ts'
+
+const R139 = NIGHT_MEASURE.r139
 import { measureNight, NIGHT_PLAYERS_MEASURED, type NightPlayer, type NightRow } from './night-measure.ts'
 import { heldOfArg, isReference, nightOn, orderParks, TABLE_PARKS, type ParkName } from './night-parks.ts'
 
@@ -35,8 +37,8 @@ interface Job {
   readonly player: NightPlayer
 }
 
-/** A night's row as the table keeps it: the minutes by minute dropped. */
-type Kept = Omit<NightRow, 'perMinute'>
+/** A night's row as the table keeps it: the minutes by minute dropped. `hits` is missing from rows kept before R139's column. */
+type Kept = Omit<NightRow, 'perMinute' | 'hits'> & { readonly hits?: NightRow['hits'] }
 
 /** 05's held decisions for this run (Addendum 12): as published unless `--held` says otherwise. */
 const held = heldOfArg(process.argv.includes('--held') ? process.argv[process.argv.indexOf('--held') + 1] : undefined)
@@ -76,6 +78,10 @@ interface Row {
   readonly strikes: number
   readonly darkWalk: number
   readonly darkShots: number
+  /** R139, over the row's nights: hits on you or a man, the bare ones, and the median seconds in the frame before one (NaN in rows from before the column). */
+  readonly hits: number
+  readonly bare: number
+  readonly hitFrame: number
 }
 
 function rowOf(park: string, player: NightPlayer, nights: readonly Kept[]): Row {
@@ -100,7 +106,14 @@ function rowOf(park: string, player: NightPlayer, nights: readonly Kept[]): Row 
     strikes: median(nights.map((n) => n.strikes)),
     darkWalk: mean(nights.map((n) => n.darkWalkShare)),
     darkShots: mean(nights.map((n) => n.darkShotShare)),
+    ...r139Of(nights),
   }
+}
+
+function r139Of(nights: readonly Kept[]): Pick<Row, 'hits' | 'bare' | 'hitFrame'> {
+  if (nights.some((n) => n.hits === undefined)) return { hits: NaN, bare: NaN, hitFrame: NaN }
+  const hits = nights.flatMap((n) => n.hits ?? [])
+  return { hits: hits.length, bare: hits.filter((h) => h.bare).length, hitFrame: hits.length ? median(hits.map((h) => h.frame)) : NaN }
 }
 
 // ---------------------------------------------------------------- 05 section 8's targets, as sim.mjs checks them
@@ -221,9 +234,10 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   }
   out.push('')
   out.push('The core\'s other columns, the same rows (medians; shares are means): shots; the headline\'s strikes (today\'s, by cells walked: rule 8\'s big one is not built);')
-  out.push('the men-and-nights cost (men lost + 4 a lost first night, mean); the walk and the shots in the dark (off every job\'s lamps, which burn all night since 05 step 5: the lit path and dark lane of step 2 are not built).', '')
-  out.push('| park | player | shots | strikes | cost | dark walk | dark shots |', '|---|---|---|---|---|---|---|')
-  for (const r of rows) out.push(`| ${r.park} | ${playerName(r.player)} | ${num(r.shots)} | ${num(r.strikes)} | ${num(r.cost, 2)} | ${pct(r.darkWalk)} | ${pct(r.darkShots)} |`)
+  out.push('the men-and-nights cost (men lost + 4 a lost first night, mean); the walk and the shots in the dark (off every job\'s lamps, which burn all night since 05 step 5: the lit path and dark lane of step 2 are not built);')
+  out.push(`R139: the hits on you or a man over the row's nights, the bare ones (in the frame under ${R139.frameSeconds} s of the ${R139.windowSeconds} s before, by tools/actors/frame.ts as strikes.ts reads it, and no tell ${R139.tellLeadSeconds} s or more before: no tell event exists yet), and the median seconds in the frame before a hit.`, '')
+  out.push('| park | player | shots | strikes | cost | dark walk | dark shots | R139 hits | bare | s in frame |', '|---|---|---|---|---|---|---|---|---|---|')
+  for (const r of rows) out.push(`| ${r.park} | ${playerName(r.player)} | ${num(r.shots)} | ${num(r.strikes)} | ${num(r.cost, 2)} | ${pct(r.darkWalk)} | ${pct(r.darkShots)} | ${num(r.hits)} | ${num(r.bare)} | ${num(r.hitFrame, 2)} |`)
   out.push('')
 
   // The order and the gap on five six-round parks a builder.
