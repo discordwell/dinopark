@@ -4,6 +4,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { lookStock, worldLights, coatInk, setCoat, penDisplay, shadowPass, type Coat } from '../../assets/looks/brochure/index.ts'
 import { parties, stationery, seal, guestsMark, dater } from '../../assets/looks/brochure/ui/letters.ts'
 import { NIGHT_PRINT as P } from '../../core/data/look.ts'
+import { LETTER_NOTE } from '../../core/view/fbWords.ts'
 import { applyIso, createIsoCamera, stepFor } from '../../gfx/rigs/iso.ts'
 import type { NightPrint } from '../../game/scene/print.ts'
 import type { Model } from './views.ts'
@@ -100,6 +101,10 @@ export async function sampleLetters() {
       await draw(stationery(party, tall ? 'tall' : false), x, y, 352, tall ? 232 : 174)
       await draw(seal(party), x + 13, y + 9, 62, 62)
       await draw(guestsMark, x + 27, y + 115, 36, 32)
+      ctx.save()
+      ctx.translate(x + 291, y + 124.5)
+      ctx.rotate(-Math.PI / 30)
+      ctx.translate(-x - 291, -y - 124.5)
       await draw(dater(party), x + 253, y + 95, 76, 59)
       ctx.fillStyle = '#fff5d5'
       ctx.font = 'bold 10px Arial, sans-serif'
@@ -107,14 +112,25 @@ export async function sampleLetters() {
       ctx.fillStyle = '#123849'
       ctx.font = 'bold 24px Georgia, serif'
       ctx.fillText('18', x + 279, y + 142)
+      ctx.restore()
+      ctx.fillStyle = '#123849'
       ctx.font = 'bold 21px Georgia, serif'
       ctx.fillText(party[0]!.toUpperCase() + party.slice(1), x + 82, y + 40)
       ctx.font = 'bold 30px Arial, sans-serif'
       ctx.fillText('1,280', x + 70, y + 142)
       if (tall) {
         ctx.font = 'bold 13px Arial, sans-serif'
-        ctx.fillText('Count both gates at closing time. Include', x + 27, y + 185)
-        ctx.fillText('guests still on the viewing platforms.', x + 27, y + 201)
+        const note = LETTER_NOTE[party] ?? 'Count both gates at closing time. Include guests still on the viewing platforms.'
+        const lines: string[] = []
+        let line = ''
+        for (const word of note.split(' ')) {
+          const joined = line ? line + ' ' + word : word
+          if (ctx.measureText(joined).width <= 300) line = joined
+          else { lines.push(line); line = word }
+        }
+        lines.push(line)
+        if (lines.length > 3) throw Error(party + ' note exceeds the foot of the letter')
+        lines.forEach((l, j) => ctx.fillText(l, x + 27, y + 185 + 16 * j))
       }
     }
   }
