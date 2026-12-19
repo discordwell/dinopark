@@ -782,6 +782,8 @@ export interface ScreenUi {
   readonly rebuilding: boolean
   /** The night's ending is followed by the morning after in the same park (the shell's MorningHook said so). */
   readonly morning: boolean
+  /** R137: the morning's line for each of the lost, where they stood, as its map says them; the night's card says the same. */
+  readonly lost: readonly string[]
 }
 
 /** Which screen to show and its view. `viewOf(state, ui, events)` in src/core/view/screen.ts builds it. */
