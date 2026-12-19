@@ -214,12 +214,12 @@ describe('moves and sales (04 3.9)', () => {
   })
 
   it('says what each route of a click cost, the price the core charged (stranger I, findings 11 and 13: the hand summed the cells on the park before a move)', () => {
-    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, laid its ways for 4.3; since core round eleven (R148's towers) that park's lay for 1.3.
+    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, laid its ways for 4.3; since core round eleven (R148's towers) that park's lay for 1.3; since core round thirteen (the plot named at two thirds full) for 2.4.
     const p = { ...parkAtRound(1, 'follower', 3), cashM: 1000 }
     const pen = p.pens.find((x) => x.id === 3)!
     const moved = act(p, { type: 'move', id: 3, corner: pen.corner + 1, turn: 'north' })
     if (!moved.ok) throw new Error('refused')
-    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(1.3)
+    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(2.4)
     // Every click that lays routes: what it charged is its own price and its routes' prices, and nothing else.
     let checked = 0
     for (const x of [...p.pens, ...p.buildings.filter((b) => b.kind !== 'visitorCenter' && b.kind !== 'lab')]) {
@@ -492,7 +492,8 @@ describe('the scripted players', () => {
 
   it('the advisor names the pen to sell when nothing fits, and the follower places the animal on its ground for more guests (step 5)', () => {
     const named: { before: FbPark; after?: FbPark }[] = []
-    playGame(2, 'follower', (before, a, after) => {
+    // Seed 9 (seed 2 until core round thirteen, whose follower now buys the plot and never runs out of room).
+    playGame(9, 'follower', (before, a, after) => {
       const last = named.at(-1)
       if (last && !last.after) { expect(a).toEqual(advice(last.before).then); last.after = after }
       const need = advice(before).need

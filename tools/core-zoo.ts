@@ -10,7 +10,7 @@ import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { FB_FENCE, FB_SPECIES, NOVELTY, ROUNDS, STAR_SHARE } from '../src/core/data/frontBack.ts'
 import { reading } from '../src/core/frontback/hand.ts'
-import type { FbPark } from '../src/core/frontback/park.ts'
+import { KIND, groundTakes, inParcel, type FbPark } from '../src/core/frontback/park.ts'
 import { playGame } from '../src/core/frontback/play.ts'
 import { PLAYERS, type PlayerName } from '../src/core/frontback/players.ts'
 
@@ -35,9 +35,26 @@ interface Game {
   threat: number[][]
   /** R148: each plot bought, as [round, day] of the click (null: never). */
   land: ([number, number] | null)[]
+  /** Core round thirteen: the round in which the advisor first named each plot (null: never, or code without it). */
+  named: (number | null)[]
+  /** The parcel's ground taken at each round's end, 0 to 1 (park.ts parcelFull's measure). */
+  full: number[]
   /** The round the cut came in (-1: none). */
   cutRound: number
   extra: Record<string, unknown>
+}
+
+// Core round thirteen's plot the advisor names, where the code has it.
+const landNamedOf = await import('../src/core/frontback/park.ts').then((m) => (m as { landNamed?: (park: FbPark) => { plot: number } | null }).landNamed ?? null)
+/** The parcel's ground a pen may stand on that something stands on (park.ts parcelFull, kept here so an older commit prints it too). */
+function fullOf(park: FbPark): number {
+  let ground = 0, taken = 0
+  for (let c = 0; c < park.kind.length; c++) {
+    if (!inParcel(park, c) || !groundTakes(park.terrain[c]!, true)) continue
+    ground++
+    if (park.kind[c] !== KIND.free) taken++
+  }
+  return ground ? taken / ground : 0
 }
 
 // The threat meter (R148), where the code has it: an older commit runs without its rows.
@@ -68,9 +85,12 @@ function summarise(seed: number, player: PlayerName): Game {
   let towers3 = 0, towers5 = 0
   const threatDays: number[][] = ROUNDS.map(() => [])
   const land: ([number, number] | null)[] = [null, null]
+  const named: (number | null)[] = [null, null]
   /** The park as each round ended (its last day run), by round. */
   const ends: FbPark[] = []
   const g = playGame(seed, player, (before, action) => {
+    const n = landNamedOf?.(before)
+    if (n && named[n.plot] === null) named[n.plot] = before.round
     if (action.type === ('land' as never)) land[(before as { bought?: number }).bought ?? 0] = [before.round, before.day + 1]
     if (action.type === ('tower' as never)) (before.pens.find((p) => p.id === (action as { id: number }).id) as { tower?: number } | undefined)?.tower ? towers5++ : towers3++
   }, {
@@ -95,7 +115,7 @@ function summarise(seed: number, player: PlayerName): Game {
     seed, player, metDay, first, towers3, towers5, towerGuests: towerG, guests,
     shared: towers.filter((t) => t.shared).length,
     nearDay: near, nearRound: near === null ? null : roundOnDay(g, near),
-    threat: threatDays, land, cutRound: g.cut?.attack?.round ?? -1,
+    threat: threatDays, land, named, full: ends.map(fullOf), cutRound: g.cut?.attack?.round ?? -1,
     extra,
   }
 }
@@ -152,6 +172,12 @@ if (process.argv.includes('--worker')) {
     const b = xs.map((x) => x.land?.[k]).filter((v): v is [number, number] => !!v)
     return `${pct(b.length, xs.length)} / ${b.length ? mean(b.map((v) => v[0] + 1)).toFixed(1) : '-'} / ${b.length ? mean(b.map((v) => v[1])).toFixed(1) : '-'}`
   })
+  for (const k of [0, 1]) row(`  plot ${k + 1}: the advisor names it / in round`, (xs) => {
+    if (!landNamedOf) return 'n/a'
+    const r = xs.map((x) => x.named[k]).filter((v): v is number => v !== null)
+    return `${pct(r.length, xs.length)} / ${r.length ? mean(r.map((v) => v + 1)).toFixed(1) : '-'}`
+  })
+  for (const i of [0, 1, 2]) row(`  the parcel's ground taken at ${ROUNDS[i]!.name}'s end (mean)`, (xs) => `${Math.round(100 * mean(xs.map((x) => x.full[i]!)))}%`)
   if (threat) {
     P('')
     P('The threat meter (R148): its mean on the days each round ran, 0 to 1')
