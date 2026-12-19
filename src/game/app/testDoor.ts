@@ -14,6 +14,8 @@
  *                             or at the door (round twenty: 07's "the test door gains an island at the cut")
  *   ...&fight=wound           any night above under the second fight (lane/pack, 2026-12-19; docs/design/round-6/pack.md):
  *                             BreachState.fight, the one field it is read from; B's cut on that page too
+ *   ...&way=map               any night above under the map's night (lane/way, 2026-12-19; R173, docs/design/08): no lead,
+ *                             the held map, the checkpoint and its pistol, the lie; BreachState.way; combines with &fight=
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
@@ -35,6 +37,7 @@ import { islandNight } from '../../core/island/night.ts'
 import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../../core/testing/islands.ts'
 import { newRisk } from '../../core/park/newPark.ts'
 import { withFight } from '../../core/breach/animals/pack.ts'
+import { withWay } from '../../core/breach/mapNight.ts'
 import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
@@ -104,7 +107,8 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   const form: AttackForm | null = attack === null ? null : (DOOR_FORMS as readonly string[]).includes(attack) ? (attack as AttackForm) : '1'
   const name = params.get('park')
   // lane/pack, 2026-12-19: the second fight, set where each night is made (builder's 13:31Z), never on the plain address.
-  const fought = (act: BreachAct): BreachAct => (params.get('fight') === 'wound' ? withFight(act, 'wound') : act)
+  // lane/way, 2026-12-19 (R173 (1)): the map's night, set in the same place and the same way, never on the plain address.
+  const fought = (act: BreachAct): BreachAct => withWay(params.get('fight') === 'wound' ? withFight(act, 'wound') : act, params.get('way') === 'map' ? 'map' : undefined)
   const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)

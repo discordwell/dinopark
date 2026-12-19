@@ -63,6 +63,14 @@ describe('the plain address', () => {
     expect([...graph].filter((f) => words.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
   })
 
+  // lane/way, 2026-12-19 (R173 (2)): the map's night is the test door's alone until a cold player has got through it. Of the
+  // modules the plain page loads, only the test door (reached by its dynamic import) may choose it: nothing else calls
+  // withWay or sets `way` on a night.
+  it("chooses the map's night nowhere the plain page loads", () => {
+    const choosers = [...graph].filter((f) => f !== 'src/core/breach/mapNight.ts' && /\bwithWay\(|\bway: 'map'|\bway: way\b/.test(readFileSync(join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')))
+    expect(choosers).toEqual([])
+  })
+
   it('links nothing of the move from the page', () => {
     const page = readFileSync(join(root, 'index.html'), 'utf8')
     expect(page).not.toMatch(/move=|day=|\bmove\.ts\b|islandDay|lobby|Tuvalu|DinoTopia|regulat/i)

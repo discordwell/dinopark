@@ -230,6 +230,20 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // lane/pack, 2026-12-19 (R167 (1)): a pair giving you up is seen go (it stands, turns, its eyes go out); nothing heard yet.
     case 'packGivesUp':
       return []
+    // lane/way, 2026-12-19 (src/contract/way.ts, told sound in asks/sound.md): the map's night's events; nothing heard until sound gives them cues.
+    case 'mapUp':
+    case 'mapDown':
+    case 'checkpoint':
+    case 'rings':
+    case 'wrecksFound':
+    case 'gateShut':
+    case 'radio':
+    case 'lockdown':
+    case 'gateOpens':
+    case 'rifleTaken':
+    case 'drawn':
+    case 'points':
+      return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':
       return []

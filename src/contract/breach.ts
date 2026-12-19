@@ -8,6 +8,7 @@ import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from '
 import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
+import type { Gun, MapNight, Way, WayEvent } from './way.ts'
 
 /** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
@@ -493,6 +494,13 @@ export interface BreachState extends BreachSnapshot {
   readonly spell?: { readonly by: ActorId | 'headline'; readonly pack: PackId | null; readonly until: Tick }
   /** lane/pack, 2026-12-19: the night's fight, read in one place (src/core/breach/animals/pack.ts). Absent: today's, one hit one raptor. */
   readonly fight?: Fight
+  /**
+   * lane/way, 2026-12-19 (R173 (1)): the night's way of finding the way out, read in one place (src/core/breach/mapNight.ts),
+   * set only by the test door's `&way=map` (`withWay`). Absent: today's night, the lead and its marks, to the hash.
+   */
+  readonly way?: Way
+  /** lane/way (src/contract/way.ts): the map's night's own state, present exactly when `way` is 'map'. */
+  readonly mapNight?: MapNight
 }
 
 /**
@@ -578,7 +586,8 @@ export interface CompanionSignal {
 /** Things that happened during one tick, for sound, effects and the HUD. Not stored in state. */
 export type BreachEvent =
   /** `bigOne`: the round hit the big one (05 rule 8); `hit` is then null. */
-  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true }
+  /** `gun` (lane/way): under the map's night, the gun that fired; absent on today's night (the rifle). */
+  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun }
   | { readonly kind: 'dryFire' }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
   | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }
@@ -604,7 +613,8 @@ export type BreachEvent =
    */
   | { readonly kind: 'flinch'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2 }
   /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
-  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number } }
+  /** `mapUp` (lane/way, R182 (6)): under the map's night, set when the map was up as it landed. */
+  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number }; readonly mapUp?: true }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
   /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */
   | { readonly kind: 'clawTear'; readonly at: Vec2 }
@@ -689,7 +699,8 @@ export type BreachEvent =
    */
   | { readonly kind: 'tell'; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly inSeconds: number }
   /** 05 rule 3, Addendum 15: a hit landed on you while you were well: you are hurt (BreachState.hurt). `at`: where it struck from. No man is spent. */
-  | { readonly kind: 'hurt'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
+  /** `mapUp` (lane/way, R182 (6)): under the map's night, set when the map was up as it landed. */
+  | { readonly kind: 'hurt'; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly mapUp?: true }
   /** 05 rule 3, Addendum 15: you are well again: in a lit station ('station'), or after YOU_HURT.mendQuietSeconds with nothing landing ('quiet'). */
   | { readonly kind: 'mended'; readonly why: 'station' | 'quiet' }
   /**
@@ -741,6 +752,8 @@ export type BreachEvent =
   | { readonly kind: 'containFailed'; readonly at: Vec2 }
   /** lane/pack, 2026-12-19: the second fight's four (PackEvent, at the end of this file), asked as BreachEvents by sound 13:18Z. */
   | PackEvent
+  /** lane/way, 2026-12-19: the map's night's events (src/contract/way.ts), sent only under it. */
+  | WayEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
 

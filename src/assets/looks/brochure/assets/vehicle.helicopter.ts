@@ -1,3 +1,4 @@
+import { airframe as profile } from '../airframe.ts'
 import { cabinDoor, flightLights } from '../flight.ts'
 import { define, Cut, PI, ink, sea, glass, blue, paper, gold, red, tile, instance, type V, badge } from '../kit.ts'
 import { Group, type Object3D, Vector3 } from 'three'
@@ -5,20 +6,6 @@ import { Group, type Object3D, Vector3 } from 'three'
 const steel = '#789293',
   slate = '#495f65'
 function cabin(m: Cut) {
-  // Cross sections follow the swept windscreen and drop under the nose.
-  const profile = [
-    [-5.91, 2.51, 0.12, 0.14],
-    [-4.14, 2.32, 0.23, 0.24],
-    [-2.33, 2.06, 0.42, 0.42],
-    [-1.52, 1.86, 0.85, 0.96],
-    [-0.68, 1.75, 1.17, 1.18],
-    [0.76, 1.74, 1.26, 1.22],
-    [1.69, 1.73, 1.23, 1.21],
-    [2.66, 1.63, 1.07, 1.05],
-    [3.34, 1.4, 0.76, 0.76],
-    [3.63, 1.31, 0.38, 0.43],
-    [3.69, 1.32, 0.05, 0.13],
-  ] as const
   function p(i: number, j: number, pad = 0): V {
     const [z, y, w, h] = profile[i]!,
       a = (j * PI) / 8
