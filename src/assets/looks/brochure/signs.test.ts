@@ -6,7 +6,9 @@ import { residentOrder } from './exhibits.ts'
 import { readGate } from './signs.ts'
 import {
   gateSign,
-  coatInk, setCoat, type Coat,
+  coatInk,
+  setCoat,
+  type Coat,
   brokenSign,
   handPreview,
   lookStock,
@@ -137,7 +139,7 @@ for (const night of [false, true])
     }
     measure(
       'prop.sign.gate',
-      residentOrder.flatMap((animal) =>
+      [...residentOrder, 'mammoth' as const].flatMap((animal) =>
         [0, 1, 2, 3].map((_, i) => gateSign(animal, '88888888', i as 0 | 1 | 2 | 3)),
       ),
       night ? 644 : 478,

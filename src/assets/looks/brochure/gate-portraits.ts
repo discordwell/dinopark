@@ -2,8 +2,8 @@ import { type Cut, blue, gold, ink, paper, red } from './ink.ts'
 import type { Resident } from './exhibits.ts'
 import { silhouette } from './plaque.ts'
 
-// A 32-unit circle, top left origin as on the palette. Keep the protected
-// outline at least two units wide. Only the middle-value hide takes dye.
+// A 32-unit circle, top left origin as on the palette. Allow two units
+// for the outline. Only the middle-value hide takes dye.
 export function gatePortrait(m: Cut, animal: Resident | 'mammoth', x: number, y: number, z: number, radius: number) {
   const s = radius / 16
   let start = 0, end = 0
@@ -61,7 +61,8 @@ export function gatePortrait(m: Cut, animal: Resident | 'mammoth', x: number, y:
       layer(red, 12,11, 13,5, 17,3, 19,6, 18,13)
       layer(red, 20,13, 25,10, 25,13, 23,15)
       hide('#a75e9f', 4,16, 12,12, 19,14, 28,21, 23,21, 15,18, 14,26, 9,26, 6,23)
-      layer(ink, 8,14, 12,12, 11,19, 14,13, 17,14, 15,19)
+      layer(ink, 8,14, 12,12, 11,19)
+      layer(ink, 14,13, 17,14, 15,19)
       eye(23,20)
       break
     case 'triceratops':
@@ -88,7 +89,8 @@ export function gatePortrait(m: Cut, animal: Resident | 'mammoth', x: number, y:
       // Heavy snout, dark bars and a wide bite.
       layer(ink, 3,24, 4,10, 9,5, 16,3, 20,6, 26,6, 31,12, 30,22, 24,27, 16,26, 13,30)
       hide('#f27526', 5,23, 6,11, 11,7, 15,6, 19,9, 25,8, 29,13, 28,16, 15,15, 11,27)
-      layer(ink, 7,10, 11,6, 13,17, 5,13, 5,19, 10,22)
+      layer(ink, 7,10, 11,6, 13,17)
+      layer(ink, 5,13, 5,19, 10,22)
       layer(ink, 25,11, 28,12, 26,14)
       layer(paper, 13,25, 17,21, 28,21, 24,25)
       layer(paper, 14,15, 29,16, 27,19, 25,17, 22,20, 20,17, 17,20)
