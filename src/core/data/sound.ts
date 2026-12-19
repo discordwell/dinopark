@@ -1000,9 +1000,9 @@ export const DAY_VOICES = {
    * themed tower: a crank's ratchet as it goes up (`ratchets`), then a bell for each animal of its mark, rising (`bells`
    * up the major scale, three for the first tier and five for the second), and its pennant shaken out.
    */
-  tower: { level: 0.12, ratchets: 6, ratchetEvery: 0.045, ratchetHz: 2600, bellsAt: 0.35, bellGap: 0.09, bells: [784, 880, 987.77, 1174.66, 1318.5], bellSeconds: 0.7, flagSeconds: 0.4, flagHz: 1100, flagFlapHz: 16 },
+  tower: { level: 0.09, ratchets: 6, ratchetEvery: 0.045, ratchetHz: 2600, bellsAt: 0.35, bellGap: 0.09, bells: [784, 880, 987.77, 1174.66, 1318.5], bellSeconds: 0.7, flagSeconds: 0.4, flagHz: 1100, flagFlapHz: 16 },
   /** A plot of land bought: the deed stamped twice and a coin on the counter, then a bright rising third on a bar. */
-  plot: { level: 0.2, stamps: [0, 0.16], stampHz: 140, coinAt: 0.34, coinHz: [3520, 4186], noteAt: 0.5, notes: [659.25, 830.61], noteGap: 0.1, noteSeconds: 0.6 },
+  plot: { level: 0.14, stamps: [0, 0.16], stampHz: 140, coinAt: 0.34, coinHz: [3520, 4186], noteAt: 0.5, notes: [659.25, 830.61], noteGap: 0.1, noteSeconds: 0.6 },
   /**
    * The threat meter up a step (the owner: "The game will lie to you and give you a threat meter but in reality the threat
    * is basically minimal!"): mild and a little silly, never a warning: a toy slide whistle up a small step (`fromHz` to
@@ -1020,14 +1020,14 @@ export const DAY_VOICES = {
   moveCards: {
     level: 0.14,
     /** Its own: a small brass band's ta-da, two chords up (a verdict is a mallet; the island a steel drum). */
-    good: { chords: [[0.1, [587.33, 739.99, 880], 0.18], [0.34, [783.99, 987.77, 1174.66], 0.75]], lowpassHz: 2600, gain: 0.35 },
+    good: { chords: [[0.1, [587.33, 739.99, 880], 0.18], [0.34, [783.99, 987.77, 1174.66], 0.75]], lowpassHz: 2600, gain: 0.9 },
     bad: { notes: [[0.15, 493.88], [0.45, 466.16], [0.75, 440], [1.05, 415.3]], noteSeconds: 0.35, reed: 0.7, gain: 1.1 },
     lobby: { notes: [[0.3, 523.25], [0.55, 587.33]], noteSeconds: 0.35, reed: 0.6, gain: 1.1 },
     lease: { notes: [[0.5, 392], [0.5, 493.88], [0.5, 587.33], [0.8, 783.99]], noteSeconds: 0.9, reed: 0.35, gain: 0.8 },
     /** A steel drum's arpeggio up: its partials (`partials`: [ratio, gain, seconds]), each note bent up into place (`bendCents`). */
-    island: { notes: [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], gap: 0.1, partials: [[1, 1, 0.5], [2, 0.5, 0.3], [3, 0.3, 0.2]], bendCents: 60, gain: 0.8 },
+    island: { notes: [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], gap: 0.1, partials: [[1, 1, 0.5], [2, 0.5, 0.3], [3, 0.3, 0.2]], bendCents: 60, gain: 0.48 },
     /** The desk timer: its key wound (`winds` clicks), then a wood block's tick and tock (`hz`, its partials). */
-    clock: { level: 0.5, windSeconds: 0.5, winds: 9, windHz: 3000, wind: 0.9, tickAt: 0.7, ticks: 4, tickEvery: 0.5, hz: [1600, 1200], partials: [[1, 1, 0.06], [2.7, 0.3, 0.03]], tick: 0.9 },
+    clock: { level: 0.4, windSeconds: 0.5, winds: 9, windHz: 3000, wind: 0.9, tickAt: 0.7, ticks: 4, tickEvery: 0.5, hz: [1600, 1200], partials: [[1, 1, 0.06], [2.7, 0.3, 0.03]], tick: 0.9 },
     knock: { at: [0, 0.14], hz: 320 },
     scratch: { seconds: 0.35, hz: 5200 },
   },
