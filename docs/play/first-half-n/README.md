@@ -78,3 +78,56 @@ I stopped the night after about 7 minutes of its own time and 14 minutes of wall
 - Page clock: 19.1 at the switch and 730.8 at the gate, both "breach". These came from `op=clock`.
 - Wall clock: every timeline line was stamped with `date -u +%T` when written, except seven lines between 02:19 and 02:27 whose times I guessed and then corrected in the timeline.
 - Money, guests and days are as read off the frames named beside them.
+
+## Against the design and the owner's words (read only after the verdict was committed)
+
+Read after commit 47dbcd3a: `docs/owner-notes.md` in full and sections 1 to 9 of `docs/design/04-builder-core.md`. "Did" means I understood or decided it from the screen; "did not" means it never reached me; "opposite" means I came away believing the reverse.
+
+### What 04 says the player understands or decides
+
+| 04 says | Me |
+|---|---|
+| §1 Guests pay for what they see, and the park is worth most when guests never see the back | **Did**, by round 3. Rook losing a star to my own new lane (f083) taught it better than any text |
+| §2 One party, one number, one deadline, always on screen; guests a day is the only meter | **Did**. The top bar was never in doubt. But the letters also carry words (the "unspoilt view", s.9, s.11) that were not tested, so I read two meters where there was one |
+| §3.1 A pen is turned before it is placed: front for viewing, back for keepers; no pen touches another | **Did**. R turns it ("TOUCHES BRAMBLE", f019) |
+| §3.2 Both ends lay themselves; drawn in the hand with their price; a path is never wrong, only long | **Did**. Prices in the hand decided my turns (f021-023) |
+| §3.3-3.5 One star seen, two kept, three unspoilt | **Did**, by watching the preview and the signs. Never told it in words |
+| §3.4 Kept means a yard within the animal's reach in lane steps | **Did not**. I saw that some pens on a lane were unfed and others not (f087-098), and guessed "near the yard". Never knew it was a count of steps |
+| §3.4 An unkept animal breaks out twice as often | **Opposite**. Bramble broke out while ★★ fed (f056), so I took breakouts to be random |
+| §3.5 The sign shows a crossed eye and the hand draws a red line to what spoils it | **Half**. The eye plate was there; the red dashes in the hand I read as "lane crosses" until a star went (f083) |
+| §3.6 A scene: three species sharing a tag, within 3 cells, with a counting banner | **Did not**. I never built one. The Tourist Board's line was hidden under the s-card (f270), and I only saw a "GENTLE 3/3" banner through the morning door |
+| §3.7 Guests are cut for a second and third pen of a species | **Did not** notice |
+| §3.8 The hand shows everything before the click | **Did**, except where it lagged the pointer (f139, f175-177) and the click built elsewhere |
+| §3.9 Anything moves for $1M; a pen **sells** for half; if nothing fits, the advisor says so and offers the move; never a refusal without the reason | **Move: did. Sell: did not.** I never found a sell, and that is exactly what would have freed my park. The advisor never said nothing fits; it repeated s.7 for 14 days. Refusals always named a reason ("NEEDS CLEAR LAND"), but "clear" was not something I could make |
+| §3.10 A day's breakouts cost money by the station team's walk | **Did not**. No bill was shown, and no money was taken for the stun as far as I could see |
+| §4 The paragraph on paths | **Did**. That is close to the sentence I would write myself (answer 3 above) |
+| §5 One park; each round opens a parcel of fresh ground and adds one thing | **Half**. One park, one new thing: yes. Fresh ground: once (round 3, the south-east). By round 4 I had no ground left, and the mammoth plot went where nothing else could |
+| §5 A missed deadline gives a bridge with less money next round; nothing ends the game before the cut | **Did** see the bridge ("+2 DAYS", f263). **Opposite** on the money: it grew by $11.3M a day with the park shut |
+| §5 The first half takes 15 to 25 minutes for a first-timer | **Did not**. 65 minutes to the cut, about 30 of them stuck |
+| §6 Notices among other letters; security is never the subject; no letter gives a reason | **Did**: it read as bureaucracy. But it became the subject: one section shut the park for the rest of the half |
+| §6 The cheat: the Act measures in a straight line; cheap ways each have a small day price | **Did not**. I never had room to choose a cheap way. I took any legal cell. The station by the waterfall was where it fit, not a choice |
+| §6 s.9 electric fence or moat, s.11 one armoury | **Did not**. Neither was in the list (f271) |
+| §7 At night, what you hid is where you need it; the map rings every station and armoury | **Did**. The rifle was at my own security station (f323); the route on the map was across my park (f312). I did not notice rings on the map |
+| §7 The night is the walk from the control room through errands to the shelter | **Did**: the valve with E, the map from the keeper, the rack. The rest I did not reach |
+| §8.1 In the IPO round, once the park has six pens, the Ice Age project opens: "Mammoths land in ten days. Mark out their ground." | **Did**. Word for word (f286), and I marked one plot |
+| §8.2-8.3 The cut is the click that would place the Nth part; nothing counts down | **Did not** get it that way. The cut came on "To work" after the underwriters' MISSED (§8.4's fallback, I take it). It felt like the end of the letters, not like being deep in a new project |
+| §8.5 Morning in the same park; the lost named at their stations; carry on building | **Did not reach**. The morning door showed a different, prebuilt park with a "Test door" box (f333) |
+| §9 A stranger asked ten times can say what they are trying to do each time | **6 of 10** confident and right |
+| §9 Never refused a click without the reason on screen | **Did**: every refusal had a label. The trouble was that the reason named something I could not change |
+
+### The owner's sentences on the first half
+
+| He said | This build |
+|---|---|
+| "it didn't have a clear sense of direction or objective or gameplay mechanics" | **Answered for four rounds.** A party, a number, a day, and the signs telling each pen's next need gave direction at every moment until s.7. **Not answered** after that: three letters went by on 0 with nothing I could do |
+| "it's not a city builder. It's just a bunch of shit ... it does just feel like a pile of stuff" | **Answered.** Every object had a reason I could state (pen, path, lane, yard, station). A cramped park is not a pile |
+| "I found the mechanic with paths confusing as designed" | **Answered.** Two kinds, drawn for me, priced before the click, explained in one advisor line. My only path confusion was the red dashes |
+| "being forced to manually build initial stuff for the park, is not very exciting. I have to click to put down a visitor center. Okay why?" | **Answered.** The lab and gate are already there; the first click is a dinosaur |
+| "There's way too much text" | **Mostly answered.** About 450 words in 65 minutes. Two jokes sit in the hint slot, and the s-cards are long |
+| "the point of the perspective switch ... is that it comes as a complete surprise" | **For me, half**: the instrument told me first. The screen alone would, I think, have surprised me |
+| "The thing where it says somebody is being dropped from the rota ... I don't know who these people are" | **Half.** No rota text; the portraits along the top with one crossed out were clear as "my people", but I never learned their names |
+| "Pharaoh ... a happy fun place to live in with lots of bright colors", then horror | **Answered.** The builder was bright and clean (f038, f060); the night was grey and red, then dark and wet (f293, f311) |
+| "they're planning a new bit for their park ... suddenly they're forced into first-person" | **Half.** I was mid-project (one mammoth plot down), but what I was actually doing was running empty days past letters I could not meet |
+| "if they do a good job with security then it almost becomes harder because the dinosaurs will wait" | **Could not judge.** My security was never complete |
+| "if players want to name their dinosaurs, we should let them do that" | **Answered.** The sign's name field is editable (f014) |
+| The security regulation as a way to shoot yourself in the foot, met "with the minimum amount of spend and disruption" | **Not reached.** The disruption was total, and spend did not matter |
