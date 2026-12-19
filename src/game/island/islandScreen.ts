@@ -307,6 +307,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const zoomTo = (zone: number | null): void => {
     if (zone === zoomed && pan.x === 0 && pan.z === 0) return
     glide = pictureMs > ISLAND_LOOK.glideMostFrameMs ? null : { from: view, t: 0 }
+    // A cost stands where it was paid on the page: once the view goes back out to the map it would name the wrong
+    // ground (round three's 07c: three costs paid close floating over wild land far off).
+    if (zone === null) for (const f of effects.splice(0)) f.el.remove()
     zoomed = zone
     pan = { x: 0, z: 0 }
   }
@@ -717,17 +720,31 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
    * The keep's hovered button on the selected zone: its click made on a copy through the rules, and the zone's sign read
    * from the view that comes back, so the forecast at that keep shows before the click (round three, step 1 (d)).
    */
-  let keepSeen: { key: string; sign: SignView | null } = { key: '', sign: null }
+  let signSeen: { key: string; sign: SignView | null } = { key: '', sign: null }
+  /** The selected zone's sign after `c`, made on a copy through the rules (cached for this board). */
+  const signAfter = (c: IslandClick, key: string): SignView | null => {
+    if (signSeen.key !== `${version}:${key}`) {
+      const out = islandClick(island, c)
+      signSeen = { key: `${version}:${key}`, sign: out.ok && selected !== null ? islandView(out.island).zones[selected]!.open?.sign ?? null : null }
+    }
+    return signSeen.sign
+  }
   const keepPreview = (): SignView | null => {
     const k = selected === null || hoverKeep === null ? null : board.zones[selected]!.open?.sign?.keep
     const b = k && hoverKeep ? keepButton(k, hoverKeep) : null
-    if (!b || selected === null) return null
-    const key = `${version}:${selected}:${hoverKeep}`
-    if (keepSeen.key !== key) {
-      const out = islandClick(island, b.click)
-      keepSeen = { key, sign: out.ok ? islandView(out.island).zones[selected]!.open?.sign ?? null : null }
-    }
-    return keepSeen.sign
+    return b ? signAfter(b.click, `keep:${selected}:${hoverKeep}`) : null
+  }
+  /**
+   * The hovered setting's sign, where it differs from the zone's now: Hunt sets the keep at the suggestion, so its hover
+   * shows the pack cut to it next month before the click (step 1 (d)); null where the setting changes no count.
+   */
+  const settingSign = (): SignView | null => {
+    const p = preview()
+    if (!p || selected === null) return null
+    const after = signAfter({ do: 'set', zone: selected, to: p.setting }, `set:${selected}:${p.setting}`)
+    const now = board.zones[selected]!.open?.sign ?? null
+    const same = (a: SignView['prey'] | SignView['pack'] | undefined, b: SignView['prey'] | SignView['pack'] | undefined) => (a?.next ?? null) === (b?.next ?? null)
+    return after && (!same(after.prey, now?.prey) || !same(after.pack, now?.pack) || (after.keep?.n ?? null) !== (now?.keep?.n ?? null)) ? after : null
   }
   const drawLetter = (): void => {
     const p = preview()
@@ -907,7 +924,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       // From far every zone's sign is the map's, read without hovering (step 1 (e)); close, each whole.
       const mode: ZoneMode = z.zone === selected ? 'selected' : far ? 'compact' : 'open'
       const m = at(z.zone)
-      const pv: Preview | null = mode !== 'selected' ? null : p ? { setting: p.setting, rating: p.rating } : kp ? { keep: kp } : null
+      const pv: Preview | null = mode !== 'selected' ? null : p ? { setting: p.setting, rating: p.rating, sign: settingSign() } : kp ? { keep: kp } : null
       const g = zoneGroup(z, m.x, m.y, zoneWidth(z.zone), mode, pv)
       if (mode === 'selected') html.push(g)
       else html.unshift(g)
@@ -926,9 +943,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // same for the month gone; land held by a first click, its price, what it adds and how to buy it, where the click was
     // (R163 (1)); wild land hovered, its price and what it adds; a keep's button, each kind now and next month at that keep.
     const lines = (...xs: (string | null)[]): string => xs.filter((x) => x !== null).map((x) => `<div>${x}</div>`).join('')
+    const counts = (s: SignView | null): (string | null)[] => (s ? [s.prey, s.pack].map((c) => c && `<span class="hd">${headIcon(c.kind)}</span>${c.n} → ${c.next}`) : [])
     const html = q ? lines(esc(HOVER.wild(q.terrain, q.priceM)), addsHtml(q.zone), esc(BUY_AGAIN)) :
-      p ? lines(...[builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].map((x) => x && esc(x))) :
-      kp ? lines(...[kp.prey, kp.pack].map((c) => c && `<span class="hd">${headIcon(c.kind)}</span>${c.n} → ${c.next}`)) :
+      p ? lines(...[builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].map((x) => x && esc(x)), ...counts(settingSign())) :
+      kp ? lines(...counts(kp)) :
       overLetter ? lines(esc(guestsAgainstBeds(board.wanted, board.beds))) :
       !z ? null : hoverStrip ? lines(esc(HOVER.airstrip)) : z.land === 'ours' ? lines(esc(HOVER.ours)) : z.land === 'town' ? lines(esc(HOVER.town)) :
       lines(esc(HOVER.wild(z.terrain, z.priceM)), addsHtml(z.zone))

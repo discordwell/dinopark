@@ -25,7 +25,7 @@ export type ZoneMode = 'compact' | 'open' | 'selected'
  * button with the sign as the rules would forecast it at that keep (round three, step 1 (d)).
  */
 export type Preview =
-  | { readonly setting: Setting; readonly rating: number }
+  | { readonly setting: Setting; readonly rating: number; readonly sign: SignView | null }
   | { readonly keep: SignView }
 
 const countOf = (c: SignCount | null, shown: number, red = 0): Count | null => c && { kind: c.kind, n: shown, delta: c.next - c.n, red: Math.min(red, shown) }
@@ -62,7 +62,7 @@ const bandUnder = (rating: number, k: number, ox: number, oy: number, dashed: bo
 /** The sign and chip, whole, with the chip's band under it; a keep's preview draws the counts as the rules forecast them at that keep. */
 function signHtml(z: ZoneView, k: number, ox: number, oy: number, preview: Preview | null): string {
   const o = z.open!
-  const s = preview && 'keep' in preview ? preview.keep : o.sign
+  const s = preview && 'keep' in preview ? preview.keep : preview?.sign ?? o.sign
   const chip = preview && 'setting' in preview ? preview.rating : o.chip?.rating
   const shown = signShown(s?.prey?.n ?? 0, s?.pack?.n ?? 0)
   const parts = sign(
@@ -71,7 +71,7 @@ function signHtml(z: ZoneView, k: number, ox: number, oy: number, preview: Previ
     chip,
     preview !== null && 'setting' in preview,
   )
-  const dashed = preview !== null && 'keep' in preview
+  const dashed = preview !== null && ('keep' in preview || preview.sign !== null)
   return `<div class="parts${dashed ? ' preview' : ''}">` + parts.map((p) => part(p, k, ox, oy)).join('') + more(shown.more, k, ox, oy) + '</div>' +
     (chip === undefined ? '' : bandUnder(chip, k, ox, oy, preview !== null && 'setting' in preview))
 }
@@ -149,7 +149,8 @@ function keepGroup(s: SignView): string {
   const kv = s.keep!
   const hit = (what: string, x: number, w: number, title: string, on: boolean): string =>
     on ? `<button class="kh" data-keep="${what}" aria-label="${esc(title)}" style="left:${x}px;width:${w}px"></button>` : ''
-  return `<div class="keep" style="left:-235px;top:-29px">${keep(kv.n, kv.suggested)}` +
+  // Under the chip's band (step 1 (c)), left of the switch.
+  return `<div class="keep" style="left:-235px;top:-21px">${keep(kv.n, kv.suggested)}` +
     hit('off', 40, 28, 'off', kv.off !== null) +
     hit('suggest', 71, 30, String(kv.suggested), true) +
     hit('minus', 104, 22, '−', kv.minus !== null) +
