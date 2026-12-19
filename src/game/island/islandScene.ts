@@ -460,6 +460,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   const syncCrates = (look: IslandLook, far: boolean): void => {
     const key = `${far}:${look.crates.map((c) => c.crate).join(',')}`
     if (key === crateKey) return
+    if (location.search.includes('nocrates') && crateKey !== '') { crateKey = key; return }
     crateKey = key
     for (const a of crateAssets.splice(0)) {
       mend(boxOfAsset(a))
@@ -490,7 +491,7 @@ export function createIslandScene(stage: Stage): IslandScene {
         const k = `${z.zone}:${i}`
         if (knownPens.has(k)) return
         knownPens.add(k)
-        if (!seenPens) return
+        if (!seenPens || location.search.includes('noopening')) return
         const at = penPlace(z, z.zone === look.landing, i)
         const a = islandPiece('crate', { name: p.name })
         a.setPose('open', 0)
