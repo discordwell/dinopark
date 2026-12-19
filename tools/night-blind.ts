@@ -25,8 +25,8 @@ import { advanceGame } from '../src/core/game.ts'
 import { collidersIn } from '../src/core/geom/colliders.ts'
 import { moveCircle } from '../src/core/geom/move.ts'
 import { signedDistance } from '../src/core/geom/shapes.ts'
-import { FRESH_MIND, nextBreachStep, nextOpeningInput, type BotMind } from '../src/core/scripted/breachBot.ts'
-import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
+import { nextOpeningInput } from '../src/core/scripted/breachBot.ts'
+import { spineOf } from '../src/core/breach/shot.ts'
 import { atTheDoor } from '../src/core/testing/cut.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { breachView } from '../src/core/view/firstPersonView.ts'
@@ -86,8 +86,8 @@ export function solidAhead(level: BreachLevel, at: { x: number; z: number }, yaw
 }
 
 /**
- * How the walker is a person: `animals` keeps the night's animals, and while one comes at it within the rifle's reach it
- * plays that tick as the scripted first-timer does (as night-lead.ts --animals); `lookSeconds` reads the arrow only that
+ * How the walker is a person: `animals` keeps the night's animals, and turns on one coming at it and fires (as night-lead.ts
+ * --animals' follower); dry, it walks on; `lookSeconds` reads the arrow only that
  * often (S: "each look through the hand cost about 3 s of night"), walking the last heading between; `errDegrees` reads
  * it that far off either way, drawn per look.
  */
@@ -136,7 +136,6 @@ export function blindNight(park: ReferenceParkName, seed: number, minutes: numbe
   const t0 = s.breach.tick
   let lastSecond = -1
   let through = 0
-  let mind: BotMind = FRESH_MIND
   let read: number | null = null
   let rng = (seed * 2654435761 + 12345) >>> 0
   const draw = (): number => {
@@ -152,18 +151,21 @@ export function blindNight(park: ReferenceParkName, seed: number, minutes: numbe
     const e = caps.some((c) => c.keys.includes('E'))
     let input: FirstPersonInput = { ...IDLE_INPUT, pitchDelta: -b.player.pitch }
     let against: string | null = null
-    const fight = person.animals ? nextBreachStep(act, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', mind) : null
-    if (fight) mind = fight.mind
+    // A fight (as night-lead.ts --animals' follower): something on its way in, a crouch, leap, charge or swing within the
+    // rifle's reach or a stalker within `FIGHT_STALK_METRES`, is turned on, the nearest first, and fired at once the
+    // sights are on it; a pack holding at the edge farther off is walked past, as a person walks on watching it.
     const reach = Math.min(20, AMMO.rangeCells * level.cellWorldMetres)
-    // A fight is something on its way in: a crouch, leap, charge or swing within the rifle's reach, or a stalker within
-    // `FIGHT_STALK_METRES`; a pack holding at the edge farther off is walked past, as a person walks on watching it.
-    const threat = fight !== null && b.actors.some((a) => {
-      const d = Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z)
-      return COMES.has(a.mode) && d <= (a.mode === 'stalk' ? FIGHT_STALK_METRES : reach)
-    })
+    const foe = !person.animals
+      ? undefined
+      : b.actors
+          .filter((a) => COMES.has(a.mode) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= (a.mode === 'stalk' ? FIGHT_STALK_METRES : reach))
+          .sort((x, y) => Math.hypot(x.at.x - b.player.at.x, x.at.z - b.player.at.z) - Math.hypot(y.at.x - b.player.at.x, y.at.z - b.player.at.z))[0]
     if (b.phase === 'atStrongpoint') input = { ...input, choose: 'escape' }
-    else if (threat) {
-      input = fight!.input
+    else if (foe !== undefined && b.rounds > 0) {
+      const turn = wrap(yawOf(b.player.at, foe.at) - b.player.yaw)
+      const spine = spineOf(foe)
+      const pitch = Math.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, Math.hypot(foe.at.x - b.player.at.x, foe.at.z - b.player.at.z))
+      input = { ...input, yawDelta: Math.max(-0.3, Math.min(0.3, turn)), pitchDelta: pitch - b.player.pitch, fire: Math.abs(turn) < 0.05 && b.player.cooldown === 0 }
       read = null
     } else if (e) input = { ...input, use: true }
     else if (l !== null) {
