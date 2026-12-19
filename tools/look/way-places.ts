@@ -6,7 +6,9 @@
 // walk), the map down, half a second on. Saves <park>-<place>-<metres>.png and frames.txt.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
+import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { nextOpeningInput } from '../../src/core/scripted/breachBot.ts'
@@ -33,7 +35,14 @@ function outOfTheTunnel(name: string): BreachAct {
     state = next.state
   }
   if (state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
-  return state
+  // Past the opening's tail (the map held up out of the door), standing.
+  let act: BreachAct = state
+  for (let i = 0; i < 12 * TICK_HZ; i++) {
+    const next = advanceGame(act, { act: 'breach', input: IDLE_INPUT })
+    if (!next.ok || next.state.act !== 'breach') throw new Error(`${name}: the night ended standing`)
+    act = next.state
+  }
+  return act
 }
 
 /** The act with the player `d` metres out along `yaw`'s forward from `at`, facing back at it. */
