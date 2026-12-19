@@ -1495,29 +1495,17 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
 /**
  * Lane/actors round sixteen (the second fight behind `&fight=wound`, docs/design/round-6/pack.md; the owner: "The problem with
  * smart enemies is that if the player doesn't see it it doesn't matter."): how a pack hunter the second fight has turned is
- * drawn so a person told nothing reads it (FirstPersonView.turned, src/game/fp/actors.ts). Every number a [guess].
- * `hurt` (pack's cold read: "nothing says it was hurt rather than missed"): a round that wounds one flashes it `flashSeconds`
- * only, then it is held where the round met it for `staggerSeconds`, knocked `knockMetres` back along the shot, and buckles
- * (down over `downSeconds`, up over the last `upSeconds`): rolled `roll` onto one side, its hips dropped `drop` of its height,
- * its nose `pitch` down, twisted `twistRadians` off the shot; then over `catchSeconds` it turns from you and catches up with
- * where the rules have it running, so a dodge (a quick step aside, still facing you) is the one thing it does not look like.
- * `lookBack`: the whole one of a running pair turns its head back to you, up to `degrees` off its body's line.
- * `keep`: a follower standing or walking keeps its head on you whatever its eyes; the hurt one carries its hips `hurtDrop`
- * of its height lower and its nose `hurtHeadDown` down.
- * `rise` (pack's cold read: the riser "hard to tell from the rail behind it"): a follower rising rears `rearRadians` nose up,
- * lifted `lift` of its height, its tail held out (`tailShare` of the rear taken off the tail), and steps `stepMetres` toward
- * you into the open, over `inSeconds`; coming in, the step goes back over the same.
- * `cry` (R162 (1)): one whose mate your round killed stands over the body turned to it, nose `mournHeadDown` down, while the
- * rules bring it into your frame; rising, it first turns to the body (over `turnSeconds`), its nose down to it until
- * `nuzzleSeconds`, then cries, reared, head thrown up `headUpRadians`, jaw open `jawRadians`, until `seconds`; then it turns
- * to you over `turnSeconds` and rises as any other.
+ * drawn (FirstPersonView.turned, src/game/fp/actors.ts), in Astra's art/second-fight clips (docs/art/looks/brochure.md, "The
+ * second fight"). `hurt` (pack's cold read: "nothing says it was hurt rather than missed"): a round that wounds one flashes it
+ * `flashSeconds` only, over the start of her `struck`, played where the round met it; it turns out toward its run from
+ * `turnOutSeconds` (her frame 10) and catches up with where the rules have it running over `catchSeconds` [guess].
+ * `lookBack`: the whole one of a running pair turns its head back to you, up to `degrees` off its body's line [guess].
+ * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  */
 export const TURNED_READ = {
-  hurt: { flashSeconds: 0.12, staggerSeconds: 0.6, downSeconds: 0.12, upSeconds: 0.25, roll: 0.45, drop: 0.22, pitch: 0.3, knockMetres: 0.6, twistRadians: 0.5, catchSeconds: 0.6 },
+  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, catchSeconds: 0.6 },
   lookBack: { degrees: 75 },
-  keep: { hurtDrop: 0.1, hurtHeadDown: 0.3 },
-  rise: { rearRadians: 0.4, lift: 0.12, tailShare: 0.8, stepMetres: 1.2, inSeconds: 0.5 },
-  cry: { mournHeadDown: 0.5, seconds: 1.8, nuzzleSeconds: 0.7, headUpRadians: 0.9, jawRadians: 0.6, turnSeconds: 0.35 },
+  rise: { inSeconds: 0.5 },
 } as const
 
 export const HIT_READ = {
