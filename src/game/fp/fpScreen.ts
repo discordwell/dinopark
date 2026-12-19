@@ -109,6 +109,31 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     if (!masks.has(o)) masks.set(o, o.layers.mask)
     o.layers.mask = shown ? masks.get(o)! : 0
   }
+  // Look round twenty-six, step 1: every mesh whose owner's name `owners` matches and whose box comes within `r` metres of
+  // (x, z) taken out by its layers, so a frame can be drawn without what stops you there (tools/look/rails.ts); null puts
+  // them back. Returns how many it took out; play never calls it.
+  const hiddenNear = new Map<T.Object3D, number>()
+  ;(window as unknown as { __fpHideNear?: unknown }).__fpHideNear = (near: { x: number; z: number; r: number; owners: string } | null): number => {
+    for (const [o, mask] of hiddenNear) o.layers.mask = mask
+    hiddenNear.clear()
+    if (!near) return 0
+    const owners = new RegExp(near.owners)
+    const box = new T.Box3()
+    const at = new T.Vector3(near.x, 0, near.z)
+    scene.updateMatrixWorld(true)
+    scene.traverse((o) => {
+      if (!(o as T.Mesh).isMesh) return
+      let owner: T.Object3D | null = o
+      while (owner && !/^[a-z]+\.|^patch:|@/.test(owner.name)) owner = owner.parent
+      if (!owner || !owners.test(owner.name)) return
+      box.setFromObject(o)
+      at.y = Math.min(Math.max(0, box.min.y), box.max.y)
+      if (box.distanceToPoint(at) > near.r) return
+      hiddenNear.set(o, o.layers.mask)
+      o.layers.mask = 0
+    })
+    return hiddenNear.size
+  }
   ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number, number, number, number, number])[], far: number) => {
     const caster = new T.Raycaster()
     caster.far = far
