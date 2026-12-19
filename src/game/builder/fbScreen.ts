@@ -874,6 +874,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       el.style.left = `${top.x}px`
       el.style.top = `${top.y}px`
       el.style.fontSize = `${Math.max(FB_VIEW.lostMinPixels, boardHeight * FB_VIEW.lostOfBoard)}px`
+      // Never over a panel (the seventeenth play: the hunting ground's board lay across the palette's raptor).
+      el.hidden = covered(top.x, top.y - el.offsetHeight / 2, el.offsetWidth / 2)
     })
     if (lostShown !== null && (!shown || m.inspecting !== null)) lostShown = null
     lostCard.el.hidden = lostShown === null
