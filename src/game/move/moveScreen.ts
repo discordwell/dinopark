@@ -194,7 +194,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
       <div class="clock" role="img" aria-label="${esc(T.monthsLeft(p.monthsLeft))}">${calendar(p.month)}<b>${esc(T.monthsLeft(p.monthsLeft))}</b></div>
       ${bar}
       <div class="side"><div class="cash">${money(p.cashM)}</div>${p.lobby ? `<div class="act">${lobby}${does(T.lobbyDoes)}</div>` : lobby}
-        ${p.move && front.queue.length === 0 ? `<button data-act="move">${esc(T.move)}</button>` : ''}
+        ${p.move && front.queue.length === 0 ? `<div class="act"><button data-act="move">${esc(T.move)}</button>${does(T.moveDoes(landingOf(seed, p.cashM).priceM, landingOf(seed, p.cashM).leftM))}</div>` : ''}
         ${front.queue.length === 0 ? `<div class="act"><button data-act="month" class="ghost">${esc(T.nextMonth)}</button>${p.monthM === null ? '' : does(T.monthDoes(p.monthM))}</div>` : ''}</div></div>`
     // The beat before a card that follows a chat line: the lease is stamped while it lasts, and a plane's shadow crosses.
     const beat = front.beatS > 0 ? front.beatS : 0

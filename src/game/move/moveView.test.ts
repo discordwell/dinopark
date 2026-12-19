@@ -85,6 +85,8 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(movePanel(s).over).toMatchObject({ forced: false, month })
     // Stranger Z: the card said "Moved in month 5" under a calendar whose lit leaf was 6 (the calendar counts from 1).
     expect(MOVE_WORDS.endMoved(7, month)).toContain(`month ${month + 1} `)
+    // Stranger Z: the landing's price stands under the move's button, in the last card's own numbers.
+    expect(MOVE_WORDS.moveDoes(35, 66.8)).toBe('The landing costs $35.0M, leaving $66.8M.')
   })
 
   it('takes the lobbyists once, before the island is named, and then shows them paid', () => {

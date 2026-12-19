@@ -41,6 +41,8 @@ export const MOVE_WORDS = {
   lobby: 'Lobbyists',
   lobbyPaid: 'Lobbyists paid',
   move: 'Move to the island',
+  // Round twenty-three (stranger Z): the landing's price was first seen after the click; it stands under the button.
+  moveDoes: (priceM: number, leftM: number): string => `The landing costs $${priceM.toFixed(1)}M, leaving $${leftM.toFixed(1)}M.`,
   assistant: 'Your assistant',
   monthsLeft: (n: number): string => `${n} ${n === 1 ? 'month' : 'months'} left`,
   endForced: 'The clock ran out, and the park moved.',

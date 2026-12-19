@@ -358,6 +358,13 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   }
   check(chatAtCard.at(-1)?.startsWith('lease > now that you have') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
   check((await page.locator('button[data-act="move"]').count()) === 1, `the island named, the move is the player's (month ${await page.evaluate(() => window.__move!.state().month)})`)
+  {
+    // Stranger Z: the landing's price was first seen after the move's click; it stands under the button before it.
+    const cash = await page.evaluate(() => window.__move!.state().park.cashM)
+    const priced = landingOf(SEED, cash)
+    const under = await page.locator('.mv .side .act:has(button[data-act="move"]) .does').innerText()
+    check(under === MOVE_WORDS.moveDoes(priced.priceM, priced.leftM), `the move's button says the landing's price before the click (${JSON.stringify(under)})`)
+  }
   await shot(page, 'm-located')
   await page.locator('button[data-act="move"]').click()
   const moved = await page.evaluate(() => window.__move!.state().moved!)
