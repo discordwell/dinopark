@@ -10,7 +10,8 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, STEP_IN, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, SAVE_SCENE, WITNESS } from '../../core/data/look.ts'
+import { contactSeconds, saveFromOf } from './save.ts'
 import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -391,31 +392,9 @@ describe('the night animals', () => {
   // Found playing (lane/actors, seed 2 careful, r8-p-c14): the tick a dilophosaurus' leap landed, the member
   // killed it and it was drawn standing dead 1.2 m from the eye, so the frame was the inside of its head.
   // R123: the scene holds about two seconds of the rules' clock: the leaper stays on him through the hold, and he goes down by its end.
-  it('holds the leaper at the shoulder of the guard who steps into it, off the lens, through the scene\'s hold, and lets it go after', () => {
-    const actors = createActors()
-    const stage = (seconds: number) => {
-      actors.begin({ ...view([]), intercept: { member: 'member:2', by: 'actor:7', seconds } }, 0)
-      // You at the origin looking +Z; the leaper landed dead 1.2 m ahead; the guard falls 3.5 m ahead, facing you.
-      const raptor = place(actors, { ...animal('actor:7', 'animal.velociraptor', 0, 1.2, Math.PI, 'death'), clipTime: seconds })
-      place(actors, { ...animal('member:2', 'person.detail', 0, 3.5, Math.PI, 'death'), asset: 'person.detail', clipTime: seconds })
-      return raptor.root.position
-    }
-    const early = stage(0.1)
-    expect(Math.hypot(early.x, early.z)).toBeGreaterThan(3.5)
-    // Round seven (STEP_IN): he runs in first, so the leaper meets him after his run.
-    for (const held of [STEP_IN.runSeconds + 0.45, 1, 1.25]) {
-      const contact = stage(held)
-      expect(Math.hypot(contact.x, contact.z - 3.5)).toBeLessThan(2.2)
-    }
-    // After the kit's strike it lies on its own line from you, drawn back off the lens.
-    const after = stage(WITNESS.holdUntilSeconds)
-    expect(after.x).toBeCloseTo(0)
-    expect(after.z).toBeGreaterThan(2)
-  })
-
   // Round seven's own frames (r7/03, 28 to 56) and round eight's before-frames (compact 5502, 46 to 70): a second raptor
   // warning close in your face hid the man dying for you for most of his scene.
-  it('moves any other animal out of the line to the man for his scene, and leaves the one on him where it is', () => {
+  it('moves any other animal out of the line to the man for his scene, and leaves the one on him on that line', () => {
     const actors = createActors()
     const man = animal('member:2', 'person.detail', 0, -3.5, 0, 'death')
     const other = animal('actor:3', 'animal.velociraptor', 0.1, -1.2, 0, 'warn')
@@ -435,50 +414,61 @@ describe('the night animals', () => {
     expect(during.other).toBeGreaterThanOrEqual((GIVE_WAY.degrees * Math.PI) / 180 + half - 1e-6)
     // At the gap it is drawn at without him (it has given ground from the eye), stepping to no other.
     expect(during.gap).toBeCloseTo(none.gap)
-    expect(during.on.x).toBeCloseTo(0)
-    expect(during.on.z).toBeCloseTo(-4.5)
+    // The one on him is the scene's (save.ts), leaping on the line from you to him: never stepped aside.
+    expect(Math.abs(Math.atan2(during.on.x, -during.on.z))).toBeLessThan(0.05)
     // Back where the rules stand it once his scene is over.
     expect(offLine(WITNESS.holdUntilSeconds + WITNESS.outSeconds).other).toBeLessThan(0.1)
   })
 
   // 05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor with him." He was found already
   // standing at his place, falling: he comes from beside you into the frame, and is never where your eye is.
-  it('runs the member spent for you in from beside you to his place, then takes the leaper and goes down there', () => {
-    const actors = createActors()
-    const member = place(actors, animal('member:2', 'person.detail', 0, -3.5, 0, 'death'))
-    const leaper = place(actors, animal('actor:7', 'animal.velociraptor', 0, -6, 0, 'leap'))
-    // You at the origin looking along -Z (yaw 0); his place 3.5 m ahead, a little to the right, facing you.
-    const stage = (seconds: number, yaw = 0) => {
-      actors.begin({ ...view([]), camera: { ...view([]).camera, yaw }, intercept: { member: 'member:2', by: 'actor:7', seconds } }, seconds)
-      leaper.setPose('leap', 0.3)
-      actors.placed(animal('actor:7', 'animal.velociraptor', 0, -6, 0, 'leap'), leaper)
-      member.root.position.set(0.6, 0, -3.5)
-      member.root.rotation.set(0, 0, 0)
-      member.setPose('death', seconds)
-      actors.placed({ ...animal('member:2', 'person.detail', 0.6, -3.5, 0, 'death'), clipTime: seconds }, member)
-      return { at: member.root.position.clone(), yaw: member.root.rotation.y }
+  // R140, the owner's ruling of 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
+  // him instead. Both die." Round seven's scene had him run in from beside you and the eye turned to him; the view now never turns.
+  it('plays the man who saves you in front of you: the raptor on you, a shot, he runs in from left, right or past your shoulder, it leaps on him, both go down there', () => {
+    // You at the origin looking along -Z (yaw 0), the frame 41 degrees either side; the rules lay him 3.5 m ahead.
+    const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
+    const ends = new Map<string, { man: Vector3; raptor: Vector3 }>()
+    for (const id of [0, 1, 2]) {
+      const actors = createActors()
+      const from = saveFromOf(`member:${id}`)
+      const man = place(actors, animal(`member:${id}`, 'person.detail', 0, -3.5, 0, 'death'))
+      const raptor = place(actors, animal('actor:7', 'animal.velociraptor', 0, -1.2, 0, 'death'))
+      const stage = (seconds: number, yaw = 0) => {
+        const entities = [{ ...animal(`member:${id}`, 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds }]
+        actors.begin({ ...view([]), entities, camera: { ...view([]).camera, yaw }, intercept: { member: `member:${id}`, by: 'actor:7', seconds } }, seconds)
+        actors.placed({ ...animal('actor:7', 'animal.velociraptor', 0, -1.2, 0, 'death'), clipTime: seconds }, raptor)
+        actors.placed(entities[0]!, man)
+        return { man: man.root.position.clone(), raptor: raptor.root.position.clone(), raptorYaw: raptor.root.rotation.y }
+      }
+      // On you, in the frame, facing you, before the shot; he is not in the frame (or not yet past your shoulder).
+      const first = stage(0.1)
+      expect(inFrame(first.raptor), from).toBe(true)
+      expect(Math.hypot(first.raptor.x, first.raptor.z)).toBeLessThan(2)
+      expect(Math.cos(first.raptorYaw)).toBeGreaterThan(0.9)
+      expect(inFrame(first.man), from).toBe(false)
+      // After the shot it turns from you to him; he comes into the frame; from behind he passes within a metre of your eye.
+      let nearest = Infinity
+      let entered = false
+      for (let s = SAVE_SCENE.shotSeconds; s < contactSeconds(from); s += 1 / 24) {
+        const { man: m } = stage(s, s)
+        nearest = Math.min(nearest, Math.hypot(m.x, m.z))
+        entered ||= inFrame(m)
+      }
+      expect(entered, from).toBe(true)
+      if (from === 'behind') expect(nearest).toBeLessThan(1)
+      expect(Math.cos(stage(SAVE_SCENE.leapAt[from] - 0.01).raptorYaw)).toBeLessThan(0.9)
+      // It meets him where the rules lay him, and both go down there, the raptor beyond him, in front of you.
+      const met = stage(contactSeconds(from))
+      expect(Math.hypot(met.raptor.x - met.man.x, met.raptor.z - met.man.z)).toBeLessThan(0.05)
+      const end = stage(WITNESS.holdUntilSeconds)
+      expect(Math.hypot(end.man.x, end.man.z + 3.5)).toBeLessThan(1e-9)
+      expect(-end.raptor.z).toBeGreaterThan(-end.man.z)
+      expect(inFrame(end.man) && inFrame(end.raptor)).toBe(true)
+      ends.set(from, { man: end.man, raptor: end.raptor })
     }
-    const start = stage(0)
-    // Beside you, on his place's side, a little behind where you stood: not at the eye, not at his place.
-    expect(start.at.x).toBeCloseTo(STEP_IN.sideMetres)
-    expect(start.at.z).toBeCloseTo(STEP_IN.backMetres)
-    let last = start.at.z
-    for (let s = 1 / 24; s < STEP_IN.runSeconds; s += 1 / 24) {
-      // Turning the view does not carry him with it: he set off from where you were when his scene began.
-      const { at, yaw } = stage(s, s)
-      expect(at.z).toBeLessThan(last)
-      last = at.z
-      expect(Math.hypot(at.x, at.z)).toBeGreaterThan(0.5)
-      // He faces where he runs, ahead of you.
-      expect(Math.cos(yaw - Math.PI)).toBeGreaterThan(0.9)
-    }
-    // At his place from then on, facing you as he takes it, and down by the end of the hold.
-    for (const s of [STEP_IN.runSeconds, 1, WITNESS.holdUntilSeconds]) {
-      const { at, yaw } = stage(s)
-      expect(Math.hypot(at.x - 0.6, at.z + 3.5)).toBeLessThan(1e-9)
-      expect(yaw).toBeCloseTo(0)
-    }
-    expect(fallen([{ ...animal('member:2', 'person.detail', 0.6, -3.5, 0, 'death'), clipTime: 2 }], { member: 'member:2', by: 'actor:7', seconds: WITNESS.holdUntilSeconds }).length).toBeGreaterThan(1)
+    // Three sequences, each going down its own way.
+    expect(new Set([...ends.values()].map((e) => e.raptor.x.toFixed(2))).size).toBe(3)
+    expect(fallen([{ ...animal('member:2', 'person.detail', 0, -3.5, 0, 'death'), clipTime: 3 }], { member: 'member:2', by: 'actor:7', seconds: WITNESS.holdUntilSeconds }).length).toBeGreaterThan(1)
   })
 
   // Round three, step 5: a large one you walk near turns its head to follow you, so going round it is a decision.

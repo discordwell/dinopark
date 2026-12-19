@@ -17,9 +17,9 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, STEP_IN, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { fallShare } from './witness.ts'
+import { downSeconds, saveFromOf, savePlaces, stageMan, stageRaptor, type SavePlaces } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -59,8 +59,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let posted = false
   let intercept: FirstPersonView['intercept']
   let camera: FirstPersonView['camera'] | null = null
-  /** Where the member of the scene set off from: beside where you stood when his scene began. */
-  let setOff: { member: string; at: Vec3 } | null = null
+  /** R140: the scene of the man who saves you, its places fixed from where you stood when it began (save.ts). */
+  let scene: { member: string; by: string | null; places: SavePlaces } | null = null
   /** While a member's scene runs: where he is, the animal on him, and how far the others have stepped out of the way (GIVE_WAY). */
   let way: { man: Vec3; by: string | null; share: number } | null = null
   const animals = new Map<string, AssetInstance>()
@@ -91,8 +91,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       posted = false
       intercept = view.intercept
       camera = view.camera
-      if (!intercept) setOff = null
       const man = intercept && view.entities.find((x) => x.key === intercept!.member)
+      if (!intercept || !man) scene = null
+      else if (scene?.member !== man.key) scene = { member: man.key, by: intercept.by, places: savePlaces(view.camera.at, man.at, saveFromOf(man.key)) }
       way = intercept && man ? { man: man.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
       hits.begin(view, seconds)
       animals.clear()
@@ -125,11 +126,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // art/night-life: the leaper is held at the guard's shoulder for the kit's first 0.81 s of his
       // fall, then lies where the rules put it. R123: his fall is played across the scene (WITNESS.fall).
       if (e.asset === 'person.detail' && e.clip === 'death') men.push(e.at)
-      if (intercept && e.key === intercept.member && e.clip === 'death' && camera) {
-        const by = intercept.by === null ? undefined : animals.get(intercept.by)
-        if (setOff?.member !== e.key) setOff = { member: e.key, at: besideYou(camera, e.at) }
-        stepIn(instance, e, intercept.seconds, setOff.at, by?.clips.includes('leap') ? by : undefined)
-      }
+      if (intercept && scene && e.key === scene.member && e.clip === 'death') stageMan(instance, scene.places, intercept.seconds)
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
@@ -158,6 +155,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       watchYou(e, instance, you)
       hits.place(e, instance, now)
+      if (intercept && scene && e.key === scene.by && PACK.has(e.asset)) stageRaptor(instance, scene.places, intercept.seconds, e.clip === 'death')
       shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
@@ -199,44 +197,11 @@ export function fallen(entities: readonly EntityView[], intercept: FirstPersonVi
     }
     const body = { ...e, variant: FALLEN.releaseVariant + ((((e.variant ?? 0) % 6) + 6) % 6) }
     out.push(body)
-    const settled = intercept?.member === e.key ? fallShare(intercept.seconds) >= 1 : e.clipTime >= FALLEN.settleSeconds
+    // The man of the scene has settled once his fall, from the raptor meeting him, has played out.
+    const settled = intercept?.member === e.key ? intercept.seconds >= downSeconds(saveFromOf(e.key), FALLEN.settleSeconds) : e.clipTime >= FALLEN.settleSeconds
     if (settled) out.push(...fallenPieces(body))
   }
   return out
-}
-
-/** STEP_IN: the spot beside the eye, on the side the member's place is on and a little behind, where he sets off from. */
-export function besideYou(camera: FirstPersonView['camera'], to: Vec3): Vec3 {
-  const ahead = { x: -Math.sin(camera.yaw), z: -Math.cos(camera.yaw) }
-  const right = { x: Math.cos(camera.yaw), z: -Math.sin(camera.yaw) }
-  const side = (to.x - camera.at.x) * right.x + (to.z - camera.at.z) * right.z < 0 ? -1 : 1
-  return {
-    x: camera.at.x + right.x * side * STEP_IN.sideMetres - ahead.x * STEP_IN.backMetres,
-    y: to.y,
-    z: camera.at.z + right.z * side * STEP_IN.sideMetres - ahead.z * STEP_IN.backMetres,
-  }
-}
-
-/**
- * Round seven, step 3 (STEP_IN; 05 rule 3: "a man steps in, in view, and dies taking the raptor with him"): the member of
- * the scene runs in from `from` (beside you) to the rules' place over STEP_IN.runSeconds, facing where he runs, while the
- * leaper is still in the air; then he turns to you, takes it on the shoulder (the kit's stageHit) and goes down over the
- * rest of the scene, so his fall still ends at WITNESS.holdUntilSeconds (fallShare's keys, played on the time left).
- */
-export function stepIn(instance: AssetInstance, e: EntityView, seconds: number, from: Vec3, leaper?: AssetInstance): void {
-  const run = STEP_IN.runSeconds
-  if (seconds < run) {
-    const k = smooth(seconds / run)
-    const at = { x: from.x + (e.at.x - from.x) * k, y: e.at.y, z: from.z + (e.at.z - from.z) * k }
-    stageHit(instance, at, e.facing, 0, leaper)
-    const dx = e.at.x - from.x
-    const dz = e.at.z - from.z
-    if (Math.hypot(dx, dz) > 1e-6) instance.root.rotation.y = Math.atan2(dx, dz)
-    if (instance.clips.includes('run')) instance.setPose('run', seconds)
-    return
-  }
-  const stretched = ((seconds - run) * WITNESS.holdUntilSeconds) / (WITNESS.holdUntilSeconds - run)
-  stageHit(instance, e.at, e.facing, fallShare(stretched) * instance.clipLength('death'), leaper)
 }
 
 /** STANCE: 0 as drawn, 1 low, 2 tall: the place's own turn of the three, then one on per id, so neighbours in a pack differ. */

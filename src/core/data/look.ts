@@ -974,13 +974,37 @@ export const NIGHT_BODY = {
 export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, litPane: { x: 0.85, z: 2.19 } } as const
 
 /**
- * Lane/actors round seven, step 3 (05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor
- * with him"; src/game/fp/actors.ts `stepIn`): the member spent for you is not found standing where he falls. For the first
- * `runSeconds` of his scene he runs in from beside you (`sideMetres` to the side his place is on, `backMetres` behind where
- * you stood when it began) to the rules' place, while a turn of your look to him (WITNESS) runs, and only then takes it and
- * goes down, his fall played over the rest of the scene.
+ * R140, the owner's ruling of 2026-12-19 ("there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
+ * him instead. Both die"; src/game/fp/save.ts), blocked by lane/actors round ten with the clips that exist. Seconds from
+ * the hit (the scene's clock): the raptor stands on you `onYouMetres` off, in its warning, until the shot at
+ * `shotSeconds` (the man fires from out of the frame, his fire clip `fireLead` in); it turns from you to him over
+ * `turnSeconds`; he runs in over `runSeconds` from `enterMetres` to the side (and `enterBackMetres` nearer you than where
+ * he goes down) or, from behind, from `behind.back` metres behind you and `behind.side` to your left, past your shoulder
+ * (`behind.pass` metres ahead, `passShare` of his run); it leaps at `leapAt` (by where he came from) for `leapSeconds`;
+ * from the right he dives into it (the tackle clip to `tackleShare`). Both go down where the rules lay him (Hit.fell),
+ * the raptor `raptorBeyondMetres` beyond him and `raptorAsideMetres` to his side, falling over `raptorFallSeconds`. His
+ * fall is the kit's night death clip from `deathFrom` of it (its own step-in from the side is the run here), and that
+ * clip turns the figure `deathTurn` radians within the man (staff.ts: 1.12 + 1.45 at the end of its step-in), so he is
+ * turned back by as much to face the raptor as it meets him.
  */
-export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as const
+export const SAVE_SCENE = {
+  onYouMetres: 1.6,
+  shotSeconds: 0.35,
+  fireLead: 0.1,
+  turnSeconds: 0.25,
+  runSeconds: 0.6,
+  enterMetres: 4.5,
+  enterBackMetres: 1,
+  behind: { back: 1.2, side: 0.5, pass: 0.4, passShare: 0.45 },
+  leapAt: { left: 0.85, right: 0.8, behind: 0.9 },
+  leapSeconds: 0.45,
+  tackleShare: 0.8,
+  raptorBeyondMetres: 0.9,
+  raptorAsideMetres: 0.35,
+  raptorFallSeconds: 0.84,
+  deathFrom: 0.265,
+  deathTurn: 2.57,
+} as const
 
 /**
  * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
@@ -1002,7 +1026,7 @@ export const WITNESS = {
   inViewPitchDegrees: 8,
   turnDegreesPerSecond: 450,
   turnMinSeconds: 0.2,
-  holdUntilSeconds: 2,
+  holdUntilSeconds: 2.8,
   outSeconds: 0.45,
   aimHeight: 0.35,
   fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
