@@ -1,8 +1,6 @@
-import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../firstperson/places.ts'
 import type { PlaceShape } from '../../../contract/view.ts'
-import { SOCKETS } from '../../../core/data/look.ts'
-import { JOB } from '../../../core/data/breach.ts'
 import type { SpeciesId } from '../../../contract/park.ts'
+import { relayInk } from './wayout.ts'
 import { type Cut, tile } from './ink.ts'
 
 export type JobShape = SpeciesId | 'station' | 'lab' | 'yard'
@@ -26,7 +24,7 @@ export const jobShapes = Object.keys(ink) as JobShape[]
 const blue = '#163eaa',
   ivory = '#fff5d5'
 
-/** Centre in paper pixels, width before the paper keyline. */
+/** Place portraits for notes and the historical proof. Use relayInk for a live job. */
 export function jobInk(c: Pen, shape: JobShape, x: number, y: number, size: number, done = false) {
   c.save()
   c.translate(x, y)
@@ -52,20 +50,7 @@ export function jobInk(c: Pen, shape: JobShape, x: number, y: number, size: numb
 
 /** A single HUD socket, top left origin. Also printed on the door. */
 export function socket(c: Pen, shape: JobShape | null, x: number, y: number, size = 18) {
-  c.save()
-  c.translate(x, y)
-  c.scale(size / 18, size / 18)
-  c.fillStyle = '#070d10'
-  c.fillRect(0, 0, 18, 18)
-  const bezel = new Path2D('M4 1H14L17 4V14L14 17H4L1 14V4Z')
-  c.fillStyle = shape ? ivory : '#ff180c'
-  c.fill(bezel)
-  if (shape) jobInk(c, shape, 9, 9, 13)
-  else {
-    c.fillStyle = '#290d14'
-    c.fill(new Path2D('M6 5H12L13 6V12L12 13H6L5 12V6Z'))
-  }
-  c.restore()
+  relayInk(c, x + size/2, y + size/2, size * .8, !!shape)
 }
 
 // Most boards are already supplied by shelterVariant in the view. Preserve
@@ -90,74 +75,22 @@ export function socketIds(variant: number) {
   return digits === 1 ? ids : []
 }
 
-// Use the corner's own 11 × 9 silhouettes, centred in its 13 × 13 sockets.
-// Five rows, five rows, three rows in the gutters of the halved night sheet.
-const strips = [418, 674, 1008]
-const { socket: size, frame, gap, header } = SOCKETS
-export function printSockets(c: Pen) {
-  for (const [id, shape] of [null, ...places].entries()) {
-    for (const [j, y] of strips.entries()) {
-      c.save()
-      c.translate(4 + id * 32, y)
-      c.scale(2, 2)
-      c.beginPath()
-      c.rect(0, 0, size, 5)
-      c.clip()
-      c.translate(0, -5*j)
-      c.fillStyle = shape ? SOCKETS.lit : SOCKETS.emptyGlow
-      c.fillRect(0, 0, size, size)
-      if (shape) {
-        c.fillStyle = SOCKETS.shape
-        for (const run of placeRuns(shape))
-          c.fillRect((size - PLACE_WIDTH)/2 + run.x, (size - PLACE_HEIGHT)/2 + run.y, run.w, 1)
-      } else {
-        c.fillStyle = SOCKETS.empty
-        c.fillRect(1, 1, size - 2, size - 2)
-      }
-      c.restore()
-    }
-  }
-}
-
-// Keep the socket picture on the stationary right jamb, within the old
-// footprint. Two grey blanks follow the paid and unpaid jobs in pull order.
+// The old saved variants preserve the place IDs. Only their on/off
+// state is drawn. The same K lamps repeat beside the closed or open door.
 export function socketPanel(m: Cut, ids: number[]) {
-  const count = ids.length + JOB.leftOver
-  const pitch = size + gap
-  const width = 2*frame + 2*size + gap
-  const height = 2*frame + header + Math.ceil(count/2)*pitch - gap
-  const unit = Math.min(.057, 3.06/height)
-  const x0 = 2.88, top = 2.02 + height*unit/2
-  const box = (colour: string, x: number, y: number, w: number, h: number, z: number) =>
-    m.panel(colour, x0 + (x + w/2)*unit, top - (y + h/2)*unit, z, w*unit, h*unit)
+  const n = Math.ceil(ids.length / 2)
   m.surface = tile.leaflet
-  m.box('#738b89', x0 + width*unit/2, 2.02, 9.73, width*unit, height*unit, .49)
+  m.box('#738b89', -3.77, 2.52, 9.73, 1.78, .82*n + .16, .49)
   m.surface = tile.lens
-  box(SOCKETS.edge, 0, 0, width, height, 9.98)
-  box(SOCKETS.door, 1, 1, width - 2, height - 2, 9.985)
-  const hx = Math.round(width/2) - 3
-  for (const x of [hx, hx + 5]) box(SOCKETS.h, x, frame + 1, 1, header - 3, 9.99)
-  box(SOCKETS.h, hx, frame + 4, 6, 1, 9.99)
-  const lit = ids.every(Boolean)
-  const bx = (width - SOCKETS.beacon)/2
-  box(lit ? SOCKETS.siren : SOCKETS.beaconDark, bx, -SOCKETS.beaconTall, SOCKETS.beacon, SOCKETS.beaconTall, 9.99)
-  if (lit) box(SOCKETS.sirenHot, bx + 2, -3, SOCKETS.beacon - 4, 1, 9.997)
-  for (let i = 0; i < count; i++) {
-    const x = frame + (i%2)*pitch + (i === count - 1 && count%2 ? pitch/2 : 0)
-    const y = frame + header + Math.floor(i/2)*pitch
-    if (i >= ids.length) {
-      m.surface = tile.lens
-      box(SOCKETS.spare, x + 2, y + 2, size - 4, size - 4, 9.99)
-      box(SOCKETS.door, x + 3, y + 3, size - 6, size - 6, 9.997)
-      continue
-    }
-    m.surface = tile.socket
-    for (const [j, v] of strips.entries()) {
-      const l = x0 + x*unit, r = l + size*unit
-      const h = Math.min(5, size - j*5)
-      const a = top - (y + j*5)*unit, b = a - h*unit
-      m.quad(ivory, [l,b,9.997], [r,b,9.997], [r,a,9.997], [l,a,9.997],
-        [4 + ids[i]!*32 + .1, v + .1, size*2 - .2, 2*h - .2])
+  m.panel('#081d25', -3.77, 2.52, 9.98, 1.71, .82*n + .1)
+  m.surface = tile.socket
+  for (const [i, id] of ids.entries()) {
+    const x = -3.77 + (i+1 === ids.length && i%2 === 0 ? 0 : i%2 ? .41 : -.41)
+    const top = 2.52 + .41*(n-1) - .82*Math.floor(i/2) + .36
+    for (const [j,v] of [418,674,1008].entries()) {
+      const a = top - j * .27, b = a - (j === 2 ? .18 : .27)
+      m.quad(ivory, [x-.36,b,9.997], [x+.36,b,9.997], [x+.36,a,9.997], [x-.36,a,9.997],
+        [id ? 80 : 48, v, 32, j === 2 ? 8 : 12])
     }
   }
   m.surface = tile.enamel

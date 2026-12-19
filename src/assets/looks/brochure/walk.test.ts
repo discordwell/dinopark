@@ -1,3 +1,4 @@
+import { portrait } from './wildlife.ts'
 import { expect, it } from 'vitest'
 import { Mesh } from 'three'
 import { assetSpec } from '../../../contract/asset-names.ts'
@@ -9,10 +10,11 @@ it('turns the banner over around its own sheet centre in either look', () => {
     const lamp = getAsset('prop.lamp', assetSpec('prop.lamp').size, 0, look)
     const g = (lamp.root as Mesh).geometry
     const ink = g.getAttribute('paint'), uv = g.getAttribute('uv')
-    const left = banner[0] / 1024, right = (banner[0] + banner[2]) / 1024
+    const rect = look === 'breach' ? portrait(0) : banner
+    const left = rect[0] / 1024, right = (rect[0] + rect[2]) / 1024
     let printed = 0
     for (let i = 0; i < ink.count; i++) {
-      if (ink.getW(i) !== tile.print) continue
+      if (ink.getW(i) !== (look === 'breach' ? tile.ad : tile.print)) continue
       printed++
       expect(-ink.getX(i) - uv.getX(i)).toBe(uv.getX(i) === left ? right : left)
     }

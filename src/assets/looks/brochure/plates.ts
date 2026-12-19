@@ -1,5 +1,6 @@
+import { wildlife } from './wildlife.ts'
 import { printFronts } from './frontage.ts'
-import { printSockets } from './jobs.ts'
+import { printSockets } from './wayout.ts'
 import * as T from 'three'
 import { enamel, meadow, paving } from './weathering.ts'
 import {
@@ -174,17 +175,12 @@ export function plates(night: boolean) {
         c.fillStyle = ink
         for (let x = -96; x < 288; x += 96) c.fill(new Path2D(`M${x} 64 l48 -64 h48 l-48 64Z`))
       })
-      panel(banner, red, () => {
+      if (night) wildlife(c, dino)
+      else panel(banner, red, () => {
         c.save()
         c.translate(1, 9)
         c.scale(0.35, 0.35)
         dino(c)
-        if (night) {
-          mark(c,182,162,26,'#172328')
-          mark(c,197,154,5,paper)
-          c.fillStyle = '#452c25'
-          c.fill(new Path2D('M166 170l11 3-6 46ZM190 169l6 1-2 25ZM295 239l22-7-8 34Z'))
-        }
         c.restore()
         lettering(c, 'CALDERA', 6, 198, 144, 30, paper)
         lettering(c, 'RESERVE', 24, 221, 108, 17, lemon)
