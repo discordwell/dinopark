@@ -104,6 +104,8 @@ await driveBuild(60 * 10, async (page, url) => {
     await page.goto(url(`?island=1&seed=${s}&headless=1`))
     await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
     const landing = await page.evaluate(() => window.__island!.frame().landing)
+    // The landing's line read first, as a person would.
+    await clockOn(page, 13)
     const at = await zoneAt(page, landing)
     for (;;) {
       const crate = await page.$('.il .crates button')
