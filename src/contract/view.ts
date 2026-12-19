@@ -193,10 +193,10 @@ export interface MapView {
   /** One per site cell, row-major, `SITE.width` across. */
   readonly ground: readonly MapGround[]
   /**
-   * Pens outlined and named, in site cells; `name` is what its gate says at night (round fourteen: its number, "06"),
-   * written at `gate`, the middle of the pen's cell just inside its gate.
+   * Pens outlined, in site cells. Round nineteen: no longer named; the gate's number written under you (round
+   * fourteen) told a player nothing they could use (stranger M: "I never learned what it counts").
    */
-  readonly pens: readonly { readonly x: number; readonly y: number; readonly side: number; readonly name: string; readonly gate: { readonly x: number; readonly y: number }; readonly loose: boolean }[]
+  readonly pens: readonly { readonly x: number; readonly y: number; readonly side: number; readonly loose: boolean }[]
   readonly markers: readonly MapMarker[]
   /** The player's heading as a yaw (0 faces north, -z), for the arrow. */
   readonly facing: number
@@ -379,6 +379,12 @@ export interface FirstPersonView {
    * Absent in every other frame, and on a page opened after it (no scene is drawn then; he lies where the rules laid him).
    */
   readonly guardSave?: { readonly member: string; readonly by: string; readonly scene: GuardScene }
+  /**
+   * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
+   * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
+   * frame in blood (hurt.ts). Absent: well.
+   */
+  readonly hurt?: { readonly seconds: number }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key

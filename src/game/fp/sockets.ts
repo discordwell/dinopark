@@ -88,6 +88,12 @@ export function createSockets(freshSeconds: number): { frame(jobs: JobsView | un
       if (sounded !== null) sounded += frameSeconds
       if (!jobs || jobs.sockets <= 0) return null
       const filled = jobs.jobs.filter((j) => j.done).slice(0, jobs.sockets).map((j) => j.shape)
+      // Round nineteen (stranger M: "Nothing says what the H panel is until a square lights"): the door is first met as
+      // the first job fills its socket, large, so the pull is what it is seen to count.
+      if (filled.length === 0) {
+        count = 0
+        return null
+      }
       // The first frame (a page opened mid-night) marks nothing as just filled.
       if (count !== null && filled.length > count) {
         since = 0

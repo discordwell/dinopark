@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
 import { BREACH_HUD, EYES, NIGHT_PRINT, STRIKE_MARK } from '../../core/data/look.ts'
-import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, strikeMarks, strikeSvg, tellBearing } from './hud.ts'
+import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearing } from './hud.ts'
+import { saveArtOf, saveDown } from './save.ts'
 import { doorPicture } from './sockets.ts'
 import { youFace } from './you.ts'
 import { detail } from '../../assets/looks/brochure/ui/detail.ts'
@@ -223,5 +224,27 @@ describe('the mark of a hit on its way from out of the frame', () => {
     expect(strikeSvg(3).svg).not.toMatch(/gradient/i)
     expect(tellBearing(told(0, 6, 1))).toBeNull()
     expect(strikeMarks(view([]), 1, 0)).toEqual([])
+  })
+})
+
+// Round nineteen (05 rule 3; the coordinator's round-eighteen finding: the face went dark at the shot, two seconds before
+// the man was down): the man of the scene keeps his face lit until he falls in the art's scene.
+describe('the face of the man who saves you', () => {
+  const raptor: EntityView = { key: 'actor:0', asset: 'animal.velociraptor', at: { x: 0, y: 0, z: -3 }, facing: 0, clip: 'leap', clipTime: 0, scale: 1, length: null, tint: 'none' }
+  const scene = (seconds: number, asset = raptor.asset) =>
+    view([row(1, 'withYou'), row(2, 'dead')], { entities: [{ ...raptor, asset }], intercept: { member: 'member:2', by: 'actor:0', seconds } })
+  const down = saveDown({ member: 'member:2', by: 'actor:0', ...saveArtOf('member:2', raptor.asset)!, mark: { x: 0, y: 0, z: 0 }, yaw: 0, start: 0 })
+  it('stays lit from the shot until he is down, then goes dark and is outlined', () => {
+    expect(inScene(scene(0.2)).find((d) => d.member === memberId(2))?.state).toBe('withYou')
+    expect(inScene(scene(down - 0.05)).find((d) => d.member === memberId(2))?.state).toBe('withYou')
+    expect(inScene(scene(down)).find((d) => d.member === memberId(2))?.state).toBe('dead')
+    const marks = createMarks()
+    const at = (s: number) => marks.frame({ ...scene(s), hud: { ...scene(s).hud, detail: inScene(scene(s)) } }, 0.05)
+    at(0.2)
+    expect(at(down - 0.05).changed.has(2)).toBe(false)
+    expect(at(down).changed.has(2)).toBe(true)
+  })
+  it('goes dark at once where the art has no scene for the animal', () => {
+    expect(inScene(scene(0.2, 'animal.compy')).find((d) => d.member === memberId(2))?.state).toBe('dead')
   })
 })
