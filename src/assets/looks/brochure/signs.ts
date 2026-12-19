@@ -5,6 +5,8 @@ import { stamp } from './effects.ts'
 import { residentOrder, type Resident } from './exhibits.ts'
 import { Cut, PI, arc, gold, ink, instance, paper, red, sea, tile, type V, type Press } from './ink.ts'
 import { lettering } from './lettering.ts'
+import { signInlays } from './coats.ts'
+import { gatePortrait } from './gate-portraits.ts'
 import { profile } from './plaque.ts'
 
 export type Stars = 0 | 1 | 2 | 3
@@ -106,6 +108,7 @@ function pennant(m: Cut, stars: number) {
 // Hang a works plate on the surviving strap. The eye costs a third
 // star, but only the path and bowl can keep the crew away.
 function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
+  let inlay: ReturnType<typeof gatePortrait>
   const crew = need >= 2
   const shift = need === 3 ? 1.18 : 0
   m.at([shift, 0, 0], 0, () => {
@@ -113,7 +116,8 @@ function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
     m.panel(red, -0.55, 1.83, 0.03, 6.58, 3.13)
     m.panel(paper, 0.33, 2.61, 0.06, 4.85, 1.5)
     lettering(m, name, 0.42, 2.61, 0.08, Math.min(4.44, name.length * 1.04), 1.1, ink)
-    profile(m, animal, -1.12, 1.05, 0.08, 0.054, 0.058, paper)
+    m.panel(paper, -1.15, 1.04, .08, 1.56, 1.49)
+    inlay = gatePortrait(m, animal, -1.15, 1.04, .09, .76)
     for (const x of [0.14, 1.19, 2.24]) {
       m.at([x, 1.05, 0.09], 0, () => {
         stamp(m, star, paper, 0.52, 0)
@@ -123,7 +127,7 @@ function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
     if (need !== 3) m.at([0, 0.23, -0.05], 0, () => pennant(m, need))
     // The bolted disc can be read even before the name comes into focus.
     for (const [i, col] of [ink, paper, crew ? gold : red].entries())
-      round(m, col, -3.81, 1.87, 0.13 + 0.03 * i, 1.87 - 0.17 * i)
+      round(m, col, -3.81, 1.87, 0.13 + 0.03 * i, 1.87 - 0.17 * i, 1.87 - 0.17 * i, 12)
     if (crew) {
       m.at([-3.81, 1.87, 0.23], 0, () => {
         m.panel(ink, 0, -0.31, 0, 0.52, 2.03)
@@ -136,10 +140,11 @@ function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
         m.at([-3.81, 1.87, 0.24 + s * 0.02], 0, () => {
           m.panel('#ad2c28', 0, -0.07, 0, 2.55, 0.76)
           m.panel(paper, 0, 0, 0.01, 2.52, 0.61)
-          for (const x of [-1, 1]) round(m, ink, x, 0, 0.02, 0.078, 0.078, 5)
+          for (const x of [-1, 1]) m.panel(ink, x, 0, 0.02, .15, .15)
         }, 1, s * PI / 4)
     }
   })
+  return inlay!
 }
 
 export function namedBoard(press: Press, variant: number) {
@@ -156,12 +161,15 @@ export function namedBoard(press: Press, variant: number) {
     }
   const supports = m.vertexCount
   if (!m.night && need !== undefined) {
-    worksPlate(m, animal, name, need)
+    const inlay = worksPlate(m, animal, name, need)
     const board = m.finish(false)
+    signInlays.set(board, inlay)
     planPrint(board, flag ? 5.68 : 4.5, supports, false, true)
     return instance(board, clips)
   }
-  m.box(ink, shift, 1.68, 0, 7.88, 3.36, 0.22)
+  let inlay: ReturnType<typeof gatePortrait> | undefined
+  if (m.night) m.box(ink, shift, 1.68, 0, 7.88, 3.36, 0.22)
+  else m.panel(ink, shift, 1.68, .11, 7.88, 3.36)
   function print() {
     m.panel(sea, 0.05, 1.63, 0.12, 7.61, 3.14)
     m.panel(gold, 0.05, 1.77, 0.13, 7.57, 2.99)
@@ -177,21 +185,25 @@ export function namedBoard(press: Press, variant: number) {
       m.night ? 1.53 : 1.07,
       ink,
     )
-    for (const [i, c] of [ink, gold, paper].entries())
-      round(m, c, -2.43, 1.71, 0.2 + i * 0.02, 1.71 - i * 0.145)
-    if (!m.night) {
-      for (const s of [-1, 1]) {
-        round(m, ink, -2.43 + 1.55 * s, 1.71, 0.28, 0.084, 0.084, 6)
-        round(m, paper, -2.43 + 1.55 * s, 1.74, 0.3, 0.048, 0.046, 6)
-      }
+    if (m.night) {
+      for (const [i, c] of [ink, gold, paper].entries())
+        round(m, c, -2.43, 1.71, 0.2 + i * 0.02, 1.71 - i * 0.145)
+      profile(m, animal, -2.39, 1.68, 0.26, 0.092, 0.106)
+    } else {
+      // The plan always faces forward. Spend the back, edges and
+      // screw heads on the coat and the feature inside the roundel.
+      round(m, ink, -2.43, 1.71, .2, 1.71)
+      round(m, gold, -2.43, 1.71, .22, 1.57)
+      round(m, paper, -2.43, 1.71, .24, 1.48)
+      inlay = gatePortrait(m, animal, -2.43, 1.71, .26, 1.46)
     }
-    profile(m, animal, -2.39, 1.68, 0.26, 0.092, 0.106)
     if (!m.night && stars < 3 && flag) m.at([1.15, 0, 0], 0, () => pennant(m, need ?? stars))
   }
   m.at([shift, 0, 0], 0, print)
   if (m.night) m.at([0, 0, 0], PI, print)
   else starRow(m, stars, shift + 1.35, 1.02, 0.21, 1.47)
   const board = m.finish(false)
+  if (inlay) signInlays.set(board, inlay)
   // Pop just the new brass star out of its socket. An absolute seek
   // restores the resting cut, even on a released or skipped award.
   if (m.night || !stars) {

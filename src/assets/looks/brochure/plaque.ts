@@ -62,7 +62,10 @@ export function plaque(m: Cut, variant: number) {
 }
 
 export function profile(m: Cut, animal: Resident | 'mammoth', x: number, y: number, z: number, sx: number, sy = sx, color = ink) {
-  const points = profiles[animal]
+  silhouette(m, profiles[animal], x, y, z, sx, sy, color)
+}
+
+export function silhouette(m: Cut, points: number[], x: number, y: number, z: number, sx: number, sy: number, color: string) {
   const outline: Vector2[] = []
   for (let i = 0; i < points.length; i += 2) outline.push(new Vector2(points[i]!, points[i + 1]!))
   const xy = (i: number): V => [x + outline[i]!.x * sx, y + outline[i]!.y * sy, z]

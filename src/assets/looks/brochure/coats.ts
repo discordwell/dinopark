@@ -1,4 +1,4 @@
-import { Mesh } from 'three'
+import { Mesh, type Object3D } from 'three'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import { tile } from './ink.ts'
 
@@ -13,6 +13,10 @@ const first = 100
 const nightPaint = first + tile.pelt
 export const nightDye = `coat>=${nightPaint} && coat<${nightPaint + tins.length}`
 
+// A sign's coloured inlay is a single run of vertices on the board.
+// Keep the ink outline, enamel, letters and separate award flash untouched.
+export const signInlays = new WeakMap<Object3D, readonly [start: number, end: number]>()
+
 /**
  * Apply on creation or a change of coat, before batching. All exhibit
  * cuts are unlabelled. U is zero by day and pelt by night, even on the
@@ -21,15 +25,19 @@ export const nightDye = `coat>=${nightPaint} && coat<${nightPaint + tins.length}
  */
 export function setCoat(animal: AssetInstance, coat?: Coat | null) {
   const index = coat == null ? -1 : tins.indexOf(coat)
+  const inlay = signInlays.get(animal.root)
   animal.root.traverse(part => {
+    if (inlay && part !== animal.root) return
     if (!(part instanceof Mesh)) return
     const uv = part.geometry.getAttribute('uv')
     if (!uv) return
-    const u = uv.getX(0)
+    const start = inlay?.[0] ?? 0
+    const end = inlay?.[1] ?? uv.count
+    const u = uv.getX(start)
     const night = u === tile.pelt || u >= nightPaint
     const code = (night ? tile.pelt : 0) + (index < 0 ? 0 : first + index)
     if (u === code) return
-    for (let i = 0; i < uv.count; i++) uv.setX(i, code)
+    for (let i = start; i < end; i++) uv.setX(i, code)
     uv.needsUpdate = true
   })
 }
