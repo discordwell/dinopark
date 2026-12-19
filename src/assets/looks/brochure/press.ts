@@ -598,6 +598,9 @@ function printShop(night: boolean) {
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
           if(kind==${tile.lens}) surface=base*(1.+.95*fog);
+          // Preserve the waypost's tiny chevron gaps at 30 m. Compensate
+          // just the glass, still fading to zero at the normal fog cut.
+          if(kind==${tile.waypost}) surface=base/(1.-.96*fog);
           if(kind==${tile.counterSign}) surface=base*(1.+2.1*fog);
           if(kind==${tile.security} && printUV.x<0. && printUV.y>.41)
             surface=mix(surface,vec3(1.,.73,.36)*(1.+2.1*fog),smoothstep(7.,18.,distanceToEye));

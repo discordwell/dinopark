@@ -4,6 +4,7 @@ import { getAsset } from '../../assets/registry.ts'
 import { lookStock, worldLights, type Light } from '../../assets/looks/brochure/index.ts'
 import { NIGHT_PRINT, WAY_LAMPS } from '../../core/data/look.ts'
 import { PLAYER } from '../../core/data/breach.ts'
+import { createNightPrint } from '../../game/scene/print.ts'
 import type { Night } from './views.ts'
 
 // Hold the lens, ground, post centre, vegetation and clock between each
@@ -13,7 +14,8 @@ export function nightPrint(view: Night, control: boolean) {
   const renderer = new WebGLRenderer({ antialias: false, stencil: false, preserveDrawingBuffer: true })
   const { near, far, rows, fovDegrees, lighting } = NIGHT_PRINT
   const width = Math.round(rows * 16 / 9)
-  renderer.setSize(width, rows)
+  const print = createNightPrint(renderer)
+  print.fit(width, rows)
   const camera = new PerspectiveCamera(fovDegrees, width / rows, near, far)
   const time = 1.14
   const stock = lookStock('breach')
@@ -41,12 +43,12 @@ export function nightPrint(view: Night, control: boolean) {
     place('plant.areca', -14, -4 - i*7, i, i)
   }
   if (view === 'turn') {
-    place('prop.lamp', -4, z, 0, 202, 'on')
-    place('prop.waypost', 10, z, -Math.PI/2, 0, 'on')
+    place('prop.lamp', -2, -16, 0, 202, 'on')
+    place('prop.waypost', -4.8, z, Math.PI/2, 0, 'on')
   }
   if (control) place('prop.lamp', x, z, 0, 202, 'on')
-  else place('prop.waypost', x, z, view === 'turn' ? -Math.PI/2 : 0, 0, 'on')
+  else place('prop.waypost', x, z, view === 'turn' ? Math.PI/2 : 0, 0, 'on')
   stock.setLights({ ...lighting, interior: false, lamps, time, viewport: [width, rows] })
-  renderer.render(scene, camera)
+  print.render(scene, camera)
   return renderer.domElement
 }
