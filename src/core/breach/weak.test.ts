@@ -48,9 +48,11 @@ describe('05 rule 1: the rifle at the door', () => {
     expect(next.events.some((e) => e.kind === 'shot' || e.kind === 'dryFire')).toBe(false)
   })
 
-  test('a station tops the rifle up to what it holds; 05 rule 3: it does not save', () => {
+  test('use in a station tops the rifle up to what it holds (round nineteen, RACK); 05 rule 3: it does not save', () => {
     const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
-    const inside = play(opened(), east, (a) => a.breach.player.inside !== null, 60 * TICK_HZ).breach
+    const walked = play(opened(), east, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
+    expect(walked.breach.rounds).toBe(AMMO.doorRifle.rounds)
+    const inside = play(walked, () => ({ ...IDLE_INPUT, use: true }), (a) => a.breach.rounds > AMMO.doorRifle.rounds, 2).breach
     expect(inside.player.inside).toBe(cell(10, 10))
     expect(inside.rounds).toBe(AMMO.doorRifle.holds)
     expect(inside.save.at).toBe('door')

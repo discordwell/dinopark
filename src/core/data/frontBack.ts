@@ -546,6 +546,12 @@ export const BAND_05 = {
   gapS: 30,
   gapStep: 5,
   gapMostS: 45,
+  /**
+   * Round nineteen, step 6, edited by gameplay 2026-12-19 (core round thirteen, 11:35Z: "206 of 210 ground packs in the
+   * level are one"; 05 rule 12, two to a pair): the singles the pacing leaves come two to a pair, the amount kept, each
+   * pair at the first of two singles placed one after the other. [mine] Undo: false (singles stay single).
+   */
+  pairs: true,
   /** Raptors to a pack at most. [sim] */
   packMost: 2,
   /** The door's pair. [guess] */
@@ -556,6 +562,16 @@ export const BAND_05 = {
    */
   roundsPerRaptor: 1.6,
   minRounds: 14,
+  /**
+   * Round nineteen, step 3, edited by gameplay 2026-12-19 (core's 11:50Z; the coordinator after stranger T: "26 rounds came
+   * to hand for 21 kills"): the night's rounds, the rifle's included, are `roundsPerFight` for each raptor awake within
+   * `carryM` of the walk the jobs ask (the fights a walk is likely to have), at least the rifle's own; not the raptors in
+   * the park. They stand on `racksMost` racks at most, at the stations nearest the walk, spread along it. [tuned] Undo:
+   * `roundsFrom` 'raptors' (roundsPerRaptor, minRounds, a rack at every station past rackFromDoorCells).
+   */
+  roundsFrom: 'fights' as 'fights' | 'raptors',
+  roundsPerFight: 1.2,
+  racksMost: 4,
   rifleStart: 6,
   /** The rifle holds this many, and no rack gives more (05 section 9 item 14). [guess], from A */
   rifleHolds: 12,

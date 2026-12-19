@@ -199,9 +199,13 @@ function buildSite(ctx: ParkRead, animals: readonly LevelAnimal[]): Site & { rea
   }
 
   const steps = walkSteps(park)
-  /** Whether a held pen's fence lets you cross from `inner` (in pen `pen`) to `outer`. */
-  const crossOk = (inner: SiteCell, outer: SiteCell, pen: number): boolean =>
-    !held.has(pen as PenId) || (gates.get(inner)?.outside === outer)
+  /**
+   * Whether a held pen's fence lets you cross from `inner` (in pen `pen`) to `outer`: never. Round nineteen (stranger U,
+   * 2026-12-19: "inside a paddock with no gate", 124 s; the coordinator: "a player must not be able to walk into a closed
+   * paddock they cannot leave"): a held pen's gate is shut at night, as the night draws it (gate.pen 'closed'), amending
+   * r69's "you enter a held pen ... by its gate". Before, a 6 m gap stood in every held pen's fence behind its closed gate.
+   */
+  const crossOk = (_inner: SiteCell, _outer: SiteCell, pen: number): boolean => !held.has(pen as PenId)
   const canStep = (a: SiteCell, b: SiteCell): boolean => {
     if (grid[b] === 'blocked' || grid[a] === 'blocked') return false
     const da = doorOf.get(a)
