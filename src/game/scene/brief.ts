@@ -38,7 +38,7 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
   return {
     frame(view, eye, time) {
       const out: BriefLight[] = []
-      const spill = exitSpill(view, domeAt === null ? 0 : time - domeAt)
+      const spill = exitSpill(view, eye, domeAt === null ? 0 : time - domeAt)
       domeAt = view.opening?.beat === 'dome' ? (domeAt ?? time) : null
       if (spill) out.push(spill)
       for (const e of view.entities) {
@@ -96,14 +96,17 @@ export function createMuzzleFlash(): (entities: readonly EntityView[]) => number
 
 /**
  * Look round twenty-eight (NIGHT_LIGHTS.exitSpill): in the dome, `seconds` after its beat began, the EXIT's red from behind you
- * once the claw has its man: between the dome's two lamps (lamp:opening:dome:*), the side of the room the tunnel opens from.
+ * once the claw has its man: just behind the eye toward the dome's two lamps (lamp:opening:dome:*), the side of the room the
+ * tunnel opens from, near enough that the room's short lamp reach carries it onto the floor and the console ahead.
  */
-export function exitSpill(view: FirstPersonView, seconds: number): BriefLight | null {
+export function exitSpill(view: FirstPersonView, eye: T.Vector3, seconds: number): BriefLight | null {
   const s = NIGHT_LIGHTS.exitSpill
   if (view.opening?.beat !== 'dome' || seconds < GRAB_AT + s.after) return null
   const dome = view.lamps.filter((l) => l.key.startsWith('lamp:opening:dome:'))
   if (dome.length === 0) return null
-  const at = new T.Vector3(dome.reduce((a, l) => a + l.at.x, 0) / dome.length, s.up, dome.reduce((a, l) => a + l.at.z, 0) / dome.length)
+  const [x, z] = [dome.reduce((a, l) => a + l.at.x, 0) / dome.length - eye.x, dome.reduce((a, l) => a + l.at.z, 0) / dome.length - eye.z]
+  const d = Math.max(Math.hypot(x, z), 1e-6)
+  const at = new T.Vector3(eye.x + (x / d) * s.behind, s.up, eye.z + (z / d) * s.behind)
   const beat = 0.5 + 0.5 * Math.cos((seconds - GRAB_AT - s.after) * s.hz * 2 * Math.PI)
   return { what: 'exitSpill', at, power: s.power * (s.low + (1 - s.low) * beat) }
 }
