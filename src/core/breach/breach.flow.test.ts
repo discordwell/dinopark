@@ -252,7 +252,9 @@ describe('the rifle and flares (r81, r82)', () => {
     const from = placed(startAct(), 7, 10)
     const x = from.breach.player.at.x
     const actors = [compy(1, x + 20), compy(2, x + 10), { ...compy(3, x + 5), mode: 'dead' as const }, compy(4, x + AMMO.rangeCells * level.cellWorldMetres + 5)]
-    const shot = step({ ...from, breach: { ...from.breach, actors } }, { ...IDLE_INPUT, fire: true })
+    // R135 (1): the sight down on the near compy's body (a compy stands under half a metre).
+    const player = { ...from.breach.player, pitch: Math.atan2(0.25 - PLAYER.eyeHeight, 10) }
+    const shot = step({ ...from, breach: { ...from.breach, actors, player } }, { ...IDLE_INPUT, fire: true })
     expect(shot.events).toContainEqual(expect.objectContaining({ kind: 'shot', hit: actorId(2) }))
     expect(animals.inputs.at(-1)).toMatchObject({ shotHit: actorId(2), shotFrom: from.breach.player.at })
     expect(breachOf(shot.state).breach.rounds).toBe(ARMED.rounds - 1)

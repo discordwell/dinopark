@@ -11,6 +11,7 @@ import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/ga
 import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
+import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { nightLost, playerDied, resolveHits, shielded } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
@@ -20,13 +21,13 @@ import { detailAtDoor } from '../breach/start.ts'
 import { heldOf, rifleHolds } from '../breach/held.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
-import { AMMO, DOOR, HOLDS, JOB, MAP, PLAYER, SHOT_RADIUS, WAKE } from '../data/breach.ts'
+import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
+import { AMMO, DOOR, HOLDS, JOB, MAP, PLAYER, WAKE } from '../data/breach.ts'
 import { FLARE, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, flareId, tickOf } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { lineOfSight, raycast } from '../geom/ray.ts'
-import { rayHit } from '../geom/shapes.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 
 /** A hold that has run this long has run its full time; sums of tick lengths fall a hair short. */
@@ -86,7 +87,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (rounds > 0) {
       rounds -= 1
       player = { ...player, cooldown: Math.round(AMMO.fireSeconds * TICK_HZ) }
-      const shot = fireRay(level, player, b.actors, b.attention, b.headline)
+      const shot = fireRay(level, player, b.actors, b.attention, b.shotTrail ?? [], b.headline)
       shotFrom = player.at
       shotHit = shot.hit
       shotBigOne = shot.bigOne
@@ -177,7 +178,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // 05 rule 3: the longer window is spent on the first raptor to crouch after the man.
   const crouched = animals.actors.some((a, i) => a.mode === 'crouch' && b.actors[i]?.mode !== 'crouch')
   const { longerWindow: _spent, ...unspent } = b
-  b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares }
+  // R135 (2): the actors as they stood this tick join the trail a round reads.
+  const shotTrail = [b.actors, ...(b.shotTrail ?? [])].slice(0, Math.round(AMMO.trailSeconds * TICK_HZ))
+  b = { ...(crouched ? unspent : b), actors: animals.actors, attention: animals.attention, headline: animals.headline, activeFlares: animals.activeFlares, shotTrail }
   events.push(...animals.events)
 
   // ---- 05 rule 3: the detail as lives; with nobody with you the hit lands on you, and the night begins
@@ -320,20 +323,34 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
 }
 
 /**
- * r81: the ray meets the first standing actor within range, short of any wall. 05 rule 2: a shot fired
- * within `AMMO.sureDegrees` of a one-hit animal that has not seen you (ignoring you, its sight clock at
- * nothing) and nearer than what the ray meets never misses it.
+ * r81: the ray meets the first standing actor within range, short of any wall; R135 (1): and of the ground, and
+ * only where it passes the body up and down as well as across (shotMeets); R135 (2): where the animal stands or stood in
+ * `trail`, the ticks of the quarter second before. 05 rule 2: a shot fired within
+ * `AMMO.sureDegrees` of the middle of a one-hit animal that has not seen you (ignoring you, its sight clock at
+ * nothing), across and up and down, and nearer than what the ray meets never misses it.
  */
-function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[], attention: readonly ActorAttention[], big: BreachState['headline']): { to: Vec2; hit: ActorId | null; bigOne: boolean } {
+function fireRay(
+  level: BreachLevel,
+  player: PlayerState,
+  actors: readonly Actor[],
+  attention: readonly ActorAttention[],
+  trail: readonly (readonly Actor[])[],
+  big: BreachState['headline'],
+): { to: Vec2; hit: ActorId | null; bigOne: boolean } {
   const dir = forward(player.yaw)
   const range = AMMO.rangeCells * level.cellWorldMetres
   const colliders = levelColliders(level)
-  const wall = raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range
+  // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
+  const wall = Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch))
   let best: { id: ActorId; t: number } | null = null
   for (const actor of actors) {
     if (actor.mode === 'dead') continue
-    const t = rayHit({ kind: 'circle', center: actor.at, radius: SHOT_RADIUS[actor.kind] }, player.at, dir, best?.t ?? wall)
-    if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
+    // R135 (2): where it stands, or where it stood in the quarter second before the press.
+    for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
+      if (was === undefined || was.id !== actor.id || was.mode === 'dead') continue
+      const t = shotMeets(player, was, was.at, best?.t ?? wall)
+      if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
+    }
   }
   const sure = (FODDER.roundsToDrop > 0 ? actors : []).filter((a) => {
     const att = attention[a.id]
@@ -341,10 +358,11 @@ function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
     const off = Math.abs(Math.atan2(Math.sin(yawOf(player.at, a.at) - player.yaw), Math.cos(yawOf(player.at, a.at) - player.yaw)))
-    return off <= (AMMO.sureDegrees * Math.PI) / 180 && lineOfSight(colliders, player.at, a.at)
+    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
-  const bigT = level.bigOne === undefined ? null : rayHit({ kind: 'circle', center: big.at, radius: SHOT_RADIUS[level.bigOne.species] }, player.at, dir, best?.t ?? wall)
+  // R135 (1): its body up and down as well as across, as its kind is drawn.
+  const bigT = level.bigOne === undefined ? null : shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall)
   if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false }
   if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true }
   return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false }

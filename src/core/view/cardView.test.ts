@@ -145,14 +145,23 @@ describe('the ending card (r94, r87)', () => {
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
     expect(v.deaths).toEqual(['Okafor died: the headline.', 'Reyes died in the cull.'])
     expect(v.score).toContain('0%')
-    expect(v.lines.join(' ')).toContain('Dana: survived')
+    // 05 section 6: the fates of the living are deleted.
+    expect([...v.lines, ...v.deaths].join(' ')).not.toContain('Dana')
     // Found by play: each member was listed twice ("Okafor: died", then "Okafor died: the headline.").
-    for (const name of ['Okafor', 'Reyes', 'Dana']) expect([...v.lines, ...v.deaths].filter((l) => l.includes(name))).toHaveLength(1)
+    for (const name of ['Okafor', 'Reyes']) expect([...v.lines, ...v.deaths].filter((l) => l.includes(name))).toHaveLength(1)
   })
 
   test('r94: an escape shows the IPO valuation', () => {
     const v = cardView(ending)
     expect(v.lines.join(' ')).toContain('$900M')
+  })
+
+  test('05 section 6: the card says nothing of saves, of nights begun again or of how long the breach took', () => {
+    const v = cardView({ ...ending, card: { ...ending.card, reloads: 2 } })
+    if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
+    expect(v.title).toMatch(/^\w+$/)
+    expect(v.lines).toHaveLength(1)
+    expect(v.lines.join(' ')).not.toMatch(/save|again|took/i)
   })
 })
 

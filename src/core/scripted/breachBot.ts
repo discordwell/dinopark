@@ -20,6 +20,8 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
+import { spineOf } from '../breach/shot.ts'
+import { bigOneBody } from '../breach/animals/spawn.ts'
 import { penCells } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
@@ -327,17 +329,16 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | n
  * that hits with only some of its rounds sends the rest wide (R27), drawn from the level's seed.
  */
 function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_PROFILES.skilled): FirstPersonInput {
-  return shootAt(act, actor.at, skill, p)
-}
-
-function shootAt(act: BreachAct, at: Vec2, skill: number, p: Profile): FirstPersonInput {
   const b = act.breach
   const rng = createRng(act.level.seed)
   const error = (rng.fork(`aim:${b.tick}`).next() * 2 - 1) * BOT.aimErrorRadians * (1 - skill)
   const roll = rng.fork(`miss:${b.tick}`).next()
   const wide = roll < p.hitShare ? 0 : (roll < (1 + p.hitShare) / 2 ? 1 : -1) * p.missRadians
-  const yaw = yawTo(b.player.at, at) + error + wide
-  return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), fire: b.player.cooldown === 0 }
+  const yaw = yawTo(b.player.at, actor.at) + error + wide
+  // R135 (1): a round meets the body only where the sight is up and down too: the hand puts it on the body's middle.
+  const spine = spineOf(actor)
+  const pitch = Math.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, distance(b.player.at, actor.at))
+  return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), pitchDelta: pitch - b.player.pitch, fire: b.player.cooldown === 0 }
 }
 
 /**
@@ -552,7 +553,7 @@ export function nextBreachStep(
       const inLine = lineOfSight(levelColliders(level), b.player.at, b.headline.at)
       if (level.bigOne !== undefined && b.rounds >= toTurn && inLine && b.headline.lure === null) {
         const nearer = b.rounds > toTurn ? target(level, b, false) : null
-        return out(nearer && distance(nearer.at, b.player.at) < distance(b.headline.at, b.player.at) ? shoot(act, nearer, skill, p) : shootAt(act, b.headline.at, skill, p))
+        return out(nearer && distance(nearer.at, b.player.at) < distance(b.headline.at, b.player.at) ? shoot(act, nearer, skill, p) : shoot(act, bigOneBody(level.bigOne, b.headline), skill, p))
       }
       if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
       // While the flare holds the headline, or whenever fodder coming at you is nearer than the

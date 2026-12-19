@@ -5,8 +5,11 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { BREACH_HUD } from '../../core/data/look.ts'
-import { ammoOf, bearingOf, createMarks, tellBearing } from './hud.ts'
+import { BREACH_HUD, EYES, NIGHT_PRINT } from '../../core/data/look.ts'
+import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, tellBearing } from './hud.ts'
+import { doorPicture } from './sockets.ts'
+import { youFace } from './you.ts'
+import { detail } from '../../assets/looks/brochure/ui/detail.ts'
 
 type Row = HudView['detail'][number]
 const row = (member: number, state: Row['state']): Row => ({ member: memberId(member), name: `M${member}`, state })
@@ -55,7 +58,17 @@ describe('the HUD says where and only what was lost', () => {
     // Ahead you see its eyes; only looking, it is no tell; too far, none.
     expect(tell(0, -15)).toBeNull()
     expect(tell(15, 0, 'look')).toBeNull()
-    expect(tell(BREACH_HUD.tellMetres + 5, 0)).toBeNull()
+    expect(tell(EYES.showMetres + 5, 0)).toBeNull()
+  })
+
+  // Look round seventeen, step 4 (05 rule 4; actors' strikes.ts with 05's switches on: two of three pack hits that
+  // landed began their attack 32.2 and 34.7 m off, where round seven's 30 m edge showed nothing).
+  it('the red edge shows a pack coming from as far as its eyes are drawn', () => {
+    const raptor = (x: number, z: number): EntityView => ({ ...headline(x, z), key: 'actor:4', asset: 'animal.velociraptor' })
+    const tell = (x: number, z: number) => tellBearing(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind: 'marked' }] }, { headlineNear: false }))
+    expect(tell(32.2, 0)).toBeCloseTo(90)
+    expect(tell(-34.7, 0)).toBeCloseTo(270)
+    expect(tell(0, 47)).toBeCloseTo(180)
   })
 
   it('a face goes dark and is outlined the frame its man is spent, and not for a hit on you', () => {
@@ -116,6 +129,29 @@ describe('the HUD says where and only what was lost', () => {
   })
 })
 
+// Look round seventeen (05 rule 3; night-local-1: "0/6 ALIVE" and still playing; round sixteen's own frame: six red
+// crosses fill the corner while play goes on, which may read as game over). The row ends in your face, the life left.
+describe('the row and the last life agree', () => {
+  const faces = (html: string) => [...html.matchAll(/<i class="([^"]*)">/g)].map((m) => m[1])
+  it('the row ends in your face, plain while a man can step in and ringed red once none can', () => {
+    expect(faces(facesRow([row(0, 'withYou'), row(1, 'dead')], new Set()))).toEqual(['withYou', 'dead', 'you'])
+    expect(faces(facesRow([row(0, 'dead'), row(1, 'culled')], new Set()))).toEqual(['dead', 'culled', 'you last'])
+    expect(facesRow([row(0, 'dead')], new Set())).toContain(youFace(true))
+    expect(youFace(true)).not.toBe(youFace(false))
+    // A man who waits at a station cannot step in for you: with only him left, the next hit is yours.
+    expect(faces(facesRow([row(0, 'dead'), row(1, 'waiting')], new Set())).at(-1)).toBe('you last')
+  })
+
+  // 05 rule 3 (gameplay twelve): "a face that appears in the row from nowhere" as a cut-off man joined.
+  it('a man who waits at a station waits in the row whole and grey, and is outlined as he joins you', () => {
+    expect(facesRow([row(0, 'waiting')], new Set())).toContain(detail[0]!.station)
+    const marks = createMarks()
+    marks.frame(view([row(0, 'withYou'), row(1, 'waiting')]), 0.1)
+    expect(marks.frame(view([row(0, 'withYou'), row(1, 'waiting')]), 0.1).changed.size).toBe(0)
+    expect([...marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), 0.1).changed]).toEqual([1])
+  })
+})
+
 // Round sixteen (the four strangers at a real frame rate): the 24-round brass plate covered the bottom of the held map.
 describe('the brass under the sight', () => {
   const armed = { rounds: 5, roundsMax: 24, flares: 2 }
@@ -128,3 +164,23 @@ describe('the brass under the sight', () => {
     expect(up).toEqual({ brass: null, flares: 0 })
   })
 })
+
+// Look round seventeen, step 3's frame of sprawling's last socket: the door shown large covered the frame's right edge
+// top to bottom, and with it the lead's arrow home (behind you, on the right edge's lower half).
+describe('the shelter\'s door shown large', () => {
+  it('is larger than the door, and ends above the middle of the frame, where the arrow for a place behind you begins', () => {
+    for (const height of [720, 800, 1080]) {
+      const px = height / NIGHT_PRINT.rows
+      // The reference parks: six jobs, four sockets; the cut park: four jobs, two sockets.
+      for (const [k, m] of [[4, 6], [2, 4]] as const) {
+        const door = doorPicture(k, [], null, 'unsounded', m - k)
+        const big = doorPixels({ ...door, big: true }, px, height)
+        expect(big).toBeGreaterThan(px * 1.2)
+        // The door's top is 16 px down; the compass's behind half is below the middle (y < 0 in device coordinates).
+        expect(16 + door.height * big).toBeLessThan(height / 2)
+        expect(doorPixels(door, px, height)).toBe(px)
+      }
+    }
+  })
+})
+

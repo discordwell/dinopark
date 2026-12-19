@@ -216,12 +216,10 @@ describe('a hold through a member stepping in', () => {
     expect(after.breach.relayProgress[relay.id]).toBeGreaterThan(1.5)
     const hud = breachView(after, held.events).hud
     expect(hud.hold).toBeGreaterThan(0)
-    expect(hud.holdWaits).toBeUndefined()
     expect(hud.prompt?.text).toMatch(/^Restoring the relay: 1 of/)
     // Let go, and it is only the relay's own words again.
     const off = advanceBreach(after, IDLE_INPUT)
     if (!off.ok || off.state.act !== 'breach') throw new Error('the hold went wrong')
     expect(breachView(off.state, off.events).hud).toMatchObject({ hold: null })
-    expect(breachView(off.state, off.events).hud.holdWaits).toBeUndefined()
   })
 })

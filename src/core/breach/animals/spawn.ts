@@ -123,3 +123,8 @@ export function penCentre(level: Pick<BreachLevel, 'animals' | 'cellWorldMetres'
 export function penCells(level: Pick<BreachLevel, 'animals'>, pen: PenId): readonly SiteCell[] {
   return level.animals.find((a) => a.pen === pen)?.cells ?? []
 }
+
+/** 05 rule 8: the big one's body as a round meets it and a hand aims at it: an animal of its kind standing where it is. */
+export function bigOneBody(big: NonNullable<BreachLevel['bigOne']>, h: HeadlineState): Actor {
+  return { id: actorId(-1), kind: big.species, at: h.at, facing: h.facing, mode: h.phase === 'striking' ? 'charge' : 'wander', timer: 0, rounds: 0, pack: null, pen: big.pen, cause: null }
+}

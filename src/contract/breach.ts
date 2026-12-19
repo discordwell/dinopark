@@ -371,6 +371,11 @@ export interface BreachState extends BreachSnapshot {
   readonly containFrom?: Tick
   /** R97: the tick the contain failed (the player's death on the contain walk); kept through reloads. Absent: it has not failed. */
   readonly containFailed?: Tick
+  /**
+   * R135 (2) (the feel lane): the actors as they stood at the start of each of the last ticks, newest first, as many
+   * as AMMO.trailSeconds holds; a round also meets an animal where it stood in them. Absent: none kept.
+   */
+  readonly shotTrail?: readonly (readonly Actor[])[]
   /** R54: the loud acts of the last tick, for the screen (a ring, a sound) and for the animals. */
   readonly noises: readonly Noise[]
   /** R51: the opening scene while `phase` is 'bunker'; null from the moment you pick the map up. */

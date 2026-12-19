@@ -57,4 +57,24 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     expect(sockets.frame(jobs([true, true]), 0.1)!.svg).toContain(`fill="${SOCKETS.siren}"`)
     expect(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg).toContain(`fill="${SOCKETS.siren}"`)
   })
+
+  // Look round seventeen (05 rule 7, K of M; stranger K's first change: "When the player lights the first relay, they
+  // see the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for").
+  it('draws a grey slot for each job the door does not need, after its K sockets', () => {
+    const spare = (svg: string) => svg.split(`fill="${SOCKETS.spare}"`).length - 1
+    const door = createSockets(3).frame(jobs([true, false, false, false, false, false], 4), 0.1)!
+    expect(lit(door.svg)).toBe(1)
+    expect(empty(door.svg)).toBe(3)
+    expect(spare(door.svg)).toBe(2)
+  })
+
+  it('shows the door large while a socket has just filled, and at its size before and after', () => {
+    const sockets = createSockets(3)
+    expect(sockets.frame(jobs([false, false, false], 2), 0.1)!.big).toBeUndefined()
+    expect(sockets.frame(jobs([true, false, false], 2), 0.1)!.big).toBe(true)
+    expect(sockets.frame(jobs([true, false, false], 2), 1)!.big).toBe(true)
+    expect(sockets.frame(jobs([true, false, false], 2), 2.5)!.big).toBeUndefined()
+    // A door first seen mid-night is not large.
+    expect(createSockets(3).frame(jobs([true, true, false], 2), 0.1)!.big).toBeUndefined()
+  })
 })
