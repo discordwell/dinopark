@@ -334,6 +334,22 @@ describe('large animals (r70, r71)', () => {
     expect(near.actors[0]?.mode).toBe('rest')
   })
 
+  // Asked by sound (08:12Z, round eight step 5 (2)): a swing that comes to nobody is the animal letting you be, and says so.
+  it('a stegosaurus whose swing comes after you stepped out of its reach backs off (backedOff) and walks home, landing nothing', () => {
+    const lvl = withAnimal('stegosaurus', 'loose')
+    const near = facingPen(penMiddle.x, penMiddle.z - 0.5 * m)
+    const away = facingPen(penMiddle.x, penMiddle.z - 3 * m)
+    let wound = -1
+    const r = run(lvl, { actors: spawnActors(lvl), player: near }, 6 * TICK_HZ, (t, now) => {
+      if (wound < 0 && now.actors[0]?.mode === 'swing') wound = t
+      return { player: wound >= 0 ? away : near }
+    })
+    expect(wound).toBeGreaterThan(0)
+    expect(r.hits).toEqual([])
+    expect(r.events).toContainEqual({ kind: 'backedOff', actor: r.actors[0]?.id, at: expect.any(Object) })
+    expect(r.actors[0]?.mode).toBe('rest')
+  })
+
   it.each([
     ['triceratops', 3, 'charge'],
     ['stegosaurus', 0.5, 'swing'],

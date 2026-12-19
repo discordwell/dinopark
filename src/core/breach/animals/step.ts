@@ -785,6 +785,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
       const reach = role.kind === 'gentle' ? TRUCE.blunderMetres / t.level.cellWorldMetres : LARGE.tailSwingCells
       if (!t.safe && cells <= reach + EPSILON) return attacked(t, a)
+      t.events.push({ kind: 'backedOff', actor: a.id, at: a.at })
       return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
     }
     case 'rest': {

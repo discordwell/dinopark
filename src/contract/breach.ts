@@ -535,6 +535,11 @@ export type BreachEvent =
    * draws its tail back, the diplodocus lifts a foot.
    */
   | { readonly kind: 'windup'; readonly actor: ActorId; readonly at: Vec2; readonly attack: 'charge' | 'swing' | 'stamp' }
+  /**
+   * Asked by sound (2026-12-19 08:12Z, round eight step 5 (2)): a large animal's swing or stamp wound up and you were out of
+   * its reach when it came: it lets you be and walks home to rest, without a blow. (A charge, once wound up, always runs.)
+   */
+  | { readonly kind: 'backedOff'; readonly actor: ActorId; readonly at: Vec2 }
   /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
   | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number } }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
