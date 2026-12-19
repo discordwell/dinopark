@@ -1,7 +1,8 @@
 // Usage: node tools/look/rack-frames.ts <out dir> <state> [--metres 10,20,30] [--size 1280x800]
 // Look round twenty-three, step 3 ("an emptied rack looks emptied before you reach it"): each station of the
 // state seen from --metres before its front (window.__fpEye), once with its rack as the state has it and once
-// emptied (its cell put in breach.racksTaken). Saves <out>/rack-<cell>-<metres>-<full|emptied>.png.
+// emptied (its cell put in breach.racksTaken). Saves <out>/rack-<cell>-<metres>-<full|emptied>.png. Look round twenty-eight
+// (gameplay's round twenty: a rack keeps what the rifle had no room for): --taken N adds `taken`, each rack left holding N.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { driveBuild, root } from '../drive.ts'
@@ -18,7 +19,7 @@ const [w, h] = flag('--size', '1280x800').split('x').map(Number) as [number, num
 const out = isAbsolute(outArg) ? outArg : join(root, outArg)
 await mkdir(out, { recursive: true })
 
-interface State { breach: { racksTaken: number[]; racksLeft: { station: number }[] }; level: { stations: { cell: number }[]; strongpoint: number } }
+interface State { breach: { racksTaken: number[]; racksLeft: { station: number; rounds?: number }[] }; level: { stations: { cell: number }[]; strongpoint: number } }
 const state = JSON.parse(await readFile(isAbsolute(stateArg) ? stateArg : join(root, stateArg), 'utf8')) as State
 const cells = state.level.stations.map((s) => s.cell).filter((c) => c !== state.level.strongpoint)
 const served = join(root, 'dist', 'look-states')
@@ -27,10 +28,12 @@ interface Ent { key: string; asset: string; at: { x: number; y: number; z: numbe
 await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width: w, height: h })
   await mkdir(served, { recursive: true })
-  for (const how of ['full', 'emptied'] as const) {
+  const taken = args.includes('--taken') ? Number(flag('--taken', '5')) : null
+  for (const how of ['full', ...(taken === null ? [] : ['taken' as const]), 'emptied'] as const) {
     const staged: State = structuredClone(state)
-    staged.breach.racksTaken = how === 'full' ? staged.breach.racksTaken.filter((c) => !cells.includes(c)) : [...new Set([...staged.breach.racksTaken, ...cells])]
+    staged.breach.racksTaken = how !== 'emptied' ? staged.breach.racksTaken.filter((c) => !cells.includes(c)) : [...new Set([...staged.breach.racksTaken, ...cells])]
     if (how === 'full') staged.breach.racksLeft = staged.breach.racksLeft.filter((r) => !cells.includes(r.station))
+    if (how === 'taken') staged.breach.racksLeft = [...staged.breach.racksLeft.filter((r) => !cells.includes(r.station)), ...cells.map((station) => ({ station, rounds: taken! }))]
     await writeFile(join(served, `rack-${how}.json`), JSON.stringify(staged))
     await page.goto(url(`index.html?headless=1&seed=1&state=look-states/rack-${how}.json`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })

@@ -7,9 +7,8 @@
  */
 import type { Collider } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import type { RailCap } from '../../contract/view.ts'
-import { RAIL_CAP, SITE_EDGE } from '../data/look.ts'
-import { assetSpec } from '../../contract/asset-names.ts'
+import type { EntityView, RailCap } from '../../contract/view.ts'
+import { BANK_RAIL, RAIL_CAP } from '../data/look.ts'
 
 
 type Kind = keyof typeof RAIL_CAP.tops
@@ -18,40 +17,79 @@ const kindOf = (c: Collider): Kind | null => {
   return k in RAIL_CAP.tops ? (k as Kind) : null
 }
 
-/** The caps of every collider that stops the walk and is a rail, a fence or a wall (RAIL_CAP.tops), joined along each line. */
+/** The caps of every collider that stops the walk and is a rail, a fence or a wall (RAIL_CAP.tops), joined along each line; water has its bank rail instead (bankRails). */
 export function railCaps(colliders: readonly Collider[]): RailCap[] {
   const pieces: RailCap[] = []
-  const water = colliders.filter((c) => c.blocksMove && kindOf(c) === 'water' && c.shape.kind === 'box')
-  const wet = (p: Vec2) => water.some((c) => c.shape.kind === 'box' && p.x > c.shape.min.x && p.x < c.shape.max.x && p.z > c.shape.min.z && p.z < c.shape.max.z)
   for (const c of colliders) {
     const kind = c.blocksMove ? kindOf(c) : null
-    if (kind === null) continue
-    const y = RAIL_CAP.tops[kind]
-    const s = c.shape
-    if (s.kind === 'wall') pieces.push({ a: s.a, b: s.b, y, across: RAIL_CAP.across })
-    else if (s.kind === 'box') {
-      // A run of water: its sides where the ground beyond is not water too, a metre at a time, on the bank's rail
-      // (dressing.ts: SITE_EDGE.gap out from the water's edge).
-      const rail = assetSpec(SITE_EDGE.asset).size[2]
-      const out = SITE_EDGE.gap + rail / 2
-      const corners: Vec2[] = [s.min, { x: s.max.x, z: s.min.z }, s.max, { x: s.min.x, z: s.max.z }]
-      corners.forEach((p, i) => {
-        const q = corners[(i + 1) % 4]!
-        const length = Math.hypot(q.x - p.x, q.z - p.z)
-        const [ox, oz] = [(q.z - p.z) / length, -(q.x - p.x) / length]
-        const n = Math.max(1, Math.round(length))
-        for (let k = 0; k < n; k++) {
-          const t = (k + 0.5) / n
-          const mid = { x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }
-          if (wet({ x: mid.x + ox * 0.1, z: mid.z + oz * 0.1 })) continue
-          const at = (u: number) => ({ x: p.x + (q.x - p.x) * u + ox * out, z: p.z + (q.z - p.z) * u + oz * out })
-          pieces.push({ a: at(k / n), b: at((k + 1) / n), y, across: RAIL_CAP.across, posts: RAIL_CAP.waterPosts })
-        }
-      })
-    }
+    if (kind === null || kind === 'water') continue
+    if (c.shape.kind === 'wall') pieces.push({ a: c.shape.a, b: c.shape.b, y: RAIL_CAP.tops[kind], across: RAIL_CAP.across })
   }
   return joined(pieces)
 }
+
+/**
+ * Look round twenty-eight, step 5 (art/night-bodies, docs/art/looks/brochure.md "Look lane · water"): the timber bank rail
+ * on the dry side of every blocking water box. A box's sides are taken a metre at a time where the ground beyond is not
+ * water too, joined along each line, and set BANK_RAIL.out metres out; where two runs meet at a corner both are cut or
+ * carried on to where their lines cross and a turn sleeve stands there, and an end that meets nothing gets an end sleeve.
+ */
+export function bankRails(colliders: readonly Collider[]): EntityView[] {
+  const water = colliders.flatMap((c) => (c.blocksMove && kindOf(c) === 'water' && c.shape.kind === 'box' ? [c.shape] : []))
+  const wet = (p: Vec2) => water.some((s) => p.x > s.min.x && p.x < s.max.x && p.z > s.min.z && p.z < s.max.z)
+  // The dry sides on the water's face, by the way they face.
+  const facing = new Map<string, { normal: Vec2; pieces: RailCap[] }>()
+  for (const s of water) {
+    const corners: Vec2[] = [s.min, { x: s.max.x, z: s.min.z }, s.max, { x: s.min.x, z: s.max.z }]
+    corners.forEach((p, i) => {
+      const q = corners[(i + 1) % 4]!
+      const length = Math.hypot(q.x - p.x, q.z - p.z)
+      const normal = { x: (q.z - p.z) / length, z: -(q.x - p.x) / length }
+      const n = Math.max(1, Math.round(length))
+      const side = facing.get(`${normal.x},${normal.z}`) ?? { normal, pieces: [] }
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n
+        if (wet({ x: p.x + (q.x - p.x) * t + normal.x * 0.1, z: p.z + (q.z - p.z) * t + normal.z * 0.1 })) continue
+        const at = (u: number) => ({ x: p.x + (q.x - p.x) * u, z: p.z + (q.z - p.z) * u })
+        side.pieces.push({ a: at(k / n), b: at((k + 1) / n), y: 0, across: 0 })
+      }
+      facing.set(`${normal.x},${normal.z}`, side)
+    })
+  }
+  const runs = [...facing.values()].flatMap(({ normal, pieces }) => joined(pieces).map(({ a, b }) => ({ a, b, normal })))
+  const out = BANK_RAIL.out
+  const near = (p: Vec2, q: Vec2) => Math.hypot(p.x - q.x, p.z - q.z) < 1e-3
+  const sleeves = new Map<string, EntityView>()
+  const sleeve = (at: Vec2, variant: number) => {
+    const key = `bankRail:${variant}:${at.x.toFixed(2)},${at.z.toFixed(2)}`
+    sleeves.set(key, rail(key, at, 0, null, variant))
+  }
+  const bays = runs.map(({ a, b, normal }, i) => {
+    // Each end: where it meets another run's end, the point where their offset lines cross; else out along its own.
+    const [p, q] = [a, b].map((end, k) => {
+      // The run that turns off this one here; where two bodies of water touch at a corner, the one round this body's
+      // corner (its face turned the way this run goes) before the other body's.
+      const on = { x: (k === 0 ? a.x - b.x : b.x - a.x), z: (k === 0 ? a.z - b.z : b.z - a.z) }
+      const turns = runs.filter((r, j) => j !== i && Math.abs(r.normal.x * normal.x + r.normal.z * normal.z) < 1e-6 && (near(r.a, end) || near(r.b, end)))
+      const other = turns.find((r) => r.normal.x * on.x + r.normal.z * on.z > 0) ?? turns[0]
+      const at = { x: end.x + normal.x * out, z: end.z + normal.z * out }
+      if (!other) {
+        sleeve(at, BANK_RAIL.end)
+        return at
+      }
+      const corner = { x: at.x + other.normal.x * out, z: at.z + other.normal.z * out }
+      sleeve(corner, BANK_RAIL.turn)
+      return corner
+    }) as [Vec2, Vec2]
+    const length = Math.hypot(q.x - p.x, q.z - p.z)
+    return rail(`bankRail:${i}`, { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }, Math.atan2(-(q.z - p.z) / length, (q.x - p.x) / length), length, BANK_RAIL.bay)
+  })
+  return [...bays, ...sleeves.values()]
+}
+
+const rail = (key: string, at: Vec2, facing: number, length: number | null, variant: number): EntityView => ({
+  key, asset: BANK_RAIL.asset, at: { x: at.x, y: 0, z: at.z }, facing, clip: null, clipTime: 0, scale: 1, length, tint: 'none', variant,
+})
 
 /** Pieces on one line at one height, end to end or overlapping, as one cap. */
 function joined(pieces: readonly RailCap[]): RailCap[] {

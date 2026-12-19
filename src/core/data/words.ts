@@ -760,5 +760,6 @@ export const PICTURES_JUDGED: readonly string[] = `
   asset:person.detail asset:person.keeper
   asset:plant.areca asset:plant.heliconia asset:plant.rosette asset:plant.sea-almond
   asset:platform.deck asset:prop.bench asset:prop.crate asset:prop.debris asset:prop.lamp asset:prop.spoor
+  asset:prop.rail.bank
   sight map.refuge
 `.split(/\s+/).filter((w) => w.length > 0)

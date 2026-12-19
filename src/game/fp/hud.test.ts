@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
 import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, SOCKETS, STRIKE_MARK } from '../../core/data/look.ts'
+import { VOICES } from '../../core/data/sound.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearings } from './hud.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { doorPicture } from './sockets.ts'
@@ -91,6 +92,32 @@ describe('the HUD says where and only what was lost', () => {
     expect(tell(32.2, 0)).toBeCloseTo(90)
     expect(tell(-34.7, 0)).toBeCloseTo(270)
     expect(tell(0, 47)).toBeCloseTo(180)
+  })
+
+  // Look round twenty-eight (sound's 17:12Z; stranger W heard radio.rollCall at each park's start "and never learned what
+  // they were"): each man with you lights in the row's order as his radio answers, and the face that stays dark lights
+  // while the channel is left open for it.
+  it('lights each man with you as he answers the roll call, in the row\'s order, then the dark face while the channel is open', () => {
+    const R = VOICES.rollCall
+    const marks = createMarks()
+    const rows = [row(0, 'withYou'), row(1, 'dead'), row(2, 'withYou')]
+    const silenceAt = R.firstAnswer + 2 * R.answerGap + R.silenceAfter
+    // He fell in view (the claw's man, crossed as the grab was seen): a man lost before the first frame is not in the row.
+    marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')]), 0.1)
+    marks.frame(view(rows), BREACH_HUD.detailSeconds + 0.1)
+    const call = [{ sound: 'radio.rollCall', at: null, volume: 1, count: 2 }, { sound: 'radio.rollCall', at: null, volume: 1, count: 0, after: silenceAt }] as const
+    const lit: number[][] = []
+    // Frames 0.02 s apart from the call's own frame.
+    for (let t = 0; t < silenceAt + R.open.at + R.open.seconds + 0.5; t += 0.02) lit.push([...marks.frame(view(rows, t === 0 ? { sounds: [...call] } : {}), t === 0 ? 0.1 : 0.02).calling])
+    const at = (seconds: number) => lit[Math.round(seconds / 0.02)]!
+    expect(at(0.1)).toEqual([])
+    expect(at(R.firstAnswer + 0.02)).toEqual([0])
+    expect(at(R.firstAnswer + R.answerGap + 0.02)).toEqual([2])
+    expect(at(R.firstAnswer + R.answerGap - 0.04)).toEqual([])
+    expect(at(silenceAt + R.open.at + 0.1)).toEqual([1])
+    expect(at(silenceAt + R.open.at + R.open.seconds + 0.2)).toEqual([])
+    // In the row it is the outline a face takes when it changes.
+    expect(facesRow(rows, new Set(at(R.firstAnswer + 0.02)))).toContain('withYou changed')
   })
 
   it('a face goes dark and is outlined the frame its man is spent, and not for a hit on you', () => {
