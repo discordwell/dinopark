@@ -690,15 +690,25 @@ describe('the night animals', () => {
     expect(going.root.position.z).toBeCloseTo(-11)
     expect(Math.abs(Math.atan2(Math.sin(going.root.rotation.y - Math.PI), Math.cos(going.root.rotation.y - Math.PI)))).toBeLessThan(1e-6)
     expect(going.root.userData.woundSide).toBe(-1)
-    // Round seventeen (TURNED_READ.hurt.far): met 18 m off, where its stagger is a few print pixels, the flash lasts longer.
+    // Round eighteen (art/night-bodies' knockdown; round seventeen's far flash gone): met 18 m off, where struck is a smear,
+    // it is knocked down facing the shot, flashed no longer than near.
     const far = (z: number) => ({ ...animal('actor:5', 'animal.velociraptor', 0, z, Math.PI, 'limpRun'), clipTime: 0 })
     const farHurt = { 'actor:5': { phase: 'run' as const, seconds: 0, hurt: true } }
     actors.begin({ ...view([]), entities: [far(-18)], struck: ['actor:5'], turned: farHurt }, 10)
     expect(flashed(place(actors, far(-18)))).toBe(true)
-    actors.begin({ ...view([]), entities: [far(-18.2)], turned: farHurt }, 10 + H.far.flashSeconds - 0.03)
-    expect(flashed(place(actors, far(-18.2)))).toBe(true)
-    actors.begin({ ...view([]), entities: [far(-18.4)], turned: farHurt }, 10 + H.far.flashSeconds + 0.03)
-    expect(flashed(place(actors, far(-18.4)))).toBe(false)
+    actors.begin({ ...view([]), entities: [far(-18)], turned: farHurt }, 10 + H.flashSeconds + 0.03)
+    const knocked = place(actors, far(-18))
+    expect(flashed(knocked)).toBe(false)
+    expect(Math.abs(knocked.root.rotation.y)).toBeLessThan(1e-6)
+    // On its side: its skull lies lower than standing, at her frame 5 (0.17 s).
+    const skullY = (a: AssetInstance) => { a.root.updateMatrixWorld(true); return a.root.getObjectByName('skull')!.getWorldPosition(new Vector3()).y }
+    actors.begin({ ...view([]), entities: [far(-18)], turned: farHurt }, 10 + 5 / 30)
+    const down = skullY(place(actors, far(-18)))
+    const near = { ...animal('actor:11', 'animal.velociraptor', 0, -7, Math.PI, 'limpRun'), clipTime: 0 }
+    actors.begin({ ...view([]), entities: [near], struck: ['actor:11'], turned: { 'actor:11': { phase: 'run', seconds: 0, hurt: true } } }, 20)
+    place(actors, near)
+    actors.begin({ ...view([]), entities: [near], turned: { 'actor:11': { phase: 'run', seconds: 0, hurt: true } } }, 20 + 5 / 30)
+    expect(down).toBeLessThan(skullY(place(actors, near)) - 0.2)
     // Whole again (a reload back past its wound), the rig is told so.
     actors.begin({ ...view([]), entities: [at(-11)] }, 5)
     expect(place(actors, { ...at(-11), clip: 'run' }).root.userData.woundSide).toBeUndefined()

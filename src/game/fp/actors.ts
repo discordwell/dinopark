@@ -856,7 +856,7 @@ export function hitRead(): {
         standing.set(e.key, now)
         falls.delete(e.key)
         const into = hit ? now - hit.at : Infinity
-        if (hit && hurtPack(e)) return void wounded(e, instance, hit, into)
+        if (hit && hurtPack(e)) return void wounded(instance, hit, into, Math.hypot(hit.from.x - eye.x, hit.from.z - eye.z))
         // Round fourteen (art/answers, "A round lands at frame 0"): a rig with Astra's own flinch recoils over its planted
         // feet for the clip's length and only then turns its head to you; the others stagger in their stunned sag.
         // Round fifteen: its flinch begins as its short flash ends (HIT_READ.recoilFlashSeconds), so the two read in order.
@@ -903,7 +903,7 @@ export function hitRead(): {
       const recoils = instance.clips.includes('flinch')
       // Round sixteen: a pack hunter a round wounds flashes as short, so its stagger is seen in its own colours (TURNED_READ.hurt).
       const hurt = hurtPack(e)
-      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? hurtFlash(hit ? Math.hypot(hit.from.x - eye.x, hit.from.z - eye.z) : 0) : AMMO.fireSeconds + HIT_READ.flashSeconds
+      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? TURNED_READ.hurt.flashSeconds : AMMO.fireSeconds + HIT_READ.flashSeconds
       if (!hit || (hit.drawn && into >= lasts)) return
       if (recoils || hurt || into >= AMMO.fireSeconds) hit.drawn = true
       const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
@@ -918,12 +918,6 @@ export function hitRead(): {
   }
 }
 
-/** Round seventeen, step 3 (TURNED_READ.hurt.far): a wounded pack hunter's flash, longer the farther the round met it. */
-function hurtFlash(metres: number): number {
-  const { flashSeconds, far } = TURNED_READ.hurt
-  return flashSeconds + (far.flashSeconds - flashSeconds) * clamp01((metres - far.fromMetres) / (far.fullMetres - far.fromMetres))
-}
-
 /** Round sixteen: a pack hunter a round has met and left living, hurt (the second fight's wound): drawn limping. */
 const hurtPack = (e: EntityView): boolean => PACK.has(e.asset) && e.asset !== 'animal.compy' && (e.clip === 'limp' || e.clip === 'limpRun')
 
@@ -932,19 +926,23 @@ const hurtPack = (e: EntityView): boolean => PACK.has(e.asset) && e.asset !== 'a
  * art/second-fight's `struck`): `into` seconds after a round wounded it, a pack hunter plays Astra's struck where the round met
  * it, on the heading it had (its recoil, the knee giving, its head turned to the wound, the catch), turning out toward the way
  * the rules run it from `turnOutSeconds`. The rules stand it where the round met it for its stagger (WOUND.staggerSeconds), so it
- * is drawn where they have it.
+ * is drawn where they have it. Round eighteen (art/night-bodies, "Night bodies"; round sixteen's 15 m frames: struck is "a dark
+ * smear inside the sight's ticks"): met `knockFromMetres` or farther off, it is knocked off its feet onto its side and pushes
+ * up into its limp (her `knockdown`, the same length as the stagger), facing the shot throughout, with no turn out.
  */
-function wounded(e: EntityView, instance: AssetInstance, hit: { x: number; z: number; from: { x: number; z: number }; yaw?: number }, into: number): void {
+function wounded(instance: AssetInstance, hit: { x: number; z: number; from: { x: number; z: number }; yaw?: number }, into: number, metres: number): void {
   const H = TURNED_READ.hurt
-  if (!instance.clips.includes('struck')) return
-  const length = instance.clipLength('struck')
+  const knocked = metres >= H.knockFromMetres && instance.clips.includes('knockdown')
+  const clip = knocked ? 'knockdown' : 'struck'
+  if (!instance.clips.includes(clip)) return
+  const length = instance.clipLength(clip)
   if (into >= length) return
   const { root } = instance
   // It was coming at you when the round met it: its impact heading faces back along the shot.
   hit.yaw ??= Math.atan2(-hit.x, -hit.z)
   const away = root.rotation.y
-  instance.setPose('struck', into)
-  const out = smooth(clamp01((into - H.turnOutSeconds) / (length - H.turnOutSeconds)))
+  instance.setPose(clip, into)
+  const out = knocked ? 0 : smooth(clamp01((into - H.turnOutSeconds) / (length - H.turnOutSeconds)))
   root.rotation.y = hit.yaw + wrap(away - hit.yaw) * out
 }
 
