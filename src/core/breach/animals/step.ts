@@ -856,6 +856,8 @@ function territoryOf(level: BreachLevel, a: Actor): ReadonlySet<SiteCell> {
 
 function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.mode === 'dead') return a
+  // Round eighteen (stranger S's triceratops "showed nothing"): a round that strikes what the rifle does not stop is seen to.
+  if (a.id === t.input.shotHit && a.rounds < 0 && t.input.shotFrom !== null) t.events.push({ kind: 'flinch', actor: a.id, at: a.at, from: t.input.shotFrom })
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
