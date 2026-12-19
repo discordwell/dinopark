@@ -562,6 +562,10 @@ export function nextBreachStep(
   const lockers = lit.filter((c) => rackAt(level, b, c) > 0)
   // A dry rifle and no rack left to fill it: nothing it backs off from will be fought later.
   const stranded = b.rounds === 0 && lockers.length === 0
+  // R167 (2), lane/pack 2026-12-19: under the second fight, stranded, it runs for its next job or the way out: no stop to
+  // read the map, and a sprint whenever its sprint time is whole, held while it lasts (a sprint already begun goes on).
+  const runs = b.fight === 'wound' && stranded && b.phase === 'crossing'
+  const running = runs && (b.player.stance === 'sprint' ? b.player.sprintLeft > 0 : b.player.sprintLeft >= PLAYER.sprintSeconds)
   const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
@@ -673,7 +677,7 @@ export function nextBreachStep(
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
-  if (tick < pauseUntil && !threat) return out({ ...IDLE_INPUT, map: true })
+  if (tick < pauseUntil && !threat && !runs) return out({ ...IDLE_INPUT, map: true })
 
   // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
   // when one is very near: it does not yet know a station mends).
@@ -704,7 +708,8 @@ export function nextBreachStep(
   if (guard) return out(shoot(act, guard, skill, p))
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
-  return out(walkTo(level, b, goal, home && coming && !p.sprintOnlyInStrike, p, ...sneakRound(goal)))
+  // R167 (2): stranded under the second fight, it runs (above), whatever it keeps its sprint for otherwise.
+  return out(walkTo(level, b, goal, (home && coming && !p.sprintOnlyInStrike) || running, p, ...sneakRound(goal)))
 }
 
 /** R154: one tick of the back-turner: on along the lead, E held where the lead's job is in reach; nothing else. */
