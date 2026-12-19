@@ -358,12 +358,14 @@ function publishCost(counted: { readonly calls: number; readonly triangles: numb
     let objects = 0
     world.traverse(() => void objects++)
     let recomposed = 0
-    const walk = (o: T.Object3D): void => {
+    let unseen = 0
+    const walk = (o: T.Object3D, shown: boolean): void => {
       if (o.matrixAutoUpdate) recomposed++
-      for (const c of o.children) if (c.matrixWorldAutoUpdate) walk(c)
+      if (o.matrixAutoUpdate && !(shown && o.visible)) unseen++
+      for (const c of o.children) if (c.matrixWorldAutoUpdate) walk(c, shown && o.visible)
     }
-    walk(world)
-    return { calls: counted.calls, triangles: counted.triangles, meshes, objects, recomposed }
+    walk(world, true)
+    return { calls: counted.calls, triangles: counted.triangles, meshes, objects, recomposed, unseen }
   }
 }
 
