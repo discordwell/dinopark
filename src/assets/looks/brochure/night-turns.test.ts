@@ -98,7 +98,7 @@ for (const name of ['animal.velociraptor', 'animal.dilophosaurus'] as const) {
     const feet: InstancedMesh[] = []
     a.root.traverse(o => { if (o instanceof InstancedMesh) feet.push(o) })
     const toe = feet[2]!
-    const eye = new Vector3(0, 1.65, -15)
+    const eyes = [3, 8, 15].map(d => new Vector3(0, 1.65, -d))
     const data = a.root.userData
     for (const side of [-1, 1]) for (const clip of ['run', 'limpRun', 'limp', 'walk']) {
       data.woundSide = clip.startsWith('limp') ? side : 0
@@ -115,7 +115,7 @@ for (const name of ['animal.velociraptor', 'animal.dilophosaurus'] as const) {
           const dir = skull.getWorldDirection(new Vector3())
           expect(Math.atan2(dir.x, dir.z)).toBeCloseTo(side * Math.PI * Math.min(150, deg) / 180, 6)
           if (deg < 150) continue
-          expect(watcherGaze(name, a.root, eye, 0)).not.toBeNull()
+          for (const eye of eyes) expect(watcherGaze(name, a.root, eye, 0)).not.toBeNull()
           expect(skull.position.x * side).toBeGreaterThan(.2)
           expect(breast.getWorldDirection(new Vector3()).x * side).toBeGreaterThan(.22)
           expect(toe.instanceMatrix.array).toEqual(plant)
