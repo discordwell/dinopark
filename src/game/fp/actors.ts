@@ -617,8 +617,8 @@ const easeOut = (t: number): number => 1 - (1 - t) * (1 - t)
  * once (its death clip held at its end); the drawing flashes the animal the view says a round hit (`struck`), staggers
  * it in the kit's stunned clip rocked back along the shot, and plays a kill's fall on the screen's clock, so it goes
  * down along the shot where it was standing rather than being lying flat under the hands in the next frame.
- * Round thirteen (stranger S: a triceratops shot "showed nothing"): a large animal, the big one too, flinches for a
- * moment, and every animal hit and still standing turns its head to you.
+ * Round thirteen (stranger S: a triceratops shot "showed nothing"): every animal hit and still standing turns its head to
+ * you. Round fourteen: a large animal or the big one recoils in Astra's `flinch` (art/answers) before it turns its head.
  */
 export function hitRead(): {
   begin(view: FirstPersonView, now: number): void
@@ -653,17 +653,20 @@ export function hitRead(): {
         standing.set(e.key, now)
         falls.delete(e.key)
         const into = hit ? now - hit.at : Infinity
-        if (!hit || into >= HIT_READ.lookSeconds) return
-        const large = HIT_READ.large.includes(e.asset)
-        const length = instance.clipLength('stunned')
-        const flinch = large ? HIT_READ.largeFlinchSeconds : length * HIT_READ.flinchShare
-        if (length > 0 && into < flinch) {
+        // Round fourteen (art/answers, "A round lands at frame 0"): a rig with Astra's own flinch recoils over its planted
+        // feet for the clip's length and only then turns its head to you; the others stagger in their stunned sag.
+        const recoils = instance.clips.includes('flinch')
+        const flinch = recoils ? instance.clipLength('flinch') : instance.clipLength('stunned') * HIT_READ.flinchShare
+        const looksFrom = recoils ? flinch : 0
+        if (!hit || into >= looksFrom + HIT_READ.lookSeconds) return
+        if (recoils && into < flinch) instance.setPose('flinch', into)
+        else if (!recoils && flinch > 0 && into < flinch) {
           instance.setPose('stunned', into)
-          const push = (large ? HIT_READ.largeKnockMetres : HIT_READ.knockMetres) * Math.sin((Math.PI * into) / flinch)
+          const push = HIT_READ.knockMetres * Math.sin((Math.PI * into) / flinch)
           root.position.x += hit.x * push
           root.position.z += hit.z * push
         }
-        lookBack(e, instance, eye, into)
+        if (into >= looksFrom) lookBack(e, instance, eye, into - looksFrom)
         return
       }
       let fall = falls.get(e.key)

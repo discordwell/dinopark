@@ -245,7 +245,8 @@ describe('the night animals', () => {
   // Round thirteen (stranger S, breach-s compact 633, frame 120: a triceratops shot "showed nothing", "so I could not tell
   // whether to fight it or run"): the blood was matched within 3 m of an animal's middle, and a large one's hide is 4 m
   // from it; the big one had no blood at all. The view names what the round hit.
-  it('answers a round on a large animal or the big one: a flash, a flinch, and its head turned to you', () => {
+  // Round fourteen (art/answers, Astra's flinch; the brief: "a person at 30 m must be able to say 'I hurt it and it did not fall'").
+  it('answers a round on a large animal or the big one: a flash, a recoil on its feet, then its head turned to you', () => {
     for (const [key, asset] of [['actor:3', 'animal.triceratops'], ['headline', 'animal.apex']] as const) {
       const actors = createActors()
       const toYou = Math.atan2(-3, 10)
@@ -255,6 +256,10 @@ describe('the night animals', () => {
         let all = true
         a.root.traverse((o) => (o as Mesh).isMesh && (all &&= ((o as Mesh).material as MeshBasicMaterial).color?.getHex?.() === HIT_READ.colour))
         return all
+      }
+      const headAt = (a: AssetInstance) => {
+        a.root.updateMatrixWorld(true)
+        return (a.root.getObjectByName('head') ?? a.root.getObjectByName('skull'))!.getWorldPosition(new Vector3())
       }
       const head = (a: AssetInstance) => {
         const h = (a.root.getObjectByName('head') ?? a.root.getObjectByName('skull'))!
@@ -267,21 +272,26 @@ describe('the night animals', () => {
       const frame = (seconds: number, hit = false) => actors.begin({ ...view([]), entities: [big], ...(hit ? { struck: [key] } : {}) }, seconds)
       frame(0)
       const before = place(actors, big)
-      const [top, off] = [new Box3().setFromObject(before.root).max.y, head(before)]
+      const off = head(before)
       expect(flashed(before)).toBe(false)
       frame(0.1, true)
       const hit = place(actors, big)
       expect(flashed(hit), key).toBe(true)
-      frame(0.1 + HIT_READ.largeFlinchSeconds / 2)
-      const flinching = place(actors, big)
-      expect(new Box3().setFromObject(flinching.root).max.y, key).toBeLessThan(top - 0.2)
-      // Past the flinch it charges on, its head still on you.
-      frame(0.1 + HIT_READ.largeFlinchSeconds + 0.3)
-      const after = place(actors, big)
-      expect(new Box3().setFromObject(after.root).max.y, key).toBeGreaterThan(top - 0.05)
-      expect(head(after), key).toBeLessThan(off - 20)
+      const struckAt = headAt(hit)
+      const length = hit.clipLength('flinch')
+      // At its peak the head is thrown back along its own line and up, its feet where they were: it did not fall.
+      frame(0.1 + 0.11)
+      const peak = place(actors, big)
+      const back = headAt(peak).sub(struckAt)
+      expect(-(back.x * Math.sin(big.facing) + back.z * Math.cos(big.facing)), key).toBeGreaterThan(0.05)
+      expect(back.y, key).toBeGreaterThan(-0.05)
+      expect([peak.root.position.x, peak.root.position.z], key).toEqual([big.at.x, big.at.z])
+      // Its head stays its own through the flinch, and comes round to you after it.
+      expect(Math.abs(head(peak) - off), key).toBeLessThan(15)
+      frame(0.1 + length + 0.3)
+      expect(head(place(actors, big)), key).toBeLessThan(off - 20)
       // And back to its own heading once the look is over.
-      frame(0.1 + HIT_READ.lookSeconds + 0.1)
+      frame(0.1 + length + HIT_READ.lookSeconds + 0.1)
       expect(head(place(actors, big)), key).toBeCloseTo(off, 3)
     }
   })
