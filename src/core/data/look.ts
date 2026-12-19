@@ -1584,12 +1584,20 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * seventeen, step 3 (round sixteen's own frames: at 15 m the stagger is "a dark smear inside the sight's ticks" and a
  * stranger may still say missed): farther off, where her stagger is a few print pixels, the flash is what reads, and lasts
  * longer: from `far.fromMetres` it grows to `far.flashSeconds` at `far.fullMetres` [guess].
- * `lookBack`: the whole one of a running pair turns its head back to you, up to `degrees` off its body's line [guess].
+ * `lookBack`: each of a running pair turns its head back to you, up to `degrees` off its body's line [guess]. Round eighteen
+ * (round seventeen's twelve staged wounds: a pair at 24 m was "the flash and then an empty night", and which was hurt read in
+ * 0 of 12): both of the pair, the hurt one too, and far enough that one running straight from you has its eyes on you
+ * (past 180 less EYES.facingDegrees, for the clip's own turn and the head's pitch), so the eyes that read at the frame's distance are seen from the round on and count two.
+ * `pace`: a follower walks in Astra's `pace` (her head turned square to its side) only while you stand across its way,
+ * `acrossDegrees` or more off its heading either side and as far from its tail; walking at you or from you it walks with
+ * its head on you (HOLD, lookBack), so its eyes are on you (round seventeen's frames: followers walking back at you looked
+ * square aside, no eyes, for more than six seconds) [guess].
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  */
 export const TURNED_READ = {
   hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, far: { flashSeconds: 0.3, fromMetres: 10, fullMetres: 18 } },
-  lookBack: { degrees: 75 },
+  lookBack: { degrees: 120 },
+  pace: { acrossDegrees: 50 },
   rise: { inSeconds: 0.5 },
 } as const
 

@@ -10,7 +10,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
+import { EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { riseAdvance, saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
@@ -723,12 +723,26 @@ describe('the night animals', () => {
     expect(pacer.root.userData).toMatchObject({ packFocus: true, packSide: expect.any(Number) })
     // Round seventeen (R162 (2), art/second-fight's watcherGaze): it carries the watcher's eyes, not the ordinary pair.
     expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
-    // Running from you (its body to -Z), the whole one looks back over its shoulder; the hurt one does not.
+    // Running from you (its body to -Z), each of the pair looks back over its shoulder at you, and its eyes are on you.
+    // Round eighteen (round seventeen's twelve staged wounds: at 24 m "the flash and then an empty night"): the hurt one too.
     const runner = { ...animal('actor:6', 'animal.velociraptor', 0.5, -9, Math.PI, 'run'), clipTime: 0 }
     actors.begin({ ...view([]), entities: [runner], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: false } } }, 4)
-    expect(skullYaw(place(actors, runner)).z).toBeGreaterThan(-0.5)
-    actors.begin({ ...view([]), entities: [runner], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: true } } }, 4.1)
-    expect(skullYaw(place(actors, runner)).z).toBeLessThan(-0.5)
+    expect(skullYaw(place(actors, runner)).z).toBeGreaterThan(Math.cos((EYES.facingDegrees * Math.PI) / 180))
+    expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
+    const limper = { ...runner, clip: 'limpRun' as const }
+    actors.begin({ ...view([]), entities: [limper], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: true } } }, 4.1)
+    expect(skullYaw(place(actors, limper)).z).toBeGreaterThan(Math.cos((EYES.facingDegrees * Math.PI) / 180))
+    expect(actors.pairs()).toHaveLength(1)
+    // Round eighteen (TURNED_READ.pace; round seventeen's frames: followers walking back at you looked square aside, no eyes,
+    // for more than six seconds): a follower walking straight at you walks with its head and eyes on you, not in her pace.
+    const comer = (z: number) => ({ ...animal('actor:12', 'animal.velociraptor', 0, z, 0, 'walk'), clipTime: 0.3 })
+    const keeps = { 'actor:12': { phase: 'keep' as const, seconds: 4, hurt: false } }
+    actors.begin({ ...view([]), entities: [comer(-25)], turned: keeps }, 6)
+    place(actors, comer(-25))
+    actors.begin({ ...view([]), entities: [comer(-24.7)], turned: keeps }, 6.1)
+    const coming = place(actors, comer(-24.7))
+    expect(skullYaw(coming).z).toBeGreaterThan(Math.cos((EYES.facingDegrees * Math.PI) / 180))
+    expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
     // Rising 16 m off: Astra's rise, its long step toward you kept through the warning, and back to the rules' place coming in.
     const riser = { ...animal('actor:8', 'animal.velociraptor', 0, -16, 0, 'warn'), clipTime: 1 }
     const rising = (phase: 'rise' | 'in', seconds: number) => {

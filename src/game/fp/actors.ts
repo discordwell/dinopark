@@ -208,7 +208,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const turn = turned[e.key]
       secondFight(e, instance, turn, you, drawnBefore.get(e.key), turn?.mourns === undefined ? undefined : laid.get(turn.mourns), wounds)
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
-      e = gaits.place(e, instance, now, turn?.phase === 'keep')
+      e = gaits.place(e, instance, now, turn?.phase === 'keep' && across(e, you))
       lurch(e, instance, you)
       e = holding(e, instance, now)
       if (!isAnimal(e.asset)) return
@@ -256,8 +256,10 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // Round seventeen, step 3 (R162 (2): "the pairs that follow are seen: two lit points ... so that a player can count who is
       // waiting"; art/second-fight's handoff): a follower watching or pacing carries Astra's watcher's eyes (watcherGaze, its
       // blink on its own clock), in place of its ordinary pair, whether or not it gives one this frame.
-      if (turn?.phase === 'keep' && (e.clip === 'watch' || e.clip === 'pace') && (e.asset === 'animal.velociraptor' || e.asset === 'animal.dilophosaurus')) {
-        const gaze = watcherGaze(e.asset, instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
+      // Round eighteen (TURNED_READ.lookBack, .pace): a running pair looking back at you, and a follower walking at you or from
+      // you with its head on you, carry them as well: the watcher's eyes show only where the head is on you.
+      if ((turn?.phase === 'keep' || turn?.phase === 'run') && e.clip !== null && WATCHER_CLIPS.has(e.clip) && PAIR.has(e.asset)) {
+        const gaze = watcherGaze(e.asset as 'animal.velociraptor' | 'animal.dilophosaurus', instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
         if (gaze) {
           pairs.push(gaze)
           gazed.push(e.key)
@@ -277,6 +279,14 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
+/** The clips in which a turned pair hunter carries the watcher's eyes (when its head is on you). */
+const WATCHER_CLIPS: ReadonlySet<string> = new Set(['watch', 'pace', 'walk', 'limp', 'limpRun', 'run'])
+/** TURNED_READ.pace: you stand across its way, neither ahead of it nor behind it. */
+const across = (e: EntityView, you: { x: number; z: number }): boolean => {
+  const off = Math.abs(turnTo(e.at, e.facing, you))
+  const most = (TURNED_READ.pace.acrossDegrees * Math.PI) / 180
+  return off >= most && off <= Math.PI - most
+}
 /** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
 const seedOf = (key: string): number => {
   let h = 2166136261
@@ -462,8 +472,9 @@ export function headOn(e: EntityView, instance: AssetInstance, you: { x: number;
   // Round fifteen, step 4 (lane/pack's second fight: a turned pair follows you in view, walking with you): a pack hunter on
   // the move whose eyes the view says are on you (its glints) keeps its head on you as it walks or limps.
   // Round sixteen (TURNED_READ): a follower keeps its head on you whatever its eyes, and the whole one of a running pair
-  // looks back at you over its shoulder, as far as `lookBack.degrees`.
-  const back = turn?.phase === 'run' && !turn.hurt
+  // looks back at you over its shoulder, as far as `lookBack.degrees`. Round eighteen: the hurt one too; and a follower
+  // walking from you looks back as far.
+  const back = turn?.phase === 'run' || (turn?.phase === 'keep' && Math.abs(turnTo(e.at, e.facing, you)) > (HOLD.headDegrees * Math.PI) / 180)
   const follows = turn?.phase === 'keep' || back
   const moving = (looking || follows) && PACK.has(e.asset) && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun' || (back && e.clip === 'run'))
   if (e.clip !== 'watch' && !moving) return
