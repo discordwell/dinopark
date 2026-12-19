@@ -240,7 +240,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   // Three draws a target flagged as standing in for the screen exactly as it draws the canvas (sRGB out, the same tone),
   // and keeps its bytes as written; art's day ink writes its colours as the canvas shows them, so both agree.
   const size = new Vector2()
-  const target = new WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: true, stencilBuffer: true })
+  const target = new WebGLRenderTarget(1, 1, { samples: location.search.includes('nosamples') ? 0 : 4, depthBuffer: true, stencilBuffer: true })
   target.texture.colorSpace = SRGBColorSpace
   if (location.search.includes('noresolve')) {
     target.resolveDepthBuffer = false
