@@ -33,7 +33,7 @@ import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsKept, lostLines, ownerMoment, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
-import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
+import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
@@ -88,6 +88,8 @@ export interface FbHandlers {
   /** A click on a gate sign's name: its pen's card opens with the name ready to type over (R111). */
   nameSign(pen: number): void
   move(id: number): void
+  /** 04 3.9: a pen sold, for half its animal's price. */
+  sell(id: number): void
   /** s.11: certify a station as the armoury, with the weapons the Act wants. */
   certify(id: number): void
   /** The Ice Age project's next part into the hand (04 8.3). */
@@ -358,6 +360,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let sirenAnswers: readonly Answer[] = []
   /** The id whose move has been pressed once: the second press lifts it (stranger L: "I moved Marrow by accident"). */
   let moveSure: number | null = null
+  /** The pen whose sale has been pressed once: the second press sells it. */
+  let sellSure: number | null = null
   const card = createPanel(overlay, 'fb-card', (action, data) => {
     if (action === 'move') {
       const id = Number(data.id)
@@ -365,6 +369,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         moveSure = null
         on.move(id)
       } else moveSure = id
+    }
+    if (action === 'sell') {
+      const id = Number(data.id)
+      if (sellSure === id) {
+        sellSure = null
+        on.sell(id)
+      } else sellSure = id
     }
     if (action === 'certify') on.certify(Number(data.id))
     if (action === 'mend') on.mend(Number(data.id))
@@ -390,6 +401,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (e.code === 'Escape') {
       lostShown = null
       moveSure = null
+      sellSure = null
       on.putDown()
     }
   }
@@ -742,6 +754,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (!pen) {
       naming = null
       moveSure = null
+      sellSure = null
       return
     }
     if (moveSure !== null && moveSure !== pen.id) moveSure = null
@@ -760,11 +773,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       : ''
     const focused = document.activeElement instanceof HTMLInputElement && card.el.contains(document.activeElement)
     const newlyNamed = m.naming === pen.id && naming !== pen.id
-    const sure = `${pen.id}:${moveSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}`
+    if (sellSure !== null && sellSure !== pen.id) sellSure = null
+    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}`
+    const sell = `<div class="row"><button data-action="sell" data-id="${pen.id}" class="${sellSure === pen.id ? 'sure' : ''}" style="margin-left:auto">${esc(sellSure === pen.id ? BUTTON.sellSure : BUTTON.sell)} +${money(FB_SPECIES[pen.species].priceM * MOVE.sellShare)}</button></div>`
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
       card.el.dataset.sure = sure
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>`)
+        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${sell}`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')

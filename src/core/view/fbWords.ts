@@ -324,6 +324,9 @@ export const DAY_END: Readonly<Record<DayReport['verdict'], (r: DayReport, deman
   missed: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. Missed; on to the next.`,
 }
 
+/** What the day did to the money, after its line (stranger N, 029: "Money jumped from $6.0M to $39.4M behind the card"). */
+export const DAY_MONEY = (netM: number): string => (netM >= 0 ? ` The day made $${netM.toFixed(1)}M.` : ` The day cost $${Math.abs(netM).toFixed(1)}M.`)
+
 /** The buttons: run the day, open a letter, the two answers to a siren, the hand's turn. */
 export const BUTTON = {
   runDay: 'Run the day',
@@ -334,6 +337,9 @@ export const BUTTON = {
   certify: 'Armoury',
   /** The pen card's move, pressed once: a second press lifts the pen (stranger L moved Marrow by accident). */
   moveSure: 'Move',
+  /** The pen card's sale (04 3.9, for half its animal's price), pressed twice as the move is (stranger N: "no sell anywhere I could find"). */
+  sell: 'Sell',
+  sellSure: 'Sell?',
 } as const
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */

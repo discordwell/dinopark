@@ -298,3 +298,11 @@ describe('the park’s first pen', () => {
     if (g) expect(g.said?.text ?? '').not.toContain('Fed and a clear view')
   })
 })
+
+// Stranger N (029): "What a day earned is never shown. Money jumped from $6.0M to $39.4M behind the card."
+describe('a day’s line', () => {
+  it('says what the day did to the money', () => {
+    const f = playFollower(1, (x) => (x.said?.text ?? '').startsWith('Day 1'))
+    expect(f.said?.text).toMatch(/The day (made|cost) \$\d+\.\dM\./)
+  })
+})

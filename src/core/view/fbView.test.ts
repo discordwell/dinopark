@@ -2,7 +2,7 @@ import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
 import { FB_SPECIES, ICE_AGE, SECTIONS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, KIND, W, newFbPark, penEnds, sideOf, squareCells, xOf, yOf } from '../frontback/park.ts'
+import { H, KIND, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { readPark, uncoveredPath } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
@@ -180,15 +180,18 @@ describe('a part in hand near a place it fits', () => {
     const held = { kind: 'part' as const, part: tile.part }
     const fits = new Set(fitCorners(park, held, 'north'))
     const cheb = (a: number, b: number) => Math.max(Math.abs(xOf(a) - xOf(b)), Math.abs(yOf(a) - yOf(b)))
-    let near = 0, far = 0
+    let near = 0, far = 0, offLand = 0
     for (let cell = 0; cell < W * H; cell++) {
       const at = cornerAt(cell, 2)
+      // Off our land it stays under the pointer to say so (stranger N: it "snaps back to its old spot with no label").
+      if (xOf(cell) > maxXOf(park)) { expect(heldCorner(park, held, cell, 'north')).toBe(at); offLand++; continue }
       if (fits.has(at)) { expect(heldCorner(park, held, cell, 'north')).toBe(at); continue }
       const to = heldCorner(park, held, cell, 'north')
       if ([...fits].some((c) => cheb(c, at) <= FB_VIEW.snapCells)) { near++; expect(fits.has(to) && cheb(to, at) <= FB_VIEW.snapCells).toBe(true) } else { far++; expect(to).toBe(at) }
     }
     expect(near).toBeGreaterThan(0)
     expect(far).toBeGreaterThan(0)
+    expect(offLand).toBeGreaterThan(0)
   })
 })
 

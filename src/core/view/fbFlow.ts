@@ -13,7 +13,7 @@ import { reading } from '../frontback/hand.ts'
 import { morningAfter, parkOpen, type NightReport } from '../frontback/morning.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
 import { sirenTimes } from './fbView.ts'
-import { DAY_END, DAY_LATE, FIRST_STAR, MENDED, MET_LATE_LINE, OPEN_DAY, STAR_EARNED } from './fbWords.ts'
+import { DAY_END, DAY_LATE, DAY_MONEY, FIRST_STAR, MENDED, MET_LATE_LINE, OPEN_DAY, STAR_EARNED } from './fbWords.ts'
 
 /** One thing the player did, in the order they did it: the run. */
 export type Step =
@@ -194,6 +194,7 @@ function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; 
     next: r.landed ? { kind: 'landed', then: decided } : decided,
     step: { kind: 'day', answers: sirens.map((s, i) => [s.pen, chosen[i]!.team, chosen[i]!.rounds] as const) },
     line: (open ? OPEN_DAY(r) : r.late ? DAY_LATE(r, demand) : r.verdict === 'met' && f.park.late ? MET_LATE_LINE(r, demand) : DAY_END[r.verdict](r, demand)) +
+      DAY_MONEY(r.takingsM - r.upkeepM - billsM) +
       MENDED(r.mended.map((id) => f.park.pens.find((p) => p.id === id)?.name ?? '').filter((n) => n !== '')),
     shown,
   }

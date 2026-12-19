@@ -190,6 +190,10 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       const placed = flow.park.pens.find((p) => p.id === id) ?? flow.park.buildings.find((b) => b.id === id)
       if (placed) turn = placed.turn
     },
+    sell(id) {
+      inspecting = null
+      void doAct({ type: 'sell', id })
+    },
     certify(id) {
       // s.11: the weapons the Act still wants go in with the certificate (R120 (4): with the tyrannosaur's round).
       void doAct({ type: 'certify', id, weapons: Math.max(0, weaponsNeeded(flow.park) - weaponsHeld(flow.park)) })
