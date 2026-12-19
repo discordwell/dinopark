@@ -213,7 +213,7 @@ export const PAIN = {
  * with the body down). Its feet scuff back at `recoilAt` and are set at `standAt`.
  */
 export const FLINCH = {
-  level: 0.5,
+  level: 0.42,
   impact: { thumpHz: 72, toHz: 45, thumpSeconds: 0.14, thump: 1.4, hz: 260, q: 1.5, seconds: 0.08, knock: 2.4, slapHz: 1900, slapSeconds: 0.03, slap: 0.9 },
   cryAt: 0.19, crySeconds: 0.33, peakAt: 0.06, fromCents: 500, peakCents: 800, toCents: -200, cry: 2.2, q: 5, breath: 0.5, breathHz: 1500,
   recoilAt: 0.21, recoil: 0.5, standAt: 0.52, stand: 0.6,
