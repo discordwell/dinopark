@@ -725,6 +725,19 @@ export const WORDS_JUDGED: readonly string[] = `
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**
+ * The island's first screen (07's build order step 7, behind the test door only; docs/design/words.md, "The island's
+ * first screen"): the words it shows that WORDS_JUDGED lacks, judged plain. "zone" is the only one a stranger might
+ * not place, and its line says it at the first hover of wild land ("Each square's a zone."); the rest are the owner's
+ * line as he wrote it ("unfortuantely" too), the council's letter, the land's names and the hover's. The island's
+ * words check (src/game/island/islandWords.test.ts, tools/island-screen-check.ts) reads this list with WORDS_JUDGED.
+ */
+export const ISLAND_WORDS_JUDGED: readonly string[] = `
+  have remote space expand megazoo dreams unfortuantely simply isn't draw crowd go upscale means resorts
+  this drop crates square zone far town dirt cheap beds full resort sleeps month months
+  island council grass forest scrub beach high airstrip assistant
+`.split(/\s+/).filter((w) => w.length > 0)
+
+/**
  * Every other picture the night shows today, judged to stand for no rule a player must learn: what it is, it looks
  * like (an animal, a tree, the hands, a shot), or it is not drawn on the screen's face (the map's packs and the
  * ground they hold). The check fails on a picture in neither this list nor a night row's `shown`, naming it: judge

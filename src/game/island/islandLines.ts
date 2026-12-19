@@ -38,6 +38,11 @@ export function away(s: Lines): Lines {
   return settle({ ...s, up: null })
 }
 
+/** The month's end: the line up leaves once it has been up long enough to read (one come just before the end stays). */
+export function monthEnd(s: Lines): Lines {
+  return s.up && s.time - s.up.since >= readFor(s.up.line) ? away(s) : s
+}
+
 export function linesAfter(s: Lines, seconds: number): Lines {
   return settle({ ...s, time: s.time + seconds })
 }

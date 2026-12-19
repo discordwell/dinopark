@@ -26,7 +26,7 @@ import { esc } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
 import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
 import { islandClick, islandFrame, type IslandClick, type IslandFrame } from './islandFrame.ts'
-import { away, due, linesAfter, noLines, type Lines } from './islandLines.ts'
+import { away, due, linesAfter, monthEnd, noLines, type Lines } from './islandLines.ts'
 import { councilSeal } from './islandPieces.ts'
 import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
 import { ASSISTANT, BUILD_WORD, HOVER, ISLAND_LINES, LETTER_SHORT, REFUSAL, islandMoney, letterLine, monthWord } from './islandWords.ts'
@@ -57,6 +57,7 @@ export interface IslandHooks {
 }
 
 const CSS = `
+.il [hidden]{display:none!important}
 .il{position:fixed;inset:0;pointer-events:none;color:#123849;font:15px/1.35 system-ui,sans-serif;z-index:3;--ink:#123849;--stock:#fff5d5;--gold:#ffb928}
 .il svg.zones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .il svg.zones polygon{pointer-events:all;cursor:pointer}
@@ -294,7 +295,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     held = held?.kind === 'crate' && held.index === index ? null : { kind: 'crate', index }
     if (held) {
       play('ui.pick')
-      lines = away(lines)
       lines = due(lines, { id: 'crates', text: ISLAND_LINES.crates })
     }
     draw()
@@ -318,7 +318,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     island = next
     frame = islandFrame(island)
     play('park.month', 0.6)
-    lines = away(lines)
+    lines = monthEnd(lines)
     said(report, before)
     if (frame.bedsFull && !resortLit) {
       resortLit = true
@@ -401,12 +401,15 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       cratesEl.innerHTML = frame.crates.map((c) => `<button data-crate="${c.index}" class="${held?.kind === 'crate' && held.index === c.index ? 'on' : ''}">${CRATE_ICON}${esc(c.name)}</button>`).join('')
     }
     cratesEl.hidden = frame.crates.length === 0
-    const p = landingPlaces(frame.zones[frame.landing]!)
-    const s = scene.toScreen(p.plane.x, p.plane.z)
+    // By the plane, off our zone: left of the landing zone's west corner, the plane's row of crates beside it.
+    const L = frame.zones[frame.landing]!
+    const b = zoneBounds(L.x, L.y)
+    const west = scene.toScreen(b.min.x, b.max.z)
+    const plane = scene.toScreen(landingPlaces(L).plane.x, landingPlaces(L).plane.z)
     const w = cratesEl.offsetWidth
     const h = cratesEl.offsetHeight
-    cratesEl.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, s.x - w - 18))}px`
-    cratesEl.style.top = `${Math.max(70, Math.min(innerHeight - h - 80, s.y - h / 2))}px`
+    cratesEl.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, west.x - w - 10))}px`
+    cratesEl.style.top = `${Math.max(70, Math.min(innerHeight - h - 80, (west.y + plane.y) / 2 - h / 2))}px`
   }
   let polyKey = ''
   const drawPolys = (): void => {
