@@ -19,8 +19,9 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
+import { guardSceneSeconds } from '../../core/guardScene.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
 
@@ -291,7 +292,12 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
-    lights: () => (posted && post ? post.lights : []),
+    // Round twenty, step 4 (the coordinator: "so a stranger sees who the animal turned to"): a man while his scene runs carries
+    // his own light (SAVE_LIGHT), so where he comes in at the frame's edge he stands lit, not in the dark beyond the lamps.
+    lights: () => [...(posted && post ? post.lights : []), ...[...saves.values()].flatMap((save): Light[] => {
+      const at = save.guard?.root.position
+      return at && sceneSeconds(save) < guardSceneSeconds(save.scene) ? [[at.x, at.y + SAVE_LIGHT.height, at.z, SAVE_LIGHT.power]] : []
+    })],
     shots: () => firing.flatMap((save) => (save.guard ? [save.guard] : [])),
   }
 }

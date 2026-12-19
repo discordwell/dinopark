@@ -1571,6 +1571,13 @@ export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tai
 export const GROWL_BODY = { coilSeconds: 0.6 } as const
 
 /**
+ * Actors round twenty, step 4 (the coordinator: the man a raptor turns to at the frame's edge "stands where the frame's light
+ * reaches him", so a stranger sees who the animal turned to): while his scene runs (to both down and WITNESS.outSeconds) a man
+ * carries a light of `power` (NIGHT_PRINT.power's scale: a walk lamp is 11) `height` metres over his feet. [mine] Undo: power 0.
+ */
+export const SAVE_LIGHT = { power: 5, height: 1.4 } as const
+
+/**
  * Lane/actors round seventeen, step 2 (stranger W, sprawling's claw opening, f256: it "stands at your face and never bites or
  * moves"): the raptor the rules hold at bay in the opening (stood still, OPENING.stillHoldMetres off) does not stand idle; it
  * waits as one about to: its warning, rearing with its eyes on you, for `warnSeconds`, then the tell's coil sinking to the
