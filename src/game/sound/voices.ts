@@ -1521,6 +1521,11 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
     DAY_VOICE['build.pen'](s)
     if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.pen.callAt }, DAY_VOICES.pen.call * DAY_VOICES.pen.level), kind)
   },
+  // Sound ten (07 section 2): a crate opened into a pen, and its animal heard from inside, as a pen built.
+  'island.crate': (s, kind) => {
+    DAY_VOICE['island.crate'](s)
+    if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.crate.callAt }, DAY_VOICES.crate.call * DAY_VOICES.crate.level), kind)
+  },
   // Round six (R136): a pen mended, and its animal back in it.
   'build.mend': (s, kind) => {
     DAY_VOICE['build.mend'](s)

@@ -89,6 +89,13 @@ const cueRows: readonly Row[] = [
   { id: 'move.lobby', sound: 'move.lobby', cue: one('move.lobby'), tells: 'Asking around', event: "the move's lobby card", deserves: 3, seconds: 3 },
   { id: 'move.lease', sound: 'move.lease', cue: one('move.lease'), tells: 'Signed', event: "the move's lease card", deserves: 2, seconds: 3 },
   { id: 'move.island', sound: 'move.island', cue: one('move.island'), tells: 'Somewhere sunny', event: "the move's card naming the island", deserves: 2, seconds: 3 },
+  { id: 'move.seal', sound: 'move.seal', cue: one('move.seal'), tells: 'Stamped: no', event: "the move's noDice line, the Ministry's seal on the notice (the builder's picture)", deserves: 3 },
+  // Sound ten (07 sections 2 and 21): the island's first screen, behind the test door. Its zone taken is park.plot, its
+  // refusal ui.refuse, its letter met verdict.met and its month park.month, as by day; these three are its own.
+  { id: 'island.coin', sound: 'island.coin', cue: one('island.coin'), tells: 'Money spent', event: "the island: a zone taken or set, a crate's price (07's \"the coin sound\")", deserves: 3 },
+  { id: 'island.crate:triceratops', sound: 'island.crate', cue: { sound: 'island.crate', at: v3(0, -6), volume: 1 }, kind: 'triceratops', tells: 'A crate opened, its animal out', event: 'the island: a crate dropped on our zone opens into a pen', deserves: 3, seconds: 3 },
+  { id: 'island.crate:velociraptor', sound: 'island.crate', cue: { sound: 'island.crate', at: v3(0, -6), volume: 1 }, kind: 'velociraptor', tells: 'A crate opened, its animal out', event: 'the island: a crate dropped on our zone opens into a pen', deserves: 3, seconds: 3 },
+  { id: 'build.resort', sound: 'build.resort', cue: one('build.resort'), tells: 'A resort built', event: 'the island: a resort built (40 beds more)', deserves: 3, seconds: 3 },
 ]
 
 /** A park for the bed: pens spread over the view, the river at its side. */

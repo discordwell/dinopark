@@ -1093,6 +1093,25 @@ export const DAY_VOICES = {
   tower: { level: 0.09, ratchets: 6, ratchetEvery: 0.045, ratchetHz: 2600, bellsAt: 0.35, bellGap: 0.09, bells: [784, 880, 987.77, 1174.66, 1318.5], bellSeconds: 0.7, flagSeconds: 0.4, flagHz: 1100, flagFlapHz: 16 },
   /** A plot of land bought: the deed stamped twice and a coin on the counter, then a bright rising third on a bar. */
   plot: { level: 0.14, stamps: [0, 0.16], stampHz: 140, coinAt: 0.34, coinHz: [3520, 4186], noteAt: 0.5, notes: [659.25, 830.61], noteGap: 0.1, noteSeconds: 0.6 },
+  /**
+   * Sound ten (07 sections 2 and 21: "−$4M rises from the zone with the coin sound"): money going out. Four coins counted
+   * off a stack onto a wooden counter (`coins` [at, hz], each a little lower), each with a dull knock of the wood. Not the
+   * till (ui.cash: a bell and a drawer, money coming in at a day's end) and not the plot's two coins rising to a third.
+   */
+  coin: { level: 0.13, coins: [[0, 3950], [0.07, 3520], [0.13, 3140], [0.18, 2800]], partials: [[1, 1, 0.12], [2.41, 0.35, 0.05]], peak: 0.55, knockHz: 520, knockSeconds: 0.04, knock: 0.5 },
+  /**
+   * Sound ten (07 section 2: "The crate opens into a pen with the animal's name"): a crate opened. The lid levered (a
+   * creak, a band of noise gliding `creakHz` and grained `creakGrainHz` times a second), two nails drawn (`nails` [at,
+   * hz]), its side falling flat on the ground (`fallAt`), then its animal's own voice from inside (voices.ts, as a pen
+   * built: `call` of the level at `callAt`).
+   */
+  crate: { level: 0.26, creakSeconds: 0.32, creakHz: [420, 980], creakGrainHz: 34, nails: [[0.34, 2600], [0.44, 3150]], nailSeconds: 0.07, fallAt: 0.56, fallHz: 150, fallSeconds: 0.24, callAt: 0.9, call: 0.7 },
+  /**
+   * Sound ten (07 section 2: "A resort sleeps 40 more."): a resort built. Set down heavier than a shelter, a shop door's
+   * bell (`bellHz`) as it opens, and the first `drumNotes` of the island's steel drum (moveCards.island, the card that
+   * said what the island is for).
+   */
+  resort: { level: 0.13, heavy: 1.3, bellAt: 0.16, bellHz: 2637, bellPartials: [[1, 1, 0.45], [2.76, 0.3, 0.18]], bell: 0.35, drumAt: 0.42, drumNotes: 3 },
   /** The calendar's month: its page torn off and riffled, and a soft tick. */
   month: { level: 0.4, tearSeconds: 0.18, tearHz: [1800, 4200], riffleAt: 0.15, riffles: 5, riffleEvery: 0.035, riffleHz: 2800, tickAt: 0.4, tickHz: 1400 },
   /**
@@ -1114,6 +1133,11 @@ export const DAY_VOICES = {
     /** The desk timer: its key wound (`winds` clicks), then a wood block's tick and tock (`hz`, its partials). */
     clock: { level: 0.4, windSeconds: 0.5, winds: 9, windHz: 3000, wind: 0.9, tickAt: 0.7, ticks: 4, tickEvery: 0.5, hz: [1600, 1200], partials: [[1, 1, 0.06], [2.7, 0.3, 0.03]], tick: 0.9 },
     knock: { at: [0, 0.14], hz: 320 },
+    /**
+     * Sound ten (the builder's noDice picture, 10:44Z): the Ministry's seal pressed on the notice: a stamp's knock on a
+     * desk (`hz` falling to `toHz`), the paper's slap under it (noise at `paperHz`), and the stamp rocked once (`rockHz`).
+     */
+    seal: { level: 0.3, hz: 260, toHz: 170, seconds: 0.12, paperHz: 2400, paperSeconds: 0.05, rockAt: 0.11, rockHz: 1250 },
     scratch: { seconds: 0.35, hz: 5200 },
   },
   /** The crowd's gasp at a breakout: many mouths, a sharp intake. */
@@ -1192,6 +1216,8 @@ export const FB_SOUND = {
  */
 export const MOVE_SOUND = {
   gapSeconds: 1.2,
+  /** Sound ten (the builder, 10:44Z): the Ministry's seal is pressed on the notice this long after the noDice line. */
+  sealSeconds: 0.6,
 } as const
 
 /**

@@ -94,6 +94,12 @@ export type SoundName =
   // Sound nine (gameplay's `backedOff`, asked 08:12Z): a large animal whose swing or stamp missed you lets you be: it settles.
   | 'animal.settle'
   | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
+  // Sound ten (07 sections 2 and 21, the island's first screen, behind the test door): money going out ("the coin
+  // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
+  // refusal `ui.refuse`, a letter met `verdict.met`, the month `park.month`: the day's own.
+  | 'island.coin' | 'island.crate' | 'build.resort'
+  // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
+  | 'move.seal'
 
 export interface SoundCue {
   readonly sound: SoundName

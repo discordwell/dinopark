@@ -427,9 +427,12 @@ const bad: DayVoice = (s) => {
 }
 
 /** Sound eight: the island named: a steel drum's arpeggio up, each note bent up into place. */
-const island: DayVoice = (s) => {
+const island: DayVoice = (s) => drum(s, D.moveCards.island.notes)
+
+/** The island's steel drum: `notes` struck one after another, each bending up into its pitch. */
+function drum(s: Strike, notes: readonly number[]): void {
   const v = D.moveCards.island
-  v.notes.forEach((hz, i) => {
+  notes.forEach((hz, i) => {
     const n = later(s, i * v.gap)
     for (const [ratio, g, seconds] of v.partials) {
       const o = osc(n, 'sine', hz * ratio * 2 ** (-v.bendCents / 1200), n.t, seconds)
@@ -439,6 +442,45 @@ const island: DayVoice = (s) => {
       o.connect(e).connect(s.out)
     }
   })
+}
+
+/** Sound ten: money going out, coins counted off onto wood (D.coin). */
+const coin: DayVoice = (s) => {
+  const v = D.coin
+  for (const [at, hz] of v.coins) {
+    bar(later(s, at), hz, v.partials, v.peak)
+    tick(later(s, at), v.knockHz, v.knockSeconds, v.knock, 3)
+  }
+}
+
+/** Sound ten: a crate levered open, its nails drawn, its side down (D.crate); voices.ts adds its animal. */
+const crate: DayVoice = (s) => {
+  const v = D.crate
+  const n = noise(s, s.t, v.creakSeconds)
+  const bp = filter(s.ctx, 'bandpass', v.creakHz[0], 6)
+  bp.frequency.exponentialRampToValueAtTime(v.creakHz[1], s.t + v.creakSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.7, 0.04, v.creakSeconds, 0.05)
+  const grain = gain(s.ctx, 0.5)
+  osc(s, 'square', v.creakGrainHz, s.t, v.creakSeconds).connect(gain(s.ctx, 0.5)).connect(grain.gain)
+  n.connect(bp).connect(grain).connect(e).connect(s.out)
+  for (const [at, hz] of v.nails) {
+    const nail = osc(later(s, at), 'sine', hz * 0.8, s.t + at, v.nailSeconds)
+    nail.frequency.exponentialRampToValueAtTime(hz, s.t + at + v.nailSeconds)
+    const ne = envelope(s.ctx)
+    swell(ne.gain, s.t + at, 0.25, 0.005, v.nailSeconds, 0.02)
+    nail.connect(ne).connect(s.out)
+  }
+  thump(later(s, v.fallAt), v.fallHz, v.fallHz * 0.6, v.fallSeconds, 0.9)
+  tick(later(s, v.fallAt), 600, 0.05, 0.5, 1.5)
+}
+
+/** Sound ten: a resort: set down, its door's bell, the island's drum (D.resort). */
+const resort: DayVoice = (s) => {
+  const v = D.resort
+  setDown(s, v.heavy)
+  bar(later(s, v.bellAt), v.bellHz, v.bellPartials, v.bell)
+  drum(later(s, v.drumAt), D.moveCards.island.notes.slice(0, v.drumNotes))
 }
 
 /** Sound eight: a card of the move on the verdicts' mallet and reed, with its own touch before the phrase. */
@@ -460,7 +502,7 @@ const scratch = (s: Strike): void => {
 }
 
 /** The cues this file voices. */
-export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | `island.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
 
 /** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
 export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
@@ -503,4 +545,14 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'move.lobby': (s) => moveCard(D.moveCards.lobby, knock)(into(s, D.moveCards.level)),
   'move.lease': (s) => moveCard(D.moveCards.lease, scratch)(into(s, D.moveCards.level)),
   'move.island': (s) => island(into(s, D.moveCards.level)),
+  'move.seal': (s) => {
+    const v = D.moveCards.seal
+    const t = into(s, v.level)
+    thump(t, v.hz, v.toHz, v.seconds, 0.9)
+    tick(t, v.paperHz, v.paperSeconds, 0.6, 1.2)
+    tick(later(t, v.rockAt), v.rockHz, 0.03, 0.5, 4)
+  },
+  'island.coin': (s) => coin(into(s, D.coin.level)),
+  'island.crate': (s) => crate(into(s, D.crate.level)),
+  'build.resort': (s) => resort(into(s, D.resort.level)),
 }
