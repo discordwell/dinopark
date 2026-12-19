@@ -317,6 +317,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
       // A card said after a chat line waits FB_VIEW.chatBeforeCardSeconds: the page's clock is this check's.
       if ((await card.count()) === 0 && (await page.evaluate(() => window.__move!.cards())) > 0) {
         await shot(page, 'm-said-first')
+        await signsClear(page, 'the beat before a card')
         // Round twenty-three: the beat is seen to pass (the lease's seal pressed, a plane's shadow), and the lease's
         // bubble stands over no pen's sign (round twenty-two's m-said-first: it covered Hazel's).
         const beat = await page.evaluate(() => {
@@ -337,12 +338,14 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
       chatAtCard.push(await page.evaluate(() => `${window.__move!.chat().at(-1) ?? '-'} > ${document.querySelector('.mv .card p')?.textContent?.slice(0, 24)}`))
       await read(page, `the move: ${where}`)
       if (cards++ < 3) await shot(page, `m-card-${cards}`)
+      await signsClear(page, `the move: ${where}, a card up`)
       await card.click()
     }
   }
   await readCards('the news')
   check((await page.locator('.mv .chat').innerText()).length > 0, 'the cards read, the assistant speaks in the chat')
   await shot(page, 'm-clock')
+  await signsClear(page, 'the closure year')
   {
     // Stranger Y (whole-y, 110): the year's bar says who asks and what winning it is; each button says what it does
     // before the click; a pen clicked answers that it is still the player's.
@@ -351,12 +354,15 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     check([MOVE_WORDS.closureFrom, MOVE_WORDS.closureSays, MOVE_WORDS.closureGoal, MOVE_WORDS.lobbyDoes].every((w) => top.includes(w)) && /The zoo (earns|costs) \$[\d.]+M a month\./.test(top), `the closure year's bar says its goal and what each button does: ${JSON.stringify(top.replace(/\s+/g, ' '))}`)
     // The page's pen may have been renamed by the clicks above (Rex), so its kind is what is checked.
     const pen = run.park.pens[0]!
-    const at = await page.evaluate((c) => window.__move!.screenAt(c), cellOf(xOf(pen.corner) + (sideOf(pen.species) >> 1), yOf(pen.corner) + (sideOf(pen.species) >> 1)))
+    await step(page, 1)
+    const sign = await page.evaluate((id) => { const b = document.querySelector<HTMLElement>(`button[data-action="name"][data-pen="${id}"]`); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, pen.id)
+    const at = sign ?? (await page.evaluate((c) => window.__move!.screenAt(c), cellOf(xOf(pen.corner) + (sideOf(pen.species) >> 1), yOf(pen.corner) + (sideOf(pen.species) >> 1))))
     if (at) await page.mouse.click(at.x, at.y)
     await step(page, 0.1)
     const said = await page.locator('.mv .pensaid').allInnerTexts()
     check(at !== null && said.length === 1 && said[0]!.includes(`, the ${pen.species}, is still yours`), `a pen clicked in the closure year answers (${JSON.stringify(said)}, month ${earned.month})`)
     await shot(page, 'm-pen-answers')
+    await signsClear(page, 'a pen answers')
     // Stranger Z: a month that turns by itself is seen coming: the button fills over the month.
     const fill = await page.evaluate(() => { const f = document.querySelector<HTMLElement>('.mv button[data-act="month"] .monthfill'); return f ? getComputedStyle(f).animationDuration : null })
     check(fill === `${MOVE_CLOCK.secondsAMonth}s`, `Next month fills as the month passes by itself (${fill})`)
@@ -364,6 +370,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   for (let i = 0; i < 12 && (await page.locator('button[data-act="move"]').count()) === 0; i++) {
     await page.locator('button[data-act="month"]').click()
     await readCards(`month ${i + 1}`)
+    await signsClear(page, `the closure year, month ${i + 1}`)
   }
   check(chatAtCard.at(-1)?.startsWith('lease > See... now that you') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
   check((await page.locator('button[data-act="move"]').count()) === 1, `the island named, the move is the player's (month ${await page.evaluate(() => window.__move!.state().month)})`)
@@ -375,6 +382,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     check(under === MOVE_WORDS.moveDoes(priced.priceM, priced.leftM), `the move's button says the landing's price before the click (${JSON.stringify(under)})`)
   }
   await shot(page, 'm-located')
+  await signsClear(page, 'the island named')
   await page.locator('button[data-act="move"]').click()
   const moved = await page.evaluate(() => window.__move!.state().moved!)
   const landing = zooAtTheMove(run.park, moved.month, false)
@@ -453,6 +461,33 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   await afterTheBell(page)
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
   log('all checks passed')
+}
+
+/**
+ * Round twenty-four (step 4; round twenty-three checked only the lease's moment): at every beat of the closure year, no
+ * caption, button, bar or chat line of the move's stands over a pen's sign (its name's button on the zoo behind); and a
+ * pen's answer stands by that pen's own sign.
+ */
+async function signsClear(page: Page, where: string): Promise<void> {
+  const seen = await page.evaluate(() => {
+    const box = (e: Element) => e.getBoundingClientRect()
+    const meets = (a: DOMRect, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
+    const huds = [...document.querySelectorAll('.mv .top .bar, .mv .top .clock, .mv .top .cash, .mv .top .act button, .mv .top .does, .mv .top .paid, .mv .chat .say')].map(box)
+    const signs = [...document.querySelectorAll<HTMLElement>('button[data-action="name"]')].filter((b) => !b.hidden && b.offsetParent !== null)
+    const over = signs.filter((b) => huds.some((h) => meets(box(b), h))).map((b) => b.title || b.getAttribute('aria-label') || '?')
+    const said = document.querySelector<HTMLElement>('.mv .pensaid')
+    const own = said ? signs.find((b) => b.dataset.pen === said.dataset.pen) : undefined
+    let by: number | null = null
+    if (said && own) {
+      const s = box(said), o = box(own)
+      const x = Math.max(0, s.left - o.right, o.left - s.right)
+      const y = Math.max(0, s.top - o.bottom, o.top - s.bottom)
+      by = Math.round(Math.hypot(x, y))
+    }
+    return { over, said: said !== null, by, signs: signs.length }
+  })
+  check(seen.over.length === 0, `${where}: no caption, button or chat line stands over a pen's sign (${seen.signs} signs; over: ${JSON.stringify(seen.over)})`)
+  if (seen.said) check(seen.by !== null && seen.by <= FB_VIEW.movePenSaidGapPixels + 2, `${where}: the pen's answer stands by its own sign (${seen.by} px from it)`)
 }
 
 /**

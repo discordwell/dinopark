@@ -14,7 +14,7 @@ import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { createIsoCamera, halfHeight, isoScreenAt, openingIso, SCREEN_RIGHT, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, halfHeight, isoScreenAt, openingIso, SCREEN_RIGHT, SCREEN_UP, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -78,6 +78,12 @@ export interface PlanFrame {
    * opening frames the park in the room beside it (art/morning2), from the first frame it shows on.
    */
   readonly paletteRight?: number
+  /**
+   * Round twenty-four: the pixels at the window's top a page over the watched zoo keeps (the move's bar and buttons with
+   * their captions); the opening frames the park below them, so no caption covers a pen's sign. Kept once shown, as the
+   * palette's room is.
+   */
+  readonly roomTop?: number
   /** The opening is the morning after's: the whole park at the fit's own step, not a step nearer (art/morning2's first frame). */
   readonly whole?: boolean
   /** The cell under the pointer is lit (a part in hand with no ghost to show where it goes). */
@@ -421,6 +427,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   /** The gate boards of the last frame, as spaceSigns seated them. */
   let drawn: readonly Object3D[] = []
   let room = 0
+  let roomTop = 0
 
   /** The frame's extra object, while it is shown. */
   let extraShown: Object3D | null = null
@@ -441,8 +448,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     const now = pointer.view()
     return placed === null || now.step !== placed.step || now.target.x !== placed.target.x || now.target.z !== placed.target.z
   }
-  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, whole: boolean) => {
-    const key = hall ? `way in ${hall.at.x}` : `${JSON.stringify(ground)} beside ${room}`
+  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, whole: boolean, top: number) => {
+    const key = hall ? `way in ${hall.at.x}` : `${JSON.stringify(ground)} beside ${room} under ${top}`
     if (framed?.key === key && framed.again === again) return
     const untouched = framed === null || framed.again !== again || !moved()
     if (!untouched) {
@@ -458,11 +465,18 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
     } else {
       // art/morning2: the park fitted and centred in the room the palette leaves, not under it.
+      // Round twenty-four: and below the room a page over it keeps at the top (the move's bar and captions).
       const covered = Math.min(room, rect.width / 2)
-      const fit = openingIso(ground, (rect.width - covered) / Math.max(1, rect.height), { x: W / 2, z: D / 2 })
-      const step = whole ? Math.min(PLAN_LOOK.zoomSteps.length - 1, fit.step + PLAN_LOOK.openingNearer) : fit.step
+      const high = Math.min(top, rect.height / 2)
+      const clear = Math.max(1, rect.height - high)
+      const fit = openingIso(ground, (rect.width - covered) / clear, { x: W / 2, z: D / 2 })
+      // The fit is for a picture the clear room's height: the window's own view is taller by the room kept above it.
+      const fitStep = high > 0 ? stepFor(halfHeight(fit.step) * (rect.height / clear)) : fit.step
+      const step = whole ? Math.min(PLAN_LOOK.zoomSteps.length - 1, fitStep + PLAN_LOOK.openingNearer) : fitStep
       const aside = (covered * halfHeight(step)) / Math.max(1, rect.height)
-      to = { target: { x: fit.target.x - SCREEN_RIGHT.x * aside, z: fit.target.z - SCREEN_RIGHT.z * aside }, step }
+      // The image moves down half the room kept above: the target moves up the ground, foreshortened by the pitch.
+      const up = (high * halfHeight(step)) / Math.max(1, rect.height) / Math.sin((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180)
+      to = { target: { x: fit.target.x - SCREEN_RIGHT.x * aside + SCREEN_UP.x * up, z: fit.target.z - SCREEN_RIGHT.z * aside + SCREEN_UP.z * up }, step }
     }
     // From one framing to the next, a glide: the player sees where the view went.
     if (framed === null) place(to)
@@ -476,7 +490,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted }) {
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
@@ -490,7 +504,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const hall = hallOf(entities)
       // The palette's room, kept once it has shown: a day or a letter that hides it does not move the view.
       room = Math.max(room, paletteRight)
-      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, whole)
+      roomTop = Math.max(roomTop, top)
+      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, whole, roomTop)
       // The player's own pan or zoom takes the view back from a glide.
       const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
       gliding = on?.glide ?? null
