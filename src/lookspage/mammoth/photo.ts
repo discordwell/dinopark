@@ -1,6 +1,7 @@
 import type { Object3D } from 'three'
 import { batchWays, gateSign, lanePiece, spaceSigns, steppeFence, steppeHerd, steppePieces } from '../../assets/looks/brochure/index.ts'
-import { dater, stationery } from '../../assets/looks/brochure/ui/letters.ts'
+import { mammothSeal } from '../../assets/looks/brochure/ui/landing.ts'
+import { dater, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -49,7 +50,7 @@ function survey() {
   return park
 }
 
-const centre = { x: 25.5 * cell, z: 9.5 * cell }
+const centre = { x: 25.5 * cell - 2.5, z: 9.5 * cell - 5 }
 const pen = 'pen:29:'
 const sign = pen + 'sign'
 
@@ -100,31 +101,32 @@ function ribbon() {
   bar.innerHTML = stationery('underwriters', true) +
     '<div style="position:absolute;left:13px;top:8px;width:36px;height:36px">' + mammothIcon + '</div>' +
     '<strong style="position:absolute;left:60px;top:6px;font:700 16px Georgia">The Ice Age</strong>' +
-    '<span style="position:absolute;left:60px;top:27px">Mammoths land on day 18.</span>' +
-    '<b style="position:absolute;left:363px;top:16px;font-size:18px">2 parts left</b>' +
+    '<span style="position:absolute;left:60px;top:27px">Mark out their ground.</span>' +
+    '<div style="position:absolute;left:351px;top:8px;width:36px;height:36px">' + icons.plot + '</div>' +
+    '<b style="position:absolute;left:393px;top:16px;font-size:18px">2 parts left</b>' +
     '<div style="position:absolute;left:517px;top:3px;width:59px;height:45px;text-align:center">' +
-    dater('underwriters') + '<b style="position:absolute;inset:4px 0;color:#fff5d5;font-size:8px">DAY</b>' +
+    dater('underwriters') + '<b style="position:absolute;inset:4px 0;color:#fff5d5;font-size:8px">LAND</b>' +
     '<b style="position:absolute;inset:19px 0;font:800 21px Georgia">18</b></div>'
   document.body.append(bar)
 }
 
-function strip() {
+function strip(card: boolean) {
   document.body.style.cssText = 'display:grid;place-items:center;height:100vh;background:#a9c8e8'
   const bar = document.createElement('div')
   bar.style.cssText = 'display:flex;padding:8px 18px;gap:16px;background:#fff5d5;border:2px solid #123849;border-radius:9px;box-shadow:0 5px #12384945'
-  bar.innerHTML = icons.plot + mammothIcon
+  bar.innerHTML = card ? seal('tourism') + mammothSeal + seal('underwriters') : icons.plot + mammothIcon
   document.body.append(bar)
-  for (const svg of bar.querySelectorAll('svg')) svg.style.cssText = 'width:36px;height:36px'
+  for (const svg of bar.querySelectorAll('svg')) svg.style.cssText = card ? 'width:93px;height:93px' : 'width:36px;height:36px'
   return { calls: 0, triangles: 0 }
 }
 
 export function expose(view: View) {
-  if (view === 'icon') return strip()
+  if (view === 'icon' || view === 'seal') return strip(view === 'seal')
   const short = view === 'elbow' || view === 'ribbon' ? 5 : view === 'trio' ? 3 : view === 'solo' ? 1 : 0
   const p = short ? shorter(short) : survey()
   const room = occupiedGlow(p)
   const step = view === 'landed' || view === 'staked' ? 8 :
-    view === 'herd' || view === 'plots' || short === 5 ? 5 : short === 3 ? 4 : view === 'ice' || short === 1 ? 2 : 0
+    view === 'herd' || view === 'plots' || short === 5 ? 5 : short === 3 ? 4.33 : short === 1 ? 3 : view === 'ice' ? 2 : 0
   const before = ['staked', 'plots', 'string', 'ribbon'].includes(view)
   const marked = new Set(p.plots.flatMap(q => squareCells(q.corner, q.side)!))
   const entities = fbEntities(p).flatMap((e): EntityView[] => {
@@ -195,10 +197,10 @@ export function expose(view: View) {
     }
     stage.renderer.domElement.replaceWith(sheet)
   } else if (step === 8) shoot()
-  else if (short === 5) shoot(25.6 * cell, 8.2 * cell)
+  else if (short === 5) shoot(26.92 * cell, 6.68 * cell)
   else if (short === 3) shoot(25.5 * cell, 5.5 * cell)
   else if (short === 1) shoot(22.5 * cell, 5.5 * cell)
-  else if (step === 5) shoot(25.76 * cell, 8.3 * cell)
+  else if (step === 5) shoot(26.04 * cell, 8.02 * cell)
   else if (view === 'ice') shoot(25.5 * cell, 6.5 * cell)
   else shoot(centre.x - 5.3, centre.z - 5.3)
   if (view === 'ribbon') ribbon()

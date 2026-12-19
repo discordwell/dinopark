@@ -5,6 +5,7 @@ import { getAsset } from '../../registry.ts'
 import { shadowPass } from './index.ts'
 import { mammothDisplay, steppeFence, steppeHerd, steppePieces } from './mammoth.ts'
 import { gateSign, readGate, signName } from './signs.ts'
+import { mammothSeal } from './ui/landing.ts'
 import { mammothIcon } from './ui/mammoth.ts'
 import { icons } from './ui/icons.ts'
 
@@ -112,7 +113,8 @@ it('keeps the new profile on its own day board and off the hand', () => {
   expect(Object.values(icons)).not.toContain(mammothIcon)
   expect(Buffer.byteLength(mammothIcon)).toBeLessThan(2048)
   expect(mammothIcon).toContain('class="ic"')
-  expect(mammothIcon).not.toMatch(/<(text|image|use|style)|\bid=|href|url\(|font/i)
+  expect(mammothSeal).toContain('viewBox="0 0 80 80"')
+  for (const svg of [mammothIcon, mammothSeal]) expect(svg).not.toMatch(/<(text|image|use|style)|\bid=|href|url\(|font/i)
   for (const name of ['Sorrel', '88888888', '????????', 'Windflower'])
     for (const stars of [0, 1, 2, 3] as const)
       for (const pennant of [true, false]) {

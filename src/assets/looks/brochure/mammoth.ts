@@ -89,14 +89,18 @@ export function steppeHerd(plots: readonly Centre[], pen: number, halfHeight: nu
   // Project along the fixed plan axes. Both offsets follow display
   // scale so zooming in keeps the tips together.
   const unit = mammothDisplay(halfHeight, false).scale * Math.SQRT1_2
-  place(family, -2.32 * unit, 1.12 * unit, 1.94, 'idle', 0.31)
-  place(family, 4.65 * unit, -0.69 * unit, -0.56, 'idle', 0.93, true)
+  const meet = { x: family.x - 2.5, z: family.z - 5 }
+  place(meet, -2.32 * unit, 1.12 * unit, 1.94, 'idle', 0.31)
+  place(meet, 4.65 * unit, -0.69 * unit, -0.56, 'idle', 0.93, true)
   for (const [i, p] of plots.entries()) {
     if (!i || p === family) continue
-    const left = p.x - p.z < family.x - family.z
-    const dx = i === 1 ? 7 : 5 * Math.sign(family.x - p.x)
-    const dz = i === 1 ? 7 : 6 * Math.sign(family.z - p.z)
-    const facing = (left ? 1.92 : -0.35) + 0.22 * Math.sin(i * 2.6)
+    const left = p.x - p.z <= family.x - family.z
+    // Stagger the outside animals. Leave air around the front board
+    // and avoid placing the foremost tusks against the back of a yard.
+    const front = p.x + p.z > family.x + family.z + 72
+    const dx = i === 1 ? 12 : front ? 8 : 10 * Math.sign(family.x - p.x)
+    const dz = i === 1 ? 4 : p.z === family.z ? -9 : (i % 2 ? 10 : -3) * Math.sign(family.z - p.z)
+    const facing = (left && i !== 3 ? 1.88 : -0.39) + 0.31 * Math.sin(i * 3.95)
     place(p, dx, dz, facing, i % 3 === 0 ? 'eat' : i % 2 ? 'walk' : 'idle', i * 0.81)
   }
   return herd

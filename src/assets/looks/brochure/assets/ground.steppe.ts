@@ -20,20 +20,34 @@ function pool(m: Cut) {
   drift(m, -11, -17, 19, 12, -0.27, 0.011)
   drift(m, 16, 17, 14, 10, 0.04, 0.011)
   m.at([0, 0, 0], -0.31, () => {
-    for (const [i, c] of [shadow, snow, '#438bb7', '#61c7e2', '#95e6f5'].entries()) {
-      const k = [1, 0.94, 0.86, 0.81, 0.68][i]!
-      m.disc(c, 0, 0.021 + 0.004 * i, -0.3 * i, 28 * k, 19 * k, 26, 0.17)
+    // Join the outlines edge to edge. Five overlapping discs broke
+    // through one another at map distance on the long depth range.
+    const shore = Array.from({ length: 20 }, (_, i) => {
+      const [s, c] = arc(i, 20)
+      const a = i * Math.PI / 10
+      const r = 1 + 0.095 * Math.sin(3 * a) + 0.065 * Math.cos(5 * a)
+      return [s * 28 * r, c * 19 * r] as const
+    })
+    const rings = [1, 0.94, 0.86, 0.81, 0.68].map((k, i) =>
+      shore.map(([x, z]): V => [x * k, 0.021, z * k - 0.3 * i]))
+    for (const [j, r] of rings.entries()) {
+      const inner = rings[j + 1]
+      for (const [i, start] of r.entries()) {
+        const next = (i + 1) % r.length
+        if (inner) m.quad([shadow, snow, '#438bb7', '#61c7e2'][j]!, start, r[next]!, inner[next]!, inner[i]!)
+        else m.tri('#95e6f5', start, r[next]!, [0, 0.021, -1.2])
+      }
     }
     // Broad panes beneath the scratches. Their diagonals carry the
     // colour of the high blue rim back across the centre of the ice.
-    m.tri('#76d3ea', [-16, 0.039, -5], [16, 0.039, 4], [-9, 0.039, 6])
-    m.tri('#b6f1ff', [-13, 0.039, -6], [15, 0.039, 2], [9, 0.039, -6])
+    m.tri('#76d3ea', [-16, 0.029, -5], [16, 0.029, 4], [-9, 0.029, 6])
+    m.tri('#b6f1ff', [-13, 0.029, -6], [15, 0.029, 2], [9, 0.029, -6])
     for (const [x, z, w] of [[-8, 4, 10], [-6, 6, 5], [8, -7, 8], [10, -9, 3]] as const) {
-      m.quad('#d9fff9', [x - w, 0.041, z], [x - w + 4, 0.041, z + 1.6],
-        [x + w, 0.041, z + 1.6], [x + w - 4, 0.041, z])
+      m.quad('#d9fff9', [x - w, 0.037, z], [x - w + 4, 0.037, z + 1.6],
+        [x + w, 0.037, z + 1.6], [x + w - 4, 0.037, z])
     }
     for (const [x, z, s] of [[-19, -7, 1], [15, 8, -1]] as const) {
-      const v = (a: number, b: number): V => [x + a * s, 0.046, z + b * s]
+      const v = (a: number, b: number): V => [x + a * s, 0.044, z + b * s]
       m.tri(snow, v(0, 1), v(1, 0), v(10, -1))
       m.tri(snow, v(6, -1), v(7, -0.4), v(11, 3))
       m.tri(snow, v(9, 1), v(9, 1.6), v(16, 0))
@@ -41,8 +55,8 @@ function pool(m: Cut) {
     for (const [x, z] of [[-4, -4], [4, 5], [14, -2]] as const)
       for (let i = 0; i < 4; i++) {
         const [s, c] = arc(i, 4)
-        m.tri('#ffffff', [x + s * 2, 0.049, z + c * 2], [x - 0.55 * c, 0.049, z + 0.55 * s],
-          [x + 0.55 * c, 0.049, z - 0.55 * s])
+        m.tri('#ffffff', [x + s * 2, 0.051, z + c * 2], [x - 0.55 * c, 0.051, z + 0.55 * s],
+          [x + 0.55 * c, 0.051, z - 0.55 * s])
       }
   })
 }
@@ -100,8 +114,12 @@ export default define('ground.steppe', (press, variant) => {
     drift(m, 0, 0, variant === 9 ? 21 : 12, 10, 0.2, 0.03)
     return instance(m.finish(false))
   }
-  if (variant === 11) m.at([-15, 0, -16], 0, () => pool(m), [0.54, 1, 0.54])
-  else if (ice) pool(m)
+  if (variant === 11) {
+    m.at([-15, 0, -16], 0, () => pool(m), [0.54, 1, 0.54])
+    drift(m, 20, -11, 10, 18, 0.31, 0.011)
+    drift(m, -11, 18, 17, 10, -0.12, 0.021)
+    drift(m, 15, 23, 14, 8, 0.26, 0.032)
+  } else if (ice) pool(m)
   else {
     // Wind-scoured snow in broad strokes. Keep the ends off the edges
     // so the same tile also works at a notch or a one-cell offset.
@@ -123,7 +141,7 @@ export default define('ground.steppe', (press, variant) => {
     }
     if (bank) crags(m)
   }
-  for (let i = 0; i < (bank ? 17 : 31); i++) {
+  for (let i = 0; i < (bank ? 15 : 24); i++) {
     const x = (r() - 0.5) * 62, z = (r() - 0.5) * 62
     if (variant === 8 && Math.hypot(x / 32, z / 25) < 1) continue
     if (variant === 11 && Math.hypot((x + 15) / 18, (z + 16) / 15) < 1) continue

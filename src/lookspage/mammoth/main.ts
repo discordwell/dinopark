@@ -10,14 +10,15 @@ if (query.has('shoot')) {
     import: 'default',
   })
   document.body.innerHTML =
-    '<header><strong>CALDERA • Landfall</strong><button aria-label="Previous">←</button><select aria-label="Photograph"></select><button aria-label="Next">→</button><button>First</button><button>Final</button><button>Pair</button><button>Compare days</button></header><main></main>'
+    '<header><strong>CALDERA • Landfall</strong><button aria-label="Previous">←</button><select aria-label="Photograph"></select><button aria-label="Next">→</button><button>First</button><button>Final</button><button>Pair</button><button>Compare days</button><button>Five &amp; seven</button></header><main></main>'
   const list = document.querySelector('select')!
   const buttons = Array.from(document.querySelectorAll('button'))
   const main = document.querySelector('main')!
   for (const [id, title] of Object.entries(views)) list.add(new Option(title, id))
   list.selectedIndex = Math.max(0, Object.keys(views).indexOf(query.get('view') ?? ''))
-  let pass = query.has('days') ? 3 : 1
+  let pass = query.has('shapes') ? 4 : query.has('days') ? 3 : 1
   function show(move = 0) {
+    if (move && pass === 4) pass = 1
     list.selectedIndex = (list.selectedIndex + move + list.length) % list.length
     main.replaceChildren()
     const pair = days.find(d => d.includes(list.value))
@@ -30,7 +31,10 @@ if (query.has('shoot')) {
       img.src = photos['../../../docs/art/looks/brochure/mammoth/' + id + '-' + tag + '.png']!
       main.append(img)
     }
-    if (pass === 3 && pair) {
+    if (pass === 4) {
+      print('elbow', 'final')
+      print('herd', 'final')
+    } else if (pass === 3 && pair) {
       for (const id of pair) print(id, 'final')
     } else {
       if (pass !== 1) print(list.value, 'first')
@@ -45,7 +49,10 @@ if (query.has('shoot')) {
         show([-1, 1][i])
       }),
   )
-  list.onchange = () => show()
+  list.onchange = () => {
+    if (pass === 4) pass = 1
+    show()
+  }
   document.onkeydown = (e) => {
     if (e.key === 'Escape') main.querySelector('.full')?.classList.remove('full')
     if (e.target === list) return

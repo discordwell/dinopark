@@ -54,7 +54,7 @@ try {
         .filter(Boolean),
     ].join('\n') + '\n',
   )
-  if (pass === 'final' && !only.length) {
+  if (pass === 'final' && Object.keys(views).every(v => rows.has(v))) {
     // A fresh set of photographs can add paths to the gallery glob.
     server.moduleGraph.invalidateAll()
     await page.goto(url)
@@ -87,6 +87,8 @@ try {
     await page.keyboard.press('Escape')
     await page.waitForSelector('img.full', { state: 'detached' })
     if ((await page.locator('select').inputValue()) !== Object.keys(views)[0]) throw Error('Navigation failed')
+    await page.getByText('Five & seven').click()
+    await page.waitForSelector('main img[alt^="Five parts"] + img[alt^="The steppe"]')
     for (const pair of days) {
       await page.selectOption('select', pair[1]!)
       await page.getByText('Compare days').click()
