@@ -19,13 +19,13 @@ const east: FirstPersonInput = { ...IDLE_INPUT, moveZ: 1 }
 /** A box a metre east of where you stand, across the way. */
 const box = (id: string): Collider => ({ id, shape: { kind: 'box', min: { x: start.at.x + 1, z: start.at.z - 5 }, max: { x: start.at.x + 2, z: start.at.z + 5 } }, blocksMove: true, blocksSight: true })
 
-/** Walks east for `seconds`; the bumps said, in order. */
-function walk(level: BreachLevel, seconds: number): string[] {
+/** Walks east (or does what `input` asks) for `seconds`; the bumps said, in order. */
+function walk(level: BreachLevel, seconds: number, input: FirstPersonInput = east): string[] {
   let player: PlayerState = { ...start, yaw: EAST }
   const bumps: string[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {
-    const moved = movePlayer(level, player, east, TICK_SECONDS).player
-    const stop = stoppedShort(level, player, moved, east, TICK_SECONDS)
+    const moved = movePlayer(level, player, input, TICK_SECONDS).player
+    const stop = stoppedShort(level, player, moved, input, TICK_SECONDS)
     if (stop.bump !== null) bumps.push(stop.bump)
     const { stoppedMetres: _s, ...rest } = moved
     player = stop.stoppedMetres === undefined ? rest : { ...rest, stoppedMetres: stop.stoppedMetres }
@@ -51,5 +51,13 @@ describe('sound\'s ask: a step that went nowhere is heard', () => {
   it('a step that goes says nothing', () => {
     const level: BreachLevel = { ...base, geometry: { ...base.geometry, colliders: [] } }
     expect(walk(level, 1)).toEqual([])
+  })
+
+  it('standing still says nothing, beside a wall or in the open (stranger T: step.bump four times a second standing still)', () => {
+    const walled: BreachLevel = { ...base, geometry: { ...base.geometry, colliders: [box('wall')] } }
+    const open: BreachLevel = { ...base, geometry: { ...base.geometry, colliders: [] } }
+    expect(walk(walled, 5, IDLE_INPUT)).toEqual([])
+    expect(walk(open, 5, IDLE_INPUT)).toEqual([])
+    expect(walk(open, 5, { ...IDLE_INPUT, yawDelta: 0.05 })).toEqual([])
   })
 })

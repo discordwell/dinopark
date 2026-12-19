@@ -92,7 +92,7 @@ export const LEVEL_WORLD = {
   fenceThickness: 0.3,
   wallThickness: 0.5,
   glassThickness: 0.2,
-  /** The gap in a held pen's fence at its gate (r69). */
+  /** The span of a held pen's gate in its fence (r69): shut at night since round nineteen (`gate:<pen>:shut`, geometry.ts). */
   gateWidth: 6,
   /**
    * R149: where the band's packs came out of a hunters' ground, its fence stands broken open beside the ground's

@@ -334,7 +334,8 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     same: (window as unknown as { __sameDocument?: boolean }).__sameDocument === true,
     gone: document.querySelector('.mv') === null && document.querySelector('.overlay') === null && window.__move === undefined,
     crates: window.__island!.state().crates.map((c) => ({ name: c.name, species: c.species, coat: c.coat ?? null })),
-    landing: window.__island!.frame().landing,
+    // The coordinator, 2026-12-19: the island's stand-in frame is gone (island two); the landing's zone is the rules' own.
+    landing: window.__island!.state().landing,
   }))
   check(at.same && at.gone, 'its button opens the island on the same page, no reload, the move and the zoo taken off')
   check(JSON.stringify(at.crates) === JSON.stringify(mv.pens) && at.crates.length === landing.crates.length, `the crates are the zoo's animals as the page named and painted them (${at.crates.map((c) => `${c.name}${c.coat ? ` ${c.coat}` : ''}`).join(', ')})`)

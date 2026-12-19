@@ -276,7 +276,9 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
  * stopped in a row, and `bump` is said once per PLAYER.strideMetres of them.
  */
 export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null } {
-  const asked = stride(before, input, dt).metres
+  // Sound's 12:30Z line (stranger T's step.bump four times a second standing still): the pace times the push, so no key down asks for no metres.
+  const s = stride(before, input, dt)
+  const asked = s.metres * length(s.dir)
   const went = distance(before.at, after.at)
   const above = before.underground === null && after.underground === null && before.inside === after.inside
   if (!above || asked <= 0 || went >= asked / 2) return { stoppedMetres: undefined, bump: null }

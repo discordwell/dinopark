@@ -4,9 +4,12 @@
  * islandWords.test.ts fails on a word nobody has judged (src/core/data/words.ts). The player is never shown "scene".
  * The assistant's lines are said once each, when the player first does what makes them matter (islandLines.ts).
  */
+import type { SpeciesId } from '../../contract/park.ts'
 import type { IslandRefusal } from '../../core/island/state.ts'
-import type { IslandTerrain, LetterId } from '../../core/data/island.ts'
+import type { BuildWhat } from '../../core/island/view.ts'
+import type { IslandTerrain, LetterId, Setting } from '../../core/data/island.ts'
 import { BEDS, ISLAND_BRIDGE } from '../../core/data/island.ts'
+import { SPECIES } from '../../core/data/species.ts'
 
 /** Money as the island prints it: whole millions bare ("$4M", "$604M"), the rest to one place ("$52.3M"). */
 export const islandMoney = (m: number): string => {
@@ -21,10 +24,30 @@ export const ISLAND_LINES = {
   landing: "now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.",
   /** With the first crate taken in hand (07 section 2, island minute 0.3). */
   crates: "This one's ours. Drop the crates here.",
-  /** At the first hover on wild land (07 section 15: "zone (its line, at the first hover of wild land)"). */
+  /** With the first zone taken (the brief of round two: "the zone line comes when the first zone is taken, not on the first hover"). */
   zone: "Each square's a zone. Far from town it's dirt cheap.",
   /** The first month's end with every bed full (07 section 2, island minute 11). */
   bedsFull: `Beds are full! A resort sleeps ${BEDS.resort} more.`,
+  /** With the first lot from the animal bar taken in hand (07 section 2, island minute 8.7). */
+  prey: "Prey first! A dozen gallimimus on grass'll double in a few months. Then raptors.",
+  /** When a zone's chip first shows (07 section 2, island minute 10.5, from his words). */
+  rating: 'Every zone gets a security rating, 0 to 10. People are most comfortable between 3 and 7.',
+  /** At the first red head (07 section 2, island minute 16.4). */
+  keep: "Red raptors eat faster than the gallimimus breed. Set a keep and I'll sell any above it.",
+  /** At the first zone set to Roam (07 section 15). */
+  stable: 'A stable lets guests ride the big ones, four or more.',
+  /** At the first zone set to Hunt (07 section 15). */
+  hunt: 'Hunters pay to shoot raptors down to your keep, and they sleep in your beds.',
+  /** When a pack that starved falls to half its peak; the zone flashes (07 section 15). */
+  crash: 'Half the raptors here starved. They ate faster than the gallimimus bred.',
+  /** After the crash line, or when a zone's prey arrow has pointed down two months running: the bar lights the field (07 section 15). */
+  field: 'Plant a field and the land feeds more. Takes two months.',
+  /** At the first zone under 3 that has a station (07 section 15). */
+  shelters: 'Guests like a way out. A guest shelter or escape adds a point.',
+  /** When a zone first rises above 7 (07 section 15). */
+  over7: 'Too many guns here. Guests came for the dinosaurs.',
+  /** When the seats the airstrip lands are full: the bar lights the runway (07 section 2, island minute 37.3). */
+  runway: `Airstrip's full! A runway lands ${BEDS.runwaySeats} a month.`,
 } as const
 
 /**
@@ -34,6 +57,8 @@ export const ISLAND_LINES = {
 export const LETTER_SHORT = {
   bridge: (month: number, count: number, ask: number): string => `Month ${month}: ${count} of ${ask}. ${ISLAND_BRIDGE.months} more months, and ${islandMoney(ISLAND_BRIDGE.loanM)}.`,
   missed: (month: number, count: number, ask: number): string => `Month ${month}: ${count} of ${ask}. Missed; on to the next.`,
+  /** A letter met: the zoo's built day line for it (fbWords DAY_END.met), shown with the seal stamped before the next letter. */
+  met: (month: number, count: number, ask: number): string => `Month ${month}: ${count} of ${ask}. Done.`,
 } as const
 
 /** The letters as the top bar says them in one line (07 section 2: 13 words each). */
@@ -53,12 +78,34 @@ export const HOVER = {
   airstrip: 'Airstrip',
 } as const
 
+/** Wild land held by a first click (R163 (1): "the second on the same square buys"). */
+export const BUY_AGAIN = 'Click again to buy'
+/** The guests who wanted to come against the beds there are (R161 (3)): why the count stopped where it did. */
+/** Guests are people: the rules' wanted can carry a fraction (39.501), shown whole. */
+export const guestsAgainstBeds = (wanted: number, beds: number): string => `${Math.round(wanted)} wanted, ${beds} beds`
+
 /** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
 export const REFUSAL = (r: IslandRefusal): string | null =>
   r.code === 'cash' ? `NEED ${islandMoney(r.priceM)}` : r.code === 'not-next-to-ours' ? 'NOT NEXT TO OURS' : r.code === 'not-ours' ? 'NOT OURS YET' : null
 
-/** The build bar's one piece in this round (07 section 2: "Beds full: the build bar lights the resort"). */
-export const BUILD_WORD = { resort: 'Resort' } as const
+/** The build bar's pieces (07 section 15: each on its button with its "+N" and price). The restaurant and track are not on this round's bar. */
+export const BUILD_WORD: Readonly<Record<Exclude<BuildWhat, 'restaurant' | 'track'> | 'field' | 'runway', string>> = {
+  resort: 'Resort', station: 'Station', fence: 'Fence', moat: 'Moat', armoury: 'Armoury',
+  guestShelter: 'Guest shelter', guestEscape: 'Guest escape', stable: 'Stable', field: 'Field', runway: 'Runway',
+}
+/** A piece's button before its price: "Station +3" of "Station +3 $8M" (07 section 2, minute 10.5); a piece that adds nothing now, its name alone. */
+export const pieceName = (word: string, adds: number): string => (adds > 0 ? `${word} +${adds}` : word)
+
+/** The switch (07 rule 4): its four settings by name. */
+export const SETTING_WORD: Readonly<Record<Setting, string>> = { locked: 'Locked', tours: 'Tours', roam: 'Roam', hunt: 'Hunt' }
+/** A setting's price now and its pay a month (07 section 21, frame 2: "Tours −$4M +$0M a month"). */
+export const switchPrice = (priceM: number): string => islandMoney(-priceM)
+export const switchPay = (payM: number): string => `+${islandMoney(payM)} a month`
+/** Hovering a setting says what it raises (frame 4: "Builds a track", "Builds a track and a resort"). */
+export const builds = (what: readonly ('track' | 'resort')[]): string | null => (what.length === 0 ? null : `Builds a ${what.join(' and a ')}`)
+
+/** A lot on the animal bar before its price: "Gallimimus 12" of "Gallimimus 12 $12M" (frame 3), the animal by the zoo's name for it. */
+export const lotName = (kind: SpeciesId, heads: number): string => `${SPECIES[kind].name} ${heads}`
 
 /** The assistant's face, as the move names it on hover. */
 export const ASSISTANT = 'Your assistant'

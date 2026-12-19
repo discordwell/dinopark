@@ -7,17 +7,22 @@ import { describe, expect, it } from 'vitest'
 import type { Hit } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { tickOf } from '../ids.ts'
-import { cutAt } from '../testing/cut.ts'
+import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { endingCard } from './ending.ts'
 
 describe('the card names the dead the night showed', () => {
   const act = cutAt(buildReferencePark('compact')).act
-  it('the cull: the member in the room is shown, the others are not', () => {
-    const card = endingCard(act)
-    const culled = card.fates.filter((f) => f.fate === 'culled')
-    expect(culled.length).toBeGreaterThan(1)
-    for (const f of culled) expect(f.shown, f.name).toBe(f.member === act.level.detail.inRoom)
+  // R160 (stranger T, at the door: "Okafor died at the control room. Reyes died at the station. One more died out of
+  // view.", with Okafor and Abara crossed before T's first frame): `shown` was not backwards for the man T watched die
+  // (Reyes, shown and named); the card read the claw's man as shown on a night whose first frame came after the claw.
+  it('the cull: the claw\'s man is shown only if the claw took him in your frame; the others never', () => {
+    const room = act.level.detail.inRoom
+    const shownOf = (a: BreachAct) => endingCard(a).fates.filter((f) => f.fate === 'culled' && f.shown).map((f) => f.member)
+    expect(act.level.detail.culled.length).toBeGreaterThan(1)
+    expect(shownOf({ ...act, breach: { ...act.breach, grabSeen: true } })).toEqual([room])
+    expect(shownOf({ ...act, breach: { ...act.breach, grabSeen: false } })).toEqual([])
+    expect(shownOf(atTheDoor(act))).toEqual([])
   })
   it("a man's scene is shown once he is down, not before", () => {
     const member = act.park.detail.find((m) => !act.level.detail.culled.includes(m.id) && !act.level.detail.injured.includes(m.id))!
