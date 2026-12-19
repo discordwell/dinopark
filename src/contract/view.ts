@@ -403,6 +403,12 @@ export interface FirstPersonView {
    */
   readonly struck?: readonly string[]
   /**
+   * Lane/actors round fourteen (R150: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a
+   * lot"): the coat the player painted each animal by day (core's coat names, FB_PLAYERS.coats), by entity key, so it wears
+   * it at night. Absent: none painted.
+   */
+  readonly coats?: { readonly [key: string]: string }
+  /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
    * frame in blood (hurt.ts). Absent: well.
