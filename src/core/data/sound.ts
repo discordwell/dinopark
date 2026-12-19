@@ -683,6 +683,12 @@ export const PACK_VOICE = {
  * `slackSeconds`) as the motor runs down, so the pull is heard kept and stopped. Pulled home, the motor
  * stops dead in `homeSeconds` and job.done's ratchet and clunk say it.
  */
+/**
+ * Sound eight (round seven's count: the hiss thousands of times a night): one animal hisses no more than once in
+ * `seconds` (src/game/sound/hissRest.ts); the animal is the scene's nearest within `matchMetres` of the hiss.
+ */
+export const HISS_REST = { seconds: 20, matchMetres: 1.5 } as const
+
 export const HOLD = {
   level: 0.55,
   fromHz: 55,
