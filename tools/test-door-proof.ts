@@ -48,7 +48,8 @@ const runs: Run[] = []
 
 const game = (page: Page): Promise<GameState> => page.evaluate(() => window.__dino!.state().game)
 const step = (page: Page, seconds: number): Promise<void> => page.evaluate((s) => window.__dino!.step(s), seconds)
-const statusLine = (page: Page): Promise<string> => page.evaluate(() => document.getElementById('test-door-note')?.textContent ?? '')
+/** Words of the test door on the game's screen: none since round twenty-two (its keys are on the test page). */
+const doorWords = (page: Page): Promise<string[]> => page.evaluate(() => document.body.innerText.split('\n').filter((l) => /test door/i.test(l)))
 const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 100 })
 
 async function shot(page: Page, run: Run, name: string, caption: string): Promise<void> {
@@ -180,7 +181,12 @@ try {
   page.setDefaultTimeout(600_000)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  /** What the door said, to the console only. */
+  const doorSaid: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+    else if (m.type() === 'info' && m.text().startsWith('Test door:')) doorSaid.push(m.text())
+  })
 
   /** Opens the test page and clicks the link to this address (`park=compact&attack=1`), as a person does. */
   const follow = async (run: Run, address: string, first = false): Promise<void> => {
@@ -191,6 +197,8 @@ try {
     await page.waitForFunction(() => window.__dino?.ready === true || window.__fb !== undefined, undefined, { timeout: 0, polling: 100 })
     if (await page.evaluate(() => window.__dino?.ready === true)) await step(page, 0)
     else await page.evaluate(() => window.__fb!.step(0))
+    const words = await doorWords(page)
+    check(words.length === 0, `nothing of the test door on the game's screen at ?${address} (${JSON.stringify(words)})`)
   }
   const begin = (title: string, address: string, pressed: string): Run => {
     const run: Run = { title, address, pressed, frames: [] }
@@ -277,9 +285,8 @@ try {
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 100 })
     await step(page, 0)
     const g = await game(page)
-    const said = await statusLine(page)
-    check(g.act === 'breach' && g.park.pens.length === 1, `B cuts to the attack on a park with one animal (${JSON.stringify(said)})`)
-    await shot(page, run, 'cut-supplied', 'B pressed: the dome, with the line on what the door added for the night')
+    check(g.act === 'breach' && g.park.pens.length === 1 && (await doorWords(page)).length === 0, `B cuts to the attack on a park with one animal, nothing of the door on screen (the console: ${JSON.stringify(doorSaid.at(-1) ?? null)})`)
+    await shot(page, run, 'cut-supplied', 'B pressed: the dome; what the door added for the night is in the console, not on the screen')
     await clickView(page)
     await play(page, run, mapTaken, OPENING_BEATS.slice(3))
     check((await page.evaluate(() => localStorage.getItem('dinopark.builder'))) === saved, 'the night never wrote over your save')

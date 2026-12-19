@@ -147,6 +147,8 @@ export interface Fallen {
   readonly name: string
   /** The building they are named at: their station, or the room the player sat in. */
   readonly building: number
+  /** Taken by the cut before the night's first frame (NightReport.fallen's `cut`, R160): the morning says so. */
+  readonly cut?: true
 }
 
 /** A breakout by day as it was answered: the run's history, which the night reads (what is out, and why). */

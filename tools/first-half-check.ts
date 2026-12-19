@@ -40,7 +40,7 @@ import { CUT_AFTER_ROUND, atTheMove, flowAct, flowReplay, type Flow, type Step }
 import { zooAtTheMove } from '../src/core/island/zoo.ts'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
-import { zooLeft } from '../src/game/move/moveView.ts'
+import { landingOf, zooLeft } from '../src/game/move/moveView.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
 import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, LETTER_NOTE, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
@@ -300,8 +300,17 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   await page.evaluate(() => void ((window as unknown as { __sameDocument: boolean }).__sameDocument = true))
   const card = page.locator('.mv .card button[data-act="read"]')
   let cards = 0
+  /** The chat's last line when each card opened: his order is the lease and then the resorts card (round twenty-two). */
+  const chatAtCard: string[] = []
   const readCards = async (where: string): Promise<void> => {
-    while ((await card.count()) > 0) {
+    for (;;) {
+      // A card said after a chat line waits FB_VIEW.chatBeforeCardSeconds: the page's clock is this check's.
+      if ((await card.count()) === 0 && (await page.evaluate(() => window.__move!.cards())) > 0) {
+        await shot(page, 'm-said-first')
+        await step(page, FB_VIEW.chatBeforeCardSeconds)
+      }
+      if ((await card.count()) === 0) return
+      chatAtCard.push(await page.evaluate(() => `${window.__move!.chat().at(-1) ?? '-'} > ${document.querySelector('.mv .card p')?.textContent?.slice(0, 24)}`))
       await read(page, `the move: ${where}`)
       if (cards++ < 3) await shot(page, `m-card-${cards}`)
       await card.click()
@@ -314,6 +323,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     await page.locator('button[data-act="month"]').click()
     await readCards(`month ${i + 1}`)
   }
+  check(chatAtCard.at(-1)?.startsWith('lease > now that you have') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
   check((await page.locator('button[data-act="move"]').count()) === 1, `the island named, the move is the player's (month ${await page.evaluate(() => window.__move!.state().month)})`)
   await shot(page, 'm-located')
   await page.locator('button[data-act="move"]').click()
@@ -321,7 +331,8 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   const landing = zooAtTheMove(run.park, moved.month, false)
   const last = await page.locator('.mv .card').innerText()
   const sum = `$${landing.cashM.toFixed(1)}M`
-  check(last.includes(MOVE_WORDS.endCarried(landing.cashM, run.park.pens.length, moved.month)) && last.split('$').length === 2, `the last card says the one sum the island lands with (core's zooAtTheMove, ${sum}), once: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
+  const landed = landingOf(SEED, landing.cashM)
+  check(last.includes(MOVE_WORDS.endCarried(landing.cashM, run.park.pens.length, moved.month)) && last.includes(MOVE_WORDS.landing(landed.priceM, landed.leftM)) && last.split('$').length === 4, `the last card says the sum the zoo carries (core's zooAtTheMove, ${sum}), what the landing costs and what is left: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
   await read(page, 'the move: the last card')
   await shot(page, 'm-last')
   // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)
@@ -336,7 +347,9 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     crates: window.__island!.state().crates.map((c) => ({ name: c.name, species: c.species, coat: c.coat ?? null })),
     // The coordinator, 2026-12-19: the island's stand-in frame is gone (island two); the landing's zone is the rules' own.
     landing: window.__island!.state().landing,
+    cashM: window.__island!.state().cashM,
   }))
+  check(Math.abs(at.cashM - landed.leftM) < 1e-6, `the island opens with what the last card said was left ($${at.cashM.toFixed(1)}M)`)
   check(at.same && at.gone, 'its button opens the island on the same page, no reload, the move and the zoo taken off')
   check(JSON.stringify(at.crates) === JSON.stringify(mv.pens) && at.crates.length === landing.crates.length, `the crates are the zoo's animals as the page named and painted them (${at.crates.map((c) => `${c.name}${c.coat ? ` ${c.coat}` : ''}`).join(', ')})`)
   await page.evaluate(() => window.__island!.seconds(0.1))
@@ -349,7 +362,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   }
   let opened = 0
   for (let i = 0; i < 30; i++) {
-    const crate = await page.$('.il .crates button')
+    const crate = await page.$('.il .crates button:not(.gone)')
     if (!crate) break
     await crate.click()
     await clickZone(at.landing)
@@ -366,15 +379,19 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   }
   check(council?.how === 'first' && council.month <= 4, `the island council's letter met by its date (month ${council?.month}, ${council?.how})`)
   await shot(page, 'i-council')
+  // Round twenty-two: the island the save holds opens on a reload (IslandStart.island), as it stood.
+  const held = (): Promise<string> => page.evaluate(() => { const i = window.__island!.state(); return JSON.stringify({ month: i.month, cashM: i.cashM, zones: i.zones, crates: i.crates }) })
+  const before = await held()
   const month = await page.evaluate(() => window.__island!.state().month)
   await page.reload()
   await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined || document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
-  if (await page.locator('.card.first').count()) await page.getByRole('button', { name: 'Continue' }).click()
+  const offered = (await page.locator('.card.first').count()) ? await page.locator('.card.first').innerText() : ''
+  check(offered.includes(MOVE_WORDS.whereIsland(month)), `the Continue card names the island: ${JSON.stringify(offered.replace(/\s+/g, ' '))}`)
+  await page.getByRole('button', { name: 'Continue' }).click()
   await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined, undefined, { timeout: 120_000, polling: 200 })
-  // Until the island's screen takes a saved island (asks/island.md, 12:59Z: IslandStart.island), a reload opens the move.
   check(await page.evaluate(() => window.__move === undefined), 'a reload on the island opens the island, not the move again')
-  const again = await page.evaluate(() => window.__island!.state().month)
-  check(again === month, `a reload on the island opens the island (month ${again}, was ${month})`)
+  check((await held()) === before, `a reload on the island opens the island as it stood (month ${month}, its zones, cash and crates)`)
+  await shot(page, 'i-reloaded')
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
   log('all checks passed')
 }
