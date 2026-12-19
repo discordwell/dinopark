@@ -230,6 +230,21 @@ export const WAY_MEASURE = {
    * most `forkSeconds`: did it finish (the standing tightest), let go on a growl (R183 (1)), was the map knocked down (R81), was it hurt.
    */
   pairNearMetres: 60,
-  /** Past the darkest reading's length (BEARINGS.tightenSeconds / BEARINGS.darkRate, 20 s), so a fork that is not cut short finishes. */
-  forkSeconds: 25,
+  /** Past the darkest reading's length (BEARINGS.tightenSeconds / BEARINGS.darkRate), so a fork that is not cut short finishes. */
+  forkSeconds: BEARINGS.tightenSeconds / BEARINGS.darkRate + 5,
 } as const
+
+/**
+ * [guess] What the map's night's checks over parks run on (src/core/testing/wayParks.ts; Addendum 30, R182 (2), (5)):
+ * this many built parks beside the three reference parks (the coordinator's "at least 60"). Undo: any; the instrument's.
+ */
+export const WAY_PARKS = { built: 60 } as const
+
+
+/**
+ * [guess] tools/way-approach.ts and the check over parks (src/core/testing/wayApproach.ts; Addendum 30 (2)): a walker on
+ * the map's straight line to a place is near at `nearMetres` (MAP_LIE.findMetres, where the fog lets it see the place);
+ * its approach is hidden when the walk from there is more than `mostRatio` times the straight metres and more than
+ * `leastMetres` longer. Undo: any; the instrument's.
+ */
+export const WAY_APPROACH = { nearMetres: 30, mostRatio: 2, leastMetres: 20 } as const
