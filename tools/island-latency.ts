@@ -1,0 +1,84 @@
+// Usage: node tools/island-latency.ts [--seed=6] [--runs=3]
+// How long the island's screen takes to answer the hand, on this machine's GL: for each change the brief names (a zone
+// taken, a crate dropped, a zoom in and out, a crate dropped zoomed in), the time from the pointer's event to the first
+// frame that drew the island again, waited out (a pixel read back), and to the last frame of the change (a glide draws
+// several); and the longest single frame's work, the most the page stands still. The page's clock moves by its hooks
+// (`headless=1`) and its frames are its own rAF. Prints one line a change and run, then each change's worst over the runs.
+import type { Page } from 'playwright'
+import type { IslandHooks } from '../src/game/island/islandScreen.ts'
+import { driveBuild } from './drive.ts'
+
+declare global {
+  interface Window { __island?: IslandHooks; __t0?: number }
+}
+
+const arg = (name: string, fallback: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback
+const seed = Number(arg('seed', '6'))
+const runs = Number(arg('runs', '3'))
+
+interface Took { readonly change: string; readonly first: number; readonly settled: number; readonly frame: number; readonly frames: number }
+
+/** Does `act`, then reads the frames drawn after the hand's event until the island has been still for a while. */
+async function timed(page: Page, change: string, act: () => Promise<void>): Promise<Took> {
+  await page.evaluate(() => {
+    window.__t0 = Infinity
+    window.__island!.timeDraws().length = 0
+  })
+  await act()
+  await page.waitForTimeout(2500)
+  const r = await page.evaluate(() => ({ t0: window.__t0!, draws: window.__island!.timeDraws() }))
+  const after = r.draws.filter((d) => d.at >= r.t0)
+  if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame drawn after it`)
+  return {
+    change,
+    first: after[0]!.at - r.t0,
+    settled: after[after.length - 1]!.at - r.t0,
+    frame: Math.max(...after.map((d) => d.ms)),
+    frames: after.length,
+  }
+}
+
+await driveBuild(60 * 10, async (page, url) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const all: Took[] = []
+  for (let run = 0; run < runs; run++) {
+    await page.goto(url(`?island=1&seed=${seed}&headless=1`))
+    await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
+    await page.evaluate(() => {
+      window.__island!.timeDraws()
+      for (const type of ['pointerup', 'wheel']) addEventListener(type, () => void (window.__t0 = performance.now()), { capture: true })
+    })
+    await page.waitForTimeout(2000)
+    const f = await page.evaluate(() => {
+      const v = window.__island!.frame()
+      const L = v.zones[v.landing]!
+      const next = v.zones.find((z) => z.land === 'wild' && Math.abs(z.x - L.x) + Math.abs(z.y - L.y) === 1)!
+      return { landing: v.landing, next: next.index }
+    })
+    const at = (zone: number) => page.evaluate((z) => window.__island!.zoneAt(z), zone)
+    const click = async (zone: number) => {
+      const p = await at(zone)
+      await page.mouse.click(p.x, p.y)
+    }
+    const dropCrate = async () => {
+      await (await page.$('.il .crates button'))!.click()
+      await click(f.landing)
+    }
+    all.push(await timed(page, 'zone taken', () => click(f.next)))
+    all.push(await timed(page, 'crate dropped', dropCrate))
+    all.push(await timed(page, 'zoom in', async () => {
+      const p = await at(f.landing)
+      await page.mouse.move(p.x, p.y)
+      await page.mouse.wheel(0, -200)
+    }))
+    all.push(await timed(page, 'crate dropped, zoomed in', dropCrate))
+    all.push(await timed(page, 'zoom out', () => page.mouse.wheel(0, 200)))
+    for (const t of all.slice(-5)) console.log(`run ${run + 1} ${t.change}: first frame ${t.first.toFixed(0)} ms, settled ${t.settled.toFixed(0)} ms, longest frame ${t.frame.toFixed(0)} ms, ${t.frames} frames`)
+  }
+  console.log('worst of the runs:')
+  for (const change of [...new Set(all.map((t) => t.change))]) {
+    const of = all.filter((t) => t.change === change)
+    const most = (k: 'first' | 'settled' | 'frame') => Math.max(...of.map((t) => t[k])).toFixed(0)
+    console.log(`  ${change}: first frame ${most('first')} ms, settled ${most('settled')} ms, longest frame ${most('frame')} ms`)
+  }
+})

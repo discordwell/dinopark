@@ -57,6 +57,11 @@ export interface IslandHooks {
   zoomed(): number | null
   /** Seconds into the month. */
   inMonth(): number
+  /**
+   * From now on each frame that draws the island again is waited out and kept: when it was there (performance.now) and
+   * how long the frame's work took, the costly part of answering a click. Measuring only (tools/island-latency.ts).
+   */
+  timeDraws(): { at: number; ms: number }[]
   /** What a frame of the island costs to draw where the view stands (islandScene's cost). */
   cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
   dispose(): void
@@ -513,6 +518,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     for (const f of effects) if (f.rise) f.el.style.marginTop = `${-((f.total - f.left) / f.total) * 40}px`
   }
 
+  let draws: { at: number; ms: number }[] | null = null
   let last = performance.now()
   let alive = true
   const tick = (now: number): void => {
@@ -521,7 +527,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     last = now
     if (!headless) seconds(s)
     lookNow()
-    scene.frame(frame, s)
+    const t0 = performance.now()
+    if (scene.frame(frame, s, draws !== null)) draws?.push({ at: performance.now(), ms: performance.now() - t0 })
     draw()
     player?.play(cues.splice(0), null, QUIET)
     requestAnimationFrame(tick)
@@ -540,6 +547,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     line: () => lines.up?.line.text ?? null,
     zoomed: () => zoomed,
     inMonth: () => inMonth,
+    timeDraws: () => (draws ??= []),
     cost: (n, without) => scene.cost(n, without),
     dispose() {
       alive = false

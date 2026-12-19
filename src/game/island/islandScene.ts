@@ -35,8 +35,11 @@ export interface IslandView { readonly centre: Vec2; readonly half: number }
 export interface IslandScene {
   /** Stands the camera at `view`: what toScreen and groundAt read from then on. */
   look(view: IslandView): void
-  /** Draws the frame `seconds` after the last, from where the camera stands. */
-  frame(f: IslandFrame, seconds: number): void
+  /**
+   * Draws the frame `seconds` after the last, from where the camera stands; true when the picture was drawn again. While
+   * `timed`, a drawn frame is waited out (a pixel read back), so the time after it is when the picture is there.
+   */
+  frame(f: IslandFrame, seconds: number, timed?: boolean): boolean
   /** The camera's view that shows the whole island, or one zone, on a window `aspect` wide for its height. */
   outView(aspect: number): IslandView
   inView(zx: number, zy: number, aspect: number): IslandView
@@ -280,11 +283,17 @@ export function createIslandScene(stage: Stage): IslandScene {
     }
   }
 
+  const px = new Uint8Array(4)
+  const waitOut = (): void => {
+    const gl = stage.renderer.getContext()
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+  }
+
   let clock = 0
   let still = 0
   return {
     look: place,
-    frame(f, seconds) {
+    frame(f, seconds, timed = false) {
       clock += seconds
       const far = half > ISLAND_LOOK.farHalf
       // Close, only the zones round the one in the view's middle are built (art: "cull whole offscreen zones").
@@ -303,11 +312,13 @@ export function createIslandScene(stage: Stage): IslandScene {
       syncOpening(f, seconds)
       still += seconds
       const sea = ISLAND_LOOK.seaRedrawSeconds
-      if (!dirty && !(sea > 0 && still >= sea)) return
+      if (!dirty && !(sea > 0 && still >= sea)) return false
       dirty = false
       still = 0
       stock.setLights({ sun: [...ISLAND_LOOK.sun], time: clock })
       stage.render()
+      if (timed) waitOut()
+      return true
     },
     outView(aspect) {
       const v = fit(ISLAND_BOUNDS, aspect, ISLAND_LOOK.outMargin)
@@ -321,12 +332,10 @@ export function createIslandScene(stage: Stage): IslandScene {
       const hidden: Object3D[] = []
       if (without === 'shadow' && shadow) hidden.push(shadow.mesh)
       for (const o of hidden) o.visible = false
-      const gl = stage.renderer.getContext()
-      const px = new Uint8Array(4)
       const t0 = performance.now()
       for (let i = 0; i < n; i++) {
         stage.render()
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+        waitOut()
       }
       const ms = (performance.now() - t0) / n
       for (const o of hidden) o.visible = true
