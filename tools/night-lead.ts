@@ -162,7 +162,16 @@ function night(park: ReferenceParkName, seed: number): Row {
       mapTick = b.tick
     }
     const l = leadOf(act.level, b)
-    if (l === null) return
+    if (l === null) {
+      // The coordinator, 08:03Z (stranger Q: "after the second job, neither park showed a chevron again"): time with no lead at all.
+      if (b.phase !== 'crossing') return
+      if (lastKey !== 'none') {
+        lastKey = 'none'
+        held.push({ kind: 'none', place: 'none', seconds: 0, e: false, aims: new Map() })
+      }
+      held[held.length - 1]!.seconds += 1 / TICK_HZ
+      return
+    }
     const key = leadKey(l)
     if (key !== lastKey) {
       lastKey = key
