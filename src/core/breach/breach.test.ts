@@ -5,7 +5,6 @@
  * animals (unit `breach-animals`). Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
-import { ALL_05 } from '../data/held.ts'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -102,33 +101,40 @@ describe('walking (r80)', () => {
 describe('the detail as lives (r84 to r87)', () => {
   const withOkafor = (): BreachState => corridorBreachState(level)
 
-  // 05 rule 3 (round twelve, over r84's rolls): every hit a member takes kills him, and a pack animal that struck dies with him.
-  test('r84 (held decision 6 off): Okafor takes a fodder hit and lives on 0.81; the next, from a large animal, kills him on 0.12', () => {
-    const first = resolveHits(withOkafor(), level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'scatter' }, large: false }])
-    expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: false, cause: { kind: 'scatter' } })])
+  // 05 rule 3, Addendum 15 (over r84's rolls and round twelve's every hit a man): a hit on you well hurts you and spends
+  // no man; the next, while hurt, is a man's and he dies; then you are well again, and the next raptor gives longer.
+  const fodder = { by: 'headline' as const, at: { x: 0, z: 0 }, cause: { kind: 'scatter' as const }, large: false }
+  const large = { by: 'headline' as const, at: { x: 0, z: 0 }, cause: { kind: 'fence' as const, pen: penId(0) }, large: true }
+  const later = (b: BreachState, seconds: number): BreachState => ({ ...b, tick: tickOf(b.tick + seconds * TICK_HZ) })
+
+  test('Okafor: the first hit hurts you and he lives; the second is his, and he dies', () => {
+    const first = resolveHits(withOkafor(), level, [fodder])
+    expect(first.state.hits).toEqual([])
+    expect(first.state.hurt).toEqual({ at: withOkafor().tick, by: 'headline' })
     expect(first.state.withYou).toEqual([memberId(0)])
     expect(first.state.longerWindow).toBeUndefined()
-    const second = resolveHits(first.state, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(0) }, large: true }])
-    expect(second.state.hits.at(-1)).toMatchObject({ takenBy: memberId(0), died: true })
+    const second = resolveHits(later(first.state, 5), level, [fodder])
+    expect(second.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: true, cause: { kind: 'scatter' } })])
     expect(second.state.withYou).toEqual([])
     expect(second.state.dead).toEqual([memberId(0)])
+    expect(second.state.hurt).toBeUndefined()
+    expect(second.state.longerWindow).toBe(true)
   })
 
-  test('05 rule 3 (held decision 6 on): Okafor takes a fodder hit and dies; a large hit on Dana kills her too', () => {
-    const on: BreachLevel = { ...level, held05: ALL_05 }
+  test('Okafor and Dana: hurt twice, a man each time; a large hit on Dana kills her too', () => {
     const two: BreachState = { ...withOkafor(), withYou: [memberId(0), memberId(2)] }
-    const first = resolveHits(two, on, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'scatter' }, large: false }])
-    expect(first.state.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: true, cause: { kind: 'scatter' } })])
-    expect(first.state.withYou).toEqual([memberId(2)])
-    expect(first.state.longerWindow).toBe(true)
-    const second = resolveHits({ ...first.state, tick: tickOf(first.state.tick + 1) }, on, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(0) }, large: true }])
-    expect(second.state.hits.at(-1)).toMatchObject({ takenBy: memberId(2), died: true })
-    expect(second.state.withYou).toEqual([])
-    expect(second.state.dead).toEqual([memberId(0), memberId(2)])
+    const okafor = resolveHits(later(resolveHits(two, level, [fodder]).state, 5), level, [fodder])
+    expect(okafor.state.withYou).toEqual([memberId(2)])
+    const hurt = resolveHits(later(okafor.state, 5), level, [large])
+    expect(hurt.state.dead).toEqual([memberId(0)])
+    const dana = resolveHits(later(hurt.state, 5), level, [large])
+    expect(dana.state.hits.at(-1)).toMatchObject({ takenBy: memberId(2), died: true })
+    expect(dana.state.withYou).toEqual([])
+    expect(dana.state.dead).toEqual([memberId(0), memberId(2)])
   })
 
-  test('05 rule 3, R129 (2): alone, a hit lands on you and the night begins again at the door, whole', () => {
-    const alone: BreachState = { ...withOkafor(), withYou: [], dead: [memberId(0)], rounds: 1 }
+  test('05 rule 3, R129 (2): alone and hurt, a hit lands on you and the night begins again at the door, whole', () => {
+    const alone: BreachState = { ...withOkafor(), withYou: [], dead: [memberId(0)], rounds: 1, hurt: { at: withOkafor().tick, by: 'headline' } }
     const hit = resolveHits(alone, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }])
     expect(hit.state.hits.at(-1)).toMatchObject({ takenBy: 'player', died: true })
     const back = nightLost(hit.state, level)

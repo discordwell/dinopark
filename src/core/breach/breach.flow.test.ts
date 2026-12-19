@@ -8,9 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type HeadlineState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, COMPANION, FOUNDER_SHARE, HOLDS, PLAYER, WAKE } from '../data/breach.ts'
+import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER, SAVE, WAKE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { ALL_05 } from '../data/held.ts'
 import { actorId, cellCentreWorld, memberId, penId, relayId, seedOf, tickOf, viewId } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorLevel, corridorPoint } from '../../testing/levels.ts'
@@ -167,12 +166,13 @@ describe('stations (r83)', () => {
 })
 
 describe('the detail as lives (r84 to r87, R12)', () => {
-  it('r86, R12, R80, 05 rule 3: alone, a hit loses the night, and it begins again outside the bunker door, whole', () => {
+  it('r86, R12, R80, 05 rule 3: alone and hurt, a hit loses the night, and it begins again outside the bunker door, whole', () => {
     // R116: alone means the detail is spent (Dana is with you from the door). R129 (1): spent at the
     // door's save too, or the death costs her (she would come back with the reload).
     const opened = startAct(level)
     const spent = [...opened.breach.dead, ...opened.breach.withYou]
-    const alone = startAct(level, { withYou: [], dead: spent, save: { ...opened.breach.save, snapshot: { ...opened.breach.save.snapshot, withYou: [], dead: spent } } })
+    // 05 rule 3 (Addendum 15): hurt already, so the hit is the night's end, not a hurt.
+    const alone = startAct(level, { withYou: [], dead: spent, hurt: { at: opened.breach.tick, by: 'headline' }, save: { ...opened.breach.save, snapshot: { ...opened.breach.save.snapshot, withYou: [], dead: spent } } })
     expect(alone.breach.withYou).toEqual([])
     const walked = breachOf(play(alone, faceEast, () => false, 2 * TICK_HZ).state)
     animals.queued = [[{ by: 'headline', at: { x: 3, z: 4 }, cause: { kind: 'headline' }, large: true }]]
@@ -200,45 +200,49 @@ describe('the detail as lives (r84 to r87, R12)', () => {
 
   // Asked by actors (2026-12-18 05:20Z): a member who dies for you lies where he fell, facing where you
   // stood, for the walk back (the fifth stranger never knew three of the detail had died).
-  it('a member who dies taking a hit fell 3.5 m toward what struck (kept as by), facing you; 05 rule 3: every one dies, whatever his roll', () => {
-    const dies: BreachLevel = { ...level, memberRolls: [0], held05: ALL_05 }
-    const met = startAct(dies, { withYou: [memberId(0)] })
+  const hurtAct = (): BreachAct => {
+    const met = startAct(level, { withYou: [memberId(0)] })
+    return { ...met, breach: { ...met.breach, hurt: { at: met.breach.tick, by: 'headline' } } }
+  }
+
+  it('hurt, a member who dies taking a pack hunter\'s hit fell SAVE.stepInMetres toward it (kept as by), facing you; the scene says the same place', () => {
+    const met = hurtAct()
     const you = met.breach.player.at
     const from = { x: you.x + 10, z: you.z }
     animals.queued = [[{ by: actorId(4), at: from, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
-    const hit = breachOf(step(met, IDLE_INPUT).state).breach.hits[0]
+    const r = step(met, IDLE_INPUT)
+    const hit = breachOf(r.state).breach.hits[0]
     expect(hit?.died).toBe(true)
     expect(hit?.by).toBe(actorId(4))
-    expect(hit?.fell?.at.x).toBeCloseTo(you.x + COMPANION.stepInMetres, 6)
+    expect(hit?.fell?.at.x).toBeCloseTo(you.x + SAVE.stepInMetres, 6)
     expect(hit?.fell?.at.z).toBeCloseTo(you.z, 6)
     // Facing back to you: yaw pi/2 looks toward -x.
     expect(hit?.fell?.yaw).toBeCloseTo(Math.PI / 2, 6)
-    // R123's rolls are gone: the roll that once let him live changes nothing.
-    const rolled: BreachLevel = { ...level, memberRolls: [0.99], held05: ALL_05 }
-    animals.queued = [[{ by: actorId(4), at: from, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
-    expect(breachOf(step(startAct(rolled, { withYou: [memberId(0)] }), IDLE_INPUT).state).breach.hits[0]).toMatchObject({ died: true, fell: hit?.fell })
+    expect(r.events).toContainEqual(expect.objectContaining({ kind: 'guardSaves', member: memberId(0), by: actorId(4), at: hit?.fell?.at, sceneSeconds: SAVE.sceneSeconds }))
   })
 
-  it('r84 (held decision 6 off): a member who lives has no fall, and nothing lands on you for the scene and the busy seconds', () => {
-    const lives: BreachLevel = { ...level, memberRolls: [0.99] }
-    const from = { x: 0, z: 0 }
-    animals.queued = [[{ by: actorId(4), at: from, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
-    const b = breachOf(step(startAct(lives, { withYou: [memberId(0)] }), IDLE_INPUT).state).breach
-    expect(b.hits[0]).toMatchObject({ takenBy: memberId(0), died: false })
-    expect(b.hits[0]).not.toHaveProperty('fell')
+  it('05 rule 3, Addendum 15: well, a hit hurts you: no man is spent, nothing is logged as a Hit, and nobody falls', () => {
+    const met = startAct(level, { withYou: [memberId(0)] })
+    animals.queued = [[{ by: actorId(4), at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
+    const r = step(met, IDLE_INPUT)
+    const b = breachOf(r.state).breach
+    expect(r.events).toContainEqual({ kind: 'hurt', by: actorId(4), at: { x: 0, z: 0 } })
+    expect(b.hits).toEqual([])
+    expect(b.hurt).toEqual({ at: tickOf(met.breach.tick + 1), by: actorId(4) })
     expect(b.withYou).toEqual([memberId(0)])
     expect(b.longerWindow).toBeUndefined()
   })
 
-  it('r84, r87, 05 rule 3: a member with you takes the hit and dies, the hit keeps its cause, and the next raptor gives longer to shoot it in', () => {
+  it('r84, r87, 05 rule 3: hurt, a member with you takes the hit and dies, the hit keeps its cause, and the next raptor gives longer to shoot it in', () => {
     animals.queued = [[{ by: actorId(4), at: { x: 0, z: 0 }, cause: { kind: 'fence', pen: penId(1) }, large: false }]]
-    const met = startAct({ ...level, held05: ALL_05 }, { withYou: [memberId(0)] })
+    const met = hurtAct()
     const hit = step(met, IDLE_INPUT)
     const b = breachOf(hit.state).breach
     expect(b.hits).toEqual([expect.objectContaining({ tick: tickOf(met.breach.tick + 1), cause: { kind: 'fence', pen: penId(1) }, takenBy: memberId(0), died: true, by: actorId(4) })])
     expect(b.dead).toContain(memberId(0))
     expect(b.withYou).not.toContain(memberId(0))
     expect(b.longerWindow).toBe(true)
+    expect(b.hurt).toBeUndefined()
     expect(b.reloads).toBe(0)
   })
 })
@@ -390,9 +394,9 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     const inside = breachOf(play(before, faceEast, (a) => a.breach.phase !== 'crossing', 10 * TICK_HZ).state)
     const chose = breachOf(step(inside, { ...IDLE_INPUT, choose: 'contain' }).state)
     expect(chose.breach.withYou).toEqual([])
-    // The headline's blow lands on you on the contain walk.
+    // The headline's blow lands on you on the contain walk, hurt already (05 rule 3, Addendum 15).
     animals.queued = [[{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }]]
-    const died = step(chose, IDLE_INPUT)
+    const died = step({ ...chose, breach: { ...chose.breach, hurt: { at: chose.breach.tick, by: 'headline' } } }, IDLE_INPUT)
     const back = breachOf(died.state)
     expect(died.events).toContainEqual({ kind: 'containFailed', at: chose.breach.player.at })
     expect(back.breach.containFailed).toBe(back.breach.tick)
@@ -456,10 +460,11 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
 
   it('r94: the card counts every death against the share and names each member fate', () => {
     const before = placed(startAct(level, { phase: 'crossing', relaysOn: [true], withYou: [memberId(0)] }), 14, 10)
-    animals.queued = [[{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }]]
+    // 05 rule 3 (Addendum 15): the first blow hurts you, the second is Okafor's, and he dies.
+    const blow = { by: 'headline' as const, at: { x: 0, z: 0 }, cause: { kind: 'headline' as const }, large: true }
+    animals.queued = [[blow], [blow]]
     const { state } = play(before, (a) => (a.breach.phase === 'atStrongpoint' ? { ...IDLE_INPUT, choose: 'escape' } : faceEast(a)), () => false, 10 * TICK_HZ)
     if (state.act !== 'ending') throw new Error('did not end')
-    // Okafor takes the hit on roll 0.81 against 0.85 and dies.
     expect(state.card.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: true })])
     expect(state.card.sharePercent).toBe(FOUNDER_SHARE.escapePercent - FOUNDER_SHARE.perDeathPercent)
     expect(state.card.fates.map((f) => f.fate)).toEqual(['died', 'injured', 'survived', 'culled', 'culled', 'culled'])

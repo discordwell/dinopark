@@ -3,11 +3,11 @@
  * (F18), and the six faces first showed after a death, tied to it, though none had been lost (F19, R80).
  */
 import { describe, expect, it } from 'vitest'
-import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
 import { BREACH_HUD, EYES, NIGHT_PRINT, STRIKE_MARK } from '../../core/data/look.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearing } from './hud.ts'
-import { saveArtOf, saveDown } from './save.ts'
+import { guardDown } from '../../core/guardScene.ts'
 import { doorPicture } from './sockets.ts'
 import { youFace } from './you.ts'
 import { detail } from '../../assets/looks/brochure/ui/detail.ts'
@@ -187,7 +187,7 @@ describe('the shelter\'s door shown large', () => {
 
 
 // R139 (no hit comes with nothing before it): a hit whose striker told out of the frame is marked at that edge for the
-// second and a half before it. Unwired until gameplay raises the tell; staged here as the view would carry it.
+// second and a half before it (the view carries the rules' tells, firstPersonView strikeTellsOf).
 describe('the mark of a hit on its way from out of the frame', () => {
   const told = (x: number, z: number, inSeconds: number) => view([], {}, { strikeTells: [{ at: { x, z }, inSeconds }] })
   it('stands at the edge on the striker\'s side, pointing out to it: behind at the bottom, right at the right, ahead at the top', () => {
@@ -199,9 +199,12 @@ describe('the mark of a hit on its way from out of the frame', () => {
     expect(right!.x).toBeCloseTo(1)
     expect(right!.y).toBeCloseTo(0.5)
     expect(right!.turn).toBeCloseTo(90)
-    const [ahead] = strikeMarks(told(0, -6, 1.5), 16 / 9, 0)
-    expect(ahead!.x).toBeCloseTo(0.5)
-    expect(ahead!.y).toBeCloseTo(0)
+  })
+  it('is not drawn for a striker inside the frame, which is its own warning, and is drawn once it is past the frame\'s side', () => {
+    expect(strikeMarks(told(0, -6, 1.5), 16 / 9, 0)).toHaveLength(0)
+    expect(strikeMarks(told(4, -6, 1.5), 16 / 9, 0)).toHaveLength(0)
+    const [past] = strikeMarks(told(6, -3, 1.5), 16 / 9, 0)
+    expect(past!.x).toBeCloseTo(1)
   })
   it('gains a slash as the hit nears and blinks faster, one at the tell and all at the hit', () => {
     expect(strikeMarks(told(0, 6, STRIKE_MARK.leadSeconds), 1, 0)[0]!.slashes).toBe(1)
@@ -228,23 +231,27 @@ describe('the mark of a hit on its way from out of the frame', () => {
 })
 
 // Round nineteen (05 rule 3; the coordinator's round-eighteen finding: the face went dark at the shot, two seconds before
-// the man was down): the man of the scene keeps his face lit until he falls in the art's scene.
+// the man was down): the man of the scene keeps his face lit until he falls in the scene the rules began.
 describe('the face of the man who saves you', () => {
   const raptor: EntityView = { key: 'actor:0', asset: 'animal.velociraptor', at: { x: 0, y: 0, z: -3 }, facing: 0, clip: 'leap', clipTime: 0, scale: 1, length: null, tint: 'none' }
-  const scene = (seconds: number, asset = raptor.asset) =>
-    view([row(1, 'withYou'), row(2, 'dead')], { entities: [{ ...raptor, asset }], intercept: { member: 'member:2', by: 'actor:0', seconds } })
-  const down = saveDown({ member: 'member:2', by: 'actor:0', ...saveArtOf('member:2', raptor.asset)!, mark: { x: 0, y: 0, z: 0 }, yaw: 0, start: 0 })
-  it('stays lit from the shot until he is down, then goes dark and is outlined', () => {
-    expect(inScene(scene(0.2)).find((d) => d.member === memberId(2))?.state).toBe('withYou')
-    expect(inScene(scene(down - 0.05)).find((d) => d.member === memberId(2))?.state).toBe('withYou')
-    expect(inScene(scene(down)).find((d) => d.member === memberId(2))?.state).toBe('dead')
+  // Member 2's roster place would have played saveAhead (down at 3.35 s); the rules chose saveSide (down sooner).
+  const chosen: GuardScene = { kind: 'pack', hunter: 'animal.velociraptor', clip: 'saveSide', mirror: false, fits: true }
+  const scenes = new Map([['member:2', chosen]])
+  const down = guardDown(chosen)
+  const scene = (seconds: number) => view([row(1, 'withYou'), row(2, 'dead')], { entities: [raptor], intercept: { member: 'member:2', by: 'actor:0', seconds } })
+  const state = (seconds: number, kept: ReadonlyMap<string, GuardScene> = scenes) => inScene(scene(seconds), kept).find((d) => d.member === memberId(2))?.state
+  it('stays lit from the shot until he is down in the scene the rules chose, then goes dark and is outlined', () => {
+    expect(down).toBeLessThan(guardDown({ ...chosen, clip: 'saveAhead' }))
+    expect(state(0.2)).toBe('withYou')
+    expect(state(down - 0.05)).toBe('withYou')
+    expect(state(down)).toBe('dead')
     const marks = createMarks()
-    const at = (s: number) => marks.frame({ ...scene(s), hud: { ...scene(s).hud, detail: inScene(scene(s)) } }, 0.05)
+    const at = (s: number) => marks.frame({ ...scene(s), hud: { ...scene(s).hud, detail: inScene(scene(s), scenes) } }, 0.05)
     at(0.2)
     expect(at(down - 0.05).changed.has(2)).toBe(false)
     expect(at(down).changed.has(2)).toBe(true)
   })
-  it('goes dark at once where the art has no scene for the animal', () => {
-    expect(inScene(scene(0.2, 'animal.compy')).find((d) => d.member === memberId(2))?.state).toBe('dead')
+  it('goes dark at once where no scene is drawn for him', () => {
+    expect(state(0.2, new Map())).toBe('dead')
   })
 })

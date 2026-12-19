@@ -1,4 +1,4 @@
-// Usage: node tools/look/follow.ts [compact|exposed|sprawling|cut]... [--minutes 25] [--animals]
+// Usage: node tools/look/follow.ts [compact|exposed|sprawling|cut]... [--minutes 25] [--animals] [--glance 5 [--sprint]]
 // Round twelve, R126 (a): "follow only the chevron with the view level", as stranger H did. From just outside the
 // door with the map taken (tools/look/outside.ts; `cut` is the new-rules night, follower seed 1 at the builder's
 // cut), a walker that sees only what the frame shows of the lead (the V over a place in the frame, or the edge
@@ -47,6 +47,13 @@ const names = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsW
 const minutes = Number(flag('--minutes') ?? 25)
 const animals = args.includes('--animals')
 const round = args.includes('--round')
+// Look round twenty (stranger O at ten frames a second: "the white pointer swings from ahead to behind after every run, so
+// I circle"): --glance <s> walks as O did: at each glance the walker turns at once to what the frame shows (the V or the
+// edge arrow) and then runs (--sprint: sprinting) straight for <s> seconds without looking; `behind` counts the glances
+// at which the lead pointed more than 90 degrees off the way just run, and `lost` the seconds spent before the end beyond
+// the walk's own length at a walk's pace.
+const glance = Number(flag('--glance') ?? 0)
+const sprinting = args.includes('--sprint')
 // --states dir: the night as it stands the first time each place shows its V and its edge arrow, for tools/look/walk.ts.
 const statesDir = flag('--states')
 
@@ -76,6 +83,8 @@ export interface Followed {
   readonly seconds: number
   /** Round twelve: each save (the door's, and each station's as you step in), with where in the frame you would wake facing the thing you woke at. */
   readonly wakes: readonly string[]
+  /** --glance: the glances at which the lead pointed more than 90 degrees off the way just run. */
+  readonly behind: number
 }
 
 export async function follow(name: string): Promise<Followed> {
@@ -102,6 +111,8 @@ export async function follow(name: string): Promise<Followed> {
   const saved = new Set<string>()
   const wakes: string[] = [wakeOf(s as BreachAct)]
   let tick = 0
+  let behind = 0
+  let nextGlance = 0
   const clock = () => (tick / TICK_HZ).toFixed(0)
   for (let t = 0; t < minutes * 60 * TICK_HZ; t++) {
     if (s.act !== 'breach') break
@@ -165,6 +176,13 @@ export async function follow(name: string): Promise<Followed> {
           lastX = x
         } else lastX = null
         input = { ...input, yawDelta: Math.max(-0.12, Math.min(0.12, -bearing * 0.5)), moveZ: Math.abs(bearing) < 0.6 ? 1 : 0.2 }
+        if (glance > 0) {
+          if (t >= nextGlance) {
+            if (Math.abs(bearing) > Math.PI / 2) behind++
+            nextGlance = t + glance * TICK_HZ
+            input = { ...input, yawDelta: -bearing, moveZ: 0 }
+          } else input = { ...input, yawDelta: 0, moveZ: 1, sprint: sprinting }
+        }
         if (round && Math.hypot(eye.x - l.x, eye.z - l.z) < NEAR_METRES) {
           if (path === null || t % TICK_HZ === 0) path = findPath(levelNav(act.level), eye, { x: l.x, z: l.z })
           while (path && path.length > 1 && Math.hypot(path[0]!.x - eye.x, path[0]!.z - eye.z) < 0.6) path.shift()
@@ -208,7 +226,7 @@ export async function follow(name: string): Promise<Followed> {
   }
   const ended = s.act !== 'breach' || s.breach.phase === 'ended'
   const near10 = nearFlips.reduce((most, t0, i) => Math.max(most, nearFlips.slice(i).filter((t1) => t1 - t0 < 10 * TICK_HZ).length), 0)
-  return { name, reached, under, stuck, flips, near: nearFlips.length, near10, swings, far: Math.round(far * 10) / 10, ended, seconds: tick / TICK_HZ, wakes }
+  return { name, reached, under, stuck, flips, near: nearFlips.length, near10, swings, far: Math.round(far * 10) / 10, ended, seconds: tick / TICK_HZ, wakes, behind }
 }
 
 /**
@@ -248,7 +266,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (statesDir) mkdirSync(statesDir, { recursive: true })
   for (const name of names.length ? names : ['compact', 'exposed', 'sprawling', 'cut']) {
     const f = await follow(name)
-    console.log(`${f.name}: under ${f.under}, stuck ${f.stuck}, flips ${f.flips}, near flips ${f.near} (most in 10 s ${f.near10}), swings ${f.swings}, far ${f.far} m, ${f.ended ? 'ended' : 'not ended'} at ${f.seconds.toFixed(0)} s; ${f.reached.join(', ')}`)
+    console.log(`${f.name}: ${glance > 0 ? `behind ${f.behind}, ` : ''}under ${f.under}, stuck ${f.stuck}, flips ${f.flips}, near flips ${f.near} (most in 10 s ${f.near10}), swings ${f.swings}, far ${f.far} m, ${f.ended ? 'ended' : 'not ended'} at ${f.seconds.toFixed(0)} s; ${f.reached.join(', ')}`)
     console.log(`  wakes: ${f.wakes.join('; ')}`)
   }
 }

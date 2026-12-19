@@ -133,8 +133,8 @@ export const STRIKE_WARNING = {
 /**
  * 05 rule 8: the big one. From the `hearsFromSocket`-th socket on it hears a pulled job's horn `hearMetres` off and
  * comes, calling; it searches where the horn was for `searchSeconds`, then goes home. If it sees you (05 rule 4's
- * sight) it charges: `hitsToTurn` hits turn it home to rest `restSeconds`; otherwise a man steps in and it feeds on
- * him `feedSeconds`. Rule 11: at the siren it goes to the shelter's door and waits `doorWaitSeconds` there, then
+ * sight) it charges: `hitsToTurn` hits turn it home to rest `restSeconds`; otherwise its hit hurts you and it goes home
+ * to rest as long, or (hurt) a man steps in and his shot stuns it (05 rule 3, Addendum 15: SAVE.stunSeconds). Rule 11: at the siren it goes to the shelter's door and waits `doorWaitSeconds` there, then
  * wanders home; the sleeping packs near your way home wake (BAND_05.sirenWakes at most) and wait beside it
  * `sirenWokenSeconds`. [sim] docs/design/round-3/synthesis/sim.mjs RULE.big, but `sirenWokenSeconds` [guess].
  */
@@ -144,7 +144,6 @@ export const BIG_ONE = {
   searchSeconds: 45,
   hitsToTurn: 3,
   restSeconds: 60,
-  feedSeconds: 30,
   doorWaitSeconds: 50,
   sirenWokenSeconds: 300,
 } as const

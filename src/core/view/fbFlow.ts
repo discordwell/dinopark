@@ -13,7 +13,7 @@ import { reading } from '../frontback/hand.ts'
 import { morningAfter, parkOpen, type NightReport } from '../frontback/morning.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
 import { sirenTimes } from './fbView.ts'
-import { DAY_END, DAY_LATE, MENDED, MET_LATE_LINE, OPEN_DAY, STAR_EARNED } from './fbWords.ts'
+import { DAY_END, DAY_LATE, DAY_MONEY, FIRST_STAR, MENDED, MET_LATE_LINE, OPEN_DAY, STAR_EARNED } from './fbWords.ts'
 
 /** One thing the player did, in the order they did it: the run. */
 export type Step =
@@ -121,7 +121,10 @@ export function flowAct(f: Flow, action: Action): Flow | null {
   const earned = reading(out.park).pens.find((r) => before.has(r.pen.id) && r.stars > before.get(r.pen.id)!)
   // 04 8.3, 8.4: the click that brings the attack is the cut, there and then.
   if (nightAhead(out.park)) return recorded(f, { kind: 'act', action }, { park: out.park, beat: { kind: 'end' }, said: null })
-  return recorded(f, { kind: 'act', action }, { park: out.park, said: earned && earned.stars > 0 ? { text: STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name), seconds: FB_VIEW.reactSeconds } : null })
+  // The park's first pen: its star, and what earns the other two (the words lane's item 5: a new pen never "earned" its first).
+  const first = f.park.pens.length === 0 && out.park.pens.length === 1 ? reading(out.park).pens.find((r) => r.stars > 0) : undefined
+  const said = earned && earned.stars > 0 ? STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name) : first ? FIRST_STAR(first.pen.name) : null
+  return recorded(f, { kind: 'act', action }, { park: out.park, said: said ? { text: said, seconds: FB_VIEW.reactSeconds } : null })
 }
 
 /** The letter or the verdict put away: the build, the next letter, the cut, or (the night behind) the last card; the last card put away: the open park. */
@@ -191,6 +194,7 @@ function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; 
     next: r.landed ? { kind: 'landed', then: decided } : decided,
     step: { kind: 'day', answers: sirens.map((s, i) => [s.pen, chosen[i]!.team, chosen[i]!.rounds] as const) },
     line: (open ? OPEN_DAY(r) : r.late ? DAY_LATE(r, demand) : r.verdict === 'met' && f.park.late ? MET_LATE_LINE(r, demand) : DAY_END[r.verdict](r, demand)) +
+      DAY_MONEY(r.takingsM - r.upkeepM - billsM) +
       MENDED(r.mended.map((id) => f.park.pens.find((p) => p.id === id)?.name ?? '').filter((n) => n !== '')),
     shown,
   }

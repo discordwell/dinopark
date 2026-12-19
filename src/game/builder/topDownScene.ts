@@ -94,6 +94,12 @@ export interface PlanFrame {
   readonly dressed?: boolean
   /** A disposable object in world metres added for this frame, such as art/signs' hand preview; the caller disposes it. */
   readonly extra?: Object3D | null
+  /**
+   * The part in hand where it would go: a layer of its own, moved as the pointer moves. Laid with the still
+   * scenery it rebuilt the day's plan and its shadow at every cell the pointer crossed, and the picture fell
+   * seconds behind the pointer on a software GPU (stranger N, 139, 175 to 177).
+   */
+  readonly ghost?: readonly EntityView[]
 }
 
 export interface TopDownScene {
@@ -173,6 +179,10 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   root.add(islandRoot)
   const island = createEntityLayer(islandRoot, { shareStill: true, instanced: ISLAND_INSTANCED, patchMetres: PLAN_LOOK.meadowPatchMetres })
   const movers = createEntityLayer(movingRoot)
+  // The part in hand: its own layer, casting no shadow, so moving it lays nothing else again.
+  const ghostRoot = new Group()
+  root.add(ghostRoot)
+  const ghostLayer = createEntityLayer(ghostRoot, { shareStill: true, instanced: new Set() })
   // The look's own ink shades every kit asset: tops at full colour, sides in two values (brochure.md).
   const shop = lookStock('builder')
   shop.setLights({ sun: [...PLAN_LOOK.kitSun] })
@@ -457,7 +467,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [] }) {
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
@@ -500,6 +510,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       layer.sync(day.park)
       island.sync(day.island)
       movers.sync(moving)
+      ghostLayer.sync(ghost)
       const flagsChanged = flutter.draw(day.flags, time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
       if (stillKey !== passes.stillKey) {
@@ -585,6 +596,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       layer.dispose()
       island.dispose()
       movers.dispose()
+      ghostLayer.dispose()
       guestCrowd.dispose()
       keeperCrowd.dispose()
       arrivalCrowd.dispose()

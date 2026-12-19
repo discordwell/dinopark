@@ -124,5 +124,8 @@ export function causeText(cause: Cause, park: ParkState): string {
       return cause.site === 'lab' ? 'compys from the lab hatchery' : cause.site === 'crowd' ? 'compys drawn by the IPO crowd' : 'compys feeding where guests were hurt'
     case 'scatter':
       return 'a hunting pack drawn by your risk'
+    // Gameplay, round fifteen (2026-12-19), for exhaustiveness: a raptor of the park's own ground (06 rule 2); look may reword.
+    case 'ground':
+      return `a raptor from ${park.grounds?.find((g) => g.id === cause.ground)?.name ?? 'its ground'}`
   }
 }

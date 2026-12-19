@@ -62,7 +62,7 @@ describe('the Ice Age project (04 8.1)', () => {
 describe('one zone (R128 (1))', () => {
   const touching = (park: FbPark, corner: number): boolean => {
     const side = nextPart(park)!
-    return squareCells(corner, side)!.some((c) => [c - 1, c + 1, c - W, c + W].some((n) => n >= 0 && n < park.kind.length && Math.abs(xOf(n) - xOf(c)) <= 1 && park.kind[n] === KIND.plot))
+    return (squareCells(corner, side) ?? []).some((c) => [c - 1, c + 1, c - W, c + W].some((n) => n >= 0 && n < park.kind.length && Math.abs(xOf(n) - xOf(c)) <= 1 && park.kind[n] === KIND.plot))
   }
 
   it('takes a later part only where it shares an edge with a part staked, and refuses one apart as off the site', () => {
@@ -93,17 +93,20 @@ describe('one zone (R128 (1))', () => {
     const p = ipo()
     const plan = zonePlan(p)
     expect(plan.length).toBe(ICE_AGE.parts.length)
-    const planned = new Set(plan.flatMap((c, i) => squareCells(c, ICE_AGE.parts[i]!)!))
     let park = p
     const memo = newMemo()
     for (let n = 0; n < 12; n++) {
       const a = PLAYER.optimiser(park, memo)
       if (!a || a.type === 'stake') break
-      park = ok(park, a)
+      // The plan is the park's: a way laid across it or a sale that frees better ground moves it, so each
+      // click is held to the ground planned when it is made (core ten: seed 1's T-rex lane crossed it).
+      const planned = new Set(zonePlan(park).flatMap((c, i) => squareCells(c, ICE_AGE.parts[i]!)!))
+      const next = ok(park, a)
+      // The ways the rules lay may cross it; what the player stands is kept off it.
+      for (const c of planned) if (next.kind[c] !== park.kind[c]) expect([KIND.pen, KIND.building]).not.toContain(next.kind[c])
+      park = next
     }
-    // The ways the rules lay may cross it; what the player stands is kept off it.
     expect(park.pens.length).toBeGreaterThan(p.pens.length)
-    for (const c of planned) expect([KIND.pen, KIND.building]).not.toContain(park.kind[c])
   })
 })
 

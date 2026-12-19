@@ -13,9 +13,9 @@ import { levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
-import { nightLost, playerDied, resolveHits, shielded } from '../breach/hits.ts'
+import { landingNow, mend, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
-import { insideOf, movePlayer, stopAtBodies } from '../breach/player.ts'
+import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
@@ -66,8 +66,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (player.stance !== 'crouch' && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
     events.push({ kind: 'footstep', stance: player.stance })
   }
-  const { fireHeld: _held, ...walked } = player
-  player = { ...walked, cooldown: Math.max(0, before.cooldown - 1) }
+  // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
+  const stop = stoppedShort(level, before, player, input, TICK_SECONDS)
+  if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump })
+  const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
+  player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), cooldown: Math.max(0, before.cooldown - 1) }
 
   // ---- the rifle (r81): the ray meets the first standing actor within range, short of any wall
   let shotFrom: Vec2 | null = null
@@ -110,7 +113,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- 05 rule 6: the job you pull. R132 (1) (2026-12-18, over R123's let-go): "Every 'member.hit' broke the
   // hold". Nothing breaks a pull but letting go or going down: it runs on while use is held, whatever happens.
-  const shield = shielded(b, level)
+  const shield = shielded(b)
   const relay = input.use ? relayInReach(level, b) : null
   // 05 rule 6: a pulled job's horn calls the packs that were in its earshot, one a blast (`horn`).
   const blast = b.horn !== undefined && b.tick >= b.horn.next ? b.horn.at : null
@@ -163,6 +166,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     lit,
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
+    landing: landingNow(b),
+    ...(spellNow(b) === undefined ? {} : { spell: spellNow(b) }),
   })
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
@@ -205,6 +210,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts
   const entered = b.player.inside !== null && b.player.inside !== before.inside ? b.player.inside : null
   if (entered !== null) b = enterStation(level, b, entered, events)
+  // 05 rule 3, Addendum 15: hurt mends in a lit station, or after a stretch with nothing landing.
+  const inside = b.player.inside
+  const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside) && !refugeDark(level, b.relaysOn, inside))
+  b = mended.state
+  events.push(...mended.events)
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
   const onBefore = b.relaysOn

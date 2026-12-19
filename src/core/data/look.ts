@@ -371,7 +371,7 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * shows at the tell and one more each `leadSeconds` / `slashes` as the hit nears, and the whole blinks, `hzFrom` times
  * a second at the tell and `hzTo` as it lands.
  */
-export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506' } as const
+export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
 
 /**
  * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
@@ -455,6 +455,13 @@ export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { 
 export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1 } as const
 
 /**
+ * Look round twenty (stranger O: "E does nothing one step from the relay, and nothing says why"; eleven presses for
+ * nothing): a lever, the map and the contain's gate show from `metres` beyond their reach (about two steps) that they can
+ * be used, as an empty keycap, its face `plate` dark and no key on it; the key itself only where E works (keycaps.ts).
+ */
+export const KEYCAP_NEAR = { metres: 1.6, plate: 0.45 } as const
+
+/**
  * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
  * 48 m) of its box, counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot) until
  * gameplay's rule gives its own count. Round sixteen: the count lights the kit's lever's lenses (LEVER); the red
@@ -486,7 +493,7 @@ export const SOCKETS = {
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
  */
-export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left. The night begins again' } as const
+export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left' } as const
 
 /**
  * Look, round fourteen (stranger J, twice: "back at the bunker door, every relay red, with no word on screen"; the line
@@ -496,7 +503,12 @@ export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at 
  * of faces up with the man just lost crossed and named (hud.ts). Moving is the eye's ground position changing by more
  * than `stillMetres` from one frame to the next. The tunnel's catch keeps R119's red beat alone.
  */
-export const WAKE_READ = { seconds: 4, movedSeconds: 2, stillMetres: 0.001 } as const
+/**
+ * Look round twenty (stranger O: "NOBODY LEFT. THE NIGHT BEGINS AGAIN" stood 30 s and more while he aimed without walking;
+ * "CAUGHT. BACK AT THE EXIT SIGN" was never on a frame he took): every line, the catch's included, stands at least
+ * `seconds` and goes by `mostSeconds` whether or not the player has walked.
+ */
+export const WAKE_READ = { seconds: 4, movedSeconds: 2, mostSeconds: 7, stillMetres: 0.001 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {
@@ -648,6 +660,13 @@ export const MAP_FACE = {
    */
   doorShapes: 1.4,
   doorShapeFill: 0.8,
+  /**
+   * Look round twenty (stranger O: the door "covers the place I stand and the line I was meant to follow"): the door
+   * stands aside until you and the next job are `doorKeep` of a job's shape clear of it (mapFace.ts doorAside), and the
+   * next job carries the lead's chevron `leadMark` of a job's shape wide.
+   */
+  doorKeep: 0.5,
+  leadMark: 0.9,
   /**
    * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
    * notes across edged in the line's ink, with `refugeRays` rays out to `refugeReach` of its half-width, over everything else.
@@ -1014,11 +1033,43 @@ export const NIGHT_BODY = {
 } as const
 
 /**
- * The owner's Addendum 15 (2026-12-19: "Larger threats are stunned and damaged but not killed"; R141; src/game/fp/save.ts):
- * a large animal the man's scene stuns lies breathing `holdSeconds` before it rises (Astra's art/stun, stageStun's hold),
- * until the rules carry the stun's length in their save event.
+ * R140, R141 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him
+ * instead. Both die"; "Larger threats are stunned and damaged but not killed"): Astra's man's scene (art/guard, art/stun),
+ * timed and measured here so the rules, the ear and the screen read one table (sound's ask, asks/actors.md 03:40Z (2));
+ * src/assets/looks/brochure/save.ts and stun.ts read it, and src/core/guardScene.ts chooses by it.
+ * `windUp`: seconds from the hit to his first shot. `beats`: seconds from that shot (his second shot `again`, both `down`).
+ * `riseSeconds`: a large animal's rise after its stun. `clearance`: metres [entry side, opposite side, ahead, behind] of the
+ * ground under your eye that the scene sweeps, unmirrored entering from your left (Astra's swept boxes); `stunClearance`
+ * the large animals' (their fifth number the headroom). `stunDown`: where each large animal lies stunned, [right, ahead,
+ * turn] from your eye as you looked, unmirrored (the last key of its track in stun.ts).
  */
-export const SAVE_STUN = { holdSeconds: 20 } as const
+export const GUARD_SCENE = {
+  windUp: 0.5,
+  beats: {
+    saveSide: { plant: 0.81, leap: 0.68, meet: 1.06, down: 2.25, again: 0.53 },
+    saveShoulder: { plant: 0.65, leap: 0.61, meet: 0.92, down: 2.1, again: null },
+    saveAhead: { plant: 0.96, leap: 1.23, meet: 1.62, down: 2.85, again: 1.02 },
+    saveApex: { plant: 0.94, leap: 1.07, meet: 1.36, down: 2.65, again: 0.8 },
+  },
+  riseSeconds: 3.8,
+  clearance: {
+    'animal.velociraptor': { saveSide: [6.1, 2.7, 5.9, 0], saveShoulder: [2.6, 2.6, 5.5, 3], saveAhead: [8.9, 2.5, 8.2, 0] },
+    'animal.dilophosaurus': { saveSide: [6.1, 5.9, 8, 0], saveShoulder: [2.6, 5.1, 8, 3], saveAhead: [8.9, 5.5, 8.2, 0] },
+    'animal.apex': { saveApex: [7.3, 7.8, 16.2, 0] },
+  },
+  stunClearance: {
+    'animal.triceratops': [7.3, 5.6, 12.8, 0, 4.1],
+    'animal.stegosaurus': [7.6, 5.5, 11.5, 0, 4.8],
+    'animal.diplodocus': [7.6, 6.5, 22, 0, 8],
+    'animal.apex': [7.3, 7.9, 16.4, 0, 6.4],
+  },
+  stunDown: {
+    'animal.triceratops': [2.12, 7.31, -0.93],
+    'animal.stegosaurus': [0.46, 7.17, 1.48],
+    'animal.diplodocus': [0.96, 7.98, -0.14],
+    'animal.apex': [3.32, 9.28, -0.4],
+  },
+} as const
 
 /**
  * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
@@ -1210,6 +1261,17 @@ export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetre
 export const WAY = { nearMetres: 15 } as const
 
 /**
+ * Look round twenty (stranger O: "the white pointer swings from ahead to behind after every run, so I circle"): the
+ * rules' lead offers the way's next turn, at most four nav cells (four metres) ahead, so a few seconds' run passes it and
+ * the arrow points back. The arrow aims along the same way (the rules' field and nextPoint, followed on) at the farthest
+ * of its points that is a straight walk from you, up to `metres` away, taking at most `steps` of the rules' turns.
+ * Measured with tools/look/follow.ts --glance 5 --sprint (look, turn, run five seconds blind) on the three test parks:
+ * the lead behind the way just run at 39, 54 and 40 glances, and the night's end at 758, 815 and 802 s; with the aim
+ * 25 nav cells on, 4, 5 and 5, and 501, 526 and 619 s, as a walker who follows every tick (514, 521, 614 s).
+ */
+export const LEAD_AIM = { metres: 25, steps: 8 } as const
+
+/**
  * Look, round fourteen (stranger J: "I fired ten rounds at three raptors walking at me and hit none ... the muzzle flash
  * showed well to the right of the small centre dot, and nothing marked a hit or a miss"). A shot is drawn going where
  * the dot is (firstPersonView.ts shotLine): the tracer runs from the muzzle to the point of the line of sight at the
@@ -1222,3 +1284,10 @@ export const WAY = { nearMetres: 15 } as const
  * its mark (fx.blood) is drawn too.
  */
 export const SHOT_READ = { groundMetres: 0.05, sparkScale: 0.6, flashScale: 0.55, bodyShare: [0.35, 0.85] } as const
+
+/**
+ * Look round twenty (the coordinator, 04:55Z: "leave a test or a tool row that fails when the door's frame costs half
+ * again as much"): the compact park's door three seconds into the night, as tools/look/door-gpu.ts --budget opens it,
+ * measured at main ead705ab: the renderer's draw calls and triangles. The tool fails when either is `over` times these.
+ */
+export const DOOR_FRAME = { calls: 104, triangles: 37841, over: 1.5 } as const
