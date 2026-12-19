@@ -1,14 +1,15 @@
+import { Group } from 'three'
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
 import { readGate } from '../../assets/looks/brochure/signs.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { N, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
-import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo } from './fbScene.ts'
+import { fbEntities, fbGuests, fbPenEnds, pathRuns, pathTo, plotEntity, routePriceM, sceneBanners } from './fbScene.ts'
+import { createEntityLayer } from '../render/entities.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
 const M = CELL_WORLD_METRES
@@ -151,8 +152,8 @@ describe('the morning after on the plan (round fourteen)', () => {
       const read = readGate(sign.variant!)
       expect('need' in read, `pen ${s.pen}`).toBe(broken.includes(s.pen))
       if (broken.includes(s.pen)) expect(read.stars).toBe(0)
-      // Round fifteen: the broken board hangs larger, so it reads at the opening zoom.
-      expect(sign.scale, `pen ${s.pen}`).toBe(broken.includes(s.pen) ? FB_VIEW.brokenSignScale : 1)
+      // art/morning2: every board at scale 1 (the broken board's red strip and disc read at the opening zoom).
+      expect(sign.scale, `pen ${s.pen}`).toBe(1)
     }
   })
 
@@ -168,5 +169,58 @@ describe('the morning after on the plan (round fourteen)', () => {
     expect(wreaths).toHaveLength(1)
     expect(wreaths[0]!.key.startsWith(`building:${station.id}:`)).toBe(true)
     expect(fbEntities(park).some((e) => e.asset === 'prop.wreath' || e.asset === 'prop.repair')).toBe(false)
+  })
+})
+
+// Stranger I (docs/play/first-half-i, 051, 053): a moving pen's guest path was priced "$INFINITYM": its route
+// over the pen's own old ground was priced on the park with the pen still standing there.
+describe("a held part's route, priced", () => {
+  it('never as solid ground, a moved pen over its own old ground included', () => {
+    let park = parkAtRound(1, 'follower', 3)
+    park = { ...park, cashM: 1000 }
+    const tried = { over: 0 }
+    for (const pen of park.pens) {
+      for (let dx = -3; dx <= 3; dx++) for (const turn of ['north', 'east', 'south', 'west'] as const) {
+        const corner = pen.corner + dx
+        const out = act(park, { type: 'move', id: pen.id, corner, turn })
+        if (!out.ok) continue
+        const own = [...out.laid.path, ...out.laid.lane].some((c) => park.owner[c] === pen.id)
+        if (!own) continue
+        tried.over++
+        const priced = routePriceM(park, 'path', out.laid.path, pen.id) + routePriceM(park, 'lane', out.laid.lane, pen.id)
+        // Finite and within what the click costs; to the cent once the core reports each route's price (asks/core.md).
+        expect(Number.isFinite(priced)).toBe(true)
+        expect(priced).toBeGreaterThanOrEqual(0)
+      }
+    }
+    expect(tried.over).toBeGreaterThan(0)
+  })
+})
+
+describe('the scene banner on the plan', () => {
+  // Round fifteen (stranger I, 176 to 255: no banner ever showed a scene): on the plan's shared still layer a
+  // still banner was a clone of one template, which keeps neither the draw hook that grows it with the view
+  // nor its place in spaceSigns; it stood at its true size, a speck at the widest zoom.
+  it('is drawn as its own instance, keeping the hook that grows it with the view', () => {
+    const parent = new Group()
+    const layer = createEntityLayer(parent, { shareStill: true })
+    const pen = { id: 1 as never, corner: 30, species: 'gallimimus' as const, turn: 'north' as const }
+    layer.sync(sceneBanners(pen, [{ tag: 'hunter', count: 2 }]))
+    const drawn = parent.children.filter((o) => o.name === 'prop.sign.scene')
+    expect(drawn).toHaveLength(1)
+    expect(Object.hasOwn(drawn[0]!, 'onBeforeRender')).toBe(true)
+    layer.dispose()
+  })
+
+  it("and the Ice Age's stake keeps the hook on its board too", () => {
+    const parent = new Group()
+    const layer = createEntityLayer(parent, { shareStill: true })
+    layer.sync([plotEntity({ id: 1 as never, corner: 30, side: 3, part: 0 })])
+    const drawn = parent.children.filter((o) => o.name === 'prop.plot')
+    expect(drawn).toHaveLength(1)
+    let hooked = false
+    drawn[0]!.traverse((o) => (hooked ||= Object.hasOwn(o, 'onBeforeRender')))
+    expect(hooked).toBe(true)
+    layer.dispose()
   })
 })

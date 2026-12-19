@@ -13,6 +13,7 @@ import {
 } from './park.ts'
 import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOpens, touchesZone, waitOf } from './iceAge.ts'
 import { STAR_ROUND } from './rules.ts'
+import { mendOpen } from './morning.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
@@ -66,14 +67,20 @@ export type Outcome =
   | { readonly ok: true; readonly park: FbPark; readonly priceM: number; readonly laid: Laid }
   | { readonly ok: false; readonly refusal: Refusal }
 
-/** The cells an action laid, for the hand to draw before the click. */
+/**
+ * The routes an action laid, for the hand to draw before the click: their cells and what the click
+ * paid for each. A move re-lays its routes on the park with it lifted and pruned, so only the core
+ * knows their price (builder, 20:50Z: a sum over the cells on the park before the click was off by -1.6 to +2.5).
+ */
 export interface Laid {
   readonly path: readonly number[]
   readonly lane: readonly number[]
+  readonly pathM: number
+  readonly laneM: number
 }
 
 const refuse = (refusal: Refusal): Outcome => ({ ok: false, refusal })
-const NONE: Laid = { path: [], lane: [] }
+const NONE: Laid = { path: [], lane: [], pathM: 0, laneM: 0 }
 
 /** Cache of the two fields per park: parks are values, so a field never goes stale. */
 const fields = new WeakMap<FbPark, { path?: Field; lane?: Field }>()
@@ -163,7 +170,8 @@ function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
   draft.project = projectOpens(draft)
-  return { ok: true, park: draft, priceM, laid }
+  // R133: in the open park a broken pen the click has seen and kept mends at once.
+  return { ok: true, park: mendOpen(draft), priceM, laid }
 }
 
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. */
@@ -184,7 +192,7 @@ function standPen(draft: Draft, base: FbPark, pen: FbPen, ignore: number): { pri
     lane = lay(draft, base, 'lane', back, cells)
     if (!lane) return { code: 'no-lane', cell: back }
   }
-  return { priceM: path.priceM + lane.priceM, laid: { path: path.cells, lane: lane.cells } }
+  return { priceM: path.priceM + lane.priceM, laid: { path: path.cells, lane: lane.cells, pathM: path.priceM, laneM: lane.priceM } }
 }
 
 function standBuilding(draft: Draft, base: FbPark, b: FbBuilding, ignore: number): { priceM: number; laid: Laid } | Refusal {
@@ -196,7 +204,7 @@ function standBuilding(draft: Draft, base: FbPark, b: FbBuilding, ignore: number
   // Every works joins the lane, which is one tree from the lab's door; a yard feeds by lane steps from its door.
   const lane = lay(draft, base, 'lane', door, cells)
   if (!lane) return { code: 'no-lane', cell: door }
-  return { priceM: lane.priceM, laid: { path: [], lane: lane.cells } }
+  return { priceM: lane.priceM, laid: { path: [], lane: lane.cells, pathM: 0, laneM: lane.priceM } }
 }
 
 /** The name the next animal gets until the player changes it: the first of the list, from its id on, that no standing pen wears. */

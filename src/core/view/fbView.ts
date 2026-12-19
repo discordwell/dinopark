@@ -6,9 +6,9 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
-import { preview as previewOf, type Preview } from '../frontback/hand.ts'
+import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
-import { H, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, palette, partId, placing, topBar, type GateSign, type PartId, type Part, type TopBar } from '../frontback/view.ts'
@@ -172,6 +172,14 @@ export function fitsOf(park: FbPark, held: Held, turn: Turn): readonly number[] 
   return [...cells]
 }
 
+/**
+ * Whether the held part, fitting nowhere as the hand is turned, fits somewhere turned another way: the
+ * advisor then says to press R, not that there is no room (stranger I, 227, 261, 266).
+ */
+export function fitsTurned(park: FbPark, held: Held, turn: Turn): boolean {
+  return TURNS.some((t) => t !== turn && fitsOf(park, held, t).length > 0)
+}
+
 /** What the held part would do at the pointer: the core's hand. */
 export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
   if (!ui.held || ui.hover === null) return null
@@ -187,7 +195,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   const signs = gateSigns(park)
   const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
   const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
-  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' ? a.need.pen : null
+  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' ? a.need.pen : null
   const click = a.click
   const heldPart = ui.held?.kind === 'part' ? ui.held.part : null
   const same = click && heldPart && (click.type === 'pen' ? heldPart.type === 'pen' && heldPart.species === click.species : click.type === 'building' && heldPart.type === 'building' && heldPart.kind === click.kind)
@@ -220,3 +228,14 @@ export const lanesShown = (park: FbPark): boolean => park.round >= STAR_ROUND.ke
 export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB_SPECIES[s].crowd} guests a day`
 
 export { partId }
+
+/**
+ * The guests a day the hand shows a click bringing. A click that puts the park in breach of the Act (a new
+ * path outside every station's reach) shuts it: the hand shows the guests counted after it, less now, not
+ * the guests who would come (stranger I, 205, 269: "+24", then the park at 0 once placed).
+ */
+export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): number {
+  const before = reading(park)
+  const shuts = before.breaches.length === 0 && pr.reading.breaches.length > 0
+  return Math.round(shuts ? pr.reading.counted - before.counted : pr.guestsDelta)
+}

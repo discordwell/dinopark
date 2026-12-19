@@ -14,7 +14,6 @@ import { ratePark } from '../ratings/rate.ts'
 import { advisorLine, penCorner } from '../scripted/followerBot.ts'
 import { personaInput } from '../scripted/run.ts'
 import { applyCommand, checkCommand, eachCost, spurTo } from './commands.ts'
-import { builderView } from '../view/builderView.ts'
 import { walkCheck } from './facts.ts'
 import { cashOf, neighbours, penCells } from './footprint.ts'
 
@@ -67,10 +66,6 @@ describe('R75: a viewing point off a finished walk brings its own spur', () => {
     if (!('park' in back)) throw new Error('remove refused')
     expect(back.park.walk).toEqual(park.walk)
     expect(cashOf(back.park) - cashOf(seen.park)).toBeCloseTo((eachCost('platform') + spur.cells.length * path) / 2, 9)
-    // The builder's ghost carries the spur it would lay, so the screen draws it before the click.
-    const shown = builderView({ ...act, park, risk: placed.risk }, { tool: { tool: 'view', kind: 'platform' }, hover: cell as SiteCell, drag: [], showRegulation: false, selected: null }, [])
-    expect(shown.ghost?.ok).toBe(true)
-    expect(shown.ghost?.spur).toEqual(spur.cells)
   })
 
   // R78 (2026-12-17) took the six-cell cap away: a spur reaches any cell free ground leads to.

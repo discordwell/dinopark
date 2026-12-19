@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
-import { BRIDGE, DAY, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { act, type Action, type Refusal } from './actions.ts'
 import { runDay, sirensOf, type Siren } from './day.ts'
 import { preview } from './hand.ts'
 import { KIND, N, cellOf, doorOf, isLane, isPath, maxXOf, newFbPark, penEnds, type FbPark } from './park.ts'
-import { playGame } from './play.ts'
+import { parkAtRound, playGame } from './play.ts'
 import { advice } from './players.ts'
 import { readPark } from './rules.ts'
 
@@ -147,6 +147,31 @@ describe('moves and sales (04 3.9)', () => {
     expect(out.priceM).toBeCloseTo(MOVE.priceM + out.laid.path.length * LAY.path.open)
     expect(isPath(out.park.kind[oldFront]!)).toBe(false)
     expect(starsOf(out.park, 2)).toBe(1)
+  })
+
+  it('says what each route of a click cost, the price the core charged (stranger I, findings 11 and 13: the hand summed the cells on the park before a move)', () => {
+    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, lays its ways for 4.3.
+    const p = { ...parkAtRound(1, 'follower', 3), cashM: 1000 }
+    const pen = p.pens.find((x) => x.id === 3)!
+    const moved = act(p, { type: 'move', id: 3, corner: pen.corner + 1, turn: 'north' })
+    if (!moved.ok) throw new Error('refused')
+    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(4.3)
+    // Every click that lays routes: what it charged is its own price and its routes' prices, and nothing else.
+    let checked = 0
+    for (const x of [...p.pens, ...p.buildings.filter((b) => b.kind !== 'visitorCenter' && b.kind !== 'lab')]) {
+      for (let dc = -2; dc <= 2; dc++) {
+        for (const turn of ['north', 'east', 'south', 'west'] as const) {
+          const o = act(p, { type: 'move', id: x.id, corner: x.corner + dc, turn })
+          if (!o.ok) continue
+          expect(o.priceM).toBeCloseTo(MOVE.priceM + o.laid.pathM + o.laid.laneM)
+          if (o.laid.path.length === 0) expect(o.laid.pathM).toBe(0)
+          checked++
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(20)
+    const placed = act(p, { type: 'pen', species: 'gallimimus', corner: cellOf(4, 4), turn: 'south', fence: 'wire' })
+    if (placed.ok) expect(placed.priceM).toBeCloseTo(FB_SPECIES.gallimimus.priceM + FB_FENCE.wire.priceM + placed.laid.pathM + placed.laid.laneM)
   })
 
   it('a pen sells for half its animal\'s price', () => {
