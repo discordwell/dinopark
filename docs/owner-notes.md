@@ -351,6 +351,12 @@ Sent about 23:00Z, after being told that flares were deleted at 10:39Z and asked
 
 Read by his side as: flares belong in the game. (Earlier the same evening: "Flares do, in fact, glow red.")
 
+## The rooms hold, flares, the rifle, 2026-12-19
+
+Sent about 23:10Z, in answer to three open points.
+
+> Yeah the underground keeper access rooms are never broken into. Flares are totally fine. rifle: I think that you have to find a rifle at a weapon station. You get a pistol along with a map because there's a little guard post outside and in the cutscene you pick both of them up.
+
 ## Build instructions
 
 From 2026-12-16:

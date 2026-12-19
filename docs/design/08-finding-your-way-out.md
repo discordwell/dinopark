@@ -129,8 +129,10 @@ His: "as you exit your character walks by the guard checkpoint ... they pick up 
 
 - The night starts with a pistol and few rounds: 7 **[mine]**. His earlier ruling stands: "giving you the rifle early
   and keeping a low ammo count" becomes a pistol at once and a low count.
-- A rifle is something found: at guard posts, and beside a guard who died saving the player **[mine; he has not said
-  what becomes of the rifle]**.
+- The rifle, his at 23:10Z: "I think that you have to find a rifle at a weapon station. You get a pistol along with a
+  map because there's a little guard post outside and in the cutscene you pick both of them up." A weapon station is
+  a thing the player built by day; it shows on the map as a point of interest when asked for. Which built thing it is
+  (04's armoury, a guard station) is for the coordinator **[mine]**.
 - Tranquilliser darts are in every zone's room, as many as can be carried (section 5.4).
 
 ## 4. The first objective, and what is true
@@ -336,7 +338,8 @@ already cleared, and a little on the night's clock **[mine: the weighting, from 
 - A fix is one held action with a part found within sight of the jeep **[mine]**.
 - This makes the map's first reading a plan. The far zone is cheapest to reach now and worst to reach last. The near
   zone can wait, but its jeeps will not.
-- The control rooms underground do not decay. They are "actually secure", and the player must always be able to finish.
+- The control rooms underground never fall. His, at 23:10Z: "the underground keeper access rooms are never broken
+  into." So the night can always be finished.
 
 ## 6. The air
 
@@ -578,10 +581,10 @@ without text; and that a cold player sees the chair move and does not conclude t
 Questions only he can answer (the first, where the player finally gets out, he answered at 22:45Z: the town;
 section 4):
 
-2. **What becomes of the rifle?** I made it something found at guard posts and beside a guard who died for the player.
+2. **What becomes of the rifle?** Answered at 23:10Z: found at a weapon station (section 3.3).
 3. **The all-clear with no guests in the park.** I read his sentence as: no forced sale, and the player may continue.
 4. **"United Healthcare"** is a real company named in a public game. Kept as he wrote it unless he says otherwise.
-5. **Flares.** Answered at 23:00Z: "Flares are fine, by the way". Read as: they belong in the game. They come back,
+5. **Flares.** Answered at 23:00Z: "Flares are fine, by the way", and at 23:10Z: "Flares are totally fine." Read as: they belong in the game. They come back,
    red, and are taught in play; with the edge wash gone there is nothing left to mistake their light for.
 
 Decisions of mine he may overturn, in the order they appear: no lit trail (2.1); weapon down and no running with the
@@ -591,8 +594,7 @@ person (3.2); 7 rounds (3.3); the character's words are drafted for him (4); the
 second pen (5.1); the keeper lane becomes the tunnel (5.1); zone control is not the command center (5.1); the front
 door never opens (5.3); the room mends the player and replaces lit stations (5.4); how darts work (5.4); windows in
 the hatches (5.5); where jeeps stand, how far the engine carries, what a treat is for, how a mount behaves (5.6); a
-zone's state is fixed on entry, by order first and the clock second, and the table's contents (5.7); the rooms
-underground do not decay (5.7); the radio at the airfield (6.2); the growl carries through rain (6.2); flying animals circle and do not kill (6.2); what shows between
+zone's state is fixed on entry, by order first and the clock second, and the table's contents (5.7); the radio at the airfield (6.2); the growl carries through rain (6.2); flying animals circle and do not kill (6.2); what shows between
 the screens (7.1); the response screen's fixed points (7.2); the break waits for a storm (8.1); the barrier shuts by
 itself (8.2); 20 seconds (8.2); what the all-clear does (8.3); the ending with no guests (8.4); which kind of ruined
 resort the player meets (9); the three-part rule (10); a growl never comes without an attack (10); the setting that
