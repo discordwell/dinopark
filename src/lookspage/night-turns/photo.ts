@@ -2,7 +2,7 @@ import * as T from 'three'
 import { assetSpec, type AssetName, type ClipName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { eyePairs, lookStock, watcherGaze, type Gaze } from '../../assets/looks/brochure/index.ts'
+import { farAnimal, setCoat, eyePairs, lookStock, watcherGaze, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { createNightLight } from '../../game/scene/night.ts'
@@ -41,6 +41,8 @@ function strip(v: View) {
   const name = `animal.${animal}` as const
   const small = animal === 'velociraptor'
   const actors = [put(name, 0, 0)]
+  const revised = farAnimal(name)
+  if (v.study === 'leader') setCoat(actors[0]!, v.action)
   if (v.study === 'pair') actors.push(put(name, 0, 0))
   const page = document.createElement('canvas')
   page.width = 320 * 8
@@ -94,14 +96,23 @@ function strip(v: View) {
         data.travelYaw = yaw
         t = a.clipLength(clip) * i / 8
       } else {
-        throw Error('Leader study pending')
+        // Match pose and bearing for both impressions of each view.
+        root.rotation.y = [0, .82, Math.PI / 2, 2.47][i >> 1]!
+        t = .12 * a.clipLength('walk')
       }
       a.setPose(clip, t)
       shapes.place({ key: name + j, asset: name, at: root.position, scale: 1, facing: root.rotation.y,
-        clip, clipTime: t, length: null, tint: 'none' }, a, camera.position, true)
+        clip, clipTime: t, length: null, tint: 'none' }, a, camera.position, v.study !== 'leader' || animal === 'apex', v.study === 'leader' ? v.action : null)
       root.traverse(o => {
-        if (o instanceof T.Mesh && o.material instanceof T.MeshBasicMaterial) silhouettes.add(o.material)
+        if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshBasicMaterial)) return
+        silhouettes.add(o.material)
+        if (v.study !== 'leader' || i % 2 === 1) {
+          revised.color.copy(o.material.color)
+          revised.opacity = o.material.opacity
+          o.material = revised
+        }
       })
+      if (v.study === 'leader') continue
       const gaze = watcherGaze(name as 'animal.velociraptor' | 'animal.dilophosaurus', root, camera.position, i / 8)
       if (gaze) eyes.push(gaze)
     }
@@ -110,6 +121,7 @@ function strip(v: View) {
     print.render(scene, camera)
     ctx.drawImage(renderer.domElement, i * 320, 0)
   }
+  revised.dispose()
   for (const m of silhouettes) m.dispose()
   for (const a of owned) a.dispose()
   light.dispose()
