@@ -56,4 +56,8 @@ describe("the island screen's words", () => {
     expect([islandMoney(4), islandMoney(604), islandMoney(52.34), islandMoney(-4)]).toEqual(['$4M', '$604M', '$52.3M', '−$4M'])
     expect(HOVER.wild('grass', 4)).toBe('Grass $4M')
   })
+
+  it('count guests whole: the rules wanted 39.501 and the hover showed it so (round two, frame 04)', () => {
+    expect(guestsAgainstBeds(39.501, 40)).toBe('40 wanted, 40 beds')
+  })
 })
