@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
-import { LEAP_READ, LIFE, MANTLE, STANCE } from '../../../core/data/look.ts'
+import { LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
 import { clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export const dark = '#231e37'
@@ -425,18 +425,21 @@ export function runner(press: Press, d: Runner) {
     // runner rears up in its warning with its eyes on you for the first part of the windup, above the hands
     // and the rails, and only then coils, so the leap comes out of a shape already seen.
     const into = clip === 'attack' ? 1 - u : 0
-    const rearing = press.night && !d.tiny && clip === 'attack' ? 1 - ease((into - LEAP_READ.rearShare) / LEAP_READ.coilShare) : 0
+    // Round ten, step 4 (R139, TELL): the crouch's last seconds are the striker's tell, low, coiled and lashing, not its
+    // warning (the breach sends the windup's time remaining, in seconds).
+    const telling = press.night && !d.tiny && clip === 'attack' ? ease((TELL.seconds - t) / TELL.inSeconds) : 0
+    const rearing = press.night && !d.tiny && clip === 'attack' ? (1 - ease((into - LEAP_READ.rearShare) / LEAP_READ.coilShare)) * (1 - telling) : 0
     // Round four, step 3 (R123, MANTLE): one busy on a man it struck mantles over him as it eats (src/game/fp/actors.ts sets
     // `mantle` on its root): wings and crest out in its warning's colours over the kill, the one target in the frame.
     const mantle = press.night && !d.tiny && clip === 'eat' && root.userData.mantle === true
-    display(warn || rearing > 0.5 || mantle)
+    display(warn || rearing > 0.5 || telling > 0.5 || mantle)
     const running = clip === 'run',
       walking = clip === 'walk',
       moving = walking || running
     const stunned = clip === 'stunned'
     // The breach sends time REMAINING for windup and flight. An actor
     // killed by a round is held at timer zero. No horizontal root motion.
-    const coil = press.night && !d.tiny ? clamp((into - LEAP_READ.rearShare) / (1 - LEAP_READ.rearShare)) : into
+    const coil = press.night && !d.tiny ? Math.max(clamp((into - LEAP_READ.rearShare) / (1 - LEAP_READ.rearShare)), TELL.coil * telling) : into
     const load = clip === 'attack' ? ease(coil * 1.37) : clip === 'leap' ? ease((u - 0.87) / 0.13) : 0
     const flight = clip === 'leap' ? clamp(1 - u) : 0
     const jump = 4 * flight * (1 - flight)
@@ -592,6 +595,13 @@ export function runner(press: Press, d: Runner) {
       trunk.rotation.x += lean
       head.rotation.x -= lean
       tail.rotation.x -= 0.5 * lean
+    }
+    // The tell's head and tail give way to the leap's own load over the coil's last stretch, so the crouch meets the launch.
+    const tellPose = telling * clamp(u / (1 - LEAP_READ.rearShare))
+    if (tellPose > 0) {
+      head.rotation.x += TELL.head * tellPose
+      tail.rotation.x += TELL.tail * tellPose
+      tail.rotation.y += TELL.lash * tellPose * Math.sin(tau * TELL.lashHz * t)
     }
     if (mantle) tail.rotation.x += MANTLE.tail
     const spread = mantle

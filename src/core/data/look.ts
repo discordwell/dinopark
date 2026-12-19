@@ -1059,6 +1059,17 @@ export const LIFE = {
 export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as const
 
 /**
+ * Lane/actors round ten, step 4 (R139: "a hit lands only if ... its striker gave its tell at least a second and a half
+ * before: a sound placed where it is, the mark at that edge of the screen, and time to turn and see it"): what the
+ * player sees on turning. At night a raptor's or dilophosaur's crouch, in its last `seconds` before the leap (gameplay
+ * holds an unseen striker's crouch for its tell, STRIKE_WARNING.tellSeconds), is not its warning: it sinks into a
+ * crouch already `coil` of the way loaded, over `inSeconds`, its head held `head` radians lower, its tail raised
+ * `tail` radians and lashing `lash` radians either side `lashHz` times a second. Reared up and hissing is a watcher; low,
+ * coiled and lashing is one about to strike. A longer crouch (in a lamp's light) rears first as before (LEAP_READ).
+ */
+export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tail: 0.75, lash: 0.4, lashHz: 2.4 } as const
+
+/**
  * Lane/actors round four, step 3 (R123: "the animal that struck is busy with him: time to shoot it, or run"): a
  * raptor or dilophosaur eating within `metres` of a fallen member mantles over him, its wings and crest spread
  * `spread` and flushed in its warning's colours, its tail raised `tail` radians, so it reads as feeding and as
