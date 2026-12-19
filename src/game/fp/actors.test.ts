@@ -242,6 +242,38 @@ describe('the night animals', () => {
     expect(at(-18.6, 0.5)[0]).toBe('walk')
   })
 
+  // Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "They'll retreat quickly.").
+  it('steps a hurt animal in Astra\'s limp by the ground it covers, a hunter at its hurt pace in its limping run', () => {
+    const go = (asset: AssetName, metresPerSecond: number) => {
+      const actors = createActors()
+      const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
+      made.push(a)
+      const poses: [string, number][] = []
+      const setPose = a.setPose.bind(a)
+      a.setPose = (clip, t) => (poses.push([clip, t]), setPose(clip, t))
+      const out: [string, number][] = []
+      for (let i = 0; i < 4; i++) {
+        const seconds = 10 + i / 30
+        const e = { ...animal('actor:4', asset, 0, 40 + metresPerSecond * (i / 30), 0, 'limp'), clipTime: seconds }
+        actors.begin({ ...view([]), entities: [e] }, seconds)
+        poses.length = 0
+        actors.placed(e, a)
+        out.push(poses.find(([c]) => c === 'limp' || c === 'limpRun')!)
+      }
+      return { out, a }
+    }
+    // A triceratops walking home at the large animals' wander: its limp at the pace it was cut for.
+    const tri = go('animal.triceratops', 1.5)
+    expect(tri.out.at(-1)![0]).toBe('limp')
+    expect(tri.out[3]![1] - tri.out[2]![1]).toBeCloseTo(1 / 30, 4)
+    // A raptor going at its hurt pace (7 m/s at 0.75): the limping run, at the pace it was cut for.
+    const raptor = go('animal.velociraptor', 5.25)
+    expect(raptor.out.at(-1)![0]).toBe('limpRun')
+    expect(raptor.out[3]![1] - raptor.out[2]![1]).toBeCloseTo(1 / 30, 4)
+    // Slower, the same raptor limps.
+    expect(go('animal.velociraptor', 1.5).out.at(-1)![0]).toBe('limp')
+  })
+
   // Round fourteen, step 2 (round thirteen's own report: "Waiting pack hunters now stand still in idle: better than treading on
   // the spot, but they do not look as if they are thinking").
   it('stands a holding pack in Astra\'s watch, no two at one place in it, each head on you; a compy keeps its idle', () => {

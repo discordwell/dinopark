@@ -16,9 +16,10 @@ import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPi
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
-import { AMMO } from '../../core/data/breach.ts'
+import { LARGE } from '../../core/data/animals.ts'
+import { AMMO, SAVE } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
-import { PACKS } from '../../core/data/species.ts'
+import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
 
@@ -775,9 +776,10 @@ function lookBack(e: EntityView, instance: AssetInstance, eye: Vec3, into: numbe
  * in its idle (so it comes round to you, NOTICE, and looks about, LIFE). Returns the entity as drawn.
  */
 export function gait(): { place(e: EntityView, instance: AssetInstance, now: number): EntityView } {
-  const walked = new Map<string, { x: number; z: number; clip: number; still: number | null }>()
+  const walked = new Map<string, { x: number; z: number; clip: number; still: number | null; at: number }>()
   return {
     place(e, instance, now) {
+      if (e.clip === 'limp' || e.clip === 'limpRun') return limping(e, instance, now)
       const pace = GAIT.assets.includes(e.asset) ? PACKS[e.asset.slice('animal.'.length) as keyof typeof PACKS].speedWorld : 0
       if (e.clip !== 'walk' || pace === 0) {
         walked.delete(e.key)
@@ -787,7 +789,7 @@ export function gait(): { place(e: EntityView, instance: AssetInstance, now: num
       const moved = was ? Math.hypot(e.at.x - was.x, e.at.z - was.z) : 0
       const still = moved > 1e-4 || !was ? null : (was.still ?? now)
       const clip = (was?.clip ?? e.clipTime) + moved / pace
-      walked.set(e.key, { x: e.at.x, z: e.at.z, clip, still })
+      walked.set(e.key, { x: e.at.x, z: e.at.z, clip, still, at: now })
       if (still !== null && now - still >= GAIT.stillSeconds) {
         const idle = { ...e, clip: 'idle' as const, clipTime: now }
         instance.setPose('idle', now)
@@ -797,6 +799,40 @@ export function gait(): { place(e: EntityView, instance: AssetInstance, now: num
       return { ...e, clipTime: clip }
     },
   }
+
+  /**
+   * Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "Wounding them and not killing is a strat"; "They'll
+   * retreat quickly."): an animal the view draws going hurt (`limp`) steps Astra's limp by the ground it covers, a stride's
+   * share kept from frame to frame; a pack hunter covering ground faster than halfway from its limp's pace to its limping
+   * run's goes over to `limpRun` at the same share of the stride, so the weak leg keeps its side. Once it has stood
+   * GAIT.stillSeconds it stands in its idle.
+   */
+  function limping(e: EntityView, instance: AssetInstance, now: number): EntityView {
+    const was = walked.get(e.key)
+    const moved = was ? Math.hypot(e.at.x - was.x, e.at.z - was.z) : 0
+    const speed = was && now > was.at ? moved / (now - was.at) : 0
+    const still = moved > 1e-4 || !was ? null : (was.still ?? now)
+    const runs = instance.clips.includes('limpRun')
+    const run = runs ? limpPace(e.asset, 'limpRun') : Infinity
+    const clip = runs && speed > (limpPace(e.asset, 'limp') + run) / 2 ? 'limpRun' : 'limp'
+    const length = instance.clipLength(clip)
+    // `clip` here is the share of a stride, 0 to 1, as the two gaits are cut on the same footfalls.
+    const share = ((was?.clip ?? 0) + moved / (e.scale * limpPace(e.asset, clip) * length)) % 1
+    walked.set(e.key, { x: e.at.x, z: e.at.z, clip: share, still, at: now })
+    if (still !== null && now - still >= GAIT.stillSeconds && instance.clips.includes('idle')) {
+      instance.setPose('idle', now)
+      return { ...e, clip: 'idle', clipTime: now }
+    }
+    instance.setPose(clip, share * length)
+    return { ...e, clip, clipTime: share * length }
+  }
+}
+
+/** The ground speed Astra cut each limp for (art/answers): the large animals' wander, or a hunter's own pace once damaged. */
+const limpPace = (asset: string, clip: 'limp' | 'limpRun'): number => {
+  if (clip === 'limp') return LARGE.wanderSpeed
+  const kind = asset.slice('animal.'.length)
+  return (kind in SPECIES ? SPECIES[kind as keyof typeof SPECIES].breach.speedWorld : LARGE.wanderSpeed) * SAVE.damagedPace
 }
 
 /** Flat ground a drag may cross; water is blocked ground and stops it. */

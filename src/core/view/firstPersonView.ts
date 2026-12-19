@@ -585,7 +585,8 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   // (art/night-life), held at contact on the landing tick.
   // Edited by the actors lane, 2026-12-19 (round eleven; Addendum 15, art/stun): a large animal stunned once goes on hurt, in
   // Astra's hurt gaits (their slower cadence, stunLengths).
-  if (a.damaged === true && (clip === 'walk' || clip === 'run' || clip === 'charge')) clip = clipOf(asset, clip === 'walk' ? 'hurtWalk' : 'hurtRun') ?? clip
+  // Round fourteen, step 3 (art/answers, "Wounded retreat"): in Astra's limp and limping run where it has them.
+  if (a.damaged === true && (clip === 'walk' || clip === 'run' || clip === 'charge')) clip = (clip === 'walk' ? clipOf(asset, 'limp', 'hurtWalk') : clipOf(asset, 'limpRun', 'hurtRun')) ?? clip
   // Edited by the actors lane, round thirteen: stunned, it falls, lies breathing and rises on the rules' clock (stunPose).
   const stun = a.mode === 'stunned' ? stunPose(a.timer) : null
   if (stun && clipOf(asset, stun.clip)) [clip, clipTime] = [stun.clip, stun.clipTime]
@@ -1319,15 +1320,18 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // through its stun and rise (the man's scene poses it there, src/game/fp/save.ts), not only for his scene's seconds.
   const down = hl.stunned === true && over === null
   // Round twelve, step 3: risen from its stun it walks home hurt (the rules' 'away', damaged), and is drawn doing it, not
-  // gone the frame it rises; home, it stands there hurt.
-  const limping = hl.phase === 'away' && hl.damaged === true && !down && over === null && level.bigOne !== undefined
-  // Home, or held where it stands by the rules' rest (`until`), it stands there hurt rather than walking in place.
-  const home = limping && (distance(hl.at, penCentre(level, level.bigOne!.pen)) <= REACH.largeMetres || (hl.until !== undefined && b.tick < hl.until))
+  // gone the frame it rises; home, it stands there hurt. Edited by the actors lane, round fourteen, step 3: whole too, out
+  // of its pen it is drawn resting and going home (turned by three hits, after a call, after a man), not gone the tick
+  // it turns; whole and home, it is in its pen and not drawn, as before.
+  const atHome = level.bigOne !== undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) <= REACH.largeMetres
+  const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined && (hl.damaged === true || !atHome)
+  // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
+  const home = limping && (atHome || (hl.until !== undefined && b.tick < hl.until))
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
     const asset = SPECIES[level.headline.species].asset
     // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
     const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : hl.damaged === true ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
     const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)
