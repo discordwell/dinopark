@@ -125,16 +125,47 @@ try {
     await page.waitForTimeout(800)
     await say(`setting: ${name}`, `line ${JSON.stringify(await page.evaluate(() => (window as unknown as Win).__island!.line()))}`)
   } else await say('setting', 'no setting button on screen')
-  // Sound fourteen: a dozen gallimimus let loose on the zone bought, and a station built there (the animal bar and the
-  // build bar, as a person does), then the island as it is for a while by the wall's clock: close on that zone, then
-  // zoomed out by the wheel, with what its bed started (op=heard's bed.* keys).
+  // Sound fourteen: the island as it is for a while by the wall's clock, close on the landing and then zoomed out by the
+  // wheel, with what its bed started (op=heard's bed.* keys).
+  const wall = async (what: string, seconds: number) => {
+    for (let t = 0; t < seconds; t += 10) {
+      await page.waitForTimeout(10_000)
+      console.log(`${at()} s  ${what.padEnd(22)} heard: ${(await heard()).join(', ') || 'NOTHING'}`)
+    }
+  }
+  const wheelOut = async () => {
+    const c = await page.evaluate(() => ({ x: innerWidth / 2, y: innerHeight / 2 }))
+    await page.mouse.move(c.x, c.y)
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 600)
+    await page.waitForTimeout(1500)
+    console.log(`${at()} s  zoomed out             zoomed ${await page.evaluate(() => (window as unknown as Win).__island!.zoomed())}`)
+  }
+  await wall('close on the landing', 30)
+  await wheelOut()
+  await wall('the whole island', 30)
+  // Ten minutes of the island's own clock (ten months at ISLAND_LOOK.monthSeconds), a quarter month at a time.
+  const run = async (months: number) => {
+    for (let q = 0; q < months * 4; q++) {
+      const before = await isle()
+      await page.evaluate((s) => (window as unknown as Win).__island!.seconds(s), ISLAND_LOOK.monthSeconds / 4)
+      await page.waitForTimeout(400)
+      const after = await isle()
+      const letters = after.letters.slice(before.letters.length)
+      if (after.month !== before.month || letters.length) await say(`clock: month ${after.month}`, `cash ${after.cashM}${letters.length ? `, letters ${letters.join('; ')}` : ''}`)
+      else await heard().then((h) => h.length && console.log(`          (within the month) heard: ${h.join(', ')}`))
+    }
+  }
+  await run(10)
+  // Sound fourteen: with the money the months brought, a dozen gallimimus let loose on the zone bought and a station built
+  // there (the animal bar and the build bar, as a person does), the view close on it a while, then four months more.
   const bought = (await page.evaluate(() => (window as unknown as Win).__island!.state().zones.map((z, i) => [i, z.land] as const))).filter(([i, land]) => land === 'ours' && i !== first.landing).map(([i]) => i)[0]
   if (bought !== undefined) {
+    for (let i = 0; i < 2 && (await page.evaluate(() => (window as unknown as Win).__island!.selected())) !== bought; i++) await clickZone(bought)
+    await heard()
     const lot = page.locator('.il [data-lot="gallimimus"]').first()
     if (await lot.count()) {
       await lot.click({ timeout: 10_000 })
       await page.waitForTimeout(400)
-      await heard()
       await clickZone(bought)
       await say(`gallimimus onto zone ${bought}`, `herd ${await page.evaluate((z) => JSON.stringify(((window as unknown as Win).__island!.state().zones[z] as unknown as { herd: unknown }).herd), bought)}`)
     } else await say('the animal bar', 'no gallimimus lot on screen')
@@ -144,31 +175,10 @@ try {
     if (await station.count()) {
       await station.click({ timeout: 10_000 })
       await page.waitForTimeout(1200)
-      await say(`station on zone ${bought}`, `selected ${await page.evaluate(() => (window as unknown as Win).__island!.selected())}`)
+      await say(`station on zone ${bought}`, `stations ${await page.evaluate((z) => JSON.stringify(((window as unknown as Win).__island!.state().zones[z] as unknown as { buildings: { stations: number } }).buildings.stations), bought)}`)
     } else await say('the build bar', 'no station on screen')
-    const wall = async (what: string, seconds: number) => {
-      for (let t = 0; t < seconds; t += 10) {
-        await page.waitForTimeout(10_000)
-        console.log(`${at()} s  ${what.padEnd(22)} heard: ${(await heard()).join(', ') || 'NOTHING'}`)
-      }
-    }
-    await wall(`close on zone ${bought}`, 40)
-    const c = await page.evaluate(() => ({ x: innerWidth / 2, y: innerHeight / 2 }))
-    await page.mouse.move(c.x, c.y)
-    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 600)
-    await page.waitForTimeout(1500)
-    console.log(`${at()} s  zoomed out             zoomed ${await page.evaluate(() => (window as unknown as Win).__island!.zoomed())}`)
-    await wall('the whole island', 30)
-  }
-  // Ten minutes of the island's own clock (ten months at ISLAND_LOOK.monthSeconds), a quarter month at a time.
-  for (let q = 0; q < (600 / ISLAND_LOOK.monthSeconds) * 4; q++) {
-    const before = await isle()
-    await page.evaluate((s) => (window as unknown as Win).__island!.seconds(s), ISLAND_LOOK.monthSeconds / 4)
-    await page.waitForTimeout(400)
-    const after = await isle()
-    const letters = after.letters.slice(before.letters.length)
-    if (after.month !== before.month || letters.length) await say(`clock: month ${after.month}`, `cash ${after.cashM}${letters.length ? `, letters ${letters.join('; ')}` : ''}`)
-    else await heard().then((h) => h.length && console.log(`          (within the month) heard: ${h.join(', ')}`))
+    await wall(`close on zone ${bought}`, 30)
+    await run(4)
   }
 } finally {
   await browser.close()
