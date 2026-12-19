@@ -5,11 +5,11 @@
  * offline and measures it (docs/proof/sound/night.md); the test page (test/sounds.html) plays each.
  */
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
-import { HUNTER_SIGHT, TRUCE } from '../core/data/animals.ts'
+import { HUNTER_SIGHT, STRIKE_WARNING, TRUCE } from '../core/data/animals.ts'
 import { AMMO, JOB, YOU_HURT } from '../core/data/breach.ts'
 import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
-import { BIG_CALL, NIGHT_PROOF, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
+import { BIG_CALL, COMING_SOUND, NIGHT_PROOF, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
 import type { ActorId, MemberId } from '../contract/ids.ts'
 import { saveCues, saveSceneOf } from '../core/view/sounds.ts'
 import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
@@ -93,9 +93,11 @@ const cueRows: readonly Row[] = [
   { id: 'animal.near:triceratops', sound: 'animal.near', cue: ahead('animal.near', WINDUP.charge), kind: 'triceratops', tells: 'Back off, or it charges', event: 'windup (charge); sound eight, R150: a snort and a stamp, not a roar', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
   { id: 'animal.hurt:velociraptor', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'velociraptor', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'animal.hurt:triceratops', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'triceratops', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
+  { id: 'animal.settle:stegosaurus', sound: 'animal.settle', cue: ahead('animal.settle', 1), kind: 'stegosaurus', tells: 'It lets you be', event: 'backedOff (sound nine)', reach: 'a swing or stamp wound up that found you out of reach', deserves: 3 },
   { id: 'animal.charge:triceratops', sound: 'animal.charge', cue: ahead('animal.charge', 1), kind: 'triceratops', tells: 'It is running at you', event: 'charge', reach: `within ${TRUCE.blunderMetres} m of it`, deserves: 2 },
   { id: 'animal.die:velociraptor', sound: 'animal.die', cue: ahead('animal.die', 1), kind: 'velociraptor', tells: 'That one is dead now', event: 'actorDown', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'animal.step:triceratops', sound: 'animal.step', cue: ahead('animal.step', 1), kind: 'triceratops', tells: 'Something heavy walks there', event: 'the view, each footfall', reach: 'the view', deserves: 4 },
+  { id: 'animal.step:triceratops:limp', sound: 'animal.step', cue: ahead('animal.step', 1), kind: 'triceratops', animal: { voice: 0.5, limping: true }, tells: 'Something heavy walks there, hurt', event: "the view, each footfall of a large animal walking home stunned once (sound nine: Actor.mode rest and damaged)", reach: 'the view', deserves: 4 },
   { id: 'animal.step:scatter', sound: 'animal.step', cue: ahead('animal.step', VOICES.scatter.volume), kind: 'compy', tells: 'Small things fled your noise', event: 'scatter', reach: 'each small one in a loud act\'s reach', deserves: 5 },
   // Jobs, stations, the strongpoint
   { id: 'job.horn', sound: 'job.horn', cue: { ...ahead('job.horn', 1), count: 1 }, seconds: 3, tells: 'It called a pack. Get ready', event: 'noise (relay): one blast, one pack', reach: HORN_REACH, deserves: 2 },
@@ -143,12 +145,13 @@ const cueRows: readonly Row[] = [
 /**
  * A pack's warnings as the view repeats them while it shadows you (WARNING.packHissEverySeconds): each
  * drawn from the pack's repertoire by what stirred it, so the row is the ladder a player hears, not one dice roll.
+ * Sound ten: since sound eight's rest (HISS_REST, one warning an animal a minute) the view's repeats reach you one
+ * animal of the pack in turn, so the ladder is that many of the pack side by side, `ladderGapMetres` apart, each warning
+ * once; from one animal the rest held all but the first, and the row measured a single dice roll (a huff, 38 rows over it).
  */
 function ladder(stirred: 'found' | 'roused'): Timeline {
-  const at = v3(0, -AHEAD)
-  const raptor = beast(at.x, at.z, 'velociraptor', { key: 'actor:0', voice: 0.5, stirred })
-  const scene: SoundScene = { kind: 'quiet', space: 'night', animals: [raptor] }
-  const cues = Array.from({ length: NIGHT_PROOF.ladder }, (_, k) => ({ t: NIGHT_PROOF.startSeconds + k * WARNING.packHissEverySeconds, cue: ahead('animal.hiss', WARNING.hissVolume) }))
+  const { animals, cues } = pack(stirred, AHEAD, NIGHT_PROOF.startSeconds)
+  const scene: SoundScene = { kind: 'quiet', space: 'night', animals }
   return { seconds: NIGHT_PROOF.startSeconds + NIGHT_PROOF.ladder * WARNING.packHissEverySeconds + 1, slices: [{ t: 0, scene, listener: EAR }], cues }
 }
 
@@ -243,10 +246,28 @@ export function stunned(metres: number, kind: AnimalKind = 'triceratops'): Timel
   return { seconds: total + 3, slices, cues: [{ t: 0, cue: { sound: 'animal.fall', at: v3(0, metres), volume: 1, after: GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down } }] }
 }
 
-/** Sound eight, R152: the way out over the shelter `metres` off to your left, from the door's opening, alone. */
+/**
+ * Sound eight, R152: the way out over the shelter `metres` off to your left, from the door's opening, alone. Sound ten:
+ * flying in on the line the screen chooses from where you stand and face (flight.ts approachFrom): it starts
+ * HELI_FLIGHT.aside off your look on your right, the side away from the pad.
+ */
 function wayOut(metres: number, seconds: number): Timeline {
-  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding', wayOut: { x: -metres, z: 0 } }
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding', wayOut: { pad: { x: -metres, y: 0, z: 0 }, landed: 0 } }
   return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
+}
+
+/**
+ * Sound nine, step 3: a striker `metres` ahead heard coming, then gone as it strikes. Its strike is its own row. Sound
+ * ten: the scene's `coming` rising over the whole of its lead (COMING_SOUND.leadSeconds) to the strike.
+ */
+export function comingScene(kind: AnimalKind, metres: number): Timeline {
+  const lead = COMING_SOUND.leadSeconds
+  const strikeAt = NIGHT_PROOF.startSeconds + lead
+  const scene = (coming?: number): SoundScene => ({ kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [beast(0, -metres, kind, { key: 'actor:0', voice: 0.5, ...(coming !== undefined ? { coming } : {}) })], hunterMetres: metres, visitorCenter: null, solo: 'feeding' })
+  const slices: Timeline['slices'][number][] = [{ t: 0, scene: scene(), listener: EAR }]
+  for (let t = NIGHT_PROOF.startSeconds; t < strikeAt; t += 0.05) slices.push({ t, scene: scene(Math.min(1, (t - NIGHT_PROOF.startSeconds + 0.05) / lead)), listener: EAR })
+  slices.push({ t: strikeAt, scene: scene(), listener: EAR })
+  return { seconds: strikeAt + 1, slices, cues: [] }
 }
 
 /** Sound seven: your breath while hurt, `seconds` in, alone (the night's bed is its own row). */
@@ -267,6 +288,9 @@ const heldRows: readonly NightSound[] = [
   }))),
   ...NIGHT_PROOF.stunBehindMetres.map((metres): NightSound => ({
     id: `stun:triceratops@${metres}m`, sound: 'held', tells: 'It is down, breathing; then getting up', event: 'the scene: a stunned animal (Actor.mode stunned, its timer)', reach: `${metres} m behind you`, deserves: 2, metres, make: () => stunned(metres),
+  })),
+  ...NIGHT_PROOF.coming.map(([kind, metres]): NightSound => ({
+    id: `animal.coming:${kind}@${metres}m`, sound: 'held', tells: 'It is coming at you: it strikes now', event: 'the scene: a striker in your frame, coming (Actor.framed, OpeningState.raptorFramed; R139)', reach: `${metres} m ahead`, deserves: 1, metres, make: () => comingScene(kind, metres),
   })),
   ...NIGHT_PROOF.wayOutMetres.map((metres): NightSound => ({
     id: `way.out@${metres}m`, sound: 'held', tells: 'The way out is there, and it is coming', event: 'the scene: every door relay on (sound eight, R152)', reach: `the shelter, ${metres} m off`, deserves: 2, metres, make: () => wayOut(metres, NIGHT_PROOF.wayOutSeconds),
@@ -312,11 +336,20 @@ function sirenAndCall(kind: AnimalKind, call: boolean, siren: boolean): Timeline
  * A pack's warnings `metres` off over the night's whole bed (step 4: the floor must let a hiss at 24 m
  * through), or the same bed with the pack there and silent.
  */
+/** Sound ten: the ladder's pack `metres` ahead, side by side, and its warnings from `start`, one animal in turn. */
+function pack(stirred: 'found' | 'roused', metres: number, start: number): { animals: HeardAnimal[]; cues: { t: number; cue: SoundCue }[] } {
+  const n = NIGHT_PROOF.ladder
+  const xOf = (k: number): number => (k - (n - 1) / 2) * NIGHT_PROOF.ladderGapMetres
+  const animals = Array.from({ length: n }, (_, k) => beast(xOf(k), -metres, 'velociraptor', { key: `actor:${k}`, voice: 0.5, stirred }))
+  const cues = Array.from({ length: n }, (_, k) => ({ t: start + k * WARNING.packHissEverySeconds, cue: { sound: 'animal.hiss' as const, at: v3(xOf(k), -metres), volume: WARNING.hissVolume } }))
+  return { animals, cues }
+}
+
 function overTheFloor(metres: number, warns: boolean): Timeline {
   const far = NIGHT_PROOF.farAnimals.map(([x, z, kind]) => beast(x, z, kind))
-  const raptor = beast(0, -metres, 'velociraptor', { key: 'actor:0', voice: 0.5, stirred: 'found' })
-  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [...far, raptor], hunterMetres: metres, visitorCenter: null }
-  const cues = warns ? ladder('found').cues.map((c) => ({ t: c.t + NIGHT_PROOF.marginAfterSeconds, cue: ahead('animal.hiss', WARNING.hissVolume, metres) })) : []
+  const { animals, cues: warnings } = pack('found', metres, NIGHT_PROOF.startSeconds + NIGHT_PROOF.marginAfterSeconds)
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [...far, ...animals], hunterMetres: metres, visitorCenter: null }
+  const cues = warns ? warnings : []
   return { seconds: NIGHT_PROOF.marginAfterSeconds + NIGHT_PROOF.ladder * WARNING.packHissEverySeconds + 1, slices: [{ t: 0, scene, listener: EAR }], cues }
 }
 

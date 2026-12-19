@@ -132,6 +132,13 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const scene = guardSceneOf(save, 'animal.velociraptor')!
     expect(save).toMatchObject({ member: memberId(0), by: actorId(0), downInSeconds: guardDown(scene), sceneSeconds: guardSceneSeconds(scene) })
     expect(save.stunSeconds).toBeUndefined()
+    // Round eighteen (stranger S: a man "barely seen", "bookkeeping, not loss"): the scene starts at the striker, which
+    // R154 has in your frame: where it stands and its bearing off your look (here 1.5 m to the east, the look's yaw).
+    const yaw = b.player.yaw
+    const right = Math.cos(yaw) * 1.5
+    const ahead = -Math.sin(yaw) * 1.5
+    expect(save.striker?.at).toEqual(raptorHit(b).at)
+    expect(save.striker?.bearingDegrees).toBeCloseTo((Math.atan2(right, ahead) * 180) / Math.PI, 6)
     expect(['left', 'right', 'behind']).toContain(save.from)
     for (const m of Object.values(save.clear)) expect(m).toBeGreaterThanOrEqual(0)
     expect(r.state.hurt).toBeUndefined()

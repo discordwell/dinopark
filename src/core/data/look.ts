@@ -1324,6 +1324,14 @@ export const LIFE = {
 } as const
 
 /**
+ * Lane/actors round fourteen, step 2 (src/game/fp/actors.ts `holding`, `headOn`; art/answers, "Waiting pack"): a pack hunter
+ * the view stands in its idle plays Astra's `watch`, each from its own place in the loop, `phaseStep` of it on per id (the
+ * golden ratio's fraction, so ids in a row land far apart however many there are), its head kept on you as its body shifts
+ * under it, at most `headDegrees` off the body's line, with `searchShare` of the clip's own looking round on top. [guess]
+ */
+export const HOLD = { phaseStep: 0.618034, headDegrees: 60, searchShare: 0.3 } as const
+
+/**
  * Lane/actors round thirteen, step 4 (src/game/fp/actors.ts `gait`; R154, a pack's others hold at the frame's edge): a pack
  * hunter of `assets` the view draws walking steps by the ground it covers, and stands in its idle once it has not moved
  * for `stillSeconds` (the rules move it once a tick, 1/30 s; a frame at 60 a second may fall between two).
@@ -1439,15 +1447,12 @@ export const HIT_READ = {
   /**
    * Lane/actors round thirteen (stranger S, compact 633, frame 120: a triceratops shot "showed nothing", "so I could not tell
    * whether to fight it or run"): the view names the animal a round hit (FirstPersonView.struck; the blood was matched within
-   * 3 m of an animal's middle, and a large one's hide is 4 m from it, and the big one has no blood). A large animal (`large`)
-   * flinches in the kit's stunned sag for `largeFlinchSeconds`, rocked back `largeKnockMetres` along the shot, a stand-in
-   * for a clip of its own (asked of art); every animal hit and still standing turns its head to you for `lookSeconds`,
-   * coming round over `lookInSeconds` and back over `lookOutSeconds`, its neck and head as WATCH turns them, at most
-   * WATCH.maxDegrees. [guess]
+   * 3 m of an animal's middle, and a large one's hide is 4 m from it, and the big one has no blood). Every animal hit and
+   * still standing turns its head to you for `lookSeconds`, coming round over `lookInSeconds` and back over
+   * `lookOutSeconds`, its neck and head as WATCH turns them, at most WATCH.maxDegrees. [guess] Round fourteen: a rig with
+   * Astra's `flinch` (art/answers: the four large ones) plays it through instead of the stunned sag, with no knock (its breast
+   * recoils over planted feet), and turns its head only once the flinch is over.
    */
-  large: ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.apex'] as readonly string[],
-  largeFlinchSeconds: 0.4,
-  largeKnockMetres: 0.3,
   lookSeconds: 2.5,
   lookInSeconds: 0.15,
   lookOutSeconds: 0.6,

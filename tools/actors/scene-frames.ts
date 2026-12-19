@@ -8,6 +8,7 @@
 // --turn deg turns the player by that many degrees (positive to the left) before the first frame, as a
 // stranger turns at a hiss. --at stands the player at world x, z looking along yaw (degrees), to look at a place.
 // --css adds style rules to the page (round eight: a proposal for the HUD drawn on real frames, for the lane that owns it).
+// A state carrying `_coats` (entity key to coat name; tools/actors/coat-stage.ts) has those animals painted.
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -41,6 +42,9 @@ await driveBuild(3600, async (page, url) => {
   await writeFile(join(served, 'scene.json'), JSON.stringify(state))
   await page.goto(url('index.html?headless=1&seed=1&state=look-states/scene.json'))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  // Round fourteen: a staged state's painted coats by entity key (tools/actors/coat-stage.ts), for the actors to dress.
+  const coats = (state as { _coats?: Record<string, string> })._coats
+  if (coats) await page.evaluate((c) => void ((globalThis as { __fpCoats?: Record<string, string> }).__fpCoats = c), coats)
   await page.evaluate(() => window.__dino!.step(0))
   if (css) await page.addStyleTag({ content: css })
   // The canvas takes the keys once it has been clicked into; a press on the HUD's edge fires nothing.

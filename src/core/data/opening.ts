@@ -61,6 +61,13 @@ export const OPENING = {
    * hesitant). Undo: 1 s, from the second catch on (R71 as at 00be0133).
    */
   dropLaterPerCatchSeconds: 5,
+  /**
+   * Round eighteen (the coordinator after stranger S's "CAUGHT. BACK AT THE EXIT SIGN": "four catches of the same scene
+   * before the fifth try lets them out is too many: two at most"): after this many catches the raptor drops only once
+   * you reach the door, holds `stillHoldMetres` off and cannot catch you; you shut the door on it. Mine, reversible.
+   * Undo: 99 (every try can catch, R71 as at 0f07a913).
+   */
+  catchesMost: 2,
   /** R51: faster than a walk (3 m/s), slower than a sprint (6 m/s), over the tunnel's length. */
   raptorSpeed: 5,
   /** The raptor's jaws reach this far, world metres. */

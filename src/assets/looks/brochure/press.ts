@@ -1,3 +1,4 @@
+import { paintedHide } from './coats.ts'
 import { flightFragment, flightVertex } from './flight.ts'
 import { signFragment, signVertex } from './wayout.ts'
 import { smearGLSL } from './hurt.ts'
@@ -171,6 +172,7 @@ function printShop(night: boolean) {
           #endif
         }
         st=uv;printUV=uv;
+        ${paintedHide}
         #ifdef NIGHT
           if(paint.w==${tile.apron}.) local.y=length(cameraPosition.xz-transform[3].xz);
           if(paint.w==16.) {

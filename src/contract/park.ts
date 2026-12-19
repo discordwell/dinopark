@@ -27,6 +27,8 @@ export interface PenState {
   readonly tier: FenceTier
   /** 0 in version 1; a later DVE reuses the shape (O28). */
   readonly dve: number
+  /** R150: the coat its animal was painted by day (FbPen.coat), for the night to dress it in; absent: as it came. */
+  readonly coat?: string
   // derived (src/core/park/facts.ts): cells, gate (r13), habitat (r14), hungry (r15),
   // defect = defectRoll(mapSeed, id) < 0.35 and not inspected (r17)
 }
