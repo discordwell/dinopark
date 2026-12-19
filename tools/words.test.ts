@@ -45,7 +45,6 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, readonly Reason[]>> = {
   // Pictures.
   stars: ['before-intro'],
   sockets: ['before-intro'],
-  'crossed-eye': ['before-intro'],
   'scene-banner': ['no-intro'],
   'bell-card': ['no-intro'],
   'red-line': ['no-intro'],

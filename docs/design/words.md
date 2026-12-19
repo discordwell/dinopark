@@ -1,6 +1,6 @@
 # Words and pictures nothing explains
 
-Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half rows (16 words, 20 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 19 first-half rows fail: 6 words, 13 pictures. 13 pass. 4 never appear in a walk. 251 other words are judged plain.
+Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half rows (16 words, 20 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 18 first-half rows fail: 6 words, 12 pictures. 14 pass. 4 never appear in a walk. 283 other words are judged plain.
 
 **How I judged.** A word is coined when a stranger could not say what it means here. A picture counts when it stands for a rule. Left out: *keeper yard* (plain, and its line says what it does), *front* (a pen's front, used plainly; the Turn picture shows it), *Stun / Lethal* (plain; the siren's card is counted instead). Every other word on screen is judged plain in `WORDS_JUDGED`, so a new word fails until someone judges it.
 
@@ -8,9 +8,9 @@ Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half 
 
 1. **scene's banner and its kinds** (the headline: letter, note, banner). The word "scene" is on no screen now (round eighteen); the banner still stands with nothing to introduce it, and the kinds (GENTLE where the letter says "grazer") too. *Mend:* the banner becomes the tower; name the kind plainly: "three meat-eaters".
    The marks (Addendum 17), judged where they show: *hunter* plain; *grazer* half (say "plant-eaters"); *colossal* plain; *large* half (the cut-off is the game's); *Jurassic* and *Cretaceous* no, because no screen gives an animal's period.
-   **the themed viewing tower** (the Tourist Board's letter, round 4; the advisor's need line). Its introduction is the owner's line, said at the first pen placed near another; the line waits for the core's tower rule (TOWER_LINE_ON), so today the tower is named before it.
+   **the themed viewing tower** (the advisor's need line, the pen's card, the Tourist Board's letter). Its introduction is the owner's line, said at the first pen placed near another where towers are open (the core's park.nearSpot, round nineteen); on walks whose player never places one near another, the letter or the advisor's tower line names the tower first.
 2. **the hand's red line and cross** (Series B). Never labelled. Stranger I saw seven on one frame (094) and lost about 15 min. N read them as "lane crosses" until Rook lost a star. *Mend, first red line:* "Red line: those works would spoil the view."
-3. **the crossed eye** (Series B). "unspoilt" is mended (round eighteen: the letter says "Keep the keepers' works out of guests' sight."; the eye is named before the raptor line). The eye itself still hangs on a sign before its line on some walks.
+3. **the crossed eye** (Series B). Mended (round nineteen): a lack's first line now stands before the owner's raptor or tower line that comes with it, on the screen and in the eye, and a line kept off the screen by another is named at the next part instead of being dropped.
 4. **the siren's card** (Series A, first breakout). A bell, a name, Stun, Lethal. G and I never learned what happened or why. *Mend:* "Bramble's out. Stun puts it back. Hungry ones get out more."
 5. **gold stars, empty sockets** (Seed, the first hand). "Is fed ★★" comes only in Series A. A new pen never earns its first star later. I: "not sure what the 1 star means". *Mend, first pen:* "Seen ★. Fed and a clear view earn the other two."
 6. **columns, the gold wash** (a near miss, Series B on). "2 more columns are ours for the day". Stranger I never found them. *Mend:* "the land washed gold is ours today".
@@ -61,3 +61,7 @@ All plain. None needs a row.
 1. Put the words in a word table (`fbWords.ts`, `advisor.ts`). Have the eye (`src/core/view/shown.ts`) say them where the screen draws them. The check sees only what the eye says.
 2. Run `npx vitest run tools/words.test.ts`. Each failure says in one line what to do and in which file. A plain word goes in `WORDS_JUDGED`. A coined one gets a row in `COINED`, with the id of the line that introduces it.
 3. In the same commit, update this list and its counts. When a row's failure is mended, take it out of `KNOWN_UNEXPLAINED`.
+
+## Round nineteen's words (judged 2026-12-19)
+
+- **The owner's tower line**, said at last: every word of it judged plain as he wrote it, his spellings too ("diplodicus", "dinosuars", "preem").

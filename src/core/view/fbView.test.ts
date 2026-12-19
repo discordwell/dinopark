@@ -1,14 +1,14 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { FB_SPECIES, ICE_AGE, SECTIONS } from '../data/frontBack.ts'
+import { FB_SPECIES, ICE_AGE, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, KIND, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf } from '../frontback/park.ts'
+import { H, KIND, TURNS, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { readPark, uncoveredPath } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots, towerMoment } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots } from './fbView.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -241,22 +241,23 @@ describe('a shut park, at the place', () => {
   })
 })
 
-describe("the owner's tower line (R144)", () => {
-  const park = () => { const p = parkAtRound(3, 'follower', 1); return { ...p, cashM: 1000 } }
-  it('belongs to a pen just placed with its front near another pen’s front', () => {
-    const before = park()
+describe("the owner's tower line (R144, R148)", () => {
+  // The core's moment: park.nearSpot turns from null when the first pen is placed near another where towers are open.
+  const park = (seed = 1): FbPark => { const p = parkAtRound(seed, 'follower', TOWER.round); return { ...p, cashM: 1000, nearSpot: null } }
+  it('is said for a pen just placed with its platform near another pen’s, and not for one placed far off', () => {
     let near: ReturnType<typeof act> | null = null, far: ReturnType<typeof act> | null = null
-    for (let c = 0; c < W * H && (!near || !far); c++) {
-      const out = act(before, placing({ type: 'pen', species: 'gallimimus', fence: 'wire' }, c, 'south'))
+    for (let seed = 1; seed <= 6 && (!near || !far); seed++) for (let c = 0, before = park(seed); c < W * H && (!near || !far); c++) for (const turn of TURNS) {
+      const out = act(before, placing({ type: 'pen', species: 'gallimimus', fence: 'wire' }, c, turn))
       if (!out.ok) continue
-      if (towerMoment(out.park, before)) near ??= out
+      if (ownerMoment(out.park, before) === 'tower') near ??= out
       else far ??= out
     }
     expect(near).not.toBeNull()
     expect(far).not.toBeNull()
   })
   it('is not said on a screen’s first frame, nor when no pen was placed', () => {
-    expect(towerMoment(park(), null)).toBe(false)
-    expect(towerMoment(park(), park())).toBe(false)
+    const p = { ...park(), nearSpot: 1 }
+    expect(ownerMoment(p, null)).not.toBe('tower')
+    expect(ownerMoment(p, p)).not.toBe('tower')
   })
 })

@@ -60,9 +60,11 @@ export interface Glimpse {
 export interface Eye {
   readonly frame: number
   readonly ownerSaid: ReadonlySet<string>
-  readonly owner: { readonly moment: keyof typeof OWNER_LINES; readonly pens: number } | null
+  /** `shown`: its line has stood (it waits while a part is in hand, and behind a lack's first line: fbScreen's). */
+  readonly owner: { readonly moment: keyof typeof OWNER_LINES; readonly pens: number; readonly shown: boolean } | null
   readonly lacksSaid: ReadonlySet<Exclude<Lack, null>>
-  readonly intro: { readonly lack: Exclude<Lack, null>; readonly name: string; readonly park: FbPark } | null
+  /** `shown`: its line has stood on screen; one another line kept off it is named again at the next part (fbScreen's). */
+  readonly intro: { readonly lack: Exclude<Lack, null>; readonly name: string; readonly park: FbPark; readonly shown: boolean } | null
   readonly before: FbPark | null
   readonly lanesFor: number
   /** The tickets and the lit ground already read for a part in a round, so each is read once. */
@@ -207,20 +209,20 @@ function remember(eye: Eye, park: FbPark, frame: FbFrame, held: Held | null, bui
   const moment = ownerMoment(park, eye.before)
   let owner = eye.owner
   const ownerSaid = new Set(eye.ownerSaid)
-  if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: park.pens.length }
-  if (owner && (park.pens.length !== owner.pens || held !== null)) {
+  if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: park.pens.length, shown: false }
+  if (owner?.shown && (park.pens.length !== owner.pens || held !== null)) {
     ownerSaid.add(owner.moment)
     owner = null
   }
   let intro = eye.intro
   const lacksSaid = new Set(eye.lacksSaid)
   if (intro && intro.park !== park) {
-    lacksSaid.add(intro.lack)
+    if (intro.shown) lacksSaid.add(intro.lack)
     intro = null
   }
   if (!intro && building && park.attack === null) {
     const first = frame.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-    if (first?.lack) intro = { lack: first.lack, name: first.name, park }
+    if (first?.lack) intro = { lack: first.lack, name: first.name, park, shown: false }
   }
   return { ...eye, ownerSaid, owner, lacksSaid, intro }
 }
@@ -231,21 +233,30 @@ const openFirst = (f: Flow, eye: Eye): boolean =>
 
 /**
  * The advisor's one line in the build, the first that applies, in fbScreen's order: the morning's line,
- * the owner's line, the held part fitting nowhere, a lack's first time on a sign, the Ice Age's sentence,
- * no room beside the stakes, a broken pen's need, the one need.
+ * a lack's first time on a sign where the owner's raptor or tower line comes with it, the owner's line (none while
+ * a part is in hand), the held part fitting nowhere, a lack's first time on a sign, the Ice Age's sentence,
+ * no room beside the stakes, a broken pen's need, the one need. True when the line said is the lack's first.
  */
-function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held | null, nowhere: string | null): void {
+function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held | null, nowhere: string | null): 'intro' | 'owner' | null {
   const park = f.park
   const need = frame.need
   const mending = need.kind === 'bowl' || need.kind === 'path' ? frame.signs.find((x) => x.pen === need.pen && x.broken) : undefined
   const morning = f.steps.at(-1)?.kind === 'night'
+  // fbScreen's introFirst: a lack's first line stands a beat before the owner's raptor or tower line that comes with it.
+  const introFirst = eye.intro !== null && !eye.intro.shown && (eye.owner?.moment === 'expect' || eye.owner?.moment === 'tower')
+  const intro = (i: NonNullable<Eye['intro']>): 'intro' => {
+    sheet.say(`advisor:LACK_FIRST.${i.lack}`, LACK_FIRST[i.lack](i.name))
+    sheet.draw(`advisor:LACK_FIRST.${i.lack}`, `pennant.${i.lack}`)
+    return 'intro'
+  }
   if (morning && park.broken.length > 0) sheet.say('advisor:MORNING_LINE', MORNING_LINE)
-  else if (eye.owner) sheet.say(`advisor:OWNER_LINES.${eye.owner.moment}`, OWNER_LINES[eye.owner.moment])
-  else if (nowhere) sheet.say('advisor:FITS', nowhere)
-  else if (eye.intro) {
-    sheet.say(`advisor:LACK_FIRST.${eye.intro.lack}`, LACK_FIRST[eye.intro.lack](eye.intro.name))
-    sheet.draw(`advisor:LACK_FIRST.${eye.intro.lack}`, `pennant.${eye.intro.lack}`)
-  } else if (frame.stake?.first && held === null) {
+  else if (introFirst) return intro(eye.intro!)
+  else if (eye.owner && held === null) {
+    sheet.say(`advisor:OWNER_LINES.${eye.owner.moment}`, OWNER_LINES[eye.owner.moment])
+    return 'owner'
+  } else if (nowhere) sheet.say('advisor:FITS', nowhere)
+  else if (eye.intro) return intro(eye.intro)
+  else if (frame.stake?.first && held === null) {
     sheet.say('advisor:ICE_AGE_LETTER', ICE_AGE_LETTER)
     sheet.draw('advisor:ICE_AGE_LETTER', 'asset:prop.plot')
   } else if (openFirst(f, eye) && frame.stake && held === null) {
@@ -257,6 +268,7 @@ function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held
     sheet.say(`advisor:NEED_LINE.${need.kind}${need.kind === 'section' ? `.${need.section}` : need.kind === 'animal' && need.scene ? '.scene' : ''}`, frame.line)
     needPicture(sheet, frame)
   }
+  return null
 }
 
 /** The hand over the click the player makes: its ghost's stars and the change in guests, its lines, the routes' prices (fbScreen's handObject). */
@@ -458,7 +470,9 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
       }
       handOver(sheet, f.park, next)
     }
-    advisorLine(sheet, f, frame, after, held, nowhere)
+    const said = advisorLine(sheet, f, frame, after, held, nowhere)
+    if (said === 'intro' && after.intro) after = { ...after, intro: { ...after.intro, shown: true } }
+    if (said === 'owner' && after.owner) after = { ...after, owner: { ...after.owner, shown: true } }
   }
   after = { ...after, before: shownPark }
   return { glimpse: { round, frame: eye.frame, cut, texts: sheet.texts, marks: sheet.marks }, eye: after }

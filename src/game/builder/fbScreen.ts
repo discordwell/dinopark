@@ -970,7 +970,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let freshColumns: { from: number; to: number } | null = null
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
-  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark; from: number } | null = null
+  /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
+  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark; from: number; shown: boolean } | null = null
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let layingFrom: number | null = null
@@ -1035,20 +1036,20 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       ownerPark = m.park
       if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, from: clock, shown: false }
       if (intro && intro.park !== m.park) {
-        lacksSaid.add(intro.lack)
+        if (intro.shown) lacksSaid.add(intro.lack)
         intro = null
       }
       // After the cut every lack has been met and named: the morning after does not name them again.
       if (!intro && m.phase.kind === 'build' && m.park.attack === null) {
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park, from: clock }
+        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park, from: clock, shown: false }
       }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.
       if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
-      // The eye is named before the owner's raptor line that comes with it (the words lane's item 3; stranger N met
+      // The eye is named before the owner's raptor line (and a lack before his tower line) that comes with it (the words lane's item 3; stranger N met
       // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
-      const introFirst = intro !== null && owner?.moment === 'expect' && clock - intro.from < FB_VIEW.introBeatSeconds
+      const introFirst = intro !== null && (owner?.moment === 'expect' || owner?.moment === 'tower') && clock - intro.from < FB_VIEW.introBeatSeconds
       const ownerNow = owner && !introFirst && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
       if (ownerNow && owner && !owner.shown) owner = { ...owner, shown: true, pens: m.park.pens.length }
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
@@ -1079,6 +1080,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : f.stake?.noRoom && m.held === null ? { text: STAKE_NO_ROOM, pic: PLOT_SVG }
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
+      if (intro && said.text === LACK_FIRST[intro.lack](intro.name)) intro.shown = true
       if (said.text + said.pic !== lineShown) {
         lineShown = said.text + said.pic
         advisor.instruct({ key: said.text, text: said.text, pic: said.pic })
