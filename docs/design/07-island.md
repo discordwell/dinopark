@@ -662,7 +662,7 @@ heads with arrows, a red head for a raptor the herd cannot breed for, no plants 
 ## 19. Build order
 
 Each step ends in a check that can fail and in a publish playable from its first screen to its last. The six rounds
-live today stay the game until step 7. The night as built (05 and the three test parks) stays playable at every step.
+live today stay the game until step 10. The night as built (05 and the three test parks) stays playable at every step.
 
 1. **The island's core as pure functions**: zones, prices, the herd's step with rule 8's keep, the sign's suggestion
    and red heads, guests, the rating and its bill, the letters, the count of attention, in `src/core/island/`, from
