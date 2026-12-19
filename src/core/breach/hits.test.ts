@@ -117,7 +117,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const b = corridorBreachState(level)
     const at = { x: b.player.at.x + 1, z: b.player.at.z }
     const leaping: Actor = { ...raptor(b), at, facing: Math.PI / 2, framed: { seconds: 1, at: b.tick } }
-    const input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [leaping], attention: [{ state: 'hostile' as const, seconds: 30, by: 'shot' as const, noticed: 0 }], headline: b.headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    const input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [leaping], attention: [{ state: 'hostile' as const, seconds: 30, by: 'shot' as const, noticed: 0 }], headline: b.headline, walkedCells: 0, doorGrace: false, lit: false }
     expect(stepAnimals(level, input).hits).toHaveLength(1)
     expect(stepAnimals(level, { ...input, spell: { by: actorId(5), pack: packId(0), until: tickOf(b.tick + 10) } }).hits).toEqual([])
   })
@@ -205,7 +205,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(r.state.headline).toMatchObject({ phase: 'contain', stunned: true })
     const lain = r.state.headline.at
     const up = tickOf(b.tick + ticks(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds))
-    const input = { tick: tickOf(up - 1), player: b.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [], attention: [], headline: r.state.headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    const input = { tick: tickOf(up - 1), player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [], attention: [], headline: r.state.headline, walkedCells: 0, doorGrace: false, lit: false }
     expect(stepAnimals(level, input).headline).toMatchObject({ at: lain, stunned: true })
     const risen = stepAnimals(level, { ...input, tick: up }).headline
     expect(risen.phase).toBe('contain')
@@ -227,7 +227,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     if (scene?.kind !== 'stun') throw new Error('the triceratops is stunned')
     const lies = stunDownAt(b.player.at, b.player.yaw, 'animal.triceratops', scene.mirror)
     expect(distance(down.at, lies.at)).toBeLessThan(1e-6)
-    const input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [down], attention: [], headline: b.headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    const input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [down], attention: [], headline: b.headline, walkedCells: 0, doorGrace: false, lit: false }
     expect(stepAnimals(level, input).actors[0]).toMatchObject({ mode: 'stunned', at: down.at })
     expect(stepAnimals(level, { ...input, actors: [{ ...down, timer: 0.01 }] }).actors[0]).toMatchObject({ mode: 'rest', timer: LARGE.restWalkCells })
   })

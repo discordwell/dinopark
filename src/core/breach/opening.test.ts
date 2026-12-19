@@ -457,15 +457,16 @@ describe('R71: the dome is a room, and a second try is easier than the first', (
     expect(again.breach.player.at).toEqual(fresh().breach.player.at)
   })
 
-  test('the raptor drops at the same time on the second try, and a second later on each try after', () => {
+  // The coordinator, 2026-12-19 09:16Z: each try after a catch is kinder, from the first (R71 had the second try the same).
+  test('the raptor drops later on each try after a catch, from the first', () => {
     const dropAt = (act: BreachAct): number => {
       let a = act
       while (a.breach.opening?.raptor == null) a = step(a, IDLE_INPUT).act
       return a.breach.opening!.sinceCut
     }
     expect(dropAt(caught(0))).toBeCloseTo(RAPTOR_AT, 1)
-    expect(dropAt(caught(1))).toBeCloseTo(RAPTOR_AT, 1)
-    expect(dropAt(caught(2))).toBeCloseTo(RAPTOR_AT + OPENING.dropLaterPerCatchSeconds, 1)
-    expect(dropAt(caught(3))).toBeCloseTo(RAPTOR_AT + 2 * OPENING.dropLaterPerCatchSeconds, 1)
+    expect(dropAt(caught(1))).toBeCloseTo(RAPTOR_AT + OPENING.dropLaterPerCatchSeconds, 1)
+    expect(dropAt(caught(2))).toBeCloseTo(RAPTOR_AT + 2 * OPENING.dropLaterPerCatchSeconds, 1)
+    expect(dropAt(caught(3))).toBeCloseTo(RAPTOR_AT + 3 * OPENING.dropLaterPerCatchSeconds, 1)
   })
 })

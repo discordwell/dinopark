@@ -85,7 +85,8 @@ describe('05 rule 2: the span to shoot in that a raptor gives', () => {
     expect(w).toBeLessThanOrEqual(FODDER.showSeconds + FODDER.pounce.litSeconds + TOLERANCE)
   })
 
-  // Once one of the pack has stood in view and leapt (R125's flank), the rest come straight on.
+  // Once one of the pack has stood in view and leapt (R125's flank), the next striker crouches as it comes into view
+  // (R154: it still comes into view first, wherever it was).
   const flank = (actors: Actor[]): Actor[] => actors.map((a, k) => (k === 0 ? { ...a, mode: 'dead' as const, struck: true as const } : a))
 
   it('the rest of a pack give the dark span, 1.5 s, in the dark', () => {

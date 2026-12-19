@@ -137,7 +137,7 @@ export interface LevelDraws {
  * published night's (73f2ef5e). `src/core/data/held.ts` holds the values the game plays.
  */
 export interface Held05 {
-  /** 05 decision 9: no flares. Not built yet (05 step 7): no effect either way. */
+  /** 05 decision 9: no flares. R153 (2026-12-19) took the flares out of the game, so this switch changes nothing either way. */
   readonly noFlares: boolean
 }
 
@@ -191,7 +191,7 @@ export interface BreachLevel {
   /**
    * The park's stations and who waits at each. R60: a `dark` station is a refuge that saves, with no
    * one in it, nothing in its locker and no lamp lit; the rest are staffed, lit, and give the rifle,
-   * rounds and a flare.
+   * rounds.
    */
   readonly stations: readonly {
     readonly cell: SiteCell
@@ -241,7 +241,7 @@ export interface BreachLevel {
   }
   /** r66: the radio's lines at the bunker door, in order. */
   readonly rollCall: readonly string[]
-  readonly start: { readonly rounds: number; readonly flares: number }
+  readonly start: { readonly rounds: number }
   readonly estimate: { readonly minutes: number; readonly tourCells: number; readonly packs: number; readonly relays: number }
   /** R11, R20: distinct public cells, and those on the tour's cells or beside one (edge-adjacent). Target share 0.7 or more. */
   readonly coverage: { readonly publicCells: number; readonly touredPublicCells: number; readonly share: number }

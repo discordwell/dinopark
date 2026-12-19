@@ -149,7 +149,7 @@ function stunned(a: Actor, lies: Lies | null): Actor {
 function stunnedHeadline(h: HeadlineState, tick: Hit['tick'], lies: Lies | null): HeadlineState {
   const { goal: _g, hits: _h, framed: _f, toldAt: _t, ...rest } = h
   // r93: on the contain walk it stays the contain's, lying stunned where it met him and then back to its gate.
-  return { ...rest, ...(lies ?? {}), phase: h.phase === 'contain' ? 'contain' : 'away', unseenFor: 0, lure: null, until: tickOf(tick + ticks(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds)), stunned: true, damaged: true }
+  return { ...rest, ...(lies ?? {}), phase: h.phase === 'contain' ? 'contain' : 'away', unseenFor: 0, until: tickOf(tick + ticks(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds)), stunned: true, damaged: true }
 }
 
 type Lies = { readonly at: Vec2; readonly facing: number }

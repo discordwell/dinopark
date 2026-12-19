@@ -26,8 +26,8 @@ const DOME_CENTRE_V = MOUTH_V + OPENING_PLAN.domeRadiusMetres
 export const GRAB_AT = OPENING.clawSeconds + OPENING.clawSweepSeconds * OPENING.grabShare
 export const RAPTOR_AT = GRAB_AT + OPENING.raptorAfterGrabSeconds
 
-/** R71: when the raptor drops in on the try after `deaths` catches: a second later for each catch after the first. */
-export const raptorAt = (deaths: number): number => RAPTOR_AT + Math.max(0, deaths - 1) * OPENING.dropLaterPerCatchSeconds
+/** R71 (as amended 2026-12-19): when the raptor drops in on the try after `deaths` catches: later for each catch. */
+export const raptorAt = (deaths: number): number => RAPTOR_AT + deaths * OPENING.dropLaterPerCatchSeconds
 const EPSILON = 1e-9
 
 /** The world point of a plan point. */
@@ -141,23 +141,37 @@ const through = (level: BreachLevel, at: Vec2): boolean => planPoint(level, at).
 
 // ---------------------------------------------------------------- the raptor
 
-function stepRaptor(level: BreachLevel, raptor: SceneAnimal, player: Vec2, graceLeft: number, still: boolean): SceneAnimal {
+function stepRaptor(level: BreachLevel, raptor: SceneAnimal, player: Vec2, yaw: number, seen: boolean, graceLeft: number, still: boolean): SceneAnimal {
   const r = planPoint(level, raptor.at)
   const p = planPoint(level, player)
   // In the dome with you in the tunnel, it makes for a point just inside the tunnel's mouth first;
   // with you out through the doorway, for the doorway (R64).
   const toDoor = p.v < 0
   const mouth = r.v > MOUTH_V && p.v <= MOUTH_V ? openingPoint(level, { u: 0, v: MOUTH_V - 1 }) : null
-  const target = mouth ?? (toDoor ? doorway(level) : player)
+  // R154: come up on you unseen (or standing on you, where you cannot see it), it runs past into your frame and comes from there.
+  const onYou = distance(raptor.at, player) < OPENING.raptorReachMetres / 2
+  const cutIn = mouth === null && !toDoor && (!seen || onYou) && !still && distance(raptor.at, player) <= OPENING.cutInMetres + OPENING.raptorReachMetres ? aheadOf(level, player, yaw) : null
+  const target = mouth ?? cutIn ?? (toDoor ? doorway(level) : player)
   const gap = distance(raptor.at, target)
   // Round ten (OPENING.doorGraceSeconds): you at the door, it reaches the doorway no sooner than the grace allows.
   const toGo = gap + (mouth === null ? 0 : distance(mouth, doorway(level)))
   const speed = toDoor && graceLeft > 0 ? Math.min(OPENING.raptorSpeed, Math.max(0, toGo - OPENING.raptorReachMetres - 0.05) / graceLeft) : OPENING.raptorSpeed
-  const room = still && mouth === null && !toDoor ? OPENING.stillHoldMetres : 0
+  // R154: seen, it comes to the edge of its reach in front of you, not onto you (where it would leave your frame).
+  const room = still && mouth === null && !toDoor ? OPENING.stillHoldMetres : seen && target === player ? OPENING.raptorReachMetres / 2 : 0
   const step = Math.max(0, Math.min(gap - room, speed * TICK_SECONDS))
   const at = gap <= EPSILON ? raptor.at : add(raptor.at, scale(sub(target, raptor.at), step / gap))
   const clip = step > EPSILON ? 'run' : 'idle'
   return { ...raptor, at, facing: gap <= EPSILON ? raptor.facing : yawTo(raptor.at, target), clip, clipSeconds: clip === raptor.clip ? raptor.clipSeconds + TICK_SECONDS : 0 }
+}
+
+/** R154: the spot `OPENING.cutInMetres` ahead of you along your look, or the farthest of it the floor holds; you, when none. */
+function aheadOf(level: BreachLevel, player: Vec2, yaw: number): Vec2 {
+  const look = forward(yaw)
+  for (let k = 1; k >= 0.25; k -= 0.25) {
+    const spot = add(player, scale(look, OPENING.cutInMetres * k))
+    if (walkable(planPoint(level, spot))) return spot
+  }
+  return player
 }
 
 // ---------------------------------------------------------------- the pair (R41 beat 5)
@@ -200,7 +214,7 @@ const smooth = (x: number): number => x * x * (3 - 2 * x)
 
 /** Whether a tick's input holds or presses a key: anything but a turn of the head. */
 const keyed = (input: FirstPersonInput): boolean =>
-  input.moveX !== 0 || input.moveZ !== 0 || input.sprint || input.crouch || input.use || input.fire || input.flare || input.choose !== null || input.map === true
+  input.moveX !== 0 || input.moveZ !== 0 || input.sprint || input.crouch || input.use || input.fire || input.choose !== null || input.map === true
 
 // ---------------------------------------------------------------- one tick
 
@@ -255,7 +269,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     // The feel lane (strangers local-3, -4: "CAUGHT. BACK AT THE EXIT SIGN" "before I had pressed a key"): that long
     // counts from your first key, not from the grab, so one who clicks in and reads is never caught.
     const still = movedAt === undefined && (keyAt === undefined || sinceCut < Math.max(GRAB_AT, keyAt) + OPENING.stillSeconds - EPSILON)
-    raptor = stepRaptor(level, raptor, at, doorAt === undefined ? 0 : doorAt + OPENING.doorGraceSeconds - sinceCut, still)
+    raptor = stepRaptor(level, raptor, at, s.yaw, o.raptorFramed !== undefined, doorAt === undefined ? 0 : doorAt + OPENING.doorGraceSeconds - sinceCut, still)
   }
 
   if (doorShut >= 1 - EPSILON) {

@@ -20,12 +20,10 @@ export const DETAIL_BREACH = {
 
 /** r67, r83, R17; 05 rules 1 and 2 */
 export const AMMO = {
-  /** The breach starts with no flare. */
-  startFlares: 0,
   /**
    * 05 rule 1 (over R53 and R122; the owner, 2026-12-19: "Agreed with giving you the rifle early and keeping a low ammo count."):
    * the dead man's rifle lies by the map with `rounds`, part loaded, and holds `holds`; taking the map takes it;
-   * a rack gives what it has room for. No flare comes with it.
+   * a rack gives what it has room for.
    * One source with the band's (BAND_05.rifleStart, BAND_05.rifleHolds), so its racks and the rifle agree.
    */
   doorRifle: { rounds: BAND_05.rifleStart, holds: BAND_05.rifleHolds },
@@ -35,10 +33,6 @@ export const AMMO = {
    * the rifle's range with nothing between, drops it. [guess] About a raptor's width at 24 m.
    */
   sureDegrees: 2,
-  /** R17: each station holds one flare, which you take the first time you come in without one. */
-  stationFlares: 1,
-  /** R17: you carry one flare at most. */
-  maxFlares: 1,
   /**
    * R135 (2) (the coordinator's ruling of 2026-12-18, reversible; not the owner's words): "A shot also hits a raptor where it stood at any moment of the quarter
    * second before the press, so that a person who put the sight on a crossing animal and pressed is not told they
@@ -48,8 +42,6 @@ export const AMMO = {
   /** [contract J] */
   fireSeconds: 0.3,
   rangeCells: 3,
-  /** [contract J] r82: a flare lands this far ahead where you look, or at the first wall. */
-  flareThrowMetres: 12,
 } as const
 
 /** [contract J] How wide a target the rifle's ray meets, world metres, by what the actor is. */
