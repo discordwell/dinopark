@@ -23,15 +23,16 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, KEYCAP_HAND, NIGHT_PRINT, RELAY_LOOK, SOCKETS, WAKE_LINES } from '../../core/data/look.ts'
+import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import type { DoorPicture } from './sockets.ts'
 import { brassRow } from './brass.ts'
+import { armRise } from './held.ts'
 import { hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
-import { createSockets } from './sockets.ts'
-import { keycapSvg, onFrame } from './keycaps.ts'
+import { createSockets, lampSvg } from './sockets.ts'
+import { keycapAt, keycapSvg } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
-import type { HudCorners } from '../scene/marks.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -57,6 +58,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
 .fp-hud .door{position:absolute;top:16px;right:16px}
 .fp-hud .door svg{display:block}
+.fp-hud .fly{position:absolute;left:0;top:0}
+.fp-hud .fly svg{display:block;position:absolute;transform:translate(-50%,-50%)}
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
 .fp-hud .keys{position:absolute;inset:0}
 .fp-hud .keys svg{position:absolute;display:block;transform:translate(-50%,-50%)}
@@ -87,19 +90,19 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .hurt svg{display:block;width:100%;height:100%}
 /* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
 .fp-hud .wake{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 64px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:20px;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:4px 12px;border-radius:2px}
-/* Look round twenty-one: the shelter's door stands in the corner once the opening is over, its sockets empty. */
-.fp-hud.opening>.ammo,.fp-hud.opening>.hold,.fp-hud.opening>.door{display:none!important}
+/* Look round twenty-one: the shelter's door stands in the corner once the opening is over, its sockets empty. Look round
+   twenty-two (R152): from the map's raise at the door, while its jobs pulse with the sockets (sockets.ts createPairing). */
+.fp-hud.opening>.ammo,.fp-hud.opening>.hold,.fp-hud.opening:not(.raised)>.door{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
 export interface Hud {
   /**
    * `red`: R80's red beat after a death, 0 to 1 (death.ts); `line`: R119's where you wake, from the red beat until it
-   * is read (WAKE_READ); `woke`: a plain waking's line stands, so the row of faces stays up with the man just lost.
+   * is read (WAKE_READ); `woke`: a plain waking's line stands, so the row of faces stays up with the man just lost;
+   * `pulse`: the door's socket lit with its job on the raised map (sockets.ts createPairing).
    */
-  draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null, woke?: boolean): void
-  /** Round twelve: the bottom right of the top-left corner's faces and job dots in the frame's device coordinates, which the lead's arrow keeps clear of. */
-  corner(): HudCorners | null
+  draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null, woke?: boolean, pulse?: number | null): void
   dispose(): void
 }
 
@@ -114,6 +117,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="strikes"></div>
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
+    <div class="fly" hidden></div>
     <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
     <div class="cross"></div>
     <div class="keys"></div>
@@ -123,7 +127,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
-    corner: q('.corner'), door: q('.door'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -144,11 +148,14 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   let chooseKey = ''
   let lastLine: string | null = null
   let seconds = 0
+  // Look round twenty-two (R151): whether the brass row was up the frame before, and how long since it came up.
+  let brassWas: boolean | null = null
+  let brassAgo = Infinity
   // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
   const scenes = new Map<string, GuardScene>()
 
   return {
-    draw(view, frameSeconds, red = 0, line = null, woke = false) {
+    draw(view, frameSeconds, red = 0, line = null, woke = false, pulse = null) {
       const hud = view.hud
       show(el.dying, red > 0)
       if (red > 0) el.dying.style.opacity = (BREACH_HUD.deathRed * red).toFixed(2)
@@ -188,40 +195,40 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       // Look round twenty: as the night begins again the door shows large with the sockets it keeps (sockets.ts `kept`).
-      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line)
+      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line, pulse)
       lastLine = line
       show(el.door, door !== null)
       // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
-      const doorPx = door ? doorPixels(door, px, root.clientHeight) : px
+      const doorPx = door ? doorPixels(door, px, root.clientHeight, root.clientWidth) : px
       set(el.door, door ? door.svg.replace('<svg ', `<svg width="${Math.round(door.width * doorPx)}" height="${Math.round(door.height * doorPx)}" `) : '')
+      // Look round twenty-two (R152): the job's shape flies from where you stand at it to its socket, and fills it there.
+      show(el.fly, door?.flying !== undefined)
+      set(el.fly, door?.flying ? flySvg(door.flying, door.width, doorPx, px, fw, fh) : '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
       show(el.faces, hud.detail.length > 0)
-      set(el.faces, facesRow(detail, now.changed))
+      set(el.faces, facesRow(now.held.size > 0 ? detail.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : detail, now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
-        const pic = keycapSvg(cap)
+        // Look round twenty-two: a held key shows its hold on its face, the door's shutting or the job's pull.
+        const pic = keycapSvg(cap, cap.hold ? (view.opening?.doorShut ?? hud.hold ?? 0) : null)
         const w = root.clientWidth
         const h = root.clientHeight
         const edge = KEYCAP.edge * px
         const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
-        let [x, y] = cap.byHand ? [KEYCAP_HAND.u * w, KEYCAP_HAND.v * h] : [w / 2, h - KEYCAP.above * px]
-        if (cap.at) {
-          const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
-          // Look round twenty: an empty cap (KEYCAP_NEAR) is drawn on its thing or not at all; at the edge it would say nothing.
-          if (cap.near && !(f.ahead && f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1)) return ''
-          // Out of the frame (or behind): at the edge on its side.
-          x = f.ahead ? Math.min(w - halfW, Math.max(halfW, f.u * w)) : f.u >= 0.5 ? w - halfW : halfW
-          y = f.ahead ? Math.min(h - halfH, Math.max(halfH, f.v * h)) : h / 2
-        }
+        const [x, y] = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       const { brass, flares } = ammoOf(hud, now.dry)
       show(el.ammo, brass !== null || flares > 0)
+      // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
+      brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
+      brassWas = brass !== null
+      const sunk = (1 - armRise(brassAgo)) * (BRASS.bottom + (brass?.height ?? 0))
       // Round eighteen: in the bottom left corner, off the rifle (BRASS.left).
-      const [left, bottom] = [`${Math.round(BRASS.left * px)}px`, `${Math.round(BRASS.bottom * px)}px`]
+      const [left, bottom] = [`${Math.round(BRASS.left * px)}px`, `${Math.round((BRASS.bottom - sunk) * px)}px`]
       if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
       if (el.ammo.style.left !== left) el.ammo.style.left = left
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
@@ -232,19 +239,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (el.holdBar.style.width !== width) el.holdBar.style.width = width
 
       drawChoose(hud)
-    },
-    corner() {
-      const frame = root.getBoundingClientRect()
-      const faces = el.corner.getBoundingClientRect()
-      const door = el.door.getBoundingClientRect()
-      if (frame.width === 0 || frame.height === 0 || (faces.width === 0 && door.width === 0)) return null
-      const x = (px: number) => (2 * (px - frame.left)) / frame.width - 1
-      const y = (px: number) => 1 - (2 * (px - frame.top)) / frame.height
-      // The two top corners kept clear alike (the faces' at the left, the door's at the right), the wider and the lower of them.
-      const cuts = [...(faces.width > 0 ? [{ x: x(faces.right), y: y(faces.bottom) }] : []), ...(door.width > 0 ? [{ x: -x(door.left), y: y(door.bottom) }] : [])]
-      // Round eighteen: the brass row's plate in the bottom left, while it is up.
-      const ammo = el.ammo.hidden ? null : el.ammo.getBoundingClientRect()
-      return { x: Math.max(...cuts.map((c) => c.x)), y: Math.min(...cuts.map((c) => c.y)), ...(ammo && ammo.width > 0 ? { low: { x: x(ammo.right), y: y(ammo.top) } } : {}) }
     },
     dispose() {
       root.remove()
@@ -272,12 +266,29 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
  * (you.ts), ringed red when no man is left to step in, so the last life reads as one.
  */
 /**
- * Screen pixels to a print pixel of the shelter's door: the print's own (`px`), or while a socket has just filled
- * (`big`) SOCKETS.bigScale times that, but never taller than SOCKETS.bigHeight of the frame (`frameHeight`), so the
- * right edge's lower half, where the lead's arrow runs for a place behind you, is never under it.
+ * Look round twenty-two (SOCKET_FLY): the flying lamp as an svg placed in the frame (`fw` by `fh` page pixels, `px` a
+ * print pixel): from the frame's middle, SOCKET_FLY.print print pixels a side, to its lamp on the sign (top right,
+ * DOOR_INSET page pixels in, `doorWidth` sign pixels wide at `doorPx` page pixels each), a lamp's size there.
  */
-export function doorPixels(door: { readonly height: number; readonly big?: boolean }, px: number, frameHeight: number): number {
-  return door.big ? Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height) : px
+export function flySvg(flying: NonNullable<DoorPicture['flying']>, doorWidth: number, doorPx: number, px: number, fw: number, fh: number): string {
+  const lamp = lampSvg(true)
+  const { k } = flying
+  const [toX, toY] = [fw - DOOR_INSET - doorWidth * doorPx + flying.x * doorPx, DOOR_INSET + flying.y * doorPx]
+  const [x, y] = [fw / 2 + (toX - fw / 2) * k, fh / 2 + (toY - fh / 2) * k]
+  const size = SOCKET_FLY.print * px + (lamp.width * doorPx - SOCKET_FLY.print * px) * k
+  return lamp.svg.replace('<svg ', `<svg width="${Math.round(size)}" height="${Math.round(size)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
+}
+
+/** The door's inset from the frame's top right corner in page pixels (the .door rule). */
+const DOOR_INSET = 16
+
+/**
+ * Screen pixels to a print pixel of the shelter's door: the print's own (`px`), or while a socket has just filled
+ * (`big`) SOCKETS.bigScale times that, but never taller than SOCKETS.bigHeight of the frame (`frameHeight`) nor wider
+ * than SOCKETS.bigWidth of it (`frameWidth`), and never smaller than the print's own.
+ */
+export function doorPixels(door: { readonly width: number; readonly height: number; readonly big?: boolean }, px: number, frameHeight: number, frameWidth: number): number {
+  return door.big ? Math.max(px, Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height, (frameWidth * SOCKETS.bigWidth) / door.width)) : px
 }
 
 /**
@@ -312,6 +323,12 @@ export interface MarksNow {
    * was lost and begins again at the door, whole. Nobody outlined.
    */
   readonly again: boolean
+  /**
+   * Look round twenty-two (local-5: "NOBODY LEFT", then "three people I had watched die were alive again."): the night begun
+   * again fills the row again in front of you, one face at a time (AGAIN_FILL): the faces not yet back, with the state they
+   * had before, to draw instead.
+   */
+  readonly held: ReadonlyMap<number, string>
 }
 
 /**
@@ -329,8 +346,12 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   let lastStates: Map<number, string> | null = null
   let changed = new Set<number>()
   let again = false
+  // The faces coming back, in the row's order, with the state each had, and the seconds since the night began again.
+  let back: [number, string][] = []
+  let backAgo = Infinity
   return {
     frame(view, frameSeconds, woke = false) {
+      backAgo += frameSeconds
       const hud = view.hud
       dryLeft -= frameSeconds
       outlineLeft -= frameSeconds
@@ -342,12 +363,16 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         // Round seventeen (05 rule 3): a face that lights as its man joins you from a station is outlined as one spent is.
         const joined = (m: number, s: string) => s !== 'waiting' && !lost(s) && before.get(m) === 'waiting'
         const now = new Set([...states].filter(([m, s]) => (lost(s) && before.has(m) && !lost(before.get(m))) || joined(m, s)).map(([m]) => m))
-        const back = [...states].some(([m, s]) => !lost(s) && lost(before.get(m)))
+        const returned = [...states].filter(([m, s]) => !lost(s) && lost(before.get(m))).map(([m]) => [m, before.get(m)!] as [number, string])
+        if (returned.length > 0) {
+          back = returned
+          backAgo = 0
+        }
         if (now.size > 0) {
           changed = now
           again = false
           outlineLeft = BREACH_HUD.detailSeconds
-        } else if (back) {
+        } else if (returned.length > 0) {
           changed = new Set()
           again = true
           outlineLeft = BREACH_HUD.detailSeconds
@@ -360,7 +385,8 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         changed = new Set()
         again = false
       }
-      return { dry: dryLeft > 0, changed, again }
+      const held = new Map(back.filter((_, i) => backAgo < AGAIN_FILL.from + i * AGAIN_FILL.step))
+      return { dry: dryLeft > 0, changed, again, held }
     },
   }
 }

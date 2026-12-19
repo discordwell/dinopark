@@ -1,8 +1,9 @@
+import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
 import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
-import { isSave, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
+import { riseSeconds, isSave, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
 import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export const dark = '#231e37'
@@ -473,9 +474,72 @@ export function runner(press: Press, d: Runner) {
   }
   const direction = new T.Quaternion()
   if (!d.tiny) Object.assign(lengths, packLengths)
+  if (d.sickle) Object.assign(lengths, stunLengths(.78, run))
+  function alpha(clip: string, seconds: number) {
+    const { meet, down } = stunBeats
+    const pace = clip === 'hurtWalk' || clip === 'hurtRun'
+    const run = clip === 'hurtRun'
+    const t = clip === 'stunFall' ? Math.min(seconds - windUp, down) : down
+    const r = pace ? riseSeconds : clip === 'stunRise' ? seconds : 0
+    const breath = clip === 'stunHold' ? inhale(seconds) : 0
+    const u = pace ? seconds / lengths[clip]! : 0
+    const raise = ease((t + windUp)/windUp)
+    const snap = ease(t/.14), turn = ease((t-.16)/.41)
+    const second = Math.sin(PI*ease((t-.8)/.27))
+    const gather = ease((t-.73)/.22) - ease((t-.98)/.13)
+    const launch = ease((t-.98)/.18)
+    const hook = launch - ease((t-meet)/.4)
+    const bite = ease((t-meet+.04)/.13)
+    const fall = ease((t-meet-.16)/.86)
+    // A head test, a kick of the tail against the ground, then both
+    // feet come under the hips. The bad ankle spends less time planted.
+    const test = Math.sin(PI*ease(r/1.39))
+    const plant = ease((r-.58)/1.91)
+    const stand = ease((r-1.76)/1.99)
+    const roll = fall*(1-plant) * (1.34 + .21*Math.sin(PI*ease((t-2.16)/.49)) - .094*breath)
+    const stride = (t-.45)/.405
+    const rush = ease((t-.2)/.32) - ease((t-.73)/.19)
+    const limp = stand * (.5-.5*Math.cos(tau*(u-.2)))**3
+    const y = d.hip + .073*raise*(1-turn) - .16*gather - .18*hook - .38*fall
+      + .357*stand - .045*limp + .054*breath + .044*Math.sin(2*tau*stride)*rush
+    const pitch = (-.07-.29*raise)*(1-turn) + .09*turn + .22*gather - .21*hook
+      - .13*second + .19*Math.sin(PI*plant) - .11*Math.sin(PI*stand)
+    balance.rotation.z = roll
+    balance.position.set(Math.sin(roll)*y,0,0)
+    trunk.position.set(0,y,0)
+    trunk.rotation.set(pitch,(-.21+.18*breath+.19*test)*fall*(1-plant),.056*limp)
+    tail.rotation.set(-pitch-.25*hook+.32*test, .68*Math.sin(PI*turn)+.67*fall*(1-plant)
+      -.39*Math.sin(PI*plant)+.12*stand*Math.sin(tau*u),0)
+    head.position.set(0,...d.neck)
+    head.quaternion.copy(trunk.quaternion).invert()
+    const nod = .2*bite - .27*(1-turn) - .17*hook - .32*test - .19*stand + .085*limp
+    head.quaternion.multiply(direction.setFromEuler(look.set(nod,
+      -1.34*(snap-turn)+.27*second+fall*(1-plant)*(-.53+.24*breath+.66*test),
+      .18*(snap-turn)-.27*test, 'YXZ')))
+    jaw.rotation.x = .58+.45*raise-.51*snap+.43*launch-.88*bite+.22*breath+.27*test
+    display(t < meet+.1)
+    flap(.36+.69*raise-.7*turn+.6*hook-.77*fall+.5*stand,.18*Math.sin(PI*turn),false)
+    legs((s,chain) => {
+      const [hip,knot,ankle] = chain as [T.Group,T.Group,T.Group]
+      const contact = (run ? .31 : .59) + s*.043
+      const foot = step((stand ? u : stride)+(s>0?.5:0),contact)
+      const speed = hurtSpeed['animal.velociraptor'][run?'run':'walk']
+      const length = speed * contact * lengths[run?'hurtRun':'hurtWalk']! / 2
+      const reach = s*.16*(1-rush-fall)+foot.forward*(.38*rush+length*stand)
+        +(.33+.06*s)*hook - (.25+s*.16)*fall*(1-stand)
+      hip.position.set(s*.183,y,0)
+      knee(hip,knot,ankle,.47,.413,reach,
+        y-.2-foot.lift*(.19*rush+(run ? .25 : .12)*stand)-(.09+s*.07)*hook,
+        -.64*hook+(.31+s*.24)*fall*(1-stand)+.21*foot.lift*stand)
+    })
+    restOnFloor(balance)
+  }
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
     prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
+    if (d.sickle && (clip === 'stunFall' || clip === 'stunHold' || clip === 'stunRise' ||
+      clip === 'hurtWalk' || clip === 'hurtRun'))
+      return alpha(clip, Math.max(0,t))
     if (!d.tiny && isSave(clip) && clip !== 'saveApex') return intercept(clip, Math.max(0, t) - windUp)
     balance.position.x = 0
     const warn = clip === 'warn'

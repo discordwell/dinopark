@@ -178,6 +178,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'pairLooks':
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
+    // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
+    case 'armed':
+      return []
     case 'rollCall':
       return [cue('radio.rollCall')]
     // Round four (05 rule 8): the big one's call, by its own law, so its loudness and its chest say how far.

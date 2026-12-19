@@ -55,21 +55,32 @@ export function createHeldOverWorld(): HeldOverWorld {
 
 /**
  * Round eleven (R121, R122; three strangers did not notice they were armed, R119 adds no word): the frame the
- * rifle first hangs in the hands, the rifle and the hands start HANDS.armFrom below (`from`, the screen's eased
- * heights) and stand at the ready playing the 'reload' clip for HANDS.armSeconds, so taking it is seen as an act.
- * The first frame raises nothing: a night loaded with the rifle in hand.
+ * rifle first hangs in the hands, taking it is seen as an act. The first frame raises nothing: a night loaded with the
+ * rifle in hand. Look round twenty-two (R151; local-7: "Nothing told me I had picked it up."; art/wayout afd4d3ca): the
+ * hands and the rifle play the kit's `armAtDoor` together over HANDS.armSeconds, at the eye with no offset of their own
+ * (the right hand lets go, the left takes the fore-end, the magazine is seated, both come back to idle), then hand back
+ * to the view's own carry, eased down to it from the eye (`from`, the screen's eased heights); the brass row rises with
+ * them (hud.ts, `armRise`).
  */
 export function createArming(from: (key: string, y: number) => void): (inEye: readonly EntityView[], seconds: number) => readonly EntityView[] {
   let was: boolean | null = null
   let ago = Infinity
   return (inEye, seconds) => {
     const has = inEye.some((e) => e.key === 'held:rifle')
-    if (was === false && has) {
-      ago = 0
-      for (const key of ['held:rifle', 'held:hands']) from(key, -HANDS.armFrom)
-    } else ago += seconds
+    if (was === false && has) ago = 0
+    else ago += seconds
     was = has
     if (ago >= HANDS.armSeconds) return inEye
-    return inEye.map((e) => (e.key === 'held:rifle' || e.key === 'held:hands' ? { ...e, at: { ...e.at, y: 0 }, clip: 'reload', clipTime: ago } : e))
+    return inEye.map((e) => {
+      if (e.key !== 'held:rifle' && e.key !== 'held:hands') return e
+      from(e.key, 0)
+      return { ...e, at: { ...e.at, y: 0 }, clip: 'armAtDoor', clipTime: ago }
+    })
   }
+}
+
+/** Look round twenty-two: how far up the rifle and the brass row are `ago` seconds after the rifle came to hand, 0 to 1, eased in and out over HANDS.armSeconds. */
+export function armRise(ago: number): number {
+  const t = Math.min(1, Math.max(0, ago / HANDS.armSeconds))
+  return t * t * (3 - 2 * t)
 }

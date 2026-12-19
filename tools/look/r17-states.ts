@@ -84,7 +84,6 @@ for (const name of parks) {
       if (againAt !== null && b.tick >= againAt) keep('again', state)
       if (afterAt !== null && b.tick >= afterAt) keep('after', act)
       if (homeAt !== null && b.tick >= homeAt) keep('home-after', act)
-      if (!kept.has('near') && b.tick % 3 === 0 && keycapsOf(act).some((c) => c.near)) keep('near', act)
       const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
       mind = step.mind
       const next = advanceGame(state, { act: 'breach', input: step.input })

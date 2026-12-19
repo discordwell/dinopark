@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { MapView } from '../../contract/view.ts'
-import { MAP_FACE, SOCKETS } from '../../core/data/look.ts'
+import { MAP_FACE } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
 import { Vector3 } from 'three'
 import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, doorAside, doorOverCircle, dotToBlot, leadCell, fitted, inkLayers, shelterDoor, onFace, paperHeading, rimErrands, stepAside, type Picture, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, doorAside, doorOverCircle, dotToBlot, leadCell, fitted, inkLayers, onFace, paperHeading, rimErrands, stepAside, type Picture, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -188,28 +188,25 @@ describe('you over the ink', () => {
     }) as unknown as CanvasRenderingContext2D
     return { ctx, fills, strokes }
   }
-  // Look round seventeen (stranger K: the map's H "read as a helipad"; what the six open learned at minute 19).
-  it('draws the shelter as the corner\'s door: K sockets, filled in order, and no grey slot for a job it does not need', () => {
+  // Look round twenty-two (art/wayout, R152; local-5: "I still did not know what 'H' meant"): the shelter on the paper is
+  // the corner sign's helicopter, and every job, lever and compy among them, the sign's lamp: red until pulled, amber once.
+  it('draws the shelter as the way out and each job as the sign\'s lamp, lit once pulled', () => {
+    const at = (x: number, y: number) => [x * 10, y * 10] as const
+    const m: MapView = {
+      ...map([]),
+      shelter: { x: 2, y: 2, jobs: { sockets: 2, jobs: [{ shape: 'lab', done: true }, { shape: 'lever', done: false }, { shape: 'compy', done: false }] } },
+      markers: [
+        { kind: 'relayOn', x: 6, y: 6, board: 1, shape: 'lab', label: '' },
+        { kind: 'relay', x: 9, y: 2, board: 2, shape: 'lever', label: '' },
+        { kind: 'relay', x: 2, y: 9, board: 3, shape: 'compy', label: '' },
+      ] as MapView['markers'],
+    }
     const { ctx, fills } = recording()
-    const jobs = { sockets: 4, jobs: [true, true, false, false, false, false].map((done) => ({ shape: 'lab' as const, done })) }
-    shelterDoor(ctx, jobs, 50, 50, 40, 1)
-    const slots = fills.slice(2).map((f) => f.style).filter((c) => c === SOCKETS.lit || c === SOCKETS.emptyGlow || c === SOCKETS.spare)
-    expect(slots).toEqual([SOCKETS.lit, SOCKETS.lit, SOCKETS.emptyGlow, SOCKETS.emptyGlow])
-  })
-
-  // Round eighteen (round seventeen's own finding: the map's door at about 10 px sockets, "the first socket filling reads
-  // only if you look for it"): a filled socket carries its job's shape, and the one filled last is ringed red.
-  it('fills a socket with its job\'s shape and rings the one filled last, as the corner does', () => {
-    const { ctx, fills, strokes } = recording()
-    const jobs = { sockets: 4, jobs: [{ shape: 'lab' as const, done: true }, { shape: 'lab' as const, done: false }] }
-    shelterDoor(ctx, jobs, 50, 50, 40, 1)
-    const lit = fills.findIndex((f) => f.style === SOCKETS.lit)
-    // The shape's ink right after the lit socket, before the next socket.
-    expect(fills[lit + 1]?.style).not.toBe(SOCKETS.emptyGlow)
-    expect(strokes.map((r) => r.style)).toEqual([SOCKETS.fresh])
-    const none = recording()
-    shelterDoor(none.ctx, { ...jobs, jobs: jobs.jobs.map((j) => ({ ...j, done: false })) }, 50, 50, 40, 1)
-    expect(none.strokes).toEqual([])
+    inkLayers(ctx, m, at, 10, 1, [], null, null)
+    const styles = fills.map((f) => f.style)
+    expect(styles.filter((c) => c === '#b8fff2')).toHaveLength(1)
+    expect(styles.filter((c) => c === '#ffe496')).toHaveLength(1)
+    expect(styles.filter((c) => c === '#fa3820')).toHaveLength(2)
   })
 
   // Look round seventeen (step 3's frame of compact after the first pull: the circle's rim cut the shelter's door in half).

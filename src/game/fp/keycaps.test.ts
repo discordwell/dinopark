@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CameraView } from '../../contract/view.ts'
-import { KEYCAP, SIGHT } from '../../core/data/look.ts'
-import { keycapSvg, onFrame } from './keycaps.ts'
+import { KEYCAP, KEYCAP_HAND, SIGHT } from '../../core/data/look.ts'
+import { keycapAt, keycapSvg, onFrame } from './keycaps.ts'
 
 const camera = (yaw = 0, pitch = 0): CameraView => ({ at: { x: 0, y: 1.6, z: 0 }, yaw, pitch, fovDegrees: 52, walked: 0, hitSecondsAgo: null })
 
@@ -16,14 +16,6 @@ describe('a keycap on what it works (05 section 6)', () => {
     expect(onFrame(camera(-Math.PI / 2), { x: 10, y: 1.6, z: 0 }, 1).u).toBeCloseTo(0.5)
     expect(onFrame(camera(0, 0.3), { x: 0, y: 1.6, z: -10 }, 1).v).toBeGreaterThan(0.5)
   })
-  // Look round twenty (KEYCAP_NEAR): two steps short, the same cap with no key on it.
-  it('draws a cap that is near but not yet in reach as the same cap, empty', () => {
-    const lit = keycapSvg({ keys: ['E'], at: null })
-    const near = keycapSvg({ keys: ['E'], at: null, near: true })
-    expect(near.width).toBe(lit.width)
-    expect(near.svg.split('<rect').length).toBe(4)
-    expect(lit.svg.split('<rect').length).toBeGreaterThan(4)
-  })
   it('draws keys pressed together side by side, Shift wider, and no word', () => {
     const one = keycapSvg({ keys: ['E'], at: null })
     const two = keycapSvg({ keys: ['Shift', 'W'], at: null })
@@ -37,5 +29,27 @@ describe('a keycap on what it works (05 section 6)', () => {
     expect(fills[0]![5]).toBe(SIGHT.rimInk)
     expect(Number(fills[0]![3])).toBe(KEYCAP.key + 2 * KEYCAP.rim)
     expect(Number(fills[0]![1])).toBe(-KEYCAP.rim)
+  })
+})
+
+// Look round twenty-two (local-6 in the opening: "The W prompt pinned at the right edge read as 'turn right'", and turning
+// right got them caught; local-7: "I tapped E, but E has to be held, so I was caught").
+describe('a keycap is never at an edge, and a held one shows its hold', () => {
+  const [w, h] = [1280, 720]
+  it('stands on its thing in the frame, and in the middle under the sight when its thing is out of it', () => {
+    const shiftW = { keys: ['Shift', 'W'] as const, hold: true as const }
+    expect(keycapAt({ ...shiftW, at: { x: 0, y: 1.6, z: -10 } }, camera(), w, h, 30, 20, 160)).toEqual([640, 360])
+    for (const at of [{ x: 30, y: 1.6, z: -2 }, { x: -30, y: 1.6, z: -2 }, { x: 0, y: 1.6, z: 10 }]) expect(keycapAt({ ...shiftW, at }, camera(), w, h, 30, 20, 160)).toEqual([640, 560])
+    expect(keycapAt({ keys: ['F'], at: null, byHand: true }, camera(), w, h, 30, 20, 160)).toEqual([KEYCAP_HAND.u * w, KEYCAP_HAND.v * h])
+  })
+  it('a key to be held carries a track at its foot and lights from the bottom as the hold goes on', () => {
+    const cap = { keys: ['E'] as const, at: null, hold: true as const }
+    const lit = (svg: string) => (svg.match(new RegExp(`height="(\\d+)" fill="${KEYCAP.fill}"`)) ?? [, '0'])[1]
+    expect(keycapSvg(cap, 0).svg).toContain(`fill="${KEYCAP.track}"`)
+    expect(lit(keycapSvg(cap, 0).svg)).toBe('0')
+    expect(Number(lit(keycapSvg(cap, 0.5).svg))).toBeGreaterThan(0)
+    expect(Number(lit(keycapSvg(cap, 1).svg))).toBeGreaterThan(Number(lit(keycapSvg(cap, 0.5).svg)))
+    // A tapped key has none.
+    expect(keycapSvg({ keys: ['M'], at: null }, null).svg).not.toContain(`fill="${KEYCAP.track}"`)
   })
 })

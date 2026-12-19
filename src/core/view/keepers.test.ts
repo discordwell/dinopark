@@ -17,9 +17,11 @@ describe('the dead keepers of the night', () => {
       const keepers = breachScenery(act.level, act.park, act.risk).entities.filter((e) => e.asset === 'person.keeper')
       const theirs = act.level.packs.filter((p) => p.species === 'compy' && p.behaviour === 'feeding' && p.cause.kind === 'feeding' && p.cause.site !== 'crowd')
       expect(keepers.map((k) => k.key).sort()).toEqual(theirs.map((p) => `keeper:${p.id}`).sort())
-      // The band's raptors feed with no keeper by them (core round eleven: since parkStateOf hands the night its grounds,
-      // the test parks own their nights and the band's raptors are their own, the ground's or a pen's, not the lab's).
+      // The band's raptors feed with no keeper by them. Gameplay, round sixteen (actors' ask of 07:20Z): none claims the
+      // lab. Core round eleven: since parkStateOf hands the night its grounds, the test parks own their nights and the
+      // band's raptors are their own, the ground's or a pen's (feeding there), not the risk's scatter (merged by the builder).
       expect(act.level.packs.some((p) => p.species !== 'compy' && p.behaviour === 'feeding')).toBe(true)
+      expect(act.level.packs.some((p) => p.species !== 'compy' && p.cause.kind === 'feeding' && p.cause.site === 'lab')).toBe(false)
     })
   }
 })

@@ -72,7 +72,6 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly
   cull: { lane: 'gameplay', reasons: ['no-intro'] },
   // The night's screen.
   'you-face': { lane: 'look', reasons: ['no-intro'] },
-  'empty-cap': { lane: 'look', reasons: ['no-intro'] },
   door: { lane: 'look', reasons: ['no-intro'] },
   'socket-animal': { lane: 'look', reasons: ['no-intro'] },
   lead: { lane: 'look', reasons: ['no-intro'] },

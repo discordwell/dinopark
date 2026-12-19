@@ -1,3 +1,4 @@
+import { portrait } from '../wildlife.ts'
 import {
   define,
   Cut,
@@ -94,7 +95,7 @@ export default define('gate.pen', (press, variant) => {
     for (const u of [0.12, 2.59]) a.box(structure, -s * u, 2.37, 0.16, 0.22, 4.54, 0.22)
     a.beam(structure, [-s * 0.19, 0.37, 0.18], [-s * 2.58, 3.55, 0.18], 0.23)
     a.label(stripe, mid, 3.68, 0.24, 2.71, 0.38)
-    a.label(s < 0 ? warning : banner, mid, 2.04, 0.34, 1.55, 2.12, false, true)
+    a.label(s < 0 ? warning : m.night ? portrait(variant) : banner, mid, 2.04, 0.34, 1.55, 2.12, false, true)
     if (painted) a.shadowShape(p => p.box(ink, mid, 2.26, 0, 2.72, 4.52, .26))
     const leaf = a.finish()
     leaf.position.set(s * 2.72, 0, 0.19)
@@ -114,7 +115,7 @@ export default define('gate.pen', (press, variant) => {
   [1.89, 5.32, 1.89, 4.27],
 ])
 
-// A fixed lintel ties the two numbered piers together even when both leaves
+// A fixed lintel ties the two portrait piers together even when both leaves
 // have swung towards the walk. Keep the flight of the animal below the beam.
 function stockade(m: Cut) {
   m.surface = tile.leaflet

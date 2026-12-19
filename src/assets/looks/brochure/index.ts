@@ -43,3 +43,5 @@ export { mammothDisplay, steppePieces, steppeFence, steppeHerd } from './mammoth
 export { flinchHeld, flinchSeconds, hurtVariant } from './hurt.ts'
 export { towerMarks, towerVariant, type TowerMark } from './tower.ts'
 export { fieldVariant, salePieces, suburbPiece } from './parcels.ts'
+export { wayOutInk, wayOutPicture, relayInk } from './wayout.ts'
+export { penPlateVariant, parkBanners } from './wildlife.ts'

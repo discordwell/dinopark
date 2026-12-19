@@ -1,11 +1,12 @@
 /**
  * Round fifteen (05 section 6): "Every key prompt becomes a keycap on what it works." The view's keycaps
  * (FirstPersonView.keycaps) drawn over the frame where their place stands in it, in the night print's pixels (KEYCAP):
- * a dark key with a light rim and its letter (Shift its arrow), keys pressed together side by side. One whose place
- * is out of the frame stands at the frame's edge on the side it lies; one with no place stands over the brass row.
+ * a dark key with a light rim and its letter (Shift its arrow), keys pressed together side by side. One with no place,
+ * or whose place is out of the frame, stands in the frame's middle under the sight (look round twenty-two, local-6: "The
+ * W prompt pinned at the right edge read as 'turn right'": a key is never at an edge).
  */
 import type { CameraView, Keycap } from '../../contract/view.ts'
-import { KEYCAP, KEYCAP_NEAR, SIGHT } from '../../core/data/look.ts'
+import { KEYCAP, KEYCAP_HAND, SIGHT } from '../../core/data/look.ts'
 
 const GLYPHS: Readonly<Record<Keycap['keys'][number], readonly string[]>> = {
   E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
@@ -20,7 +21,12 @@ const GLYPHS: Readonly<Record<Keycap['keys'][number], readonly string[]>> = {
  * on bright ground, its light rim on the lit station's front and the flare's red): each key sits in a dark rim
  * (SIGHT.rimInk) `KEYCAP.rim` pixel wide outside its light one, as the sight does, so it holds on any ground.
  */
-export function keycapSvg(cap: Keycap): { svg: string; width: number; height: number } {
+/**
+ * Look round twenty-two (local-7: "I tapped E, but E has to be held, so I was caught"): a key to be held shows its hold
+ * on its face, `fill` (0 to 1) of it lit from the bottom (KEYCAP.fill), as a job's hold fills; an empty track at its
+ * foot before it is pressed says it is held, not tapped.
+ */
+export function keycapSvg(cap: Keycap, fill: number | null = null): { svg: string; width: number; height: number } {
   const h = KEYCAP.key
   const widths = cap.keys.map((k) => (k === 'Shift' ? KEYCAP.shift : KEYCAP.key))
   const width = widths.reduce((a, b) => a + b, 0) + KEYCAP.gap * (cap.keys.length - 1)
@@ -28,11 +34,13 @@ export function keycapSvg(cap: Keycap): { svg: string; width: number; height: nu
   let x = 0
   cap.keys.forEach((k, i) => {
     const w = widths[i]!
-    parts.push(`<rect x="${x - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${w + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${cap.near ? KEYCAP_NEAR.plate : KEYCAP.plate})"/>`)
-    x += w + KEYCAP.gap
-    // Look round twenty (KEYCAP_NEAR): not yet in reach, the cap is empty.
-    if (cap.near) return
-    x -= w + KEYCAP.gap
+    parts.push(`<rect x="${x - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${w + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
+    if (cap.hold && fill !== null) {
+      const inner = h - 3
+      const lit = Math.round(inner * Math.min(1, Math.max(0, fill)))
+      parts.push(`<rect x="${x + 1}" y="${h - 3}" width="${w - 2}" height="1" fill="${KEYCAP.track}"/>`)
+      if (lit > 0) parts.push(`<rect x="${x + 1}" y="${1 + inner - lit}" width="${w - 2}" height="${lit}" fill="${KEYCAP.fill}"/>`)
+    }
     const glyph = GLYPHS[k]
     const gx = x + Math.floor((w - glyph[0]!.length) / 2)
     const gy = Math.floor((h - 1 - glyph.length) / 2)
@@ -61,4 +69,19 @@ export function onFrame(camera: CameraView, p: { readonly x: number; readonly y:
   const x = right / (z * t * aspect)
   const y = up / (z * t)
   return { u: (1 + x) / 2, v: (1 - y) / 2, ahead: ahead > 0 }
+}
+
+/**
+ * Where a keycap stands in a `w` by `h` frame (page pixels, its middle), `halfW` and `halfH` kept clear of the frame's
+ * sides: on its thing when that is in the frame; else, and with no thing, in the middle `above` over the frame's foot (by
+ * the left hand for one `byHand`); never at an edge (look round twenty-two, local-6: "The W prompt pinned at the right
+ * edge read as 'turn right'").
+ */
+export function keycapAt(cap: Keycap, camera: CameraView, w: number, h: number, halfW: number, halfH: number, above: number): [number, number] {
+  const rest: [number, number] = cap.byHand ? [KEYCAP_HAND.u * w, KEYCAP_HAND.v * h] : [w / 2, h - above]
+  if (!cap.at) return rest
+  const f = onFrame(camera, cap.at, w / Math.max(1, h))
+  const seen = f.ahead && f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1
+  if (!seen) return rest
+  return [Math.min(w - halfW, Math.max(halfW, f.u * w)), Math.min(h - halfH, Math.max(halfH, f.v * h))]
 }

@@ -4,6 +4,7 @@ import type { Cause } from '../../contract/level.ts'
 import type { NightFacts } from '../ratings/stakes.ts'
 import { founderShare } from '../ratings/stakes.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
+import { seenDown } from './hits.ts'
 
 /** Every death of the breach, the player's included: each lethal hit that killed (r86, r94). */
 export const deathsOf = (act: BreachAct): number => act.breach.hits.filter((h) => h.died).length
@@ -39,6 +40,9 @@ export function endingCard(act: BreachAct): EndingCard {
         : breach.dead.includes(member.id)
           ? 'died'
           : 'survived'
+    // Addendum 21 (g): the claw takes the member in the room before your eyes; the cull's others go off screen.
+    if (fate === 'culled') return { member: member.id, name: member.name, fate, shown: member.id === level.detail.inRoom }
+    if (fate === 'died') return { member: member.id, name: member.name, fate, shown: breach.hits.some((h) => h.takenBy === member.id) && seenDown(breach, member.id) }
     return { member: member.id, name: member.name, fate }
   })
   // R14: every Cause names a builder choice, so a hit has a cause unless one is missing.
