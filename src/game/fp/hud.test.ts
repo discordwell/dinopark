@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
 import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, RED_WASH, SOCKETS, STRIKE_MARK } from '../../core/data/look.ts'
-import { foldedMapSvg } from './foldedMap.ts'
 import { VOICES } from '../../core/data/sound.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearings } from './hud.ts'
 import { guardDown } from '../../core/guardScene.ts'
@@ -345,11 +344,5 @@ describe('red is blood under the map night', () => {
     const claw = (more: Partial<FirstPersonView>) => strikeMarks(view([], more, { strikeTells: [{ at: { x: 0, z: 6 }, inSeconds: 1.5 }] }), 16 / 9, 0)
     expect(claw({})).toHaveLength(RED_WASH.today ? 1 : 0)
     expect(claw(way)).toEqual([])
-  })
-  it('the folded map and its key are a small picture in the corner, under an eighth of the frame\'s height', () => {
-    const fold = foldedMapSvg()
-    expect(fold.svg).toContain('<polygon')
-    expect(fold.height).toBeLessThan(NIGHT_PRINT.rows / 8)
-    expect(fold.width).toBeGreaterThan(fold.height)
   })
 })

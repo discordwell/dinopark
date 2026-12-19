@@ -488,12 +488,11 @@ export const PENCIL = { leastPixels: 4, rackPixels: 21, graphite: '#514a62', pap
 
 /**
  * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):
- * under the map's night the one prompt is a small picture of the folded map and its key (src/game/fp/foldedMap.ts), in
- * the top right corner where today's sign stood, while an objective is new (WayView.prompt). In print pixels: `panels`
- * panels `panel` wide and tall, each fold leaning `lean` pixels, the paper's two tones, the pencil ring on the middle
- * panel, the key `gap` to the right. Undo: no picture (the prompt drawn nowhere).
+ * under the map's night the one prompt is the artist's folded map and its M key (art/checkpoint `foldedMap`, `size`
+ * print pixels, drawn at native size), `inset` print pixels from the top and right (the packet's "width − 42, 5"),
+ * while an objective is new and the map not raised since (WayView.prompt). Undo: no picture.
  */
-export const FOLDED_MAP = { panels: 3, panel: [6, 15], lean: 2, gap: 3, paper: '#f4e9c8', fold: '#cbbd95', green: '#7ba363', pencil: '#3b3b38', rim: '#050808' } as const
+export const FOLDED_MAP = { size: [37, 20], inset: 5 } as const
 
 /**
  * Look round twenty-nine (R177 (3), Addendum 23: the red wash at the screen's edge for an animal out of the frame leaves

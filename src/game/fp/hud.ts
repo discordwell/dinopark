@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, RED_WASH, SOUND_MARKS, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, FOLDED_MAP, RED_WASH, SOUND_MARKS, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
@@ -32,7 +32,7 @@ import { guardDown } from '../../core/guardScene.ts'
 import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
-import { foldedMapSvg } from './foldedMap.ts'
+import { foldedMap } from '../../assets/looks/brochure/index.ts'
 import { lessonHtml } from './lesson.ts'
 import { createSoundMarks, soundMarkSvg, soundMarksOn } from './soundMarks.ts'
 import { sightOpening, sightSvg } from './sight.ts'
@@ -62,9 +62,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05 section 2): the shelter's door and its sockets in the top right corner (sockets.ts). */
 .fp-hud .door{position:absolute;top:16px;right:16px}
 .fp-hud .door svg{display:block}
-/* Look round twenty-nine (08 section 2.1): under the map's night, the folded map and its key where the door stood (foldedMap.ts). */
-.fp-hud .fold{position:absolute;top:16px;right:16px}
-.fp-hud .fold svg{display:block}
+/* Look round twenty-nine (08 section 2.1): under the map's night, the artist's folded map and its key (art/checkpoint foldedMap), in the print's own pixels at the top right. */
+.fp-hud .fold{position:absolute;image-rendering:pixelated}
 /* Look round twenty-nine (R182 (3)): the setting's sound marks at the frame's edge (soundMarks.ts); off by default. */
 .fp-hud .heard{position:absolute;inset:0}
 .fp-hud .heard svg{position:absolute;display:block}
@@ -133,7 +132,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="heard"></div>
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
-    <div class="fold" hidden></div>
+    <canvas class="fold" width="${FOLDED_MAP.size[0]}" height="${FOLDED_MAP.size[1]}" hidden></canvas>
     <div class="lesson" hidden></div>
     <div class="fly" hidden></div>
     <div class="ammo"><div class="rounds"></div></div>
@@ -159,6 +158,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     node.hidden = !visible
   }
 
+  // Look round twenty-nine: the folded map drawn once at its native print size; the page scales it (FOLDED_MAP).
+  foldedMap((el.fold as unknown as HTMLCanvasElement).getContext('2d')!, 0, 0)
   const opening = createOpeningHud(root)
   const marks = createMarks()
   const sockets = createSockets(BREACH_HUD.boardSeconds)
@@ -234,9 +235,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.fly, door?.flying !== undefined)
       set(el.fly, door?.flying ? flySvg(door.flying, door.width, doorPx, px, fw, fh) : '')
       // Look round twenty-nine (08 section 2.1): the map's night's one prompt, while an objective is new and the map not raised since.
-      const fold = view.way?.prompt === true ? foldedMapSvg() : null
-      show(el.fold, fold !== null)
-      set(el.fold, fold ? fold.svg.replace('<svg ', `<svg width="${Math.round(fold.width * px)}" height="${Math.round(fold.height * px)}" `) : '')
+      show(el.fold, view.way?.prompt === true)
+      const [foldW, foldH] = FOLDED_MAP.size
+      const foldAt = [`${Math.round(FOLDED_MAP.inset * px)}px`, `${Math.round(foldW * px)}px`, `${Math.round(foldH * px)}px`]
+      if (el.fold.style.top !== foldAt[0]) Object.assign(el.fold.style, { top: foldAt[0], right: foldAt[0], width: foldAt[1], height: foldAt[2] })
       // Look round twenty-nine (R182 (3)): with the setting on, each animal's sound a pale mark at the edge on its side.
       const heard = heardMarks(view, frameSeconds, fw / Math.max(1, fh))
       set(el.heard, soundMarksOn() ? heard.map((m) => {
