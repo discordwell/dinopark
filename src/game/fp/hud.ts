@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeSvg } from '../../assets/firstperson/places.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow } from './brass.ts'
@@ -209,7 +209,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
       show(el.faces, hud.detail.length > 0)
-      set(el.faces, facesRow(detail, now.changed))
+      set(el.faces, facesRow(now.held.size > 0 ? detail.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : detail, now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
@@ -327,6 +327,12 @@ export interface MarksNow {
    * was lost and begins again at the door, whole. Nobody outlined.
    */
   readonly again: boolean
+  /**
+   * Look round twenty-two (local-5: "NOBODY LEFT", then "three people I had watched die were alive again."): the night begun
+   * again fills the row again in front of you, one face at a time (AGAIN_FILL): the faces not yet back, with the state they
+   * had before, to draw instead.
+   */
+  readonly held: ReadonlyMap<number, string>
 }
 
 /**
@@ -344,8 +350,12 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   let lastStates: Map<number, string> | null = null
   let changed = new Set<number>()
   let again = false
+  // The faces coming back, in the row's order, with the state each had, and the seconds since the night began again.
+  let back: [number, string][] = []
+  let backAgo = Infinity
   return {
     frame(view, frameSeconds, woke = false) {
+      backAgo += frameSeconds
       const hud = view.hud
       dryLeft -= frameSeconds
       outlineLeft -= frameSeconds
@@ -357,12 +367,16 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         // Round seventeen (05 rule 3): a face that lights as its man joins you from a station is outlined as one spent is.
         const joined = (m: number, s: string) => s !== 'waiting' && !lost(s) && before.get(m) === 'waiting'
         const now = new Set([...states].filter(([m, s]) => (lost(s) && before.has(m) && !lost(before.get(m))) || joined(m, s)).map(([m]) => m))
-        const back = [...states].some(([m, s]) => !lost(s) && lost(before.get(m)))
+        const returned = [...states].filter(([m, s]) => !lost(s) && lost(before.get(m))).map(([m]) => [m, before.get(m)!] as [number, string])
+        if (returned.length > 0) {
+          back = returned
+          backAgo = 0
+        }
         if (now.size > 0) {
           changed = now
           again = false
           outlineLeft = BREACH_HUD.detailSeconds
-        } else if (back) {
+        } else if (returned.length > 0) {
           changed = new Set()
           again = true
           outlineLeft = BREACH_HUD.detailSeconds
@@ -375,7 +389,8 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         changed = new Set()
         again = false
       }
-      return { dry: dryLeft > 0, changed, again }
+      const held = new Map(back.filter((_, i) => backAgo < AGAIN_FILL.from + i * AGAIN_FILL.step))
+      return { dry: dryLeft > 0, changed, again, held }
     },
   }
 }

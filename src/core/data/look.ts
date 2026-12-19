@@ -519,6 +519,13 @@ export const SOCKET_FLY = { seconds: 0.7, print: 26 } as const
  * kit's way-out sign lands. Over the shelter, once the lead is home, the helicopter's lights stand `height` metres up
  * and `aside` metres off, its red lamp blinking `hz` times a second: the way out is seen before any card.
  */
+/**
+ * Look round twenty-two (local-5: "NOBODY LEFT", then "three people I had watched die were alive again."): when the night
+ * begins again at the door, the faces that come back light again one at a time in the row's order, the first `from`
+ * seconds after the red beat's view returns and the next `step` seconds after it: the row filling again, as at the start.
+ */
+export const AGAIN_FILL = { from: 0.8, step: 0.45 } as const
+
 export const WAY_OUT_SIGN = { socket: 3, gap: 1, beacon: 3, height: 34, aside: 12, hz: 1.2 } as const
 
 /**

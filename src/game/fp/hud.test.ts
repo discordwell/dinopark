@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { BREACH_HUD, EYES, NIGHT_PRINT, STRIKE_MARK } from '../../core/data/look.ts'
+import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, STRIKE_MARK } from '../../core/data/look.ts'
 import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearing } from './hud.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { doorPicture } from './sockets.ts'
@@ -117,6 +117,19 @@ describe('the HUD says where and only what was lost', () => {
     expect(again).toMatchObject({ again: true })
     expect(again.changed.size).toBe(0)
     expect(marks.frame(view([row(0, 'withYou'), row(1, 'withYou')]), BREACH_HUD.detailSeconds)).toMatchObject({ again: false })
+  })
+
+  // Look round twenty-two (local-5: "NOBODY LEFT", then "three people I had watched die were alive again."): the row
+  // fills again in front of you, a face at a time, so the night is seen to go back to its start.
+  it('a night begun again lights the faces that come back one at a time, in the row\'s order', () => {
+    const marks = createMarks()
+    marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')]), 0.1)
+    marks.frame(view([row(0, 'dead'), row(1, 'withYou'), row(2, 'dead')]), 0.1)
+    const first = marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')], {}, { reloads: 1 }), 0.1)
+    expect([...first.held]).toEqual([[0, 'dead'], [2, 'dead']])
+    const one = marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')]), AGAIN_FILL.from)
+    expect([...one.held]).toEqual([[2, 'dead']])
+    expect(marks.frame(view([row(0, 'withYou'), row(1, 'withYou'), row(2, 'withYou')]), AGAIN_FILL.step).held.size).toBe(0)
   })
 
   // Round fourteen (stranger J). The lost man stays outlined as long as the waking's line does (WAKE_READ, death.ts).
