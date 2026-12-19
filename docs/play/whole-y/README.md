@@ -87,3 +87,40 @@ Each: what I was trying to do; how I knew; what I expected my next click to do; 
 - **Pictures:** the purple glowing hexagon around the lab; the hatched diamond-grid ground in the south-east and the yellow strip beyond it; the orange frame on one card (it means "suggested", I learned by watching); the eye badge with yellow-black stripes on signs; the red crossed-out eye in the pen panel; the dashed yellow box in front of a pen; the red tile at a gate during an escape; the green slashed SOLD sign; the trophy, padlock and sealed-document cards.
 - **Colours:** six colour dots in every pen panel (repaint the animal? never tried); brown lanes vs sand paths (explained by the bubble); THREAT's green-to-red arc and the "+" at its right end.
 - **Sounds:** `advisor.say` plays while a card hides the advisor's line, so the sound points at nothing; `ui.card`, `ui.click`, `ui.turn` are only noise. Sounds that told me something: `hand.no`/`hand.ok` (refused or fine before I looked), `park.siren` with `park.gasp` (made me look before the picture changed), `park.star:N` (a star gained), `verdict.met`/`verdict.late`/`verdict.metLate`, `move.good`/`move.bad`/`move.clock` (match the three closure cards).
+
+## Against the owner's "Zoo, then island" and 07's first hour (read after the verdict)
+
+Read at 17:45 UTC, after everything above was written: `docs/owner-notes.md` from "Zoo, then island" to the end, and sections 1 and 2 of `docs/design/07-island.md`.
+
+### What his passage says happens between the zoo and the island, in his order
+
+| His beat | Met? In order? | What I took it to mean at the time |
+|---|---|---|
+| You start with a suburban dino-zoo | Met, first | A dinosaur park on a lot between suburbs; yes. |
+| Individual attractions, a few dinos at a time | Met | One pen per animal, six by the end; yes. |
+| The game lies with a threat meter; the threat is basically minimal | Met the meter; did not meet "minimal" | I believed it. Two animals broke out in six days (Bramble on day 2, the fed raptor Fennel on day 5), each with a siren and a priced choice. The meter made me fear hunters; it did not feel like a lie. |
+| You can buy two nearby plots to design parallel areas | Met one, bought it; saw the second ($8.0M) | More room at the edge. I did not feel "parallel areas": the plot is a strip I put one pen on. |
+| Eventually you are forced to pack up and move | Not reached | — |
+| "The good news is that we're now the top-rated dinosaur park in the world!" | Met, in his words (`frames/105.jpg`) | A joke setting up bad news. Nothing earlier ranked us, so "now top-rated" had no "fourth best" before it. |
+| "The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!" | Met, in his words (`frames/106.jpg`) | A rival I'd never heard of had an accident; we won by default. |
+| You now have to expand to keep up | Not met | Nothing said it; the dinosaur list disappeared, so I could not expand. |
+| The regulatory clock: shut down within a year, an in-game timer | Met: "The park must shut down within a year." and a 12-month calendar, "12 months left" (`frames/107.jpg`, `frames/108.jpg`) | The government is closing every park; I have twelve months. |
+| The assistant says he's looking for options | Met: "I'm looking for options." | He is working on it; I read it as "nothing for you to do yet", which with the dead pens left me stuck. |
+| You can pay for lobbyists; a month later "no dice; they're confirmed"; lobbying moves the allowed move 3 months sooner | Saw "Lobbyists $10.0M"; did not click (I stopped at step 2) | I guessed lobbyists fight the closure. Nothing on screen said what they buy. |
+| "I'm looking into other options but nothing great." | Not reached | — |
+| Six months later, Tuvalu's 99-year island lease | Not reached | — |
+| The island: resorts | Not reached | — |
+| (Correction) You choose when to move once the site is found; forced when the clock runs out | Not reached | — |
+
+### His sentences meant to be said in his words
+
+- "The good news is that we're now the top-rated dinosaur park in the world!": read. It told me the tone, not what to do.
+- "The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!": read (the card starts "The bad news is that this is because"). It told me why the mood turned; with the incident it made me wonder whether my own escapes mattered, which nothing answered.
+- "you have to shut down within a year", shown as "The park must shut down within a year.": read. It told me the deadline. It did not tell me what I may still do. With the pens dead and no letter on the bar, it was not enough.
+- "he's looking for options", shown as "I'm looking for options.": read. Fine as a line; on its own screen with no goal it reads as "wait".
+- "now that you have a remote space, you can expand to the dinosaur megazoo of your dreams ... resorts.": not reached.
+
+### Against 07's first hour
+
+- **Matched:** the zoo's three rounds are the three I played (the lab's founders, the welfare board, the investors as round 3). 07 counts 24 minutes for a first-timer's zoo; mine took 19 minutes of wall clock (17:16:42 to the investors' MET at 17:35:34), slowed by the hand and sped by never failing a round outright. The animals' names on 07's crates (Bramble, Juniper, Tansy, Sorrel, Basil) are the names my pens carried, so the crates would have been recognisable.
+- **Did not match:** I never reached the move or the island, so none of section 2's table was met. 07 budgets 4.2 minutes for the move; at my pace, the first minute of it stopped me cold, because the month screen gives no letter on the top bar, no goal, and pens that no longer answer. 07 section 2's own rule, "the letter is on the top bar", does not yet hold during the closure year: the bar there has no letter at all.
