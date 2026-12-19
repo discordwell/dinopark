@@ -5,7 +5,7 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { BIG_CALL, FB_SOUND, HURT, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
+import { BIG_CALL, FB_SOUND, HURT, LIMP_GAIT, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
@@ -15,10 +15,12 @@ import { chitterHeld, closenessOf, createChitterRest, createHissRest, keyAt } fr
 import { createHurt, type Hurting } from './hurt.ts'
 import { createStun, type Stun } from './stun.ts'
 import { createComing, type Coming } from './coming.ts'
+import { createFollow, type Follow } from './follow.ts'
+import { createGait, type Gait } from './gait.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
 import { gain, seeded, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
-import { alarmOf, breathOf, callOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
+import { alarmOf, breathOf, callOf, limpStepOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
 export interface Listener {
   readonly x: number
@@ -266,6 +268,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let stun: Stun | null = null
   /** Sound nine: a striker's second in your frame, heard rising where it stands (coming.ts). */
   let coming: Coming | null = null
+  /** Sound eleven: a hurt animal's limp (gait.ts); the second fight's followers (follow.ts). */
+  let gait: Gait | null = null
+  let follow: Follow | null = null
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
   let hissing: Sounding[] = []
@@ -322,6 +327,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   const stopHeld = (now: number): HeldStart[] => {
     const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? []), ...(coming?.stop(now) ?? [])]
     coming = null
+    gait?.stop()
+    follow?.stop()
+    ;[gait, follow] = [null, null]
     feeding = null
     holding = null
     hurting = null
@@ -456,6 +464,20 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           // Sound nine (R139, R154): each striker's second in your frame, rising to the strike.
           coming ??= createComing(ctx, cues, reverb, rng)
           started.push(...coming.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
+          // Sound eleven: a hurt animal's limp, on the drawn cycle, where it goes (gait.ts).
+          gait ??= createGait()
+          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping) : [], scene.player, now, until)) {
+            const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume: LIMP_GAIT.volume }, cues)
+            limpStepOf({ ...animalStrike({ ctx, out: node, t: f.t, rng }, f.animal), limp: false }, f.animal.kind, f.weak, f.cycle)
+            started.push({ key: f.weak ? 'animal.limp:weak' : 'animal.limp', gain: heard.gain, pan: heard.pan })
+          }
+          // Sound eleven, the second fight: each follower's chuckle where it keeps its distance (follow.ts).
+          follow ??= createFollow()
+          for (const c of follow.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.following) : [], now, until)) {
+            const { node, heard } = place({ sound: 'pack.follow', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: 1 }, cues)
+            VOICE['pack.follow'](animalStrike({ ctx, out: node, t: c.t, rng }, c.animal), c.animal.kind)
+            started.push({ key: 'pack.follow', gain: heard.gain, pan: heard.pan })
+          }
           // Sound eight, R152: the way out over the shelter once the door is open.
           wayOut ??= createWayOut(ctx, cues, reverb, rng)
           started.push(...wayOut.update(!scene.solo || scene.solo === 'feeding' ? scene.wayOut : undefined, listener, now))

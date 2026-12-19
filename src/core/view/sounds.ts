@@ -81,8 +81,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'dayEnded':
       return [cue('ui.cash', null, 0.8)]
     // the breach
+    // Sound eleven: a round in the big one, which the rifle does not stop (05 rule 8), lands where the round ended, and it cries.
     case 'shot':
-      return [cue('rifle.shot', ground(event.from))]
+      return [cue('rifle.shot', ground(event.from)), ...(event.bigOne ? [cue('animal.flinch', ground(event.to))] : [])]
     case 'dryFire':
       return [cue('rifle.dry')]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down

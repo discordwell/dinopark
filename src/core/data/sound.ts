@@ -166,6 +166,23 @@ export const FOOTFALLS = {
  */
 export const LIMP = { hind: 0.45, dragAt: 0.16, dragSeconds: 0.4, dragHz: 700, drag: 0.9 } as const
 
+/**
+ * Sound eleven (the brief: "a player with their back to it hears an uneven walk going away"): a hurt animal's footfalls on
+ * the drawn limp's cycle, actors' beats (asks/sound.md, 2026-12-19 12:13Z, art/answers "Wounded retreat"; the lengths are
+ * the asset's clip lengths, copied here until actors put them in core's data). Each cycle the weak hind foot lands at its
+ * start, light (`weak` of a footfall), the hip gives `hipAt` of the cycle on (a scuff, `hip`), and the sound foot lands
+ * `soundAt` on (the drawn foot planted from 0.37 of the cycle, answers.test) and carries the long step to the next: short,
+ * long, short, long. A cycle lasts its clip's length times the clip's calibrated pace over the pace heard (`walk`, `run`:
+ * m/s), the run's clip above `runAbove` m/s for those that have one. Heard within `metres` (by size: a large animal, a
+ * pack hunter), at `volume`, while the animal moves faster than `standing` m/s (its pace smoothed over `smoothSeconds`).
+ */
+export const LIMP_GAIT = {
+  walk: { pace: 1.5, cycle: { triceratops: 1.144, stegosaurus: 1.176, diplodocus: 1.88, tyrannosaurus: 1.32, velociraptor: 0.76, dilophosaurus: 0.96 } },
+  run: { pace: { velociraptor: 5.25, dilophosaurus: 4.5 }, cycle: { velociraptor: 0.36, dilophosaurus: 0.52 } },
+  soundAt: 0.35, hipAt: 0.12, weak: 0.45, hip: 0.8, hipSeconds: 0.18, hipHz: 900,
+  runAbove: 3, standing: 0.3, smoothSeconds: 0.3, metres: { large: 40, small: 24 }, volume: 0.9,
+} as const
+
 /** What every footfall shares: a hind foot this much of the fore, leaves shivering at `shiverHz`, the ticks of claws and of shaken stones, the crunch's Q. */
 export const FOOTFALL_SHAPE = { hindFoot: 0.75, shiverHz: 17, shiver: 0.7, clawSeconds: 0.008, clawQ: 6, tickSeconds: 0.012, tickQ: 5, crunchQ: 0.9 } as const
 
@@ -185,6 +202,59 @@ export const PAIN = {
   diplodocus: { hurt: { seconds: 0.6, fromCents: 250, toCents: 0 }, die: { long: 0.9, seconds: 2.3, fallCents: -500, thudAt: 1.8, thud: 1.4 } },
   tyrannosaurus: { hurt: { seconds: 0.5, fromCents: 300, toCents: 0 }, die: { long: 0.9, seconds: 1.9, fallCents: -700, thudAt: 1.5, thud: 1.4 } },
 } as const satisfies Record<keyof typeof KINDS, unknown>
+
+/**
+ * Sound eleven (gameplay's `flinch`; actors' beats, asks/sound.md 2026-12-19 12:13Z: the round lands on frame 0, the chest
+ * is fully back .08 to .13 s, it stands again at .40 s, then its head turns to you): a round in a large animal or the big
+ * one. At 0 the round goes in (`impact`: a thump in the body, the hide's slap, a meaty knock at `hz`); from `cryAt` one
+ * cry of pain in its own throat (`kinds`: its pitch and two formants), leaping from `fromCents` to `peakCents` over
+ * `peakAt` (the chest thrown back) and falling to `toCents` by `cryAt + crySeconds` (standing again), breathy, with no
+ * snort before it and no growl after: a hurt, not a warning (VOICES.near) and not a death (PAIN's `die`, long and let go
+ * with the body down). Its feet scuff back at `recoilAt` and are set at `standAt`.
+ */
+export const FLINCH = {
+  level: 0.5,
+  impact: { thumpHz: 72, toHz: 45, thumpSeconds: 0.14, thump: 1.4, hz: 260, q: 1.5, seconds: 0.08, knock: 2.4, slapHz: 1900, slapSeconds: 0.03, slap: 0.9 },
+  cryAt: 0.07, crySeconds: 0.35, peakAt: 0.06, fromCents: 500, peakCents: 800, toCents: -200, cry: 2.2, q: 5, breath: 0.5, breathHz: 1500,
+  recoilAt: 0.1, recoil: 0.5, standAt: 0.4, stand: 0.6,
+  kinds: {
+    stegosaurus: { hz: 120, formants: [460, 980] },
+    triceratops: { hz: 160, formants: [540, 1250] },
+    diplodocus: { hz: 92, formants: [380, 780] },
+    tyrannosaurus: { hz: 78, formants: [420, 900] },
+  },
+} as const
+
+/**
+ * Sound eleven, the second fight (lane/pack, docs/design/round-6/pack.md; the brief: followers "behind and to the sides at
+ * distance: a player must be able to count them with eyes shut, roughly, and know they are not attacking"). Each follower
+ * (`Actor.turned.phase` 'keep') now and then gives a low, slow chuckle where it stands: `clicks` clicks at
+ * `clicksPerSecond`, the hunt's chitter slowed and lowered (`clickHz`, its clicks falling to `fall` of it) over a purr in
+ * its throat (`purrHz` for a raptor, lower for a larger), every `everySeconds` apart, its first within `firstSeconds`, and
+ * never within `apartSeconds` of another follower's, so each is heard as one and they can be counted.
+ * Nothing in it rises: the hunt's chitter is fast, high and squealing; this is slow, low and falling.
+ */
+export const PACK_FOLLOW = {
+  level: 0.55, everySeconds: [3.2, 5.5], firstSeconds: 2.5, apartSeconds: 1,
+  clicks: 4, clicksPerSecond: 6, clickHz: 1500, clickQ: 4, clickSeconds: 0.016, fall: 0.8,
+  purrHz: 150, purrSeconds: 0.6, purr: 0.5, purrRattleHz: 22,
+} as const
+
+/**
+ * Sound eleven, the second fight: followers coming in (`packRises`, the rifle empty or you hurt): each one's chuckle
+ * quickening into the hunt's chitter where it stands, `clicksPerSecond` from the first to the second over `seconds`, its
+ * clicks rising from PACK_FOLLOW's to `toHz` and swelling (`swell`), a squeal at the end (`squealAt`). The coming
+ * sound's cousin (it rises), not the same: the coming sound is a held rattle and growl in your frame for its last 2 s;
+ * this is clicks, short, from each follower where it stood, and the hiss (attention 'warning') answers it.
+ */
+export const PACK_RISE = { level: 1.6, seconds: 0.9, clicksPerSecond: [5, 26], toHz: 2900, swell: [0.35, 1.3], squealAt: 0.82, squealHz: 2000, squealSeconds: 0.12, squeal: 0.5 } as const
+
+/**
+ * Sound eleven, the second fight: a pair hit turns and runs (`packRuns`): two squeals falling (`squeals`: [at, seconds],
+ * from `fromHz` to `toHz`), and a few clicks slowing (`clicks`, `firstGap` growing by `slower` each), as the hunt's
+ * chitter rises and quickens: going, not coming.
+ */
+export const PACK_FLEE = { level: 0.5, squeals: [[0, 0.18], [0.14, 0.24]], fromHz: 2300, toHz: 1200, clicks: 5, firstGap: 0.07, slower: 1.35, clickHz: 2200 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
 export const WINDUP = { charge: 0.55, swing: 0.4, stamp: 0.4 } as const
@@ -394,7 +464,8 @@ export const VOICES = {
    * a hollow knock (`knockHz`) with the spring left ringing (`ringHz`), and no shot. Nothing else in the
    * night clicks twice that close and then rings.
    */
-  dry: { level: 0.2, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
+  /* Sound eleven (the second fight: the empty click now brings the followers in): 0.2 to 0.34, so the cue is heard as one. */
+  dry: { level: 0.34, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
   reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
@@ -1006,6 +1077,12 @@ export const NIGHT_PROOF = {
    * from their starts (the first `envelopeSeconds`, dB under their loudest, floored) by less than
    * `shapeDb`, over the steps where either is within `bodyDb` of its loudest (the sound, not its reverb).
    */
+  /** Sound eleven: a hurt animal's limp going away behind you, from `fromMetres`, `sideMetres` to your right, its place every `sliceSeconds`. */
+  /** Sound eleven, the second fight: the followers heard ([x, z, metres off]: behind left, behind, behind right; pack.md's 16 to 24 m), for `followSeconds`; a pair running `fleeMetres` ahead. */
+  followers: [[-11.3, 11.3, 16], [0, 20, 20], [17, 17, 24]],
+  followSeconds: 16,
+  fleeMetres: 8,
+  limp: { fromMetres: 3, sideMetres: 0.8, sliceSeconds: 0.05, walkSeconds: 8, runSeconds: 4 },
   confuse: { floorDb: -30, bandDb: 4, shapeDb: 5, bodyDb: 20, envelopeSeconds: 3 },
   /** The spectrogram pictures: FFT size and hop, the frequency range on a log axis, the height, and the dB range of the colour. */
   picture: { fft: 2048, hop: 512, lowHz: 40, highHz: 16000, height: 160, pxPerSecond: 80, maxWidth: 640, rangeDb: 80 },

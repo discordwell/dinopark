@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, LIMP, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_FLEE, PACK_FOLLOW, PACK_RISE, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -339,6 +339,70 @@ export function tellOf(s: Strike, kind: AnimalKind | null): void {
   tick({ ...own, t: end }, v.snapHz * low, 0.03, v.snap, 2)
 }
 
+/** Sound eleven: one of the clicks a follower or a rising pack gives, at `hz`, `peak` of its loudest. */
+function packClick(s: Strike, hz: number, q: number, seconds: number, peak: number): void {
+  const n = noise(s, s.t, seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, s.t, peak, SHARP, seconds)
+  n.connect(filter(s.ctx, 'bandpass', hz, q)).connect(e).connect(s.out)
+}
+
+/** Sound eleven, the second fight: a follower's chuckle (PACK_FOLLOW): slow low clicks falling, over a purr. */
+export const followOf: Voice = (s, kind) => {
+  const v = PACK_FOLLOW
+  const size = sizeOf(kind ?? 'velociraptor')
+  const low = 1.45 - size
+  for (let i = 0; i < v.clicks; i++) {
+    const at = i / v.clicksPerSecond + s.rng() * 0.02
+    packClick(later(s, at), v.clickHz * low * (1 - ((1 - v.fall) * i) / Math.max(1, v.clicks - 1)), v.clickQ, v.clickSeconds, 0.9 - i * 0.12)
+  }
+  const purr = osc(s, 'sawtooth', v.purrHz * low, s.t, v.purrSeconds)
+  purr.frequency.exponentialRampToValueAtTime(v.purrHz * low * v.fall, s.t + v.purrSeconds)
+  const rattle = tremolo(s, v.purrRattleHz, 0.7, v.purrSeconds)
+  const pe = envelope(s.ctx)
+  swell(pe.gain, s.t, v.purr, 0.08, v.purrSeconds, v.purrSeconds * 0.5)
+  purr.connect(filter(s.ctx, 'lowpass', v.purrHz * low * 4, 0.7)).connect(rattle).connect(pe).connect(s.out)
+}
+
+/** Sound eleven, the second fight: a follower coming in (PACK_RISE): its chuckle quickening and rising into the hunt's chitter. */
+const rise: Voice = (s, kind) => {
+  const v = PACK_RISE
+  const low = 1.45 - sizeOf(kind ?? 'velociraptor')
+  let t = 0
+  while (t < v.seconds) {
+    const share = t / v.seconds
+    packClick(later(s, t), (PACK_FOLLOW.clickHz + (v.toHz - PACK_FOLLOW.clickHz) * share) * low, PACK_FOLLOW.clickQ, PACK_FOLLOW.clickSeconds, v.swell[0] + (v.swell[1] - v.swell[0]) * share)
+    t += 1 / (v.clicksPerSecond[0] + (v.clicksPerSecond[1] - v.clicksPerSecond[0]) * share)
+  }
+  const at = s.t + v.squealAt
+  const sq = osc(s, 'sawtooth', v.squealHz * low, at, v.squealSeconds)
+  sq.frequency.exponentialRampToValueAtTime(v.squealHz * low * 1.4, at + v.squealSeconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, at, v.squeal, SHARP, v.squealSeconds)
+  sq.connect(filter(s.ctx, 'bandpass', v.squealHz * low * 1.5, 3)).connect(e).connect(s.out)
+}
+
+/** Sound eleven, the second fight: a pair turning to run (PACK_FLEE): squeals falling and clicks slowing. */
+const flee: Voice = (s, kind) => {
+  const v = PACK_FLEE
+  const low = 1.45 - sizeOf(kind ?? 'velociraptor')
+  for (const [at, seconds] of v.squeals) {
+    const t = s.t + at
+    const sq = osc(s, 'sawtooth', v.fromHz * low, t, seconds)
+    sq.frequency.exponentialRampToValueAtTime(v.toHz * low, t + seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t, 0.6, 0.01, seconds, seconds * 0.6)
+    sq.connect(filter(s.ctx, 'bandpass', v.fromHz * low * 1.2, 2.5)).connect(e).connect(s.out)
+  }
+  let t = 0.05
+  let gap = v.firstGap
+  for (let i = 0; i < v.clicks; i++) {
+    packClick(later(s, t), v.clickHz * low * (1 - i * 0.06), 4, 0.014, 0.8 - i * 0.12)
+    t += gap
+    gap *= v.slower
+  }
+}
+
 const chitter: Voice = (s, kind) => {
   const v = VOICES.chitter
   const size = sizeOf(kind ?? 'velociraptor')
@@ -424,6 +488,22 @@ function footfallOf(s: Strike, kind: AnimalKind): void {
 }
 
 const footfall: Voice = (s, kind) => footfallOf(s, kind ?? 'diplodocus')
+
+/**
+ * Sound eleven: one foot of a hurt animal's limp (LIMP_GAIT): the weak hind foot light with the hip giving after it
+ * (`cycle` seconds a cycle), or the sound foot whole.
+ */
+export function limpStepOf(s: Strike, kind: AnimalKind, weak: boolean, cycle: number): void {
+  const G = LIMP_GAIT
+  if (!weak) return footfallOf(s, kind)
+  footfallOf(into(s, G.weak), kind)
+  const t = s.t + G.hipAt * cycle
+  const seconds = Math.min(G.hipSeconds, cycle * 0.3)
+  const n = noise(s, t, seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, t, G.hip * FOOTFALLS[kind].level, seconds * 0.3, seconds, seconds * 0.5)
+  n.connect(filter(s.ctx, 'lowpass', G.hipHz, 1)).connect(e).connect(s.out)
+}
 
 const charge: Voice = (s, kind) => {
   const v = VOICES.charge
@@ -514,6 +594,42 @@ const hurt: Voice = (s, kind) => {
   cut.gain.linearRampToValueAtTime(0, s.t + h.seconds)
   callOf(bent({ ...s, out: cut }, h.fromCents, h.toCents, h.seconds), k, ANGRY)
   footfallOf(into(later(s, PAIN_SHAPE.flinchSeconds), PAIN_SHAPE.flinch), k)
+}
+
+/**
+ * Sound eleven: a round in a large animal or the big one (FLINCH): the round going in, then one cry of pain on the drawn
+ * flinch's beats, its feet thrown back and set again. An animal FLINCH does not voice (a pack hunter) cries as it is hurt.
+ */
+const flinch: Voice = (s, kind) => {
+  const F = FLINCH
+  const k = kind ?? 'triceratops'
+  const I = F.impact
+  const th = osc(s, 'sine', I.thumpHz, s.t, I.thumpSeconds)
+  th.frequency.exponentialRampToValueAtTime(I.toHz, s.t + I.thumpSeconds)
+  const te = envelope(s.ctx)
+  strike(te.gain, s.t, I.thump, SHARP, I.thumpSeconds)
+  th.connect(te).connect(s.out)
+  for (const [hz, q, seconds, peak] of [[I.hz, I.q, I.seconds, I.knock], [I.slapHz, 2, I.slapSeconds, I.slap]] as const) {
+    const n = noise(s, s.t, seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, s.t, peak, SHARP, seconds)
+    n.connect(filter(s.ctx, 'bandpass', hz, q)).connect(e).connect(s.out)
+  }
+  if (!(k in F.kinds)) return hurt(s, k)
+  const c = F.kinds[k as keyof typeof F.kinds]
+  const t = s.t + F.cryAt
+  const cents = (x: number): number => c.hz * 2 ** (x / 1200)
+  const { source, level } = formantVoice(s, cents(F.fromCents), c.formants, F.q, t, F.crySeconds)
+  source.frequency.setValueAtTime(cents(F.fromCents), t)
+  source.frequency.linearRampToValueAtTime(cents(F.peakCents), t + F.peakAt)
+  source.frequency.exponentialRampToValueAtTime(cents(F.toCents), t + F.crySeconds)
+  swell(level.gain, t, F.cry, F.peakAt * 0.5, F.crySeconds, F.crySeconds * 0.45)
+  const air = noise(s, t, F.crySeconds)
+  const ae = envelope(s.ctx)
+  swell(ae.gain, t, F.breath, F.peakAt, F.crySeconds, F.crySeconds * 0.5)
+  air.connect(filter(s.ctx, 'bandpass', F.breathHz, 1)).connect(ae).connect(s.out)
+  footfallOf(into(later(s, F.recoilAt), F.recoil), k)
+  footfallOf(into(later(s, F.standAt), F.stand), k)
 }
 
 /** An animal dying (PAIN): its own call drawn out and falling as it lets go, then its body down. */
@@ -1527,6 +1643,10 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.roar': roar,
   'animal.call': (s, kind) => callOf(s, kind ?? 'velociraptor'),
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),
+  'animal.flinch': (s, kind) => flinch(into(s, FLINCH.level), kind),
+  'pack.follow': (s, kind) => followOf(into(s, PACK_FOLLOW.level), kind),
+  'pack.rise': (s, kind) => rise(into(s, PACK_RISE.level), kind),
+  'pack.flee': (s, kind) => flee(into(s, PACK_FLEE.level), kind),
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),

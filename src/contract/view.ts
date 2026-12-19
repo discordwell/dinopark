@@ -95,6 +95,12 @@ export type SoundName =
   | 'build.tower' | 'park.plot' | 'park.month'
   // Sound nine (gameplay's `backedOff`, asked 08:12Z): a large animal whose swing or stamp missed you lets you be: it settles.
   | 'animal.settle'
+  // Sound eleven (gameplay's `flinch`, stranger S: "The triceratops showed nothing when I shot it"): a round in a large
+  // animal or the big one, which the rifle does not stop: the round landing and one cry of pain.
+  | 'animal.flinch'
+  // Sound eleven, the second fight (lane/pack, behind the test door): a follower's chuckle where it keeps its distance, the
+  // followers coming in (packRises), a pair turning to run (packRuns).
+  | 'pack.follow' | 'pack.rise' | 'pack.flee'
   | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
   // Sound ten (07 sections 2 and 21, the island's first screen, behind the test door): money going out ("the coin
   // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
