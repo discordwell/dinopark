@@ -171,6 +171,8 @@ try {
       seed: Number(params.get('seed') ?? 1),
       headless,
       onIsland: (island) => void ((window as unknown as { __island?: unknown }).__island = island),
+      // Round twenty-four: past the island's cut, the night and the morning, as on ?island=1, saved nowhere.
+      onCut: (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
     })
   } else if (params.has('island')) {
     // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
