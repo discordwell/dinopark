@@ -9,6 +9,7 @@ import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER, SAVE, WAKE } from '../data/breach.ts'
+import { WITNESS } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellCentreWorld, memberId, penId, relayId, seedOf, tickOf, viewId } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -218,7 +219,11 @@ describe('the detail as lives (r84 to r87, R12)', () => {
     expect(hit?.fell?.at.z).toBeCloseTo(you.z, 6)
     // Facing back to you: yaw pi/2 looks toward -x.
     expect(hit?.fell?.yaw).toBeCloseTo(Math.PI / 2, 6)
-    expect(r.events).toContainEqual(expect.objectContaining({ kind: 'guardSaves', member: memberId(0), by: actorId(4), at: hit?.fell?.at, sceneSeconds: SAVE.sceneSeconds }))
+    expect(r.events).toContainEqual(expect.objectContaining({ kind: 'guardSaves', member: memberId(0), by: actorId(4), at: hit?.fell?.at }))
+    // Round twelve: nothing else lands until both are down and the screen's hold after.
+    const save = r.events.find((e) => e.kind === 'guardSaves')
+    if (save?.kind !== 'guardSaves') throw new Error('no scene')
+    expect(save.sceneSeconds).toBeCloseTo(save.downInSeconds + WITNESS.outSeconds, 9)
   })
 
   it('05 rule 3, Addendum 15: well, a hit hurts you: no man is spent, nothing is logged as a Hit, and nobody falls', () => {

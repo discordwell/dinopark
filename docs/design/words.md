@@ -40,11 +40,96 @@ All plain. None needs a row.
 - **upgrade** (core round eleven, the advisor's tower line "Upgrade it to a themed tower."): in the tower row's vocabulary.
 - **THE RAPTOR SAFARI, THE HUNTING GROUND** (core's open grounds, test parks only): plain names. The bare number on each board is the animals on the ground. A stranger could read it as a score. If grounds reach a player's park, say "12 raptors".
 
-## The night's rows (no first-half screen shows them; checked)
+## The night (round three: five accounts)
 
-- Introduced: *the relay* (the E keycap on its lever, held), *the flare* (the F keycap) and *the map* (the M keycap).
-- Half: *the detail* (the claw takes the first face). G and L still did not know who the six were.
-- Not introduced: the map's number (M), *the H* (K, M), *the cull* and "drew the headline home" (L), and NOBODY LEFT's restart (M).
+Five players listed what nothing explained on the night: night-local-5 (compact), -6 (sprawling), -7 (exposed), all three at full speed on build 92fa8b9c, and strangers O and P (breach-o, breach-p) a build or two before it. Below they are L5, L6, L7, O and P. The same thing under two names is one row. "On main" says whether the build live since 06:14Z still shows it; main has had only core and docs on top of 92fa8b9c since. Changes on lanes not yet on main are named.
+
+**Introduced, for the night.** The night has no advisor and no sentence of teaching, only 05's keycaps and pictures. So a night row is *introduced* when its picture is met next to the thing it stands for before it is needed, or when its meaning shows in what it does the first time. *Not introduced*: nothing does that. *Should leave the screen*: it stands for nothing the player can use, or a ruling takes it out.
+
+The `id` is the row in `src/core/data/words.ts` where the check reads it. A row with no `id` is one the night's eye cannot see apart from what it stands on (words painted in the art, a lamp on a post); those are listed under holes.
+
+### Words
+
+| # | Thing (`id`) | Met by: their guess | What it is (file) | On main | Lane | State |
+|---|---|---|---|---|---|---|
+| 1 | "BREACH" on the opening's monitor, with red dots and a warning triangle (`breach-monitor`) | L5, L6: the animals are out; O: listed | The bunker's console and the chart over it, the alarm on the pens (`src/assets/looks/brochure/assets/bunker.console.ts`, `opening.dome.ts`) | yes | look | introduced: the chase that follows shows it |
+| 2 | "CALDERA", "CALDERA RESERVE" (read "CALJERA", "CURL...") | L5, L6, L7: the park's name; P: pens | The park's name painted on the kit's banners | yes | look | introduced: a name, read as one by four of five |
+| 3 | The painted words: SECURITY, STAFF, KEEP OUT, FEED and the regulation sentence (`regulation-sign`) | L5: SECURITY blurred; L6: the STAFF door, found; L7: flavour; O: learned the station from the sentence (~589 s); P: FEED | Signs in the kit; the owner's sentence on `prop.sign.regulation` (`src/assets/props/regulation.ts`) | yes | look | introduced: plain words |
+| 4 | "CAUGHT. BACK AT THE EXIT SIGN" (`caught`) | L5, L7: never says by what; O: never on a frame | `WAKE_LINES.caught` (`src/core/data/look.ts`), after the tunnel's catch (`src/game/fp/death.ts`) | yes | look | not introduced: nothing is seen to catch you, and no sign is called the exit sign |
+| 5 | "NOBODY LEFT", then the dead alive again (`nobody-left`) | L5: "three dead teammates alive again"; Addendum 21 item 7 | `WAKE_LINES.again`; the night begun again at the door, the detail whole (`nightLost`, `src/core/breach/hits.ts`, R129 (2)) | yes | gameplay | not introduced: the restart is not read as one |
+| 6 | "Escaped", "You reached the strongpoint and the helicopter took you out" (`strongpoint`) | L7: learned the goal's name from the card | The card's line (`endedLine`, `src/core/view/cardView.ts`) | yes | gameplay | not introduced: no screen names the strongpoint before the card (R152) |
+| 7 | The helicopter (`helicopter`) | L7: "I never saw or heard a helicopter" | `vehicle.helicopter` among the entities at the shelter (`src/core/view/firstPersonView.ts`) | yes | gameplay | not introduced: the card names it, the night never shows it taking you (R152) |
+| 8 | "You drew the headline home and held the gate" (`headline-home`) | O: listed | The contain's line (`endedLine`, `cardView.ts`) | yes, until flares go (R153: contain takes a shell) | gameplay | not introduced |
+| 9 | "died at the control room", and names (Okafor, Marsh; O's four) met only on the card (`cull`) | L7: "I saw nothing of this"; O: listed | The men the cut took at the control room, as the morning names them (`lostLines`, `src/core/view/fbView.ts`), on the night's card (`nightCard`, `cardView.ts`) | yes | gameplay | not introduced (Addendum 21 item 11) |
+| 10 | "Look speed 1.00x" | L6, P: mouse speed, never touched | The pause sign's slider (`src/game/app/lookSpeed.ts`) | yes | browser | introduced: plain, and moving it shows it |
+
+### Pictures on the screen's face
+
+| # | Thing (`id`) | Met by: their guess | What it is (file) | On main | Lane | State |
+|---|---|---|---|---|---|---|
+| 11 | The row of faces with gold stars, a face dark when its man is spent (`detail`) | L5, L6, L7, P: my team; found out when one died | `facesRow` (`src/game/fp/hud.ts`), the kit's faces (`src/assets/looks/brochure/ui/detail.ts`) | yes | look | introduced: the claw takes the first at the grab and his face goes dark |
+| 12 | Your own face: the blank figure ending the row, ringed red when no man is left (`you-face`) | L5: me, hurt or alone, never sure; L6, L7, P: never learned; O: learned the red ring (~441 s) | `youFace` (`src/game/fp/you.ts`) | yes | look | not introduced |
+| 13 | A face outlined in paper (O: "white corner marks round portrait 3") | O | The spent man outlined while the eye is turned (`.changed`, `hud.ts`, R132 (2)) | yes | look | not introduced |
+| 14 | The keycaps: ⇧ W, E, M (O: "the M cap") (`keycaps`) | L5, L6, L7, P: found out | `src/game/fp/keycaps.ts`; `prop.keycap` on a lever | yes | look | introduced; but the W cap pinned at the right edge read as "turn right", and E at the door must be held with nothing saying so (Addendum 21 item 4) |
+| 15 | The empty keycap: a grey key box with no letter (L7: a grey square on booths) (`empty-cap`) | L6: something to take, too far?; L7: a relay not yet done | `Keycap.near` (look round twenty): usable, out of E's reach (`keycaps.ts`) | yes; R151 takes the door's rifle off it | look | not introduced |
+| 16 | The bar under the crosshair (`hold-bar`) | L7: hold until it fills, learned by dying | `.hold` (`hud.ts`) | yes | look | introduced: it fills while E is held |
+| 17 | The shelter's door, top right: its H, its sockets, the spare grey slots, and the same door on the map (a black inset with red and grey squares, a dark square with red windows) (`door`) | L5: "something to catch or hold, four times"; L7: animals of group H; O: two grey squares; P: never learned the H or the grey boxes, the inset a fuse box | `doorPicture` (`src/game/fp/sockets.ts`, `SOCKETS.spare`); the map's `shelter` (`src/game/fp/mapFace.ts`) | yes; look r21 (0bbb2f53) stands it from the door with its sockets empty | look | not introduced (R152) |
+| 18 | An animal in a filled socket: a blue raptor on white, a stegosaur (`socket-animal`) | L5: caught what?; L7: animals caught, then a stegosaur walked; O: listed | The job's place shape (`placeSvg`, `src/assets/firstperson/places.ts`) | yes | look | not introduced: read as an animal caught |
+| 19 | The red siren light over the door | L7: the next phase | The door's beacon (`Beacon`, `sockets.ts`) | yes | look | not introduced |
+| 20 | The brass row: 12 places, brass and empty (`brass`) | L5, L7, P: rounds; L6: why 12 when I held 6? | `brassRow` (`src/game/fp/brass.ts`) | yes | look | introduced: a shot empties one |
+| 21 | The guiding arrow in its three forms: at the screen's edge, on the floor, off the map's edge (`lead`) | L5: switched sides, led in circles; L6: led to the dead woman and a rack; L7: hidden under the gun when straight on; P: never learned its rule | The lead (`MapView.leads`, `src/core/breach/lead.ts`), drawn by `src/game/scene/marks.ts` | yes | look (gameplay: where it leads) | not introduced: it leads to a rack and to a job alike |
+| 22 | The white V over a place | L5, P: the place to go; L6: "done here" or "go here"?; L7: yes, but it marked a rack too; O: ~359 s | The V over a lead's place (`marks.ts`) | yes | look | introduced for four of five; it shares row 21's fault |
+| 23 | The red glow at a screen edge (`edge-glow`) | L6: the threat's side, guess; L7, P: yes; O: ~464 s | `tellBearing` (`hud.ts`) | yes | look | introduced |
+| 24 | The claw at the frame's edge (P: "pink arrow at the left edge") (`strike-claw`) | P: the threat's side | R139's mark (`strikeMarks`, `hud.ts`) | yes | look | introduced |
+| 25 | The ragged blood frame (`hurt`) | L5, L6, P: hurt; L6: how much life was left never showed | `hurtSvg` (`src/game/fp/hurt.ts`) | yes | look | introduced |
+| 26 | A red bar near the small animals (`eyes`) | L6: their health? | Not traced for sure: most likely a marked animal's eyes, a level pair in red (`FirstPersonView.glints`, `src/game/fp/eyes.ts`) | yes | look | not introduced |
+| 27 | A red ring with a gold four-point star low round the sights | O (frame 171) | Not traced | ? | look | not introduced |
+| 28 | The flare: the red tube with a drawn face in the left hand, its red light (L7's red chevron is the V in it), and the small red diamond beside the brass (`flare`) | L5: never threw it, its glow read as danger; L6: F did nothing before it; L7: lures; P: never learned what F does; O: "the flare that lit itself" | `fp.flare` (`src/assets/firstperson/flare.ts`); `hud.flares` drawn as red diamonds (`hud.ts`) | yes, until 08:25Z | gameplay | should leave the screen (R153) |
+| 29 | The low rifle with no hand | O | `fp.rifle` | ? | look | not introduced |
+
+### Pictures and lights in the world
+
+| # | Thing (`id`) | Met by: their guess | What it is (file) | On main | Lane | State |
+|---|---|---|---|---|---|---|
+| 30 | The dead job's beacon: a red double diamond on a pole (a red diamond with "=", a red diamond in the sky) (`relay-beacon`) | L5: relays, partly; L7: ?; O: listed; P: a pen's warning sign | `marker.relay` (`src/assets/looks/brochure/assets/marker.relay.ts`) over a dead job's lever | yes | look | not introduced |
+| 31 | The relay's box with chevrons and a lever (`relay`) | L5: the box never; L6: a box with yellow chevrons by a post | `relay.box` (`src/assets/looks/brochure/assets/relay.box.ts`); the E keycap on its lever | yes | look | introduced by its keycap; the chevrons are not |
+| 32 | Masts and posts with red lamps (guy wires, a white zig-zag cable; O: red lamps on the pen towers; P: numbered broken posts with red beacons) | L6, L7: relays? E does nothing there; O, P | The pens' light fences and lamps (`fence.light`, `src/assets/looks/brochure/assets/fence.light.ts`) and a relay's ground lead (`src/game/scene/cable.ts`) | yes | look | should leave the screen: they read as relays and E does nothing there |
+| 33 | Pen numbers on signs and posts: 04, 05, 06, 08, 17, 18, 21 (`pen-numbers`) | L5, L6, L7, P: pen numbers?; O: learned (~787 s) | `prop.sign.exhibit` (`src/assets/props/exhibit.ts`) and a loose pen's broken bays | yes; look r21 step 6 takes them off broken bays | look | should leave the screen: nothing at night is asked by number |
+| 34 | The shelter's own sign: a teal glowing "+ H", "← H ←" with gold arrows, the glowing H building (`shelter-sign`) | L6: hospital? helipad? shelter?; L7: a helipad, after the ending | `building.strongpoint`, "the same H and gold arrows on all faces" (`src/assets/looks/brochure/assets/building.strongpoint.ts`) | yes | look | not introduced (R152: one picture with the door's) |
+| 35 | The station: a shield with a cross, a star badge, SECURITY (`station`) | L6, L7: security posts; P: first aid or security | `station.security`, `station.ammo` | yes | look | introduced: walking in gives rounds |
+| 36 | A white tick beside the SECURITY shield | L6 | Not traced for sure: most likely the map's tick where you will wake (`MapView.wake`) | yes | look | not introduced |
+| 37 | The opening's teal dome; a teal cylinder by the dead guard (`teal-dome`) | P: the control room?; the cylinder never learned | `opening.dome` (`src/assets/looks/brochure/assets/opening.dome.ts`); look r21 found no cylinder | yes | look | not introduced |
+| 38 | A wide red bar top centre in the corridor | O (frame 011) | Most likely the roof's red band in the opening (`opening.dome.ts`) | yes | look | not introduced |
+| 39 | Lit huts: a blue-white light on a hut by relay 1; a small red light under the FEED arch | O | A lit station's lamp (`0x9fd8ff`); the arch's light not traced | yes | look | not introduced |
+| 40 | Scenery that stands for nothing: a red carpet with a yellow pedestal, three-toed footprint banners and round signs, a poster of a man's face in the ammo hut, a jeep (`scenery`) | L5, L6, P: something to use? | The station's pad (`approach.ts`), exhibit banners, `station.ammo`, `prop.jeep` (`src/assets/props/jeep.ts`) | yes | look | not introduced: none is a rule, and the jeep reads as one to drive |
+| 41 | A big orange-brown dinosaur lying on the path, gone a few seconds later (`fallen`) | L5: never found out | A large animal stunned (its fall and its rise, 05 rule 3) or a carcass (`prop.carcass`) | yes | actors | not introduced |
+| 42 | A long-necked silhouette across the pond | L5: never found out | A diplodocus | yes | actors | introduced: an animal, standing for no rule |
+
+### The map
+
+| # | Thing (`id`) | Met by: their guess | What it is (file) | On main | Lane | State |
+|---|---|---|---|---|---|---|
+| 43 | The red arrow or triangle: you (`map-you`) | L6, L7: yes; L7: its facing did not match the screen | The player's marker (`mapFace.ts`) | yes | look | introduced |
+| 44 | The blue line or loop, ending in a circle with a flag (`map-route`) | L5, L7: a route?; P: the way to go, it changed | `MapView.route`, the man's plan (R88) | yes; look r21 takes it off | look | should leave the screen |
+| 45 | The jobs' shapes in blue ink, crossed when done: dinosaurs, a flask, a gear, forks, a key, a star badge, a shield, a blue figure (`map-shapes`) | L5, L6: never; L7: relays, yes; O: the key and flask; P: raptor and shield were relays | `MapMarker.shape` (`PlaceShape`) in `mapFace.ts` | yes | look | not introduced for three of five |
+| 46 | The map's notes and rings: blue crosses, a star scrawl, a blue ring with a magnifier, a grey square far west (`map-notes`) | L6, L7, O: never learned | `MapView.notes` and the circle that closes on you (R56), `supplied` | yes; look r21 takes notes and rings off | look | should leave the screen |
+
+### Sounds (as heard, not as named)
+
+| # | Thing | Met by: their guess | What it is | On main | Lane | State |
+|---|---|---|---|---|---|---|
+| 47 | The roll call at the door, with nothing on screen | L5, L6, L7, P: staff checking in? never heard words | `radio.rollCall` | yes; sound r8 (3b9de0ea) makes it the base's tone and a man keying twice for each with you | sound | not introduced |
+| 48 | A horn that calls nothing | L5, P: never heard a horn | `job.horn` with no blast | yes; sound r8 silences it | sound | should leave (done on lane/sound) |
+| 49 | Feeding heard, nothing seen eating | L5: never saw; L6: found (076); L7: guess | `animal.feed` | yes | sound | not introduced |
+| 50 | Mended and given rounds at a station, known only by the sound | L5 | `player.mend.station`, `rack.take` | yes | look (nothing shows it) | not introduced |
+| 51 | Quiet sprint steps left or right as you start to run | L7: staff running? | `step.sprint` placed off centre; not traced | yes | sound | not introduced |
+| 52 | A man's shout in the opening | L7: a staff member? L6: understood | `member.shout` | yes | sound | introduced: the claw's man, seen |
+
+**Counts.** 52 rows: 17 introduced, 29 not introduced, 6 should leave the screen. By lane: look 38 (14 introduced, 20 not, 4 should leave), gameplay 6 (5 not, 1 should leave), sound 5 (1 introduced, 3 not, 1 should leave), actors 2 (1 introduced, 1 not), browser 1 (introduced). Each lane has its rows in its asks file, one line a row (look.md, gameplay.md, sound.md, actors.md, browser.md).
+
+### The tool's names, not the game's
+
+Players reading sounds through `tools/proof/hand.ts` see the cue names the page pushes to `window.__heard`. No player of the game sees these. Do not mend a name for a player's sake: `relay.hold:caught` (the hold's end; sound r8 calls it `:home`), `job.horn:0`, `radio.rollCall`, `job.done:1`, `rack.take:3`, `rack.empty`, `animal.hiss:alarm`, `hiss:lured`, `player.mend.station`, `player.wake`, `animal.turn`, `animal.tell`, `animal.near`, `night.siren`, `step.sprint`, `sting.ending`, `ui.card`. The same holds for the test page's words that O listed ("the IPO's cut", "the claw", "the detail", "nightOf", "the bell", "Mammoth ground staked"): `public/test/`, not the game.
 
 ## Holes: text the check cannot see
 

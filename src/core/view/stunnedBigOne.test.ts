@@ -1,0 +1,32 @@
+/**
+ * Lane/actors round twelve, step 3 (round eleven's dull_or_broken: "After its stun the big one disappears: an 'away' big one
+ * is not drawn, so it vanishes the moment it rises instead of walking off hurt"): risen from a man's stun, the big one walks
+ * home hurt and is drawn doing it; one that is away unhurt stays undrawn as before.
+ */
+import { describe, expect, it } from 'vitest'
+import type { BreachAct } from '../../contract/game.ts'
+import { cutAt } from '../testing/cut.ts'
+import { buildReferencePark } from '../../../tools/test-door/parks.ts'
+import { penCentre } from '../breach/animals/spawn.ts'
+import { breachView } from './firstPersonView.ts'
+
+describe('the big one risen from its stun', () => {
+  const act = cutAt(buildReferencePark('compact')).act
+  const big = act.level.bigOne ?? { pen: act.level.headline.pen, species: act.level.headline.species }
+  const level = { ...act.level, bigOne: big }
+  const home = penCentre(level, big.pen)
+  const away = (damaged: boolean, at = { x: home.x + 40, z: home.z }): BreachAct => {
+    const { stunned: _s, until: _u, ...headline } = act.breach.headline
+    return { ...act, level, breach: { ...act.breach, phase: 'crossing', opening: null, headline: { ...headline, phase: 'away', at, ...(damaged ? { damaged: true } : {}) } } }
+  }
+  const drawn = (a: BreachAct) => breachView(a, []).entities.find((e) => e.key === 'headline')
+
+  it('is drawn walking home hurt, then standing home', () => {
+    expect(drawn(away(true))?.clip).toMatch(/hurtWalk|walk/)
+    expect(drawn(away(true, home))?.clip).toBe('idle')
+  })
+
+  it('is not drawn away unhurt', () => {
+    expect(drawn(away(false))).toBeUndefined()
+  })
+})
