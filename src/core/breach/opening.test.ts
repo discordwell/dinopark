@@ -343,54 +343,58 @@ describe('R51 outside and map', () => {
     expect(after.every((x) => x.clip === 'eat')).toBe(true)
   })
 
-  test('picking the map up with use ends the opening; the breach proper starts with the roll call and the door save', () => {
+  // R151 (2026-12-19): the rifle cannot be left at the door: no E; the opening ends by itself once the scene has played.
+  test('once the bite and the look have played the opening ends with no key; the breach proper starts with the roll call and the door save', () => {
     let act = outside
-    // R100: once the bite and the look have played.
-    while (act.breach.opening?.beat !== 'map' || OPENING.viewTurnSeconds + act.breach.opening.beatSeconds < mapReadyAt()) act = step(act, IDLE_INPUT).act
-    // Asked by look (the stranger's F5): in reach where the turn left you, so the first use takes it.
-    expect(distance(act.breach.player.at, openingPoint(level, OPENING_PLAN.map))).toBeLessThanOrEqual(OPENING.mapReachMetres)
-    const taken = step(act, { ...IDLE_INPUT, use: true })
-    expect(taken.act.breach.opening).toBeNull()
-    expect(taken.act.breach.phase).toBe('crossing')
-    expect(taken.events.some((e) => e.kind === 'rollCall')).toBe(true)
-    expect(taken.act.breach.save.at).toBe('door')
-    expect(taken.act.breach.save.snapshot.player.at).toEqual(taken.act.breach.player.at)
+    const events: GameEvent[] = []
+    for (let i = 0; i < 20 * TICK_HZ && act.breach.opening !== null; i++) {
+      const s = step(act, IDLE_INPUT)
+      events.push(...s.events)
+      act = s.act
+    }
+    expect(act.breach.opening).toBeNull()
+    expect(act.breach.phase).toBe('crossing')
+    expect(act.breach.armed).toBe(true)
+    expect(events.some((e) => e.kind === 'rollCall')).toBe(true)
+    expect(act.breach.save.at).toBe('door')
+    expect(act.breach.save.snapshot.player.at).toEqual(act.breach.player.at)
   })
 
   // Stranger F (round ten, both parks, breach-f 015 to 016): "just after taking the map, the view pointed
   // at the sky". Looking down at the map at your feet, the take snapped your look level.
   test('the map is taken with the look you have: looking down at it, you still look down after', () => {
     let act = outside
-    while (act.breach.opening?.beat !== 'map' || OPENING.viewTurnSeconds + act.breach.opening.beatSeconds < mapReadyAt()) act = step(act, IDLE_INPUT).act
     for (let i = 0; i < 10; i++) act = step(act, { ...IDLE_INPUT, pitchDelta: -0.06 }).act
     const down = act.breach.player.pitch
     expect(down).toBeLessThan(-0.5)
-    const taken = step(act, { ...IDLE_INPUT, use: true }).act
-    expect(taken.breach.opening).toBeNull()
-    expect(taken.breach.player.pitch).toBeCloseTo(down, 6)
-    expect(step(taken, IDLE_INPUT).act.breach.player.pitch).toBeCloseTo(down, 6)
+    for (let i = 0; i < 20 * TICK_HZ && act.breach.opening !== null; i++) act = step(act, IDLE_INPUT).act
+    expect(act.breach.opening).toBeNull()
+    expect(act.breach.player.pitch).toBeCloseTo(down, 6)
+    expect(step(act, IDLE_INPUT).act.breach.player.pitch).toBeCloseTo(down, 6)
   })
 })
 
 describe("R100: the truce's first scene cannot be skipped", () => {
   // The fifth stranger (2026-12-18): "Holding E from the tunnel through the door picks up the map at once,
   // so I never saw the bite outside or the animal looking at me: the truce's first scene was a map."
-  test('E held from the door through the scene never takes the map; let go and pressed anew, it does', () => {
+  test('E held from the door through the scene takes nothing early: the opening ends once the bite and the look have played (R151: by itself)', () => {
     let act = fresh()
     for (let i = 0; i < 30 * TICK_HZ && act.breach.opening?.beat !== 'outside'; i++) act = step(act, flee(act.breach)).act
     expect(act.breach.opening?.beat).toBe('outside')
     const held = { ...IDLE_INPUT, use: true }
-    for (let i = 0; i < 12 * TICK_HZ; i++) {
+    let endedAt: number | null = null
+    for (let i = 0; i < 12 * TICK_HZ && act.breach.opening !== null; i++) {
+      const o = act.breach.opening
+      const scene = o.beat === 'outside' ? o.beatSeconds : OPENING.viewTurnSeconds + o.beatSeconds
       const s = step(act, held)
-      expect(s.act.breach.opening, `held ${i} ticks`).not.toBeNull()
+      if (s.act.breach.opening === null) endedAt = scene
       act = s.act
     }
-    expect(distance(act.breach.player.at, openingPoint(level, OPENING_PLAN.map))).toBeLessThanOrEqual(OPENING.mapReachMetres)
-    act = step(act, IDLE_INPUT).act
-    expect(step(act, held).act.breach.opening).toBeNull()
+    expect(endedAt).not.toBeNull()
+    expect(endedAt!).toBeGreaterThanOrEqual(mapReadyAt() - 1 / TICK_HZ - 1e-9)
   })
 
-  test('a new press before the look is over does nothing; the same press held takes it once the look has played', () => {
+  test('a press before the look is over does nothing; the opening ends once, when the look has played', () => {
     let act = playTunnel(0) as BreachAct
     const seen: number[] = []
     for (let i = 0; i < 12 * TICK_HZ && act.breach.opening !== null; i++) {
