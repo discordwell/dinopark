@@ -93,7 +93,16 @@ await driveBuild(60 * 10, async (page, url) => {
     }))
     all.push(await timed(page, 'crate dropped, zoomed in', dropCrate))
     all.push(await timed(page, 'zoom out', () => page.mouse.wheel(0, 200)))
-    for (const t of all.slice(-5)) console.log(`run ${run + 1} ${t.change}: ${line(t)}`)
+    // Again, now that every piece has been drawn once.
+    all.push(await timed(page, 'crate dropped, again', dropCrate))
+    all.push(await timed(page, 'zoom in, again', async () => {
+      const p = await at(f.landing)
+      await page.mouse.move(p.x, p.y)
+      await page.mouse.wheel(0, -200)
+    }))
+    all.push(await timed(page, 'crate dropped, zoomed in, again', dropCrate))
+    all.push(await timed(page, 'zoom out, again', () => page.mouse.wheel(0, 200)))
+    for (const t of all.slice(-9)) console.log(`run ${run + 1} ${t.change}: ${line(t)}`)
   }
   console.log('worst of the runs:')
   for (const change of [...new Set(all.map((t) => t.change))]) {
