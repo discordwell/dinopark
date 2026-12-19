@@ -345,7 +345,7 @@ async function noFallThrough(page: Page, m: Mirror): Promise<void> {
   const after = await page.evaluate(() => ({ sel: window.__island!.selected(), cash: window.__island!.view().cashM, view: JSON.stringify(window.__island!.view()) }))
   const tip = await tipNow(page)
   if (after.sel !== zone || after.cash !== cash || after.view !== before || /again/i.test(tip)) {
-    fail(`The build bar moved under a still pointer (the fence built; ${under === rest.what ? 'the same piece' : `"${under}"`} now where "${rest.what}" was) and a press there acted: selected ${after.sel}, tip "${tip}", cash ${islandMoney(cash)} to ${islandMoney(after.cash)}. A press counts only on what lay under the pointer when it last moved (islandScreen.ts onDown).`)
+    return fail(`The build bar moved under a still pointer (the fence built; ${under === rest.what ? 'the same piece' : `"${under}"`} now where "${rest.what}" was) and a press there acted: selected ${after.sel}, tip "${tip}", cash ${islandMoney(cash)} to ${islandMoney(after.cash)}. A press counts only on what lay under the pointer when it last moved (islandScreen.ts onDown).`)
   }
   console.log(`  the bar moved under a still pointer ("${under}" where "${rest.what}" was): a press did nothing`)
   await page.keyboard.press('Escape')
