@@ -14,7 +14,7 @@ import { reading, preview, type Preview } from './hand.ts'
 import type { Attack, FbPark, Turn } from './park.ts'
 import { landsOn, nextPart, nightAhead, projectClosed, stakeCorners } from './iceAge.ts'
 import { advise, type Need } from './players.ts'
-import { mendPriceM, mendTurns, type Lack } from './rules.ts'
+import { brokenThing, mendPriceM, mendTurns, type Lack } from './rules.ts'
 
 // ------------------------------------------------------------------ the gate sign
 
@@ -59,9 +59,9 @@ export interface MendRow {
   readonly need: 'path' | 'bowl' | null
 }
 
-/** One row per id in `park.broken`, in that order (by id). Empty when nothing is broken. */
+/** One row per id in `park.broken`, in that order (by id): a pen's, or a ground's broken fence (`pen` is then the ground's id). Empty when nothing is broken. */
 export function mendOrder(park: FbPark): MendRow[] {
-  return mendTurns(park, reading(park)).map((t) => ({ ...t, priceM: mendPriceM(park.pens.find((p) => p.id === t.pen)!) }))
+  return mendTurns(park, reading(park)).map((t) => ({ ...t, priceM: mendPriceM(brokenThing(park, t.pen)!) }))
 }
 
 // ------------------------------------------------------------------ the palette and the hand

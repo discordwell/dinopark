@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ADVISOR, DAY, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NEAR_MISS, STAR_SHARE } from '../data/frontBack.ts'
-import { referencePark } from '../testing/referenceParks.ts'
+import { REFERENCE_PLAYERS, parkAtTheCut, referencePark } from '../testing/referenceParks.ts'
 import { act, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
@@ -384,7 +384,9 @@ describe('the morning after (04 8.5)', () => {
   })
 
   it("says what a near miss passed on and opened, on sprawling's morning as stranger L met it (1484 of 1500, \"2 more columns are ours\" that were not)", () => {
-    const { park: cut } = referencePark('sprawling')
+    // The park the stranger met: sprawling before core round nine made the test parks late parks.
+    const { player, seed } = REFERENCE_PLAYERS.sprawling
+    const cut = parkAtTheCut(seed, player)
     // Every pen mended, as the morning was before R136: the stranger's day 8 and day 9.
     let p: FbPark = { ...morningAfter(cut, { ending: 'contain', broken: [], fallen: [] }), cashM: 0.8 }
     let r = runDay(p)
@@ -444,6 +446,35 @@ describe('the morning after (04 8.5)', () => {
     const sold = ok(r.park, { type: 'sell', id: r.park.pens[0]!.id })
     expect(readPark(sold).herd!.seen).toBe(reading.herd!.seen)
     expect(readPark(sold).herd!.kept).toBe(reading.herd!.kept)
+  })
+
+  // Core round nine: the test parks own their night's raptors on open ground (06 section 5 item 1). Their
+  // morning counts a ground as a pen: its fence broken when its animals were out, its dead gone from its head.
+  it("counts a ground's broken fence and its dead as a pen's, and mends the fence by a pen's needs or now", () => {
+    const { park: cut } = referencePark('compact')
+    const safari = cut.grounds.find((g) => g.use === 'safari')!
+    const hunt = cut.grounds.find((g) => g.use === 'hunt')!
+    const m = morningAfter(cut, { ending: 'contain', broken: [safari.id, hunt.id, 999], fallen: [], dead: [{ home: safari.id, count: 5 }, { home: hunt.id, count: 20 }] })
+    expect(m.broken).toEqual([safari.id, hunt.id].sort((a, b) => a - b))
+    expect(m.grounds.find((g) => g.id === safari.id)!.head).toBe(safari.head - 5)
+    expect(m.grounds.find((g) => g.id === hunt.id)!.head).toBe(0)
+    // A save from before the dead were counted keeps every head.
+    expect(morningAfter(cut, { ending: 'contain', broken: [], fallen: [] }).grounds).toEqual(cut.grounds)
+    // Its mending row: no keeper reaches a test park's ground (no lane is laid to it), so the bowl shows first.
+    const rows = mendOrder(m)
+    expect(rows.map((r) => r.pen)).toEqual(m.broken)
+    for (const r of rows) expect(r.need === 'bowl' || r.need === 'path').toBe(true)
+    expect(act(m, { type: 'mend', id: safari.id })).toMatchObject({ ok: false, refusal: { code: 'lacks' } })
+    const day = runDay({ ...m, attack: { ...m.attack!, ending: 'contain' } })
+    expect(day.park.broken).toEqual(m.broken)
+    // Fed (its keeper gate at the lab's door, the first yard), it mends now for a pen's price, or at a day's end.
+    const lab = doorOf(m.buildings.find((b) => b.kind === 'lab')!)
+    const fed: FbPark = { ...m, cashM: 100, grounds: m.grounds.map((g) => (g.id === safari.id ? { ...g, back: lab } : g)) }
+    expect(mendOrder(fed).find((r) => r.pen === safari.id)).toEqual({ pen: safari.id, days: 1, need: null, priceM: MEND.share * (FB_SPECIES.velociraptor.priceM + FB_FENCE.electric.priceM) })
+    const now = act(fed, { type: 'mend', id: safari.id })
+    expect(now).toMatchObject({ ok: true, priceM: MEND.share * (FB_SPECIES.velociraptor.priceM + FB_FENCE.electric.priceM) })
+    expect(now.ok && now.park.broken).toEqual([hunt.id])
+    expect(runDay(fed).park.broken).toEqual([hunt.id])
   })
 
   it('a sold broken pen leaves the broken list, and no scripted player sells a pen only for being broken (found by playing: the optimiser sold all nine)', () => {

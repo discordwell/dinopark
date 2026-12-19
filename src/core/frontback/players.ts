@@ -295,7 +295,9 @@ export function mendClick(park: FbPark): (Action & { type: 'mend' }) | null {
   const whole = mendedReading(park)
   let top: { id: number; guests: number } | null = null
   for (const id of late) {
-    const pen = park.pens.find((p) => p.id === id)!
+    // A ground draws no guests by day yet (core round nine): no mend of one brings the bell's number nearer.
+    const pen = park.pens.find((p) => p.id === id)
+    if (!pen) continue
     if (mendPriceM(pen) > park.cashM + 1e-9) continue
     const g = whole.pens.find((p) => p.pen.id === id)!.guests
     if (!top || g > top.guests) top = { id, guests: g }

@@ -12,7 +12,7 @@ import {
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
-import { STAR_ROUND, mendPriceM, mendTurns, readPark } from './rules.ts'
+import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
@@ -320,13 +320,13 @@ export function act(park: FbPark, action: Action): Outcome {
       return finish(draft, ICE_AGE.stakeM, NONE)
     }
     case 'mend': {
-      const pen = park.pens.find((p) => p.id === action.id)
+      const pen = brokenThing(park, action.id)
       if (!pen) return refuse({ code: 'unknown', id: action.id })
-      const turn = mendTurns(park, readPark(park)).find((t) => t.pen === pen.id)
+      const turn = mendTurns(park, readPark(park)).find((t) => t.pen === action.id)
       if (!turn) return refuse({ code: 'not-broken' })
       if (turn.need) return refuse({ code: 'lacks', lack: turn.need })
       const draft = draftOf(park)
-      draft.broken = park.broken.filter((id) => id !== pen.id)
+      draft.broken = park.broken.filter((id) => id !== action.id)
       return finish(draft, mendPriceM(pen), NONE)
     }
     case 'pickUp': {

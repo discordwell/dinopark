@@ -2,7 +2,8 @@
  * 04 8.5, the morning after: "Afterwards it is morning in the same park. Broken pens have no stars and
  * mend by the same needs. The lost are named at their stations. The bell is still ahead and the
  * mammoths still land." One function from the park at the cut and what the night reports to the park
- * the same rules then run on to the bell.
+ * the same rules then run on to the bell. A ground (core round nine) is counted as a pen is: its fence broken
+ * when its animals were out, and its dead gone from its head.
  */
 import { ICE_AGE } from '../data/frontBack.ts'
 import { draftOf, occupiedRoom, type FbPark } from './park.ts'
@@ -11,8 +12,10 @@ import { nightAhead } from './iceAge.ts'
 /** What the night reports back to the builder (agreed with gameplay in asks/gameplay.md). */
 export interface NightReport {
   readonly ending: 'contain' | 'escape'
-  /** The pens whose animals were out in the night (loose, or the headline's), by the pen's id. */
+  /** The pens whose animals were out in the night (loose, or the headline's), by the pen's id; and the grounds', by the ground's id (core round nine). */
   readonly broken: readonly number[]
+  /** The animals killed in the night, by the pen or ground they lived in; absent: none counted (a night, or a save, from before core round nine). */
+  readonly dead?: readonly { readonly home: number; readonly count: number }[]
   /** The detail lost in the night, each with the building they waited in, or -1 for those with the player. */
   readonly fallen: readonly { readonly name: string; readonly building: number }[]
 }
@@ -30,8 +33,11 @@ export function morningAfter(park: FbPark, night: NightReport): FbPark {
   draft.attack = { ...park.attack!, ending: night.ending }
   // R128 (2): the bell waits for the mending, ICE_AGE.morningDays ahead or as far as it was.
   if (!park.over) draft.deadline = Math.max(park.deadline, park.day + ICE_AGE.morningDays)
-  const pens = new Set(park.pens.map((p) => p.id))
-  draft.broken = [...new Set([...park.broken, ...night.broken.filter((id) => pens.has(id))])].sort((a, b) => a - b)
+  const homes = new Set([...park.pens.map((p) => p.id), ...park.grounds.map((g) => g.id)])
+  draft.broken = [...new Set([...park.broken, ...night.broken.filter((id) => homes.has(id))])].sort((a, b) => a - b)
+  // A ground's dead are gone from its head: a pen holds one animal or its packs, with no head to count down.
+  const dead = (id: number): number => (night.dead ?? []).filter((d) => d.home === id).reduce((n, d) => n + d.count, 0)
+  draft.grounds = park.grounds.map((g) => (dead(g.id) ? { ...g, head: Math.max(0, g.head - dead(g.id)) } : g))
   // Each is named at the building they waited in, or the room the player sat in when they were with the player.
   const room = occupiedRoom(park).id
   const at = (b: number): number => (park.buildings.some((x) => x.id === b) ? b : room)

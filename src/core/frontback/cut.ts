@@ -12,13 +12,12 @@
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
 import { FODDER } from '../data/animals.ts'
-import { PEN_FACTS } from '../data/economy.ts'
 import { BUILDING_SIDE, FB_SPECIES, ROUNDS, STARS, type BuildingKind, type FenceKind, type Tag } from '../data/frontBack.ts'
-import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { newRisk } from '../park/newPark.ts'
 import { supplyPark } from '../testing/cut.ts'
 import { seedOf } from '../ids.ts'
+import { groundsAtCut, outOf, type CutGround } from './grounds.ts'
 import { reading } from './hand.ts'
 import { doorSide, parkStateOf } from './night.ts'
 import { H, W, buildingsOf, cheb, doorOf, isLane, isPath, occupiedRoom, penEnds, sideOf, squareCells, type Attack, type FbPark, type PastBreakout, type Turn } from './park.ts'
@@ -33,6 +32,7 @@ import { stepsFrom } from './ways.ts'
  * answer was by day, and the animal stands behind the fence it was put back behind (`breakouts`).
  */
 export type PenOut = 'out' | 'held' | 'tie'
+export type { CutGround }
 
 export interface CutPen {
   readonly id: number
@@ -169,6 +169,8 @@ export interface CutPark {
   readonly breakouts: readonly PastBreakout[]
   /** The Ice Age's staked parts, the cutting part included (04 8). */
   readonly plots: readonly CutPlot[]
+  /** The open grounds (06 rule 2), the mammoths' herd once landed among them. */
+  readonly grounds: readonly CutGround[]
   /** When the cut came and the N the animals waited, or null for a cut the test door made (B) before it. */
   readonly attack: Attack | null
 }
@@ -189,10 +191,7 @@ export function cutOf(park: FbPark): CutPark {
     const sp = SPECIES[p.pen.species].breach
     const packs = sp.role.kind === 'fodder' ? sp.role.packsWhenLoose : 0
     const hungry = !(p.keeperSteps >= 0 && p.keeperSteps <= FB_SPECIES[p.pen.species].reach)
-    const strength = sp.strength + (hungry ? PEN_FACTS.hungryStrength : 0)
-    const ties = FENCES[1].ties
-    const out: PenOut = p.broken || p.pen.fence === 'electric' ? 'out' : p.pen.fence === 'moat' ? 'held'
-      : strength > ties || (strength === ties && sp.getsOutOnTie) ? 'out' : strength === ties ? 'tie' : 'held'
+    const out = outOf(p.pen.species, p.pen.fence, hungry, p.broken)
     return {
       id: p.pen.id,
       species: p.pen.species,
@@ -247,6 +246,7 @@ export function cutOf(park: FbPark): CutPark {
     round: park.round,
     breakouts: park.breakouts,
     plots: park.plots.map((p) => ({ id: p.id, part: p.part, cells: squareCells(p.corner, p.side)! })),
+    grounds: groundsAtCut(park),
     attack: park.attack,
   }
 }

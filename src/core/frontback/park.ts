@@ -6,7 +6,7 @@
  * are part of that value: nothing outside this folder writes to them.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind } from '../data/frontBack.ts'
+import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -85,6 +85,26 @@ export interface FbHerd {
   /** Every staked part's cells, in the order staked. */
   readonly cells: readonly number[]
   /** The viewing spot and the keeper gate: cells outside the ground on its edge, the path and lane laid to them when they landed (-1: none could be laid). */
+  readonly front: number
+  readonly back: number
+}
+
+/**
+ * 06 rule 2, a ground: open ground on the parcel, fenced, gated and joined to the path, holding a pack
+ * bought by the head. Core round nine has only what the test parks need (grounds.ts): no act lays one and
+ * it draws no guests; the design round decides both. Its cells are KIND.pen, owned by its id, as the
+ * mammoths' are (the herd is a ground too: `groundsOf` in grounds.ts reads it as one).
+ */
+export interface FbGround {
+  readonly id: number
+  readonly use: Exclude<GroundUse, 'herd'>
+  readonly species: SpeciesId
+  /** Animals on it. */
+  readonly head: number
+  readonly name: string
+  readonly cells: readonly number[]
+  readonly fence: FenceKind
+  /** The gate guests come through, a cell outside its edge the path reaches; the keeper gate, on the lane (-1: none could be laid). */
   readonly front: number
   readonly back: number
 }
@@ -176,6 +196,8 @@ export interface FbPark {
   readonly letter: number | null
   /** R138 (2): the mammoths once they have landed; null before. */
   readonly herd: FbHerd | null
+  /** 06 rule 2: the park's open grounds and what lives on them (the test parks' only, core round nine). */
+  readonly grounds: readonly FbGround[]
   /** R138 (1): the best day so far; null before the first day runs. */
   readonly best: BestDay | null
   readonly plots: readonly FbPlot[]
@@ -266,7 +288,7 @@ export const buildingsOf = (park: FbPark, kind: BuildingKind): FbBuilding[] => p
 export const occupiedRoom = (park: FbPark): FbBuilding => buildingsOf(park, 'control')[0] ?? buildingsOf(park, 'lab')[0]!
 
 /** A mutable copy, for the actions to change before they hand it back as the next park. */
-export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen[]; buildings: FbBuilding[]; record: RoundRecord[]; breakouts: PastBreakout[]; plots: FbPlot[] }
+export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen[]; buildings: FbBuilding[]; record: RoundRecord[]; breakouts: PastBreakout[]; plots: FbPlot[]; grounds: FbGround[] }
 
 export function draftOf(park: FbPark): Draft {
   return {
@@ -276,6 +298,7 @@ export function draftOf(park: FbPark): Draft {
     record: park.record.slice(),
     breakouts: park.breakouts.slice(),
     plots: park.plots.slice(),
+    grounds: park.grounds.slice(),
     kind: park.kind.slice(),
     owner: park.owner.slice(),
     pathParent: park.pathParent.slice(),
@@ -359,6 +382,7 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     project: false,
     letter: null,
     herd: null,
+    grounds: [],
     best: null,
     plots: [],
     attack: null,
