@@ -128,8 +128,7 @@ export function createMarks(print: NightPrint): Marks {
   const red = P.signal
   const warm = HAND_LAMP.tint
   let counts: Record<string, number> = {}
-  // The side of the border the lead's arrow last stood on, kept while its place is about behind you.
-  let side: -1 | 1 = 1
+  const leadMark = createLeadMark()
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
@@ -191,57 +190,12 @@ export function createMarks(print: NightPrint): Marks {
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
       }
-      // R126 (a), one lead: one chevron of one colour over the next place to go, the same chevron at the frame's edge
-      // when that place is out of view. Round twelve (R126's addition of 12:46Z, "the V stands only over the place
-      // where E or the door works"): the V stands over the place itself, and only while it is a straight walk away
-      // (lead.clear) and in the frame; on the way there the lead is the edge arrow alone, on the frame's border in
-      // the direction of the walk's next point (lead.toward), a compass that slides round the border as you turn and
-      // never hangs over a spot. It goes once something happens where you stand (lead.here: E's prompt, a door).
-      if (lead && !lead.here) {
-        view.set(lead.x, LEAD_POINTER.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
-        projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
-        const over = lead.clear && view.z < 0 && Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1
-        const aim = lead.clear ? lead : lead.toward
-        const c = ONE_LEAD.colour
-        // Round eighteen (LEAD_GROUND): on the way, a walk straight ahead is an arrow lying on the ground ahead, not
-        // one at the top's middle pointing up.
-        const ground = over ? null : groundArrow(camera as T.PerspectiveCamera, aim, w, h)
-        // The round lies at its arrow's depth: on top beside the edge arrow and the V, on the ground by the ground arrow's head.
-        const roundBeside = (x: number, y: number, ux: number, depth: number): void => {
-          count('rackRound')
-          for (const p of rackRound(x, y, ux)) rect(p.left, p.bottom, p.w, p.h, p.c, [0.5, 0.5, depth, 1])
-        }
-        if (ground) {
-          count('groundArrow')
-          for (const [x, y, metres] of ground) rect(x, y, 1, 1, c, [0.5, 0.5, metres - LEAD_GROUND.pull, 1])
-          // On the ground the round stands by the arrow's head, the pixel farthest out.
-          const head = ground.reduce((a, b) => (b[2] > a[2] ? b : a))
-          if (lead.kind === 'staffed') roundBeside(head[0], head[1], 1, head[2] - LEAD_GROUND.pull)
-        } else {
-          let at: ReturnType<typeof edgePointer>
-          if (over) at = edgePointer(projected.x, projected.y)
-          else {
-            view.set(aim.x, camera.position.y, aim.z).applyMatrix4(camera.matrixWorldInverse)
-            const arrow = compassPointer(Math.atan2(view.x, -view.z), side, hud)
-            side = arrow.side
-            at = arrow
-          }
-          count(over ? 'chevron' : 'edgeArrow')
-          const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
-          // Behind you it beats (stranger C: a still chevron at the side "did not move when I turned 400 px, so for the
-          // next 8 min I took it for decoration").
-          const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
-          const tint = [value * c[0], value * c[1], value * c[2]] as const
-          // Look round twenty-one (gameplay's Lead.kind 'rack', 05 rule 6): the lead to a rack carries a live round of
-          // the brass row beside it, the picture of what it leads to.
-          if (lead.kind === 'staffed') roundBeside(px, py, at.ux, -1e6)
-          if (over)
-            for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)))) {
-              const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
-              const qy = py - at.uy * back * LEAD_POINTER.step + at.ux * across * LEAD_POINTER.step
-              rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, tint, [0.5, 0.5, -1e6, 1])
-            }
-          else for (const [x, y] of arrowPixels(px, py, at.ux, at.uy)) rect(x, y, 1, 1, tint, [0.5, 0.5, -1e6, 1])
+      if (lead) {
+        const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h, hud)
+        if (mark) {
+          count(mark.form === 'v' ? 'chevron' : mark.form === 'edge' ? 'edgeArrow' : 'groundArrow')
+          for (const r of mark.rects) rect(r.left, r.bottom, r.w, r.h, r.c, [0.5, 0.5, r.depth, 1])
+          if (mark.round) count('rackRound')
         }
       }
       for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
@@ -252,6 +206,99 @@ export function createMarks(print: NightPrint): Marks {
       geometry.dispose()
       material.dispose()
     },
+  }
+}
+
+/** One rectangle of the lead's mark in print pixels from the frame's bottom left, its colour, and its depth along the look for the depth test (-1e6: over everything). */
+export interface LeadRect {
+  readonly left: number
+  readonly bottom: number
+  readonly w: number
+  readonly h: number
+  readonly c: readonly [number, number, number]
+  readonly depth: number
+}
+
+/**
+ * The lead's mark as a frame draws it, for marks.ts and the look tools (tools/look/glance.ts): its `form`, its
+ * rectangles, where it stands in print pixels (`x`, `y`) and the way it points (`ux`, `uy`, up the frame positive),
+ * and whether it carries a rack's round.
+ */
+export interface LeadMark {
+  readonly form: 'v' | 'edge' | 'ground'
+  readonly rects: readonly LeadRect[]
+  readonly x: number
+  readonly y: number
+  readonly ux: number
+  readonly uy: number
+  readonly round: boolean
+}
+
+/** The lead's mark frame by frame; it keeps what it drew last (the side of the border its arrow stood on). */
+export function createLeadMark(): (lead: Lead, camera: T.PerspectiveCamera, seconds: number, w: number, h: number, hud?: HudCorners | null) => LeadMark | null {
+  // The side of the border the lead's arrow last stood on, kept while its place is about behind you.
+  let side: -1 | 1 = 1
+  const view = new T.Vector3()
+  const projected = new T.Vector3()
+  return (lead, camera, seconds, w, h, hud = null) => {
+    if (lead.here) return null
+    camera.updateMatrixWorld()
+    const rects: LeadRect[] = []
+    const rect = (left: number, bottom: number, width: number, height: number, c: readonly [number, number, number], depth: number) => rects.push({ left, bottom, w: width, h: height, c, depth })
+    let round = false
+    // R126 (a), one lead: one chevron of one colour over the next place to go, the same chevron at the frame's edge
+    // when that place is out of view. Round twelve (R126's addition of 12:46Z, "the V stands only over the place
+    // where E or the door works"): the V stands over the place itself, and only while it is a straight walk away
+    // (lead.clear) and in the frame; on the way there the lead is the edge arrow alone, on the frame's border in
+    // the direction of the walk's next point (lead.toward), a compass that slides round the border as you turn and
+    // never hangs over a spot. It goes once something happens where you stand (lead.here: E's prompt, a door).
+    view.set(lead.x, LEAD_POINTER.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
+    projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
+    const over = lead.clear && view.z < 0 && Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1
+    const aim = lead.clear ? lead : lead.toward
+    const c = ONE_LEAD.colour
+    // Round eighteen (LEAD_GROUND): on the way, a walk straight ahead is an arrow lying on the ground ahead, not
+    // one at the top's middle pointing up.
+    const ground = over ? null : groundArrow(camera as T.PerspectiveCamera, aim, w, h)
+    // The round lies at its arrow's depth: on top beside the edge arrow and the V, on the ground by the ground arrow's head.
+    const roundBeside = (x: number, y: number, ux: number, depth: number): void => {
+      round = true
+      for (const p of rackRound(x, y, ux)) rect(p.left, p.bottom, p.w, p.h, p.c, depth)
+    }
+    if (ground) {
+      for (const [x, y, metres] of ground) rect(x, y, 1, 1, c, metres - LEAD_GROUND.pull)
+      // On the ground the round stands by the arrow's head, the pixel farthest out.
+      const head = ground.reduce((a, b) => (b[2] > a[2] ? b : a))
+      if (lead.kind === 'staffed') roundBeside(head[0], head[1], 1, head[2] - LEAD_GROUND.pull)
+      const tail = ground.reduce((a, b) => (b[2] < a[2] ? b : a))
+      const length = Math.hypot(head[0] - tail[0], head[1] - tail[1]) || 1
+      return { form: 'ground', rects, x: head[0], y: head[1], ux: (head[0] - tail[0]) / length, uy: (head[1] - tail[1]) / length, round }
+    } else {
+      let at: ReturnType<typeof edgePointer>
+      if (over) at = edgePointer(projected.x, projected.y)
+      else {
+        view.set(aim.x, camera.position.y, aim.z).applyMatrix4(camera.matrixWorldInverse)
+        const arrow = compassPointer(Math.atan2(view.x, -view.z), side, hud)
+        side = arrow.side
+        at = arrow
+      }
+      const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
+      // Behind you it beats (stranger C: a still chevron at the side "did not move when I turned 400 px, so for the
+      // next 8 min I took it for decoration").
+      const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
+      const tint = [value * c[0], value * c[1], value * c[2]] as const
+      // Look round twenty-one (gameplay's Lead.kind 'rack', 05 rule 6): the lead to a rack carries a live round of
+      // the brass row beside it, the picture of what it leads to.
+      if (lead.kind === 'staffed') roundBeside(px, py, at.ux, -1e6)
+      if (over)
+        for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)))) {
+          const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
+          const qy = py - at.uy * back * LEAD_POINTER.step + at.ux * across * LEAD_POINTER.step
+          rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, tint, -1e6)
+        }
+      else for (const [x, y] of arrowPixels(px, py, at.ux, at.uy)) rect(x, y, 1, 1, tint, -1e6)
+      return { form: over ? 'v' : 'edge', rects, x: px, y: py, ux: at.ux, uy: at.uy, round }
+    }
   }
 }
 
