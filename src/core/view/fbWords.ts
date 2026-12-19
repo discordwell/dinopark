@@ -191,7 +191,12 @@ export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
  * The words lane's list (docs/design/words.md), each said at the moment it first matters, once, by the advisor:
  * the first pen's star and what earns the other two (item 5: "not sure what the 1 star means")
  */
-export const FIRST_STAR = (penName: string): string => `${STAR_EARNED[1](penName)}. Fed and a clear view earn the other two.`
+/**
+ * Round twenty-three (stranger Y): the line promised a clear-view star from the first minute, which counts only from
+ * the investors' round (STAR_ROUND), and Y hunted two rounds for a view that was not scored. It says when each counts.
+ */
+export const FIRST_STAR = (penName: string, round: number): string =>
+  `${STAR_EARNED[1](penName)}. ${round >= STAR_ROUND.unspoilt ? 'Fed and a clear view earn the other two.' : round >= STAR_ROUND.kept ? 'Fed earns the second; the next letter adds a clear view.' : 'The next two letters bring stars for fed and a clear view.'}`
 /** Item 14: the first part in hand with a good spot lit: the two tints of the ground (stranger G never learned them). */
 export const LIT_GROUND = 'Lit ground takes it. The gold square is a good spot.'
 /** Item 2: the first red line in the hand (stranger I lost about 15 minutes; N read them as lane crosses). */

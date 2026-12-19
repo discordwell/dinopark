@@ -1,3 +1,4 @@
+import { STAR_ROUND } from '../frontback/rules.ts'
 import { describe, expect, it } from 'vitest'
 import { advice, sensibleClick, stakeClick } from '../frontback/players.ts'
 import { sirensOf } from '../frontback/day.ts'
@@ -310,10 +311,17 @@ describe('the park’s first pen', () => {
     let f = flowRead(flowStart(1))
     const click = advice(f.park).click!
     f = flowAct(f, click)!
-    expect(f.said?.text).toBe(FIRST_STAR(f.park.pens[0]!.name))
+    expect(f.said?.text).toBe(FIRST_STAR(f.park.pens[0]!.name, 0))
     const next = advice(f.park).click
     const g = next && next.type === 'pen' ? flowAct(f, next) : null
     if (g) expect(g.said?.text ?? '').not.toContain('Fed and a clear view')
+  })
+  // Stranger Y hunted two rounds for a clear view the stars did not count yet.
+  it('promises no star before the round that counts it', () => {
+    expect(FIRST_STAR('Bramble', 0)).toBe('Bramble is seen ★. The next two letters bring stars for fed and a clear view.')
+    expect(FIRST_STAR('Bramble', STAR_ROUND.kept)).toContain('Fed earns the second')
+    expect(FIRST_STAR('Bramble', STAR_ROUND.kept)).not.toContain('Fed and a clear view earn')
+    expect(FIRST_STAR('Bramble', STAR_ROUND.unspoilt)).toContain('Fed and a clear view earn the other two')
   })
 })
 
