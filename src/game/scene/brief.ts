@@ -8,7 +8,7 @@
  */
 import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
-import { NIGHT_LIGHTS } from '../../core/data/look.ts'
+import { MUZZLE_FLASH, NIGHT_LIGHTS } from '../../core/data/look.ts'
 import { entityLights } from './night.ts'
 
 /** The broken bay's alarm lamp in the asset's own frame (src/assets/grounds/broken.ts), metres. */
@@ -76,5 +76,23 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
       }
       return out
     },
+  }
+}
+
+/**
+ * Look round eighteen (MUZZLE_FLASH): how strong the muzzle's flash is this frame, 0 to 1, from the held rifle's fire
+ * clip: full at the shot and gone by NIGHT_LIGHTS.muzzle.seconds; the first frame drawn after a shot (a new fire clip)
+ * shows at least MUZZLE_FLASH.firstShare of it, however late that frame comes.
+ */
+export function createMuzzleFlash(): (entities: readonly EntityView[]) => number {
+  let last: number | null = null
+  return (entities) => {
+    const rifle = entities.find((e) => e.key === 'held:rifle')
+    const t = rifle && rifle.clip === 'fire' ? rifle.clipTime : null
+    const fresh = t !== null && (last === null || t < last)
+    last = t
+    if (t === null) return 0
+    const k = Math.max(0, 1 - t / NIGHT_LIGHTS.muzzle.seconds)
+    return fresh ? Math.max(k, MUZZLE_FLASH.firstShare) : k
   }
 }

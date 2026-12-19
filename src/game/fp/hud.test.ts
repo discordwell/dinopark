@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
-import { BREACH_HUD, EYES, NIGHT_PRINT } from '../../core/data/look.ts'
-import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, tellBearing } from './hud.ts'
+import { BREACH_HUD, EYES, NIGHT_PRINT, STRIKE_MARK } from '../../core/data/look.ts'
+import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, strikeMarks, strikeSvg, tellBearing } from './hud.ts'
 import { doorPicture } from './sockets.ts'
 import { youFace } from './you.ts'
 import { detail } from '../../assets/looks/brochure/ui/detail.ts'
@@ -184,3 +184,44 @@ describe('the shelter\'s door shown large', () => {
   })
 })
 
+
+// R139 (no hit comes with nothing before it): a hit whose striker told out of the frame is marked at that edge for the
+// second and a half before it. Unwired until gameplay raises the tell; staged here as the view would carry it.
+describe('the mark of a hit on its way from out of the frame', () => {
+  const told = (x: number, z: number, inSeconds: number) => view([], {}, { strikeTells: [{ at: { x, z }, inSeconds }] })
+  it('stands at the edge on the striker\'s side, pointing out to it: behind at the bottom, right at the right, ahead at the top', () => {
+    const [behind] = strikeMarks(told(0, 6, 1.5), 16 / 9, 0)
+    expect(behind!.x).toBeCloseTo(0.5)
+    expect(behind!.y).toBeCloseTo(1)
+    expect(Math.abs(behind!.turn)).toBeCloseTo(180)
+    const [right] = strikeMarks(told(6, 0, 1.5), 16 / 9, 0)
+    expect(right!.x).toBeCloseTo(1)
+    expect(right!.y).toBeCloseTo(0.5)
+    expect(right!.turn).toBeCloseTo(90)
+    const [ahead] = strikeMarks(told(0, -6, 1.5), 16 / 9, 0)
+    expect(ahead!.x).toBeCloseTo(0.5)
+    expect(ahead!.y).toBeCloseTo(0)
+  })
+  it('gains a slash as the hit nears and blinks faster, one at the tell and all at the hit', () => {
+    expect(strikeMarks(told(0, 6, STRIKE_MARK.leadSeconds), 1, 0)[0]!.slashes).toBe(1)
+    expect(strikeMarks(told(0, 6, STRIKE_MARK.leadSeconds / 2), 1, 0)[0]!.slashes).toBe(2)
+    expect(strikeMarks(told(0, 6, 0.05), 1, 0)[0]!.slashes).toBe(STRIKE_MARK.slashes)
+    const blinks = (inSeconds: number) => {
+      let n = 0
+      let was = false
+      for (let t = 0; t < 2; t += 0.005) {
+        const lit = strikeMarks(told(0, 6, inSeconds), 1, t)[0]!.lit
+        if (lit && !was) n++
+        was = lit
+      }
+      return n
+    }
+    expect(blinks(0.1)).toBeGreaterThan(blinks(1.5))
+  })
+  it('is unlike the haze of an animal that has only seen you: hard slashes of red, and no haze for it', () => {
+    expect(strikeSvg(3).svg.match(/<path /g)).toHaveLength(3)
+    expect(strikeSvg(3).svg).not.toMatch(/gradient/i)
+    expect(tellBearing(told(0, 6, 1))).toBeNull()
+    expect(strikeMarks(view([]), 1, 0)).toEqual([])
+  })
+})

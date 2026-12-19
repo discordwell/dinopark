@@ -7,6 +7,8 @@ import {
   animalRig,
   ease,
   shadowStep,
+  breath, stunLengths, hurtSpeed,
+  saveBeats, saveLengths, windUp, riseSeconds, restOnFloor,
   lemon,
   orange,
   paper,
@@ -314,13 +316,78 @@ function tyrant(press: Press) {
     warn: 2.8,
     seize: 3.1,
     stunned: 2.4,
+    saveApex: saveLengths.saveApex,
+    rise: riseSeconds,
+    ...stunLengths(1.72, 1.07),
   }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
   rig.scale.x = 0.93
   rig.add(...root.children)
   root.add(rig)
+  // Stay on the feet through the turn. A second shot breaks the stride.
+  // Close the jaw over the guard before the weight goes onto the breast.
+  // Both clocks share the same prone pose, down to the last toe.
+  function buckle(t: number, rising: number, hurt = false, inhale = 0, stride = 0, run = false) {
+    const { meet, down } = saveBeats.saveApex
+    const rush = ease((t + windUp) / windUp)
+    const snap = ease(t / 0.19), stagger = ease((t - 0.05) / 0.53)
+    const turn = ease((t - 0.22) / 0.64)
+    const flinch = Math.sin(PI * ease((t - 0.8) / 0.28))
+    const strike = ease((t - 1.07) / 0.29)
+    const bite = ease((t - meet + 0.035) / 0.14)
+    const release = ease((t - meet - 0.21) / 0.41)
+    const fall = ease((t - meet - 0.35) / (down - meet - 0.35))
+    const nod = Math.sin(PI * ease((t - down + 0.32) / 0.32))
+    const feet = ease((rising - 0.55) / 2.82)
+    const lift = ease(rising / riseSeconds)
+    const sag = 1 - lift
+    const walk = hurt ? lift : 0
+    const limp = walk * (0.5 - 0.5 * Math.cos(tau * (stride - 0.25))) ** 3
+    const catchBreath = hurt ? fall * (1 - lift) * (0.032 + 0.076 * inhale) : 0
+    const height = 3.26 + 0.115 * inhale - 0.14 * walk - 0.21 * limp - (0.48 * stagger + 0.16 * flinch + 0.09 * strike - 0.16 * bite + 1.22 * fall) * (1 - feet)
+    const lean = (0.69 + 0.14 * rush - 0.32 * stagger - 0.12 * flinch + 0.18 * strike - 0.12 * fall + 0.045 * nod) * sag - catchBreath + 0.31 * walk + 0.052 * limp
+    const roll = (0.17 * Math.sin(PI * turn) - 0.14 * flinch + 0.34 * fall) * sag - 0.123 * limp
+    rig.position.y = rig.rotation.z = 0
+    trunk.rotation.set(lean, 0, roll)
+    trunk.position.set(0, 3.26, 0).applyQuaternion(trunk.quaternion).negate()
+    trunk.position.y += height
+    tail.rotation.set((-lean + 0.13 - 0.92 * fall) * sag + 0.081 * lift - 0.32 * walk + 0.055 * inhale,
+      0.48 * (stagger - release) + 0.19 * Math.sin(0.37 + tau * stride) * lift, 0)
+    head.position.z = 2.78
+    head.rotation.set(
+      (-0.13 + 0.43 * stagger - 0.13 * strike - 0.105 * fall - 0.21 * Math.sin(PI * lift)) * sag - 0.105 * inhale
+        - lean + (press.night ? 0.455 : 0.07) * lift,
+      -0.89 * (snap - turn) - 0.43 * release * sag + (press.night ? -0.355 : 0.12) * lift,
+      -roll - 0.3 * fall * sag + 0.083 * limp, 'XYZ',
+    )
+    jaw.rotation.x = (0.55 + 0.32 * rush - 0.51 * stagger + 0.45 * strike - 0.75 * bite + 0.11 * release) * sag
+      + (press.night ? 0.21 : 0.072) * lift + 0.27 * Math.sin(PI * lift) + 0.124 * inhale
+    display?.(false)
+    legs((s, chain) => {
+      const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
+      const stepBack = Math.sin(PI * ease((turn - (s > 0 ? 0.38 : 0)) / 0.62))
+      const reach = s * 0.44 + stepBack * 0.51 - 0.96 * fall * (1 - feet)
+      hip.position.set(s * 0.87, height, 0)
+      const contact = (run ? 0.42 : 0.6) + 0.05 * s
+      const u = (stride + (s > 0 ? 0.5 : 0)) % 1
+      const foot = step(u, contact)
+      const distance = run ? lengths.hurtRun! * hurtSpeed['animal.apex'].run : lengths.hurtWalk! * hurtSpeed['animal.apex'].walk
+      const target = distance * (contact / 2 - u + ease(foot.swing))
+      knee(hip, joint, ankle, 1.48, 1.05, reach + walk * (target - reach),
+        height - 0.75 - 0.31 * stepBack - 0.31 * walk * foot.lift, 0, 0.72, -0.78)
+    })
+    restOnFloor(rig)
+  }
   const model = animalRig(root, lengths, (clip, t, shadow) => {
+    if (clip === 'stunFall') return buckle(Math.min(saveBeats.saveApex.down, Math.max(0, t) - windUp), 0, true)
+    if (clip === 'stunHold') return buckle(saveBeats.saveApex.down, 0, true, breath(t))
+    if (clip === 'stunRise') return buckle(saveBeats.saveApex.down, Math.max(0, Math.min(t, riseSeconds)), true)
+    if (clip === 'hurtWalk' || clip === 'hurtRun')
+      return buckle(saveBeats.saveApex.down, riseSeconds, true, 0, t / lengths[clip]!, clip === 'hurtRun')
+    if (clip === 'saveApex') return buckle(Math.max(0, t) - windUp, 0)
+    if (clip === 'rise') return buckle(saveBeats.saveApex.down, Math.min(riseSeconds, Math.max(0, t)))
+    trunk.position.x = trunk.rotation.z = 0
     const fall = clip === 'death' ? Math.min(1, Math.max(0, t / 2)) : 0
     rig.rotation.z = fall * PI * 0.5
     rig.position.y = fall * 1.46

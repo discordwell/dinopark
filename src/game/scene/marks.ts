@@ -11,7 +11,8 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { DECK_LAMPS, DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
+import { PLAYER } from '../../core/data/breach.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROUND, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -52,7 +53,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly deckLamps?: readonly Reflector[]; readonly lead?: Lead | null; readonly hud?: { readonly x: number; readonly y: number } | null },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly hud?: HudCorners | null },
   ): void
   /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
   counted(): Readonly<Record<string, number>>
@@ -131,7 +132,7 @@ export function createMarks(print: NightPrint): Marks {
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
-    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], deckLamps = [], lead = null, hud = null } = {}) {
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, hud = null } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       let n = 0
@@ -149,10 +150,9 @@ export function createMarks(print: NightPrint): Marks {
           n++
         }
       }
-      const all: readonly (readonly [number, number, number, Signal | HandLamp | DoorLamp | typeof REFLECTOR | typeof DECK])[] = [
+      const all: readonly (readonly [number, number, number, Signal | HandLamp | DoorLamp | typeof REFLECTOR])[] = [
         ...lights.filter(([, , , , kind]) => markShowsAtNight(kind)).map(([x, y, z, , kind]) => [x, y, z, kind] as const),
         ...doorLamps.map((l) => [l.x, l.y, l.z, l] as const),
-        ...deckLamps.map((l) => [l.x, l.y, l.z, DECK] as const),
         ...handLamps.map((l) => [l.x, l.y, l.z, l] as const),
         // Only the cat's eyes within the eye light's return; the rest are not looked at.
         ...reflectors.filter((r) => Math.abs(r.x - camera.position.x) < REFLECTORS.reach && Math.abs(r.z - camera.position.z) < REFLECTORS.reach).map((r) => [r.x, r.y, r.z, REFLECTOR] as const),
@@ -172,11 +172,9 @@ export function createMarks(print: NightPrint): Marks {
             ? (strike: Strike) => signalPrint(kind, range, seconds, strike)
             : 'reflector' in kind
               ? (strike: Strike) => reflectorPrint(range, strike)
-              : 'deck' in kind
-                ? (strike: Strike) => deckLampPrint(range, strike)
-                : 'on' in kind
-                  ? (strike: Strike) => doorLampPrint(range, kind.on, strike)
-                  : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
+              : 'on' in kind
+                ? (strike: Strike) => doorLampPrint(range, kind.on, strike)
+                : (strike: Strike) => handLampPrint(range, seconds, kind.phase, strike)
         // Round eleven (R126 (a)): the lead is the chevron alone; no mark draws larger for it.
         const strokes: Parameters<Strike>[] = []
         draw((dx, dy, width, height, value, isRed) => strokes.push([dx, dy, width, height, value, isRed]))
@@ -202,29 +200,37 @@ export function createMarks(print: NightPrint): Marks {
         view.set(lead.x, LEAD_POINTER.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
         projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
         const over = lead.clear && view.z < 0 && Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1
-        let at: ReturnType<typeof edgePointer>
-        if (over) at = edgePointer(projected.x, projected.y)
-        else {
-          const aim = lead.clear ? lead : lead.toward
-          view.set(aim.x, camera.position.y, aim.z).applyMatrix4(camera.matrixWorldInverse)
-          const arrow = compassPointer(Math.atan2(view.x, -view.z), side, hud)
-          side = arrow.side
-          at = arrow
-        }
-        count(over ? 'chevron' : 'edgeArrow')
+        const aim = lead.clear ? lead : lead.toward
         const c = ONE_LEAD.colour
-        const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
-        // Behind you it beats (stranger C: a still chevron at the side "did not move when I turned 400 px, so for the
-        // next 8 min I took it for decoration").
-        const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
-        const tint = [value * c[0], value * c[1], value * c[2]] as const
-        if (over)
-          for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)))) {
-            const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
-            const qy = py - at.uy * back * LEAD_POINTER.step + at.ux * across * LEAD_POINTER.step
-            rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, tint, [0.5, 0.5, -1e6, 1])
+        // Round eighteen (LEAD_GROUND): on the way, a walk straight ahead is an arrow lying on the ground ahead, not
+        // one at the top's middle pointing up.
+        const ground = over ? null : groundArrow(camera as T.PerspectiveCamera, aim, w, h)
+        if (ground) {
+          count('groundArrow')
+          for (const [x, y, metres] of ground) rect(x, y, 1, 1, c, [0.5, 0.5, metres - LEAD_GROUND.pull, 1])
+        } else {
+          let at: ReturnType<typeof edgePointer>
+          if (over) at = edgePointer(projected.x, projected.y)
+          else {
+            view.set(aim.x, camera.position.y, aim.z).applyMatrix4(camera.matrixWorldInverse)
+            const arrow = compassPointer(Math.atan2(view.x, -view.z), side, hud)
+            side = arrow.side
+            at = arrow
           }
-        else for (const [x, y] of arrowPixels(px, py, at.ux, at.uy)) rect(x, y, 1, 1, tint, [0.5, 0.5, -1e6, 1])
+          count(over ? 'chevron' : 'edgeArrow')
+          const [px, py] = [((at.x + 1) / 2) * w, ((at.y + 1) / 2) * h]
+          // Behind you it beats (stranger C: a still chevron at the side "did not move when I turned 400 px, so for the
+          // next 8 min I took it for decoration").
+          const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
+          const tint = [value * c[0], value * c[1], value * c[2]] as const
+          if (over)
+            for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)))) {
+              const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
+              const qy = py - at.uy * back * LEAD_POINTER.step + at.ux * across * LEAD_POINTER.step
+              rect(Math.round(qx - LEAD_POINTER.pixels / 2), Math.round(qy - LEAD_POINTER.pixels / 2), LEAD_POINTER.pixels, LEAD_POINTER.pixels, tint, [0.5, 0.5, -1e6, 1])
+            }
+          else for (const [x, y] of arrowPixels(px, py, at.ux, at.uy)) rect(x, y, 1, 1, tint, [0.5, 0.5, -1e6, 1])
+        }
       }
       for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
       geometry.setDrawRange(0, n)
@@ -238,6 +244,68 @@ export function createMarks(print: NightPrint): Marks {
 }
 
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
+
+/**
+ * Round eighteen (LEAD_GROUND): the lead's arrow lying on the ground ahead of `camera`, pointing along the walk to `aim`,
+ * as the print pixels (left, bottom, in a `w` by `h` frame) whose middles it covers, each with the distance of its
+ * ground from the eye along the look (for the depth test). Null when `aim` is more than `aheadDegrees` off where you
+ * face, or the arrow is not whole in the frame (looking up or down past it).
+ */
+export function groundArrow(camera: T.PerspectiveCamera, aim: { readonly x: number; readonly z: number }, w: number, h: number): [number, number, number][] | null {
+  const G = LEAD_GROUND
+  camera.updateMatrixWorld()
+  const eye = camera.position
+  const look = camera.getWorldDirection(new T.Vector3())
+  const [dx, dz] = [aim.x - eye.x, aim.z - eye.z]
+  const length = Math.hypot(dx, dz)
+  const facing = Math.hypot(look.x, look.z)
+  if (length < 1e-6 || facing < 1e-6) return null
+  const [ux, uz] = [dx / length, dz / length]
+  const bearing = Math.atan2(look.x * uz - look.z * ux, look.x * ux + look.z * uz)
+  if (Math.abs(bearing) > (G.aheadDegrees * Math.PI) / 180) return null
+  const y = eye.y - PLAYER.eyeHeight + G.lift
+  // Along the walk (ux, uz) and across it (-uz, ux), from the eye's foot.
+  // Across it by `aside` too (to the left), clear of the rifle held on the right.
+  const ground = (along: number, across: number) => new T.Vector3(eye.x + ux * along - uz * (across + G.aside), y, eye.z + uz * along + ux * (across + G.aside))
+  const neck = G.toMetres - G.headMetres
+  const shaft = [ground(G.fromMetres, -G.shaftHalf), ground(G.fromMetres, G.shaftHalf), ground(neck, G.shaftHalf), ground(neck, -G.shaftHalf)]
+  const head = [ground(neck, -G.headHalf), ground(neck, G.headHalf), ground(G.toMetres, 0)]
+  const toPixel = (p: T.Vector3) => {
+    const v = p.clone().applyMatrix4(camera.matrixWorldInverse)
+    if (v.z >= -camera.near) return null
+    const q = v.applyMatrix4(camera.projectionMatrix)
+    if (Math.abs(q.x) > 1 || Math.abs(q.y) > 1) return null
+    return [((q.x + 1) / 2) * w, ((q.y + 1) / 2) * h] as const
+  }
+  const parts = [shaft, head].map((poly) => poly.map(toPixel))
+  if (parts.some((poly) => poly.some((p) => p === null))) return null
+  const polys = parts as (readonly [number, number])[][]
+  const inside = (poly: readonly (readonly [number, number])[], x: number, y: number) => {
+    let sign = 0
+    for (let i = 0; i < poly.length; i++) {
+      const [a, b] = [poly[i]!, poly[(i + 1) % poly.length]!]
+      const s = Math.sign((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]))
+      if (s === 0) continue
+      if (sign !== 0 && s !== sign) return false
+      sign = s
+    }
+    return true
+  }
+  const xs = polys.flat().map((p) => p[0])
+  const ys = polys.flat().map((p) => p[1])
+  const out: [number, number, number][] = []
+  const ray = new T.Vector3()
+  for (let py = Math.floor(Math.min(...ys)); py <= Math.ceil(Math.max(...ys)); py++)
+    for (let px = Math.floor(Math.min(...xs)); px <= Math.ceil(Math.max(...xs)); px++) {
+      const [cx, cy] = [px + 0.5, py + 0.5]
+      if (!polys.some((poly) => inside(poly, cx, cy))) continue
+      // The ground under this pixel, its distance along the look.
+      ray.set((2 * cx) / w - 1, (2 * cy) / h - 1, 0.5).unproject(camera).sub(eye)
+      const t = (y - eye.y) / ray.y
+      out.push([px, py, t * ray.dot(look)])
+    }
+  return out
+}
 
 /**
  * The lead's V over its place as [steps back from its point, steps across], LEAD_POINTER.step print pixels a step:
@@ -287,6 +355,17 @@ export function edgePointer(ndcX: number, ndcY: number): { x: number; y: number;
 }
 
 /**
+ * The HUD's corners the lead's arrow keeps clear of, in the frame's device coordinates: the top corners' (`x`, `y`, the
+ * faces' bottom right, mirrored for the shelter's door), and round eighteen's brass row in the bottom left (`low`, its
+ * plate's top right), absent while it is down.
+ */
+export interface HudCorners {
+  readonly x: number
+  readonly y: number
+  readonly low?: { readonly x: number; readonly y: number }
+}
+
+/**
  * Round twelve (stranger H: "the edge arrow flipped sides as I passed"): the edge arrow as a compass on the frame's
  * border for a bearing (radians from straight ahead, positive to the right): straight ahead at the top's middle
  * pointing up, to the right on the right edge pointing right, and sliding round the border between, so walking past a
@@ -297,14 +376,17 @@ export function edgePointer(ndcX: number, ndcY: number): { x: number; y: number;
  * mirrored for the shelter door's at the right) are cut out of the border's top left and top right, `hudGap` clear of
  * them: the arrow was drawn over the dots.
  */
-export function compassPointer(bearing: number, side: -1 | 1 = 1, keepOut: { readonly x: number; readonly y: number } | null = null): { x: number; y: number; ux: number; uy: number; behind: boolean; side: -1 | 1 } {
+export function compassPointer(bearing: number, side: -1 | 1 = 1, keepOut: HudCorners | null = null): { x: number; y: number; ux: number; uy: number; behind: boolean; side: -1 | 1 } {
   const P = LEAD_POINTER
   const [dx, dy] = [Math.sin(bearing), Math.cos(bearing)]
   const on: -1 | 1 = Math.PI - Math.abs(bearing) < P.behindKeep ? side : bearing < 0 ? -1 : 1
   const behind = Math.abs(bearing) > Math.PI / 2
   if (behind) {
     const back = Math.sign(bearing) === on ? Math.abs(bearing) : 2 * Math.PI - Math.abs(bearing)
-    return { x: on * P.edgeX, y: -P.edgeY * Math.min(1, (back - Math.PI / 2) / (Math.PI / 2)), ux: dx, uy: dy, behind, side: on }
+    const y = -P.edgeY * Math.min(1, (back - Math.PI / 2) / (Math.PI / 2))
+    // Round eighteen: on the left it stops above the brass row in the bottom left corner (`keepOut.low`).
+    const low = on < 0 && keepOut?.low && keepOut.low.x + P.hudGap > -P.edgeX ? keepOut.low.y + P.hudGap : -Infinity
+    return { x: on * P.edgeX, y: Math.max(y, low), ux: dx, uy: dy, behind, side: on }
   }
   // The border's upper half, with the HUD's corner cut out of its top left: where the ray from the middle meets it.
   const [ex, ey] = [P.edgeX, P.edgeY]
@@ -383,20 +465,6 @@ export function doorLampPrint(metres: number, on: boolean, strike: Strike): void
 }
 
 const REFLECTOR = { reflector: true } as const
-const DECK = { deck: true } as const
-
-/**
- * Round eight: a corner lamp of the strongpoint's flight deck, steady red: one frame pixel from its
- * reach in, two within `nearMetres`, faded out by the time you are at the door (`doorMetres`).
- */
-export function deckLampPrint(metres: number, strike: Strike): void {
-  const D = DECK_LAMPS
-  if (metres >= D.reach || metres <= D.doorMetres) return
-  const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
-  const fade = smooth((D.reach - metres) / (D.reach - D.full)) * smooth((metres - D.doorMetres) / D.doorMetres)
-  const size = metres <= D.nearMetres ? 2 : 1
-  strike(0, 0, size, size, D.value * fade, false)
-}
 
 /** R57: a cat's eye returning the eye's light: one frame pixel (two across within `full`), full to REFLECTORS.full metres, gone by its reach. */
 export function reflectorPrint(metres: number, strike: Strike): void {
