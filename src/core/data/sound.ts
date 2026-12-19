@@ -301,10 +301,10 @@ export const STRUCK_MEANT: {
 /**
  * Sound twelve, the second fight's events heard (src/core/view/sounds.ts), on the drawn beats (actors 15:18Z, lane/actors
  * 94c55e99 TURNED_READ; copied until it reaches main): a wounded pack hunter flashes `woundCryAfter` and its cry lands on the
- * buckle; the mate's keen starts `cryAfter` after packCries, as it rears from the body. The hiss of a rise's warning
+ * buckle; the mate's keen starts `cryAfter` after packCries (actors 16:42Z: the call frame of Astra's mourn). The hiss of a rise's warning
  * answers the rise once its clicks have quickened (PACK_RISE.seconds).
  */
-export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.7 } as const
+export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
 export const WINDUP = { charge: 0.55, swing: 0.4, stamp: 0.4 } as const
