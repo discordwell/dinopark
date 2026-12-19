@@ -6,17 +6,23 @@
 //   curl 'localhost:47811/?op=shot'                      saves outDir/NNN.jpg, prints its path
 //   curl 'localhost:47811/?op=click&x=640&y=400'         ops: click dbl move down up wheel drag key
 //                                                         keydown keyup type wait shot reload close
+//                                                         while the page holds the pointer (a first-person view)
+//                                                         a click fires where the view points and moves nothing:
+//                                                         x and y count only on a page with a free pointer
 //   curl 'localhost:47811/?op=goto&u=?state=ops.json'    goto opens a URL relative to the first one
 //   curl 'localhost:47811/?op=heard'                     the sounds started since the last call, one a line
 //   curl 'localhost:47811/?op=turn&dx=200&dy=0'          turns a first-person look by that much mouse travel,
 //                                                         as drags that stay on the page however long the turn
-//   curl 'localhost:47811/?op=clock'                     the game's clock in seconds and its act
+//   curl 'localhost:47811/?op=clock'                     `412.3 breach night 301.0`: the page's time in seconds
+//                                                         (it runs on while paused), the act, and in the night and
+//                                                         on its ending card the night's own time, seconds played
+//                                                         with pauses left out (the card's count)
 //   curl 'localhost:47811/?op=text'                      the words on screen
 //   curl 'localhost:47811/?op=fps'                       frames the page drew in the last two seconds, per second
 //   curl 'localhost:47811/?op=pause'                     pauses the night as letting the pointer go does (a headless
 //                                                         browser holds no pointer, so Escape does nothing there);
 //                                                         a click on the view goes on. For reading a picture without
-//                                                         the game running (op=clock is the page's time and runs on).
+//                                                         the game running (op=clock's night time stands still).
 //   curl 'localhost:47811/?op=until&re=HOLD%20E&ms=20000' waits, keys held as they are, until words on
 //                                                         screen match: a person's reaction to a prompt on
 //                                                         a machine too slow to watch frame by frame
@@ -28,6 +34,8 @@ import { createServer } from 'node:http'
 import { appendFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { TICK_SECONDS } from '../../src/core/data/scale.ts'
+import type {} from '../../src/contract/hooks.ts'
 
 const [url, outArg = '.audit/hand', portArg = '47811'] = process.argv.slice(2)
 if (!url) throw new Error('usage: node tools/proof/hand.ts <url> [outDir] [port]')
@@ -66,7 +74,15 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
   const m = page.mouse
   const k = page.keyboard
   switch (op) {
-    case 'click': await m.click(n('x'), n('y'), { delay: 60 }); break
+    case 'click':
+      // A held pointer turns the view by every move, so a click that went to x,y first turned it by that
+      // travel: a click at the centre straight after a turn swung the view back (night-local-5 to -7).
+      if (await page.evaluate(() => document.pointerLockElement !== null)) {
+        await m.down()
+        await page.waitForTimeout(60)
+        await m.up()
+      } else await m.click(n('x'), n('y'), { delay: 60 })
+      break
     case 'dbl': await m.dblclick(n('x'), n('y')); break
     case 'move':
       await m.move(n('x'), n('y'), { steps: Math.max(1, n('steps')) })
@@ -87,13 +103,16 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
       return `ok ${drags} drag${drags > 1 ? 's' : ''}`
     }
     case 'clock':
-      // The game's own clock and act, nothing else of its state: a stranger counts time, not positions.
-      return page.evaluate(() => {
-        const dino = (window as unknown as { __dino?: { state(): { time: number; game: { act: string } } } }).__dino
+      // The game's own clocks and act, nothing else of its state: a stranger counts time, not positions.
+      // The page's time came first and stays first, so earlier accounts still read; the night's (its ticks,
+      // which stand still while paused) follows it.
+      return page.evaluate((tickSeconds) => {
+        const dino = window.__dino
         if (!dino) return 'no clock'
         const { time, game } = dino.state()
-        return `${time.toFixed(1)} ${game.act}`
-      })
+        const night = game.act === 'breach' ? game.breach.tick * tickSeconds : game.act === 'ending' ? game.card.breachSeconds : null
+        return `${time.toFixed(1)} ${game.act}${night === null ? '' : ` night ${night.toFixed(1)}`}`
+      }, TICK_SECONDS)
     case 'down': await m.down(); break
     case 'up': await m.up(); break
     case 'wheel': await m.wheel(n('dx'), n('dy')); break
