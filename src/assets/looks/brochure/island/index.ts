@@ -29,6 +29,7 @@ export { zoneEdge, type Edge, type Focus } from './edge.ts'
 export { settingIcon, settings, settingPin, buildIcon, type Setting, type BuildIcon } from './icons.ts'
 export { sign, headIcon, keep, rating, type SignPart, type Count } from './sign.ts'
 export { animalHead, islandCoat } from './portraits.ts'
+export { hunterFace, rexWish } from './visitors.ts'
 export { penSide } from './animals.ts'
 export { tourRoute, walkRoute } from './facilities.ts'
 

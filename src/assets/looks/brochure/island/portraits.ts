@@ -51,15 +51,18 @@ export function islandCoat(value?: string | null): Coat | null {
   return value && Object.hasOwn(coatInk, value) ? (value as Coat) : null
 }
 
+export function profile(species: SpeciesId, coat: Coat | null = null) {
+  const [hide, details] = cuts[species]
+  return path(coat ? coatInk[coat] : natural[species], hide, 2.5) + path(cream, details, 1.8)
+}
+
 const prints = new Map<string, string>()
 export function animalHead(species: SpeciesId, value?: string | null) {
   const coat = islandCoat(value)
   const key = species + (coat ?? '')
   let art = prints.get(key)
   if (!art) {
-    const [hide, details] = cuts[species]
-    const colour = coat ? coatInk[coat] : natural[species]
-    art = svg(32, 32, path(colour, hide, 2.5) + path(cream, details, 1.8))
+    art = svg(32, 32, profile(species, coat))
     prints.set(key, art)
   }
   return art
