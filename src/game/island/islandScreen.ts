@@ -63,7 +63,7 @@ const CSS = `
 .il svg.zones polygon{pointer-events:all;cursor:pointer}
 .il svg.zones polygon.wild{fill:transparent;stroke:${P.wildEdge};stroke-width:${ISLAND_LOOK.edge.wild};stroke-dasharray:${ISLAND_LOOK.edge.wildDash}}
 .il svg.zones polygon.town{fill:transparent;stroke:${P.wildEdge};stroke-width:${ISLAND_LOOK.edge.wild};stroke-dasharray:${ISLAND_LOOK.edge.wildDash}}
-.il svg.zones polygon.ours{fill:transparent;stroke:${P.oursEdge};stroke-width:${ISLAND_LOOK.edge.ours}}
+.il svg.zones polygon.ours{fill:${P.oursFill};stroke:${P.oursEdge};stroke-width:${ISLAND_LOOK.edge.ours};stroke-linejoin:round}
 .il svg.zones polygon.hover{fill:${P.hoverFill};stroke-width:${ISLAND_LOOK.edge.hover}}
 .il svg.zones polygon.no{fill:${P.refusedFill}}
 .il svg.zones polygon.strip{fill:transparent;stroke:none}

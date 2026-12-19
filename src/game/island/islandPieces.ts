@@ -11,8 +11,10 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { wax } from '../../assets/looks/brochure/ui/letters.ts'
 import { gold } from '../../assets/looks/brochure/ui/print.ts'
 
-const flat = (colour: string) => new MeshBasicMaterial({ color: colour })
-const lit = (colour: string) => new MeshLambertMaterial({ color: colour })
+/** One material a colour, shared by every piece drawn in it (the town's houses are many). */
+const made = new Map<string, MeshBasicMaterial | MeshLambertMaterial>()
+const flat = (colour: string) => (made.get(`flat:${colour}`) ?? made.set(`flat:${colour}`, new MeshBasicMaterial({ color: colour })).get(`flat:${colour}`)!) as MeshBasicMaterial
+const lit = (colour: string) => (made.get(`lit:${colour}`) ?? made.set(`lit:${colour}`, new MeshLambertMaterial({ color: colour })).get(`lit:${colour}`)!) as MeshLambertMaterial
 
 /** A flat rectangle of ground `w` by `d` metres, its middle at the origin, `y` above the ground. */
 function ground(w: number, d: number, colour: string, y = 0): Mesh {

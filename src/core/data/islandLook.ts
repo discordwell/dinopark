@@ -93,6 +93,8 @@ export const ISLAND_PLACEHOLDER = {
   /** Edges: a wild zone's dashes, our zone's line, the hovered zone's fill. */
   wildEdge: '#fff9e8',
   oursEdge: '#123849',
+  /** Our zones' wash over their land, so the land that is ours reads at a glance from the whole island's height. */
+  oursFill: 'rgba(255,245,213,0.22)',
   hoverFill: 'rgba(255,185,40,0.28)',
   refusedFill: 'rgba(237,64,52,0.22)',
 } as const
