@@ -146,7 +146,8 @@ if (window === 'morning' && f.beat.kind === 'end') {
     if (next.beat.kind === 'day' && b.kind !== 'day' && !seams.some((x) => x.name === 'first day')) seams.push({ name: 'first day', second: t })
     if (b.kind === 'day' && next.beat.kind !== 'day' && !dayEnded) [dayEnded, morningEnd] = [true, t]
     // The advisor, as builderSound.ts has him: a new line of the flow's, a moment later, never over himself.
-    if (next.said && next.said !== m.said && t - advisorAt >= FB_SOUND.advisorSeconds) {
+    const acted = next.steps.length > m.steps.length && next.steps.slice(m.steps.length).some((s) => s.kind === 'act')
+    if (next.said && next.said !== m.said && !acted && t - advisorAt >= FB_SOUND.advisorSeconds) {
       advisorAt = t
       frames.push({ t: t + DAY_VOICES.advisor.delaySeconds, scene: sceneNow(next), listener: null, cues: [{ sound: 'advisor.say', at: null, volume: 1 }] })
     }

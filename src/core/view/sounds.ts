@@ -353,7 +353,9 @@ export interface FbHand {
 /**
  * Round five: the hand and the advisor between frames: a card picked, the hand turned, the hand crossing
  * from ground it would take to ground it would not (and back), a card opened, the advisor saying something
- * new. `acted`: a click was taken this frame (its own sound says it; the hand emptied by it is not a put-down).
+ * new. `acted`: a click was taken this frame (its own sound says it; the hand emptied by it is not a put-down,
+ * and the advisor's next line after it is read, not bloop-announced: round six's morning tape had the bloop
+ * 0.45 s after every act, a tic; it stays for the lines that come by themselves, a day's end, a card).
  */
 export function fbHandSounds(before: FbHand, after: FbHand, acted: boolean): SoundCue[] {
   const cues: SoundCue[] = []
@@ -363,6 +365,6 @@ export function fbHandSounds(before: FbHand, after: FbHand, acted: boolean): Sou
   if (after.held !== null && after.held === before.held && after.hover !== null && before.hover !== null && after.ok !== null && before.ok !== null && after.ok !== before.ok) cues.push(cue(after.ok ? 'hand.ok' : 'hand.no'))
   if (after.inspecting !== null && after.inspecting !== before.inspecting) cues.push(cue('ui.click'))
   if (after.lost && !before.lost) cues.push(cue('ui.lost'))
-  if (after.line !== before.line && after.line !== '') cues.push(cue('advisor.say'))
+  if (after.line !== before.line && after.line !== '' && !acted) cues.push(cue('advisor.say'))
   return cues
 }

@@ -97,6 +97,8 @@ describe('the hand heard', () => {
   })
   it('hears the advisor say something new', () => {
     expect(fbHandSounds(idle, { ...idle, line: 'b' }, false).map((c) => c.sound)).toEqual(['advisor.say'])
+    // Round six's morning tape: after each of your own clicks his next line bloops was a tic; it is read.
+    expect(fbHandSounds(idle, { ...idle, line: 'b' }, true)).toEqual([])
   })
 })
 
