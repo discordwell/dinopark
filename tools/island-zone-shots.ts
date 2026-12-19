@@ -66,8 +66,11 @@ await driveBuild(60 * 15, async (page, url) => {
     await settle()
     await clickZone(layout.landing)
   }
+  await shot('00a1-crate-opening')
   await clockOn(page, 0.2)
   await shot('00a-crate-opening')
+  await clockOn(page, 0.2)
+  await shot('00a3-crate-opening')
   await page.keyboard.press('Escape')
   await settle()
   // The council's letter met at a month's end: the seal stamped with its line a moment, then the next letter (frame 8).
