@@ -37,7 +37,7 @@ import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
 import { runClock } from './islandClock.ts'
 import { away, due, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
 import { councilSeal } from './islandPieces.ts'
-import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
+import { createIslandScene, inZone, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
   ASSISTANT, BUILD_WORD, BUY_AGAIN, CAN_BE_HUNTED, HOVER, HUNTER_LINE, ICE_WORD, ISLAND_LINES, LETTER_SHORT, REFUSAL, builds, guestsAgainstBeds, iceParts, islandMoney, letterLine, lotName,
@@ -205,6 +205,9 @@ const CSS = `
 .il .bar-bottom button .pr{font-weight:600;color:rgba(18,56,73,.7)}
 .il .bar-bottom button .ic{width:32px;height:32px;flex:none}
 .il .bar-bottom button .ic svg{width:100%;height:100%;display:block}
+.il .bar-bottom .lots{gap:4px}
+.il .bar-bottom .lots button{font-size:13px;padding:3px 8px 3px 4px;gap:5px}
+.il .bar-bottom .lots button .ic{width:28px;height:28px}
 .il .tag{position:absolute;transform:translate(-50%,-100%);padding:1px 7px;border:2px solid var(--ink);border-radius:5px;background:var(--stock);font:700 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:1px 2px 0 #03263333}
 .il .tip{position:absolute;padding:2px 8px;border:2px solid var(--ink);border-radius:5px;background:var(--stock);font:800 14px Arial,sans-serif;white-space:nowrap;pointer-events:none;transform:translate(14px,-120%);box-shadow:1px 2px 0 #03263355;z-index:4}
 .il .ticket{position:absolute;transform:translate(-50%,-50%) rotate(-4deg);padding:3px 10px;border:2px solid #7a1410;border-radius:5px;background:#ed4034;color:#fff;font:900 15px Arial,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none;z-index:4}
@@ -800,8 +803,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     }
     const kitchens = board.zones.filter((z) => z.built?.restaurant)
     if (report.kitchenM > 0 && kitchens.length) {
-      const p = at(kitchens[0]!.zone)
-      gain(report.kitchenM, { x: p.x, y: p.y - 20 })
+      // Over the restaurant itself, which stands clear of the switch (round four: the zone's middle put it under "Locked").
+      const k = board.zones[kitchens[0]!.zone]!
+      const w = inZone(k.x, k.y, ISLAND_LOOK.open.restaurant[0], ISLAND_LOOK.open.restaurant[1])
+      const p = scene.toScreen(w.x, w.z)
+      gain(report.kitchenM, { x: p.x, y: p.y - 30 })
     }
     if (report.questPaidM > 0) {
       const r = questEl.getBoundingClientRect()
@@ -1026,7 +1032,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   let buildKey = ''
   const drawBuild = (): void => {
     const shown = piecesShown()
-    const key = `${selected}:${held?.kind ?? ''}:${held?.kind === 'piece' ? held.what : ''}:${version}`
+    // The assistant's line up now: a piece it names is named on the bar too (round four: "Plant a field" over a bare leaf).
+    const said = (lines.up?.line.text ?? '').toLowerCase()
+    const key = `${selected}:${held?.kind ?? ''}:${held?.kind === 'piece' ? held.what : ''}:${version}:${said}`
     if (key === buildKey) return
     buildKey = key
     const extra = dayOver() ? [] : [...ticksShown(), iceShown()].filter((x) => x !== '')
@@ -1039,9 +1047,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       // A piece says its name only while lit (the assistant just named it) or in hand; the rest show the mark, what it
       // adds and the price, the name above the button on a hover: one row that leaves the zone clear (round four, step 2:
       // the bar wrapped to three rows and covered the zone's bottom third).
-      const named = p.lit || on !== ''
+      const named = p.lit || on !== '' || said.includes(BUILD_WORD[p.what].toLowerCase())
       const what = named ? esc(pieceName(BUILD_WORD[p.what], p.adds)) : p.adds > 0 ? `+${p.adds}` : ''
-      return `<button class="${on}${short}${p.lit ? ' lit' : ''}${named ? '' : ' bare'}" data-piece="${p.what}" data-name="${esc(BUILD_WORD[p.what])}" aria-label="${esc(BUILD_WORD[p.what])}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${what}${what ? ' ' : ''}<span class="pr">${esc(islandMoney(price))}</span></button>`
+      return `<button class="${on}${short}${p.lit ? ' lit' : ''}${named ? '' : ' bare'}" data-piece="${p.what}" data-name="${esc(BUILD_WORD[p.what])}" aria-label="${esc(BUILD_WORD[p.what])}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${what}${what ? ' ' : ''}${p.offer.ok || short ? `<span class="pr">${esc(islandMoney(price))}</span>` : ''}</button>`
     }).join('')
   }
   /** What land adds, as a picture and a number: a gallimimus head and the small prey its plants feed (step 1 (b)). */

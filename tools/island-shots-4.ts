@@ -141,8 +141,19 @@ await driveBuild(60 * 20, async (page, url) => {
     // Step 4: where the player stands after the crates (the landing's distance), then close, then the whole island.
     await shot('4-coats-landing')
     await cost('landing')
-    await select(landing)
-    await away()
+    // Close: the wheel rolled in over the pens.
+    const pens = await page.evaluate(() => {
+      const t = [...document.querySelectorAll('.il .tags .tag')].map((e) => e.getBoundingClientRect())
+      return t.length ? { x: t.reduce((a, r) => a + r.left + r.width / 2, 0) / t.length, y: t.reduce((a, r) => a + r.bottom, 0) / t.length } : null
+    })
+    if (pens) {
+      await page.mouse.move(pens.x, pens.y)
+      for (let i = 0; i < 4; i++) {
+        await page.mouse.wheel(0, -240)
+        await settle()
+      }
+    }
+    await clockOn(page, 3)
     await shot('4-coats-close')
     await cost('close')
     await page.keyboard.press('Escape')
@@ -214,6 +225,11 @@ await driveBuild(60 * 20, async (page, url) => {
         }
       }
     }
+    // Step 4: the painted kind loose in its herd, from where the player stands (the landing's distance) and close.
+    await page.keyboard.press('Escape')
+    await settle()
+    await away()
+    await shot('4-herd-coats')
     await select(grass.zone)
     for (const s of ['roam', 'hunt', 'locked'] as const) {
       if (await page.$(`.il .zg.sel [data-set="${s}"]:not(.lit)`)) {

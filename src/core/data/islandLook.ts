@@ -87,7 +87,7 @@ export const ISLAND_LOOK = {
    * A pen's animal at this many times the pen's share (round four, step 4: at the landing's distance a painted coat could
    * not be told apart at the pen's 0.42); it still walks inside its pen.
    */
-  penAnimal: 1.5,
+  penAnimal: 2.5,
   /**
    * The pens' places in a zone, local metres from its middle (+z toward the viewer's lower left), in order. The landing uses
    * the first ten (its north is the strip's); another zone all.

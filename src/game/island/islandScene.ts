@@ -134,6 +134,8 @@ interface Placed {
   readonly y: number
   readonly turn: number
   readonly scale: number
+  /** A loose animal's coat: the one the zoo painted its kind, if it painted one (round four, step 4). */
+  readonly coat?: Coat
 }
 
 export function createIslandScene(stage: Stage): IslandScene {
@@ -185,8 +187,15 @@ export function createIslandScene(stage: Stage): IslandScene {
   const piecesOf = (v: RulesView, far: boolean, near: (z: ZoneView) => boolean): Placed[] => {
     const out: Placed[] = []
     movers = []
-    const put = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y = 0.036, turn = 0, scale = 1): void =>
-      void out.push({ name, variant: { far, ...variant }, x, z, y, turn, scale })
+    // A kind the zoo painted wears that coat loose on the island too, its herds and packs as well as its pen (round four,
+    // step 4; the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a lot").
+    const kindCoat = new Map<SpeciesId, Coat>()
+    for (const p of [...v.zones.flatMap((z) => z.pens), ...v.crates.map((c) => c.opensAs)])
+      if (p.coat && Object.hasOwn(coatInk, p.coat) && !kindCoat.has(p.species)) kindCoat.set(p.species, p.coat as Coat)
+    const put = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y = 0.036, turn = 0, scale = 1): void => {
+      const coat = name === 'animal' && variant.species ? kindCoat.get(variant.species) : undefined
+      out.push({ name, variant: { far, ...variant }, x, z, y, turn, scale, ...(coat ? { coat } : {}) })
+    }
     put('sea', {}, ISLAND_BOUNDS.max.x / 2, ISLAND_BOUNDS.max.z / 2, -0.04)
     const s = ISLAND_LOOK.penScale
     for (const z of v.zones) {
@@ -303,7 +312,7 @@ export function createIslandScene(stage: Stage): IslandScene {
 
   // The pieces are made once each and kept while the island holds them (art: "Keep the sources"); one batch draws them.
   const sources = new Map<string, AssetInstance>()
-  const sourceKey = (p: Placed): string => `${p.name}${JSON.stringify(p.variant)}@${p.x},${p.z},${p.y},${p.turn},${p.scale}`
+  const sourceKey = (p: Placed): string => `${p.name}${JSON.stringify(p.variant)}:${p.coat ?? ''}@${p.x},${p.z},${p.y},${p.turn},${p.scale}`
   let batch: { root: Group; dispose(): void } | null = null
   let shadow: { mesh: Object3D; dispose(): void } | null = null
   let worldKey = ''
@@ -318,13 +327,14 @@ export function createIslandScene(stage: Stage): IslandScene {
       if (!asset) {
         asset = islandPiece(p.name, p.variant)
         if (p.name === 'animal') asset.setPose('idle', 0)
+        if (p.coat) setCoat(asset, p.coat)
         asset.root.position.set(p.x, p.y, p.z)
         asset.root.rotation.y = p.turn
         if (p.scale !== 1) asset.root.scale.multiplyScalar(p.scale)
         asset.root.updateMatrixWorld(true)
         sources.set(k, asset)
       }
-      return { key: `${p.name}${JSON.stringify(p.variant)}`, asset }
+      return { key: `${p.name}${JSON.stringify(p.variant)}:${p.coat ?? ''}`, asset }
     })
     for (const [k, a] of sources) {
       if (keep.has(k)) continue
