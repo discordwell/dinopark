@@ -23,12 +23,12 @@ export const riseSeconds = 3.8
 export const saveClearance = {
   'animal.velociraptor': {
     saveSide: [6.1, 2.7, 5.9, 0],
-    saveShoulder: [2.1, 2.6, 5.5, 3],
+    saveShoulder: [2.6, 2.6, 5.5, 3],
     saveAhead: [8.9, 2.5, 8.2, 0],
   },
   'animal.dilophosaurus': {
     saveSide: [6.1, 5.9, 8, 0],
-    saveShoulder: [2.1, 5.1, 8, 3],
+    saveShoulder: [2.6, 5.1, 8, 3],
     saveAhead: [8.9, 5.5, 8.2, 0],
   },
   'animal.apex': { saveApex: [7.3, 7.8, 16.2, 0] },
