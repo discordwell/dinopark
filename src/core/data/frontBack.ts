@@ -552,6 +552,12 @@ export const BAND_05 = {
    * pair at the first of two singles placed one after the other. [mine] Undo: false (singles stay single).
    */
   pairs: true,
+  /**
+   * Round twenty-one (07 rule 17's den; the owner, "if the player doesn't see it it doesn't matter"): a den's front is
+   * one of the night's jobs, and the walk takes it among its K, so its carcass and feeding pair are met. [mine] Undo:
+   * false (dens lay wherever their pens stood, off the walk on about half the islands).
+   */
+  denJobs: true,
   /** Raptors to a pack at most. [sim] */
   packMost: 2,
   /** The door's pair. [guess] */
@@ -570,13 +576,23 @@ export const BAND_05 = {
    * `roundsFrom` 'raptors' (roundsPerRaptor, minRounds, a rack at every station past rackFromDoorCells).
    */
   roundsFrom: 'fights' as 'fights' | 'raptors',
-  roundsPerFight: 1.2,
+  roundsPerFight: 1.7,
+  /**
+   * Round twenty-one, step 2 (one band for every place; the coordinator: the count must be what the walk meets): the walk
+   * meets a pair of raptors about every this many metres, so the fights counted are no more than `packMost` raptors for
+   * each. Measured on the round's start (6 places x 10 seeds, slow and firstTimer): 5.2 to 6.0 pairs fought on walks of
+   * 1.6 to 1.8 km on every place but thin, against 17 to 19 raptors counted beside the test parks' walks and 11 to 12 the
+   * islands'. `roundsPerFight` went from 1.2 to 1.7 with it (rounds per fight met). [tuned] Undo: Infinity and 1.2.
+   */
+  metresPerFight: 300,
   /**
    * R164 (the coordinator's, 2026-12-19, from lane/pack's table): the second fight's racks (behind the test door's
    * &fight=wound), placed as today's by `roundsPerFight`: a first-timer who wounds fires 10.7 rounds a night where today's
-   * fight takes 17.6, so 1.2 x 10.7 / 17.6. Added by lane/pack. Undo: 1.2 (one number for both fights).
+   * fight takes 17.6, so 1.2 x 10.7 / 17.6. Added by lane/pack. Undo: 1.2 (one number for both fights). Edited by the
+   * gameplay lane, 2026-12-19 (round twenty-one, step 2; told asks/pack.md 19:34Z): moved with `roundsPerFight` by its
+   * ratio, 0.75 x 1.7 / 1.2, for the pack lane to measure again. Undo: 0.75.
    */
-  woundRoundsPerFight: 0.75,
+  woundRoundsPerFight: 1.06,
   racksMost: 4,
   rifleStart: 6,
   /** The rifle holds this many, and no rack gives more (05 section 9 item 14). [guess], from A */

@@ -487,7 +487,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
       view: pen === null ? null : (deckOf.get(cell) ?? null),
       pen,
       kind: j.id === band.jobs[0]?.id ? 'lead' : pen === null ? 'moment' : 'exhibit',
-      box: relayBox(colliders, grid, cell, penCentre(pen), m),
+      // Round twenty-one (BAND_05.denJobs): at a den the box stands toward the pen, so holding it you face the den.
+      box: relayBox(colliders, grid, cell, penCentre(pen), m, pen !== null && park.penNights?.some((n) => n.pen === pen && n.state === 'den') === true),
       lamps: [],
     }
   })

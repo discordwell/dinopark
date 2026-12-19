@@ -1251,6 +1251,8 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   footstep: true, ended: true, containFailed: true, blocked: true,
   // lane/pack, 2026-12-19 (actors' yes 13:36Z): the second fight's four.
   packWounded: true, packRuns: true, packFollows: true, packRises: true,
+  // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; told look and sound in their asks).
+  bigOneLeaves: true,
   // lane/pack, 2026-12-19 (R162 (1); asked of actors in asks/actors.md): the avenging mate's cry and a pair's coming in.
   packCries: true, packComes: true,
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.

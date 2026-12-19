@@ -1,8 +1,8 @@
 /** Unit `breach-core`. Walking (r74, r80): stances, sprint time, forest, collisions, tunnels, stations. */
-import type { Actor, FirstPersonInput, PlayerState, Stance } from '../../contract/breach.ts'
+import type { Actor, BlockerKind, FirstPersonInput, PlayerState, Stance } from '../../contract/breach.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { levelColliders } from '../../level/geometry.ts'
+import { blockerKindOf, levelColliders } from '../../level/geometry.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
 import { BODY } from '../data/animals.ts'
 import { BITE } from '../data/opening.ts'
@@ -275,7 +275,7 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
  * or out of a refuge or a tunnel), against the water's edge or anything solid. `stoppedMetres` counts the asked metres
  * stopped in a row, and `bump` is said once per PLAYER.strideMetres of them.
  */
-export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null } {
+export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null; readonly blocker?: BlockerKind } {
   // Sound's 12:30Z line (stranger T's step.bump four times a second standing still): the pace times the push, so no key down asks for no metres.
   const s = stride(before, input, dt)
   const asked = s.metres * length(s.dir)
@@ -288,5 +288,8 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   const reach = PLAYER.radius + PLAYER.strideMetres / 2
   const near = collidersIn(levelColliders(level), { min: { x: after.at.x - reach, z: after.at.z - reach }, max: { x: after.at.x + reach, z: after.at.z + reach } }, (c) => c.blocksMove)
   const water = near.some((c) => c.id.startsWith('water:') && signedDistance(c.shape, after.at).distance <= reach)
-  return { stoppedMetres: now, bump: water ? 'water' : 'solid' }
+  // Round twenty-one (sound's 17:39Z ask): the kind of the nearest of them, so a shut pen gate can rattle on its latch.
+  const nearest = near.map((c) => ({ c, d: signedDistance(c.shape, after.at).distance })).sort((a, b) => a.d - b.d)[0]
+  const blocker = nearest === undefined ? undefined : blockerKindOf(nearest.c)?.kind
+  return { stoppedMetres: now, bump: water ? 'water' : 'solid', ...(blocker === undefined ? {} : { blocker }) }
 }
