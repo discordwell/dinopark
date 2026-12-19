@@ -99,19 +99,27 @@ export const LAY = {
 } as const
 
 export type BuildingKind = 'visitorCenter' | 'lab' | 'yard' | 'station' | 'control' | 'shelter'
-export const FB_BUILDING: Readonly<Record<BuildingKind, { priceM: number; upkeepM: number; works: boolean; round: number }>> = {
-  visitorCenter: { priceM: 0, upkeepM: 0, works: false, round: 0 },
+/**
+ * `onForest`: it may stand on forest, the trees cleared in its price. R146's first thing to try, measured and
+ * left off (core round ten, `node tools/core-cover.ts --seeds 1-60 --packed 1-30`): with the Act's buildings on
+ * forest, the scripted players' parks with no station place left for some guest path as the Ministry's round
+ * opens fall from 8 to 5 of 180 and packed parks stay 15 of 30, so it does not make the licence always met;
+ * and the careful player's stations then took the forest the mammoths' ground needed (the sprawling test
+ * park lost its stake). What does: the advisor names the sale that makes room (players.ts saleToMeet). [R146]
+ */
+export const FB_BUILDING: Readonly<Record<BuildingKind, { priceM: number; upkeepM: number; works: boolean; round: number; onForest: boolean }>> = {
+  visitorCenter: { priceM: 0, upkeepM: 0, works: false, round: 0, onForest: false },
   /** 04 3.4: the lab is the first yard. */
-  lab: { priceM: 0, upkeepM: 0, works: true, round: 0 },
-  yard: { priceM: 6, upkeepM: 0.4, works: true, round: 1 },
-  station: { priceM: 8, upkeepM: 0.4, works: true, round: 3 },
-  control: { priceM: 4, upkeepM: 0, works: true, round: 3 },
+  lab: { priceM: 0, upkeepM: 0, works: true, round: 0, onForest: false },
+  yard: { priceM: 6, upkeepM: 0.4, works: true, round: 1, onForest: false },
+  station: { priceM: 8, upkeepM: 0.4, works: true, round: 3, onForest: false },
+  control: { priceM: 4, upkeepM: 0, works: true, round: 3, onForest: false },
   /** s.14's staff shelter is not one of 04 3.5's works: it spoils no view. */
-  shelter: { priceM: 6, upkeepM: 0, works: false, round: 3 },
+  shelter: { priceM: 6, upkeepM: 0, works: false, round: 3, onForest: false },
 }
 /** What ground takes what. [guess: the core lane's rule, not 04's; see core-account.md] */
 export const FB_GROUND = {
-  /** A pen may stand on forest: the trees stay inside its fence. Buildings need open ground. */
+  /** A pen may stand on forest: the trees stay inside its fence. Buildings need open ground unless FB_BUILDING says `onForest`. */
   penOnForest: true,
 } as const
 
