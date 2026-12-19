@@ -5,7 +5,7 @@ import { getAsset } from '../../registry.ts'
 import { bounds } from './measure.ts'
 import { flinchHeld, flinchSeconds, hurtVariant } from './hurt.ts'
 import { windUp, riseSeconds } from './save.ts'
-import { breathSeconds, stageStun, stunBeats, stunTracks, type LargeAnimal } from './stun.ts'
+import { breathSeconds, stageStun, stunBeats, stunTracks, raptorStun } from './stun.ts'
 
 const make = (name: AssetName, variant = 0) => getAsset(name, assetSpec(name).size, variant, 'breach')
 const { meet, down } = stunBeats
@@ -14,8 +14,9 @@ camera.position.y = 1.65
 camera.rotation.x = -0.155
 camera.updateMatrixWorld(true)
 
-for (const name of Object.keys(stunTracks) as LargeAnimal[]) {
-  const { man, clearance } = stunTracks[name]
+const tracks = { ...stunTracks, 'animal.velociraptor': raptorStun }
+for (const name of Object.keys(tracks) as (keyof typeof tracks)[]) {
+  const { man, clearance } = tracks[name]
   it(name + ' reaches the guard, clears the eye and stays inside its swept rectangle', () => {
     const animal = make(name), guard = make('person.detail', 12), stain = make('prop.fall')
     const at = (t: number, mirror = false) =>
@@ -50,6 +51,7 @@ for (const name of Object.keys(stunTracks) as LargeAnimal[]) {
       animal.root.getObjectByName(part)!.localToWorld(new Vector3(x, y, z))
     const target = cap.localToWorld(new Vector3(0, -0.13, 0))
     if (name === 'animal.triceratops') expect(point('head', -0.896, 1.019, 1.723).distanceTo(target)).toBeLessThan(0.33)
+    if (name === 'animal.velociraptor') expect(point('skull', 0, -.1, .35).distanceTo(target)).toBeLessThan(.22)
     if (name === 'animal.apex') expect(point('skull', 0, -0.55, 2).distanceTo(target)).toBeLessThan(0.47)
     if (name === 'animal.stegosaurus') {
       const ribs = cap.localToWorld(new Vector3(0, -0.31, 0))
@@ -78,6 +80,19 @@ for (const name of Object.keys(stunTracks) as LargeAnimal[]) {
     at(meet, true)
     expect(guard.root.position.x).toBeCloseTo(-hit.x)
     expect(animal.root.scale.x).toBe(-1)
+    if (name === 'animal.triceratops') {
+      const sweep = new Box3()
+      for (let i = Math.floor(meet * 40); i <= down * 40; i++) {
+        at(i / 40, true)
+        sweep.union(bounds(guard.root)).union(bounds(stain.root))
+      }
+      expect(sweep.max.x).toBeLessThan(left)
+      expect(-sweep.min.z).toBeLessThan(ahead)
+      const screen = cap.getWorldPosition(new Vector3()).project(camera)
+      expect(screen.x).toBeGreaterThan(.65)
+      expect(screen.x).toBeLessThan(.92)
+      expect(screen.y).toBeGreaterThan(-.14)
+    }
     for (const a of [guard, animal, stain]) a.dispose()
   })
 
@@ -90,7 +105,7 @@ for (const name of Object.keys(stunTracks) as LargeAnimal[]) {
     const settled = pose('stunFall', windUp + down)
     expect(pose('stunHold', 0)).toEqual(settled)
     expect(pose('stunHold', breathSeconds)).toEqual(settled)
-    const head = a.root.getObjectByName(name === 'animal.apex' ? 'skull' : 'head')!
+    const head = a.root.getObjectByName(name === 'animal.apex' || name === 'animal.velociraptor' ? 'skull' : 'head')!
     const low = head.getWorldPosition(new Vector3())
     pose('stunHold', 1.1)
     expect(head.getWorldPosition(new Vector3()).y - low.y).toBeGreaterThan(0.15)

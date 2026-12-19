@@ -66,8 +66,6 @@ export function printFronts(c: CanvasRenderingContext2D) {
         fill('#c1fff5', x, 7, 6, 3)
         fill('#598a82', x, 10, 6, 2)
       }
-      for (const x of [10, 20]) fill('#bdffff', x, 3, 4, 12)
-      fill('#bdffff', 13, 7, 8, 4)
     }
     c.restore()
   }
@@ -95,26 +93,6 @@ export const faceGLSL = `
   vec4 frontage(vec2 uv, float metres, float facing) {
     float row=clamp((1.-uv.y)*18.,0.,17.99);
     float x=uv.x*512.;
-    // As the front resolves, draw the H up onto the lintel and let
-    // the two jambs below it separate from the gate floods.
-    if(x>=${left+4*width}. && local.z>9.9 && metres<81.) {
-      float approach=1.-smoothstep(28.,81.,metres);
-      float mid=${left+4.5*width}.;
-      float dx=abs(x-mid);
-      if(dx<9.) {
-        float lintel=mix(18.,7.7,approach);
-        if(row>=lintel) {
-          if(dx<6.7 && row<lintel+.85) return vec4(.98,.84,.64,1.);
-          if(abs(dx-6.25)<.53 && row<17.) return vec4(.59,.94,.91,1.);
-          return vec4(.045,.09,.11,1.);
-        }
-        x=mid+(x-mid)/(1.-.54*approach);
-        if(abs(x-mid)>9.) return vec4(.045,.09,.11,1.);
-        row*=18./lintel;
-      } else if(dx>9. && abs(row-8.5)>1.5-approach && row>1.) {
-        return vec4(.08,.16,.18,1.);
-      }
-    }
     float y=row<6.?${strips[0]}.:row<12.?${strips[1]}.:${strips[2]}.;
     if(x<${left+2*width}.) {
       // A nearly edge-on return has only the strip under the eave.

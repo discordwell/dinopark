@@ -171,11 +171,6 @@ export interface Keycap {
    * the entities (on the lever's lit face, sliding with the handle), so the screen draws no keycap of its own for it.
    */
   readonly onObject?: true
-  /**
-   * Look round twenty: the thing can be used but E does not work from here yet (within KEYCAP_NEAR.metres beyond its
-   * reach): the screen draws an empty cap where it stands, no key on it.
-   */
-  readonly near?: true
 }
 
 /**

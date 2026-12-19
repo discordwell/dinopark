@@ -51,15 +51,15 @@ it('counts each relay left to right, independent of which switches went on first
       const { geometry } = parts[0]!
       const paint = geometry.getAttribute('paint'), position = geometry.getAttribute('position')
       expect(position.count / 3).toBeLessThanOrEqual(2654)
-      const lenses = new Map<number, number>()
-      for (let i = 0; i < position.count; i++) {
-        if (Math.abs(position.getZ(i) - 9.95) > .001 || position.getY(i) < 1.8) continue
-        const x = position.getX(i)
-        if (x < 2.7) continue
-        lenses.set(Math.round((x - 3.02) / .64), paint.getW(i))
+      const uv = geometry.getAttribute('uv')
+      const lenses = []
+      // Three printed quads per lamp, starting at U = 48 or 80.
+      for (let i = 0; i < position.count; i+=6) {
+        if (paint.getW(i) !== tile.socket || uv.getY(i) !== 1-430/1024) continue
+        lenses.push(uv.getX(i) * 1024)
       }
-      expect(lenses.size).toBe(count)
-      for (let i = 0; i < count; i++) expect(lenses.get(i)).toBe(clip === 'open' || mask & (1 << i) ? tile.lit : tile.stop)
+      expect(lenses).toHaveLength(count)
+      for (let i = 0; i < count; i++) expect(lenses[i]).toBe(clip === 'open' || mask & (1 << i) ? 80 : 48)
       expect(blocked(parts, 0, 1.65, 11, -1.7)).toBe(clip === 'closed')
       expect(worldLights(vault.root).filter(p => p[4] === 'rescue')).toHaveLength(1)
     }

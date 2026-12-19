@@ -1,3 +1,4 @@
+import { portrait } from '../wildlife.ts'
 import { define, Cut, cream, ink, instance, paper, PI, tile, arrow, banner } from '../kit.ts'
 
 function leaflet(m: Cut, x: number, z: number, angle: number, size: number, fold: number) {
@@ -7,7 +8,7 @@ function leaflet(m: Cut, x: number, z: number, angle: number, size: number, fold
     () => {
       m.surface = tile.leaflet
       m.panel(cream, 0, 0, 0, 0.48, 0.68)
-      m.label(banner, 0, 0, 0.002, 0.44, 0.63, true)
+      m.label(m.night ? portrait(0) : banner, 0, 0, 0.002, 0.44, 0.63, true)
       m.at([-0.235, 0, 0.002], fold * 0.012, () => {
         m.panel(paper, -0.182, 0, 0, 0.37, 0.68)
         m.label(arrow, -0.175, 0.14, 0.002, 0.3, 0.14)

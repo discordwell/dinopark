@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { LEAD_GROWS, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, SOCKETS } from '../../core/data/look.ts'
+import { LEAD_GROWS, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, createLeadMark, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, type LeadMark } from './marks.ts'
+import { arrowPixels, chevronCells, createLeadMark, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, type LeadMark, WAY_OUT } from './marks.ts'
 import type { Lead } from './lead.ts'
 
 describe('which marks a frame draws', () => {
@@ -132,6 +132,26 @@ describe('the one arrow', () => {
   const reads = (m: LeadMark) => (Math.atan2(m.ux, m.uy) * 180) / Math.PI
   const home = { x: ((LEAD_ONE.x + 1) / 2) * W, y: ((LEAD_ONE.y + 1) / 2) * H }
 
+  // Stranger Q (docs/play/breach-q finding 3: "Every chevron I found was half hidden behind the portraits or the H
+  // panel"): the V over a place high in the frame, and the way-out sign with it, stay below the HUD's band at the top
+  // (the faces row and the corner sign end above device y 0.7 at every frame size).
+  it('keeps the V and its sign below the faces row and the corner sign, however high its place stands', () => {
+    const hud = ((1 + 0.7) / 2) * H
+    for (const kind of ['fault', 'staffed', 'rescue'] as const) {
+      for (const [x, z] of [[-9, -12], [0, -14], [9, -12]] as const) {
+        const camera = eye()
+        camera.rotation.set(-0.3, 0, 0, 'YXZ')
+        camera.updateMatrixWorld()
+        const high = { x, z, kind, toward: { x, z }, clear: true, here: false }
+        const mark = createLeadMark()
+        let m = mark(high, camera, 0, W, H)!
+        for (let t = 1 / 60; t < 1; t += 1 / 60) m = mark(high, camera, t, W, H)!
+        expect(m.form).toBe('v')
+        for (const r of m.rects) expect(r.bottom + r.h).toBeLessThanOrEqual(hud)
+      }
+    }
+  })
+
   it('stands in one place and turns there to the way: up straight on, as plain as left, right and behind', () => {
     const sizes: number[] = []
     for (const degrees of [-170, -120, -90, -45, -10, 0, 10, 45, 90, 120, 170]) {
@@ -211,15 +231,17 @@ describe('the one arrow', () => {
   })
 
   // R152 ("the way out is one picture (the shelter's sign)"; local-7: "the ending came out of nowhere"): the lead home
-  // carries the shelter's door, its sockets lit, beside the arrow and beside the V.
+  // carries the corner sign's helicopter (art/wayout), beside the arrow and beside the V.
   it('carries the way out\'s sign on the way home, in both forms', () => {
-    const lit = SOCKETS.lit.slice(1).match(/../g)!.map((h) => parseInt(h, 16) / 255)
-    const signed = (m: LeadMark) => m.rects.filter((r) => r.c.every((c, i) => Math.abs(c - lit[i]!) < 1e-6)).length
+    const light = [0xb8, 0xff, 0xf2].map((c) => c / 255)
+    const signed = (m: LeadMark) => m.rects.filter((r) => r.c.every((c, i) => Math.abs(c - light[i]!) < 1e-6)).length
     const home = createLeadMark()(way(30, { kind: 'rescue' }), eye(), 0, W, H)!
-    expect(signed(home)).toBe(4)
+    // The kit's helicopter one print pixel to its pixel: its rotor bar alone is 18 by 2.
+    expect(signed(home)).toBe(WAY_OUT.pixels.length - 1)
+    expect(signed(home)).toBeGreaterThan(36)
     expect(home.round).toBe(false)
     const place = { x: 4, z: -25 }
-    expect(signed(createLeadMark()(way(0, { ...place, toward: place, clear: true, kind: 'rescue' }), eye(), 0, W, H)!)).toBe(4)
+    expect(signed(createLeadMark()(way(0, { ...place, toward: place, clear: true, kind: 'rescue' }), eye(), 0, W, H)!)).toBe(WAY_OUT.pixels.length - 1)
     expect(signed(createLeadMark()(way(30), eye(), 0, W, H)!)).toBe(0)
   })
 

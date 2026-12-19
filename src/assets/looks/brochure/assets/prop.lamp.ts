@@ -1,7 +1,8 @@
+import { portrait } from '../wildlife.ts'
 import { walkLamp } from '../fixtures.ts'
 import { define, Cut, arc, gold, ink, instance, paper, red, sea, tile, banner } from '../kit.ts'
 
-export default define('prop.lamp', (press) => {
+export default define('prop.lamp', (press, variant) => {
   const m = new Cut(press)
   // Look, round thirteen (stranger H: "a teal hatted figure standing in the ferns by sprawling's start all night",
   // actors round five): unlit, the teal foot with its gold band and the teal head under its brim read as a man in
@@ -26,7 +27,7 @@ export default define('prop.lamp', (press) => {
   m.surface = tile.enamel
   m.post(red, 0, 6.89, 0, 0.13, 0.22, 0.071)
   m.box(gold, 0, 5.16, 0, 1.86, 0.095, 0.13)
-  m.label(banner, 0, 3.94, 0.15, 1.64, 2.39, false, true)
+  m.label(m.night ? portrait(variant) : banner, 0, 3.94, 0.15, 1.64, 2.39, m.night, true)
   m.shadowShape((c) => {
     c.box(ink, 0, 3.1, 0, 0.24, 6.2, 0.24)
     c.panel(ink, 0, 3.94, 0, 1.64, 2.39)

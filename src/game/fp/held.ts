@@ -55,10 +55,12 @@ export function createHeldOverWorld(): HeldOverWorld {
 
 /**
  * Round eleven (R121, R122; three strangers did not notice they were armed, R119 adds no word): the frame the
- * rifle first hangs in the hands, the rifle and the hands start HANDS.armFrom below (`from`, the screen's eased
- * heights), so taking it is seen as an act. The first frame raises nothing: a night loaded with the rifle in hand.
- * Look round twenty-two (R151; local-7: "Nothing told me I had picked it up."): they come up in the ready carry (the
- * walk's own clip, not the hands working the bolt) over HANDS.armSeconds (`armRise`), and the brass row with them (hud.ts).
+ * rifle first hangs in the hands, taking it is seen as an act. The first frame raises nothing: a night loaded with the
+ * rifle in hand. Look round twenty-two (R151; local-7: "Nothing told me I had picked it up."; art/wayout afd4d3ca): the
+ * hands and the rifle play the kit's `armAtDoor` together over HANDS.armSeconds, at the eye with no offset of their own
+ * (the right hand lets go, the left takes the fore-end, the magazine is seated, both come back to idle), then hand back
+ * to the view's own carry, eased down to it from the eye (`from`, the screen's eased heights); the brass row rises with
+ * them (hud.ts, `armRise`).
  */
 export function createArming(from: (key: string, y: number) => void): (inEye: readonly EntityView[], seconds: number) => readonly EntityView[] {
   let was: boolean | null = null
@@ -69,11 +71,10 @@ export function createArming(from: (key: string, y: number) => void): (inEye: re
     else ago += seconds
     was = has
     if (ago >= HANDS.armSeconds) return inEye
-    const y = -HANDS.armFrom * (1 - armRise(ago))
     return inEye.map((e) => {
       if (e.key !== 'held:rifle' && e.key !== 'held:hands') return e
-      from(e.key, e.at.y + y)
-      return { ...e, at: { ...e.at, y: e.at.y + y } }
+      from(e.key, 0)
+      return { ...e, at: { ...e.at, y: 0 }, clip: 'armAtDoor', clipTime: ago }
     })
   }
 }
