@@ -55,6 +55,8 @@ function wayFinders(view: FirstPersonView): string[] {
   if (view.lamps.some((l) => l.way === true)) found.push('lit way lamps')
   if (view.entities.some((e) => e.asset === 'vehicle.helicopter')) found.push('helicopter')
   if (view.boarding !== undefined) found.push('board')
+  const door = view.entities.find((e) => e.asset === 'building.strongpoint')
+  if (door !== undefined && (door.variant ?? 0) !== 0) found.push('sockets on the shelter')
   return found
 }
 
@@ -69,7 +71,7 @@ describe('the map night draws nothing that points the way', () => {
       expect(breachView(up, []).hud.map?.way).toBeDefined()
       // Today's night, the same moments, carries them.
       const today = outOfTheTunnel(park, undefined)
-      expect(wayFinders(breachView(today, []))).toEqual(expect.arrayContaining(['corner sign', 'job marks']))
+      expect(wayFinders(breachView(today, []))).toEqual(expect.arrayContaining(['corner sign', 'job marks', 'sockets on the shelter']))
       expect(wayFinders(breachView(allOn(today), []))).toEqual(expect.arrayContaining(['helicopter', 'way-out light']))
     })
   }
