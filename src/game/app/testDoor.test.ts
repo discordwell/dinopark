@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stakeCorners } from '../../core/frontback/actions.ts'
+import { stakeCorners } from '../../core/frontback/iceAge.ts'
 import { nightAhead } from '../../core/frontback/iceAge.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowRunDay, flowTick } from '../../core/view/fbFlow.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -83,11 +83,14 @@ describe('the test door', () => {
     const report = nightReportOf(found.park, act.level, endNight(act, found.park).card)
     const park = door(`park=${name}&morning=1`).morning!.park
     const named = [...report.broken].filter((id) => found.park.pens.some((p) => p.id === id)).sort((a, b) => a - b)
+    // Core round nine: a test park's grounds are counted with the pens (their fence broken when their raptors were out).
+    const grounds = [...report.broken].filter((id) => found.park.grounds.some((g) => g.id === id)).sort((a, b) => a - b)
     expect(named.length).toBeGreaterThan(0)
-    expect(park.broken).toEqual(named)
+    expect(grounds.length).toBe(found.park.grounds.length)
+    expect(park.broken).toEqual([...named, ...grounds].sort((a, b) => a - b))
     expect(gateSigns(park).filter((s) => s.broken).map((s) => s.pen).sort((a, b) => a - b)).toEqual(named)
-    // art/morning2: each broken pen's cut side is boarded up (one prop.repair), and no other.
-    expect(fbEntities(park).filter((e) => e.asset === 'prop.repair')).toHaveLength(named.length)
+    // art/morning2: each broken pen's cut side is boarded up (one prop.repair), and each broken ground's one south edge (builder seventeen), no other.
+    expect(fbEntities(park).filter((e) => e.asset === 'prop.repair')).toHaveLength(named.length + grounds.length)
   })
 
   // R133: a morning cut at the bell opens on the last card and then the open park, where no day runs: its broken

@@ -58,13 +58,13 @@ export const READ_THEN_MORNING = `That was the night: read your fate, then press
  */
 export const mountCard = ((host, morning: (() => void) | null = null) => {
   const panel = element('section', 'panel card')
-  // The player's own park behind the card, as they left it (none before the first build).
-  const backdrop = hasPicture() ? element('canvas', 'card-backdrop') : null
-  if (backdrop) {
-    showLastPicture(backdrop)
-    backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.78) saturate(.9);pointer-events:none'
-    host.overlay.append(backdrop)
-  }
+  // The player's own park behind the card, as they left it. With none (a night opened with no build before it,
+  // as the test door opens one), the look's own sea at dusk, never an empty sky (round sixteen's morning play).
+  const backdrop = hasPicture() ? element('canvas', 'card-backdrop') : element('div', 'card-backdrop')
+  if (backdrop instanceof HTMLCanvasElement) showLastPicture(backdrop)
+  backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.78) saturate(.9);pointer-events:none' +
+    (backdrop instanceof HTMLCanvasElement ? '' : ';background:radial-gradient(ellipse at 50% 35%,#1f6b78 0%,#123849 60%,#0a2430 100%)')
+  host.overlay.append(backdrop)
   const style = element('style', '')
   style.textContent = CARD_CSS
   host.overlay.append(style, panel)

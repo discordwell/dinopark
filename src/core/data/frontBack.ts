@@ -247,6 +247,11 @@ export const ICE_AGE = {
   morningDays: 2,
   /** 04 8.1: "Mammoths land in ten days": the days from the letter's day, that day counted, to the end of the day they land on, once every part is staked (R138 (2)). [04] */
   landDays: 10,
+  /**
+   * R142 (1): how many places the search tries before it takes a part as leaving the ground finishable
+   * (iceAge.ts finishes). Past it the part is allowed, so a slow search never refuses one. [guess]
+   */
+  finishTries: 20000,
 } as const
 
 /**

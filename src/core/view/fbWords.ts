@@ -9,7 +9,7 @@ import type { PartyId, SectionId, Tag } from '../data/frontBack.ts'
 import { BRIDGE, FB_SPECIES, NEAR_MISS, ROUNDS, SCENE_BONUS, SECTIONS } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
 import type { Refusal } from '../frontback/actions.ts'
-import type { DayReport } from '../frontback/day.ts'
+import type { DayReport, NearMiss } from '../frontback/day.ts'
 import type { Need } from '../frontback/players.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { FbPark, Kind } from '../frontback/park.ts'
@@ -38,6 +38,8 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   // Core (round eight, R136 (2)): a mend refused; the words are the builder's to change.
   'not-broken': () => 'NOT BROKEN',
   lacks: (r) => (r.code === 'lacks' && r.lack === 'path' ? 'NO WAY THERE' : 'NOT FED'),
+  // R142 (1): an Ice Age part here would leave the next one no place beside the ground.
+  'walls-in': () => 'LEAVES NO ROOM',
 }
 
 /**
@@ -148,7 +150,7 @@ export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 -
  * Under MET on the card the day after a near miss, and the day's line: the number it took and what it
  * cost (stranger L: "MET, a day late, $3M" stamped on 1484 of 1500 with no word of why).
  */
-export const MET_LATE = (demand: number): string => `needed ${nearMissNeeds(demand)}, paid $${NEAR_MISS.feeM}M`
+export const MET_LATE = (n: Pick<NearMiss, 'demand' | 'feeM'>): string => `needed ${nearMissNeeds(n.demand)}, paid $${n.feeM}M`
 export const MET_LATE_LINE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string => `Day ${r.day}: ${r.counted} guests of ${demand}. A day late ${nearMissNeeds(demand)} was enough, for $${NEAR_MISS.feeM}M.`
 
 /**
@@ -201,10 +203,21 @@ export const OPEN_STRIP = {
   landsDay: 'LANDS DAY',
   /** Every part staked, and no next part fits beside the ground (core, round eight: exposed after the bell). */
   noRoom: 'No room beside their ground.',
+  /** R142 (2): the project closed with the parts staked, one mammoth a part. */
+  closed: (n: number): string => `No room for more: ${n} mammoths come.`,
   landedTitle: 'Your park',
   landedSays: 'The mammoths are in.',
   best: 'BEST DAY',
 } as const
+
+/**
+ * R138: the advisor's first line in the open park, while parts are left (round sixteen: after the IPO he
+ * began on Copper's hunger, and only the strip spoke of the Ice Age).
+ */
+export const OPEN_FIRST = (n: number): string => `The park is yours. Mark out ${n} more ${n === 1 ? 'part' : 'parts'} of the mammoths’ ground and they land.`
+
+/** R138: under the open park's day button, what the days are for while parts are left (the button then counts to the day they land). */
+export const OPEN_RUN_LEFT = (n: number): string => `${n} ${n === 1 ? 'part' : 'parts'} of their ground to mark`
 
 /** R138 (2): the mammoths' name on their sign. */
 export const HERD_NAME = 'Mammoths'
