@@ -3,7 +3,7 @@
 // taken, a crate dropped, a zoom in and out, a crate dropped zoomed in), the time from the pointer's event to the first
 // frame that drew the island again, waited out (a pixel read back), and to the last frame of the change (a glide draws
 // several); and the longest single frame's work, the most the page stands still. The page's clock moves by its hooks
-// (`headless=1`) and its frames are its own rAF. Prints one line a change and run, then each change's worst over the runs.
+// runs on the wall clock as a player's does (a glide moves only with it). Prints one line a change and run, then each change's worst over the runs.
 import type { Page } from 'playwright'
 import type { IslandHooks } from '../src/game/island/islandScreen.ts'
 import { driveBuild } from './drive.ts'
@@ -42,7 +42,7 @@ await driveBuild(60 * 10, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const all: Took[] = []
   for (let run = 0; run < runs; run++) {
-    await page.goto(url(`?island=1&seed=${seed}&headless=1`))
+    await page.goto(url(`?island=1&seed=${seed}`))
     await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
     await page.evaluate(() => {
       window.__island!.timeDraws()
