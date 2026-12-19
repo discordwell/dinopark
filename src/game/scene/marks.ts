@@ -62,7 +62,8 @@ export interface Marks {
   dispose(): void
 }
 
-export function createMarks(print: NightPrint): Marks {
+/** One mesh of rectangles over the print, each kept or not by the scene's depth at its lens; `over` writes them as they are rather than adding them. */
+function createLayer(print: NightPrint, over: boolean): { rect(left: number, bottom: number, width: number, height: number, c: readonly [number, number, number], lens: readonly [number, number, number, number]): void; begin(): void; end(): void; dispose(): void } {
   const geometry = new T.BufferGeometry()
   let capacity = 0
   let position = new Float32Array(0)
@@ -90,7 +91,7 @@ export function createMarks(print: NightPrint): Marks {
     depthTest: false,
     depthWrite: false,
     transparent: true,
-    blending: T.AdditiveBlending,
+    blending: over ? T.NoBlending : T.AdditiveBlending,
     uniforms: { depth: { value: print.depth }, size: { value: print.viewport } },
     vertexShader: `
       attribute vec4 anchor;
@@ -122,9 +123,43 @@ export function createMarks(print: NightPrint): Marks {
   })
   const mesh = new T.Mesh(geometry, material)
   mesh.frustumCulled = false
-  mesh.name = 'light marks'
+  mesh.name = over ? 'job lights' : 'light marks'
+  // Look round twenty-four: the jobs' lights over the other marks.
+  mesh.renderOrder = over ? 1 : 0
   print.over.add(mesh)
+  let n = 0
+  return {
+    rect(left, bottom, width, height, c, lens) {
+      const { x: w, y: h } = print.viewport
+      grow(n + 6)
+      for (const i of [0, 1, 3, 0, 3, 2]) {
+        position[n * 3] = (2 * (left + (i % 2) * width)) / w - 1
+        position[n * 3 + 1] = (2 * (bottom + (i >> 1) * height)) / h - 1
+        position[n * 3 + 2] = 0
+        anchor.set(lens, n * 4)
+        tint.set(c, n * 3)
+        n++
+      }
+    },
+    begin() {
+      n = 0
+    },
+    end() {
+      for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
+      geometry.setDrawRange(0, n)
+    },
+    dispose() {
+      mesh.removeFromParent()
+      geometry.dispose()
+      material.dispose()
+    },
+  }
+}
 
+export function createMarks(print: NightPrint): Marks {
+  const layer = createLayer(print, false)
+  const lit = createLayer(print, true)
+  const P = NIGHT_PRINT
   const view = new T.Vector3()
   const projected = new T.Vector3()
   const white = FAR_LIGHTS.white
@@ -138,21 +173,11 @@ export function createMarks(print: NightPrint): Marks {
     set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [] } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
-      let n = 0
       counts = {}
       const count = (what: string) => (counts[what] = (counts[what] ?? 0) + 1)
-      /** One rectangle of frame pixels, its colour, and its lens (u, v, distance, sky) for the depth test. */
-      const rect = (left: number, bottom: number, width: number, height: number, c: readonly [number, number, number], lens: readonly [number, number, number, number]) => {
-        grow(n + 6)
-        for (const i of [0, 1, 3, 0, 3, 2]) {
-          position[n * 3] = (2 * (left + (i % 2) * width)) / w - 1
-          position[n * 3 + 1] = (2 * (bottom + (i >> 1) * height)) / h - 1
-          position[n * 3 + 2] = 0
-          anchor.set(lens, n * 4)
-          tint.set(c, n * 3)
-          n++
-        }
-      }
+      layer.begin()
+      lit.begin()
+      const rect = layer.rect
       const all: readonly (readonly [number, number, number, Signal | HandLamp | DoorLamp | typeof REFLECTOR])[] = [
         ...lights.filter(([, , , , kind]) => markShowsAtNight(kind)).map(([x, y, z, , kind]) => [x, y, z, kind] as const),
         ...doorLamps.map((l) => [l.x, l.y, l.z, l] as const),
@@ -207,7 +232,7 @@ export function createMarks(print: NightPrint): Marks {
         const left = Math.round(u * w - picture.width / 2)
         const top = Math.round(v * h + picture.height / 2)
         if (!inFrame(left, top - picture.height, picture.width, picture.height)) continue
-        for (const p of picture.pixels) rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 2])
+        for (const p of picture.pixels) lit.rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 2])
         count(`job:${light.state}`)
       }
       if (lead) {
@@ -218,13 +243,12 @@ export function createMarks(print: NightPrint): Marks {
           if (mark.round) count('rackRound')
         }
       }
-      for (const name of ['position', 'anchor', 'tint']) (geometry.getAttribute(name) as T.BufferAttribute).needsUpdate = true
-      geometry.setDrawRange(0, n)
+      layer.end()
+      lit.end()
     },
     dispose() {
-      mesh.removeFromParent()
-      geometry.dispose()
-      material.dispose()
+      layer.dispose()
+      lit.dispose()
     },
   }
 }
