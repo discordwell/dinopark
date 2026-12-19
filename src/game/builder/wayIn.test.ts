@@ -25,15 +25,15 @@ describe('the way in', () => {
     expect(splitStill(pieces).moving).toEqual([])
   })
 
-  it('draws only the verge and the coast round a site with no hall', () => {
+  it('draws only the verge and the suburb round a site with no hall', () => {
     const pieces = wayIn(view.site, null)
     expect(pieces.length).toBeGreaterThan(0)
-    expect(pieces.every((e) => e.asset === 'ground.verge' || e.asset === 'ground.coast')).toBe(true)
+    expect(pieces.every((e) => e.asset === 'ground.verge' || e.asset === 'ground.suburb')).toBe(true)
   })
 
-  it('lays one coast round the island, the same with the hall as the builder and the console would draw it', () => {
-    const coasts = wayIn(view.site, hallOf(view.entities)).filter((e) => e.asset === 'ground.coast')
-    expect(coasts).toHaveLength(1)
-    expect(wayIn(view.site, hallOf(view.entities)).filter((e) => e.asset === 'ground.coast')).toEqual(coasts)
+  it('lays one suburb round the zoo, the same with the hall as the builder and the console would draw it', () => {
+    const suburbs = wayIn(view.site, hallOf(view.entities)).filter((e) => e.asset === 'ground.suburb')
+    expect(suburbs).toHaveLength(1)
+    expect(wayIn(view.site, hallOf(view.entities)).filter((e) => e.asset === 'ground.suburb')).toEqual(suburbs)
   })
 })
