@@ -13,18 +13,18 @@
 import { OWNER_LINES } from '../data/advisor.ts'
 import { ROUNDS, SECTIONS, type SectionId } from '../data/frontBack.ts'
 import type { Action } from '../frontback/actions.ts'
-import { preview } from '../frontback/hand.ts'
+import { preview, reading } from '../frontback/hand.ts'
 import { parkOpen } from '../frontback/morning.ts'
 import { TURNS, buildingById, isLane, isPath, penById, type FbPark, type Turn } from '../frontback/park.ts'
 import { STAR_ROUND, weaponsHeld, weaponsNeeded, type Lack } from '../frontback/rules.ts'
 import { iceAge, type Part } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
-import { ARMOURY, MOVE } from '../data/frontBack.ts'
+import { ARMOURY, ICE_AGE, MOVE } from '../data/frontBack.ts'
 import type { Flow } from './fbFlow.ts'
 import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, shownGain, tileTitle, type FbFrame, type Held } from './fbView.ts'
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
-  LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
+  LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
   STAMP, animalName, ticketOf,
 } from './fbWords.ts'
 
@@ -69,9 +69,11 @@ export interface Eye {
   readonly handsRead: ReadonlySet<string>
   /** Columns became ours since the last day ran: washed gold (fbScreen's freshColumns). */
   readonly fresh: boolean
+  /** When the open park was first built in: its day and the parts staked then (fbScreen's openAt). */
+  readonly openAt: { readonly day: number; readonly staked: number } | null
 }
 
-export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false }
+export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null }
 
 /** Collects one frame's texts and marks. */
 class Sheet {
@@ -121,14 +123,35 @@ function plan(sheet: Sheet, park: FbPark, fresh: boolean): void {
   if (fresh) sheet.draw('plan', 'land.fresh')
 }
 
+/**
+ * The mammoths' gate sign (fbScene's herdEntities: the name, its stars and the pennant as a pen's) and core's
+ * open grounds on the test parks, a board at each gate with its name and head, the hammer while broken
+ * (fbScreen's groundSigns).
+ */
+function herdAndGrounds(sheet: Sheet, park: FbPark): void {
+  const herd = park.herd ? reading(park).herd : null
+  if (herd) {
+    sheet.say('plan:herd', HERD_NAME)
+    sheet.draw('sign', 'asset:prop.sign.gate')
+    if (herd.stars > 0) sheet.draw('sign', 'stars')
+    if (herd.stars < 3) sheet.draw('sign', 'sockets')
+    if (herd.lack) sheet.draw('sign', `pennant.${herd.lack}`)
+  }
+  for (const g of park.grounds) {
+    sheet.say('ground:name', g.name)
+    sheet.say('ground:head', String(g.head))
+    if (park.broken.includes(g.id)) sheet.draw('ground', 'hammer')
+  }
+}
+
 /** The strip at the top, while the build or a day is on (fbScreen's drawStrip and drawOpenStrip). */
 function strip(sheet: Sheet, frame: FbFrame, park: FbPark, building: boolean): void {
   if (parkOpen(park)) {
     const p = iceAge(park)
     const left = p.parts.length - p.staked
     sheet.say('strip:title', p.landed ? OPEN_STRIP.landedTitle : OPEN_STRIP.title)
-    sheet.say('strip:says', p.landed ? OPEN_STRIP.landedSays : left > 0 ? (p.corners.length === 0 ? OPEN_STRIP.noRoom : OPEN_STRIP.left(left)) : `${OPEN_STRIP.lands} ${p.landsOn}.`)
-    sheet.say('strip:tile', p.landed ? OPEN_STRIP.best : left > 0 ? OPEN_STRIP.partsLeft : OPEN_STRIP.landsDay)
+    sheet.say('strip:says', p.landed ? OPEN_STRIP.landedSays : p.closed ? OPEN_STRIP.closed(p.staked) : left > 0 ? (p.corners.length === 0 ? OPEN_STRIP.noRoom : OPEN_STRIP.left(left)) : `${OPEN_STRIP.lands} ${p.landsOn}.`)
+    sheet.say('strip:tile', p.landed ? OPEN_STRIP.best : left > 0 && !p.closed ? OPEN_STRIP.partsLeft : OPEN_STRIP.landsDay)
     sheet.say('strip:unit', building ? `${PER_DAY}, ${FORECAST}` : PER_DAY)
     sheet.draw('strip', p.landed ? 'guests' : 'asset:prop.plot')
     return
@@ -161,7 +184,11 @@ function palettePanel(sheet: Sheet, frame: FbFrame, park: FbPark, held: Held | n
     sheet.draw('palette', 'turn')
   }
   sheet.say('cash', money(frame.bar.cashM))
-  sheet.say('cash:run', `${BUTTON.runDay} ${frame.bar.day + 1}${parkOpen(park) ? '' : ` of ${frame.bar.deadline}`}`)
+  // In the open park the button counts to the day the mammoths land, and says the parts left before that (drawCash).
+  const ice = parkOpen(park) ? iceAge(park) : null
+  const to = ice === null ? frame.bar.deadline : ice.landsOn
+  sheet.say('cash:run', `${BUTTON.runDay} ${frame.bar.day + 1}${to === null ? '' : ` of ${to}`}`)
+  if (ice && ice.landsOn === null && !ice.landed && ice.next !== null) sheet.say('cash:left', OPEN_RUN_LEFT(ice.parts.length - ice.staked))
 }
 
 /** The picture beside the advisor's need line (fbScreen's needPic). */
@@ -198,6 +225,10 @@ function remember(eye: Eye, park: FbPark, frame: FbFrame, held: Held | null, bui
   return { ...eye, ownerSaid, owner, lacksSaid, intro }
 }
 
+/** The open park's first build, until a part is marked or a day runs: the advisor's line is the project's (fbScreen's openFirst). */
+const openFirst = (f: Flow, eye: Eye): boolean =>
+  f.beat.kind === 'build' && parkOpen(f.park) && eye.openAt !== null && eye.openAt.day === f.park.day && eye.openAt.staked === f.park.plots.length
+
 /**
  * The advisor's one line in the build, the first that applies, in fbScreen's order: the morning's line,
  * the owner's line, the held part fitting nowhere, a lack's first time on a sign, the Ice Age's sentence,
@@ -217,6 +248,9 @@ function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held
   } else if (frame.stake?.first && held === null) {
     sheet.say('advisor:ICE_AGE_LETTER', ICE_AGE_LETTER)
     sheet.draw('advisor:ICE_AGE_LETTER', 'asset:prop.plot')
+  } else if (openFirst(f, eye) && frame.stake && held === null) {
+    sheet.say('advisor:OPEN_FIRST', OPEN_FIRST(ICE_AGE.parts.length - park.plots.length))
+    sheet.draw('advisor:OPEN_FIRST', 'asset:prop.plot')
   } else if (frame.stake?.noRoom && held === null) sheet.say('advisor:STAKE_NO_ROOM', STAKE_NO_ROOM)
   else if (mending) sheet.say(`advisor:MEND_${need.kind === 'path' ? 'PATH' : 'BOWL'}`, (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name))
   else {
@@ -376,6 +410,7 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
   if (b.kind === 'end') return { glimpse: { round, frame: eye.frame, cut, texts: [], marks: [] }, eye: { ...after, before: shownPark } }
   const held = b.kind === 'build' && next ? heldOf(next) : null
   after = remember(after, shownPark, frame, held, b.kind === 'build')
+  if (b.kind === 'build' && parkOpen(f.park) && after.openAt === null) after = { ...after, openAt: { day: f.park.day, staked: f.park.plots.length } }
   // A card (a letter, a verdict, the last card, the mammoths') is read before the park under it is played: the
   // eye reads the card alone, and the park's signs and pictures count from the next frame.
   const grew = eye.before !== null && maxXOf(shownPark) > maxXOf(eye.before)
@@ -387,7 +422,7 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
     signs(sheet, frame)
     plan(sheet, shownPark, after.fresh)
     for (const line of lostLines(shownPark)) sheet.say('plan:lost', line)
-    if (shownPark.herd) sheet.say('plan:herd', HERD_NAME)
+    herdAndGrounds(sheet, shownPark)
   }
   // A word the advisor said a moment ago (a star earned, the day's end) stands over whatever comes.
   if (f.said) sheet.say(f.said.text.startsWith('Day ') ? 'react:day' : 'react:STAR_EARNED', f.said.text)

@@ -19,8 +19,10 @@ import { ROSTER } from '../src/core/data/risk.ts'
 import { COINED, NIGHT, WORDS_JUDGED, type Coined } from '../src/core/data/words.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import type { PlayerName } from '../src/core/frontback/players.ts'
+import { REFERENCE_PARK_NAMES, referencePark } from '../src/core/testing/referenceParks.ts'
 import { watchPlayer, type Watched } from '../src/core/testing/watch.ts'
-import type { Glimpse } from '../src/core/view/shown.ts'
+import { flowAt } from '../src/core/view/fbFlow.ts'
+import { FRESH_EYE, glimpse, type Glimpse } from '../src/core/view/shown.ts'
 import { endNight } from '../src/game/app/testDoor.ts'
 const root = join(import.meta.dirname, '..')
 
@@ -73,9 +75,29 @@ const night = (seed: number) => (park: Parameters<typeof nightOf>[0]) => {
   return nightReportOf(park, act.level, endNight(act, park).card)
 }
 
+/** Frames read for their words and values, with whose they are. */
+interface Seen {
+  readonly who: string
+  readonly frames: readonly Glimpse[]
+}
+
 let walks: Watched[] = []
+/**
+ * Every frame whose words are judged: the walks', and the test door's parks as the builder opens them
+ * (testDoor.ts: the moment before the cut), one frame each, for what no walk shows (core's open grounds and
+ * their boards). Out of any player's order, the test parks count for the words judged and the values read,
+ * not for introductions.
+ */
+let seen: Seen[] = []
 beforeAll(() => {
   walks = SEEDS.flatMap((seed) => PLAYERS.map((player) => watchPlayer(seed, player, night(seed))))
+  seen = [
+    ...walks.map((w) => ({ who: `seed ${w.seed} ${w.player}`, frames: w.frames })),
+    ...REFERENCE_PARK_NAMES.map((name) => {
+      const { seed, park } = referencePark(name)
+      return { who: `the test door's ${name} park`, frames: [glimpse(flowAt(seed, { ...park, attack: null }), FRESH_EYE).glimpse] }
+    }),
+  ]
 }, 240_000)
 
 const shows = (row: Coined, g: Glimpse): { id: string; text: string } | null => {
@@ -139,35 +161,37 @@ const NAME_IDS = new Set(['sign:name', 'card:name', 'siren:name'])
 
 describe('the words check', () => {
   it('shows no coined word or picture without its introduction, before it, or before its round, beyond the known list', () => {
-    const seen = new Map<string, Failure>()
-    for (const w of walks) for (const f of failuresOf(w)) if (!seen.has(`${f.row}:${f.reason}`)) seen.set(`${f.row}:${f.reason}`, f)
+    const failing = new Map<string, Failure>()
+    for (const w of walks) for (const f of failuresOf(w)) if (!failing.has(`${f.row}:${f.reason}`)) failing.set(`${f.row}:${f.reason}`, f)
     const known = new Set(Object.entries(KNOWN_UNEXPLAINED).flatMap(([row, reasons]) => reasons.map((r) => `${row}:${r}`)))
-    const fresh = [...seen.values()].filter((f) => !known.has(`${f.row}:${f.reason}`)).map((f) => `${f.row} (${f.reason}): ${f.example}`)
-    const mended = [...known].filter((k) => !seen.has(k)).map((k) => `${k} no longer fails: take it out of KNOWN_UNEXPLAINED`)
+    const fresh = [...failing.values()].filter((f) => !known.has(`${f.row}:${f.reason}`)).map((f) =>
+      `${f.row} (${f.reason}): ${f.example}. Introduce it on screen first (its row in src/core/data/words.ts names how), or to let it stand add '${f.reason}' to ${f.row} in KNOWN_UNEXPLAINED (tools/words.test.ts) and say so in docs/design/words.md`)
+    const mended = [...known].filter((k) => !failing.has(k)).map((k) => `${k} no longer fails: take it out of KNOWN_UNEXPLAINED (tools/words.test.ts) and its line out of docs/design/words.md`)
     expect([...fresh, ...mended]).toEqual([])
   })
 
   it('shows no word on screen that nobody has judged', () => {
     const judged = new Set([...WORDS_JUDGED, ...COINED.flatMap((r) => r.vocabulary ?? [])])
     const unjudged = new Map<string, string>()
-    for (const w of walks) {
+    for (const w of seen) {
       for (const g of w.frames) {
         for (const t of g.texts) {
           if (NAME_IDS.has(t.id)) continue
           for (const word of tokens(t.text)) {
             if (judged.has(word) || NAMES.has(word) || unjudged.has(word)) continue
-            unjudged.set(word, `round ${g.round}, ${t.id}: ${JSON.stringify(t.text)} (seed ${w.seed} ${w.player})`)
+            unjudged.set(word, `round ${g.round}, ${t.id}: ${JSON.stringify(t.text)} (${w.who})`)
           }
         }
       }
     }
-    expect([...unjudged].map(([word, where]) => `${JSON.stringify(word)} is not judged: add it to WORDS_JUDGED if plain, or a row to COINED (src/core/data/words.ts). Met at ${where}`)).toEqual([])
+    expect([...unjudged].map(([word, where]) =>
+      `${JSON.stringify(word)} is not judged (${where}). If a first-timer knows what it means there, add it to WORDS_JUDGED; if not, add a row to COINED with its introduction (both in src/core/data/words.ts) and its line to docs/design/words.md`)).toEqual([])
   })
 
   it('reads the values the screen words: no text shown carries NaN, undefined, null or an object', () => {
     // The near miss's stamp once read "needed NaN, paid $undefinedM" when the eye fed MET_LATE the old shape.
     const broken = /\bNaN\b|undefined|\bnull\b|\[object /
-    const bad = walks.flatMap((w) => w.frames.flatMap((g) => g.texts.filter((t) => broken.test(t.text)).map((t) => `seed ${w.seed} ${w.player}, round ${g.round}, ${t.id}: ${JSON.stringify(t.text)}`)))
+    const bad = seen.flatMap((w) => w.frames.flatMap((g) => g.texts.filter((t) => broken.test(t.text)).map((t) => `${w.who}, round ${g.round}, ${t.id}: ${JSON.stringify(t.text)}`)))
     expect([...new Set(bad)]).toEqual([])
   })
 
@@ -183,7 +207,7 @@ describe('the words check', () => {
         if (hit) holes.push(`${row.id} in ${file}: ${JSON.stringify(hit)}`)
       }
     }
-    const fresh = holes.filter((h) => !KNOWN_HOLES.includes(h))
+    const fresh = holes.filter((h) => !KNOWN_HOLES.includes(h)).map((h) => `${h}: no walk shows it. Make a walk show it (src/core/testing/watch.ts, src/core/view/shown.ts) or add this line to KNOWN_HOLES and to docs/design/words.md`)
     const gone = KNOWN_HOLES.filter((h) => !holes.includes(h)).map((h) => `${h} is no longer a hole: take it out of KNOWN_HOLES`)
     expect([...fresh, ...gone]).toEqual([])
   })

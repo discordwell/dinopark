@@ -461,17 +461,17 @@ export const COINED: readonly Coined[] = [
  */
 export const WORDS_JUDGED: readonly string[] = `
   a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
-  boss bring brown build building but by can card cells clear click clone comes control could counts darts day
-  days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each eat electric end
+  boss bring brown build building but by can card cells clear click clone come comes control could counts darts
+  day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each eat electric end
   enough every expect expected fed fence fill for founders from front gallimimus gate gates give giving guests
-  hammer hands heavy held helicopter here hungry i ice idea in investors is it its keep keeper keepers kept
-  kids know lab land lands large late least left less lethal like located m make mammoth mammoths mark met
-  ministry missed moat money more morning move nearer need needed needs next night no not now of off oh on one
-  open operate operated or our ours out pad paid park parks parts path pays pen pens people per personally
-  predator predators public pull put reach reaches recommend regulations require room round run save say scare
-  security see shelter short should side sign site small something staff staked stands station stegosaurus
-  stun ten than that that'll the their them then there they thought three throwing to tomorrow took touches
-  tourist triceratops turn two tyrannosaurus under underwhelmed underwriters up velociraptor velociraptors
-  view wait want was way we we're weapons welfare what will with within work would yard yards yet you you're
-  your yours zero
+  hammer hands heavy held helicopter here hungry hunting i ice idea in investors is it its keep keeper keepers
+  kept kids know lab land lands large late least leaves left less lethal like located m make mammoth mammoths
+  mark met ministry missed moat money more morning move nearer need needed needs next night no not now of off
+  oh on one open operate operated or our ours out pad paid park parks part parts path pays pen pens people per
+  personally predator predators public pull put raptor reach reaches recommend regulations require room round
+  run safari save say scare security see shelter short should side sign site small something staff staked
+  stands station stegosaurus stun ten than that that'll the their them then there they thought three throwing
+  to tomorrow took touches tourist triceratops turn two tyrannosaurus under underwhelmed underwriters up
+  velociraptor velociraptors view wait want was way we we're weapons welfare what will with within work would
+  yard yards yet you you're your yours zero
 `.split(/\s+/).filter((w) => w.length > 0)
