@@ -1136,7 +1136,7 @@ const animalFall: Voice = (s, kind) => {
  * Sound seven: a large animal getting up from its stun, over STUN_SOUND.rise.seconds: groaning up through its own
  * voice, its feet planted one then another under it, its call as it stands.
  */
-export const animalRise: Voice = (s, kind) => {
+const animalRise: Voice = (s, kind) => {
   const k = kind ?? 'triceratops'
   const v = STUN_SOUND.rise
   for (const at of v.groans) callOf(bent(into(later(s, at), 0.8), v.groanCents[0], v.groanCents[1], v.groanSeconds), k, { angry: false, long: 1.4 })

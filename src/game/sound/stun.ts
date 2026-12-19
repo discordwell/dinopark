@@ -12,7 +12,7 @@ import type { HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import type { HeardAnimal } from './scene.ts'
 import { envelope, filter, gain, noise, osc, type Strike, strike, swell } from './synth.ts'
-import { animalRise, breathe, type AnimalKind } from './voices.ts'
+import { breathe, VOICE, type AnimalKind } from './voices.ts'
 
 export interface Stun {
   /** The stunned animals now (each with its `stunned` seconds), heard by `ear`. */
@@ -63,7 +63,7 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         if (d.rose === null && seconds <= SAVE.riseSeconds) {
           const t = now + Math.max(0, seconds - SAVE.riseSeconds)
           d.rose = t
-          animalRise({ ctx, out: d.sound.input, t, rng }, d.kind)
+          VOICE['animal.rise']({ ctx, out: d.sound.input, t, rng }, d.kind)
           const h = heldHeard(STUN_SOUND.law, a.at, ear)
           started.push({ key: 'animal.rise', gain: h.gain, pan: h.pan })
         }

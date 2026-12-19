@@ -3,7 +3,8 @@
 //   rows     each sound seven row of the night table (night.ts): its loudest 400 ms, its colour, and how far it stands
 //            in colour + shape from your death (player.die) and your rifle (rifle.shot); confusable or not
 //   mask     a pack coming at you over the night (hisses at 24 m, a call at 15 m, its feet at 10 m, the chitter at 8 m),
-//            with your hurt breath and without: each cue's rise over the second before it, full band and 2-6 kHz
+//            with your hurt breath and without: each cue's rise over the second before it and what the breath adds under it,
+//            all bands and in the 3.5 kHz band (four passes, Q 1.2) where the hiss, chitter, claws and snort live
 //   side     the man's rifle 9 m to your left against yours: left ear against right, dB
 //   stun     a stunned triceratops 8 m and 25 m behind you: loudness every second from the hit to on its feet
 //   scene    each of the four scenes: the onsets heard (a 10 ms frame 9 dB over the 50 ms before), against Astra's beats
@@ -83,17 +84,21 @@ await withRenderer(async (render) => {
     const quiet = approach(false)
     const hurt = approach(true)
     const [a, b] = [await run(quiet.t), await run(hurt.t)]
-    const hi = (ch: readonly Float32Array[]) => ch.map((c) => bandPass(c, RATE, 3500, 0.9))
+    // The detail band a pack's hiss, chitter, claws and snort live in, cut steeply (four passes) so the breath's own
+    // band below it does not leak into the reading as an ear's filters would not let it.
+    const steep = (c: Float32Array, hz: number, q: number): Float32Array => [0, 1, 2, 3].reduce((x) => bandPass(x, RATE, hz, q), c)
+    const hi = (ch: readonly Float32Array[]) => ch.map((c) => steep(c, 3500, 1.2))
     const [ah, bh] = [hi(a), hi(b)]
-    console.log('| cue | rise over the second before, well dB | hurt dB | 2-6 kHz well dB | 2-6 kHz hurt dB |')
-    console.log('|---|---|---|---|---|')
+    console.log('| cue | rise over the second before, well dB | hurt dB | 3.5 kHz band, well dB | hurt dB | what the breath adds under the cue (400 ms), all bands dB | 3.5 kHz band dB |')
+    console.log('|---|---|---|---|---|---|---|')
     for (const m of quiet.marks) {
       const rise = (ch: readonly Float32Array[]) => energy(ch, m.t, m.t + 0.4) - energy(ch, m.t - 1, m.t)
-      console.log(`| ${m.name} | ${f(rise(a))} | ${f(rise(b))} | ${f(rise(ah))} | ${f(rise(bh))} |`)
+      const under = (x: readonly Float32Array[], y: readonly Float32Array[]) => energy(y, m.t, m.t + 0.4) - energy(x, m.t, m.t + 0.4)
+      console.log(`| ${m.name} | ${f(rise(a))} | ${f(rise(b))} | ${f(rise(ah))} | ${f(rise(bh))} | ${f(under(a, b))} | ${f(under(ah, bh))} |`)
     }
     // The breath against the bed, where no animal sounds (0.5 to 2.5 s): what the breath adds, all bands and low.
-    const lo = (ch: readonly Float32Array[]) => ch.map((c) => bandPass(c, RATE, 500, 0.9))
-    console.log(`breath over the bed (0.5-2.5 s, nothing else): ${f(energy(b, 0.5, 2.5) - energy(a, 0.5, 2.5))} dB all bands, ${f(energy(lo(b), 0.5, 2.5) - energy(lo(a), 0.5, 2.5))} dB at 500 Hz, ${f(energy(bh, 0.5, 2.5) - energy(ah, 0.5, 2.5))} dB at 2-6 kHz; loudest 400 ms ${f(loudest(b, 0.5, 2.5))} against the bed's ${f(loudest(a, 0.5, 2.5))}`)
+    const lo = (ch: readonly Float32Array[]) => ch.map((c) => steep(c, 500, 1.2))
+    console.log(`breath over the bed (0.5-2.5 s, nothing else): ${f(energy(b, 0.5, 2.5) - energy(a, 0.5, 2.5))} dB all bands, ${f(energy(lo(b), 0.5, 2.5) - energy(lo(a), 0.5, 2.5))} dB at 500 Hz, ${f(energy(bh, 0.5, 2.5) - energy(ah, 0.5, 2.5))} dB in the 3.5 kHz band; loudest 400 ms ${f(loudest(b, 0.5, 2.5))} against the bed's ${f(loudest(a, 0.5, 2.5))}`)
   }
 
   if (all || what.has('side')) {
