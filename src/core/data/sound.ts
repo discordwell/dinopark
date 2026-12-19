@@ -181,6 +181,8 @@ export const LIMP_GAIT = {
   run: { pace: { velociraptor: 5.25, dilophosaurus: 4.5 }, cycle: { velociraptor: 0.36, dilophosaurus: 0.52 } },
   soundAt: 0.35, hipAt: 0.12, weak: 0.45, hip: 0.8, hipSeconds: 0.18, hipHz: 900,
   runAbove: 3, standing: 0.3, smoothSeconds: 0.3, metres: { large: 40, small: 24 }, volume: { large: 0.9, small: 1.8 },
+  /** Sound twelve: over these last metres before `metres` the feet fade to nothing (a share falling evenly to 0). */
+  fadeMetres: { large: 12, small: 8 },
 } as const
 
 /** What every footfall shares: a hind foot this much of the fore, leaves shivering at `shiverHz`, the ticks of claws and of shaken stones, the crunch's Q. */
@@ -238,6 +240,12 @@ export const PACK_FOLLOW = {
   level: 0.55, everySeconds: [3.2, 5.5], firstSeconds: 2.5, apartSeconds: 1,
   clicks: 4, clicksPerSecond: 6, clickHz: 1500, clickQ: 4, clickSeconds: 0.016, fall: 0.8,
   purrHz: 150, purrSeconds: 0.6, purr: 0.5, purrRattleHz: 22,
+  /**
+   * Sound twelve (sound eleven's finding: "Behind and in front sound alike to an ear"): while you stand still (not
+   * `stillMetres` in `stillSeconds`), a follower behind you shifts its feet on the ground `afterSeconds` after it
+   * chuckles: footfalls at `steps` seconds, at `level`. One in front you see; one behind you hear standing there.
+   */
+  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 2 },
 } as const
 
 /**
@@ -264,6 +272,31 @@ export const PACK_FLEE = { level: 0.5, squeals: [[0, 0.18], [0.14, 0.24]], fromH
  * barks (its call). Not the chitter (clicks), not the hiss (air), not the rise (clicks quickening): a voice, long.
  */
 export const PACK_CRY = { level: 0.9, hz: 430, formants: [1000, 2400], q: 5, riseCents: 700, riseSeconds: 0.55, holdSeconds: 0.35, breakCents: -900, breakSeconds: 0.4, rasp: 31, raspDepth: 0.6, cry: 2.2, barksAt: 1.45 } as const
+
+/**
+ * Sound twelve, step 3 (sound eleven's question 8, the owner's to choose by ear): with struck sounds as meant (the sounds
+ * page's switch, synth.ts `struckAs`), each cue's level made up by `makeupDb`, so that its loudest moment through a laptop
+ * is what it is now (tools/sound/struck.ts measures and proposes these). The game plays struck sounds as now.
+ */
+export const STRUCK_MEANT: {
+  readonly makeupDb: Readonly<Record<string, number>>
+  /** The eight the switch replays, one after another: the cue, its count, metres ahead (0: at your hand) and its volume as the game sends it, then a gap. */
+  readonly eight: readonly { readonly sound: string; readonly count?: number; readonly metres: number; readonly volume: number; readonly gapSeconds: number }[]
+} = {
+  // tools/sound/struck.ts, two passes (sound twelve). The rifle and the man's rifle stop at the make-up that takes their
+  // peak to full scale (7.5, 8): more only pushes them into the limiter (as meant they stay 5.6 and 4 dB under now's).
+  makeupDb: { 'animal.charge': 5, 'animal.fall': 7, 'animal.rise': 4.5, 'animal.step': 9.5, 'build.armoury': 4.5, 'build.mend': 6.5, 'build.path': 8, 'build.pen': 9, 'build.resort': 9, 'build.stake': 9, 'build.tower': 7.5, 'build.yard': 9, 'day.lethal': 7, 'day.stun': 5.5, 'door.barred': 9.5, 'door.open': 6.5, 'hand.ok': 9, 'island.coin': 9.5, 'job.done': 6, 'member.boot': 2.5, 'member.rifle': 8, 'move.clock': 9, 'move.island': 9, 'move.lease': 5, 'move.lobby': 4.5, 'move.seal': 8, 'pack.chitter': 4.5, 'park.chime': 7.5, 'park.plot': 7.5, 'park.star': 6.5, 'player.die': 8, 'rack.take': 4, 'relay.already': 4, 'relay.breaker': 10, 'rifle.dry': 9.5, 'rifle.reload': 3.5, 'rifle.shot': 7.5, 'station.dead': 3, 'step.bump': 7.5, 'step.bump.water': 9, 'step.crouch': 9, 'step.sprint': 1.5, 'step.walk': 5, 'ui.card': 6.5, 'ui.cash': 7.5, 'ui.click': 7, 'ui.lost': 5, 'ui.pick': 7, 'ui.place': 7.5, 'ui.refuse': 9.5, 'ui.turn': 8, 'verdict.bridge': 5.5, 'verdict.last': 6, 'verdict.late': 5.5, 'verdict.met': 7.5, 'verdict.metLate': 4.5, 'verdict.missed': 5.5 },
+  eight: [
+    { sound: 'rifle.shot', metres: 0, volume: 1, gapSeconds: 1.8 },
+    { sound: 'door.open', metres: 0, volume: 1, gapSeconds: 1.6 },
+    { sound: 'step.walk', metres: 0, volume: 0.4, gapSeconds: 1 },
+    { sound: 'rifle.dry', metres: 0, volume: 1, gapSeconds: 1.2 },
+    { sound: 'rack.take', count: 1, metres: 0, volume: 1, gapSeconds: 1.8 },
+    { sound: 'job.done', count: 1, metres: 1.5, volume: 1, gapSeconds: 2.4 },
+    { sound: 'island.coin', metres: 0, volume: 1, gapSeconds: 1.4 },
+    { sound: 'ui.click', metres: 0, volume: 1, gapSeconds: 1 },
+  ],
+}
 
 /**
  * Sound twelve, the second fight's events heard (src/core/view/sounds.ts), on the drawn beats (actors 15:18Z, lane/actors
@@ -566,7 +599,7 @@ export const HURT = {
    * (HURT.ease) slows toward `bpm.mended` and softens; the quiet mend's out-breath carries its last two beats
    * (HURT.quiet.beats: [seconds, gain]) at that pace, and then it is gone; a lit station's mend has one (HURT.station.beat).
    */
-  heart: { level: 0.3, startSeconds: 0.35, bpm: { blow: 132, steady: 104, mended: 66 }, settleSeconds: 8, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9 },
+  heart: { level: 0.3, startSeconds: 0.35, bpm: { blow: 132, steady: 104, mended: 66 }, settleSeconds: 8, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9, click: 2.5, clickHz: 1100, clickQ: 2.5, clickSeconds: 0.02 },
 } as const
 
 /**
@@ -1098,6 +1131,8 @@ export const NIGHT_PROOF = {
   /** Sound eleven, the second fight: the followers heard ([x, z, metres off]: behind left, behind, behind right; pack.md's 16 to 24 m), for `followSeconds`; a pair running `fleeMetres` ahead. */
   followers: [[-11.3, 11.3, 16], [0, 20, 20], [17, 17, 24]],
   followSeconds: 16,
+  /** Sound twelve: one follower ahead or behind, heard this long (its packFollows chuckle and the next one or two). */
+  behindSeconds: 8,
   fleeMetres: 8,
   limp: { fromMetres: 3, sideMetres: 0.8, sliceSeconds: 0.05, walkSeconds: 8, runSeconds: 4 },
   confuse: { floorDb: -30, bandDb: 4, shapeDb: 5, bodyDb: 20, envelopeSeconds: 3 },

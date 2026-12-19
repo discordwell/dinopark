@@ -332,6 +332,12 @@ const heldRows: readonly NightSound[] = [
     id: 'pack.follow:3', sound: 'held', tells: 'Three of them keep with you, out there, and are not coming', event: "the scene: followers (the second fight's packFollows; Actor.turned.phase 'keep')", reach: `behind you and to the sides, ${NIGHT_PROOF.followers.map((f) => f[2]).join(', ')} m`, deserves: 4, metres: NIGHT_PROOF.followers[0]![2],
     make: () => followers(NIGHT_PROOF.followSeconds),
   },
+  // Sound twelve, step 2 (sound eleven's finding: "Behind and in front sound alike to an ear"): one follower 16 m straight
+  // ahead and one 16 m straight behind, the same chuckles, so the table says whether behind is told from ahead.
+  ...(['ahead', 'behind'] as const).map((side) => ({
+    id: `pack.follow@${NIGHT_PROOF.followers[0]![2]}m:${side}`, sound: 'held' as const, tells: `One of them keeps with you, ${side === 'ahead' ? 'in front' : 'behind you'}`, event: "the scene: one follower (Actor.turned.phase 'keep')", reach: `${NIGHT_PROOF.followers[0]![2]} m ${side}`, deserves: 4 as const, metres: NIGHT_PROOF.followers[0]![2],
+    make: () => oneFollower(side === 'ahead' ? -NIGHT_PROOF.followers[0]![2] : NIGHT_PROOF.followers[0]![2], NIGHT_PROOF.behindSeconds),
+  })),
   {
     id: 'pack.rise:2', sound: 'pack.rise', tells: 'They are coming in now', event: "packRises (the rifle empty or you hurt; the hiss of attention 'warning' answers it)", reach: 'where each follower stands', deserves: 2, metres: NIGHT_PROOF.followers[0]![2],
     make: () => {
@@ -355,6 +361,12 @@ function followers(seconds: number): Timeline {
   const animals = NIGHT_PROOF.followers.map(([x, z], i) => beast(x, z, 'velociraptor', { key: `actor:${i + 1}`, voice: 0.3, following: true }))
   const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: Infinity, visitorCenter: null, solo: 'feeding' }
   return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
+}
+
+/** Sound twelve: one follower straight ahead (z < 0) or behind (z > 0) for `seconds`, its first chuckle at once. */
+function oneFollower(z: number, seconds: number): Timeline {
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [beast(0, z, 'velociraptor', { key: 'actor:1', voice: 0.3, following: true })], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding' }
+  return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: NIGHT_PROOF.startSeconds, cue: { sound: 'pack.follow', at: v3(0, z), volume: 1 } }] }
 }
 
 /** Sound eleven: a hurt animal of `kind` going away behind you at `pace` m/s for `seconds`, from NIGHT_PROOF.limp.fromMetres, a little to your right. */
