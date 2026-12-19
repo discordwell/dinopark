@@ -7,7 +7,7 @@ import { Object3D } from 'three'
 import { stageStun, stunTracks, type LargeAnimal } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { GUARD_SCENE } from '../../core/data/look.ts'
-import { stunDownAt } from '../../core/guardScene.ts'
+import { saveDownAt, stunDownAt } from '../../core/guardScene.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { placeOf, playSave } from './save.ts'
 
@@ -98,5 +98,29 @@ describe('the man who saves you never crosses your line of fire before the anima
                 expect(off({ x: a.x / far, z: a.z / far }, far), `${what}: off the line to the animal`).toBeGreaterThanOrEqual(GUARD_SCENE.offSight)
               }
             }
+      })
+})
+
+// Round fifteen, step 5 (the bodies at the cut; framed.ts: the rules laid the man 4.0 to 8.8 m and the raptor 3.9 to 7.1 m from
+// where the scene leaves them): core knows where each pack sequence lays both, so the rules can lay them there.
+describe('the scene lays the man and the animal where core says', () => {
+  for (const clip of ['saveSide', 'saveShoulder', 'saveAhead'] as const)
+    for (const hunter of ['animal.velociraptor', 'animal.dilophosaurus'] as const)
+      it(`for ${clip}, ${hunter}, each side and any look`, () => {
+        for (const mirror of [false, true])
+          for (const yaw of [0, 1.1, -2.5]) {
+            const scene = { kind: 'pack', hunter, clip, mirror, fits: true } as const
+            const you = { x: 12, z: -30 }
+            const guard = rig()
+            const animal = rig()
+            const placed = placeOf(scene, you, 0, yaw)
+            playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard, animal, struck: null }, GUARD_SCENE.windUp + GUARD_SCENE.beats[clip].down + 5)
+            const down = saveDownAt(scene, you, yaw)
+            for (const [drawn, laid] of [[guard, down.man], [animal, down.animal]] as const) {
+              expect(Math.hypot(drawn.root.position.x - laid.at.x, drawn.root.position.z - laid.at.z), `${mirror} ${yaw}`).toBeLessThan(1e-9)
+              const off = drawn.root.rotation.y - (laid.facing + Math.PI)
+              expect(Math.abs(Math.atan2(Math.sin(off), Math.cos(off)))).toBeLessThan(1e-9)
+            }
+          }
       })
 })

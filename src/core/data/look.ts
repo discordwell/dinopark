@@ -1213,6 +1213,18 @@ export const GUARD_SCENE = {
     'animal.diplodocus': [7.6, 6.5, 22, 0, 8],
     'animal.apex': [7.3, 7.9, 16.4, 0, 6.4],
   },
+  /**
+   * Lane/actors round fifteen, step 5 (the bodies at the cut: framed.ts measured the rules' Hit.fell 4.0 to 8.8 m from where
+   * the scene lays the man, the raptor 3.9 to 7.1 m): where each pack sequence lays both, as Astra's last keys
+   * (src/assets/looks/brochure/save.ts `paths`), [right, ahead, turn] from the scene's mark, unmirrored: the man (`guard`),
+   * a raptor (`runner`), a dilophosaurus (`sail`). src/core/guardScene.ts `saveDownAt` places them, so the rules can lay
+   * the bodies where the screen leaves them; save.test.ts holds these to her tracks.
+   */
+  saveDown: {
+    saveSide: { guard: [-1.02, 4.38, 1.61], runner: [1.03, 4.86, -1.21], sail: [1.97, 5.13, -1.36] },
+    saveShoulder: { guard: [-0.96, 4.25, 4.51], runner: [1.16, 4.49, -1.91], sail: [2.25, 4.94, -1.76] },
+    saveAhead: { guard: [-1.64, 7.2, 2.08], runner: [0.76, 6.44, -1.47], sail: [1.86, 6.17, -1.72] },
+  },
   stunDown: {
     'animal.triceratops': [2.12, 7.31, -0.93],
     'animal.stegosaurus': [0.46, 7.17, 1.48],

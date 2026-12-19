@@ -133,3 +133,24 @@ export function stunDownAt(you: Vec2, yaw: number, species: Species, mirror: boo
   const facing = mark.yaw + sign * turn + Math.PI
   return { at: { x: mark.at.x + r.x * sign * across + f.x * ahead, z: mark.at.z + r.z * sign * across + f.z * ahead }, facing: Math.atan2(Math.sin(facing), Math.cos(facing)) }
 }
+
+/**
+ * Round fifteen, step 5 (the bodies at the cut): where a pack hunter's `scene` lays the man and the animal once both are
+ * down (GUARD_SCENE.saveDown, Astra's last keys), for an eye that stood at `you` looking along `yaw` (PlayerState's) when
+ * the scene stopped following it (GUARD_SCENE.followSeconds after the hit): each place, and its heading in the rules' yaw
+ * (0 faces -Z). The rules can lay Hit.fell and the dead striker there, so a page drawing the night without the scene (a
+ * reload, the page opened again) draws them where the scene left them.
+ */
+export function saveDownAt(scene: Extract<GuardScene, { kind: 'pack' }>, you: Vec2, yaw: number): { readonly man: Laid; readonly animal: Laid } {
+  const keys = GUARD_SCENE.saveDown[scene.clip]
+  const mark = sceneMark(scene, you, yaw)
+  const sign = scene.mirror ? -1 : 1
+  const r = right(mark.yaw)
+  const f = forward(mark.yaw)
+  const lay = ([across, ahead, turn]: readonly number[]): Laid => {
+    const facing = mark.yaw + sign * turn! + Math.PI
+    return { at: { x: mark.at.x + r.x * sign * across! + f.x * ahead!, z: mark.at.z + r.z * sign * across! + f.z * ahead! }, facing: Math.atan2(Math.sin(facing), Math.cos(facing)) }
+  }
+  return { man: lay(keys.guard), animal: lay(scene.hunter === 'animal.dilophosaurus' ? keys.sail : keys.runner) }
+}
+type Laid = { readonly at: Vec2; readonly facing: number }
