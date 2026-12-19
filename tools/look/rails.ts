@@ -44,6 +44,8 @@ interface Sample {
   readonly eye: { x: number; z: number }
   readonly at: { x: number; z: number }
   readonly gap: number
+  /** The blocker's outward normal at `at`, toward the walker. */
+  readonly out: { x: number; z: number }
   readonly act: BreachAct
 }
 
@@ -74,7 +76,7 @@ async function walk(park: string): Promise<{ near: Map<string, number>; samples:
     if (!best || best.d > RAIL.within) return
     const kind = kindOf(best.id)
     near.set(kind, (near.get(kind) ?? 0) + RAIL.stepMetres)
-    metres.push({ park, kind, id: best.id, eye: { x: p.x, z: p.z }, at: { x: p.x - best.nx * best.d, z: p.z - best.nz * best.d }, gap: best.d, act: { ...act, breach: { ...act.breach, actors: [] } } })
+    metres.push({ park, kind, id: best.id, eye: { x: p.x, z: p.z }, at: { x: p.x - best.nx * best.d, z: p.z - best.nz * best.d }, gap: best.d, out: { x: best.nx, z: best.nz }, act: { ...act, breach: { ...act.breach, actors: [] } } })
   } })
   const n = Math.min(per, metres.length)
   const samples = Array.from({ length: n }, (_, i) => ({ ...metres[Math.floor(((i + 0.5) * metres.length) / n)]!, i }))
@@ -104,8 +106,7 @@ if (frames) {
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${name}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       for (let k = 0; k < 4; k++) await page.evaluate(() => window.__dino!.step(0.1))
-      const d = Math.max(Math.hypot(s.at.x - s.eye.x, s.at.z - s.eye.z), 1e-3)
-      const [ux, uz] = [(s.eye.x - s.at.x) / d, (s.eye.z - s.at.z) / d]
+      const [ux, uz] = [s.out.x, s.out.z]
       const probe = {
         x: s.at.x + ux * RAIL.backMetres, z: s.at.z + uz * RAIL.backMetres, y: RAIL.eyeHeight,
         yaw: Math.atan2(ux, uz),
