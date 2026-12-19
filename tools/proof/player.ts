@@ -189,6 +189,9 @@ function breachBot(start: BreachAct): BreachBot {
       pathFor = key
     }
     while (path.length > 1 && distance(me, path[0]!) < 1.5) path.shift()
+    // Edited by the gameplay lane, 2026-12-19 (told proof in asks/proof.md): at the path's last node, on to the goal itself.
+    // A path ends at the nav node nearest the goal; held on that node, seed 3 stepped over it and back for 4,400 moves.
+    if (path.length === 1 && path[0] !== at && distance(me, path[0]!) < 1.5) path = [at]
     const target = path[0] ?? at
     const turn = wrapAngle(yawTo(me, target) - yaw)
     const near = distance(me, target) < 3 * BREACH_STEP * 3
