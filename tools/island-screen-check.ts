@@ -165,7 +165,7 @@ const shownOn = (page: Page): Promise<Shown | null> => page.evaluate(() => {
   let pack = 0
   let red = 0
   let chip: number | null = null
-  for (const p of g.querySelectorAll(':scope > .part')) {
+  for (const p of g.querySelectorAll(':scope > .parts > .part')) {
     const html = p.innerHTML
     const heads = (html.match(/scale\(\.84\)/g) ?? []).length
     if (/>Security</.test(html)) chip = Number([...p.querySelectorAll('text')][1]?.textContent ?? NaN)
