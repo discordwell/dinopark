@@ -90,6 +90,10 @@ export const tile = {
   apron: 63,
   rackGlass: 64,
   counterSign: 65,
+  wayOut: 66,
+  aircraft: 67,
+  navigation: 68,
+  cone: 69,
   track: 74,
 }
 export interface Press {

@@ -25,6 +25,21 @@ const front: Key[] = [
   [meet, -0.66, 4.72, 2.25], [1.48, -0.9, 4.66, 2.17],
   [1.93, -1.68, 4.51, 2.08], [2.16, -1.83, 4.49, 2.04], [down, -1.87, 4.49, 2.02],
 ]
+// On the right the rifle fills the lower quarter of the view. Send
+// the throw diagonally away, clear of the horn and rear sight.
+const rightHorn: Key[] = [
+  ...front.slice(0,5), [1.48,-1.12,5.4,2.31], [1.93,-3.41,7.59,2.37],
+  [2.16,-3.78,7.91,2.38], [down,-3.81,7.96,2.38],
+]
+const sickle: Key[] = [
+  [-windUp,-.14,2.68,-.09], [0,.035,2.24,-.08], [.16,.035,2.25,-.08],
+  [.54,1.12,3.12,-1.63], [.8,1.61,4.39,-1.72], [.98,1.56,4.96,-1.36],
+  [meet,.62,5.08,-1.34], [1.68,.33,5.12,-1.48], [2.17,.49,5.59,-1.45],
+  [down,.63,5.84,-1.45],
+]
+// The pack still takes its original three paths. Only an alpha uses this
+// track, including the guard's second shot and the bodily throw.
+export const raptorStun = { keys: sickle, man: 'thrown', clearance: [7.3,3.4,7,0,2.9] } as const
 const side: Key[] = [
   ...apex.guard.slice(0, 3), [1.07, -1.24, 4.4, 1.86], [meet, -0.76, 4.57, 1.8],
   [1.49, -1.09, 4.5, 2.31], [1.87, -1.74, 4.45, 3.76],
@@ -56,7 +71,7 @@ const stamp: Key[] = [
 ]
 
 // Left, right, ahead, behind, headroom. Include the complete recovery.
-// The boxes and where each lies down are GUARD_SCENE's (src/core/data/look.ts), so the rules lay it where it falls.
+// The four established boxes and down poses come from GUARD_SCENE in src/core/data/look.ts.
 const { stunClearance } = GUARD_SCENE
 export const stunTracks = {
   'animal.triceratops': { keys: horn, man: 'thrown', clearance: stunClearance['animal.triceratops'] },
@@ -69,17 +84,19 @@ export const hurtSpeed = {
   'animal.triceratops': { walk: 0.9, run: 4.8 },
   'animal.stegosaurus': { walk: 0.9, run: 2.1 },
   'animal.diplodocus': { walk: 0.9, run: 1.5 },
+  'animal.velociraptor': { walk: .9, run: 4.2 },
   'animal.apex': { walk: 0.9, run: 3 },
 } as const
 
 /** As stageSave, in shot seconds. The first true result hands the animal
  * back at hurtWalk(0). Keep the man and stain frozen from then on. */
 export function stageStun(
-  guard: AssetInstance, animal: AssetInstance, species: LargeAnimal,
+  guard: AssetInstance, animal: AssetInstance, species: LargeAnimal | 'animal.velociraptor',
   mark: Vec3, yaw: number, seconds: number, mirror = false, stain?: AssetInstance, hold = 20,
 ) {
-  const { keys, man } = stunTracks[species]
-  const frontal = man === 'thrown', path = frontal ? front : side
+  const alpha = species === 'animal.velociraptor'
+  const { keys, man } = alpha ? raptorStun : stunTracks[species]
+  const frontal = man === 'thrown', path = mirror && species === 'animal.triceratops' ? rightHorn : frontal ? front : side
   const t = Math.max(-windUp, Math.min(down, seconds))
   const { place, spread } = stageAt(mark, yaw, t, mirror, man, down)
   const flight = frontal ? 0.71 : 0.54
@@ -89,8 +106,12 @@ export function stageStun(
   const rest = seconds - down
   const rise = rest - Math.max(0, hold)
   // Fit whole breaths even if simulation changes the duration of the hold.
-  if (rest <= 0) place(animal, keys, 0, 'stunFall')
-  else if (rise < 0) place(animal, keys, 0, 'stunHold',
+  if (rest <= 0) {
+    const takeoff = clamp((t - .98) / (meet - .98))
+    const land = clamp((t - meet) / .32)
+    const height = .389*takeoff*(1-land*land) + 4.905*(meet-.98)**2*takeoff*(1-takeoff)
+    place(animal, keys, alpha ? height : 0, 'stunFall')
+  } else if (rise < 0) place(animal, keys, 0, 'stunHold',
     rest / hold * Math.max(1, Math.round(hold / breathSeconds)) * breathSeconds)
   else place(animal, keys, 0, 'stunRise', Math.min(rise, riseSeconds))
   return seconds >= down + Math.max(0, hold) + riseSeconds

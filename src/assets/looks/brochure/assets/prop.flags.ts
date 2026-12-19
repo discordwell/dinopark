@@ -1,7 +1,8 @@
+import { portrait } from '../wildlife.ts'
 import { Cut, blue, define, footprint, gold, ink, instance, paper, red, sea, tau, tile, type V } from '../kit.ts'
 
 // The two banners swing on the brass crossbar. The catenary below is fixed.
-export default define('prop.flags', press => {
+export default define('prop.flags', (press, variant) => {
   const m = new Cut(press), cloth = new Cut(press)
   for (const s of [-1, 1]) {
     const x = s * 2.24
@@ -15,7 +16,7 @@ export default define('prop.flags', press => {
     cloth.panel(paper, a, -1.635, .009, 1.746, .124)
     for (const d of [-1, 1])
       cloth.tri(col, [a, -1.77, 0], [a + d * .873, -1.77, 0], [a + d * .873, -2.34, 0])
-    for (const z of [-.017, .017]) cloth.label(footprint, a, -.884, z, 1.24, 1.218)
+    for (const z of [-.017, .017]) cloth.label(m.night ? portrait(variant, true) : footprint, a, -.884, z, 1.24, 1.218)
   }
   m.box(gold, 0, 5.096, 0, 4.94, .128, .147)
   const cord = (i: number): V => [i * .56, 2.355 + .025 * i * i, .02]
