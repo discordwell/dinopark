@@ -30,28 +30,48 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     }
   })
 
-  it("serves the park's own loose raptors pulled part of the way (R134) to one per 40 m of the walk", () => {
-    const b = bandOf(site, 1)
-    expect(b.middle).toBe(Math.round(b.tourM / BAND_05.metresPerRaptor))
-    const want = Math.round(b.own + BAND_05.pull * (b.middle - b.own))
-    // The count reaches the amount unless the pacing has no ground left to stand raptors on.
-    expect(b.served).toBeLessThanOrEqual(Math.max(want, b.packs.filter((p) => p.kind !== 'door' && !p.held).reduce((s, p) => s + p.size, 0)))
-    expect(b.packs.filter((p) => p.kind === 'door')).toEqual([expect.objectContaining({ size: BAND_05.doorPair })])
-    for (const p of b.packs) expect(p.size).toBeLessThanOrEqual(BAND_05.packMost)
-    expect(b.packs.filter((p) => p.kind === 'own').map((p) => p.pen)).toEqual(expect.arrayContaining(cut.pens.filter((p) => p.hunter && p.out === 'out' && p.id !== cut.headline).map((p) => p.id)))
+  // The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park."
+  // Round eight's band placed a guard at each job and a raptor beside every stretch of a likely walk: on
+  // careful 60 every raptor awake was one the park did not own (13 of 13), and the park's own slept.
+  it("places only the park's own loose raptors, two to a pack, the door's pair the pack nearest the door", () => {
+    for (const [seed, player] of [[60, 'careful'], [1, 'follower'], [30, 'optimiser']] as const) {
+      const c = cutOf(playGame(seed, player).park)
+      const b = bandOf(siteOf(c), 1)
+      const loose = c.pens.filter((p) => p.hunter && (p.out === 'out' || p.id === c.headline))
+      for (const p of b.packs) {
+        expect(['own', 'door']).toContain(p.kind)
+        expect(loose.map((x) => x.id)).toContain(p.pen)
+        expect(p.size).toBeLessThanOrEqual(BAND_05.packMost)
+      }
+      expect(b.own).toBe(b.packs.reduce((s, p) => s + p.size, 0))
+      expect(b.packs.filter((p) => p.kind === 'door').length).toBe(b.own > 0 ? 1 : 0)
+      expect(b.served).toBe(b.packs.filter((p) => !p.held && p.kind !== 'door').reduce((s, p) => s + p.size, 0))
+    }
+    // Careful 60 moats its raptors: the night on it has none.
+    expect(bandOf(site, 1).own).toBe(0)
+    expect(bandOf(site, 1).packs).toEqual([])
   })
 
-  // Round six's finding: on parks from the real cut a careful park moats its hunters and builds more
-  // stations, so the pacing over the walks between them overshot the amount with none of its own to hold
-  // (careful 13, 50 and 60 were served 33, 33 and 30 against 24, 22 and 19 wanted).
-  it("serves no more than its amount when it has none of its own to hold: the count fits", () => {
-    for (const seed of [13, 50, 60]) {
-      const b = bandOf(siteOf(cutOf(playGame(seed, 'careful').park)), seed)
-      const want = Math.round(b.own + BAND_05.pull * (b.middle - b.own))
-      expect(b.own).toBe(0)
-      expect(b.served).toBe(want)
-      expect(b.packs.filter((p) => p.kind !== 'door' && !p.held).reduce((s, p) => s + p.size, 0)).toBe(b.served)
-    }
+  it("adds nothing under its amount, and over it the park's packs farthest from the walk sleep all night", () => {
+    const c = cutOf(playGame(1, 'follower').park)
+    const s = siteOf(c)
+    const under = bandOf(s, 1)
+    expect(under.own).toBeGreaterThan(2)
+    expect(Math.round(under.own + BAND_05.pull * (under.middle - under.own))).toBeGreaterThan(under.own)
+    expect(under.packs.some((p) => p.held)).toBe(false)
+    const saved = BAND_05.metresPerRaptor
+    ;(BAND_05 as { metresPerRaptor: number }).metresPerRaptor = 10_000
+    try {
+      const over = bandOf(s, 1)
+      const want = Math.round(over.own + BAND_05.pull * (over.middle - over.own))
+      const awake = over.packs.filter((p) => !p.held).reduce((n, p) => n + p.size, 0)
+      expect(awake).toBeGreaterThanOrEqual(want)
+      expect(awake).toBeLessThan(over.own)
+      const far = (n: number): number => Math.min(...over.tour.map((t) => cheb(t, n)))
+      const asleep = over.packs.filter((p) => p.held), up = over.packs.filter((p) => !p.held && p.kind === 'own')
+      expect(asleep.length).toBeGreaterThan(0)
+      for (const p of asleep) for (const q of up) expect(far(p.node)).toBeGreaterThanOrEqual(far(q.node))
+    } finally { (BAND_05 as { metresPerRaptor: number }).metresPerRaptor = saved }
   })
 
   it('puts 1.6 rounds a raptor in play, 14 at least, on racks 4 cells or more from the door, an armoury a double share', () => {
@@ -68,22 +88,6 @@ describe('05 rule 12, the band, over the park at the cut', () => {
     const armouryCell = withArmoury.stations.find((s) => s.armoury)!.node
     const plain = far.find((s) => s.cell !== armouryCell)
     if (plain) expect(a.racks.get(armouryCell)!).toBeGreaterThanOrEqual(Math.min(BAND_05.rifleHolds, 2 * a.racks.get(plain.cell)! - 1))
-  })
-
-  // 05 decision 4, held for the owner (Addendum 12): one switch, HELD_05.bandOnlyAdds. On every scripted park
-  // the park's own raptors are below the middle, so a walk made long (few raptors a metre) shows the difference.
-  it('serves fewer than the park\'s own raptors only while the band may pull both ways (HELD_05.bandOnlyAdds)', () => {
-    const c = cutOf(playGame(1, 'follower').park)
-    const s = siteOf(c)
-    const saved = BAND_05.metresPerRaptor
-    ;(BAND_05 as { metresPerRaptor: number }).metresPerRaptor = 10_000
-    try {
-      const both = bandOf(s, 1, { bandOnlyAdds: false }), adds = bandOf(s, 1, { bandOnlyAdds: true })
-      expect(both.own).toBeGreaterThan(2)
-      expect(bandOf(s, 1)).toEqual(both)
-      expect(both.served).toBeLessThan(both.own)
-      expect(adds.served).toBeGreaterThanOrEqual(adds.own)
-    } finally { (BAND_05 as { metresPerRaptor: number }).metresPerRaptor = saved }
   })
 
   // Round six's finding: racks held more than the rifle's 12, and a player picking one up saw the rest
