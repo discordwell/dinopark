@@ -206,4 +206,15 @@ export const MAP_READERS = {
  * within `loosestShare` of BEARINGS.loosest.circleMetres; the seeds each park and profile plays. Undo: any; they are the
  * instrument's, not the game's.
  */
-export const WAY_MEASURE = { backToFenceMetres: 2, loosestShare: 0.9, seeds: [1, 2, 3] } as const
+export const WAY_MEASURE = {
+  backToFenceMetres: 2,
+  loosestShare: 0.9,
+  seeds: [1, 2, 3],
+  /**
+   * tools/way-reads.ts (R182 (4)): at each reading a scripted player began with a hunter pack's animal alive within
+   * `pairNearMetres`, the night is forked and the player reads there from the loosest circle, standing, map up, for at
+   * most `forkSeconds`: did it finish (the standing tightest), was the map knocked down by a warning (R81), was it hurt.
+   */
+  pairNearMetres: 60,
+  forkSeconds: 12,
+} as const
