@@ -160,3 +160,122 @@ the empty stretch, and those are what a design controls. The sixty-raptor piece 
 reach than the two-zone piece, because its open grounds run 144 to 400 m deep, back from the walk. The band puts 4 of the
 farthest to sleep, and its racks cannot hold the rounds rule 12 gives 56 raptors. The late parks' figures are the
 estimate's; the game's own played figures for the same parks are in need.md section 4.
+
+## island.mjs: one shared estimate of an island night
+
+Written after the owner's corrections to 06 (2026-12-19): the night over the whole island, repairs in the zones the
+player built, the airstrip or the town, a hit that turns a pack. [island.md](island.md) says what the corrections
+change and where each number comes from. `island.mjs` uses Node's own modules only and imports nothing from `src/`,
+so it runs anywhere: `node island.mjs` (the table below), `node island.mjs grid` (minutes against repairs and leg
+metres, on foot, sprinting, by vehicle), `node island.mjs town` (the town run against distance and wild density),
+`node island.mjs mine.json` (your islands: one object or an array, in the schema below). Its header says how each
+estimate is derived and how wrong it can be. Every default is labelled there as code, measured or guess.
+
+### The facts: input schema
+
+An island, as `tourOf` and the table read it. Distances are metres at night (24 m cells), straight lines.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | The island's name in the table |
+| `zones` | array, *needed* | Every zone: `{ name, x, y, track }`. `x`, `y`: the zone's centre in metres. `track`: true if a tour track reaches it. `gridZones(cols, rows, track)` builds a grid of 336 by 480 m zones named `a1`, `b1`, ... (`track(c, r)` marks the tracked ones) |
+| `start` | zone name, *needed* | Where the player wakes when the night begins (06: the main zoo) |
+| `end` | zone name, *needed* | The airstrip |
+| `repairs` | object, *needed* | `{ k, zones }`: the night needs `k` repairs out of the zones listed, one repair a listed zone (05 rule 7's K of M, K = M - 2). The skilled player takes the shortest `k` in the best order; the first-timer the nearest each time |
+| `legGround` | object, `{ meadow: 1 }` | The ground of the legs between zones, as shares: `{ firm, meadow, forest }`. Paces 3, 2.1 and 1.5 m/s [code] |
+| `pace` | `walk`, `sprint` or `crouch`, `walk` | How the player goes on the legs. `sprint` is the 4.5 m/s cycle [code] and halves the share of packs passed [guess] |
+| `vehicle` | object or null, null | `{ mps, boardS }`. A leg rides when both its zones have `track`; it costs metres / `mps` plus `boardS` and meets no pack. The table's islands use 10 m/s and 10 s [guess] |
+| `packsPerKm` | number, 0 | Wild packs met a kilometre of leg walked. Each costs 15 s fought or 12 s passed [guess, code] |
+| `inZoneM` | number, 240 | Metres walked inside a zone for one repair, at the all-in pace [measured: the parks' leg between jobs] |
+| `wayFactor` | number, 1.15 | Path over straight line on a leg [guess]; the spread uses 1.0 and 1.27 (4-connected ways, [code]) |
+| `fight` | object | For the table's fight columns. `packsPerRepair` (2): pairs met in each repair's zone. `racks`: rounds on the rack after each repair; without it, rule 12's rounds over the raptors met (1.6 a raptor, 14 at least, 6 in the rifle, 12 at most a rack) [code] |
+| `town` | object, `{ metres: 2000, packsPerKm2: 15 }` | The run for the town from the same island, as `townOf` reads it (below) |
+
+`fightOf(facts, rule)`, with `rule` `'kill'` (05: one hit, one raptor) or `'turn'` (06 7a item 4: a hit turns the
+animal and its pack):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `packs` | number[], *needed* | The size of each pack, in the order met |
+| `racks` | array, `[]` | `{ after, rounds }`: a rack reached after pack number `after` (from 0). The rifle never holds more than 12 [code] |
+| `rifle` | number, 6 | Rounds at the start [code] |
+| `men` | number, 4 | The detail; a night is lost at the next call after the last man [code] |
+| `hit` | `{ sk, ft }` | The chance a shot hits, to override the fitted 1.00 and 0.53 [measured] |
+| `pass` | `{ sk, ft }` | The share of packs passed unfought, to override the fitted 0.54 and 0.35 [measured] |
+| `comeBack` | number, 0 | Under `'turn'`, the share of turned packs met a second time [guess] |
+
+It returns for `sk` and `ft`: `roundsLeft`, `shots`, `killed`, `turned`, `met`, `passed`, `men` with `menRange`, and
+`lostOf100` (nights lost of 100) with `lostRange`.
+
+`townOf(facts)`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `metres` | number, *needed* | Straight metres from where the player sets off to the town |
+| `packsPerKm2` | number, *needed* | Wild packs a square kilometre on the way. Packs are met in a strip two earshots wide, 96 m [code] |
+| `packSize` | number, 2 | Raptors a pack |
+| `ground` | object, `{ meadow: 1 }` | As `legGround` |
+| `pace` | `walk` or `sprint`, `walk` | As above |
+| `wayFactor` | number, 1.15 | As above |
+| `rifle`, `racks`, `men`, `rule` | | As `fightOf`; no rack and rule `'kill'` unless given |
+
+It returns `metres`, `packsMet`, and for `sk` and `ft`: `min`, `men`, `menRange`, `lostOf100`, `lostRange`,
+`roundsLeft`.
+
+### A worked example: "six zones close together", the first-timer
+
+The island, as `ISLANDS[0]` holds it:
+
+```js
+{ name: 'six zones close together', zones: gridZones(3, 2), start: 'a1', end: 'c2',
+  repairs: { k: 4, zones: ['a1', 'b1', 'c1', 'a2', 'b2', 'c2'] },
+  legGround: { firm: 0.6, meadow: 0.4 }, pace: 'walk', vehicle: null, packsPerKm: 1,
+  fight: { packsPerRepair: 2 }, town: { metres: 1500, packsPerKm2: 15 } }
+```
+
+1. **The route.** Zone centres: a1 (168, 240), b1 (504, 240), c1 (840, 240), c2 (840, 720). The first-timer takes the
+   nearest repair each time: a1 (where it wakes), b1, c1, c2, then the airstrip in c2. Legs 0, 336, 336, 480 and 0 m:
+   1,152 m straight, x 1.15 = 1,325 m.
+2. **Walking the legs.** 0.6 / 3 + 0.4 / 2.1 = 0.390 s a metre: 517 s.
+3. **Packs on the legs.** 1.325 km x 1 = 1.3 met; the first-timer passes 0.35 of them: 0.35 x 12 + 0.65 x 15 = 13.95 s
+   each, 18 s.
+4. **Inside the zones.** 4 repairs x 240 m at 1.333 m/s = 721 s. Jobs 4 x 3 s = 12 s. Of the other 709 s, the
+   first-timer's idle share 0.20 is walking (142 s) and the rest fights (567 s).
+5. **The night.** Walking (517 + 142) / 60 = 11.0 min; jobs 0.2; fights (18 + 567) / 60 = 9.8; total 20.9 minutes. It
+   lands in 15 to 25. The spread, fastest pace with straight legs to slowest pace with 4-connected legs: 16.3 to 24.5.
+6. **The fights, 'kill'.** Two pairs a repair and the one leg pack: 9 pairs. Rule 12: 18 raptors x 1.6 = 29 rounds, less
+   the rifle's 6: racks of 6, 6, 6 and 5 after each repair. A fought pair takes 2 / 0.525 = 3.81 shots, and 0.65 of pairs
+   are fought: 2.48 shots a pair met. The rifle runs out in the fifth pair, 0.15 of it unshot; that pair's 0.2 raptor
+   lands on a man (0.20 men). Landings with rounds: 8.85 fought-pair shares x 0.65 x 0.121 = 0.70, x 0.44 = 0.31 men.
+   Men 0.5; rounds left 7.1; killed 11.5. Nights lost: a negative binomial with mean 0.5 and variance 1.0 reaching 5
+   calls: 1 of 100.
+7. **The fights, 'turn'.** A pair takes 1 / 0.525 = 1.90 shots, 1.24 a pair met; the rifle never runs dry and the racks
+   fill it to 12. Landings 9 x 0.65 x 0.121 x 0.5 = 0.36, x 0.44 = 0.16 men; 12.0 rounds left; 11.7 raptors turned.
+8. **The town instead.** 1,500 m x 1.15 = 1,725 m over meadow at 2.1 m/s: 821 s. Packs met 1.725 x 0.096 x 15 = 2.5,
+   at 13.95 s each: 35 s. 14.3 minutes. Two pairs, the rifle's 6 rounds: 0.1 men.
+
+### The table, as `node island.mjs` printed it
+
+Every island here is invented: zones, repairs, ground, wild packs and vehicle are guesses. The fitted rates are
+measured (header of `island.mjs`).
+
+```
+island                             player       legs km  walk  jobs  fights  night min [lo-hi]  15-25  packs  kill: left/killed/men/lost       turn: left/turned/men/lost       town km/min/men/lost
+six zones close together           skilled      1.3      13.4  0.2   6.8     20.4 [14.4-23.7]   yes    9      12.0/8.4/0.0 [0.0-0.1]/0 [0-0]   12.0/8.4/0.0 [0.0-0.1]/0 [0-0]   1.7/14.2/0.0/0 [0-0]
+six zones close together           first-timer  1.3      11.0  0.2   9.8     20.9 [16.3-24.5]   yes    9      7.1/11.5/0.5 [0.0-7.0]/1 [0-72]  12.0/11.7/0.2 [0.0-0.7]/0 [0-2]  1.7/14.3/0.1/0 [0-5]
+twelve zones, airstrip at one end  skilled      2.5      22.1  0.2   7.4     29.6 [22.5-33.9]   no     12     11.1/11.2/0.0 [0.0-0.1]/0 [0-0]  11.5/11.2/0.0 [0.0-0.1]/0 [0-0]  2.3/19.0/0.0/0 [0-3]
+twelve zones, airstrip at one end  first-timer  2.8      21.9  0.2   10.4    32.5 [26.3-37.3]   no     12     8.3/15.6/0.4 [0.0-8.4]/1 [0-83]  10.8/15.6/0.2 [0.0-0.9]/0 [0-3]  2.3/19.0/0.8/2 [0-24]
+twelve zones, tour vehicles        skilled      2.5      9.5   0.2   6.5     16.3 [11.0-19.0]   yes    12     11.1/11.2/0.0 [0.0-0.1]/0 [0-0]  11.5/11.2/0.0 [0.0-0.1]/0 [0-0]  2.3/19.0/0.0/0 [0-3]
+twelve zones, tour vehicles        first-timer  2.8      7.7   0.2   9.5     17.3 [13.2-20.4]   yes    12     8.3/15.6/0.4 [0.0-8.4]/1 [0-83]  10.8/15.6/0.2 [0.0-0.9]/0 [0-3]  2.3/19.0/0.8/2 [0-24]
+
+minutes: walk / jobs / fights of the night; 15-25: the night lands in 15 to 25 minutes. packs: pairs met.
+kill = 05's one hit, one raptor; turn = 06 7a item 4, a hit turns the animal and its pack. left = rounds left;
+men = mean men lost [spread]; lost = nights lost of 100 [spread]. town: the run for the town instead (rule kill).
+Fitted: all-in pace sk 1.4 m/s, ft 1.3; hit sk 1.00, ft 0.53; pass sk 0.54, ft 0.35; landings a fought pack ft 0.12; man share 0.44; in-zone 240 m; sprint 4.5 m/s.
+```
+
+Reading it. Six zones close together hold a night of 15 to 25 minutes on foot. Twelve zones with the airstrip at one
+end do not: their legs are 2.5 to 2.8 km. Tour vehicles on the same island bring it back to 16 to 17 minutes. On every
+island 'turn' leaves the first-timer more rounds than 'kill' and narrows the men's spread; the skilled player loses no
+man under either. The town run is 14 to 19 minutes on these islands, and on the twelve-zone island on foot it is shorter
+than the airstrip's tour.
