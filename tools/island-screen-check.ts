@@ -1,4 +1,4 @@
-// Usage: pnpm check:island [--seeds=20] [--need=15] [--only=hand|follower|stranger|herd]
+// Usage: pnpm check:island [--seeds=20] [--need=15] [--player-seeds=1] [--shots=<dir>] [--only=hand|follower|stranger|herd|players]
 // 07's checks for its build order steps 7 and 8 (the island screen, locked land and open land), on the built page in a
 // real browser (`?island=1&seed=N&headless=1`, the page's clock moved only by its hooks), every act a real click where
 // the screen draws the thing clicked:
@@ -14,6 +14,7 @@
 //    selects no words. Land is bought in two clicks throughout (R163 (1)).
 // And on every screen of all of them: no word that docs/design/words.md lacks (WORDS_JUDGED and ISLAND_WORDS_JUDGED), and
 // no hover edge left standing on a zone once it is taken. Each failure is one sentence a person can act on.
+import { join } from 'node:path'
 import type { Page } from 'playwright'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../src/core/data/words.ts'
@@ -24,7 +25,8 @@ import type { IslandHooks } from '../src/game/island/islandScreen.ts'
 import { landingZoo } from '../src/game/island/islandStart.ts'
 import { signShown } from '../src/game/island/islandSignFold.ts'
 import { ISLAND_LINES, islandMoney, switchPay, switchPrice } from '../src/game/island/islandWords.ts'
-import { driveBuild } from './drive.ts'
+import { driveBuild, root } from './drive.ts'
+import { ensureDir, playersOnScreen } from './island-players.ts'
 
 const arg = (name: string, fallback: number): number => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback)
 const SEEDS = arg('seeds', 20)
@@ -35,6 +37,8 @@ const BY_MONTH = 4
 const STRANGER_SEED = 6
 const HERD_SEED = 2
 const HERD_MONTHS = 12
+/** Seeds each scripted player plays to the cut through the screen (step 10's check). */
+const PLAYER_SEEDS = arg('player-seeds', 1)
 
 declare global {
   interface Window { __island?: IslandHooks }
@@ -457,6 +461,15 @@ await driveBuild(60 * 40, async (page, url) => {
   if (!only || only === 'herd') {
     console.log(`3. section 6's herd cases through the screen, island ${HERD_SEED}'s grass on Tours (the sign each month: prey/raptors)`)
     for (const c of CASES) console.log(`  ${await herdCase(page, url, c)}`)
+  }
+
+  if (!only || only === 'players') {
+    console.log(`4. step 10: the rules' six scripted players to the cut through the screen (${PLAYER_SEEDS} seed(s) each)`)
+    const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1]
+    const dir = shots ? join(root, shots) : null
+    await ensureDir(dir)
+    await playersOnScreen(page, url, PLAYER_SEEDS, fail, dir)
+    await readWords(page, 'the last player at the cut', new Set())
   }
 
   for (const [w, where] of unjudged) fail(`The word "${w}" is on the island's screen (${where}) and in no judged list: add it to ISLAND_WORDS_JUDGED in src/core/data/words.ts with its line in docs/design/words.md, or take it off the screen.`)
