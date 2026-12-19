@@ -40,7 +40,7 @@ import { CUT_AFTER_ROUND, atTheMove, flowAct, flowReplay, type Flow, type Step }
 import { zooAtTheMove } from '../src/core/island/zoo.ts'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
-import { zooLeft } from '../src/game/move/moveScreen.ts'
+import { zooLeft } from '../src/game/move/moveView.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
 import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, LETTER_NOTE, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
