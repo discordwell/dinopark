@@ -687,8 +687,12 @@ export const DRESSING = {
    * gate or station (where it would stand before the gate); the walk is surveyed
    * every `sample` metres. `light` is the post's warm torch under the banner, in the post's frame (+Z
    * to the walk): x, y, z, power. It dips for `dipSeconds` every `everySeconds`, post i `staggerSeconds` × i later.
+   * Look round twenty-five (sprawling's door: a post 5.4 m out hid the next job's light from every heading, 0 of 36): no
+   * post within `clearOfSight` metres of the sight from where the night starts outside the door (the door, and the map's
+   * place) to a job's light, where that sight passes lower than the post's top.
    */
   banner: {
+    clearOfSight: 1.5,
     gap: 16,
     turn: 8,
     lateral: 6,
