@@ -1,19 +1,22 @@
 // Usage: node tools/look/far.ts [out dir, default .audit/r18/far] [--parks compact,sprawling,exposed] [--metres 15,25,40]
 // Look round eighteen, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible"; R135 (1): a round must pass
-// the body, so a player has to see where the body is, up and down): one raptor feeding and paying you no mind, `metres`
-// straight ahead, on each reference park from two stands: `lit` (you in a lamp's light, litAt) and `dark` (you and
-// every place it is put out of any). A stand is the nearest to where the map is taken with a clear line 42 m ahead
-// (no collider, nothing standing taller than 0.3 m within half a metre of it), the sight held level on the line.
-// The built page with its clock paused (Playwright's) and moved on by hand a sixtieth of a second at a time, as feel's
-// tracer.ts: `still`, the frame before any shot, then `flash`, the frame after a press with the sight 0.6 m over its
-// back (a miss, so it stands), and `after`, a quarter second later; and `empty`, the stand's still with nothing ahead. 1280
-// x 800. Run it on a worker (on-worker.sh).
+// the body, so a player has to see where the body is, up and down): one raptor stalking at you, `metres` straight
+// ahead, on each reference park from two stands: `lit` (you in a lamp's light, litAt) and `dark` (you and every place
+// it is put out of any). A stand is the nearest to where the map is taken with a clear line 42 m ahead (no collider,
+// nothing standing taller than 0.3 m within half a metre of it), the sight held level on its middle.
+// Each state is drawn on the built page with no time passing (`?headless=1`, window.__dino.step(0), as actors'
+// body-frames.ts), so nothing moves between the frames: `still`, and `flash`, the same frame on the shot's first
+// instant (the rifle's cooldown full: its fire clip at 0), and `unlit`, that instant without the flash's light
+// (window.__fpNoFlash: the shot as it was drawn before round eighteen); each as it is (`<name>-<still|flash>.png`), with the
+// animals at no size (`-ground.png`, the ground behind) and with every animal flat magenta (`-mask.png`). Also `empty`,
+// the stand with nothing ahead. 1280 x 800. far-contrast.ts reads them. Run it on a worker (on-worker.sh).
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ActorAttention } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { assetSpec } from '../../src/contract/asset-names.ts'
-import { PLAYER } from '../../src/core/data/breach.ts'
+import { AMMO, PLAYER } from '../../src/core/data/breach.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { raycast } from '../../src/core/geom/ray.ts'
 import { cellOfWorld } from '../../src/core/ids.ts'
 import { litAt } from '../../src/core/breach/sight.ts'
@@ -33,9 +36,9 @@ const parks = (flag('--parks') ?? 'compact,sprawling,exposed').split(',') as Ref
 const distances = (flag('--metres') ?? '15,25,40').split(',').map(Number)
 await mkdir(out, { recursive: true })
 const IGNORING: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
-const FRAME_MS = 1000 / 60
 const CLEAR = 42
-const OVER_BACK = 2.1
+/** The raptor's middle, metres up, where the sight is held. */
+const MIDDLE = 0.8
 
 type Stand = { at: { x: number; z: number }; yaw: number }
 
@@ -79,10 +82,10 @@ function standOf(act: BreachAct, light: 'lit' | 'dark'): Stand | null {
     }
   return null
 }
-
 await driveBuild(60 * 60, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await page.clock.install()
+  const served = join(root, 'dist', 'look-far')
+  await mkdir(served, { recursive: true })
   for (const park of parks)
     for (const light of ['lit', 'dark'] as const) {
       const base = armedNight(park, 10, { alone: true, target: { kind: 'velociraptor', metres: 10 } })
@@ -91,58 +94,38 @@ await driveBuild(60 * 60, async (page, url) => {
         console.log(`${park} ${light}: no stand with a clear ${CLEAR} m`)
         continue
       }
-      // 0: the stand with nothing ahead, the ground the raptor's frames are measured against (far-contrast.ts).
+      // 0: the stand with nothing ahead.
       for (const metres of [0, ...distances]) {
         const raptor = base.breach.actors[0]!
         const at = { x: stand.at.x - Math.sin(stand.yaw) * metres, z: stand.at.z - Math.cos(stand.yaw) * metres }
-        const act: BreachAct = {
-          ...base,
-          breach: {
-            ...base.breach,
-            player: { ...base.breach.player, at: stand.at, yaw: stand.yaw, pitch: 0 },
-            actors: metres === 0 ? [] : [{ ...raptor, at, facing: stand.yaw + Math.PI / 2, mode: 'feeding', timer: 1e6 }],
-            attention: metres === 0 ? [] : [IGNORING],
-          },
+        const pitch = metres === 0 ? 0 : Math.atan2(MIDDLE - PLAYER.eyeHeight, metres)
+        // `unlit`: the shot's instant as it was before round eighteen, without the flash's light (window.__fpNoFlash).
+        for (const shot of ['still', 'unlit', 'flash'] as const) {
+          const act: BreachAct = {
+            ...base,
+            breach: {
+              ...base.breach,
+              player: { ...base.breach.player, at: stand.at, yaw: stand.yaw, pitch, cooldown: shot !== 'still' ? Math.round(AMMO.fireSeconds * TICK_HZ) : 0 },
+              actors: metres === 0 ? [] : [{ ...raptor, at, facing: stand.yaw + Math.PI, mode: 'stalk', timer: 0 }],
+              attention: metres === 0 ? [] : [IGNORING],
+            },
+          }
+          const name = `${park}-${light}-${metres === 0 ? 'empty' : `${metres}m`}-${shot}`
+          await writeFile(join(served, `${name}.json`), JSON.stringify(act))
+          await page.goto(url(`index.html?headless=1&seed=1&state=look-far/${name}.json`))
+          await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
+          await page.evaluate((unlit) => void ((globalThis as { __fpNoFlash?: boolean }).__fpNoFlash = unlit), shot === 'unlit')
+          // The mask last: it leaves the animals magenta until the page is loaded again.
+          for (const bare of [null, 'animals', 'mask'] as const) {
+            if (metres === 0 && bare !== null) continue
+            await page.evaluate((b) => {
+              ;(globalThis as { __fpBare?: string }).__fpBare = b ?? undefined
+              window.__dino!.step(0)
+            }, bare)
+            await page.screenshot({ path: join(out, `${name}${bare === null ? '' : bare === 'animals' ? '-ground' : '-mask'}.png`) })
+          }
         }
-        await writeFile(join(root, 'dist', 'look-far.json'), JSON.stringify(act))
-        await page.goto(url('index.html?state=look-far.json'))
-        await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
-        await page.waitForFunction(() => window.__dino?.state().screen === 'firstPerson', undefined, { timeout: 0, polling: 200 })
-        await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100)
-        const box = await page.locator('canvas').first().boundingBox()
-        if (!box) throw new Error('no canvas')
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-        await page.clock.runFor(3000)
-        // The sight level on the line, then over its back for the shot.
-        const turn = async (height: number) =>
-          page.evaluate(({ height, eye, metres }) => {
-            const g = window.__dino!.state().game
-            if (g.act !== 'breach') throw new Error('not the breach')
-            const p = g.breach.player
-            const r = g.breach.actors[0]
-            const yaw = r ? Math.atan2(-(r.at.x - p.at.x), -(r.at.z - p.at.z)) : p.yaw
-            const d = r ? Math.hypot(r.at.x - p.at.x, r.at.z - p.at.z) : 0
-            const pitch = Math.atan2(height - eye, d || metres)
-            window.__dino!.act({ hold: { yawDelta: Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)), pitchDelta: pitch - p.pitch } })
-            return { d, mode: r?.mode ?? 'none' }
-          }, { height, eye: PLAYER.eyeHeight, metres })
-        const level = await turn(PLAYER.eyeHeight)
-        await page.clock.runFor(4 * FRAME_MS)
-        await page.evaluate(() => void window.__dino!.act({ hold: { yawDelta: 0, pitchDelta: 0 } }))
-        await page.clock.runFor(30 * FRAME_MS)
-        const name = metres === 0 ? `${park}-${light}-empty` : `${park}-${light}-${metres}m`
-        await page.screenshot({ path: join(out, `${name}-still.png`) })
-        if (metres === 0) continue
-        await turn(OVER_BACK)
-        await page.clock.runFor(4 * FRAME_MS)
-        await page.evaluate(() => void window.__dino!.act({ hold: { yawDelta: 0, pitchDelta: 0 } }))
-        await page.mouse.down()
-        await page.clock.runFor(FRAME_MS)
-        await page.screenshot({ path: join(out, `${name}-flash.jpg`), type: 'jpeg', quality: 88 })
-        await page.mouse.up()
-        await page.clock.runFor(15 * FRAME_MS)
-        await page.screenshot({ path: join(out, `${name}-after.jpg`), type: 'jpeg', quality: 88 })
-        console.log(`${name}: stand ${stand.at.x.toFixed(1)},${stand.at.z.toFixed(1)} yaw ${stand.yaw.toFixed(2)}, raptor ${level.d.toFixed(1)} m ${level.mode}`)
+        console.log(`${park}-${light}-${metres}m: stand ${stand.at.x.toFixed(1)},${stand.at.z.toFixed(1)} yaw ${stand.yaw.toFixed(2)}`)
       }
     }
 })

@@ -252,7 +252,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
           held: flare ? worldLights(camera, assetLights('fp.flare', flare.clip, flare.clipTime)) : [],
           interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
-          flash: flash(view.entities),
+          // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
+          flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),
         })
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
