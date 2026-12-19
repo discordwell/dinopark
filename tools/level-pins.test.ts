@@ -3,6 +3,8 @@
  * as it is. The three test parks and the three prebuilt islands, at the test door's seed 1, generate these levels to
  * the last field (a hash of the level as JSON), pinned at 3f300c0f before the unit (ii) heap. A change that means to
  * change a level re-pins here and says so in its commit.
+ * Re-pinned at the merge of 2026-12-19: rich, because R170's riding and dearer eggs (ISLAND_RIDING, ISLAND_EGGS)
+ * change what the rich island holds at its cut; with both undone the old pin 725b22bd02 holds.
  */
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
@@ -13,7 +15,7 @@ const PINNED = {
   sprawling: '70586d8cee',
   exposed: 'ee1bbbe4c8',
   thin: 'c377cfe284',
-  rich: '725b22bd02',
+  rich: '3953e790fd',
   fenced: '510ccf86e8',
 } as const
 
