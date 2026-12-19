@@ -107,6 +107,23 @@ describe('05 rule 8: the charge', () => {
     expect(bigOneHears(level, r.headline, tickOf(20 + BIG_ONE.restSeconds * TICK_HZ), job, 4, false).events).toHaveLength(1)
   })
 
+  // Round twenty (actors' 13:58Z (2)): the view draws a turned big one limping from the tick it turned until it is home.
+  it('turned, it carries turnedAt, the tick three hits turned it, until it is home; whole after', () => {
+    const striking: HeadlineState = { ...home, phase: 'striking', hits: 0, at: corridorPoint(8, 5) }
+    const shots = new Set([0, 10, 20])
+    const turned = run(level, striking, standing, 21, (t) => (shots.has(t) ? { shotBigOne: true } : {}))
+    expect(turned.headline.turnedAt).toBe(20)
+    const rest = BIG_ONE.restSeconds * TICK_HZ
+    const walking = run(level, turned.headline, standing, rest + 5, () => ({}), 21)
+    expect(walking.headline.phase).toBe('away')
+    expect(walking.headline.turnedAt).toBe(20)
+    const back = run(level, walking.headline, inStation, 120 * TICK_HZ, () => ({}), 21 + rest + 5)
+    expect(distance(back.headline.at, penCentre(level, level.bigOne!.pen))).toBeLessThan(0.01)
+    expect(back.headline.turnedAt).toBeUndefined()
+    // Never turned: never carries it.
+    expect(run(level, home, standing, 5).headline.turnedAt).toBeUndefined()
+  })
+
   // 05 rule 3, Addendum 15 (the owner, 2026-12-19: "yes you can take a hit yourself." and "Larger threats are stunned and
   // damaged but not killed."): its hit on you well hurts and it goes home to rest; on you hurt a man steps in (strikeEnd
   // 'member') and breach-core lays it down stunned (hits.test.ts).

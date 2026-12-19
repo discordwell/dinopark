@@ -9,6 +9,8 @@ import type { Vec2 } from '../../core/geom/vec2.ts'
 import type { HeardAnimal } from './scene.ts'
 import { between, seeded } from './synth.ts'
 
+const EPSILON = 1e-9
+
 export interface Follow {
   /** The animals following now: the chuckles due from `now` to `until`, each once. */
   /**
@@ -19,6 +21,13 @@ export interface Follow {
   update(following: readonly HeardAnimal[], now: number, until: number, player?: Vec2, behind?: (a: HeardAnimal) => boolean): { readonly animal: HeardAnimal; readonly t: number; readonly feet?: number }[]
   /** Sound twelve: a chuckle heard from a cue (packFollows) at `t`, which the followers' own take turns with. */
   heard(t: number): void
+  /**
+   * Sound thirteen (NIGHT_ORDER): another sound holds the air from `from` to `to`: no chuckle is heard inside it (one
+   * due waits until it is over), and no follower's feet.
+   */
+  hold(from: number, to: number): void
+  /** Sound thirteen: whether a chuckle started at `t` would share the air with a hold. */
+  holding(t: number): boolean
   stop(): void
 }
 
@@ -39,12 +48,16 @@ export function createFollow(): Follow {
   let said: number[] = []
   /** Where you stood over the last PACK_FOLLOW.feet.stillSeconds. */
   let stood: { at: Vec2; t: number }[] = []
+  /** Sound thirteen: the holds still to come or under way, which no chuckle (`F.apartSeconds` long) may touch. */
+  let holds: { from: number; to: number }[] = []
+  const heldAt = (t: number): { from: number; to: number } | undefined => holds.find((h) => t > h.from - F.apartSeconds && t < h.to)
   return {
     update(following, now, until, player, behind) {
       const due: { animal: HeardAnimal; t: number; feet?: number }[] = []
       if (player) stood = [...stood.filter((p) => p.t >= now - F.feet.stillSeconds), { at: player, t: now }]
       const still = player !== undefined && stood.every((p) => Math.hypot(p.at.x - player.x, p.at.z - player.z) < F.feet.stillMetres)
       said = said.filter((t) => t > now - F.apartSeconds)
+      holds = holds.filter((h) => h.to > now)
       const keep = new Set<string>()
       for (const a of following) {
         if (!a.key) continue
@@ -56,9 +69,19 @@ export function createFollow(): Follow {
         }
         while (c.next < until) {
           // They take turns: a chuckle that would land on another's waits until that one is done, so each is heard as one.
-          for (let clash = said.find((t) => Math.abs(t - c.next) < F.apartSeconds); clash !== undefined; clash = said.find((t) => Math.abs(t - c.next) < F.apartSeconds)) c.next = clash + F.apartSeconds
+          // Sound thirteen: and one that would share the air with a sound holding it waits until that is over.
+          for (;;) {
+            // EPSILON: a chuckle pushed to another's end (t + apart) is not still on it; in floating point the two can
+            // differ by a last bit and push it to the same place again, for ever (six followers, found by order.test.ts).
+            const clash = said.find((t) => Math.abs(t - c.next) < F.apartSeconds - EPSILON)
+            const held = heldAt(c.next)
+            if (clash === undefined && held === undefined) break
+            c.next = Math.max(clash === undefined ? -Infinity : clash + F.apartSeconds, held === undefined ? -Infinity : held.to)
+          }
           if (c.next >= until) break
-          if (c.next >= now) due.push({ animal: a, t: c.next, ...(still && behind?.(a) ? { feet: c.next + F.feet.afterSeconds } : {}) })
+          const feet = c.next + F.feet.afterSeconds
+          const feetHeld = heldAt(feet) !== undefined || heldAt(feet + F.feet.steps[F.feet.steps.length - 1]!) !== undefined
+          if (c.next >= now) due.push({ animal: a, t: c.next, ...(still && behind?.(a) && !feetHeld ? { feet } : {}) })
           said.push(c.next)
           c.next += between(c.rng, F.everySeconds)
         }
@@ -69,10 +92,17 @@ export function createFollow(): Follow {
     heard(t) {
       said.push(t)
     },
+    hold(from, to) {
+      holds.push({ from, to })
+    },
+    holding(t) {
+      return heldAt(t) !== undefined
+    },
     stop() {
       clocks.clear()
       said = []
       stood = []
+      holds = []
     },
   }
 }

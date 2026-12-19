@@ -87,10 +87,11 @@ describe("R121: a station's rack", () => {
   it('its rack gives what it holds once', () => {
     const first = enter({ ...quiet(), rounds: 3 })
     expect(first.rounds).toBe(AMMO.doorRifle.holds)
-    // R121: the fixture's rack holds a rifle's load; the first visit drew all but the 3 you came with, and round
-    // nineteen (RACK): the rack is spent once taken, so the second visit draws nothing.
+    // R121: the fixture's rack holds a rifle's load; the first visit drew 9 into the 3 you came with. Round twenty: the
+    // 3 it had no room for stay in the rack, so the second visit draws them, and a third nothing.
     const second = enter({ ...first, rounds: 3 })
-    expect(second.rounds).toBe(3)
+    expect(second.rounds).toBe(6)
+    expect(enter({ ...second, rounds: 3 }).rounds).toBe(3)
   })
 
   // R121 (2026-12-18): "a station's rack holds a count, given once ... a rack once taken is empty for the
@@ -108,12 +109,12 @@ describe("R121: a station's rack", () => {
     expect(first.rounds).toBe(11)
     expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
     expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
-    // Round nineteen (RACK, amends round nine): you take once, when you ask; with the rifle nearly full you draw what it
-    // has room for and the rest is left behind. With the rifle full you take nothing and the rack keeps its count.
+    // Round twenty (amends round nineteen): you take when you ask what the rifle has room for, and what it has no room
+    // for stays in the rack. With the rifle full you take nothing and the rack keeps its count.
     const topped = enterIn({ ...quiet(), rounds: AMMO.doorRifle.holds - 1 })
     expect(topped.rounds).toBe(AMMO.doorRifle.holds)
-    expect(topped.racksTaken).toEqual([racked.stations[0]?.cell])
-    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(0)
+    expect(topped.racksTaken).toEqual([])
+    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(7)
     const full = enterIn({ ...quiet(), rounds: AMMO.doorRifle.holds })
     expect(full.racksTaken).toEqual([])
     expect(enterIn({ ...full, rounds: 0 }).rounds).toBe(8)

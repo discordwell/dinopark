@@ -101,6 +101,9 @@ export type SoundName =
   // Sound eleven, the second fight (lane/pack, behind the test door): a follower's chuckle where it keeps its distance, the
   // followers coming in (packRises), a pair turning to run (packRuns), the mate of one you killed crying for it (packCries).
   | 'pack.follow' | 'pack.rise' | 'pack.flee' | 'pack.cry'
+  // Sound thirteen (a far wound, lane/pack's 16:39Z): a pair hunter your round met, its cry of pain and the yelps after it,
+  // which carry where a hurt cry does not.
+  | 'pack.wound'
   | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
   // Sound ten (07 sections 2 and 21, the island's first screen, behind the test door): money going out ("the coin
   // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
@@ -156,6 +159,12 @@ export interface Prompt {
   readonly key: 'interact' | 'press' | 'choose' | 'any'
   /** For the strongpoint choice: the two options, or one when contain is not earned. */
   readonly options: readonly ('contain' | 'escape')[]
+  /**
+   * Round twenty (gameplay, the rack said without a sentence): at a rack that holds rounds, how many it `holds` and how
+   * many the rifle would `takes` on E (0 with the rifle full: E is refused, `rifleFull`). What the rifle has no room for
+   * stays in the rack. Absent away from a rack.
+   */
+  readonly rack?: { readonly holds: number; readonly takes: number }
   /**
    * R97: on the strongpoint's choice when contain is offered, its stakes as the founder's share in $M,
    * with no further deaths: what escape pays now, what contain pays if finished, what it pays if it
