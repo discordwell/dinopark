@@ -2,12 +2,13 @@ import * as T from 'three'
 import { assetSpec, type AssetName, type ClipName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { getAsset } from '../../assets/registry.ts'
-import { animalGaze, farAnimal, eyePairs, lookStock, watcherGaze, type Gaze } from '../../assets/looks/brochure/index.ts'
+import { nearestSurface } from '../../assets/looks/brochure/save-distance.ts'
+import { stageSave, saveFlash, backAwayMetres, animalGaze, farAnimal, eyePairs, lookStock, watcherGaze, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { createNightLight } from '../../game/scene/night.ts'
 import { farShapes } from '../../game/fp/actors.ts'
-import { hitTimes, type View } from './views.ts'
+import { turnFrames, backFrames, shotTimes, hitTimes, type View } from './views.ts'
 
 const renderer = new T.WebGLRenderer({ preserveDrawingBuffer: true })
 const print = createNightPrint(renderer)
@@ -38,16 +39,19 @@ function strip(v: View) {
   const { d, animal } = v
   const name = `animal.${animal}` as const
   const small = animal === 'velociraptor'
-  const actors = [put(name), put(v.study === 'herd' ? `animal.${v.grazer}` : name)]
+  const actors = [put(name)]
+  if (v.study === 'herd' || v.study === 'hit') actors.push(put(v.study === 'herd' ? `animal.${v.grazer}` : name))
+  const save = v.study === 'saveSide' && { man: put('person.detail', 0, 0, 12), flash: put('fx.muzzle'), stain: put('prop.fall') }
   const far = actors.map((_, j) => farAnimal(j && v.study === 'herd' ? `animal.${v.grazer}` : name))
   const distances: number[] = []
   const page = document.createElement('canvas')
-  const count = 8
+  const count = save ? shotTimes.length : v.study === 'backAway' ? backFrames.length : 8
   page.width = 320 * count
   page.height = P.rows
   const ctx = page.getContext('2d')!
   camera.position.set(0, 1.65, d)
-  camera.lookAt(0, v.study === 'herd' ? 1.95 : 1.06, 0)
+  camera.lookAt(0, v.study === 'herd' ? 1.95 : animal === 'apex' ? 3.6 : small || v.study === 'hit' ? 1.06 : 1.65, 0)
+  if (save) camera.rotation.set(-.18, 0, 0)
   for (let i = 0; i < count; i++) {
     const eyes: Gaze[] = []
     let t = 0
@@ -78,6 +82,29 @@ function strip(v: View) {
         if (long && grazer && d === 15) yaw = .67
         if (long && !grazer && d === 15 && animal === 'apex') yaw = .43
         yaw *= side
+      } else if (v.study === 'gesture') {
+        clip = v.action
+        t = a.clipLength(clip) * i / 8
+        if (clip === 'turnCall') {
+          t = turnFrames[i]! / 30
+          data.callYaw = side * 1.46
+        } else if (clip === 'circleCall') {
+          data.packSide = side
+          yaw = -side * Math.PI / 2
+          angle = -side * (t - .525) * 2 / d
+        } else if (clip === 'walk') yaw = .91
+        else if (clip === 'watch') data.packFocus = false
+      } else if (v.study === 'backAway') {
+        data.packSide = side
+        clip = 'backAway'
+        t = backFrames[i]! / 30
+      } else if (v.study === 'saveSide') {
+        if (save && name !== 'animal.apex') {
+          t = shotTimes[i]!
+          stageSave(save.man, a, name, 'saveSide', new T.Vector3(), 0, t, false, save.stain)
+          distances.push(nearestSurface(root, camera.position))
+        }
+        continue
       } else {
         const hurt = j === 0
         data.woundSide = hurt ? (v.d === 24 ? 1 : -1) : 0
@@ -99,6 +126,7 @@ function strip(v: View) {
         }
       }
       root.position.set(d * Math.sin(angle), 0, d * (1 - Math.cos(angle)))
+      if (clip === 'backAway' && name !== 'animal.apex') root.position.z -= backAwayMetres(name, t)
       root.rotation.y = yaw - angle
       a.setPose(clip, t)
       shapes.place({ key: asset + j, asset, at: root.position, scale: 1, facing: root.rotation.y,
@@ -113,12 +141,13 @@ function strip(v: View) {
       })
       if (grazer || clip === 'knockdown') continue
       const gaze = name === 'animal.apex'
-        ? Math.abs(yaw) < .95 ? animalGaze(name, root, false) : null
+        ? (v.study === 'gesture' ? root.getObjectByName('skull')!.getWorldDirection(new T.Vector3()).z > .55 : Math.abs(yaw) < .95) ? animalGaze(name, root, false) : null
         : watcherGaze(name, root, camera.position, t)
       if (gaze) eyes.push(gaze)
     }
     pairs.set(eyes)
-    light.frame([], [], camera.position, 8 + t, [])
+    const flash = save ? saveFlash(save.man, save.flash, t === 0 || t === .53) : []
+    light.frame([], [], camera.position, 8 + t, flash)
     print.render(scene, camera)
     ctx.drawImage(renderer.domElement, i * 320, 0)
   }

@@ -22,7 +22,7 @@ try {
       if (filter.length && !filter.some(f => file.includes(f))) continue
       const {data, distances} = await page.evaluate(v => window.readStrip(v), v)
       await writeFile(dir + '/' + file, Buffer.from(data.split(',')[1]!, 'base64'))
-      if (distances.length) await writeFile(dir + "/clearance.json", JSON.stringify(distances) + "\n")
+      if (distances.length) await writeFile(dir + '/' + file.replace('.png', '.json'), JSON.stringify(distances) + '\n')
       console.log(file)
     }
   } finally {

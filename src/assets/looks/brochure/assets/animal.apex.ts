@@ -1,3 +1,4 @@
+import { calling, callLengths } from '../night-reads.ts'
 import { LARGE } from '../../../../core/data/animals.ts'
 import { breakdown, limpFoot, recoil, recoilSeconds } from '../answers.ts'
 import {
@@ -323,6 +324,7 @@ function tyrant(press: Press) {
     ...stunLengths(1.72, 1.07),
     flinch: recoilSeconds,
     limp: 1.32,
+    ...callLengths,
   }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
@@ -406,7 +408,46 @@ function tyrant(press: Press) {
     })
   }
 
+  // Rotate around the hip sockets. Let the long jaw come around before
+  // the feet and keep the huge tail on the outside of a circling stride.
+  function challenge(clip: keyof typeof callLengths, seconds: number) {
+    const turn = clip === 'turnCall'
+    const circle = clip === 'circleCall'
+    const side = root.userData.packSide === -1 ? -1 : 1
+    const c = calling(seconds, root.userData.callYaw)
+    const u = seconds / callLengths[clip]
+    const wave = Math.sin(tau * u)
+    const note = turn ? c.voice : circle ? .5 + .5 * Math.cos(tau * u) : 0
+    const lift = turn ? c.lift : 0
+    const height = turn ? 3.19 + .13 * lift : circle ? 3.21 + .07 * Math.cos(2 * tau * u) : 2.93 + .052 * wave
+    const pitch = turn ? .21 - .36 * lift - .04 * c.breath : circle ? .22 : -.08
+    const twist = turn ? .34 * c.lead : circle ? .47 * side : 0
+    rig.position.y = 0
+    rig.rotation.set(0, turn ? c.pivot : 0, 0)
+    trunk.rotation.set(pitch, twist, 0, 'YXZ')
+    trunk.position.set(0, 3.26, 0).applyQuaternion(trunk.quaternion).negate()
+    trunk.position.y += height
+    tail.rotation.set(-pitch - .17, turn ? -.76 * lift : circle ? -.7 * side + .15 * wave : .78 + .09 * wave, 0)
+    head.position.z = 2.78
+    head.rotation.set(.32 - pitch - .24 * note, turn ? .66 * c.lead : circle ? 1.1 * side : 0, 0, 'YXZ')
+    jaw.rotation.x = turn ? .24 + .88 * note + .08 * c.breath : circle ? .32 + .65 * note : .05
+    display?.(note > .3)
+    legs((s, chain) => {
+      const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
+      const foot = step(u + (s > 0 ? .5 : 0), .55)
+      const plant = ease((c.f - (s > 0 ? 6 : 0)) / 6)
+      const up = turn ? Math.sin(PI * plant) * Math.abs(c.delta / PI) : circle ? foot.lift : 0
+      const reach = circle ? .66 * foot.forward : s * .44
+      hip.position.set(s * .87, height, 0)
+      knee(hip, joint, ankle, 1.48, 1.05, reach, height - .75 - .37 * up, .14 * up, .72, -.78)
+    })
+  }
+
   const model = animalRig(root, lengths, (clip, t, shadow) => {
+    rig.rotation.y = 0
+    trunk.rotation.order = 'XYZ'
+    head.rotation.order = 'XYZ'
+    if (clip === 'turnCall' || clip === 'wait' || clip === 'circleCall') return challenge(clip, t)
     if (clip === 'limp') return limp(t / lengths.limp!)
     if (clip === 'stunFall') return buckle(Math.min(saveBeats.saveApex.down, Math.max(0, t) - windUp), 0, true)
     if (clip === 'stunHold') return buckle(saveBeats.saveApex.down, 0, true, breath(t))
