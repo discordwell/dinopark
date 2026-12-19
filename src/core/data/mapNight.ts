@@ -121,8 +121,12 @@ export const MAP_LIE = {
    * apron's +Z faces the arriving player (from the pad's middle toward its stair's foot), +X is the apron's own left as
    * it faces them; each wreck at `x`, `z` metres from the pad's middle, its nose (+Z) turned `yaw` radians from the
    * apron's, positive as PlayerState.yaw turns: "0 rolled at [-7.5, 0, 0] yaw +1.09 and 1 nose down at [7.5, 0, 0] yaw
-   * -1.19". The pair takes 29 x 14 m. Undo: one wreck at the middle.
+   * -1.19". The pair takes 29 x 14 m. The apron's middle is the shelter's step pushed `apronOutMetres` out from the
+   * shelter (look's answer, asks/way.md 22:18Z: "move the apron out to the step: the shelter stays whole as the radio's
+   * place, its walls block nothing new, and the wrecks are what you see first coming in"), so the way from the step's
+   * middle to the door runs between the two. [guess] `apronOutMetres` (half the apron's 14 m depth). Undo: 0.
    */
+  apronOutMetres: 7,
   wrecks: [
     { x: -7.5, z: 0, yaw: 1.09 },
     { x: 7.5, z: 0, yaw: -1.19 },
@@ -206,4 +210,15 @@ export const MAP_READERS = {
  * within `loosestShare` of BEARINGS.loosest.circleMetres; the seeds each park and profile plays. Undo: any; they are the
  * instrument's, not the game's.
  */
-export const WAY_MEASURE = { backToFenceMetres: 2, loosestShare: 0.9, seeds: [1, 2, 3] } as const
+export const WAY_MEASURE = {
+  backToFenceMetres: 2,
+  loosestShare: 0.9,
+  seeds: [1, 2, 3],
+  /**
+   * tools/way-reads.ts (R182 (4)): at each reading a scripted player began with a hunter pack's animal alive within
+   * `pairNearMetres`, the night is forked and the player reads there from the loosest circle, standing, map up, for at
+   * most `forkSeconds`: did it finish (the standing tightest), was the map knocked down by a warning (R81), was it hurt.
+   */
+  pairNearMetres: 60,
+  forkSeconds: 12,
+} as const

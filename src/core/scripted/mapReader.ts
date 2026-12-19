@@ -95,9 +95,9 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
     }
     return best?.goal ?? { at: way.town.gate.at, cell: way.town.cell, why: 'gate' }
   }
-  const airstrip = night.rings.find((r) => r.kind === 'airstrip')
+  const airfield = night.rings.find((r) => r.kind === 'airfield')
   const options: WayGoal[] = [
-    ...(airstrip !== undefined && !airstrip.crossed ? [{ at: way.airstrip.radio, cell: level.strongpointStep, why: 'look' as const }] : []),
+    ...(airfield !== undefined && !airfield.crossed ? [{ at: way.airfield.radio, cell: level.strongpointStep, why: 'look' as const }] : []),
     ...(night.gateFound === undefined ? [{ at: way.town.gate.at, cell: way.town.cell, why: 'gate' as const }] : []),
   ]
   if (options.length === 0) return null
@@ -159,5 +159,5 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
 /** R178 (1): at the airstrip's radio, a player that has not tried it presses use once. */
 export function radioPress(level: BreachLevel, b: BreachState, mind: WayMind | undefined): boolean {
   const way = level.way
-  return way !== undefined && mind !== undefined && !mind.radioed && b.mapNight?.wrecksFound !== undefined && distance(b.player.at, way.airstrip.radio) <= PLAYER.useRangeMetres
+  return way !== undefined && mind !== undefined && !mind.radioed && b.mapNight?.wrecksFound !== undefined && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres
 }
