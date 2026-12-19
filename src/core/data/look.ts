@@ -295,7 +295,7 @@ export const NIGHT_LIGHTS = {
  * everything it reaches; nothing on the animals alone (actors' 01:12Z). The first frame drawn after a shot shows at
  * least `firstShare` of it, so a slow machine's frame cannot step over it.
  */
-export const MUZZLE_FLASH = { eyePower: 2.4, eyeSpread: 1.6, eyeBy: 40, fogNear: 24, firstShare: 0.6 } as const
+export const MUZZLE_FLASH = { eyePower: 2.4, eyeSpread: 1.6, eyeBy: 60, fogNear: 28, firstShare: 0.6 } as const
 
 /**
  * Metres within which a moving thing is drawn at night, by asset (a clip-dependent reach for lamps:
