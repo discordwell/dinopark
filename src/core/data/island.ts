@@ -310,6 +310,7 @@ export const NIGHT_GROUND: Readonly<Record<IslandTerrain, { readonly ground: 'op
 
 /**
  * A herd's or a pack's ground on the night's site: a ground of OPEN_GROUND.cellsPerHead a head where the zone has room,
- * else shrunk by this share a try, down to one cell a head; the heads stay the island's. [guess]
+ * else shrunk by this share a try, down to one cell a head, and below that thinned to one head a cell, the rest
+ * counted as left (core round thirteen). [guess]
  */
 export const NIGHT_GROUND_FIT = { shrink: 0.8, leastCellsPerHead: 1 } as const
