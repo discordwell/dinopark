@@ -31,14 +31,11 @@ export class SetPiece {
     this.children.push(a)
     return a
   }
-  finish(lengths: Record<string,number> = {}, pose?: (clip:string,t:number)=>void) {
-    const update = () => {
-      const lamps = this.children.flatMap(a => worldLights(a.root))
-      this.root.userData.lights = [...this.lights, ...lamps]
-    }
-    update()
+  finish(lengths: Record<string, number> = {}, pose?: (clip: string, t: number) => void) {
+    const lamps = this.children.flatMap((a) => worldLights(a.root))
+    this.root.userData.lights = [...this.lights, ...lamps]
     const asset = instance(this.root, lengths, pose)
-    const own = [...this.root.children].filter(o => !this.children.some(a => a.root === o))
+    const own = [...this.root.children].filter((o) => !this.children.some((a) => a.root === o))
     asset.dispose = () => {
       for (const a of this.children) a.dispose()
       for (const o of own) instance(o).dispose()
@@ -52,7 +49,7 @@ export class SetPiece {
 // wing edges), the kit's air and print, and the 34 m near-world cut.
 let distant: ShaderMaterial | undefined
 function floodStock() {
-  return distant ??= new ShaderMaterial({
+  return (distant ??= new ShaderMaterial({
     side: DoubleSide,
     uniforms: lookStock('breach').stock.uniforms,
     vertexShader: `
@@ -75,9 +72,25 @@ function floodStock() {
           eye.xy+=position.xy*unit;
           eye.z+=position.z*.03;
         }
+        if (paint.w==${tile.sky}.) {
+          vec3 town=modelMatrix[3].xyz;
+          vec3 offset=cameraPosition-town;
+          float span=length(offset.xz);
+          float unit=max(1.,span/1310.);
+          vec3 right=normalize(vec3(offset.z,0.,-offset.x));
+          float h=position.y<0.?position.y*max(unit,span/470.):position.y*unit;
+          at.xyz=town+right*position.x*unit+vec3(0.,h,0.);
+          eye=viewMatrix*at;
+          // Separate the roofs, wall and window layers in the last
+          // fraction of the depth buffer even several zones away.
+          eye.z+=position.z*unit;
+        }
         world=at.xyz;
         gl_Position=projectionMatrix*eye;
-        if (gl_Position.w>32.) gl_Position.z=gl_Position.w-.0105;
+        if (gl_Position.w>32.) {
+          gl_Position.z=gl_Position.w-.0105;
+          if(paint.w==${tile.sky}.) gl_Position.z+=gl_Position.w*(.0000015-.0000005*position.z);
+        }
       }`,
     fragmentShader: `
       varying vec3 world, norm;
@@ -101,7 +114,7 @@ function floodStock() {
           if(!gl_FrontFacing) discard;
           c=signInk(st,ink.rgb);
         } else if(kind==${tile.sky}) {
-          fade=.07*smoothstep(500.,2500.,r);
+          fade=max(.07*smoothstep(500.,2500.,r),smoothstep(.028,.071,-ray.y/r));
         } else if(kind==${tile.navigation}) {
           fade=smoothstep(130.,200.,r);
         } else if(kind!=${tile.lens}) {
@@ -115,7 +128,7 @@ function floodStock() {
         vec2 spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;
         gl_FragColor=vec4(screen(mix(c*vignette(spot),air,fade)),1.);
       }`,
-  })
+  }))
 }
 
 export function landmark(m: Cut) {
@@ -127,14 +140,22 @@ export function landmark(m: Cut) {
 
 // Lay the three existing sheet strips back together at physical size.
 // Unlike the mast, a socket stays fixed even seen almost edge on.
-export function bolt(m: Cut, on: boolean, [x,y,z]: V, size: number) {
+export function bolt(m: Cut, on: boolean, [x, y, z]: V, size: number) {
   const prev = m.surface
   m.surface = tile.socket
-  let top = y + size/2
-  for (const [i,v] of [209,337,504].entries()) {
-    const h = i===2 ? 4 : 6, low = top - size*h/16, w = size/2
-    m.quad('#ffffff',[x-w,low,z],[x+w,low,z],[x+w,top,z],[x-w,top,z],
-      [on?80:48, v*2, 32, h*2])
+  let top = y + size / 2
+  for (const [i, v] of [209, 337, 504].entries()) {
+    const h = i === 2 ? 4 : 6,
+      low = top - (size * h) / 16,
+      w = size / 2
+    m.quad(
+      '#ffffff',
+      [x - w, low, z],
+      [x + w, low, z],
+      [x + w, top, z],
+      [x - w, top, z],
+      [on ? 80 : 48, v * 2, 32, h * 2],
+    )
     top = low
   }
   m.surface = prev
