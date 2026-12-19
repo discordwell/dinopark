@@ -8,15 +8,19 @@ import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { Bearings, MapNight, Way, WayLevel } from '../../contract/way.ts'
-import { BEARINGS, CHECKPOINT, MAP_LIE } from '../data/mapNight.ts'
+import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
+import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL, RADIO } from '../data/mapNight.ts'
+import { AMMO, PLAYER } from '../data/breach.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
-import { buildingDoor, gateInside } from '../../level/geometry.ts'
+import { litAt } from './sight.ts'
+import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
+import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
+import { lineOfSight } from '../geom/ray.ts'
 import { openingPoint } from './opening.ts'
 
 /** Whether the level is laid for the map's night (`withWay`): the one question every rule asks of it. */
@@ -76,7 +80,8 @@ export function startMapNight(tick: Tick): MapNight {
  */
 export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
-  const level: BreachLevel = { ...act.level, way: wayLevelOf(act) }
+  // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
+  const level: BreachLevel = { ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }
   return { ...act, level, breach }
 }
@@ -104,6 +109,8 @@ export interface BearingsTick {
   readonly struck: boolean
   /** A named thing is within BEARINGS.signMetres. */
   readonly nearSign: boolean
+  /** R182 (4): you stand under a working lamp (`litAt`); in the dark they close at BEARINGS.darkRate. Absent: lit. */
+  readonly lit?: boolean
 }
 
 const STANDING_METRES = 1e-6
@@ -111,7 +118,7 @@ const circleRate = (BEARINGS.loosest.circleMetres - BEARINGS.tightestStanding.ci
 const fanRate = (BEARINGS.loosest.fanDegrees - BEARINGS.tightestStanding.fanDegrees) / BEARINGS.tightenSeconds
 
 /**
- * One tick of the bearings. With the map down they loosen: the circle by BEARINGS.circleGrowsMetres for each
+ * One tick of the bearings (R182 (4): in the dark they close at BEARINGS.darkRate). With the map down they loosen: the circle by BEARINGS.circleGrowsMetres for each
  * BEARINGS.metresWalked walked, the fan by BEARINGS.fanGrowsDegrees for each quarter turn, at BEARINGS.shakenRate times
  * that on a run or for BEARINGS.shakenSeconds after a hit or a grab, never past the loosest. With it up they tighten, from
  * the loosest to the standing tightest in BEARINGS.tightenSeconds, and no tighter than the walking tightest while you
@@ -125,8 +132,9 @@ export function stepBearings(was: Bearings, t: BearingsTick, dt: number): Bearin
   if (t.up) {
     const floor = moving ? BEARINGS.tightestWalking : BEARINGS.tightestStanding
     if (t.nearSign) return { ...kept, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees, grewAt: was.grewAt }
-    const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * dt)
-    const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * dt)
+    const light = t.lit === false ? BEARINGS.darkRate : 1
+    const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * light * dt)
+    const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt)
     return { ...kept, circleMetres, fanDegrees, grewAt: was.grewAt }
   }
   const rate = t.running || shaken ? BEARINGS.shakenRate : 1
@@ -180,7 +188,7 @@ export function heldMapInput(b: Pick<BreachState, 'map' | 'mapNight'>, input: Fi
  * from the first frame the map is up. `before` is the state the tick began with; `clicked`, a press of fire made with
  * the map up (it did not fire).
  */
-export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachState, clicked: boolean, events: GameEvent[]): BreachState {
+export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachState, clicked: boolean, events: GameEvent[], pressedUse = false): BreachState {
   const night = b.mapNight
   const way = level.way
   if (night === undefined || way === undefined || b.map === null) return b
@@ -195,7 +203,12 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     running: b.player.stance === 'sprint',
     struck,
     nearSign: b.player.underground === null && signNear(way, b.player.at) !== null,
+    lit: b.player.underground !== null || b.player.inside !== null || litAt(level, b.player.at),
   }, TICK_SECONDS)
+  // R182 (6): each hurt is kept with whether the map was up as it landed.
+  if (wasUp) events.forEach((e, i) => {
+    if (e.kind === 'hit' || e.kind === 'hurt') events[i] = { ...e, mapUp: true }
+  })
   if (up && !wasUp) events.push({ kind: 'mapUp' })
   if (!up && wasUp) events.push({ kind: 'mapDown' })
   const pointsShown = clicked ? night.pointsShown !== true : night.pointsShown === true
@@ -212,5 +225,140 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
   }
   const drawn = drawnBearings(level.seed, bearings, b.player.at, b.player.yaw)
   const circle = up ? { at: drawn.centre, radiusMetres: drawn.radiusMetres } : null
-  return { ...b, mapNight: next, map: { ...b.map, circle } }
+  const lie = next.armedAt === undefined ? next : stepLie(level, way, b, next, pressedUse, events)
+  return { ...b, mapNight: lie, map: { ...b.map, circle } }
+}
+
+// ---------------------------------------------------------------- the lie (08 section 4, R175 (3), R178)
+
+/** R178 (1): which of his two lines the radio answers with: with an aviary, the rescuers turned back; else the storm. No park has an aviary yet. */
+export const radioWhy = (): 'storm' | 'aviary' => 'storm'
+
+const ticksOf = (seconds: number): number => Math.round(seconds / TICK_SECONDS)
+
+/** Whether `to` is found from where you stand: within MAP_LIE.findMetres, above ground, nothing walled between `from` and one of `sights`. */
+function found(level: BreachLevel, b: BreachState, to: Vec2, sights: readonly Vec2[]): boolean {
+  if (b.player.underground !== null || distance(b.player.at, to) > MAP_LIE.findMetres) return false
+  return sights.some((p) => lineOfSight(levelColliders(level), b.player.at, p))
+}
+
+/**
+ * One tick of the lie. The wrecks found on coming in sight of the pad cross the airstrip's ring; the radio there answers a
+ * press with his line; the town's gate is found locked. The lockdown's moment comes once: at the town's gate on finding
+ * it, or at the airstrip when the radio's answer ends, or MAP_LIE.lockdownAfterSeconds after the wrecks if the radio is
+ * not tried; it rings every job, all at once (crossed where pulled already). Each job pulled crosses its ring. When all
+ * but MAP_LIE.leftOver are pulled the town's gate begins to open. Every change of the rings is new to the map's prompt.
+ */
+function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNight, pressedUse: boolean, events: GameEvent[]): MapNight {
+  const tick = b.tick
+  let n = night
+  const changed = (): void => {
+    n = { ...n, newAt: tick }
+  }
+  // The wrecks, on coming in sight of the pad.
+  if (n.wrecksFound === undefined && found(level, b, way.airstrip.at, [way.airstrip.at, cellCentreWorld(level.strongpointStep, level.cellWorldMetres)])) {
+    events.push({ kind: 'wrecksFound', at: way.airstrip.at }, { kind: 'rings', why: 'crossed' })
+    n = { ...n, wrecksFound: tick, rings: n.rings.map((r) => (r.kind === 'airstrip' ? { ...r, crossed: true, since: tick } : r)) }
+    changed()
+  }
+  // The radio answers a press, one answer at a time.
+  const answering = n.radioAt !== undefined && tick - n.radioAt < ticksOf(RADIO.answerSeconds)
+  if (pressedUse && !answering && b.player.underground === null && distance(b.player.at, way.airstrip.radio) <= PLAYER.useRangeMetres) {
+    events.push({ kind: 'radio', at: way.airstrip.radio, why: radioWhy() })
+    n = { ...n, radioAt: tick }
+  }
+  // The town's gate, locked, on coming in sight of it (not once it has begun to open).
+  const gateFoundNow = n.gateFound === undefined && n.gateOpens === undefined && found(level, b, way.town.gate.at, [way.town.gate.at])
+  if (gateFoundNow) {
+    events.push({ kind: 'gateShut', at: way.town.gate.at })
+    n = { ...n, gateFound: tick }
+  }
+  // The lockdown's moment, once.
+  if (n.lockdown === undefined) {
+    const atAirstrip = n.wrecksFound !== undefined && (n.radioAt !== undefined ? tick - n.radioAt >= ticksOf(RADIO.answerSeconds) : tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds))
+    const at = gateFoundNow ? 'town' : atAirstrip ? 'airstrip' : null
+    if (at !== null) {
+      const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
+      events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
+      n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
+      changed()
+    }
+  }
+  // Each job pulled crosses its ring.
+  const pulled = n.rings.some((r) => r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true)
+  if (pulled) {
+    events.push({ kind: 'rings', why: 'crossed' })
+    n = { ...n, rings: n.rings.map((r) => (r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true ? { ...r, crossed: true, since: tick } : r)) }
+    changed()
+  }
+  // The last sensor: the town's gate begins to open.
+  if (n.gateOpens === undefined && socketsDone(level, b.relaysOn) >= socketsOf(level)) {
+    events.push({ kind: 'gateOpens', at: way.town.gate.at })
+    n = { ...n, gateOpens: tick }
+    changed()
+  }
+  return n
+}
+
+/** R178 (4): the night ends at the town's gate once it stands open and you are at it. */
+export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
+  const opens = b.mapNight?.gateOpens
+  if (level.way === undefined || opens === undefined || b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
+  return b.player.underground === null && distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres
+}
+
+// ---------------------------------------------------------------- the checkpoint and the pistol (08 section 3)
+
+/** The two rings at the checkpoint (R175 (3), R178 (1)): the airstrip and the town, drawn at `tick`. */
+const startRings = (way: WayLevel, tick: Tick): MapNight['rings'] => [
+  { kind: 'airstrip', cell: way.airstrip.cell, crossed: false, since: tick },
+  { kind: 'town', cell: way.town.cell, crossed: false, since: tick },
+]
+
+/**
+ * R175 (1), (3): the checkpoint's scene is over: the pistol (level.start's rounds, PISTOL.rounds under this night) and the
+ * map are in your hands and control is back; the bearings are tight, for the character knows where the tunnel comes out;
+ * the two rings are drawn, and are new. Today's night: as it was.
+ */
+export function armUnderMap(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
+  const night = b.mapNight
+  if (night === undefined || level.way === undefined) return b
+  events.push({ kind: 'checkpoint', beat: 'ends' }, { kind: 'rings', why: 'start' })
+  const { circleMetres, fanDegrees } = BEARINGS.tightestStanding
+  return { ...b, mapNight: { ...night, gun: 'pistol', bearings: { circleMetres, fanDegrees, grewAt: b.tick }, rings: startRings(level.way, b.tick), newAt: b.tick, armedAt: b.tick } }
+}
+
+/** The rounds the gun in your hands holds: the pistol's under the map's night until a rack gives the rifle; else the rifle's. */
+export const gunHolds = (b: Pick<BreachState, 'mapNight'>): number => (b.mapNight?.gun === 'pistol' ? PISTOL.holds : AMMO.doorRifle.holds)
+
+/**
+ * 08 section 3.3, R179 (1) ("a rack's rounds are the rifle's, not the pistol's"): a weapon station's rack under the map's
+ * night. Holding the pistol, the hands draw the rifle (the station's, or your own holstered one) and the pistol is
+ * holstered with what it held; the rack's rounds go into the rifle, as many as it has room for. Holding the rifle, as
+ * today. Returns the state with the rifle in hand (before the rack's rounds) and the room in it, or null on today's night.
+ */
+export function rifleAtRack(b: BreachState, events: GameEvent[]): { readonly state: BreachState; readonly room: number } | null {
+  const night = b.mapNight
+  if (night === undefined) return null
+  if (night.gun === 'rifle' || !PISTOL.rackGivesRifle) return { state: b, room: gunHolds(b) - b.rounds }
+  const rifle = night.holstered?.gun === 'rifle' ? night.holstered.rounds : null
+  if (rifle !== null) events.push({ kind: 'drawn', gun: 'rifle', rounds: rifle })
+  const state: BreachState = { ...b, rounds: rifle ?? 0, mapNight: { ...night, gun: 'rifle', holstered: { gun: 'pistol', rounds: b.rounds } } }
+  return { state, room: AMMO.doorRifle.holds - (rifle ?? 0) }
+}
+
+/** R179 (1): a press of fire with the gun in hand dry draws the holstered one if it holds rounds (the press does not fire). Null: nothing to draw. */
+export function drawOther(b: BreachState, events: GameEvent[]): BreachState | null {
+  const night = b.mapNight
+  const other = night?.holstered
+  if (night === undefined || other === undefined || other.rounds === 0 || b.rounds > 0) return null
+  events.push({ kind: 'drawn', gun: other.gun, rounds: other.rounds })
+  return { ...b, rounds: other.rounds, mapNight: { ...night, gun: other.gun, holstered: { gun: night.gun, rounds: b.rounds } } }
+}
+
+/** R129 (2), R131 (3) under the map's night: the night begun again at the door has the door's gun, the pistol, and tight bearings; the rings stay as drawn. */
+export function mapNightAtTheDoor(night: MapNight, tick: Tick): MapNight {
+  const { circleMetres, fanDegrees } = BEARINGS.tightestStanding
+  const { holstered: _gone, ...rest } = night
+  return { ...rest, gun: 'pistol', bearings: { circleMetres, fanDegrees, grewAt: tick } }
 }

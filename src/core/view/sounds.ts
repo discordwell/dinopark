@@ -241,6 +241,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'lockdown':
     case 'gateOpens':
     case 'rifleTaken':
+    case 'drawn':
     case 'points':
       return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).

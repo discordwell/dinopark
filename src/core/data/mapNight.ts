@@ -19,8 +19,13 @@ export const BEARINGS = {
   loosest: { circleMetres: 60, fanDegrees: 90 },
   tightestWalking: { circleMetres: 12, fanDegrees: 30 },
   tightestStanding: { circleMetres: 3, fanDegrees: 8 },
-  /** Loosest to tightest, standing, with the map up; walking it closes as fast, to the walking tightest. */
+  /** Loosest to tightest, standing, with the map up, under a working lamp; walking it closes as fast, to the walking tightest. */
   tightenSeconds: 5,
+  /**
+   * R182 (4), 08 section 2.6 (his side's research, "inferred there"): in the dark the circle and the fan close at this
+   * share of the speed under a working lamp (a lit walk cell, `litAt`). Undo: 1 (as fast everywhere).
+   */
+  darkRate: 0.5,
   /** With the map down: the circle grows 1 m for each `metresWalked` m walked... */
   metresWalked: 8,
   circleGrowsMetres: 1,
@@ -76,9 +81,9 @@ export const PISTOL = {
   /** [guess] It holds what it starts with: a full magazine. Undo: 12 (as the rifle). */
   holds: 7,
   /**
-   * [guess] "what a rack gives a pistol": the station's rifle, loaded with the rack's rounds and the pistol's together
-   * (one count of rounds, the rifle's AMMO.doorRifle.holds at most; what it has no room for stays in the rack). Undo:
-   * false (a rack fills the pistol to `holds`, and no rifle is found).
+   * R179 (1): "a rack's rounds are the rifle's, not the pistol's": a weapon station's rack gives the rifle with the rack's
+   * rounds (AMMO.doorRifle.holds at most; what it has no room for stays in the rack), and the pistol is holstered with what
+   * it held. Undo: false (a rack fills the pistol to `holds`, and no rifle is found).
    */
   rackGivesRifle: true,
 } as const

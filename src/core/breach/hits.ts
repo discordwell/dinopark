@@ -29,6 +29,7 @@ import { moveCircle } from '../geom/move.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
+import { mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
@@ -334,6 +335,8 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     trail: [],
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: b.tick,
+    // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
+    ...(b.mapNight === undefined ? {} : { mapNight: mapNightAtTheDoor(b.mapNight, b.tick) }),
   }
 }
 

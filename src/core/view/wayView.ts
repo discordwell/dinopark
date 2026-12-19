@@ -6,7 +6,7 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { MapNight, MapNightView, WayLevel, WayView } from '../../contract/way.ts'
-import { drawnBearings } from '../breach/mapNight.ts'
+import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
 import { rackAt } from '../breach/power.ts'
 import { CHECKPOINT, LESSON, LOCKDOWN, MAP_LIE, RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -32,7 +32,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   const drawn = drawnBearings(level.seed, night.bearings, b.player.at, b.player.yaw)
   const lesson = night.lessonAt !== undefined && b.map !== null && b.map.raisedSeconds > 0 && night.readAt === night.lessonAt && secondsSince(b.tick, night.lessonAt) <= LESSON.mostSeconds
   const points = night.pointsShown === true
-    ? level.stations.filter((s) => s.cell !== level.strongpoint && rackAt(level, b, s.cell) > 0).map((s) => ({ kind: 'rack' as const, x: cellX(s.cell) + 0.5, y: cellY(s.cell) + 0.5 }))
+    ? level.stations.filter((s) => s.cell !== level.strongpoint && s.rounds > 0).map((s) => ({ kind: 'rack' as const, x: cellX(s.cell) + 0.5, y: cellY(s.cell) + 0.5, emptied: rackAt(level, b, s.cell) === 0 }))
     : null
   return {
     fan: { x: drawn.centre.x / m, y: drawn.centre.z / m, yaw: drawn.yaw, halfAngle: drawn.halfAngle },
@@ -72,7 +72,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     ? { lockdown: { at: night.lockdown.at, seconds: secondsSince(b.tick, night.lockdown.tick), line: LOCKDOWN.line } }
     : {}
   const answer = night.radioAt !== undefined && secondsSince(b.tick, night.radioAt) <= RADIO.answerSeconds
-    ? { answer: { line: RADIO.storm, seconds: secondsSince(b.tick, night.radioAt) } }
+    ? { answer: { line: RADIO[radioWhy()], seconds: secondsSince(b.tick, night.radioAt) } }
     : {}
   return {
     checkpoint: { at: xz(way.checkpoint.desk), facing: way.checkpoint.facing },
@@ -84,6 +84,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     prompt,
     lowered: up,
     gun: night.gun,
+    ...(night.holstered === undefined ? {} : { holstered: night.holstered }),
     scene: checkpointSceneOf(act),
   }
 }

@@ -16,6 +16,7 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { drawnBearings, stepBearings, withWay, type BearingsTick } from './mapNight.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import { wrapAngle } from './player.ts'
 
 const LOOSE: Bearings = { circleMetres: BEARINGS.loosest.circleMetres, fanDegrees: BEARINGS.loosest.fanDegrees, grewAt: 0 as Tick }
@@ -75,6 +76,13 @@ describe('08 section 2.3: the circle and the fan', () => {
   it('never loosen past the loosest', () => {
     const lost = run(TIGHT, 600, () => still(1, false, { metres: 6 * TICK_SECONDS, turned: 0.3, running: true }))
     expect([lost.circleMetres, lost.fanDegrees]).toEqual([BEARINGS.loosest.circleMetres, BEARINGS.loosest.fanDegrees])
+  })
+
+  it('R182 (4): close at half speed in the dark and full speed under a working lamp', () => {
+    const lit = stepBearings(LOOSE, still(1, true, { lit: true }), TICK_SECONDS)
+    const dark = stepBearings(LOOSE, still(1, true, { lit: false }), TICK_SECONDS)
+    expect(LOOSE.circleMetres - dark.circleMetres).toBeCloseTo(BEARINGS.darkRate * (LOOSE.circleMetres - lit.circleMetres), 9)
+    expect(LOOSE.fanDegrees - dark.fanDegrees).toBeCloseTo(BEARINGS.darkRate * (LOOSE.fanDegrees - lit.fanDegrees), 9)
   })
 
   it('a sign settles it: up within 5 m of a named thing, they are as tight as you can be at once', () => {
@@ -175,6 +183,28 @@ describe('08 section 2.2: holding the map, in the night', () => {
   it('at the door the checkpoint is a named thing: raised there, the circle is tight at once', () => {
     const loose = { ...start, breach: { ...start.breach, mapNight: { ...start.breach.mapNight!, bearings: { ...LOOSE, grewAt: start.breach.tick } } } }
     expect(step(loose, up).act.breach.map?.circle?.radiusMetres).toBe(BEARINGS.tightestStanding.circleMetres)
+  })
+
+  it('R182 (2): vague, never wrong: over a walk that runs, turns and reads, the circle always holds the true place and the fan the true facing', () => {
+    let s = start
+    let checked = 0
+    for (let i = 0; i < 90 * TICK_HZ; i++) {
+      const phase = Math.floor(i / (4 * TICK_HZ)) % 3
+      const input: FirstPersonInput = phase === 2 ? { ...IDLE_INPUT, map: true, moveZ: i % 7 === 0 ? 1 : 0 } : { ...IDLE_INPUT, moveZ: 1, sprint: phase === 1, yawDelta: (i % 90 < 45 ? 1 : -1) * 0.04 }
+      const next = advanceBreach(s, input)
+      if (!next.ok || next.state.act !== 'breach') break
+      s = next.state
+      const view = breachView(s, [])
+      const map = view.hud.map
+      if (map?.circle == null || map.way === undefined) continue
+      const m = s.level.cellWorldMetres
+      const truth = { x: s.breach.player.at.x / m, y: s.breach.player.at.z / m }
+      expect(Math.hypot(truth.x - map.circle.x, truth.y - map.circle.y)).toBeLessThan(map.circle.radius)
+      expect(Math.abs(wrapAngle(s.breach.player.yaw - map.way.fan.yaw))).toBeLessThan(map.way.fan.halfAngle)
+      expect([map.way.fan.x, map.way.fan.y]).toEqual([map.circle.x, map.circle.y])
+      checked++
+    }
+    expect(checked).toBeGreaterThan(20 * TICK_HZ)
   })
 
   it('walking with the map down loosens the bearings, by the table', () => {
