@@ -1,7 +1,7 @@
 /** Unit `shell`. The cards: demo day, the IPO bell and the bridge card, the ending. Plain DOM panels. */
 import type { CardView } from '../../contract/view.ts'
 import { cards } from '../../assets/looks/brochure/ui/cards.ts'
-import { lastPicture } from '../builder/snapshot.ts'
+import { hasPicture, showLastPicture } from '../builder/snapshot.ts'
 import type { MountCard } from '../screens.ts'
 import { NIGHT_OVER } from '../../core/view/help.ts'
 
@@ -59,11 +59,9 @@ export const READ_THEN_MORNING = `That was the night: read your fate, then press
 export const mountCard = ((host, morning: (() => void) | null = null) => {
   const panel = element('section', 'panel card')
   // The player's own park behind the card, as they left it (none before the first build).
-  const picture = lastPicture()
-  const backdrop = picture ? element('img', 'card-backdrop') : null
+  const backdrop = hasPicture() ? element('canvas', 'card-backdrop') : null
   if (backdrop) {
-    backdrop.src = picture!
-    backdrop.alt = ''
+    showLastPicture(backdrop)
     backdrop.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.78) saturate(.9);pointer-events:none'
     host.overlay.append(backdrop)
   }
