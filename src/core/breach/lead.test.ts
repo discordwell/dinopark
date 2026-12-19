@@ -76,3 +76,40 @@ describe('the lead walks the way a person can walk', () => {
     })
   }
 })
+
+// Stranger O (docs/play/breach-o; look's ask of 2026-12-19, asks/gameplay.md): "the white pointer swings from ahead to
+// behind after every run, so I circle." A person glances at the lead, then runs five seconds without looking: where he
+// stops, the lead still points on along the way he ran, not back past where it aimed.
+describe('a glance, then five seconds run blind: the lead still points on', () => {
+  for (const { name, level, b } of nights) {
+    it(name, () => {
+      const nav = levelNav(level)
+      let at = b.player.at
+      let relaysOn = b.relaysOn
+      let glances = 0, back = 0
+      for (let steps = 0; steps < 20000; steps++) {
+        const lead = leadOf(level, { ...b, player: { ...b.player, at }, relaysOn })!
+        if (distance(at, lead.at) <= PLAYER.relayReachMetres) {
+          if (lead.kind === 'home') break
+          relaysOn = relaysOn.map((on, id) => on || id === lead.job)
+          continue
+        }
+        const d = distance(at, lead.toward)
+        if (steps % 30 === 0 && d > 0.5) {
+          const dir = { x: (lead.toward.x - at.x) / d, z: (lead.toward.z - at.z) / d }
+          let ran = 0
+          while (ran < PLAYER.sprint * 5 && clearLine(nav, at, { x: at.x + dir.x * (ran + 0.25), z: at.z + dir.z * (ran + 0.25) })) ran += 0.25
+          const there = { x: at.x + dir.x * ran, z: at.z + dir.z * ran }
+          const after = leadOf(level, { ...b, player: { ...b.player, at: there }, relaysOn })
+          if (after !== null && distance(there, after.at) > PLAYER.relayReachMetres && ran > 1) {
+            glances += 1
+            if ((after.toward.x - there.x) * dir.x + (after.toward.z - there.z) * dir.z < 0) back += 1
+          }
+        }
+        at = d <= 1 ? lead.toward : { x: at.x + (lead.toward.x - at.x) / d, z: at.z + (lead.toward.z - at.z) / d }
+      }
+      expect(glances, name).toBeGreaterThan(10)
+      expect(back / glances, `${name}: ${back} of ${glances} glances end with the lead behind`).toBeLessThanOrEqual(0.15)
+    }, 120_000)
+  }
+})

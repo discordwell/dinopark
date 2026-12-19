@@ -99,6 +99,16 @@ export const COINED: readonly Coined[] = [
     vocabulary: ['lane', 'lanes'],
   },
   {
+    id: 'tower',
+    name: 'the themed viewing tower',
+    half: 'day',
+    shown: { words: /\bthemed (dinosaur )?viewing towers?\b/i },
+    means: 'A viewing platform upgraded where its view holds three animals with a shared mark; its pens draw more guests.',
+    introduced: { moment: 'The first pen placed near another: the owner’s line, "...it’ll make sense to upgrade it to a themed dinosaur viewing tower."', by: ['advisor:OWNER_LINES.tower'] },
+    round: 0,
+    vocabulary: ['themed', 'viewing', 'tower', 'towers', 'platform', 'platforms'],
+  },
+  {
     id: 'columns',
     name: 'columns (of land)',
     half: 'day',
@@ -276,7 +286,7 @@ export const COINED: readonly Coined[] = [
     half: 'day',
     shown: { picture: ['line.gold'] },
     means: 'From a held keeper yard or lane to each pen it would feed: their second star.',
-    introduced: null,
+    introduced: { moment: 'The first hungry pen’s need: "Put a keeper yard beside its lane: the gold line shows whom it feeds."', by: ['advisor:NEED_LINE.bowl'] },
     round: 1,
   },
   {
@@ -462,16 +472,16 @@ export const COINED: readonly Coined[] = [
 export const WORDS_JUDGED: readonly string[] = `
   a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
   boss bring brown build building but by can card cells clear click clone come comes control could counts darts
-  day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each eat electric end
-  enough every expect expected fed fence fill for founders from front gallimimus gate gates give giving guests
+  close cost day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each earn eat electric end
+  enough every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests
   hammer hands heavy held helicopter here hungry hunting i ice idea in investors is it its keep keeper keepers
-  kept kids know lab land lands large late least leaves left less lethal like located m make mammoth mammoths
+  kept kids know lab land lands large late least leaves left less lethal like line located m made make makes mammoth mammoths
   mark met ministry missed moat money more morning move nearer need needed needs next night no not now of off
-  oh on one open operate operated or our ours out pad paid park parks part parts path pays pen pens people per
+  oh on one open operate operated or other our ours out pad paid park parks part parts path pays pen pens people per
   personally predator predators public pull put raptor reach reaches recommend regulations require room round
-  run safari save say scare security see shelter short should side sign site small something staff staked
-  stands station stegosaurus stun ten than that that'll the their them then there they thought three throwing
+  run safari save say scare security see seen shelter short should shows side sign site small something staff staked
+  stands station stegosaurus stun taken ten than that that'll the their them then there they thought three throwing
   to tomorrow took touches tourist triceratops turn two tyrannosaurus under underwhelmed underwriters up
-  velociraptor velociraptors view wait want was way we we're weapons welfare what will with within work would
+  velociraptor velociraptors view wait want was way we we're weapons welfare what whom will with within work would
   yard yards yet you you're your yours zero
 `.split(/\s+/).filter((w) => w.length > 0)

@@ -195,8 +195,8 @@ function around(nav: NavGrid, k: number, r: number): number[] {
   return out
 }
 
-/** The point to head for next on the way to the field's goal: down the field a few cells ahead. */
-export function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, goal: Vec2): Vec2 {
+/** The point to head for next on the way to the field's goal: down the field up to `aheadCells` nav cells, as far as a straight walk reaches. */
+export function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, goal: Vec2, aheadCells: number = BOT.lookaheadNavCells): Vec2 {
   const nav = levelNav(level)
   let k = navIndex(nav, from)
   if (k < 0) return goal
@@ -211,7 +211,7 @@ export function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, g
   }
   // Down the field, then aim at the farthest of the next few cells the player can walk straight to.
   let aim = navCentre(nav, k)
-  for (let step = 0; step < BOT.lookaheadNavCells; step++) {
+  for (let step = 0; step < aheadCells; step++) {
     let best = k
     for (const m of steps(nav, k)) if ((field[m] as number) < (field[best] as number)) best = m
     if (best === k) return clearLine(nav, from, goal) ? goal : aim

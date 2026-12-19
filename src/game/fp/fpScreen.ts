@@ -26,6 +26,7 @@ import { collarPoints, createCables } from '../scene/cable.ts'
 import { createFarPoints, flarePoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
+import { createManFlash } from './manFlash.ts'
 import { createFigures } from './figures.ts'
 import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
@@ -133,6 +134,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
   const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
+  // Look round twenty (05 rule 3): the shot of the man who saves you flashes at his muzzle (manFlash.ts).
+  const manFlash = createManFlash(movingGroup, look, prepare)
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
   // The builder's picture of the park, rendered once when the map is first held up.
   let picture: ParkPicture | null = null
@@ -250,7 +253,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // A flare is a point and a brief light (brief.ts); a hand-lamp behind shutters only a mark (R88).
       const lamps = view.lamps.filter((l) => !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
       if (night) {
-        const carriedNow = [...movingLights(entities), ...actors.lights()]
+        const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
         // R102: the flare in your hand lights what is ahead of you from its tip, in a throw only until it
         // leaves the hand (then the world flare's own pool is brief.ts's); the opening's room and tunnel
         // keep their paper print.
@@ -291,6 +294,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         })
       }
       moving.dispose()
+      manFlash.dispose()
       held.dispose()
       overWorld.dispose()
       mapFace.dispose()

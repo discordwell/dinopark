@@ -5,7 +5,7 @@
  * is out of the frame stands at the frame's edge on the side it lies; one with no place stands over the brass row.
  */
 import type { CameraView, Keycap } from '../../contract/view.ts'
-import { KEYCAP, SIGHT } from '../../core/data/look.ts'
+import { KEYCAP, KEYCAP_NEAR, SIGHT } from '../../core/data/look.ts'
 
 const GLYPHS: Readonly<Record<Keycap['keys'][number], readonly string[]>> = {
   E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
@@ -28,7 +28,11 @@ export function keycapSvg(cap: Keycap): { svg: string; width: number; height: nu
   let x = 0
   cap.keys.forEach((k, i) => {
     const w = widths[i]!
-    parts.push(`<rect x="${x - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${w + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
+    parts.push(`<rect x="${x - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${w + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${cap.near ? KEYCAP_NEAR.plate : KEYCAP.plate})"/>`)
+    x += w + KEYCAP.gap
+    // Look round twenty (KEYCAP_NEAR): not yet in reach, the cap is empty.
+    if (cap.near) return
+    x -= w + KEYCAP.gap
     const glyph = GLYPHS[k]
     const gx = x + Math.floor((w - glyph[0]!.length) / 2)
     const gy = Math.floor((h - 1 - glyph.length) / 2)

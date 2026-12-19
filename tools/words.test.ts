@@ -35,10 +35,8 @@ type Reason = 'no-intro' | 'before-intro' | 'before-round' | 'night-in-day'
  */
 const KNOWN_UNEXPLAINED: Readonly<Record<string, readonly Reason[]>> = {
   // Words.
-  scene: ['no-intro'],
   'shared-mark': ['no-intro'],
-  unspoilt: ['before-intro'],
-  lane: ['before-intro', 'before-round'],
+  tower: ['before-intro'],
   columns: ['no-intro'],
   float: ['no-intro'],
   bell: ['no-intro'],
@@ -50,7 +48,7 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, readonly Reason[]>> = {
   'scene-banner': ['no-intro'],
   'bell-card': ['no-intro'],
   'red-line': ['no-intro'],
-  'gold-line': ['no-intro'],
+  'gold-line': ['before-intro'],
   'brown-lane': ['before-intro', 'before-round'],
   'purple-glow': ['no-intro'],
   'gold-wash': ['no-intro'],

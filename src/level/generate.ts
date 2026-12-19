@@ -12,7 +12,7 @@ import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR, JOB } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
-import { BAND, ESTIMATE, FIRST_RIFLE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
+import { BAND, ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
@@ -31,7 +31,7 @@ import { createColliderSet } from '../core/geom/colliders.ts'
 import { lineOfSight } from '../core/geom/ray.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import { HELD_05 } from '../core/data/held.ts'
-import { bandOf, type Band, type BandSite } from '../core/frontback/band.ts'
+import { bandOf, ownsItsNight, type Band, type BandSite } from '../core/frontback/band.ts'
 import { nightSiteOf } from './band.ts'
 
 export function generateBreachLevel(park: PublicPark, risk: RiskRecord, seed: Seed, held: Held05 = HELD_05): BreachLevel {
@@ -414,10 +414,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   const atStation = [...scattered, ...staffing]
 
   // 05 rule 12 (05 step 8): the band, core's `bandOf` on the night's own ground (./band.ts), places the jobs,
-  // the raptors and the rounds. Who is out stays as built; the band never moves a station, a fence or a pen.
+  // the raptors and the rounds. Who is out stays as built; the band never moves a station or a pen (a ground's fence: R149, below).
   const opening = openingPlace(doors.bunker, headline.species)
-  const geometry = buildGeometry(nightPark, nightGrid, CELL_WORLD_METRES)
-  const colliders = createColliderSet(geometry.colliders)
   const m = CELL_WORLD_METRES
   const strongpoint = doors.strongpoint.inside
   /** A refuge's door: the cell beside it on the walk's paving, else the first open one. */
@@ -437,6 +435,20 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     inRoom: ctx.inRoom !== null,
   })
   const band = bandOf(bandSite, seed)
+  const owned = ownsItsNight(bandSite)
+  // R149: on a night the park owns, each hunters' ground keeps its fence; where the band's packs came out of it, the
+  // fence stands broken open beside the ground's cell nearest where they stand, and the ground's cells around that.
+  const fences = new Map<number, ReadonlySet<SiteCell>>()
+  const apart = (a: SiteCell, b: number): number => Math.max(Math.abs(cellX(a) - cellX(b as SiteCell)), Math.abs(cellY(a) - cellY(b as SiteCell)))
+  for (const g of owned ? (park.grounds ?? []) : []) {
+    if (!g.hunter) continue
+    const left = band.packs.filter((p) => p.ground === g.id && p.kind !== 'own')
+    const reach = (c: SiteCell): number => Math.min(...left.map((p) => apart(c, p.node)))
+    const by = left.length ? [...g.cells].sort((a, b) => reach(a) - reach(b) || a - b)[0] : undefined
+    fences.set(g.id, new Set(by === undefined ? [] : g.cells.filter((c) => apart(c, by) <= LEVEL_WORLD.brokenFenceCells)))
+  }
+  const geometry = buildGeometry(nightPark, nightGrid, CELL_WORLD_METRES, fences)
+  const colliders = createColliderSet(geometry.colliders)
   const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
     const cells = ctx.pens.find((p) => p.id === pen)
     if (!cells) return null
@@ -490,7 +502,12 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const beyond = momentRelays.filter((r) => clear(r.cell)).sort((a, b) => count(a) - count(b) || walking(c, a.cell) - walking(c, b.cell) || a.id - b.id)
     return beyond[0]?.cell ?? c
   }
+  // Core round nine's ask 6, ruled here (round fifteen): the lab's, the crowd's, the risk's and the incidents' compys are
+  // packs no park owns, so a night the park owns (its own ground of hunters) has none of them (the owner, 2026-12-19: "we
+  // need the hostile dinosaur pool to draw from the pool of dinosaurs in your park"; 06 section 4: the night never adds an
+  // animal). A park that owns no ground keeps them with 05's added raptors (core's `addedRaptors05`, temporary).
   const compy = (cell: SiteCell, cause: Cause, behaviour: LevelPack['behaviour'] = 'feeding'): void => {
+    if (owned) return
     packs.push({ id: packId(packs.length), cell: awayFromDoor(cell), species: 'compy', behaviour, strength: clampStrength(PACKS.compy.strength), count: FODDER.packSize, cause })
   }
   const nearestRelay = (fromCell: SiteCell): LevelRelay | undefined =>
@@ -534,12 +551,18 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     if (cell === null || byDoor || grid[cell] === 'blocked' || !lineOfSight(colliders, from, at)) return { cell: node, at: null }
     return { cell, at }
   }
+  /** A pack's home and its cause: its pen's, its ground's (06 rule 2), or 05's added raptors' (the lab's, temporary). */
+  const causeOf = (p: (typeof band.packs)[number]): Cause => {
+    if (p.ground !== null) return { kind: 'ground', ground: p.ground }
+    const pen = p.pen === null ? undefined : ctx.pens.find((x) => x.id === p.pen)
+    return pen === undefined ? { kind: 'feeding', site: 'lab', view: null } : (animals.find((a) => a.pen === pen.id)?.cause ?? { kind: 'fence', pen: pen.id })
+  }
   for (const p of band.packs) {
     if (p.held || p.kind === 'door') continue
     const pen = p.pen === null ? undefined : ctx.pens.find((x) => x.id === p.pen)
     const species: PackSpecies = (pen && packSpecies(pen.species)) || 'velociraptor'
     const hungry = pen !== undefined && ctx.facts.get(pen.id)?.hungry === true
-    const cause: Cause = pen === undefined ? { kind: 'feeding', site: 'lab', view: null } : (animals.find((a) => a.pen === pen.id)?.cause ?? { kind: 'fence', pen: pen.id })
+    const cause = causeOf(p)
     const { cell, at } = besideTheWay(p.node as SiteCell, p.nearM)
     packs.push({ id: packId(packs.length), cell, ...(at === null ? {} : { at }), species, behaviour: 'feeding', strength: clampStrength(PACKS[species].strength + (hungry ? PEN_FACTS.hungryStrength : 0)), count: p.size, cause })
   }
@@ -614,8 +637,11 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     packs[packs.indexOf(moving)] = { ...moving, cell: spot }
   }
   // 05 rule 1: the door's pair feeds just past the door, beside the night's walk.
-  const pair = doorPair(walked.map((c) => cellCentreWorld(c, m)), colliders, grid, restart, m)
-  if (pair !== null) packs.push({ id: packId(packs.length), cell: pair.cell, at: pair.at, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: DOOR.pair.count, cause: { kind: 'feeding', site: 'lab', view: null } })
+  // Core round nine (its ask 3): the pair is the band's 'door' pack, the park's own on a park that owns its night (its
+  // size and home), 05's added pair on one that does not; with no 'door' pack there is no pair.
+  const doorPack = band.packs.find((p) => p.kind === 'door' && !p.held)
+  const pair = doorPack === undefined ? null : doorPair(walked.map((c) => cellCentreWorld(c, m)), colliders, grid, restart, m)
+  if (pair !== null && doorPack !== undefined) packs.push({ id: packId(packs.length), cell: pair.cell, at: pair.at, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: doorPack.size, cause: causeOf(doorPack) })
   // 05 rule 10: every station is lit and nobody's power is waited for; the detail is with you (R116), the roll call says who.
   const stations = nightPark.stations.map((cell) => ({ cell, waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b), dark: false }))
   // 05 rule 12: rounds follow the raptors, on racks away from the door (R121: a rack gives once).
