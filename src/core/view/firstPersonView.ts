@@ -1497,7 +1497,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   } else if (b.map?.knocked === true || raised !== null) {
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
-    entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: 0 }))
+    entities.push(entity('held:hands', 'fp.hands', v3(0, -MAP_FACE.knockedDrop, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', down, { clip: 'idle', clipTime: MAP_FACE.upClipSeconds }))
   } else {
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres

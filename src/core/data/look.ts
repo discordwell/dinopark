@@ -709,6 +709,13 @@ export const TOP_DOWN = {
 export const MAP_FACE = {
   /** R81: metres the map and the hands drop while a warning has knocked the map down (the rules' MapState.knocked) and the key is still held. */
   knockedDrop: 0.3,
+  /**
+   * Look round twenty-four (stranger S, docs/play/breach-s frame 171, "held M, and my hands came up empty, with no map in
+   * them"): seconds into the sheet's `idle` clip at which it is all the way up (fp.map rises over its first half second).
+   * Knocked down, the sheet keeps that pose and drops with the hands; drawn at the clip's start it sank 0.58 m under the
+   * eye, out of the frame, and left the hands' open palm holding nothing.
+   */
+  upClipSeconds: 0.5,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
   pixels: [512, 325],
