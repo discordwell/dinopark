@@ -15,7 +15,8 @@ Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half 
 5. **gold stars, empty sockets** (Seed, the first hand). "Is fed ★★" comes only in Series A. A new pen never earns its first star later. I: "not sure what the 1 star means". *Mend, first pen:* "Seen ★. Fed and a clear view earn the other two."
 6. **columns, the gold wash** (a near miss, Series B on). "2 more columns are ours for the day". Stranger I never found them. *Mend:* "the land washed gold is ours today".
 7. **the purple glow** (from Seed). G never learned it. I took it for the lab's land. Any line about who sits there risks the surprise. *Mend:* ask the owner. Otherwise say nothing until the control room stands.
-8. **mend, broken, the hammer** (a cut at the bell). The morning goes straight to the last card, so its line never comes. Boards, hammers and "Mended:" go unexplained. *Mend (builder):* say the morning's line on the open park's first frame too.
+8. **mend, broken, the hammer** (a cut at the bell). The morning goes straight to the last card, so its line never comes. Boards, hammers and "Mended:" go unexplained. *Mend (builder):* say the morning's line on the open park's first frame too. (Core round eleven: on the nine walks as R148's towers left them, no walk meets them before their line, so `mend` and `hammer` are out of the known list; the hole is still there on a cut at the bell.)
+15. **Mammoth ground and the staked plot** (IPO; core round eleven). Seed 1's follower, its path changed by R148's towers, is shown the stake palette ("Mammoth ground") before the Ice Age's letter. Known now (`ice-age`, `plot`: before-intro). *Mend (builder):* the stake palette waits for the letter.
 9. **the last card's row of seals** (IPO). Met or missed only shows on hover. L read them as "stages/patrons". *Mend:* "met" or "missed" under each.
 10. **the bell** (IPO: "turn to mend comes after the bell"; the first screen's "After the bell."). *Mend:* "after day 12".
 11. **the float** (IPO letter, last card). *Mend:* "Fill the park before the share sale." and "The shares are sold."
@@ -35,6 +36,8 @@ All plain. None needs a row.
 - **"No room for more: N mammoths come."**: the strip once the project closes short. Plain, but "come" where every other line says "land".
 - **The open park's first line** ("The park is yours. Mark out N more parts of the mammoths' ground and they land.") and **its run button** ("Run the day 10 of 14", counting to LANDS DAY, with "N parts of their ground to mark" under it): plain. The Ice Age's sentence introduces "their ground" first. No walk shows the first line or the parts left: see holes.
 - **The mammoths' gate sign**: "Mammoths" with a pen's stars, sockets and pennant, rows already introduced by the IPO.
+- **came, none, count, until, meets** (core round eleven: the day's line "Day 8: 1374 guests came; none count until the park meets the Act."): plain.
+- **upgrade** (core round eleven, the advisor's tower line "Upgrade it to a themed tower."): in the tower row's vocabulary.
 - **THE RAPTOR SAFARI, THE HUNTING GROUND** (core's open grounds, test parks only): plain names. The bare number on each board is the animals on the ground. A stranger could read it as a score. If grounds reach a player's park, say "12 raptors".
 
 ## The night's rows (no first-half screen shows them; checked)

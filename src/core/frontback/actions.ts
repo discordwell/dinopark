@@ -4,11 +4,11 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX, TOWER,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
-  KIND, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
+  KIND, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
@@ -34,6 +34,11 @@ export type Action =
   | { readonly type: 'pickUp' }
   /** R136 (2): a broken pen mended now, for MEND.share of what its animal and fence cost (rules.ts mendPriceM). */
   | { readonly type: 'mend'; readonly id: number }
+  /**
+   * R148: the pen's viewing platform upgraded to a themed tower (TOWER.priceM[0]), or a tower to its second tier
+   * (TOWER.priceM[1]). Taken only where it would stand on a pack: three of a mark no other tower stands on, or five.
+   */
+  | { readonly type: 'tower'; readonly id: number }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
@@ -61,12 +66,14 @@ export type Refusal =
   | { readonly code: 'lacks'; readonly lack: 'path' | 'bowl' }
   /** R142 (1): an Ice Age part that would leave no place beside the ground for the part after it. */
   | { readonly code: 'walls-in' }
+  /** R148: a tower with no pack of its own in view (`want` 3), or a second tier with no five of its mark in the wider view (`want` 5). */
+  | { readonly code: 'no-view'; readonly want: 3 | 5 }
 
 /** Every refusal code, for the screen's test that its table has an entry for each (R118 (1)). */
 const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
-  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true,
+  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -224,6 +231,11 @@ export function act(park: FbPark, action: Action): Outcome {
       const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park) }
       const stood = standPen(draft, park, pen, -1)
       if ('code' in stood) return refuse(stood)
+      // R148: the first pen placed, where towers are in force, whose platform shares sights with another's.
+      if (park.nearSpot === null && park.round >= TOWER.round) {
+        const front = penEnds(pen).front
+        if (front >= 0 && park.pens.some((p) => { const f = penEnds(p).front; return f >= 0 && cheb(f, front) <= TOWER.view[0] })) draft.nearSpot = park.day + 1
+      }
       draft.pens.push(pen)
       draft.nextId++
       return finish(draft, sp.priceM + FB_FENCE[action.fence].priceM + stood.priceM, stood.laid)
@@ -328,6 +340,18 @@ export function act(park: FbPark, action: Action): Outcome {
       const draft = draftOf(park)
       draft.broken = park.broken.filter((id) => id !== action.id)
       return finish(draft, mendPriceM(pen), NONE)
+    }
+    case 'tower': {
+      if (park.round < TOWER.round) return refuse({ code: 'not-yet', round: TOWER.round })
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen) return refuse({ code: 'unknown', id: action.id })
+      if (pen.tower === 5) return refuse({ code: 'same' })
+      const tier = pen.tower ? 5 : 3
+      const draft = draftOf(park)
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, tower: tier } : p))
+      const t = readPark(draft).towers.find((x) => x.pen === pen.id)!
+      if (t.tag === null || (tier === 5 && !t.five)) return refuse({ code: 'no-view', want: tier })
+      return finish(draft, TOWER.priceM[tier === 3 ? 0 : 1], NONE)
     }
     case 'pickUp': {
       if (!pickUpCuts(park)) return { ok: true, park, priceM: 0, laid: NONE }

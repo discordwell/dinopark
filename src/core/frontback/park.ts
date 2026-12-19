@@ -34,6 +34,8 @@ export interface FbPen {
   readonly name: string
   /** The player gave the name (a rename); absent for the name the game gave, and in saves from before it. */
   readonly named?: true
+  /** R148: its viewing platform (the front) is a themed tower of the first tier (3) or the second (5); absent: a plain platform. It moves with the pen and goes when the pen is sold. */
+  readonly tower?: 3 | 5
 }
 
 export interface FbBuilding {
@@ -196,6 +198,13 @@ export interface FbPark {
   readonly letter: number | null
   /** R138 (2): the mammoths once they have landed; null before. */
   readonly herd: FbHerd | null
+  /**
+   * R148, the moment for the owner's tower line ("the first time you place another pen nearby"): the build day on
+   * which the player first placed a pen, in a round with towers (TOWER.round on), whose platform lies within
+   * TOWER.view[0] of another pen's, so the two share sights; null before. Set once and never cleared: the screen
+   * says the line when it turns from null.
+   */
+  readonly nearSpot: number | null
   /** 06 rule 2: the park's open grounds and what lives on them (the test parks' only, core round nine). */
   readonly grounds: readonly FbGround[]
   /** R138 (1): the best day so far; null before the first day runs. */
@@ -382,6 +391,7 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     project: false,
     letter: null,
     herd: null,
+    nearSpot: null,
     grounds: [],
     best: null,
     plots: [],

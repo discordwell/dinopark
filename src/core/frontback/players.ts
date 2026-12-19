@@ -9,7 +9,7 @@
  * two laying fields narrows the cells worth asking about.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, SCENE_SPECIES, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
+import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, SCENE_SPECIES, STAR_SHARE, STARS, TOWER, type FenceKind } from '../data/frontBack.ts'
 import { act, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { mendedReading, preview, reading, spotOf, type SceneProgress } from './hand.ts'
 import {
@@ -45,6 +45,8 @@ export type Need =
    * (core rule 31: the headline's letter asks for a scene, so the advisor names one).
    */
   | { readonly kind: 'animal'; readonly species: SpeciesId; readonly scene?: SceneProgress }
+  /** R148: the pen whose platform, upgraded to a tower (`tier` 3) or to its second tier (5), stands on a pack of `tag`. */
+  | { readonly kind: 'tower'; readonly pen: number; readonly tag: Tag; readonly tier: 3 | 5 }
   /** Nothing on offer fits anywhere; `sell` is the pen whose ground, freed, takes `species` for more guests (ADVISOR.namesSale), or null. */
   | { readonly kind: 'no-room'; readonly species: SpeciesId; readonly sell: number | null }
   /** It fits, but no spot is within the cash yet: wait for the takings. */
@@ -246,15 +248,27 @@ function adviceFor(park: FbPark, pays: boolean): Omit<Advice, 'project'> {
   // R128 (3): no new animal while a pen mends by itself; what the park still needs shows once it has.
   const mending = ADVISOR.countsMending && reading(park).pens.some((p) => p.broken && p.seen && p.kept)
   if (r.counted < ROUNDS[park.round]!.guests && !mending) {
-    // A scene a species short, where scenes are in force (ADVISOR.namesScene).
+    // R148: a platform whose view holds a pack no tower stands on, upgraded, or a tower whose wider view holds five;
+    // and an animal that makes a pack where a tower then stands (ADVISOR.namesScene). Each is named before the
+    // animal he would name otherwise when it brings at least ADVISOR.towerFirst of that animal's guests a $M.
+    const rate = (a: Action | null): number => {
+      const p = a ? preview(park, a) : null
+      return p?.ok ? p.guestsDelta / Math.max(p.priceM, 1e-9) : -Infinity
+    }
+    const tower = towerClick(park)
     const scene = ADVISOR.namesScene ? sceneClick(park) : null
-    if (scene) return scene
     // The best-drawing animal the park has fewest of, at the cheapest spot the cash can pay for.
     const ranked = unlockedSpecies(park).sort((a, b) => count(park, a) - count(park, b) || FB_SPECIES[b].crowd - FB_SPECIES[a].crowd)
+    let plain: Omit<Advice, 'project'> | null = null
     for (const species of ranked) {
       const click = best(park, penOptions(park, [species], (s) => letterFence(park, s), 80, true), (_g, p) => -p, 0, 3)?.action
-      if (click) return { need: { kind: 'animal', species }, click }
+      if (click) { plain = { need: { kind: 'animal', species }, click }; break }
     }
+    const bar = rate(plain?.click ?? null) * ADVISOR.towerFirst
+    const towerRate = tower ? rate(tower.click) : -Infinity
+    const sceneRate = scene ? scene.rate : -Infinity
+    if (Math.max(towerRate, sceneRate) >= bar && (tower || scene)) return towerRate >= sceneRate ? tower! : scene!.advice
+    if (plain) return plain
     const fits = ranked.find((s) => fitsAnywhere(park, s))
     if (!fits && ranked[0]) {
       const room = ADVISOR.namesSale ? saleForRoom(park, ranked) : null
@@ -307,17 +321,36 @@ export function mendClick(park: FbPark): (Action & { type: 'mend' }) | null {
 
 const count = (park: FbPark, s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
 
+/** R148: every platform the player could upgrade now: a seen pen's with no tower, or a tower that can take its second tier. */
+function towerOptions(park: FbPark): Action[] {
+  if (park.round < TOWER.round) return []
+  const r = reading(park)
+  const up = new Set(r.towers.filter((t) => t.canUpgrade).map((t) => t.pen))
+  return r.pens.filter((p) => p.seen && !p.broken && (!p.pen.tower || up.has(p.pen.id))).map((p) => ({ type: 'tower', id: p.pen.id }))
+}
+
+/** R148: the upgrade that adds most guests at a price the cash pays, named with its pack's mark; null when none adds any. */
+function towerClick(park: FbPark): Omit<Advice, 'project'> | null {
+  const top = best(park, towerOptions(park), (g) => g, 0, 40)
+  if (!top || top.gain <= 0 || top.action.type !== 'tower') return null
+  const id = top.action.id
+  const after = act(park, top.action)
+  if (!after.ok) return null
+  const t = reading(after.park).towers.find((x) => x.pen === id)!
+  return { need: { kind: 'tower', pen: id, tag: t.tag!, tier: t.tier }, click: top.action }
+}
+
 /**
  * Core rule 31: the animal that brings a scene nearer where scenes are in force: first one that makes a
  * scene a species short (the hand's gold lines would read 3 of 3), then, up to ADVISOR.sceneShort
  * species short, one that adds a species to a spot that has one (2 of 3), at the cheapest such spot
  * the cash can pay for. Null when scenes are not in force or no spot is that near a scene.
  */
-function sceneClick(park: FbPark): Omit<Advice, 'project'> | null {
+function sceneClick(park: FbPark): { advice: Omit<Advice, 'project'>; rate: number } | null {
   if (park.round < STAR_ROUND.scenes) return null
   for (let short = 1; short <= ADVISOR.sceneShort; short++) {
     const want = SCENE_SPECIES - short + 1
-    let top: { a: Action; species: SpeciesId; scene: SceneProgress; priceM: number } | null = null
+    let top: { a: Action; species: SpeciesId; scene: SceneProgress; rate: number } | null = null
     for (const species of unlockedSpecies(park)) {
       if (FB_SPECIES[species].priceM > park.cashM) continue
       const adds = (a: Action, t: Tag): boolean => {
@@ -328,15 +361,19 @@ function sceneClick(park: FbPark): Omit<Advice, 'project'> | null {
       const spots = penOptions(park, [species], (s) => letterFence(park, s), 400, true).filter((a) => FB_SPECIES[species].tags.some((t) => adds(a, t)))
       for (const a of spots.slice(0, 6)) {
         const p = preview(park, a)
-        if (!p.ok || p.priceM > park.cashM + 1e-9 || (top && p.priceM >= top.priceM)) continue
+        if (!p.ok || p.priceM > park.cashM + 1e-9) continue
         const made = p.scenes.find((sc) => sc.have >= want && adds(a, sc.tag))
         if (!made) continue
-        // A scene made must stand in the reading (its species seen, near each other), not only near the spot.
-        if (short === 1 && !p.reading.pens.find((r) => r.pen.id === park.nextId)?.scenes.includes(made.tag)) continue
-        top = { a, species, scene: made, priceM: p.priceM }
+        // R148: a pack made must take a tower on the new platform (its species seen, in its view), and is worth
+        // the animal's guests and the tower's together, a $M of both (the tower's price paid later from the takings).
+        const t = short === 1 ? preview({ ...p.after, cashM: Infinity }, { type: 'tower', id: park.nextId }) : null
+        if (short === 1 && !t?.ok) continue
+        const rate = (p.guestsDelta + (t?.ok ? t.guestsDelta : 0)) / Math.max(p.priceM + (t?.ok ? t.priceM : 0), 1e-9)
+        if (top && rate <= top.rate) continue
+        top = { a, species, scene: made, rate }
       }
     }
-    if (top) return { need: { kind: 'animal', species: top.species, scene: top.scene }, click: top.a }
+    if (top) return { advice: { need: { kind: 'animal', species: top.species, scene: top.scene }, click: top.a }, rate: top.rate }
   }
   return null
 }
@@ -721,7 +758,7 @@ function follower(park: FbPark, memo: Memo, pays = true): Action | null {
     case 'path': return key(`path${need.pen}`) ? click : null
     case 'mend': return click
     case 'eye': return project ?? (key(`eye${need.pen}`) ? click : null)
-    case 'animal': return click
+    case 'animal': case 'tower': return click
     // "Nothing fits. Sell the pen that draws least to make room": only when the room pays; else the Ice Age's next part.
     case 'no-room':
       if (click && key(`room${need.sell}`)) { memo.next = advice(park, pays).then ?? null; return click }
@@ -760,6 +797,7 @@ function optimiser(park: FbPark, memo: Memo): Action | null {
     best(park, penOptions(park, unlockedSpecies(park), (s) => letterFence(park, s), 60), ratio, 0, 24),
     best(park, moves, ratio),
     best(park, yards, ratio),
+    best(park, towerOptions(park), ratio, 0, 40),
   ])
   if (top && top.gain > 0 && (short || top.score >= FB_PLAYERS.optimiserMinRatio)) return top.action
   // With nothing better to buy, the Ice Age's next part (04 8).
@@ -828,7 +866,7 @@ function careful(park: FbPark, memo: Memo): Action | null {
   const moves: Action[] = []
   for (const p of r.pens) if (p.stars < 3 && p.lack === 'eye') moves.push(...moveOptions(park, p.pen, 3, 3))
   const reserve = short ? 0 : FB_PLAYERS.carefulReserveM
-  const top = topOf([best(park, penOptions(park, allow, fence, 60), ratio, reserve), best(park, moves, ratio, reserve)])
+  const top = topOf([best(park, penOptions(park, allow, fence, 60), ratio, reserve), best(park, moves, ratio, reserve), best(park, towerOptions(park), ratio, reserve, 40)])
   if (top && top.gain > 0 && (short || top.score >= FB_PLAYERS.carefulMinRatio)) return top.action
   // Beyond the letter: moats for every hunter, a second armoury, a station near every path.
   for (const p of park.pens) if (FB_SPECIES[p.species].tags.includes('hunter') && p.fence !== 'moat' && park.cashM >= 12) return { type: 'fence', id: p.id, fence: 'moat' }
@@ -859,7 +897,7 @@ export const thriftyFollower = (park: FbPark, memo: Memo): Action | null => foll
 /**
  * 04 9's "stuck with no sensible move", judged apart from any player: is there one click the cash
  * can pay that adds guests a day? A broken pen mended now (R136), a new pen of any species on offer, a move of a pen short of its
- * stars, or a yard for a hungry pen. The hand answers each; the estimate only orders the asking.
+ * stars, a yard for a hungry pen, or a tower (R148). The hand answers each; the estimate only orders the asking.
  */
 export function sensibleClick(park: FbPark): Action | null {
   const r = reading(park)
@@ -874,5 +912,6 @@ export function sensibleClick(park: FbPark): Action | null {
   for (const a of penOptions(park, affordable, () => 'wire', 40, false, false)) if (gains(a)) return a
   for (const p of r.pens) if (p.stars < 3 && p.lack !== null) for (const a of moveOptions(park, p.pen, 12, p.stars + 1, false)) if (gains(a)) return a
   for (const p of r.pens.filter((x) => x.lack === 'bowl').slice(0, 3)) { const y = feedPen(park, p.pen.id, 'optimiser'); if (y && gains(y)) return y }
+  for (const a of towerOptions(park)) if (gains(a)) return a
   return replan(park)?.sale ?? null
 }

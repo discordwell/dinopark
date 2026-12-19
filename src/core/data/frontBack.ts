@@ -28,7 +28,8 @@ export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const
  * see the charismatic mega-mega-fauna!" (R145). So there is no small mark, and a colossal animal carries
  * large as well.
  */
-export type Tag = 'jurassic' | 'cretaceous' | 'large' | 'colossal' | 'hunter' | 'grazer'
+export const TAGS = ['jurassic', 'cretaceous', 'large', 'colossal', 'hunter', 'grazer'] as const
+export type Tag = (typeof TAGS)[number]
 
 export interface FbSpecies {
   /** Side of the square pen, 3 to 5 (04 3.1). [04] */
@@ -76,15 +77,64 @@ export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; risk: number
 export const STAR_SHARE = [0, 0.4, 0.7, 1] as const
 /** 04 3.7: 100, 50 or 25 percent for the first, second and later pen of a species. [04] */
 export const NOVELTY = [1, 0.5, 0.25] as const
-/** 04 3.4: a scene is this many species sharing a tag, their spots within STARS.sceneCells of each other (rules.ts scenesOf looks for the two mates). [04] */
+/** 04 3.4, R148: a tower's pack is this many animals of different species sharing a mark in its view (rules.ts towersOf). [04] */
 export const SCENE_SPECIES = 3
-/** 04 3.7: a quarter more for each scene the pen is in. [04] */
+/** 04 3.7, R148: a tower of three pays a quarter of its three animals' guests (TOWER.bonus[0]). [04, his side's guess] */
 export const SCENE_BONUS = 0.25
+
+/**
+ * R148, the themed viewing tower (in the code, a scene). The owner, 2026-12-19 (Zoo, then island): "anyhow you
+ * can only have one themed tower for each pack of 3; you'll get the option to upgrade if I can get, say,
+ * 5-of-a-kind in a slightly larger radius! If I have two viewing platforms that share 2/3 dinos (and those dinos
+ * are essential for meeting the quota) then each one only gets 3/4 of the bonus as they cannibalize each other!"
+ * And of the platform: "a preem view like, say, three or more dinosuars with a shared characteristic" makes it
+ * worth upgrading "to a themed dinosaur viewing tower".
+ *
+ * Read so (rules.ts towersOf): a pen's front is its viewing platform, and the player upgrades one to a tower. A
+ * tower stands on a pack: three animals of different species that share a mark, their platforms within
+ * `view[0]` cells of the tower's. No two towers stand on the same three. A tower whose `view[1]` holds five
+ * animals with its mark (its three and two more, any species) can be upgraded again. Two towers whose counted
+ * animals share `sharedAnimals` or more each get `sharedShare` of their bonus. Numbers: [his side's guess]
+ * where 06 gives one, else [guess].
+ */
+export const TOWER = {
+  /** The round towers open in: Series B, the zoo's last round, where a guest's sight first counts (06 section 3). [core's choice; undo: 4, the headline] */
+  round: 2,
+  /** Cells from the tower's platform to a counted animal's platform: three, then five. [his side's guess] */
+  view: [3, 5] as const,
+  /** The share of the counted animals' guests a tower adds: three, then five. [his side's guess] */
+  bonus: [SCENE_BONUS, 0.5] as const,
+  /** $M to upgrade a platform to a tower, then to its second tier. [guess] */
+  priceM: [6, 8] as const,
+  /** Animals five of a kind means. [his] */
+  five: 5,
+  /** Two towers sharing this many counted animals or more each keep `sharedShare` of their bonus. "share 2/3 dinos" [his] */
+  sharedAnimals: 2,
+  /** "each one only gets 3/4 of the bonus" [his] */
+  sharedShare: 0.75,
+} as const
+
+/**
+ * R148, the threat meter (threat.ts): "The game will lie to you and give you a threat meter but in reality the threat
+ * is basically minimal!" (the owner, 2026-12-19). A pen's look is `animal` plus its marks' weights, times its fence's,
+ * `kept` when keepers reach it and `station` when a station stands within `stationCells` of its front; the meter is
+ * the pens' mean look over `most`. None of it changes a breakout's chance or bill. [guess, core round eleven]
+ */
+export const THREAT = {
+  animal: 1,
+  marks: { hunter: 2, large: 1, colossal: 1 },
+  fence: { wire: 1, electric: 0.75, moat: 0.5 },
+  kept: 0.8,
+  station: 0.7,
+  stationCells: 6,
+  /** An unwatched tyrannosaur behind wire: 1 + 2 + 1 + 1. */
+  most: 5,
+} as const satisfies { animal: number; marks: Partial<Record<Tag, number>>; fence: Record<FenceKind, number>; kept: number; station: number; stationCells: number; most: number }
 
 export const STARS = {
   /** 04 3.5: no works within 2 cells of the viewing spot. [04] */
   unspoiltCells: 2,
-  /** 04 3.6: the three viewing spots of a scene lie within 3 cells of each other. [04] */
+  /** 04 3.6: a viewing spot's sights are the platforms within 3 cells of it (the advisor's "same sights", R148: TOWER.view[0]). [04] */
   sceneCells: 3,
   /** 04 3.4: an unkept animal breaks out twice as often. [04] */
   unkeptRisk: 2,
@@ -195,9 +245,9 @@ export interface FbRound {
 export const ROUNDS: readonly FbRound[] = [
   { name: 'Seed', partyId: 'founders', party: "The lab's founders", adds: 'Pens and the path: Seen', grantM: 25, guests: 100, days: 2, maxX: 13 },
   { name: 'Series A', partyId: 'welfare', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 35, guests: 440, days: 2, maxX: 16 },
-  { name: 'Series B', partyId: 'investors', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1040, days: 2, maxX: 19 },
+  { name: 'Series B', partyId: 'investors', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters. Themed towers", grantM: 35, guests: 1040, days: 2, maxX: 19 },
   { name: 'The licence', partyId: 'ministry', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 21 },
-  { name: 'The headline', partyId: 'tourism', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
+  { name: 'The headline', partyId: 'tourism', party: 'The Tourist Board', adds: 'The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
   // IPO 1680 -> 1500 (round four, R128 (1)): the Ice Age's one zone is kept on the largest parcel, about 63 cells the round's pens had (core-account.md).
   { name: 'IPO', partyId: 'underwriters', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1500, days: 3, maxX: 29 },
 ]
@@ -261,9 +311,11 @@ export const ICE_AGE = {
   landDays: 10,
   /**
    * R142 (1): how many places the search tries before it takes a part as leaving the ground finishable
-   * (iceAge.ts finishes). Past it the part is allowed, so a slow search never refuses one. [guess]
+   * (iceAge.ts finishes). Past it the part is allowed, so a slow search never refuses one. [guess; 20000 -> 100000
+   * in core round eleven: on seed 4's IPO park as R148's towers left it the search ran past 20000 and allowed a part
+   * that walled the ground in at five parts (iceAge.test.ts); 50000 was enough there]
    */
-  finishTries: 20000,
+  finishTries: 100000,
 } as const
 
 /**
@@ -362,6 +414,12 @@ export const ADVISOR = {
    * is no room. [measured]
    */
   namesSale: true,
+  /**
+   * R148: short of the demand, he names a tower before the animal he would name next when the tower brings at
+   * least this share of the animal's guests a $M (both by the hand's preview). 0: a tower whenever one adds
+   * guests. [measured, round eleven: at 0 the follower spent the money of animals on towers that added 20 guests]
+   */
+  towerFirst: 1,
 } as const
 
 /**
