@@ -461,7 +461,7 @@ export function bandOf(site: BandSite, seed: number): Band {
   const fromWalk = (n: number): number => Math.min(...chosen.cells.map((c) => metres(c, n)))
   const fights = packs.filter((p) => !p.held && fromWalk(p.node) <= B.carryM).reduce((s, p) => s + p.size, 0)
   /**
-   * R164 (the coordinator's, 2026-12-19): the racks are sized by the fight, `roundsPerFight` for today's and
+   * Edited by pack, 2026-12-19 (gameplay's yes, 17:09Z). R164 (the coordinator's): the racks are sized by the fight, `roundsPerFight` for today's and
    * `woundRoundsPerFight` for the second (lane/pack, behind the test door), on the same holders by the same rule.
    */
   const placed = (perFight: number): { racks: Map<number, number>; rounds: number } => {
