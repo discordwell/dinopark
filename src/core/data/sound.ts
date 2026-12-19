@@ -238,8 +238,10 @@ export const PACK_FOLLOW = {
    * Sound twelve (sound eleven's finding: "Behind and in front sound alike to an ear"): while you stand still (not
    * `stillMetres` in `stillSeconds`), a follower behind you shifts its feet on the ground `afterSeconds` after it
    * chuckles: footfalls at `steps` seconds, at `level`. One in front you see; one behind you hear standing there.
+   * Sound thirteen (the night's order: the feet are the chuckle's "where", and must not say more than its "watching"): 2 to
+   * 1, so on a laptop the feet are as loud as the chuckle, not 6 dB over it (tools/sound/behind.ts: -31.1 against -31.0).
    */
-  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 2 },
+  feet: { stillSeconds: 0.6, stillMetres: 0.2, afterSeconds: 0.7, steps: [0, 0.22], level: 1 },
 } as const
 
 /**
