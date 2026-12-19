@@ -1226,6 +1226,11 @@ export const GUARD_SCENE = {
    * it hides the ground right of the middle); `ahead`: metres it stands further from your eye than Astra's mark (the animal
    * on you a step further off, the bodies above your hands). Measured by tools/actors/arrive.ts: his chest in the frame half
    * a second or more before the animal turns to him. `stun` for all four large animals.
+   * Round fifteen (stranger T, docs/play/breach-t p1-02: "the man stands right on my dot: did my round hit him?"): turned in,
+   * he ran onto your sight's line before the animal turned to him and stood there while it fell on him, so the raptor left
+   * your dot and a man took its place as you fired. A side sequence is not turned at all now: he runs in and stays on his
+   * side of your look, 14 degrees or more off it, the animal leaving your dot to go for him; from behind, past your shoulder,
+   * the scene is turned 10 degrees out to his side. Measured by tools/actors/framed.ts (his least metres to the sight's line).
    */
   frame: {
     saveSide: { lean: { left: 0, right: 0 }, ahead: 1 },
@@ -1238,6 +1243,14 @@ export const GUARD_SCENE = {
    * on you turns and runs with you as you turn or run, until his first shot, so he comes in where you look then.
    */
   followSeconds: 0.5,
+  /**
+   * Lane/actors round fifteen (stranger T: "did my round hit him?"): until the animal leaves the ground for him (its clip's
+   * `leap` after his shot) his middle stays at least this many metres to the side of your look's line and of the line from
+   * your eye to the animal, so no round you fire at it passes him (save.test.ts holds every pack sequence to it). The side
+   * sequences keep 1.35 m or more; past your shoulder, an animal on you 26 degrees to his side, 1.3 m off, he passes 0.35 m
+   * from it.
+   */
+  offSight: 0.3,
   /**
    * Lane/actors round thirteen (R154: the striker stands in your frame when it strikes; the brief: "the scene starts there"):
    * the animal of a scene begins where it was drawn when it struck, not on Astra's mark, and comes to her track between

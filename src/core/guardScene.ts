@@ -43,8 +43,9 @@ const sidesOf = (from: GuardSaves['from'], member: number): readonly Side[] =>
   from === 'right' ? ['right', 'left'] : from === 'left' ? ['left', 'right'] : member % 2 === 0 ? ['left', 'right'] : ['right', 'left']
 
 /**
- * A pack hunter's: from your right first, whatever the rules heard. Turned in from there (GUARD_SCENE.frame), he and the
- * raptor fall left of your rifle; from the left, turned in, they fall behind it.
+ * A pack hunter's: from your left first, whatever the rules heard. Round fifteen (stranger T: "did my round hit him?"): he
+ * stays on his side of your look (GUARD_SCENE.frame), so from your left he and the raptor fall left of your rifle, held on
+ * the right; from your right they fall under it. Round twelve had your right first, the scene turned in.
  */
 const PACK_SIDES: readonly Side[] = ['left', 'right']
 

@@ -61,3 +61,42 @@ describe('the animal of a man\'s scene begins where it struck', () => {
       for (let t = 0; t < leap; t += 1 / 30) expect(drawn(t + 1 / 30, struck).position.distanceTo(drawn(t, struck).position)).toBeLessThan(12 / 30)
     })
 })
+
+// Round fifteen (stranger T, docs/play/breach-t p1-02: "a guard in a red cap with a rifle appeared at my crosshair as I fired
+// ... the man stands right on my dot: did my round hit him?"): the scene turned in toward your look ran him onto your sight's
+// line before the animal had turned to him (tools/actors/framed.ts: 0.01 to 0.12 m from it in every save, the look still).
+describe('the man who saves you never crosses your line of fire before the animal turns to him', () => {
+  const you = { x: 2, z: -40 }
+  const hunters = ['animal.velociraptor', 'animal.dilophosaurus'] as const
+  for (const clip of ['saveSide', 'saveAhead', 'saveShoulder'] as const)
+    for (const mirror of [false, true])
+      it(`keeps his middle GUARD_SCENE.offSight off your look and off the line to the animal (${clip}${mirror ? ', from your right' : ''})`, () => {
+        for (const hunter of hunters)
+          for (const yaw of [0.3, -2.2])
+            // The animal on you where it struck (R154: in your frame), a step off, ahead and either side.
+            for (const bearing of [-0.45, 0, 0.45]) {
+              const scene = { kind: 'pack', hunter, clip, mirror, fits: true } as const
+              const placed = placeOf(scene, you, 0, yaw)
+              const look = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
+              const on = { x: -Math.sin(yaw + bearing), z: -Math.cos(yaw + bearing) }
+              const struck = { x: you.x + 1.3 * on.x, y: 0, z: you.z + 1.3 * on.z, yaw: yaw + bearing }
+              const turns = GUARD_SCENE.windUp + GUARD_SCENE.beats[clip].leap
+              for (let t = 0; t <= turns; t += 1 / 60) {
+                const guard = rig()
+                const animal = rig()
+                playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard, animal, struck }, t)
+                const g = { x: guard.root.position.x - you.x, z: guard.root.position.z - you.z }
+                const a = { x: animal.root.position.x - you.x, z: animal.root.position.z - you.z }
+                // His metres off a line from your eye along unit `d` (only ahead of you and, for the animal's, short of it).
+                const off = (d: { x: number; z: number }, length: number) => {
+                  const along = g.x * d.x + g.z * d.z
+                  return along <= 0 || along >= length ? Infinity : Math.abs(g.x * d.z - g.z * d.x)
+                }
+                const far = Math.hypot(a.x, a.z)
+                const what = `${hunter} yaw ${yaw} bearing ${bearing} at ${t.toFixed(2)} s`
+                expect(off(look, Infinity), `${what}: off your look`).toBeGreaterThanOrEqual(GUARD_SCENE.offSight)
+                expect(off({ x: a.x / far, z: a.z / far }, far), `${what}: off the line to the animal`).toBeGreaterThanOrEqual(GUARD_SCENE.offSight)
+              }
+            }
+      })
+})

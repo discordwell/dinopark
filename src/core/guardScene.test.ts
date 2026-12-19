@@ -13,13 +13,14 @@ const raptor = 'animal.velociraptor'
 describe('the man who saves you: which scene plays', () => {
   // Sound, asks/actors.md 03:40Z (1): the art mirrored by roster place while the ear placed his shot by the rules' side,
   // so about half the scenes showed him running in from one side while he was heard firing from the other.
-  it('brings him in from your right where it is open, whatever side the rules heard him from; a large animal\'s from the rules\' side', () => {
-    // Round twelve (stranger P: "only once did I see the guard arrive before he died"): turned in from your right he and the
-    // raptor fall left of your rifle (GUARD_SCENE.frame); from behind he was not seen until he was past your shoulder.
+  it('brings him in from your left where it is open, whatever side the rules heard him from; a large animal\'s from the rules\' side', () => {
+    // Round twelve (stranger P: "only once did I see the guard arrive before he died"): from behind he was not seen until he
+    // was past your shoulder. Round fifteen (stranger T): he keeps to his side of your look, so from your left he and the
+    // raptor fall left of your rifle (GUARD_SCENE.frame).
     for (const member of [0, 1, 2, 3, 4, 5].map(memberId)) {
       for (const from of ['left', 'right', 'behind'] as const) {
         const scene = guardSceneOf({ member, from, clear: open }, raptor)
-        expect(scene).toMatchObject({ mirror: true, fits: true })
+        expect(scene).toMatchObject({ mirror: false, fits: true })
         expect(scene?.kind === 'pack' && ['saveSide', 'saveAhead'].includes(scene.clip)).toBe(true)
       }
       expect(guardSceneOf({ member, from: 'right', clear: open, stunSeconds: GUARD_SCENE.stunSeconds }, 'animal.triceratops')?.mirror).toBe(true)
@@ -32,9 +33,9 @@ describe('the man who saves you: which scene plays', () => {
     const clips = new Set([0, 1].map((m) => guardSceneOf({ member: memberId(m), from: 'left', clear: open }, raptor)).map((s) => s?.kind === 'pack' && s.clip))
     expect(clips).toEqual(new Set(['saveSide', 'saveAhead']))
     // saveAhead runs in from 8.9 m to the side: 7 m open there leaves only saveSide (6.1 m), for every man.
-    for (const m of [0, 1, 2]) expect(guardSceneOf({ member: memberId(m), from: 'right', clear: { ...open, right: 7 } }, raptor)).toMatchObject({ clip: 'saveSide', mirror: true, fits: true })
-    // Your right closed and your left open: from the left.
-    expect(guardSceneOf({ member: memberId(0), from: 'right', clear: { ...open, right: 3 } }, raptor)).toMatchObject({ mirror: false, fits: true })
+    for (const m of [0, 1, 2]) expect(guardSceneOf({ member: memberId(m), from: 'right', clear: { ...open, left: 7 } }, raptor)).toMatchObject({ clip: 'saveSide', mirror: false, fits: true })
+    // Your left closed and your right open: from the right.
+    expect(guardSceneOf({ member: memberId(0), from: 'left', clear: { ...open, left: 3 } }, raptor)).toMatchObject({ mirror: true, fits: true })
     expect(guardSceneOf({ member: memberId(0), from: 'right', clear: { ...open, right: 6 }, stunSeconds: GUARD_SCENE.stunSeconds }, 'animal.triceratops')).toMatchObject({ mirror: false, fits: true })
     // Neither side open: past your shoulder, where that is.
     expect(guardSceneOf({ member: memberId(0), from: 'left', clear: { left: 3, right: 3, ahead: 10, behind: 4 } }, raptor)).toMatchObject({ clip: 'saveShoulder', fits: true })
