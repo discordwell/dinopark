@@ -1,6 +1,6 @@
 # Status
 
-Written 2026-12-19T03:50Z by the coordinator on Boat. The top is fifteen lines; the long account is below the line.
+Written 2026-12-19T03:44Z by the coordinator on Boat. The top is fifteen lines; the long account is below the line.
 
 **Play:** https://dinopark.discordwell.com (the game from its first screen) and https://dinopark.discordwell.com/test/ (the night alone, on three ready parks; the morning after by a link). Live: `ced8833c`, published 2026-12-19T03:40Z. Strangers on the Mac: play this build.
 
