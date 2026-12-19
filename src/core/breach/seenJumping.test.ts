@@ -39,8 +39,8 @@ const inView = (p: PlayerState, a: Actor): boolean => {
 /** The pack hunting you from `behind` metres straight behind you; ticks until the first crouch, with each tick's actors. */
 function hunt(actors: readonly Actor[], seconds: number) {
   let i: AnimalTickInput = {
-    tick: tickOf(0), player: you, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors,
-    attention: actors.map(() => HOSTILE), headline: startHeadline(level), activeFlares: [], walkedCells: 0, doorGrace: false, lit: false,
+    tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors,
+    attention: actors.map(() => HOSTILE), headline: startHeadline(level), walkedCells: 0, doorGrace: false, lit: false,
   }
   const ticks: (readonly Actor[])[] = []
   for (let t = 0; t < seconds * TICK_HZ; t++) {

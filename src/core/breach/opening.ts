@@ -214,7 +214,7 @@ const smooth = (x: number): number => x * x * (3 - 2 * x)
 
 /** Whether a tick's input holds or presses a key: anything but a turn of the head. */
 const keyed = (input: FirstPersonInput): boolean =>
-  input.moveX !== 0 || input.moveZ !== 0 || input.sprint || input.crouch || input.use || input.fire || input.flare || input.choose !== null || input.map === true
+  input.moveX !== 0 || input.moveZ !== 0 || input.sprint || input.crouch || input.use || input.fire || input.choose !== null || input.map === true
 
 // ---------------------------------------------------------------- one tick
 

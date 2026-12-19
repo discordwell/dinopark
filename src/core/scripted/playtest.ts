@@ -1,7 +1,7 @@
 /**
  * Unit `scripted`. A breach played from a script of goals rather than per-tick input, so section
  * 9's paper playtest runs as a test: each step walks the shortest nav path to its goal, fights
- * what attacks on the way with the rifle (never a flare unless told), and finishes when the goal
+ * what attacks on the way with the rifle, and finishes when the goal
  * is met. Every tick goes through `advanceBreach`, so the script plays the real rules.
  */
 import type { BreachEvent, PlayerState } from '../../contract/breach.ts'

@@ -17,12 +17,10 @@ export const BOT = {
   openFireCells: 2.5,
   /** The widest aim error, radians, at skill 0; it shrinks as skill rises. */
   aimErrorRadians: 0.03,
-  /** A flare goes at a large animal charging or swinging within this many cells (r82). */
-  flareLargeCells: 1.5,
+  /** A large animal charging or swinging within this many cells is a threat to react to. */
+  largeNearCells: 1.5,
   /** Stand this share of the use range from a relay or gate before holding use. */
   useRangeShare: 0.6,
-  /** Facing within this, radians, counts as aimed for a throw. */
-  aimToleranceRadians: 0.05,
   /** The walking cost of a nav cell the bot keeps out of (the headline's pen on the contain walk). */
   avoidCost: 20,
   /** Outnumbered, it makes for a station within this many cells before fighting. */

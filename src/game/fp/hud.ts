@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, KEYCAP_HAND, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeSvg } from '../../assets/firstperson/places.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow } from './brass.ts'
@@ -218,7 +218,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         const h = root.clientHeight
         const edge = KEYCAP.edge * px
         const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
-        let [x, y] = cap.byHand ? [KEYCAP_HAND.u * w, KEYCAP_HAND.v * h] : [w / 2, h - KEYCAP.above * px]
+        // Edited by gameplay, R153 (2026-12-19): no flare, so no cap by the hand.
+        let [x, y] = [w / 2, h - KEYCAP.above * px]
         if (cap.at) {
           const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
           // Look round twenty: an empty cap (KEYCAP_NEAR) is drawn on its thing or not at all; at the edge it would say nothing.
@@ -229,8 +230,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         }
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
-      const { brass, flares } = ammoOf(hud, now.dry)
-      show(el.ammo, brass !== null || flares > 0)
+      const { brass } = ammoOf(hud, now.dry)
+      show(el.ammo, brass !== null)
       // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
       brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
       brassWas = brass !== null
@@ -240,7 +241,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
       if (el.ammo.style.left !== left) el.ammo.style.left = left
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
-      set(el.flares, '<i></i>'.repeat(flares))
 
       show(el.hold, hud.hold !== null)
       const width = `${Math.round((hud.hold ?? 0) * 100)}%`
@@ -388,12 +388,12 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
 /** Degrees clockwise from straight ahead to the entity keyed `key` (0 ahead, 90 to the right), or null when it is not in the view. */
 /**
  * The ammunition under the sight: round fifteen (05), the brass row in print pixels while armed (a dry trigger rings its
- * empty places red) and the flares beside it. Round sixteen (the four strangers at a real frame rate: "the 24-round
+ * empty places red). Edited by gameplay, R153 (2026-12-19): the flares beside it went with the flares. Round sixteen (the four strangers at a real frame rate: "the 24-round
  * brass plate covering the bottom of the held map"): both are down while the map is up, as the rifle is.
  */
-export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof brassRow>; flares: number } {
-  if ((hud.map?.raisedSeconds ?? 0) > 0) return { brass: null, flares: 0 }
-  return { brass: brassRow(hud.rounds, hud.roundsMax, dry), flares: hud.flares }
+export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof brassRow> } {
+  if ((hud.map?.raisedSeconds ?? 0) > 0) return { brass: null }
+  return { brass: brassRow(hud.rounds, hud.roundsMax, dry) }
 }
 
 /**

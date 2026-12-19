@@ -17,7 +17,7 @@ export interface DinoSnapshot {
 /**
  * What `act` takes. A GameInput for a discrete act is applied at once. A first-person or console
  * input is held: the next `step` feeds it to every tick it runs, and its presses (fire, interact,
- * flare, choose, a console command) go to the first of those ticks only.
+ * choose, a console command) go to the first of those ticks only.
  */
 export type DinoAct = GameInput | { readonly hold: Partial<FirstPersonInput> }
 

@@ -81,7 +81,6 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly
   'socket-animal': { lane: 'look', reasons: ['no-intro'] },
   lead: { lane: 'look', reasons: ['no-intro'] },
   eyes: { lane: 'look', reasons: ['no-intro'] },
-  flare: { lane: 'gameplay', reasons: ['should-leave'] },
   // The night's world.
   'relay-beacon': { lane: 'look', reasons: ['no-intro'] },
   'pen-numbers': { lane: 'look', reasons: ['should-leave'] },

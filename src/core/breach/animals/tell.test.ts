@@ -22,7 +22,7 @@ const at = corridorPoint(9, 10)
 function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed?: Framed): AnimalTickResult[] {
   const you = { ...corridorBreachState(raptors).player, at, yaw }
   const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + (crouched ? 4 : 6) + k * 40, z: at.z }, mode: crouched ? ('crouch' as const) : ('stalk' as const), timer: crouched ? 0.1 : 0, ...(k === 0 && framed ? { framed } : {}) }))
-  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false }
   const out: AnimalTickResult[] = []
   for (let t = from; t < from + seconds * TICK_HZ; t++) {
     const r = stepAnimals(raptors, { ...i, tick: tickOf(t) })

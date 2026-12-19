@@ -1,5 +1,5 @@
 /**
- * R45, R53: you are weak. 05 rule 1: the rifle at the door, part loaded, and no flare; you walk slower than every animal that hunts; a
+ * R45, R53: you are weak. 05 rule 1: the rifle at the door, part loaded; you walk slower than every animal that hunts; a
  * sprint is short; the screen blurs the view beyond a distance from the data tables.
  */
 import { describe, expect, test } from 'vitest'
@@ -30,14 +30,13 @@ function play(act: BreachAct, input: (a: BreachAct) => FirstPersonInput, done: (
 
 // 05 rule 1 (over R53 and R122; the owner, 2026-12-19): the dead man's rifle lies by the map, part loaded.
 describe('05 rule 1: the rifle at the door', () => {
-  test('the opening is unarmed; the map and the rifle by it are taken together, with AMMO.doorRifle.rounds and no flare', () => {
+  test('the opening is unarmed; the map and the rifle by it are taken together, with AMMO.doorRifle.rounds', () => {
     const on = generateBreachLevel(park, risk, seedOf(1))
     const b = startBreach(park, risk, on)
     expect(b.armed).toBe(false)
     const a = playOpening({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level: on, breach: b }).act.breach
     expect(a.armed).toBe(true)
     expect(a.rounds).toBe(AMMO.doorRifle.rounds)
-    expect(a.flares).toBe(0)
     expect(a.save.snapshot.armed).toBe(true)
   })
 
@@ -49,12 +48,11 @@ describe('05 rule 1: the rifle at the door', () => {
     expect(next.events.some((e) => e.kind === 'shot' || e.kind === 'dryFire')).toBe(false)
   })
 
-  test('a station tops the rifle up to what it holds and gives a flare; 05 rule 3: it does not save', () => {
+  test('a station tops the rifle up to what it holds; 05 rule 3: it does not save', () => {
     const east = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
     const inside = play(opened(), east, (a) => a.breach.player.inside !== null, 60 * TICK_HZ).breach
     expect(inside.player.inside).toBe(cell(10, 10))
     expect(inside.rounds).toBe(AMMO.doorRifle.holds)
-    expect(inside.flares).toBe(AMMO.stationFlares)
     expect(inside.save.at).toBe('door')
   })
 })

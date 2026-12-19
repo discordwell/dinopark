@@ -16,7 +16,7 @@ import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
-import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
+import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
@@ -70,15 +70,10 @@ export const LOOK = {
   lampEvery: 2,
   lampColour: 0xffd7a0,
   stationLampColour: 0x9fd8ff,
-  flareColour: 0xff3b2a,
   /** An alpha headline is one larger animal (r61). */
   alphaScale: 1.4,
   /** The hands' interact pose while they hold the map up (the opening's, src/core/view/opening.ts). */
   mapHandsTime: 0.6,
-  /** Height of a burning flare's light, metres. */
-  flareLightHeight: 1,
-  /** Seconds the hands show a flare's throw (fp.hands' throw clip). */
-  throwSeconds: 0.93,
   /** Metres from a station's side to its ammunition locker. */
   lockerBeside: 0.9,
   /** Height of the strongpoint's flight deck (building.strongpoint exports STRONGPOINT_DECK_HEIGHT = 8.01). */
@@ -508,7 +503,6 @@ const MODE_CLIPS: Readonly<Record<ActorMode, readonly ClipName[]>> = {
   rest: ['idle'],
   home: ['walk'],
   flee: ['run'],
-  lured: ['walk'],
   // R87 (gameplay): searching a relay's platform; look's to draw as a sniffing, head-down search.
   search: ['walk'],
   // Edited by the gameplay lane, 2026-12-19 (05 rule 3, Addendum 15, asked by actors at 02:00Z): down where a man's shot stunned it.
@@ -527,7 +521,7 @@ function warnedFor(att: ActorAttention, companion: number): number | null {
   if (att.state !== 'warning') return null
   if (att.by === 'sight') return Math.max(0, att.noticed - HUNTER_SIGHT.warnSeconds)
   // R73: any loud act wakes its nearest pack through the same warning a relay's did (R61).
-  if (att.by === 'shot' || att.by === 'sprint' || att.by === 'flare' || att.by === 'relay') return Math.max(0, TRUCE.wakeWarnSeconds - att.seconds)
+  if (att.by === 'shot' || att.by === 'sprint' || att.by === 'relay') return Math.max(0, TRUCE.wakeWarnSeconds - att.seconds)
   if (att.by === 'companion') return Math.max(0, companion - COMPANION.warnSeconds)
   return null
 }
@@ -871,7 +865,7 @@ function mapOf(act: BreachAct): MapView | null {
     markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: board === null ? '' : String(board), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), ...(board === null ? {} : { board, shape: jobShapeOf(level, r.id) }) })
   })
   // R116: a station hands out nobody, so its mark carries no names.
-  for (const s of level.stations) markers.push({ kind: 'station', ...at(s.cell), label: '', flare: !b.flaredStations.includes(s.cell) })
+  for (const s of level.stations) markers.push({ kind: 'station', ...at(s.cell), label: '' })
   markers.push({ kind: 'strongpoint', ...at(level.strongpoint), label: 'Strongpoint' })
   markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
   const pens = park.pens.map((pen) => {
@@ -1166,7 +1160,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
   doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, armed: true, rollCall: true, headlineCall: true,
   bigOneCalls: true, tell: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
-  flareThrown: true, footstep: true, ended: true, containFailed: true, blocked: true,
+  footstep: true, ended: true, containFailed: true, blocked: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
@@ -1187,19 +1181,15 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
  * hand and the left closed on the handle and down with it. They played the one-shot 'interact' at the hold's seconds,
  * whose reach was over at 1.35 s, so for the rest of a hold an open left hand pawed the air beside a rifle at the ready.
  */
-function heldEntities(walked: number, sprinting: boolean, holding: number | null, firing: number | null, rifle: boolean, flare: { carried: boolean; thrownAgo: number | null } = { carried: false, thrownAgo: null }, drop = 0): EntityView[] {
+function heldEntities(walked: number, sprinting: boolean, holding: number | null, firing: number | null, rifle: boolean, drop = 0): EntityView[] {
   const at = v3(0, 0 - drop, 0)
   const pace = sprinting ? PLAYER.sprint : PLAYER.walk
   const gait = { clip: (sprinting ? 'run' : 'walk') as ClipName, clipTime: walked / pace }
   // The hands play the rifle's clip at the same time, so they kick with the gun.
   const fire = rifle && firing !== null ? { clip: 'fire' as ClipName, clipTime: firing } : null
-  const throwing = flare.thrownAgo !== null ? { clip: 'throw' as ClipName, clipTime: flare.thrownAgo } : null
   const pull = holding !== null ? { clip: 'hold' as ClipName, clipTime: holding } : null
-  const out = [entity('held:hands', 'fp.hands', at, pull ?? throwing ?? fire ?? gait)]
+  const out = [entity('held:hands', 'fp.hands', at, pull ?? fire ?? gait)]
   if (rifle) out.push(entity('held:rifle', 'fp.rifle', at, pull ?? fire ?? gait))
-  // The flare rides in the left hand while one is carried, and leaves it in the throw.
-  if (throwing) out.push(entity('held:flare', 'fp.flare', at, throwing))
-  else if (flare.carried && holding === null) out.push(entity('held:flare', 'fp.flare', at, { clip: 'idle', clipTime: gait.clipTime }))
   return out
 }
 
@@ -1295,7 +1285,7 @@ function stationLook(lit: boolean, rounds: number, atDoor: boolean): Partial<Ent
   return lit ? { clip: 'staffed', variant: STATION_ROOM.brass + Math.min(STATION_ROOM.brassMost, Math.max(0, rounds)) } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
 }
 
-/** Camera at the player's eye, actors with clips, members, relays and lamps, flares, the HUD and roll call. */
+/** Camera at the player's eye, actors with clips, members, relays and lamps, the HUD and roll call. */
 function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   const { breach: b, level, park } = act
   const m = level.cellWorldMetres
@@ -1431,13 +1421,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), b.ending?.kind === 'escape' ? { clip: 'takeoff', clipTime: 0 } : { clip: 'idle', clipTime: seconds }))
   }
 
-  const glowHeight = assetSpec('fx.flare-glow').size[1] / 2
-  for (const f of b.activeFlares) {
-    const burnt = FLARE.burnSeconds - f.secondsLeft
-    entities.push(entity(`flare:${f.id}`, 'prop.flare', on(f.at), { clip: 'burn', clipTime: burnt }))
-    entities.push(entity(`flare:${f.id}:glow`, 'fx.flare-glow', on(f.at, glowHeight), { clip: 'burn', clipTime: burnt }))
-  }
-
   const { guardSave: save } = guardSaveOf(act, happened)
   happened.forEach((e, i) => {
     const key = `fx:${b.tick}:${i}`
@@ -1470,16 +1453,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   const cooldownSeconds = b.player.cooldown / TICK_HZ
   const firing = b.player.cooldown > 0 ? AMMO.fireSeconds - cooldownSeconds : null
-  // The newest flare's burn time is the time since it was thrown; the throw shows for the hands' clip length.
-  const newest = b.activeFlares.reduce((least, f) => Math.min(least, FLARE.burnSeconds - f.secondsLeft), Infinity)
-  const thrownAgo = newest < LOOK.throwSeconds ? newest : null
   const raised = b.map !== null && b.map.raisedSeconds > 0 ? b.map.raisedSeconds : null
   // R123: while a life is spent for you nothing in your hands stands between you and him: the map hangs as when knocked.
   const scene = sceneOf(b)
-  // Look round twenty-one: the flare is up in the left hand (carried, the hands at the ready, nothing held), for F's cap.
-  let flareUp = false
   if (raised !== null && scene === null) {
-    // R42, R56: the map up in both hands; the rifle and the flare are put away while it is.
+    // R42, R56: the map up in both hands; the rifle is put away while it is.
     entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
   } else if (b.map?.knocked === true || raised !== null) {
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
@@ -1488,12 +1466,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   } else {
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
-    const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
+    const ready = firing !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
     // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, { carried: b.flares > 0, thrownAgo }, ready ? 0 : HANDS.drop))
-    flareUp = ready && b.flares > 0 && b.holding === null && thrownAgo === null
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, ready ? 0 : HANDS.drop))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
@@ -1515,7 +1492,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     .filter((l) => l.station === undefined || stationLit(level, b, l.station))
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false), lead: l.lead }))
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
-  for (const f of b.activeFlares) lamps.push({ key: `flare:${f.id}`, at: on(f.at, LOOK.flareLightHeight), colour: LOOK.flareColour, on: true })
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
   const hud: HudView = {
@@ -1523,7 +1499,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rounds: b.armed ? b.rounds : 0,
     // Look round seventeen (gameplay twelve's 21:00Z (6)): what the rifle holds is the rules' (12 with 05's rifle at the door, decision 8).
     roundsMax: b.armed ? AMMO.doorRifle.holds : 0,
-    flares: b.flares,
     detail: detailRows(act),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
@@ -1560,7 +1535,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
-    keycaps: keycapsOf(act, flareUp),
+    keycaps: keycapsOf(act),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...hurt,

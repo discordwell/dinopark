@@ -47,7 +47,7 @@ const framedLastSecond = (past: readonly Seen[]): boolean =>
 /** A player walking east at a walk for `seconds`, never turning; each tick's animals stepped. Returns the first hit and what was seen before it. */
 function walkAway(level: BreachLevel, actors: readonly Actor[], headline: HeadlineState, seconds: number) {
   let player: PlayerState = { ...corridorBreachState(level).player, at: corridorPoint(6, 14), yaw: EAST }
-  let i: AnimalTickInput = { tick: tickOf(0), player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+  let i: AnimalTickInput = { tick: tickOf(0), player, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline, walkedCells: 0, doorGrace: false, lit: false }
   const seen = new Map<string, Seen[]>()
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const from = player.at
@@ -78,7 +78,7 @@ describe('R154: a turned back is not safety, and nothing strikes from behind it'
     const plain = corridorLevel()
     const level: BreachLevel = { ...plain, bigOne: { pen: plain.headline.pen, species: 'tyrannosaurus' } }
     const start = corridorPoint(6, 14)
-    const charging: HeadlineState = { ...startHeadline(level), phase: 'striking', at: { x: start.x - 8, z: start.z }, facing: EAST, hits: 0, unseenFor: 0, lure: null }
+    const charging: HeadlineState = { ...startHeadline(level), phase: 'striking', at: { x: start.x - 8, z: start.z }, facing: EAST, hits: 0, unseenFor: 0 }
     const { hit, seen } = walkAway(level, [], charging, 30)
     if (hit === null) throw new Error('no hit in 30 s: the big one stood at the back of a player who never turned')
     expect(hit.by).toBe('headline')

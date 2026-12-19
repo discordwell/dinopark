@@ -44,12 +44,12 @@ export const DAY_STEP = 1
 export const BREACH_STEP = 0.5
 /** The proof's breach player fires at fodder this close, and walks on past fodder farther off. */
 const ENGAGE_METRES = 20
-/** How near a loose large animal may come, in cells, before the player backs away from it with no flare. */
+/** How near a loose large animal may come, in cells, before the player backs away from it. */
 const LARGE_BACK_OFF_CELLS = 2.5
 
-/** A large animal (not fodder) out of its pen and not drawn off by a flare. */
+/** A large animal (not fodder) out of its pen. */
 const isLooseLarge = (level: BreachAct['level'], a: BreachAct['breach']['actors'][number]): boolean =>
-  a.pack === null && a.mode !== 'dead' && a.mode !== 'lured' && a.kind in SPECIES &&
+  a.pack === null && a.mode !== 'dead' && a.kind in SPECIES &&
   SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large' &&
   level.animals.some((x) => x.pen === a.pen && x.state === 'loose')
 
@@ -64,11 +64,11 @@ const orders: StandingOrders = { rounds: 'stunUnlessStrength3', station: 'neares
 /** Angle in (-PI, PI]. */
 /**
  * A held first-person move for `seconds`. The session treats yawDelta and pitchDelta as presses
- * (the first tick only), so a turn and a walk go in one move; fire, flare and choose take one tick.
+ * (the first tick only), so a turn and a walk go in one move; fire and choose take one tick.
  */
 export const hold = (input: FirstPersonInput, seconds: number, note: string): Move => ({
   act: { hold: input },
-  step: input.fire || input.flare || input.choose !== null ? TICK : seconds,
+  step: input.fire || input.choose !== null ? TICK : seconds,
   note,
 })
 
@@ -212,17 +212,13 @@ function breachBot(start: BreachAct): BreachBot {
       // R51: the opening scene, played tick by tick as the scripted player plays it.
       if (b.opening !== null) return hold(nextOpeningInput(state), TICK, 'opening')
       if (b.phase === 'atStrongpoint') return hold({ ...IDLE_INPUT, choose: 'escape' }, TICK, 'escape')
-      // A large animal swinging or charging close by: a flare ends its attack (r82). Without it a
-      // stegosaurus beside the path swings on every pass, and every reload walks into it again.
-      const attacking = b.actors.some((a) => (a.mode === 'swing' || a.mode === 'charge') && distance(me, a.at) < 1.5 * level.cellWorldMetres)
-      if (attacking && b.flares > 0) return hold({ ...IDLE_INPUT, flare: true }, TICK, 'flare')
-      // With no flare left, a loose large animal close by is backed away from until it wanders off
-      // (found in play: after the one flare, every reload walked into the same stegosaurus's swing).
+      // A loose large animal close by is backed away from until it wanders off (found in play: every reload
+      // walked into the same stegosaurus's swing). Edited by the gameplay lane, R153 (2026-12-19): no flare first.
       // Edited by the gameplay lane, 2026-12-18 (told proof in asks/proof.md): a large animal only
       // wandering is backed off from within one cell, not 2.5; on seed 1's R99 route a stegosaurus
       // wandering 60 m off held the player stepping back and forth at that line for six minutes.
       const backOff = (a: (typeof b.actors)[number]): number => (a.mode === 'swing' || a.mode === 'charge' ? LARGE_BACK_OFF_CELLS : 1) * level.cellWorldMetres
-      const large = b.flares === 0 ? b.actors.find((a) => isLooseLarge(level, a) && distance(me, a.at) < backOff(a)) : undefined
+      const large = b.actors.find((a) => isLooseLarge(level, a) && distance(me, a.at) < backOff(a))
       if (large && b.player.inside === null) {
         const away = wrapAngle(yawTo(me, large.at) + Math.PI - yaw)
         pathFor = -1

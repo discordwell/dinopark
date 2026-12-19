@@ -4,7 +4,7 @@
  * Positions are world metres on the ground plane (Vec2: x east, z south).
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
-import type { ActorId, FlareId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
+import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
@@ -27,8 +27,6 @@ export interface FirstPersonInput {
   readonly use: boolean
   /** Pressed since the previous tick. */
   readonly fire: boolean
-  /** Pressed since the previous tick: throw a flare where you look (r82). */
-  readonly flare: boolean
   /** At the strongpoint, when offered (r92). */
   readonly choose: 'contain' | 'escape' | null
   /** Held: the map up in your hand (R42, R56). Absent is down. */
@@ -44,7 +42,6 @@ export const IDLE_INPUT: FirstPersonInput = {
   crouch: false,
   use: false,
   fire: false,
-  flare: false,
   choose: null,
 }
 
@@ -74,7 +71,7 @@ export interface PlayerState {
 /** What an actor is doing (section 10). Every actor is in exactly one state. */
 export type ActorMode =
   | 'feeding' | 'alert' | 'stalk' | 'crouch' | 'leap' | 'dead'
-  | 'wander' | 'charge' | 'swing' | 'rest' | 'home' | 'flee' | 'lured'
+  | 'wander' | 'charge' | 'swing' | 'rest' | 'home' | 'flee'
   /** R87: come to a relay that has come on and search its platform (`searchAt`); `timer` is the seconds left. */
   | 'search'
   /**
@@ -163,11 +160,6 @@ export interface HeadlineState {
   readonly facing: number
   /** Seconds the player has been out of its sight during a charge (r91). */
   readonly unseenFor: number
-  /**
-   * R17: a flare thrown in a charge draws it to where it landed for 20 seconds. The charge goes on (phase
-   * stays 'striking'); when the time is up it ends or the hunt resumes. Null otherwise.
-   */
-  readonly lure: { readonly at: Vec2; readonly secondsLeft: number } | null
   /** 'called': where it comes to. Absent otherwise. */
   readonly goal?: Vec2
   /** 'called': the tick its search (or its wait at the door) ends, once there; 'away': the tick it feeds or rests until. */
@@ -195,7 +187,7 @@ export interface HeadlineState {
 export type AttentionState = 'ignoring' | 'warning' | 'hostile'
 
 /** R54: the loud acts. R63: a station's door is quiet; the doors that make noise (the opening's, a pen's gate) are not the truce's. */
-export type NoiseKind = 'shot' | 'sprint' | 'flare' | 'relay'
+export type NoiseKind = 'shot' | 'sprint' | 'relay'
 
 /** One actor's attention, by actor id in `BreachSnapshot.attention`. A pack's animals share theirs. */
 export interface ActorAttention {
@@ -229,12 +221,6 @@ export interface Noise {
   readonly cells: number
 }
 
-export interface Flare {
-  readonly id: FlareId
-  readonly at: Vec2
-  readonly secondsLeft: number
-}
-
 /** What a save stores; a reload restores it whole (r83, r86). */
 export interface BreachSnapshot {
   readonly tick: Tick
@@ -242,7 +228,6 @@ export interface BreachSnapshot {
   /** 05 rule 1: whether you have the rifle; false only in the opening, and the hand that takes the map takes it. */
   readonly armed: boolean
   readonly rounds: number
-  readonly flares: number
   readonly withYou: readonly MemberId[]
   readonly waiting: readonly { readonly station: SiteCell; readonly members: readonly MemberId[] }[]
   readonly dead: readonly MemberId[]
@@ -250,8 +235,6 @@ export interface BreachSnapshot {
   readonly relaysOn: readonly boolean[]
   /** R19: seconds of use held at each relay so far, by relay id; kept when you let go. */
   readonly relayProgress: readonly number[]
-  /** R17: stations (and the strongpoint) whose one flare you have taken. */
-  readonly flaredStations: readonly SiteCell[]
   /** R121: stations whose rack you have drawn empty: empty for the rest of the night, through every reload. */
   readonly racksTaken: readonly SiteCell[]
   /**
@@ -263,7 +246,6 @@ export interface BreachSnapshot {
   readonly actors: readonly Actor[]
   /** R54: each actor's attention, by actor id (actor ids run from 0 in `actors` order). */
   readonly attention: readonly ActorAttention[]
-  readonly activeFlares: readonly Flare[]
 }
 
 /** A lethal hit and who took it (r84, r87). Survives reloads, so the ending card counts deaths. */
@@ -572,7 +554,7 @@ export type BreachEvent =
   /** No longer sent (05 step 4: no saves); kept while the view's sounds and captions name it. */
   | { readonly kind: 'saved'; readonly at: SiteCell }
   /** `rounds` what the rifle holds now; `taken` (asked by sound, 20:00Z) the rounds taken from this rack (absent only in events made before it). */
-  | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number; readonly taken?: number }
+  | { readonly kind: 'refilled'; readonly rounds: number; readonly taken?: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
   /** No longer sent (05 step 5: `jobPulled` in its place); kept while the view's sounds and markers name it. */
   | { readonly kind: 'relayOn'; readonly relay: RelayId; readonly horn: boolean }
@@ -644,7 +626,6 @@ export type BreachEvent =
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
   /** 05 rule 8: `turned`, three hits turned the big one home; `member`, a man stepped in and his shot stunned it; `hurt`, its hit hurt you and it goes home. */
   | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' | 'turned' | 'hurt' }
-  | { readonly kind: 'flareThrown'; readonly flare: FlareId; readonly at: Vec2 }
   | { readonly kind: 'footstep'; readonly stance: Stance }
   /**
    * Sound's ask (2026-12-19T03:40Z; stranger M ran in place at the lake's edge "with no bump or sound"): the input asked to
@@ -674,13 +655,11 @@ export interface AnimalTickInput {
   readonly shotFrom: Vec2 | null
   /** The actor the shot hit, if any; breach-core resolves the ray, breach-animals the damage. */
   readonly shotHit: ActorId | null
-  readonly flareThrown: Flare | null
-  /** R54: the loud acts this tick (a shot, a sprint's footfalls, a flare, a relay's hold starting, a station door). */
+  /** R54: the loud acts this tick (a shot, a sprint's footfalls, a relay's hold starting, a station door). */
   readonly noises: readonly Noise[]
   readonly actors: readonly Actor[]
   readonly attention: readonly ActorAttention[]
   readonly headline: HeadlineState
-  readonly activeFlares: readonly Flare[]
   /** 05 rule 8: the round fired this tick hit the big one. Absent: it did not. */
   readonly shotBigOne?: true
   /** Cells the player walked this tick above ground outside stations: a large animal rests until you have walked on (05 rule 9). */
@@ -713,7 +692,6 @@ export interface AnimalTickResult {
   readonly actors: readonly Actor[]
   readonly attention: readonly ActorAttention[]
   readonly headline: HeadlineState
-  readonly activeFlares: readonly Flare[]
   /** Lethal hits that land this tick (r84). breach-core gives each to a member or the player. */
   readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean }[]
   readonly events: readonly BreachEvent[]

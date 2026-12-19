@@ -126,9 +126,7 @@ describe("the night's core in sound (round four)", () => {
     expect(none.filter((c) => c.sound === 'job.horn').map((c) => c.count)).toEqual([0])
   })
 
-  // Found by stranger J (finding 23): a thrown flare made the packs it drew alarm and yip as if coming for you.
-  it('hears a pack a flare draws as lured, not as roused against you', () => {
-    expect(stirredBy({ state: 'warning', by: 'flare' } as never)).toBe('lured')
+  it('hears a pack roused by a loud act as roused, and one that saw you as found', () => {
     expect(stirredBy({ state: 'warning', by: 'shot' } as never)).toBe('roused')
     expect(stirredBy({ state: 'warning', by: 'sight' } as never)).toBe('found')
   })

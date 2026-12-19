@@ -1,6 +1,6 @@
 /**
  * Unit `scripted`. A first-person player for the breach: follows the level's tour over the nav
- * grid, fights packs with the rifle, throws the flare in a strike, refills at stations, holds use
+ * grid, fights packs with the rifle, refills at stations, holds use
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
@@ -49,7 +49,7 @@ function largeAnimalCells(level: BreachLevel, b: BreachState, ahead: Vec2): Site
   const m = level.cellWorldMetres
   const out = new Set<SiteCell>()
   for (const a of b.actors) {
-    if (a.pack !== null || a.mode === 'dead' || a.mode === 'lured' || !(a.kind in SPECIES)) continue
+    if (a.pack !== null || a.mode === 'dead' || !(a.kind in SPECIES)) continue
     if (level.animals.some((x) => x.pen === a.pen && x.state !== 'loose')) continue
     const kind = SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind
     if (kind !== 'large' && kind !== 'gentle') continue
@@ -395,15 +395,10 @@ function sidestep(level: BreachLevel, b: BreachState, a: Actor): FirstPersonInpu
 }
 
 function nearLarge(level: BreachLevel, b: BreachState): Actor | null {
-  return b.actors.find((a) => (a.mode === 'charge' || a.mode === 'swing') && distance(a.at, b.player.at) < BOT.flareLargeCells * level.cellWorldMetres) ?? null
+  return b.actors.find((a) => (a.mode === 'charge' || a.mode === 'swing') && distance(a.at, b.player.at) < BOT.largeNearCells * level.cellWorldMetres) ?? null
 }
 
-/** R17: where a flare is still to be had: the strongpoint and each lit station you have not taken one from. */
-function flareSources(level: BreachLevel, b: BreachState): SiteCell[] {
-  return [level.strongpoint, ...level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)].filter((c) => !b.flaredStations.includes(c))
-}
-
-/** r93: the headline's gate, a flare into its pen, then hold use. */
+/** r93: the headline's gate, then hold use (R153: no flare into its pen; contain is not offered until the shell is built). */
 function contain(act: BreachAct, p: Profile): FirstPersonInput {
   const { level, breach: b } = act
   const gateCell = level.ending.headlineGate
@@ -415,32 +410,11 @@ function contain(act: BreachAct, p: Profile): FirstPersonInput {
   // r92: with nobody left to take the headline's blow, back to the strongpoint to choose again (found
   // in round five: thrill-seeker seed 59 lost its last member on the contain walk and was taken by the
   // gate on every reload for 200 minutes).
-  if (b.withYou.length === 0 && b.headline.lure === null) return walkTo(level, b, strongpoint, true, p)
-  const lured = b.activeFlares.some((f) => {
-    const cell = cellOfWorld(f.at, level.cellWorldMetres)
-    return cell !== null && cells.has(cell)
-  })
-  // With no flare in hand and none burning in the pen, the flare first: going to the gate empty-handed turned it back
-  // from every step toward a locker (found in round fifteen: wander seed 1's thrill-seeker had its hold broken and
-  // stood at the gate for 200 minutes). A flare is in a lit station's locker or the strongpoint's, the first time you
-  // come in (R17); a dark one has none (round five: thrill-seeker seed 59 went for a flare to the dark station by the
-  // gate, came out empty-handed and was taken on the contain walk for 200 minutes). With none left, back to choose.
-  if (!lured && b.flares === 0) {
-    const station = nearestRefuge(level, b, flareSources(level, b), p, false)
-    return walkTo(level, b, station ?? strongpoint, station === null, p)
-  }
+  if (b.withYou.length === 0) return walkTo(level, b, strongpoint, true, p)
   if (away > PLAYER.useRangeMetres * BOT.useRangeShare) {
     // Round the pen, not across it where the headline waits, and run the last cells (r93: it strikes within 3).
     const sprint = away <= (HOLDS.containStrikeCells + 1) * level.cellWorldMetres
     return walkTo(level, b, gate, sprint, p, [...cells].filter((c) => c !== gateCell))
-  }
-  if (!lured) {
-    // Throw into the pen: face its middle.
-    const mid = [...cells].map((c) => cellCentreWorld(c, level.cellWorldMetres))
-    const centre = mid.length > 0 ? { x: mid.reduce((s, q) => s + q.x, 0) / mid.length, z: mid.reduce((s, q) => s + q.z, 0) / mid.length } : gate.at
-    const yaw = yawTo(b.player.at, centre)
-    const aimed = Math.abs(turn(b.player.yaw, yaw)) < BOT.aimToleranceRadians
-    return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), flare: aimed }
   }
   return { ...IDLE_INPUT, use: true }
 }
@@ -474,7 +448,7 @@ export function nextOpeningInput(act: BreachAct, profile: BreachProfile = 'skill
 
 /**
  * One tick of a scripted step (playtest.ts): shoot fodder that comes at you, hold use within reach
- * of a relay, otherwise walk to the cell, sprinting while the headline strikes. Never a flare.
+ * of a relay, otherwise walk to the cell, sprinting while the headline strikes.
  */
 export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'station' | 'cell', skill: number): FirstPersonInput {
   const { level, breach: b } = act
@@ -548,8 +522,7 @@ export function nextBreachStep(
   if (b.opening !== null) return out(openingInput(level, b, learned(profile, b.opening.deaths)))
 
   // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
-  // r93 also needs a flare for the pen: with none in hand and none left to take, it escapes.
-  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length >= BOT.containWithMembers && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
+  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length >= BOT.containWithMembers ? atStrongpoint : 'escape' })
 
   // R39: a closed command center is a refuge as a dark station is.
   const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
@@ -577,27 +550,23 @@ export function nextBreachStep(
   if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres) return out(IDLE_INPUT)
 
   if (reacting) {
-    // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
+    // The headline's strike (r91): run for a station or a tunnel.
     if (striking) {
       // 05 rule 8: three hits turn the big one home; with the rounds for them, it stands and shoots.
       const toTurn = BIG_ONE.hitsToTurn - (b.headline.hits ?? 0)
       const inLine = lineOfSight(levelColliders(level), b.player.at, b.headline.at)
-      if (level.bigOne !== undefined && b.rounds >= toTurn && inLine && b.headline.lure === null) {
+      if (level.bigOne !== undefined && b.rounds >= toTurn && inLine) {
         const nearer = b.rounds > toTurn ? target(level, b, false, knows) : null
         return out(nearer && distance(nearer.at, b.player.at) < distance(b.headline.at, b.player.at) ? shoot(act, nearer, skill, p) : shoot(act, bigOneBody(level.bigOne, b.headline), skill, p))
       }
-      if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
-      // While the flare holds the headline, or whenever fodder coming at you is nearer than the
-      // headline, the fodder is the nearer death: running past a stalking pack to a refuge feeds it
+      // Whenever fodder coming at you is nearer than the headline, the fodder is the nearer death: running past a stalking pack to a refuge feeds it
       // its leap (twist-aware seeds 16 and 42 died at one dilophosaurus pack 120 times running).
       const coming = b.rounds > 0 ? target(level, b, false, knows) : null
-      if (coming && (b.headline.lure !== null || distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at))) return out(shoot(act, coming, skill, p))
+      if (coming && distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at)) return out(shoot(act, coming, skill, p))
       const refuge = nearestRefuge(level, b, stations, p, true, b.headline.at)
       if (refuge) return out(walkTo(level, b, refuge, true, p))
     }
-    // A large animal charging or swinging close by: a flare ends its attack (r82).
-    if (b.flares > 0 && large) return out({ ...IDLE_INPUT, flare: true })
-    // With no flare, step off a charge's line.
+    // A charge coming at you: step off its line.
     const charge = chargeAtYou(b)
     if (charge) return out(sidestep(level, b, charge))
   }

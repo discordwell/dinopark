@@ -343,9 +343,6 @@ export const VOICES = {
    */
   dry: { level: 0.2, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
   reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
-  flareThrow: { level: 0.84, seconds: 0.35, fromHz: 900, toHz: 300 },
-  /** A flare sputtering: crackle over a steady hiss. */
-  flareBurn: { level: 0.14, seconds: 3, hissHz: 5200, pops: 22, popHz: 1500 },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   /** The radio: a squelch, then a voice too garbled to make out. */
@@ -630,8 +627,6 @@ export const PACK_VOICE = {
    * hiss's `volume`, once the blast that called it has stopped (VOICES.jobHorn.answerSeconds): one answer a blast.
    */
   answer: { volume: 2 },
-  /** Round four: a pack a flare draws (scene.ts `lured`) calls, at this share of a warning's level, instead of warning you. */
-  lured: 0.35,
   tell: { seed: 7, seconds: 0.8, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
 } as const
 

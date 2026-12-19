@@ -22,7 +22,7 @@ const view = (detail: readonly Row[], more: Partial<FirstPersonView> = {}, hud: 
   lamps: [],
   lighting: 'breachNight',
   rain: false,
-  hud: { detail, rounds: 0, roundsMax: 0, flares: 0, reloads: 0, ...hud } as unknown as HudView,
+  hud: { detail, rounds: 0, roundsMax: 0, reloads: 0, ...hud } as unknown as HudView,
   sounds: [],
   moments: [],
   glints: [],
@@ -155,14 +155,13 @@ describe('the row and the last life agree', () => {
 
 // Round sixteen (the four strangers at a real frame rate): the 24-round brass plate covered the bottom of the held map.
 describe('the brass under the sight', () => {
-  const armed = { rounds: 5, roundsMax: 24, flares: 2 }
+  const armed = { rounds: 5, roundsMax: 24 }
   it('stands while armed and the map is down, and goes down with the map', () => {
     const down = ammoOf(view([], {}, { ...armed, map: { raisedSeconds: 0 } as HudView['map'] }).hud, false)
     expect(down.brass).not.toBeNull()
-    expect(down.flares).toBe(2)
     expect(ammoOf(view([], {}, armed).hud, false).brass).not.toBeNull()
     const up = ammoOf(view([], {}, { ...armed, map: { raisedSeconds: 0.4 } as HudView['map'] }).hud, false)
-    expect(up).toEqual({ brass: null, flares: 0 })
+    expect(up).toEqual({ brass: null })
   })
 })
 

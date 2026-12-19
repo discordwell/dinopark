@@ -136,7 +136,7 @@ describe('05 rule 3: a man for a raptor', () => {
     const you = { ...corridorBreachState(raptors).player, at: corridorPoint(9, 10), yaw: -Math.PI / 2 }
     // One raptor 7 m in front of you, hunting you, one of its pack having leapt (it comes straight on).
     const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: you.at.x + 7 + k * 20, z: you.at.z }, mode: 'stalk' as const, timer: 0, ...(k === 2 ? { mode: 'dead' as const, struck: true as const } : {}) }))
-    const input = { tick: tickOf(1), player: you, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: corridorBreachState(raptors).headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    const input = { tick: tickOf(1), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: corridorBreachState(raptors).headline, walkedCells: 0, doorGrace: false, lit: false }
     const crouch = (longer: boolean): number => stepAnimals(raptors, { ...input, ...(longer ? { longerWindow: true } : {}) }).actors.find((x) => x.mode === 'crouch')?.timer ?? NaN
     expect(crouch(true) - crouch(false)).toBeCloseTo(FODDER.pounce.afterManSeconds, 6)
     // In the whole core the longer window is spent on that crouch.

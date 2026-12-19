@@ -1,5 +1,5 @@
 /**
- * Unit `breach-animals`: the big one's charge (r91, 05 rule 8; bigOne.test.ts has the rest), flares (r82), fodder packs
+ * Unit `breach-animals`: the big one's charge (r91, 05 rule 8; bigOne.test.ts has the rest), fodder packs
  * (r81, table 3.7) and safe places (r73, r83), through `stepAnimals` on the hand-built corridor
  * level. Pending until the unit lands: flip LIVE.
  */
@@ -11,9 +11,9 @@ import type { SpeciesId } from '../../../contract/park.ts'
 import type { Collider } from '../../geom/shapes.ts'
 import { lineOfSight } from '../../geom/ray.ts'
 import { levelColliders } from '../../../level/geometry.ts'
-import { FLARE, FODDER, HEADLINE, LARGE, STRIKE_WARNING } from '../../data/animals.ts'
+import { FODDER, HEADLINE, LARGE, STRIKE_WARNING } from '../../data/animals.ts'
 import { TICK_HZ } from '../../data/scale.ts'
-import { flareId, penId, relayId, tickOf, viewId } from '../../ids.ts'
+import { penId, relayId, tickOf, viewId } from '../../ids.ts'
 import { pending } from '../../../testing/pending.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../../testing/levels.ts'
 import { cell } from '../../../testing/parks.ts'
@@ -33,7 +33,7 @@ const level = corridorLevel()
 const player = corridorBreachState(level).player
 /** 05 rule 8: the corridor with its T. rex the big one, and the big one charging from `at`. */
 const bigLevel: BreachLevel = { ...level, bigOne: { pen: level.headline.pen, species: 'tyrannosaurus' } }
-const charging = (at: HeadlineState['at']): HeadlineState => ({ phase: 'striking', hits: 0, at, facing: 0, unseenFor: 0, lure: null })
+const charging = (at: HeadlineState['at']): HeadlineState => ({ phase: 'striking', hits: 0, at, facing: 0, unseenFor: 0 })
 
 function input(over: Partial<AnimalTickInput>): AnimalTickInput {
   return {
@@ -41,11 +41,9 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     player,
     shotFrom: null,
     shotHit: null,
-    flareThrown: null,
     noises: [],
     actors: [],
     headline: startHeadline(level),
-    activeFlares: [],
     walkedCells: 0,
     doorGrace: false,
     lit: false,
@@ -101,16 +99,16 @@ describe('fodder (r81, table 3.7)', () => {
 
 const m = level.cellWorldMetres
 
-/** Steps `ticks` ticks from `start` on `lvl`, threading actors, the headline and flares. */
+/** Steps `ticks` ticks from `start` on `lvl`, threading actors and the headline. */
 function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, each: (t: number, now: AnimalTickInput) => Partial<AnimalTickInput> = () => ({})) {
   const results: AnimalTickResult[] = []
   let i = input(start)
   for (let t = 0; t < ticks; t++) {
-    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t, i), flareThrown: t === 0 ? i.flareThrown : null })
+    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t, i) })
     results.push(r)
-    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
   }
-  return { results, actors: i.actors, headline: i.headline, flares: i.activeFlares, hits: results.flatMap((r) => r.hits), events: results.flatMap((r) => r.events) }
+  return { results, actors: i.actors, headline: i.headline, hits: results.flatMap((r) => r.hits), events: results.flatMap((r) => r.events) }
 }
 
 /** The corridor with one pack swapped in. */
@@ -243,34 +241,6 @@ describe("the big one's charge (r91, 05 rule 8)", () => {
     expect(r.hits).toEqual([])
   })
 
-  it('R17: a thrown flare draws a charge to it rather than ending it', () => {
-    const flare = { id: flareId(0), at: corridorPoint(10, 6), secondsLeft: 15 }
-    const lured = stepAnimals(bigLevel, input({ headline: charging(corridorPoint(8, 6)), flareThrown: flare, activeFlares: [flare] }))
-    expect(lured.events.some((e) => e.kind === 'strikeEnd')).toBe(false)
-    expect(lured.headline).toMatchObject({ phase: 'striking', lure: { at: flare.at } })
-  })
-})
-
-describe('flares (r82)', () => {
-  it('r82: a flare burns 15 seconds, then goes', () => {
-    const flare = { id: flareId(3), at: corridorPoint(9, 10), secondsLeft: FLARE.burnSeconds }
-    const r = run(level, { flareThrown: flare }, FLARE.burnSeconds * TICK_HZ + 1)
-    expect(r.results[0]?.activeFlares).toHaveLength(1)
-    expect(r.results[FLARE.burnSeconds * TICK_HZ - 2]?.activeFlares).toHaveLength(1)
-    expect(r.flares).toEqual([])
-  })
-
-  it('r82: a flare draws a large animal to it and ends its attack', () => {
-    const lvl = withAnimal('triceratops', 'loose')
-    const p = at(penMiddle.x, penMiddle.z - 3 * m)
-    const winding = run(lvl, { actors: spawnActors(lvl), player: p }, 2)
-    expect(winding.actors[0]?.mode).toBe('alert')
-    const flare = { id: flareId(1), at: { x: penMiddle.x + 2 * m, z: penMiddle.z }, secondsLeft: FLARE.burnSeconds }
-    const r = run(lvl, { actors: winding.actors, player: p, flareThrown: flare }, 5 * TICK_HZ)
-    expect(r.hits).toEqual([])
-    expect(r.actors[0]?.mode).toBe('lured')
-    expect(Math.hypot((r.actors[0]?.at.x ?? 0) - flare.at.x, (r.actors[0]?.at.z ?? 0) - flare.at.z)).toBeLessThan(m)
-  })
 })
 
 describe('large animals (r70, r71)', () => {
@@ -467,12 +437,5 @@ describe('the contain walk (r93)', () => {
     // R139: you turn to face it as it comes, and it strikes once it has stood a second in your view.
     const near = run(level, { headline: contain, player: at(gate.x, gate.z + 2 * m) }, (20 + STRIKE_WARNING.framedSeconds) * TICK_HZ, faceTheBigOne)
     expect(near.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
-  })
-
-  it('r82, r93: a flare thrown into the pen draws it, and it leaves you be while the flare burns', () => {
-    const flare = { id: flareId(2), at: corridorPoint(10, 4), secondsLeft: FLARE.burnSeconds }
-    const r = run(level, { headline: contain, player: at(gate.x, gate.z + m), flareThrown: flare }, 10 * TICK_HZ)
-    expect(r.hits).toEqual([])
-    expect(r.headline.phase).toBe('contain')
   })
 })

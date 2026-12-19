@@ -179,7 +179,6 @@ export const TRUCE = {
     /** 05 rule 5, section 7's table: a shot is heard 48 m off (2 cells; 3 as built). [sim] */
     shot: { cells: 2, seconds: 30 },
     sprint: { cells: 1.5, seconds: 20 },
-    flare: { cells: 3, seconds: 30 },
     relay: { cells: 3, seconds: 45 },
   },
   /**
@@ -271,7 +270,7 @@ export const HUNTER_SIGHT = {
 
 /**
  * R72 (2026-12-17): the small ones never hunt you for noise. "even the tiny ones that would normally
- * ignore you": compies and gallimimus are never made hostile by a shot, a sprint, a flare or a relay.
+ * ignore you": compies and gallimimus are never made hostile by a shot, a sprint or a relay.
  * Every small one within a loud act's reach that is not already hostile scatters from it: it runs
  * straight away from where the act was for `scatterSeconds`, then goes back to its food. They turn on
  * you only when the truce breaks through the companion (R55, R62).
@@ -281,10 +280,3 @@ export const SMALL = {
   scatterSeconds: 4,
 } as const
 
-/** r82, R17 [contract J for the burn and lure range] */
-export const FLARE = {
-  burnSeconds: 15,
-  lureCells: 4,
-  /** R17: a flare thrown in a strike draws the headline to it this long; then the strike ends or the hunt resumes. */
-  lureSeconds: 20,
-} as const

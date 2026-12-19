@@ -212,8 +212,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('animal.roar', ground(event.from))]
     case 'strikeEnd':
       return []
-    case 'flareThrown':
-      return [cue('flare.throw'), cue('flare.burn', ground(event.at), 0.7)]
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     case 'footstep':
       return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]

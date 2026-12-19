@@ -380,7 +380,7 @@ const staged = (o: OpeningState | null): boolean => o !== null && ((o.beat === '
 
 /** Hands only: the breach starts unarmed (R53). They work the door while it is being shut, and hold the map up once it is picked up. */
 function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFor: number | null): EntityView[] {
-  const kept = base.filter((e) => e.key !== 'held:rifle' && e.key !== 'held:flare' && (raisedFor === null || e.key !== 'held:map'))
+  const kept = base.filter((e) => e.key !== 'held:rifle' && (raisedFor === null || e.key !== 'held:map'))
   return kept.flatMap((e) => {
     if (e.key !== 'held:hands') return [e]
     if (raisedFor !== null) return [{ ...e, clip: 'interact' as ClipName, clipTime: 0.6 }, entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raisedFor })]
