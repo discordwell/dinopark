@@ -813,7 +813,9 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * next 8 min I took it for decoration") the arrow beats `behindHz` times a second, down to `behindDim` of full between
  * beats. Round fourteen: the arrow (marks.ts arrowPixels) is a filled head `headPixels` long and `headHalf` either side at
  * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels (round twenty-two: larger, as
- * the one lead in its one place).
+ * the one lead in its one place). Look round twenty-two (stranger Q, finding 3: "Every chevron I found was half hidden
+ * behind the portraits or the H panel"): `edgeY` was 0.82; at 0.5 the V's point, its arms LEAD_GROWS.armNear steps up
+ * and the way-out sign beside it end below the faces row and the corner sign (device y 0.7).
  */
 /**
  * Round seventeen (stranger K, s-273: "its chevron hardly grows in 28 s of sprinting"): the V over the lead's place has
@@ -847,7 +849,7 @@ export const LEAD_RACK = { gap: 2 } as const
  */
 export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
 
-export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
+export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.5, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees

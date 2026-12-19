@@ -132,6 +132,26 @@ describe('the one arrow', () => {
   const reads = (m: LeadMark) => (Math.atan2(m.ux, m.uy) * 180) / Math.PI
   const home = { x: ((LEAD_ONE.x + 1) / 2) * W, y: ((LEAD_ONE.y + 1) / 2) * H }
 
+  // Stranger Q (docs/play/breach-q finding 3: "Every chevron I found was half hidden behind the portraits or the H
+  // panel"): the V over a place high in the frame, and the way-out sign with it, stay below the HUD's band at the top
+  // (the faces row and the corner sign end above device y 0.7 at every frame size).
+  it('keeps the V and its sign below the faces row and the corner sign, however high its place stands', () => {
+    const hud = ((1 + 0.7) / 2) * H
+    for (const kind of ['fault', 'staffed', 'rescue'] as const) {
+      for (const [x, z] of [[-9, -12], [0, -14], [9, -12]] as const) {
+        const camera = eye()
+        camera.rotation.set(-0.3, 0, 0, 'YXZ')
+        camera.updateMatrixWorld()
+        const high = { x, z, kind, toward: { x, z }, clear: true, here: false }
+        const mark = createLeadMark()
+        let m = mark(high, camera, 0, W, H)!
+        for (let t = 1 / 60; t < 1; t += 1 / 60) m = mark(high, camera, t, W, H)!
+        expect(m.form).toBe('v')
+        for (const r of m.rects) expect(r.bottom + r.h).toBeLessThanOrEqual(hud)
+      }
+    }
+  })
+
   it('stands in one place and turns there to the way: up straight on, as plain as left, right and behind', () => {
     const sizes: number[] = []
     for (const degrees of [-170, -120, -90, -45, -10, 0, 10, 45, 90, 120, 170]) {
