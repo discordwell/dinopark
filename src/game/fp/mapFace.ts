@@ -722,19 +722,23 @@ function pencilKey(map: MapView, night: MapNightView): unknown {
  * thinner than a pencil stroke at whole-park scale: give it a least width"): larger, it still holds the truth.
  */
 export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: MapView, night: MapNightView, metres: number): void {
+  // Look round twenty-nine, step 3 (the blind pass, .audit/r29/guesses-after.json): the bearing goes down first and the
+  // places over it, as a loose fan drawn over the airstrip's ring hid it whole (compact 04 and 05, exposed 12: the reader
+  // took the town for the nearest ring, 63 to 77 degrees off).
+  if (map.circle) {
+    const [x, z] = [night.fan.x * metres, night.fan.y * metres]
+    const [u, v] = at(x, z)
+    const [e, f] = at(x + 1, z)
+    const [g, h] = at(x, z + 1)
+    // Sheet pixels a metre, the smaller of the ground's two ways (the paper's vertical squash): the least radius is met in both.
+    const perMetre = Math.min(Math.hypot(e - u, f - v), Math.hypot(g - u, h - v))
+    const radius = Math.max(map.circle.radius * metres, PENCIL.leastPixels / perMetre)
+    pencilBearing(c, at, { x, z, yaw: night.fan.yaw, radius, halfAngle: (night.fan.halfAngle * 180) / Math.PI })
+  }
   for (const r of night.rings) pencilPlace(c, ...at(r.x * metres, r.y * metres), r.crossed ? 'done' : 'go')
   for (const p of night.points ?? []) {
     const [x, y] = at(p.x * metres, p.y * metres)
     pencilPlace(c, x, y, 'ammo', PENCIL.rackPixels)
     if (p.emptied) pencilPlace(c, x, y, 'done')
   }
-  if (!map.circle) return
-  const [x, z] = [night.fan.x * metres, night.fan.y * metres]
-  const [u, v] = at(x, z)
-  const [e, f] = at(x + 1, z)
-  const [g, h] = at(x, z + 1)
-  // Sheet pixels a metre, the smaller of the ground's two ways (the paper's vertical squash): the least radius is met in both.
-  const perMetre = Math.min(Math.hypot(e - u, f - v), Math.hypot(g - u, h - v))
-  const radius = Math.max(map.circle.radius * metres, PENCIL.leastPixels / perMetre)
-  pencilBearing(c, at, { x, z, yaw: night.fan.yaw, radius, halfAngle: (night.fan.halfAngle * 180) / Math.PI })
 }
