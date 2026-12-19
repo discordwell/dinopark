@@ -12,7 +12,7 @@ import { breachView } from '../../core/view/firstPersonView.ts'
 import { HELI_FLIGHT } from '../../core/data/look.ts'
 import { createFlight, padOf } from '../fp/flight.ts'
 import { sceneOf } from './scene.ts'
-import { heardFlight } from './wayOut.ts'
+import { createFlightClock, heardFlight } from './wayOut.ts'
 
 describe('sound eight, R152: the way out heard', () => {
   it('is heard over the shelter, where the view stands the helicopter, once every relay is on, and not before', () => {
@@ -73,5 +73,27 @@ describe('sound eight, R152: the way out heard', () => {
     }
     // Nine eyes, nine lines in: none of them is the one landing line the ear followed before.
     expect(new Set(starts).size).toBe(9)
+  })
+
+  // Sound eleven (round ten's not-done: "the rotor flies its 40 s from that moment, while the picture shows it already part
+  // way or waiting on the pad"): the ear keeps the screen's clock (flight.ts createFlight) from the first frame.
+  it("keeps the flight's clock as the screen does: from the frame the helicopter comes, or already landed when it was there on the first", () => {
+    const flight = padOf({ x: 0, y: 0, z: 0 }, 0)
+    // The door opens at 3 s; the sound's engine may start any time later, and hears 4 s flown at 7 s.
+    const clock = createFlightClock()
+    expect(clock(undefined, 0)?.flown).toBeUndefined()
+    expect(clock(flight, 3)?.flown).toBe(0)
+    expect(clock(flight, 7)?.flown).toBe(4)
+    // The page opened with the door already open: on its pad, as the screen draws it.
+    const reopened = createFlightClock()
+    expect(reopened(flight, 100)?.flown).toBe(Infinity)
+    expect(reopened(flight, 130)?.flown).toBe(Infinity)
+    // As the screen would draw it from such a first frame.
+    const screen = createFlight()
+    const heli = { key: 'helicopter', asset: 'vehicle.helicopter', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'idle', clipTime: 0, scale: 1, length: null, tint: 'none' } as const
+    const drawn = screen([heli], 1 / 60, { at: { x: 30, y: 1.6, z: 30 }, yaw: 0 }).find((e) => e.asset === 'vehicle.helicopter')!
+    expect(drawn.clip).toBe('heliWait')
+    const path = heardFlight(flight, null)
+    expect(path(Infinity)).toEqual(path(HELI_FLIGHT.seconds))
   })
 })

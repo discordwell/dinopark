@@ -26,6 +26,17 @@ describe('sound eight, R150: the animals by ear', () => {
     expect(names([{ ...shot, hit: null } as GameEvent])).toEqual(['rifle.shot'])
   })
 
+  // Sound eleven (gameplay's flinch; stranger S: "The triceratops showed nothing when I shot it").
+  it('a round in a large animal is heard once, as its flinch where it stands; a round in the big one flinches where the round ended', () => {
+    const shot = { kind: 'shot', from: { x: 0, z: 0 }, to: { x: 5, z: -2 }, hit: actorId(3) } as GameEvent
+    const flinch = { kind: 'flinch', actor: actorId(3), at: { x: 5, z: -2 }, from: { x: 0, z: 0 } } as GameEvent
+    const cues = soundsFor([shot, flinch], hearing)
+    expect(cues.map((c) => c.sound)).toEqual(['rifle.shot', 'animal.flinch'])
+    expect(cues[1]!.at).toEqual({ x: 5, y: 0, z: -2 })
+    const big = soundsFor([{ kind: 'shot', from: { x: 0, z: 0 }, to: { x: 9, z: 4 }, hit: null, bigOne: true } as GameEvent], hearing)
+    expect(big.map((c) => [c.sound, c.at])).toEqual([['rifle.shot', { x: 0, y: 0, z: 0 }], ['animal.flinch', { x: 9, y: 0, z: 4 }]])
+  })
+
   it('a large animal winding up snorts and stamps as its tell does; it does not roar', () => {
     for (const attack of ['charge', 'swing', 'stamp'] as const) {
       const cues = soundsFor([{ kind: 'windup', actor: actorId(3), at: { x: 9, z: 0 }, attack } as GameEvent], hearing)
