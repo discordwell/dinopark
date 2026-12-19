@@ -569,8 +569,10 @@ export function nextBreachStep(
   // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): it lost you at a
   // station's door and waits there to see you come out; stepping out at once and back in on its charge, a night went on
   // for ever (scripted.test R27, the thrill-seeker's seed 13 first-timer, dry in station 310). Inside, it waits until
-  // the big one has gone.
-  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres) return out(IDLE_INPUT)
+  // the big one has gone. Round twenty (stranded.test): after the siren it waits at the shelter's door, the one way home;
+  // short of the rounds to turn it, it waits inside until the big one goes home, however far off it waits.
+  const atShelterDoor = b.headline.siren === true && b.rounds < BIG_ONE.hitsToTurn
+  if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && (atShelterDoor || distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres)) return out(IDLE_INPUT)
 
   if (reacting) {
     // The headline's strike (r91): run for a station or a tunnel.
