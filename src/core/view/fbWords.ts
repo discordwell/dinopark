@@ -132,8 +132,11 @@ export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string
  * R127 (1), core's words for the card: a deadline short by under NEAR_MISS.share runs one day more, met
  * then for the fee, with the bridge's columns open for that day.
  */
-export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string =>
-  `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M; ${BRIDGE.columns} more columns are ours for the day.`
+export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted' | 'nearMiss'>, demand: number): string => {
+  // The columns only where the day late opens some (stranger L: the IPO's '2 more columns' never came).
+  const columns = r.nearMiss?.columns ?? 0
+  return `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M${columns > 0 ? `; ${columns} more columns are ours for the day` : ''}.`
+}
 
 /** Under a bridge's or a near miss's stamp, before the round's new date. */
 export const BY_DAY = 'by day'
