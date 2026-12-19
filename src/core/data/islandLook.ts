@@ -24,6 +24,13 @@ export const ISLAND_LOOK = {
    * pens walk in small steps a few times a second rather than every frame.
    */
   walkStepSeconds: 0.5,
+  /**
+   * The most of the page's time the walkers' pictures may take: a step waits until the last picture's cost is this share
+   * of the time since the one before (round four, the coordinator's 19:04Z: a played island fell from 60 to 7 frames a
+   * second by month 21, each walkers' step a whole picture of the island, 0.5 to 1.3 s on w2; tools/island-fps.ts
+   * --played). A fifth keeps month 20 within a fifth of month 0, whose island has no walkers and is never drawn again.
+   */
+  walkDrawShare: 0.2,
   /** CSS pixels a press travels before it is a drag that moves the map, and no click (R163 (2)). */
   dragPixels: 6,
   /** Seconds the view takes to glide in to a zone and back out. */

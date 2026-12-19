@@ -401,10 +401,15 @@ export function createIslandScene(stage: Stage): IslandScene {
       a.setPose('walk', walkClock + m.phase)
     }
   }
+  /** When the last picture of the island ended, and what it cost (ms). */
+  let drawnAt = 0
+  let drawMs = 0
   const walk = (seconds: number): void => {
     walkClock += seconds
     sinceStep += seconds
     if (!moverBatch || sinceStep < ISLAND_LOOK.walkStepSeconds) return
+    // On a machine where a picture is slow, the walkers step only as often as leaves the page most of its time.
+    if (performance.now() - drawnAt < drawMs * (1 / ISLAND_LOOK.walkDrawShare - 1)) return
     sinceStep = 0
     place1()
     moverBatch.update()
@@ -510,8 +515,11 @@ export function createIslandScene(stage: Stage): IslandScene {
       dirty = false
       still = 0
       stock.setLights({ sun: [...ISLAND_LOOK.sun], time: clock })
+      const d0 = performance.now()
       stage.render()
       if (timed) waitOut()
+      drawnAt = performance.now()
+      drawMs = drawnAt - d0
       return true
     },
     outView(aspect) {
