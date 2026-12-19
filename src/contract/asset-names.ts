@@ -23,7 +23,7 @@ export type Pivot = 'base' | 'span' | 'tile' | 'eye' | 'centre'
 
 /** Every clip name any asset offers. An asset offers the subset in its `clips`. */
 export type ClipName =
-  | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace'
+  | 'watch' | 'limp' | 'limpRun' | 'mourn' | 'struck' | 'pace' | 'knockdown' | 'feint'
   | 'armAtDoor' | 'heliFar' | 'heliNear' | 'heliWait'
   | 'saveSide' | 'saveShoulder' | 'saveAhead' | 'saveApex' | 'rise'
   | 'stunFall' | 'stunHold' | 'stunRise' | 'hurtWalk' | 'hurtRun' | 'thrown' | 'trampled' | 'flinch'
@@ -58,8 +58,8 @@ export const ASSETS = [
   { name: 'animal.diplodocus', size: [3.7, 9.6, 24], pivot: 'base', clips: [...ANIMAL_CLIPS, 'eat', 'charge', 'stunned', 'warn', ...STUN_CLIPS, 'flinch', 'limp'], what: 'Diplodocus, a long-necked herbivore that reaches over the fence to feed from visiting hands and strides over the walk in the breach.' },
   // Day 0 adult, 1 calf. Add 81 for the distant plan.
   { name: 'animal.mammoth', size: [2.4, 3.7, 6.4], pivot: 'base', clips: ['idle', 'walk', 'eat'], what: 'Woolly mammoth, 3.2 m at the shoulder. Builder only, on the staked ground after landing. The night is over and it never appears there.' },
-  { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
-  { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, ...STUN_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace'], what: 'Velociraptor in a pack or as the large threat with its own stun and recovery.' },
+  { name: 'animal.dilophosaurus', size: [1.22, 2.92, 6.04], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown'], what: 'Dilophosaurus, a starter predator: one fodder pack in the breach.' },
+  { name: 'animal.velociraptor', size: [0.78, 1.52, 3.05], pivot: 'base', clips: [...PACK_CLIPS, 'warn', ...SAVE_CLIPS, ...STUN_CLIPS, 'watch', 'limp', 'limpRun', 'mourn', 'struck', 'rise', 'pace', 'knockdown', 'feint'], what: 'Velociraptor in a pack or as the large threat with its own stun and recovery.' },
   { name: 'animal.compy', size: [0.2, 0.49, 1.02], pivot: 'base', clips: [...PACK_CLIPS, 'warn'], what: 'Compsognathus from the lab hatchery: never exhibited; packs feed at relays and where guests were hurt.' },
 
   // People.
@@ -112,6 +112,7 @@ export const ASSETS = [
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
+  { name: 'prop.rail.bank', size: [2, 1.2, .32], pivot: 'span', clips: [], what: 'River bank timber rail. Repeat bay 0, finish a crossing with post 1 or a right angle with post 2.' },
   // Zoo survey. fieldVariant(width, depth) tiles the whole rectangle in one mesh.
   { name: 'ground.field', size: [144, 2.6, 1512], pivot: 'base', clips: [], what: 'A neighbour’s pasture with hedgerow, rough hay and a wire fence, before purchase.' },
   { name: 'prop.sign.sale', size: [10, 7, .7], pivot: 'base', clips: ['idle'], what: 'A hanging SALE board at the pasture. Variant 1 carries the purchase slash.' },

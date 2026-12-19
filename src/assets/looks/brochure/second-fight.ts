@@ -18,6 +18,7 @@ interface Foot {
 }
 export interface PackPose {
   pivot?: number
+  roll?: number
   centre: V
   chest: V
   skull: V
@@ -26,7 +27,7 @@ export interface PackPose {
   gap: number
   spread: number
   beat: number
-  show?: boolean
+  show?: number
   open?: number
   foot: (side: number) => Foot
   // Weight of the actual landing pose, including per-animal warn offsets.
@@ -54,7 +55,7 @@ export function rise(d: Runner, frame: number, hurt: number): PackPose {
     skull: [-pitch - .05 - .12 * rear, 0, -.56 * limp],
     tail: [-pitch + .13 * Math.sin(-.6) - .09 * rear, .5 * Math.sin(-.4) + (d.sickle ? 1.53 : -1.1) * rear, 0],
     gap: .21 + .72 * spread,
-    spread: .18 + spread, beat: 0, open: spread, show: frame >= 7,
+    spread: .18 + spread, beat: 0, open: spread, show: at(5, 9),
     settle: at(16, 24),
     foot(s) {
       const swing = s > 0 ? at(2, fightFrames.plant) : at(fightFrames.plant, 21)
@@ -82,7 +83,7 @@ export function mourn(d: Runner, frame: number, side: number): PackPose {
     skull: [.12 - pitch - 1.32 * draw + .047 * throat, -side * .58 * (at(48, 56) - turn), -side * .11 * dip],
     tail: [-pitch - .27 - .22 * dip + .14 * draw, -.29 * side * draw, 0],
     gap: .035 + 1.21 * sing + .065 * throat,
-    spread: .08 + .62 * draw, beat: -.12 * side * dip, show: frame >= 23,
+    spread: .08 + .62 * draw, beat: -.12 * side * dip, show: at(21, fightFrames.cry),
     settle: at(54, 64),
     foot(s) {
       const step = s > 0 ? at(0, 6) : at(6, 10)

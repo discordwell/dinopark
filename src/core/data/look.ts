@@ -1185,15 +1185,6 @@ export const STAMP = { clipSeconds: 0.6 } as const
 export const BITE_STAGE = { markMetres: 10, compyMarkMetres: 5.6, postAcross: 3.2, postBack: 1.35, lookEndsAfterSeconds: 0.7 } as const
 
 /**
- * Lane/actors round nine, step 4 (the coordinator: "the opening's men are crossed in the row with no body in the park"):
- * each man the cut takes outside the door (cuts.ts, the `outside` beat) lies by the big one's kill, `acrossMetres` across
- * the door's line from the mark on the lamp post's side (the large one stands on the other, its body beyond the kill) and
- * `backMetres` from it toward the door, the next `spreadMetres` nearer the door, from the moment the view turns to the
- * kill for the rest of the night. The man the claw takes in the room has none: it lifts him out through the tear.
- */
-export const CUT_BODIES = { acrossMetres: 1.6, backMetres: 1.5, spreadMetres: 1.2 } as const
-
-/**
  * Look round twenty-six, step 3 (R162 (2); pack's 13:19Z, the follower at 24 m "a black shape beside a lit sign, with no
  * eyes"): a turned pair keeping you in view (Actor.turned 'keep', 'rise', 'in') shows its eyes while you stand within
  * `facingDegrees` of its heading: it walks abreast of you with its head on you, and its eyes close once it turns away.
@@ -1503,6 +1494,18 @@ export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as cons
 export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tail: 0.75, lash: 0.4, lashHz: 2.4 } as const
 
 /**
+ * Lane/actors round seventeen, step 2 (stranger W, sprawling's claw opening, f256: it "stands at your face and never bites or
+ * moves"): the raptor the rules hold at bay in the opening (stood still, OPENING.stillHoldMetres off) does not stand idle; it
+ * waits as one about to: its warning, rearing with its eyes on you, for `warnSeconds`, then the tell's coil sinking to the
+ * edge of its spring (TELL) over `coilSeconds`, and up into its warning again, round and round until the rules let it come.
+ * Undo: `warnSeconds` 0 and `coilSeconds` 0 (it stands idle).
+ */
+export const CLAW_WAIT = { warnSeconds: 1.3, coilSeconds: 1.1 } as const
+
+/** Lane/actors round seventeen, step 3: art/second-fight's watcher blink comes every `blinkSeconds` (watcherGaze); each watcher's clock is offset by its key within it. */
+export const WATCHER = { blinkSeconds: 5.3 } as const
+
+/**
  * Lane/actors round four, step 3 (R123: "the animal that struck is busy with him: time to shoot it, or run"): a
  * raptor or dilophosaur eating within `metres` of a fallen member mantles over him, its wings and crest spread
  * `spread` and flushed in its warning's colours, its tail raised `tail` radians, so it reads as feeding and as
@@ -1592,12 +1595,15 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * drawn (FirstPersonView.turned, src/game/fp/actors.ts), in Astra's art/second-fight clips (docs/art/looks/brochure.md, "The
  * second fight"). `hurt` (pack's cold read: "nothing says it was hurt rather than missed"): a round that wounds one flashes it
  * `flashSeconds` only, over the start of her `struck`, played where the round met it; it turns out toward its run from
- * `turnOutSeconds` (her frame 10) and catches up with where the rules have it running over `catchSeconds` [guess].
+ * `turnOutSeconds` (her frame 10) and catches up with where the rules have it running over `catchSeconds` [guess]. Round
+ * seventeen, step 3 (round sixteen's own frames: at 15 m the stagger is "a dark smear inside the sight's ticks" and a
+ * stranger may still say missed): farther off, where her stagger is a few print pixels, the flash is what reads, and lasts
+ * longer: from `far.fromMetres` it grows to `far.flashSeconds` at `far.fullMetres` [guess].
  * `lookBack`: the whole one of a running pair turns its head back to you, up to `degrees` off its body's line [guess].
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  */
 export const TURNED_READ = {
-  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, catchSeconds: 0.6 },
+  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, catchSeconds: 0.6, far: { flashSeconds: 0.3, fromMetres: 10, fullMetres: 18 } },
   lookBack: { degrees: 75 },
   rise: { inSeconds: 0.5 },
 } as const

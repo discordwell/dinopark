@@ -12,14 +12,14 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
-import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, watcherGaze, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
-import { LARGE } from '../../core/data/animals.ts'
+import { LARGE, WOUND } from '../../core/data/animals.ts'
 import { AMMO, SAVE } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
@@ -250,6 +250,14 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
       // The eyes on you go out as it turns to him, and a dead or stunned one has none.
+      // Round seventeen, step 3 (R162 (2): "the pairs that follow are seen: two lit points ... so that a player can count who is
+      // waiting"; art/second-fight's handoff): a follower watching or pacing carries Astra's watcher's eyes (watcherGaze, its
+      // blink on its own clock), in place of its ordinary pair, whether or not it gives one this frame.
+      if (turn?.phase === 'keep' && (e.clip === 'watch' || e.clip === 'pace') && (e.asset === 'animal.velociraptor' || e.asset === 'animal.dilophosaurus')) {
+        const gaze = watcherGaze(e.asset, instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
+        if (gaze) pairs.push(gaze)
+        return
+      }
       const tone = on || turnedToHim ? null : eyeTone(e, looking.get(e.key), facing, gap)
       if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
     },
@@ -276,13 +284,12 @@ const seedOf = (key: string): number => {
  * Round five, step 2 (art/morning, "First person"; stranger H: "a teal figure by a bench (a body? a guard sitting?)"):
  * a member who died taking a hit for you is drawn as the prone release cut (person.detail variant 12 + his roster
  * index) from his death's first sample, and once his fall has settled (the scene's fall played out, or his death clip,
- * FALLEN.settleSeconds) his mark on the ground and his dropped rifle lie with him for the rest of the night. Round nine:
- * so does a man the cut took outside the door (`cut:`, opening.ts cutBodies).
+ * FALLEN.settleSeconds) his mark on the ground and his dropped rifle lie with him for the rest of the night.
  */
 export function fallen(entities: readonly EntityView[], intercept: FirstPersonView['intercept']): EntityView[] {
   const out: EntityView[] = []
   for (const e of entities) {
-    if (e.asset !== 'person.detail' || e.clip !== 'death' || !(e.key.startsWith('member:') || e.key.startsWith('cut:'))) {
+    if (e.asset !== 'person.detail' || e.clip !== 'death' || !e.key.startsWith('member:')) {
       out.push(e)
       continue
     }
@@ -873,7 +880,7 @@ export function hitRead(): {
       const recoils = instance.clips.includes('flinch')
       // Round sixteen: a pack hunter a round wounds flashes as short, so its stagger is seen in its own colours (TURNED_READ.hurt).
       const hurt = hurtPack(e)
-      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? TURNED_READ.hurt.flashSeconds : AMMO.fireSeconds + HIT_READ.flashSeconds
+      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? hurtFlash(hit ? Math.hypot(hit.from.x - eye.x, hit.from.z - eye.z) : 0) : AMMO.fireSeconds + HIT_READ.flashSeconds
       if (!hit || (hit.drawn && into >= lasts)) return
       if (recoils || hurt || into >= AMMO.fireSeconds) hit.drawn = true
       const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
@@ -886,6 +893,12 @@ export function hitRead(): {
       flashed.set(instance, swapped)
     },
   }
+}
+
+/** Round seventeen, step 3 (TURNED_READ.hurt.far): a wounded pack hunter's flash, longer the farther the round met it. */
+function hurtFlash(metres: number): number {
+  const { flashSeconds, far } = TURNED_READ.hurt
+  return flashSeconds + (far.flashSeconds - flashSeconds) * clamp01((metres - far.fromMetres) / (far.fullMetres - far.fromMetres))
 }
 
 /** Round sixteen: a pack hunter a round has met and left living, hurt (the second fight's wound): drawn limping. */
@@ -901,13 +914,17 @@ function wounded(e: EntityView, instance: AssetInstance, hit: { x: number; z: nu
   const H = TURNED_READ.hurt
   if (!instance.clips.includes('struck')) return
   const length = instance.clipLength('struck')
-  if (into >= length + H.catchSeconds) return
+  // Round seventeen, step 3: once the rules stand it where the round met it for its stagger (lane/pack's WOUND.staggerSeconds,
+  // read so until it is on main), it is drawn where they have it and there is nothing to catch up: the slide goes.
+  const ruled = (WOUND as { readonly staggerSeconds?: number }).staggerSeconds !== undefined
+  const catching = ruled ? 0 : H.catchSeconds
+  if (into >= length + catching) return
   const { root } = instance
   // It was coming at you when the round met it: its impact heading faces back along the shot.
   hit.yaw ??= Math.atan2(-hit.x, -hit.z)
   const away = root.rotation.y
   if (into < length) instance.setPose('struck', into)
-  const k = into < length ? 0 : smooth((into - length) / H.catchSeconds)
+  const k = ruled ? 1 : into < length ? 0 : smooth((into - length) / catching)
   root.position.x = hit.from.x + (root.position.x - hit.from.x) * k
   root.position.z = hit.from.z + (root.position.z - hit.from.z) * k
   const out = smooth(clamp01((into - H.turnOutSeconds) / (length - H.turnOutSeconds)))
