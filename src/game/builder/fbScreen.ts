@@ -33,7 +33,7 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { edgeMark } from './edgeMark.ts'
-import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
+import { buildingEntities, routePriceM, cellCentre, fbBuilt, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, grantOf, heldPaid, heldPriceM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_CASH, GRANT_LINE, SPENT, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, REPEAT_KIND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
@@ -1598,7 +1598,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         ghost,
         pens: fbPenPlans(m.park),
         marks,
-        opening: fbOpening(m.park),
+        opening: host.room ? fbBuilt(m.park) : fbOpening(m.park),
         // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.
         // Round twenty-three: a page over the watched zoo (the move's chat) keeps the window's left for itself.
         roomTop: host.room ? host.room().top : 0,
