@@ -161,8 +161,11 @@ describe('the detail as lives (r84 to r87)', () => {
 
 describe('stations, relays and the ending', () => {
   // 05 rule 3: Dana, cut off by the cut at the station, waits there and joins you as you come in; nothing saves.
-  withAnimals('entering the station tops the rifle up and a man the cut cut off there joins you (r83, 05 rule 3)', () => {
-    const end = play(startAct(), faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
+  withAnimals('use in the station tops the rifle up (round nineteen, RACK) and a man the cut cut off there joins you (r83, 05 rule 3)', () => {
+    const walked = play(startAct(), faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
+    if (walked.act !== 'breach') throw new Error(`left the breach for ${walked.act}`)
+    expect(walked.breach.rounds).toBe(AMMO.doorRifle.rounds)
+    const end = play(walked, () => ({ ...IDLE_INPUT, use: true }), () => false, 1)
     if (end.act !== 'breach') throw new Error(`left the breach for ${end.act}`)
     expect(end.breach.player.inside).toBe(cell(10, 10))
     expect(end.breach.save.at).toBe('door')
