@@ -5,10 +5,11 @@
  * plain address until step 10 flips that switch.
  *
  * Saved apart from the six rounds' run (fbSaving's ZOO_KEY): the zoo's run, replayed on a reload; a run that stands at
- * the move opens on the move again. The island is saved beside it (ISLAND_KEY, core's encodeIsland) after every change
- * the screen shows; opening it on a reload waits for the island's screen to take a saved island (asks/island.md 12:59Z).
+ * the move opens on the move again. The island is saved beside it (ISLAND_KEY, core's encodeIsland) as it lands and
+ * whenever the island's screen saves (IslandStart.onSave), and a reload opens the island the save holds (round
+ * twenty-two; IslandStart.island).
  */
-import { encodeIsland } from '../../core/island/save.ts'
+import { decodeIsland, encodeIsland } from '../../core/island/save.ts'
 import type { Island } from '../../core/island/state.ts'
 import { atTheMove, flowReplay, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
 import { whereBuilt } from '../../core/view/fbWords.ts'
@@ -32,26 +33,29 @@ export interface IslandDayStart {
 /** The island day's island, beside the zoo's run (fbSaving's ZOO_KEY). */
 export const ISLAND_KEY = 'dinopark.island'
 
-/** Writes the island under ISLAND_KEY each time the screen's island changes; false once the browser refuses. */
-function keepIsland(island: IslandHooks, tellNoSave: () => void): void {
-  let last: Island | null = null
+/** Writes the island under ISLAND_KEY; false once the browser refuses (and says so once). */
+function islandKeeper(tellNoSave: () => void): (island: Island) => void {
   let works = true
-  const look = (): void => {
-    if (!works || !document.body.contains(document.querySelector('.il'))) return
-    const now = island.state()
-    if (now !== last) {
-      last = now
-      try {
-        window.localStorage.setItem(ISLAND_KEY, encodeIsland(now, Date.now()))
-      } catch {
-        works = false
-        tellNoSave()
-        return
-      }
+  return (island) => {
+    if (!works) return
+    try {
+      window.localStorage.setItem(ISLAND_KEY, encodeIsland(island, Date.now()))
+    } catch {
+      works = false
+      tellNoSave()
     }
-    requestAnimationFrame(look)
   }
-  look()
+}
+
+/** The island the save holds, when it opens under these rules; null with none (or one refused: the move again). */
+function savedIsland(): Island | null {
+  try {
+    const text = window.localStorage.getItem(ISLAND_KEY)
+    const opened = text === null ? null : decodeIsland(text)
+    return opened?.ok ? opened.island : null
+  } catch {
+    return null
+  }
 }
 
 declare global {
@@ -63,6 +67,7 @@ declare global {
 
 export async function playIslandDay(stage: Stage, start: IslandDayStart): Promise<void> {
   const saving = start.save ? openFbSaving(start.tellNoSave, ZOO_KEY) : null
+  const keep = saving?.works ? islandKeeper(start.tellNoSave) : null
   let game: FbGame | null = null
   if (!start.headless) {
     // A run that cannot be saved is lost on a reload, so the browser asks first once something is built.
@@ -80,12 +85,21 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
       seed: flow.seed,
       zoo: flow.park,
       headless: start.headless,
+      onSave: keep ?? undefined,
       onIsland: (island) => {
         window.__move = undefined
         window.__island = island
-        if (saving?.works) keepIsland(island, start.tellNoSave)
+        // Saved as it lands: a reload before the first click opens the landing, not the move.
+        keep?.(island.state())
       },
     })
+  }
+  /** A reload on the island: the island the save holds, on the same seed, its landing line not said again. */
+  const toSavedIsland = async (seed: number, island: Island): Promise<void> => {
+    const { openIsland } = await import('../island/islandScreen.ts')
+    // openIsland reads `zoo` only when it is not given an island: the island's own crates and lease stand in for it.
+    const zoo = { cashM: island.cashM, crates: island.crates, ...island.lease }
+    window.__island = openIsland(stage, { seed, zoo, island, onSave: keep ?? undefined }, start.headless)
   }
 
   const found = saving?.found
@@ -93,7 +107,7 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
   if (found && !found.ok) await firstScreen({ ok: false, reason: 'otherRules' }, Date.now(), () => {})
   else if (found?.ok) {
     const at = flowReplay(found.run)
-    const where = atTheMove(at) ? MOVE_WORDS.whereMove(at.park.pens.length) : whereBuilt(at)
+    const where = !atTheMove(at) ? whereBuilt(at) : savedIsland() ? MOVE_WORDS.whereIsland(savedIsland()!.month) : MOVE_WORDS.whereMove(at.park.pens.length)
     if (await firstBuilderScreen(where, found.savedAt, Date.now(), () => saving?.clear())) run = found.run
   }
   // A new run's zoo is not the one the saved island came from.
@@ -104,7 +118,10 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
       // The zoo's save already said it cannot keep one.
     }
   }
-  if (run && atTheMove(flowReplay(run))) return toMove(flowReplay(run))
+  if (run && atTheMove(flowReplay(run))) {
+    const island = savedIsland()
+    return island ? toSavedIsland(run.seed, island) : toMove(flowReplay(run))
+  }
   const started = startFbGame(stage, run?.seed ?? start.seed, {
     run,
     headless: start.headless,
