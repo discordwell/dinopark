@@ -370,7 +370,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       }
       clock += seconds
       // While the view glides, the canvas's last picture is scaled along and nothing is drawn: the glide is the answer.
-      const gliding = !sameView(view, settled)
+      const gliding = location.search.includes('glidedraw') ? false : !sameView(view, settled)
       if (!gliding) {
         const far = view.half > ISLAND_LOOK.farHalf
         syncWorld(look, far)
