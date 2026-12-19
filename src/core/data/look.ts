@@ -1168,7 +1168,8 @@ export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colo
  * animal from `fromMetres` to FAR_SHAPES.fromMetres is drawn no darker than its far shape (FAR_SHAPES.colour taken coatShare
  * toward its coat, Astra's inks and markings kept), reached by `fullMetres`, shaded `shade` to 1 by how much it faces the sky
  * and turns its edge to you, so it keeps its form. Before (tools/actors/coat-read.ts, the three test parks): 0 to 2% of its
- * print pixels in its coat's colour from 16 to 22 m on the two unlit ones, 98% and more at 24 m. [guess]
+ * print pixels in its coat's colour from 16 to 22 m on the two unlit ones (compact's stegosaurus, sprawling's triceratops),
+ * 40% at 14 m, 98% and more at 24 m; after, 63 to 89% from 12 to 22 m. [guess]
  */
 export const PAINTED_NEAR = { fromMetres: 10, fullMetres: 15, shade: 0.7 } as const
 
