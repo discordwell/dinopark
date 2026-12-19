@@ -594,7 +594,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     // Where the line from the window's middle to the spot leaves the window, `margin` in from its edge.
     const dx = far.at.x - cx, dy = far.at.y - cy
-    const k = Math.min((cx - margin) / Math.max(Math.abs(dx), 1e-6), (cy - margin) / Math.max(Math.abs(dy), 1e-6), 1)
+    let k = Math.min((cx - margin) / Math.max(Math.abs(dx), 1e-6), (cy - margin) / Math.max(Math.abs(dy), 1e-6), 1)
+    // A spot on screen but under a panel: the mark stands at the panel's edge, towards it (round twenty-one's measure,
+    // seed 7: the mark stood at the spot itself, under the investors' strip, and nothing showed).
+    const half = margin / 2
+    while (k > 0 && covered(cx + dx * k, cy + dy * k, half)) k -= 0.02
+    k = Math.max(0, k)
     const angle = (Math.atan2(dy, dx) * 180) / Math.PI
     const key = `${far.tag}:${Math.round(angle)}`
     if (key !== towerEdgeKey) {
