@@ -276,13 +276,12 @@ const seedOf = (key: string): number => {
  * Round five, step 2 (art/morning, "First person"; stranger H: "a teal figure by a bench (a body? a guard sitting?)"):
  * a member who died taking a hit for you is drawn as the prone release cut (person.detail variant 12 + his roster
  * index) from his death's first sample, and once his fall has settled (the scene's fall played out, or his death clip,
- * FALLEN.settleSeconds) his mark on the ground and his dropped rifle lie with him for the rest of the night. Round nine:
- * so does a man the cut took outside the door (`cut:`, opening.ts cutBodies).
+ * FALLEN.settleSeconds) his mark on the ground and his dropped rifle lie with him for the rest of the night.
  */
 export function fallen(entities: readonly EntityView[], intercept: FirstPersonView['intercept']): EntityView[] {
   const out: EntityView[] = []
   for (const e of entities) {
-    if (e.asset !== 'person.detail' || e.clip !== 'death' || !(e.key.startsWith('member:') || e.key.startsWith('cut:'))) {
+    if (e.asset !== 'person.detail' || e.clip !== 'death' || !e.key.startsWith('member:')) {
       out.push(e)
       continue
     }

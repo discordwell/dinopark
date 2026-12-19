@@ -527,8 +527,6 @@ describe('the night animals', () => {
     const lived = { ...him(0.5), clip: 'fire' as const }
     const claw = { ...him(0.5), key: 'opening:member:0' }
     expect(fallen([lived, claw], undefined)).toEqual([lived, claw])
-    // Round nine: a man the cut took outside the door lies as one dead for you does, his mark and rifle with him.
-    expect(fallen([{ ...him(FALLEN.settleSeconds), key: 'cut:2' }], undefined).map((e) => e.asset).sort()).toEqual(['person.detail', 'prop.fall', 'prop.rifle'])
     // The settle is the kit's own: his death clip's length.
     const kit = getAsset('person.detail', assetSpec('person.detail').size, 14, 'breach')
     made.push(kit)

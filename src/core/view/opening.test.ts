@@ -230,30 +230,18 @@ describe('R41 the opening, beat by beat on screen', () => {
   })
 })
 
-describe('lane/actors round nine, step 4: the men the cut takes have bodies', () => {
-  // The coordinator: "the opening's men are crossed in the row with no body in the park". A man the row crosses at the
-  // outside beat lies by the big one's kill from the turn on, and lies there all night; the claw's man is carried off.
-  test('each man crossed outside lies by the kill from the outside beat on; the claw\'s man has none', () => {
-    const cuts = level.detail.cuts ?? []
-    const outside = cuts.filter((c) => c.beat === 'outside').map((c) => `cut:${c.member}`)
-    expect(outside.length).toBeGreaterThan(0)
-    const bodies = (v: FirstPersonView) => v.entities.filter((e) => e.asset === 'person.detail' && e.clip === 'death')
+describe('R160, lane/actors round seventeen: no body lies in the night of a man the row does not hold', () => {
+  // Stranger W (docs/play/breach-w, f281): "in front of me lies a guard in a purple uniform in a pool of blood ... No portrait
+  // was X'd": a man the cut took (round nine's bodies by the kill) whose face R160 keeps out of the row. The cull is fewer
+  // men, never a death shown: every man drawn lying is one whose face the row holds.
+  test('every man drawn dead, from the cut to the map, is one the row holds', () => {
+    expect((level.detail.cuts ?? []).some((c) => c.beat === 'outside')).toBe(true)
     expect(run.at(-1)!.act.breach.opening).toBeNull()
-    for (const [i, s] of run.entries()) {
-      const beat = s.act.breach.opening?.beat ?? (i === 0 ? 'cut' : 'after')
-      const shown = bodies(s.view).map((e) => e.key)
-      expect([beat, ...shown.sort()]).toEqual([beat, ...(beat === 'outside' || beat === 'map' || beat === 'after' ? [...outside].sort() : [])])
+    for (const s of run) {
+      const row = new Set(s.view.hud.detail.map((d) => `member:${d.member}`))
+      const unheld = s.view.entities.filter((e) => e.asset === 'person.detail' && e.clip === 'death' && !row.has(e.key)).map((e) => e.key)
+      expect([s.act.breach.opening?.beat ?? 'after', ...unheld]).toEqual([s.act.breach.opening?.beat ?? 'after'])
     }
-    const bite = at((s) => s.view.opening?.bite !== undefined).view.opening!.bite!
-    for (const e of bodies(run.at(-1)!.view)) {
-      expect(e.asset).toBe('person.detail')
-      // Beside the kill, under its lamp's pool, not on the mark where the big one stands.
-      const metres = Math.hypot(e.at.x - bite.mark.x, e.at.z - bite.mark.z)
-      expect(metres).toBeGreaterThan(1.5)
-      expect(metres).toBeLessThan(6)
-    }
-    const grabbed = cuts.find((c) => c.beat === 'grab')
-    if (grabbed) expect(bodies(run.at(-1)!.view).some((e) => e.variant === grabbed.member)).toBe(false)
   })
 })
 
