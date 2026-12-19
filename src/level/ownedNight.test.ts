@@ -15,6 +15,7 @@ import { parkStateOf } from '../core/frontback/night.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import { newRisk } from '../core/park/newPark.ts'
 import { cutAt } from '../core/testing/cut.ts'
+import { endingCard } from '../core/breach/ending.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../core/testing/referenceParks.ts'
 
 /** The night's grounds as the cut gives them (asked of core: `parkStateOf` to carry them, asks/core.md 2026-12-19T04:40Z). */
@@ -53,4 +54,15 @@ describe('core round nine, ask 7: the night has only the park\'s own hostiles', 
       }
     }, 120_000)
   }
+
+  it('core\'s ask 8: the ending card counts the dead of each pack by its home, for the morning', () => {
+    const { park } = referencePark('compact')
+    const act: BuildAct = { version: 1, act: 'build', seed: 1 as Seed, park: { ...parkStateOf(park), grounds: groundsOf(park) }, risk: newRisk(), round: 'seriesA' }
+    const night = cutAt(act).act
+    const pack = night.level.packs.find((p) => p.cause.kind === 'ground')!
+    const two = night.breach.actors.filter((a) => a.pack === pack.id).slice(0, 2).map((a) => a.id)
+    const actors = night.breach.actors.map((a) => (two.includes(a.id) ? { ...a, mode: 'dead' as const } : a))
+    const card = endingCard({ ...night, breach: { ...night.breach, actors } })
+    expect(card.killed).toEqual([{ cause: pack.cause, count: 2 }])
+  })
 })
