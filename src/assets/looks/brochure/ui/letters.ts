@@ -65,6 +65,15 @@ export function seal(party: Party) {
   return wax(stock[party], device(party, stock[party]))
 }
 
+// Separate call so the six zoo parties never advertise the lease.
+export const councilSeal = (): string =>
+  wax(
+    '#067d7a',
+    path(gold, 'M18 49 26 41 36 44 45 40 63 49Z') +
+      path(cream, 'M34 42V31L21 33 27 25 21 18 35 21 40 14 44 22 58 21 51 27 57 35 40 31V42Z') +
+      line(cream, 3, 'M19 55H61M28 61H52'),
+  )
+
 export function wax(color: string, mark: string) {
   const rim = Array.from({ length: 32 }, (_, i) => {
     const a = (i * Math.PI) / 16,

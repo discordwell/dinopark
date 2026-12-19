@@ -733,7 +733,7 @@ export const WORDS_JUDGED: readonly string[] = `
  * words check (src/game/island/islandWords.test.ts, tools/island-screen-check.ts) reads this list with WORDS_JUDGED.
  */
 export const ISLAND_WORDS_JUDGED: readonly string[] = `
-  have remote space expand megazoo dreams unfortuantely simply isn't draw crowd go upscale means resorts
+  see have remote space expand megazoo dreams unfortuantely simply isn't draw crowd go upscale means resorts
   this drop crates square zone far town dirt cheap beds full resort sleeps month months
   island council grass forest scrub beach high airstrip assistant
   locked tours roam hunt builds track armoury runway field stable guest escape
@@ -742,6 +742,7 @@ export const ISLAND_WORDS_JUDGED: readonly string[] = `
   wanted done again
   he'll start smaller him drive ask t rex menu serves six ground restaurant hunted plants feed
   man sure lot mount these ol heads my lodge
+  can't reach
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**
