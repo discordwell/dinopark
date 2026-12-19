@@ -13,8 +13,8 @@
  * end 4 to 5 s, against 0.6 to 1.2 s drawn frame by frame).
  */
 import { Color, Group, Vector3, type Object3D, type OrthographicCamera } from 'three'
-import { batchCopies, coatInk, lookStock, setCoat, shadowPass, type Coat } from '../../assets/looks/brochure/index.ts'
-import { islandPiece, penSide, zoneCentre, type IslandPiece, type IslandVariant, type Reserve } from '../../assets/looks/brochure/island/index.ts'
+import { batchCopies, lookStock, shadowPass, type Coat } from '../../assets/looks/brochure/index.ts'
+import { islandCoat, islandPiece, penSide, zoneCentre, type IslandPiece, type IslandVariant, type Reserve } from '../../assets/looks/brochure/island/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { ISLAND_MAP } from '../../core/data/island.ts'
@@ -218,10 +218,11 @@ export function createIslandScene(stage: Stage): IslandScene {
         const [x, zz] = penLocal(landing, i)
         const n = penSide(p.species) * s
         clear.push([x, zz + 4 * s, n + 3 * s + ISLAND_LOOK.penClearMargin, n + 12 * s + ISLAND_LOOK.penClearMargin])
-        local('pen', { species: p.species, terrain: z.terrain }, x, zz, 0.32, 0, s)
+        const coat = islandCoat(p.coat)
+        // A painted pen carries its swatch at the far zoom (art/island-marks), its walker the coat (R150).
+        local('pen', { species: p.species, terrain: z.terrain, ...(coat ? { coat } : {}) }, x, zz, 0.32, 0, s)
         // The pen's animal walks its pen (R163 (6): "the animals in their pens at the least"): a mover, not a still piece.
         // It wears the coat the zoo painted it (R150; art's setCoat, as the builder's zoo wears it): its own when unpainted.
-        const coat = p.coat && Object.hasOwn(coatInk, p.coat) ? (p.coat as Coat) : null
         movers.push({ key: `${z.zone}:${i}:${p.species}:${coat}:${far}`, species: p.species, coat, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s, phase: i * 1.7 + z.zone })
       })
       const built = z.built
@@ -255,7 +256,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     for (let i = 0; i < b.stations; i++) at('station', O.stations[i]!)
     if (b.armoury) at('armoury', O.armoury)
     if (b.guestShelter) at('guestShelter', O.guestShelter)
-    if (b.guestEscape) at('guestEscape', O.guestEscape, {}, 50, 60)
+    if (b.guestEscape) at('guestEscape', O.guestEscape, { boat: z.terrain === 'beach' }, 50, 60)
     if (b.stable) at('stable', O.stable, {}, 66, 50)
     if (b.restaurant) at('restaurant', O.restaurant, {}, 50, 44)
     if (b.moat) local('moat', {}, O.moat[0], O.moat[1])
@@ -304,6 +305,16 @@ export function createIslandScene(stage: Stage): IslandScene {
   // The pieces are made once each and kept while the island holds them (art: "Keep the sources"); one batch draws them.
   const sources = new Map<string, AssetInstance>()
   const sourceKey = (p: Placed): string => `${p.name}${JSON.stringify(p.variant)}@${p.x},${p.z},${p.y},${p.turn},${p.scale}`
+  /**
+   * One batch key a piece of the same geometry: its name and variant, but (art/island-marks, "Batching exceptions for
+   * paint") a far pen keyed only by whether it is painted, all six tins sharing one, and a far body by its species alone.
+   */
+  const batchKey = (p: Placed): string => {
+    const { coat, ...rest } = p.variant
+    if (p.variant.far && p.name === 'pen') return `pen${JSON.stringify(rest)}:${coat ? 'painted' : 'plain'}`
+    if (p.variant.far && p.name === 'animal') return `animal${JSON.stringify(rest)}`
+    return `${p.name}${JSON.stringify(p.variant)}`
+  }
   let batch: { root: Group; dispose(): void } | null = null
   let shadow: { mesh: Object3D; dispose(): void } | null = null
   let worldKey = ''
@@ -324,7 +335,7 @@ export function createIslandScene(stage: Stage): IslandScene {
         asset.root.updateMatrixWorld(true)
         sources.set(k, asset)
       }
-      return { key: `${p.name}${JSON.stringify(p.variant)}`, asset }
+      return { key: batchKey(p), asset }
     })
     for (const [k, a] of sources) {
       if (keep.has(k)) continue
@@ -366,8 +377,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     }
     for (const m of movers) {
       if (moving.has(m.key)) continue
-      const a = islandPiece('animal', { species: m.species, far: m.far })
-      setCoat(a, m.coat)
+      const a = islandPiece('animal', { species: m.species, far: m.far, coat: m.coat })
       if (m.scale !== 1) a.root.scale.multiplyScalar(m.scale)
       moving.set(m.key, a)
     }
@@ -376,7 +386,8 @@ export function createIslandScene(stage: Stage): IslandScene {
       moverBatch.dispose()
     }
     place1()
-    moverBatch = movers.length ? batchCopies(movers.map((m) => ({ key: `animal:${m.species}:${m.coat}:${m.far}`, asset: moving.get(m.key)! }))) : null
+    // Far bodies batch one key a species, mixed tins and all; close, the coat is in the key (art/island-marks).
+    moverBatch = movers.length ? batchCopies(movers.map((m) => ({ key: m.far ? `animal:${m.species}:far` : `animal:${m.species}:${m.coat}`, asset: moving.get(m.key)! }))) : null
     if (moverBatch) root.add(moverBatch.root)
     dirty = true
   }
@@ -390,10 +401,15 @@ export function createIslandScene(stage: Stage): IslandScene {
       a.setPose('walk', walkClock + m.phase)
     }
   }
+  /** When the last picture of the island ended, and what it cost (ms). */
+  let drawnAt = 0
+  let drawMs = 0
   const walk = (seconds: number): void => {
     walkClock += seconds
     sinceStep += seconds
     if (!moverBatch || sinceStep < ISLAND_LOOK.walkStepSeconds) return
+    // On a machine where a picture is slow, the walkers step only as often as leaves the page most of its time.
+    if (performance.now() - drawnAt < drawMs * (1 / ISLAND_LOOK.walkDrawShare - 1)) return
     sinceStep = 0
     place1()
     moverBatch.update()
@@ -499,8 +515,11 @@ export function createIslandScene(stage: Stage): IslandScene {
       dirty = false
       still = 0
       stock.setLights({ sun: [...ISLAND_LOOK.sun], time: clock })
+      const d0 = performance.now()
       stage.render()
       if (timed) waitOut()
+      drawnAt = performance.now()
+      drawMs = drawnAt - d0
       return true
     },
     outView(aspect) {
