@@ -82,7 +82,7 @@ export const MOVE_WORDS = {
  */
 export const MORNING_CARD = {
   title: 'The morning after the night',
-  plane: 'You held out at the plane. It is mended, and guests land again today.',
+  plane: 'The night is over. The airstrip is open, and guests land again today.',
   town: (opensMonth: number): string => `You ran for the town. The airstrip is shut until month ${personMonth(opensMonth)}.`,
   fallen: (names: readonly string[]): string => (names.length === 0 ? 'None of your staff fell in the night.' : `Fell in the night: ${names.join(', ')}.`),
   lost: (lots: readonly string[]): string => (lots.length === 0 ? 'No animal was lost.' : `Animals lost: ${lots.join(', ')}.`),
