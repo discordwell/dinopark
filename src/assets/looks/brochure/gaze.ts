@@ -41,7 +41,7 @@ export interface Gaze {
   marked: boolean
   /** Asleep or feeding, not yet risen: a dim pair (EYES.stillTone; lane/actors round seven, 05 rule 4). */
   still?: boolean
-  /** A following hunter. Keep the actual pin slope and a single pixel per eye. */
+  /** A following hunter. Keep the actual pin slope and spacing. */
   watcher?: boolean
 }
 
@@ -67,7 +67,7 @@ export function animalGaze(name: Species, root: T.Object3D, marked = true): Gaze
 }
 
 /** Second fight only. Read AFTER posing, with the camera in world space.
- * Offset seconds once per animal so the group never blinks in unison. */
+ * Stagger the blink clock with a stable offset per animal. */
 export function watcherGaze(
   name: 'animal.velociraptor' | 'animal.dilophosaurus', root: T.Object3D,
   eye: { x: number; y: number; z: number }, seconds: number,
@@ -148,8 +148,8 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         bool watcher=abs(lid)>3.5;
         if(watcher){
           px=uv*viewport;
-          small=1.;
-          width=1.;
+          small=2.;
+          width=3.;
         }
         px=floor(px)+.5;
         gl_Position=vec4((px/viewport)*2.-1.,0.,1.);
@@ -166,13 +166,20 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         // round seven: every tone keeps its hue, because the tone is what the player reads (still, risen, coming).
         vec3 pale=abs(lid)>2.5?vec3(${EYES.stillLit.map((c) => c.toFixed(3)).join(',')}):abs(lid)>1.5?vec3(1.,.94,.62):vec3(${EYES.lookLit.map((c) => c.toFixed(3)).join(',')});
         iris=mix(mix(gold,pale,min(.65,light*.15)),vec3(1.,.13,.035),min(${EYES.markedRedMax.toFixed(3)},.4*red));
-        if(watcher) iris=vec3(1.,.74,.32);
+        if(watcher) iris=vec3(1.,.83,.43);
       }`,
     fragmentShader: `
       varying vec3 iris;
       varying float side;
       varying float small;
       void main(){
+        // One hot pixel at the pin, with a copper lower lid.
+        if(small>1.5){
+          vec2 at=floor(gl_PointCoord*3.);
+          if(at.x!=1. || at.y==0.) discard;
+          gl_FragColor=vec4(floor((at.y==1.?iris:vec3(.88,.36,.07))*31.+.5)/31.,1.);
+          return;
+        }
         // One pixel: the iris alone (its middle would be the slit).
         if(small>.5){gl_FragColor=vec4(floor(iris*31.+.5)/31.,1.);return;}
         vec2 p=(gl_PointCoord-.5)*2.;

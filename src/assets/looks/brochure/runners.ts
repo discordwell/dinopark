@@ -362,7 +362,7 @@ function shoulders(m: Cut, d: Runner) {
       rotation.setFromEuler(brace
         ? angles.set(wrists.length ? 1.97 : 0.42, s * (wrists.length ? 0.44 : 0.32), s * spread)
         : angles.set(-spread * 1.09 + s * beat, 0.12 * s * spread, s * 0.71 * spread))
-      if (open) rotation.slerp(target.setFromEuler(angles.set(-.6, s * 1.16, s * .95)), open)
+      if (open) rotation.slerp(target.setFromEuler(angles.set(.26, s * .7, s * 1.55)), open)
       if (settle) rotation.slerp(target.setFromEuler(
         angles.set(wrists.length ? 1.97 : .42, s * (wrists.length ? .44 : .32), s * rest)), settle)
       for (let j = first + i * size; j < first + (i + 1) * size; j++) {
@@ -552,16 +552,18 @@ export function runner(press: Press, d: Runner) {
     const beat = (start: number, span: number) => ease((u - start) / span)
     const search = beat(.04, .06) - beat(.21, .19)
     const check = beat(.27, .12) - beat(.46, .045)
-    const cock = beat(.12, .08) - beat(.29, .075)
+    const fixed = root.userData.packFocus === true || !!hurt
+    const cock = (beat(.12, .08) - beat(.29, .075)) * (fixed ? .2 : 1)
     const load = beat(.49, .09) - beat(.58, .047)
     const throwHead = beat(.57, .055) - beat(.66, .105)
     const lunge = beat(.58, .063) - beat(.68, .116)
     const stepOut = beat(.562, .07), stepIn = beat(.753, .077)
     const shift = Math.sin(a) - .44 * lunge
-    const turn = (d.sickle ? 1 : -1) * (search - .88 * check)
+    const turn = (d.sickle ? 1 : -1) * (search - .88 * check) * (fixed ? .33 : 1)
     const y = d.hip - .08 * Math.abs(hurt) + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
     const z = -.102 - .085 * load + .35 * lunge
-    const pitch = -.17 + .32 * Math.abs(hurt) - .26 * cock + .19 * check - .18 * load + (hurt ? .2 : .49) * throwHead
+    const pitch = -.17 + .42 * Math.abs(hurt) - .26 * cock + (fixed ? .07 : .19) * check
+      - .18 * load + (fixed ? .15 : .49) * throwHead
     balance.position.set(0, 0, 0)
     balance.rotation.z = 0
     trunk.position.set(.072 * shift, y, z)
@@ -570,7 +572,7 @@ export function runner(press: Press, d: Runner) {
       .58 * turn + .5 * Math.sin(a - .4) - .43 * lunge, 0)
     head.position.set(0, ...d.neck)
     head.rotation.set(-pitch - .05 - .09 * cock + .08 * throwHead, .66 * turn,
-      hurt ? -.37 * hurt : (d.sickle ? -.49 : .4) * cock + .17 * check)
+      fixed ? -.56 * hurt : (d.sickle ? -.49 : .4) * cock + .17 * check)
     jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead
     display(false)
     flap(.18 + .52 * throwHead, .13 * shift, false)
@@ -597,17 +599,23 @@ export function runner(press: Press, d: Runner) {
     trunk.position.set(...blend(p.centre, end?.centre))
     trunk.rotation.set(...blend(p.chest, end?.chest))
     head.position.set(0, ...d.neck)
-    head.rotation.set(...blend(p.skull, end?.skull))
+    if (p.level) {
+      // Fix the gaze in the hip frame while the shoulders roll under it.
+      head.quaternion.copy(trunk.quaternion).invert()
+      head.quaternion.multiply(direction.setFromEuler(look.set(...p.skull, 'YXZ')))
+    } else head.rotation.set(...blend(p.skull, end?.skull))
     tail.rotation.set(...blend(p.tail, end?.tail))
     jaw.rotation.x = mix(p.gap, end?.gap ?? 0)
-    display(!!p.show)
+    display(!!p.show, p.show ? 1 - k : 0)
     const bracing = !!end?.show
     flap(bracing ? p.spread : mix(p.spread, end?.spread ?? 0), mix(p.beat, end?.beat ?? 0),
       false, p.open, bracing ? k : 0, end?.spread)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
-      const a = p.foot(s), b = end?.foot(s) ?? a
-      const roll = mix(p.chest[2], end?.show ? 0 : end?.chest[2] ?? 0)
+      // The step into warn already lands on its marks. Mixing in a
+      // stationary foot there would make the toes skate as the hip moves.
+      const a = p.foot(s), b = bracing ? a : end?.foot(s) ?? a
+      const roll = mix(p.chest[2], bracing ? 0 : end?.chest[2] ?? 0)
       hip.position.set(s * (.183 + mix(a.out ?? 0, b.out ?? 0)), trunk.position.y + s * .183 * roll, trunk.position.z)
       knee(hip, knot, ankle, .47, .413, mix(a.reach, b.reach),
         hip.position.y - .2 - mix(a.lift, b.lift), mix(a.pitch, b.pitch))
@@ -657,7 +665,7 @@ export function runner(press: Press, d: Runner) {
     // Round four, step 3 (R123, MANTLE): one busy on a man it struck mantles over him as it eats (src/game/fp/actors.ts sets
     // `mantle` on its root): wings and crest out in its warning's colours over the kill, the one target in the frame.
     const mantle = press.night && !d.tiny && clip === 'eat' && root.userData.mantle === true
-    display(warn || rearing > 0.5 || telling > 0.5 || mantle)
+    if (!gesture) display(warn || rearing > 0.5 || telling > 0.5 || mantle)
     const running = clip === 'run',
       walking = clip === 'walk',
       moving = walking || running
