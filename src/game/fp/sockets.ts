@@ -76,15 +76,23 @@ export function doorPicture(sockets: number, filled: readonly PlaceShape[], fres
  * rules' `pulls` order; a job no longer pulled, as when the night begins again, leaves its socket), the one just filled
  * marked and the whole door shown large (`big`) for `freshSeconds`.
  */
-export function createSockets(freshSeconds: number): { frame(jobs: JobsView | undefined, frameSeconds: number): DoorPicture | null } {
+/**
+ * `kept` (look round twenty, stranger O: "NOBODY LEFT. THE NIGHT BEGINS AGAIN" read as the work lost, though the pulls are
+ * kept): the night has just begun again, so the door shows large for `freshSeconds` with the sockets it keeps filled.
+ */
+export function createSockets(freshSeconds: number): { frame(jobs: JobsView | undefined, frameSeconds: number, kept?: boolean): DoorPicture | null } {
   let count: number | null = null
   let fresh: number | null = null
   let since = Infinity
   // Seconds since the last socket filled (the siren), Infinity while it has not or when the door was first seen so.
   let sounded: number | null = null
   return {
-    frame(jobs, frameSeconds) {
+    frame(jobs, frameSeconds, kept = false) {
       since += frameSeconds
+      if (kept) {
+        since = 0
+        fresh = null
+      }
       if (sounded !== null) sounded += frameSeconds
       if (!jobs || jobs.sockets <= 0) return null
       const filled = jobs.jobs.filter((j) => j.done).slice(0, jobs.sockets).map((j) => j.shape)
@@ -104,7 +112,9 @@ export function createSockets(freshSeconds: number): { frame(jobs: JobsView | un
       const full = filled.length >= jobs.sockets
       if (!full) sounded = null
       else if (sounded === null) sounded = first ? Infinity : 0
-      const door = doorPicture(jobs.sockets, filled, since < freshSeconds ? fresh : null, beaconAt(sounded), Math.max(0, jobs.jobs.length - jobs.sockets))
+      // Look round twenty (stranger O: "the two grey squares under the H card" never changed and nothing said what they
+      // were): the corner's door shows only the sockets it needs; the spare slots stay on the world's door (art's).
+      const door = doorPicture(jobs.sockets, filled, since < freshSeconds ? fresh : null, beaconAt(sounded))
       return since < freshSeconds ? { ...door, big: true } : door
     },
   }

@@ -115,7 +115,11 @@ export function gateInside(park: ParkState, pen: ParkState['pens'][number]): Doo
 // ---------------------------------------------------------------- the world layer
 
 /** Held pens' fences with a gate gap, buildings with a door, water edges, glass tunnel walls, trunks in forest cells. */
-export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellWorldMetres: number): LevelGeometry {
+/**
+ * `fences`: the night's fence of a ground where it differs from the park's (R149): the ground's cells beside which
+ * its fence stands broken open (none: it holds whole); a ground not in it is fenced as the park reads it.
+ */
+export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellWorldMetres: number, fences: ReadonlyMap<number, ReadonlySet<SiteCell>> = new Map()): LevelGeometry {
   const m = cellWorldMetres
   const W = LEVEL_WORLD
   const colliders: Collider[] = []
@@ -327,6 +331,25 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
         if (isGlass(n)) continue
         if (c === gate.inside && n === gate.outside) wallWithGap(`fence:${pen.id}:gate`, e, W.gateWidth, W.fenceThickness, false)
         else wall(`fence:${pen.id}:${c}:${n ?? 'edge'}`, e[0], e[1], W.fenceThickness, false)
+      }
+    }
+  }
+
+  // Core round nine (its ask 5): a ground's fence, on the edge between its cells and the rest, with a gate at its front
+  // and its keeper's back gate; open where its animals are out (as a pen's whose animal is out: no fence stands), or as
+  // the night has it (R149: whole, or broken open on the side its packs left by).
+  for (const g of park.grounds ?? []) {
+    const broken = fences.get(g.id)
+    if (broken === undefined && g.out) continue
+    const inside = new Set(g.cells)
+    // Each gate opens from the ground's cell nearest it (as the night's walk graph reads it, ./band.ts).
+    const apart = (a: SiteCell, b: SiteCell): number => Math.max(Math.abs((a % SITE.width) - (b % SITE.width)), Math.abs(Math.floor(a / SITE.width) - Math.floor(b / SITE.width)))
+    const gates = [g.front, g.back].flatMap((out) => (out === null ? [] : [{ out, in: [...g.cells].sort((x, y) => apart(x, out) - apart(y, out) || x - y)[0] }]))
+    for (const c of g.cells) {
+      for (const { n, e } of sides(c)) {
+        if ((n !== null && inside.has(n)) || broken?.has(c)) continue
+        if (n !== null && gates.some((x) => x.in === c && x.out === n)) wallWithGap(`groundFence:${g.id}:gate:${n}`, e, W.gateWidth, W.fenceThickness, false)
+        else wall(`groundFence:${g.id}:${c}:${n ?? 'edge'}`, e[0], e[1], W.fenceThickness, false)
       }
     }
   }

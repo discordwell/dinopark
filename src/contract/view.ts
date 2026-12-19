@@ -173,6 +173,11 @@ export interface Keycap {
    * the entities (on the lever's lit face, sliding with the handle), so the screen draws no keycap of its own for it.
    */
   readonly onObject?: true
+  /**
+   * Look round twenty: the thing can be used but E does not work from here yet (within KEYCAP_NEAR.metres beyond its
+   * reach): the screen draws an empty cap where it stands, no key on it.
+   */
+  readonly near?: true
 }
 
 /**
@@ -283,9 +288,9 @@ export interface HudView {
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   /**
-   * R139 (look round eighteen): each hit on its way whose striker gave its tell out of the frame: where the striker
-   * stood as it told, and the seconds until the hit lands. The HUD marks it at that edge of the screen. Unwired until
-   * gameplay raises the tell's event (asks/gameplay.md, 01:25Z); absent: none.
+   * R139 (look round eighteen): each hit on its way whose striker gave its tell (the rules' `tell`, kept as its
+   * `toldAt` until the hit): where the striker stands now, and the seconds until the hit may land. The HUD marks it at
+   * that edge of the screen while the striker is out of the frame (look round twenty). Absent: none.
    */
   readonly strikeTells?: readonly { readonly at: { readonly x: number; readonly z: number }; readonly inSeconds: number }[]
   readonly crosshair: boolean
