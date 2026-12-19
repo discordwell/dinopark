@@ -116,7 +116,7 @@ export const COINED: readonly Coined[] = [
     half: 'day',
     shown: { words: /\bthemed (dinosaur )?viewing towers?\b/i },
     means: 'A viewing platform upgraded where its view holds three animals with a shared mark; its pens draw more guests.',
-    introduced: { moment: 'The first pen placed near another: the owner’s line, "...it’ll make sense to upgrade it to a themed dinosaur viewing tower."', by: ['advisor:OWNER_LINES.tower'] },
+    introduced: { moment: 'The first pen placed near another: the owner’s line, "...it’ll make sense to upgrade it to a themed dinosaur viewing tower."', by: ['advisor:OWNER_LINES.tower', 'letter:note.investors'] },
     round: 0,
     vocabulary: ['themed', 'viewing', 'tower', 'towers', 'platform', 'platforms', 'upgrade'],
   },
@@ -721,7 +721,7 @@ export const WORDS_JUDGED: readonly string[] = `
   velociraptor velociraptors view wait want was way we we're weapons welfare what whom will with within work would
   yard yards yet you you're your yours zero
 
-  big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy
+  big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy new sees tyrannosaur headlines
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

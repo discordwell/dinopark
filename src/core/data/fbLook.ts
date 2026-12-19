@@ -57,6 +57,8 @@ export const FB_VIEW = {
   nameMinPixels: 18,
   /** R148: seconds the land just bought keeps art/zoo's BOUGHT board, and a refused click's ticket stays on the sale sign. [guess] */
   boughtSeconds: 3,
+  /** A letter's note longer than this many characters is a slip under the card, not a line over its date. */
+  letterNoteChars: 34,
   saleTicketSeconds: 2,
   /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
   freshLandOpacity: 0.28,
