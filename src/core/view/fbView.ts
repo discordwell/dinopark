@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
+import { BRIDGE, BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
@@ -14,7 +14,7 @@ import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, TOWER_SEES, TOWER_SHORT, WEAPONS_TICKET, animalName, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -54,7 +54,8 @@ export interface HandFrame {
 export interface FbFrame {
   readonly bar: TopBar
   readonly party: PartyId
-  readonly letter: { readonly from: string; readonly says: string; readonly guests: number; readonly byDay: number }
+  /** `note`: the small line under the sentence (LETTER_NOTE), or null; the investors' only where a tower can be made (towerWay). */
+  readonly letter: { readonly from: string; readonly says: string; readonly guests: number; readonly byDay: number; readonly note: string | null }
   readonly palette: readonly PaletteTile[]
   readonly signs: readonly GateSign[]
   readonly hand: HandFrame | null
@@ -68,6 +69,8 @@ export interface FbFrame {
    * plan can show one good spot (04 10: the advisor names a need some click can meet now, with that click).
    */
   readonly suggested: readonly number[]
+  /** Round twenty-three: the move the advisor names for a tower, drawn on the plan while nothing is in hand; null otherwise. */
+  readonly towerMove: TowerMovePicture | null
   /** The last open column of the site: the round's parcel (04 5); the ground beyond waits for a later round. */
   readonly parcelMaxX: number
   /** The Ice Age project's tile while a part is left to stake (04 8: never how many; nothing counts down). */
@@ -86,6 +89,64 @@ export interface StakeTile {
   readonly first: boolean
   /** No next part fits beside the staked ground: the tile is shut and the advisor says why. */
   readonly noRoom: boolean
+}
+
+/**
+ * Round twenty-three, stranger Y (whole-y, 042): what a held thing costs to place, and whether the cash pays it. A
+ * part from the palette its tile's price; a lifted pen the move's; the Ice Age's part its stake. The keeper-yard tool
+ * stayed in hand once the money ran out, and the advisor blamed the land ("No room for a keeper yard on our land").
+ */
+export function heldPriceM(park: FbPark, held: Held): number {
+  if (held.kind === 'moving') return MOVE.priceM
+  if (held.kind === 'stake') return ICE_AGE.stakeM
+  const id = partId(held.part)
+  return palette(park).find((e) => e.id === id)?.priceM ?? 0
+}
+export const heldPaid = (park: FbPark, held: Held): boolean => heldPriceM(park, held) <= park.cashM + 1e-9
+
+/** The buildings the Act asks one of: once built they leave the hand (stranger R). */
+const ONE_OFF: ReadonlySet<string> = new Set(['control', 'shelter'])
+/**
+ * Whether what is in hand stays there after `action` placed it (`park` is the park after it): a keeper yard or a
+ * station stays for the next; a pen, a move, the Ice Age's part and a one-off building (the control room, the shelter)
+ * leave the hand (stranger R's next click on a sign placed a second ghost); and (round twenty-three, stranger Y, 042)
+ * so does a yard or a station the cash no longer pays for.
+ */
+export function keptInHand(park: FbPark, held: Held, action: Action): boolean {
+  if (action.type !== 'building' || ONE_OFF.has(action.kind)) return false
+  return heldPaid(park, held)
+}
+
+/**
+ * Round twenty-three, stranger Y (whole-y, 025, 062): "About $30M arrives between rounds with no line saying why." The
+ * money a round's party sent when it opened (core's openNextRound: ROUNDS[round].grantM, times what a bridge left of it),
+ * while no day of the round has run; null otherwise and in the first round, whose money is the start.
+ */
+export function grantOf(park: FbPark): { readonly from: string; readonly grantM: number } | null {
+  const spec = ROUNDS[park.round]
+  if (park.round < 1 || !spec || park.over || park.bridged || park.late || park.day !== park.deadline - spec.days) return null
+  const last = park.record.findLast((x) => x.round === park.round - 1)
+  const share = !last || !last.bridged ? 1 : last.met ? BRIDGE.nextGrantShare : BRIDGE.secondMissGrantShare
+  return { from: LETTER[spec.partyId].from, grantM: spec.grantM * share }
+}
+
+/** An animal in hand the park already has: which of its kind it would be and its share of the first's draw (NOVELTY); null otherwise. */
+export function repeatKind(park: FbPark, held: Held | null): { readonly species: SpeciesId; readonly nth: number; readonly share: number } | null {
+  if (held?.kind !== 'part' || held.part.type !== 'pen') return null
+  const species = held.part.species
+  const nth = park.pens.filter((p) => p.species === species).length + 1
+  return nth < 2 ? null : { species, nth, share: NOVELTY[Math.min(nth, NOVELTY.length) - 1]! }
+}
+
+/**
+ * A click with a part in hand that the core refuses, on a pen: the pen whose card it opens, the part put down.
+ * Round twenty-three (stranger Y): with a keeper yard in hand the advisor said "Click a pen to move it." and a click
+ * on a pen did nothing; only Escape freed the hand. `action`: the click at the ghost drawn, or null when none is drawn. Null where the click builds, or is on no pen.
+ */
+export function penClickedThrough(park: FbPark, held: Held, action: Action | null, cell: number): number | null {
+  if (held.kind !== 'part' || (action !== null && act(park, action).ok)) return null
+  const owner = park.owner[cell] ?? -1
+  return park.pens.some((p) => p.id === owner) ? owner : null
 }
 
 /** The click a held thing makes at `corner`. */
@@ -113,7 +174,7 @@ export function stakeTile(park: FbPark): StakeTile | null {
  * fences are the licence's), then the buildings the round has opened.
  */
 export function shownPalette(park: FbPark, need: Need, click: Action | null = null): PaletteTile[] {
-  const named = need.kind === 'animal' || need.kind === 'save' || need.kind === 'no-room' ? need.species : null
+  const named = (need.kind === 'animal' && click?.type !== 'move') || need.kind === 'save' || need.kind === 'no-room' ? need.species : null
   // The building the need asks for: a yard for a hungry pen (unless no yard can reach it and the pen is to be
   // moved: stranger R and Marrow), the part a section of the Act wants.
   const wanted = need.kind === 'bowl' ? (click?.type === 'move' ? null : 'yard') : need.kind === 'section' ? SECTION_PART[need.section] : null
@@ -292,27 +353,39 @@ export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
 }
 
 export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
-  const bar = topBar(park)
-  const a = investorsAdvice(park, advice(park))
+  // On the day late the strip asks what that day needs, not the round's number (stranger Y: the bar said 440 while 396
+  // was what counted, against the stamp's "Tomorrow 396 will do").
+  const asked = topBar(park)
+  const bar = park.late ? { ...asked, demand: nearMissNeeds(asked.demand) } : asked
+  const a = screenAdvice(park)
   const signs = gateSigns(park)
   const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
   const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
-  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' || a.need.kind === 'mend' || a.need.kind === 'tower' ? a.need.pen : null
   const click = a.click
+  // Round twenty-three: a pen the advisor says to move is the pen its need is about.
+  const towerMove = a.need.kind === 'animal' && click?.type === 'move' ? click : null
+  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' || a.need.kind === 'mend' || a.need.kind === 'tower' ? a.need.pen : towerMove ? towerMove.id : null
   const heldPart = ui.held?.kind === 'part' ? ui.held.part : null
   const same = click && heldPart && (click.type === 'pen' ? heldPart.type === 'pen' && heldPart.species === click.species : click.type === 'building' && heldPart.type === 'building' && heldPart.kind === click.kind)
-  const suggested = same && (click.type === 'pen' || click.type === 'building') ? (squareCells(click.corner, click.type === 'pen' ? sideOf(click.species) : BUILDING_SIDE) ?? []) : []
+  const movingNamed = towerMove && ui.held?.kind === 'moving' && ui.held.id === towerMove.id ? penById(park, towerMove.id) : undefined
+  const suggested = same && (click.type === 'pen' || click.type === 'building') ? (squareCells(click.corner, click.type === 'pen' ? sideOf(click.species) : BUILDING_SIDE) ?? [])
+    : movingNamed && towerMove ? (squareCells(towerMove.corner, sideOf(movingNamed.species)) ?? []) : []
   return {
     bar,
     party: round.partyId,
-    letter: { ...LETTER[round.partyId], guests: round.guests, byDay: park.deadline },
+    letter: { ...LETTER[round.partyId], guests: round.guests, byDay: park.deadline, note: letterNote(park, round.partyId) },
     palette: shownPalette(park, a.need, a.click),
     signs,
     hand: handFrame(park, ui),
     need: a.need,
-    line: a.need.kind === 'bowl' && a.click?.type === 'move' ? BOWL_MOVE(nameOf(a.need.pen)) : NEED_LINE[a.need.kind](a.need, nameOf),
+    line: a.need.kind === 'bowl' && a.click?.type === 'move' ? BOWL_MOVE(nameOf(a.need.pen))
+      : towerMove && a.need.kind === 'animal' && a.need.scene ? (towerMove.corner === penById(park, towerMove.id)?.corner ? TOWER_TURN : TOWER_MOVE)(nameOf(towerMove.id), a.need.scene.tag)
+      // Stranger Y (047): "Save up: run a day" on the round's last day, with nothing left to buy in before its verdict.
+      : a.need.kind === 'save' && park.day + 1 >= park.deadline ? SAVE_LAST
+      : NEED_LINE[a.need.kind](a.need, nameOf),
     needPen,
     suggested,
+    towerMove: towerMove && a.need.kind === 'animal' && a.need.scene && !ui.held ? towerMovePicture(park, towerMove, a.need.scene.tag) : null,
     parcelMaxX: maxXOf(park),
     stake: stakeTile(park),
     mends: park.broken.length ? mendOrder(park) : [],
@@ -586,28 +659,124 @@ export function towerTurn(park: FbPark, held: Held, turn: Turn): Turn {
 }
 
 /**
- * Round twenty-one (step 4): while the investors' letter asks for a tower and none stands, the advisor names a pen that
- * opens one (the cheapest the cash pays for), not another animal elsewhere (round twenty's seed 9: "Velociraptors to
- * scare the kids" while the player hunted a tower). The core's own need stands otherwise, and whenever it already
- * names a tower or a pack.
+ * Round twenty-three (step 1): how this park can make a themed tower now, the first that holds: a platform the rules
+ * upgrade; the cheapest pen from the palette that opens one where it is placed; a pen of the park's own moved
+ * ($1M, 04 3.9) to where it opens one. Null when none can (the letter then does not ask for one). `paid`: the cash
+ * pays for the pen or the move (a tower's own price is the advisor's next click). Cached per park.
  */
-function investorsAdvice(park: FbPark, a: Omit<Advice, 'project'>): Omit<Advice, 'project'> {
-  if (park.round !== TOWER.round || a.need.kind !== 'animal' || a.need.scene || reading(park).towers.length > 0) return a
-  let top: { part: Extract<Part, { type: 'pen' }>; corner: number; turn: Turn; tag: Tag; priceM: number } | null = null
+export type TowerWay =
+  | { readonly kind: 'upgrade'; readonly pen: number }
+  | { readonly kind: 'pen'; readonly part: Extract<Part, { type: 'pen' }>; readonly corner: number; readonly turn: Turn; readonly tag: Tag; readonly paid: boolean }
+  | { readonly kind: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn; readonly tag: Tag; readonly paid: boolean }
+
+const towerWays = new WeakMap<FbPark, TowerWay | null>()
+export function towerWay(park: FbPark): TowerWay | null {
+  if (park.round < TOWER.round) return null
+  if (towerWays.has(park)) return towerWays.get(park)!
+  const way = findTowerWay(park)
+  towerWays.set(park, way)
+  return way
+}
+
+function findTowerWay(park: FbPark): TowerWay | null {
+  const up = park.pens.find((p) => !p.tower && act(park, { type: 'tower', id: p.id }).ok)
+  if (up) return { kind: 'upgrade', pen: up.id }
+  let pen: Extract<TowerWay, { kind: 'pen' }> | null = null
+  let penPriceM = Infinity
   for (const e of palette(park)) {
     const part = e.part
-    if (part.type !== 'pen' || !e.ready || part.fence !== fenceShown(park, part.species) || e.priceM > park.cashM || (top && e.priceM >= top.priceM)) continue
+    if (part.type !== 'pen' || !e.ready || part.fence !== fenceShown(park, part.species)) continue
+    // The cheapest the cash pays for first, then the cheapest of all.
+    const paid = e.priceM <= park.cashM + 1e-9
+    if (pen && (pen.paid && !paid || (pen.paid === paid && e.priceM >= penPriceM))) continue
     for (const turn of TURNS) {
       const spot = towerSpots(park, { kind: 'part', part }, turn)[0]
       if (spot) {
-        top = { part, corner: spot.corner, turn, tag: spot.tag, priceM: e.priceM }
+        pen = { kind: 'pen', part, corner: spot.corner, turn, tag: spot.tag, paid }
+        penPriceM = e.priceM
         break
       }
     }
   }
-  if (!top) return a
-  return { need: { kind: 'animal', species: top.part.species, scene: { tag: top.tag, have: SCENE_SPECIES, need: SCENE_SPECIES } }, click: placing(top.part, top.corner, top.turn) }
+  if (pen?.paid) return pen
+  for (const p of park.pens) {
+    for (const turn of TURNS) {
+      const spot = towerSpots(park, { kind: 'moving', id: p.id }, turn)[0]
+      if (spot) return { kind: 'move', id: p.id, corner: spot.corner, turn, tag: spot.tag, paid: handMoving(park, p.id, spot.corner, turn).ok }
+    }
+  }
+  return pen
 }
+
+/**
+ * Round twenty-one (step 4), twenty-three (step 1): while the investors' letter asks for a tower and none stands, the
+ * advisor names the way to one (towerWay): a pen that opens one (the cheapest the cash pays for), not another animal
+ * elsewhere (round twenty's seed 9: "Velociraptors to scare the kids" while the player hunted a tower); or, where no new
+ * pen does, a pen of the park's own to move (round twenty-two: 7 parks of 20 at the letter could make one only so). The
+ * core's own need stands otherwise, and whenever it already names a tower or a pack.
+ */
+function investorsAdvice(park: FbPark, a: Omit<Advice, 'project'>): Omit<Advice, 'project'> {
+  if (park.round !== TOWER.round || a.need.kind !== 'animal' || a.need.scene || reading(park).towers.length > 0) return a
+  const way = towerWay(park)
+  if (!way || way.kind === 'upgrade' || !way.paid) return a
+  const species = way.kind === 'pen' ? way.part.species : penById(park, way.id)!.species
+  const need: Need = { kind: 'animal', species, scene: { tag: way.tag, have: SCENE_SPECIES, need: SCENE_SPECIES } }
+  return { need, click: way.kind === 'pen' ? placing(way.part, way.corner, way.turn) : { type: 'move', id: way.id, corner: way.corner, turn: way.turn } }
+}
+
+/**
+ * Round twenty-three (step 1): the letter's small line. The investors' says what makes a tower and to click a platform;
+ * on a park where no tower can be made now (towerWay null: 5 parks of 20 at the letter, round twenty-two), the letter
+ * does not ask for one.
+ */
+export function letterNote(park: FbPark, party: PartyId): string | null {
+  const note = LETTER_NOTE[party] ?? null
+  return party === 'investors' && park.round === TOWER.round && towerWay(park) === null ? null : note
+}
+
+/**
+ * Round twenty-three (step 1): the picture of a move the advisor names for a tower ("the pen lifted and the platform's
+ * two marks seen completing"): the pen's cells where it stands, its cells where the move puts it, the platform that
+ * becomes a tower there, and the platforms of the pens of its mark it already sees (the moved pen makes them three).
+ */
+export interface TowerMovePicture {
+  readonly from: readonly number[]
+  readonly to: readonly number[]
+  readonly tower: number
+  readonly seen: readonly number[]
+  readonly tag: Tag
+  /** The pen stays where it stands and is turned (its platform to the other side). */
+  readonly turnOnly: boolean
+  /** The pen's square, in cells: its corner's column and row and its side, where it stands and where the move puts it. */
+  readonly square: { readonly side: number; readonly from: { readonly x: number; readonly y: number }; readonly to: { readonly x: number; readonly y: number } }
+}
+
+export function towerMovePicture(park: FbPark, click: Extract<Action, { type: 'move' }>, tag: Tag): TowerMovePicture | null {
+  const pen = penById(park, click.id)
+  if (!pen) return null
+  const pr = handMoving(park, click.id, click.corner, click.turn)
+  if (!pr.ok) return null
+  const opened = towersOpened(park, pr)[0]
+  const at = opened === undefined ? undefined : penById(pr.after, opened)
+  if (!at) return null
+  const tower = penEnds(at).front
+  const seen = pr.after.pens
+    .filter((p) => p.id !== click.id && p.id !== at.id && FB_SPECIES[p.species].tags.includes(tag) && penEnds(p).front >= 0 && cheb(penEnds(p).front, tower) <= TOWER.view[0])
+    .map((p) => penEnds(p).front)
+  const side = sideOf(pen.species)
+  return {
+    from: squareCells(pen.corner, side) ?? [],
+    to: squareCells(click.corner, side) ?? [],
+    tower,
+    seen,
+    tag,
+    turnOnly: click.corner === pen.corner,
+    square: { side, from: { x: xOf(pen.corner), y: yOf(pen.corner) }, to: { x: xOf(click.corner), y: yOf(click.corner) } },
+  }
+}
+
+/** The advice the builder's screen gives: the core's, with the investors' tower (investorsAdvice). The screen's follower reads it. */
+export const screenAdvice = (park: FbPark): Omit<Advice, 'project'> => investorsAdvice(park, advice(park))
 
 /**
  * Round twenty: the pens whose platform the held click would let become a tower: the rules take the upgrade after

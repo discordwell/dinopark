@@ -33,14 +33,19 @@ import { FB_VIEW } from '../src/core/data/fbLook.ts'
 import { H, TURNS, W, cellOf, sideOf, xOf, yOf, type FbPark } from '../src/core/frontback/park.ts'
 import { hand } from '../src/core/frontback/view.ts'
 import { preview } from '../src/core/frontback/hand.ts'
-import { shownGain } from '../src/core/view/fbView.ts'
+import { letterNote, shownGain } from '../src/core/view/fbView.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, atTheMove, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { zooAtTheMove } from '../src/core/island/zoo.ts'
+import { decodeIsland, encodeIsland } from '../src/core/island/save.ts'
+import type { Island } from '../src/core/island/state.ts'
+import { ISLAND_KEY, ISLAND_NIGHT_KEY } from '../src/game/app/saving.ts'
+import { islandCutNight, islandMorningOf } from '../src/game/app/islandNightOf.ts'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
 import { landingOf, zooLeft } from '../src/game/move/moveView.ts'
+import { MOVE_CLOCK } from '../src/core/data/theMove.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
 import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, LETTER_NOTE, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
@@ -307,6 +312,20 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
       // A card said after a chat line waits FB_VIEW.chatBeforeCardSeconds: the page's clock is this check's.
       if ((await card.count()) === 0 && (await page.evaluate(() => window.__move!.cards())) > 0) {
         await shot(page, 'm-said-first')
+        // Round twenty-three: the beat is seen to pass (the lease's seal pressed, a plane's shadow), and the lease's
+        // bubble stands over no pen's sign (round twenty-two's m-said-first: it covered Hazel's).
+        const beat = await page.evaluate(() => {
+          const chat = document.querySelector('.mv .chat')?.getBoundingClientRect()
+          const over = [...document.querySelectorAll<HTMLElement>('button[data-action="name"]')].filter((b) => {
+            const r = b.getBoundingClientRect()
+            return b.offsetParent !== null && chat && r.right > chat.left && r.left < chat.right && r.bottom > chat.top && r.top < chat.bottom
+          }).map((b) => b.textContent)
+          return { press: document.querySelector('.mv .stamping .press') !== null, shadow: document.querySelector('.mv .shadow') !== null, over }
+        })
+        if (await page.evaluate(() => window.__move!.chat().at(-1) === 'lease')) {
+          check(beat.press && beat.shadow, `the beat after the lease line moves: the seal pressed on its print (${beat.press}), a plane's shadow (${beat.shadow})`)
+          check(beat.over.length === 0, `the lease's bubble covers no pen's sign (${JSON.stringify(beat.over)})`)
+        }
         await step(page, FB_VIEW.chatBeforeCardSeconds)
       }
       if ((await card.count()) === 0) return
@@ -319,12 +338,37 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   await readCards('the news')
   check((await page.locator('.mv .chat').innerText()).length > 0, 'the cards read, the assistant speaks in the chat')
   await shot(page, 'm-clock')
+  {
+    // Stranger Y (whole-y, 110): the year's bar says who asks and what winning it is; each button says what it does
+    // before the click; a pen clicked answers that it is still the player's.
+    const top = await page.locator('.mv .top').innerText()
+    const earned = await page.evaluate(() => window.__move!.state())
+    check([MOVE_WORDS.closureFrom, MOVE_WORDS.closureSays, MOVE_WORDS.closureGoal, MOVE_WORDS.lobbyDoes].every((w) => top.includes(w)) && /The zoo (earns|costs) \$[\d.]+M a month\./.test(top), `the closure year's bar says its goal and what each button does: ${JSON.stringify(top.replace(/\s+/g, ' '))}`)
+    // The page's pen may have been renamed by the clicks above (Rex), so its kind is what is checked.
+    const pen = run.park.pens[0]!
+    const at = await page.evaluate((c) => window.__move!.screenAt(c), cellOf(xOf(pen.corner) + (sideOf(pen.species) >> 1), yOf(pen.corner) + (sideOf(pen.species) >> 1)))
+    if (at) await page.mouse.click(at.x, at.y)
+    await step(page, 0.1)
+    const said = await page.locator('.mv .pensaid').allInnerTexts()
+    check(at !== null && said.length === 1 && said[0]!.includes(`, the ${pen.species}, is still yours`), `a pen clicked in the closure year answers (${JSON.stringify(said)}, month ${earned.month})`)
+    await shot(page, 'm-pen-answers')
+    // Stranger Z: a month that turns by itself is seen coming: the button fills over the month.
+    const fill = await page.evaluate(() => { const f = document.querySelector<HTMLElement>('.mv button[data-act="month"] .monthfill'); return f ? getComputedStyle(f).animationDuration : null })
+    check(fill === `${MOVE_CLOCK.secondsAMonth}s`, `Next month fills as the month passes by itself (${fill})`)
+  }
   for (let i = 0; i < 12 && (await page.locator('button[data-act="move"]').count()) === 0; i++) {
     await page.locator('button[data-act="month"]').click()
     await readCards(`month ${i + 1}`)
   }
-  check(chatAtCard.at(-1)?.startsWith('lease > now that you have') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
+  check(chatAtCard.at(-1)?.startsWith('lease > See... now that you') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
   check((await page.locator('button[data-act="move"]').count()) === 1, `the island named, the move is the player's (month ${await page.evaluate(() => window.__move!.state().month)})`)
+  {
+    // Stranger Z: the landing's price was first seen after the move's click; it stands under the button before it.
+    const cash = await page.evaluate(() => window.__move!.state().park.cashM)
+    const priced = landingOf(SEED, cash)
+    const under = await page.locator('.mv .side .act:has(button[data-act="move"]) .does').innerText()
+    check(under === MOVE_WORDS.moveDoes(priced.priceM, priced.leftM), `the move's button says the landing's price before the click (${JSON.stringify(under)})`)
+  }
   await shot(page, 'm-located')
   await page.locator('button[data-act="move"]').click()
   const moved = await page.evaluate(() => window.__move!.state().moved!)
@@ -332,8 +376,17 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   const last = await page.locator('.mv .card').innerText()
   const sum = `$${landing.cashM.toFixed(1)}M`
   const landed = landingOf(SEED, landing.cashM)
-  check(last.includes(MOVE_WORDS.endCarried(landing.cashM, run.park.pens.length, moved.month)) && last.includes(MOVE_WORDS.landing(landed.priceM, landed.leftM)) && last.split('$').length === 4, `the last card says the sum the zoo carries (core's zooAtTheMove, ${sum}), what the landing costs and what is left: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
+  const sumRows = [MOVE_WORDS.sum.carried(landing.cashM), MOVE_WORDS.sum.landing(landed.priceM), MOVE_WORDS.sum.left(landed.leftM)]
+  check(last.includes(MOVE_WORDS.endMoved(run.park.pens.length, moved.month)) && sumRows.every((r) => last.includes(r)) && last.split('$').length === 4, `the last card says the sum the zoo carries (core's zooAtTheMove, ${sum}), what the landing costs and what is left: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
   await read(page, 'the move: the last card')
+  // Round twenty-three: at 960x540 the button ran past the card's foot, inside its scroll.
+  const box = await page.evaluate(() => {
+    const c = document.querySelector('.mv .card')!.getBoundingClientRect(), g = document.querySelector('.mv .card .go')!.getBoundingClientRect()
+    return { fits: c.top >= 0 && c.bottom <= innerHeight && g.bottom <= c.bottom, card: [Math.round(c.top), Math.round(c.bottom)], go: Math.round(g.bottom), h: innerHeight }
+  })
+  check(box.fits, `the last card and its button stand inside the window (${JSON.stringify(box)})`)
+  // Its three rows come in one after another on the page's own clock (CSS); the frame is the sum done.
+  await page.waitForTimeout(2200)
   await shot(page, 'm-last')
   // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)
   await page.evaluate(() => void (window.requestAnimationFrame = (window as unknown as { __frames: typeof requestAnimationFrame }).__frames))
@@ -392,8 +445,51 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   check(await page.evaluate(() => window.__move === undefined), 'a reload on the island opens the island, not the move again')
   check((await held()) === before, `a reload on the island opens the island as it stood (month ${month}, its zones, cash and crates)`)
   await shot(page, 'i-reloaded')
+  await afterTheBell(page)
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
   log('all checks passed')
+}
+
+/**
+ * Round twenty-three (step 3): the island day past the bell, behind the switch: the night over the island and the
+ * morning after on it, each joint saved and opened again by a reload. Two joints are staged, as the test door's are:
+ * the cut is written into the island the save holds (the island lane's IslandStart.onCut is not on main yet), and the
+ * night's end is the morning written as the night would leave it (islandNightOf.ts, the test door's N's endNight).
+ */
+async function afterTheBell(page: Page): Promise<void> {
+  const text = await page.evaluate((k) => window.localStorage.getItem(k), ISLAND_KEY)
+  const opened = text === null ? null : decodeIsland(text)
+  if (!opened?.ok) return check(false, `the island is saved under ${ISLAND_KEY} (${opened ? opened.refusal : 'nothing saved'})`)
+  const cut: Island = { ...opened.island, cut: { month: opened.island.month, by: 'bell' } }
+  const continueTo = async (what: () => boolean): Promise<string> => {
+    await page.reload()
+    await page.waitForFunction(() => document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
+    const offered = await page.locator('.card.first').innerText()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.waitForFunction(what, undefined, { timeout: 300_000, polling: 200 })
+    return offered.replace(/\s+/g, ' ')
+  }
+  // The cut: the island at its bell opens on the night over it (the night's module fetched only now).
+  await page.evaluate(([k, v]) => window.localStorage.setItem(k!, v!), [ISLAND_KEY, encodeIsland(cut, Date.now())])
+  const said = await continueTo(() => window.__dino?.ready === true)
+  const night = await page.evaluate(() => ({ act: window.__dino!.state().game.act }))
+  const islandGone = await page.evaluate(() => window.__island === undefined)
+  check(night.act === 'breach' && islandGone, `the island cut at its bell opens the night over it (${night.act}; the Continue card: ${JSON.stringify(said)})`)
+  await page.evaluate(() => window.__dino!.step(2))
+  await shot(page, 'n-night')
+  // A reload in the night opens the night again, saved as the page went.
+  await continueTo(() => window.__dino?.ready === true)
+  check(await page.evaluate(() => window.__dino!.state().game.act === 'breach' && window.__island === undefined), 'a reload in the night opens the night again, not the island')
+  // The morning: the island the night leaves, on the island's screen.
+  const { night: block, act } = islandCutNight(cut)
+  const after = islandMorningOf(cut, block, act.level, endNight(act, block.park).card)
+  await page.evaluate(([k, v, n]) => { window.localStorage.setItem(k!, v!); window.localStorage.removeItem(n!) }, [ISLAND_KEY, encodeIsland(after.island, Date.now()), ISLAND_NIGHT_KEY])
+  await continueTo(() => window.__island !== undefined)
+  const morning = await page.evaluate(() => window.__island!.state().morning)
+  const noNight = await page.evaluate(() => window.__dino === undefined)
+  check(morning !== null && morning.ending === after.island.morning!.ending && noNight, `a reload on the morning opens the island on its morning after (${JSON.stringify(morning)})`)
+  await page.evaluate(() => window.__island!.seconds(0.5))
+  await shot(page, 'i-morning')
 }
 
 await driveBuild(3600, async (page, url) => {
@@ -582,7 +678,10 @@ await driveBuild(3600, async (page, url) => {
         }
         // Round twelve's frames: the day's line stood over the next party's letter, as if it were theirs.
         if (p === 'letter') check(!/Day \d+:/.test(text), `${of}: the letter opens without the last day's line`)
-        if (p === 'letter' && LETTER_NOTE[ROUNDS[round]!.partyId]) {
+        // Round twenty-three: the note is left off where the park cannot do what it asks (letterNote: no tower can be made).
+        const note = p === 'letter' ? letterNote(await page.evaluate(() => window.__fb!.park()), ROUNDS[round]!.partyId) : null
+        if (p === 'letter' && LETTER_NOTE[ROUNDS[round]!.partyId] && note === null) check((await page.locator('.fb-letter .note').count()) === 0, `${of}: the letter asks no tower of a park that cannot make one`)
+        if (p === 'letter' && note !== null) {
           // Round twenty: the investors' tower note is printed on the letter, inside its sheet and clear of its number
           // (it was a slip under the card, beside its button, and read as a sticker).
           const inside = await page.evaluate(() => {
@@ -591,7 +690,7 @@ await driveBuild(3600, async (page, url) => {
             return sheet && n && g ? n.left >= sheet.left && n.right <= sheet.right && n.bottom <= sheet.bottom && n.top >= g.bottom - 1 : null
           })
           check(inside === true, `${of}: the letter's note is printed on the sheet, under its number`)
-          check(text.includes(LETTER_NOTE[ROUNDS[round]!.partyId]!), `${of}: the letter carries its note`)
+          check(text.includes(note), `${of}: the letter carries its note`)
         }
         await shot(page, `${of}-${late ? 'late' : early ? 'early-met' : p}`)
         if (p === 'verdict') {

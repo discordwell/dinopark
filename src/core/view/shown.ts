@@ -21,10 +21,10 @@ import { iceAge, type Part } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { ARMOURY, ICE_AGE, MOVE } from '../data/frontBack.ts'
 import type { Flow } from './fbFlow.ts'
-import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, saleSign, sectionsOpening, shownGain, tileTitle, viewsSpoiled, towerCard, towersOpened, type FbFrame, type Held } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, fitsTurned, letterNote, lostLines, ownerMoment, saleSign, sectionsOpening, shownGain, tileTitle, viewsSpoiled, towerCard, towersOpened, type FbFrame, type Held } from './fbView.ts'
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
-  LAND_FIRST, LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MENDS_IN, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
+  LAND_FIRST, LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, MEND_BOWL, MEND_NOW, MEND_PATH, MENDS_IN, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
   STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf,
 } from './fbWords.ts'
 
@@ -408,7 +408,7 @@ function letterCard(sheet: Sheet, f: Flow): void {
   sheet.draw('letter', `seal.${party}`)
   sheet.draw('letter', 'guests')
   if (b.kind === 'letter') {
-    sheet.say(`letter:note.${party}`, LETTER_NOTE[party])
+    sheet.say(`letter:note.${party}`, letterNote(f.park, party))
     const round = ROUNDS[Math.min(f.park.round, ROUNDS.length - 1)]!
     sheet.say('letter:guests', `${round.guests} ${GUESTS_A_DAY}`)
     sheet.say('letter:date', `BY DAY ${f.park.deadline}`)

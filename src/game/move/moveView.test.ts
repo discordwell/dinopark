@@ -83,6 +83,12 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     const month = s.month
     s = step(s, { type: 'move' }).state
     expect(movePanel(s).over).toMatchObject({ forced: false, month })
+    // Stranger Z: the card said "Moved in month 5" under a calendar whose lit leaf was 6 (the calendar counts from 1).
+    expect(MOVE_WORDS.endMoved(7, month)).toContain(`month ${month + 1} `)
+    // Stranger Z: the landing's price stands under the move's button, in the last card's own numbers.
+    expect(MOVE_WORDS.moveDoes(35, 66.8)).toBe('The landing costs $35.0M, leaving $66.8M.')
+    // R168: the resorts line begins as he began it (stranger Z read the lower-case start as a bug).
+    expect(MOVE_LINES.resorts.text.startsWith('See... now that you have')).toBe(true)
   })
 
   it('takes the lobbyists once, before the island is named, and then shows them paid', () => {
@@ -179,6 +185,20 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(cardUp(f)?.id).toBe('resorts')
   })
 
+  // Stranger Y (whole-y, 110): "Next month" said nothing of what a month does; it now says what the zoo earns.
+  it('says before the click what the next month adds to the cash, the sum the month then adds', () => {
+    let s = moveStart(zooLeft(parkAtRound(4, 'follower', MOVE_ROUND)))
+    while (!s.moved) {
+      const said = movePanel(s).monthM
+      const next = stepMove(s, { type: 'month' })
+      if (!next.ok) break
+      expect(said).not.toBeNull()
+      expect(next.state.park.cashM - s.park.cashM).toBeCloseTo(said!, 9)
+      s = next.state
+    }
+    expect(movePanel(s).monthM).toBeNull()
+  })
+
   // Round twenty-two: the last card said "Moved in month 7 with $101.8M" and the island opened at $66.8M, nothing said.
   it('says on the last card what the landing costs and what is left, the cash the island opens with', () => {
     for (const seed of [1, 4, 7]) {
@@ -188,7 +208,8 @@ describe('the move on the test page (R148 step 4, R150)', () => {
       expect(priceM).toBeGreaterThan(0)
       expect(leftM).toBeCloseTo(islandStart(seed, zooFromMove(s)!).cashM, 9)
       expect(s.moved.cashM - priceM).toBeCloseTo(leftM, 9)
-      expect(MOVE_WORDS.landing(priceM, leftM)).toBe(`The landing costs $${priceM.toFixed(1)}M (the first land, the airstrip, the control room and a resort), leaving $${leftM.toFixed(1)}M.`)
+      expect(MOVE_WORDS.sum.landing(priceM)).toBe(`− $${priceM.toFixed(1)}M`)
+      expect(MOVE_WORDS.sum.left(leftM)).toBe(`= $${leftM.toFixed(1)}M`)
     }
   })
 })
