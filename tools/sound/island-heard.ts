@@ -13,6 +13,7 @@ import { createServer } from 'vite'
 import { playFollower } from '../../src/core/testing/fbPlay.ts'
 import { atTheMove } from '../../src/core/view/fbFlow.ts'
 import { encodeFbRun, ZOO_KEY } from '../../src/game/app/fbSaving.ts'
+import { ISLAND_MAP } from '../../src/core/data/island.ts'
 import { ISLAND_LOOK } from '../../src/core/data/islandLook.ts'
 import { root } from './renderer.ts'
 
@@ -54,7 +55,9 @@ try {
   const count = (what: string) => page.locator(`button[data-act="${what}"]`).count()
   const click = async (what: string) => {
     const before = await page.evaluate(() => (window as unknown as Win).__move?.state().month ?? null)
-    await page.locator(`button[data-act="${what}"]`).first().click()
+    // A card's button that does not take the click within 10 s (it stood under another) is said, not waited on.
+    const took = await page.locator(`button[data-act="${what}"]`).first().click({ timeout: 10_000 }).then(() => true, () => false)
+    if (!took) console.log(`          (the ${what} button did not take a click within 10 s)`)
     await page.waitForTimeout(1200)
     const card = (await page.locator('.mv .card p').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 60)
     const month = await page.evaluate(() => (window as unknown as Win).__move?.state().month ?? null)
@@ -101,7 +104,11 @@ try {
   }
   // A zone of land: the first wild one whose first click selects it with a price, then the second buys (R163).
   const zones = await page.evaluate(() => (window as unknown as Win).__island!.state().zones.map((z, i) => [i, z.land] as const))
-  for (const [i] of zones.filter(([, land]) => land === 'wild').slice(0, 12)) {
+  // The wild zones beside ours, nearest the landing first (land is bought beside land you have: 07 rule 2).
+  const W = ISLAND_MAP.w
+  const ours = zones.filter(([, land]) => land === 'ours').map(([i]) => i)
+  const beside = (i: number) => ours.some((o) => Math.abs((o % W) - (i % W)) + Math.abs(Math.floor(o / W) - Math.floor(i / W)) === 1)
+  for (const [i] of zones.filter(([i, land]) => land === 'wild' && beside(i)).slice(0, 6)) {
     const before = await isle()
     await clickZone(i)
     await say(`land: zone ${i}, first click`, `selected ${await page.evaluate(() => (window as unknown as Win).__island!.selected())}`)
