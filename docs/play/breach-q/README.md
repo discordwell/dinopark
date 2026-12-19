@@ -278,3 +278,163 @@ kiosk; the SECURITY building and its chevron; the red diamond under the rounds b
 the three red bars at the left edge (`exposed/021`); the flare that lit itself; `rack.empty`; the radio sound at
 the map with no words; and the test page's words: the claw, IPO's cut, the bell, relay, station, flare, the
 detail, Mammoth ground, nightOf.
+
+## Against stranger P and against 05 (written after the verdict)
+
+Read only after everything above was committed (`f2d0d1e4`): `docs/play/breach-p/README.md` and
+`docs/design/05-night-core.md` sections 1 to 4, 7 and 11, with the owner's paragraphs of 2026-12-19 in rules 3
+and 12, both from `main`. Nothing above was changed after reading them. My nights ran on build `739ea29d`; main
+has since published `424b2800` (the V from 30 m, the map's ink cut), which I did not play.
+
+### P's five changes on my nights
+
+| P's change | me |
+|---|---|
+| 1. The arrow leads to the next relay, never to a broken post or behind a fence; the V shows from 20 m | **Met, worse.** Details below. The V half: **opposite in part**. I saw every chevron I found from far off, but only at the top edge, half behind the portraits or the H panel (`exposed/057`, `sprawling/217`, `237`, `247`). Distance was not the problem. The HUD was. |
+| 2. The map has a legend; the H panel shows before the first job | **Met.** No legend in either park. The H panel showed only after job 1 (exposed 4:15, sprawling 2:50), with 3 slots in exposed and 5 in sprawling. I guessed H means helicopter and never learned otherwise. |
+| 3. You see the guard come in, and his portrait crosses as he falls | **Met.** I saw 2 of 7 on their feet (`exposed/135`, `sprawling/193`). Every X came 10 to 30 s late, and once it was on another guard's portrait (`exposed/136`). |
+| 4. Something happens between relays at least every minute | **Met, though for me it was lost time more than empty time.** B was 15% and 20%, and the longest stretch with no animal was about 3 min (exposed) and 80 s (sprawling). L was 68% and 85%. |
+| 5. The two parks look different at the door | **Met.** Both openings were the same: a dead guard in blood on the left, the map at my feet, a raptor feeding in front, the rifle given within 15 s. Both parks had the same broken numbered posts (21 in both; 06, 16, 18 and 26 in sprawling; 17 in exposed). The differences were grass instead of paving, and 5 H slots instead of 3. |
+
+### P's findings on my nights
+
+| P's finding | me |
+|---|---|
+| The arrow lay at broken post "18" four times; E did nothing at 18 or 05 | **Met.** At "06" three times, "18" once and "21" once in sprawling; "17" and "21" in exposed. E did nothing at 06 (twice), at 21, at a red-light pole and at the lit H building. |
+| Thirteen minutes to the first relay in sprawling | **Opposite.** My first job in sprawling came at 2:50, under the shelter's roof. That was quicker than exposed (4:15). What took P thirteen minutes took me the third job, which I never found in 14:40. |
+| The arrow flips left, right and behind at a fence for minutes | **Met.** It flipped through 90 degrees every few seconds at the barriers in exposed (9:00 to 9:40). In sprawling it pointed behind me again and again at water, the pale slab and the barrier corner (`268` to `274`, `333`). |
+| Racks taken by walking past; nothing says so | **Met.** All 25 rounds I picked up came from walking into crates or kiosks. I never pressed anything for them, and `rack.empty` twice gave a sound and nothing on screen. |
+| The death sound comes before the picture | **Met.** At five of seven saves I heard the man hit and die and never saw him (`exposed/021`, `114`, `175`; `sprawling/339`, `350`). |
+| The parks look alike: the same posts, banners and map | **Met.** See change 5 above. The banners were "CALDERA RESORT" on the lamp posts. |
+| Never short of rounds, low of 2 | **Opposite in sprawling.** I was empty three times there, and for the last 7:15 of the night (`303`). In exposed I was never empty, with a low of 3. |
+| The arrow points at a rack when you are low | **Met at the wrong time, opposite at the right one.** Following the arrow took me to crates five times (`sprawling/204`, `207`, `238`, `295`, `308`), twice when I had 4 or 5 rounds. From 12:15 to 19:30 I had none, and it took me to posts 18, 21 and 26, to water and to feeding animals, never to a rack. |
+| H panel, posts and the two parks' sameness are things 05 does not touch | **Met**, all three. |
+
+### Where the white arrow pointed, each time I followed it to the end
+
+Exposed:
+- Post "17" (`exposed/064`) and post "21" (`exposed/107`). There was no E at either.
+- A pole with a red light (`exposed/049`). E held there did nothing.
+- The SECURITY building, where I heard `rack.empty` (`exposed/036`).
+- Twice it led on to a chevron I could already see. Both of exposed's jobs were found that way, but by looking up for the chevron, not by trusting the arrow.
+
+Sprawling:
+- Post "06" three times (`211` to `214`, `274`, `280` to `282`). E at its foot did nothing, twice.
+- Post "18" once (`323`). I did not try E there.
+- Post "21" (`356` to `359`), with the arrow's tip resting on the sign. E held 2 s at its foot did nothing.
+- Away from a chevron I could see (`237`, `238`).
+- Into black water three times (`268`, `272`, `314`), and against a pale slab I could not pass (`270`).
+- To a dark box by the cross kiosk (`316`). Nothing happened there.
+- Near feeding animals (`326`, `329`, `330`).
+- To crates or the cross kiosk, where `rack.take` sounded: five times, listed above.
+
+Not once in either park did the arrow end at a job box where E worked.
+
+### 05's rules I met, from the screen alone
+
+| rule | understood from the screen? | when |
+|---|---|---|
+| 1, the rifle at the door | yes, I had it; not that it was the dead man's, or that it was part loaded | 0:08 exposed, 0:13 sprawling |
+| 1, the door's pair | met: the feeding raptor at the door, then a pair at 0:35. Nothing said I could pass them. I shot. | 0:35 |
+| 2, one hit, one raptor | yes: every raptor I hit died to one round | 0:36 exposed |
+| 2, the first shot that never misses | not seen. My first shots killed, but at a raptor already biting me. Every raptor hissed before I fired. | - |
+| 2, the window | felt it, never knew it as a rule: the tell, then about 1.5 s (`exposed/155`) | 15:20 exposed |
+| 3, a man for a raptor | yes, from sounds and the portraits' X, not from seeing a man (see below) | 0:45 exposed |
+| 3, hurt and well | the frame came and went, and I read it as bleeding. Neither state was named. | 0:36 exposed |
+| 3, hurt mends in a lit station | met at the cross kiosk (`sprawling/308`). I learned what it does only by running through it. | 10:55 sprawling |
+| 3, with no man left the next hit ends the night | **never understood**. The red ring on my portrait (`exposed/178`) was all I saw. See below. | - |
+| 4, the truce: hiss, shadowing | half. The hiss and the red edge glow stopped me every time. Nothing showed that backing off settles them, and I never tried it. | 0:14 exposed |
+| 5, noise | never noticed | - |
+| 6, jobs: hold E | yes, from doing it under a chevron: the lever, the bar, the slot filling | 4:15 exposed |
+| 6, red lamps for packs in earshot; the horn | lamps never seen on a job box. `job.horn:0` sounded at each job, and nothing came. | - |
+| 6, the lead to the nearest job, to a rack when low | no. See the arrow above. | - |
+| 7, K of M, sockets on the shelter's door | no. I saw an H panel with 3 slots in exposed and 5 in sprawling, and never a door or a shelter. I can't tell whether those slots were the sockets or the jobs, or how many were left before a door would open: nothing on screen said a door existed. | - |
+| 8, the big one | never met | - |
+| 9, large animals hold their ground | no. Large animals were seen far off (a long-neck on the skyline, a big dark shape beyond post 16) and never came near. | - |
+| 10, stations: lit, rounds through glass | lit kiosks yes. I saw no rounds through glass, and the crates were dark boxes I walked into. | 1:20 exposed |
+| 11, the siren | never reached | - |
+| 12, the band | I can't judge it from the screen. I met packs of 1 to 4. | - |
+
+### Rule 3 as amended, hit by hit against my first readings
+
+05 (amended): a first hit hurts you and spends no man. The next hit, while you are hurt, plays the man's
+scene in front of you: a shot from outside the frame, he runs in, the raptor turns from you and leaps on him,
+both die there and both bodies stay. Then you are well. Hurt mends at once in a lit station, or after a
+stretch with nothing landing (*guess* 60 s). With no man left, a hit on a hurt player ends the night. The view
+never turns, and your hands stay in the frame.
+
+Exposed:
+- **#1 (`020`)**: bitten, red frame, "nobody else was hit and no guard came". Matches hurt, with no man spent.
+- **#2/#3 (`021`, `022`)**: "a man hit and a man dying on my left ... but I never saw him and no portrait has a
+  new X yet". The scene played as sound only, out of the frame. Two raptors lay dead after it. The braid
+  portrait crossed by 0:45. "player.mend.quiet" and the frame went: well again, as written.
+- **#7 (`098`)** then the kill (`099`): hurt, no man spent. It matches. It mended by itself about 2 min
+  later (`111`), slower than the guessed 60 s.
+- **#9 (`112`) and #10/#11 (`114`)**: hurt, then "a man hit and a man dying, and a raptor dying, and my
+  bleeding stopped; I never saw any man - on the ground in front of me lies a heap". Both bodies stay
+  (the heap). The rest of the scene was out of view. "No portrait got a new X".
+- **#12 (`131`), #13, #14/#15 (`135`)**: hurt, then "A GUARD ... has stepped in right in front of me between me
+  and the raptor; the raptor is on him". This is the scene as amended, nearly: in the frame, through my eyes,
+  hands in the frame. I saw him already between us, not running in, and the raptor already on him, not turning.
+  The portrait crossed late. The crossed portrait was not the red cap I saw (`136`).
+- **#18 (`155`), #19**: hurt, no man spent. It matches. It mended by itself about 1:45 later.
+- **#20 to #23 (`175`)**: "bitten from the left, I heard a guard's rifle and boots on the left, a man hit and
+  dying and a raptor dying, and my bleeding stopped ... I never saw the guard". The scene again happened out of the frame.
+- **#25 (`178`)**: "ALL SIX portraits have a red X ... and MY OWN grey portrait has a red ring round it". Under
+  rule 3 this is a first hit with no man left: I was hurt, and the next hit would end the night. **It matches 05.
+  What I wrote was "guess: I am next, one more bite kills me", and that guess was right.** I took no further bite in
+  the two minutes left, so "I could not die" in my verdict and finding 6 is what the screen told me, not what
+  the rule says. The ring and the red frame were the only signs that the next bite was final, and they look
+  the same as every other bite.
+
+Sprawling:
+- **#27 (`191`), #28 (`193`), #29 (`195`)**: hurt, then "a guard in a red cap ran in from the left firing his
+  rifle - I can see him, lit, muzzle flash - and my bleeding stopped", and then "a red heap beside them where
+  the red-cap guard was; his portrait (second) now has a red X". This is the closest to rule 3 as amended: a
+  shot, a man running into the frame, both dead and the bodies left, and the X within seconds. I did not see the
+  raptor turn from me to him.
+- **#30/#31 (`222`, `223`)**: the hurt sound came first and the red frame a frame later, with no man spent. It
+  matches, except that the frame was late. It mended by itself about 45 s later (`233`).
+- **#32 (`278`)**: hurt, no man. It matches.
+- **#33/#34 (`306`, `307`)**: hurt, no man; then "rack.take:2 AND player.mend.station at once - bleeding
+  stopped" at the cross kiosk (`308`). This matches "mends in a lit station at once", and nothing on screen said
+  the kiosk was a station.
+- **#35 (`338`), #36/#37 (`339`, `340`)**: hurt, then "a guard ran in from my right - I heard his rifle and
+  boots - ... now a dead raptor and a guard in blue lie on the grass in front of me ... but NO PORTRAIT HAS A NEW
+  X ... I never saw him standing". The bodies stay, the scene was out of the frame, and the X came about 30 s late.
+- **#38 (`349`), #39/#40 (`350`)**: hurt (the sound, no frame), then "Three seconds later a guard's rifle and
+  boots on my left, a man hit and dying, a raptor dying, my bleeding stopped ... I never saw the guard". The
+  scene was out of the frame, and a second raptor was in my face at once.
+
+So the two states work as 05 writes them, every time. These matched in all 13 bites and 7 saves:
+- a first hit costs no man;
+- a man is spent only on a hit while hurt;
+- you are well after his scene;
+- the hurt state mends by itself or at the kiosk;
+- the view never turned;
+- my hands stayed in the frame.
+
+The scene is what falls short:
+- I saw it in the frame twice of seven (`exposed/135`, `sprawling/193`). Five times it was sound only.
+- I never saw the raptor turn from me and leap on him.
+- The death sound came with the hit, before any picture.
+- The portrait's X came late and once on the wrong face.
+
+Rule 3 asks that "a player must be able to say afterwards that one of theirs died saving them". I could say
+it, but from the sounds and the X, by deduction, five times of seven. The rule's last clause, the night ending
+on the hit after the last man, I met at its edge and never knew it was there.
+
+### Three of my findings 05 does not touch
+
+1. **My own hands and rifle hide the raptor** (`exposed/129`, `173`, `sprawling/264`, `277`). Three misses and
+   three bites followed. 05 keeps "your hands in the frame" as a promise of rule 3 and sets the window in
+   seconds. It says nothing about the raptor being drawn where the player can see it inside that window.
+2. **Chevrons and the next job hidden behind the HUD, and no chevron at all after job 2** (`sprawling/247`,
+   `exposed/118` to `159`). 05 inks the jobs on the map and points the lead at the nearest. It does not say a job
+   left to do must always be findable on screen, and my nights ended there both times: 9:15 and 14:40 looking
+   for job 3.
+3. **What the ring and the kiosk mean is never shown.** 05 gives the player two states, a station that mends at
+   once, and a last hit that ends the night. On screen, hurt and well were a red frame that came and went. The
+   station was a kiosk I learned about by running through it. The final state was a thin red ring that looked
+   like decoration. 05's HUD list (the brass row, the faces row and the sockets) has no place for "you are
+   hurt" or "the next one ends it".
