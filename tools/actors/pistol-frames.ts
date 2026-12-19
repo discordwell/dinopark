@@ -6,6 +6,7 @@
 // line per frame of the rules' gun, rounds and holstered.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
+import { IDLE_INPUT } from '../../src/contract/breach.ts'
 import type { BreachAct, GameState } from '../../src/contract/game.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
@@ -31,6 +32,12 @@ function outOfTheTunnel(name: string): BreachAct {
     state = next.state
   }
   if (state.act !== 'breach') throw new Error(`${name}: the night ended at the door`)
+  // Past the paper the view holds up after the scene (SET.mapRaisedSeconds), so the hands are the gun's.
+  for (let i = 0; i < 3.5 * 30; i++) {
+    const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
+    if (!next.ok || next.state.act !== 'breach') throw new Error(`${name}: the night ended standing`)
+    state = next.state
+  }
   return state
 }
 
