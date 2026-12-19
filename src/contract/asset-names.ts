@@ -107,6 +107,7 @@ export const ASSETS = [
   { name: 'prop.sign.scene', size: [18, 16, 1], pivot: 'base', clips: [], what: 'Paired poles, a tag and counted flags above the viewing spot. The third unfurls the full name.' },
   // gateSign(species, name, stars, pennant = true) or brokenSign(species, name, lack) on the lintel at +5.15 m. Day gate 1801–1899 leaves it bare.
   { name: 'prop.sign.gate', size: [11.4, 3.8, .8], pivot: 'base', clips: ['idle', 'earn'], what: 'Named enamel, three star sockets and the next pennant. Read from both sides on foot.' },
+  { name: 'prop.sign.memorial', size: [11.4, 3.8, .8], pivot: 'base', clips: ['idle'], what: 'Black board and loop over the half-mast flag. One to four surnames from memorialSign.' },
   // Day plaque variants 201–999, plus 800 for a closed-eye pennant. Use penPlaque.
   // Breach variant 100 + pen number (101–199) selects the barred leaves and reflective plates.
   { name: 'gate.pen', size: [8.12, 5.93, 1.65], pivot: 'span', clips: ['open', 'closed'], what: 'Pen gate: closed in the builder; open on loose pens and dropped to contain at the end.' },

@@ -33,13 +33,13 @@ function scaleAt({ gauge, max }: Mount, h: number, height: number) {
   return Math.max(1, Math.min(max, (gauge * h * 900) / height))
 }
 
-export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene = false, tilted = false) {
+export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene = false, tilted = false, top = 3.45) {
   const p = mesh.geometry.getAttribute('position')
   const feet: Mount['feet'] = []
   for (let i = 0; i < supports; i++) if (Math.abs(p.getY(i)) < 0.001) feet.push([i, p.getX(i)])
   const mount: Mount = {
     halfWidth: tilted ? halfWidth + 0.65 : halfWidth,
-    top: scene ? 13.85 : tilted ? 5.4 : 3.45,
+    top: scene ? 13.85 : tilted ? 5.4 : top,
     bottom: scene ? 6.9 : tilted ? -0.84 : 0,
     gauge: scene ? 0.019 : 0.026,
     max: scene ? 3.9 : tilted ? 5.48 : 4.65,
