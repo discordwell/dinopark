@@ -250,6 +250,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
 
   let mode: Mode = 'none'
   let lastDay: Extract<SoundScene, { kind: 'day' }> | null = null
+  let lastNight: Extract<SoundScene, { kind: 'night' }> | null = null
   let tune: Tune | null = null
   let day: Bed | null = null
   let night: Bed | null = null
@@ -368,6 +369,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             night?.stop(now, false)
             night = null
             room = createRoomBed(ctx, buses.room, rng, now)
+            buses.room.gain.cancelScheduledValues(now)
+            buses.room.gain.setValueAtTime(MIX.buses.room, now)
             space('room', now)
             mode = 'room'
           }
@@ -380,9 +383,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             room?.stop(now, false)
             room = null
             night = createNightBed(ctx, buses.night, hearing, rng, now)
+            buses.night.gain.cancelScheduledValues(now)
+            buses.night.gain.setValueAtTime(MIX.buses.night, now)
             space('night', now)
             mode = 'night'
           }
+          lastNight = scene
           night?.update(scene, now, until)
           // Round three: a raptor crouched to leap tells, once, where it crouches.
           {
@@ -440,11 +446,20 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           if (mode !== 'quiet') {
             started.push(...stopHeld(now))
             cutDay(now)
-            night?.stop(now, false)
-            room?.stop(now, false)
-            ;[night, room] = [null, null]
+            // Sound seven: under the ending card the bed the night ended in plays on, fainter, rather than 5 s of nothing.
+            const keep = scene.card === true
+            if (!keep) {
+              night?.stop(now, false)
+              room?.stop(now, false)
+              ;[night, room] = [null, null]
+            }
+            for (const [bed, bus, level] of [[night, buses.night, MIX.buses.night], [room, buses.room, MIX.buses.room]] as const) {
+              if (bed) bus.gain.setTargetAtTime(level * FB_SOUND.cardShare, now, FB_SOUND.cardFadeSeconds / 3)
+            }
             mode = 'quiet'
           }
+          if (lastNight) night?.update({ ...lastNight, animals: [], hunterMetres: Infinity, visitorCenter: null, solo: undefined }, now, until)
+          room?.update({ kind: 'room', animals: [] }, now, until)
           break
       }
       const e = effort(now)

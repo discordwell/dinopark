@@ -95,7 +95,14 @@ export type SoundScene =
       readonly solo?: NightPart
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
-  | { readonly kind: 'quiet'; readonly space?: 'day' | 'room' | 'night'; readonly animals?: readonly HeardAnimal[]; readonly surface?: 'paving' | 'grass' }
+  | {
+      readonly kind: 'quiet'
+      readonly space?: 'day' | 'room' | 'night'
+      readonly animals?: readonly HeardAnimal[]
+      readonly surface?: 'paving' | 'grass'
+      /** The game's ending card: the bed the night ended in plays on under it (FB_SOUND.cardShare). */
+      readonly card?: true
+    }
 
 const PAVED = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
 const HUNTERS: ReadonlySet<string> = new Set(HUNTER_SIGHT.hunters)
@@ -153,7 +160,7 @@ function framed(view: ScreenView | null, pens: readonly HeardAnimal[]): { readon
 }
 
 export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
-  if (game.act === 'ending') return { kind: 'quiet' }
+  if (game.act === 'ending') return { kind: 'quiet', card: true }
   if (game.act !== 'breach') {
     const pens = game.park.pens.map((p) => {
       const m = view?.screen === 'builder' || view?.screen === 'console' ? view.view.pens.find((v) => v.pen === p.id) : undefined

@@ -995,6 +995,13 @@ export const FB_SOUND = {
    */
   morningFloor: 0.35,
   dawnChorus: 3,
+  /**
+   * Sound seven: round six's 5 s at -67 to -70 LUFS sat on the night's ending card, after its sting. The bed the night
+   * ended in plays on under the card at `cardShare` of its level, reached with a time constant of `cardFadeSeconds` / 3,
+   * with no animal in it, so the insects come back; the morning takes over from it.
+   */
+  cardShare: 0.45,
+  cardFadeSeconds: 4,
   /** The hand's ticks (hand.ok, hand.no) at most this often. */
   handSeconds: 0.12,
   /** The advisor's bloop at most this often. */
