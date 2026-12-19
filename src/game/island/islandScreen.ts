@@ -23,6 +23,7 @@ import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { TERRAIN, isHunterKind, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
+import { decodeIsland } from '../../core/island/save.ts'
 import { islandStart } from '../../core/island/start.ts'
 import type { Island, ZooAtTheMove } from '../../core/island/state.ts'
 import { islandClick, islandView, type IslandClick, type IslandView as RulesView, type KeepView, type Offer, type SignView } from '../../core/island/view.ts'
@@ -88,6 +89,13 @@ export interface IslandHooks {
   timeDraws(): { at: number; ms: number; drew: boolean; buildMs: number }[]
   /** What a frame of the island costs to draw where the view stands (islandScene's cost). */
   cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
+  /**
+   * Checks only (tools/island-screen-check.ts, the scripted players): the island an encoded save holds (core's
+   * encodeIsland) put on the screen as a reload would open it, and a click the screen offers no button for made through
+   * the screen's own click path, as a press would make it. True when the rules took it.
+   */
+  load(text: string): boolean
+  act(c: Exclude<IslandClick, { do: 'endMonth' }>): boolean
   dispose(): void
 }
 
@@ -175,6 +183,7 @@ const CSS = `
 .il .bar-bottom>span{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .il .bar-bottom button{font:700 14px Arial,sans-serif;color:var(--ink);background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;padding:3px 10px 3px 5px;cursor:pointer;display:flex;align-items:center;gap:7px;height:46px;white-space:nowrap}
 .il .bar-bottom button.on{background:var(--gold)}
+.il .bar-bottom .build button.lit{box-shadow:0 0 0 3px var(--gold),0 3px 0 #12384980}
 .il .bar-bottom button.gone{visibility:hidden}
 .il .bar-bottom button.short .pr{color:#b3261e}
 .il .bar-bottom button .pr{font-weight:600;color:rgba(18,56,73,.7)}
@@ -502,8 +511,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       if (click({ do: 'pen', zone, crate: h.crate }) || !board.crates.some((c) => c.crate === h.crate)) held = null
     } else if (h?.kind === 'lot') {
       const lot = board.animals.find((a) => a.kind === h.animal)!
-      // Over land not ours the bar has no drop: the same click, for the rules to refuse with their reason.
-      const loose = lot.drop.find((d) => d.zone === zone)?.loose.click ?? lotClick(h.animal, lot.heads, zone)
+      // Over land not ours the bar has no drop: the same click, for the rules to refuse with their reason. The T. rex is
+      // penned, as 07 has it ("A T. rex from the bar, penned"); every other lot goes loose into the zone's herd or pack.
+      const d = lot.drop.find((x) => x.zone === zone)
+      const loose = (h.animal === 'tyrannosaurus' ? d?.pen.click : d?.loose.click) ?? lotClick(h.animal, lot.heads, zone)
       if (click(loose as Exclude<IslandClick, { do: 'endMonth' }>)) held = null
     } else if (h?.kind === 'piece') {
       if (click(pieceClick(h.what, zone))) held = null
@@ -926,20 +937,31 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (bar) bar.style.width = `${((inMonth / ISLAND_LOOK.monthSeconds) * 100).toFixed(1)}%`
   }
   /**
-   * The build bar: the selected zone's lit pieces, its field when lit, the runway when the seats are full; with no zone
-   * selected, the resort while the beds are full, priced as on the landing, taken in hand to the zone clicked next.
+   * The build bar. With no zone selected: the resort while the beds are full, priced as on the landing, taken in hand to
+   * the zone clicked next. With a zone of ours selected: first what the rules light now (07 sections 2 and 15: the
+   * security pieces under the band, the resort when the beds are full, the stable on Roam, the restaurant after a cut,
+   * the field, the runway when the seats are full), gold-edged; then, plain, what else the zone can take: each security
+   * piece that would add to its chip, a resort, a field, the runway on the landing (round three: the scripted players
+   * build these unlit, and a stranger with money and nothing lit had nothing to build).
    */
-  const piecesShown = (): { what: Piece; offer: Offer; adds: number }[] => {
+  const piecesShown = (): { what: Piece; offer: Offer; adds: number; lit: boolean }[] => {
     if (selected === null) {
       const resort = board.zones[board.landing.zone]!.open!.build.find((p) => p.what === 'resort')!
-      return resort.lit ? [{ what: 'resort', offer: resort.offer, adds: 0 }] : []
+      return resort.lit ? [{ what: 'resort', offer: resort.offer, adds: 0, lit: true }] : []
     }
-    const o = board.zones[selected]!.open!
-    const out: { what: Piece; offer: Offer; adds: number }[] = []
-    for (const p of o.build) if (p.lit && p.what !== 'track') out.push({ what: p.what, offer: p.offer, adds: p.adds })
-    if (o.plantLit) out.push({ what: 'field', offer: o.plant, adds: 0 })
-    if (selected === board.landing.zone && board.landing.seatsFull && !board.landing.runway) out.push({ what: 'runway', offer: board.landing.buildRunway, adds: 0 })
-    return out
+    const zone = selected
+    const o = board.zones[zone]!.open!
+    const landing = zone === board.landing.zone
+    const all: { what: Piece; offer: Offer; adds: number; lit: boolean; shown: boolean }[] = [
+      ...o.build.filter((p) => p.what !== 'track').map((p) => ({
+        what: p.what as Piece, offer: p.offer, adds: p.adds, lit: p.lit,
+        shown: p.lit || (p.what === 'resort') || (p.adds > 0 && p.offer.ok !== false) || (p.adds > 0 && !p.offer.ok && p.offer.refusal.code === 'cash') || (p.what === 'restaurant' && look.built[zone]?.restaurant === true),
+      })),
+      { what: 'field', offer: o.plant, adds: 0, lit: o.plantLit, shown: o.plantLit || o.plant.ok || (!o.plant.ok && o.plant.refusal.code === 'cash') },
+      { what: 'runway', offer: board.landing.buildRunway, adds: 0, lit: board.landing.seatsFull, shown: landing && !board.landing.runway },
+    ]
+    const shown = all.filter((p) => p.shown && !(p.what === 'resort' && !p.offer.ok && p.offer.refusal.code !== 'cash'))
+    return [...shown.filter((p) => p.lit), ...shown.filter((p) => !p.lit)]
   }
   /**
    * In a selected hunt zone, the tick for the animal the hunter wants now, and those ticked already (07 rule 13: "Can be
@@ -977,7 +999,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const on = held?.kind === 'piece' && held.what === p.what ? ' on' : ''
       const short = !p.offer.ok && p.offer.refusal.code === 'cash' ? ' short' : ''
       const icon: BuildIcon = p.what
-      return `<button class="${on}${short}" data-piece="${p.what}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${esc(pieceName(BUILD_WORD[p.what], p.adds))} <span class="pr">${esc(islandMoney(price))}</span></button>`
+      return `<button class="${on}${short}${p.lit ? ' lit' : ''}" data-piece="${p.what}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${esc(pieceName(BUILD_WORD[p.what], p.adds))} <span class="pr">${esc(islandMoney(price))}</span></button>`
     }).join('')
   }
   /** What land adds, as a picture and a number: a gallimimus head and the small prey its plants feed (step 1 (b)). */
@@ -1243,6 +1265,26 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     inMonth: () => inMonth,
     timeDraws: () => (draws ??= []),
     cost: (n, without) => scene.cost(n, without),
+    load(text) {
+      const d = decodeIsland(text)
+      if (!d.ok) return false
+      island = d.island
+      board = islandView(island)
+      look = lookOf(board, island)
+      version++
+      started = true
+      lines = noLines
+      held = null
+      select(null)
+      zoomTo(null)
+      draw()
+      return true
+    },
+    act(c) {
+      const ok = click(c)
+      answer()
+      return ok
+    },
     dispose() {
       alive = false
       removeEventListener('wheel', onWheel)
