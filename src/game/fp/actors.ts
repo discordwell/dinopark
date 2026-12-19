@@ -127,7 +127,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // so he comes in where you look then, turning or running. A large animal's stays where the rules lay it (stunDownAt).
       for (const save of saves.values()) if (save.scene.kind === 'pack' && sceneSeconds(save) < GUARD_SCENE.followSeconds) Object.assign(save, placeOf(save.scene, view.camera.at, save.mark.y, view.camera.yaw))
       const falling = intercept && view.entities.find((x) => x.key === intercept!.member)
-      way = intercept && falling ? { man: falling.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
+      // Round sixteen, step 4: he is where his scene draws him (last frame's), not where the rules lay him, when it draws him.
+      const drawnMan = intercept && saves.get(intercept.member)?.guard?.root.position
+      way = intercept && falling ? { man: drawnMan ? { x: drawnMan.x, y: drawnMan.y, z: drawnMan.z } : falling.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
       firing = []
       for (const save of saves.values()) {
         const t = sceneSeconds(save)
