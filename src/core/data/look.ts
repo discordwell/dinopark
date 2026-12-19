@@ -1001,11 +1001,12 @@ export const SAVE_SCENE = {
   /**
    * The owner's Addendum 15 (2026-12-19: "Larger threats are stunned and damaged but not killed"; R141): a large animal
    * (not a pack hunter) on you stands with its head `headMetres` from you, its body beyond; he goes down `downAhead`
-   * ahead and `downAside` to his side (inside its body the rules' place would be), it turns to him over `turnSeconds`
+   * ahead and `downAside` to his side (inside its body the rules' place would be; at 4.2 m ahead its body hid him at the
+   * frame's edge in round ten's frames, so he is beyond its head, in the frame), it turns to him over `turnSeconds`
    * from the shot and charges at the pack's leapAt for leapSeconds, its head carried `headPast` past him, and his second
    * shot, as it meets him, stuns it: the kit's stunned clip where it stopped.
    */
-  large: { headMetres: 1.4, downAhead: 4.2, downAside: 3.2, turnSeconds: 0.55, headPast: 0.5 },
+  large: { headMetres: 1.4, downAhead: 7, downAside: 4.3, turnSeconds: 0.55, headPast: 0.5 },
 } as const
 
 /**
