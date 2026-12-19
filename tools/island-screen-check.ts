@@ -1,4 +1,4 @@
-// Usage: pnpm check:island [--seeds=20] [--need=15]
+// Usage: pnpm check:island [--seeds=20] [--need=15] [--only=follower|stranger|herd]
 // 07's checks for its build order steps 7 and 8 (the island screen, locked land and open land), on the built page in a
 // real browser (`?island=1&seed=N&headless=1`, the page's clock moved only by its hooks), every act a real click where
 // the screen draws the thing clicked:
@@ -78,10 +78,15 @@ const clickZone = async (page: Page, zone: number): Promise<void> => {
 }
 /** A zone taken by a click: the screen must have it selected after (its switch open), or the check says so and stops that part. */
 async function take(page: Page, m: Mirror, zone: number, where: string): Promise<boolean> {
+  const under = await page.evaluate((z) => {
+    const c = window.__island!.zoneAt(z)
+    const e = document.elementFromPoint(c.x, c.y)
+    return `${e?.tagName.toLowerCase()}.${e?.getAttribute('class') ?? ''} at ${c.x.toFixed(0)},${c.y.toFixed(0)}`
+  }, zone)
   await clickZone(page, zone)
   const selected = await page.evaluate(() => window.__island!.selected())
   if (selected !== zone) {
-    fail(`${where}: a click on wild zone ${zone} left zone ${selected} selected, not the zone taken (islandScreen.ts onZone: a take selects its zone and opens its switch).`)
+    fail(`${where}: a click on wild zone ${zone} left zone ${selected} selected, not the zone taken (under its middle: ${under}; islandScreen.ts onZone: a take selects its zone and opens its switch).`)
     return false
   }
   m.click({ do: 'take', zone })
@@ -360,6 +365,8 @@ async function herdCase(page: Page, url: (file: string) => string, c: Case): Pro
 
 await driveBuild(60 * 40, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
+  const only = process.argv.find((a) => a.startsWith('--only='))?.split('=')[1]
+  if (!only || only === 'follower') {
   console.log('1. the follower (07 step 7)')
   const met: number[] = []
   const missed: number[] = []
@@ -371,11 +378,15 @@ await driveBuild(60 * 40, async (page, url) => {
   console.log(`  the follower met the council by month ${BY_MONTH} on ${met.length} of ${SEEDS} seeds (07 wants ${NEED})`)
   if (met.length < NEED) fail(`The follower met the island council by month ${BY_MONTH} on ${met.length} of ${SEEDS} seeds, short of ${NEED} (missed on seeds ${missed.join(', ')}): look at what the crates draw from the first zone and at what the screen's lines ask the player to do.`)
 
-  console.log(`2. the stranger (07 section 21), island ${STRANGER_SEED}`)
-  await stranger(page, url)
-
-  console.log(`3. section 6's herd cases through the screen, island ${HERD_SEED}'s grass on Tours (the sign each month: prey/raptors)`)
-  for (const c of CASES) console.log(`  ${await herdCase(page, url, c)}`)
+  }
+  if (!only || only === 'stranger') {
+    console.log(`2. the stranger (07 section 21), island ${STRANGER_SEED}`)
+    await stranger(page, url)
+  }
+  if (!only || only === 'herd') {
+    console.log(`3. section 6's herd cases through the screen, island ${HERD_SEED}'s grass on Tours (the sign each month: prey/raptors)`)
+    for (const c of CASES) console.log(`  ${await herdCase(page, url, c)}`)
+  }
 
   for (const [w, where] of unjudged) fail(`The word "${w}" is on the island's screen (${where}) and in no judged list: add it to ISLAND_WORDS_JUDGED in src/core/data/words.ts with its line in docs/design/words.md, or take it off the screen.`)
   for (const f of failures) console.error(`FAILED: ${f}`)
