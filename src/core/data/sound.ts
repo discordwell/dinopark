@@ -1019,10 +1019,10 @@ export const DAY_VOICES = {
    */
   moveCards: {
     level: 0.14,
-    /** Its own: a small brass band's ta-da, two chords up, low (a verdict is a mallet, a star a glockenspiel, the island a steel drum). */
-    good: { chords: [[0.1, [293.66, 369.99, 440], 0.11], [0.25, [293.66, 369.99, 440], 0.11], [0.4, [392, 493.88, 587.33], 1.1]], lowpassHz: 1800, gain: 0.9 },
+    /** Its own: a small brass band's ta-ta-daa up, low, and a cymbal on the last (a verdict is a mallet, a star a glockenspiel, the island a steel drum). */
+    good: { chords: [[0.1, [293.66, 369.99, 440], 0.11], [0.25, [293.66, 369.99, 440], 0.11], [0.4, [392, 493.88, 587.33], 1.1]], lowpassHz: 1800, gain: 0.9, crash: { at: 0.4, seconds: 0.9, hz: 7000, gain: 0.3 } },
     /** A muted trombone's wah-wah-wah-waah, falling a semitone a note (`notes`: [at, hz, seconds]), its mute opening and closing (`wahHz`). */
-    bad: { notes: [[0.1, 246.94, 0.28], [0.42, 233.08, 0.28], [0.74, 220, 0.28], [1.06, 207.65, 0.9]], wahHz: [500, 1300], q: 3, vibratoHz: 5, vibratoCents: 25, gain: 0.8 },
+    bad: { notes: [[0.1, 246.94, 0.28], [0.42, 233.08, 0.28], [0.74, 220, 0.28], [1.06, 207.65, 0.9]], wahHz: [500, 1300], q: 3, vibratoHz: 5, vibratoCents: 25, gain: 5 },
     lobby: { notes: [[0.3, 523.25], [0.55, 587.33]], noteSeconds: 0.35, reed: 0.6, gain: 1.1 },
     lease: { notes: [[0.5, 392], [0.5, 493.88], [0.5, 587.33], [0.8, 783.99]], noteSeconds: 0.9, reed: 0.35, gain: 0.8 },
     /** A steel drum's arpeggio up: its partials (`partials`: [ratio, gain, seconds]), each note bent up into place (`bendCents`). */

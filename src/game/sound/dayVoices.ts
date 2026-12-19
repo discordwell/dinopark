@@ -415,6 +415,11 @@ const good: DayVoice = (s) => {
     lp.connect(e).connect(s.out)
     for (const f of hz) osc(c, 'sawtooth', f, c.t, seconds).connect(lp)
   }
+  const c = later(s, v.crash.at)
+  const n = noise(c, c.t, v.crash.seconds)
+  const e = envelope(s.ctx)
+  strike(e.gain, c.t, v.crash.gain, 0.002, v.crash.seconds)
+  n.connect(filter(s.ctx, 'highpass', v.crash.hz)).connect(e).connect(s.out)
 }
 
 /** Sound eight: the bad news: a muted trombone's wah-wah-wah-waah, falling. Silly, not doom. */
