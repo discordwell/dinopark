@@ -95,7 +95,7 @@ for (const name of [...parks, ...islands]) {
   })
   const way = level.way!
   const places: { what: string; at: P }[] = [
-    { what: 'airstrip', at: way.airstrip.at },
+    { what: 'airfield', at: way.airfield.at },
     { what: 'town gate', at: way.town.gate.at },
     ...level.relays.map((r) => ({ what: `job ${r.id}`, at: r.box })),
     ...level.stations.filter((s) => s.cell !== level.strongpoint && rackAt(level, act.breach, s.cell) > 0).map((s) => ({ what: `rack ${s.cell}`, at: cellCentreWorld(s.cell, m) })),

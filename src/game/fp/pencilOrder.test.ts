@@ -24,7 +24,7 @@ describe('the pencil on the held map', () => {
     const map = { circle: { radius: 2 } } as unknown as MapView
     const night = {
       fan: { x: 10, y: 10, yaw: 0, halfAngle: 1 },
-      rings: [{ kind: 'airstrip', x: 10, y: 6, crossed: false, since: 0 }, { kind: 'town', x: 30, y: 30, crossed: true, since: 0 }],
+      rings: [{ kind: 'airfield', x: 10, y: 6, crossed: false, since: 0 }, { kind: 'town', x: 30, y: 30, crossed: true, since: 0 }],
       points: [{ kind: 'rack', x: 12, y: 8, emptied: false }],
       lesson: false,
     } as unknown as MapNightView
