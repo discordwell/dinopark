@@ -166,6 +166,8 @@ const CSS = `
 .fb-letter .seal svg{width:100%;height:100%;display:block}
 .fb-letter strong{left:82px;top:22px;font:700 21px Georgia,serif}
 .fb-letter .says{left:27px;top:75px;font-size:18px}
+/* The landing's line is longer than the card (the seventeenth play: "other." stood off its right edge): it wraps in two. */
+.fb-letter .says.wrap{width:300px;white-space:normal;font-size:16px;line-height:1.1;top:70px}
 .fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding-right:4px}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
 .fb-letter .guests em{font:600 15px Arial,sans-serif;color:#45616a;font-style:normal}
@@ -622,7 +624,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (letter.el.dataset.key === key) return
     letter.el.dataset.key = key
     const starRow = [0, 1, 2].map((i) => (i < stars ? '&#9733;' : '&#9734;')).join('')
-    letter.set(`${stationery('underwriters')}<div class="seal">${mammothSeal}</div><strong>${esc(LANDED_CARD.title)}</strong><div class="says">${esc(LANDED_CARD.says)}</div>` +
+    letter.set(`${stationery('underwriters')}<div class="seal">${mammothSeal}</div><strong>${esc(LANDED_CARD.title)}</strong><div class="says wrap">${esc(LANDED_CARD.says)}</div>` +
       `<div class="guests">${guestsMark}${Math.round(herd?.guests ?? 0)} <em>${esc(GUESTS_A_DAY)}</em> <em aria-label="${stars} stars">${starRow}</em></div>` +
       `<button class="go" data-action="close">${esc(LANDED_CARD.button)} &#9656;</button>`)
   }
