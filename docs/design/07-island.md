@@ -155,6 +155,22 @@ follower's, lobbied on odd seeds); the top bar as it reads after the month's end
   What would give them something: the large plant-eaters' lots as something to spend on, a resort lit before the beds
   are full when the hover's "wanted" passes them, and the town's neighbours, which 07 keeps for after the morning.
 
+**The idle months measured (core sixteen).** An idle month is one in which nothing a sensible player could buy or set
+would raise guests or pay: no new zone on Tours with a dozen gallimimus or on Roam with four triceratops, no lot of the
+animal bar loose or penned, no resort or runway, no security piece in a zone rated under 7, no field, no other setting
+and no keep at the suggestion raises the guests in beds at this month's end or the two after it, or the pay at the
+third (`tools/islandIdle.ts`; `node tools/island-idle.ts`, `node tools/island-first-hour.ts --idle`). By that test
+the rules are idle only where the money is short: the six scripted players on twenty seeds have no idle month but the
+first-timer's 18 in its first four months on seven lobbied seeds. Every "nothing to do" month in the two tables above
+had a new zone on Tours that would raise the guests: the idle months are what the screen lights and the assistant
+says, not the rules. Two lights (core sixteen, `ISLAND_LIGHTS`, each with its undo; the coordinator rules on them):
+the field is lit on a safari whose prey wait for their first raptors, and the letter says it is stalled
+(`LetterView.stalled`, the assistant's next idea, section 7) after two month's ends with no rise, short, with beds and
+seats to spare, not three. With them the person on seeds 2 and 3 has 2 and 2 months with nothing to do (was 4 and 6;
+seed 3's first is short of money), meets the Tourist Board at month 6 and 8 (was 11, and 14 in the bridge), is cut at
+month 12 and 14 (was 17 and 19) at island minute 38.4 and 39.0, and holds $187M and $175M at the cut (was $390M and
+$338M). The tables above are R161's, without the lights.
+
 Against section 2's table above: with the council's grant the first safari is bought in month 1 on both seeds (the
 sim's first-timer took it at month 3), and the cut comes at island minute 39 to 40 against 45.9; on these two seeds the
 day has four and six months with nothing to do but end the month.
@@ -388,8 +404,9 @@ waits to month 12 and lands with $131M, then misses the Tourist Board's first da
 follower moves at 7 with $60M and meets it on 12 (sim). Waiting buys a richer start and costs the letters' slack.
 **Refusing safaris** costs the same date: the player who never runs one misses the Tourist Board's first date on 20 of
 20 seeds and always needs the bridge, and earns $28M a month at month 12 against the follower's $40M (sim). **A player
-who is behind** gets the bridge once, and the assistant's next idea when a letter stalls three months (open some land,
-a second safari when beds stand empty, a runway when the airstrip is full).
+who is behind** gets the bridge once, and the assistant's next idea when a letter stalls (open some land, a second
+safari when beds stand empty, a runway when the airstrip is full): stalled is no rise over two month's ends, short of
+the ask, with beds and seats to spare (core sixteen, `ISLAND_LIGHTS.stallFlatMonths`; sim.mjs's three months its undo).
 
 ## 8. The hunter's quest
 
@@ -422,7 +439,11 @@ month 13 to 19 (median by player; sim).
 with the strip shut). A player who reached the plane finds it mended. A player who ran for the town finds the strip
 shut for two months: $62M to $152M of takings (sim). Then the player builds on the same island: the mammoths land on
 the high zone, and the town's neighbours and the town are the goals left. The open park after the bell is deleted;
-the island is the open park.
+the island is the open park. As built (core sixteen): the island's pens carry their zoo stars; a pen broken in the
+night draws nothing until the end of the month after the morning (`ISLAND_MEND`), and the morning takes the dead from
+their own pen; the parts are staked on to the seventh after the morning, and the mammoths land at the end of the sixth
+month after the Ice Age's letter, the zone ours and locked, drawing as a pen of seven (`ISLAND_MAMMOTHS`). The top bar
+then names the mammoths' parts and month, and after them the town and its price.
 
 ## 10. Security on the island
 
@@ -920,6 +941,25 @@ keep with the zone. The grant moves these, the rest are as printed (R161):
 - raptors wild + penned: first-timer 17+6.
 - leader: neglecter veloc 16; first-timer veloc 19; 5; 15.
 - seeds with 3+ months and no click: neglecter 3 (3).
+
+**What core sixteen moved** (core sixteen; `node tools/island-table.ts`, and `--without` for the rows before its two
+lights, section 2). The lights move these rows, the rest are as R161 printed them:
+- council met by month 4: first-timer 19 of 20 (was 20).
+- earned a month at months 3, 6, 12: first-timer 5,9,31; no safari 8,19,29.
+- zone-months locked/tours/roam/hunt: follower 38/45/8/9; first-timer 42/46/5/7.
+- income %: first-timer 63/0/29/0/0/0/0.
+- rating at the cut: follower 4 [1-5].
+- letters met by the date: follower 20-12-20; neglecter 20-19-14; first-timer 19-15-20 (the Tourist Board on 15 seeds).
+- cut: first-timer 16 [14-19].
+- zones built; K of M: first-timer 4; 2/3.
+- raptors wild + penned: first-timer 22+6; seeds with 20 to 34 raptors: first-timer 19 of 20.
+- leader: follower veloc 20; 3; 17; neglecter veloc 15; 15; 5; first-timer veloc 15; 6; 14.
+Six rows sit more than a fifth from this section's: the rating's 10th percentile, the letters met, zones built, raptors
+wild and penned, the leader, and the months with no click. Each is the row that is wrong, not the rule: the rating and
+leader rows are small whole numbers on few seeds, where one step is a fifth; the letters, zones and raptors rows moved
+toward the rules' targets (the Tourist Board met more, raptors inside 20 to 34); the neglecter's longest wait of 3
+months is R161's own. Every player reaches the cut through the screen's own clicks (`islandClick`; 07 step 10's check,
+`playToTheCut` in `src/core/testing/islandPlayed.ts`), and that moved no row (core sixteen).
 
 **What the simulation made me change.**
 - The Tourist Board's ask rose from A's 95 to 100: with the landing standing and the switch raising the resort, beds

@@ -188,6 +188,8 @@ export interface ParkGround {
   readonly head: number
   /** Its animals are hunters: the night's raptors. */
   readonly hunter: boolean
+  /** Its hunters' kind at night, where it is a pack's (a ground of dilophosaurus is dilophosaurus); absent: velociraptors, or no hunters (core sixteen, gameplay's ask). */
+  readonly species?: PackSpecies
   /** Its animals are out at night (an electric fence is open, as a pen's). */
   readonly out: boolean
 }
