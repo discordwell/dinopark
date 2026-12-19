@@ -15,7 +15,7 @@ import { cutOf, type CutPark } from '../../../../../src/core/frontback/cut.ts'
 import { W, type FbPark } from '../../../../../src/core/frontback/park.ts'
 import { playGame } from '../../../../../src/core/frontback/play.ts'
 import type { PlayerName } from '../../../../../src/core/frontback/players.ts'
-import { parkAtTheCut, referencePark, REFERENCE_PLAYERS, type ReferenceParkName } from '../../../../../src/core/testing/referenceParks.ts'
+import { referencePark, REFERENCE_PLAYERS, savedCut, type ReferenceParkName } from '../../../../../src/core/testing/referenceParks.ts'
 
 const band = BAND_05 as { pull: number }
 const col = (c: number): number => c % W
@@ -73,6 +73,7 @@ function line(name: string, variant: string, cut: CutPark, seed: number, full: b
 }
 
 const refs = Object.keys(REFERENCE_PLAYERS) as ReferenceParkName[]
+// The six-round parks are the builder's play of rounds 4 to 6 (playGame), not saved parks: they go with those rounds (07 step 10).
 const six: [PlayerName, number][] = [['follower', 1], ['optimiser', 30], ['careful', 60]]
 const sixParks = six.map(([player, seed]): [string, FbPark] => [`six-${player}-${seed}`, playGame(seed, player).park])
 for (const pull of [0.3, 0.5]) {
@@ -81,8 +82,7 @@ for (const pull of [0.3, 0.5]) {
     const late = cutOf(referencePark(name).park)
     for (const seed of [1, 2, 3]) line(name, 'late', late, seed, pull === 0.5 && seed === 1)
     line(name, 'nogrounds', { ...late, grounds: [] }, 1, false)
-    const { player, seed } = REFERENCE_PLAYERS[name]
-    line(name, 'old', cutOf(parkAtTheCut(seed, player)), 1, false)
+    line(name, 'old', cutOf(savedCut(name)), 1, false)
   }
   for (const [name, park] of sixParks) line(name, 'six', cutOf(park), 1, false)
 }
