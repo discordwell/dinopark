@@ -376,7 +376,11 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     if (p.behaviour !== 'feeding') continue
     const c = centreOf(p.cell, m)
     out.push(entity(`carcass:${p.id}`, 'prop.carcass', v3(c.x + LOOK.carcassOffset, 0, c.z), { facing: p.id * 1.3 }))
-    if (p.cause.kind === 'feeding' && p.cause.site !== 'crowd') {
+    // Round twelve (stranger P: "a guard kneeling at a post ... never moved or spoke; I could not tell guards from scenery"):
+    // only a pack the level set feeding at the lab's hatchery or an incident (its compys, level/generate.ts) lies by a keeper.
+    // The raptors 05's band stands along the way carry the lab's cause too (generate.ts causeOf, "temporary"), which put a
+    // crumpled keeper in tan beside every one of them, 19 to 25 a night on the test parks.
+    if (p.cause.kind === 'feeding' && p.cause.site !== 'crowd' && p.species === 'compy') {
       out.push(entity(`keeper:${p.id}`, 'person.keeper', v3(c.x + LOOK.carcassOffset + 2, 0, c.z + 1), { facing: p.id * 2.1, clip: 'death', clipTime: 60 }))
     }
   }
