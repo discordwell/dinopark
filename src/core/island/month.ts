@@ -5,7 +5,7 @@
  * hunt zone with room, then the restaurant, then sold); the hunter's single shot; guests fill the beds by each zone's
  * rating; upkeep and the breakout bill; attention by view; the letter; the hunter; the Ice Age; the last letter's bell.
  */
-import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
+import { BEDS, BUILD, FEES, HUNT, HUNTER, ISLAND_ATTENTION, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_LIGHTS, ISLAND_MAMMOTHS, KEEP, LETTERS, PREY, SIGHTSEERS, ZONE_UPKEEP_M, drawOfKind, eggOfKind, isLargeKind, killOfKind } from '../data/island.ts'
 import { drawOf, isSmallZoo } from './guests.ts'
 import { herdStep, keepOf, redOf } from './herd.ts'
 import { billOf, hasLooseHunters, ratingOf } from './rating.ts'
@@ -296,8 +296,22 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   if (d.letters.open === 2 && d.ice.asked === null && investorsAt !== null && month >= investorsAt + ISLAND_ICE.afterLetter) {
     const safari = oursOf(d).some((z) => z.use.setting === 'tours' && z.pack?.kind === 'velociraptor' && z.pack.n >= ISLAND_ICE.safariHeads && z.toursSince !== null && month - z.toursSince >= ISLAND_ICE.safariMonths)
     if (safari || d.quest.step >= 1) {
-      d.ice = { asked: month, n: ISLAND_ICE.wait + iceMore(d as unknown as Island), zone: null, parts: 0, stakedThisMonth: 0 }
+      d.ice = { asked: month, n: ISLAND_ICE.wait + iceMore(d as unknown as Island), zone: null, parts: 0, stakedThisMonth: 0, landed: null }
       iceAsked = true
+    }
+  }
+  // 8b. After the morning (07 step 11): the mammoths land on the Ice Age's zone, every part staked, six months after
+  //     its letter; the zone is ours from then, locked, and they draw from the next month's end.
+  if (d.morning !== null && d.ice.asked !== null && d.ice.zone !== null && d.ice.landed == null && d.ice.parts >= ISLAND_ICE.parts && month >= d.ice.asked + ISLAND_MAMMOTHS.landMonths) {
+    d.ice.landed = month
+    const w = d.zones[d.ice.zone]!
+    if (w.land !== 'ours') {
+      d.zones[d.ice.zone] = {
+        x: w.x, y: w.y, terrain: w.terrain, fromTown: w.fromTown, people: w.people, priceM: w.priceM, land: 'ours',
+        use: { setting: 'locked' }, herd: null, pack: null, pens: [], fields: [],
+        buildings: { resorts: 0, stations: 0, fence: false, moat: false, armoury: false, restaurant: false, stable: false, guestShelter: false, guestEscape: false },
+        attention: { zone: 0, herd: 0, pack: 0 }, toursSince: null, peak: 0, crashes: 0,
+      }
     }
   }
   // 9. The last letter's bell, if the Ice Age's part has not come first.

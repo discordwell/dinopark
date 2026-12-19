@@ -7,7 +7,8 @@
  */
 import type { IslandPlayer } from '../data/islandPlayers.ts'
 import { playIsland, type IslandGame, type ZooSource } from '../island/play.ts'
-import type { IslandAct, IslandCut, ZoneIndex } from '../island/state.ts'
+import { planMonth } from '../island/players.ts'
+import type { Island, IslandAct, IslandCut, ZoneIndex } from '../island/state.ts'
 import { islandClick, islandView, type IslandView, type TopBar, type ZoneBuilt } from '../island/view.ts'
 import { zooSourceLive } from '../island/zoo.ts'
 
@@ -93,4 +94,26 @@ export function playToTheCut(player: IslandPlayer, seed: number, source: ZooSour
     months.push({ clicks, afterClicks, afterEnd: readingOf(islandView(island)) })
   }
   return { player, seed, landed: readingOf(islandView(game.landed)), months, game }
+}
+
+/**
+ * 07 step 11's check (core sixteen, step 4): after the morning the same player plays on through islandClick, its own
+ * clicks each month, until the mammoths land or `monthsMost` months pass. Returns the island and the clicks made.
+ */
+export function playOnAfterTheMorning(player: IslandPlayer, morning: Island, monthsMost = 12): { readonly island: Island; readonly clicks: readonly (readonly IslandAct[])[] } {
+  if (!morning.morning) throw new Error('playOnAfterTheMorning: the morning has not come')
+  let island = morning
+  const clicks: IslandAct[][] = []
+  for (let m = 0; m < monthsMost && !(island.ice.asked !== null && island.ice.landed != null); m++) {
+    const made: IslandAct[] = []
+    for (const a of planMonth(player, island)) {
+      const r = islandClick(island, a)
+      if (r.ok) { island = r.island; made.push(a) }
+    }
+    clicks.push(made)
+    const e = islandClick(island, { do: 'endMonth' })
+    if (!e.ok) throw new Error(`the month's end after the morning refused (${e.refusal.code})`)
+    island = e.island
+  }
+  return { island, clicks }
 }

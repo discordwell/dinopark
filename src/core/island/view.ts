@@ -15,7 +15,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_BAR, BEDS, FEES, FIELD, HUNT, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_MAP, KEEP, LETTERS, PREY, SECURITY, SETTINGS, SIGN, SINGLE_KINDS, TERRAIN, ISLAND_LIGHTS,
+  ANIMAL_BAR, BEDS, FEES, FIELD, HUNT, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_MAP, KEEP, LETTERS, PREY, SECURITY, SETTINGS, SIGN, SINGLE_KINDS, TERRAIN, ISLAND_LIGHTS, ISLAND_MAMMOTHS,
   isHunterKind, killOfKind, type HunterKind, type IslandTerrain, type LetterId, type PreyKind, type Setting,
 } from '../data/island.ts'
 import { cutReading } from './cut.ts'
@@ -42,6 +42,10 @@ export interface PenView {
   readonly fromZoo: boolean
   /** The zoo's coat (R150), carried from its crate; absent: as it came. */
   readonly coat?: string
+  /** Its pen's stars at the zoo; absent: bought on the island. */
+  readonly stars?: number
+  /** Broken in the night and not yet mended: it draws nothing until the end of this month (ISLAND_MEND). */
+  readonly mendsAt?: number
 }
 
 /** One setting on a zone's switch (07 rule 4, section 21 frames 2, 4 and 6): its button and what hovering it shows. */
@@ -268,11 +272,16 @@ export interface LetterView {
  * The top bar (rule 9, R163 (4); core sixteen). While the day runs a letter is always open: deciding the third (the
  * investors', met or missed) rings the last bell, which is the cut (month.ts bellRung), so the bar goes from the
  * investors' letter straight to the night. Beside the letter, what the rules ask next within it: the Ice Age's ground
- * once its letter has come, else the T. rex the investors' guests ask for on the drive, else nothing.
+ * once its letter has come, else the T. rex the investors' guests ask for on the drive, else nothing. After the morning
+ * (07 step 11) the day runs on: a letter still open, else the mammoths until they land, else the town.
  */
 export type TopBar =
   | { readonly kind: 'letter'; readonly letter: LetterView; readonly next: 'ice' | 'rex' | null }
   | { readonly kind: 'night' }
+  /** After the morning, no letter open (07 step 11): the mammoths, their parts staked so far and the month they land, once every part is. */
+  | { readonly kind: 'mammoths'; readonly zone: ZoneIndex | null; readonly parts: number; readonly of: number; readonly landsAt: number }
+  /** After the mammoths (or with no Ice Age): the town, the goal left (07 section 9), at its price. */
+  | { readonly kind: 'town'; readonly zone: ZoneIndex; readonly priceM: number }
 
 /** The bridge (rule 9): what a letter short at its own date gets, once a letter. */
 export interface BridgeView {
@@ -513,7 +522,7 @@ export function islandView(island: Island): IslandView {
     fromTown: z.fromTown,
     priceM: z.priceM,
     take: { ...offerOf(island, { do: 'take', zone }), adds: addsOf(island, z) },
-    pens: isOurs(z) ? z.pens.map((p) => ({ species: p.species, heads: p.heads, name: p.name, fromZoo: p.fromZoo, ...(p.coat ? { coat: p.coat } : {}) })) : [],
+    pens: isOurs(z) ? z.pens.map((p) => ({ species: p.species, heads: p.heads, name: p.name, fromZoo: p.fromZoo, ...(p.coat ? { coat: p.coat } : {}), ...(p.stars !== undefined ? { stars: p.stars } : {}), ...(p.mendsAt !== undefined && island.month < p.mendsAt ? { mendsAt: p.mendsAt } : {}) })) : [],
     resorts: isOurs(z) ? z.buildings.resorts : 0,
     built: isOurs(z) ? { ...z.buildings, track: z.use.setting !== 'locked' && z.use.track } : null,
     guests: sent.get(zone) ?? 0,
@@ -524,7 +533,7 @@ export function islandView(island: Island): IslandView {
     c.heads > 0
       ? [{
           crate, species: c.species, heads: c.heads, name: c.name, stars: c.stars,
-          opensAs: { species: c.species, heads: c.heads, name: c.name, fromZoo: true, ...(c.coat ? { coat: c.coat } : {}) },
+          opensAs: { species: c.species, heads: c.heads, name: c.name, fromZoo: true, stars: c.stars, ...(c.coat ? { coat: c.coat } : {}) },
           drop: oursAt.map((zone) => ({ zone, offer: offerOf(island, { do: 'pen', zone, crate }) })),
         }]
       : [])
@@ -598,8 +607,11 @@ function addsOf(island: Island, z: Zone): LandAdds {
 
 /** The top bar (TopBar): the open letter and what is asked next within it, or the night once the day is cut. */
 function topBarOf(island: Island, letter: LetterView | null, rexAsked: boolean): TopBar {
-  if (nightAhead(island) || !letter) return { kind: 'night' }
-  return { kind: 'letter', letter, next: island.ice.asked !== null ? 'ice' : rexAsked ? 'rex' : null }
+  if (nightAhead(island)) return { kind: 'night' }
+  if (letter) return { kind: 'letter', letter, next: island.ice.asked !== null && island.ice.landed == null ? 'ice' : rexAsked ? 'rex' : null }
+  const ice = island.ice
+  if (ice.asked !== null && ice.landed == null) return { kind: 'mammoths', zone: ice.zone, parts: ice.parts, of: ISLAND_ICE.parts, landsAt: ice.asked + ISLAND_MAMMOTHS.landMonths }
+  return { kind: 'town', zone: island.town, priceM: island.zones[island.town]!.priceM }
 }
 
 function iceOf(island: Island): IceView | null {
