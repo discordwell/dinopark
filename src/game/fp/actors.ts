@@ -101,6 +101,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let laid = new Map<string, Vec3>()
   /** Each wounded pack hunter's wounded side (art/second-fight's woundSide), fixed on the frame it was hit, for the night. */
   const wounds = new Map<string, -1 | 1>()
+  let gazed: string[] = []
   return {
     begin(view, seconds) {
       now = seconds
@@ -114,6 +115,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
       pairs = []
+      // A staging tool reads whose eyes were drawn this frame (tools/actors/rise-frames.ts); play never reads it.
+      ;(globalThis as { __fpGazed?: string[] }).__fpGazed = gazed = []
       bite = view.opening?.bite
       large = null
       posted = false
@@ -255,11 +258,16 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // blink on its own clock), in place of its ordinary pair, whether or not it gives one this frame.
       if (turn?.phase === 'keep' && (e.clip === 'watch' || e.clip === 'pace') && (e.asset === 'animal.velociraptor' || e.asset === 'animal.dilophosaurus')) {
         const gaze = watcherGaze(e.asset, instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
-        if (gaze) pairs.push(gaze)
+        if (gaze) {
+          pairs.push(gaze)
+          gazed.push(e.key)
+        }
         return
       }
       const tone = on || turnedToHim ? null : eyeTone(e, looking.get(e.key), facing, gap)
-      if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
+      if (!tone) return
+      pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
+      gazed.push(e.key)
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
