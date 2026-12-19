@@ -346,7 +346,8 @@ await driveBuild(3600, async (page, url) => {
           if (!saidIceAge) {
             // 04 8.1: the project's sentence is the advisor's until its first part is staked.
             saidIceAge = true
-            check((await read(page, `${label}: the project opens`)).includes(ICE_AGE_LETTER), `${label}: the Ice Age project opens with its sentence`)
+            const says = await page.evaluate(() => document.querySelector('.dp-advisor')?.textContent ?? '')
+            check((await read(page, `${label}: the project opens`)).includes(ICE_AGE_LETTER), `${label}: the Ice Age project opens with its sentence (the advisor says ${JSON.stringify(says)})`)
             await shot(page, `${label}-ice-age`)
           }
           log(`  clicked ${await stakeByClick(page, a)}`)
