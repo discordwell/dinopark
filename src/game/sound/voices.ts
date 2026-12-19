@@ -1296,6 +1296,11 @@ export function heartbeat(s: Strike, peak: number): void {
     const b = envelope(s.ctx)
     strike(b.gain, t, peak * g * v.body, SHARP * 2, v.seconds * 0.6)
     n.connect(filter(s.ctx, 'bandpass', v.bodyHz, v.bodyQ)).connect(b).connect(s.out)
+    // Sound twelve (sound eleven's finding: the heart "inaudible on small speakers"): the valve's click, high and short,
+    // the part of a beat a laptop plays; on headphones a tick on the thump, not a drum.
+    const c = envelope(s.ctx)
+    strike(c.gain, t, peak * g * v.click, SHARP * 2, v.clickSeconds)
+    noise(s, t, v.clickSeconds).connect(filter(s.ctx, 'bandpass', v.clickHz, v.clickQ)).connect(c).connect(s.out)
   }
 }
 

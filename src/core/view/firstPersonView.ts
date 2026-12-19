@@ -14,7 +14,7 @@ import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
-import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
@@ -1639,6 +1639,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(save === undefined ? {} : { guardSave: save }),
     ...struckOf(happened),
     ...coatsOf(act),
+    ...turnedOf(b),
     ...hurt,
     ...refusedOf(act, happened),
   }
@@ -1678,6 +1679,22 @@ function guardSaveOf(act: BreachAct, happened: readonly BreachEvent[]): Pick<Fir
  * Edited by the actors lane, round fifteen, step 6 (R150; core's LevelAnimal.coat): the coat each animal was painted by day,
  * by entity key: every actor of a painted pen (held, loose or gone out of it) and the big one, from its level animal.
  */
+/**
+ * Lane/actors round sixteen (the second fight, lane/pack's Actor.turned): each living pack hunter whose pair has turned, by its
+ * entity key, for the screen to draw it hurt and leaving, watching, crying over its mate or rising (src/game/fp/actors.ts).
+ */
+function turnedOf(b: BreachState): Pick<FirstPersonView, 'turned'> {
+  const turned: Record<string, TurnedView> = {}
+  for (const a of b.actors) {
+    const t = a.turned
+    if (t === undefined || a.mode === 'dead') continue
+    // lane/pack's round two names the dead mate (Turned.avenges, its ActorId); read so until that is on main.
+    const mate = 'avenges' in t && typeof t.avenges === 'number' ? t.avenges : undefined
+    turned[`actor:${a.id}`] = { phase: t.phase, seconds: ((b.tick as number) - (t.since as number)) / TICK_HZ, hurt: a.damaged === true, ...(mate === undefined ? {} : { mourns: `actor:${mate}` }) }
+  }
+  return Object.keys(turned).length === 0 ? {} : { turned }
+}
+
 function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   const { level, breach: b } = act
   const coats: Record<string, string> = {}

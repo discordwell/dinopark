@@ -35,7 +35,9 @@ await driveBuild(8 * 3600, async (page, url) => {
   for (const file of files) {
     const name = basename(file, '.json')
     const staged = JSON.parse(await readFile(join(root, file), 'utf8')) as Extract<GameState, { act: 'breach' }>
-    const pack = staged.breach.actors.find((a) => a.mode !== 'dead' && a.pack !== null && Math.hypot(a.at.x - staged.breach.player.at.x, a.at.z - staged.breach.player.at.z) < 60)?.pack
+    // Round sixteen: a state may name its pack (`_pack`, tools/actors/wound-stage.ts).
+    const named = (staged as { _pack?: number })._pack
+    const pack = named ?? staged.breach.actors.find((a) => a.mode !== 'dead' && a.pack !== null && Math.hypot(a.at.x - staged.breach.player.at.x, a.at.z - staged.breach.player.at.z) < 60)?.pack
     await writeFile(join(served, `${name}.json`), JSON.stringify(staged))
     await page.goto(url(`index.html?headless=1&seed=1&state=rise-states/${name}.json`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
@@ -63,7 +65,9 @@ await driveBuild(8 * 3600, async (page, url) => {
             return `${near.toFixed(1)} m | ${members
               .map((a) => {
                 const att = b.attention[a.id]
-                return `${a.id} ${a.mode} ${att?.state ?? '-'} ${(att?.noticed ?? 0).toFixed(2)} ${clips.get(`actor:${a.id}`) ?? '-'}`
+                // Round sixteen: the second fight's phase (Actor.turned) and a wound, when the night has them.
+                const turned = (a as { turned?: { phase: string } }).turned?.phase
+                return `${a.id} ${a.mode}${turned ? `/${turned}` : ''}${a.damaged ? ' hurt' : ''} ${att?.state ?? '-'} ${(att?.noticed ?? 0).toFixed(2)} ${clips.get(`actor:${a.id}`) ?? '-'} ${Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z).toFixed(1)}m`
               })
               .join(' | ')}`
           },
