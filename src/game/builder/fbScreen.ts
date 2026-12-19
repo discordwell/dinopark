@@ -133,7 +133,7 @@ const CSS = `
 .fb-strip .seal svg{width:100%;height:100%;display:block}
 .fb-strip strong{left:60px;top:6px;font:700 16px Georgia,serif}
 .fb-strip .says{left:60px;top:27px;font-size:15px}
-.fb-strip .says.shut{color:#b3261e;font-weight:700;font-size:14px;max-width:285px;white-space:normal;line-height:1.05}
+.fb-strip .says.shut{color:#b3261e;font-weight:700;font-size:13px;max-width:285px;white-space:normal;line-height:1.05;top:24px}
 .fb-strip .guests{left:351px;top:12px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
 .fb-strip .guests svg{width:24px;height:22px}
 .fb-strip .guests span{font-size:75%;color:#45616a;font-weight:600}

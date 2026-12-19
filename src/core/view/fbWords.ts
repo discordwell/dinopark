@@ -144,7 +144,9 @@ export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { 
   s4: () => 'Shut: no control room.',
   s7: (pen) => (pen ? `Shut: path by ${pen} unguarded.` : 'Shut: red path unguarded.'),
   s9: (pen) => (pen ? `Shut: ${pen} is behind wire.` : 'Shut: a large predator behind wire.'),
-  s11: (_, p) => `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short.`,
+  // Stranger R (f251, f256): the line gave no way to act, and the Armoury button was found in a station's card after
+  // about six minutes; the line says where the button is.
+  s11: (_, p) => `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short. Click a station: Armoury.`,
   s14: (_, p) => (p.shelter ? 'Shut: shelter too near control room.' : 'Shut: no staff shelter.'),
 }
 /** A missed or bridged card's word for what was missing when nothing shut the park: the guests short. */
