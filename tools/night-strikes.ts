@@ -5,11 +5,17 @@
 // catch in the opening, whether its striker stood inside a 90 degree view (45 degrees either side of the look) for every
 // tick of the second before. One JSON row a night, on the test door's parks at each night seed, by a scripted player;
 // and the men lost, with the seconds between the hurt and the man's scene that spent each.
+// `--opening dawdle|glance`: the opening alone, played by the scripted opener slowed to a third of its walk (`dawdle`), or
+// slowed and turning round to face the raptor for a second and a half every four (`glance`): its catches and how many
+// had the raptor in view the second before.
 import type { Vec2 } from '../src/core/geom/vec2.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { playNight, type NightPlayer } from './night-measure.ts'
 import { doorNight } from './night-lead.ts'
+import type { GameState } from '../src/contract/game.ts'
+import { advanceGame } from '../src/core/game.ts'
+import { nextOpeningInput } from '../src/core/scripted/breachBot.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => {
@@ -69,6 +75,37 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: NightPl
   }
 }
 
+export function openingCatchesOf(park: ReferenceParkName, seed: number, style: 'dawdle' | 'glance') {
+  let s: GameState = doorNight(park, seed)
+  const past: { eye: Vec2; yaw: number; raptor: Vec2 | null }[] = []
+  let n = 0
+  let seen = 0
+  for (let t = 0; t < 4 * 60 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; t++) {
+    const b = s.breach
+    const o = b.opening!
+    past.push({ eye: b.player.at, yaw: b.player.yaw, raptor: o.raptor?.at ?? null })
+    if (past.length > TICK_HZ) past.shift()
+    let input = nextOpeningInput(s)
+    input = { ...input, moveZ: input.moveZ * 0.35, moveX: input.moveX * 0.35 }
+    const r = o.raptor
+    if (style === 'glance' && r !== null && t % (4 * TICK_HZ) < 1.5 * TICK_HZ) {
+      const want = Math.atan2(-(r.at.x - b.player.at.x), -(r.at.z - b.player.at.z))
+      input = { ...input, moveZ: 0, moveX: 0, yawDelta: Math.atan2(Math.sin(want - b.player.yaw), Math.cos(want - b.player.yaw)) }
+    }
+    const next = advanceGame(s, { act: 'breach', input })
+    if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+    if (next.state.act === 'breach' && next.state.breach.opening !== null && next.state.breach.opening.deaths > o.deaths) {
+      n++
+      if (past.length >= TICK_HZ && past.every((p) => p.raptor !== null && inView(p.eye, p.yaw, p.raptor))) seen++
+    }
+    s = next.state
+  }
+  return { park, seed, style, catches: { n, seen }, out: s.act === 'breach' && s.breach.opening === null }
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(strikesOf(park, seed, who)))
+  const opening = flag('--opening', '')
+  if (opening === 'dawdle' || opening === 'glance') {
+    for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(openingCatchesOf(park, seed, opening)))
+  } else for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(strikesOf(park, seed, who)))
 }

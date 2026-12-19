@@ -286,7 +286,9 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const shutting = beat === 'door' && input.use
   // Round sixteen (R139, the owner's: "if the player doesn't see it it doesn't matter"; the coordinator's (c)): it
   // catches you only once it has stood in your frame for STRIKE_WARNING.framedSeconds; till then it holds at your back.
-  const framedNow = raptor !== null && Math.abs(wrapAngle(Math.atan2(-(raptor.at.x - at.x), -(raptor.at.z - at.z)) - s.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
+  // The frame is the one on screen as this tick began (where you and it stood), not the one this tick has yet to draw.
+  const shown = o.raptor
+  const framedNow = shown !== null && Math.abs(wrapAngle(Math.atan2(-(shown.at.x - b.player.at.x), -(shown.at.z - b.player.at.z)) - b.player.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
   const raptorFramed = framedNow ? (o.raptorFramed ?? 0) + dt : undefined
   if (raptor !== null && !shutting && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
