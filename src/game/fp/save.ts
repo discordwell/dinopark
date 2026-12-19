@@ -60,6 +60,12 @@ export interface Save {
 /** Seconds from the hit at which the man is down and his mark lies with him. */
 export const saveDown = (save: Save): number => windUp + (save.art.kind === 'pack' ? saveBeats[save.art.clip].down : stunBeats.down)
 
+/** Seconds from the hit at which he fires: as the scene begins (the art's shot, after its wind-up) and again where the art fires twice. */
+export const shotsOf = (save: Save): readonly number[] => {
+  const again = save.art.kind === 'pack' ? saveBeats[save.art.clip].again : stunBeats.again
+  return again === null ? [windUp] : [windUp, windUp + again]
+}
+
 /** Poses all that `save` has of its own `seconds` after the hit; a large animal, once risen, is left to the rules. */
 export function playSave(save: Save, seconds: number): void {
   const { art, guard, stain, mark, yaw, mirror } = save
