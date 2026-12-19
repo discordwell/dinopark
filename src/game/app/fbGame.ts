@@ -229,6 +229,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     },
     mend: (id) => void doAct({ type: 'mend', id }),
     tower: (id) => void doAct({ type: 'tower', id }),
+    paint: (id, coat) => void doAct({ type: 'paint', id, coat }),
     buy: () => void doAct({ type: 'land' }),
   })
 

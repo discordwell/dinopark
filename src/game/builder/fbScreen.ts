@@ -22,7 +22,7 @@ import { reading } from '../../core/frontback/hand.ts'
 import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
 import { cream, path, svg } from '../../assets/looks/brochure/ui/print.ts'
-import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { COAT_COLOUR, FB_VIEW } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Answer, NearMiss, Siren } from '../../core/frontback/day.ts'
@@ -35,13 +35,14 @@ import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SHUT_TICKET, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
-import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
+import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { createTopDownScene, type CellMark } from './topDownScene.ts'
+import type { CoatShown } from './coats.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -102,6 +103,8 @@ export interface FbHandlers {
   tower(id: number): void
   /** R148: the land for sale bought, from a click on its sign. */
   buy(): void
+  /** R150, round twenty: a pen's animal painted a coat, from the swatches on its card. */
+  paint(id: number, coat: string): void
   closeCard(): void
 }
 
@@ -234,6 +237,10 @@ const CSS = `
 .fb-card .row{display:flex;align-items:center;gap:8px}
 .fb-card .row.tower{flex-wrap:wrap;gap:6px}
 .fb-card .row.tower .sees{font-size:12px;line-height:1.3;color:#45616a}
+/* R150, round twenty: the coats, swatches only; the animal's own is ringed. */
+.fb-card .row.coats{gap:5px}
+.fb-card button.coat{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none}
+.fb-card button.coat.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
 .fb-card .ic{width:34px;height:34px;flex:none}
 .fb-card input{font:700 16px system-ui;width:100%;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
 .fb-card .stars{font-size:20px;letter-spacing:2px;color:#507883}
@@ -426,6 +433,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     if (action === 'mend') on.mend(Number(data.id))
     if (action === 'tower') on.tower(Number(data.id))
+    if (action === 'paint' && data.coat) on.paint(Number(data.id), data.coat)
     if (action === 'x') on.closeCard()
   })
   card.el.addEventListener('change', (e) => {
@@ -871,12 +879,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const towerRow = tc.sees || tc.offer
       ? `<div class="row tower">${tc.sees ? `<span class="sees">${esc(tc.sees)}</span>` : ''}${tc.offer ? `<button class="${towerWanted ? 'wanted' : ''}" data-action="tower" data-id="${pen.id}" ${tc.offer.affordable ? '' : 'disabled'}>${esc(tc.offer.label)} ${money(tc.offer.priceM)}</button>` : ''}</div>`
       : ''
-    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}:${towerRow}`
+    const coats = `<div class="row coats">${FB_PLAYERS.coats.filter((c) => COAT_COLOUR[c]).map((c) => `<button class="coat${pen.coat === c ? ' on' : ''}" data-action="paint" data-id="${pen.id}" data-coat="${c}" style="background:${COAT_COLOUR[c]}" aria-label="${c}" ${pen.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
+    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}:${towerRow}:${pen.coat}`
     const sell = `<div class="row"><button data-action="sell" data-id="${pen.id}" class="${sellSure === pen.id ? 'sure' : ''}" style="margin-left:auto">${esc(sellSure === pen.id ? BUTTON.sellSure : BUTTON.sell)} +${money(FB_SPECIES[pen.species].priceM * MOVE.sellShare)}</button></div>`
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
       card.el.dataset.sure = sure
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${towerRow}${sell}`)
+        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${towerRow}${coats}${sell}`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')
@@ -1097,6 +1106,20 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const fitsNow = (m: FbModel): readonly number[] => (m.phase.kind !== 'build' || m.held === null ? [] : kept.fits(m.park, m.held, m.turn))
   /** Seconds the screen has been drawn for: `draw` is given each frame's step, not the time. */
   let clock = 0
+  /** R150: each pen's coat as last seen, and when the brush started on it (the clock), for the paint to take a moment. */
+  const coatSeen = new Map<number, { coat: string | undefined; over: string | null; from: number }>()
+  const coatsShown = (park: FbPark): Map<string, CoatShown> => {
+    const out = new Map<string, CoatShown>()
+    for (const p of park.pens) {
+      const was = coatSeen.get(p.id)
+      if (!was) coatSeen.set(p.id, { coat: p.coat, over: null, from: -Infinity })
+      else if (was.coat !== p.coat) coatSeen.set(p.id, { coat: p.coat, over: was.coat ? COAT_COLOUR[was.coat] ?? null : null, from: clock })
+      const now = coatSeen.get(p.id)!
+      const colour = p.coat ? COAT_COLOUR[p.coat] : undefined
+      if (colour) out.set(`pen:${p.id}:animal`, { colour, over: now.over, done: Math.min(1, (clock - now.from) / FB_VIEW.paintSeconds) })
+    }
+    return out
+  }
   let lineShown = ''
   let phaseShown = ''
   let lastHeld: string | null = null
@@ -1384,6 +1407,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawSale(m)
       scene.frame(seconds, {
         entities: drawn,
+        coats: coatsShown(m.park),
         ghost,
         pens: fbPenPlans(m.park),
         marks,

@@ -76,4 +76,23 @@ export const FB_VIEW = {
   lostMinPixels: 11,
   /** R136: the days chip sits on a broken board's hammer, this many board heights in from its left edge. */
   daysAlong: 0.45,
+  /** R150, round twenty: seconds a coat takes to be painted on, head to tail. [builder's guess] */
+  paintSeconds: 1.4,
+  /** The share of the animal's length the brush's wet edge spans as it goes. [builder's guess] */
+  coatBrush: 0.35,
+  /** A painted hide keeps its pattern as light and dark of the coat: each part's lightness against the hide's mean, held within these. [builder's guess] */
+  coatShade: [0.65, 1.35],
 } as const
+
+/**
+ * R150, round twenty: the coats the pen's card offers (core's names, FB_PLAYERS.coats) and the colour each is drawn
+ * in, from the kit's palette (src/assets/kit/palette.ts: cream, giltjaw's flank, foliage, steel, ochre, foot).
+ */
+export const COAT_COLOUR: Readonly<Record<string, string>> = {
+  sand: '#e5d6af',
+  rust: '#e65236',
+  moss: '#448e49',
+  slate: '#254d50',
+  ochre: '#ffb63b',
+  ash: '#adac93',
+}
