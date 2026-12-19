@@ -1400,6 +1400,25 @@ const bump: Voice = (s) => {
   v.kit.hz.forEach((hz, i) => tick(later(s, v.kit.at + i * 0.035), hz, 0.015, v.kit.gain, 4))
 }
 
+/** Sound fourteen: a held pen's shut gate walked into: the bump, then the mesh shivering, the latch knocking, the chain (BUMP.gate). */
+const gateBump: Voice = (s) => {
+  const v = BUMP.gate
+  bump(s, null)
+  const t = s.t + v.mesh.at
+  const m = noise(s, t, v.mesh.seconds)
+  const me = envelope(s.ctx)
+  strike(me.gain, t, v.mesh.gain, 0.004, v.mesh.seconds)
+  m.connect(filter(s.ctx, 'bandpass', v.mesh.hz, v.mesh.q)).connect(tremolo({ ...s, t }, v.mesh.rateHz, 0.9, v.mesh.seconds)).connect(me).connect(s.out)
+  v.latch.at.forEach((at, i) => {
+    const lt = s.t + at
+    const k = noise(s, lt, v.latch.seconds)
+    const ke = envelope(s.ctx)
+    strike(ke.gain, lt, v.latch.gain * (1 - i * 0.35), 0.001, v.latch.seconds)
+    k.connect(filter(s.ctx, 'bandpass', v.latch.hz, v.latch.q)).connect(gain(s.ctx, 3)).connect(ke).connect(s.out)
+  })
+  v.chain.at.forEach((at, i) => tick(later(s, at), v.chain.hz[i] ?? v.chain.hz[0], 0.02, v.chain.gain, 6))
+}
+
 /** Sound eight: a step that goes nowhere at the water's edge: the boot slapping the shallows, drops falling back, your kit jolted. */
 const wade: Voice = (s) => {
   const v = BUMP.water
@@ -1752,6 +1771,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.turn': animalTurn,
   'step.bump': (s) => bump(into(s, BUMP.level), null),
   'step.bump.water': (s) => wade(into(s, BUMP.water.level), null),
+  'step.bump.gate': (s) => gateBump(into(s, BUMP.gate.level), null),
   'animal.fall': (s, kind) => animalFall(into(s, STUN_SOUND.fall.level), kind),
   'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.

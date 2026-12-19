@@ -252,9 +252,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'bigOneCalls':
       return [cue('big.call', ground(event.from))]
     // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; asked of sound in asks/sound.md): the big
-    // one gives up and goes home. Sound's to voice; silent until then.
+    // one gives up and goes home. Sound fourteen: it lets you be where it stood, as a large animal backing off does (a huff,
+    // a long breath out, a heavy foot set down as it turns away, VOICES.settle); then its walk home is the scene's (homeward).
     case 'bigOneLeaves':
-      return []
+      return [cue('animal.settle', ground(event.from))]
     // R139 (sound seven): a striker you have not had in your frame tells you it is close, from where it is: a snort,
     // a foot scraped, the first of a growl (VOICES.near).
     case 'tell':
@@ -281,8 +282,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Sound eight (gameplay's `blocked`, its answer to sound's ask of 03:40Z; stranger M ran in place at the lake's edge
     // "with no bump or sound"): a step that went nowhere, at your feet, against the water a wade and against anything
     // solid a bump, as hard as you went at it.
+    // Sound fourteen (blocked.blocker, gameplay a4fe7249): a held pen's shut gate, the one wall that looks like a way
+    // through (R-nineteen), rattles on its latch and chain (BUMP.gate); its fence and everything else solid stay a bump.
     case 'blocked':
-      return [cue(event.against === 'water' ? 'step.bump.water' : 'step.bump', null, BUMP.stance[event.stance])]
+      return [cue(event.against === 'water' ? 'step.bump.water' : event.blocker === 'penGate' ? 'step.bump.gate' : 'step.bump', null, BUMP.stance[event.stance])]
     case 'ended':
       return [cue('sting.ending')]
     case 'containFailed':

@@ -161,6 +161,12 @@ export const FOOTFALLS = {
 export const LIMP = { hind: 0.45, dragAt: 0.16, dragSeconds: 0.4, dragHz: 700, drag: 0.9 } as const
 
 /**
+ * Sound fourteen (gameplay's bigOneLeaves, round twenty-one): the big one is heard walking home until it is within
+ * `homeMetres` of its pen's middle (its walk's goal), then it is home and the scene lets it go.
+ */
+export const HOMEWARD = { homeMetres: 3 } as const
+
+/**
  * Sound eleven (the brief: "a player with their back to it hears an uneven walk going away"): a hurt animal's footfalls on
  * the drawn limp's cycle, actors' beats (asks/sound.md, 2026-12-19 12:13Z, art/answers "Wounded retreat"; the lengths are
  * the asset's clip lengths, copied here until actors put them in core's data). Each cycle the weak hind foot lands at its
@@ -366,7 +372,7 @@ export const NIGHT_ORDER = {
   },
   /** Every other cue of the night (your own steps, a step that goes nowhere and the followers' own chuckles apart). */
   rest: { before: 0, seconds: 1, gives: ['hurt'] },
-  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'pack.follow', 'player.hurt'],
+  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'pack.follow', 'player.hurt'],
 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
@@ -746,6 +752,18 @@ export const BUMP = {
     level: 0.2,
     slap: { hz: 1100, toHz: 500, q: 1.4, seconds: 0.16, gain: 1 },
     drops: { count: 6, at: 0.08, spread: 0.35, hz: [700, 1600], rise: 1.8, seconds: 0.04, q: 9, gain: 0.5 },
+  },
+  /**
+   * Sound fourteen (gameplay's `blocked.blocker`, a4fe7249; a held pen's shut gate, R-nineteen's one wall that looks like
+   * a way through): your body against it as a bump (`knock`, `body`, `kit`, the bump's own), then the gate itself: its mesh
+   * shivering in its frame (`mesh`, a bright band beaten at `rateHz`), the latch knocking in its keeper (`latch`, a dull
+   * ringing iron, lower than the strongpoint's bar, `door.barred`), and the chain on it clinking (`chain`).
+   */
+  gate: {
+    level: 0.09,
+    mesh: { at: 0.03, hz: 3200, q: 2.5, seconds: 0.45, rateHz: 24, gain: 4 },
+    latch: { at: [0.05, 0.17], hz: 720, q: 11, seconds: 0.2, gain: 5 },
+    chain: { at: [0.09, 0.14, 0.23, 0.33], hz: [3100, 2600, 3500, 2800], gain: 1 },
   },
   /** By how you went at it (the event's stance): a crouch barely, a sprint harder. */
   stance: { crouch: 0.45, walk: 1, sprint: 1.7 },

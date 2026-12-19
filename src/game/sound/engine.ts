@@ -513,7 +513,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           // Sound eleven: a hurt animal's limp, on the drawn cycle, where it goes (gait.ts).
           gait ??= createGait()
           // Sound thirteen: and the pair your round turned, running from you, heard far (PACK_WOUND.flight).
-          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping || a.fleeing) : [], scene.player, now, until)) {
+          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping || a.fleeing || a.homeward) : [], scene.player, now, until)) {
             const volume = f.fade * (f.fleeing ? PACK_WOUND.flight.volume : KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small)
             const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume }, cues, f.fleeing ? PACK_WOUND.flight.law : undefined)
             limpStepOf({ ...animalStrike({ ctx, out: node, t: f.t, rng }, f.animal), limp: false }, f.animal.kind, f.weak, f.cycle)

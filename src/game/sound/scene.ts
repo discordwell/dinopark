@@ -8,11 +8,11 @@ import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
 import { FODDER, HUNTER_SIGHT, REACH, STRIKE_WARNING } from '../../core/data/animals.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { speedOf } from '../../core/breach/animals/spawn.ts'
+import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING } from '../../core/data/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { COMING_SOUND, DAY_BED, GROWTH, ISLAND_BED } from '../../core/data/sound.ts'
+import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED } from '../../core/data/sound.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS, SAVE } from '../../core/data/breach.ts'
@@ -65,6 +65,11 @@ export interface HeardAnimal {
    * 'run'): its feet heard far, even, or on its limp when it is the one hurt (gait.ts).
    */
   readonly fleeing?: true
+  /**
+   * Sound fourteen (gameplay's bigOneLeaves, round twenty-one): the big one walking home, having given up its search or
+   * its wait at the shelter's door: heard where it goes, its feet even (gait.ts), hunting no one, until it is home.
+   */
+  readonly homeward?: true
   /** Sound fourteen: loose in a zone of the island, a herd or pack of this many; absent for a pen's animal. */
   readonly herd?: number
 }
@@ -237,6 +242,10 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
   // Sound eleven: the big one hurt, going home: its limp is heard (gait.ts), and it hunts no one as it goes.
   else if (hl.damaged === true) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, limping: true })
+  // Sound fourteen (gameplay's bigOneLeaves): whole and going home, not yet at its pen's middle, it is heard walking there.
+  else if (level.bigOne && hl.until === undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) > HOMEWARD.homeMetres) {
+    animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, homeward: true })
+  }
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
