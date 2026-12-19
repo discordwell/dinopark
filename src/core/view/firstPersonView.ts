@@ -1233,6 +1233,8 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   packWounded: true, packRuns: true, packFollows: true, packRises: true,
   // lane/pack, 2026-12-19 (R162 (1); asked of actors in asks/actors.md): the avenging mate's cry and a pair's coming in.
   packCries: true, packComes: true,
+  // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
+  packGivesUp: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 

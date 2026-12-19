@@ -349,4 +349,15 @@ export const WOUND = {
    * Found in the browser: without it a follower kept 20 degrees off your look however you turned, and could not be aimed at.
    */
   keepSlackMetres: 3,
+  /**
+   * R167 (1), 2026-12-19: "prey behind a shut door is not easy, and an animal that wants easy prey stops asking". A following
+   * pair whose comings in a station's door refused `refusedComings` times running gives you up for `givesUpSeconds`: it
+   * stands where it is facing you until it has stood a second in your frame (STRIKE_WARNING's `framedSeconds`) or you are out
+   * of its sight, then turns, its eyes out, and walks back to its food; after it, it is a follower again and rises only as
+   * any follower may. A mate crying for a kill is refused by nothing (R162 (1)). Started near 45 s as R167 asks; set from
+   * the walk from a station to the next job or the way out on the three test parks (docs/design/round-6/pack-table.md).
+   * Undo: `givesUpSeconds` 0.
+   */
+  refusedComings: 2,
+  givesUpSeconds: 45,
 } as const
