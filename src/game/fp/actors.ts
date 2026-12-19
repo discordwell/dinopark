@@ -17,7 +17,7 @@ import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
-import { LARGE, WOUND } from '../../core/data/animals.ts'
+import { LARGE } from '../../core/data/animals.ts'
 import { AMMO, SAVE } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
@@ -908,25 +908,19 @@ const hurtPack = (e: EntityView): boolean => PACK.has(e.asset) && e.asset !== 'a
  * Round sixteen, step 1 (TURNED_READ.hurt; pack's cold read of its own frames: "nothing says it was hurt rather than missed";
  * art/second-fight's `struck`): `into` seconds after a round wounded it, a pack hunter plays Astra's struck where the round met
  * it, on the heading it had (its recoil, the knee giving, its head turned to the wound, the catch), turning out toward the way
- * the rules run it from `turnOutSeconds`; then it catches up with where the rules have it running, over `catchSeconds`.
+ * the rules run it from `turnOutSeconds`. The rules stand it where the round met it for its stagger (WOUND.staggerSeconds), so it
+ * is drawn where they have it.
  */
 function wounded(e: EntityView, instance: AssetInstance, hit: { x: number; z: number; from: { x: number; z: number }; yaw?: number }, into: number): void {
   const H = TURNED_READ.hurt
   if (!instance.clips.includes('struck')) return
   const length = instance.clipLength('struck')
-  // Round seventeen, step 3: once the rules stand it where the round met it for its stagger (lane/pack's WOUND.staggerSeconds,
-  // read so until it is on main), it is drawn where they have it and there is nothing to catch up: the slide goes.
-  const ruled = (WOUND as { readonly staggerSeconds?: number }).staggerSeconds !== undefined
-  const catching = ruled ? 0 : H.catchSeconds
-  if (into >= length + catching) return
+  if (into >= length) return
   const { root } = instance
   // It was coming at you when the round met it: its impact heading faces back along the shot.
   hit.yaw ??= Math.atan2(-hit.x, -hit.z)
   const away = root.rotation.y
-  if (into < length) instance.setPose('struck', into)
-  const k = ruled ? 1 : into < length ? 0 : smooth((into - length) / catching)
-  root.position.x = hit.from.x + (root.position.x - hit.from.x) * k
-  root.position.z = hit.from.z + (root.position.z - hit.from.z) * k
+  instance.setPose('struck', into)
   const out = smooth(clamp01((into - H.turnOutSeconds) / (length - H.turnOutSeconds)))
   root.rotation.y = hit.yaw + wrap(away - hit.yaw) * out
 }
