@@ -3,18 +3,16 @@
  * still pieces round the site, the gate and forecourt standing at the verge's opening south of the hall.
  */
 import { describe, expect, it } from 'vitest'
-import type { BuildAct } from '../../contract/game.ts'
-import { seedOf } from '../../core/ids.ts'
-import { builderView } from '../../core/view/builderView.ts'
-import { IDLE_UI } from '../../core/view/screen.ts'
-import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { H, W } from '../../core/frontback/park.ts'
+import { referencePark } from '../../core/testing/referenceParks.ts'
+import { fbEntities } from './fbScene.ts'
 import { splitStill } from './still.ts'
 import { hallOf, wayIn } from './wayIn.ts'
 
+// Round sixteen: read from the builder the site serves (fbScene's entities), not the old one's view.
 describe('the way in', () => {
-  const park = buildPark(PLANS.THRILL_SEEKER)
-  const act: BuildAct = { version: 1, seed: seedOf(1), act: 'build', park: { ...park, operations: null, ipo: null }, risk: riskOf(PLANS.THRILL_SEEKER), round: 'seriesA' }
-  const view = builderView(act, IDLE_UI.cursor, [])
+  const view = { site: { width: W, height: H, cellWorldMetres: CELL_WORLD_METRES }, entities: fbEntities(referencePark('sprawling').park, -1) }
   const D = view.site.height * view.site.cellWorldMetres
 
   it('puts the gate on the hall\'s line just beyond the south edge, and every piece is still scenery', () => {

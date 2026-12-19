@@ -90,7 +90,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
   path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),
   // Core (round eight, R136 (2)): a broken pen whose turn comes after the bell; the words are the builder's to change.
-  mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}'s turn to mend comes after the bell. Mend it now.` : ''),
+  // R136 (2): the advisor names a mend when the bell's day falls short counting only the pens whose turn comes first.
+  mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}’s turn to mend comes after the bell. Mend it now on its card.` : ''),
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     ? `A ${speciesName(n.species).toLowerCase()} would make a scene of ${SCENE_NAME[n.scene.tag]}: ${Math.round(SCENE_BONUS * 100)}% more guests at each of its pens.`
@@ -131,8 +132,11 @@ export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string
  * R127 (1), core's words for the card: a deadline short by under NEAR_MISS.share runs one day more, met
  * then for the fee, with the bridge's columns open for that day.
  */
-export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string =>
-  `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M; ${BRIDGE.columns} more columns are ours for the day.`
+export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted' | 'nearMiss'>, demand: number): string => {
+  // The columns only where the day late opens some (stranger L: the IPO's '2 more columns' never came).
+  const columns = r.nearMiss?.columns ?? 0
+  return `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M${columns > 0 ? `; ${columns} more columns are ours for the day` : ''}.`
+}
 
 /** Under a bridge's or a near miss's stamp, before the round's new date. */
 export const BY_DAY = 'by day'
@@ -161,7 +165,13 @@ export const ICE_AGE_PART = 'Mammoth ground'
  * the needs its stars already taught ("seen", "fed"), at the day's end, with no click on it. The broken
  * board shows that it broke and the wreath who was lost; no card explains the night.
  */
-export const MORNING_LINE = 'Morning. A broken pen mends at the day’s end once it is seen and fed.'
+export const MORNING_LINE = 'Morning. Each keeper yard mends one broken pen a day; the hammer counts the days. A pen’s card mends it now.'
+
+/** R136 (1): the day's line names the pens the yards mended at its end (stranger L: "I caused none of it"). */
+export const MENDED = (names: readonly string[]): string => (names.length === 0 ? '' : ` Mended: ${names.join(', ')}.`)
+
+/** R136 (2): a broken pen's card button. */
+export const MEND_NOW = 'Mend'
 
 /** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
 export const MEND_BOWL = (name: string): string => `${name}’s fence is down and no keeper reaches it. Put a keeper yard beside its lane.`
@@ -178,8 +188,43 @@ export const LOST_LINE = (name: string, place: string): string => `${name} died 
 /** A broken pen's mark on its card: what the hammer on its board says. */
 export const BROKEN_LABEL = 'Broken in the night'
 
+/**
+ * R138: the open park's strip, after the last card: the Ice Age the night cut into (what is left to mark
+ * out, then the day the mammoths land), and once they have landed the guests a day and the park's best day.
+ * The number is the strip's own mark; these are its few words.
+ */
+export const OPEN_STRIP = {
+  title: 'The Ice Age',
+  left: (n: number): string => `Mark out ${n} more ${n === 1 ? 'part' : 'parts'} of their ground.`,
+  lands: 'The mammoths land at the end of day',
+  partsLeft: 'PARTS LEFT',
+  landsDay: 'LANDS DAY',
+  /** Every part staked, and no next part fits beside the ground (core, round eight: exposed after the bell). */
+  noRoom: 'No room beside their ground.',
+  landedTitle: 'Your park',
+  landedSays: 'The mammoths are in.',
+  best: 'BEST DAY',
+} as const
+
+/** R138 (2): the mammoths' name on their sign. */
+export const HERD_NAME = 'Mammoths'
+
+/** R138 (2): the one card when the mammoths land. */
+export const LANDED_CARD = { title: 'The mammoths have landed', says: 'On the ground you marked out, a pen like any other.', button: 'Back to the park' } as const
+
+/** R138 (1): an open park's day's line: no number to meet. */
+export const OPEN_DAY = (r: Pick<DayReport, 'day' | 'guests'>): string => `Day ${r.day}: ${r.guests} guests.`
+
+/** R138: the advisor's line when no next part of the Ice Age fits beside the staked ground (core, round eight). */
+export const STAKE_NO_ROOM = 'No room beside the mammoths’ ground. Move what stands next to it.'
+
 /** The last card, after the bell on a park whose night is behind it (round fourteen, step 3). */
 export const LAST_CARD = { title: 'The float is done', says: 'The park is yours to build on.', button: 'Back to the park' } as const
+/**
+ * The last card's one line of the night (stranger L: "It did not mention the night, the dead or the pens"):
+ * the lost by name, as the map's signs name them.
+ */
+export const LAST_NIGHT = (names: readonly string[]): string => (names.length === 0 ? 'Nobody was lost in the night.' : `The night took ${names.join(', ')}.`)
 
 /** The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"). */
 export const LANES_LAID = 'Brown lanes are for keepers: the lab’s now reach your pens’ back gates.'

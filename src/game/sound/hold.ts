@@ -1,7 +1,9 @@
 /**
  * Unit `shell`. Round three, R115: a relay's hold heard while it counts (HOLD in src/core/data/sound.ts):
- * the box's motor winding up, its ratchet catching faster and its hum rising with the share held;
- * stopped the moment it stops counting, the motor running down. The hold is the scene's (scene.ts `hold`).
+ * the box's motor winding up, its ratchet catching faster and its hum rising with the share held.
+ * Round six (05 rule 6, a job is a 3 s pull): when it stops it is either pulled home (the jobs pulled went up:
+ * the motor stops dead and job.done says the rest) or let go (the pawl drops, the slack knocks back and the
+ * motor runs down). The hold and the jobs pulled are the scene's (scene.ts `hold`, `jobs`).
  */
 import { HOLD, PLACE } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
@@ -11,7 +13,7 @@ import { filter, gain, osc } from './synth.ts'
 import { tick } from './voices.ts'
 
 export interface Hold {
-  update(hold: { readonly at: Vec2; readonly share: number } | undefined, ear: Ear | null, now: number, until: number): HeldStart[]
+  update(hold: { readonly at: Vec2; readonly share: number } | undefined, jobs: number, ear: Ear | null, now: number, until: number): HeldStart[]
   /** Stopped at once (the night left); returns its stop for the log. */
   stop(now: number): HeldStart[]
 }
@@ -21,25 +23,48 @@ const LAW = { nearMetres: PLACE.nearMetres, power: 1 }
 
 export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, rng: () => number): Hold {
   let on: { sound: Held; motor: OscillatorNode; band: BiquadFilterNode; hum: GainNode; ratchet: GainNode; next: number; ends: AudioScheduledSourceNode[] } | null = null
-  const end = (now: number): void => {
+  /** The jobs pulled when the hold was last heard: one more when it stops is a pull home. */
+  let jobsBefore = 0
+  const end = (now: number, how: 'caught' | 'letGo' | 'gone'): void => {
     if (!on) return
     const { sound, motor, band, ratchet, ends } = on
-    // The ratchet stops at once; the motor runs down and is gone.
     ratchet.gain.setTargetAtTime(0, now, 0.005)
+    if (how === 'caught') {
+      // Pulled home: the motor stops dead under the lever's clunk (job.done).
+      sound.stop(now, HOLD.caughtSeconds)
+      for (const n of ends) n.stop(now + HOLD.caughtSeconds + 0.05)
+      on = null
+      return
+    }
+    // Let go (or the night left): the motor runs down and is gone.
     motor.frequency.cancelScheduledValues(now)
     motor.frequency.setValueAtTime(motor.frequency.value, now)
     motor.frequency.exponentialRampToValueAtTime(Math.max(1, motor.frequency.value * HOLD.downShare), now + HOLD.downSeconds)
     band.frequency.setTargetAtTime(band.frequency.value * HOLD.downShare, now, HOLD.downSeconds / 3)
+    if (how === 'letGo') {
+      // The pawl drops into the rack and the lever's slack knocks back: kept where it was, and stopped.
+      const L = HOLD.letGo
+      const s = { ctx, out: sound.input, t: now, rng }
+      tick(s, L.pawlHz, 0.02, L.pawl, L.pawlQ)
+      const knock = osc(s, 'sine', L.slackHz, now, L.slackSeconds)
+      knock.frequency.exponentialRampToValueAtTime(L.slackHz * L.slackFall, now + L.slackSeconds)
+      const e = gain(ctx, 0)
+      e.gain.setValueAtTime(L.slack, now)
+      e.gain.exponentialRampToValueAtTime(0.001, now + L.slackSeconds)
+      knock.connect(e).connect(sound.input)
+    }
     sound.stop(now, HOLD.downSeconds)
     for (const n of ends) n.stop(now + HOLD.downSeconds + 0.05)
     on = null
   }
   return {
-    update(hold, ear, now, until) {
+    update(hold, jobs, ear, now, until) {
       const started: HeldStart[] = []
+      const pulled = jobs > jobsBefore
+      jobsBefore = jobs
       if (!hold) {
-        if (on) started.push({ key: 'relay.hold:stop', gain: 0, pan: 0 })
-        end(now)
+        if (on) started.push({ key: pulled ? 'relay.hold:caught' : 'relay.hold:letGo', gain: 0, pan: 0 })
+        end(now, pulled ? 'caught' : 'letGo')
         return started
       }
       if (!on) {
@@ -76,7 +101,7 @@ export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
     },
     stop(now) {
       const was = on !== null
-      end(now)
+      end(now, 'gone')
       return was ? [{ key: 'relay.hold:stop', gain: 0, pan: 0 }] : []
     },
   }
