@@ -1,14 +1,16 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, KIND, TURNS, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
-import { readPark, uncoveredPath } from '../frontback/rules.ts'
-import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
+import { breachesOf, readPark, uncoveredPath } from '../frontback/rules.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
+import { playFollower } from '../testing/fbPlay.ts'
+import { advice } from '../frontback/players.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -121,15 +123,39 @@ describe('the letter that opens the towers', () => {
     const party = ROUNDS[TOWER.round]!.partyId
     const note = (LETTER_NOTE[party] ?? '').toLowerCase()
     expect(note).toContain('themed viewing tower')
-    expect(note).toMatch(/three of a kind/)
-    expect(note).toMatch(/click the platform/)
+    // Round twenty: what three of a kind is, and where to look.
+    expect(note).toMatch(/three kinds of grazer/)
+    expect(note).toMatch(/click a platform/)
     for (const [id, l] of Object.entries(LETTER)) if (id !== party) expect(`${l.says} ${LETTER_NOTE[id as keyof typeof LETTER] ?? ''}`.toLowerCase()).not.toContain('tower')
+  })
+  // Round twenty, stranger R: he read the note, clicked platforms, and their cards said nothing of a tower; he never
+  // found one. A plain platform's card says how near it is, and a held pen's spot that opens one is named.
+  it("leads a player who reads it to a tower: the platform's card says how near, the held spot says it opens one", () => {
+    let opened = 0
+    for (let seed = 1; seed <= 20 && opened === 0; seed++) {
+      const park = playGame(seed, 'follower', undefined, { stopAtRound: TOWER.round }).park
+      for (const p of park.pens) if (!towerCard(park, p.id).offer && !p.tower) expect(towerCard(park, p.id).sees ?? '').toMatch(/tower\.$/)
+      for (const species of Object.keys(FB_SPECIES) as (keyof typeof FB_SPECIES)[]) {
+        if (FB_SPECIES[species].round > park.round || opened) continue
+        for (let corner = 0; corner < W * H && !opened; corner++) {
+          const pr = preview(park, { type: 'pen', species, fence: fenceShown(park, species), corner, turn: TURNS[0]! })
+          if (!pr.ok) continue
+          const opens = towersOpened(park, pr)
+          for (const id of opens) expect(towerCard(pr.after, id).offer?.label).toBe(BUTTON.tower)
+          if (opens.length) opened++
+          else for (const q of pr.after.pens) if (!q.tower && penById(park, q.id)) expect(!!towerCard(pr.after, q.id).offer).toBe(!!towerCard(park, q.id).offer)
+        }
+      }
+    }
+    expect(opened).toBe(1)
   })
 })
 
 // Stranger I (205, 269): a pen previewed "+24" shut the park to 0 once placed (its path outside every station's reach).
+// Stranger R (f146): Saffron's ghost said "-994" (the park's whole count, the shut) and one red line, though its lane
+// spoiled Bramble's and Juniper's views too and cost 36 once a station stood.
 describe('the guests the hand shows', () => {
-  it('for a click that puts the park in breach, is what the park then counts, less now', () => {
+  it('is the park\'s net change, and a click that puts the park in breach says so as a shut', () => {
     let found = 0
     for (let seed = 1; seed <= 4 && found === 0; seed++) {
       const park = { ...parkAtRound(seed, 'follower', 5), cashM: 1000 }
@@ -138,8 +164,43 @@ describe('the guests the hand shows', () => {
         const pr = preview(park, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' })
         if (!pr.ok || pr.reading.breaches.length === 0 || pr.guestsDelta <= 0) continue
         found++
-        expect(shownGain(park, pr)).toBe(Math.round(pr.reading.counted - reading(park).counted))
-        expect(shownGain(park, pr)).toBeLessThan(0)
+        const gain = shownGain(park, pr)
+        expect(gain.guests).toBe(Math.round(pr.guestsDelta))
+        expect(gain.guests).toBeGreaterThan(-reading(park).counted)
+        expect(gain.shuts).toBe(pr.reading.breaches[0])
+        expect(SHUT_TICKET[gain.shuts!]).toMatch(/^SHUT\. /)
+      }
+    }
+    expect(found).toBe(1)
+  })
+
+  it('says no shut for a click that leaves the park as open as it was', () => {
+    const park = { ...parkAtRound(1, 'follower', 5), cashM: 1000 }
+    const open = Array.from({ length: H * W }, (_, c) => preview(park, { type: 'pen', species: 'gallimimus', corner: c, turn: 'south', fence: 'wire' }))
+      .find((pr): pr is Extract<typeof pr, { ok: true }> => pr.ok && pr.reading.breaches.length === reading(park).breaches.length)
+    expect(open).toBeDefined()
+    expect(shownGain(park, open!).shuts).toBeNull()
+  })
+
+  it('draws a red line to every view the click spoils, not only a third star lost', () => {
+    let found = 0
+    for (let seed = 1; seed <= 6 && found === 0; seed++) {
+      const park = { ...parkAtRound(seed, 'follower', 3), cashM: 1000 }
+      const unfed = new Set(reading(park).pens.filter((r) => r.stars < 3).map((r) => r.pen.id))
+      if (unfed.size === 0) continue
+      for (let c = 0; c < H * W && found === 0; c++) {
+        const pr = preview(park, { type: 'building', kind: 'yard', corner: c, turn: 'south' })
+        if (!pr.ok) continue
+        const spoiled = viewsSpoiled(park, pr)
+        const extra = spoiled.filter((id) => !pr.spoils.includes(id))
+        if (extra.length === 0) continue
+        found++
+        for (const id of extra) {
+          const was = reading(park).pens.find((r) => r.pen.id === id)!
+          const now = pr.reading.pens.find((r) => r.pen.id === id)!
+          expect(now.spoiledBy.some((x) => !was.spoiledBy.includes(x))).toBe(true)
+        }
+        expect(pr.spoils.every((id) => spoiled.includes(id))).toBe(true)
       }
     }
     expect(found).toBe(1)
@@ -221,7 +282,7 @@ describe('a shut park, at the place', () => {
     const gap = (p: (typeof park.pens)[number]) => Math.min(...(squareCells(p.corner, sideOf(p.species)) ?? []).flatMap((c) => shut.cells.map((d) => Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d)))))
     const nearest = park.pens.reduce((a, b) => (gap(b) < gap(a) ? b : a))
     expect(gap(park.pens.find((p) => p.id === shut.pen)!)).toBe(gap(nearest))
-    expect(SHUT_LINE.s7(nearest.name, { short: 0, shelter: true })).toContain(nearest.name)
+    expect(SHUT_LINE.s7(nearest.name, { short: 0, shelter: true, armouryM: null })).toContain(nearest.name)
   })
 
   it('is not shut when no section in force is breached', () => {
@@ -329,5 +390,62 @@ describe('the threat meter on screen (R148)', () => {
   it('reads the same on the day of the attack as on any other: the cut is not among what it reads', () => {
     const p = parkAtTheCut(1, 'follower')
     expect(fbFrame({ ...p, attack: null }, FB_IDLE).threat).toBe(fbFrame(p, FB_IDLE).threat)
+  })
+})
+
+// Stranger R (f251, f256) and the builder's own seed 1 at the headline with $3.3M: "Shut: armoury 3 weapons short."
+// sent the player to an Armoury button he could not pay, and nothing said what to do.
+describe('s.11 shut with the weapons out of reach', () => {
+  it('says the price and the way out (a day run), and a day run does earn it', () => {
+    let found = 0
+    for (let seed = 1; seed <= 8 && found === 0; seed++) {
+      const at = playGame(seed, 'follower', undefined, { stopAtRound: 5 }).park
+      if (!at.buildings.some((b) => b.kind === 'station')) continue
+      // The headline's large predator standing, no armoury certified, and the cash low.
+      const shut: FbPark = { ...at, buildings: at.buildings.map((b) => ({ ...b, armoury: false, weapons: 0 })), cashM: 3.3 }
+      if (!breachesOf(shut).includes('s11')) continue
+      found++
+      const need = armouryOutOfReachM(shut)
+      expect(need).not.toBeNull()
+      expect(need ?? 0).toBeGreaterThan(shut.cashM)
+      const line = SHUT_LINE.s11(null, { short: 3, shelter: true, armouryM: need })
+      expect(line).toContain(`$${(need ?? 0).toFixed(1)}M`)
+      expect(line).toContain('Run the day')
+      expect(armouryOutOfReachM({ ...shut, cashM: need ?? 0 })).toBeNull()
+      // A shut park's guests still pay: one day earns what the weapons cost.
+      expect(reading(shut).guests * DAY.ticketM).toBeGreaterThan((need ?? 0) - shut.cashM)
+    }
+    expect(found).toBe(1)
+  })
+})
+
+// Stranger R: after the tyrannosaur nothing ever asked for s.9's electric fence or moat. The letter leaves s.9 off
+// because nothing can breach it; if a large predator ever comes before s.9 or behind wire, s.9 goes back in.
+describe("s.9 in the tyrannosaur's letter", () => {
+  it('is left off because no pen can breach it: every large predator comes in s.9\'s round or later, behind electric', () => {
+    for (const [s, sp] of Object.entries(FB_SPECIES)) {
+      if (!sp.large) continue
+      expect(sp.round).toBeGreaterThanOrEqual(SECTIONS.s9.round)
+      for (let round = sp.round; round < ROUNDS.length; round++) expect(fenceShown({ ...newFbPark(1), round }, s as keyof typeof FB_SPECIES)).toBe('electric')
+    }
+    const park = { ...newFbPark(1), round: SECTIONS.s9.round }
+    expect(sectionsOpening(park)).not.toContain('s9')
+    expect(sectionsOpening(park)).toContain('s11')
+  })
+})
+
+// Stranger R, Marrow: "Put a keeper yard beside its lane: the gold line shows whom it feeds." with no yard spot that
+// fed it (every ghost +0); the advisor's own click was to move the pen. The line and the palette follow the click.
+describe('a hungry pen no yard can reach', () => {
+  it('is told to move, and the palette does not light the keeper yard', () => {
+    const f = playFollower(9, (x) => x.beat.kind === 'build' && (() => { const a = advice(x.park); return a.need.kind === 'bowl' && a.click?.type === 'move' })())
+    expect(f.beat.kind).toBe('build')
+    const a = advice(f.park)
+    if (a.need.kind !== 'bowl') throw new Error('no hungry pen')
+    const name = f.park.pens.find((p) => p.id === (a.need as { pen: number }).pen)!.name
+    const frame = fbFrame(f.park, FB_IDLE)
+    expect(frame.line).toBe(BOWL_MOVE(name))
+    expect(frame.line).not.toContain('keeper yard')
+    expect(frame.palette.find((t) => t.id === 'building.yard')?.hinted ?? false).toBe(false)
   })
 })

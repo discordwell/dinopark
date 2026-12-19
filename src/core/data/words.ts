@@ -357,11 +357,11 @@ export const COINED: readonly Coined[] = [
   },
   {
     id: 'section-stamp',
-    name: 'a section’s stamp (s.4, s.7, s.9, s.11, s.14)',
+    name: 'a section’s stamp (s.4, s.7, s.11, s.14)',
     half: 'day',
     shown: { picture: ['stamp.section'] },
     means: 'A section of the Act, by its number.',
-    introduced: { moment: 'The licence’s letter: each stamp beside its section’s sentence.', by: ['letter:section.s4', 'letter:section.s7', 'letter:section.s14', 'letter:section.s9', 'letter:section.s11'] },
+    introduced: { moment: 'The licence’s letter: each stamp beside its section’s sentence.', by: ['letter:section.s4', 'letter:section.s7', 'letter:section.s14', 'letter:section.s11'] },
     round: 3,
   },
   {
@@ -723,6 +723,8 @@ export const WORDS_JUDGED: readonly string[] = `
   yard yards yet you you're your yours zero
 
   big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy new sees tyrannosaur headlines
+  shut unguarded
+  another sharing sight placed third own spot
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

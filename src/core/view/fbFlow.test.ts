@@ -309,3 +309,29 @@ describe('a day’s line', () => {
     expect(f.said?.text).toMatch(/The day (made|cost) \$\d+\.\dM\./)
   })
 })
+
+// Stranger R: the underwriters gave no stamp on day 12 with 1604 of 1500; the earlier parties stamped MET the first
+// day their number was met, and he waited two empty days for the bell.
+describe("the IPO's number met before its bell", () => {
+  it('is stamped MET that day, once, and the card put away goes back to the build; the bell decides as before', () => {
+    let found = 0
+    for (let seed = 1; seed <= 12 && found < 2; seed++) {
+      const at = playFollower(seed, (f) => f.beat.kind === 'verdict' && f.beat.early === true)
+      if (at.beat.kind !== 'verdict' || !at.beat.early) continue
+      found++
+      const v = at.beat
+      expect(v.round).toBe(CUT_AFTER_ROUND)
+      expect(v.stamp).toBe('met')
+      expect(v.counted).toBeGreaterThanOrEqual(v.demand)
+      expect(at.park.day).toBeLessThan(at.park.deadline)
+      expect(at.park.round).toBe(CUT_AFTER_ROUND)
+      const back = flowRead(at)
+      expect(back.beat.kind).toBe('build')
+      // Played on to the cut: no second early stamp, and the run replays to the same place.
+      const end = playFollower(seed, (f) => f.beat.kind === 'end' || (f.beat.kind === 'verdict' && f.beat.early === true), back)
+      expect(end.beat.kind).toBe('end')
+      expect(flowReplay({ seed, steps: end.steps }).beat.kind).toBe(end.beat.kind)
+    }
+    expect(found).toBeGreaterThan(0)
+  })
+})

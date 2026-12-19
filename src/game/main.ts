@@ -156,7 +156,7 @@ try {
   if (params.has('move')) {
     // The move (R148 step 4, R150), from the test page only: loaded here and nowhere else (plainAddress.test.ts).
     const { openMove } = await import('./move/moveScreen.ts')
-    ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, Number(params.get('seed') ?? 1))
+    ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, stage, Number(params.get('seed') ?? 1))
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))

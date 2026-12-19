@@ -48,7 +48,6 @@ type Lane = 'builder' | 'look' | 'gameplay' | 'sound' | 'actors' | 'browser'
 const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly reasons: readonly Reason[] }>> = {
   // The first half's words.
   'shared-mark': { lane: 'builder', reasons: ['no-intro'] },
-  columns: { lane: 'builder', reasons: ['no-intro'] },
   float: { lane: 'builder', reasons: ['no-intro'] },
   bell: { lane: 'builder', reasons: ['no-intro'] },
   // The first half's pictures.

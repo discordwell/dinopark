@@ -61,6 +61,12 @@ export type Verdict = {
   /** The day the round is due by now: the bridge's new date. */
   readonly byDay: number
   readonly shown: FbPark
+  /**
+   * The IPO's number met before its bell (stranger R: no stamp on day 12 with 1604 of 1500, where the earlier
+   * parties stamped MET the first day; he waited two empty days). The core decides the round at the bell (04 8.3),
+   * so this card stamps the day it is first met and, put away, goes back to the build; the bell's card still comes.
+   */
+  readonly early?: boolean
 }
 
 /** How the run stands between beats. */
@@ -88,6 +94,8 @@ export interface Flow {
   readonly steps: readonly Step[]
   /** What the advisor says about the move that made this Flow (a star earned, the day's line), or null. */
   readonly said: { readonly text: string; readonly seconds: number } | null
+  /** The round whose number was stamped met before its bell (Verdict.early), once a round. */
+  readonly stamped?: number
 }
 
 const roundOf = (park: FbPark) => ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
@@ -134,7 +142,7 @@ export function flowRead(f: Flow): Flow {
   if (b.kind === 'last') return recorded(f, { kind: 'read' }, { beat: { kind: 'build' } })
   if (b.kind === 'landed') return recorded(f, { kind: 'read' }, { beat: b.then })
   if (b.kind === 'verdict') {
-    const after: Beat = b.stamp === 'bridge' || b.stamp === 'late' ? { kind: 'build' } : b.round < CUT_AFTER_ROUND ? { kind: 'letter' } : nightBehind(f.park) ? { kind: 'last' } : { kind: 'end' }
+    const after: Beat = b.early || b.stamp === 'bridge' || b.stamp === 'late' ? { kind: 'build' } : b.round < CUT_AFTER_ROUND ? { kind: 'letter' } : nightBehind(f.park) ? { kind: 'last' } : { kind: 'end' }
     return recorded(f, { kind: 'read' }, { beat: after })
   }
   return f
@@ -167,7 +175,7 @@ export function flowAnswer(f: Flow, answer: Answer): Flow {
 }
 
 /** The core settles the day with the answers given. */
-function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; next: Verdict | { kind: 'build' } | Extract<Beat, { kind: 'landed' }>; step: Step; line: string; shown: FbPark } {
+function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; next: Verdict | { kind: 'build' } | Extract<Beat, { kind: 'landed' }>; step: Step; line: string; shown: FbPark; stamped: number | undefined } {
   const sirens = sirensOf(f.park)
   // The day's sirens are read again here, so an answer is matched by its team and rounds.
   const chosen = sirens.map((s) => {
@@ -186,7 +194,11 @@ function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; 
   // A near miss is a card of its own, as a bridge is (R127 (1)): the round runs one day more.
   const stamp: Stamp | null = r.verdict === 'running' ? (r.late ? 'late' : null) : r.verdict
   const open = parkOpen(f.park)
-  const decided: Verdict | { kind: 'build' } = stamp === null || open
+  // The IPO's number met before the bell: stamped that day, once (Verdict.early).
+  const early = !open && stamp === null && f.park.round === CUT_AFTER_ROUND && f.stamped !== f.park.round && r.counted >= demand && ran.park.round === f.park.round && !ran.park.over
+  const decided: Verdict | { kind: 'build' } = early
+    ? { kind: 'verdict', round: f.park.round, stamp: 'met', late: false, nearMiss: null, counted: r.counted, demand, byDay: f.park.deadline, shown, early: true }
+    : stamp === null || open
     ? { kind: 'build' }
     : { kind: 'verdict', round: f.park.round, stamp, late: stamp === 'met' && f.park.late, nearMiss: r.nearMiss, counted: r.counted, demand, byDay: stamp === 'bridge' || stamp === 'late' ? ran.park.deadline : f.park.deadline, shown: stamp === 'late' ? ran.park : shown }
   return {
@@ -197,6 +209,7 @@ function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; 
       DAY_MONEY(r.takingsM - r.upkeepM - billsM) +
       MENDED(r.mended.map((id) => f.park.pens.find((p) => p.id === id)?.name ?? '').filter((n) => n !== '')),
     shown,
+    stamped: early ? f.park.round : f.stamped,
   }
 }
 
@@ -215,7 +228,7 @@ export function flowTick(f: Flow, seconds: number): Flow {
   if (t < 1) return { ...f, said: null, beat: { ...b, t } }
   const s = settle(f, b.answers)
   const wait = s.next.kind === 'verdict' || s.next.kind === 'landed' ? FB_VIEW.dayEndSeconds * FB_VIEW.verdictAfter : 0
-  return recorded(f, s.step, { park: s.park, beat: wait > 0 ? { kind: 'closing', left: wait, next: s.next, shown: s.shown } : s.next, said: { text: s.line, seconds: FB_VIEW.dayEndSeconds } })
+  return recorded(f, s.step, { park: s.park, stamped: s.stamped, beat: wait > 0 ? { kind: 'closing', left: wait, next: s.next, shown: s.shown } : s.next, said: { text: s.line, seconds: FB_VIEW.dayEndSeconds } })
 }
 
 /** A run replayed step by step, as the player played it (a reload). */
@@ -234,7 +247,7 @@ export function flowReplay(run: FbRun): Flow {
         return a ? [[s.pen, a] as const] : []
       }))
       const s = settle(f, answers)
-      f = { ...f, park: s.park, beat: s.next, steps: [...f.steps, step] }
+      f = { ...f, park: s.park, beat: s.next, stamped: s.stamped, steps: [...f.steps, step] }
     }
   }
   return { ...f, said: null }
