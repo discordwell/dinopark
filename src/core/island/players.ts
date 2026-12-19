@@ -5,8 +5,8 @@
  * then a dozen prey, then the keep 2 lower; no red, the prey arrow up and the keep under the suggestion, 2 higher.
  */
 import { ISLAND_SECURE, ISLAND_STYLE, PLAYER_RULES as P, type IslandPlayer, type IslandStyle } from '../data/islandPlayers.ts'
-import { ANIMAL_BAR, BEDS, FIELD, HUNT, ISLAND_LIGHTS, LETTERS, PREY, SECURITY, TERRAIN, eggOfKind, type IslandTerrain, type Setting } from '../data/island.ts'
-import { islandAct, priceOfAct } from './acts.ts'
+import { ANIMAL_BAR, BEDS, FIELD, HUNT, ISLAND_LIGHTS, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain, type Setting } from '../data/island.ts'
+import { eggPriceM, islandAct, priceOfAct } from './acts.ts'
 import { farDrawOf, drawOf } from './guests.ts'
 import { capOf, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd.ts'
 import { ratingOf } from './rating.ts'
@@ -269,7 +269,7 @@ function shownPlan(island: Island): IslandAct[] {
   const empty = o.find((z) => z !== F && !z.herd && !z.pack && !z.pens.length)
   const kind = P.shownLots[stocked % P.shownLots.length]!
   const lot = ANIMAL_BAR.find((a) => a.kind === kind)!
-  const lotM = lot.heads * eggOfKind(kind)
+  const lotM = lot.heads * eggPriceM(island, kind)
   const land = empty ?? best(wildTouching(island, (z) => z.terrain !== 'high'), (z) => -z.priceM)
   if (short && land && island.cashM >= (land.land === 'wild' ? land.priceM : 0) + lotM + P.shownSpareM && (L.id !== 'council' || stocked === 0)) {
     const stock: IslandAct[] = [...(land.land === 'wild' ? [{ do: 'take', zone: at(land) } as IslandAct] : []), { do: 'herd', zone: at(land), kind, n: lot.heads }]

@@ -3,10 +3,17 @@
  * before the click (07 section 21), so `priceOfAct` is what the screen reads and `islandAct` what the click does.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILD, FEES, FIELD, ISLAND_ICE, ISLAND_MAP, ISLAND_RIDING, PREY, SET_M, eggOfKind, type Setting } from '../data/island.ts'
+import { BUILD, FEES, FIELD, ISLAND_EGGS, ISLAND_ICE, ISLAND_MAP, ISLAND_RIDING, PREY, SET_M, eggOfKind, type Setting } from '../data/island.ts'
 import { signMonth, suggestedKeep } from './herd.ts'
 import type { Island, IslandAct, IslandRefusal, OurZone, ZoneUse } from './state.ts'
 import { draftOf, frozen, isOurs, resortNear, touchesOurs, type Draft } from './zones.ts'
+
+/** What a head of `kind` costs bought now (ISLAND_EGGS, core seventeen): its list price, risen with the heads of its kind held loose. */
+export function eggPriceM(island: Pick<Island, 'zones'>, kind: SpeciesId): number {
+  if (!ISLAND_EGGS.rises) return eggOfKind(kind)
+  const held = island.zones.reduce((s, z) => s + (z.land === 'ours' ? (z.herd?.kind === kind ? z.herd.n : 0) + (z.pack?.kind === kind ? z.pack.n : 0) : 0), 0)
+  return eggOfKind(kind) * (1 + held / ISLAND_EGGS.perList)
+}
 
 /** Its herd can be ridden: FEES.rideHeads large plant-eaters or more (07 section 5, the stable). */
 export const rideable = (z: Pick<OurZone, 'herd'>): boolean => !!z.herd && PREY[z.herd.kind].large && z.herd.n >= FEES.rideHeads
@@ -70,12 +77,12 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
       }
     case 'plant': return z.fields.length < FIELD.most ? price(FIELD.priceM) : why('most')
     case 'pen': return (island.crates[a.crate]?.heads ?? 0) > 0 ? price(BUILD.pen.priceM) : why('none')
-    case 'buyPen': return a.heads > 0 ? price(BUILD.pen.priceM + a.heads * eggOfKind(a.species)) : why('none')
-    case 'herd': return a.n <= 0 ? why('none') : z.herd && z.herd.kind !== a.kind ? otherKind(z.herd.kind) : price(a.n * eggOfKind(a.kind))
+    case 'buyPen': return a.heads > 0 ? price(BUILD.pen.priceM + a.heads * eggPriceM(island, a.species)) : why('none')
+    case 'herd': return a.n <= 0 ? why('none') : z.herd && z.herd.kind !== a.kind ? otherKind(z.herd.kind) : price(a.n * eggPriceM(island, a.kind))
     case 'pack': {
       if (a.n <= 0) return why('none')
       if (z.pack && z.pack.kind !== a.kind) return otherKind(z.pack.kind)
-      if (a.from === undefined) return price(a.n * eggOfKind(a.kind))
+      if (a.from === undefined) return price(a.n * eggPriceM(island, a.kind))
       const from = island.zones[a.from]
       return from && isOurs(from) && a.from !== a.zone && from.pack?.kind === a.kind && from.pack.n >= a.n ? price(0) : why('none')
     }
@@ -83,7 +90,7 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
     case 'single': {
       if (z.use.setting !== 'hunt') return why('needs-hunt')
       const owned = island.crates.some((c) => c.species === a.species && c.heads > 0) || island.zones.some((o) => isOurs(o) && o.pens.some((p) => p.species === a.species && p.heads > 0))
-      return price(owned ? 0 : eggOfKind(a.species))
+      return price(owned ? 0 : eggPriceM(island, a.species))
     }
     case 'paint': return z.pens[a.pen] ? price(0) : no
   }

@@ -143,6 +143,17 @@ export const BUILD: Readonly<Record<IslandBuilding, { readonly priceM: number; r
  */
 export const ISLAND_RIDING = { raisesStable: false, draw: 1 } as const
 
+/**
+ * Core seventeen, step 3 ("money that buys nothing"; stranger X ended the day with $301M): an egg's price rises with the
+ * heads of its kind the island already keeps loose, in herds and packs. His: "dinosaur eggs are expensive and you're not
+ * the only dinosaur park around! You may find yourself wanting to start a breeding operation". A head bought costs its
+ * list price (PREY, HUNTER eggM) times 1 + the heads of its kind held loose over `perList`: a first dozen gallimimus
+ * $12M, the next lot with 24 of them on the island $24M. What sells above a keep sells at the list price's share
+ * (KEEP.sellShare), as before. The animal bar shows the price now. [mine: measured, tools/island-money.ts; perList guess]
+ * Undo: { rises: false } (eggs at their list price whatever is held).
+ */
+export const ISLAND_EGGS = { rises: false, perList: 24 } as const
+
 /** A zone of ours, a month. [guess] */
 export const ZONE_UPKEEP_M = 0.3
 /** Changing a zone's setting (07 rule 4). [guess] */
