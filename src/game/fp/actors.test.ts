@@ -4,14 +4,18 @@
  * warning you is drawn back from the lens while the rules keep its place.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Box3, Vector3, type Material, type Mesh, type MeshBasicMaterial } from 'three'
+import { Box3, Vector3, type Material, type Mesh, type MeshBasicMaterial, type ShaderMaterial } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, STEP_IN, WITNESS } from '../../core/data/look.ts'
-import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
+import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, SAVE_STUN, WITNESS } from '../../core/data/look.ts'
+import { saveArtOf } from './save.ts'
+import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
+import { riseSeconds } from '../../assets/looks/brochure/save.ts'
+import { stunBeats } from '../../assets/looks/brochure/stun.ts'
+import { createActors, fallen, farFlash, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
 const made: AssetInstance[] = []
@@ -230,6 +234,25 @@ describe('the night animals', () => {
     expect(low!.y).toBeLessThan(plain!.y - 0.05)
     expect(Math.abs(low!.pitch - plain!.pitch)).toBeLessThan(0.08)
     expect(Math.abs(tall!.pitch - plain!.pitch)).toBeLessThan(0.08)
+    // Round ten, step 3 (round nine: "two heads overlap in every frame here" at 12 m): warning, the three eye pairs stand
+    // apart in height by 0.15 m (two print pixels at 12 m) and more at every moment of the hiss, and the heads turn apart.
+    const eyes = (stance: number, t: number) => {
+      const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      made.push(a)
+      a.root.userData.stance = stance
+      a.setPose('warn', t)
+      a.root.updateMatrixWorld(true)
+      const head = a.root.getObjectByName('skull')!
+      return { y: head.getWorldPosition(new Vector3()).y, look: new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (head.quaternion.constructor as new () => typeof head.quaternion)())) }
+    }
+    for (let t = 0; t < 1.8; t += 0.15) {
+      const ys = [0, 1, 2].map((s) => eyes(s, t).y).sort((p, q) => p - q)
+      expect(ys[1]! - ys[0]!).toBeGreaterThan(0.15)
+      expect(ys[2]! - ys[1]!).toBeGreaterThan(0.15)
+    }
+    const [l0, l1, l2] = [0, 1, 2].map((s) => eyes(s, 0.4).look)
+    expect(Math.atan2(l1!.x, l1!.z) - Math.atan2(l0!.x, l0!.z)).toBeGreaterThan(0.15)
+    expect(Math.atan2(l2!.x, l2!.z) - Math.atan2(l0!.x, l0!.z)).toBeLessThan(-0.15)
   })
 
   // Round five, step 2 (stranger H, breach-h finding 15: "a teal figure by a bench (a body? a guard sitting?)").
@@ -241,9 +264,9 @@ describe('the night animals', () => {
     expect(falling[0]!.variant).toBe(14)
     expect(lone(FALLEN.settleSeconds).map((e) => e.asset).sort()).toEqual(['person.detail', 'prop.fall', 'prop.rifle'])
     expect(lone(FALLEN.settleSeconds).find((e) => e.asset === 'prop.rifle')!.variant).toBe(2)
-    // In his scene the fall is the scene's: down by its hold's end, not before.
-    expect(lone(1.6, { member: 'member:2', by: null, seconds: 1.6 })).toHaveLength(1)
-    expect(lone(WITNESS.holdUntilSeconds, { member: 'member:2', by: null, seconds: WITNESS.holdUntilSeconds })).toHaveLength(3)
+    // In a drawn scene his mark and rifle are there from its start: the scene grows the mark under him and keeps his rifle in his own clip (art/guard).
+    expect(lone(0.1, { member: 'member:2', by: 'actor:7', seconds: 0.1 })).toHaveLength(3)
+    expect(lone(0.1, { member: 'member:2', by: null, seconds: 0.1 })).toHaveLength(1)
     // One who lived and stops the blow stays as he is; so does the man the claw takes.
     const lived = { ...him(0.5), clip: 'fire' as const }
     const claw = { ...him(0.5), key: 'opening:member:0' }
@@ -295,6 +318,70 @@ describe('the night animals', () => {
     expect(mats(steg)).not.toEqual(own)
   })
 
+  it('draws a risen or moving hunter from 15 m in its night body (darkened, cutting the fog), past 24 m the far shape, and one still feeding as it was', () => {
+    const actors = createActors()
+    const kinds = (a: AssetInstance) => {
+      const out = new Set<string>()
+      a.root.traverse((o) => {
+        const m = (o as Mesh).material as Material | undefined
+        if (m) out.add(`${m.type}:${(m as ShaderMaterial).defines?.NIGHT_BODY ? 'body' : (m as ShaderMaterial).defines?.NIGHT ? 'stock' : ''}`)
+      })
+      return [...out].sort()
+    }
+    const at = (a: AssetInstance, e: EntityView, z: number, glints: readonly Glint[] = []) => {
+      actors.begin(view(glints), 0)
+      a.root.position.set(0, 0, z)
+      a.root.scale.setScalar(1)
+      if (e.clip) a.setPose(e.clip, e.clipTime)
+      actors.placed({ ...e, at: { x: 0, y: 0, z } }, a)
+    }
+    const stalk = animal('actor:1', 'animal.velociraptor', 0, 18, Math.PI, 'walk')
+    const raptor = getAsset(stalk.asset, assetSpec(stalk.asset).size, 0, 'breach')
+    made.push(raptor)
+    const own = kinds(raptor)
+    expect(own).toEqual(['ShaderMaterial:stock'])
+    // Stalking at 18 m: the kit's own stock with NIGHT_BODY, its lit colours kept, its unlit parts darkened out of the fog.
+    at(raptor, stalk, 18)
+    expect(kinds(raptor)).toEqual(['ShaderMaterial:body'])
+    // At 30 m the far shape, as any animal there.
+    at(raptor, stalk, 30)
+    expect(kinds(raptor)).toEqual(['MeshBasicMaterial:'])
+    // The muzzle's flash (look sets farFlash) lifts the far shape at 30 m, less at 50 m, and leaves it dark again after.
+    const grey = (a: AssetInstance) => {
+      let c = 0
+      a.root.traverse((o) => { const m = (o as Mesh).material as MeshBasicMaterial | undefined; if (m?.color) c = m.color.r + m.color.g + m.color.b })
+      return c
+    }
+    const dark = grey(raptor)
+    farFlash.value = 1
+    at(raptor, stalk, 30)
+    const near = grey(raptor)
+    at(raptor, stalk, 50)
+    const further = grey(raptor)
+    farFlash.value = 0
+    at(raptor, stalk, 30)
+    expect(near).toBeGreaterThan(further)
+    expect(further).toBeGreaterThan(dark)
+    expect(grey(raptor)).toBeCloseTo(dark, 6)
+    // Up close it is the kit's own again.
+    at(raptor, stalk, 5)
+    expect(kinds(raptor)).toEqual(own)
+    // Feeding, it has not risen: it stays hidden as it is, the stock near and the flat dark shape far.
+    const feeding = { ...stalk, key: 'actor:2', clip: 'eat' as const }
+    const fed = getAsset(feeding.asset, assetSpec(feeding.asset).size, 0, 'breach')
+    made.push(fed)
+    at(fed, feeding, 18)
+    expect(kinds(fed)).toEqual(own)
+    at(fed, feeding, 30)
+    expect(kinds(fed)).toEqual(['MeshBasicMaterial:'])
+    // Watching you (the rules' glint) in its idle, it reads.
+    const watching = { ...stalk, key: 'actor:3', clip: 'idle' as const }
+    const watcher = getAsset(watching.asset, assetSpec(watching.asset).size, 0, 'breach')
+    made.push(watcher)
+    at(watcher, watching, 18, [{ key: 'actor:3', kind: 'look' }])
+    expect(kinds(watcher)).toEqual(['ShaderMaterial:body'])
+  })
+
   it('stages the bite on the mark at scale 1, its large one taking the small one, lit by the one post', () => {
     const actors = createActors()
     const mark = { x: 40, y: 0, z: 60 }
@@ -325,31 +412,9 @@ describe('the night animals', () => {
   // Found playing (lane/actors, seed 2 careful, r8-p-c14): the tick a dilophosaurus' leap landed, the member
   // killed it and it was drawn standing dead 1.2 m from the eye, so the frame was the inside of its head.
   // R123: the scene holds about two seconds of the rules' clock: the leaper stays on him through the hold, and he goes down by its end.
-  it('holds the leaper at the shoulder of the guard who steps into it, off the lens, through the scene\'s hold, and lets it go after', () => {
-    const actors = createActors()
-    const stage = (seconds: number) => {
-      actors.begin({ ...view([]), intercept: { member: 'member:2', by: 'actor:7', seconds } }, 0)
-      // You at the origin looking +Z; the leaper landed dead 1.2 m ahead; the guard falls 3.5 m ahead, facing you.
-      const raptor = place(actors, { ...animal('actor:7', 'animal.velociraptor', 0, 1.2, Math.PI, 'death'), clipTime: seconds })
-      place(actors, { ...animal('member:2', 'person.detail', 0, 3.5, Math.PI, 'death'), asset: 'person.detail', clipTime: seconds })
-      return raptor.root.position
-    }
-    const early = stage(0.1)
-    expect(Math.hypot(early.x, early.z)).toBeGreaterThan(3.5)
-    // Round seven (STEP_IN): he runs in first, so the leaper meets him after his run.
-    for (const held of [STEP_IN.runSeconds + 0.45, 1, 1.25]) {
-      const contact = stage(held)
-      expect(Math.hypot(contact.x, contact.z - 3.5)).toBeLessThan(2.2)
-    }
-    // After the kit's strike it lies on its own line from you, drawn back off the lens.
-    const after = stage(WITNESS.holdUntilSeconds)
-    expect(after.x).toBeCloseTo(0)
-    expect(after.z).toBeGreaterThan(2)
-  })
-
   // Round seven's own frames (r7/03, 28 to 56) and round eight's before-frames (compact 5502, 46 to 70): a second raptor
   // warning close in your face hid the man dying for you for most of his scene.
-  it('moves any other animal out of the line to the man for his scene, and leaves the one on him where it is', () => {
+  it('moves any other animal out of the line to the man for his scene, and leaves the one on him on that line', () => {
     const actors = createActors()
     const man = animal('member:2', 'person.detail', 0, -3.5, 0, 'death')
     const other = animal('actor:3', 'animal.velociraptor', 0.1, -1.2, 0, 'warn')
@@ -369,50 +434,109 @@ describe('the night animals', () => {
     expect(during.other).toBeGreaterThanOrEqual((GIVE_WAY.degrees * Math.PI) / 180 + half - 1e-6)
     // At the gap it is drawn at without him (it has given ground from the eye), stepping to no other.
     expect(during.gap).toBeCloseTo(none.gap)
-    expect(during.on.x).toBeCloseTo(0)
-    expect(during.on.z).toBeCloseTo(-4.5)
+    // The one on him is the scene's (save.ts), leaping on the line from you to him: never stepped aside.
+    expect(Math.abs(Math.atan2(during.on.x, -during.on.z))).toBeLessThan(0.05)
     // Back where the rules stand it once his scene is over.
     expect(offLine(WITNESS.holdUntilSeconds + WITNESS.outSeconds).other).toBeLessThan(0.1)
   })
 
   // 05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor with him." He was found already
   // standing at his place, falling: he comes from beside you into the frame, and is never where your eye is.
-  it('runs the member spent for you in from beside you to his place, then takes the leaper and goes down there', () => {
-    const actors = createActors()
-    const member = place(actors, animal('member:2', 'person.detail', 0, -3.5, 0, 'death'))
-    const leaper = place(actors, animal('actor:7', 'animal.velociraptor', 0, -6, 0, 'leap'))
-    // You at the origin looking along -Z (yaw 0); his place 3.5 m ahead, a little to the right, facing you.
-    const stage = (seconds: number, yaw = 0) => {
-      actors.begin({ ...view([]), camera: { ...view([]).camera, yaw }, intercept: { member: 'member:2', by: 'actor:7', seconds } }, seconds)
-      leaper.setPose('leap', 0.3)
-      actors.placed(animal('actor:7', 'animal.velociraptor', 0, -6, 0, 'leap'), leaper)
-      member.root.position.set(0.6, 0, -3.5)
-      member.root.rotation.set(0, 0, 0)
-      member.setPose('death', seconds)
-      actors.placed({ ...animal('member:2', 'person.detail', 0.6, -3.5, 0, 'death'), clipTime: seconds }, member)
-      return { at: member.root.position.clone(), yaw: member.root.rotation.y }
+  // R140, the owner's ruling of 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
+  // him instead. Both die." Astra's art/guard draws it (saveSide, saveShoulder, saveAhead, each mirrored); the view never turns.
+  it('plays the man who saves you as the art draws it, in front of you from where you stood, and keeps both bodies where it left them for the night', () => {
+    // You at the origin looking along -Z (yaw 0), the frame 41 degrees either side; the rules lay him 3.5 m ahead.
+    const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
+    const ends = new Map<string, Vector3>()
+    for (const id of [0, 1, 2, 3, 4, 5]) {
+      const actors = createActors()
+      const save = saveArtOf(`member:${id}`, 'animal.velociraptor')!
+      if (save.art.kind !== 'pack') throw new Error('a raptor is a pack hunter')
+      const { mirror } = save
+      const { clip } = save.art
+      const body = (seconds: number, clipName: EntityView['clip'] = 'death') => ({ ...animal(`member:${id}`, 'person.detail', 0, -3.5, 0, clipName), clipTime: seconds })
+      const raptorAt = animal('actor:7', 'animal.velociraptor', 0, -1.2, 0, 'death')
+      const man = place(actors, body(0))
+      const raptor = place(actors, raptorAt)
+      const stage = (seconds: number, yaw = 0, scene = true, clipName: EntityView['clip'] = 'death') => {
+        const entities = [body(seconds, clipName), raptorAt]
+        actors.begin({ ...view([]), entities, camera: { ...view([]).camera, yaw }, ...(scene ? { intercept: { member: `member:${id}`, by: 'actor:7', seconds } } : {}) }, seconds)
+        man.root.position.set(0, 0, -3.5)
+        raptor.root.position.set(0, 0, -1.2)
+        actors.placed(raptorAt, raptor)
+        actors.placed(entities[0]!, man)
+        return { man: man.root.position.clone(), raptor: raptor.root.position.clone(), eyes: actors.pairs().length }
+      }
+      const { down } = saveBeats[clip]
+      // On you before the shot, in the frame, its eyes gone as the scene takes it; he is out of the frame.
+      const first = stage(0.1)
+      expect(inFrame(first.raptor), clip).toBe(true)
+      expect(Math.hypot(first.raptor.x, first.raptor.z)).toBeLessThan(3)
+      expect(inFrame(first.man), clip).toBe(false)
+      expect(first.eyes).toBe(0)
+      // Turning the view does not carry the scene with it.
+      const mid = windUp + (saveBeats[clip].meet + down) / 2
+      const still = stage(mid)
+      const turned = stage(mid, 1.2)
+      expect(turned.man.distanceTo(still.man)).toBeLessThan(1e-9)
+      expect(turned.raptor.distanceTo(still.raptor)).toBeLessThan(1e-9)
+      // Both down in front of you, and lying there after the scene's clock is gone.
+      const end = stage(windUp + down)
+      expect(inFrame(end.man) && inFrame(end.raptor), clip).toBe(true)
+      const later = stage(60, 0, false)
+      expect(later.man.distanceTo(end.man)).toBeLessThan(1e-6)
+      expect(later.raptor.distanceTo(end.raptor)).toBeLessThan(1e-6)
+      ends.set(`${clip}${mirror ? ' mirrored' : ''}`, end.man)
+      // A reload back past his death undoes it: the raptor is where the rules stand it again.
+      expect(stage(61, 0, false, 'idle').raptor.distanceTo(new Vector3(0, 0, -1.2))).toBeLessThan(1e-9)
     }
-    const start = stage(0)
-    // Beside you, on his place's side, a little behind where you stood: not at the eye, not at his place.
-    expect(start.at.x).toBeCloseTo(STEP_IN.sideMetres)
-    expect(start.at.z).toBeCloseTo(STEP_IN.backMetres)
-    let last = start.at.z
-    for (let s = 1 / 24; s < STEP_IN.runSeconds; s += 1 / 24) {
-      // Turning the view does not carry him with it: he set off from where you were when his scene began.
-      const { at, yaw } = stage(s, s)
-      expect(at.z).toBeLessThan(last)
-      last = at.z
-      expect(Math.hypot(at.x, at.z)).toBeGreaterThan(0.5)
-      // He faces where he runs, ahead of you.
-      expect(Math.cos(yaw - Math.PI)).toBeGreaterThan(0.9)
+    // Six ways down: three scenes, each also from the right.
+    expect(ends.size).toBe(6)
+    expect(ends.get('saveSide')!.x).toBeCloseTo(-ends.get('saveSide mirrored')!.x, 6)
+  })
+
+  // The owner's Addendum 15 (2026-12-19): "Larger threats are stunned and damaged but not killed." Astra's art/stun draws it.
+  it('plays the man who saves you from a large animal as the art draws it: it throws or tramples him, falls, breathes through its stun, rises and is its own again', () => {
+    const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
+    for (const asset of ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.apex'] as const) {
+      const actors = createActors()
+      const body = (seconds: number) => ({ ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds })
+      const rules = animal('actor:9', asset, 4, -20, 0, 'idle')
+      const man = place(actors, body(0))
+      const beast = place(actors, rules)
+      const clips: string[] = []
+      const pose = beast.setPose.bind(beast)
+      beast.setPose = (clip, t) => (clips.push(clip), pose(clip, t))
+      const stage = (seconds: number, scene = true) => {
+        const entities = [body(seconds), rules]
+        actors.begin({ ...view([]), entities, ...(scene ? { intercept: { member: 'member:1', by: 'actor:9', seconds } } : {}) }, seconds)
+        man.root.position.set(0, 0, -3.5)
+        beast.root.position.set(4, 0, -20)
+        clips.length = 0
+        actors.placed(rules, beast)
+        actors.placed(entities[0]!, man)
+        return { man: man.root.position.clone(), beast: beast.root.position.clone(), clip: clips.at(-1) }
+      }
+      // On you before the shot, in the frame, near; the man is not in the frame.
+      const first = stage(0.1)
+      expect(first.clip, asset).toBe('stunFall')
+      expect(inFrame(first.beast), asset).toBe(true)
+      expect(Math.hypot(first.beast.x, first.beast.z)).toBeLessThan(10)
+      expect(inFrame(first.man), asset).toBe(false)
+      // Down: both in front of you; it lies breathing through the stun, the man where the scene left him.
+      const down = stage(windUp + stunBeats.down)
+      expect(inFrame(down.man) && inFrame(down.beast), asset).toBe(true)
+      const held = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds / 2, false)
+      expect(held.clip).toBe('stunHold')
+      expect(held.beast.distanceTo(down.beast)).toBeLessThan(1e-6)
+      expect(stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + 1, false).clip).toBe('stunRise')
+      // Risen, it is the rules' again; he still lies where the scene left him.
+      const free = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + riseSeconds + 0.1, false)
+      const after = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + riseSeconds + 1, false)
+      expect(after.beast.distanceTo(new Vector3(4, 0, -20)), asset).toBeLessThan(1e-9)
+      expect(after.man.distanceTo(down.man)).toBeLessThan(1e-6)
+      expect(free.clip).toBe('stunRise')
     }
-    // At his place from then on, facing you as he takes it, and down by the end of the hold.
-    for (const s of [STEP_IN.runSeconds, 1, WITNESS.holdUntilSeconds]) {
-      const { at, yaw } = stage(s)
-      expect(Math.hypot(at.x - 0.6, at.z + 3.5)).toBeLessThan(1e-9)
-      expect(yaw).toBeCloseTo(0)
-    }
-    expect(fallen([{ ...animal('member:2', 'person.detail', 0.6, -3.5, 0, 'death'), clipTime: 2 }], { member: 'member:2', by: 'actor:7', seconds: WITNESS.holdUntilSeconds }).length).toBeGreaterThan(1)
   })
 
   // Round three, step 5: a large one you walk near turns its head to follow you, so going round it is a decision.

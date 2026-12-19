@@ -33,15 +33,19 @@ export function jobShapeOf(level: BreachLevel, relay: RelayId): PlaceShape {
 /**
  * Round sixteen (the kit's night core, "Door and corner"): the shelter's variant for its sockets, the kit's socketVariant:
  * K slots, each job pulled filling the next with its shape's number (SHELTER_SOCKETS.shapes, from 1), then 0 for each
- * still needed, written in base `base` after a leading 1, plus `bias`. The rules keep no order of pulls, so the board's
- * is used. Null when a pulled job's shape is not one the kit draws, or K is outside its one to six.
+ * still needed, written in base `base` after a leading 1, plus `bias` (with a lever or compy pulled, `extra`'s numbers,
+ * `extraBase` and `extraBias`, as the kit's). Jobs are in pull order (jobsOf). Null when a pulled job's shape is not one
+ * the kit draws, or K is outside its one to six.
  */
 export function shelterVariant(jobs: JobsView): number | null {
   const S = SHELTER_SOCKETS
-  const done = jobs.jobs.filter((j) => j.done).map((j) => (S.shapes as readonly string[]).indexOf(j.shape) + 1)
+  const shapes: readonly string[] = [...S.shapes, ...S.extra]
+  const pulled = jobs.jobs.filter((j) => j.done).map((j) => j.shape as string)
+  const extra = pulled.some((shape) => (S.extra as readonly string[]).includes(shape))
+  const done = pulled.map((shape) => shapes.indexOf(shape) + 1)
   if (jobs.sockets < 1 || jobs.sockets > S.most || done.includes(0) || done.length > jobs.sockets) return null
   const slots = [...done, ...Array<number>(jobs.sockets - done.length).fill(0)]
-  return S.bias + slots.reduce((v, s) => v * S.base + s, 1)
+  return (extra ? S.extraBias : S.bias) + slots.reduce((v, s) => v * (extra ? S.extraBase : S.base) + s, 1)
 }
 
 /**

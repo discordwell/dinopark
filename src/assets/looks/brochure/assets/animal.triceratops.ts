@@ -188,6 +188,7 @@ export default define('animal.triceratops', (press) => {
   )
   face(head)
   return animal(press, {
+    stun: 'animal.triceratops',
     trunk,
     neck,
     head,
