@@ -731,6 +731,7 @@ export const WORDS_JUDGED: readonly string[] = `
   yard yards yet you you're your yours zero
 
   big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy new sees tyrannosaur headlines
+  shut unguarded
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

@@ -11,7 +11,7 @@ import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/par
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, heldAction, sideOfHeld, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, shownGain, sideOfHeld, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -54,7 +54,7 @@ export interface FbHooks {
    * The pointer's cell and what the hand would do there, as the last frame worked it out; `drawn`: the corner
    * the ghost stands on in the picture on screen (the last frame the GPU finished), where a click builds.
    */
-  hand(): { hover: number | null; corner: number | null; drawn: number | null; ok: boolean | null; refusal: string | null; turn: Turn; spoils: number }
+  hand(): { hover: number | null; corner: number | null; drawn: number | null; ok: boolean | null; refusal: string | null; turn: Turn; spoils: number; gain: HandGain | null }
 }
 
 export interface FbOptions {
@@ -260,7 +260,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let shown: Ghost | null = null
   /** Seconds watched, for the days the move's zoo runs (options.watch). */
   let watched = 0
-  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0 }
+  let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0, gain: null }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
     const pointer = screen.hover()
@@ -269,7 +269,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const park = parkOnScreen(flow)
     const frame = fbFrame(park, { held: building ? held : null, turn, hover })
     const ghost: Ghost | null = building && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
-    const hand = (): ReturnType<FbHooks['hand']> => ({ hover, corner: frame.hand?.corner ?? null, drawn: shown?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + frame.hand.preview.spoils.length : 0 })
+    const hand = (): ReturnType<FbHooks['hand']> => ({ hover, corner: frame.hand?.corner ?? null, drawn: shown?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + viewsSpoiled(park, frame.hand.preview, held?.kind === 'moving' ? held.id : null).length : 0, gain: frame.hand?.preview.ok ? shownGain(park, frame.hand.preview) : null })
     lastHand = hand()
     watched += seconds
     const t = options.watch ? (watched / FB_VIEW.daySeconds) % 1 : flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0

@@ -8,7 +8,7 @@
  *
  * The screen computes no rule: it draws the frame `fbFrame` makes from the core lane's functions.
  */
-import type { Object3D } from 'three'
+import { Group, type Object3D } from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
 import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
@@ -33,8 +33,8 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SHUT_TICKET, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -543,6 +543,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     handShown?.dispose()
     const spot = { ...cellCentre(spotCell), y: 2.83 }
     let placement: Placement
+    /** A click that would shut the park: its red ticket at the place the shut is (stranger R, f146). */
+    let shut: Placement | null = null
     if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal, park, h.held.kind === 'stake') }
     else {
       const after = pr.after
@@ -553,16 +555,25 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p.species) / 2) * M, z: (yOf(p.corner) + sideOf(p.species) / 2) * M, y: 3 }))
       // The red lines (04 3.8): from the held pen's spot to each works that spoils it, and from held works to each
       // standing pen's front it would spoil (the third star it costs).
-      const fronts = pr.spoils.map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
+      const fronts = viewsSpoiled(park, pr, h.held.kind === 'moving' ? h.held.id : null).map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
       const spoils = park.round >= STAR_ROUND.unspoilt ? [...pr.spoiledBy, ...fronts].map((c) => ({ ...cellCentre(c), y: 3 })) : []
       if (spoils.length > 0 && !firstSaid.has('red')) {
         firstSaid.add('red')
         advisor.react(RED_LINE, FB_VIEW.reactSeconds)
       }
+      const gain = shownGain(park, pr)
+      if (gain.shuts) {
+        const where = shutOf(after)?.cells ?? []
+        const near = (c: number) => Math.hypot(xOf(c) - xOf(spotCell), yOf(c) - yOf(spotCell))
+        // On the unguarded place nearest the ghost, but clear of the ghost's own ticket.
+        const byNear = [...where].sort((a, b) => near(a) - near(b))
+        const at = byNear.find((c) => near(c) >= FB_VIEW.shutTicketCells && clear(c)) ?? byNear.find(clear) ?? where[0]
+        if (at !== undefined) shut = { spot: { ...cellCentre(at), y: 2.83 }, reason: SHUT_TICKET[gain.shuts] }
+      }
       placement = {
         spot,
         stars: (pr.stars ?? undefined) as Stars,
-        guests: shownGain(park, pr),
+        guests: gain.guests,
         seen: fed,
         spoils,
         ...(path ? { path: { cells: path, price: money(priceOf(pr.laid.path, 'path')) } } : {}),
@@ -570,8 +581,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
     }
     const made = handPreview(placement, mpp)
-    handShown = { key, root: made.root, dispose: () => made.dispose() }
-    return made.root
+    const also = shut ? handPreview(shut, mpp) : null
+    const root = also ? new Group().add(made.root, also.root) : made.root
+    handShown = { key, root, dispose: () => { made.dispose(); also?.dispose() } }
+    return root
   }
 
   // ---------------------------------------------------------------- drawing

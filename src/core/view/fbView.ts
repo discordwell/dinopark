@@ -395,14 +395,34 @@ export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB
 export { partId }
 
 /**
- * The guests a day the hand shows a click bringing. A click that puts the park in breach of the Act (a new
- * path outside every station's reach) shuts it: the hand shows the guests counted after it, less now, not
- * the guests who would come (stranger I, 205, 269: "+24", then the park at 0 once placed).
+ * The hand's number and its shut (stranger R, f146): the park's net change in guests a day, every view the click
+ * spoils counted in it, and the section of the Act the click would newly shut the park by, said as a shut.
+ * Stranger I (205, 269) saw "+24" on a click that shut the park; R saw "-994" (the park's whole count) on one
+ * that cost 36 once a station stood. The number is the net change; the shut is its own ticket.
  */
-export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): number {
-  const before = reading(park)
-  const shuts = before.breaches.length === 0 && pr.reading.breaches.length > 0
-  return Math.round(shuts ? pr.reading.counted - before.counted : pr.guestsDelta)
+export interface HandGain {
+  readonly guests: number
+  readonly shuts: SectionId | null
+}
+
+export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): HandGain {
+  const before = reading(park).breaches
+  return { guests: Math.round(pr.guestsDelta), shuts: pr.reading.breaches.find((s) => !before.includes(s)) ?? null }
+}
+
+/**
+ * Every standing pen whose view the click spoils: works brought within its spot's reach. The core's `spoils`
+ * names only a third star lost; a pen not yet fed has no third star to lose, and its view is spoiled all the
+ * same (stranger R, f146: one red line from Saffron's ghost, and Bramble's and Juniper's views spoiled too).
+ */
+export function viewsSpoiled(park: FbPark, pr: Extract<Preview, { ok: true }>, moving: number | null = null): number[] {
+  const before = new Map(reading(park).pens.map((r) => [r.pen.id, new Set(r.spoiledBy)]))
+  const out = new Set(pr.spoils)
+  for (const r of pr.reading.pens) {
+    const was = before.get(r.pen.id)
+    if (was && r.pen.id !== moving && r.spoiledBy.some((c) => !was.has(c))) out.add(r.pen.id)
+  }
+  return [...out].sort((a, b) => a - b)
 }
 
 /**

@@ -26,6 +26,8 @@ import { OWNER_LINES } from '../src/core/data/advisor.ts'
 import { FB_VIEW } from '../src/core/data/fbLook.ts'
 import { H, TURNS, W, cellOf, sideOf, xOf, yOf, type FbPark } from '../src/core/frontback/park.ts'
 import { hand } from '../src/core/frontback/view.ts'
+import { preview } from '../src/core/frontback/hand.ts'
+import { shownGain } from '../src/core/view/fbView.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
@@ -508,6 +510,37 @@ await driveBuild(3600, async (page, url) => {
           await shot(page, 'r2-red-line')
           await page.keyboard.press('Escape')
           await step(page, 0)
+        }
+        if (p === 'letter' && round === CUT_AFTER_ROUND) {
+          // Stranger R (f146): a ghost whose path no station reaches says the park's net change and a shut, not
+          // "-994" (the park's whole count). Spots found in Node on the same park, tried until one is in view.
+          await step(page, 0.2)
+          const atR = playFollower(SEED, (f) => f.park.round === round && f.beat.kind === 'build').park
+          const shutting = TURNS.flatMap((t) => Array.from({ length: W * H }, (_, c) => ({ c, t }))).flatMap(({ c, t }) => {
+            const pr = preview(atR, { type: 'pen', species: 'gallimimus', fence: 'wire', corner: c, turn: t })
+            return pr.ok && shownGain(atR, pr).shuts ? [{ c, t, want: shownGain(atR, pr) }] : []
+          })
+          if (shutting.length > 0) {
+            await page.locator('button[data-action="hold"][data-id="pen.gallimimus.wire"]').click()
+            await step(page, FB_VIEW.glideSeconds + 0.2)
+            let seen: { guests: number; shuts: string | null } | null = null
+            let want: { guests: number; shuts: string | null } | null = null
+            for (const s of shutting.slice(0, 40)) {
+              const at = await page.evaluate((x) => window.__fb!.screenAt(x), cellOf(xOf(s.c) + 1, yOf(s.c) + 1))
+              if (!at || at.x < 260 || at.y < 80 || at.x > (page.viewportSize()?.width ?? 960) - 260) continue
+              for (let i = 0; i < 4 && (await page.evaluate(() => window.__fb!.hand().turn)) !== s.t; i++) { await page.keyboard.press('r'); await step(page, 0) }
+              await page.mouse.move(at.x, at.y)
+              const h = await ghostShown(page)
+              if (h.corner !== s.c) continue
+              seen = h.gain
+              want = s.want
+              break
+            }
+            check(seen !== null && seen.shuts === want!.shuts && seen.guests === want!.guests, `r${round}: a ghost that would shut the park shows the net change and the shut (${JSON.stringify(seen)}, want ${JSON.stringify(want)})`)
+            if (seen) await shot(page, `r${round}-shut-ghost`)
+            await page.keyboard.press('Escape')
+            await step(page, 0)
+          } else log(`  r${round}: no pen on seed ${SEED} would shut the park; the shut ghost is not checked`)
         }
         if (p === 'letter' && round === 1) {
           // The lab's lanes to the pens already standing are drawn being laid (stranger G: "a track I did not build").

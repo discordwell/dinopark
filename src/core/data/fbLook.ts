@@ -41,6 +41,8 @@ export const FB_VIEW = {
   spotMarginPixels: 160,
   /** CSS pixels round a hand's ticket that must stay clear of the panels and the window's edge (round sixteen, frame 18: 'NEED…' cut off under the cash; seventeen: 'NEEDS CLE' at the window's edge). */
   ticketClearPixels: 70,
+  /** A shut ticket (the hand's click would shut the park) stands at least this many cells from the ghost's own ticket, on the shut's place. [builder's guess] */
+  shutTicketCells: 4,
   /** A held part goes to the nearest corner where it fits within this many cells of the pointer's (Chebyshev). */
   snapCells: 2,
   /** The camera half-height (m) the landed herd's fence and animals are posed for, art/mammoth's `halfHeight` (the plan's camera is not known where the park is laid). [guess] */
