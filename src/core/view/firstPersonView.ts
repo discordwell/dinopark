@@ -25,6 +25,7 @@ import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
+import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
@@ -550,6 +551,15 @@ function underTheGun(a: Actor, player: BreachState['player'], armed: boolean): b
   return gap > 1e-6 && (look.x * to.x + look.z * to.z) / gap >= Math.cos((WARY.aimDegrees * Math.PI) / 180)
 }
 
+/**
+ * Whether a warned animal stands where it is: in a standing mode, or shadowing you and come to its spot (the rules' own
+ * shadowSpot, where step.ts's shadow stops it within half a metre).
+ */
+function standsWarned(level: BreachLevel, a: Actor, attention: ActorAttention, player: Vec2): boolean {
+  if (STANDS.has(a.mode)) return true
+  return a.mode === 'stalk' && distance(a.at, shadowSpot(level, a, attention, player)) <= WARY.stoppedMetres
+}
+
 function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number): EntityView {
   const asset = actorAsset(a)
   let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
@@ -560,8 +570,8 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const looking = attention?.state === 'ignoring' && attention.noticed > 0 && a.mode === 'feeding'
   const warn = clipOf(asset, 'warn')
   // Round twelve, step 4 (R150, WARY): standing, it would sooner not fight a rifle: no display at the gun, it stands quiet and
-  // half turned away. Shadowing you it keeps its warning (the owner's "shadowing you and hissing a warning", 2026-12-19).
-  const wary = warning && STANDS.has(a.mode) && underTheGun(a, player, armed)
+  // half turned away. Moving as it shadows you it keeps its warning (the owner's "shadowing you and hissing a warning", 2026-12-19).
+  const wary = warning && standsWarned(level, a, attention, player.at) && underTheGun(a, player, armed)
   if (wary) clip = clipOf(asset, 'idle')
   else if (warning && warn) {
     // R55, R59, R61: a warned animal shows its warning (art/truce) the whole time it warns, standing or

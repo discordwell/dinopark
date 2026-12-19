@@ -880,11 +880,13 @@ export const HELD_DEPTH = {
  * Round twelve, step 4 (R150; the owner, 2026-12-19: "they're not eager to get into a fight and would prefer easy prey"):
  * a warned animal with your rifle on it (you armed, it within `aimDegrees` of your aim) does not hold its display at the
  * gun: standing, it turns `sideDegrees` off you (its eyes still on you, inside EYES.facingDegrees) and stands quiet, ready
- * to go. Shadowing you, or off the gun, it warns as before. [guess] both numbers, actors' own.
+ * to go. Moving as it shadows you, or off the gun, it warns as before. [guess] both numbers, actors' own.
  */
 export const WARY = {
   aimDegrees: 10,
   sideDegrees: 50,
+  /** A shadowing animal this near its spot stands (the rules' shadow in step.ts stops it there: a literal 0.5 in the rules). */
+  stoppedMetres: 0.5,
 } as const
 
 /**

@@ -1,8 +1,8 @@
 /**
  * Lane/actors round twelve, step 4 (R150; the owner, 2026-12-19: "they're not eager to get into a fight and would prefer easy
  * prey"; P and local-5 saw raptors stand with their frills up screaming at the rifle): a warned animal standing with your
- * rifle on it does not hold its display at the gun; it stands quiet, half turned away, its eyes still on you. Shadowing
- * you, unarmed, or off your aim, it warns as before (R55).
+ * rifle on it does not hold its display at the gun; it stands quiet, half turned away, its eyes still on you. On its way
+ * as it shadows you, unarmed, or off your aim, it warns as before (R55).
  */
 import { describe, expect, it } from 'vitest'
 import type { Actor, ActorAttention } from '../../contract/breach.ts'
@@ -12,6 +12,7 @@ import { HUNTER_SIGHT } from '../data/animals.ts'
 import { WARY } from '../data/look.ts'
 import { cutAt } from '../testing/cut.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
+import { shadowSpot } from '../breach/animals/step.ts'
 import { breachView } from './firstPersonView.ts'
 
 describe('a warned animal with the rifle on it', () => {
@@ -40,6 +41,15 @@ describe('a warned animal with the rifle on it', () => {
     const off = onIt + ((WARY.aimDegrees + 5) * Math.PI) / 180
     expect(seen(raptor, off).e).toMatchObject({ clip: 'warn', facing: expect.closeTo(toYou) })
     expect(seen(raptor, onIt, false).e?.clip).toBe('warn')
+    // Shadowing you and still on its way to its spot, it keeps its warning.
+    const spot = shadowSpot(act.level, raptor, warned, you)
+    expect(Math.hypot(spot.x - near.x, spot.z - near.z)).toBeGreaterThan(WARY.stoppedMetres)
     expect(seen({ ...raptor, mode: 'stalk' }, onIt).e?.clip).toBe('warn')
+  })
+
+  it('come to its spot as it shadows you, it stands quiet as well', () => {
+    const spot = shadowSpot(act.level, raptor, warned, you)
+    const aim = Math.atan2(-(spot.x - you.x), -(spot.z - you.z))
+    expect(seen({ ...raptor, mode: 'stalk', at: spot }, aim).e?.clip).toBe('idle')
   })
 })
