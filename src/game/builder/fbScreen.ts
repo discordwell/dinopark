@@ -21,7 +21,7 @@ import { cream } from '../../assets/looks/brochure/ui/print.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
-import type { Answer, Siren } from '../../core/frontback/day.ts'
+import type { Answer, NearMiss, Siren } from '../../core/frontback/day.ts'
 import type { Stamp } from '../../core/view/fbFlow.ts'
 import { H, W, buildingById, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
@@ -30,7 +30,7 @@ import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
 import { fitsKept, lostLines, ownerMoment, shownGain, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, HERD_NAME, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, HERD_NAME, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -49,7 +49,7 @@ export type FbPhase =
   | { readonly kind: 'day'; readonly t: number }
   /** `t`: the share of the day run when the siren stopped it (the strip's count stands there). */
   | { readonly kind: 'siren'; readonly siren: Siren; readonly t: number }
-  | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: Stamp; readonly late: boolean; readonly counted: number; readonly demand: number; readonly byDay: number }
+  | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: Stamp; readonly late: boolean; readonly nearMiss: NearMiss | null; readonly counted: number; readonly demand: number; readonly byDay: number }
   | { readonly kind: 'end' }
   /** The last card, after the bell on a park whose night is behind it. */
   | { readonly kind: 'last' }
@@ -102,8 +102,14 @@ export interface FbScreen {
   hover(): number | null
   /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
   screenAt(cell: number): { x: number; y: number } | null
-  /** The advisor says `text` for a few seconds (a star earned, a day's end). */
+  /** The advisor says `text` for a few seconds (a star earned). */
   react(text: string, seconds: number): void
+  /**
+   * A day's end: the advisor says its line for a few seconds, and the cash panel keeps it under the day's
+   * button until the next day's (round sixteen: "Mended: Tansy." gave way to the advisor's next need before
+   * it could be read).
+   */
+  dayEnd(text: string, seconds: number): void
   dispose(): void
 }
 
@@ -126,6 +132,8 @@ const CSS = `
 .fb-cash{top:8px;right:8px;padding:8px 12px;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:150px}
 .fb-cash .m{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .fb-cash button.go{padding:8px 14px}
+.fb-cash .yday{max-width:190px;font-size:12px;line-height:1.3;color:#45616a;white-space:normal}
+.fb-cash .yday.for{font-weight:700;color:#123849;text-align:center}
 .fb-pal{top:8px;left:8px;width:196px;padding:8px;display:flex;flex-direction:column;gap:4px}
 .fb-pal .dp-tile{min-height:44px}
 .fb-pal .dp-tile .ic{width:36px;height:36px}
@@ -319,6 +327,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
   })
   let shownTiles: readonly PaletteTile[] = []
+  /** When the open park was first drawn: its day and the parts staked then (its first line is the project's until either moves). */
+  let openAt: { day: number; staked: number } | null = null
+  /** The last day's line, kept under the day's button. */
+  let dayLine = ''
   const letter = createPanel(overlay, 'fb-letter', (action) => {
     if (action === 'close') on.closeLetter()
     if (action === 'verdict') on.closeVerdict()
@@ -440,6 +452,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const join = parent[order[0]!]!
     return (join >= 0 ? [join, ...order] : order).map((c) => ({ ...cellCentre(c), y }))
   }
+  /** Whether a screen point lies within `pad` pixels of a panel that is showing (the strip, the cash, the palette, the advisor, a card). */
+  const covered = (x: number, y: number, pad: number): boolean => {
+    for (const el of [strip, cash.el, pal.el, card.el, overlay.querySelector<HTMLElement>('.dp-advisor')]) {
+      if (!el || el.hidden) continue
+      const r = el.getBoundingClientRect()
+      if (r.width > 0 && x + pad > r.left && x - pad < r.right && y + pad > r.top && y - pad < r.bottom) return true
+    }
+    return false
+  }
   const handObject = (park: FbPark, h: HandFrame | null, mpp: number): Object3D | null => {
     // A part of the Ice Age where it fits wants no ticket: it brings no guests, and the hand must not say
     // what the click would bring (core: never show from the preview that a click is the cut).
@@ -448,15 +469,24 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       handShown = null
       return null
     }
-    const key = `${JSON.stringify(h.held)}:${h.corner}:${h.turn}:${park.nextId}:${park.cashM}:${mpp.toFixed(3)}`
-    if (handShown?.key === key) return handShown.root
-    handShown?.dispose()
     const pr = h.preview
     const part = h.held.kind === 'part' ? h.held.part : null
     const isPen = part ? part.type === 'pen' : penById(park, (h.held as { id: number }).id) !== undefined
     const species = part?.type === 'pen' ? part.species : h.held.kind === 'moving' ? penById(park, h.held.id)?.species : undefined
-    const spotCell = isPen && species ? penEnds({ id: -1, species, corner: h.corner, turn: h.turn, fence: 'wire', name: '' }).front : (squareCells(h.corner, h.side) ?? [h.corner])[0]!
-    const spot = { ...cellCentre(spotCell >= 0 ? spotCell : h.corner), y: 2.83 }
+    const front = isPen && species ? penEnds({ id: -1, species, corner: h.corner, turn: h.turn, fence: 'wire', name: '' }).front : -1
+    // A refusal's ticket stands at the first cell of the part, its front first, that no panel covers (round
+    // sixteen, frame 18: 'NEED…' cut off under the cash).
+    const cells = [...(front >= 0 ? [front] : []), ...(squareCells(h.corner, h.side) ?? [h.corner])]
+    const clear = (c: number): boolean => {
+      const w = cellCentre(c)
+      const at = scene.toScreen(w.x, w.z, 2.83)
+      return at !== null && !covered(at.x, at.y, FB_VIEW.ticketClearPixels)
+    }
+    const spotCell = (!pr.ok ? cells.find(clear) : undefined) ?? cells[0]!
+    const key = `${JSON.stringify(h.held)}:${h.corner}:${h.turn}:${park.nextId}:${park.cashM}:${mpp.toFixed(3)}:${spotCell}`
+    if (handShown?.key === key) return handShown.root
+    handShown?.dispose()
+    const spot = { ...cellCentre(spotCell), y: 2.83 }
     let placement: Placement
     if (!pr.ok) placement = { spot, reason: ticketOf(pr.refusal, park, h.held.kind === 'stake') }
     else {
@@ -499,8 +529,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const key = `open:${left}:${p.landsOn}:${p.landed}:${counted}:${best}:${phase.kind === 'build'}:${p.corners.length}`
     if (key === stripKey) return
     stripKey = key
-    const says = p.landed ? OPEN_STRIP.landedSays : left > 0 ? (p.corners.length === 0 ? OPEN_STRIP.noRoom : OPEN_STRIP.left(left)) : `${OPEN_STRIP.lands} ${p.landsOn}.`
-    const tile = p.landed ? { b: OPEN_STRIP.best, n: best } : left > 0 ? { b: OPEN_STRIP.partsLeft, n: left } : { b: OPEN_STRIP.landsDay, n: p.landsOn ?? '' }
+    const says = p.landed ? OPEN_STRIP.landedSays : p.closed ? OPEN_STRIP.closed(p.staked) : left > 0 ? (p.corners.length === 0 ? OPEN_STRIP.noRoom : OPEN_STRIP.left(left)) : `${OPEN_STRIP.lands} ${p.landsOn}.`
+    const tile = p.landed ? { b: OPEN_STRIP.best, n: best } : left > 0 && !p.closed ? { b: OPEN_STRIP.partsLeft, n: left } : { b: OPEN_STRIP.landsDay, n: p.landsOn ?? '' }
     strip.innerHTML = `${stationery(f.party, true)}<div class="seal">${p.landed ? guestsMark : PLOT_SVG}</div><strong>${esc(p.landed ? OPEN_STRIP.landedTitle : OPEN_STRIP.title)}</strong><div class="says">${esc(says)}</div>` +
       `<div class="guests">${guestsMark}${counted}<i>${esc(phase.kind === 'build' ? `${PER_DAY}, ${FORECAST}` : PER_DAY)}</i></div>` +
       `<div class="date">${dater(f.party)}<b>${esc(tile.b)}</b><span>${tile.n}</span></div>`
@@ -542,7 +572,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // A bridge's card and a near miss's carry the round's new date in the stamp itself: the change of the date is
     // seen on the card, never only on the strip (the date's own tile sat under the stamp: round thirteen's r2-late).
     const moved = p.kind === 'verdict' && (p.stamp === 'bridge' || p.stamp === 'late')
-    const under = p.kind !== 'verdict' ? '' : moved ? `${BY_DAY} ${p.byDay}` : p.late ? MET_LATE(p.demand) : ''
+    const under = p.kind !== 'verdict' ? '' : moved ? `${BY_DAY} ${p.byDay}` : p.late && p.nearMiss ? MET_LATE(p.nearMiss) : ''
     const stamp = p.kind === 'verdict' ? `<div class="stamp ${p.stamp}">${STAMP[p.stamp]}${under ? `<small>${esc(under)}</small>` : ''}</div>` : ''
     const byDay = p.kind === 'verdict' ? null : m.frame.letter.byDay
     const day = byDay === null ? '' : `<div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>`
@@ -620,8 +650,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     // so "BY DAY 9" on the strip and the 7 on the button read as one count (stranger L, compact's morning).
     // R138 (1): the open park's days run on, with no day to be due by.
     const open = m.phase.kind === 'build' && m.phase.open === true
-    const run = `<button class="go" data-action="run" ${can ? '' : 'disabled'}>${esc(BUTTON.runDay)} ${f.bar.day + 1}${open ? '' : `<span class="of"> of ${f.bar.deadline}</span>`}</button>`
-    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${run}`)
+    // R138 (2), round sixteen ("'Run the day 10' gives no goal or count"): in the open park the button counts
+    // to the day the mammoths land once every part is marked, and says the parts left before that.
+    const ice = open ? iceAge(m.park) : null
+    const to = ice === null ? f.bar.deadline : ice.landsOn
+    const run = `<button class="go" data-action="run" ${can ? '' : 'disabled'}>${esc(BUTTON.runDay)} ${f.bar.day + 1}${to === null ? '' : `<span class="of"> of ${to}</span>`}</button>`
+    const left = ice && ice.landsOn === null && !ice.landed && ice.next !== null ? `<div class="yday for">${esc(OPEN_RUN_LEFT(ice.parts.length - ice.staked))}</div>` : ''
+    const yday = can && dayLine ? `<div class="yday">${esc(dayLine)}</div>` : ''
+    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${run}${left}${yday}`)
   }
 
   const drawSiren = (m: FbModel) => {
@@ -942,6 +978,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // R128 (3): a broken pen no keeper or no guest reaches is his first need on the morning after, said as a broken pen.
       const need = f.need
       const mending = need.kind === 'bowl' || need.kind === 'path' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined
+      const isOpen = m.phase.kind === 'build' && m.phase.open === true
+      if (isOpen && openAt === null) openAt = { day: m.park.day, staked: m.park.plots.length }
+      const openFirst = isOpen && openAt !== null && openAt.day === m.park.day && openAt.staked === m.park.plots.length
       const said: { text: string; pic: string } = m.phase.kind !== 'build' ? { text: '', pic: '' }
         // The first frame of the morning after: the night's one line, while a pen is broken.
         : m.morning && m.park.broken.length > 0 ? { text: MORNING_LINE, pic: '' }
@@ -950,6 +989,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : intro ? { text: LACK_FIRST[intro.lack](intro.name), pic: LACK_SVG[intro.lack] }
         // 04 8.1: the project's sentence while nothing is staked, then the advisor's need again.
         : f.stake?.first && m.held === null ? { text: ICE_AGE_LETTER, pic: PLOT_SVG }
+        // R138: the open park's first line is the project, until a part is marked or a day runs.
+        : openFirst && f.stake && m.held === null ? { text: OPEN_FIRST(ICE_AGE.parts.length - m.park.plots.length), pic: PLOT_SVG }
         // Core (round eight): a part asked and none fits beside the ground, so the mammoths cannot land until it does.
         : f.stake?.noRoom && m.held === null ? { text: STAKE_NO_ROOM, pic: PLOT_SVG }
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
@@ -964,16 +1005,27 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // first-timer is never left holding a pen over the trees round the gate (round twelve's frames). Only
       // then: stranger I lost his place each time a card was picked (029, 055, 092, 128, 179, 211), the view
       // leaving ground where the part fitted for the advisor's one spot.
+      // R142 (1): the Ice Age's part has no advisor's spot; the view goes to the place nearest the middle of the
+      // window where it may be staked, when none is in view clear of the panels (round sixteen: the only one
+      // at the opening view lay under the palette).
       const heldNow = m.phase.kind === 'build' ? heldId(m.held) : null
-      if (heldNow !== null && heldNow !== lastHeld && f.suggested.length > 0) {
+      const stakeAt = m.held?.kind === 'stake' ? iceAge(m.park).corners : []
+      if (heldNow !== null && heldNow !== lastHeld && (f.suggested.length > 0 || stakeAt.length > 0)) {
         const margin = FB_VIEW.spotMarginPixels
         const inView = (c: number): boolean => {
           const w = cellCentre(c)
           const at = scene.toScreen(w.x, w.z)
-          return at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin
+          return at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0)
         }
         if (!fitsNow(m).some(inView)) {
-          const xs = f.suggested.map((c) => cellCentre(c))
+          const side = f.stake?.side ?? 1
+          const fromMiddle = (c: number): number => {
+            const w = cellCentre(c + (side >> 1) * (W + 1))
+            const at = scene.toScreen(w.x, w.z)
+            return at ? Math.hypot(at.x - innerWidth / 2, at.y - innerHeight / 2) : Infinity
+          }
+          const spot = f.suggested.length > 0 ? f.suggested : squareCells(stakeAt.reduce((a, c) => (fromMiddle(c) < fromMiddle(a) ? c : a)), side) ?? []
+          const xs = spot.map((c) => cellCentre(c))
           scene.glide(xs.reduce((a, c) => a + c.x, 0) / xs.length, xs.reduce((a, c) => a + c.z, 0) / xs.length, Infinity, FB_VIEW.glideSeconds)
         }
       }
@@ -1065,6 +1117,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     react(text, secs) {
       advisor.react(text, secs)
     },
+    dayEnd(text, secs) {
+      advisor.react(text, secs)
+      dayLine = text.trim()
+    },
+
     dispose() {
       handShown?.dispose()
       canvas.removeEventListener('contextmenu', onContext)

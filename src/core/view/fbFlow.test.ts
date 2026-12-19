@@ -6,11 +6,12 @@ import type { Seed } from '../../contract/ids.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { nightOf, nightReportOf } from '../frontback/night.ts'
 import { fbFrame, FB_IDLE } from './fbView.ts'
-import { BRIDGE, ICE_AGE, ROUNDS } from '../data/frontBack.ts'
+import { BRIDGE, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { iceAge } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { playFollower } from '../testing/fbPlay.ts'
+import { MET_LATE, nearMissNeeds } from './fbWords.ts'
 
 /** Builds as the follower would until the advisor says the park is ready, then stops. */
 function buildToOpen(f: Flow): Flow {
@@ -141,8 +142,12 @@ describe('the builder flow', () => {
     expect(next.beat.kind).toBe('verdict')
     if (next.beat.kind !== 'verdict') return
     expect(next.beat.round).toBe(round)
-    if (next.beat.stamp === 'met') expect(next.beat.late).toBe(true)
-    else expect(next.beat.stamp).toBe('bridge')
+    if (next.beat.stamp === 'met') {
+      expect(next.beat.late).toBe(true)
+      // The MET card's stamp reads the day's own near miss (round sixteen: it read the demand and the table).
+      expect(next.beat.nearMiss).toMatchObject({ demand: next.beat.demand, feeM: NEAR_MISS.feeM })
+      expect(MET_LATE(next.beat.nearMiss!)).toBe(`needed ${nearMissNeeds(next.beat.demand)}, paid $${NEAR_MISS.feeM}M`)
+    } else expect(next.beat.stamp).toBe('bridge')
   })
 
   // 04 8.3: the Ice Age project's Nth part staked is the cut at that click, with no verdict between.

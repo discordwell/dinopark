@@ -10,15 +10,15 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, SCENE_SPECIES, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
-import { act, cachedField, groundTakes, lifted, stakeFault, type Action, type PlaceableBuilding } from './actions.ts'
+import { act, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { mendedReading, preview, reading, spotOf, type SceneProgress } from './hand.ts'
 import {
-  H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf, yOf,
+  H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
 import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
-import { ICE_AGE_FROM, nextPart, onProjectGround } from './iceAge.ts'
+import { ICE_AGE_FROM, nextPart, onProjectGround, stakeFault } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
 
 export type PlayerName = 'follower' | 'optimiser' | 'careful'

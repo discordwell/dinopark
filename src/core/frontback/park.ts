@@ -6,7 +6,7 @@
  * are part of that value: nothing outside this folder writes to them.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind } from '../data/frontBack.ts'
+import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind } from '../data/frontBack.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -200,6 +200,9 @@ export function squareGap(a: number, sideA: number, b: number, sideB: number): n
 }
 
 export const sideOf = (species: SpeciesId): number => FB_SPECIES[species].side
+
+/** A pen stands on open ground or forest (the trees stay inside its fence); a building on open ground only. */
+export const groundTakes = (t: string, isPen: boolean): boolean => t === 'open' || (isPen && t === 'forest' && FB_GROUND.penOnForest)
 
 /** Cells of a square of `side` at `corner`, or null when any is off the site. */
 export function squareCells(corner: number, side: number): number[] | null {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stakeCorners } from '../../core/frontback/actions.ts'
+import { stakeCorners } from '../../core/frontback/iceAge.ts'
 import { nightAhead } from '../../core/frontback/iceAge.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowRunDay, flowTick } from '../../core/view/fbFlow.ts'
 import { reading } from '../../core/frontback/hand.ts'

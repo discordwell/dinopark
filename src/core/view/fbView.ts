@@ -99,7 +99,7 @@ export function heldAction(held: Held, corner: number, turn: Turn): Action {
  */
 export function stakeTile(park: FbPark): StakeTile | null {
   const p = iceAge(park)
-  if (!p.open || p.next === null || p.nightAhead) return null
+  if (!p.open || p.next === null || p.nightAhead || p.closed) return null
   const noRoom = p.corners.length === 0
   return { side: p.next, priceM: ICE_AGE.stakeM, affordable: !noRoom && ICE_AGE.stakeM <= park.cashM + 1e-9, first: p.staked === 0, noRoom }
 }
@@ -173,6 +173,27 @@ export function cornerAt(cell: number, side: number): number {
 }
 
 /**
+ * Where the held thing goes with the pointer on `cell`. The Ice Age's part goes to the corner nearest the
+ * pointer where it may be staked (R142 (1): "placing one is never a hunt"; round sixteen, frames 15 and 19:
+ * by the site's edge the ghost stood red in one place as the pointer moved), and where it stands when none is.
+ */
+export function heldCorner(park: FbPark, held: Held, cell: number): number {
+  const corner = cornerAt(cell, sideOfHeld(park, held))
+  if (held.kind !== 'stake') return corner
+  return nearestOf(iceAge(park).corners, corner) ?? corner
+}
+
+/** The corner of `corners` nearest `to`, or null when there is none. */
+export function nearestOf(corners: readonly number[], to: number): number | null {
+  let best: number | null = null, bestD = Infinity
+  for (const c of corners) {
+    const d = Math.hypot(xOf(c) - xOf(to), yOf(c) - yOf(to))
+    if (d < bestD) { bestD = d; best = c }
+  }
+  return best
+}
+
+/**
  * Every cell the held part covers at some corner where it fits, turned as the hand is turned: the
  * ground the screen lights while a part is held, so the player sees where it goes before trying
  * spots one by one (round twelve, the coordinator's hand play: TAKEN and NOT OURS YET four times running).
@@ -224,7 +245,7 @@ export function fitsTurned(park: FbPark, held: Held, turn: Turn): boolean {
 export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
   if (!ui.held || ui.hover === null) return null
   const side = sideOfHeld(park, ui.held)
-  const corner = cornerAt(ui.hover, side)
+  const corner = heldCorner(park, ui.held, ui.hover)
   const preview = ui.held.kind === 'part' ? hand(park, ui.held.part, corner, ui.turn) : ui.held.kind === 'moving' ? handMoving(park, ui.held.id, corner, ui.turn) : previewOf(park, { type: 'stake', corner })
   return { corner, side, turn: ui.turn, held: ui.held, preview }
 }

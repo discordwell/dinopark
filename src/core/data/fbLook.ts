@@ -37,6 +37,8 @@ export const FB_VIEW = {
   looseMetres: 9,
   /** Pixels from the window's edge inside which the advisor's spot counts as in view. */
   spotMarginPixels: 160,
+  /** CSS pixels round a hand's ticket that must stay clear of the panels (round sixteen, frame 18: 'NEED…' cut off under the cash). */
+  ticketClearPixels: 70,
   /** Seconds the view takes to glide to the advisor's spot. */
   glideSeconds: 0.8,
   /** The zoom step (src/core/data/planLook.ts's zoomSteps) the view glides in to while a siren's card is up, or nearer if it already is. */
