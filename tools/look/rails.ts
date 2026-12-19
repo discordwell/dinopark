@@ -7,8 +7,9 @@
 // into metres; each metre whose walker stands within RAIL.within of a collider that blocks (level.geometry.colliders,
 // blocksMove) is one, and `--per` of them, evenly along the walk's near metres, are drawn in the built game: the eye
 // RAIL.backMetres back from the nearest point of the blocker on the walker's side (the step before it was met), turned
-// and pitched at that point RAIL.aimHeight up, without the hands and marks; then again with every mesh within RAIL.hideMetres of that point taken out but the ground
-// (window.__fpHideNear). The pixels that change are the blocker's; it is drawn brighter than the ground behind it when
+// to that point and looking level (RAIL.pitch), as a person walks, without the hands and marks; then again with every mesh within RAIL.hideMetres of that point taken out but the ground
+// (window.__fpHideNear). The pixels that change are the blocker's (scored twice: with the rails' caps, and with only
+// the caps taken out, the night as it was before them); it is drawn brighter than the ground behind it when
 // at least RAIL.brighterPixels of them (frame pixels, 3 x 3 on the page) are RAIL.brighterGrey grey levels or more above
 // the same pixel without it. Prints per park and per blocker kind (the collider's id to its first ':') the metres near,
 // the samples drawn and the share brighter, and writes every frame pair and rails-<park>.json to the out dir.
@@ -34,7 +35,7 @@ const per = Number(flag('--per', '30'))
 const frames = !args.includes('--no-frames')
 
 /** The measure's own numbers (a tool's, not the game's). */
-const RAIL = { within: 1, backMetres: 2, stepMetres: 1, aimHeight: 1, hideMetres: 1.5, brighterGrey: 16, brighterPixels: 9, eyeHeight: PLAYER.eyeHeight } as const
+const RAIL = { within: 1, backMetres: 2, stepMetres: 1, pitch: 0, hideMetres: 1.5, brighterGrey: 16, brighterPixels: 9, eyeHeight: PLAYER.eyeHeight } as const
 
 interface Sample {
   readonly park: string
@@ -94,7 +95,8 @@ for (const park of parks) {
   console.log(`${park}: walked ${walked.toFixed(0)} m, ${total} m within ${RAIL.within} m of a blocker (${[...near].map(([k, v]) => `${k} ${v}`).join(', ')}), ${samples.length} drawn`)
 }
 
-interface Scored { readonly park: string; readonly i: number; readonly kind: string; readonly id: string; readonly gap: number; readonly blocker: number; readonly brighter: number; readonly darker: number; readonly seen: boolean }
+interface Score { readonly blocker: number; readonly brighter: number; readonly darker: number; readonly seen: boolean }
+interface Scored { readonly park: string; readonly i: number; readonly kind: string; readonly id: string; readonly gap: number; readonly capped: Score; readonly bare: Score }
 const scored: Scored[] = []
 if (frames) {
   await driveBuild(7200, async (page, url) => {
@@ -107,62 +109,69 @@ if (frames) {
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       for (let k = 0; k < 4; k++) await page.evaluate(() => window.__dino!.step(0.1))
       const [ux, uz] = [s.out.x, s.out.z]
-      const probe = {
-        x: s.at.x + ux * RAIL.backMetres, z: s.at.z + uz * RAIL.backMetres, y: RAIL.eyeHeight,
-        yaw: Math.atan2(ux, uz),
-        pitch: -Math.atan2(RAIL.eyeHeight - RAIL.aimHeight, RAIL.backMetres),
-      }
-      const shot = async (hide: boolean): Promise<Buffer> => {
+      const probe = { x: s.at.x + ux * RAIL.backMetres, z: s.at.z + uz * RAIL.backMetres, y: RAIL.eyeHeight, yaw: Math.atan2(ux, uz), pitch: RAIL.pitch }
+      // `near`: every mesh by the blocker but the ground; `caps`: only the rails' caps, the frame as it was before them.
+      const shot = async (hide: 'near' | 'caps' | null): Promise<Buffer> => {
         await page.evaluate(([p, at, r, hide]) => {
           const w = window as unknown as Record<string, unknown>
           w.__fpEye = p
           w.__fpNoHeld = true
           w.__fpNoMarks = true
           w.__fpNoRain = true
-          ;(w.__fpHideNear as (n: unknown) => number)(hide ? { x: at.x, z: at.z, r, owners: '^(?!ground\\.|sky)' } : null)
+          const near = hide === 'near' ? { x: at.x, z: at.z, r, owners: '^(?!ground\\.|sky)' } : hide === 'caps' ? { x: at.x, z: at.z, r: 1e6, owners: '^look\\.railCap$' } : null
+          ;(w.__fpHideNear as (n: unknown) => number)(near)
           window.__dino!.step(0)
         }, [probe, s.at, RAIL.hideMetres, hide] as const)
         return page.screenshot()
       }
-      const a = await shot(false)
-      const b = await shot(true)
-      await shot(false)
+      const a = await shot(null)
+      const bare = await shot('caps')
+      const b = await shot('near')
+      await shot(null)
       await writeFile(join(out, `${name}.png`), a)
+      await writeFile(join(out, `${name}-bare.png`), bare)
       await writeFile(join(out, `${name}-without.png`), b)
-      const [blocker, brighter, darker] = await page.evaluate(async ([pa, pb, grey]) => {
-        const pixels = async (data: string) => {
-          const image = new Image()
-          image.src = data
-          await image.decode()
-          const canvas = new OffscreenCanvas(image.width, image.height)
-          const ctx = canvas.getContext('2d')!
-          ctx.drawImage(image, 0, 0)
-          return ctx.getImageData(0, 0, image.width, image.height).data
-        }
-        const [x, y] = [await pixels(pa), await pixels(pb)]
-        let n = 0, up = 0, down = 0
-        for (let i = 0; i < x.length; i += 4) {
-          const g = (p: Uint8ClampedArray) => 0.299 * p[i]! + 0.587 * p[i + 1]! + 0.114 * p[i + 2]!
-          const diff = g(x) - g(y)
-          if (Math.abs(diff) < 4) continue
-          n++
-          if (diff >= grey) up++
-          if (diff <= -grey) down++
-        }
-        return [n / 9, up / 9, down / 9]
-      }, [`data:image/png;base64,${a.toString('base64')}`, `data:image/png;base64,${b.toString('base64')}`, RAIL.brighterGrey] as const)
-      const seen = brighter >= RAIL.brighterPixels
-      scored.push({ park: s.park, i: s.i, kind: s.kind, id: s.id, gap: Math.round(s.gap * 100) / 100, blocker: Math.round(blocker), brighter: Math.round(brighter), darker: Math.round(darker), seen })
-      console.log(`  ${name} ${s.id} ${s.gap.toFixed(2)} m: blocker ${blocker.toFixed(0)} px, brighter ${brighter.toFixed(0)}, darker ${darker.toFixed(0)} ${seen ? 'SEEN' : 'unseen'}`)
+      const score = async (with_: Buffer): Promise<Score> => {
+        const [blocker, brighter, darker] = await page.evaluate(async ([pa, pb, grey]) => {
+          const pixels = async (data: string) => {
+            const image = new Image()
+            image.src = data
+            await image.decode()
+            const canvas = new OffscreenCanvas(image.width, image.height)
+            const ctx = canvas.getContext('2d')!
+            ctx.drawImage(image, 0, 0)
+            return ctx.getImageData(0, 0, image.width, image.height).data
+          }
+          const [x, y] = [await pixels(pa), await pixels(pb)]
+          let n = 0, up = 0, down = 0
+          for (let i = 0; i < x.length; i += 4) {
+            const g = (p: Uint8ClampedArray) => 0.299 * p[i]! + 0.587 * p[i + 1]! + 0.114 * p[i + 2]!
+            const diff = g(x) - g(y)
+            if (Math.abs(diff) < 4) continue
+            n++
+            if (diff >= grey) up++
+            if (diff <= -grey) down++
+          }
+          return [n / 9, up / 9, down / 9]
+        }, [`data:image/png;base64,${with_.toString('base64')}`, `data:image/png;base64,${b.toString('base64')}`, RAIL.brighterGrey] as const)
+        return { blocker: Math.round(blocker), brighter: Math.round(brighter), darker: Math.round(darker), seen: brighter >= RAIL.brighterPixels }
+      }
+      const one: Scored = { park: s.park, i: s.i, kind: s.kind, id: s.id, gap: Math.round(s.gap * 100) / 100, capped: await score(a), bare: await score(bare) }
+      scored.push(one)
+      const line = (x: Score) => `blocker ${x.blocker} px, brighter ${x.brighter}, darker ${x.darker} ${x.seen ? 'SEEN' : 'unseen'}`
+      console.log(`  ${name} ${s.id} ${s.gap.toFixed(2)} m: capped ${line(one.capped)}; bare ${line(one.bare)}`)
     }
   })
-  const share = (xs: readonly Scored[]) => (xs.length ? `${xs.filter((x) => x.seen).length}/${xs.length} (${Math.round((100 * xs.filter((x) => x.seen).length) / xs.length)}%)` : '-')
+  const share = (xs: readonly Scored[]) => {
+    const of = (k: 'capped' | 'bare') => `${xs.filter((x) => x[k].seen).length}/${xs.length} (${Math.round((100 * xs.filter((x) => x[k].seen).length) / xs.length)}%)`
+    return xs.length ? `${of('bare')} -> ${of('capped')}` : '-'
+  }
   for (const park of parks) {
     const own = scored.filter((s) => s.park === park)
     const kinds = [...new Set(own.map((s) => s.kind))].sort()
-    console.log(`${park}: brighter ${share(own)}; ${kinds.map((k) => `${k} ${share(own.filter((s) => s.kind === k))}`).join(', ')}`)
+    console.log(`${park}: brighter without caps -> with: ${share(own)}; ${kinds.map((k) => `${k} ${share(own.filter((s) => s.kind === k))}`).join(', ')}`)
     await writeFile(join(out, `rails-${park}.json`), JSON.stringify({ near: Object.fromEntries(nearBy.get(park)!), scored: own }, null, 1))
   }
   const kinds = [...new Set(scored.map((s) => s.kind))].sort()
-  console.log(`all: brighter ${share(scored)}; ${kinds.map((k) => `${k} ${share(scored.filter((s) => s.kind === k))}`).join(', ')}`)
+  console.log(`all: brighter without caps -> with: ${share(scored)}; ${kinds.map((k) => `${k} ${share(scored.filter((s) => s.kind === k))}`).join(', ')}`)
 }

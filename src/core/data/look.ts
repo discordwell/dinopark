@@ -293,9 +293,9 @@ export const CABLE = { shoe: [1.2, 0.085, 0.32], inlet: [3.425, 0.379, 2.46], of
 export const RAIL_CAP = {
   tops: { fence: 1.27, groundFence: 1.27, gate: 1.27, glass: 1.27, site: 1.5, water: 1.5 },
   proud: 0.06,
-  thick: 0.07,
+  thick: 0.045,
   post: 0.12,
-  value: 0.5,
+  value: 0.25,
   from: 3,
   by: 8,
 } as const
