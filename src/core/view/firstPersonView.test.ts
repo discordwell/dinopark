@@ -801,15 +801,16 @@ describe('the command center after the opening', () => {
 })
 
 describe("the pen's number", () => {
-  test("the number the builder painted on a pen by day is its gate's and its ground's at night", () => {
+  test("the number the builder painted on a pen by day is its gate's and its ground's at night, not its broken bays'", () => {
     const s = breachScenery(level, park)
     for (const pen of park.pens) {
       expect(s.entities.find((e) => e.key === `pen:${pen.id}:ground`)?.variant).toBe(penNumber(pen.id))
       // art/doors: the night gate carries the same number on its posts.
       const gate = s.entities.find((e) => e.key === `pen:${pen.id}:gate`)
       if (gate) expect(gate.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
-      // Reading the night: a loose pen's broken bays carry the same number as its gate.
-      for (const bay of s.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:broken:`))) expect(bay.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
+      // Look round twenty-one (stranger P, compact 139: the arrow and the eye drawn four times to a broken "18" post that
+      // takes no E): a loose pen's broken bays carry no number; its open gate and its ground keep it.
+      for (const bay of s.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:broken:`))) expect(bay.variant ?? 0).toBeLessThan(PEN_GATE.nightVariant)
     }
   })
 })
