@@ -495,6 +495,42 @@ describe('the night animals', () => {
     expect(ends.get('saveSide')!.x).toBeCloseTo(-ends.get('saveSide mirrored')!.x, 6)
   })
 
+  // Look's ask (asks/actors.md 03:32Z): his muzzle flash (saveFlash) needs his posed instance on the frame of each shot.
+  it('hands look the man on the frame his scene crosses each of his shots, once each, and none for a shot past when the page opened', () => {
+    const fired = (asset: AssetName, member: string, from: number, frames: number) => {
+      const actors = createActors()
+      const at: number[] = []
+      for (let i = 0; i <= frames; i++) {
+        const seconds = from + i / 30
+        const entities = [{ ...animal(member, 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds }, animal('actor:7', asset, 0, -1.2, 0, 'idle')]
+        actors.begin({ ...view([]), entities, intercept: { member, by: 'actor:7', seconds } }, seconds)
+        place(actors, entities[1]!)
+        const man = place(actors, entities[0]!)
+        const shots = actors.shots()
+        if (shots.length) at.push(seconds)
+        expect(shots.every((s) => s === man)).toBe(true)
+      }
+      return at
+    }
+    // Each frame that fired is the first at or past his shot, the art's wind-up and its second shot where it has one.
+    const near = (at: number[], beats: number[]) => {
+      expect(at.length).toBe(beats.length)
+      at.forEach((t, i) => {
+        expect(t - beats[i]!).toBeGreaterThanOrEqual(-1e-9)
+        expect(t - beats[i]!).toBeLessThan(1 / 30 + 1e-9)
+      })
+    }
+    for (const id of [0, 1, 2]) {
+      const { art } = saveArtOf(`member:${id}`, 'animal.velociraptor')!
+      if (art.kind !== 'pack') throw new Error('a raptor is a pack hunter')
+      const again = saveBeats[art.clip].again
+      near(fired('animal.velociraptor', `member:${id}`, 0, 120), again === null ? [windUp] : [windUp, windUp + again])
+    }
+    near(fired('animal.triceratops', 'member:1', 0, 120), [windUp, windUp + stunBeats.again])
+    // A page opened at 1.2 s into a saveSide scene: both shots are past.
+    expect(fired('animal.velociraptor', 'member:0', 1.2, 60)).toEqual([])
+  })
+
   // The owner's Addendum 15 (2026-12-19): "Larger threats are stunned and damaged but not killed." Astra's art/stun draws it.
   it('plays the man who saves you from a large animal as the art draws it: it throws or tramples him, falls, breathes through its stun, rises and is its own again', () => {
     const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
