@@ -43,6 +43,12 @@ export const FB_VIEW = {
   ticketClearPixels: 70,
   /** A shut ticket (the hand's click would shut the park) stands at least this many cells from the ghost's own ticket, on the shut's place. [builder's guess] */
   shutTicketCells: 4,
+  /**
+   * Round twenty-one: with a pen in hand, the ground where placing it lets a platform become a tower is washed in the
+   * tower's own mark, this strong; a spot off screen is shown by the mark at the window's edge, this many pixels in.
+   */
+  towerSpotOpacity: 0.5,
+  towerEdgePixels: 34,
   /** A held part goes to the nearest corner where it fits within this many cells of the pointer's (Chebyshev). */
   snapCells: 2,
   /** The camera half-height (m) the landed herd's fence and animals are posed for, art/mammoth's `halfHeight` (the plan's camera is not known where the park is laid). [guess] */
@@ -96,3 +102,16 @@ export const COAT_COLOUR: Readonly<Record<string, string>> = {
   ochre: '#ffb63b',
   ash: '#adac93',
 }
+
+/**
+ * Round twenty-one: each tower mark's enamel, as art/zoo paints the tower's roof badge (src/assets/looks/brochure/
+ * tower.ts, `enamel`, not exported): the ground where a held pen would open a tower is washed in it.
+ */
+export const TOWER_MARK_COLOUR = {
+  hunter: '#ff9864',
+  grazer: '#b4e759',
+  large: '#83e8eb',
+  colossal: '#bca3ff',
+  jurassic: '#ffcf47',
+  cretaceous: '#ff9fc2',
+} as const

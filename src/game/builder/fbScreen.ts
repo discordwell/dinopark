@@ -22,18 +22,18 @@ import { reading } from '../../core/frontback/hand.ts'
 import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
 import { cream, path, svg } from '../../assets/looks/brochure/ui/print.ts'
-import { COAT_COLOUR, FB_VIEW } from '../../core/data/fbLook.ts'
+import { COAT_COLOUR, FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Answer, NearMiss, Siren } from '../../core/frontback/day.ts'
 import type { Stamp } from '../../core/view/fbFlow.ts'
-import { H, W, buildingById, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { H, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SHUT_TICKET, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -261,6 +261,10 @@ const CSS = `
 /* R136: the days until a broken pen's turn to mend, on its board's hammer. */
 .fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:900 12px Arial,sans-serif;line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
 .fb-days[hidden]{display:none}
+/* Round twenty-one: a spot that opens a tower, off screen: the tower's mark at the window's edge, its point towards it. */
+.fb-tower-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
+.fb-tower-edge[hidden]{display:none}
+.fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
 .fb-card button.mend{display:flex;align-items:center;gap:4px}
 .fb-card button.mend.wanted{background:#fffaea;box-shadow:inset 0 0 0 3px var(--gold)}
 .fb-lost svg{height:1.6em;width:1.6em;flex:none}
@@ -365,6 +369,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // core round ten, a board under the palette took its tile's click and named Rook.
   const onLand = Object.assign(document.createElement('div'), { className: 'fb-marks' })
   overlay.append(onLand)
+  /** Round twenty-one: the mark at the window's edge that points to a tower spot off screen. */
+  const towerEdge = Object.assign(document.createElement('div'), { className: 'fb-tower-edge', hidden: true })
+  onLand.append(towerEdge)
+  let towerEdgeKey = ''
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell))
   const advisor = createAdvisor(overlay)
 
@@ -567,6 +575,36 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (r.width > 0 && x + pad > r.left && x - pad < r.right && y + pad > r.top && y - pad < r.bottom) return true
     }
     return false
+  }
+  /**
+   * Round twenty-one: when none of the held pen's tower spots is on screen clear of the panels, the nearest one's mark
+   * stands at the window's edge, its point towards it (round twenty's seed 7: all three were off screen).
+   */
+  const drawTowerEdge = (spots: readonly { corner: number; tag: keyof typeof TOWER_MARK_COLOUR }[], side: number): void => {
+    const margin = FB_VIEW.towerEdgePixels
+    const middles = spots.map((t) => {
+      const c = cellCentre(cellOf(Math.min(W - 1, xOf(t.corner) + (side >> 1)), Math.min(H - 1, yOf(t.corner) + (side >> 1))))
+      return { tag: t.tag, at: scene.toScreen(c.x, c.z) }
+    })
+    const seen = middles.some(({ at }) => at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0))
+    const cx = innerWidth / 2, cy = innerHeight / 2
+    const far = seen ? null : middles.filter((m) => m.at !== null).reduce<(typeof middles)[number] | null>((a, b) => (a && Math.hypot(a.at!.x - cx, a.at!.y - cy) <= Math.hypot(b.at!.x - cx, b.at!.y - cy) ? a : b), null)
+    if (!far?.at) {
+      towerEdge.hidden = true
+      return
+    }
+    // Where the line from the window's middle to the spot leaves the window, `margin` in from its edge.
+    const dx = far.at.x - cx, dy = far.at.y - cy
+    const k = Math.min((cx - margin) / Math.max(Math.abs(dx), 1e-6), (cy - margin) / Math.max(Math.abs(dy), 1e-6), 1)
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI
+    const key = `${far.tag}:${Math.round(angle)}`
+    if (key !== towerEdgeKey) {
+      towerEdgeKey = key
+      towerEdge.innerHTML = `<svg viewBox="-15 -15 30 30" aria-hidden="true"><path d="M13 -5L22 0L13 5Z" fill="#123849" transform="rotate(${angle.toFixed(0)})"/><circle r="12" fill="${TOWER_MARK_COLOUR[far.tag]}" stroke="#123849" stroke-width="2.5"/><path d="M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z" fill="#123849"/></svg>`
+    }
+    towerEdge.style.left = `${(cx + dx * k).toFixed(0)}px`
+    towerEdge.style.top = `${(cy + dy * k).toFixed(0)}px`
+    towerEdge.hidden = false
   }
   const handObject = (park: FbPark, h: HandFrame | null, mpp: number): Object3D | null => {
     // A part of the Ice Age where it fits wants no ticket: it brings no guests, and the hand must not say
@@ -1351,6 +1389,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       for (const c of fitsNow(m)) marks.push({ cell: c as never, colour: '#fff8e0', opacity: FB_VIEW.fitsOpacity })
       // One good spot for the part the advisor names, while it is in hand.
       if (m.phase.kind === 'build') for (const c of f.suggested) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.35 })
+      // Round twenty-one: with a pen in hand, the ground where placing it lets a platform become a tower, in the tower's
+      // own mark (round twenty: "nothing on the map lights the spots that open a tower"); off screen, its mark at the edge.
+      const towerAt = m.phase.kind === 'build' && m.held !== null ? towerSpots(m.park, m.held, m.turn) : []
+      const towerSide = hand?.side ?? 2
+      for (const t of towerAt) for (const c of squareCells(t.corner, towerSide) ?? []) marks.push({ cell: c as never, colour: TOWER_MARK_COLOUR[t.tag], opacity: FB_VIEW.towerSpotOpacity })
+      drawTowerEdge(towerAt, towerSide)
       // The pen the advisor's need is about: its back gate's cell when it is hungry, its front when its view is spoilt.
       if (m.phase.kind === 'build' && f.needPen !== null) {
         const pen = penById(m.park, f.needPen)
