@@ -74,6 +74,10 @@ export async function placeByClick(page: Page, action: Extract<Action, { type: '
   if (hand.corner !== action.corner) throw new Error(`the hand is at ${hand.corner}, not ${action.corner}`)
   await page.mouse.click(at.x, at.y)
   await page.evaluate(() => window.__fb!.step(0))
+  // A building stays in hand, with no ghost over the one just built while the pointer rests on it (round
+  // seventeen: "BUILDING HERE" stood over the station just placed).
+  const after = await page.evaluate(() => window.__fb!.hand())
+  if (action.type === 'building' && after.corner !== null) throw new Error(`a ghost (${after.refusal ?? 'fits'}) stands over the ${action.kind} just built`)
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.__fb!.step(0))
   if ((await placed(page)) !== before + 1) throw new Error(`clicking ${action.type} at (${xOf(action.corner)}, ${yOf(action.corner)}) placed nothing (${JSON.stringify(hand)})`)

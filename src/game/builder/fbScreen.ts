@@ -481,8 +481,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const isPen = part ? part.type === 'pen' : penById(park, (h.held as { id: number }).id) !== undefined
     const species = part?.type === 'pen' ? part.species : h.held.kind === 'moving' ? penById(park, h.held.id)?.species : undefined
     const front = isPen && species ? penEnds({ id: -1, species, corner: h.corner, turn: h.turn, fence: 'wire', name: '' }).front : -1
-    // A refusal's ticket stands at the first cell of the part, its front first, that no panel covers (round
-    // sixteen, frame 18: 'NEED…' cut off under the cash).
+    // The ticket stands at the first cell of the part, its front first, that no panel covers and the window
+    // does not cut (round sixteen, frame 18: 'NEED…' cut off under the cash; seventeen: a gallimimus's stars
+    // and guests past the window's right edge).
     const cells = [...(front >= 0 ? [front] : []), ...(squareCells(h.corner, h.side) ?? [h.corner])]
     const clear = (c: number): boolean => {
       const w = cellCentre(c)
@@ -490,7 +491,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const pad = FB_VIEW.ticketClearPixels
       return at !== null && at.x >= pad && at.y >= pad && at.x <= innerWidth - pad && at.y <= innerHeight - pad && !covered(at.x, at.y, pad)
     }
-    const spotCell = (!pr.ok ? cells.find(clear) : undefined) ?? cells[0]!
+    const spotCell = cells.find(clear) ?? cells[0]!
     const key = `${JSON.stringify(h.held)}:${h.corner}:${h.turn}:${park.nextId}:${park.cashM}:${mpp.toFixed(3)}:${spotCell}`
     if (handShown?.key === key) return handShown.root
     handShown?.dispose()

@@ -84,6 +84,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let held: Held | null = null
   let turn: Turn = FB_IDLE.turn
   let inspecting: number | null = null
+  /** The cell the pointer was on when a building went down: no ghost there until it moves off. */
+  let builtUnder: number | null = null
   /** The pen whose sign's name was just clicked (R111), until its card closes. */
   let naming: number | null = null
   const runOf = (): FbRun => ({ seed: flow.seed, steps: flow.steps })
@@ -143,7 +145,11 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
         return
       }
       const action = heldAction(held, drawn.corner, turn)
-      if (doAct(action) && (action.type === 'move' || action.type === 'pen' || action.type === 'stake')) held = null
+      if (!doAct(action)) return
+      if (action.type === 'move' || action.type === 'pen' || action.type === 'stake') held = null
+      // A building stays in hand for the next, with no ghost over the one just built until the pointer
+      // leaves its cell (round seventeen: "BUILDING HERE" stood over the station just placed).
+      else builtUnder = cell
     },
     hold(tile) {
       inspecting = null
@@ -234,7 +240,9 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0 }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
-    const hover = screen.hover()
+    const pointer = screen.hover()
+    if (pointer !== builtUnder) builtUnder = null
+    const hover = builtUnder === null ? pointer : null
     const park = parkOnScreen(flow)
     const frame = fbFrame(park, { held: building ? held : null, turn, hover })
     const ghost: Ghost | null = building && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
