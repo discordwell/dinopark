@@ -277,6 +277,8 @@ export const MEND_PATH = (name: string): string => `${name}’s fence is down an
  * building the night reported them at (core's R130: the cull's dead at the control room).
  */
 export const LOST_LINE = (name: string, place: string): string => `${name} died at the ${place}.`
+/** Round twenty-two (R160): a man the cut took before the night began, on no card of the night: when, and where he waited. */
+export const LOST_AT_CUT = (name: string, place: string): string => `${name} was lost at the ${place} as the night began.`
 
 /** A broken pen's mark on its card: what the hammer on its board says. */
 export const BROKEN_LABEL = 'Broken in the night'

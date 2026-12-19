@@ -14,7 +14,7 @@ import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, TOWER_SEES, TOWER_SHORT, WEAPONS_TICKET, animalName, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, TOWER_SEES, TOWER_SHORT, WEAPONS_TICKET, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -327,7 +327,9 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
 export function lostLines(park: FbPark): string[] {
   return park.fallen.map((f) => {
     const b = buildingById(park, f.building)
-    return LOST_LINE(f.name, b ? (PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind).toLowerCase() : '')
+    const place = b ? (PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind).toLowerCase() : ''
+    // R160: one the cut took before the night's first frame was on no card of the night; the morning says when.
+    return f.cut ? LOST_AT_CUT(f.name, place) : LOST_LINE(f.name, place)
   })
 }
 
