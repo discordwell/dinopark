@@ -215,14 +215,16 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.faces, facesRow(now.held.size > 0 ? detail.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : detail, now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
-      set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
+      set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).flatMap((cap) => {
         // Look round twenty-two: a held key shows its hold on its face, the door's shutting or the job's pull.
         const pic = keycapSvg(cap, cap.hold ? (view.opening?.doorShut ?? hud.hold ?? 0) : null)
         const w = root.clientWidth
         const h = root.clientHeight
         const edge = KEYCAP.edge * px
         const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
-        const [x, y] = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
+        const stands = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
+        if (stands === null) return []
+        const [x, y] = stands
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       // Look round twenty-three: a rack's rounds come into the row one by one (BRASS.fillSeconds).
@@ -479,13 +481,17 @@ export function strikeMarks(view: FirstPersonView, aspect: number, seconds: numb
 /** R139: the claw of `slashes` (STRIKE_MARK) in print pixels, pointing up, centred on its middle. */
 export function strikeSvg(slashes: number): { svg: string; width: number; height: number } {
   const M = STRIKE_MARK
-  const width = (M.slashes - 1) * M.apart + M.width + 2 * M.rim + 4
+  const width = (M.slashes - 1) * M.apart + M.lean + M.bow + M.width + 2 * M.rim + 4
   const height = M.length + 2 * M.rim + 2
   const parts: string[] = []
   for (let i = 0; i < slashes; i++) {
+    // A claw's scratch: a lens from its top, `lean` right of its foot, bowed to the lower right, the middle one longest.
+    const short = i === (M.slashes - 1) / 2 ? 0 : M.stagger
     const x = M.rim + 2 + i * M.apart
-    // A slash leaning as a claw's stroke: its top two pixels further right than its foot.
-    const d = `M${x},${M.rim + M.length} L${x + 2},${M.rim} L${x + 2 + M.width},${M.rim} L${x + M.width},${M.rim + M.length} Z`
+    const [tx, ty, bx, by] = [x + M.lean, M.rim + short, x, M.rim + M.length - short]
+    const n = Math.hypot(bx - tx, by - ty)
+    const out = (k: number) => `${((tx + bx) / 2 + ((by - ty) / n) * k).toFixed(1)},${((ty + by) / 2 - ((bx - tx) / n) * k).toFixed(1)}`
+    const d = `M${tx},${ty} Q${out(2 * M.bow + M.width)} ${bx},${by} Q${out(2 * M.bow - M.width)} ${tx},${ty} Z`
     parts.push(`<path d="${d}" fill="${M.red}" stroke="#000" stroke-width="${M.rim}" paint-order="stroke"/>`)
   }
   return { svg: `<svg viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width, height }

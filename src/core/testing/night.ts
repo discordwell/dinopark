@@ -11,7 +11,7 @@ import { distance } from '../geom/vec2.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../scripted/breachBot.ts'
 
 /** Each night player's aim and caution (table 3.8's range): the twist-aware player's and the careful first-timer's. */
-export const NIGHT_PLAYERS: Readonly<Record<BreachProfile, number>> = { skilled: 0.7, firstTimer: 0.3, screen: 0.3, frightened: 0.3, backTurner: 0.3 }
+export const NIGHT_PLAYERS: Readonly<Record<BreachProfile, number>> = { skilled: 0.7, firstTimer: 0.3, screen: 0.3, frightened: 0.3, backTurner: 0.3, slow: 0.3 }
 
 export interface Night {
   readonly ending: EndingCard['ending'] | null

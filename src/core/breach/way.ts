@@ -19,16 +19,22 @@ import { cellOfWorld } from '../ids.ts'
  */
 const fieldMemo = new WeakMap<BreachLevel, Map<string, Float32Array>>()
 
-export function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avoid: readonly SiteCell[] = []): Float32Array {
+/** R157 (2): a squeeze the lead's way keeps off: off the park's paths and gates, open ground narrower than `metres` costs `cost` times as much. */
+export interface Narrow {
+  readonly metres: number
+  readonly cost: number
+}
+
+export function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avoid: readonly SiteCell[] = [], narrow?: Narrow): Float32Array {
   let byGoal = fieldMemo.get(level)
   if (!byGoal) {
     byGoal = new Map()
     fieldMemo.set(level, byGoal)
   }
-  const key = `${goal.x.toFixed(2)},${goal.z.toFixed(2)}:${offWalkCost}:${avoid.join(',')}`
+  const key = `${goal.x.toFixed(2)},${goal.z.toFixed(2)}:${offWalkCost}${narrow === undefined ? '' : `~${narrow.metres}x${narrow.cost}`}:${avoid.join(',')}`
   let field = byGoal.get(key)
   if (!field) {
-    field = dijkstra(level, levelNav(level), goal, offWalkCost, new Set(avoid))
+    field = dijkstra(level, levelNav(level), goal, offWalkCost, new Set(avoid), narrow)
     // Fields round a moving animal are many and each used briefly: keep the newest few.
     if (avoid.length > 0 && byGoal.size >= BOT.fieldMemoMax) {
       const oldest = [...byGoal.keys()].find((k) => !k.endsWith(':'))
@@ -50,15 +56,18 @@ const navCentre = (nav: NavGrid, k: number): Vec2 => ({
   z: nav.origin.z + (Math.floor(k / nav.cols) + 0.5) * nav.cellSize,
 })
 
-function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, offWalkCost: number, avoid: ReadonlySet<SiteCell>): Float32Array {
+function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, offWalkCost: number, avoid: ReadonlySet<SiteCell>, narrow?: Narrow): Float32Array {
   const n = nav.cols * nav.rows
   const dist = new Float32Array(n).fill(Infinity)
   const weight = new Float32Array(n).fill(1)
+  const widths = narrow === undefined ? null : clearWidths(level)
   for (let k = 0; k < n; k++) {
     const cell = cellOfWorld(navCentre(nav, k), level.cellWorldMetres)
     // r74, R21: the night's slow ground costs more to cross, and a profile that keeps to the walk counts it dearer still.
     const speed = cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
     weight[k] = speed < 1 ? offWalkCost / speed : 1
+    // R157 (2): the lead keeps off squeezes a person cannot see are open: narrow ground off the paths and gates.
+    if (narrow !== undefined && widths !== null && (widths[k] as number) < narrow.metres && !(cell !== null && OPEN_WAY.has(level.grid[cell] ?? 'blocked'))) weight[k] = (weight[k] as number) * narrow.cost
     if (cell !== null && avoid.has(cell)) weight[k] = BOT.avoidCost
   }
   // The goal, or the nearest walkable cell to it when the goal stands in a blocked one.
@@ -115,6 +124,75 @@ function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, offWalkCost: num
   }
   return dist
 }
+
+/** R157 (2): the park's own ways, which a person reads as open however narrow: its paths and its gates. */
+const OPEN_WAY: ReadonlySet<string> = new Set(['path', 'gate'])
+
+const widthMemo = new WeakMap<BreachLevel, Float32Array>()
+
+/**
+ * R157 (2): each open nav cell's clear width, metres: the gap between the blocked cells nearest it on either side,
+ * (2d - 1) cells for a distance of d cells to the nearest blocked cell's (an 8-way chamfer), plus the agent's radius
+ * either side that the blocked cells were grown by. Blocked cells are 0.
+ */
+export function clearWidths(level: BreachLevel): Float32Array {
+  const memo = widthMemo.get(level)
+  if (memo) return memo
+  const nav = levelNav(level)
+  const { cols, rows, blocked } = nav
+  const d = new Float32Array(cols * rows)
+  for (let k = 0; k < d.length; k++) d[k] = blocked[k] ? 0 : Infinity
+  const pass = (k: number, m: number, step: number): void => {
+    const via = (d[m] as number) + step
+    if (via < (d[k] as number)) d[k] = via
+  }
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const k = j * cols + i
+      if (i > 0) pass(k, k - 1, 1)
+      if (j > 0) pass(k, k - cols, 1)
+      if (i > 0 && j > 0) pass(k, k - cols - 1, Math.SQRT2)
+      if (i < cols - 1 && j > 0) pass(k, k - cols + 1, Math.SQRT2)
+    }
+  }
+  for (let j = rows - 1; j >= 0; j--) {
+    for (let i = cols - 1; i >= 0; i--) {
+      const k = j * cols + i
+      if (i < cols - 1) pass(k, k + 1, 1)
+      if (j < rows - 1) pass(k, k + cols, 1)
+      if (i < cols - 1 && j < rows - 1) pass(k, k + cols + 1, Math.SQRT2)
+      if (i > 0 && j < rows - 1) pass(k, k + cols - 1, Math.SQRT2)
+    }
+  }
+  const out = new Float32Array(cols * rows)
+  for (let k = 0; k < out.length; k++) out[k] = blocked[k] ? 0 : (2 * (d[k] as number) - 1) * nav.cellSize + 2 * level.geometry.agentRadius
+  widthMemo.set(level, out)
+  return out
+}
+
+/** The nav cells down the field from `from` to its goal (the way the lead names), at most `most` of them. */
+export function wayCells(level: BreachLevel, field: Float32Array, from: Vec2, most = 4000): number[] {
+  const nav = levelNav(level)
+  let k = navIndex(nav, from)
+  if (k < 0) return []
+  if (!Number.isFinite(field[k] as number)) {
+    const open = around(nav, k, 2).filter((m) => Number.isFinite(field[m] as number))
+    if (open.length === 0) return []
+    k = open.reduce((a, b) => ((field[a] as number) <= (field[b] as number) ? a : b))
+  }
+  const out = [k]
+  for (let i = 0; i < most; i++) {
+    let best = k
+    for (const m of steps(nav, k)) if ((field[m] as number) < (field[best] as number)) best = m
+    if (best === k) break
+    k = best
+    out.push(k)
+  }
+  return out
+}
+
+/** The middle of a nav cell, world metres. */
+export const navCellCentre = (level: BreachLevel, k: number): Vec2 => navCentre(levelNav(level), k)
 
 /** A binary min-heap of cell indices keyed by cost; a cell may sit in it more than once (lazy deletion). */
 class MinHeap {

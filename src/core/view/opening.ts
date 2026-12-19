@@ -443,7 +443,11 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const entities = [...heldParts(world, o, raisedFor), ...set]
   // No rain under the dome or in the tunnel.
   const rain = base.rain && (o === null || o.beat === 'outside' || o.beat === 'map')
-  return { ...base, camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening }
+  // Look round twenty-four (R157 (1)): the jobs' lights are the night's, out of doors.
+  const { jobLights, litAhead, mends, ...rest } = base
+  const outdoors = o === null || o.beat === 'outside' || o.beat === 'map'
+  const lights = outdoors ? { ...(jobLights ? { jobLights } : {}), ...(litAhead ? { litAhead } : {}), ...(mends ? { mends } : {}) } : {}
+  return { ...rest, ...lights, camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening }
 }
 
 // ---------------------------------------------------------------- the one instruction

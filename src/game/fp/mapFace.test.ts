@@ -9,6 +9,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
 import { circleOf, circleZoom, doorAside, doorOverCircle, dotToBlot, leadCell, fitted, inkLayers, onFace, paperHeading, rimErrands, stepAside, type Picture, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
+import { JOB_LAMP_INK } from '../../assets/looks/brochure/wayout.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
 const M = 24
@@ -206,7 +207,7 @@ describe('you over the ink', () => {
     const styles = fills.map((f) => f.style)
     expect(styles.filter((c) => c === '#b8fff2')).toHaveLength(1)
     expect(styles.filter((c) => c === '#ffe496')).toHaveLength(1)
-    expect(styles.filter((c) => c === '#fa3820')).toHaveLength(2)
+    expect(styles.filter((c) => c === JOB_LAMP_INK.todo.bezel)).toHaveLength(2)
   })
 
   // Look round seventeen (step 3's frame of compact after the first pull: the circle's rim cut the shelter's door in half).

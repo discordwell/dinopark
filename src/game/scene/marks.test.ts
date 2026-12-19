@@ -170,6 +170,23 @@ describe('the one arrow', () => {
     expect(Math.min(...sizes)).toBeGreaterThan(0.6 * Math.max(...sizes))
   })
 
+  // Look round twenty-four (R157 (4), stranger S read the arrow as "above" for 2.6 minutes): with the way lit in the
+  // world, the arrow is there only when nothing lit is in view to walk to.
+  // R157 (4), the owner's: "The arrow stays as it is, second to these": off in play (LEAD_ONE.downWhileLit), the trial kept.
+  it('stays up with a lamp of the lit way in the frame; on trial, stands down for it and comes back when none is', () => {
+    const lamp = { x: 2, y: 3, z: -15 }
+    expect(createLeadMark()(way(10, { lit: [lamp] }), eye(), 0, W, H)?.form).toBe(LEAD_ONE.downWhileLit ? undefined : 'arrow')
+    expect(createLeadMark(true)(way(10, { lit: [lamp] }), eye(), 0, W, H)).toBeNull()
+    expect(createLeadMark(true)(way(10, { lit: [lamp] }), eye(180), 0, W, H)?.form).toBe('arrow')
+    expect(createLeadMark(true)(way(10, { lit: [] }), eye(), 0, W, H)?.form).toBe('arrow')
+    // The V over a place a straight walk away stays, lamp or none.
+    const near = { x: 0, z: -12, kind: 'fault' as const, toward: { x: 0, z: -12 }, clear: true, here: false, lit: [lamp] }
+    const mark = createLeadMark(true)
+    let m = mark(near, eye(), 0, W, H)
+    for (let t = 1 / 60; t < 1; t += 1 / 60) m = mark(near, eye(), t, W, H)
+    expect(m?.form).toBe('v')
+  })
+
   it('turns as you turn, at once, without moving: turning toward it does not send it away', () => {
     const mark = createLeadMark()
     const first = mark(way(60), eye(), 0, W, H)!

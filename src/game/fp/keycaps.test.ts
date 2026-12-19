@@ -39,7 +39,14 @@ describe('a keycap is never at an edge, and a held one shows its hold', () => {
   it('stands on its thing in the frame, and in the middle under the sight when its thing is out of it', () => {
     const shiftW = { keys: ['Shift', 'W'] as const, hold: true as const }
     expect(keycapAt({ ...shiftW, at: { x: 0, y: 1.6, z: -10 } }, camera(), w, h, 30, 20, 160)).toEqual([640, 360])
-    for (const at of [{ x: 30, y: 1.6, z: -2 }, { x: -30, y: 1.6, z: -2 }, { x: 0, y: 1.6, z: 10 }]) expect(keycapAt({ ...shiftW, at }, camera(), w, h, 30, 20, 160)).toEqual([640, 560])
+    for (const at of [{ x: 30, y: 1.6, z: -2 }, { x: -30, y: 1.6, z: -2 }]) expect(keycapAt({ ...shiftW, at }, camera(), w, h, 30, 20, 160)).toEqual([640, 560])
+  })
+  // Look round twenty-four (stranger S, exposed's opening, frame 133: "the '↑ W' prompt sits over a raptor crouched in
+  // front of me"): with the tunnel behind, run-on under the sight sent the player into what stood ahead.
+  it('is not drawn while its thing is behind you', () => {
+    const shiftW = { keys: ['Shift', 'W'] as const, hold: true as const }
+    for (const at of [{ x: 0, y: 1.6, z: 10 }, { x: 4, y: 1.6, z: 3 }]) expect(keycapAt({ ...shiftW, at }, camera(), w, h, 30, 20, 160)).toBeNull()
+    expect(keycapAt({ ...shiftW, at: null }, camera(), w, h, 30, 20, 160)).toEqual([640, 560])
   })
   it('a key to be held carries a track at its foot and lights from the bottom as the hold goes on', () => {
     const cap = { keys: ['E'] as const, at: null, hold: true as const }
