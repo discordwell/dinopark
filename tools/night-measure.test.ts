@@ -32,7 +32,8 @@ describe('the oracle', () => {
     const nights = Array.from({ length: 20 }, (_, i) => nightOn('compact', i + 1))
     expect(parkOf('compact')).toBe(park)
     expect(new Set(nights.map((n) => JSON.stringify(n.level.memberRolls))).size).toBe(20)
-    expect(new Set(nights.map((n) => JSON.stringify(n.level.strikeDistances))).size).toBe(20)
+    // Edited by the gameplay lane, 2026-12-19 (05 step 7, told oracle in asks/oracle.md): the strike by cells walked
+    // and its drawn distances are gone; the member rolls above are what the dice decide.
     // The park is the builder's: every night stands on the same pens.
     expect(new Set(nights.map((n) => JSON.stringify(n.park.pens.map((p) => p.corner)))).size).toBe(1)
   })

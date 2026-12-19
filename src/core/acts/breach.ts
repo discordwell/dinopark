@@ -10,14 +10,14 @@ import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import type { PublicPark } from '../../contract/park.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { stepAnimals } from '../breach/animals/step.ts'
+import { bigOneHears, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
+import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { nightLost, playerDied, resolveHits, shielded } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
-import { heldOf, rifleHolds } from '../breach/held.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -72,6 +72,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- the rifle (r81): the ray meets the first standing actor within range, short of any wall
   let shotFrom: Vec2 | null = null
   let shotHit: ActorId | null = null
+  let shotBigOne = false
   let rounds = b.rounds
   // The feel lane (strangers local-3, -4: "about one press in three did not fire"): a press inside the rate is held
   // in hand, one and not a queue, and fires the tick the rate allows. Waking drops it with the rest of your input.
@@ -85,10 +86,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (rounds > 0) {
       rounds -= 1
       player = { ...player, cooldown: Math.round(AMMO.fireSeconds * TICK_HZ) }
-      const shot = fireRay(level, player, b.actors, b.attention, b.shotTrail ?? [])
+      const shot = fireRay(level, player, b.actors, b.attention, b.shotTrail ?? [], b.headline)
       shotFrom = player.at
       shotHit = shot.hit
-      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit })
+      shotBigOne = shot.bigOne
+      events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}) })
     } else {
       events.push({ kind: 'dryFire' })
     }
@@ -155,6 +157,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     headline: b.headline,
     activeFlares: flareThrown ? [...b.activeFlares, flareThrown] : b.activeFlares,
     walkedCells,
+    ...(shotBigOne ? { shotBigOne: true as const } : {}),
     unarmed: !b.armed,
     doorGrace: doorGrace || waking,
     lit,
@@ -205,7 +208,17 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- relays (r77, R19) and the strongpoint door (r75)
   const onBefore = b.relaysOn
+  const heardBefore = events.length
   b = holdRelay(level, b, relay, events)
+  // ---- 05 rules 8 and 11: the big one hears the pulled job's horn, and the last socket's siren wakes the way home
+  for (const e of events.slice(heardBefore)) {
+    if (e.kind !== 'jobPulled') continue
+    const siren = e.done >= e.needed && events.slice(heardBefore).some((x) => x.kind === 'lastSocket')
+    const heard = bigOneHears(level, b.headline, b.tick, e.at, e.done, siren)
+    events.push(...heard.events)
+    b = { ...b, headline: heard.headline }
+    if (siren) b = { ...b, ...sirenWakes(level, b.actors, b.attention, b.player.at) }
+  }
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
@@ -301,7 +314,7 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   // 05 rule 1: the dead man's rifle lies by the map, part loaded; the same hand takes both. 05 rule 3: the
   // detail is with you, but for a man the cut cut off, who waits at his station.
   const sneak: BreachState = {
-    ...b, player, armed: heldOf(level).rifleAtDoor, rounds: level.start.rounds, ...(heldOf(level).rifleAtDoor ? { firstLoad: level.start.rounds } : {}), phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
+    ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     ...detailAtDoor(level, b.waiting),
   }
   // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
@@ -315,7 +328,14 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
  * `AMMO.sureDegrees` of the middle of a one-hit animal that has not seen you (ignoring you, its sight clock at
  * nothing), across and up and down, and nearer than what the ray meets never misses it.
  */
-function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor[], attention: readonly ActorAttention[], trail: readonly (readonly Actor[])[]): { to: Vec2; hit: ActorId | null } {
+function fireRay(
+  level: BreachLevel,
+  player: PlayerState,
+  actors: readonly Actor[],
+  attention: readonly ActorAttention[],
+  trail: readonly (readonly Actor[])[],
+  big: BreachState['headline'],
+): { to: Vec2; hit: ActorId | null; bigOne: boolean } {
   const dir = forward(player.yaw)
   const range = AMMO.rangeCells * level.cellWorldMetres
   const colliders = levelColliders(level)
@@ -339,8 +359,12 @@ function fireRay(level: BreachLevel, player: PlayerState, actors: readonly Actor
     const off = Math.abs(Math.atan2(Math.sin(yawOf(player.at, a.at) - player.yaw), Math.cos(yawOf(player.at, a.at) - player.yaw)))
     return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
-  if (sure !== undefined) return { to: sure.at, hit: sure.id }
-  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null }
+  // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
+  // R135 (1): its body up and down as well as across, as its kind is drawn.
+  const bigT = level.bigOne === undefined ? null : shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall)
+  if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false }
+  if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true }
+  return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false }
 }
 
 /** The yaw that faces from `from` to `to` (as `PlayerState.yaw`: 0 faces -z). */
@@ -370,14 +394,12 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   // the rifle has room for, and once it is drawn to nothing it is empty for the night. Nothing refills
   // it. The strongpoint keeps no rack.
   const rack = rackAt(level, met, station)
-  const taken = Math.min(rack, rifleHolds(level) - met.rounds)
+  const taken = Math.min(rack, AMMO.doorRifle.holds - met.rounds)
   const left = rack - taken
   const next: BreachState = {
     ...met,
     armed: true,
     rounds: met.rounds + taken,
-    // R131 (3): the load the rifle is first given.
-    firstLoad: met.firstLoad ?? (met.armed ? met.rounds : met.rounds + taken),
     flares: flare ? Math.min(AMMO.maxFlares, met.flares + AMMO.stationFlares) : met.flares,
     flaredStations: flare ? [...met.flaredStations, station] : met.flaredStations,
     racksTaken: taken > 0 && left === 0 ? [...met.racksTaken, station] : met.racksTaken,

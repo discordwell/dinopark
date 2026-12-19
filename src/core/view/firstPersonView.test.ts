@@ -101,12 +101,10 @@ describe('the breach HUD', () => {
     expect(state({ waiting: [], dead: [] })).toBe('withYou')
   })
 
-  test('r67, r83: rounds count against what the rifle holds: 24 published, 12 with 05\'s rifle at the door (one row)', () => {
+  test('r67, r83: rounds count against what the rifle holds, 12 (one row)', () => {
     const hud = breachView(withBreach({ rounds: 7, flares: 0 }), []).hud
-    expect(hud).toMatchObject({ rounds: 7, roundsMax: AMMO.stationRounds, flares: 0 })
-    const at05 = breachView(withBreach({ rounds: 7 }, { ...level, held05: { ...HELD_05, rifleAtDoor: true } }), []).hud
-    expect(at05.roundsMax).toBe(AMMO.doorRifle.holds)
-    expect(at05.roundsMax).toBeLessThanOrEqual(BRASS.perRow)
+    expect(hud).toMatchObject({ rounds: 7, roundsMax: AMMO.doorRifle.holds, flares: 0 })
+    expect(hud.roundsMax).toBeLessThanOrEqual(BRASS.perRow)
   })
 
   test('R13: the headline is near while its call has sounded and its strike has not ended', () => {
@@ -494,7 +492,7 @@ describe('the truce on screen', () => {
     expect(bare.hud).toMatchObject({ roundsMax: 0, crosshair: false })
     const armed = breachView(withBreach({ armed: true }), [])
     expect(keyed(armed, 'held:rifle')).toBeDefined()
-    expect(armed.hud).toMatchObject({ roundsMax: AMMO.stationRounds, crosshair: true })
+    expect(armed.hud).toMatchObject({ roundsMax: AMMO.doorRifle.holds, crosshair: true })
   })
 
   // Round eight, found playing both seed-2 parks in round seven: the rifle and flare filled the lower
@@ -821,13 +819,6 @@ describe('dark stations', () => {
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
 
-    // Round eleven (R122): the station gameplay names for the first rifle is the route's, nearest or not.
-    const lead = { ...powered, relays: powered.relays.map((r) => (r.id === relay.id ? { ...r, kind: 'lead' as const } : r)) }
-    // A second station the lead relay wakes, nearer the relay than the first rifle's.
-    const twin = { ...powered.stations.find((s) => s.cell === st.cell)!, cell: relay.cell as SiteCell }
-    const woken = { ...lead, stations: [...lead.stations, twin] }
-    expect(manRoute(woken).find((r) => r.kind === 'station')?.cell).toBe(twin.cell)
-    expect(manRoute({ ...woken, firstRifle: st.cell }).find((r) => r.kind === 'station')?.cell).toBe(st.cell)
   })
 
   test('R95(c): a relay that wakes a station lights its lamps along the way to it, the station\'s own lamp last of those', () => {

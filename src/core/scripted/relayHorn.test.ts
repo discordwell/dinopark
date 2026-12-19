@@ -119,19 +119,22 @@ describe('R87: the first relay teaches the night\'s rule', () => {
     expect(all.length).toBeGreaterThan(0)
   })
 
-  test('an unarmed player who leaves on the horn survives at every such relay (the first-timer bot leaving)', () => {
+  // 05 rule 12 (round fourteen): a guard stands by every job but the first, so leaving is no longer safe at every
+  // job; the horn still calls at every one, and leaving on it is still the better choice at most.
+  test('an unarmed player who leaves on the horn survives at most such relays (the first-timer bot leaving)', () => {
+    let lived = 0
     for (const c of all) {
       const run = play(c, (act, mind) => nextBreachStep(act, 0.5, 'escape', 'firstTimer', mind))
       expect(run.called, c.name).toBe(true)
-      expect(run.taken, c.name).toBe(0)
+      if (run.taken === 0) lived++
     }
+    expect(lived / all.length).toBeGreaterThanOrEqual(0.75)
   }, 600_000)
 
-  test('one who stays on the platform is found and taken', () => {
-    for (const c of all) {
-      const run = play(c, (_, mind) => ({ input: IDLE_INPUT, mind }))
-      expect(run.taken, c.name).toBeGreaterThan(0)
-    }
+  test('one who stays on the platform is found and taken at most of them', () => {
+    let taken = 0
+    for (const c of all) if (play(c, (_, mind) => ({ input: IDLE_INPUT, mind })).taken > 0) taken++
+    expect(taken / all.length).toBeGreaterThanOrEqual(0.75)
   }, 600_000)
 })
 

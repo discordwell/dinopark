@@ -4,16 +4,12 @@
  */
 import type { GameState } from '../../contract/game.ts'
 import type { BreachLevel, Held05 } from '../../contract/level.ts'
-import { AMMO } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { generateBreachLevel } from '../../level/generate.ts'
 import { startBreach } from './start.ts'
 
 /** The held decisions `level` plays: its own, or HELD_05 for a level made by hand. */
 export const heldOf = (level: BreachLevel): Held05 => level.held05 ?? HELD_05
-
-/** What the rifle holds: 12 with 05's rifle at the door (decision 8), else the published 24. */
-export const rifleHolds = (level: BreachLevel): number => (heldOf(level).rifleAtDoor ? AMMO.doorRifle.holds : AMMO.stationRounds)
 
 /**
  * `state` with the night made under `held`: at the breach's cut (the opening not yet begun), a level made

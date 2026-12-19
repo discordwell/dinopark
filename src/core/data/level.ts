@@ -6,8 +6,6 @@ import { PLAYER } from './breach.ts'
 import { CELL_WORLD_METRES } from './scale.ts'
 
 export const LEVEL = {
-  /** r76, R20: every moment on the walk holds a relay, up to this many. */
-  relays: { max: 10 },
   /** R11, R20: the share of public cells the tour should walk or pass beside. */
   coverageTarget: 0.7,
   /** World metres per nav cell and the agent the nav grid is built for [contract J]. */
@@ -17,8 +15,6 @@ export const LEVEL = {
   memberRollDraws: 32,
   /** r68: a tie roll below this lets the animal out. */
   tieLooseBelow: 0.5,
-  /** Section 4 step 9: Held-Karp orders at most this many waypoints (ten relays and two stations); more fall back to nearest-first. */
-  heldKarpMaxWaypoints: 12,
 } as const
 
 /**
@@ -163,93 +159,16 @@ export const LEVEL_WORLD = {
  * hunter's ground. (Under R60 alone the careful park armed you in 13.8 s.)
  */
 /**
- * R90 (2026-12-17): "The strongpoint's door says what it needs." Beside the door one lamp for each
- * relay the way out needs, at most this many (the art has six): the first relays on the tour. The
- * door opens when those are on; the park's other relays still light their lamps and power their stations.
- */
-export const STRONGPOINT = {
-  doorRelaysMax: 6,
-} as const
-
-/**
- * Round eight: one band for every park (R110 as 04 section 7 words it, R113's pressure as its
- * middle). Starting values, guesses as 04's are, measured on the three reference parks and the
- * scripted parks (docs/design/01-mechanics.md, "The band").
- * Length: the night's walk, the generator's tour from the door through the lead relay, the first
- * rifle's station and the errands to the strongpoint, in metres along the cells it crosses
- * (`walkMetres`). The errands are the relays the way out needs, at most the board's lamps
- * (STRONGPOINT.doorRelaysMax): the generator adds or drops errands, one at a time, the move that
- * comes nearest, until the walk is as near as it gets to the park's own walk moved `pull` of the way
- * to the band's middle (so the order is kept: a park that walked short still walks a little shorter).
- * Pressure (R113 (c)): every errand after the silent lead is loud, and of the errands with no hunter
- * pack in its horn's earshot (`earshotCells`, the horn's 3 cells less the half cell a feeding pack
- * strays from its cell's middle and a box stands off its own) each get a raptor pack woken (R117: every night has the lab's raptors, whatever the park bought)
- * from the lab's hold, feeding beside the leg that comes to it, `raptorCells` from the relay
- * (straight line, inside the horn's carry, so the horn calls it to the stand) and off the walk, so
- * passing it quietly is a choice; it keeps the truce (R89, LevelPack.truce) until a loud act, so a
- * player on the way to the first rifle passes it unarmed (R60: the sneaking part). (a): the truce pack on the way to the first rifle feeds the walk's
- * `sentrySteps`-th step from the door where the way is that long, so it is met inside two minutes.
+ * The night's walk as 05 rule 12's band leaves it (src/core/frontback/band.ts holds the band's numbers,
+ * BAND_05): what the generator still decides round the band's jobs and packs.
+ * `earshotCells`: no compy or moved hunter pack feeds where another hunter pack is this near (the horn's 3
+ * cells less the half cell a feeding pack strays and a box stands off its own).
  */
 export const BAND = {
-  walkMetres: [1500, 2100],
-  pull: 0.8,
-  maxMoves: 12,
   earshotCells: 2.5,
-  raptorCells: [1.5, 2.5],
-  sentrySteps: 3,
-  /**
-   * R122 (2026-12-18): no errand's relay box within this many metres of the walk from the lead relay to
-   * the first rifle's station (the 8 m paving's half, the 3 m reach, and a corner cut), so nothing on
-   * the way to the rifle asks to be held.
-   */
-  firstLegClearMetres: 12,
-  /** R122: unless the walk left would be shorter than this share of the band's least (then every moment may be an errand). */
-  firstLegShortShare: 0.5,
-  /**
-   * R129 (5) (2026-12-18), "nobody waits on the way to the first rifle": no hunter pack feeds within its
-   * warning distance (the farther of its sight in the light, HUNTER_SIGHT.litMetres, and a sprint's
-   * carry, TRUCE.noise.sprint) and this many metres more of the lead's way from the door to the first
-   * rifle's station, measured from the way's cell middles: a person walks anywhere on a cell's 24 m
-   * (half of it), so the way's middle line is no nearer than this to where they are. Held decision 8 off only.
-   */
-  firstWaySlackMetres: 12,
   /** Round nine (04 section 7): a walk cell farther than this from a refuge, at a walk, gets a supplied dark refuge beside it; at most `suppliedMax`. */
   refugeSeconds: 80,
-  /** Round nine (R113 (b)): a run of the tour this many steps (8 s each at a walk) with no life in sight gets a lab raptor pack under the truce; at most `quietPacksMax`. */
-  quietSteps: 8,
-  quietPacksMax: 4,
   suppliedMax: 3,
-  /**
-   * R121 (2026-12-18): the night's whole count of rounds, `perRoundNeeded` times the rounds that would kill
-   * every hunter pack the night holds, shared among the lit stations by the errands each comes before;
-   * the first rifle's load at least `firstLoadMin`, any other rack at least `rackMin`. Round nine's table
-   * (tools/night-trace.ts, scripted parks seeds 1-5): 1.5 left skilled players 11-16 rounds at the
-   * strongpoint on three of four personas; 1.25 brings more of them to a third of a load, with first-timer
-   * deaths still 0-2 a night. Round ten, step 6: back to 1.5. With R125's packs standing in view the
-   * scripted players shoot more, and at 1.25 three of five careful first-timer nights (seeds 2, 3, 5) ran
-   * dry before the last relay and never ended; at 1.5 all three escape (tools/night-trace.ts careful:N firstTimer).
-   * Round eleven, step 2: 1.75. On six-round parks the first-timer, landing half its rounds, walked
-   * from rack to rack for four rounds at a time before every errand (a first errand twenty minutes
-   * after the first rifle); at 1.5 the night at the cut of round six ended 117 of 120 with a first-timer
-   * median of 28.1 minutes, at 1.75 119 of 120 with 24.9, at 2 119 of 120 with 23.5
-   * (tools/core-nights.ts --cuts 6). At 2 the first-timer died less than the skilled player on
-   * scripted.test's three thrill-seeker nights (R27: it must not).
-   */
-  ammo: { perRoundNeeded: 1.75, firstLoadMin: 8, rackMin: 4 },
-} as const
-
-/**
- * 04 section 7 (2), round eleven step 2 (six-round parks: 10 of 60 first-timer nights never ended, and
- * the nights that did had a median of 34 minutes; the more hunter packs out, the longer): the night's
- * danger is the count of hunter packs out of their fences, and the generator moves it `pull` of the
- * way to the middle of `loosePacks` by holding fences (only holding: the band's low end is not built).
- * The fences that held nearest to holding hold first (the smallest margin of strength over the
- * fence's ties, a tie's roll before a clear break), so a park that built stronger fences is still the
- * better off: the order is kept. A stun (an event the player saw) is never undone.
- */
-export const DANGER = {
-  loosePacks: [1, 3],
-  pull: 0.8,
 } as const
 
 /**
@@ -258,30 +177,17 @@ export const DANGER = {
  * another structure." Every relay's box stands on such a pad (look's asks of 18:20Z and 22:04Z): in a
  * corner of its cell `cornerMetres` from the cell's middle along both axes, so 3.5 m off the 8 m walk's
  * paving and clear of a viewing platform (8 m by 2.4 m each way from the middle), with nothing that
- * blocks within `clearMetres`; the corner away from the moment's pen, then toward open ground. The lead
- * relay is a walk cell's corner (open ground beside a walk, or the door's own cell, where no walk has
- * one) within `leadReachMetres` of the map's spot with a clear line of sight from it, in front of the
- * player as the map is picked up where one is, never within `pairClearMetres` of where the pair feeds.
+ * blocks within `clearMetres`; the corner away from the moment's pen, then toward open ground. (05 rule 12
+ * deletes the lead relay seen from the map: the first job is the band's, the place nearest the door.)
  */
 export const RELAY_PAD = {
   cornerMetres: 7.5,
   clearMetres: 2.5,
-  leadReachMetres: 40,
-  /**
-   * No pad this near where the opening's pair feeds (OPENING_PLAN.bite), so the bite stays in the open.
-   * 8.5, was 10 (2026-12-18, a reading for the owner): with a station's cell barred to the lead (a relay
-   * there is held from inside a refuge), the thrill parks' only pad ahead is the door cell's far corner,
-   * 8.7 m from the pair; at 10 m their lead stood 98 degrees off, the fifth stranger's lost 45 s.
-   */
-  pairClearMetres: 8.5,
-  /** In front: within this many degrees of the way out of the door. */
-  leadFrontDegrees: 30,
 } as const
 
 export const FIRST_RIFLE = {
   darkWithinSteps: 4,
-  minWalkSeconds: 90,
   secondsPerStep: CELL_WORLD_METRES / PLAYER.walk,
-  /** The way to the first rifle keeps to the walk: a step off it counts this many steps [J]. */
+  /** The night's tour keeps to the walk: a step off it counts this many steps [J]. */
   offWalkStepCost: 10,
 } as const

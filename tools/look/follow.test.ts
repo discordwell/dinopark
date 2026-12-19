@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
-import { PLAYER } from '../../src/core/data/breach.ts'
+import { AMMO, PLAYER } from '../../src/core/data/breach.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { keycapLine } from '../../src/core/view/keycaps.ts'
 import type { LeadPlace } from '../../src/contract/view.ts'
 import { doorRelaysOf } from '../../src/core/breach/power.ts'
-import { rifleHolds } from '../../src/core/breach/held.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import { follow, start } from './follow.ts'
 
@@ -38,7 +37,7 @@ function everyLead(night: BreachAct): readonly LeadPlace[] {
   const b = night.breach
   const at = (x: number, z: number, more: Partial<BreachAct['breach']>): BreachAct => ({ ...night, breach: { ...b, ...more, player: { ...b.player, at: { x, z } } } })
   const states = [
-    ...level.relays.filter((r) => doorRelaysOf(level).includes(r.id)).map((r) => at(r.box.x, r.box.z, { armed: true, rounds: rifleHolds(level) })),
+    ...level.relays.filter((r) => doorRelaysOf(level).includes(r.id)).map((r) => at(r.box.x, r.box.z, { armed: true, rounds: AMMO.doorRifle.holds })),
     ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s) => { const c = cellCentreWorld(s.cell, level.cellWorldMetres); return at(c.x, c.z, { armed: false }) }),
     at(b.player.at.x, b.player.at.z, { relaysOn: b.relaysOn.map(() => true) }),
   ]
