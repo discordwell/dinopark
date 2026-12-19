@@ -331,6 +331,10 @@ export const ISLAND_NIGHT = {
   heldAt: 7,
   /** A zone rated this or more keeps its pairs home. */
   homeAt: 6,
+  /** Of a zone's pairs kept home, this share waits near its repair (rule 17: "half of them near its repair"). */
+  homeNearRepair: 0.5,
+  /** Of the first zone's pairs, this many feed by the door; the rest stand round the plane (rule 17, section 13). */
+  atTheDoor: 1,
   /** A plant-eater that leads walks with this many wild raptors (his "you can always give them a posse"). */
   posse: 2,
   /** The night's zone, at 24 m a cell. [built] */
