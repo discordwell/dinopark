@@ -745,7 +745,7 @@ export const DAY_VOICES = {
    * R137, round six: one of the lost's cards opened from their sign: a low bell tolled once, long, quiet;
    * not a click (which every other card opens with) and nothing that rises.
    */
-  lost: { level: 0.2, hz: 174.61, partials: [[0.5, 0.55, 3.4], [1, 1, 2.8], [1.19, 0.4, 1.9], [1.56, 0.28, 1.5], [2, 0.3, 1.2], [2.66, 0.15, 0.8]], peak: 0.6 },
+  lost: { level: 0.2, hz: 174.61, partials: [[0.5, 0.55, 3.4], [1, 1, 2.8], [1.19, 0.4, 1.9], [1.56, 0.28, 1.5], [2, 0.3, 1.2], [2.66, 0.15, 0.8], [4.2, 0.3, 0.5], [5.4, 0.18, 0.35]], peak: 0.6 },
   /**
    * R138 (2), round six: the mammoths land on the Ice Age's ground at a day's end. Heavy feet coming in,
    * four, each lower than a pen set down; then the trumpet, rising and breaking, and a second one farther
@@ -753,7 +753,7 @@ export const DAY_VOICES = {
    * biggest sound: as loud as a verdict, and the only one with a voice this low and this long.
    */
   mammoths: {
-    level: 0.3,
+    level: 0.4,
     falls: [0, 0.5, 0.95, 1.35],
     fallHz: 72,
     fallToHz: 36,
@@ -762,7 +762,7 @@ export const DAY_VOICES = {
     dustHz: 300,
     dust: 0.35,
     trumpets: [
-      { at: 1.75, fromHz: 300, peakHz: 540, endHz: 400, seconds: 1.5, gain: 0.75, farHz: 0 },
+      { at: 1.75, fromHz: 300, peakHz: 540, endHz: 400, seconds: 1.5, gain: 1, farHz: 0 },
       { at: 3.05, fromHz: 260, peakHz: 450, endHz: 330, seconds: 1.15, gain: 0.5, farHz: 1400 },
     ],
     formants: [850, 1700, 2600],
