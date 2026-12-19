@@ -6,8 +6,8 @@
 // aims through solids within 15 m of the place, so it walks into what it cannot see as a person does. Its walk is cut
 // into metres; each metre whose walker stands within RAIL.within of a collider that blocks (level.geometry.colliders,
 // blocksMove) is one, and `--per` of them, evenly along the walk's near metres, are drawn in the built game: the eye
-// where the walker stood, turned and pitched at the nearest point of the blocker RAIL.aimHeight up, without the hands
-// and marks; then again with every mesh within RAIL.hideMetres of that point taken out but the ground
+// RAIL.backMetres back from the nearest point of the blocker on the walker's side (the step before it was met), turned
+// and pitched at that point RAIL.aimHeight up, without the hands and marks; then again with every mesh within RAIL.hideMetres of that point taken out but the ground
 // (window.__fpHideNear). The pixels that change are the blocker's; it is drawn brighter than the ground behind it when
 // at least RAIL.brighterPixels of them (frame pixels, 3 x 3 on the page) are RAIL.brighterGrey grey levels or more above
 // the same pixel without it. Prints per park and per blocker kind (the collider's id to its first ':') the metres near,
@@ -34,7 +34,7 @@ const per = Number(flag('--per', '30'))
 const frames = !args.includes('--no-frames')
 
 /** The measure's own numbers (a tool's, not the game's). */
-const RAIL = { within: 1, stepMetres: 1, aimHeight: 1, hideMetres: 1.5, brighterGrey: 16, brighterPixels: 9, eyeHeight: PLAYER.eyeHeight } as const
+const RAIL = { within: 1, backMetres: 2, stepMetres: 1, aimHeight: 1, hideMetres: 1.5, brighterGrey: 16, brighterPixels: 9, eyeHeight: PLAYER.eyeHeight } as const
 
 interface Sample {
   readonly park: string
@@ -104,11 +104,12 @@ if (frames) {
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${name}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       for (let k = 0; k < 4; k++) await page.evaluate(() => window.__dino!.step(0.1))
-      const d = Math.hypot(s.at.x - s.eye.x, s.at.z - s.eye.z)
+      const d = Math.max(Math.hypot(s.at.x - s.eye.x, s.at.z - s.eye.z), 1e-3)
+      const [ux, uz] = [(s.eye.x - s.at.x) / d, (s.eye.z - s.at.z) / d]
       const probe = {
-        x: s.eye.x, z: s.eye.z, y: RAIL.eyeHeight,
-        yaw: Math.atan2(-(s.at.x - s.eye.x), -(s.at.z - s.eye.z)),
-        pitch: -Math.atan2(RAIL.eyeHeight - RAIL.aimHeight, Math.max(d, 0.05)),
+        x: s.at.x + ux * RAIL.backMetres, z: s.at.z + uz * RAIL.backMetres, y: RAIL.eyeHeight,
+        yaw: Math.atan2(ux, uz),
+        pitch: -Math.atan2(RAIL.eyeHeight - RAIL.aimHeight, RAIL.backMetres),
       }
       const shot = async (hide: boolean): Promise<Buffer> => {
         await page.evaluate(([p, at, r, hide]) => {
