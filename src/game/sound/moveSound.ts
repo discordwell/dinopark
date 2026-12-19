@@ -37,7 +37,7 @@ const LINE: Readonly<Record<MoveLineId, DayCue>> = {
   resorts: 'move.island',
 }
 
-const at = (sound: SoundName, order: number): SoundCue => ({ sound, at: null, volume: 1, ...(order > 0 ? { after: order * MOVE_SOUND.gapSeconds } : {}) })
+const at = (sound: SoundName, order: number, more = 0): SoundCue => ({ sound, at: null, volume: 1, ...(order > 0 || more > 0 ? { after: order * MOVE_SOUND.gapSeconds + more } : {}) })
 
 /** What the move sounds from one frame to the next; `before` null on the screen's first frame. */
 export function moveSoundsFor(before: MoveFrame | null, after: MoveFrame): SoundCue[] {
@@ -46,13 +46,22 @@ export function moveSoundsFor(before: MoveFrame | null, after: MoveFrame): Sound
   const heard: SoundName[] = []
   if (was && now.month > was.month) heard.push('park.month')
   if (was && was.paid === null && now.paid !== null) heard.push('move.lobby')
-  for (const id of now.said.slice(was ? was.said.length : 0)) if (MOVE_LINES[id].show === 'chat') heard.push(LINE[id])
+  // The builder (10:44Z): the seal pressed on the notice MOVE_SOUND.sealSeconds after the noDice line, as it is drawn.
+  let sealAt = -1
+  for (const id of now.said.slice(was ? was.said.length : 0)) {
+    if (MOVE_LINES[id].show !== 'chat') continue
+    if (id === 'noDice') sealAt = heard.length
+    heard.push(LINE[id])
+  }
   if (after.front !== null && after.front !== before?.front) heard.push(LINE[after.front])
+  // The builder (10:44Z, R156): the clock's notice put away at month 0 brings the assistant's "I'm looking for options."
+  // as a chat line with no id of its own: his bloop, in place of the card put away.
+  else if (before?.front === 'clock' && after.front === null && now.month === 0) heard.push('advisor.say')
   // The last card put away (one fronted after it speaks for itself), as a letter put away by day.
   else if (before?.front && after.front === null) heard.push('ui.card')
   if (was && !was.moved && now.moved) heard.push('ui.letter')
   if (after.refused && !before?.refused) heard.push('ui.refuse')
-  return heard.map(at)
+  return [...heard.map((sound, i) => at(sound, i)), ...(sealAt >= 0 ? [at('move.seal', sealAt, MOVE_SOUND.sealSeconds)] : [])]
 }
 
 export interface MoveSound {

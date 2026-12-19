@@ -58,13 +58,34 @@ describe('the move heard (sound nine)', () => {
     expect(s.names()).toEqual([])
   })
 
+  // Sound ten (the builder, 10:44Z, R156): the clock's notice put away at month 0 is when the assistant says he is
+  // looking for options, a chat line with no id: his bloop, not the card put away.
+  it("hears the assistant's options line as the clock's notice is put away at month 0", () => {
+    const { state } = screen()
+    expect(moveSoundsFor({ state, front: 'clock', refused: false }, { state, front: null, refused: false }).map((c) => c.sound)).toEqual(['advisor.say'])
+    const later = { ...state, month: 1 }
+    expect(moveSoundsFor({ state: later, front: 'clock', refused: false }, { state: later, front: null, refused: false }).map((c) => c.sound)).toEqual(['ui.card'])
+  })
+
+  // Sound ten (the builder, 10:44Z): the noDice line's picture presses the Ministry's seal on the notice 0.6 s after it.
+  it("presses the seal MOVE_SOUND.sealSeconds after the assistant's noDice line", () => {
+    const { state } = screen()
+    const said = { ...state, month: 1, said: [...state.said, 'noDice' as const] }
+    const out = moveSoundsFor({ state, front: null, refused: false }, { state: said, front: null, refused: false })
+    expect(out.map((c) => [c.sound, c.after ?? 0])).toEqual([
+      ['park.month', 0],
+      ['advisor.say', MOVE_SOUND.gapSeconds],
+      ['move.seal', MOVE_SOUND.gapSeconds + MOVE_SOUND.sealSeconds],
+    ])
+  })
+
   it('turns the month, pays the lobbyists, says the assistant\'s lines, and names the island before the move', () => {
     const s = screen()
     s.names()
     while (s.read().length) continue
     expect(s.input({ type: 'month' })).toEqual(['park.month', 'advisor.say'])
     expect(s.input({ type: 'lobby' })).toEqual(['move.lobby'])
-    expect(s.input({ type: 'month' })).toEqual(['park.month', 'advisor.say'])
+    expect(s.input({ type: 'month' })).toEqual(['park.month', 'advisor.say', 'move.seal'])
     const heard: SoundName[] = []
     while (!s.state.said.includes('lease')) heard.push(...s.input({ type: 'month' }))
     // The lease said and the resorts card up on one frame: one after the other, the lease first.
