@@ -202,9 +202,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the same latch from the same place, and then no brass. It was heard from the station's middle, metres off.
     case 'rackEmpty':
       return [cue('rack.empty')]
-    // Edited by gameplay, round twenty (R95(d)): the rifle full at a rack that holds rounds is a refusal.
+    // Gameplay, round twenty (R95(d)): the rifle full at a rack that holds rounds. Sound fourteen: its own, not the general
+    // refusal: the locker, a round pushed against the full magazine, the locker shut; at your hand, as rack.take and rack.empty.
     case 'rifleFull':
-      return [cue('ui.refuse', atCell(event.station))]
+      return [cue('rack.full')]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []
@@ -225,7 +226,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'packRises':
       return [cue('pack.rise', ground(event.at))]
     // lane/pack, 2026-12-19 (R162 (1); asked of sound in asks/sound.md): the avenging mate's cry and a pair's coming in.
+    // Sound twelve: the mate's keen where it stands, as it rears from the body (PACK_HEARD.cryAfter, actors 15:18Z). A pair
+    // coming in is the hunt's from then: its call as it turns hostile (`attention`) is the coming, so nothing more here.
     case 'packCries':
+      return [{ ...cue('pack.cry', ground(event.at)), after: PACK_HEARD.cryAfter }]
     case 'packComes':
       return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
@@ -286,7 +290,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
 export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing | null = null): SoundCue[] {
   // R80: as you die you hear yourself die, not the leaper the reload spends (its actorDown).
   const youDied = events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
-  const rose = events.some((e) => e.kind === 'packRises')
+  // Sound twelve: the warning by sight that comes with a rise answers it after its clicks; with the mate's cry, after the
+  // cry and its turn to you (actors 15:18Z: the call 0.7 to 1.8 s, then 0.35 s turning, then its warning).
+  const answer = events.some((e) => e.kind === 'packCries') ? PACK_HEARD.cryHissAfter : events.some((e) => e.kind === 'packRises') ? PACK_RISE.seconds : null
   return events.flatMap((e) => {
     if (youDied && e.kind === 'actorDown') return []
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
@@ -304,7 +310,7 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     }
     // Sound twelve (lane/pack 15:12Z: "the rifle emptied with two followers in view brought animal.hiss twice at once (the
     // rise)"): the followers' warning by sight comes with their rise, and answers it once its clicks have quickened.
-    if (e.kind === 'attention' && e.state === 'warning' && e.by === 'sight' && rose) return cuesOf(e, hearing).map((c) => ({ ...c, after: PACK_RISE.seconds }))
+    if (e.kind === 'attention' && e.state === 'warning' && e.by === 'sight' && answer !== null) return cuesOf(e, hearing).map((c) => ({ ...c, after: answer }))
     return cuesOf(e, hearing)
   })
 }

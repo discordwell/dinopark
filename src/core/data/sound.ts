@@ -299,10 +299,11 @@ export const STRUCK_MEANT: {
 /**
  * Sound twelve, the second fight's events heard (src/core/view/sounds.ts), on the drawn beats (actors 15:18Z, lane/actors
  * 94c55e99 TURNED_READ; copied until it reaches main): a wounded pack hunter flashes `woundCryAfter` and its cry lands on the
- * buckle; the mate's keen starts `cryAfter` after packCries (actors 16:42Z: the call frame of Astra's mourn). The hiss of a rise's warning
- * answers the rise once its clicks have quickened (PACK_RISE.seconds).
+ * buckle; the mate's keen starts `cryAfter` after packCries (actors 16:42Z: the call frame of Astra's mourn, fightFrames.cry,
+ * frame 25), and its warning's hiss `cryHissAfter`, as the mourn ends turned on you. The hiss of a rise's warning answers the
+ * rise once its clicks have quickened (PACK_RISE.seconds).
  */
-export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83 } as const
+export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83, cryHissAfter: 2.13 } as const
 
 /**
  * Sound thirteen, a far wound (lane/pack 16:39Z: "nothing that tells a wound from a miss or that the pair ran" at 60 m;
@@ -497,6 +498,13 @@ export const VOICES = {
    * so it is the same locker) and at once the bare box knocked hollow, once, over by 0.4 s: no brass, no bolt, no swing.
    */
   rack: { level: 1, latch: 1.1, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.28, hollow: 1.4, hollowAt: 0.1 },
+  /**
+   * Sound fourteen (gameplay's `rifleFull`, R95(d): use at a rack that holds rounds with the rifle full): the locker opened
+   * (rackTake's), one round lifted and ringing (`ringAt`), pushed twice against the full magazine and stopping dead
+   * (`pushes`, a tight metal tock with no click into place), and the locker shut on it (`shutAt`). Not the general refusal:
+   * the rounds are there, the rifle has no room.
+   */
+  rackFull: { level: 0.09, ringAt: 0.42, ringHz: 3900, ring: 0.11, round: 0.5, pushes: [0.62, 0.78], pushHz: 1800, pushQ: 6, pushSeconds: 0.03, push: 1.6, stopHz: 260, stopSeconds: 0.06, stop: 0.9, shutAt: 1.05, shutHz: 2100, shut: 1.4, thudHz: 180, thud: 0.8 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /**

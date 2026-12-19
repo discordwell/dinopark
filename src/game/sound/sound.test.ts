@@ -68,6 +68,15 @@ describe('use answered (R95(d), round three)', () => {
     expect(at({ kind: 'rackEmpty', station: 40 })).toEqual(at({ kind: 'refilled', rounds: 12, taken: 6 }))
   })
 
+  // Sound fourteen (gameplay's rifleFull, R95(d)): a full rifle at a rack is its own answer, at your hand as the rack's
+  // others are, and not the general refusal nor the empty rack.
+  it('answers a full rifle at a rack with its own sound, at your hand', () => {
+    const hearing = { actorAt: () => null, packAt: () => null, armed: true }
+    const full = soundsFor([{ kind: 'rifleFull', station: 40 }] as unknown as GameEvent[], hearing)
+    expect(full.map((c) => c.sound)).toEqual(['rack.full'])
+    expect(full[0]!.at).toEqual(soundsFor([{ kind: 'refilled', rounds: 12, taken: 6 }] as unknown as GameEvent[], hearing)[0]!.at)
+  })
+
   it('turns the lead relay on with the breaker, never the horn or a door (R101), and sounds the horn as a hold begins (R115)', () => {
     const hearing = { actorAt: () => null, packAt: () => null, armed: true, relayAt: () => ({ x: 3, z: 3 }) }
     const lead = soundsFor([{ kind: 'relayOn', relay: 0, horn: false }] as unknown as GameEvent[], hearing)

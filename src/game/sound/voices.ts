@@ -828,6 +828,24 @@ const rackTake: Voice = (s) => {
   if (n > 0) reload(into(later(s, v.firstAt + (n - 1) * v.everySeconds + v.boltAfter), VOICES.reload.level / v.level), null)
 }
 
+/** Sound fourteen: a full rifle at a rack: the locker, a round lifted, pushed twice against the full magazine, the locker shut (VOICES.rackFull). */
+const rackFull: Voice = (s) => {
+  const v = VOICES.rackFull
+  const L = VOICES.rackTake.locker
+  locker(s, L.latch)
+  const r = later(s, v.ringAt)
+  const o = osc(r, 'sine', v.ringHz, r.t, v.ring * 3)
+  const e = envelope(s.ctx)
+  strike(e.gain, r.t, v.round, SHARP, v.ring)
+  o.connect(e).connect(s.out)
+  for (const at of v.pushes) {
+    tick(later(s, at), v.pushHz, v.pushSeconds, v.push, v.pushQ)
+    hollow(later(s, at), v.stopHz, 4, v.stopSeconds, v.stop)
+  }
+  tick(later(s, v.shutAt), v.shutHz, 0.012, v.shut, 4)
+  hollow(later(s, v.shutAt), v.thudHz, 4, v.stopSeconds * 2, v.thud)
+}
+
 const door: Voice = (s) => {
   const v = VOICES.door
   const scrape = noise(s, s.t, v.scrapeSeconds)
@@ -1691,6 +1709,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'relay.already': (s) => already(into(s, VOICES.already.level), null),
   'station.dead': (s) => dead(into(s, VOICES.dead.level), null),
   'rack.empty': (s) => rack(into(s, VOICES.rack.level), null),
+  'rack.full': (s) => rackFull(into(s, VOICES.rackFull.level), null),
   'station.save': (s) => save(into(s, VOICES.save.level), null),
   // Your own steps go through stepOn with the ground under you; these are a placed animal's or a stranger's feet.
   'step.walk': (s) => stepOn(s, 'grass', 'walk'),

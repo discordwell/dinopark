@@ -79,6 +79,8 @@ export type SoundName =
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
+  // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
+  | 'rack.full'
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
