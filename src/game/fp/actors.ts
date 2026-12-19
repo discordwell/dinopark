@@ -12,7 +12,7 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
-import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
@@ -91,6 +91,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   // A measuring tool (tools/actors/seen-frames.ts) draws the frame without the eyes, or without the animals and their eyes, to count what of the print they are,
   // or (tools/actors/edge.ts) with every animal flat magenta, to find its whole outline; play never sets it.
   let bare: 'eyes' | 'animals' | 'mask' | undefined
+  /** Round fourteen, step 4: this frame's painted coats by key (FirstPersonView.coats). */
+  let coats: NonNullable<FirstPersonView['coats']> = {}
   /** With `animals`, the one animal to draw at no size (tools/actors/shot-frames.ts: the animal a shot hit); all of them when unset. */
   let only: string | undefined
   return {
@@ -99,6 +101,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       bare = (globalThis as { __fpBare?: 'eyes' | 'animals' | 'mask' }).__fpBare
       only = (globalThis as { __fpBareOnly?: string }).__fpBareOnly
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
+      // A staging tool may paint a staged night's animals (tools/actors/coat-stage.ts); play never sets it.
+      coats = view.coats ?? (globalThis as { __fpCoats?: FirstPersonView['coats'] }).__fpCoats ?? {}
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
       pairs = []
@@ -177,6 +181,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
+      // Round fourteen, step 4 (R150): it wears the coat it was painted by day, in Astra's night paint (setCoat); unpainted, its own.
+      const coat = coats[e.key]
+      setCoat(instance, coat !== undefined && Object.hasOwn(coatInk, coat) ? (coat as Coat) : null)
       // LIFE: each animal's own seed for the clips' looking round, so a pack on one clock does not move as one.
       instance.root.userData.lifeSeed ??= seedOf(e.key)
       // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.

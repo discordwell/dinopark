@@ -242,6 +242,26 @@ describe('the night animals', () => {
     expect(at(-18.6, 0.5)[0]).toBe('walk')
   })
 
+  // Round fourteen, step 4 (R150, the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a lot").
+  it('dresses an animal the player painted in its coat at night, and no other of its kind', () => {
+    const actors = createActors()
+    const painted = animal('actor:5', 'animal.velociraptor', 0, 20, Math.PI, 'idle')
+    const plain = animal('actor:6', 'animal.velociraptor', 2, 20, Math.PI, 'idle')
+    const codes = (a: AssetInstance) => {
+      const out = new Set<number>()
+      a.root.traverse((o) => (o as Mesh).isMesh && out.add(((o as Mesh).geometry.getAttribute('uv')?.getX(0) ?? -1)))
+      return [...out].sort().join()
+    }
+    actors.begin({ ...view([]), entities: [painted, plain], coats: { 'actor:5': 'rust', 'actor:6': 'no such tin' } }, 3)
+    const a = place(actors, painted)
+    const b = place(actors, plain)
+    expect(codes(a)).not.toBe(codes(b))
+    // Unpainted (a reload before the paint): its own hide again.
+    actors.begin({ ...view([]), entities: [painted, plain] }, 4)
+    actors.placed(painted, a)
+    expect(codes(a)).toBe(codes(b))
+  })
+
   // Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "They'll retreat quickly.").
   it('steps a hurt animal in Astra\'s limp by the ground it covers, a hunter at its hurt pace in its limping run', () => {
     const go = (asset: AssetName, metresPerSecond: number) => {
