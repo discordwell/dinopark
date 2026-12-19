@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
-import { cardUp, frontOf, hear, movePanel, pass, putAway, shownLines, zooLeft, type MoveFront } from './moveView.ts'
+import { cardUp, frontOf, hear, landingOf, movePanel, pass, putAway, shownLines, zooLeft, type MoveFront } from './moveView.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
-import { MOVE_HEAD, MOVE_NOTE } from './moveWords.ts'
+import { MOVE_HEAD, MOVE_NOTE, MOVE_WORDS } from './moveWords.ts'
+import { islandStart } from '../../core/island/start.ts'
 import { MOVE_ROUND } from './moveScreen.ts'
 import { zooAtTheMove } from '../../core/island/zoo.ts'
 import { zooFromMove } from '../island/islandStart.ts'
@@ -176,5 +177,18 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(cardUp(f)).toBeNull()
     f = pass(f, FB_VIEW.chatBeforeCardSeconds / 2)
     expect(cardUp(f)?.id).toBe('resorts')
+  })
+
+  // Round twenty-two: the last card said "Moved in month 7 with $101.8M" and the island opened at $66.8M, nothing said.
+  it('says on the last card what the landing costs and what is left, the cash the island opens with', () => {
+    for (const seed of [1, 4, 7]) {
+      let s = moveStart(zooLeft(parkAtRound(seed, 'follower', MOVE_ROUND)))
+      while (!s.moved) s = step(s, { type: 'month' }).state
+      const { priceM, leftM } = landingOf(seed, s.moved.cashM)
+      expect(priceM).toBeGreaterThan(0)
+      expect(leftM).toBeCloseTo(islandStart(seed, zooFromMove(s)!).cashM, 9)
+      expect(s.moved.cashM - priceM).toBeCloseTo(leftM, 9)
+      expect(MOVE_WORDS.landing(priceM, leftM)).toBe(`The landing costs $${priceM.toFixed(1)}M (the first land, the airstrip, the control room and a resort), leaving $${leftM.toFixed(1)}M.`)
+    }
   })
 })

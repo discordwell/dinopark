@@ -40,7 +40,7 @@ import { CUT_AFTER_ROUND, atTheMove, flowAct, flowReplay, type Flow, type Step }
 import { zooAtTheMove } from '../src/core/island/zoo.ts'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
-import { zooLeft } from '../src/game/move/moveView.ts'
+import { landingOf, zooLeft } from '../src/game/move/moveView.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
 import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, LETTER_NOTE, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
@@ -328,7 +328,8 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   const landing = zooAtTheMove(run.park, moved.month, false)
   const last = await page.locator('.mv .card').innerText()
   const sum = `$${landing.cashM.toFixed(1)}M`
-  check(last.includes(MOVE_WORDS.endCarried(landing.cashM, run.park.pens.length, moved.month)) && last.split('$').length === 2, `the last card says the one sum the island lands with (core's zooAtTheMove, ${sum}), once: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
+  const landed = landingOf(SEED, landing.cashM)
+  check(last.includes(MOVE_WORDS.endCarried(landing.cashM, run.park.pens.length, moved.month)) && last.includes(MOVE_WORDS.landing(landed.priceM, landed.leftM)) && last.split('$').length === 4, `the last card says the sum the zoo carries (core's zooAtTheMove, ${sum}), what the landing costs and what is left: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
   await read(page, 'the move: the last card')
   await shot(page, 'm-last')
   // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)
@@ -342,7 +343,9 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     gone: document.querySelector('.mv') === null && document.querySelector('.overlay') === null && window.__move === undefined,
     crates: window.__island!.state().crates.map((c) => ({ name: c.name, species: c.species, coat: c.coat ?? null })),
     landing: window.__island!.frame().landing,
+    cashM: window.__island!.state().cashM,
   }))
+  check(Math.abs(at.cashM - landed.leftM) < 1e-6, `the island opens with what the last card said was left ($${at.cashM.toFixed(1)}M)`)
   check(at.same && at.gone, 'its button opens the island on the same page, no reload, the move and the zoo taken off')
   check(JSON.stringify(at.crates) === JSON.stringify(mv.pens) && at.crates.length === landing.crates.length, `the crates are the zoo's animals as the page named and painted them (${at.crates.map((c) => `${c.name}${c.coat ? ` ${c.coat}` : ''}`).join(', ')})`)
   await page.evaluate(() => window.__island!.seconds(0.1))

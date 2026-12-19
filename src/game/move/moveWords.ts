@@ -33,6 +33,8 @@ export const MOVE_WORDS = {
   monthsLeft: (n: number): string => `${n} ${n === 1 ? 'month' : 'months'} left`,
   endForced: 'The clock ran out, and the park moved.',
   endCarried: (cashM: number, animals: number, month: number): string => `Moved in month ${month} with $${cashM.toFixed(1)}M and ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
+  /** The last card's second line: what the landing costs and what is left (round twenty-two; the builder's words). */
+  landing: (priceM: number, leftM: number): string => `The landing costs $${priceM.toFixed(1)}M (the first land, the airstrip, the control room and a resort), leaving $${leftM.toFixed(1)}M.`,
   toIsland: 'To the island',
   /** The first screen's Continue card for a run saved at the move (the island day). */
   whereMove: (animals: number): string => `The move, with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,

@@ -20,7 +20,7 @@ import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
 import { esc, money } from '../builder/panels.ts'
-import { cardUp, frontOf, hear, movePanel, pass, putAway, zooLeft, type ChatPrint, type MoveFront } from './moveView.ts'
+import { cardUp, frontOf, hear, landingOf, movePanel, pass, putAway, zooLeft, type ChatPrint, type MoveFront } from './moveView.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
 
 /** The zoo the move starts on: the park at Series B's end, the last round of the zoo (core's entry). */
@@ -148,9 +148,10 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
         ${front.queue.length === 0 ? `<button data-act="month" class="ghost">${esc(T.nextMonth)}</button>` : ''}</div></div>`
     const lines = p.over ? '' : `<div class="chat">${front.chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < front.chat.length - 1 ? ' old' : ''}">${esc(c.text)}${c.print ? chatPicture(c.print, p.month) : ''}</div></div>`).join('')}</div>`
     const card = cardUp(front)
+    const landed = p.over ? landingOf(seed, p.over.cashM) : null
     const shown = p.over
       ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div>
-          ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endCarried(p.over.cashM, p.over.animals, p.over.month))}</p>
+          ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endCarried(p.over.cashM, p.over.animals, p.over.month))}</p><p>${esc(T.landing(landed!.priceM, landed!.leftM))}</p>
           <button class="go" data-act="island">${esc(T.toIsland)}</button></div>`
       : card ? `<div class="card" role="dialog"><div class="print">${movePicture(card.print, p.month)}</div><p>${card.head ? `<b class="head">${esc(card.head)}</b>` : ''}${esc(card.text)}</p><button class="go" data-act="read">${esc(T.goOn)}</button></div>` : ''
     el.innerHTML = top + lines + shown

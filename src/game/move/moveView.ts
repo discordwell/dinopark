@@ -7,6 +7,8 @@ import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove
 import { monthsLeft, stageOf, stepMove, type MoveState } from '../../core/frontback/move.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { zooAtTheMove } from '../../core/island/zoo.ts'
+import { islandGround } from '../../core/island/map.ts'
+import { landingPriceM } from '../../core/island/start.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { MOVE_HEAD, MOVE_NOTE, MOVE_TICKET } from './moveWords.ts'
 
@@ -130,4 +132,15 @@ export function movePanel(s: MoveState): MovePanel {
     move: stage === 'located',
     over: s.moved ? { forced: s.moved.forced, cashM: s.moved.cashM, animals: s.moved.animals.length, month: s.moved.month } : null,
   }
+}
+
+/**
+ * What the landing takes from the zoo's money on `seed`'s island (core's landingPriceM, 07 rule 1: the first land,
+ * the airstrip, the control room and a resort), and what is left, the cash the island opens with (round twenty-two:
+ * the last card said $101.8M and the island opened at $66.8M with nothing said).
+ */
+export function landingOf(seed: number, cashM: number): { readonly priceM: number; readonly leftM: number } {
+  const ground = islandGround(seed)
+  const priceM = landingPriceM(ground.zones[ground.landing]!)
+  return { priceM, leftM: cashM - priceM }
 }
