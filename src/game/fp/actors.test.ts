@@ -11,6 +11,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
 import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
+import { WOUND } from '../../core/data/animals.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { riseAdvance, saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE } from '../../core/data/breach.ts'
@@ -681,8 +682,9 @@ describe('the night animals', () => {
     actors.begin({ ...view([]), entities: [at(-7.6)], turned: hurt }, H.flashSeconds + 0.02)
     const recoiling = place(actors, at(-7.6))
     expect(flashed(recoiling)).toBe(false)
-    // Where the round met it, on the heading it had (toward you, +Z), not where the rules have it running.
-    expect(recoiling.root.position.z).toBeCloseTo(-7)
+    // Where the round met it, on the heading it had (toward you, +Z), not where the rules have it running; once the rules hold
+    // it there for its stagger themselves (lane/pack's WOUND.staggerSeconds, round seventeen), where they have it.
+    expect(recoiling.root.position.z).toBeCloseTo('staggerSeconds' in WOUND ? -7.6 : -7)
     expect(Math.abs(recoiling.root.rotation.y)).toBeLessThan(1e-6)
     // Past its struck and its catch-up it is where the rules have it, going away, its wound on the same side.
     actors.begin({ ...view([]), entities: [at(-11)], turned: hurt }, struck + H.catchSeconds + 0.01)

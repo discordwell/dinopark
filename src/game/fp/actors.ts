@@ -17,7 +17,7 @@ import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
-import { LARGE } from '../../core/data/animals.ts'
+import { LARGE, WOUND } from '../../core/data/animals.ts'
 import { AMMO, SAVE } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
@@ -908,13 +908,17 @@ function wounded(e: EntityView, instance: AssetInstance, hit: { x: number; z: nu
   const H = TURNED_READ.hurt
   if (!instance.clips.includes('struck')) return
   const length = instance.clipLength('struck')
-  if (into >= length + H.catchSeconds) return
+  // Round seventeen, step 3: once the rules stand it where the round met it for its stagger (lane/pack's WOUND.staggerSeconds,
+  // read so until it is on main), it is drawn where they have it and there is nothing to catch up: the slide goes.
+  const ruled = (WOUND as { readonly staggerSeconds?: number }).staggerSeconds !== undefined
+  const catching = ruled ? 0 : H.catchSeconds
+  if (into >= length + catching) return
   const { root } = instance
   // It was coming at you when the round met it: its impact heading faces back along the shot.
   hit.yaw ??= Math.atan2(-hit.x, -hit.z)
   const away = root.rotation.y
   if (into < length) instance.setPose('struck', into)
-  const k = into < length ? 0 : smooth((into - length) / H.catchSeconds)
+  const k = ruled ? 1 : into < length ? 0 : smooth((into - length) / catching)
   root.position.x = hit.from.x + (root.position.x - hit.from.x) * k
   root.position.z = hit.from.z + (root.position.z - hit.from.z) * k
   const out = smooth(clamp01((into - H.turnOutSeconds) / (length - H.turnOutSeconds)))
