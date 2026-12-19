@@ -8,6 +8,7 @@ import { generateBreachLevel } from '../../level/generate.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { STRIKE_WARNING } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY, seedOf } from '../ids.ts'
 import { distance, forward } from '../geom/vec2.ts'
@@ -58,21 +59,27 @@ function playTunnel(hesitate: number, sprint = true, twitch = false): BreachAct 
  * before holding use. Seconds from reaching the door to the catch (null: not caught), and the raptor's
  * distance from the doorway each whole second at the door.
  */
-function playDoor(hesitate: number, wait: number): { act: BreachAct; caughtAfter: number | null; gaps: number[] } {
+function playDoor(hesitate: number, wait: number, look = false): { act: BreachAct; caughtAfter: number | null; gaps: number[]; seenFor: number } {
   let act = fresh()
   let doorAt: number | null = null
   const gaps: number[] = []
+  // `look`: waiting at the door, you turn to face the raptor; the seconds it has stood in a 90 degree view since.
+  let seenFor = 0
   for (let i = 0; i < 40 * TICK_HZ; i++) {
     const o = act.breach.opening
     if (o === null || o.beat === 'outside') break
-    if (o.deaths > 0) return { act, caughtAfter: doorAt === null ? null : i / TICK_HZ - doorAt, gaps }
+    if (o.deaths > 0) return { act, caughtAfter: doorAt === null ? null : i / TICK_HZ - doorAt, gaps, seenFor }
     if (o.beat === 'door' && doorAt === null) doorAt = i / TICK_HZ
     const at = doorAt === null ? null : i / TICK_HZ - doorAt
     if (at !== null && i % TICK_HZ === 0 && o.raptor) gaps.push(distance(o.raptor.at, openingPoint(level, { u: 0, v: 0 })))
-    const input = o.sinceCut < GRAB_AT + hesitate ? IDLE_INPUT : at === null ? flee(act.breach) : at < wait ? IDLE_INPUT : { ...IDLE_INPUT, use: true }
+    const p = act.breach.player
+    if (o.raptor && Math.abs(Math.atan2(Math.sin(yawTo(p.at, o.raptor.at) - p.yaw), Math.cos(yawTo(p.at, o.raptor.at) - p.yaw))) < Math.PI / 4) seenFor += 1 / TICK_HZ
+    else seenFor = 0
+    const turn = look && at !== null && o.raptor ? { yawDelta: yawTo(p.at, o.raptor.at) - p.yaw } : {}
+    const input = o.sinceCut < GRAB_AT + hesitate ? IDLE_INPUT : at === null ? flee(act.breach) : at < wait ? { ...IDLE_INPUT, ...turn } : { ...IDLE_INPUT, use: true }
     act = step(act, input).act
   }
-  return { act, caughtAfter: null, gaps }
+  return { act, caughtAfter: null, gaps, seenFor }
 }
 
 describe('R51 dome: the claw', () => {
@@ -146,9 +153,12 @@ describe('R51 tunnel and door: the raptor', () => {
     expect(late.breach.opening?.deaths).toBe(0)
     // Round ten: at your heels it was under 5 m; the door's grace slows it, so it is in the tunnel's first third.
     expect(late.lastGap).toBeLessThan(OPENING_PLAN.tunnel.lengthMetres / 3)
-    // Round ten (OPENING.stillSeconds): standing stock still, it stands off until you move; once you
-    // have moved, a second more still costs you.
-    expect(playTunnel(4, true, true).breach.opening?.deaths).toBe(1)
+    // Round ten (OPENING.stillSeconds): standing stock still, it stands off until you move. Round sixteen (R139, the
+    // owner's, and the coordinator's (c): six catches "with nothing ever seen"): a second more and it is at your back,
+    // but what you have not seen does not catch you; you make the door with it at your heels.
+    const later = playTunnel(4, true, true)
+    expect(later.breach.opening?.deaths).toBe(0)
+    expect(later.breach.opening?.beat).toBe('outside')
   })
 
   // Round eight, the two strangers of 2026-12-18: both let go of W at the door to hold E and woke at the
@@ -173,10 +183,16 @@ describe('R51 tunnel and door: the raptor', () => {
     }
   })
 
-  test('at the door, one who never presses E is caught by the raptor reaching the doorway, no sooner than the grace', () => {
-    const { caughtAfter, gaps } = playDoor(3, Infinity)
+  // Round sixteen (R139 as the owner's; the coordinator's (c)): at the door with your back to the tunnel it is never seen,
+  // so it never catches you; turned to face it, it catches you once it has stood a second in your view, and no sooner
+  // than the grace.
+  test('at the door, one who never presses E is caught by the raptor only once it has stood a second in view, no sooner than the grace', () => {
+    const away = playDoor(3, Infinity)
+    expect(away.caughtAfter).toBeNull()
+    const { caughtAfter, gaps, seenFor } = playDoor(3, Infinity, true)
     if (caughtAfter === null) throw new Error('never caught')
     expect(caughtAfter).toBeGreaterThanOrEqual(OPENING.doorGraceSeconds - 0.05)
+    expect(seenFor).toBeGreaterThanOrEqual(STRIKE_WARNING.framedSeconds - 1e-9)
     // It came on all the while: nearer the doorway each second, never standing.
     for (let k = 1; k < gaps.length; k++) expect(gaps[k]!).toBeLessThan(gaps[k - 1]!)
   })
@@ -364,6 +380,7 @@ describe('R51 outside and map', () => {
   // at the sky". Looking down at the map at your feet, the take snapped your look level.
   test('the map is taken with the look you have: looking down at it, you still look down after', () => {
     let act = outside
+    while (act.breach.opening?.beat !== 'map') act = step(act, IDLE_INPUT).act
     for (let i = 0; i < 10; i++) act = step(act, { ...IDLE_INPUT, pitchDelta: -0.06 }).act
     const down = act.breach.player.pitch
     expect(down).toBeLessThan(-0.5)
@@ -424,7 +441,10 @@ describe('R71: the dome is a room, and a second try is easier than the first', (
     let act = fresh()
     for (let i = 0; (act.breach.opening?.deaths ?? 0) < catches; i++) {
       if (i > 60 * TICK_HZ * catches) throw new Error('never caught')
-      act = step(act, { ...IDLE_INPUT, crouch: true }).act
+      // R139: what catches you is seen first; so this player turns to face it once it is in.
+      const { raptor } = act.breach.opening!
+      const p = act.breach.player
+      act = step(act, { ...IDLE_INPUT, crouch: true, ...(raptor ? { yawDelta: yawTo(p.at, raptor.at) - p.yaw } : {}) }).act
     }
     return act
   }

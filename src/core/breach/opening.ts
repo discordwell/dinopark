@@ -8,7 +8,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { PLAYER } from '../data/breach.ts'
 import { STRIKE_WARNING } from '../data/animals.ts'
-import { NIGHT_PRINT } from '../data/look.ts'
+import { BITE_STAGE, NIGHT_PRINT } from '../data/look.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -307,21 +307,18 @@ export function mapInReach(level: BreachLevel, at: Vec2): boolean {
 }
 
 /**
- * R100 (2026-12-18): "the truce's first scene cannot be skipped." The map can be taken once the bite and
- * the large one's look (R89) have played, `sceneSeconds` into the scene outside the door.
+ * R100 (2026-12-18): "the truce's first scene cannot be skipped." The bite and the large one's look (R89) have played
+ * `sceneSeconds` into the scene outside the door.
  */
 export const mapReadyAt = (): number => CHOMP.biteSeconds + CHOMP.lookAfterSeconds + CHOMP.lookSeconds
 
 /**
- * R51, R100: whether a press of use now, from `at`, picks the map up: within reach, the scene played, and
- * use let go since the door (an E held from the door does not count). The one test for both the rules
- * and the prompt that says so.
+ * R151 (2026-12-19): the rifle and the map are in your hands, with no key, once the scene has played as the screen
+ * draws it: the look and its turn back to eating (BITE_STAGE.lookEndsAfterSeconds past the rules' look).
  */
-export function mapTakeable(level: BreachLevel, o: OpeningState, at: Vec2): boolean {
-  return o.beat === 'map' && OPENING.viewTurnSeconds + o.beatSeconds >= mapReadyAt() - EPSILON && o.useLetGo === true && mapInReach(level, at)
-}
+export const armedAt = (): number => mapReadyAt() + BITE_STAGE.lookEndsAfterSeconds
 
-/** Beats 5 and 6: the game turns your view to the pair; then you may move, and use at the map ends the opening. */
+/** Beats 5 and 6: the game turns your view to the pair; then you may move, and the opening ends once the scene has played (R151). */
 function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, input: FirstPersonInput, sinceCut: number): { state: BreachState; done: boolean; events: readonly BreachEvent[] } {
   let o = given
   const dt = TICK_SECONDS
@@ -334,8 +331,6 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
   if (crossed(CHOMP.biteSeconds + CHOMP.lookAfterSeconds)) events.push({ kind: 'pairLooks', at: pair.large.at, toward: b.player.at, seconds: CHOMP.lookSeconds })
   const raptor = o.raptor === null ? null : { ...o.raptor, clipSeconds: o.raptor.clipSeconds + dt }
   if (o.beat === 'outside') {
-    // R100: use let go while the game holds the view counts as let go.
-    o = { ...o, useLetGo: o.useLetGo === true || !input.use }
     const view = o.view as NonNullable<OpeningState['view']>
     const share = Math.min(1, beatSeconds / OPENING.viewTurnSeconds)
     const yaw = wrapAngle(view.fromYaw + wrapAngle(view.toYaw - view.fromYaw) * smooth(share))
@@ -347,11 +342,10 @@ function afterTheDoor(level: BreachLevel, b: BreachState, given: OpeningState, i
   }
   // `map`: you have the park back under your feet, and the map at the door.
   const player = movePlayer(level, b.player, input, dt).player
-  // R100: the press that takes the map is a new one, made after use was let go outside the door.
-  const opening: OpeningState = { ...o, beatSeconds, sinceCut, pair, raptor, useLetGo: o.useLetGo === true || !input.use }
+  const opening: OpeningState = { ...o, beatSeconds, sinceCut, pair, raptor }
   // R151 (2026-12-19, the coordinator's from the owner's "Agreed with giving you the rifle early" and three nights at full
   // speed: one player walked past the dead man and held the rifle at 11:50): the rifle and the map are in your hands as
   // soon as R100's scene has played, wherever you stand; no key is asked.
-  if (sceneSeconds >= mapReadyAt() - EPSILON) return { state: { ...b, player, opening }, done: true, events }
+  if (sceneSeconds >= armedAt() - EPSILON) return { state: { ...b, player, opening }, done: true, events }
   return { state: { ...b, player, opening }, done: false, events }
 }

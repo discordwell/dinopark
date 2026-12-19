@@ -343,8 +343,6 @@ export interface OpeningState {
   readonly pair: { readonly large: SceneAnimal; readonly small: SceneAnimal } | null
   /** Deaths in the opening so far. Each restarts it at the grab, costs no member and is not on the ending card (R51). */
   readonly deaths: number
-  /** R100: use has been let go since the door was shut, so the next press is a new one. Absent: not yet. */
-  readonly useLetGo?: boolean
   /** Round ten (the brief's step 5): `sinceCut` when you first reached the door this try, where its prompt shows. Absent: not yet. */
   readonly doorAt?: number
   /** Round ten (OPENING.stillSeconds): when you first moved after the grab, seconds since the cut. */
