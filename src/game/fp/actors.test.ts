@@ -771,15 +771,11 @@ describe('the night animals', () => {
     expect(-mourner.root.position.z).toBeCloseTo(16)
   })
 
-  // Round nineteen, step 1 (R167 (1): "the pair stands in the frame, turns, and its eyes go out"; lane/pack's `gone` turns the
-  // rules' facing from you in one tick, and round eighteen drew that tick as a snap, its eyes gone on the same frame).
-  it('turns one that has given you up round from you over a second, its head last, its eyes going out as the head turns', () => {
+  // Round nineteen, steps 1 and 3 (R167 (1): "the pair stands in the frame, turns, and its eyes go out"; lane/pack's `gone`
+  // turns the rules' facing from you in one tick, and round eighteen drew that tick as a snap, its eyes gone on the same
+  // frame; art/night-turns' `giveUp` and `lookBack`).
+  it('turns one that has given you up from you in Astra\'s give-up where it stood, its eyes out by her frame 18, and it looks back once going', () => {
     const actors = createActors()
-    const skull = (a: AssetInstance) => {
-      a.root.updateMatrixWorld(true)
-      const head = a.root.getObjectByName('skull')!
-      return new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (a.root.quaternion.constructor as typeof import('three').Quaternion)())).setY(0).normalize()
-    }
     // Standing 10 m ahead, given up (`quit`): its eyes on you, the watcher's pair.
     const stand = { ...animal('actor:30', 'animal.velociraptor', 0, -10, 0, 'idle'), clipTime: 0 }
     for (const t of [0, 0.1, 0.2]) {
@@ -787,47 +783,33 @@ describe('the night animals', () => {
       place(actors, stand)
     }
     expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
-    // Then it goes: the rules face it from you (-Z) and walk it off at once, 0.5 m a tenth of a second.
-    let turnedAt = Infinity
-    let outAt = -Infinity
-    let first = NaN
-    for (let t = 0; t <= TURNED_READ.leave.headFromSeconds + TURNED_READ.leave.headSeconds + 0.3; t += 0.05) {
-      const going = { ...animal('actor:30', 'animal.velociraptor', 0, -10 - 5 * t, Math.PI, 'walk'), clipTime: 0 }
+    // Then it goes: the rules face it from you (-Z), stand it WOUND.goneTurnSeconds and walk it home at 3 m/s.
+    const eyes: [number, number][] = []
+    let turning = 0
+    for (let t = 0; t <= 4; t += 1 / 30) {
+      const z = -10 - 3 * Math.max(0, t - 0.9)
+      const going = { ...animal('actor:30', 'animal.velociraptor', 0, z, Math.PI, z === -10 ? 'idle' : 'walk'), clipTime: 0 }
       actors.begin({ ...view([]), entities: [going], turned: { 'actor:30': { phase: 'gone', seconds: t, hurt: false } } }, 20.3 + t)
       const a = place(actors, going)
-      const body = Math.abs(Math.atan2(Math.sin(a.root.rotation.y), Math.cos(a.root.rotation.y)))
-      if (Number.isNaN(first)) first = body
-      if (body >= Math.PI / 2 && turnedAt === Infinity) turnedAt = t
-      // The last frame it has eyes (its blink, a seventh of a second, aside).
-      if (actors.pairs().length > 0) outAt = t
-      if (t < TURNED_READ.leave.headFromSeconds) expect(skull(a).z).toBeGreaterThan(Math.cos((EYES.facingDegrees * Math.PI) / 180))
-      if (t >= TURNED_READ.leave.turnSeconds) expect(body).toBeCloseTo(Math.PI)
+      eyes.push([t, actors.pairs().length])
+      if (t < 0.79) {
+        // Where it stood and as it stood, the turn the clip's own.
+        expect(Math.hypot(a.root.position.x, a.root.position.z + 10)).toBeLessThan(1e-9)
+        expect(Math.abs(a.root.rotation.y)).toBeLessThan(1e-9)
+        turning++
+      } else if (t > 0.85) expect(Math.abs(Math.cos(a.root.rotation.y) + 1)).toBeLessThan(1e-6)
     }
-    // It begins facing you, its body comes round before its head, and its eyes go out once its head has turned, not before.
-    // Round eighteen drew it turned from you, its eyes out, from the first frame.
-    expect(first).toBeLessThan(0.2)
-    expect(turnedAt).toBeGreaterThan(0.2)
-    expect(outAt).toBeGreaterThan(turnedAt)
-    expect(outAt).toBeLessThan(TURNED_READ.leave.headFromSeconds + TURNED_READ.leave.headSeconds + 0.05)
-  })
-
-  // Round nineteen, step 2 (round eighteen's frames: at 20 to 30 m "two dark shapes, each with one lit eye ... a player can
-  // only guess which one they hit"): the hurt one's pair is the dim one and its head is carried low; its mate's are bright and up.
-  it('gives the hurt one of a following pair the dim pair and a low head, its mate the bright pair', () => {
-    const actors = createActors()
-    const eyesOf = (hurt: boolean) => {
-      const one = { ...animal('actor:40', 'animal.velociraptor', 0, -20, 0, 'idle'), clipTime: 0 }
-      actors.begin({ ...view([{ key: 'actor:40', kind: 'look' }]), entities: [one], turned: { 'actor:40': { phase: 'keep', seconds: 5, hurt } } }, 50)
-      const a = place(actors, one)
-      a.root.updateMatrixWorld(true)
-      return { pair: actors.pairs()[0]!, skull: a.root.getObjectByName('skull')!.getWorldPosition(new Vector3()).y }
-    }
-    const whole = eyesOf(false)
-    const hurt = eyesOf(true)
-    expect(whole.pair).toMatchObject({ watcher: true })
-    expect(hurt.pair).toMatchObject({ watcher: false, still: true })
-    expect(hurt.pair.left.y).toBeLessThan(whole.pair.left.y - 0.03)
-    expect(hurt.skull).toBeLessThan(whole.skull)
+    expect(turning).toBeGreaterThan(20)
+    const at = (t: number) => eyes.find(([s]) => s >= t - 1e-9)![1]
+    // Its eyes on you through her frame 15 of the turn and out by 18, then out as it walks.
+    expect(at(10 / 30)).toBe(1)
+    expect(at(19 / 30)).toBe(0)
+    expect(at(1.2)).toBe(0)
+    // Two whole steps home (3 m), it looks back at you once: its eyes on you again, then out.
+    const back = eyes.filter(([t, n]) => t > 1.5 && n === 1)
+    expect(back.length).toBeGreaterThan(3)
+    expect(back[0]![0]).toBeLessThan(0.9 + 3 / 3 + 0.6)
+    expect(at(4)).toBe(0)
   })
 
   // Round eighteen (art/night-bodies' watchYaw; round seventeen's twelve staged wounds: which of the pair was hurt read in 0 of

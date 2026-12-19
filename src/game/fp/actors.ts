@@ -12,7 +12,7 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
-import { animalGaze, approachFace, breachChart, coatInk, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, watcherGaze, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, coatInk, farAnimal, fallenPieces, riseAdvance, setCoat, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, watcherGaze, worldLights, type Coat, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -60,7 +60,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   const rises = riseAndSettle()
   const hits = hitRead()
   const gaits = gait()
-  const goes = leaving()
+  const doors = doorClips()
+  const travel = travelling()
   let now = 0
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
@@ -209,22 +210,24 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const turn = turned[e.key]
       secondFight(e, instance, turn, you, drawnBefore.get(e.key), turn?.mourns === undefined ? undefined : laid.get(turn.mourns), wounds)
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
-      e = gaits.place(e, instance, now, turn?.phase === 'keep' && across(e, you))
+      // Art/night-turns: the hurt one of a pair never paces; it limps with its head on you (`travelYaw`).
+      e = gaits.place(e, instance, now, turn?.phase === 'keep' && !turn.hurt && across(e, you))
       lurch(e, instance, you)
       e = holding(e, instance, now)
+      e = doors.place(e, instance, you, turn, now)
       if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
       /** Round sixteen, step 4: drawn turned to the man of a scene (giveWay), its eyes off you. */
       let turnedToHim = false
       const facing = facesYou(e, you)
-      turns.place(e, instance, you, now)
+      // One going home does not turn back to you as it stands (NOTICE); its look back is `lookBack`.
+      turns.place(turn?.phase === 'gone' ? { ...e, clip: null } : e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
-      rises.place(e, instance, now)
-      headOn(e, instance, you, looking.has(e.key), turn)
+      // Art/night-turns: one going home holds the heading its give-up handed it, with no turn of the riser's on top.
+      rises.place(e, instance, now, turn?.phase === 'gone')
+      if (!travel.place(e, instance, you, turn, now)) headOn(e, instance, you, looking.has(e.key))
       mateLook(e, instance, turn, hurtMateOf(e, turned, laid), now)
-      goes.place(e, instance, you, turn, now)
-      hangHead(e, instance, turn)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -252,9 +255,10 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const r = instance.root
       drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
       turnedPose(e, instance, you, turn)
-      // Round nineteen (TURNED_READ.hurt.paleClips): the hurt one of a turned pair stays fog-pale beside its darkened mate.
-      const pale = turn?.hurt === true && PAIR.has(e.asset) && e.clip !== null && TURNED_READ.hurt.paleClips.includes(e.clip)
-      shapes.place(e, instance, eye, !pale && reads(e, looking.has(e.key)), coat)
+      // Round nineteen, step 2 (art/night-turns: "Force reads = true for the active pair including the turn beats"): a turned pair
+      // hunter is always in its night body. Round eighteen's pale stagger was its absence: `struck`, `knockdown` and the hurt
+      // gaits are not among NIGHT_BODY.clips, so the fog greyed the wounded one's own colours pale beside its darkened mate.
+      shapes.place(e, instance, eye, (turn !== undefined && PAIR.has(e.asset)) || reads(e, looking.has(e.key)), coat)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
@@ -266,13 +270,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // you with its head on you, carry them as well: the watcher's eyes show only where the head is on you.
       // Round nineteen (TURNED_READ.leave): one that has given you up, standing or turning to go, carries them too, so they go
       // out as its head comes round from you; once it has turned it has none.
-      const watches = turn?.phase === 'keep' || turn?.phase === 'run' || turn?.phase === 'quit' || (turn?.phase === 'gone' && goes.looking(e.key))
-      if (turn?.phase === 'gone' && !watches && PAIR.has(e.asset)) return
+      // A null gaze puts both out (art/night-turns: "Use watcherGaze after pose ... during the run, follow and both door clips").
+      const watches = turn?.phase === 'keep' || turn?.phase === 'run' || turn?.phase === 'quit' || turn?.phase === 'gone'
       if (watches && e.clip !== null && WATCHER_CLIPS.has(e.clip) && PAIR.has(e.asset)) {
         const gaze = watcherGaze(e.asset as 'animal.velociraptor' | 'animal.dilophosaurus', instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
         if (gaze) {
-          // Round nineteen (TURNED_READ.hurt.dimEyes): the hurt one's pair is the dim one, its mate's the bright watcher's.
-          pairs.push(turn?.hurt === true && TURNED_READ.hurt.dimEyes ? { ...gaze, watcher: false, still: true } : gaze)
+          // Art/night-turns: unchanged, its `woundSide` with it (the hurt one's pair is one dim point).
+          pairs.push(gaze)
           gazed.push(e.key)
         }
         return
@@ -291,7 +295,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
 /** The clips in which a turned pair hunter carries the watcher's eyes (when its head is on you). */
-const WATCHER_CLIPS: ReadonlySet<string> = new Set(['watch', 'pace', 'walk', 'limp', 'limpRun', 'run'])
+const WATCHER_CLIPS: ReadonlySet<string> = new Set(['watch', 'pace', 'walk', 'limp', 'limpRun', 'run', 'giveUp', 'lookBack'])
 /** TURNED_READ.pace: you stand across its way, neither ahead of it nor behind it. */
 const across = (e: EntityView, you: { x: number; z: number }): boolean => {
   const off = Math.abs(turnTo(e.at, e.facing, you))
@@ -363,7 +367,7 @@ const smooth = (t: number): number => t * t * (3 - 2 * t)
  * One whose warning's clock runs back (you have left its sight) is drawn standing down at once.
  * Called after the pose and the NOTICE turn; the bones' own transforms are blended (the root keeps the rules' place).
  */
-export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance, now: number): void } {
+export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance, now: number, held?: boolean): void } {
   const q = new Quaternion()
   const r = new Quaternion()
   interface Shown { clip: string | null; warned: number; at: number; yaw: number; bones: Object3D[]; posed: Float64Array; out: Float64Array; written: boolean; from: Float64Array | null; since: number; fade: number }
@@ -381,7 +385,7 @@ export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance,
       b.scale.set(from[k + 7]!, from[k + 8]!, from[k + 9]!)
     })
   return {
-    place(e, instance, now) {
+    place(e, instance, now, held = false) {
       if (!PACK.has(e.asset)) return
       const { root } = instance
       let s = shown.get(instance)
@@ -448,7 +452,7 @@ export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance,
       }
       // The body comes round at a walking turn, the head ahead of it; out of these clips it is where the rules put it.
       const wanted = root.rotation.y
-      if (!standing) return void (s.yaw = wanted)
+      if (!standing || held) return void (s.yaw = wanted)
       const most = (RISE.turnDegreesPerSecond * Math.PI) / 180
       const off = wrap(wanted - s.yaw)
       s.yaw = wrap(s.yaw + Math.max(-most * dt, Math.min(most * dt, off)))
@@ -479,22 +483,19 @@ export function holding(e: EntityView, instance: AssetInstance, now: number): En
  * HOLD: a watching hunter keeps its head on you as its body shifts and turns under it (as far as `headDegrees` from the
  * body's line), its clip's own looking round kept at `searchShare` on top, so it looks off and comes back to you.
  */
-export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, looking = false, turn?: TurnedView): void {
+export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, looking = false): void {
   // Round fifteen, step 4 (lane/pack's second fight: a turned pair follows you in view, walking with you): a pack hunter on
-  // the move whose eyes the view says are on you (its glints) keeps its head on you as it walks or limps.
-  // Round sixteen (TURNED_READ): a follower keeps its head on you whatever its eyes, and the whole one of a running pair
-  // looks back at you over its shoulder, as far as `lookBack.degrees`. Round eighteen: the hurt one too; and a follower
-  // walking from you looks back as far.
-  const back = turn?.phase === 'run' || (turn?.phase === 'keep' && Math.abs(turnTo(e.at, e.facing, you)) > (HOLD.headDegrees * Math.PI) / 180)
-  const follows = turn?.phase === 'keep' || back
-  const moving = (looking || follows) && PACK.has(e.asset) && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun' || (back && e.clip === 'run'))
+  // the move whose eyes the view says are on you (its glints) keeps its head on you as it walks or limps. Round nineteen: a
+  // turned pair hunter on the move turns its head by art/night-turns' `travelYaw` instead (`travelling`), and round
+  // sixteen's skull-only look back over the shoulder (to 120 degrees, TURNED_READ.lookBack) is gone with it.
+  const moving = looking && PACK.has(e.asset) && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun')
   if (e.clip !== 'watch' && !moving) return
   const { root } = instance
   const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
   if (!head?.parent) return
   root.updateMatrixWorld(true)
   const carried = euler.setFromQuaternion(head.parent.getWorldQuaternion(q), 'YXZ').y
-  const most = ((back ? TURNED_READ.lookBack.degrees : HOLD.headDegrees) * Math.PI) / 180
+  const most = (HOLD.headDegrees * Math.PI) / 180
   const lock = Math.max(-most, Math.min(most, wrap(Math.atan2(you.x - root.position.x, you.z - root.position.z) - carried)))
   head.rotation.y = lock + HOLD.searchShare * head.rotation.y
 }
@@ -592,44 +593,107 @@ function mateLook(e: EntityView, instance: AssetInstance, turn: TurnedView | und
   instance.setPose('watch', e.clipTime)
 }
 
-/** Round nineteen, step 2 (TURNED_READ.hurt.headDownDegrees): the hurt one of a turned pair carries its head low, standing or going. */
-function hangHead(e: EntityView, instance: AssetInstance, turn: TurnedView | undefined): void {
-  if (turn?.hurt !== true || !PAIR.has(e.asset) || e.clip === null || !TURNED_READ.hurt.paleClips.includes(e.clip)) return
-  const head = instance.root.getObjectByName('skull')
-  if (head) head.rotation.x += (TURNED_READ.hurt.headDownDegrees * Math.PI) / 180
+/**
+ * Round nineteen, steps 1 and 3 (R167 (1): "The player sees it go: the pair stands in the frame, turns, and its eyes go out";
+ * art/night-turns' `giveUp` and `lookBack`, docs/art/looks/brochure.md "Night turns"): one of a pair that has given you up
+ * stands (`quit`) where the door left it, in its watch, its head on you. Going (`gone`), it plays Astra's `giveUp` on the
+ * screen's clock from where it stood and facing you as it stood (lane/pack stands it still for WOUND.goneTurnSeconds): its
+ * hips lead the half turn, its eyes hold through her frame 15 and peel away by 18, its turn the way `packSide` says (its
+ * key's own). Then it walks or limps home on the rules' heading, and once it has gone TURNED_READ.leave.lookBackMetres it
+ * looks back at you once over the shoulder nearer you (`lookBack`, its gait's clock kept in `walkTime`), its eyes on you for
+ * that moment. Returns the entity as drawn (its clip the gesture's while one plays).
+ */
+function doorClips(): { place(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, turn: TurnedView | undefined, now: number): EntityView } {
+  interface Going { mark: { x: number; z: number }; yaw: number; side: -1 | 1; start?: number; from?: { x: number; z: number }; walked: number; glance?: number; toward?: -1 | 1 }
+  const going = new Map<string, Going>()
+  return {
+    place(e, instance, you, turn, now) {
+      const data = instance.root.userData
+      const door = turn?.phase === 'quit' || turn?.phase === 'gone'
+      if (!door || !PAIR.has(e.asset) || !instance.clips.includes('giveUp')) {
+        if (going.delete(e.key)) delete data.walkTime
+        return e
+      }
+      const { root } = instance
+      let g = going.get(e.key)
+      if (g === undefined)
+        going.set(e.key, (g = { mark: { x: root.position.x, z: root.position.z }, yaw: Math.atan2(you.x - root.position.x, you.z - root.position.z), side: (seedOf(e.key) * 1000) % 2 < 1 ? -1 : 1, walked: 0 }))
+      if (turn!.phase === 'quit') {
+        // Standing, as it stood: its mark and its face to you kept for the turn.
+        g.mark = { x: root.position.x, z: root.position.z }
+        g.yaw = Math.atan2(you.x - root.position.x, you.z - root.position.z)
+        return e
+      }
+      g.start ??= now - turn!.seconds
+      const t = now - g.start
+      const length = instance.clipLength('giveUp')
+      if (t < length) {
+        root.position.x = g.mark.x
+        root.position.z = g.mark.z
+        root.rotation.y = g.yaw
+        data.packSide = g.side
+        data.packFocus = true
+        delete data.travelYaw
+        delete data.watchYaw
+        instance.setPose('giveUp', t)
+        return { ...e, clip: 'giveUp', clipTime: t }
+      }
+      delete data.packFocus
+      if (g.from !== undefined) g.walked += Math.hypot(root.position.x - g.from.x, root.position.z - g.from.z)
+      g.from = { x: root.position.x, z: root.position.z }
+      const after = (TURNED_READ.leave.lookBackMetres[e.asset === 'animal.velociraptor' ? 0 : 1] ?? 0) * e.scale
+      if (g.glance === undefined && g.walked >= after && (e.clip === 'walk' || e.clip === 'limp')) {
+        g.glance = now
+        // Toward you in its own frame (+X is (cos yaw, -sin yaw)); a tie takes the other side to its turn.
+        const x = (you.x - root.position.x) * Math.cos(root.rotation.y) - (you.z - root.position.z) * Math.sin(root.rotation.y)
+        g.toward = Math.abs(x) < 1e-6 ? (-g.side as -1 | 1) : x > 0 ? 1 : -1
+      }
+      const glance = g.glance === undefined ? Infinity : now - g.glance
+      if (glance < instance.clipLength('lookBack') && (e.clip === 'walk' || e.clip === 'limp')) {
+        data.packSide = g.toward
+        data.walkTime = Math.max(0, e.clipTime)
+        instance.setPose('lookBack', glance)
+        return { ...e, clip: 'lookBack', clipTime: glance }
+      }
+      delete data.walkTime
+      return e
+    },
+  }
 }
 
 /**
- * Round nineteen, step 1 (TURNED_READ.leave; R167 (1)): one of a pair that has given you up and goes (`gone`, whose facing the
- * rules turn from you in one tick) comes round from you on the screen's clock, eased, the way its walk home leans (its key's
- * own way when that walk is straight from you), its head held on you until `headFromSeconds` and coming round after the
- * body. `looking(key)`: its head is still held on you this frame, so it may carry the watcher's eyes. Posed over the gait.
+ * Round nineteen, step 3 (art/night-turns: "Replace skull-only tracking with `travelYaw`"; round eighteen's 120 degree skull
+ * turn would have looked a broken neck close up): a turned pair hunter on the move whose head is on you (a follower walking
+ * or limping, either of a running pair looking back, as `headOn` chose) carries its bearing to you in its own frame as
+ * `travelYaw` (positive toward its local +X; the rig spreads it over shoulders, neck and skull and holds it to 150 degrees),
+ * eased toward it at TURNED_READ.travel.degreesPerSecond and kept on one shoulder across the seam behind it, and is posed
+ * again at its gait's time. Returns whether it did, so `headOn` keeps to the rest.
  */
-function leaving(): { place(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, turn: TurnedView | undefined, now: number): void; looking(key: string): boolean } {
-  const L = TURNED_READ.leave
-  const going = new Map<string, { start: number; side: -1 | 1; held: boolean }>()
+function travelling(): { place(e: EntityView, instance: AssetInstance, you: { x: number; z: number }, turn: TurnedView | undefined, now: number): boolean } {
+  const held = new Map<string, { yaw: number; at: number }>()
   return {
-    looking: (key) => going.get(key)?.held === true,
     place(e, instance, you, turn, now) {
-      if (turn?.phase !== 'gone' || !PAIR.has(e.asset)) return void going.delete(e.key)
-      const { root } = instance
-      const toYou = Math.atan2(you.x - root.position.x, you.z - root.position.z)
-      let d = wrap(root.rotation.y - toYou)
-      let g = going.get(e.key)
-      if (g === undefined) going.set(e.key, (g = { start: now - turn.seconds, side: Math.abs(d) > (170 * Math.PI) / 180 ? (seedOf(e.key) * 1000) % 2 < 1 ? -1 : 1 : d < 0 ? -1 : 1, held: true }))
-      const t = now - g.start
-      if (d * g.side < 0) d += g.side * 2 * Math.PI
-      const k = smooth(clamp01(t / L.turnSeconds))
-      root.rotation.y = toYou + d * k
-      const h = 1 - smooth(clamp01((t - L.headFromSeconds) / L.headSeconds))
-      g.held = h > 0
-      const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
-      if (h <= 0 || !head?.parent) return
-      root.updateMatrixWorld(true)
-      const carried = euler.setFromQuaternion(head.parent.getWorldQuaternion(q), 'YXZ').y
-      const most = (L.neckDegrees * Math.PI) / 180
-      const lock = Math.max(-most, Math.min(most, wrap(toYou - carried)))
-      head.rotation.y = lock * h + head.rotation.y * (1 - h)
+      const data = instance.root.userData
+      const gait = e.clip === 'walk' || e.clip === 'run' || e.clip === 'limp' || e.clip === 'limpRun'
+      const on = turn !== undefined && PAIR.has(e.asset) && gait && (turn.phase === 'run' || turn.phase === 'keep')
+      if (!on) {
+        held.delete(e.key)
+        delete data.travelYaw
+        return false
+      }
+      const r = instance.root.rotation.y
+      const dx = you.x - instance.root.position.x
+      const dz = you.z - instance.root.position.z
+      let want = Math.atan2(dx * Math.cos(r) - dz * Math.sin(r), dx * Math.sin(r) + dz * Math.cos(r))
+      const was = held.get(e.key)
+      // Behind it, keep the shoulder it already looks over.
+      if (was !== undefined && Math.abs(want) > (5 * Math.PI) / 6 && Math.sign(want) !== Math.sign(was.yaw)) want = Math.sign(was.yaw) * Math.abs(want)
+      const most = ((TURNED_READ.travel.degreesPerSecond * Math.PI) / 180) * (was === undefined ? 0 : Math.max(0, now - was.at))
+      const yaw = was === undefined ? want : was.yaw + Math.max(-most, Math.min(most, want - was.yaw))
+      held.set(e.key, { yaw, at: now })
+      data.travelYaw = yaw
+      if (e.clip !== null) instance.setPose(e.clip, e.clipTime)
+      return true
     },
   }
 }
@@ -827,6 +891,8 @@ export const farFlash = { value: 0 }
  */
 export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean, coat?: Coat | null): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
+  /** Art/night-turns: a painted large animal's meshes are drawn far even where a neck or horn lies past the camera plane. */
+  const culled = new WeakMap<Mesh, boolean>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
   const bodies = new WeakMap<Material, Material>()
   const meshes = (instance: AssetInstance): Mesh[] => {
@@ -840,6 +906,9 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       if (was === undefined) continue
       mesh.material = was
       own.delete(mesh)
+      const cull = culled.get(mesh)
+      if (cull !== undefined) mesh.frustumCulled = cull
+      culled.delete(mesh)
     }
   }
   /** The kit's night stock with NIGHT_BODY defined, its uniforms shared, so the frame's lamps and clock reach it; other materials as they are. */
@@ -882,22 +951,28 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       const past = Math.min(1, Math.max(0, (metres - FAR_SHAPES.depthMetres) / (FAR_SHAPES.toMetres - FAR_SHAPES.depthMetres)))
       const opacity = 1 - (1 - FAR_SHAPES.farOpacity) * past
       let material = shape.get(instance)
-      if (!material) shape.set(instance, (material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })))
+      // Art/night-turns (`farAnimal`): the native moving silhouette, dark legs and underside, a middle tone and a band of its coat.
+      if (!material) shape.set(instance, (material = farAnimal(e.asset)))
       material.opacity = opacity
       const lit = Math.min(1, Math.max(0, farFlash.value)) * Math.max(0, 1 - metres / FAR_SHAPES.flashByMetres)
       material.color.set(FAR_SHAPES.colour)
       // Round fifteen, step 6: a painted one's shape is a dark of its coat's colour (FAR_SHAPES.coatShare).
       if (coat) material.color.lerp(flashColour.set(coatInk[coat]), FAR_SHAPES.coatShare)
       material.color.lerp(flashColour.set(FAR_SHAPES.flashColour), lit)
+      const whole = coat !== null && FAR_LARGE.has(e.asset)
       for (const mesh of meshes(instance)) {
         own.set(mesh, mesh.material)
         mesh.material = material
+        if (!whole) continue
+        culled.set(mesh, mesh.frustumCulled)
+        mesh.frustumCulled = false
       }
     },
   }
 }
 
 const flashColour = new Color()
+const FAR_LARGE: ReadonlySet<string> = new Set(['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.apex'])
 
 const MASK = new MeshBasicMaterial({ color: 0xff00ff, fog: false })
 
