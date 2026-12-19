@@ -434,6 +434,32 @@ const charge: Voice = (s, kind) => {
   breath.connect(filter(s.ctx, 'bandpass', v.breathHz, 1.5)).connect(be).connect(s.out)
 }
 
+const near: Voice = (s, kind) => {
+  const v = VOICES.near
+  const low = 1.3 - sizeOf(kind) * 0.5
+  for (const [at, seconds, g] of v.snorts) {
+    const t = s.t + at
+    const n = noise(s, t, seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t, g, seconds * 0.15, seconds, seconds * 0.6)
+    n.connect(filter(s.ctx, 'bandpass', v.snortHz * low, v.snortQ)).connect(e).connect(s.out)
+  }
+  const sc = v.scrape
+  footfallOf(into({ ...s, t: s.t + sc.at }, sc.foot), kind ?? 'velociraptor')
+  const n = noise(s, s.t + sc.at, sc.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t + sc.at, sc.gain, 0.01, sc.seconds, sc.seconds * 0.7)
+  n.connect(filter(s.ctx, 'bandpass', sc.hz, sc.q)).connect(e).connect(s.out)
+  const gr = v.growl
+  const t = s.t + gr.at
+  const o = osc(s, 'sawtooth', gr.hz * low, t, gr.seconds)
+  o.frequency.exponentialRampToValueAtTime(gr.toHz * low, t + gr.seconds)
+  const rattle = tremolo({ ...s, t }, gr.rattleHz, gr.rattle, gr.seconds)
+  const ge = envelope(s.ctx)
+  swell(ge.gain, t, gr.gain, gr.seconds * 0.7, gr.seconds, gr.seconds * 0.25)
+  o.connect(filter(s.ctx, 'lowpass', gr.cutHz, 1)).connect(rattle).connect(ge).connect(s.out)
+}
+
 const roar: Voice = (s, kind) => {
   callOf(into(s, VOICES.roarLevel), kind ?? 'tyrannosaurus', ANGRY)
 }
@@ -1245,6 +1271,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
+  'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),
   'animal.hiss': (s, kind) => {
     warningOf(s, kind)
   },

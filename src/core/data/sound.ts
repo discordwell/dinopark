@@ -192,6 +192,20 @@ export const VOICES = {
   hiss: { level: 0.27, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
+  /**
+   * R139, round six: a striker you have not seen telling you it is close, 1.5 s or more before its hit: a
+   * snort and a second shorter one (`snorts`: [at, seconds, gain]), a foot set down and scraped (`scrape`),
+   * the first of a growl in its throat (`growl`, pitched by its size). Near, not far: the nose's hiss band and
+   * the claws' high scrape are the detail a far roar has lost, and it is short and dry where the roar is long.
+   */
+  near: {
+    level: 1,
+    snorts: [[0, 0.16, 1.6], [0.21, 0.1, 1]],
+    snortHz: 1700,
+    snortQ: 1.8,
+    scrape: { at: 0.36, seconds: 0.22, hz: 4300, q: 1.2, gain: 1.1, foot: 0.5 },
+    growl: { at: 0.5, seconds: 0.95, hz: 64, toHz: 80, cutHz: 900, rattleHz: 27, rattle: 0.6, gain: 0.6 },
+  },
   /** A big animal's charge: a rising rumble of feet coming fast, with the breath on top. */
   charge: { level: 0.9, seconds: 1.1, beats: 7, hzStart: 50, hzEnd: 70, rumbleHz: 220, breathHz: 1400 },
   roarLevel: 1.5,
