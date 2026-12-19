@@ -99,3 +99,23 @@ describe('with the map up the gun is lowered', () => {
     expect(breachView(up, []).hud.crosshair).toBe(false)
   })
 })
+
+describe("the map night's own places stand where the level puts them", () => {
+  for (const park of ['compact', 'sprawling', 'exposed'] as const) {
+    it(`${park}: the booth, both wrecks and the town's gate, shut until it opens; none on today's night`, () => {
+      const map = outOfTheTunnel(park, 'map')
+      const view = breachView(map, [])
+      const way = view.way!
+      const at = (asset: string) => view.entities.filter((e) => e.asset === asset).map((e) => [e.at.x, e.at.z, e.variant ?? 0])
+      expect(at('station.checkpoint')).toEqual([[way.checkpoint.at.x, way.checkpoint.at.z, 0]])
+      expect(at('vehicle.helicopter-wreck')).toEqual(way.wrecks.map((w, i) => [w.at.x, w.at.z, i]))
+      expect(way.wrecks).toHaveLength(2)
+      const gate = view.entities.filter((e) => e.asset === 'gate.containment')
+      expect(gate.map((e) => [e.at.x, e.at.z, e.clip])).toEqual([[way.gate.at.x, way.gate.at.z, 'closed']])
+      const opened = { ...map, breach: { ...map.breach, mapNight: { ...map.breach.mapNight!, gateOpens: map.breach.tick - 100_000 } } }
+      expect(breachView(opened, []).entities.find((e) => e.asset === 'gate.containment')?.clip).toBe('open')
+      const today = breachView(outOfTheTunnel(park, undefined), [])
+      expect(today.entities.filter((e) => ['station.checkpoint', 'vehicle.helicopter-wreck', 'gate.containment'].includes(e.asset))).toEqual([])
+    })
+  }
+})

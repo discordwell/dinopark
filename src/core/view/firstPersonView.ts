@@ -1627,6 +1627,15 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   if (level.way === undefined && (b.ending?.kind === 'escape' || allOn)) {
     entities.push(entity('helicopter', 'vehicle.helicopter', on(centreOf(level.strongpoint, m), LOOK.strongpointDeck), b.ending?.kind === 'escape' ? { clip: 'takeoff', clipTime: 0 } : { clip: 'idle', clipTime: seconds }))
   }
+  // Look round twenty-nine, step 4 (art/checkpoint's placement): the map's night's own places where the level puts them.
+  // The booth at the tunnel's door (its staffed lamp is the asset's own fixture), the two wrecks on the airstrip's
+  // apron (variant 0 rolled, 1 nose down), and the town's gate across the road, its static pose shut until it is open.
+  const way = wayViewOf(act)
+  if (way !== undefined) {
+    entities.push(entity('way:checkpoint', 'station.checkpoint', on(way.checkpoint.at), { facing: facingOfYaw(way.checkpoint.facing) }))
+    way.wrecks.forEach((w, i) => entities.push(entity(`way:wreck:${i}`, 'vehicle.helicopter-wreck', on(w.at), { facing: facingOfYaw(w.facing), variant: i % 2 })))
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed' }))
+  }
 
   const { guardSave: save } = guardSaveOf(act, happened)
   happened.forEach((e, i) => {
