@@ -1,6 +1,6 @@
 /**
  * Unit `scripted`. A first-person player for the breach: follows the level's tour over the nav
- * grid, fights packs with the rifle, throws the flare in a strike, refills at stations, holds use
+ * grid, fights packs with the rifle, refills at stations, holds use
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
@@ -10,7 +10,7 @@ import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
+import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
 import { BOT, BREACH_PROFILES, SCREEN_PLAYER, SCREEN_PROFILES, type BreachProfile } from '../data/bot.ts'
@@ -27,6 +27,7 @@ import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
 import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
 import { clearLine, costFrom, fieldTo, nextPoint } from '../breach/way.ts'
+import { leadOf } from '../breach/lead.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
 
@@ -48,7 +49,7 @@ function largeAnimalCells(level: BreachLevel, b: BreachState, ahead: Vec2): Site
   const m = level.cellWorldMetres
   const out = new Set<SiteCell>()
   for (const a of b.actors) {
-    if (a.pack !== null || a.mode === 'dead' || a.mode === 'lured' || !(a.kind in SPECIES)) continue
+    if (a.pack !== null || a.mode === 'dead' || !(a.kind in SPECIES)) continue
     if (level.animals.some((x) => x.pen === a.pen && x.state !== 'loose')) continue
     const kind = SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind
     if (kind !== 'large' && kind !== 'gentle') continue
@@ -131,9 +132,11 @@ export interface BotMind {
   readonly hissed: boolean
   /** Round eight: the screen-only player's eye (screenEye.ts); the other profiles leave it fresh. */
   readonly eye: ScreenEye
+  /** R154: the tick it last fired, or -1 (a profile with `settleSeconds` fires no sooner again). */
+  readonly firedAt: number
 }
 
-export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE }
+export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
 /**
  * The mind of a caller that keeps none (`nextBreachInput`): underground it goes on the way it faces.
  * Found by the save test on economy's twist-aware park (seed 20261217): taking the cell it stood in as
@@ -292,23 +295,38 @@ function tourGoal(level: BreachLevel, b: BreachState, stranded: boolean): Goal {
   return relay ? { at: relay.box, why: 'relay', cell: relay.cell } : strongpoint
 }
 
+/** Which animals the player knows of (R154: a profile that does not see behind it, `noticed`). */
+type Knows = (a: Actor) => boolean
+const ALL: Knows = () => true
+
+/**
+ * R154: a profile that does not see behind it knows of an animal only once it stands on the screen (`BOT.screenHalfDegrees`
+ * either side of its look), comes within `BOT.hearMetres`, or has told where it is in the last `STRIKE_WARNING.tellSeconds`
+ * (R139's tell, a sound placed where it is).
+ */
+function noticed(b: BreachState, a: Actor): boolean {
+  const off = Math.abs(turn(b.player.yaw, yawTo(b.player.at, a.at)))
+  if (off <= (BOT.screenHalfDegrees * Math.PI) / 180 || distance(a.at, b.player.at) <= BOT.hearMetres) return true
+  return a.toldAt !== undefined && (b.tick as number) - (a.toldAt as number) <= STRIKE_WARNING.tellSeconds * TICK_HZ
+}
+
 /** Fodder coming at you within the rifle's reach (r81). */
-function hostileNear(level: BreachLevel, b: BreachState): boolean {
+function hostileNear(level: BreachLevel, b: BreachState, knows: Knows = ALL): boolean {
   const range = AMMO.rangeCells * level.cellWorldMetres
-  return b.actors.some((a) => comes(b, a) && a.rounds > 0 && distance(a.at, b.player.at) <= range)
+  return b.actors.some((a) => comes(b, a) && a.rounds > 0 && distance(a.at, b.player.at) <= range && knows(a))
 }
 
 /** Rounds it would take to drop the fodder coming at you within the rifle's reach (r81). */
-function hostileRounds(level: BreachLevel, b: BreachState): number {
+function hostileRounds(level: BreachLevel, b: BreachState, knows: Knows = ALL): number {
   const range = AMMO.rangeCells * level.cellWorldMetres
-  return b.actors.filter((a) => comes(b, a) && a.rounds > 0 && distance(a.at, b.player.at) <= range).reduce((sum, a) => sum + a.rounds, 0)
+  return b.actors.filter((a) => comes(b, a) && a.rounds > 0 && distance(a.at, b.player.at) <= range && knows(a)).reduce((sum, a) => sum + a.rounds, 0)
 }
 
 /**
  * The fodder to shoot now, most urgent first: leaping, crouching, stalking, alert, then (when the
  * profile shoots first) feeding in reach.
  */
-function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | null {
+function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Knows = ALL): Actor | null {
   const range = AMMO.rangeCells * level.cellWorldMetres
   const reach = BOT.shootFeedingCells * level.cellWorldMetres
   const colliders = levelColliders(level)
@@ -320,7 +338,7 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | n
     const hostile = comes(b, actor)
     if (d > (hostile ? range : reach)) continue
     if (!hostile && !(feeding && actor.mode === 'feeding')) continue
-    if (!lineOfSight(colliders, b.player.at, actor.at)) continue
+    if (!lineOfSight(colliders, b.player.at, actor.at) || !knows(actor)) continue
     const r = rank(actor)
     if (best === null || r < best.rank || (r === best.rank && d < best.d)) best = { actor, rank: r, d }
   }
@@ -377,15 +395,10 @@ function sidestep(level: BreachLevel, b: BreachState, a: Actor): FirstPersonInpu
 }
 
 function nearLarge(level: BreachLevel, b: BreachState): Actor | null {
-  return b.actors.find((a) => (a.mode === 'charge' || a.mode === 'swing') && distance(a.at, b.player.at) < BOT.flareLargeCells * level.cellWorldMetres) ?? null
+  return b.actors.find((a) => (a.mode === 'charge' || a.mode === 'swing') && distance(a.at, b.player.at) < BOT.largeNearCells * level.cellWorldMetres) ?? null
 }
 
-/** R17: where a flare is still to be had: the strongpoint and each lit station you have not taken one from. */
-function flareSources(level: BreachLevel, b: BreachState): SiteCell[] {
-  return [level.strongpoint, ...level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)].filter((c) => !b.flaredStations.includes(c))
-}
-
-/** r93: the headline's gate, a flare into its pen, then hold use. */
+/** r93: the headline's gate, then hold use (R153: no flare into its pen; contain is not offered until the shell is built). */
 function contain(act: BreachAct, p: Profile): FirstPersonInput {
   const { level, breach: b } = act
   const gateCell = level.ending.headlineGate
@@ -397,32 +410,11 @@ function contain(act: BreachAct, p: Profile): FirstPersonInput {
   // r92: with nobody left to take the headline's blow, back to the strongpoint to choose again (found
   // in round five: thrill-seeker seed 59 lost its last member on the contain walk and was taken by the
   // gate on every reload for 200 minutes).
-  if (b.withYou.length === 0 && b.headline.lure === null) return walkTo(level, b, strongpoint, true, p)
-  const lured = b.activeFlares.some((f) => {
-    const cell = cellOfWorld(f.at, level.cellWorldMetres)
-    return cell !== null && cells.has(cell)
-  })
-  // With no flare in hand and none burning in the pen, the flare first: going to the gate empty-handed turned it back
-  // from every step toward a locker (found in round fifteen: wander seed 1's thrill-seeker had its hold broken and
-  // stood at the gate for 200 minutes). A flare is in a lit station's locker or the strongpoint's, the first time you
-  // come in (R17); a dark one has none (round five: thrill-seeker seed 59 went for a flare to the dark station by the
-  // gate, came out empty-handed and was taken on the contain walk for 200 minutes). With none left, back to choose.
-  if (!lured && b.flares === 0) {
-    const station = nearestRefuge(level, b, flareSources(level, b), p, false)
-    return walkTo(level, b, station ?? strongpoint, station === null, p)
-  }
+  if (b.withYou.length === 0) return walkTo(level, b, strongpoint, true, p)
   if (away > PLAYER.useRangeMetres * BOT.useRangeShare) {
     // Round the pen, not across it where the headline waits, and run the last cells (r93: it strikes within 3).
     const sprint = away <= (HOLDS.containStrikeCells + 1) * level.cellWorldMetres
     return walkTo(level, b, gate, sprint, p, [...cells].filter((c) => c !== gateCell))
-  }
-  if (!lured) {
-    // Throw into the pen: face its middle.
-    const mid = [...cells].map((c) => cellCentreWorld(c, level.cellWorldMetres))
-    const centre = mid.length > 0 ? { x: mid.reduce((s, q) => s + q.x, 0) / mid.length, z: mid.reduce((s, q) => s + q.z, 0) / mid.length } : gate.at
-    const yaw = yawTo(b.player.at, centre)
-    const aimed = Math.abs(turn(b.player.yaw, yaw)) < BOT.aimToleranceRadians
-    return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), flare: aimed }
   }
   return { ...IDLE_INPUT, use: true }
 }
@@ -456,7 +448,7 @@ export function nextOpeningInput(act: BreachAct, profile: BreachProfile = 'skill
 
 /**
  * One tick of a scripted step (playtest.ts): shoot fodder that comes at you, hold use within reach
- * of a relay, otherwise walk to the cell, sprinting while the headline strikes. Never a flare.
+ * of a relay, otherwise walk to the cell, sprinting while the headline strikes.
  */
 export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'station' | 'cell', skill: number): FirstPersonInput {
   const { level, breach: b } = act
@@ -491,11 +483,12 @@ export function nextBreachStep(
   const { level, breach: b } = act
   const p = learned(profile, b.reloads)
   const tick = b.tick as number
+  const knows: Knows = p.seesBehind ? ALL : (a) => noticed(b, a)
 
   // What it sees this tick, against what it saw last tick.
   const striking = b.headline.phase === 'striking' && b.player.inside === null && b.player.underground === null
   const large = nearLarge(level, b)
-  const threat = striking || large !== null || chargeAtYou(b) !== null || hostileNear(level, b)
+  const threat = striking || large !== null || chargeAtYou(b) !== null || hostileNear(level, b, knows)
   const relaysOn = b.relaysOn.filter(Boolean).length
   const arrived = relaysOn > mind.relaysOn || (b.player.inside !== null && b.player.inside !== mind.inside)
   const fightOver = mind.fought && !threat
@@ -511,8 +504,16 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye }
-  const out = (input: FirstPersonInput) => ({ input, mind: input.fire && threat && !next.fought ? { ...next, fought: true } : next })
+  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt }
+  // R154: a person turns and settles the sights before a shot (`settleSeconds`): after the last shot, and after first
+  // answering the threat; the trigger waits for it.
+  const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))
+  const settled = (input: FirstPersonInput): FirstPersonInput => (input.fire && sightsOn >= 0 && tick - sightsOn < ticksOf(p.settleSeconds) ? { ...input, fire: false } : input)
+  const out = (given: FirstPersonInput) => {
+    const input = settled(given)
+    const fired = input.fire ? { ...next, firedAt: tick } : next
+    return { input, mind: input.fire && threat && !next.fought ? { ...fired, fought: true } : fired }
+  }
   // R27: a first-timer answers a threat only some time after it first sees it.
   const reacting = threat && tick - threatSince >= ticksOf(p.reactionSeconds)
 
@@ -521,8 +522,7 @@ export function nextBreachStep(
   if (b.opening !== null) return out(openingInput(level, b, learned(profile, b.opening.deaths)))
 
   // r93: the headline strikes on the contain walk, so the bot contains only with a member to take it.
-  // r93 also needs a flare for the pen: with none in hand and none left to take, it escapes.
-  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length >= BOT.containWithMembers && (b.flares > 0 || flareSources(level, b).length > 0) ? atStrongpoint : 'escape' })
+  if (b.phase === 'atStrongpoint') return out({ ...IDLE_INPUT, choose: level.ending.containOffered && b.withYou.length >= BOT.containWithMembers ? atStrongpoint : 'escape' })
 
   // R39: a closed command center is a refuge as a dark station is.
   const stations = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door), level.strongpoint].filter((c) => c !== level.strongpoint || doorOpen(level, b.relaysOn))
@@ -541,6 +541,8 @@ export function nextBreachStep(
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
   if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
+  // R154: the back-turner walks the lead and looks only where it walks.
+  if (!p.facesAnimals) return out(walkTheLead(act, p))
   // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): it lost you at a
   // station's door and waits there to see you come out; stepping out at once and back in on its charge, a night went on
   // for ever (scripted.test R27, the thrill-seeker's seed 13 first-timer, dry in station 310). Inside, it waits until
@@ -548,27 +550,23 @@ export function nextBreachStep(
   if (b.player.inside !== null && b.player.inside !== level.strongpoint && level.bigOne !== undefined && b.headline.phase === 'called' && distance(b.headline.at, b.player.at) <= BOT.bigOneWaitMetres) return out(IDLE_INPUT)
 
   if (reacting) {
-    // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
+    // The headline's strike (r91): run for a station or a tunnel.
     if (striking) {
       // 05 rule 8: three hits turn the big one home; with the rounds for them, it stands and shoots.
       const toTurn = BIG_ONE.hitsToTurn - (b.headline.hits ?? 0)
       const inLine = lineOfSight(levelColliders(level), b.player.at, b.headline.at)
-      if (level.bigOne !== undefined && b.rounds >= toTurn && inLine && b.headline.lure === null) {
-        const nearer = b.rounds > toTurn ? target(level, b, false) : null
+      if (level.bigOne !== undefined && b.rounds >= toTurn && inLine) {
+        const nearer = b.rounds > toTurn ? target(level, b, false, knows) : null
         return out(nearer && distance(nearer.at, b.player.at) < distance(b.headline.at, b.player.at) ? shoot(act, nearer, skill, p) : shoot(act, bigOneBody(level.bigOne, b.headline), skill, p))
       }
-      if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
-      // While the flare holds the headline, or whenever fodder coming at you is nearer than the
-      // headline, the fodder is the nearer death: running past a stalking pack to a refuge feeds it
+      // Whenever fodder coming at you is nearer than the headline, the fodder is the nearer death: running past a stalking pack to a refuge feeds it
       // its leap (twist-aware seeds 16 and 42 died at one dilophosaurus pack 120 times running).
-      const coming = b.rounds > 0 ? target(level, b, false) : null
-      if (coming && (b.headline.lure !== null || distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at))) return out(shoot(act, coming, skill, p))
+      const coming = b.rounds > 0 ? target(level, b, false, knows) : null
+      if (coming && distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at)) return out(shoot(act, coming, skill, p))
       const refuge = nearestRefuge(level, b, stations, p, true, b.headline.at)
       if (refuge) return out(walkTo(level, b, refuge, true, p))
     }
-    // A large animal charging or swinging close by: a flare ends its attack (r82).
-    if (b.flares > 0 && large) return out({ ...IDLE_INPUT, flare: true })
-    // With no flare, step off a charge's line.
+    // A charge coming at you: step off its line.
     const charge = chargeAtYou(b)
     if (charge) return out(sidestep(level, b, charge))
   }
@@ -591,17 +589,17 @@ export function nextBreachStep(
 
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
   // A first-timer learns this by dying (R27).
-  if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b) > b.rounds * p.hitShare) {
+  if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
     const station = nearestRefuge(level, b, stations, p, false)
     if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, station, true, p))
   }
 
   // Fodder: shoot what comes at you once it has reacted, and (shooting first) packs feeding within reach (r81).
-  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding) : null
+  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding, knows) : null
   if (prey && (reacting || !comes(b, prey))) return out(shoot(act, prey, skill, p))
   // R27: a first-timer pulls the trigger on an empty rifle a moment before it runs for rounds.
   if (b.rounds === 0 && reacting && tick - emptySince < ticksOf(p.drySeconds)) {
-    const coming = target(level, b, false)
+    const coming = target(level, b, false, knows)
     if (coming) return out(shoot(act, coming, skill, p))
   }
 
@@ -645,7 +643,7 @@ export function nextBreachStep(
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
   const want = Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill))))
-  const coming = hostileNear(level, b) || b.actors.some((a) => comes(b, a))
+  const coming = hostileNear(level, b, knows) || b.actors.some((a) => comes(b, a) && knows(a))
   // Not with the shelter open and the night's end its goal: home is the nearer refuge, and a rack away from it only led
   // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
   // dry, ran from one raptor toward a rack, turned home when it gave up, and met it again, for six hours).
@@ -663,6 +661,17 @@ export function nextBreachStep(
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
   return out(walkTo(level, b, goal, home && coming && !p.sprintOnlyInStrike, p, ...sneakRound(goal)))
+}
+
+/** R154: one tick of the back-turner: on along the lead, E held where the lead's job is in reach; nothing else. */
+function walkTheLead(act: BreachAct, p: Profile): FirstPersonInput {
+  const { level, breach: b } = act
+  const lead = leadOf(level, b)
+  if (lead === null) return IDLE_INPUT
+  const relay = lead.kind === 'job' ? level.relays.find((r) => r.id === lead.job) : undefined
+  if (relay !== undefined && atBox(level, b, relay.cell, relay.box)) return holdUse(b, relay.box)
+  const cell = cellOfWorld(lead.at, level.cellWorldMetres) ?? level.strongpoint
+  return walkTo(level, b, { at: lead.at, why: lead.kind === 'home' ? 'strongpoint' : lead.kind === 'rack' ? 'station' : 'relay', cell }, false, p)
 }
 
 /** Round eight: the screen-only player's goal for the walk, or null while it stands looking round or at the map. */

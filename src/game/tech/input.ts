@@ -27,7 +27,7 @@ export interface Input {
   /**
    * An injected input, as from `window.__dino.act({ hold })`. `moveX`, `moveZ`, `sprint`, `crouch`,
    * `use` and `map` hold until set again; `yawDelta` and `pitchDelta` add to the next tick's look;
-   * `fire`, `flare`, `choose` and `interact` press once. Throws a TypeError for anything else.
+   * `fire`, `choose` and `interact` press once. Throws a TypeError for anything else.
    */
   act(raw: unknown): void
   /** A key or button, by `KeyboardEvent.code`, or `Mouse0` for the main button. */
@@ -59,7 +59,6 @@ const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight']
 const CROUCH_KEYS = ['KeyC']
 const USE_KEYS = ['KeyE']
 const FIRE_CODES = ['Mouse0']
-const FLARE_CODES = ['KeyF']
 // R42, R56: held, the map up in your hand.
 const MAP_KEYS = ['KeyM', 'Tab']
 const CHOOSE_CODES: Record<string, 'contain' | 'escape'> = { Digit1: 'contain', Digit2: 'escape' }
@@ -70,7 +69,6 @@ export const GAME_CODES: ReadonlySet<string> = new Set([
   ...SPRINT_KEYS,
   ...CROUCH_KEYS,
   ...USE_KEYS,
-  ...FLARE_CODES,
   ...MAP_KEYS,
   ...Object.keys(CHOOSE_CODES),
   'Space',
@@ -85,14 +83,13 @@ export function createInput(): Input {
   let yaw = 0
   let pitch = 0
   let fire = false
-  let flare = false
   let interact = false
   let choose: FirstPersonInput['choose'] = null
   let lookSpeed: number = LOOK_SPEED.standard
   const anyKey = (codes: readonly string[]) => codes.some((code) => keys.has(code))
   const dropPresses = () => {
     yaw = pitch = 0
-    fire = flare = interact = false
+    fire = interact = false
     choose = null
   }
 
@@ -118,7 +115,6 @@ export function createInput(): Input {
         // Absent is down (the contract's IDLE_INPUT has no map).
         ...(held.map || anyKey(MAP_KEYS) ? { map: true } : {}),
         fire,
-        flare,
         choose,
         interact,
       }
@@ -139,7 +135,6 @@ export function createInput(): Input {
       yaw += input.yawDelta ?? 0
       pitch += input.pitchDelta ?? 0
       fire ||= input.fire === true
-      flare ||= input.flare === true
       interact ||= input.interact === true
       choose = input.choose ?? choose
     },
@@ -147,7 +142,6 @@ export function createInput(): Input {
       keys.add(code)
       if (repeat) return
       fire ||= FIRE_CODES.includes(code)
-      flare ||= FLARE_CODES.includes(code)
       interact ||= USE_KEYS.includes(code)
       choose = CHOOSE_CODES[code] ?? choose
     },
@@ -168,7 +162,7 @@ export function createInput(): Input {
 
 const AXES = ['moveX', 'moveZ'] as const
 const DELTAS = ['yawDelta', 'pitchDelta'] as const
-const FLAGS = ['sprint', 'crouch', 'use', 'map', 'fire', 'flare', 'interact'] as const
+const FLAGS = ['sprint', 'crouch', 'use', 'map', 'fire', 'interact'] as const
 const CHOICES = ['contain', 'escape', null] as const
 const isOneOf = <T extends string>(names: readonly T[], key: string): key is T => names.some((name) => name === key)
 
