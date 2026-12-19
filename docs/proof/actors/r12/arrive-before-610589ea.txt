@@ -1,0 +1,22 @@
+compact: frightened at 54.3 s, member 2, rules' side left, clear {"left":20,"right":20,"ahead":13,"behind":20}
+sprawling: screen at 1029.7 s, member 1, rules' side left, clear {"left":20,"right":20,"ahead":20,"behind":20}
+exposed: frightened at 851.3 s, member 2, rules' side left, clear {"left":20,"right":20,"ahead":20,"behind":20}
+  compact   left  ahead   saveSide       in frame before the turn (0.78 s): 0.07 s from 0.73 s; fall in frame: yes; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   left  side    saveSide       in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   left  running saveSide       in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   right ahead   saveSide-r     in frame before the turn (0.78 s): 0.07 s from 0.73 s; fall in frame: yes; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   right side    saveSide-r     in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   right running saveSide-r     in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  sprawling left  ahead   saveAhead      in frame before the turn (0.78 s): 0.10 s from 0.70 s; fall in frame: yes; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling left  side    saveAhead      in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling left  running saveAhead      in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling right ahead   saveAhead-r    in frame before the turn (0.78 s): 0.10 s from 0.70 s; fall in frame: yes; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling right side    saveAhead-r    in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling right running saveAhead-r    in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  exposed   left  ahead   saveSide       in frame before the turn (0.78 s): 0.07 s from 0.73 s; fall in frame: yes; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   left  side    saveSide       in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   left  running saveSide       in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   right ahead   saveSide-r     in frame before the turn (0.78 s): 0.07 s from 0.73 s; fall in frame: yes; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   right side    saveSide-r     in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   right running saveSide-r     in frame before the turn (0.78 s): 0.00 s; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+seen arriving: 0 of 18; fall in frame: 6 of 18; ear's die off the drawn down by more than 0.1 s: 18 of 18
