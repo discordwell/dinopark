@@ -30,6 +30,7 @@ import { ADVISOR_CSS } from '../builder/advisor.ts'
 import { esc } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
 import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
+import { runClock } from './islandClock.ts'
 import { away, due, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
 import { councilSeal } from './islandPieces.ts'
 import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandLook, type IslandView, type ZoneBuilt } from './islandScene.ts'
@@ -562,18 +563,14 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   }
 
   const seconds = (s: number): void => {
-    let left = s
-    while (left > 0) {
-      const step = Math.min(left, ISLAND_LOOK.monthSeconds - inMonth)
-      inMonth += step
-      left -= step
-      lines = linesAfter(lines, step)
-      if (inMonth >= ISLAND_LOOK.monthSeconds - 1e-9) {
-        inMonth = 0
-        if (!island.cut) monthEnds()
-        else left = 0
-      }
-    }
+    inMonth = runClock(inMonth, s, ISLAND_LOOK.monthSeconds, passed, () => {
+      if (island.cut) return false
+      monthEnds()
+      return true
+    })
+  }
+  const passed = (s: number): void => {
+    lines = linesAfter(lines, s)
     if (newPen && (newPen.left -= s) <= 0) newPen = null
     for (let i = effects.length - 1; i >= 0; i--) {
       const f = effects[i]!
