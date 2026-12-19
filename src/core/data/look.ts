@@ -442,6 +442,12 @@ export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, b
 export const BRASS = {
   perRow: 12, group: 4, width: 5, height: 13, gap: 1, groupGap: 3, rowGap: 2, pad: 2, plate: 0.72, bottom: 5, left: 5,
   dry: '#ff1506', case: '#091217',
+  /**
+   * Look round twenty-three (stranger Q's finding 8: "the cross kiosk mended me and gave rounds as I ran past, and nothing on
+   * screen had said it would"): rounds taken at a rack come into the row one at a time, `fillSeconds` apart; a shot spends
+   * its round at once.
+   */
+  fillSeconds: 0.14,
 } as const
 
 /**

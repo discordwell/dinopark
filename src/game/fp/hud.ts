@@ -25,7 +25,7 @@
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import type { DoorPicture } from './sockets.ts'
-import { brassRow } from './brass.ts'
+import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
 import { createRim, hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
@@ -154,6 +154,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
   const scenes = new Map<string, GuardScene>()
   const hurtRim = createRim()
+  const brassFill = createBrassFill()
 
   return {
     draw(view, frameSeconds, red = 0, line = null, woke = false, pulse = null) {
@@ -226,7 +227,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         const [x, y] = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
-      const { brass, flares } = ammoOf(hud, now.dry)
+      // Look round twenty-three: a rack's rounds come into the row one by one (BRASS.fillSeconds).
+      const { brass, flares } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds) }, now.dry)
       show(el.ammo, brass !== null || flares > 0)
       // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
       brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
