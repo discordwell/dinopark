@@ -119,6 +119,12 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     return flow.beat.kind === 'end'
   }
 
+  /** R150: an exhibit animal's card opened is the core's 'look', its attention counted (nothing is drawn of it). */
+  const look = (id: number | null): void => {
+    if (id === null || !flow.park.pens.some((p) => p.id === id)) return
+    if (act(flow.park, { type: 'look', id }).ok) doAct({ type: 'look', id })
+  }
+
   const overlay = document.createElement('div')
   overlay.className = 'overlay'
   document.body.append(overlay)
@@ -135,6 +141,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
         const platformOf = flow.park.pens.find((p) => penEnds(p).front === cell)?.id
         inspecting = flow.park.pens.some((p) => p.id === owner) || flow.park.buildings.some((b) => b.id === owner && b.kind !== 'visitorCenter' && b.kind !== 'lab') ? owner : platformOf ?? null
         naming = null
+        look(inspecting)
         return
       }
       // What is built is what the picture on screen shows (stranger N, 139, 175 to 177: "the station was built
@@ -184,6 +191,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       if (flow.beat.kind !== 'build' || held) return
       inspecting = pen
       naming = pen
+      look(pen)
     },
     move(id) {
       inspecting = null

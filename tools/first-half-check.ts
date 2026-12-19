@@ -379,6 +379,9 @@ await driveBuild(3600, async (page, url) => {
           await step(page, 0)
           const named = await page.evaluate((id) => window.__fb!.park().pens.find((p) => p.id === id)?.name, pen)
           check(named?.toUpperCase() === 'REX', `one click on the sign's name and typing renamed the pen (${named})`)
+          // R150: the card opened and the name given are told to the core (its attention count), and drawn nowhere.
+          const seen = await page.evaluate((id) => window.__fb!.park().attention[id], pen)
+          check((seen?.looked ?? 0) >= 1 && (seen?.named ?? 0) >= 1, `the card opened and the name given count in the pen's attention (${JSON.stringify(seen)})`)
           await press(page, 'x')
         }
         if (steps[i + 1]?.kind !== 'act') {
