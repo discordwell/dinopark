@@ -6,7 +6,7 @@
  * are part of that value: nothing outside this folder writes to them.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -205,6 +205,8 @@ export interface FbPark {
    * says the line when it turns from null.
    */
   readonly nearSpot: number | null
+  /** R148: how many of LAND.plots the player has bought, in order (the first is bought before the second). */
+  readonly bought: number
   /** 06 rule 2: the park's open grounds and what lives on them (the test parks' only, core round nine). */
   readonly grounds: readonly FbGround[]
   /** R138 (1): the best day so far; null before the first day runs. */
@@ -277,11 +279,23 @@ export function ringOf(corner: number, side: number): number[] {
   return out
 }
 
-/** What the parcel's edge depends on: the round, and a bridge or a day late. */
-export type ParcelOf = Pick<FbPark, 'round' | 'bridged' | 'late'>
-/** The last open column: the round's parcel, and during a bridge or a day late (R127 (1)) the bridge's strip beyond it (BRIDGE.columns). */
-export const maxXOf = (park: ParcelOf): number =>
-  Math.min(W - 1, (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX + (park.bridged || park.late ? BRIDGE.columns : 0))
+/** What the parcel's edge depends on: the round, the plots bought (R148), and a bridge or a day late. */
+export type ParcelOf = Pick<FbPark, 'round' | 'bridged' | 'late' | 'bought'>
+/**
+ * The last open column: the round's parcel and the plots bought beside it (R148, LAND), and during a bridge or a
+ * day late (R127 (1)) the bridge's strip beyond that (BRIDGE.columns).
+ */
+export const maxXOf = (park: ParcelOf): number => {
+  let owned = (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX
+  for (let i = 0; i < park.bought; i++) owned += LAND.plots[i]!.columns
+  return Math.min(W - 1, owned + (park.bridged || park.late ? BRIDGE.columns : 0))
+}
+
+/** R148: the plot for sale now (its index in LAND.plots and its price), or null: none left, its round not come, or the zoo over. */
+export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly plot: number; readonly priceM: number } | null {
+  const plot = LAND.plots[park.bought]
+  return plot && park.round >= plot.round && park.round < LAND.offeredUntil ? { plot: park.bought, priceM: plot.priceM } : null
+}
 export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
 
 export const isPath = (k: number): boolean => k === KIND.path || k === KIND.under
@@ -392,6 +406,7 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     letter: null,
     herd: null,
     nearSpot: null,
+    bought: 0,
     grounds: [],
     best: null,
     plots: [],

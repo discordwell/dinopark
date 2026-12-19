@@ -13,7 +13,7 @@ import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE,
 import { act, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { mendedReading, preview, reading, spotOf, type SceneProgress } from './hand.ts'
 import {
-  H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf, yOf,
+  H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
 import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
@@ -45,6 +45,8 @@ export type Need =
    * (core rule 31: the headline's letter asks for a scene, so the advisor names one).
    */
   | { readonly kind: 'animal'; readonly species: SpeciesId; readonly scene?: SceneProgress }
+  /** R148: buy the plot on offer (LAND.plots[plot]); the click after it places the animal the land makes room for (Advice.then). */
+  | { readonly kind: 'land'; readonly plot: number }
   /** R148: the pen whose platform, upgraded to a tower (`tier` 3) or to its second tier (5), stands on a pack of `tag`. */
   | { readonly kind: 'tower'; readonly pen: number; readonly tag: Tag; readonly tier: 3 | 5 }
   /** Nothing on offer fits anywhere; `sell` is the pen whose ground, freed, takes `species` for more guests (ADVISOR.namesSale), or null. */
@@ -269,8 +271,16 @@ function adviceFor(park: FbPark, pays: boolean): Omit<Advice, 'project'> {
     const sceneRate = scene ? scene.rate : -Infinity
     if (Math.max(towerRate, sceneRate) >= bar && (tower || scene)) return towerRate >= sceneRate ? tower! : scene!.advice
     if (plain) return plain
+    // R148: short of the demand with no animal the cash can place, the plot on offer and the animal its land takes,
+    // before any sale (measured: named while an animal still fit, its price cost the follower Series B in 29 games of
+    // 100).
+    const land = landPlan(park)
+    if (land) return { need: { kind: 'land', plot: land.plot }, click: land.buy, then: land.place }
     const fits = ranked.find((s) => fitsAnywhere(park, s))
     if (!fits && ranked[0]) {
+      // R146 with R148: the land that would take an animal is on offer and the cash is short of it: save for it.
+      const offer = plotOnOffer(park)
+      if (offer && park.cashM < offer.priceM) return { need: { kind: 'save', species: ranked[0] }, click: null }
       const room = ADVISOR.namesSale ? saleForRoom(park, ranked) : null
       if (room) return { need: { kind: 'no-room', species: room.species, sell: room.sale.id }, click: room.sale, then: room.place }
       return { need: { kind: 'no-room', species: ranked[0], sell: null }, click: null }
@@ -287,6 +297,9 @@ function adviceFor(park: FbPark, pays: boolean): Omit<Advice, 'project'> {
     const click = movePen(park, p.pen.id, 3, 'follower')
     if (click) return { need: { kind: 'eye', pen: p.pen.id }, click }
   }
+  // R148: with the demand met, the plot on offer once the cash pays it and ADVISOR.landSpareM more.
+  const offer = r.counted >= ROUNDS[park.round]!.guests ? plotOnOffer(park) : null
+  if (offer && park.cashM >= offer.priceM + ADVISOR.landSpareM) return { need: { kind: 'land', plot: offer.plot }, click: { type: 'land' } }
   return { need: { kind: 'open' }, click: null }
 }
 
@@ -320,6 +333,27 @@ export function mendClick(park: FbPark): (Action & { type: 'mend' }) | null {
 }
 
 const count = (park: FbPark, s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
+
+/**
+ * R148: the plot on offer bought, and the pen its land then takes that brings most guests a $M (land and pen
+ * together), with the cash left after the plot; null when no plot is on offer, its price is beyond the cash, or no
+ * pen on the new land adds guests.
+ */
+export function landPlan(park: FbPark): { plot: number; buy: Action; place: Action; gain: number; priceM: number; rate: number } | null {
+  const offer = plotOnOffer(park)
+  if (!offer || offer.priceM > park.cashM + 1e-9) return null
+  const buy: Action = { type: 'land' }
+  const bought = act(park, buy)
+  if (!bought.ok) return null
+  const after = bought.park
+  const edge = maxXOf(park)
+  const opts = penOptions(after, unlockedSpecies(after).filter((s) => FB_SPECIES[s].priceM <= after.cashM), (s) => letterFence(after, s), Infinity)
+    .filter((a) => a.type === 'pen' && xOf(a.corner) + sideOf(a.species) - 1 > edge)
+  const top = best(after, opts, (g, p) => g / Math.max(p, 1e-9), 0, 16)
+  if (!top || top.gain <= 0) return null
+  const priceM = offer.priceM + top.priceM
+  return { plot: offer.plot, buy, place: top.action, gain: top.gain, priceM, rate: top.gain / priceM }
+}
 
 /** R148: every platform the player could upgrade now: a seen pen's with no tower, or a tower that can take its second tier. */
 function towerOptions(park: FbPark): Action[] {
@@ -759,6 +793,7 @@ function follower(park: FbPark, memo: Memo, pays = true): Action | null {
     case 'mend': return click
     case 'eye': return project ?? (key(`eye${need.pen}`) ? click : null)
     case 'animal': case 'tower': return click
+    case 'land': memo.next = advice(park, pays).then ?? null; return click
     // "Nothing fits. Sell the pen that draws least to make room": only when the room pays; else the Ice Age's next part.
     case 'no-room':
       if (click && key(`room${need.sell}`)) { memo.next = advice(park, pays).then ?? null; return click }
@@ -799,6 +834,10 @@ function optimiser(park: FbPark, memo: Memo): Action | null {
     best(park, yards, ratio),
     best(park, towerOptions(park), ratio, 0, 40),
   ])
+  // R148: the plot on offer, and the pen its land takes, scored as one buy (land and pen together).
+  const land = landPlan(park)
+  const landScore = land ? ratio(land.gain, land.priceM, land.place) : -Infinity
+  if (land && landScore > (top?.score ?? -Infinity) && (short || landScore >= FB_PLAYERS.optimiserMinRatio)) { memo.next = land.place; return land.buy }
   if (top && top.gain > 0 && (short || top.score >= FB_PLAYERS.optimiserMinRatio)) return top.action
   // With nothing better to buy, the Ice Age's next part (04 8).
   if (r.counted < ROUNDS[park.round]!.guests) return makeRoom(park, memo) ?? stakeClick(park)
@@ -852,6 +891,11 @@ function careful(park: FbPark, memo: Memo): Action | null {
     if (!memo.tried.has(k)) { memo.tried.add(k); const a = meetSection(park, r.breaches[0]!, 'careful') ?? sellToMeet(park, r.breaches[0]!, 'careful', memo); if (a) return a }
   }
   const fence = (s: SpeciesId): FenceKind => (FB_SPECIES[s].tags.includes('hunter') ? 'moat' : 'wire')
+  // R148: the careful player buys the plot on offer once the round's demand is met and the cash pays it and his
+  // land reserve, or short of it when no animal he would keep fits anywhere.
+  const offer = plotOnOffer(park)
+  const met = r.counted >= ROUNDS[park.round]!.guests
+  if (offer && met && park.cashM >= offer.priceM + FB_PLAYERS.carefulLandReserveM) return { type: 'land' }
   const hungry = r.pens.find((p) => p.lack === 'bowl')
   if (hungry && !memo.tried.has(`feed:${hungry.pen.id}:${park.pens.length}`)) {
     memo.tried.add(`feed:${hungry.pen.id}:${park.pens.length}`)
@@ -885,7 +929,11 @@ function careful(park: FbPark, memo: Memo): Action | null {
       if (a) return a.action
     }
   }
-  if (r.counted < ROUNDS[park.round]!.guests) return makeRoom(park, memo) ?? stakeClick(park)
+  if (r.counted < ROUNDS[park.round]!.guests) {
+    const land = landPlan(park)
+    if (land) { memo.next = land.place; return land.buy }
+    return makeRoom(park, memo) ?? stakeClick(park)
+  }
   return stakeClick(park)
 }
 
@@ -913,5 +961,7 @@ export function sensibleClick(park: FbPark): Action | null {
   for (const p of r.pens) if (p.stars < 3 && p.lack !== null) for (const a of moveOptions(park, p.pen, 12, p.stars + 1, false)) if (gains(a)) return a
   for (const p of r.pens.filter((x) => x.lack === 'bowl').slice(0, 3)) { const y = feedPen(park, p.pen.id, 'optimiser'); if (y && gains(y)) return y }
   for (const a of towerOptions(park)) if (gains(a)) return a
+  const land = landPlan(park)
+  if (land) return land.buy
   return replan(park)?.sale ?? null
 }

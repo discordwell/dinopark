@@ -109,6 +109,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   save: () => 'Save up: run a day and the gate pays.',
   eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
   open: () => 'That should do. Run the day.',
+  // Core (round eleven, R148): the advisor names the plot for sale; the words are the builder's to change.
+  land: () => 'A plot next door is for sale. Buy it and build there.',
   // Core (round eleven, R148): the advisor names a tower; the words are the builder's to change.
   tower: (n, name) => (n.kind !== 'tower' ? '' : n.tier === 3
     ? `From ${name(n.pen)}’s platform guests see three ${SCENE_NAME[n.tag]}. Upgrade it to a themed tower.`

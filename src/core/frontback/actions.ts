@@ -4,7 +4,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX, TOWER,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, LAND, MOVE, NAME_MAX, TOWER,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
@@ -39,6 +39,8 @@ export type Action =
    * (TOWER.priceM[1]). Taken only where it would stand on a pack: three of a mark no other tower stands on, or five.
    */
   | { readonly type: 'tower'; readonly id: number }
+  /** R148: the next of LAND.plots bought, for its price, once its round has opened and while the zoo lasts: its columns are the park's from then on. */
+  | { readonly type: 'land' }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
@@ -352,6 +354,14 @@ export function act(park: FbPark, action: Action): Outcome {
       const t = readPark(draft).towers.find((x) => x.pen === pen.id)!
       if (t.tag === null || (tier === 5 && !t.five)) return refuse({ code: 'no-view', want: tier })
       return finish(draft, TOWER.priceM[tier === 3 ? 0 : 1], NONE)
+    }
+    case 'land': {
+      const plot = LAND.plots[park.bought]
+      if (!plot || park.round >= LAND.offeredUntil) return refuse({ code: 'same' })
+      if (park.round < plot.round) return refuse({ code: 'not-yet', round: plot.round })
+      const draft = draftOf(park)
+      draft.bought = park.bought + 1
+      return finish(draft, plot.priceM, NONE)
     }
     case 'pickUp': {
       if (!pickUpCuts(park)) return { ok: true, park, priceM: 0, laid: NONE }

@@ -529,7 +529,9 @@ describe("the mammoths' ground can always be finished (R142)", () => {
   // hand beside the ground ran it into the site's edge, and the last part had no place: "No room beside
   // the mammoths' ground", with nothing there to move. On seeds 2, 4 and 5 the same player walled it in at
   // two or three parts.
-  it.each([1, 2, 3, 4, 5])('refuses a part after which the ground could not be finished, so a player who walls it in if he can still lands seven (seed %i)', (seed) => {
+  // Seed 5 left the list in core round eleven: its optimiser bought R148's first plot and filled it, and his IPO park has
+  // no room for seven parts by any order (the roomiest player stakes six), so R142 refuses nothing there. Seed 6 stands in.
+  it.each([1, 2, 3, 4, 6])('refuses a part after which the ground could not be finished, so a player who walls it in if he can still lands seven (seed %i)', (seed) => {
     const open = openPark(seed)
     const done = wallIn(open)
     expect(done.plots.length).toBe(ICE_AGE.parts.length)

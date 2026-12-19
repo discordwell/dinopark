@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
-import { BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAND, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { act, type Action, type Refusal } from './actions.ts'
 import { runDay, sirensOf, type Siren } from './day.ts'
 import { preview } from './hand.ts'
-import { KIND, N, cellOf, doorOf, isLane, isPath, maxXOf, newFbPark, penEnds, type FbPark, type FbPen } from './park.ts'
+import { KIND, N, cellOf, doorOf, isLane, isPath, maxXOf, newFbPark, penEnds, plotOnOffer, xOf, type FbPark, type FbPen } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
-import { advice } from './players.ts'
+import { advice, landPlan } from './players.ts'
 import { readPark, towersOf } from './rules.ts'
 
 const flat = (): Terrain[] => Array.from({ length: N }, () => 'open' as Terrain)
@@ -242,6 +242,51 @@ describe('moves and sales (04 3.9)', () => {
     const p = ok(park(0), { type: 'pen', species: 'triceratops', corner: cellOf(4, 10), turn: 'south', fence: 'wire' })
     const out = act(p, { type: 'sell', id: 2 })
     expect(out.ok && out.park.cashM - p.cashM).toBeCloseTo(FB_SPECIES.triceratops.priceM / 2)
+  })
+})
+
+describe('the two plots (R148: "two nearby plots of land to expand onto")', () => {
+  const pen = (x: number): Action => ({ type: 'pen', species: 'gallimimus', corner: cellOf(x, 10), turn: 'south', fence: 'wire' })
+
+  it('sells the first plot from its round, beside the land, and the second after it; none past the zoo', () => {
+    const before = act(park(0), { type: 'land' })
+    expect(!before.ok && before.refusal).toEqual({ code: 'not-yet', round: LAND.plots[0]!.round })
+
+    const p = park(1)
+    const edge = maxXOf(p)
+    expect(act(p, pen(edge + 1)).ok).toBe(false)
+    expect(plotOnOffer(p)).toEqual({ plot: 0, priceM: LAND.plots[0]!.priceM })
+    const one = ok(p, { type: 'land' })
+    expect(p.cashM - one.cashM).toBeCloseTo(LAND.plots[0]!.priceM)
+    expect(maxXOf(one)).toBe(edge + LAND.plots[0]!.columns)
+    expect(act(one, pen(edge + 1)).ok).toBe(true)
+
+    const second = act(one, { type: 'land' })
+    expect(!second.ok && second.refusal).toEqual({ code: 'not-yet', round: LAND.plots[1]!.round })
+    const two = ok({ ...one, round: LAND.plots[1]!.round }, { type: 'land' })
+    expect(maxXOf(two)).toBe(ROUNDS[two.round]!.maxX + LAND.plots[0]!.columns + LAND.plots[1]!.columns)
+    expect(plotOnOffer(two)).toBeNull()
+    expect(act(two, { type: 'land' }).ok).toBe(false)
+
+    // What is bought stays: every round's parcel from then on runs that far further, to the site's edge.
+    expect(maxXOf({ ...two, round: 3 })).toBe(ROUNDS[3]!.maxX + LAND.plots[0]!.columns + LAND.plots[1]!.columns)
+    expect(maxXOf({ ...two, round: ROUNDS.length - 1 })).toBe(ROUNDS[ROUNDS.length - 1]!.maxX)
+    const late = act(park(LAND.offeredUntil), { type: 'land' })
+    expect(!late.ok && late.refusal.code).toBe('same')
+  })
+
+  it("keeps the rounds' own land as it was: a park with no plot has the round's parcel", () => {
+    for (let round = 0; round < ROUNDS.length; round++) expect(maxXOf(park(round))).toBe(ROUNDS[round]!.maxX)
+  })
+
+  it("the advisor's plan for a plot buys it and places an animal on the new land that the old could not hold", () => {
+    const p = park(1)
+    const plan = landPlan(p)!
+    expect(plan).not.toBeNull()
+    const bought = ok(p, plan.buy)
+    expect(plan.place.type === 'pen' && xOf(plan.place.corner) + FB_SPECIES[plan.place.species].side - 1).toBeGreaterThan(maxXOf(p))
+    const placed = ok(bought, plan.place)
+    expect(readPark(placed).guests).toBeGreaterThan(readPark(p).guests)
   })
 })
 
