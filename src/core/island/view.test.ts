@@ -140,7 +140,10 @@ describe('open land on the screen (07 step 8, section 21)', () => {
     expect(v.animals.find((a) => a.kind === 'velociraptor')!.priceM).toBe(12)
     const steg = v.animals.find((a) => a.kind === 'stegosaurus')!
     expect(steg.drop.map((d) => d.zone)).toEqual([GRASS, v.landing.zone])
-    expect(steg.drop.find((d) => d.zone === GRASS)!.loose.offer).toEqual({ ok: false, refusal: { code: 'other-kind' } })
+    // Core seventeen (stranger X: a triceratops refused on the stegosaurs' zone "with only a refusal sound"): the refusal names who lives there.
+    expect(steg.drop.find((d) => d.zone === GRASS)!.loose.offer).toEqual({ ok: false, refusal: { code: 'other-kind', kind: 'gallimimus' } })
+    const rap = play(island, { do: 'pack', zone: GRASS, kind: 'velociraptor', n: 6 })
+    expect(islandView(rap).animals.find((a) => a.kind === 'dilophosaurus')!.drop.find((d) => d.zone === GRASS)!.loose.offer).toEqual({ ok: false, refusal: { code: 'other-kind', kind: 'velociraptor' } })
     const pen = steg.drop.find((d) => d.zone === GRASS)!.pen
     expect(pen.offer).toEqual({ ok: true, priceM: 17 })
     expect(open(play(island, pen.click), GRASS).sign!.prey!.n).toBe(12)

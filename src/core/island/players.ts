@@ -5,12 +5,13 @@
  * then a dozen prey, then the keep 2 lower; no red, the prey arrow up and the keep under the suggestion, 2 higher.
  */
 import { ISLAND_SECURE, ISLAND_STYLE, PLAYER_RULES as P, type IslandPlayer, type IslandStyle } from '../data/islandPlayers.ts'
-import { BEDS, FIELD, HUNT, ISLAND_LIGHTS, LETTERS, PREY, SECURITY, TERRAIN, type IslandTerrain } from '../data/island.ts'
-import { priceOfAct } from './acts.ts'
+import { ANIMAL_BAR, BEDS, FIELD, HUNT, ISLAND_LIGHTS, LETTERS, PREY, SECURITY, TERRAIN, eggOfKind, type IslandTerrain, type Setting } from '../data/island.ts'
+import { islandAct, priceOfAct } from './acts.ts'
 import { farDrawOf, drawOf } from './guests.ts'
 import { capOf, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd.ts'
 import { ratingOf } from './rating.ts'
 import type { Island, IslandAct, OurZone, WildZone } from './state.ts'
+import { switchOf } from './view.ts'
 import { best, oursOf, resortNear, touchesOurs, zoneIndexOf } from './zones.ts'
 
 export function styleOf(player: IslandPlayer, island: Island): IslandStyle {
@@ -224,10 +225,68 @@ function keyOf(island: Island, a: IslandAct): string {
   return `${a.do === 'build' ? a.what : a.do}:${zone}:${a.do === 'build' ? '' : what}`
 }
 
+/**
+ * The setting a zone's switch shows best (core seventeen, step 2: stranger X "made the same choice (Tours) on all ten
+ * squares because Tours was best on every number for guests"): the most guests in beds at the month's end, then the
+ * most who would come, then the most pay a month; the lit setting keeps a tie. Locked is not weighed: it closes the zone.
+ */
+export function shownBest(island: Island, zone: number): Setting | null {
+  const sw = switchOf(island, zone)
+  const lit = sw.find((s) => s.lit)
+  if (!lit) return null
+  const key = (s: (typeof sw)[number]): number[] => [s.guests, s.wanted, Math.round(s.payM * 10) / 10]
+  const better = (a: number[], b: number[]): boolean => { for (let i = 0; i < a.length; i++) if (a[i]! !== b[i]!) return a[i]! > b[i]!; return false }
+  let top = lit
+  for (const s of sw) if (s.setting !== 'locked' && (s.offer.ok || s.lit) && better(key(s), key(top))) top = s
+  return top.setting === lit.setting ? null : top.setting
+}
+
+/** The shown player's month (ISLAND_STYLE.shown): the assistant's lines, land as the letter asks, each zone set by its switch. */
+function shownPlan(island: Island): IslandAct[] {
+  const o = oursOf(island)
+  const F = island.zones[island.landing] as OurZone
+  const out: IslandAct[] = []
+  const m = signMonth(island)
+  if (island.ice.asked !== null) iceClicks(island, out)
+  island.crates.forEach((c, i) => { if (c.heads > 0) out.push({ do: 'pen', zone: island.landing, crate: i }) })
+  // The keep at the first red head, at the suggestion (the assistant's "Set a keep and I'll sell any above it").
+  for (const z of o) if (z.pack && z.use.setting !== 'locked' && keepOf(z) === null && redOf(z, m) > 0) out.push({ do: 'keep', zone: at(z), n: suggestedKeep(z, m) })
+  // Each zone set by its switch, read again each month.
+  for (const z of o) if (z !== F && (z.herd || z.pack)) { const to = shownBest(island, at(z)); if (to) out.push({ do: 'set', zone: at(z), to }) }
+  beds(island, out)
+  // Raptors once a gallimimus herd has doubled ("Prey first! ... Then raptors."), a field while they double (the lit field).
+  for (const z of o) {
+    if (z.herd?.kind === 'gallimimus' && !z.pack && z.use.setting !== 'locked') {
+      if (z.fields.length < FIELD.most && ISLAND_LIGHTS.fieldWhilePreyDoubles) out.push({ do: 'plant', zone: at(z) })
+      if (z.herd.n >= 2 * P.seedPrey) out.push({ do: 'pack', zone: at(z), kind: 'velociraptor', n: P.raptors })
+    }
+  }
+  for (const z of o.filter(holds)) secure('shown', island, z, out)
+  // Land while the letter is short: the cheapest zone touching ours (not the town, not high land), stocked from the bar in turn.
+  const L = LETTERS[island.letters.open]
+  const short = L && !(filledOf(island) >= L.ask)
+  const stocked = o.filter((z) => z !== F && (z.herd || z.pack)).length
+  const empty = o.find((z) => z !== F && !z.herd && !z.pack && !z.pens.length)
+  const kind = P.shownLots[stocked % P.shownLots.length]!
+  const lot = ANIMAL_BAR.find((a) => a.kind === kind)!
+  const lotM = lot.heads * eggOfKind(kind)
+  const land = empty ?? best(wildTouching(island, (z) => z.terrain !== 'high'), (z) => -z.priceM)
+  if (short && land && island.cashM >= (land.land === 'wild' ? land.priceM : 0) + lotM + P.shownSpareM && (L.id !== 'council' || stocked === 0)) {
+    const stock: IslandAct[] = [...(land.land === 'wild' ? [{ do: 'take', zone: at(land) } as IslandAct] : []), { do: 'herd', zone: at(land), kind, n: lot.heads }]
+    out.push(...stock)
+    // Then its switch, read once the lot is in (as stranger X did: the herd dropped, then the setting by its numbers).
+    let after: Island | null = island
+    for (const a of stock) { const r: ReturnType<typeof islandAct> | null = after && islandAct({ ...after, cashM: Math.max(after.cashM, 1e6) }, a); after = r && r.ok ? r.island : null }
+    const to = after && shownBest(after, at(land))
+    if (to) out.push({ do: 'set', zone: at(land), to })
+  }
+  return out
+}
+
 /** The clicks a player makes this month, in order. */
 export function planMonth(player: IslandPlayer, island: Island): IslandAct[] {
   const style = styleOf(player, island)
-  let list = needs(player, island, style)
+  let list = player === 'shown' ? shownPlan(island) : needs(player, island, style)
   if (player === 'optimiser') list = optimiserExtras(island, list)
   if (player === 'careful') list = carefulExtras(island, list)
   if (player === 'neglect') list = list.filter((a) => a.do !== 'keep' && a.do !== 'plant')

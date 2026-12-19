@@ -131,9 +131,12 @@ describe('the Ice Age on a high zone (07 rule 14)', () => {
     expect(r.island.cut).toEqual({ month: island.month, by: 'part' })
     const cut = islandView(r.island)
     expect(cut.cut).toMatchObject({ month: island.month, by: 'part' })
-    // Nothing is clicked between the cut and the morning.
-    expect(islandClick(r.island, { do: 'endMonth' })).toEqual({ ok: false, refusal: { code: 'not-allowed' } })
+    // Nothing is clicked between the cut and the morning, and the refusal says why (core seventeen: stranger X met
+    // "Forest $19M" and "High land $19M" refused with $301M and no reason).
+    expect(islandClick(r.island, { do: 'endMonth' })).toEqual({ ok: false, refusal: { code: 'night' } })
     expect(cut.zones.find((z) => z.land === 'wild' && z.take.ok)).toBeUndefined()
+    for (const z of cut.zones.filter((x) => x.land === 'wild')) expect(z.take.ok ? null : z.take.refusal).toEqual({ code: 'night' })
+    expect(cut.landing.buildRunway).toEqual({ ok: false, refusal: { code: 'night' } })
   })
 
   it('marks a high zone of ours for nothing', () => {

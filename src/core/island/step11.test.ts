@@ -34,25 +34,28 @@ describe("07 step 11: building on after the morning (core sixteen, step 4)", () 
     // They draw as a pen: the zone's penned draw counts them.
     const bare = { ...island, ice: { ...ice, landed: null } }
     expect(drawOf(island, z as OurZone, 5).pens).toBeGreaterThan(drawOf(bare, z as OurZone, 5).pens)
-    // The top bar: the letter still open (the Ice Age no longer its next), then, once it is decided, the town.
-    let on = island
-    for (let i = 0; i < 6 && islandView(on).letter; i++) {
-      expect(islandView(on).bar).toMatchObject({ kind: 'letter', next: null })
-      on = endOf(on)
-    }
-    expect(islandView(on).bar).toEqual({ kind: 'town', zone: on.town, priceM: on.zones[on.town]!.priceM })
+    // The top bar once the mammoths have landed: the town (the letters were closed by the night, R166 (4)).
+    expect(islandView(island).letter).toBeNull()
+    expect(islandView(island).bar).toEqual({ kind: 'town', zone: island.town, priceM: island.zones[island.town]!.priceM })
     // The day is cut once: staking after the morning never cuts it again.
     expect(island.cut).toEqual(g.island.cut)
   }, 120_000)
 
-  it('the top bar after the morning: the mammoths until they land', () => {
+  it('R166 (4): a letter still open at the cut is closed by the night; the morning\'s top bar holds the mammoths until they land', () => {
     const g = referenceIsland('rich')
+    // The rich island is cut by the Ice Age's part with the investors' letter open (core sixteen: 188 of 200 by month 20).
+    expect(g.island.letters.open).toBe(2)
     const morning = islandMorningAfter(g.island, islandNight(g.island), quiet)
+    expect(morning.letters.decided.at(-1)).toEqual({ id: 'investors', month: g.island.cut!.month, how: 'night' })
     const ice = morning.ice
     if (ice.asked === null) throw new Error('no Ice Age')
     const v = islandView(morning)
-    if (v.letter) expect(v.bar).toMatchObject({ kind: 'letter', next: 'ice' })
-    else expect(v.bar).toEqual({ kind: 'mammoths', zone: ice.zone, parts: ice.parts, of: ISLAND_ICE.parts, landsAt: ice.asked + ISLAND_MAMMOTHS.landMonths })
+    expect(v.letter).toBeNull()
+    expect(v.bar).toEqual({ kind: 'mammoths', zone: ice.zone, parts: ice.parts, of: ISLAND_ICE.parts, landsAt: ice.asked + ISLAND_MAMMOTHS.landMonths })
+    // No bridge and no letter met after the morning: a month's end leaves the letters as the night closed them.
+    const next = endOf(morning)
+    expect(next.letters).toEqual(morning.letters)
+    expect(islandView(next).bar.kind).toBe('mammoths')
   }, 60_000)
 
   it('a pen broken in the night draws nothing until it is mended a month on, and the dead come from their own pen', () => {

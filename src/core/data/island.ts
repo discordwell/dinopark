@@ -129,6 +129,20 @@ export const BUILD: Readonly<Record<IslandBuilding, { readonly priceM: number; r
   guestShelter: { priceM: 3, upkeepM: 0.1 },
   guestEscape: { priceM: 6, upkeepM: 0.2 },
 }
+/**
+ * Core seventeen, step 2 ("one right answer"; stranger X set ten zones of ten to Tours "because Tours wins on every
+ * number shown"): riding as the switch shows it. Roam is for riding (his "They want to, like, tame and ride dinos";
+ * "Tame and ride does have a building, a dinosaur stable!"), and as built it was the setting with nothing to show: the
+ * stable could be built only once the zone was Roam, and riders paid a fee but drew no one. [mine: measured,
+ * tools/island-settings.ts; the coordinator rules on it]
+ *   raisesStable: setting Roam on a zone whose herd can be ridden (FEES.rideHeads large plant-eaters or more) raises
+ *     the stable with it, at its price, as Tours raises its track, so the switch shows the riders before the click.
+ *   draw: in a roam zone where guests ride, its large plant-eaters draw this many times what they draw on foot (riders
+ *     come for them). [guess]
+ * Undo: { raisesStable: false, draw: 1 } (the stable a piece of the build bar only, riding a fee only).
+ */
+export const ISLAND_RIDING = { raisesStable: false, draw: 1 } as const
+
 /** A zone of ours, a month. [guess] */
 export const ZONE_UPKEEP_M = 0.3
 /** Changing a zone's setting (07 rule 4). [guess] */
