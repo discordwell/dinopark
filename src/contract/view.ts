@@ -200,6 +200,11 @@ export interface Keycap {
    * the entities (on the lever's lit face, sliding with the handle), so the screen draws no keycap of its own for it.
    */
   readonly onObject?: true
+  /**
+   * Look round twenty-eight (gameplay's round twenty, `Prompt.rack`): at a rack, the rounds E puts in the rifle, drawn "+N"
+   * beside the key. Absent elsewhere.
+   */
+  readonly count?: number
 }
 
 /**
@@ -939,7 +944,8 @@ export type ScreenView =
 
 /** Lane/actors round sixteen: one turned pack hunter as the screen draws it (FirstPersonView.turned). */
 export interface TurnedView {
-  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in'
+  /** lane/pack, R167 (1): `quit` stands facing you having given you up; `gone` has turned from you, its eyes out, and walks back to its food. */
+  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in' | 'quit' | 'gone'
   readonly seconds: number
   readonly hurt: boolean
   readonly mourns?: string

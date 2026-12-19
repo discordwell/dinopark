@@ -70,7 +70,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
   const stop = stoppedShort(level, before, player, input, TICK_SECONDS)
-  if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump })
+  if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(stop.blocker === undefined ? {} : { blocker: stop.blocker }) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
   player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), cooldown: Math.max(0, before.cooldown - 1) }
 

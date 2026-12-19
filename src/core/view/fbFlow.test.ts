@@ -1,3 +1,4 @@
+import { STAR_ROUND } from '../frontback/rules.ts'
 import { describe, expect, it } from 'vitest'
 import { advice, sensibleClick, stakeClick } from '../frontback/players.ts'
 import { sirensOf } from '../frontback/day.ts'
@@ -136,6 +137,8 @@ describe('the builder flow', () => {
     const f = late!
     if (f.beat.kind !== 'verdict') return
     expect(f.park.late).toBe(true)
+    // Stranger Y: the strip asked the round's number (440) on the day late, where the day's own (396) counts.
+    expect(fbFrame(f.park, FB_IDLE).bar.demand).toBe(nearMissNeeds(ROUNDS[f.park.round]!.guests))
     expect(f.beat.byDay).toBe(f.park.deadline)
     // Beyond the land owned, a plot bought included (core eighteen: at TOWER.view [5, 7] the first late follower, seed 1, has bought one).
     expect(maxXOf(f.park)).toBe(Math.min(W - 1, maxXOf({ ...f.park, late: false }) + BRIDGE.columns))
@@ -149,7 +152,7 @@ describe('the builder flow', () => {
       expect(next.beat.late).toBe(true)
       // The MET card's stamp reads the day's own near miss (round sixteen: it read the demand and the table).
       expect(next.beat.nearMiss).toMatchObject({ demand: next.beat.demand, feeM: NEAR_MISS.feeM })
-      expect(MET_LATE(next.beat.nearMiss!)).toBe(`needed ${nearMissNeeds(next.beat.demand)}, paid $${NEAR_MISS.feeM}M`)
+      expect(MET_LATE(next.beat.nearMiss!)).toBe(`needed ${nearMissNeeds(next.beat.demand)}, you paid $${NEAR_MISS.feeM}M`)
     } else expect(next.beat.stamp).toBe('bridge')
   })
 
@@ -312,10 +315,17 @@ describe('the park’s first pen', () => {
     let f = flowRead(flowStart(1))
     const click = advice(f.park).click!
     f = flowAct(f, click)!
-    expect(f.said?.text).toBe(FIRST_STAR(f.park.pens[0]!.name))
+    expect(f.said?.text).toBe(FIRST_STAR(f.park.pens[0]!.name, 0))
     const next = advice(f.park).click
     const g = next && next.type === 'pen' ? flowAct(f, next) : null
     if (g) expect(g.said?.text ?? '').not.toContain('Fed and a clear view')
+  })
+  // Stranger Y hunted two rounds for a clear view the stars did not count yet.
+  it('promises no star before the round that counts it', () => {
+    expect(FIRST_STAR('Bramble', 0)).toBe('Bramble is seen ★. The next two letters bring stars for fed and a clear view.')
+    expect(FIRST_STAR('Bramble', STAR_ROUND.kept)).toContain('Fed earns the second')
+    expect(FIRST_STAR('Bramble', STAR_ROUND.kept)).not.toContain('Fed and a clear view earn')
+    expect(FIRST_STAR('Bramble', STAR_ROUND.unspoilt)).toContain('Fed and a clear view earn the other two')
   })
 })
 

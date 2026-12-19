@@ -160,6 +160,8 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
         large: FB_SPECIES[pen.species].large,
         packs: sp.role.kind === 'fodder' ? sp.role.packsWhenLoose : 0,
         strength: sp.strength,
+        // Round twenty-one (07 rule 17's den, seen from the walk): a pen broken from outside, its animal dead in it.
+        ...(park.penNights?.some((n) => n.pen === pen.id && n.state === 'den') ? { den: true as const } : {}),
       }
     }),
     grounds: (park.grounds ?? []).map((g) => ({ id: g.id, name: g.name, cells: g.cells, front: place(g.front), back: g.back === null ? -1 : place(g.back), head: g.head, hunter: g.hunter, out: g.out })),
@@ -167,5 +169,7 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
     stations: input.stations.map((s) => ({ node: s.cell, door: s.door, built: s.built, armoury: false })),
     culled: input.culled,
     inRoom: input.inRoom,
+    // Round twenty-one (07 section 20's minutes): an island's night, whose walk is an island's, not a test park's.
+    ...(park.penNights !== undefined ? { island: true as const } : {}),
   }
 }

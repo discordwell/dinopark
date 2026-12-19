@@ -13,7 +13,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT, TELL } from '../data/look.ts'
+import { BITE_STAGE, CLAW_WAIT, DOOR_WHEEL, HANDS, KEYCAP_AT, TELL } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
@@ -129,11 +129,14 @@ describe('R41 the opening, beat by beat on screen', () => {
     // Landed (dropping through the tear it leaps).
     const drawn = held.map((s) => keyed(s.view, 'opening:raptor')!).filter((e) => e.clip !== 'leap')
     expect(drawn.some((e) => e.clip === 'idle')).toBe(false)
-    expect(new Set(drawn.map((e) => e.clip))).toEqual(new Set(['warn', 'attack']))
-    // Its coil is the tell's (its windup's last TELL.seconds), sunk near to the spring and up again.
-    const coils = drawn.filter((e) => e.clip === 'attack').map((e) => e.clipTime)
-    expect(Math.max(...coils)).toBeLessThanOrEqual(TELL.seconds)
+    // Round eighteen (art/night-bodies): a velociraptor feints in place of the coil, the whole of her clip and no more; any
+    // other coils, its coil the tell's (its windup's last TELL.seconds), sunk near to the spring and up again.
+    const feints = drawn[0]!.asset === 'animal.velociraptor'
+    expect(new Set(drawn.map((e) => e.clip))).toEqual(new Set(['warn', feints ? 'feint' : 'attack']))
+    const coils = drawn.filter((e) => e.clip !== 'warn').map((e) => e.clipTime)
+    expect(Math.max(...coils)).toBeLessThanOrEqual(feints ? CLAW_WAIT.feintSeconds : TELL.seconds)
     expect(Math.min(...coils)).toBeLessThan(0.1)
+    if (feints) expect(Math.max(...coils)).toBeGreaterThan(CLAW_WAIT.feintSeconds - 0.1)
   })
 
   test('5, the door: one instruction and a bar while use is held; it swings shut', () => {

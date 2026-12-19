@@ -6,6 +6,7 @@
  */
 import { assetSpec } from '../contract/asset-names.ts'
 import type { BuildingKind } from '../contract/builder.ts'
+import type { BlockerKind } from '../contract/breach.ts'
 import type { SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
 import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
@@ -478,7 +479,7 @@ export const cellCentre = (level: BreachLevel, cell: SiteCell): { readonly x: nu
  * or a `solid` thing (a building, its walls, a vehicle or crate, a platform's legs, a trunk, a relay's case). The first
  * pattern that matches is the kind; a collider none matches is null (none today: walls.test checks every one).
  */
-export type BlockerKind = 'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase'
+export type { BlockerKind }
 export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKind; readonly reads: 'line' | 'solid' }[] = [
   { id: /^site:/, kind: 'siteEdge', reads: 'line' },
   { id: /^water:/, kind: 'water', reads: 'line' },

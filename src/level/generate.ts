@@ -4,6 +4,7 @@
  * risk and seed give the same level, and every random draw (tie rolls, the cull, strike distances,
  * member rolls) is resolved here from `createRng(seed).fork(label)`.
  */
+import { CellHeap } from '../core/geom/heap.ts'
 import type { PenFacts } from '../contract/builder.ts'
 import type { MemberId, PackId, PenId, Seed, SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, Cause, CellKind, Held05, LevelAnimal, LevelDraws, LevelPack, LevelRelay, TourWaypoint } from '../contract/level.ts'
@@ -267,16 +268,17 @@ function distancesTo(adj: Adjacency, target: SiteCell): Float64Array {
     for (const { to, cost } of list) into[to]?.push({ from: from as SiteCell, cost })
   })
   const dist = new Float64Array(CELLS).fill(Infinity)
-  const done = new Uint8Array(CELLS)
+  // Round twenty-one, step 5 (ii): the next cell from a heap, not a scan of every cell; the same distances.
+  const heap = new CellHeap(CELLS)
   dist[target] = 0
-  for (;;) {
-    let u = -1
-    for (let i = 0; i < CELLS; i++) if (!done[i] && dist[i] !== Infinity && (u < 0 || (dist[i] as number) < (dist[u] as number))) u = i
-    if (u < 0) break
-    done[u] = 1
+  heap.push(target, 0)
+  for (let u = heap.pop(); u >= 0; u = heap.pop()) {
     for (const { from, cost } of into[u] ?? []) {
       const d = (dist[u] as number) + cost
-      if (d < (dist[from] as number)) dist[from] = d
+      if (d < (dist[from] as number)) {
+        dist[from] = d
+        heap.push(from, d)
+      }
     }
   }
   return dist
@@ -487,7 +489,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
       view: pen === null ? null : (deckOf.get(cell) ?? null),
       pen,
       kind: j.id === band.jobs[0]?.id ? 'lead' : pen === null ? 'moment' : 'exhibit',
-      box: relayBox(colliders, grid, cell, penCentre(pen), m),
+      // Round twenty-one (BAND_05.denJobs): at a den the box stands toward the pen, so holding it you face the den.
+      box: relayBox(colliders, grid, cell, penCentre(pen), m, pen !== null && park.penNights?.some((n) => n.pen === pen && n.state === 'den') === true),
       lamps: [],
     }
   })

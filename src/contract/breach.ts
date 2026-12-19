@@ -47,6 +47,12 @@ export const IDLE_INPUT: FirstPersonInput = {
 
 export type Stance = 'walk' | 'sprint' | 'crouch'
 
+/**
+ * What stops a walker at night, by kind (look's ask of 2026-12-19 14:25Z; `blockerKindOf` in src/level/geometry.ts reads it
+ * from a collider's id). Round twenty-one (sound's 17:39Z ask): `blocked` carries it, so a shut pen gate rattles.
+ */
+export type BlockerKind = 'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase'
+
 export interface PlayerState {
   readonly at: Vec2
   readonly yaw: number
@@ -151,10 +157,21 @@ export interface Actor {
 
 /** lane/pack, 2026-12-19: a turned pair's phase (Actor.turned). */
 export interface Turned {
-  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in'
+  /**
+   * R167 (1): `quit`, a following pair refused by a station's door twice running has given you up: it stands where it is,
+   * facing you, until it has stood a second in your frame (or you are out of its sight); then `gone`: it turns from you, its
+   * eyes out (its attention at rest), and walks back to its food. At `until` it is a follower again (`keep`).
+   */
+  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in' | 'quit' | 'gone'
   readonly since: Tick
   /** R162 (1): the mate your round killed (its body, for the view to turn the crier's head to); it cries in your frame and comes in whatever the rifle holds. */
   readonly avenges?: ActorId
+  /** R167 (1): its comings in that a station's door refused, running (a coming in that met no door begins the count again). */
+  readonly refused?: number
+  /** R167 (1): this coming in (`in`) found you behind a station's door. */
+  readonly shut?: true
+  /** R167 (1): `quit` and `gone`, the tick it is a follower again (`WOUND.givesUpSeconds` after the door refused it). */
+  readonly until?: Tick
 }
 
 /** lane/pack, 2026-12-19: the night's fight. 'wound' is the second fight (07 rule 18), chosen only at the test door; absent is today's. */
@@ -366,6 +383,8 @@ export interface OpeningState {
   readonly raptorFramed?: number
   /** The feel lane (OPENING.stillSeconds): when you first pressed a key this try (a look is not a key), seconds since the cut. */
   readonly keyAt?: number
+  /** Round twenty-one (OPENING.lookHoldSeconds): when you first turned the view after the grab this try, seconds since the cut. */
+  readonly lookedAt?: number
 }
 
 export interface BreachState extends BreachSnapshot {
@@ -653,6 +672,12 @@ export type BreachEvent =
    */
   | { readonly kind: 'bigOneCalls'; readonly from: Vec2 }
   /**
+   * Round twenty-one (the quiet wait: a dry player who waits out the big one at the shelter's door waits about 50 s with
+   * nothing saying why it works): the big one has given up where it was called (its search at a horn, or its wait at the
+   * shelter's door after the siren) and goes home, from `from` toward `home` (its pen's middle). Once a giving up.
+   */
+  | { readonly kind: 'bigOneLeaves'; readonly from: Vec2; readonly home: Vec2 }
+  /**
    * R139 (2026-12-19): no hit comes with nothing before it. A striker that has not stood in your frame for a second
    * lately tells where it is (sound places it at `at`, look marks that edge of the screen) at least
    * STRIKE_WARNING.tellSeconds before its hit may land. The oracle's name and shape (asks/gameplay.md 00:28Z), with
@@ -700,9 +725,10 @@ export type BreachEvent =
   /**
    * Sound's ask (2026-12-19T03:40Z; stranger M ran in place at the lake's edge "with no bump or sound"): the input asked to
    * move and the player made less than half the step, `against` the water's edge or anything solid; at most once per
-   * PLAYER.strideMetres of asked travel.
+   * PLAYER.strideMetres of asked travel. Round twenty-one (sound's 17:39Z): `blocker`, the kind of the nearest thing that
+   * stopped it (absent when none has a kind).
    */
-  | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid' }
+  | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid'; readonly blocker?: BlockerKind }
   | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
   /**
    * R97: the contain has failed: you died on the contain walk, with nobody of the detail left to take the
@@ -799,3 +825,5 @@ export type PackEvent =
   | { readonly kind: 'packRises'; readonly pack: PackId; readonly at: Vec2; readonly why: 'empty' | 'hurt' }
   | { readonly kind: 'packCries'; readonly pack: PackId; readonly actor: ActorId; readonly at: Vec2 }
   | { readonly kind: 'packComes'; readonly pack: PackId; readonly at: Vec2; readonly why: 'avenge' | 'empty' | 'hurt' }
+  /** R167 (1): a following pair a station's door refused twice running gives you up (`Turned.phase` 'quit'): it stands, then turns and goes. */
+  | { readonly kind: 'packGivesUp'; readonly pack: PackId; readonly at: Vec2 }

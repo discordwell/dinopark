@@ -250,10 +250,14 @@ function doorEye(level: BreachLevel, o: OpeningState, camera: CameraView): Pick<
 /**
  * Lane/actors round seventeen, step 2 (CLAW_WAIT; stranger W, f256): the raptor held at bay waits as one about to: its
  * warning, then the tell's coil to the edge of its spring (the windup's seconds left, as the breach sends them), and again.
+ * Round eighteen (art/night-bodies): a velociraptor feints in place of the coil, half a lunge and a snap that stops short,
+ * its head kept in the frame (the coil's sank below the frame's foot at 2.5 m).
  */
 function waiting(r: SceneAnimal): EntityView {
-  const p = r.clipSeconds % (CLAW_WAIT.warnSeconds + CLAW_WAIT.coilSeconds)
+  const feints = sceneAsset(r.kind) === 'animal.velociraptor'
+  const p = r.clipSeconds % (CLAW_WAIT.warnSeconds + (feints ? CLAW_WAIT.feintSeconds : CLAW_WAIT.coilSeconds))
   if (p < CLAW_WAIT.warnSeconds) return { ...sceneAnimal('opening:raptor', r, 0, 'warn'), clipTime: p }
+  if (feints) return { ...sceneAnimal('opening:raptor', r, 0, 'feint'), clipTime: p - CLAW_WAIT.warnSeconds }
   const sunk = (p - CLAW_WAIT.warnSeconds) / CLAW_WAIT.coilSeconds
   return { ...sceneAnimal('opening:raptor', r, 0, 'attack'), clipTime: TELL.seconds * (1 - sunk) }
 }

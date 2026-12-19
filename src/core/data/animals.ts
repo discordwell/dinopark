@@ -250,6 +250,20 @@ export const RELAY_SEARCH = {
 } as const
 
 /**
+ * Round twenty-one (cut.seed4, the big one wedged between a gate's leaf, a trunk and a relay's case): when something
+ * stands between an animal and where it walks, it finds its way over the level's nav cells in the square
+ * `localMetres` round its next goal (the goal itself, or the next site cell's middle on a longer way), looking
+ * `lookaheadCells` down it for the farthest point it can walk straight to. A goal it cannot get to (inside something
+ * solid, or behind a fence with no way round in the square) is walked to the nearest point of the square it can get to.
+ * The newest `memoMax` fields are kept a level.
+ */
+export const ANIMAL_WAY = {
+  localMetres: 40,
+  lookaheadCells: 6,
+  memoMax: 64,
+} as const
+
+/**
  * R59: sneaking is by sight. A hunter that can see you (line of sight, within its sight range) runs
  * a clock: at `warnSeconds` it is `warning` (it looks up, turns to face you, shadows you from its
  * ground, no farther than `tetherMetres` from where it fed, and hisses), at `hostileSeconds` it is
@@ -349,6 +363,21 @@ export const WOUND = {
    * Found in the browser: without it a follower kept 20 degrees off your look however you turned, and could not be aimed at.
    */
   keepSlackMetres: 3,
+  /**
+   * R167 (1), 2026-12-19: "prey behind a shut door is not easy, and an animal that wants easy prey stops asking". A following
+   * pair whose comings in a station's door refused `refusedComings` times running gives you up for `givesUpSeconds`: it
+   * stands where it is facing you until it has stood a second in your frame (STRIKE_WARNING's `framedSeconds`) or you are out
+   * of its sight, then turns, its eyes out, and walks back to its food; after it, it is a follower again and rises only as
+   * any follower may. A mate crying for a kill is refused by nothing (R162 (1)). R167 started it near 45 s, to be set from
+   * the walk from a station to the next job or the way out on the three test parks. Measured (round four,
+   * docs/design/round-6/pack-table.md): from where a pair gave the bot up to its next job or the way out, whichever is
+   * nearer, a walk of 35 s (a quarter), 62 s (half), 67 s (three quarters), 101 s (nine in ten), over 37 give-ups on 60
+   * nights; 45 s covers 15 of the 37 walks, 60 s 17, 90 s 30. The first-timer's nights lost under the second fight: 0.23
+   * at 45, 0.20 at 60, 0.17 at 90 (0.23 before R167), its hurts 1.47, 1.40 and 1.27, so the empty rifle still costs
+   * (R167 (3): over one hurt a night, the time is not shortened). Undo: `givesUpSeconds` 0.
+   */
+  refusedComings: 2,
+  givesUpSeconds: 90,
 } as const
 
 /**

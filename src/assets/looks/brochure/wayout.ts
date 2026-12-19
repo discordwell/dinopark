@@ -34,14 +34,14 @@ function brush(c: Ink): Draw {
 }
 const widthOf = (k: number) => 28 + 14 * k
 /** Inline SVG, dimensions in night print pixels. Keep the HUD's fresh timer. */
-export function wayOutPicture(k: number, filled: number, fresh: number | null = null) {
+export function wayOutPicture(k: number, filled: number, fresh: number | null = null, aircraft = helicopter) {
   if (!Number.isInteger(k) || k < 1 || k > 6) throw RangeError('Expected 1–6 sockets')
   const width = widthOf(k), height = 22
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">`
   svg += `<rect width="${width}" height="22" fill="${dark}" stroke="${filled >= k ? amber : '#538587'}" stroke-width="2"/>`
   const path: Draw = (d, colour) => { svg += `<path d="${d}" fill="${colour}" fill-rule="evenodd"/>` }
   svg += '<g transform="translate(2 2)">'
-  path(helicopter, light)
+  path(aircraft, light)
   for (let i = 0; i < k; i++) {
     svg += `</g><g transform="translate(${28 + i * 14} 5) scale(.75)">`
     if (i === fresh && i < filled) path('M-2 -2H18V18H-2Z', '#ffffff')
@@ -51,7 +51,7 @@ export function wayOutPicture(k: number, filled: number, fresh: number | null = 
 }
 
 /** Paper centres. The halo keeps paths from joining the skids or bolt. */
-export function wayOutInk(c: Ink, x: number, y: number, width = 24) {
+export function wayOutInk(c: Ink, x: number, y: number, width = 24, aircraft = helicopter) {
   c.save()
   c.translate(x, y)
   c.scale(width / 24, width / 24)
@@ -60,7 +60,7 @@ export function wayOutInk(c: Ink, x: number, y: number, width = 24) {
   c.fillRect(-3, -3, 30, 24)
   c.fillStyle = dark
   c.fillRect(-1, -1, 26, 20)
-  brush(c)(helicopter, light)
+  brush(c)(aircraft, light)
   c.restore()
 }
 export function relayInk(c: Ink, x: number, y: number, size = 16, done = false) {

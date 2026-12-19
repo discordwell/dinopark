@@ -95,6 +95,7 @@ export const tile = {
   navigation: 68,
   cone: 69,
   track: 74,
+  bankRail: 75,
 }
 export interface Press {
   night: boolean

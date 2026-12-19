@@ -9,6 +9,7 @@ import * as T from 'three'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { MUZZLE_FLASH, NIGHT_LIGHTS } from '../../core/data/look.ts'
 import { entityLights } from './night.ts'
+import { GRAB_AT } from '../../core/breach/opening.ts'
 
 /** The broken bay's alarm lamp in the asset's own frame (src/assets/grounds/broken.ts), metres. */
 const ALARM_LAMP = new T.Vector3(3.72, 4.51, -0.25)
@@ -32,9 +33,14 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
   const relayOnAt = new Map<string, number>()
   const seenOn = new Set<string>()
   let first = true
+  // Look round twenty-eight (NIGHT_LIGHTS.exitSpill): when the dome's beat began, from the frames.
+  let domeAt: number | null = null
   return {
     frame(view, eye, time) {
       const out: BriefLight[] = []
+      const spill = exitSpill(view, domeAt === null ? 0 : time - domeAt)
+      domeAt = view.opening?.beat === 'dome' ? (domeAt ?? time) : null
+      if (spill) out.push(spill)
       for (const e of view.entities) {
         if (e.key === 'held:rifle' && e.clip === 'fire' && e.clipTime < NIGHT_LIGHTS.muzzle.seconds) {
           const m = NIGHT_LIGHTS.muzzle
@@ -86,4 +92,18 @@ export function createMuzzleFlash(): (entities: readonly EntityView[]) => number
     const k = Math.max(0, 1 - t / NIGHT_LIGHTS.muzzle.seconds)
     return fresh ? Math.max(k, MUZZLE_FLASH.firstShare) : k
   }
+}
+
+/**
+ * Look round twenty-eight (NIGHT_LIGHTS.exitSpill): in the dome, `seconds` after its beat began, the EXIT's red from behind you
+ * once the claw has its man: between the dome's two lamps (lamp:opening:dome:*), the side of the room the tunnel opens from.
+ */
+export function exitSpill(view: FirstPersonView, seconds: number): BriefLight | null {
+  const s = NIGHT_LIGHTS.exitSpill
+  if (view.opening?.beat !== 'dome' || seconds < GRAB_AT + s.after) return null
+  const dome = view.lamps.filter((l) => l.key.startsWith('lamp:opening:dome:'))
+  if (dome.length === 0) return null
+  const at = new T.Vector3(dome.reduce((a, l) => a + l.at.x, 0) / dome.length, s.up, dome.reduce((a, l) => a + l.at.z, 0) / dome.length)
+  const beat = 0.5 + 0.5 * Math.cos((seconds - GRAB_AT - s.after) * s.hz * 2 * Math.PI)
+  return { what: 'exitSpill', at, power: s.power * (s.low + (1 - s.low) * beat) }
 }

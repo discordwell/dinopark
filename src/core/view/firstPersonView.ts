@@ -16,7 +16,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { WAY_LAMPS, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -28,18 +28,18 @@ import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
-import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
+import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
-import { leadOf, litWayOf } from '../breach/lead.ts'
+import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
-import { railCaps } from './railCaps.ts'
-import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
+import { bankRails, railCaps } from './railCaps.ts'
+import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
@@ -334,6 +334,54 @@ function litWayLamps(level: BreachLevel, b: BreachState, lamps: LampView[]): voi
     const at = v3(mk.x - (dz / d) * WAY_LAMPS.aside, top, mk.z + (dx / d) * WAY_LAMPS.aside)
     lamps.push({ key: `lamp:way:${Math.round(mk.x)},${Math.round(mk.z)}`, at, colour: LOOK.lampColour, on: true, lead: lead.lamps!.length + i, way: true })
   })
+  const burning = lamps.filter((l) => l.way === true).map((l) => l.at)
+  wayFill(level, lead, b.player.at, burning).forEach((f, i) => lamps.push({ key: `lamp:way:${Math.round(f.x)},${Math.round(f.z)}`, at: v3(f.x, top, f.z), colour: LOOK.lampColour, on: true, lead: lead.lamps!.length + marks.length + i, way: true }))
+}
+
+/**
+ * Look round twenty-eight (WAY_LAMPS.fill): along the lead's way (the rules' walk to its place, the field's descent from where
+ * you stand), the points where it has run dark: more than WAY_LAMPS.fill metres from a burning lamp of the way (`burning`,
+ * its path lamps and marks), counted back from where the dark ends, WAY_LAMPS.aside to the way's right (fillAlong).
+ */
+export function wayFill(level: BreachLevel, lead: Pick<Lead, 'at' | 'lamps'>, from: Vec2, burning: readonly Vec2[]): Vec2[] {
+  if (!lead.lamps) return []
+  const field = fieldTo(level, lead.at, JOB.leadOffWalkCost, [], JOB.leadNarrow)
+  const points = wayCells(level, field, from).map((k) => navCellCentre(level, k))
+  return fillAlong(points, (p) => burning.some((l) => Math.hypot(l.x - p.x, l.z - p.z) <= WAY_LAMPS.pool))
+}
+
+/**
+ * WAY_LAMPS.fill along `points`: each dark run between two lit points (or from the first point, or to the last) gets a point
+ * every `fill` metres counted back from its far end, none within half of `fill` of the lit point it starts from; each set
+ * WAY_LAMPS.aside to the way's right. Counted from the far end, a run's points stand where they stood as you walk it.
+ */
+export function fillAlong(points: readonly Vec2[], lit: (p: Vec2) => boolean): Vec2[] {
+  const out: Vec2[] = []
+  // Metres along the way to each point.
+  const along: number[] = []
+  points.forEach((p, i) => along.push(i === 0 ? 0 : along[i - 1]! + distance(points[i - 1]!, p)))
+  const ends = points.flatMap((p, i) => (lit(p) ? [i] : []))
+  const runs: [number, number, boolean][] = []
+  let from = 0
+  let fromLit = false
+  for (const i of [...ends, points.length - 1]) {
+    if (i > from) runs.push([from, i, fromLit])
+    from = i
+    fromLit = true
+  }
+  for (const [a, z, litStart] of runs) {
+    let k = z
+    for (let back = WAY_LAMPS.fill; along[z]! - back > along[a]! + (litStart ? WAY_LAMPS.fill / 2 : 0); back += WAY_LAMPS.fill) {
+      while (k > a && along[z]! - along[k]! < back) k--
+      const p = points[k]!
+      const ahead = points[Math.min(k + 1, points.length - 1)]!
+      const behind = points[Math.max(k - 1, 0)]!
+      const [dx, dz] = [ahead.x - behind.x, ahead.z - behind.z]
+      const d = Math.hypot(dx, dz) || 1
+      out.push({ x: p.x - (dz / d) * WAY_LAMPS.aside, z: p.z + (dx / d) * WAY_LAMPS.aside })
+    }
+  }
+  return out
 }
 
 /**
@@ -473,6 +521,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   out.push(...bannerPosts(level, park, pools).posts)
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
+  // Look round twenty-eight, step 5: the water's bank rail (art/night-bodies), from the water's own colliders.
+  out.push(...bankRails(level.geometry.colliders))
   const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
@@ -1251,8 +1301,12 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   footstep: true, ended: true, containFailed: true, blocked: true,
   // lane/pack, 2026-12-19 (actors' yes 13:36Z): the second fight's four.
   packWounded: true, packRuns: true, packFollows: true, packRises: true,
+  // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; told look and sound in their asks).
+  bigOneLeaves: true,
   // lane/pack, 2026-12-19 (R162 (1); asked of actors in asks/actors.md): the avenging mate's cry and a pair's coming in.
   packCries: true, packComes: true,
+  // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
+  packGivesUp: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 
@@ -1431,8 +1485,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds)
     entities.push(e)
     const watching = a.mode === 'dead' ? null : turnedEyeKind(a)
-    const kind = a.mode === 'dead' ? null : (watching ?? eyeKind(b.attention[a.id]))
-    if (kind) glints.push(...eyesOf(e, kind, b.player.at, watching ? WATCHING.facingDegrees : EYES.facingDegrees))
+    // Look round twenty-eight (RUN_EYES): the first of a run, its eyes stay on the screen whichever way its head turns.
+    const running = a.mode !== 'dead' && a.turned?.phase === 'run' && ((b.tick as number) - (a.turned.since as number)) / TICK_HZ < RUN_EYES.holdSeconds
+    const kind = a.mode === 'dead' ? null : (watching ?? eyeKind(b.attention[a.id]) ?? (running ? 'look' : null))
+    if (kind) glints.push(...eyesOf(e, kind, b.player.at, running ? 180 : watching ? WATCHING.facingDegrees : EYES.facingDegrees))
   }
 
   const hl = b.headline
@@ -1447,7 +1503,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // gone the frame it rises; home, it stands there hurt. Edited by the actors lane, round fourteen, step 3: whole too, out
   // of its pen it is drawn resting and going home (turned by three hits, after a call, after a man), not gone the tick
   // it turns. Round fifteen (round fourteen's frames: walked home whole, it vanished at its pen's middle): home, whole or
-  // hurt, it stands there; it is never gone.
+  // hurt, it stands there; it is never gone. Round eighteen: turned by three hits (HeadlineState.turnedAt), it limps home.
   const atHome = level.bigOne !== undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) <= REACH.largeMetres
   const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined
   // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
@@ -1456,7 +1512,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const asset = SPECIES[level.headline.species].asset
     // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
     const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : hl.damaged === true ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
     const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)
