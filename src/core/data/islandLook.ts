@@ -57,6 +57,8 @@ export const ISLAND_LOOK = {
     [-60, -40], [0, -40], [60, -40], [120, -40],
   ] as readonly (readonly [number, number])[],
   landingPenSlots: 10,
+  /** Metres of ground kept clear round a pen beyond art's own clearing, so no tree of its zone stands over it. */
+  penClearMargin: 14,
   /** The landing's pieces, local metres from its zone's middle, as art/island places them (brochure.md, Landing, resort and pens). */
   landing: {
     /** Ground kept clear of trees for the strip and the control room. */

@@ -162,7 +162,7 @@ export function createIslandScene(stage: Stage): IslandScene {
         if (p.zone !== z.index) continue
         const [x, zz] = penLocal(landing, p.pen)
         const n = penSide(p.species) * s
-        clear.push([x, zz + 4 * s, n + 3 * s, n + 12 * s])
+        clear.push([x, zz + 4 * s, n + 3 * s + ISLAND_LOOK.penClearMargin, n + 12 * s + ISLAND_LOOK.penClearMargin])
         local('pen', { species: p.species, terrain: z.terrain }, x, zz, 0.32, 0, s)
         local('animal', { species: p.species }, x, zz + 0.16 * n, 0.36, -1, s)
       }

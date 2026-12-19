@@ -223,6 +223,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const pens = frame.pens.filter((p) => p.zone === c.zone)
       const p = pens[pens.length - 1]
       if (p) newPen = { key: `${p.zone}:${p.pen}`, left: ISLAND_LOOK.newPenNameSeconds }
+      // The crates' line is done with once the last crate is open.
+      if (frame.crates.length === 0 && lines.up?.line.id === 'crates') lines = away(lines)
     }
     if (c.do === 'resort') play('build.control')
     return true
