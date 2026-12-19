@@ -89,14 +89,13 @@ function sectionNine() {
   })
   const act = { version: 1, seed, act: 'breach', park, risk, level, breach: startBreach(park, risk, level) } as const
   // 05 rule 12 (round fourteen): the jobs are the band's, so the script walks them in the tour's order, the
-  // rifle in its hands from the door (05 rule 1), until the shelter's door opens (K of M), then the shelter.
+  // rifle in its hands from the door (05 rule 1), until the shelter's door opens (K of M).
   const ids = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
   const k = Math.max(1, ids.length - JOB.leftOver)
   const result = playScript(
     act,
     [
       ...ids.slice(0, k).map((relay) => ({ kind: 'restore' as const, relay })),
-      { kind: 'enterStation', cell: level.strongpoint },
     ],
     15 * 60 * TICK_HZ,
   )
