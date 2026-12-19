@@ -222,7 +222,7 @@ export function createIslandScene(stage: Stage): IslandScene {
         // The pen's animal walks its pen (R163 (6): "the animals in their pens at the least"): a mover, not a still piece.
         // It wears the coat the zoo painted it (R150; art's setCoat, as the builder's zoo wears it): its own when unpainted.
         const coat = p.coat && Object.hasOwn(coatInk, p.coat) ? (p.coat as Coat) : null
-        movers.push({ key: `${z.zone}:${i}:${p.species}:${coat}:${far}`, species: p.species, coat, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s, phase: i * 1.7 + z.zone })
+        movers.push({ key: `${z.zone}:${i}:${p.species}:${coat}:${far}`, species: p.species, coat, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s * ISLAND_LOOK.penAnimal, phase: i * 1.7 + z.zone })
       })
       const built = z.built
       if (z.open && built && !landing) openPieces(z, built, v.month, local, clear)

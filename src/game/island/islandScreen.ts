@@ -18,6 +18,7 @@ import { settingIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { zoneEdge, type Focus } from '../../assets/looks/brochure/island/edge.ts'
 import { buildIcon, type BuildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
+import { coatInk } from '../../assets/looks/brochure/coats.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { SoundScene } from '../sound/scene.ts'
@@ -40,7 +41,7 @@ import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandView
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
   ASSISTANT, BUILD_WORD, BUY_AGAIN, CAN_BE_HUNTED, HOVER, HUNTER_LINE, ICE_WORD, ISLAND_LINES, LETTER_SHORT, REFUSAL, builds, guestsAgainstBeds, iceParts, islandMoney, letterLine, lotName,
-  monthWord, pieceName, FEEDS_TITLE, VIEW_WORD, MORNING_BAR,
+  monthWord, pieceName, FEEDS_TITLE, COVER_TITLE, VIEW_WORD, MORNING_BAR,
 } from './islandWords.ts'
 
 /** Where the island starts: its seed, what the zoo hands it, and whether the move has already said his line. */
@@ -104,6 +105,14 @@ const CSS = `
 .il{position:fixed;inset:0;pointer-events:none;color:#123849;font:15px/1.35 system-ui,sans-serif;z-index:3;--ink:#123849;--stock:#fff5d5;--gold:#ffb928;user-select:none;-webkit-user-select:none}
 .il .tip.pinned{background:var(--gold)}
 .il .letter .rex{width:30px;height:30px;flex:none}
+.il .stars{display:inline-flex;gap:1px;margin-left:4px;vertical-align:-1px}
+.il .stars svg{width:11px;height:11px;display:block}
+.il .bar-bottom .stars svg{width:13px;height:13px}
+.il .tag{display:flex;align-items:center;gap:3px}
+.il .tag i{display:block;width:16px;height:16px}
+.il .tag i svg{display:block;width:100%;height:100%}
+.il .tag.broken{border-color:#b3261e;color:#b3261e}
+.il .tag.mend i.pen{width:22px;height:22px}
 .il .letter .full{display:inline-block;width:24px;height:24px;margin:0 3px;vertical-align:-6px;border:2px solid #b3261e;border-radius:50%;background:#fff5d5}
 .il .letter .full svg{width:100%;height:100%;display:block}
 .il .letter .rex svg{width:100%;height:100%;display:block}
@@ -228,6 +237,21 @@ const SEALS: Readonly<Record<LetterId, { mark: () => string; edge: string }>> = 
 const HUNTER_FACE = settingIcon('hunt', true)
 /** The finest view any land gives: the best land's view at the best far-draw (rules: TERRAIN, SIGHTSEERS.farDraw). */
 const VIEW_MOST = Math.max(...Object.values(TERRAIN).map((t) => t.view)) * Math.max(...SIGHTSEERS.farDraw)
+/**
+ * An animal's head in the coat the zoo painted it (R150), so the crate, the pen's tag and the hover say whose coat it
+ * wears (round four, step 4): art's head with its enamel, the first fill, inked in the coat. Unpainted: art's own.
+ * (asked of graphics: a coat argument on headIcon.)
+ */
+export const coatHead = (species: SpeciesId, coat?: string): string =>
+  coat && Object.hasOwn(coatInk, coat) ? headIcon(species).replace(/fill="#[0-9a-fA-F]{6}"/, `fill="${coatInk[coat as keyof typeof coatInk]}"`) : headIcon(species)
+/** A pen's stars at the zoo (0 to 3; R150's pens carried over), gold, the rest hollow; a broken pen's all hollow and red (round four, step 3). */
+export const starsOf = (stars: number, broken = false): string => {
+  const star = (on: boolean): string =>
+    `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 .6 6.3 3.6 9.5 3.9 7.1 6 7.8 9.2 5 7.6 2.2 9.2 2.9 6 .5 3.9 3.7 3.6Z" fill="${on ? '#ffb928' : 'none'}" stroke="${broken ? '#b3261e' : '#123849'}" stroke-width="1"/></svg>`
+  return `<span class="stars${broken ? ' broken' : ''}">${Array.from({ length: ISLAND_LOOK.starsMost }, (_, i) => star(!broken && i < stars)).join('')}</span>`
+}
+/** The land's cover (the rules' take.adds.cover: prey the meat-eaters cannot reach): a bush over a small head. */
+const COVER = `<svg viewBox="0 0 12 12" aria-hidden="true"><g transform="translate(5 3) scale(.6)">${headIcon('gallimimus').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g><path d="M.6 11.4Q0 7 3 6.6Q3.6 3.4 6.4 4.4Q9.4 3 10 6.6Q12.4 7.6 11.4 11.4Z" fill="#2f9e4f" stroke="#123849" stroke-width=".8"/></svg>`
 
 const lens = (y: number, plus: boolean): string =>
   `<circle cx="64" cy="${y}" r="9" fill="#fff5d5" stroke="#123849" stroke-width="3"/><path d="M70.5 ${y + 6.5}L78 ${y + 14}" stroke="#123849" stroke-width="4" stroke-linecap="round"/>` +
@@ -1027,7 +1051,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const addsHtml = (zone: number): string => {
     const a = board.zones[zone]!.take.adds
     const mark = (art: string, title: string): string => `<span class="hd" title="${esc(title)}">${art}</span>`
-    return `${mark(headIcon('gallimimus'), FEEDS_TITLE)}${a.feeds} <span class="vw">${esc(VIEW_WORD)} ${viewScale(a.view)}</span>` +
+    return `${mark(headIcon('gallimimus'), FEEDS_TITLE)}${a.feeds} ${a.cover > 0 ? `${mark(COVER, COVER_TITLE)}${a.cover} ` : ''}<span class="vw">${esc(VIEW_WORD)} ${viewScale(a.view)}</span>` +
       (a.guestEscape ? mark(buildIcon('guestEscape', true), BUILD_WORD.guestEscape) : '') +
       (a.high && board.ice ? mark(mammothIcon, ICE_WORD) : '') +
       (a.resortNear ? mark(buildIcon('resort'), BUILD_WORD.resort) : '')
@@ -1050,7 +1074,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate leaves the bar, and
     // the row moves so the next crate stands where the opened one was, under the pointer that goes back for it (stranger
     // V: "the crate bar re-centres under the pointer"; round three, step 1 (h)).
-    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
+    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${coatHead(c.species, c.opensAs.coat)}</span>${esc(c.name)}${c.stars > 0 ? starsOf(c.stars) : ''}</button>`).join('')
     cratesEl.hidden = board.crates.length === 0 || dayOver()
     const t = crateTaken
     if (!t || board.crates.some((c) => c.crate === t.crate) || board.crates.length === 0) return
@@ -1181,11 +1205,17 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // same for the month gone; land held by a first click, its price, what it adds and how to buy it, where the click was
     // (R163 (1)); wild land hovered, its price and what it adds; a keep's button, each kind now and next month at that keep.
     const lines = (...xs: (string | null)[]): string => xs.filter((x) => x !== null).map((x) => `<div>${x}</div>`).join('')
+    // Locked's guests come for the pens (07 section 5: "sightseers at pens"): its hover shows whose pens they are (round
+    // four, step 2: stranger X could not see why a Locked square earns).
+    const pensOf = (zone: number | null): string | null => {
+      const ps = zone === null ? [] : board.zones[zone]!.pens
+      return ps.length ? ps.map((x) => `<span class="hd">${headIcon(x.species)}</span>`).join('') : null
+    }
     const counts = (s: SignView | null): (string | null)[] => (s ? [s.prey, s.pack].map((c) => c && `<span class="hd">${headIcon(c.kind)}</span>${c.n} → ${c.next}`) : [])
     const mark = held?.kind === 'ice' && z ? board.ice?.mark.find((m) => m.zone === z.zone) : undefined
     const html = mark ? lines(`<span class="hd">${mammothIcon}</span>${esc(islandMoney(priceOf(mark.offer)))}`) :
       q ? lines(esc(HOVER.wild(q.terrain, q.priceM)), addsHtml(q.zone), esc(BUY_AGAIN)) :
-      p ? lines(...[builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].map((x) => x && esc(x)), ...counts(settingSign())) :
+      p ? lines(...[builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].map((x) => x && esc(x)), p.setting === 'locked' ? pensOf(selected) : null, ...counts(settingSign())) :
       kp ? lines(...counts(kp)) :
       overLetter ? lines(esc(guestsAgainstBeds(board.wanted, board.beds))) :
       !z ? null : hoverStrip ? lines(esc(HOVER.airstrip)) : z.land === 'ours' ? lines(esc(HOVER.ours)) : z.land === 'town' ? lines(esc(HOVER.town)) :
@@ -1219,9 +1249,21 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const html = shown.map(({ z, p, i }) => {
       const w = penPlace(z, z.zone === board.landing.zone, i)
       const s = scene.toScreen(w.x, w.z, 0)
-      return `<div class="tag" style="left:${s.x.toFixed(0)}px;top:${(s.y - 6).toFixed(0)}px">${esc(p.name)}</div>`
+      // Close up a pen says whose it is: its head in the zoo's coat, its name, its stars; broken in the night, its stars
+      // hollow and red and the month they come back (round four, steps 3 and 4).
+      const broken = p.mendsAt !== undefined
+      const stars = p.stars !== undefined && (p.stars > 0 || broken) ? starsOf(p.stars, broken) : ''
+      return `<div class="tag${broken ? ' broken' : ''}" style="left:${s.x.toFixed(0)}px;top:${(s.y - 6).toFixed(0)}px"><i>${coatHead(p.species, p.coat)}</i>${esc(p.name)}${stars}${broken ? ` ${esc(monthWord(p.mendsAt!))}` : ''}</div>`
     }).join('')
-    if (tags.innerHTML !== html) tags.innerHTML = html
+    // From farther, a zone with a pen the night broke shows the pen's mark ringed red with the month it mends (step 3).
+    const far = board.zones.filter((z) => zoomed !== z.zone && z.pens.some((p) => p.mendsAt !== undefined)).map((z) => {
+      const c = at(z.zone)
+      const mends = Math.max(...z.pens.flatMap((p) => (p.mendsAt === undefined ? [] : [p.mendsAt])))
+      const n = z.pens.filter((p) => p.mendsAt !== undefined).length
+      return `<div class="tag broken mend" style="left:${c.x.toFixed(0)}px;top:${(c.y - 30).toFixed(0)}px"><i class="pen">${buildIcon('pen')}</i>${n > 1 ? `×${n} ` : ''}${starsOf(0, true)} ${esc(monthWord(mends))}</div>`
+    }).join('')
+    const all = html + far
+    if (tags.innerHTML !== all) tags.innerHTML = all
   }
   let lineShown: string | null = null
   const drawLine = (): void => {

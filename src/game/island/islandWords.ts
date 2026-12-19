@@ -113,6 +113,8 @@ export const BUY_AGAIN = 'Click again to buy'
 export const guestsAgainstBeds = (wanted: number, beds: number): string => `${wanted} wanted, ${beds} beds`
 /** What a wild zone adds, beside its price (ZoneView.take.adds): the mark for the small prey its plants feed, and its view's draw. */
 export const FEEDS_TITLE = 'Small prey its plants feed'
+/** The land's cover on its hover, the mark's title (round four, step 3: take.adds.cover, prey the meat-eaters cannot reach). */
+export const COVER_TITLE = "Small prey the raptors can't reach"
 /** The word beside the view's scale (round four, step 2: "View ×0.32" had no scale, so the number became cells filled). */
 export const VIEW_WORD = 'View'
 
