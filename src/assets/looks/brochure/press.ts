@@ -38,18 +38,8 @@ function printShop(night: boolean) {
   const site = night ? new T.Vector2() : new T.Vector2(720, 480)
   // Preserve the walked grass RGB (also sampled inside exhibits). Only
   // its spare alpha receives the same half-cell labels as the day scene.
-  function nightGrass() {
-    const pixels = new Uint8Array(128 * 128 * 4)
-    if (typeof document === 'undefined') return pixels
-    const grass = wear('grass', true)
-    const canvas = grass.image as HTMLCanvasElement
-    const src = canvas.getContext('2d')!.getImageData(0, 0, 128, 128).data
-    for (let j = 0; j < 128; j++) pixels.set(src.subarray(j * 512, j * 512 + 512), (127 - j) * 512)
-    grass.dispose()
-    return pixels
-  }
   const fields = night
-    ? new T.DataTexture(nightGrass(), 128, 128)
+    ? wear('grass', true)
     : new T.DataTexture(groundFields(30, 20, []).data, 256, 256)
   fields.generateMipmaps = !night
   fields.magFilter = night ? T.NearestFilter : T.LinearFilter

@@ -169,6 +169,15 @@ it('prints discrete ground kinds at half cells, independent of order, and uses t
   const night = lookStock('breach')
   night.setGround(field)
   const pixels = night.maps.lawn.image.data
+  // The meadow exists even with no canvas. Ground labels change only alpha.
+  const rgb = (x: number, y: number) => {
+    const i = 4 * (x + (127 - y) * 128)
+    return [...pixels.slice(i, i + 3)]
+  }
+  expect(rgb(64, 1)).toEqual([120, 152, 75])
+  expect(rgb(39, 25)).toEqual([163, 173, 88])
+  expect(rgb(58, 55)).toEqual([230, 199, 130])
+  expect(rgb(77, 104)).toEqual([86, 125, 66])
   for (const x of [12, 36, 60, 108, 180]) expect(pixels[4 * (128 + x / 12) + 3]).toBe(sample(x))
 })
 
