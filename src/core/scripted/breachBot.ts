@@ -4,7 +4,7 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { doorOpen, doorRelaysOf, hornsWhenOn, rackAt, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, hornsWhenOn, rackAt, rackInReach, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -545,6 +545,10 @@ export function nextBreachStep(
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
   if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
+  // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
+  const rack = rackInReach(level, b)
+  const inRack = rack === null ? 0 : rackAt(level, b, rack)
+  if (!reacting && inRack > 0 && (b.rounds + inRack <= AMMO.doorRifle.holds || b.rounds <= BOT.rackTakeAtMost)) return out(b.useHeld ? IDLE_INPUT : { ...IDLE_INPUT, use: true })
   // R154: the back-turner walks the lead and looks only where it walks.
   if (!p.facesAnimals) return out(walkTheLead(act, p))
   // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): it lost you at a

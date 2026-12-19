@@ -3,6 +3,8 @@
  * None is a rule; each is a judgment about a plausible player, so a person can tune them here.
  */
 export const BOT = {
+  /** Round nineteen (RACK): at a rack, the scripted players ask for its rounds when the rifle has room for all of them, or holds this many or fewer. [guess] */
+  rackTakeAtMost: 3,
   /**
    * R97 (economy's measure of 2026-12-18 02:43Z and 04:45Z): a contain is finished by 24 of 39 arrivals
    * with two or more of the detail, 3 of 38 with one, 0 of 60 with none; at R97's prices contain is the

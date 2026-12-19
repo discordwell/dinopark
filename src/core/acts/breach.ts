@@ -14,14 +14,14 @@ import { bigOneHears, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { landingNow, mend, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
-import { AMMO, DOOR, HOLDS, JOB, MAP, PLAYER, WAKE } from '../data/breach.ts'
+import { AMMO, DOOR, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
@@ -123,7 +123,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (!doorGrace && doorSince !== null) b = { ...b, doorSince: null }
 
   // ---- R95(d): nothing answers use with nothing (R116: no detail waits at a station's door to be called)
-  if (input.use && !b.useHeld) answerUse(level, b, events)
+  if (input.use && !b.useHeld) b = answerUse(level, b, events)
   // ---- R90: use pressed at the strongpoint's barred door sounds a locked door (05 step 4: its step no longer saves)
   if (barred && player.inside === null && player.underground === null) {
     const step = (p: PlayerState): boolean => distance(nearestOfRefuge(level, level.strongpoint, p.at), p.at) <= PLAYER.useRangeMetres
@@ -272,17 +272,36 @@ function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null
  * waits for); inside a lit station, whose rack you emptied coming in (`rackEmpty`). The strongpoint's
  * barred door answers for itself (R90, `doorBarred`), and a station's door with your detail at it is R62's.
  */
-function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): void {
+function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
   const { player } = b
-  if (relayInReach(level, b) !== null) return
+  if (relayInReach(level, b) !== null) return b
   const on = relayOnInReach(level, b)
-  if (on !== null) return void events.push({ kind: 'relayAlreadyOn', relay: on.id })
+  if (on !== null) return events.push({ kind: 'relayAlreadyOn', relay: on.id }), b
+  // Round nineteen (RACK): at a rack, use takes its rounds, once; one spent says so.
+  const rack = RACK.onEntering ? null : rackInReach(level, b)
+  if (rack !== null) return takeRack(level, b, rack, events)
   const refuges = [...level.stations.map((s) => s.cell), ...(level.closedCenters ?? []).map((c) => c.door)]
   const inside = player.inside !== null && refuges.includes(player.inside) ? player.inside : null
   const at = inside ?? (player.underground === null ? refuges.find((c) => distance(nearestOfRefuge(level, c, player.at), player.at) <= PLAYER.useRangeMetres) : undefined) ?? null
-  if (at === null) return
+  if (at === null) return b
   if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: null })
   else if (inside !== null) events.push({ kind: 'rackEmpty', station: inside })
+  return b
+}
+
+/**
+ * R121 (2026-12-18): ammunition is counted out. A rack holds the count the band gave it; you take what the rifle has room
+ * for. Round nineteen (RACK): once, when you ask; what the rifle has no room for stays behind and the rack is spent. With
+ * the rifle full you take nothing and the rack keeps its rounds. A spent rack says so (`rackEmpty`).
+ */
+function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
+  const rack = rackAt(level, b, station)
+  if (rack === 0) return events.push({ kind: 'rackEmpty', station }), b
+  const taken = Math.min(rack, AMMO.doorRifle.holds - b.rounds)
+  if (taken === 0) return b
+  const next: BreachState = { ...b, armed: true, rounds: b.rounds + taken, racksTaken: [...b.racksTaken, station], racksLeft: b.racksLeft.filter((r) => r.station !== station) }
+  events.push({ kind: 'refilled', rounds: next.rounds, taken })
+  return next
 }
 
 /** The nearest point of a cell to `at`: where you stand at its door. */
@@ -384,7 +403,8 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   // R121 (2026-12-18): ammunition is counted out. A rack holds the count the band gave it; you take what
   // the rifle has room for, and once it is drawn to nothing it is empty for the night. Nothing refills
   // it. The strongpoint keeps no rack.
-  const rack = rackAt(level, met, station)
+  // Round nineteen (RACK): a rack gives when you ask at it, not as you walk in.
+  const rack = RACK.onEntering ? rackAt(level, met, station) : 0
   const taken = Math.min(rack, AMMO.doorRifle.holds - met.rounds)
   const left = rack - taken
   const next: BreachState = {
@@ -398,7 +418,7 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   }
   if (taken > 0) events.push({ kind: 'refilled', rounds: next.rounds, taken })
   // R121: a rack taken before is empty, and says so as you come in (R95(d)'s answer, unasked).
-  if (rack === 0 && station !== level.strongpoint) events.push({ kind: 'rackEmpty', station })
+  if (RACK.onEntering && rack === 0 && station !== level.strongpoint) events.push({ kind: 'rackEmpty', station })
   return next
 }
 

@@ -22,7 +22,7 @@ import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
-import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
+import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
@@ -862,6 +862,9 @@ export function promptOf(act: BreachAct): Prompt | null {
   const relay = relayInReach(level, b)
   if (relay) return { text: 'Hold use to restore the relay', key: 'interact', options: [] }
   if (b.phase === 'contain' && near(level.ending.headlineGate)) return { text: 'Hold use to drop the gate', key: 'interact', options: [] }
+  // Round nineteen (RACK): a rack gives its rounds when you ask at it, once.
+  const rack = rackInReach(level, b)
+  if (rack !== null && rackAt(level, b, rack) > 0) return { text: 'Use to take the rounds', key: 'interact', options: [] }
   // R116: no detail waits at a station's door to be called out ('Wait here', 'Come with me' went with it).
   return null
 }
@@ -1554,7 +1557,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
     entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
     if (!lit) continue
-    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(c.x - w / 2 - LOOK.lockerBeside, 0, c.z), { clip: rackAt(level, b, st.cell) > 0 ? 'open' : 'closed' }))
+    // Edited by gameplay, round nineteen (RACK): the locker where the rules have it, where use takes its rounds.
+    const locker = rackPoint(level, st.cell)
+    entities.push(entity(`station:${st.cell}:ammo`, 'station.ammo', v3(locker.x, 0, locker.z), { clip: rackAt(level, b, st.cell) > 0 ? 'open' : 'closed' }))
   }
 
   const lamps: LampView[] = walkLamps(level, park)
