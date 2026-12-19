@@ -635,14 +635,16 @@ describe('the truce on screen', () => {
     expect(elsewhere?.facing).toBeCloseTo(feeding!.facing)
     // R59: its sight clock running, it has looked up from its food and watches you before it warns.
     expect(viewOf(raptor, { state: 'ignoring', seconds: 0, by: null, noticed: 0.5 })).toMatchObject({ clip: 'idle', facing: expect.closeTo(toYou) })
-    expect(viewOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.2), facing: expect.closeTo(toYou) })
+    // Round twelve, step 4 (R150): with your rifle on it a standing one stands quiet instead (src/core/view/wary.test.ts); here you are unarmed.
+    const unarmed = { armed: false }
+    expect(viewOf(raptor, { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 0.2 }, unarmed)).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.2), facing: expect.closeTo(toYou) })
     const apex = { ...raptor, kind: 'tyrannosaurus' as const, pack: null, mode: 'rest' as const }
-    expect(viewOf(apex, { state: 'warning', seconds: TRUCE.wakeWarnSeconds - 0.5, by: 'relay', noticed: 0 })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.5) })
+    expect(viewOf(apex, { state: 'warning', seconds: TRUCE.wakeWarnSeconds - 0.5, by: 'relay', noticed: 0 }, unarmed)).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.5) })
     // The companion's warning runs on its clock, so a pack shows it rising together, standing or shadowing; an attack keeps its own clip.
     const compy = { ...raptor, kind: 'compy' as const, mode: 'stalk' as const }
     const companion = { companion: { ...b.companion, seconds: COMPANION.warnSeconds + 0.3, stage: 'warning' as const } }
     const byCompanion: Seen = { state: 'warning', seconds: 0, by: 'companion', noticed: 0 }
-    for (const c of [compy, { ...compy, mode: 'rest' as const }]) expect(viewOf(c, byCompanion, companion)).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.3) })
+    for (const c of [compy, { ...compy, mode: 'rest' as const }]) expect(viewOf(c, byCompanion, { ...companion, ...unarmed })).toMatchObject({ clip: 'warn', clipTime: expect.closeTo(0.3) })
     const pack = breachView(withBreach({ actors: [compy, { ...compy, id: actorId(1) }], attention: [byCompanion, byCompanion], ...companion }), [])
     expect(keyed(pack, 'actor:1')?.clipTime).toBeCloseTo(keyed(pack, 'actor:0')!.clipTime)
     expect(viewOf({ ...compy, mode: 'leap', timer: 0.1 }, byCompanion, companion)?.clip).toBe('leap')
