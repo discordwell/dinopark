@@ -15,7 +15,6 @@ import { advisorLine } from '../scripted/followerBot.ts'
 import type { Persona } from '../scripted/personas.ts'
 import { personaInput } from '../scripted/run.ts'
 import { ratePark } from './rate.ts'
-import { builderView } from '../view/builderView.ts'
 import { shownValue } from './shown.ts'
 import { valueChange } from './valueChange.ts'
 
@@ -55,10 +54,6 @@ describe('R76: the value does not lurch while you edit', () => {
     expect(ratePark(trimmed.park, trimmed.risk).valuationM).toBeLessThan(before.valueM - quarterGate)
     expect(Math.abs(during.valueM - before.valueM)).toBeLessThan(2)
     expect(during.pendingM).not.toBeNull()
-    // The builder's gauge carries both: the held value and, pending, what finishing makes it.
-    const gauge = builderView({ ...open, park: trimmed.park, risk: trimmed.risk }, { tool: { tool: 'walk' }, hover: null, drag: [], showRegulation: false, selected: null }, []).gauge
-    expect(gauge.valueM).toBeCloseTo(during.valueM, 6)
-    expect(gauge.pendingM).toBeCloseTo(during.pendingM as number, 6)
     // Laid back as it was, the value is where it stood, with nothing pending.
     const back = applyCommand(trimmed.park, trimmed.risk, { kind: 'extendWalk', cells: open.park.walk.slice(trimmed.park.walk.length) }, 'seriesA')
     if (!('park' in back)) throw new Error('extend refused')

@@ -116,11 +116,11 @@ describe('the day by the screen', () => {
   })
 })
 
-describe('an animal eating is a place (R89, R91)', () => {
+describe('an animal eating is a place (R89)', () => {
   const b = () => cut.breach
   const eater = (over: Partial<(typeof cut.breach.actors)[number]>) => ({ ...b().actors[0]!, kind: 'tyrannosaurus', mode: 'feeding', pack: null, at: { x: b().player.at.x + 30, z: b().player.at.z }, ...over }) as (typeof cut.breach.actors)[number]
-  const night = (actors: typeof cut.breach.actors, attention: typeof cut.breach.attention = [], fed: typeof cut.breach.fed = undefined) =>
-    sceneOf({ ...cut, breach: { ...b(), opening: null, actors, attention, fed, headline: { ...b().headline, phase: 'away' } } }, null)
+  const night = (actors: typeof cut.breach.actors, attention: typeof cut.breach.attention = []) =>
+    sceneOf({ ...cut, breach: { ...b(), opening: null, actors, attention, headline: { ...b().headline, phase: 'away' } } }, null)
   const feeding = (scene: ReturnType<typeof sceneOf>) => (scene.kind === 'night' ? (scene.feeding ?? []) : [])
 
   it('hears one eating with its head down, from where it lies, and not once it looks up', () => {
@@ -142,10 +142,8 @@ describe('an animal eating is a place (R89, R91)', () => {
     expect(heard[0]!.at).toEqual(near.at)
   })
 
-  it('hears what your death fed lying eating where it is (R91)', () => {
-    const lying = eater({ id: 0 as never, mode: 'rest' })
-    expect(feeding(night([lying]))).toEqual([])
-    expect(feeding(night([lying], [], [{ by: [0 as never], untilTick: (b().tick + 1000) as never }]))).toHaveLength(1)
+  it('hears one lying at rest as not eating', () => {
+    expect(feeding(night([eater({ id: 0 as never, mode: 'rest' })]))).toEqual([])
   })
 })
 

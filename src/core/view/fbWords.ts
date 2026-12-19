@@ -68,9 +68,13 @@ export const ticketOf = (r: Refusal, park: FbPark, staking = false): string =>
 
 const speciesName = (s: SpeciesId): string => SPECIES[s].name
 
+/** Where s.11's armoury is made, said after the section. */
+export const ARMOURY_WHERE = 'Click a station to certify it.'
+
 /** The advisor's one line for the one need (04 10). `{name}` is a pen's animal's name. */
 export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen: number) => string) => string>> = {
-  section: (n) => (n.kind === 'section' ? SECTIONS[n.section as SectionId].text : ''),
+  // s.11's armoury is certified from a station's own card: the line says where (stranger I, 278, 280).
+  section: (n) => (n.kind !== 'section' ? '' : n.section === 's11' ? `${SECTIONS.s11.text} ${ARMOURY_WHERE}` : SECTIONS[n.section as SectionId].text),
   bowl: (n, name) => (n.kind === 'bowl' ? `${name(n.pen)} is hungry. Put a keeper yard beside its lane.` : ''),
   // Core (round five, the builder's ask (b)): a broken pen with no path to its front; the words are the builder's to change.
   path: (n, name) => (n.kind === 'path' ? `Guests cannot reach ${name(n.pen)}’s front. Turn or move the pen.` : ''),
@@ -104,6 +108,8 @@ export const STAR_EARNED: Readonly<Record<1 | 2 | 3, (penName: string) => string
 
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
+/** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
+export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press R.`
 
 /** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
 export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'A DAY LATE' }
@@ -140,6 +146,8 @@ export const MORNING_LINE = 'Morning. A broken pen mends at the day’s end once
 
 /** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
 export const MEND_BOWL = (name: string): string => `${name}’s fence is down and no keeper reaches it. Put a keeper yard beside its lane.`
+/** R128 (3), core's 'path' need on a broken pen (round fifteen): no guest reaches its front, so it is not seen and cannot mend. */
+export const MEND_PATH = (name: string): string => `${name}’s fence is down and no guest reaches its front. Turn or move the pen.`
 
 /** The last card, after the bell on a park whose night is behind it (round fourteen, step 3). */
 export const LAST_CARD = { title: 'The float is done', says: 'The park is yours to build on.', button: 'Back to the park' } as const
@@ -171,6 +179,14 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
   // (core, 13:04Z), so the letter says what a scene is worth rather than asking for one.
   tourism: { from: 'The Tourist Board', says: `A scene draws ${Math.round(SCENE_BONUS * 100)}% more guests.` },
   underwriters: { from: 'The underwriters', says: 'Fill the park for the float.' },
+}
+
+/**
+ * A small line under a letter's sentence, where the sentence names something the player has not met (round
+ * fifteen: stranger I lost 25 minutes and the round to "a scene", never told what one was: 176 to 255).
+ */
+export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
+  tourism: 'Three kinds of hunter or grazer, side by side.',
 }
 
 /** The one line at a day's end, by what the day decided. */

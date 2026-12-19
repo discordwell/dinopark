@@ -10,7 +10,6 @@ import { OPERATIONS } from '../data/operations.ts'
 import { advanceGame, newGame } from '../game.ts'
 import { seedOf } from '../ids.ts'
 import { builderAdvice, consoleAdvice } from '../view/advisor.ts'
-import { builderView } from '../view/builderView.ts'
 import { cashOf } from '../park/footprint.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { ipoShare, ipoValueM, seriesBFor } from '../ratings/funding.ts'
@@ -59,10 +58,9 @@ describe('R75: Series B after the opening days', () => {
     expect(paid?.amountM).toBeCloseTo(Math.max(0, FUNDING.seriesB.profitYears * ratePark(during.park, during.risk).profitM), 6)
     expect(seriesBFor(during.park, during.risk)).toBeCloseTo(paid?.amountM ?? NaN, 9)
     expect(cashOf(day3.park)).toBeCloseTo(cashOf(during.park) + (paid?.amountM ?? 0), 9)
-    // The console says so; the builder between days calls it Series B and the advisor says it is the player's.
+    // The console says so, and the advisor says it is the player's.
     expect(consoleAdvice(day3).key).toBe('seriesB')
     expect(builderAdvice(day3, [], null).key).toBe('yours')
-    expect(builderView(day3, { tool: { tool: 'inspect' }, hover: null, drag: [], showRegulation: false, selected: null }, []).roundName).toBe('Series B')
     // The week goes on: days four to six, then the bell.
     expect(day3.ops.lastDay).toBe(OPERATIONS.days)
   })

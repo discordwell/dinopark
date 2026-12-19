@@ -4,7 +4,7 @@ import { act, stakeCorners, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
 import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
-import { morningAfter } from './morning.ts'
+import { mendOpen, morningAfter } from './morning.ts'
 import { KIND, W, occupiedRoom, penEnds, squareCells, xOf, type FbPark } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
 import { PLAYER, advice, advise, newMemo, stakeClick, zonePlan } from './players.ts'
@@ -282,6 +282,38 @@ describe('the morning after (04 8.5)', () => {
     const m = morningAfter(p, { ending: 'escape', broken: [], fallen: [] })
     expect(act(m, { type: 'pickUp' }).ok).toBe(true)
     expect(act({ ...m, attack: null }, { type: 'pickUp' })).toMatchObject({ ok: false, refusal: { code: 'over' } })
+  })
+
+  it('mends a broken pen at once in the open park when it is seen and kept, at the last card and at any click (R133)', () => {
+    let p = ipo()
+    for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
+    expect(p.over).toBe(true)
+    const m = morningAfter(p, { ending: 'contain', broken: p.pens.map((x) => x.id), fallen: [] })
+    // The morning itself keeps the night's broken pens: the last card shows them.
+    expect(m.broken).toEqual(p.pens.map((x) => x.id))
+    // One pen cut off from the path: not seen, so it does not mend when the last card is put away.
+    const pen = readPark(m).pens.find((r) => r.seen && r.kept)!.pen
+    const kind = m.kind.slice()
+    kind[penEnds(pen).front] = KIND.free
+    const cutOff = { ...m, kind, cashM: 200 }
+    const open = mendOpen(cutOff)
+    const r = readPark(cutOff)
+    expect(open.broken).toEqual(r.pens.filter((x) => !(x.seen && x.kept)).map((x) => x.pen.id))
+    expect(open.broken).toContain(pen.id)
+    // The click that gives it a path back mends it there and then, with no day to wait for.
+    let mended: FbPark | null = null
+    for (let c = 0; c < open.kind.length && !mended; c++) {
+      for (const turn of ['north', 'east', 'south', 'west'] as const) {
+        const o = act(open, { type: 'move', id: pen.id, corner: c, turn })
+        if (o.ok && readPark({ ...o.park, broken: [] }).pens.find((x) => x.pen.id === pen.id)!.kept) { mended = o.park; break }
+      }
+    }
+    expect(mended!.broken).not.toContain(pen.id)
+    expect(mended!.broken.length).toBe(open.broken.length - 1)
+    // Before the bell a click mends nothing: the day's end does (04 8.5).
+    const day = night(stakeToCut(ipo()).at)
+    expect(mendOpen(day)).toBe(day)
+    expect(ok(day, { type: 'rename', id: day.broken[0]!, name: 'Mend' }).broken).toEqual(day.broken)
   })
 
   it('a sold broken pen leaves the broken list, and no scripted player sells a pen only for being broken (found by playing: the optimiser sold all nine)', () => {

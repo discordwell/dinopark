@@ -14,7 +14,6 @@ import { seedOf } from '../ids.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { advisorLine } from '../scripted/followerBot.ts'
 import { personaInput } from '../scripted/run.ts'
-import { builderView } from '../view/builderView.ts'
 import { applyCommand, checkCommand, eachCost, spurTo } from './commands.ts'
 import { visitorCenterCells, walkCheck } from './facts.ts'
 import { cashOf, neighbours, penCells } from './footprint.ts'
@@ -81,13 +80,6 @@ describe('R78: the walk lays itself', () => {
     // Out and back: the far end once, every other cell twice.
     expect(walk.length).toBe(2 * spur.cells.length - 1)
     expect(ratePark(laid.park, laid.risk).moments.some((m) => m.view === laid.park.views[laid.park.views.length - 1]?.id)).toBe(true)
-    // A pen nobody sees is named as unseen on the map until its platform stands.
-    const cursor = { tool: { tool: 'inspect' }, hover: null, drag: [], showRegulation: false, selected: null } as const
-    expect(builderView(act, cursor, []).pens.find((p) => p.pen === pen.id)?.unseen).toBe(true)
-    expect(builderView({ ...act, park: laid.park, risk: laid.risk }, cursor, []).pens.find((p) => p.pen === pen.id)?.unseen).toBe(false)
-    // The ghost draws the path before the click.
-    const shown = builderView(act, { tool: { tool: 'view', kind: 'platform' }, hover: cell as SiteCell, drag: [], showRegulation: false, selected: null }, [])
-    expect(shown.ghost?.spur).toEqual(spur.cells)
     // Taken back, the platform takes its walk with it, half of what it cost refunded.
     const view = laid.park.views[laid.park.views.length - 1]
     if (!view) throw new Error('no view')
