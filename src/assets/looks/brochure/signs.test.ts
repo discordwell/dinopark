@@ -233,3 +233,17 @@ it('keeps the repair day independent of the name, need and zero stars', () => {
     }
   }
 })
+
+it('prints the group on a yard quote too, leaving route prices and refusals alone', () => {
+  const spot = { x: 0, z: 0 }
+  const yard = { spot, guests: -21, seen: [], spoils: [] }
+  const a = handPreview(yard, 0.6825)
+  const b = handPreview({ ...yard, unit: 'guests' }, 0.6825)
+  const pen = handPreview({ ...yard, stars: 2 }, 0.6825)
+  const spoil = handPreview({ ...yard, spoils: [{ x: 48, z: 0 }] }, 0.6825)
+  expect(cost(a.root)).toEqual(cost(b.root))
+  expect(cost(a.root).faces).toBeGreaterThan(60)
+  expect(cost(pen.root).faces - cost(a.root).faces).toBe(30)
+  expect(cost(spoil.root).faces - cost(a.root).faces).toBeGreaterThan(40)
+  for (const hand of [a, b, pen, spoil]) hand.dispose()
+})

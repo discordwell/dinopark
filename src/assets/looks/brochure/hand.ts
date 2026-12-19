@@ -2,7 +2,8 @@ import { Cut, PI, gold, ink, instance, paper, red, tile, type V } from './ink.ts
 import { lookStock } from './press.ts'
 import { flat } from './terrain.ts'
 import { lettering } from './lettering.ts'
-import { round, starRow, type Stars } from './signs.ts'
+import { stamp } from './effects.ts'
+import { round, star, starRow, type Stars } from './signs.ts'
 
 // World metres. Route centres in walking order, including the join at
 // either end. The routing rule supplies the price and clear ticket seat.
@@ -11,8 +12,9 @@ type Route = { cells: readonly Point[]; price: string; ticket?: Point }
 export type Placement = { spot: Point; quoteSide?: -1 | 0 | 1 } & (
   | { reason: string }
   | {
-      stars: Stars
+      stars?: Stars
       guests: number
+      unit?: 'guests'
       seen: readonly Point[]
       spoils: readonly Point[]
       path?: Route
@@ -82,17 +84,13 @@ function ribbon(m: Cut, a: Point, b: Point, bad: boolean, unit: number) {
         0,
         () => {
           if (bad) {
-            for (const s of [-1, 1])
-              m.at(
-                [0, 0, 0],
-                0,
-                () => {
-                  m.panel(edge, 0, 0, 0, 7, 20)
-                  m.panel(col, 0, 0, 0.16, 4, 17)
-                },
-                1,
-                (s * PI) / 4,
-              )
+            round(m, edge, 0, 0, 0, 15.5)
+            round(m, ink, 0, 0, 0.08, 14)
+            stamp(m, star, '#ffca28', 13, 0.16)
+            m.at([0, 0, 0.24], 0, () => {
+              m.panel(ink, 0, 0, 0, 5.6, 30)
+              m.panel(red, 0, 0, 0.08, 3.6, 30)
+            }, 1, PI / 4)
           } else {
             round(m, edge, 0, 0, 0, 6.4)
             round(m, col, 0, 0, 0.12, 4.8)
@@ -107,20 +105,44 @@ function ribbon(m: Cut, a: Point, b: Point, bad: boolean, unit: number) {
   )
 }
 
-function ticket(m: Cut, copy: string, trim: string, stars?: Stars, side = 0) {
+// guestsMark on the strip, in the same 40 x 36 coordinates. Reverse
+// the inks on navy and cut around the central visitor's shoulders.
+function guestsMark(m: Cut, x: number) {
+  m.at([x - 11, 28, 0.1], 0, () => {
+    for (const head of [8, 32]) round(m, paper, head, 13, 0, 5, 5, 10)
+    const shoulders = (col: string, w: number, h: number, bottom: number, z: number) => {
+      const y = 28 - h
+      for (const s of [-1, 1]) {
+        const q = (t: number): V => [20 + s * w * (1 - t * t), y + h * (1 - t) ** 2, z]
+        for (let i = 0; i < 4; i++) m.tri(col, [20, 28, z], q(i / 4), q((i + 1) / 4))
+      }
+      m.panel(col, 20, (28 + bottom) / 2, z, w * 2, bottom - 28)
+    }
+    m.panel(paper, 20, 25, 0, 24, 10)
+    for (const x of [8, 32]) {
+      const out = x === 8 ? -1 : 1
+      const q = (t: number): V => [x + out * 8 * (1 - t * t), 20 + 6 * (1 - t) ** 2, 0]
+      for (let i = 0; i < 4; i++) m.tri(paper, [x, 26, 0], q(i / 4), q((i + 1) / 4))
+      m.panel(paper, x, 28, 0, 16, 4)
+    }
+    round(m, ink, 20, 9, 0.02, 9, 9, 12)
+    round(m, paper, 20, 9, 0.04, 7, 7, 12)
+    shoulders(ink, 12, 11, 35, 0.06)
+    shoulders(paper, 10, 9, 33, 0.08)
+  }, [0.55, -0.55, 1])
+}
+
+function ticket(m: Cut, copy: string, trim: string, stars?: Stars, side = 0, unit?: 'guests') {
   const text = copy.toUpperCase().replace(/[^ A-Z0-9'$.+?/-]/gu, '?')
   const w = 11 * text.length,
-    left = stars !== undefined ? 74 : trim === red ? 21 : 0
+    left = unit ? (stars === undefined ? 30 : 84) : trim === red ? 21 : 0
   const shift = (side * (w + left)) / 2
   m.at([shift, 0, 48], 0, () => {
     m.tri(ink, [-7 - shift, 8, 0], [7 - shift, 8, 0], [-shift, 0, 0])
     m.panel(ink, 0, 19, 0, w + left + 16, 26)
     m.panel(trim, 0, 30, 0.05, w + left + 16, 4)
-    if (stars !== undefined) {
-      starRow(m, stars, -w / 2 - 10, 18, 0.1, 16)
-      round(m, paper, 22 - w / 2, 22, 0.1, 3.1)
-      round(m, paper, 22 - w / 2, 14.5, 0.1, 5.5, 3.4)
-    }
+    if (stars !== undefined) starRow(m, stars, -(w + left) / 2 + 23, 18, 0.1, 16)
+    if (unit) guestsMark(m, (left - w) / 2 - 16)
     if (trim === red)
       m.at(
         [-w / 2 - 9, 18, 0.1],
@@ -137,7 +159,7 @@ function ticket(m: Cut, copy: string, trim: string, stars?: Stars, side = 0) {
 }
 
 const priceAt = (r: Route) => r.ticket ?? r.cells[Math.floor(r.cells.length / 2)]!
-const gauge = (metresPerPixel: number) => Math.min(0.48, Math.max(0.06, metresPerPixel))
+const gauge = (metresPerPixel: number) => Math.min(0.69, Math.max(0.06, metresPerPixel))
 
 /** One disposable instance in world space. Recut on placement or zoom
  * change, never for a pointer motion within the same cell. */
@@ -162,7 +184,8 @@ export function handPreview(hand: Placement, metresPerPixel: number) {
       for (const b of seen) ribbon(m, spot, b, false, unit)
       for (const b of spoils) ribbon(m, spot, b, true, unit)
     })
-    at(spot, () => ticket(m, guests >= 0 ? '+' + guests : String(guests), gold, stars, hand.quoteSide), unit)
+    const count = guests >= 0 ? '+' + guests : String(guests)
+    at(spot, () => ticket(m, count, gold, stars, hand.quoteSide, hand.unit ?? 'guests'), unit)
   }
   return instance(m.finish(false))
 }

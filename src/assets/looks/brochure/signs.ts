@@ -76,7 +76,7 @@ export function round(m: Cut, col: string, x: number, y: number, z: number, r: n
   m.at([x, y, z], 0, () => m.disc(col, 0, 0, 0, r, h, n), 1, 0, PI / 2)
 }
 
-const star = Array.from({ length: 10 }, (_, i) => {
+export const star = Array.from({ length: 10 }, (_, i) => {
   const [x, y] = arc(i, 10),
     k = i % 2 ? 0.48 : 1
   return [x * k, y * k] as const
