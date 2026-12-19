@@ -78,6 +78,11 @@ export const HOVER = {
   airstrip: 'Airstrip',
 } as const
 
+/** Wild land held by a first click (R163 (1): "the second on the same square buys"). */
+export const BUY_AGAIN = 'Click again to buy'
+/** The guests who wanted to come against the beds there are (R161 (3)): why the count stopped where it did. */
+export const guestsAgainstBeds = (wanted: number, beds: number): string => `${wanted} wanted, ${beds} beds`
+
 /** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
 export const REFUSAL = (r: IslandRefusal): string | null =>
   r.code === 'cash' ? `NEED ${islandMoney(r.priceM)}` : r.code === 'not-next-to-ours' ? 'NOT NEXT TO OURS' : r.code === 'not-ours' ? 'NOT OURS YET' : null

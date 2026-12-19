@@ -16,6 +16,8 @@ export const ISLAND_LOOK = {
   inMargin: 0.3,
   /** The view's middle is lifted by this share of its half-height when zoomed out, under the top bar. */
   outLift: 0.05,
+  /** CSS pixels a press travels before it is a drag that moves the map, and no click (R163 (2)). */
+  dragPixels: 6,
   /** Seconds the view takes to glide in to a zone and back out. */
   glideSeconds: 0.35,
   /**

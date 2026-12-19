@@ -742,6 +742,7 @@ export const ISLAND_WORDS_JUDGED: readonly string[] = `
   locked tours roam hunt builds track armoury runway field stable guest escape
   prey first dozen grass'll double few raptors gets rating most comfortable between red faster breed set i'll sell any
   above lets ride ones four hunters pay shoot sleep half starved ate bred plant takes adds point too many guns
+  wanted done again
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**
