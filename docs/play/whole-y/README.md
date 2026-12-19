@@ -90,7 +90,7 @@ Each: what I was trying to do; how I knew; what I expected my next click to do; 
 
 ## Against the owner's "Zoo, then island" and 07's first hour (read after the verdict)
 
-Read at 17:45 UTC, after everything above was written: `docs/owner-notes.md` from "Zoo, then island" to the end, and sections 1 and 2 of `docs/design/07-island.md`.
+Read at about 17:39 UTC, after everything above was written: `docs/owner-notes.md` from "Zoo, then island" to the end, and sections 1 and 2 of `docs/design/07-island.md`.
 
 ### What his passage says happens between the zoo and the island, in his order
 
