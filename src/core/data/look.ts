@@ -972,42 +972,11 @@ export const NIGHT_BODY = {
 export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2, lookHeight: 1.5, litPane: { x: 0.85, z: 2.19 } } as const
 
 /**
- * R140, the owner's ruling of 2026-12-19 ("there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on
- * him instead. Both die"; src/game/fp/save.ts). Astra's art/guard draws it for the pack hunters and the apex (its own
- * beats, saveBeats in the kit's save.ts); this is lane/actors round ten's blocking with the clips that exist, which plays
- * where the kit has no scene: a large plant-eater on you (`large`, below), or a hit with no animal drawn. Seconds from the
- * hit (the scene's clock): the shot at `shotSeconds` (the man fires from out of the frame, his fire clip `fireLead` in);
- * the animal turns from you to him; he runs in over `runSeconds` from `enterMetres` to the side (and `enterBackMetres`
- * nearer you than where he goes down) or, from behind, from `behind.back` metres behind you and `behind.side` to your
- * left, past your shoulder (`behind.pass` metres ahead, `passShare` of his run); it comes at `leapAt` (by where he came
- * from) for `leapSeconds`; from the right he dives into it (the tackle clip to `tackleShare`); he faces where it stood
- * (`onYouMetres` ahead of you for one with no length of its own). His fall is the kit's night death clip from
- * `deathFrom` of it (its own step-in from the side is the run here), and that clip turns the figure `deathTurn` radians
- * within the man (staff.ts: 1.12 + 1.45 at the end of its step-in), so he is turned back by as much to face it.
+ * The owner's Addendum 15 (2026-12-19: "Larger threats are stunned and damaged but not killed"; R141; src/game/fp/save.ts):
+ * a large animal the man's scene stuns lies breathing `holdSeconds` before it rises (Astra's art/stun, stageStun's hold),
+ * until the rules carry the stun's length in their save event.
  */
-export const SAVE_SCENE = {
-  onYouMetres: 1.6,
-  shotSeconds: 0.35,
-  fireLead: 0.1,
-  runSeconds: 0.6,
-  enterMetres: 4.5,
-  enterBackMetres: 1,
-  behind: { back: 1.2, side: 0.5, pass: 0.4, passShare: 0.45 },
-  leapAt: { left: 0.85, right: 0.8, behind: 0.9 },
-  leapSeconds: 0.45,
-  tackleShare: 0.8,
-  deathFrom: 0.265,
-  deathTurn: 2.57,
-  /**
-   * The owner's Addendum 15 (2026-12-19: "Larger threats are stunned and damaged but not killed"; R141): a large animal
-   * (not a pack hunter) on you stands with its head `headMetres` from you, its body beyond; he goes down `downAhead`
-   * ahead and `downAside` to his side (inside its body the rules' place would be; at 4.2 m ahead its body hid him at the
-   * frame's edge in round ten's frames, so he is beyond its head, in the frame), it turns to him over `turnSeconds`
-   * from the shot and charges at the pack's leapAt for leapSeconds, its head carried `headPast` past him, and his second
-   * shot, as it meets him, stuns it: the kit's stunned clip where it stopped.
-   */
-  large: { headMetres: 1.4, downAhead: 7, downAside: 4.3, turnSeconds: 0.55, headPast: 0.5 },
-} as const
+export const SAVE_STUN = { holdSeconds: 20 } as const
 
 /**
  * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who

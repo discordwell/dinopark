@@ -5,8 +5,8 @@
 // the first bearing whose ground the scene needs is clear of every collider (saveClearance), a raptor of the night dead
 // 1.2 m ahead (the rules lay a striker dead where it landed), the man dead with his Hit (fell 3.5 m ahead, facing you,
 // `by` the raptor) on this tick. tools/actors/rise-frames.ts --script stand:4 --fps 24 draws it.
-// --kind <large kind> (Addendum 15): a large plant-eater of the night on you instead, alive, in round ten's three
-// sequences (save.ts saveFromOf: left, right, behind).
+// --kind <kind>: that animal of the night on you instead (Addendum 15: a large one alive, its stun drawn by stageStun),
+// once from the left and once from the right.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { Hit } from '../../src/contract/breach.ts'
@@ -17,7 +17,8 @@ import { assetSpec } from '../../src/contract/asset-names.ts'
 import { breachScenery } from '../../src/core/view/firstPersonView.ts'
 import { levelColliders } from '../../src/level/geometry.ts'
 import { saveClearance } from '../../src/assets/looks/brochure/save.ts'
-import { saveClipOf, saveFromOf } from '../../src/game/fp/save.ts'
+import { stunTracks } from '../../src/assets/looks/brochure/stun.ts'
+import { saveArtOf } from '../../src/game/fp/save.ts'
 
 const args = process.argv.slice(2)
 const kindAt = args.indexOf('--kind')
@@ -55,14 +56,20 @@ for (const file of files) {
   }
   const raptor = b.actors.find((a) => a.kind === kind && a.mode !== 'dead')
   if (!raptor) throw new Error(`${file}: no living ${kind}`)
-  const large = kind !== 'velociraptor'
-  // One man for each scene (or each of round ten's three, for a large plant-eater): the first with you whose roster place gives it.
-  const sceneOf = (m: number) => (large ? saveFromOf(`member:${m}`) : (({ clip, mirror }) => `${clip}${mirror ? '-r' : ''}`)(saveClipOf(`member:${m}`, 'animal.velociraptor')))
+  const asset = `animal.${kind}`
+  const artOf = (m: number) => {
+    const art = saveArtOf(`member:${m}`, asset)
+    if (!art) throw new Error(`no scene is drawn for ${asset}`)
+    return art
+  }
+  const large = artOf(0).art.kind === 'stun'
+  // One man for each scene: the first with you whose roster place gives it.
+  const sceneOf = (m: number) => (({ art, mirror }) => `${art.kind === 'pack' ? art.clip : kind}${mirror ? '-r' : ''}`)(artOf(m))
   const men = [...new Set(b.withYou.map(sceneOf))].map((scene) => b.withYou.find((m) => sceneOf(m) === scene)!)
   for (const member of men) {
-    const { clip, mirror } = saveClipOf(`member:${member}`, 'animal.velociraptor')
-    const [l, r, f, k] = saveClearance['animal.velociraptor'][clip as 'saveSide']
-    const need: [number, number, number, number] = large ? [9, 9, 9, 2] : mirror ? [r, l, f, k] : [l, r, f, k]
+    const { art, mirror } = artOf(member)
+    const [l, r, f, k] = art.kind === 'pack' ? saveClearance[art.hunter][art.clip as 'saveSide'] : stunTracks[art.species].clearance
+    const need: [number, number, number, number] = mirror ? [r, l, f, k] : [l, r, f, k]
     let yaw: number | null = null
     for (let i = 0; i < 72 && yaw === null; i++) if (fits((2 * Math.PI * i) / 72, need)) yaw = (2 * Math.PI * i) / 72
     if (yaw === null) {
@@ -74,7 +81,7 @@ for (const file of files) {
     const hit: Hit = { tick: b.tick, cause: { kind: 'scatter' }, takenBy: member, died: true, fell, by: raptor.id }
     const actors = b.actors.map((a) => (a.id === raptor.id ? (large ? { ...a, at: { ...a.at, x: p.x + ahead.x * 6, z: p.z + ahead.z * 6 } } : { ...a, mode: 'dead' as const, timer: 0, rounds: 0, at: { ...a.at, x: p.x + ahead.x * 1.2, z: p.z + ahead.z * 1.2 } }) : a))
     const staged = { ...state, breach: { ...b, actors, hits: [...b.hits, hit], dead: [...b.dead, member], withYou: b.withYou.filter((m) => m !== member), holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, yaw, pitch: 0 } } }
-    const name = `save-${basename(file, '.json')}${large ? `-${kind}` : ''}-${sceneOf(member)}.json`
+    const name = `save-${basename(file, '.json')}-${sceneOf(member)}.json`
     writeFileSync(join(outDir, name), JSON.stringify(staged))
     console.log(`${name}: member ${member}, raptor a${raptor.id}, yaw ${((yaw * 180) / Math.PI).toFixed(0)}`)
   }

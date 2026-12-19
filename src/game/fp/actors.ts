@@ -12,14 +12,14 @@
  * `lights` the staged lamps' for the night's light.
  */
 import { Color, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
-import { animalGaze, approachFace, riseSeconds, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
+import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { playSave, saveClipOf, saveDown, savedFrom, saveFromOf, savePlaces, type Save } from './save.ts'
+import { playSave, saveArtOf, type Save } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -94,13 +94,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       intercept = view.intercept
       camera = view.camera
       const man = intercept && view.entities.find((x) => x.key === intercept!.member)
-      if (intercept && man && !saves.has(man.key)) {
-        const by = view.entities.find((x) => x.key === intercept!.by)
-        // Addendum 15: a large plant-eater on you stands its length beyond and meets him to the side (save.ts).
-        const large = by && isAnimal(by.asset) && !PACK.has(by.asset) && !savedFrom(by.asset) ? assetSpec(by.asset).size[2] : null
+      const by = intercept && view.entities.find((x) => x.key === intercept!.by)
+      const art = man && by ? saveArtOf(man.key, by.asset) : null
+      if (intercept && man && by && art && !saves.has(man.key)) {
         const mark = { x: view.camera.at.x, y: man.at.y, z: view.camera.at.z }
-        const art = by && savedFrom(by.asset) ? { hunter: by.asset, ...saveClipOf(man.key, by.asset), mark, yaw: view.camera.yaw } : null
-        saves.set(man.key, { member: man.key, by: intercept.by, art, places: savePlaces(view.camera.at, man.at, saveFromOf(man.key), large), start: seconds - intercept.seconds, fell: man.at })
+        saves.set(man.key, { member: man.key, by: by.key, ...art, mark, yaw: view.camera.yaw, start: seconds - intercept.seconds })
       }
       // A reload back past his death, or a new night: his scene is undone.
       for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)
@@ -147,10 +145,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         marked.stain = instance
         playSave(marked, sceneSeconds(marked))
       }
-      if (marked && e.key.endsWith(':rifle')) {
-        if (marked.art) instance.root.visible = false
-        else instance.root.position.set(e.at.x + marked.places.down.x - marked.fell.x, e.at.y, e.at.z + marked.places.down.z - marked.fell.z)
-      }
+      if (marked && e.key.endsWith(':rifle')) instance.root.visible = false
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
@@ -179,17 +174,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       watchYou(e, instance, you)
       hits.place(e, instance, now)
+      // The animal of a scene is the scene's until a large one has risen from its stun (Addendum 15) and is its own again.
       const on = [...saves.values()].findLast((x) => x.by === e.key && !x.free)
       if (on) {
         on.animal = instance
-        const seconds = sceneSeconds(on)
-        // The apex lives (Addendum 15): it lies as the scene left it while the rules stun it, then rises where it lay.
-        if (on.art?.clip === 'saveApex' && seconds >= saveDown(on, 0) && e.clip !== 'stunned') on.riseFrom ??= now
-        playSave(on, seconds)
-        if (on.riseFrom !== undefined) {
-          instance.setPose('rise', Math.min(riseSeconds, now - on.riseFrom))
-          if (now - on.riseFrom >= riseSeconds) on.free = true
-        }
+        playSave(on, sceneSeconds(on))
       }
       shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
@@ -233,8 +222,8 @@ export function fallen(entities: readonly EntityView[], intercept: FirstPersonVi
     }
     const body = { ...e, variant: FALLEN.releaseVariant + ((((e.variant ?? 0) % 6) + 6) % 6) }
     out.push(body)
-    // The man of the scene has his from its start: it shows his mark as he goes down (Actors.placed, save.ts).
-    const settled = intercept?.member === e.key || e.clipTime >= FALLEN.settleSeconds
+    // The man of a drawn scene has his from its start: it grows his mark under him and hides the rifle, his clip's own (Actors.placed, save.ts).
+    const settled = (intercept?.member === e.key && intercept.by !== null) || e.clipTime >= FALLEN.settleSeconds
     if (settled) out.push(...fallenPieces(body))
   }
   return out

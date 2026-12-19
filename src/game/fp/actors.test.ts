@@ -10,9 +10,11 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, SAVE_SCENE, WITNESS } from '../../core/data/look.ts'
-import { saveClipOf, saveFromOf } from './save.ts'
+import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, SAVE_STUN, WITNESS } from '../../core/data/look.ts'
+import { saveArtOf } from './save.ts'
 import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
+import { riseSeconds } from '../../assets/looks/brochure/save.ts'
+import { stunBeats } from '../../assets/looks/brochure/stun.ts'
 import { createActors, fallen, farFlash, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
@@ -262,8 +264,9 @@ describe('the night animals', () => {
     expect(falling[0]!.variant).toBe(14)
     expect(lone(FALLEN.settleSeconds).map((e) => e.asset).sort()).toEqual(['person.detail', 'prop.fall', 'prop.rifle'])
     expect(lone(FALLEN.settleSeconds).find((e) => e.asset === 'prop.rifle')!.variant).toBe(2)
-    // In his scene his mark and rifle are there from its start: the scene grows the mark under him and keeps his rifle in his own clip (art/guard).
-    expect(lone(0.1, { member: 'member:2', by: null, seconds: 0.1 })).toHaveLength(3)
+    // In a drawn scene his mark and rifle are there from its start: the scene grows the mark under him and keeps his rifle in his own clip (art/guard).
+    expect(lone(0.1, { member: 'member:2', by: 'actor:7', seconds: 0.1 })).toHaveLength(3)
+    expect(lone(0.1, { member: 'member:2', by: null, seconds: 0.1 })).toHaveLength(1)
     // One who lived and stops the blow stays as he is; so does the man the claw takes.
     const lived = { ...him(0.5), clip: 'fire' as const }
     const claw = { ...him(0.5), key: 'opening:member:0' }
@@ -447,7 +450,10 @@ describe('the night animals', () => {
     const ends = new Map<string, Vector3>()
     for (const id of [0, 1, 2, 3, 4, 5]) {
       const actors = createActors()
-      const { clip, mirror } = saveClipOf(`member:${id}`, 'animal.velociraptor')
+      const save = saveArtOf(`member:${id}`, 'animal.velociraptor')!
+      if (save.art.kind !== 'pack') throw new Error('a raptor is a pack hunter')
+      const { mirror } = save
+      const { clip } = save.art
       const body = (seconds: number, clipName: EntityView['clip'] = 'death') => ({ ...animal(`member:${id}`, 'person.detail', 0, -3.5, 0, clipName), clipTime: seconds })
       const raptorAt = animal('actor:7', 'animal.velociraptor', 0, -1.2, 0, 'death')
       const man = place(actors, body(0))
@@ -489,42 +495,47 @@ describe('the night animals', () => {
     expect(ends.get('saveSide')!.x).toBeCloseTo(-ends.get('saveSide mirrored')!.x, 6)
   })
 
-  // The owner's Addendum 15 (2026-12-19): "Larger threats are stunned and damaged but not killed." The man's scene against one.
-  it('plays the man who saves you from a large animal: it stands its length beyond you, turns to him to the side, charges and is stunned where it meets him, both in front of you', () => {
+  // The owner's Addendum 15 (2026-12-19): "Larger threats are stunned and damaged but not killed." Astra's art/stun draws it.
+  it('plays the man who saves you from a large animal as the art draws it: it throws or tramples him, falls, breathes through its stun, rises and is its own again', () => {
     const inFrame = (p: Vector3) => p.z < 0 && Math.abs(Math.atan2(p.x, -p.z)) < (41 * Math.PI) / 180
-    const [width, , length] = assetSpec('animal.triceratops').size
-    for (const id of [0, 1, 2]) {
+    for (const asset of ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.apex'] as const) {
       const actors = createActors()
-      const from = saveFromOf(`member:${id}`)
-      const man = place(actors, animal(`member:${id}`, 'person.detail', 0, -3.5, 0, 'death'))
-      const beast = place(actors, animal('actor:9', 'animal.triceratops', 0, -3, 0, 'warn'))
+      const body = (seconds: number) => ({ ...animal('member:1', 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds })
+      const rules = animal('actor:9', asset, 4, -20, 0, 'idle')
+      const man = place(actors, body(0))
+      const beast = place(actors, rules)
       const clips: string[] = []
       const pose = beast.setPose.bind(beast)
       beast.setPose = (clip, t) => (clips.push(clip), pose(clip, t))
-      const stage = (seconds: number) => {
-        const entities = [{ ...animal(`member:${id}`, 'person.detail', 0, -3.5, 0, 'death'), clipTime: seconds }, animal('actor:9', 'animal.triceratops', 0, -3, 0, 'warn')]
-        actors.begin({ ...view([]), entities, intercept: { member: `member:${id}`, by: 'actor:9', seconds } }, seconds)
-        actors.placed(entities[1]!, beast)
+      const stage = (seconds: number, scene = true) => {
+        const entities = [body(seconds), rules]
+        actors.begin({ ...view([]), entities, ...(scene ? { intercept: { member: 'member:1', by: 'actor:9', seconds } } : {}) }, seconds)
+        man.root.position.set(0, 0, -3.5)
+        beast.root.position.set(4, 0, -20)
+        clips.length = 0
+        actors.placed(rules, beast)
         actors.placed(entities[0]!, man)
-        beast.root.updateMatrixWorld(true)
-        const you = beast.root.worldToLocal(new Vector3(0, 0, 0))
-        return { man: man.root.position.clone(), beast: beast.root.position.clone(), yaw: beast.root.rotation.y, outside: Math.abs(you.x) > width / 2 || Math.abs(you.z) > length / 2, clip: clips.at(-1) }
+        return { man: man.root.position.clone(), beast: beast.root.position.clone(), clip: clips.at(-1) }
       }
-      // On you: its head close, its body beyond, facing you, in the frame, the eye outside it.
+      // On you before the shot, in the frame, near; the man is not in the frame.
       const first = stage(0.1)
-      expect(first.outside).toBe(true)
-      expect(inFrame(first.beast)).toBe(true)
-      expect(Math.cos(first.yaw)).toBeGreaterThan(0.9)
-      expect(Math.hypot(first.beast.x, first.beast.z) - length / 2).toBeLessThan(2)
-      // It meets him to the side, its head at him, and stands there stunned, alive; both in front of you, the eye never inside it.
-      for (let s = 0; s < WITNESS.holdUntilSeconds; s += 1 / 24) expect(stage(s).outside, `${from} ${s}`).toBe(true)
-      const end = stage(WITNESS.holdUntilSeconds)
-      expect(end.clip).toBe('stunned')
-      expect(inFrame(end.man) && inFrame(end.beast)).toBe(true)
-      expect(Math.abs(end.man.x)).toBeGreaterThan(2)
-      const head = Math.hypot(end.man.x - end.beast.x, end.man.z - end.beast.z)
-      expect(head).toBeLessThan(length / 2)
-      expect(head).toBeGreaterThan(length / 2 - 1)
+      expect(first.clip, asset).toBe('stunFall')
+      expect(inFrame(first.beast), asset).toBe(true)
+      expect(Math.hypot(first.beast.x, first.beast.z)).toBeLessThan(10)
+      expect(inFrame(first.man), asset).toBe(false)
+      // Down: both in front of you; it lies breathing through the stun, the man where the scene left him.
+      const down = stage(windUp + stunBeats.down)
+      expect(inFrame(down.man) && inFrame(down.beast), asset).toBe(true)
+      const held = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds / 2, false)
+      expect(held.clip).toBe('stunHold')
+      expect(held.beast.distanceTo(down.beast)).toBeLessThan(1e-6)
+      expect(stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + 1, false).clip).toBe('stunRise')
+      // Risen, it is the rules' again; he still lies where the scene left him.
+      const free = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + riseSeconds + 0.1, false)
+      const after = stage(windUp + stunBeats.down + SAVE_STUN.holdSeconds + riseSeconds + 1, false)
+      expect(after.beast.distanceTo(new Vector3(4, 0, -20)), asset).toBeLessThan(1e-9)
+      expect(after.man.distanceTo(down.man)).toBeLessThan(1e-6)
+      expect(free.clip).toBe('stunRise')
     }
   })
 
