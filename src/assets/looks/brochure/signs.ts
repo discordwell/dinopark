@@ -1,3 +1,4 @@
+import { invisiblePivot } from './definition.ts'
 import { cloth } from './ui/pennants.ts'
 import { planPrint } from './sign-spacing.ts'
 import { stamp } from './effects.ts'
@@ -22,9 +23,16 @@ export function signName(text: string) {
       .replace(/[^ A-Z0-9'.?-]/gu, '?') || 'PIP'
   return name.length > 8 ? name.slice(0, 7) + '…' : name
 }
+// Leave all eight existing portraits and both ordinary and broken
+// boards in their original number ranges. No ninth species on paper.
+const broken = sorts.length ** 8 * 64
+const landed = 2 * broken
+type Portrait = Resident | 'mammoth'
+
 /** Omit the pennant when this round asks nothing more of the pen. */
-export function gateSign(animal: Resident, name: string, stars: Stars, pennant = true) {
-  return wreathName(name) * 64 + (pennant ? 0 : 32) + residentOrder.indexOf(animal) * 4 + stars
+export function gateSign(animal: Portrait, name: string, stars: Stars, pennant = true) {
+  const portrait = animal === 'mammoth' ? landed : residentOrder.indexOf(animal) * 4
+  return wreathName(name) * 64 + (pennant ? 0 : 32) + portrait + stars
 }
 
 export function wreathName(name: string) {
@@ -34,7 +42,6 @@ export function wreathName(name: string) {
 }
 // The unused ninth sort marks a broken board. Its low pair of bits
 // stores the need independently, since all three sockets are empty.
-const broken = sorts.length ** 8 * 64
 export function brokenSign(animal: Resident, name: string, lack: 'path' | 'bowl' | 'eye' | null) {
   return broken + gateSign(animal, name, lack === 'path' ? 0 : lack === 'bowl' ? 1 : lack === 'eye' ? 2 : 3)
 }
@@ -52,10 +59,10 @@ export function readGate(variant: number) {
   const v = Math.abs(variant) % broken
   const name = readName(Math.floor(v / 64))
   const stars = (v % 4) as Stars
-  const fallen = variant >= broken
+  const fallen = variant >= broken && variant < landed
   return {
     name,
-    animal: residentOrder[Math.floor((v % 32) / 4)]!,
+    animal: variant >= landed ? 'mammoth' as const : residentOrder[Math.floor((v % 32) / 4)]!,
     stars: fallen ? (0 as const) : stars,
     pennant: fallen ? stars !== 3 : v % 64 < 32,
     ...(fallen ? { need: stars } : {}),
@@ -98,7 +105,7 @@ function pennant(m: Cut, stars: number) {
 
 // Hang a works plate on the surviving strap. The eye costs a third
 // star, but only the path and bowl can keep the crew away.
-function worksPlate(m: Cut, animal: Resident, name: string, need: Stars) {
+function worksPlate(m: Cut, animal: Portrait, name: string, need: Stars) {
   const crew = need >= 2
   const shift = need === 3 ? 1.18 : 0
   m.at([shift, 0, 0], 0, () => {
@@ -137,6 +144,8 @@ function worksPlate(m: Cut, animal: Resident, name: string, need: Stars) {
 
 export function namedBoard(press: Press, variant: number) {
   const { name, animal, stars, pennant: flag, need } = readGate(variant)
+  const clips = { idle: 1, earn: 0.58 }
+  if (press.night && animal === 'mammoth') return invisiblePivot(press, clips)
   const m = new Cut(press)
   const shift = !m.night && stars < 3 && flag ? -1.2 : 0
   m.surface = m.night ? tile.leaflet : tile.lit
@@ -146,7 +155,6 @@ export function namedBoard(press: Press, variant: number) {
       m.panel(gold, side * 2, 0.5, -0.17, 0.17, 1)
     }
   const supports = m.vertexCount
-  const clips = { idle: 1, earn: 0.58 }
   if (!m.night && need !== undefined) {
     worksPlate(m, animal, name, need)
     const board = m.finish(false)
