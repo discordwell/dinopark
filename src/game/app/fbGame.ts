@@ -196,6 +196,19 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     }
   }
 
+  // The builder draws its scene only once the GPU has drawn the one before (round sixteen); the panels keep
+  // up every frame. Unchecked, a page drawn in software queued frames 10 to 35 s ahead of the GPU, and the
+  // first thing at the cut that waited for the GPU (a picture, a shader) stood the page still that long
+  // (tools/cut-freeze.ts).
+  const gl = options.headless ? null : stage.renderer.getContext()
+  let drawing: WebGLSync | null = null
+  const gpuBehind = (): boolean => {
+    if (!(gl instanceof WebGL2RenderingContext) || drawing === null) return false
+    if (gl.clientWaitSync(drawing, 0, 0) === gl.TIMEOUT_EXPIRED) return true
+    gl.deleteSync(drawing)
+    drawing = null
+    return false
+  }
   let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, ok: null, refusal: null, turn, spoils: 0 }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
@@ -207,7 +220,12 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
     sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt })
+    if (gpuBehind()) return
     stage.render()
+    if (gl instanceof WebGL2RenderingContext) {
+      drawing = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gl.flush()
+    }
   }
 
   let raf = 0
@@ -217,32 +235,10 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     take(flowTick(flow, seconds))
     draw(seconds)
   }
-  // The builder draws a frame only once the GPU has drawn the one before (round sixteen). Unchecked, a page
-  // drawn in software queued frames 10 to 35 s ahead of the GPU, and the first thing at the cut that waited
-  // for the GPU (a picture, a shader) stood the page still that long (tools/cut-freeze.ts).
-  const gl = options.headless ? null : stage.renderer.getContext()
-  let drawing: WebGLSync | null = null
-  const gpuBehind = (): boolean => {
-    if (!(gl instanceof WebGL2RenderingContext) || drawing === null) return false
-    if (gl.clientWaitSync(drawing, 0, 0) === gl.TIMEOUT_EXPIRED) return true
-    gl.deleteSync(drawing)
-    drawing = null
-    return false
-  }
-  let owed = 0
   const loop = (now: number): void => {
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
-    take(flowTick(flow, dt))
-    owed += dt
-    if (!gpuBehind()) {
-      draw(owed)
-      owed = 0
-      if (gl instanceof WebGL2RenderingContext) {
-        drawing = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-        gl.flush()
-      }
-    }
+    advance(dt)
     raf = requestAnimationFrame(loop)
   }
   if (!options.headless) raf = requestAnimationFrame(loop)
