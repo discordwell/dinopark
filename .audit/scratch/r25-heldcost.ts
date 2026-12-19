@@ -28,7 +28,7 @@ for (const held of [false]) {
     w.__fpNoHeld = held
     await new Promise((d) => setTimeout(d, 1500))
     const c = w.__fpCost()
-    return { calls: c.calls, triangles: c.triangles, programs: w.__fpPrograms().length, meshes: Object.entries(c.meshes).sort((a, b) => b[1] - a[1]) }
+    return { calls: c.calls, triangles: c.triangles, programs: w.__fpPrograms().length, objects: (c as unknown as { objects: number }).objects, recomposed: (c as unknown as { recomposed: number }).recomposed }
   }, held)
   console.log(held ? 'no hands' : 'whole', JSON.stringify(r))
 }

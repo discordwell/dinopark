@@ -354,7 +354,16 @@ function publishCost(counted: { readonly calls: number; readonly triangles: numb
       const name = owner ? owner.name.replace(/@.*/, '').replace(/^patch:.*/, 'patch') : 'other'
       meshes[name] = (meshes[name] ?? 0) + 1
     })
-    return { calls: counted.calls, triangles: counted.triangles, meshes }
+    // Look round twenty-five, step 7: the objects under the view, and those a frame's walk still recomposes (freeze).
+    let objects = 0
+    world.traverse(() => void objects++)
+    let recomposed = 0
+    const walk = (o: T.Object3D): void => {
+      if (o.matrixAutoUpdate) recomposed++
+      for (const c of o.children) if (c.matrixWorldAutoUpdate) walk(c)
+    }
+    walk(world)
+    return { calls: counted.calls, triangles: counted.triangles, meshes, objects, recomposed }
   }
 }
 
