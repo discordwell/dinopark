@@ -21,20 +21,20 @@ export function glance(d: Runner, chest: Mesh, skull: Mesh, tail: Mesh,
     }
     const bearing = Math.max(-limit, Math.min(limit, yaw))
     const aim = Math.atan2(Math.sin(bearing) / d.scale[0], Math.cos(bearing) / d.scale[2])
-    const shoulder = .27 * aim
-    const neck = .39 * aim
-    const back = ease(Math.abs(aim) / limit)
+    const shoulder = .23 * aim * weight
+    const neck = .42 * aim * weight
+    const back = ease(Math.abs(aim) / limit) * weight
     rest.multiplyQuaternions(chest.quaternion, skull.quaternion)
     // Leave the hips, stride and tail on the line of flight.
     tail.quaternion.premultiply(chest.quaternion)
-    chest.rotation.x -= (hurt ? .035 : .19) * back
+    chest.rotation.x -= (hurt ? .005 : .17) * back
     chest.quaternion.premultiply(q.setFromAxisAngle(up, shoulder))
     tail.quaternion.premultiply(q.copy(chest.quaternion).invert())
     bend(neck)
     skull.position.z -= .61
     skull.position.applyAxisAngle(up, neck)
     skull.position.z += .61
-    rest.slerp(q.setFromEuler(angles.set(hurt ? -.14 : -.035, aim, -.42 * hurt - .09 * shoulder, 'YXZ')), weight)
+    rest.slerp(q.setFromEuler(angles.set(hurt ? -.195 : -.065, aim, -.51 * hurt - .08 * shoulder, 'YXZ')), weight)
     skull.quaternion.copy(chest.quaternion).invert().multiply(rest)
   }
 }
@@ -46,11 +46,11 @@ export function leave(d: Runner, f: number, side: number, hurt: number): PackPos
   const lean = at(0, 5) - at(13, 22)
   const pitch = -.17 + .68 * Math.abs(hurt) + (hurt ? -.12 : .14) * lean
   return {
-    pivot: side * PI * at(1, 20),
+    pivot: side * PI * at(1, 22),
     centre: [side * .068 * lean, d.hip - .135 * Math.abs(hurt) - .074 * lean, -.102],
     chest: [pitch, 0, -.095 * side * lean],
     skull: [-pitch - .05, 0, -.56 * hurt],
-    tail: [-pitch + .13 * Math.sin(-.6) - .79 * Math.abs(hurt), .5 * Math.sin(-.4) - side * .65 * lean, 0],
+    tail: [-pitch + .13 * Math.sin(-.6) - (.79 - .13 * lean) * Math.abs(hurt), .5 * Math.sin(-.4) - side * (.48 * lean + .54 * (at(13, 18) - at(18, 24))), 0],
     gap: .21 + .14 * Math.abs(hurt), spread: .18 + .42 * lean, beat: .21 * side * lean,
     settle: at(17, 24),
     foot: s => ({ reach: s * .139, lift: 0, pitch: 0 }),
@@ -61,10 +61,11 @@ export function leave(d: Runner, f: number, side: number, hurt: number): PackPos
 // foot's swing. Transform its mark into the turning hip frame before IK.
 export function turnFoot(f: number, pivot: number, side: number, s: number, hip: Group,
   ankle: Group, reach: number, lift: number, pitch: number, solve: (z: number, drop: number) => void) {
-  const inside = s === side
-  const a = ease((f - (inside ? 0 : 6)) / 6)
-  const b = ease((f - (inside ? 12 : 18)) / 6)
-  const mid = side * (inside ? 1.04 : 2.1)
+  // The minus foot must be down for the plus foot to swing into walk(0).
+  const first = s < 0
+  const a = ease((f - (first ? 0 : 6)) / 6)
+  const b = ease((f - (first ? 12 : 18)) / 6)
+  const mid = side * (first ? 1.04 : 2.1)
   const step = mid * a + (side * PI - mid) * b
   const swing = Math.sin(PI * a) + Math.sin(PI * b)
   const z = (s * .139 - .102) * (1 - a) + (hip.position.z + reach) * b
@@ -75,8 +76,6 @@ export function turnFoot(f: number, pivot: number, side: number, s: number, hip:
   solve(z * Math.cos(angle) - x * Math.sin(angle) - hip.position.z, Math.hypot(drop, dx))
   hip.rotation.set(hip.rotation.x, 0, Math.atan2(dx, drop), 'ZXY')
   // Keep toes level in the fixed frame, including through the pivot.
-  hip.updateMatrixWorld(true)
-  ankle.quaternion.copy(ankle.parent!.quaternion).invert()
-    .multiply(new Quaternion().copy(hip.quaternion).invert())
+  ankle.quaternion.multiplyQuaternions(hip.quaternion, ankle.parent!.quaternion).invert()
     .multiply(new Quaternion().setFromEuler(new Euler(pitch + .19 * swing, angle, 0, 'YXZ')))
 }

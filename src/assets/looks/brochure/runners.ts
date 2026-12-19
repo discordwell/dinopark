@@ -349,17 +349,26 @@ function shoulders(m: Cut, d: Runner) {
     const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3
     const y = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3
     const z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3
-    if (Math.abs(x) > .17 && y > -.11 && y < .19 && z > .19 && z < (d.sickle ? .54 : .44)) torn.push(i)
+    const exposed = Math.abs(x) > .17 && y > -.11 && y < .19 && z > .19 && z < (d.sickle ? .54 : .44)
+    const ridge = y > .12 && z > -.06 && z < .36 && Math.abs(x) > .13
+    if ((exposed || ridge) && pos.getX(i) * x > 0 && pos.getX(i+1) * x > 0 && pos.getX(i+2) * x > 0) torn.push(i)
   }
+  const uv = geo.getAttribute('uv')
   let marked = 0
   function wound(side: number) {
-    if (marked === side) return
-    marked = side
+    // The prone finish changes the whole V row on a fall or recovery.
+    // Reserve V=3 only on upright, wounded facets.
+    const row = uv.getY(0)
+    if (marked === (row < 0 ? side * 2 : side)) return
+    marked = row < 0 ? side * 2 : side
     for (const i of torn) {
-      const kind = pos.getX(i) * side > 0 ? tile.flushed : tile.hide
-      for (let j = i; j < i + 3; j++) paint.setW(j, kind)
+      const kind = bindP.getX(i) * side > 0 ? tile.flushed : tile.hide
+      for (let j = i; j < i + 3; j++) {
+        paint.setW(j, kind)
+        if (row > 0) uv.setY(j, kind === tile.flushed ? 3 : 1)
+      }
     }
-    paint.needsUpdate = true
+    uv.needsUpdate = paint.needsUpdate = true
   }
   const bindP = pos.clone(),
     bindN = norm.clone()
@@ -715,31 +724,28 @@ export function runner(press: Press, d: Runner) {
       clip = hurt ? 'limp' : 'walk'
       t = leaving ? 0 : Number.isFinite(data.walkTime) ? data.walkTime : t
     }
-    pose(clip, t, shadow, leaving ? f : undefined)
+    const moving = clip === 'walk' || clip === 'run' || clip === 'limp' || clip === 'limpRun'
+    const requested = moving && Number.isFinite(data.travelYaw)
+    // Restore the neck before any fall measures its support in rig space.
+    if (!requested && !leaving && !glanceBack) bend?.(0)
+    pose(clip, t, shadow, side, hurt, leaving ? f : undefined)
     if (!aim) return
     if (leaving) {
-      const hold = 1 - ease((f - 15) / 8)
+      const hold = 1 - ease((f - 15) / 7)
       const r = balance.rotation.y
-      aim(-Math.atan2(Math.sin(r) * d.scale[0], Math.cos(r) * d.scale[2]) * hold, hold, hurt)
+      aim(-Math.atan2(Math.sin(r) * d.scale[0], Math.cos(r) * d.scale[2]), hold * ease(f / 2), hurt)
     } else if (glanceBack) {
-      const back = ease(f / 9) - ease((f - 17) / 13)
-      aim(side * 5 * PI / 6 * back, back, hurt)
-    } else {
-      const moving = clip === 'walk' || clip === 'run' || clip === 'limp' || clip === 'limpRun'
-      const requested = moving && Number.isFinite(data.travelYaw)
-      aim(requested ? data.travelYaw : 0, requested ? 1 : 0, hurt)
-    }
+      const back = ease(f / 8) - ease((f - 19) / 11)
+      aim(side * 5 * PI / 6, back, hurt)
+    } else if (requested) aim(data.travelYaw, 1, hurt)
   })
-  function pose(clip: string, t: number, shadow?: { metres: number; lift: number }, turn?: number) {
+  function pose(clip: string, t: number, shadow: { metres: number; lift: number } | undefined, side: number, hurt: number, turn?: number) {
     prone?.(clip === 'knockdown' && t >= 2 / 30 && t < 13 / 30 ? 'wounded'
       : isSave(clip) && t >= lengths[clip]! - 0.28)
     balance.rotation.y = 0
     balance.position.z = 0
     let gesture: PackPose | undefined
     if (!d.tiny) {
-      const side = root.userData.packSide === -1 ? -1 : 1
-      const wound = root.userData.woundSide
-      const hurt = wound === 1 || wound === -1 ? wound : 0
       mark?.(hurt)
       if (turn !== undefined) {
         gesture = leave(d, turn, side, hurt)

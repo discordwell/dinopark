@@ -51,7 +51,7 @@ function strip(v: View) {
   for (let i = 0; i < 8; i++) {
     const eyes: Gaze[] = []
     camera.position.set(0, 1.65, d)
-    camera.lookAt(0, v.study === 'leader' ? animal === 'diplodocus' ? 4.2 : 2 : small ? .86 : 1.44, 0)
+    camera.lookAt(0, v.study === 'leader' ? animal === 'diplodocus' ? 5.75 : 2 : small ? .86 : 1.44, 0)
     const f = v.study === 'leave' ? frames[v.action][i]! : i
     let t = 0
     for (const [j, a] of actors.entries()) {
@@ -101,12 +101,18 @@ function strip(v: View) {
         t = .12 * a.clipLength('walk')
       }
       a.setPose(clip, t)
+      if (v.study === 'turn' && d === 3) {
+        // Keep both the socket and the shoulder in the carried light.
+        const head = root.getObjectByName('skull')!.getWorldPosition(new T.Vector3())
+        camera.lookAt(head.x * .62, head.y, head.z * .62)
+      }
       shapes.place({ key: name + j, asset: name, at: root.position, scale: 1, facing: root.rotation.y,
         clip, clipTime: t, length: null, tint: 'none' }, a, camera.position, v.study !== 'leader' || animal === 'apex', v.study === 'leader' ? v.action : null)
       root.traverse(o => {
         if (!(o instanceof T.Mesh) || !(o.material instanceof T.MeshBasicMaterial)) return
         silhouettes.add(o.material)
-        if (v.study !== 'leader' || i % 2 === 1) {
+        o.frustumCulled = v.study === 'leader' && i % 2 === 0
+        if (!o.frustumCulled) {
           revised.color.copy(o.material.color)
           revised.opacity = o.material.opacity
           o.material = revised

@@ -150,7 +150,7 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         bool watcher=abs(lid)>3.5;
         if(watcher){
           px=uv*viewport;
-          small=2.;
+          small=p.w<5.5?3.:2.;
           width=3.;
         }
         px=floor(px)+.5;
@@ -178,7 +178,10 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         // One hot pixel at the pin, with a copper lower lid.
         if(small>1.5){
           vec2 at=floor(gl_PointCoord*3.);
-          if(at.x!=1. || at.y==0. || (iris.g<.3 && at.y==2.)) discard;
+          bool narrow=iris.g<.3;
+          if(small>2.5 && !narrow){
+            if(at.y==0. || (at.y==2. && at.x!=1.)) discard;
+          }else if(at.x!=1. || at.y==0. || (narrow && at.y==2.)) discard;
           gl_FragColor=vec4(floor((at.y==1.?iris:vec3(.88,.36,.07))*31.+.5)/31.,1.);
           return;
         }
