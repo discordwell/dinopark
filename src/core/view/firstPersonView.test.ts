@@ -354,7 +354,8 @@ describe('the breach world', () => {
     const state = withBreach({ tick, hits: [hit], actors: [raptor] })
     const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
     const v = breachView(state, [save])
-    expect(v.guardSave).toMatchObject({ member: 'member:1', by: 'actor:0', scene: { kind: 'pack', hunter: 'animal.velociraptor', mirror: true } })
+    // Round fifteen: a pack hunter's from your left where it is open (guardScene.ts PACK_SIDES), whatever the rules heard.
+    expect(v.guardSave).toMatchObject({ member: 'member:1', by: 'actor:0', scene: { kind: 'pack', hunter: 'animal.velociraptor', mirror: false } })
     // Only in that frame: the screen keeps the scene from it.
     expect(breachView(state, []).guardSave).toBeUndefined()
     const hurt = breachView(withBreach({ tick, actors: [raptor], hurt: { at: tick, by: actorId(0) } }), [{ kind: 'hurt', by: actorId(0), at: at(12, 10) }])
