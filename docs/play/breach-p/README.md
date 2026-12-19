@@ -177,3 +177,89 @@ Sprawling (`sprawling/`):
 - `op=click` after `op=turn` undid the turn (the click's move is read as a look back). I fired with `op=down`/`op=up` after the first time. Only my first shot in compact is touched by this.
 - A full turn is about 2400 units of `op=turn`; my early turns were smaller than I meant, and some of my circling in compact was mine.
 - Each of my calls let 5 to 20 s of night run blind, so I walked past things a person would have seen. The finding "I walked past the relay" (compact at ~9:40, sprawling at 13:10) is partly mine.
+
+## Against stranger O and against 05 (written after the verdict; read then: breach-o's README and 05 sections 1 to 4, 7 and 11)
+
+### O's findings on my nights
+
+| O's finding | me |
+|---|---|
+| The white pointer swings ahead/behind after every run, so you circle | **met**, worse: in sprawling it flipped for four minutes at a fence, and in compact it lay at a broken "18" post four times |
+| E does nothing one step from the relay, nothing says why | **met** once (compact, the second relay took a step closer); the E plate showed only close up |
+| The H card covers my own place on the map | **met**: the black inset sat over the middle of both maps |
+| Nothing on the map marks the job still to do | **opposite**, partly: the blue shapes were the jobs (a raptor or a shield) and a done one was crossed; I learned it at 4:07 |
+| After a death the pointer leads back to a done relay | **met without a death**: in compact the arrow took me back to relay 1 at ~5:00 |
+| Guards' X lands before their death plays; most deaths off-screen | **met**: twice the death sound and the X came before or without the picture (sprawling 0:40, 3:15) |
+| Guards stand in my view and line of fire | **did not meet**; the only guard in my view was the one saving me |
+| Raptors leave the sights between seeing them and firing | **met** on the first shot of each park and twice more; **opposite** on lone raptors from the dark (compact 9:30, sprawling 9:15): one move, one shot, at 20 fps |
+| "NOBODY LEFT. THE NIGHT BEGINS AGAIN" stays 30 s | **did not meet**: I never lost every guard and never died |
+| The ending card names people never seen | **did not meet**: no ending |
+| Silent pickups: rounds and a lit flare by walking past | **met** exactly (`rack.take:3`, the flare in my hand) |
+| The M cap under the sights | **did not meet** |
+| Rifle held low with no left hand | **met** while walking (compact 030): hands off screen, rifle low |
+| member.hit/member.die always "ahead" | **met**: every time, whatever side the chitter came from |
+| Short of rounds, walked away from fights | **opposite**: never below 2, racks kept me at 5 to 10 |
+
+### 05's rules I met, from the screen alone
+
+| rule | understood? | when |
+|---|---|---|
+| 1, the rifle at the door | yes that I had it; not that it was the dead man's | 0:08 compact |
+| 1, the door's pair | met in both; I shot rather than passed, no screen told me passing was a choice | 0:30 |
+| 2, one hit one raptor | yes: every hit dropped one | 0:33 |
+| 2, the first shot that never misses | never: my first shot missed in both parks (the animals had seen me: they hissed first) | - |
+| 3, a man for a raptor | yes, but only from the portraits crossing | 0:37 compact |
+| 4, the truce (hiss, shadowing) | half: the hiss stopped me every time; I never learned that backing off settles them | 0:10 |
+| 5, noise | never noticed | - |
+| 6, jobs: hold E at a lever | yes, at 4:07 compact, from doing it | 4:07 |
+| 6, red lamps for packs in earshot | never seen | - |
+| 6, the lead points to the nearest job, to a rack when low | the rack half I guessed at ~10:00 sprawling; the "nearest job" half did not hold for me | ~10:00 |
+| 7, K of M, sockets on the shelter's door | never: I saw a panel of 6 boxes headed "H", never a door or a shelter | - |
+| 8, the big one | never met | - |
+| 9, large animals hold their ground | the blue dino stopped in front of me and did nothing; no warning I recognised | 17:45 compact |
+| 10, stations lit, racks through glass | lit kiosks yes; rounds through glass not seen | - |
+| 11, the siren | never reached | - |
+| 12, the band | can't judge from the screen | - |
+
+### Rule 3 as amended, hit by hit against my first readings
+
+05 (amended): hit once, you are hurt and no man is spent; the next hit plays the man's scene: a shot from outside
+the frame, he runs in, the raptor turns from you and leaps on him, both die there in front of you, your hands in
+frame, the view never turned; afterwards you are well.
+
+- **compact 0:33** (blood frame, then a guard lying, member.hit/die): the hurt half matches (blood frame, hands in
+  frame, view never moved). The scene does not: I heard the death before I saw any man, and the man I then saw
+  (0:35) was standing, firing, alive; she lay dead only at 0:37. The order on screen was hurt, die-sound, man alive,
+  man dead.
+- **compact 0:35** (a guard shoots the raptor off me): the "gunshot from outside the frame, he runs in" part matches
+  exactly what I wrote. "The raptor turns from you and leaps on him" I did not see: the raptor fell dead from his shot.
+- **compact 9:30, 13:10, sprawling 9:15**: my own kills, no hit on me; not rule 3.
+- **sprawling 0:40** (blood frame, member.hit/die, no man in view): hurt, matches; the death sound came 17 s before
+  the man appeared.
+- **sprawling 0:45** (red-cap guard in front of me firing, then both dead together, his portrait crossed): this is
+  rule 3 as amended, nearly as written: in view, through my own eyes, both bodies stayed. I did not see the raptor
+  turn to him; I saw him already between us.
+- **sprawling 3:15** (raptor reared over me, blood frame): hurt, matches.
+- **sprawling 3:20-3:30** (I shot it; a guard's body lay beside it; the portrait crossed seconds later): the man's
+  scene played without the man: I never saw him come in. Against rule 3's "a player must be able to say afterwards
+  that one of theirs died saving them": I could say it only by deduction.
+- **sprawling 6:55** (blood frame, member.hit/die, no man in view): hurt; but I had been well for 3:40 since the
+  last hit, so this was a first hit, and the die sound came with it.
+- **sprawling 7:05** (blue-cap guard inside the white flash of the raptor, both dead side by side): matches rule 3
+  as amended: in view, both die, bodies stay.
+
+So: hurt and the blood frame, as written, every time. The man's scene played in view twice of four (sprawling 0:45
+and 7:05); once he was seen alive and shooting rather than taking the raptor (compact 0:35); once not seen at all
+(sprawling 3:20). The death sound comes at the hit, seconds before the picture, every time. The view never moved by
+itself and my hands were always in frame, as written.
+
+### Three of my findings 05 does not touch
+
+1. **The two reference parks look like one park at the door**: the same island on the map, the same numbered broken
+   posts, the same banners and the same opening. 05 counts walks and raptors per park, not whether a stranger can
+   tell the parks apart.
+2. **The numbered broken posts** ("18", "05", "06", red beacons) draw the arrow and the eye and take no E; I lost
+   more time at them than anywhere. 05 has no such thing.
+3. **What the H panel is**: 05 promises sockets on the shelter's door drawn in a corner; I saw a box headed "H" with
+   red and grey squares, nothing that said door, shelter or way out, and in sprawling it appeared only after the first
+   job. I never knew where the night would end.
