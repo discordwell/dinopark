@@ -19,7 +19,7 @@ import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3
 import { AMMO } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { playSave, saveArtOf, type Save } from './save.ts'
+import { playSave, saveArtOf, shotsOf, type Save } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -40,6 +40,11 @@ export interface Actors {
   pairs(): readonly Gaze[]
   /** The lights of the bite's lamp post while it stands. */
   lights(): readonly Light[]
+  /**
+   * Look's ask (asks/actors.md 2026-12-19T03:32Z, for `saveFlash`): the men whose scene crossed one of his shots (save.ts
+   * `shotsOf`) since the frame before, posed; none for a shot already past when the page opened. Call after the frame is placed.
+   */
+  shots(): readonly AssetInstance[]
 }
 
 /** `pens`: the level's, for the dome's monitor. */
@@ -61,6 +66,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let camera: FirstPersonView['camera'] | null = null
   /** R140: each man who saved you this night, by his key, his scene fixed from where you stood when it began (save.ts). */
   const saves = new Map<string, Save>()
+  /** Each save's scene clock at the frame before (look's `shots`), and the saves whose shot fell between it and this frame. */
+  const clocks = new WeakMap<Save, number>()
+  let firing: Save[] = []
   /** Seconds since the hit that began `save`: the rules' scene clock while it runs, then the frame clock. */
   const sceneSeconds = (save: Save): number => (intercept?.member === save.member ? intercept.seconds : now - save.start)
   /** While a member's scene runs: where he is, the animal on him, and how far the others have stepped out of the way (GIVE_WAY). */
@@ -103,6 +111,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // A reload back past his death, or a new night: his scene is undone.
       for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)
       way = intercept && man ? { man: man.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
+      firing = []
+      for (const save of saves.values()) {
+        const t = sceneSeconds(save)
+        const was = clocks.get(save)
+        clocks.set(save, t)
+        if (was !== undefined && shotsOf(save).some((s) => was < s && s <= t)) firing.push(save)
+      }
       hits.begin(view, seconds)
       animals.clear()
       menBefore = men
@@ -191,6 +206,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
     lights: () => (posted && post ? post.lights : []),
+    shots: () => firing.flatMap((save) => (save.guard ? [save.guard] : [])),
   }
 }
 

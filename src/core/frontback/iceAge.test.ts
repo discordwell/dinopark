@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ADVISOR, DAY, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NEAR_MISS, STAR_SHARE } from '../data/frontBack.ts'
 import { REFERENCE_PLAYERS, parkAtTheCut, referencePark } from '../testing/referenceParks.ts'
-import { act, stakeCorners, type Action } from './actions.ts'
+import { act, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
-import { nextPart, pickUpCuts, securityOf, waitOf } from './iceAge.ts'
+import { landsOn, nextPart, pickUpCuts, projectClosed, securityOf, stakeCorners, waitOf } from './iceAge.ts'
 import { morningAfter, parkOpen } from './morning.ts'
 import { KIND, W, doorOf, isLane, occupiedRoom, penEnds, squareCells, xOf, type FbPark } from './park.ts'
 import { stepsFrom } from './ways.ts'
@@ -489,5 +489,83 @@ describe('the morning after (04 8.5)', () => {
     const m = night(stakeToCut(ipo()).at)
     const s = ok(m, { type: 'sell', id: m.broken[0]! })
     expect(s.broken).not.toContain(m.broken[0])
+  })
+})
+
+describe("the mammoths' ground can always be finished (R142)", () => {
+  /** The open park after the night on `seed`, with cash to stake every part (as the landing test above). */
+  const openPark = (seed: number): FbPark => {
+    let p = parkAtRound(seed, 'optimiser', ICE_AGE.round)
+    for (let d = 0; d < 9 && !p.over; d++) p = runDay(p).park
+    return { ...morningAfter(p, { ending: 'contain', broken: [], fallen: [] }), cashM: 100 }
+  }
+  /** A player who walls the ground in if he can: each part where it leaves the next the fewest places. */
+  const wallIn = (start: FbPark): FbPark => {
+    let p = start
+    while (nextPart(p) !== null && stakeCorners(p).length) {
+      let worst = -1, fewest = Infinity
+      for (const c of stakeCorners(p)) {
+        const q = ok(p, { type: 'stake', corner: c })
+        const n = nextPart(q) === null ? Infinity : stakeCorners(q).length
+        if (worst < 0 || n < fewest) { fewest = n; worst = c }
+      }
+      p = ok(p, { type: 'stake', corner: worst })
+    }
+    return p
+  }
+  /** Runs days until the mammoths land; the park they landed on. */
+  const toLanding = (p: FbPark): FbPark => {
+    const on = landsOn(p)!
+    expect(on).not.toBeNull()
+    for (;;) {
+      const r = runDay(p)
+      if (r.report.landed) { expect(r.park.herd!.day).toBe(on); return r.park }
+      expect(p.day + 1).toBeLessThan(on)
+      p = r.park
+    }
+  }
+
+  // The builder's round sixteen (docs/play/builder/16-morning/21-no-room-last-part.jpg): two parts staked by
+  // hand beside the ground ran it into the site's edge, and the last part had no place: "No room beside
+  // the mammoths' ground", with nothing there to move. On seeds 2, 4 and 5 the same player walled it in at
+  // two or three parts.
+  it.each([1, 2, 3, 4, 5])('refuses a part after which the ground could not be finished, so a player who walls it in if he can still lands seven (seed %i)', (seed) => {
+    const open = openPark(seed)
+    const done = wallIn(open)
+    expect(done.plots.length).toBe(ICE_AGE.parts.length)
+    expect(projectClosed(done)).toBe(false)
+    expect(toLanding(done).herd!.cells.length).toBe(ICE_AGE.parts.reduce((n, s) => n + s * s, 0))
+  })
+
+  it("refuses with a ticket of its own, and the hand's corners are the ones it takes", () => {
+    // Seed 2's open park: the first part by the west edge, where the walling player put it before R142, walls the ground in.
+    const p = openPark(2)
+    const standing = Array.from({ length: p.kind.length }, (_, c) => c).filter((c) => withTable({ finishTries: 0 }, () => act(p, { type: 'stake', corner: c }).ok))
+    const allowed = new Set(stakeCorners(p))
+    const walls = standing.filter((c) => !allowed.has(c))
+    expect(walls).toContain(14 * W)
+    for (const c of walls) expect(act(p, { type: 'stake', corner: c })).toEqual({ ok: false, refusal: { code: 'walls-in' } })
+    for (const c of allowed) expect(act(p, { type: 'stake', corner: c }).ok).toBe(true)
+  })
+
+  it('closes a ground walled in all the same (an old save) with the parts staked: one mammoth a part, landing on its day, drawing its share', () => {
+    // The search off (finishTries 0) is the rule as it was before R142: the same player walls seed 2 in.
+    const walled = withTable({ finishTries: 0 }, () => wallIn(openPark(2)))
+    const k = walled.plots.length
+    expect(k).toBeLessThan(ICE_AGE.parts.length)
+    expect(stakeCorners(walled)).toEqual([])
+    expect(projectClosed(walled)).toBe(true)
+    expect(iceAge(walled)).toMatchObject({ closed: true, landsOn: Math.max(walled.day + 1, walled.letter! + ICE_AGE.landDays - 1) })
+    const landed = toLanding(walled)
+    expect(landed.herd!.cells.length).toBe(walled.plots.reduce((n, p) => n + p.side * p.side, 0))
+    const herd = readPark(landed).herd!
+    expect(herd.guests).toBe(Math.round(MAMMOTHS.crowd * (k / ICE_AGE.parts.length) * STAR_SHARE[herd.stars]))
+    expect(iceAge(landed)).toMatchObject({ landed: true, landsOn: null })
+  })
+
+  it('changes nothing before the cut: a project with no place left before the night stays open, the cut still to come', () => {
+    const p = ipo()
+    expect(p.attack).toBeNull()
+    expect(projectClosed({ ...p, plots: [{ id: -1, part: 0, corner: 0, side: 3, day: p.day }], kind: p.kind.map(() => KIND.building) as unknown as Uint8Array })).toBe(false)
   })
 })
