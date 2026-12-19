@@ -5,7 +5,9 @@
  */
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { NIGHT_PRINT } from '../../../core/data/look.ts'
+import { BRASS, HANDS, NIGHT_PRINT } from '../../../core/data/look.ts'
+import { brassRow } from '../../../game/fp/brass.ts'
+import { groundArrow } from '../../../game/scene/marks.ts'
 import { PLAYER } from '../../../core/data/breach.ts'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
@@ -15,7 +17,7 @@ const W = 320
 const H = 180
 
 /** The print's pixels the held rifle and hands cover at a clip and time (camera space, the camera at the origin). */
-function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle', pieces: readonly string[] = [gun, 'fp.hands']): Uint8Array {
+function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle', pieces: readonly string[] = [gun, 'fp.hands'], paint: ((r: number, g: number, b: number) => boolean) | null = null, drop = 0): Uint8Array {
   const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
@@ -41,13 +43,17 @@ function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.ri
   for (const name of pieces as readonly ('fp.rifle' | 'fp.heavy' | 'fp.hands')[]) {
     const piece = getAsset(name, assetSpec(name).size, name === 'fp.hands' && gun === 'fp.heavy' ? 1 : 0, 'breach')
     // Hung on the camera, as the screen hangs it (the brochure's equipment drops its display stand then).
-    new T.Group().add(piece.root)
+    // `drop`: lowered on the long walk (HANDS.drop), as the view hangs them.
+    const hung = new T.Group().add(piece.root)
+    hung.position.y = -drop
+    hung.updateMatrixWorld(true)
     piece.setPose(clip, t)
     piece.root.updateMatrixWorld(true)
     piece.root.traverse((n) => {
       if (!(n instanceof T.Mesh)) return
       for (let q: T.Object3D | null = n; q; q = q.parent) if (!q.visible) return
       const pos = n.geometry.getAttribute('position')
+      const colour = n.geometry.getAttribute('paint')
       const index = n.geometry.index
       const count = n instanceof T.InstancedMesh ? n.count : 1
       const m = new T.Matrix4()
@@ -57,7 +63,11 @@ function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.ri
         else m.copy(n.matrixWorld)
         const at = (i: number) => new T.Vector3().fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(m)
         const corners = index ? index.count : pos.count
-        for (let i = 0; i < corners; i += 3) fill(at(i), at(i + 1), at(i + 2))
+        for (let i = 0; i < corners; i += 3) {
+          const j = index ? index.getX(i) : i
+          if (paint && !(colour && paint(colour.getX(j), colour.getY(j), colour.getZ(j)))) continue
+          fill(at(i), at(i + 1), at(i + 2))
+        }
       }
     })
     piece.dispose()
@@ -122,5 +132,58 @@ describe('the pull', () => {
     }
     // At the ready, by contrast, the rifle stands in the frame's middle band.
     expect(rows(heldMask('walk', 0, 'fp.rifle', ['fp.rifle']), 0, 0.75)).toBeGreaterThan(W * H * 0.02)
+  })
+})
+
+// Look round eighteen (round seventeen's own finding): a pull works from any side, and made facing away from the lever the
+// fist gripped at the frame's middle with nothing in it. It now holds the lever's handle in small, the amber of the
+// lever's own grip, on a strap that fills a segment a second down from the fist.
+describe('what the fist holds through a pull', () => {
+  const near = (hex: string) => {
+    const [cr, cg, cb] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+    return (r: number, g: number, b: number) => Math.abs(r - cr) + Math.abs(g - cg) + Math.abs(b - cb) < 0.02
+  }
+  const seen = (clip: string, share: number, hex: string) => heldMask(clip, share, 'fp.rifle', ['fp.hands'], near(hex)).reduce((a, b) => a + b, 0)
+  it('shows the handle\'s glass in the frame from the grip, lit more as the pull goes on, and nothing of it at the ready', () => {
+    expect(seen('hold', 0, '#4a3512'), 'its dim glass at the grip').toBeGreaterThan(40)
+    const shares = [0, 0.3, 0.6, 0.95]
+    const lit = shares.map((s) => seen('hold', s, '#ffc653'))
+    expect(lit[0]).toBe(0)
+    for (let i = 1; i < lit.length; i++) expect(lit[i], `lit at ${shares[i]}`).toBeGreaterThan(lit[i - 1]!)
+    expect(seen('walk', 0.3, '#ffc653') + seen('walk', 0.3, '#4a3512')).toBe(0)
+  })
+})
+
+// The feel lane (round two, docs/proof/feel/tracer/hit-5m-on-body.jpg): the brass row in the bottom's middle "covers the
+// rifle and the bottom of the view in every shot frame". Round eighteen: its plate stands in the bottom left corner.
+describe('the brass row', () => {
+  it('covers nothing of the rifle at the ready, aiming or firing, two rows of it as published', () => {
+    const plate = brassRow(24, 24)!
+    const [left, top] = [BRASS.left, H - BRASS.bottom - plate.height]
+    for (const [clip, t] of [['walk', 0.3], ['idle', 0], ['aim', 0], ['fire', 0.05], ['fire', 0.2]] as const) {
+      const mask = heldMask(clip, t, 'fp.rifle', ['fp.rifle'])
+      let under = 0
+      for (let y = top; y < H - BRASS.bottom; y++) for (let x = left; x < left + plate.width; x++) under += mask[y * W + x]!
+      expect(under, `${clip} at ${t}`).toBe(0)
+    }
+  })
+})
+
+// Look round eighteen's own finding (docs/proof/look/night/r18, exposed armed): the lead lying on the ground straight
+// ahead was drawn on the walk's line, in the frame's bottom middle, where the rifle lowered for the long walk lay over its
+// shaft and point. It lies to the walk's left now, clear of the rifle lowered, up or aiming.
+describe('the lead on the ground straight ahead', () => {
+  it('lies clear of the rifle at the ready, walking, standing and aiming, ', () => {
+    const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
+    camera.position.set(0, PLAYER.eyeHeight, 0)
+    camera.updateMatrixWorld()
+    const arrow = groundArrow(camera, { x: 0, z: -20 }, W, H)!
+    expect(arrow.length).toBeGreaterThan(100)
+    for (const [clip, t, drop] of [['walk', 0, HANDS.drop], ['walk', 0.3, HANDS.drop], ['walk', 0.6, HANDS.drop], ['walk', 0.3, 0], ['idle', 0, 0], ['aim', 0, 0]] as const) {
+      const mask = heldMask(clip, t, 'fp.rifle', ['fp.rifle'], null, drop)
+      // groundArrow counts rows up from the frame's bottom, the mask down from its top.
+      const under = arrow.filter(([x, y]) => mask[(H - 1 - y) * W + x] === 1).length
+      expect(under, `${clip} at ${t}, ${drop} m down`).toBe(0)
+    }
   })
 })

@@ -28,7 +28,7 @@ function seal(m: Cut) {
   flat(m, ink, 0, 4.9, 0.67, 0.22, 0.56)
 }
 
-export function armoury(m: Cut) {
+export function armoury(m: Cut, backlit = false) {
   const before = m.surface
   const outline = [
     [3.38, -2.43],
@@ -67,6 +67,8 @@ export function armoury(m: Cut) {
         m.panel(cream, u, 3.79, 2.45, 0.36, 0.39)
         m.panel(ink, u, 3.79, 2.46, 0.18, 0.14)
       }
+      // The lit shield covers the entire clasp on both elevations.
+      if (backlit) return
       if (m.night) m.surface = tile.leaflet
       clasp(m, 0, 3.79, 2.46)
       m.surface = before

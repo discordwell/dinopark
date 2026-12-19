@@ -30,4 +30,13 @@ describe('the shelter door\'s sockets, from the view to the kit', () => {
       }
     })
   }
+
+  // art/night-far b7b9e3ef: "Its fallback to old lamp bits loses a lever or compy".
+  it('numbers a board with a lever or a compy pulled as the kit does, in pull order, repeats kept', () => {
+    for (const done of [['lever'], ['compy', 'gallimimus'], ['yard', 'lever', 'lever', 'compy']] as const) {
+      const jobs = { sockets: 4, jobs: [...done.map((shape) => ({ shape, done: true })), { shape: 'lab' as const, done: false }] }
+      const expected = socketVariant([...done, ...Array(4 - done.length).fill(null)] as Parameters<typeof socketVariant>[0])
+      expect(shelterVariant(jobs as Parameters<typeof shelterVariant>[0])).toBe(expected)
+    }
+  })
 })

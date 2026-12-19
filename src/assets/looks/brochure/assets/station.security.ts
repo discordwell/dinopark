@@ -1,3 +1,4 @@
+import { selectFrontage, stationFronts } from '../frontage.ts'
 import { brassRack } from '../brass.ts'
 import { armoury } from '../armoury.ts'
 import { dutyPhoto } from '../duty.ts'
@@ -70,7 +71,12 @@ export default define('station.security', (press, member) => {
     const shift = (staffed: boolean) => {
       const m = new Cut(press)
       nightShift(m, staffed, false, member, certified, open, rounds, group)
-      return m.finish(false)
+      if (!staffed) return m.finish(false)
+      const start = m.vertexCount
+      stationFronts(m)
+      const room = m.finish(false)
+      selectFrontage(room, start, 26)
+      return room
     }
     const m = new Cut(press)
     nightShift(m, false, true, 0, certified)
@@ -188,9 +194,9 @@ export default define('station.security', (press, member) => {
   })
   return instance(m.finish(), { empty: 1, staffed: 1, unpowered: 5 })
 }, (clip,t) => clip === 'unpowered' ? [[...lampAt(t), 1.45, undefined, 'torch']] : clip === 'staffed' ? [
-  [-1.87, 2.47, 2.63, 3.6],
+  [-1.87, 2.47, 2.63, 3.6, undefined, 'sodium'],
   [0.85, 2.04, 2.19, 1.12, 'staffed'],
-  [-1.36, 2.41, -.99, 2.18],
+  [-1.36, 2.41, -.99, 2.18, undefined, 'sodium'],
 ] : [])
 
 // Recessed rack under the lamp, square to the open door. Broadside profiles
@@ -265,7 +271,7 @@ function sentry(m: Cut) {
     m.beam(black, [.39, 1.13, .14], [.246, 1.64, .105], .135)
     m.lathe(black, [[.81, .25, .18], [1.36, .37, .21], [1.47, .14, .12]], 6)
     m.lathe('#795941', [[1.41, .095, .09], [1.608, .164, .16, 0, .038], [1.834, .176, .164]], 6)
-    m.box(ink, 0, 1.86, .02, .417, .127, .36)
+    m.panel(ink, 0, 1.86, .2, .417, .127)
     m.box(black, 0, 1.79, .181, .421, .042, .31)
     for (const s of [-1, 1]) {
       m.panel(black, .076 * s, 1.706, .205, .104, .04)
@@ -354,7 +360,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   // Keep the work lights and portrait until the player steps outside.
   const onWatch = member < 6 || (member >= 12 && member < 18)
   const stocked = member < 6 || (member >= 18 && member < 24)
-  course(m, ink, 0, .29, 6.85, 5.12, .52)
+  course(m, ink, 0, .29, 6.85, 5.12, .52, 'top')
   m.surface = tile.security
   m.box(sea, 0, 1.69, -1.94, 6.03, 2.85, .24)
   if (staffed) {
@@ -447,23 +453,32 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
     for (const y of [1.15, 1.44]) m.box(medium, 1.17, y, -1.56, 2.61, .2, .081)
     m.surface = tile.enamel
   }
-  course(m, ink, 2.72, .48, 6.49, 4.65, .34)
-  course(m, gold, 3.2, .18, 6.84, 5.09, .41)
+  course(m, ink, 2.72, .48, 6.49, 4.65, .34, 'bottom')
+  course(m, gold, 3.2, .18, 6.84, 5.09, .41, 'top')
   m.panel(ink, 0, 2.934, 2.54, 5.38, .73)
   m.surface = staffed ? tile.cap : certified ? tile.kerb : tile.enamel
   lettering(m, certified ? 'ARMOURY' : 'SECURITY', 0, 2.93, 2.554, 4.77, .473)
   m.surface = tile.enamel
   if (staffed) {
-    m.surface = tile.lit
-    m.panel(paper, -1.87, 2.55, 2.45, 1.18, .081)
+    m.surface = tile.counterSign
+    m.panel('#ffe9af', -1.87, 2.55, 2.45, 1.34, .15)
+    // Two strips of amber enamel flank a backlit dispatch shield.
+    for (const s of [-1,1]) m.at([0,0,0], s < 0 ? PI : 0, () => {
+      m.panel('#ff9d34', 0, 3.49, 2.52, 6.09, .23)
+      m.panel('#0b1d20', 0, 3.88, 2.53, 1.72, 1.45)
+      m.quad('#ffe3a3', [-.59,4.49,2.54], [.59,4.49,2.54], [.52,3.67,2.54], [-.52,3.67,2.54])
+      m.tri('#ffe3a3', [-.52,3.67,2.54], [.52,3.67,2.54], [0,3.29,2.54])
+      m.panel('#18323a', 0, 4, 2.55, .71, .2)
+      m.panel('#18323a', 0, 4, 2.55, .2, .71)
+    })
     m.surface = tile.enamel
   }
-  if (certified) return armoury(m)
+  if (certified) return armoury(m, staffed)
   m.at([0, 3.78, 0], 0, () => m.box(glass, 0, 0, 0, 6.26, .18, 4.42), 1, 0, .16)
   m.panel(ink, 0, 3.74, -2.165, 6.2, .66)
   for (const s of [-1, 1]) {
     m.box(sea, s * 2.62, 4.19, -1.46, .52, .66, .48)
-    if (s < 0) m.box(ink, s * 2.62, 4.73, -1.46, .065, .55, .065)
+    if (s < 0) m.panel(ink, s * 2.62, 4.73, -1.46, .065, .55)
   }
 }
 
