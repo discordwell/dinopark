@@ -75,11 +75,8 @@ export function islandPiece(name: IslandPiece, variant: IslandVariant = {}): Ass
     case 'resort':
       resort(m, !!variant.full, far)
       break
-    case 'pen': {
-      const a = enclosure(m, terrain, species, far)
-      if (far) setCoat(a, islandCoat(variant.coat))
-      return a
-    }
+    case 'pen':
+      return enclosure(m, terrain, species, far, islandCoat(variant.coat))
     case 'locked':
     case 'track':
     case 'roam':

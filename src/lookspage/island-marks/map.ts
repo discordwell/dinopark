@@ -38,7 +38,7 @@ export function mapSheet(tins: string[], before: boolean) {
       const pen = islandPiece('pen', { far: true, species, coat: before ? null : coat })
       pen.root.position.set(at.x + 84, 0.32, at.z - 20)
       pen.root.scale.setScalar(s)
-      copies.push({ key: 'pen:' + species, asset: pen })
+      copies.push({ key: 'pen:' + species + (coat && !before ? ':painted' : ''), asset: pen })
       const gap = i < 3 ? ISLAND_LOOK.herd.gapSmall : ISLAND_LOOK.herd.gapLarge
       for (let j = 0; j <= 6; j++) {
         const asset = islandPiece('animal', { far: true, species, coat: before && j ? null : coat })

@@ -3,7 +3,7 @@ import { getAsset } from '../../../registry.ts'
 import { assetSpec, type AssetName } from '../../../../contract/asset-names.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
 import { FB_SPECIES } from '../../../../core/data/frontBack.ts'
-import { flatCoat } from '../coats.ts'
+import { coatInk, flatCoat, type Coat } from '../coats.ts'
 import { natural } from './portraits.ts'
 import { exhibitPieces } from '../exhibits.ts'
 import { penDisplay } from '../day-pen.ts'
@@ -80,7 +80,7 @@ export function mark(m: Cut, species: SpeciesId) {
 
 export const penSide = (species: SpeciesId) => FB_SPECIES[species].side * 24
 const paddock = { grass: '#bce958', forest: '#6ebd62', scrub: '#e8b459', beach: '#ffdf99', high: '#bbdbb7' }
-export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boolean) {
+export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boolean, coat: Coat | null) {
   const root = new Group(),
     span = penSide(species),
     half = span / 2,
@@ -140,7 +140,10 @@ export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boo
   if (terrain === 'forest' || terrain === 'high') {
     for (const x of [-half + 9, half - 9]) m.at([x, 0, -3], x, () => patch(m, terrain, 3, far), 0.54)
   }
-  if (far) {
+  if (far && !coat) {
+    for (let i = -2; i <= 2; i++) m.box(i % 2 ? paper : red, gateX + 18 + i * 5, 10, half + 5, 5, 1.5, 9)
+  }
+  if (far && coat) {
     // Keep the front canopy. Raise the swatch above the back rail,
     // facing the fixed camera, so a passing resident stays in view.
     for (let i = -1; i <= 1; i++) m.box(i ? red : paper, gateX + 18 + i * 8, 10, half + 5, 8, 1.5, 9)
@@ -148,7 +151,7 @@ export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boo
       m.panel(ink, 0, 0, 0, 76, 51)
       m.tri(ink, [-15, -24, 0], [0, -39, 0], [15, -24, 0])
       m.surface = tile.skin
-      m.panel(ink, 4, 0, 1, 52, 34)
+      m.panel(coatInk[coat], 4, 0, 1, 52, 34)
       m.surface = tile.enamel
       // Repeat the light glint on the painted head.
       m.quad(paper, [-34, 0, 2], [-24, -15, 2], [-14, 0, 2], [-24, 15, 2])
@@ -157,6 +160,6 @@ export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boo
   m.shadowShape((p) => p.disc(ink, 0, 7, -half + 10, half * 0.84, 7, 8))
   const dress = m.finish()
   root.add(dress)
-  const a = instance(root)
-  return far ? flatCoat(a, dress, ink) : a
+  if (far && coat) dress.userData.skin = parseInt(coatInk[coat].slice(1), 16)
+  return instance(root)
 }
