@@ -9,6 +9,7 @@ import type { DayPart, HeardAnimal, NightPart, SoundScene } from '../game/sound/
 import type { AnimalKind } from '../game/sound/voices.ts'
 import { HUNTER_SIGHT } from '../core/data/animals.ts'
 import type { Timeline } from './timeline.ts'
+import { STRUCK_MEANT } from '../core/data/sound.ts'
 
 const HUNTERS: readonly string[] = HUNTER_SIGHT.hunters
 const beast = (x: number, z: number, kind: AnimalKind): HeardAnimal => ({ at: { x, z }, kind, hunts: HUNTERS.includes(kind) })
@@ -388,3 +389,14 @@ export const NIGHT_FIRST: readonly { readonly label: string; readonly scene: str
   { label: 'd · holding E at a relay, letting go, holding again', scene: 'hold:relay' },
   { label: 'e · a death and the waking', scene: 'death' },
 ]
+
+/** Sound twelve, step 3: the eight struck sounds the page's switch replays (STRUCK_MEANT.eight), one after another in a quiet night. */
+export function eightStruck(): Timeline {
+  let t = 0.2
+  const cues = STRUCK_MEANT.eight.map((e) => {
+    const at = t
+    t += e.gapSeconds
+    return { t: at, cue: { sound: e.sound as SoundName, at: e.metres > 0 ? { x: 0, y: 0, z: -e.metres } : null, volume: e.volume, ...(e.count !== undefined ? { count: e.count } : {}) } }
+  })
+  return { seconds: t + 0.5, slices: [{ t: 0, scene: { kind: 'quiet', space: 'night', animals: [] }, listener: EAR }], cues }
+}
