@@ -1,4 +1,4 @@
-// Usage: node tools/look/way-out.ts [--parks compact,sprawling,exposed] [--states <dir>] [--seconds 600] [--trace] [--no-arrows]
+// Usage: node tools/look/way-out.ts [--parks compact,sprawling,exposed] [--save <dir>] [--seconds 600] [--trace] [--no-arrows]
 // Look round twenty-seven, step 1 (stranger W: "391 s circling the shelter while the pointer swung round me ... until I
 // saw a staircase"). From the night as it stands the tick the last job the shelter's door needs is pulled (the lead's
 // walker, tools/look/follow.ts, animals off), a walker told only "go where the helicopter is" walks to the shelter's
@@ -14,7 +14,7 @@
 //   light   as `stair`, and anywhere the way out's light (WAY_LIGHT, over the doorway) stands clear of the shelter's roof and
 //           cab as drawn (a straight line from the eye to it misses their boxes): then the stair's foot.
 // Prints, per park and --see, the seconds from the pull to stepping in at the door (the rules' atStrongpoint), the metres
-// walked, and the shortest walk there by the nav (for the pace a person could make). --states <dir> also writes the night
+// walked, and the shortest walk there by the nav (for the pace a person could make). --save <dir> also writes the night
 // at the pull (`<park>-pulled.json`) and eight nights standing 40 m from the shelter's middle round it, facing it
 // (`<park>-ring-<degrees from the front>.json`), for tools/look/handover-frames.ts --turn 0.
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -45,7 +45,7 @@ const flag = (name: string, or: string): string => {
 }
 const parks = flag('--parks', 'compact,sprawling,exposed').split(',')
 const cap = Number(flag('--seconds', '600'))
-const statesDir = args.includes('--states') ? join(root, flag('--states', '.audit/way-out')) : null
+const statesDir = args.includes('--save') ? join(root, flag('--save', '.audit/way-out')) : null
 const trace = args.includes('--trace')
 // --no-arrows: the walker does not read the shelter's wall arrows (stranger W never named them).
 const arrows = !args.includes('--no-arrows')

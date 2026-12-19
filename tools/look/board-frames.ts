@@ -1,6 +1,6 @@
 // Usage: node tools/look/board-frames.ts <out dir> <states dir> [--at 0.2,0.5,1,1.5,2,2.5,3,3.6] [--fps 10]
 // Look round twenty-seven, step 1 (BOARDING): the four seconds of boarding as drawn. For each `<park>-pulled.json` that
-// tools/look/way-out.ts --states wrote, stands you 3 m before the shelter's open door facing it, walks you in (the rules,
+// tools/look/way-out.ts --save wrote, stands you 3 m before the shelter's open door facing it, walks you in (the rules,
 // in node) until boarding starts, then opens the built game there and saves a frame at each --at second
 // (`<park>-board-<s>.png`), printing the view's camera.
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
