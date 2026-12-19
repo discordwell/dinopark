@@ -726,6 +726,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (e.key !== 'Escape') return
     if (held) held = null
     else {
+      // Land held by a first click is let go as the view goes out (stranger at the move, 075: "Forest $4M / Click again
+      // to buy" stood over the sea after Escape).
+      pending = null
       select(null)
       zoomTo(null)
     }

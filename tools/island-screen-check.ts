@@ -278,6 +278,25 @@ async function hand(page: Page, url: (file: string) => string): Promise<void> {
   console.log(`  the tip after the map moved under the pointer: "${stayed}"`)
   await stillOverTours(page, m)
   await noFallThrough(page, m)
+  await escapeLetsGo(page, m)
+}
+
+/**
+ * The stranger at the move (075): a first click held wild land's price, Escape took the view out, and "Forest $4M / Click
+ * again to buy" stood on over the sea. Escape lets held land go: no tip pinned, and a click elsewhere buys nothing.
+ */
+async function escapeLetsGo(page: Page, m: Mirror): Promise<void> {
+  const v = m.view()
+  const wild = v.zones.find((z) => z.land === 'wild' && z.take.ok)
+  if (!wild) return console.log('  Escape with land held: no wild land to hold; not checked')
+  await clickZone(page, wild.zone)
+  const held = await page.evaluate(() => document.querySelector<HTMLElement>('.il .tip.pinned:not([hidden])')?.innerText ?? '')
+  if (!/again/i.test(held)) return fail(`A first click on wild zone ${wild.zone} held no price ("${held}"): R163 (1).`)
+  await page.keyboard.press('Escape')
+  await glided(page)
+  const after = await page.evaluate(() => document.querySelector<HTMLElement>('.il .tip.pinned:not([hidden])')?.innerText ?? '')
+  if (after !== '') fail(`After Escape the held land's tip "${after}" stood on (islandScreen.ts onKey: Escape lets held land go).`)
+  console.log(`  Escape with "${held.replace(/\s+/g, ' ')}" held: ${after === '' ? 'let go' : `"${after}" stood on`}`)
 }
 
 /**
