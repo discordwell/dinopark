@@ -80,6 +80,12 @@ export const OPENING = {
    */
   stillSeconds: 5,
   stillHoldMetres: 2.5,
+  /**
+   * R154 (2026-12-19, an animal earns the frame before it strikes): come up behind you unseen, the raptor does not wait at
+   * your back; it runs past and cuts in this far ahead along your look (or as far as the floor allows), turns and comes,
+   * so it catches you seen whichever way you look. Undo: 0 (it held at your back, as at bd493c72).
+   */
+  cutInMetres: 3,
   /** R51 `outside`: the game turns your view to the pair over this long; you cannot move or look. */
   viewTurnSeconds: 4,
   /**

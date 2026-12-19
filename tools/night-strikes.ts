@@ -7,7 +7,8 @@
 // and the men lost, with the seconds between the hurt and the man's scene that spent each.
 // `--opening dawdle|glance`: the opening alone, played by the scripted opener slowed to a third of its walk (`dawdle`), or
 // slowed and turning round to face the raptor for a second and a half every four (`glance`): its catches and how many
-// had the raptor in view the second before.
+// had the raptor in view the second before. `run`: the scripted opener as it is (it sprints for the door). `glanceRun`:
+// glances as `glance` does until it is first caught, then runs as `run` does (a person caught once hurries).
 import type { Vec2 } from '../src/core/geom/vec2.ts'
 import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
@@ -78,7 +79,10 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: BreachP
   }
 }
 
-export function openingCatchesOf(park: ReferenceParkName, seed: number, style: 'dawdle' | 'glance') {
+export type OpeningStyle = 'dawdle' | 'glance' | 'run' | 'glanceRun'
+const OPENING_STYLES: readonly string[] = ['dawdle', 'glance', 'run', 'glanceRun']
+
+export function openingCatchesOf(park: ReferenceParkName, seed: number, style: OpeningStyle) {
   let s: GameState = doorNight(park, seed)
   const past: { eye: Vec2; yaw: number; raptor: Vec2 | null }[] = []
   let n = 0
@@ -89,9 +93,10 @@ export function openingCatchesOf(park: ReferenceParkName, seed: number, style: '
     past.push({ eye: b.player.at, yaw: b.player.yaw, raptor: o.raptor?.at ?? null })
     if (past.length > TICK_HZ) past.shift()
     let input = nextOpeningInput(s)
-    input = { ...input, moveZ: input.moveZ * 0.35, moveX: input.moveX * 0.35 }
+    const hurried = style === 'run' || (style === 'glanceRun' && n > 0)
+    if (!hurried) input = { ...input, moveZ: input.moveZ * 0.35, moveX: input.moveX * 0.35 }
     const r = o.raptor
-    if (style === 'glance' && r !== null && t % (4 * TICK_HZ) < 1.5 * TICK_HZ) {
+    if (!hurried && style !== 'dawdle' && r !== null && t % (4 * TICK_HZ) < 1.5 * TICK_HZ) {
       const want = Math.atan2(-(r.at.x - b.player.at.x), -(r.at.z - b.player.at.z))
       input = { ...input, moveZ: 0, moveX: 0, yawDelta: Math.atan2(Math.sin(want - b.player.yaw), Math.cos(want - b.player.yaw)) }
     }
@@ -103,12 +108,12 @@ export function openingCatchesOf(park: ReferenceParkName, seed: number, style: '
     }
     s = next.state
   }
-  return { park, seed, style, catches: { n, seen }, out: s.act === 'breach' && s.breach.opening === null }
+  return { park, seed, style, catches: { n, seen }, out: s.act === 'breach' && (s.breach.opening === null || s.breach.opening.beat === 'outside' || s.breach.opening.beat === 'map'), seconds: Math.round((s.act === 'breach' ? s.breach.tick : 0) / TICK_HZ) }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const opening = flag('--opening', '')
-  if (opening === 'dawdle' || opening === 'glance') {
-    for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(openingCatchesOf(park, seed, opening)))
+  if (OPENING_STYLES.includes(opening)) {
+    for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(openingCatchesOf(park, seed, opening as OpeningStyle)))
   } else for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(strikesOf(park, seed, who)))
 }

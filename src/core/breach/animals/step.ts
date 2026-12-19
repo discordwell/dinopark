@@ -49,8 +49,10 @@ interface Tick {
   readonly search: ReadonlyMap<ActorId, Vec2>
   /** R123: a member stepped in a moment ago: nothing lands on you. */
   readonly shielded: boolean
-  /** R125, round eleven: the packs one of which, having stood in your view `FODDER.showSeconds`, has leapt (Actor.struck): the rest may come from anywhere. */
-  readonly shownPacks: ReadonlySet<PackId>
+  /** R154: each hunting pack's striker this tick, the one that shows itself; the rest close round you (`strikersOf`). */
+  readonly strikers: ReadonlyMap<PackId, ActorId>
+  /** R154: how far you moved this tick, metres a second (0 when the input does not say where you stood). */
+  readonly playerSpeed: number
 }
 
 /** R43: the truce's resting state. */
@@ -75,7 +77,8 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     scatter,
     search,
     shielded: input.shielded === true,
-    shownPacks: new Set(input.actors.filter((a) => a.pack !== null && a.struck === true).map((a) => a.pack as PackId)),
+    strikers: strikersOf(input),
+    playerSpeed: input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS,
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
@@ -553,26 +556,26 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const seen = !t.packSafe && (sees(t, a.at) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
-      // R125: the first of its pack to leap has stood in your view first; after it, any may.
+      // R125, R154: what leaps has stood in your frame first; of a pack only its striker comes in, and the rest close round you.
       const shown = inView(t, a.at) ? (a.shown ?? 0) + dt : 0
-      const flank = a.pack !== null && t.shownPacks.has(a.pack)
-      if (seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && (flank || shown >= FODDER.showSeconds - EPSILON)) {
+      const striker = a.pack === null || t.strikers.get(a.pack) === a.id
+      if (striker && seen && distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && shown >= FODDER.showSeconds - EPSILON) {
         const telling = tellIfUnseen(t, a.id, a)
         const flight = Math.max(0, distance(a.at, t.player.at) - REACH.fodderMetres) / FODDER.leapSpeed
         const timer = telling.toldAt === undefined ? crouchFor(t, a) : Math.max(crouchFor(t, a), tellLeft(t, telling.toldAt) - flight)
         return { ...telling, shown, mode: 'crouch', timer, facing: yawTo(a.at, t.player.at) }
       }
       if (t.packSafe) return { ...a, shown, timer: unseen }
-      if (flank) return { ...walkTo(t, a, t.player.at, speedOf(a.kind)), shown, timer: unseen }
-      const { spot, inSight } = showSpot(t, a)
-      const moved = distance(a.at, spot) <= 0.25 ? a : walkTo(t, a, spot, inSight ? Math.min(FODDER.showSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      const { spot, inSight } = striker ? showSpot(t, a) : { spot: closeSpot(t, a), inSight: false }
+      // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
+      const moved = distance(a.at, spot) <= 0.25 ? a : walkTo(t, a, spot, inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
       return { ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }
     }
     case 'crouch': {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt, facing: yawTo(a.at, t.player.at) }
-      // R139 (round sixteen): crouched beside you, held because you had not seen it, it waits there telling until you
-      // have (one leap, not one a tick).
-      if (distance(a.at, t.player.at) <= REACH.fodderMetres + EPSILON && !warned(t, a.framed, a.toldAt)) return { ...a, timer: STRIKE_WARNING.framedSeconds, facing: yawTo(a.at, t.player.at) }
+      // R154: you looked away while it crouched: it does not wait behind you or leap unseen; it gets up and comes round
+      // into your frame again.
+      if (!warned(t, a.framed, a.toldAt)) return { ...a, mode: 'stalk', timer: 0, shown: 0 }
       t.events.push({ kind: 'leap', actor: a.id })
       return { ...a, mode: 'leap', timer: FODDER.leapMetres / FODDER.leapSpeed, facing: yawTo(a.at, t.player.at) }
     }
@@ -583,8 +586,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
         const hit = land(t, a, false)
-        // R139: unwarned, it crouches beside you, telling, until its hit may land.
-        if (hit.held) return { ...hit.held, at, mode: 'crouch', timer: tellLeft(t, hit.held.toldAt), facing: yawTo(at, t.player.at) }
+        // R154: you turned from it in the air: it lands beside you and comes round into your frame again.
+        if (hit.held) return { ...a, at, mode: 'stalk', timer: 0, shown: 0 }
         if (!hit.landed) return { ...a, at, mode: 'stalk', timer: 0, struck: true }
         // R123: whoever takes the hit, the leaper lives on: a member takes it on him (resolveHits makes
         // it busy with him), or you reload.
@@ -613,24 +616,53 @@ function turnFrom(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from))
 }
 
-/** R125: it stands in your view: within `FODDER.stalkMetres`, `FODDER.viewDegrees` either side of your line of look, nothing between. */
+/** R125, R154: it stands in your view: within `FODDER.stalkMetres` and in your frame (R139's, `inFrame`). */
 function inView(t: Tick, at: Vec2): boolean {
   const gap = distance(at, t.player.at)
-  if (t.packSafe || gap > FODDER.stalkMetres + EPSILON || gap <= EPSILON) return false
-  return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (FODDER.viewDegrees * Math.PI) / 180 + EPSILON && sees(t, at)
+  if (t.packSafe || gap > FODDER.stalkMetres + EPSILON) return false
+  return inFrame(t, at)
 }
 
 /**
- * R125: where the first of a pack to leap goes before it does: `FODDER.showMetres` in front of you,
- * `FODDER.showDegrees` left of your line of look, its pack fanned from there; from outside your view it
- * comes round, `FODDER.circleDegrees` of arc at a time. `inSight`: it is near enough the spot's bearing
- * to walk the rest.
+ * R154 (an animal earns the frame before it strikes): each hunting pack's striker, the one that shows itself. One
+ * already crouched or in the air stays it; otherwise the one longest in your view, then the one nearest your line of
+ * look, then the lowest id. Read from the tick's input, so every animal of a pack agrees.
+ */
+function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
+  const p = input.player
+  const off = (a: Actor): number => Math.abs(turnFrom(p.yaw, yawTo(p.at, a.at)))
+  const better = (x: Actor, y: Actor): boolean => {
+    const committed = (a: Actor): number => (a.mode === 'crouch' || a.mode === 'leap' ? 1 : 0)
+    if (committed(x) !== committed(y)) return committed(x) > committed(y)
+    if ((x.shown ?? 0) !== (y.shown ?? 0)) return (x.shown ?? 0) > (y.shown ?? 0)
+    if (Math.abs(off(x) - off(y)) > EPSILON) return off(x) < off(y)
+    return x.id < y.id
+  }
+  const out = new Map<PackId, Actor>()
+  for (const a of input.actors) {
+    if (a.pack === null || a.busy !== undefined || (a.mode !== 'stalk' && a.mode !== 'crouch' && a.mode !== 'leap')) continue
+    const was = out.get(a.pack)
+    if (was === undefined || better(a, was)) out.set(a.pack, a)
+  }
+  return new Map([...out].map(([pack, a]) => [pack, a.id]))
+}
+
+/** R154: where a pack's other hunters close to while its striker shows itself: `FODDER.closeMetres` from you, on the line to each. */
+function closeSpot(t: Tick, a: Actor): Vec2 {
+  const p = t.player.at
+  const gap = distance(a.at, p)
+  if (gap <= EPSILON) return a.at
+  return { x: p.x + ((a.at.x - p.x) / gap) * FODDER.closeMetres, z: p.z + ((a.at.z - p.z) / gap) * FODDER.closeMetres }
+}
+
+/**
+ * R125, R154: where a striker goes before it crouches: `FODDER.showMetres` in front of you, `FODDER.showDegrees` left
+ * of your line of look; from outside your view it comes round, `FODDER.circleDegrees` of arc at a time, overtaking you
+ * if you walk away from it. `inSight`: it is near enough the spot's bearing to walk the rest.
  */
 function showSpot(t: Tick, a: Actor): { spot: Vec2; inSight: boolean } {
   const p = t.player
-  const pack = a.pack === null ? undefined : t.level.packs.find((x) => x.id === a.pack)
-  const fan = pack === undefined ? 0 : (indexInPack(t.level, a) - (pack.count - 1) / 2) * COMPANION.fanDegrees
-  const want = p.yaw + ((FODDER.showDegrees + fan) * Math.PI) / 180
+  const want = p.yaw + (FODDER.showDegrees * Math.PI) / 180
   const now = yawTo(p.at, a.at)
   const off = turnFrom(now, want)
   const step = (FODDER.circleDegrees * Math.PI) / 180

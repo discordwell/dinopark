@@ -45,22 +45,26 @@ export const FODDER = {
   standoffSeconds: 60,
   standoffCooldownSeconds: 30,
   /**
-   * R125 (2026-12-18, "what jumps at you is seen jumping"): the first of a pack to leap first stands in
-   * your view `showSeconds` (within `stalkMetres` of you, in your line of look's `viewDegrees` either
-   * side, nothing between), then crouches. It comes round to `showMetres` in front of you, `showDegrees`
-   * to the left of your line of look (the rifle and the flare hand fill the frame's bottom middle and
-   * right), its pack fanned `COMPANION.fanDegrees` apart from there; out of your view it circles at its
-   * speed, `circleDegrees` of arc at a time and no farther out than `circleMetres`; inside it, at
-   * `showSpeed`, a walk. Once one has stood that long the rest may come from anywhere (the flank).
+   * R125 (2026-12-18, "what jumps at you is seen jumping"), R154 (2026-12-19, an animal earns the frame before it
+   * strikes): of a hunting pack one at a time is its striker; it stands in your view `showSeconds` (within
+   * `stalkMetres` of you, in R139's frame, nothing between), then crouches. It comes round to `showMetres` in front of
+   * you, `showDegrees` to the left of your line of look (the rifle fills the frame's bottom middle and right; inside
+   * the frame's 26 degrees either side); out of your view it circles at its speed, `circleDegrees` of arc at a time
+   * and no farther out than `circleMetres`, and overtakes you if you walk away; inside it, at `showSpeed` more than
+   * your own pace, a walk. The rest of the pack close to `closeMetres` round you, wherever they are, and wait their
+   * turn. Undo of R154's part: `showDegrees` 25, `viewDegrees` 35, the pack fanned from the spot, and the flank (once one
+   * had leapt the rest leapt from anywhere), as at bd493c72.
    */
-  /** 05 rule 2, section 7: the first of a pack's window is this much longer (was 2, R125's own). */
+  /** 05 rule 2, section 7: the striker's window is this much longer (was 2, R125's own). */
   showSeconds: 1.5,
   showMetres: 6.5,
-  showDegrees: 25,
-  viewDegrees: 35,
+  showDegrees: 15,
   circleDegrees: 50,
   circleMetres: 14,
   showSpeed: 3.5,
+  closeMetres: 9,
+  /** What the tools (night-rows, sound's unseen.ts) count as in view, degrees either side of your look; no rule reads it since R154. */
+  viewDegrees: 35,
 } as const
 
 /**
