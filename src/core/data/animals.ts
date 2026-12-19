@@ -324,3 +324,14 @@ export const WOUND = {
 export const COVER = {
   postMetres: 0.12,
 } as const
+
+/**
+ * Round twenty (07 section 12: "The three with the most count lead; the first is 05's big one, the other two patrol between
+ * their pens and the jobs"): a patrolling leader walks its beat (LevelAnimal.patrol) at LARGE.wanderSpeed, one point of
+ * it each `legSeconds`, standing there when it arrives early, and wanders its own ground near each as it would. [guess]
+ */
+export const LEADER_PATROL = {
+  legSeconds: 75,
+  /** The jobs on its beat besides its pen: the nearest ones. */
+  jobs: 2,
+} as const

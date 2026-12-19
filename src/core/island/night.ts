@@ -55,6 +55,8 @@ export interface IslandNight {
   /** The island's leader (rule 17), and its pen on the site when it is a placed pen's animal. */
   readonly leader: Exhibit | null
   readonly leaderPen: number | null
+  /** Edited by gameplay, round twenty (07 step 4): each placed pen's id on the site, its exhibit and its rule-17 state (cutReading's). */
+  readonly pens: readonly { readonly id: number; readonly exhibit: Exhibit; readonly state: PenNight }[]
 }
 
 const inBlock = (w: { x: number; y: number }, z: { x: number; y: number }): boolean =>
@@ -181,6 +183,7 @@ export function islandNight(island: Island): IslandNight {
   const anchor = (o: { x0: number; y0: number }): number => (o.x0 === home.x0 && o.y0 === home.y0 ? door : centreOf(o))
   // Pens, in the day's count (cut.ts), each in its zone or the nearest of ours in the block with room.
   const penOf = new Map<string, number>()
+  const pens: { id: number; exhibit: Exhibit; state: PenNight }[] = []
   const placePen = (exhibit: Exhibit, state: PenNight, at: readonly { x0: number; y0: number }[]): boolean => {
     const pen = (island.zones[exhibit.zone] as OurZone).pens[exhibit.pen!]!
     const fence: FenceKind = state === 'held' ? 'moat' : 'wire'
@@ -190,6 +193,7 @@ export function islandNight(island: Island): IslandNight {
     const named = pen.fromZoo ? act(next, { type: 'rename', id, name: pen.name }) : null
     park = named?.ok ? named.park : next
     penOf.set(`${exhibit.zone}:${exhibit.pen}`, id)
+    pens.push({ id, exhibit, state })
     placed.push({ zone: exhibit.zone, species: pen.species, heads: pen.heads, from: 'pen', id })
     return true
   }
@@ -245,8 +249,9 @@ export function islandNight(island: Island): IslandNight {
   park = { ...park, cashM: Math.max(0, island.cashM) }
   const leader = reading.leaders[0] ?? null
   const leaderPen = leader && leader.pen !== null ? (penOf.get(`${leader.zone}:${leader.pen}`) ?? null) : null
-  const state: ParkState = { ...parkStateOf(park), leader: leaderPen === null ? null : penId(leaderPen) }
-  return { block: w, zones, park, state, placed, left, leader, leaderPen }
+  // Edited by gameplay, round twenty (07 step 4): the night takes each pen's rule-17 state as cut.ts reads it.
+  const state: ParkState = { ...parkStateOf(park), leader: leaderPen === null ? null : penId(leaderPen), penNights: pens.map((p) => ({ pen: penId(p.id), state: p.state })), patrollers: reading.leaders.slice(1).flatMap((l) => { const id = l.pen === null ? undefined : penOf.get(`${l.zone}:${l.pen}`); return id === undefined ? [] : [penId(id)] }) }
+  return { block: w, zones, park, state, placed, left, leader, leaderPen, pens }
 }
 
 /** What `generateBreachLevel` takes, before the cut supplies what the night cannot do without (src/core/testing/cut.ts). */

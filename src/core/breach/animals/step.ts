@@ -8,7 +8,7 @@
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
-import { BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
+import { BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
@@ -818,6 +818,12 @@ function stepLarge(t: Tick, a: Actor): Actor {
  * drawn from the level's seed by actor and leg, so the walk is the same on every run.
  */
 function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
+  // Round twenty (07 section 12): a leader on its beat walks to the point of it this leg is for, and stands there.
+  const beat = a.pen === null ? undefined : t.level.animals.find((x) => x.pen === a.pen)?.patrol
+  if (beat !== undefined && beat.length > 0) {
+    const goal = beat[Math.floor(t.input.tick / (LEADER_PATROL.legSeconds * TICK_HZ)) % beat.length]!
+    return distance(a.at, goal) <= ARRIVED ? a : walkTo(t, a, goal, LARGE.wanderSpeed)
+  }
   const cells = [...area].filter((c) => !CLOSED.includes(t.level.grid[c] ?? 'blocked'))
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
   if (cells.length === 0) return walkTo(t, a, home, LARGE.wanderSpeed)
