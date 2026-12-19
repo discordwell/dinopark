@@ -108,8 +108,9 @@ async function read(page: Page, where: string): Promise<string> {
   }
   return text
 }
-/** The clock: the builder's, or the night's while the night is on the page. */
-const step = (page: Page, seconds: number): Promise<void> => page.evaluate((s) => (window.__fb ? window.__fb.step(s) : window.__dino!.step(s)), seconds)
+/** The clock: the builder's, the night's while the night is on the page, or (part 5) the move's or the island's. */
+const step = (page: Page, seconds: number): Promise<void> =>
+  page.evaluate((s) => (window.__fb ? window.__fb.step(s) : window.__dino ? window.__dino.step(s) : window.__move ? window.__move.seconds(s) : window.__island?.seconds(s)), seconds)
 const phase = (page: Page): Promise<string> => page.evaluate(() => window.__fb!.phase())
 /** Each frame saved, with the words a person can read on it (for the frames' README). */
 const frames: { file: string; words: number; text: string }[] = []
@@ -455,7 +456,7 @@ await driveBuild(3600, async (page, url) => {
     check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'B and Shift+B do nothing in the builder')
     check(await page.evaluate(() => document.getElementById('test-door-note') === null), 'no test door line')
 
-    log(`2. Seed to ${ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
+    log(`2. Seed to ${ISLAND ? `${ROUNDS[run.park.round - 1]!.name}'s verdict` : ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
     const staked = run.park.plots.length
     if (ISLAND) check(atTheMove(run), `the follower reaches the move on seed ${SEED} (${run.steps.length} steps)`)
     else check(run.beat.kind === 'end', `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps, ${staked} part(s) of the Ice Age staked)`)
