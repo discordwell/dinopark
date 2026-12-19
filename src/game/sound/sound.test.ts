@@ -6,9 +6,9 @@ import { scriptedInput } from '../../core/scripted/run.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import { FEED } from '../../core/data/sound.ts'
 import { BIG_CALL } from '../../core/data/sound.ts'
-import { hearCue, nearOf, packsInEarshot } from './engine.ts'
+import { hearCue, nearOf } from './engine.ts'
 import { lawGain } from './held.ts'
-import { stirredBy, type SoundScene } from './scene.ts'
+import { stirredBy } from './scene.ts'
 import { placeCue } from './sound.ts'
 
 const at = (x: number, z: number) => ({ x, y: 0, z })
@@ -112,17 +112,15 @@ describe('the day opening (round three)', () => {
 
 describe("the night's core in sound (round four)", () => {
   const sounds = (e: object) => soundsFor([e] as unknown as GameEvent[], { actorAt: () => ({ x: 1, z: 1 }), packAt: () => null, armed: true }).map((c) => c.sound)
-  const raptor = (x: number, z: number, voice: number) => ({ at: { x, z }, kind: 'velociraptor' as const, hunts: true, voice })
-  const night = (animals: ReturnType<typeof raptor>[]): SoundScene => ({ kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: 10, visitorCenter: null })
 
   // Found by stranger J (finding 21): the relay's horn at 2.5 was the loudest sound of the night on the first
   // instant of every hold, the same whether it woke three packs or none, until it meant only "here comes death".
-  it("sounds a job's horn once for each pack in its earshot, so a horn that calls nothing is told from one that calls three", () => {
+  // Round six: the rules sound it one blast a pack (job.test.ts); a horn that calls nothing is jobPulled's cough.
+  it("sounds a job's horn as one blast a pack called, so a horn that calls nothing is told from one that calls three", () => {
     const horn = soundsFor([{ kind: 'noise', noise: { kind: 'relay', at: { x: 0, z: 0 }, cells: 3 } }] as unknown as GameEvent[])
-    expect(horn).toEqual([{ sound: 'job.horn', at: { x: 0, y: 0, z: 0 }, volume: 1 }])
-    expect(packsInEarshot(night([]), { x: 0, z: 0 })).toBe(0)
-    // Two of one pack and one of another near; a third pack beyond the horn's reach.
-    expect(packsInEarshot(night([raptor(10, 0, 0.2), raptor(12, 0, 0.2), raptor(0, 30, 0.7), raptor(400, 0, 0.9)]), { x: 0, z: 0 })).toBe(2)
+    expect(horn.map((c) => [c.sound, c.count])).toEqual([['job.horn', 1]])
+    const none = soundsFor([{ kind: 'jobPulled', job: 0, at: { x: 0, z: 0 }, packs: 0, done: 1, needed: 3 }] as unknown as GameEvent[])
+    expect(none.filter((c) => c.sound === 'job.horn').map((c) => c.count)).toEqual([0])
   })
 
   // Found by stranger J (finding 23): a thrown flare made the packs it drew alarm and yip as if coming for you.
@@ -151,7 +149,7 @@ describe("the night's core in sound (round four)", () => {
     expect(sounds({ kind: 'footstep', stance: 'crouch' })).toEqual(['step.crouch'])
     expect(sounds({ kind: 'footstep', stance: 'sprint' })).toEqual(['step.sprint'])
     expect(sounds({ kind: 'steppedIn', at: { x: 0, z: 0 } })).toEqual(['member.step'])
-    expect(soundsFor([{ kind: 'refilled', rounds: 6, flares: 0 }] as unknown as GameEvent[])).toEqual([{ sound: 'rack.take', at: null, volume: 1, count: 6 }])
+    expect(soundsFor([{ kind: 'refilled', rounds: 6, flares: 0, taken: 6 }] as unknown as GameEvent[])).toEqual([{ sound: 'rack.take', at: null, volume: 1, count: 6 }])
     expect(sounds({ kind: 'headlineCall', from: { x: 0, z: 0 } })).toEqual(['big.call'])
   })
 })

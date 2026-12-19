@@ -44,7 +44,7 @@ export interface App {
  * The night's hand-back to the park (round fourteen; the builder lane's, on both sides of the line).
  * `ended` is told once, when the night's ending card comes, with the night's level and the card: the
  * page saves the morning then, so a reload on the card opens the morning. The card's one button then
- * calls `go` in place of Play again.
+ * calls `go` in place of going back to the park (help.ts's NIGHT_OVER).
  */
 export interface MorningHook {
   /**

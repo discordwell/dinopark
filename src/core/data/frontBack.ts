@@ -16,7 +16,7 @@ import { REGULATION } from './regulation.ts'
  * click or a day does with these numbers unchanged. It and every table below make the rules' stamp
  * (stamp.ts) that a save carries.
  */
-export const FB_RULES_EDITION = 2
+export const FB_RULES_EDITION = 3
 
 /** The site is the present 30 by 20 grid (04 3.1). One cell on paper is 50 m, so 500 m is 10 cells. */
 export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const
@@ -245,7 +245,25 @@ export const ICE_AGE = {
    * so the second day counts it). 0 leaves the bell where it was. [R128]
    */
   morningDays: 2,
+  /** 04 8.1: "Mammoths land in ten days": the days from the letter's day, that day counted, to the end of the day they land on, once every part is staked (R138 (2)). [04] */
+  landDays: 10,
 } as const
+
+/**
+ * R138 (2): the mammoths, one pen on the whole of the Ice Age's ground once they land. A herd grazer:
+ * its keepers reach as far as any plant-eater's; it draws as a pen does, by its stars (no novelty, no
+ * fence, no scene), and never breaks out. `animals` is how many stand on the ground (art's count).
+ * [guess, core round eight: a draw worth finishing the project for, about a third of the underwriters' number]
+ */
+export const MAMMOTHS = { crowd: 500, reach: 14, animals: 7 } as const
+
+/**
+ * R136, a broken pen mended in its turn or now for money. At a day's end each keeper yard (the lab
+ * the first) mends one broken pen it feeds, the nearest first (rules.ts mendTurns); "mend now" costs
+ * `share` of what the pen's animal and fence cost to build. [tuned, core round eight: paying for every
+ * broken pen of the median of thirteen mornings costs about one whole day of that park's income]
+ */
+export const MEND = { share: 0.18 } as const
 
 /** Where the game stands the visitor center and the lab before the seed round. [guess] */
 export const START = {
@@ -276,6 +294,12 @@ export const ADVISOR = {
    * pen that lacks its keeper. Off: he reads the park as it stands, broken pens at nothing. [R128]
    */
   countsMending: true,
+  /**
+   * R136 (2): on a morning whose broken pens will not all mend by turns before the bell, and whose
+   * demand is short without them, the advisor names a mend now, the pen that draws most first
+   * (players.ts mendClick). Off: he never names a mend. [R136]
+   */
+  namesMend: true,
   /**
    * Core rule 31: where scenes are in force and the park is short of the demand, the advisor names the
    * animal that makes a scene a species short (its need carries the scene) before the best-drawing
