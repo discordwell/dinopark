@@ -202,6 +202,7 @@ const CSS = `
 .fb-letter .sec svg{width:34px;height:26px;flex:none}
 .fb-letter.act{top:24px;transform:translate(-50%,0) scale(1.25);transform-origin:top center}
 .fb-letter .secs button.go{position:static;align-self:flex-end;margin-top:2px}
+.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
 .fb-siren{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;border-color:#ed4034;box-shadow:0 0 0 4px rgba(237,64,52,.35),3px 4px 0 rgba(6,60,68,.34)}
@@ -323,6 +324,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const style = document.createElement('style')
   style.textContent = CSS + ADVISOR_CSS
   overlay.append(style)
+  // What stands on the land (the signs' name buttons, days chips, lost flags) lies under every panel drawn after it:
+  // core round ten, a board under the palette took its tile's click and named Rook.
+  const onLand = Object.assign(document.createElement('div'), { className: 'fb-marks' })
+  overlay.append(onLand)
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell))
   const advisor = createAdvisor(overlay)
 
@@ -808,7 +813,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const b = document.createElement('button')
       b.className = 'fb-name'
       b.dataset.action = 'name'
-      overlay.append(b)
+      onLand.append(b)
       names.push(b)
     }
     names.forEach((el, i) => {
@@ -843,7 +848,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const d = turns.get(pen)
       const box = d === undefined ? undefined : drawnOf(e)
       if (d === undefined || !box) continue
-      const chip = daysChips[k] ?? overlay.appendChild(Object.assign(document.createElement('b'), { className: 'fb-days' }))
+      const chip = daysChips[k] ?? onLand.appendChild(Object.assign(document.createElement('b'), { className: 'fb-days' }))
       daysChips[k++] = chip
       chip.hidden = false
       chip.textContent = String(d)
@@ -872,7 +877,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const b = document.createElement('button')
       b.className = 'fb-lost'
       b.dataset.action = 'lost'
-      overlay.append(b)
+      onLand.append(b)
       lostSigns.push(b)
     }
     const flagTop = (id: number) => {
@@ -903,7 +908,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     })
     // Core round nine's open grounds (the test parks'): one board at each gate, its name and head, the hammer while broken.
     const grounds = shown ? m.park.grounds : []
-    while (groundSigns.length < grounds.length) groundSigns.push(overlay.appendChild(Object.assign(document.createElement('div'), { className: 'fb-lost herd' })))
+    while (groundSigns.length < grounds.length) groundSigns.push(onLand.appendChild(Object.assign(document.createElement('div'), { className: 'fb-lost herd' })))
     groundSigns.forEach((el, i) => {
       const g = grounds[i]
       const inside = g ? [g.front - W, g.front + W, g.front - 1, g.front + 1].find((c) => g.cells.includes(c)) : undefined
@@ -1237,7 +1242,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       canvas.removeEventListener('contextmenu', onContext)
       window.removeEventListener('keydown', onKey)
       overlay.removeEventListener('click', onName)
-      for (const el of [...names, ...lostSigns, ...daysChips, ...groundSigns]) el.remove()
+      onLand.remove()
       lostCard.dispose()
       scene.dispose()
       advisor.dispose()

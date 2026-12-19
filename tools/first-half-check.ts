@@ -433,6 +433,16 @@ await driveBuild(3600, async (page, url) => {
           check(!/Day \d+:/.test(await read(page, `${of}: the verdict, a while on`)), `${of}: the day's line goes after ${FB_VIEW.dayEndSeconds} s`)
         }
         await press(page, p === 'verdict' ? 'verdict' : 'close')
+        if (p === 'letter') {
+          // Every palette tile takes its own click (core round ten: Rook's name button lay over the tyrannosaur's tile).
+          await step(page, 0)
+          const taken = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.fb-pal button')].filter((b) => b.offsetParent !== null).map((b) => {
+            const r = b.getBoundingClientRect()
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+            return hit && b.contains(hit) ? '' : `${b.dataset.id ?? b.textContent} under ${hit?.className ?? 'nothing'} ${hit?.getAttribute('aria-label') ?? ''}`.trim()
+          }).filter(Boolean))
+          check(taken.length === 0, `${label}: every palette tile takes its own click${taken.length ? ` (${taken.join('; ')})` : ''}`)
+        }
         if (p === 'letter' && round === SECTIONS.s7.round) {
           // The licence: the Ministry's letter carries the Act's sections, s.7 in the owner's words (dated in regulation.ts).
           check(text.includes(REGULATION.sentence), "r3: the Ministry's letter carries s.7 as the owner's sentence, word for word")
