@@ -1,13 +1,14 @@
-// Usage: node tools/actors/body-stage.ts <out dir> [--parks compact,sprawling,exposed] [--metres 15,25,40] [--kinds velociraptor,dilophosaurus] [--after 30]
+// Usage: node tools/actors/body-stage.ts <out dir> [--parks compact,sprawling,exposed] [--metres 15,25,40] [--kinds velociraptor,dilophosaurus] [--poses face,side,coming] [--after 30]
 // Round ten, step 2 ("a raptor that can be seen where it stands, 15 to 40 m, at night"; feel: "a raptor hit at 18 m in the
 // dark is almost invisible; only a pale splash at the sight shows"): plays each reference park's night `after` seconds past
-// the map as the first-timer walks it, takes one living animal of each kind and stands it, risen and warning you (05 rule 4,
-// as a pack a horn calls stands), on lit ground (beside a lamp that is on) and on dark ground (no lamp on within 20 m), and
+// the map as the first-timer walks it, takes one living animal of each kind and stands it on lit ground (beside a lamp that
+// is on) and on dark ground (no lamp on within 12 m, off the water), and
 // stands the player at each distance from it on open ground with a clear line (no sight-blocking collider, nothing taller
-// than 0.3 m near the line) and no other living animal within the distance and 12 m, eye level, looking at it. Each spot is
-// written twice: the animal facing you and turned side on. Every other living animal is moved where it cannot be drawn (out
-// past the night's far shapes), so the frames' masks hold the one. Writes
-// body-<park>-<kind>-<lit|dark>-<face|side>-<metres>m.json for body-frames.ts.
+// than 0.3 m near the line), eye level, looking at it. Each spot is written in each pose: `face`, risen and warning you
+// (05 rule 4, as a pack a horn calls stands), `side`, the same turned side on, and `coming`, stalking at you (the low
+// body feel's shot met at 18 m). Every other living animal is moved where it cannot be drawn (out past the night's far
+// shapes), so the frames' masks hold the one. Writes body-<park>-<kind>-<lit|dark>-<pose>-<metres>m.json for
+// body-frames.ts.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Actor, ActorAttention } from '../../src/contract/breach.ts'
@@ -36,6 +37,7 @@ const parks = (flag('--parks') ?? 'compact,sprawling,exposed').split(',') as ('c
 const metres = (flag('--metres') ?? '15,25,40').split(',').map(Number)
 const kinds = (flag('--kinds') ?? 'velociraptor,dilophosaurus').split(',')
 const after = Number(flag('--after') ?? 30)
+const poses = (flag('--poses') ?? 'face,side,coming').split(',')
 mkdirSync(outDir, { recursive: true })
 
 type Vec = { x: number; z: number }
@@ -43,9 +45,12 @@ type Vec = { x: number; z: number }
 const yawToward = (from: Vec, to: Vec): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
 /** Risen, warning you by sight 1 s into its warning (eyes-stage.ts `risen`). */
 const RISEN: ActorAttention = { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 1, warned: 1 }
-/** Lit: a spot this far from a lamp that is on. Dark: none on within `darkMetres`. */
+/** Stalking at you (eyes-stage.ts `coming`). */
+const COMING: ActorAttention = { state: 'hostile', seconds: HUNTER_SIGHT.hostileForSeconds, by: 'sight', noticed: HUNTER_SIGHT.hostileSeconds }
+/** Lit: a spot this far from a lamp that is on. Dark: none on within `DARK_METRES`, and no water within `DRY_METRES`. */
 const LIT_METRES = 3
-const DARK_METRES = 20
+const DARK_METRES = 12
+const DRY_METRES = 20
 
 function played(park: (typeof parks)[number]): BreachAct {
   let state: GameState = cutAt(buildReferencePark(park)).act
@@ -86,6 +91,7 @@ for (const park of parks) {
     const gap = Math.hypot(m.x - a.x, m.z - a.z)
     return raycast(colliders, a, { x: (m.x - a.x) / gap, z: (m.z - a.z) / gap }, gap - 0.5, (c) => c.blocksSight) === null && !hidden(a, m)
   }
+  const water = breachScenery(state.level, state.park).entities.filter((e) => e.asset === 'ground.water').map((e) => ({ x: e.at.x, z: e.at.z }))
   const lamps = breachView(state, []).lamps.filter((l) => l.on).map((l) => ({ x: l.at.x, z: l.at.z }))
   const nearestLamp = (at: Vec): number => Math.min(Infinity, ...lamps.map((l) => Math.hypot(l.x - at.x, l.z - at.z)))
   // Every spot of the park on a 2 m grid, as lit (beside a lamp) or dark (none near), nearest the middle of the lamps first.
@@ -95,7 +101,7 @@ for (const park of parks) {
   for (const l of lamps) for (let i = 0; i < 8; i++) grounds.lit.push({ x: l.x + LIT_METRES * Math.sin((i * Math.PI) / 4), z: l.z + LIT_METRES * Math.cos((i * Math.PI) / 4) })
   for (let gx = -60; gx <= 60; gx++) for (let gz = -60; gz <= 60; gz++) {
     const at = { x: mid.x + gx * 2, z: mid.z + gz * 2 }
-    if (nearestLamp(at) >= DARK_METRES) grounds.dark.push(at)
+    if (nearestLamp(at) >= DARK_METRES && water.every((w) => Math.hypot(w.x - at.x, w.z - at.z) >= DRY_METRES)) grounds.dark.push(at)
   }
   grounds.dark.sort((p, q) => Math.hypot(p.x - mid.x, p.z - mid.z) - Math.hypot(q.x - mid.x, q.z - mid.z))
   for (const kind of kinds) {
@@ -131,20 +137,20 @@ for (const park of parks) {
       }
       const { spot } = found
       for (const [d, at] of found.at) {
-        for (const facing of ['face', 'side'] as const) {
-          const yaw = yawToward(spot, at) + (facing === 'side' ? Math.PI / 2 : 0)
+        for (const pose of poses) {
+          const yaw = yawToward(spot, at) + (pose === 'side' ? Math.PI / 2 : 0)
           const attention = [...b.attention]
           // The rest are stood past the far shapes' reach (FAR_SHAPES.toMetres), where nothing of them is drawn.
           const away = FAR_SHAPES.toMetres * 3
           const actors: Actor[] = b.actors.map((a, i) => {
             if (a.id === animal.id) {
-              attention[a.id] = RISEN
-              return { ...a, at: { ...a.at, x: spot.x, z: spot.z }, mode: 'feeding', timer: 0, facing: yaw }
+              attention[a.id] = pose === 'coming' ? COMING : RISEN
+              return { ...a, at: { ...a.at, x: spot.x, z: spot.z }, mode: pose === 'coming' ? 'stalk' : 'feeding', timer: 0, facing: yaw }
             }
             return a.mode === 'dead' ? a : { ...a, at: { ...a.at, x: at.x + away + i * 4, z: at.z + away } }
           })
           const staged = { ...state, breach: { ...b, actors, attention, holding: null, flares: 0, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at, yaw: yawToward(at, spot), pitch: 0 } } }
-          const file = `body-${park}-${kind}-${ground}-${facing}-${d}m.json`
+          const file = `body-${park}-${kind}-${ground}-${pose}-${d}m.json`
           writeFileSync(join(outDir, file), JSON.stringify(staged))
           written++
         }
