@@ -1,14 +1,16 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { FB_SPECIES, SECTIONS } from '../data/frontBack.ts'
+import { FB_SPECIES, ICE_AGE, SECTIONS } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
-import { H, KIND, W, newFbPark, penEnds, squareCells } from '../frontback/park.ts'
+import { H, KIND, W, newFbPark, penEnds, squareCells, xOf, yOf } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { readPark } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH } from './fbWords.ts'
-import { placing } from '../frontback/view.ts'
+import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, fbFrame, fitsKept, fitsOf, fitsTurned, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { nextPart } from '../frontback/iceAge.ts'
+import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { preview, reading } from '../frontback/hand.ts'
 
@@ -148,5 +150,44 @@ describe('the ground a held thing fits on, kept between frames', () => {
     expect(kept.fits(park, { kind: 'moving', id: park.pens[0]!.id }, 'south')).toEqual([])
     expect(kept.fits(park, { kind: 'stake' }, 'south').length).toBeGreaterThan(0)
     expect(kept.fits(park, { kind: 'stake' }, 'south')).toEqual(fitsOf(park, { kind: 'stake' }, 'south'))
+  })
+})
+
+describe("the Ice Age's part in hand (R142 (1): placing one is never a hunt)", () => {
+  // Round sixteen, frames 15 and 19: by the site's edge the ghost stood red in one place as the pointer moved.
+  it('goes to the corner nearest the pointer where it may be staked, wherever the pointer is', () => {
+    const park = parkAtRound(1, 'optimiser', ICE_AGE.round)
+    const corners = new Set(iceAge(park).corners)
+    expect(corners.size).toBeGreaterThan(0)
+    const dist = (a: number, b: number) => Math.hypot(xOf(a) - xOf(b), yOf(a) - yOf(b))
+    for (const cell of [0, W - 1, (H - 1) * W, H * W - 1, (H >> 1) * W + (W >> 1)]) {
+      const corner = heldCorner(park, { kind: 'stake' }, cell, 'north')
+      expect(corners.has(corner)).toBe(true)
+      const at = cornerAt(cell, nextPart(park)!)
+      for (const c of corners) expect(dist(corner, at)).toBeLessThanOrEqual(dist(c, at) + 1e-9)
+      const hand = handFrame(park, { ...FB_IDLE, held: { kind: 'stake' }, hover: cell })!
+      expect(hand.corner).toBe(corner)
+      expect(hand.preview.ok).toBe(true)
+    }
+  })
+})
+
+describe('a part in hand near a place it fits', () => {
+  // Round seventeen's play: a diplodocus and two keeper yards took eight tries each on a crowded Series A.
+  it('goes to the nearest corner it fits within FB_VIEW.snapCells, and stays under the pointer to say why when none is near', () => {
+    const park = parkAtRound(1, 'optimiser', 2)
+    const tile = shownPalette(park, { kind: 'none' } as never).find((t) => t.part.type === 'building' && t.part.kind === 'yard')!
+    const held = { kind: 'part' as const, part: tile.part }
+    const fits = new Set(fitCorners(park, held, 'north'))
+    const cheb = (a: number, b: number) => Math.max(Math.abs(xOf(a) - xOf(b)), Math.abs(yOf(a) - yOf(b)))
+    let near = 0, far = 0
+    for (let cell = 0; cell < W * H; cell++) {
+      const at = cornerAt(cell, 2)
+      if (fits.has(at)) { expect(heldCorner(park, held, cell, 'north')).toBe(at); continue }
+      const to = heldCorner(park, held, cell, 'north')
+      if ([...fits].some((c) => cheb(c, at) <= FB_VIEW.snapCells)) { near++; expect(fits.has(to) && cheb(to, at) <= FB_VIEW.snapCells).toBe(true) } else { far++; expect(to).toBe(at) }
+    }
+    expect(near).toBeGreaterThan(0)
+    expect(far).toBeGreaterThan(0)
   })
 })

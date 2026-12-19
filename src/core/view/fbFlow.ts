@@ -8,7 +8,7 @@ import { FB_VIEW } from '../data/fbLook.ts'
 import { ICE_AGE, ROUNDS } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import { runDay, sirensOf, type Answer, type Siren } from '../frontback/day.ts'
+import { runDay, sirensOf, type Answer, type NearMiss, type Siren } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { morningAfter, parkOpen, type NightReport } from '../frontback/morning.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
@@ -53,8 +53,9 @@ export type Verdict = {
   readonly round: number
   /** 'late': short by under NEAR_MISS.share on the deadline, the round runs one day more (R127 (1)). */
   readonly stamp: Stamp
-  /** A round met on its day late, for NEAR_MISS's fee: the MET card says so. */
+  /** A round met on its day late, for NEAR_MISS's fee: the MET card says so, from the day's own near miss. */
   readonly late: boolean
+  readonly nearMiss: NearMiss | null
   readonly counted: number
   readonly demand: number
   /** The day the round is due by now: the bridge's new date. */
@@ -184,7 +185,7 @@ function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; 
   const open = parkOpen(f.park)
   const decided: Verdict | { kind: 'build' } = stamp === null || open
     ? { kind: 'build' }
-    : { kind: 'verdict', round: f.park.round, stamp, late: stamp === 'met' && f.park.late, counted: r.counted, demand, byDay: stamp === 'bridge' || stamp === 'late' ? ran.park.deadline : f.park.deadline, shown: stamp === 'late' ? ran.park : shown }
+    : { kind: 'verdict', round: f.park.round, stamp, late: stamp === 'met' && f.park.late, nearMiss: r.nearMiss, counted: r.counted, demand, byDay: stamp === 'bridge' || stamp === 'late' ? ran.park.deadline : f.park.deadline, shown: stamp === 'late' ? ran.park : shown }
   return {
     park: ran.park,
     next: r.landed ? { kind: 'landed', then: decided } : decided,

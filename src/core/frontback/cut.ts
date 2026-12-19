@@ -12,14 +12,12 @@
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
 import { FODDER } from '../data/animals.ts'
-import { PEN_FACTS } from '../data/economy.ts'
-import { BUILDING_SIDE, FB_SPECIES, ROUNDS, STARS, type BuildingKind, type FenceKind, type GroundUse, type Tag } from '../data/frontBack.ts'
-import { FENCES } from '../data/parts.ts'
+import { BUILDING_SIDE, FB_SPECIES, ROUNDS, STARS, type BuildingKind, type FenceKind, type Tag } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
 import { newRisk } from '../park/newPark.ts'
 import { supplyPark } from '../testing/cut.ts'
 import { seedOf } from '../ids.ts'
-import { groundsOf } from './grounds.ts'
+import { groundsAtCut, outOf, type CutGround } from './grounds.ts'
 import { reading } from './hand.ts'
 import { doorSide, parkStateOf } from './night.ts'
 import { H, W, buildingsOf, cheb, doorOf, isLane, isPath, occupiedRoom, penEnds, sideOf, squareCells, type Attack, type FbPark, type PastBreakout, type Turn } from './park.ts'
@@ -34,6 +32,7 @@ import { stepsFrom } from './ways.ts'
  * answer was by day, and the animal stands behind the fence it was put back behind (`breakouts`).
  */
 export type PenOut = 'out' | 'held' | 'tie'
+export type { CutGround }
 
 export interface CutPen {
   readonly id: number
@@ -174,51 +173,6 @@ export interface CutPark {
   readonly grounds: readonly CutGround[]
   /** When the cut came and the N the animals waited, or null for a cut the test door made (B) before it. */
   readonly attack: Attack | null
-}
-
-/** Who is out of a fence when the lights go (see `PenOut`): a pen's animal, or a ground's. */
-function outOf(species: SpeciesId, fence: FenceKind, hungry: boolean, broken: boolean): PenOut {
-  const sp = SPECIES[species].breach
-  const strength = sp.strength + (hungry ? PEN_FACTS.hungryStrength : 0)
-  const ties = FENCES[1].ties
-  return broken || fence === 'electric' ? 'out' : fence === 'moat' ? 'held'
-    : strength > ties || (strength === ties && sp.getsOutOnTie) ? 'out' : strength === ties ? 'tie' : 'held'
-}
-
-/**
- * A ground at the cut (06 rule 2; grounds.ts): its cells (open ground the night walks), its fence on their
- * edge, its gate on the path and its keeper gate on the lane, and what lives on it, out as a pen's animal
- * is (the mammoths' herd is never out: no rule yet makes them a night's animal).
- */
-export interface CutGround {
-  readonly id: number
-  readonly use: GroundUse
-  readonly species: SpeciesId | 'mammoth'
-  readonly name: string
-  readonly head: number
-  readonly cells: readonly number[]
-  readonly fence: FenceKind | null
-  readonly front: number
-  readonly back: number
-  /** Its animals are hunters: the night's raptors. */
-  readonly hunter: boolean
-  readonly out: PenOut
-  /** No keeper with food reaches its back gate. */
-  readonly hungry: boolean
-  /** Broken in an earlier night and not yet mended (04 8.5). */
-  readonly broken: boolean
-}
-
-function groundsAtCut(park: FbPark): CutGround[] {
-  const yards = park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').map(doorOf)
-  const steps = stepsFrom(park, yards, isLane)
-  return groundsOf(park).map((g): CutGround => {
-    const broken = park.broken.includes(g.id)
-    if (g.species === 'mammoth') return { ...g, hunter: false, out: 'held', hungry: false, broken }
-    const ks = g.back >= 0 ? steps[g.back]! : -1
-    const hungry = !(ks >= 0 && ks <= FB_SPECIES[g.species].reach)
-    return { ...g, hunter: FB_SPECIES[g.species].tags.includes('hunter'), out: outOf(g.species, g.fence ?? 'wire', hungry, broken), hungry, broken }
-  })
 }
 
 export function cutOf(park: FbPark): CutPark {

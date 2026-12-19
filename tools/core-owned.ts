@@ -26,6 +26,21 @@ function owned(cut: CutPark): { owned: number; out: number; grounds: string } {
   }
 }
 
+if (argv.includes('--where')) {
+  // Where each park's raptors live, its large animals, and how far each ground's nearest cell is from the walk (cells, the larger axis).
+  for (const name of parks) {
+    const cut = cutOf(parkOf(name))
+    const b = bandOf(siteOf(cut), from)
+    const gap = (cells: readonly number[]): number => Math.min(...cells.flatMap((c) => b.tour.map((t) => Math.max(Math.abs((c % 30) - (t % 30)), Math.abs(Math.floor(c / 30) - Math.floor(t / 30))))))
+    const pens = cut.pens.filter((p) => p.hunter && p.packs > 0).map((p) => `${p.species} ${p.count} (${p.fence}, ${p.out === 'out' || (p.id === cut.headline && p.fence !== 'moat') ? 'out' : 'held'})`)
+    const grounds = cut.grounds.map((g) => `${g.name} ${g.head} ${g.species} on ${g.cells.length} cells (${g.out}${g.hungry ? ', hungry' : ''}; ${gap(g.cells)} cells from the walk)`)
+    const large = cut.pens.filter((p) => p.large).map((p) => `${p.species} (${p.fence}, ${p.out}${p.id === cut.headline ? ', headline' : ''})`)
+    const packs = b.packs.map((p) => `${p.kind === 'door' ? 'door ' : ''}${p.size}${p.held ? 'z' : ''}${p.ground !== null ? 'g' : ''}`).join(' ')
+    console.log(`${name}: pens ${pens.join(', ') || 'none'}; grounds ${grounds.join(', ') || 'none'}; large ${large.join(', ') || 'none'}; big one ${b.bigOne === null ? 'none' : cut.pens.find((p) => p.id === b.bigOne)!.species}; larges out ${b.larges.length}; band packs ${packs} (g: on a ground, z: asleep)`)
+  }
+  process.exit(0)
+}
+
 const head = ['park', 'night', 'owned', 'out', 'grounds', 'placed', 'awake', 'asleep', 'added', 'door', 'rounds', 'racked', 'tour m', 'jobs']
 console.log(head.join('\t'))
 for (const name of parks) {

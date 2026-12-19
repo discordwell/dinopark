@@ -44,7 +44,7 @@ export interface BandGround {
   readonly id: number
   readonly name: string
   readonly cells: readonly number[]
-  /** Its gate on the path and its keeper gate on the lane: job places, as a pen's front and back (-1: none). */
+  /** Its gate on the path (a job's place) and its keeper gate on the lane (-1: none). */
   readonly front: number
   readonly back: number
   readonly head: number
@@ -91,7 +91,7 @@ export interface BandSite {
 export interface BandJob {
   readonly id: number
   readonly node: number
-  /** "<pen's name>'s front", "<pen's name>'s back gate", "<ground's name>'s gate" or "'s back gate", "a yard", "the lab" or "station <n>". */
+  /** "<pen's name>'s front", "<pen's name>'s back gate", "<ground's name>'s gate", "a yard", "the lab" or "station <n>". */
   readonly name: string
   /** The pen the job is at, or null. */
   readonly pen: number | null
@@ -232,10 +232,9 @@ export function bandOf(site: BandSite, seed: number): Band {
     add(pen.front, `${pen.name}'s front`, pen.id)
     add(pen.back, `${pen.name}'s back gate`, pen.id)
   }
-  for (const g of site.grounds ?? []) {
-    add(g.front, `${g.name}'s gate`, null)
-    add(g.back, `${g.name}'s back gate`, null)
-  }
+  // A ground's one place is its gate, where guests come in (06 rule 2: "fenced, gated, joined to the path"):
+  // its keeper gate is not, so each test park keeps its walk (core round nine).
+  for (const g of site.grounds ?? []) add(g.front, `${g.name}'s gate`, null)
   for (const door of site.yards) add(door, 'a yard', null)
   add(site.labDoor, 'the lab', null)
   stations.forEach((s, i) => add(s.door, `station ${i + 1}`, null))
@@ -326,7 +325,12 @@ export function bandOf(site: BandSite, seed: number): Band {
   const nearest = (p: Pack): number => Math.min(...[...tourCells].map((c) => cheb(c, p.node)))
   /** Over the amount, the park's own packs farthest from the walk sleep all night. */
   const sleep = (count: number): number => {
-    for (const p of packs.filter((x) => x.kind === 'own').sort((a, b) => nearest(b) - nearest(a))) if (count - p.size >= want) { p.held = true; count -= p.size }
+    for (const p of packs.filter((x) => x.kind === 'own').sort((a, b) => nearest(b) - nearest(a))) {
+      // The farthest first, and no nearer pack in place of one that would take the count under the amount.
+      if (count - p.size < want) break
+      p.held = true
+      count -= p.size
+    }
     return count
   }
   let gapS: number | null = null
