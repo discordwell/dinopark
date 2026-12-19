@@ -10,6 +10,7 @@ import type { BuildWhat } from '../../core/island/view.ts'
 import type { IslandTerrain, LetterId, Setting } from '../../core/data/island.ts'
 import { BEDS, ISLAND_BRIDGE } from '../../core/data/island.ts'
 import { SPECIES } from '../../core/data/species.ts'
+import { ICE_AGE_PART } from '../../core/view/fbWords.ts'
 
 /** Money as the island prints it: whole millions bare ("$4M", "$604M"), the rest to one place ("$52.3M"). */
 export const islandMoney = (m: number): string => {
@@ -48,7 +49,22 @@ export const ISLAND_LINES = {
   over7: 'Too many guns here. Guests came for the dinosaurs.',
   /** When the seats the airstrip lands are full: the bar lights the runway (07 section 2, island minute 37.3). */
   runway: `Airstrip's full! A runway lands ${BEDS.runwaySeats} a month.`,
+  /** After the hunter's own line, the month he comes (07 section 8). */
+  hunter: "He'll start smaller. Set a zone to Hunt and give him a raptor.",
+  /** When the investors' guests first ask for a T. rex (07 section 2, island minute 20.9; the rules' rexAsked). */
+  rex: 'Guests on the drive all ask for a T. rex.',
+  /** When the build bar first lights the restaurant: the first month a pack is cut to its keep (07 section 15). */
+  restaurant: 'Dinosaur on the menu! It serves six a month from above your keep.',
+  /** The Ice Age's letter, when the rules first ask it (07 section 2, island minute 38). */
+  ice: 'Mammoths land in six months. Mark out their ground on the high land.',
 } as const
+
+/**
+ * (owner, 2026-12-19) The big game hunter's line, his words as he wrote them ("man, I sure would pay a lot of money to
+ * mount one of these big ol' T-Rex heads on my lodge"), said by the hunter the month he comes (07 section 8: 21 words).
+ */
+export const HUNTER_LINE = "man, I sure would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge."
+
 
 /**
  * A letter's date passed short: the zoo's built line for a bridge and a miss (fbWords DAY_END), days read as months
@@ -96,10 +112,15 @@ export const REFUSAL = (r: IslandRefusal): string | null =>
   r.code === 'cash' ? `NEED ${islandMoney(r.priceM)}` : r.code === 'not-next-to-ours' ? 'NOT NEXT TO OURS' : r.code === 'not-ours' ? 'NOT OURS YET' : null
 
 /** The build bar's pieces (07 section 15: each on its button with its "+N" and price). The restaurant and track are not on this round's bar. */
-export const BUILD_WORD: Readonly<Record<Exclude<BuildWhat, 'restaurant' | 'track'> | 'field' | 'runway', string>> = {
+export const BUILD_WORD: Readonly<Record<Exclude<BuildWhat, 'track'> | 'field' | 'runway', string>> = {
   resort: 'Resort', station: 'Station', fence: 'Fence', moat: 'Moat', armoury: 'Armoury',
-  guestShelter: 'Guest shelter', guestEscape: 'Guest escape', stable: 'Stable', field: 'Field', runway: 'Runway',
+  guestShelter: 'Guest shelter', guestEscape: 'Guest escape', stable: 'Stable', field: 'Field', runway: 'Runway', restaurant: 'Restaurant',
 }
+/** A large animal's tick in a hunt zone (07 rule 13: "Can be hunted"), on its button with the animal's head and price. */
+export const CAN_BE_HUNTED = 'Can be hunted'
+/** The Ice Age's ground on its button (built: fbWords ICE_AGE_PART), and its parts so far of all (built: the stakes' count). */
+export const ICE_WORD = ICE_AGE_PART
+export const iceParts = (n: number, of: number): string => `${n} of ${of}`
 /** A piece's button before its price: "Station +3" of "Station +3 $8M" (07 section 2, minute 10.5); a piece that adds nothing now, its name alone. */
 export const pieceName = (word: string, adds: number): string => (adds > 0 ? `${word} +${adds}` : word)
 

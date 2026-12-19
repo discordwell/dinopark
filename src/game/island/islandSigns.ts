@@ -4,7 +4,7 @@
  * selected frame says. HTML only, from the rules' own view (core's `islandView`): it decides nothing. Every press inside
  * a zone's group carries `data-zone`, so the screen gives it to that zone and never to the ground behind it.
  */
-import { keep, settingIcon, settingPin, sign, type Count, type SignPart } from '../../assets/looks/brochure/island/index.ts'
+import { buildIcon, keep, settingIcon, settingPin, sign, type Count, type SignPart } from '../../assets/looks/brochure/island/index.ts'
 import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
 import { SECURITY, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
@@ -114,7 +114,7 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
     const px = cx + pin.x * pin.k - pin.s / 2
     const py = cy + pin.y * pin.k - pin.s / 2
     return `<div class="zg compact" data-zone="${z.zone}" aria-label="${label}" style="left:0;top:0">${farSign(o, cx, cy, w)}` +
-      `<div class="pin" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;width:${pin.s}px;height:${pin.s}px">${settingPin(o.setting)}</div></div>`
+      `<div class="pin" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;width:${pin.s}px;height:${pin.s}px">${settingPin(o.setting)}</div>${riding(o, px + pin.s, py, pin.s)}</div>`
   }
   if (mode !== 'selected') {
     // The map: art's sign at map scale about the zone's middle, its offsets stretched with the zone; the pin beside it.
@@ -125,7 +125,7 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
     const py = cy + pin.y * pin.k - pin.s / 2
     return `<div class="zg" data-zone="${z.zone}" aria-label="${label}" style="left:0;top:0">` +
       signHtml(z, close ? 1.7 * (w / NEAR_ZONE_PX) : 1, cx - (close ? 151 * (w / NEAR_ZONE_PX) : 0), cy - (close ? 85 * (w / NEAR_ZONE_PX) : 0), null) +
-      `<div class="pin" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;width:${pin.s}px;height:${pin.s}px">${settingPin(o.setting)}</div></div>`
+      `<div class="pin" style="left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;width:${pin.s}px;height:${pin.s}px">${settingPin(o.setting)}</div>${riding(o, px + pin.s, py, pin.s)}</div>`
   }
   // Selected: art's selected frame (2 px a metre), scaled to the zone as drawn: the sign ×1.7 up and left, the keep under
   // it, the switch 2 × 2 to the right, each inside the zone's own diamond.
@@ -143,6 +143,10 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
   return `<div class="zg sel" data-zone="${z.zone}" aria-label="${label}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;transform:scale(${k.toFixed(3)})">` +
     signHtml(z, 1.7, -151, -85, preview) + keepHtml + buttons + '</div>'
 }
+
+/** Guests ride here (the rules' `riding`: a roam zone with a stable and four or more large plant-eaters): the stable's mark beside the pin. */
+const riding = (o: NonNullable<ZoneView['open']>, x: number, y: number, size: number): string =>
+  o.riding ? `<div class="pin ride" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${size}px;height:${size}px">${buildIcon('stable')}</div>` : ''
 
 /** The keep (rule 8): art's "Keep off − +" with the suggestion's gold tag, each a real control. */
 function keepGroup(s: SignView): string {

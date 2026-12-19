@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../../core/data/words.ts'
 import { ANIMAL_BAR, SETTINGS } from '../../core/data/island.ts'
+import { CAN_BE_HUNTED, HUNTER_LINE, ICE_WORD, iceParts } from './islandWords.ts'
 import { ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, guestsAgainstBeds, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 
@@ -33,6 +34,8 @@ const SHOWN = [
   ...ANIMAL_BAR.map((a) => `${lotName(a.kind, a.heads)} ${islandMoney(12)}`),
   // Art's own words in its prints: the chip's and the keep's (src/assets/looks/brochure/island/sign.ts).
   'Security 4', 'Keep off',
+  // Round three, step 10's arrivals.
+  HUNTER_LINE, `${CAN_BE_HUNTED} ${islandMoney(5)}`, `${ICE_WORD} ${iceParts(2, 7)} ${islandMoney(0.5)}`,
 ]
 
 describe("the island screen's words", () => {
