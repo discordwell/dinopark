@@ -99,6 +99,12 @@ export const coatGLSL = `
     // Pale exposed teeth and rubbed hems catch an oblique light. No
     // self-lit body when the lamp goes out. A flare colours the dim side.
     paint=skin*grain*(key+fill+rim*key*.33)*(1.-mud);
+    // The rolled flank faces the low sky. Keep its cold reflection
+    // on the upper facets when a dead walk lamp leaves black paving.
+    if(coat==${tile.pelt} && printUV.y<-.5 && printUV.y>-1.5) {
+      float wetSide=(.38+.62*smoothstep(-.35,.72,n.y))*smoothstep(9.,16.,distanceToEye);
+      paint=max(paint,haze*(.64+1.94*luma(skin))*wetSide);
+    }
     // At twenty metres the prone jacket is four print rows high.
     // Carry the lamp return across adjacent facets before the fog pass.
     if(printUV.y < -1.5) {

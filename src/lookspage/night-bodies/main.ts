@@ -27,6 +27,7 @@ function proof() {
   let timer: number | undefined
   const path = (v: View) => photos['../../../docs/art/looks/brochure/night-bodies/' +
     (first ? 'first/' : 'final/') + filename(v)]!
+  const range = (v: View) => v.d + (v.unlit ? ' m · dark' : ' m')
   const choices = () => views.filter(v => v.study === view.study && v.animal === view.animal)
   function stamp(i: number) {
     if (view.study !== 'bank') return 'f ' + frames[view.study][i]
@@ -45,9 +46,9 @@ function proof() {
     print(el('picture'), view, index)
     print(el('detail'), view, bank ? index ^ 1 : index, view.study === 'feint' ? 176 : bank ? 320 : 96)
     el('detailLabel').textContent = !bank ? 'Centre detail' : blind ? 'Same view' : index % 2 ? 'Existing cap' : 'Timber rail'
-    document.querySelector('output')!.textContent = view.d + ' m  /  ' + stamp(index)
+    document.querySelector('output')!.textContent = range(view) + '  /  ' + stamp(index)
     for (const b of el('strips').querySelectorAll('button'))
-      b.setAttribute('aria-current', String(b.dataset.key === view.d + '/' + index))
+      b.setAttribute('aria-current', String(b.dataset.key === filename(view) + '/' + index))
   }
   function pause() {
     window.clearTimeout(timer)
@@ -71,7 +72,9 @@ function proof() {
     for (const [key, on] of Object.entries({ first, final: !first, blind, slow }))
       el(key).setAttribute('aria-pressed', String(on))
     el('blind').textContent = blind ? 'Show captions' : 'Hide captions'
-    el('caption').textContent = blind ? 'What can you tell from the picture alone?' : cues[study][first ? 0 : 1]!
+    el('caption').textContent = blind ? 'What can you tell from the picture alone?'
+      : view.unlit ? 'The walk lamp is out. Watch the tail against the low mist as the body hits the paving.'
+      : cues[study][first ? 0 : 1]!
     play.hidden = el('slow').hidden = bank
     el('species').hidden = bank || study === 'feint'
     for (const [n, [k, name]] of Object.entries(studies).entries()) {
@@ -82,13 +85,13 @@ function proof() {
     }
     if (!el('species').hidden) for (const a of ['velociraptor', 'dilophosaurus'])
       button('species', a[0]!.toUpperCase() + a.slice(1), animal === a,
-        () => show(views.find(o => o.study === study && o.animal === a && o.d === d)!))
+        () => show(views.find(o => o.study === study && o.animal === a && o.d === d && o.unlit === view.unlit)!))
     for (const row of choices()) {
-      button('distances', row.d + ' m', row === view, () => show(row))
+      button('distances', range(row), row === view, () => show(row))
       const line = document.createElement('div')
       line.className = 'line'
       const title = document.createElement('b')
-      title.textContent = row.d + ' m' + (blind ? '' : bank ? '   /   Cap and rail' : '   /   ' + row.animal)
+      title.textContent = range(row) + (blind ? '' : bank ? '   /   Cap and rail' : '   /   ' + row.animal)
       const link = document.createElement('a')
       link.href = path(row)
       link.target = '_blank'
@@ -99,7 +102,7 @@ function proof() {
       for (let j = 0; j < 8; j++) {
         const b = document.createElement('button')
         if (bank) b.className = 'pair'
-        b.dataset.key = row.d + '/' + j
+        b.dataset.key = filename(row) + '/' + j
         b.onclick = () => show(row, j)
         const sample = document.createElement('span')
         sample.className = 'sample'

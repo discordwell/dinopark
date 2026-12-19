@@ -107,7 +107,7 @@ async function sight(e: EntityView) {
   return img
 }
 
-async function hunter({ study, d, animal }: View) {
+async function hunter({ study, d, animal, unlit }: View) {
   if (!animal || study === 'bank') throw Error('Choose a hunter')
   const { put, draw, dispose, lamps } = stage()
   const room = study === 'feint', watching = study === 'watch'
@@ -125,7 +125,7 @@ async function hunter({ study, d, animal }: View) {
       put('plant.heliconia', s * 9, -5)
     }
     const lamp = put('prop.lamp', -4.3, 3.6)
-    lamp.setPose('on', 0)
+    lamp.setPose(unlit ? 'dead' : 'on', 0)
     lamps.push(...worldLights(lamp.root))
   }
   const name = `animal.${animal}` as const
