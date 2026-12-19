@@ -47,7 +47,7 @@ export const saveLengths = { ...packLengths, saveApex: windUp + saveBeats.saveAp
 // A running entry, a plant and the last collision.
 // Keys are [seconds, right, ahead, yaw]. At yaw zero a model faces the
 // witness. Do not wrap yaw at pi when the guard goes past the shoulder.
-type Key = [number, number, number, number]
+export type Key = [number, number, number, number]
 interface Paths { guard: Key[]; runner: Key[]; sail: Key[] }
 const paths: Record<keyof typeof pack, Paths> = {
   saveSide: {
@@ -109,7 +109,7 @@ const paths: Record<keyof typeof pack, Paths> = {
   },
 }
 
-const apex: { guard: Key[]; hunter: Key[] } = {
+export const apex: { guard: Key[]; hunter: Key[] } = {
   guard: [
     [-0.5, -6.85, 3.63, 1.88], [0, -4.52, 3.74, 1.94], [0.8, -1.77, 4.09, 2.16],
     [0.94, -1.54, 4.17, 2.18], [1.36, -1.42, 4.22, 2.25],
@@ -146,14 +146,7 @@ export function stageSave(
 ) {
   const { down, leap, meet } = saveBeats[clip]
   const t = Math.min(down, Math.max(-windUp, seconds))
-  const sign = mirror ? -1 : 1, c = Math.cos(yaw), s = Math.sin(yaw)
-  function place(a: AssetInstance, keys: Key[], height: number) {
-    const x = sign * sample(keys, t, 1), d = sample(keys, t, 2)
-    a.root.position.set(mark.x + c * x - s * d, mark.y + height, mark.z - s * x - c * d)
-    a.root.rotation.set(0, yaw + sign * sample(keys, t, 3), 0)
-    a.root.scale.set(sign, 1, 1)
-    a.setPose(clip, t + windUp)
-  }
+  const { place, spread } = stageAt(mark, yaw, t, mirror, clip, down)
   if (clip === 'saveApex') {
     place(guard, apex.guard, 0)
     place(animal, apex.hunter, 0)
@@ -168,15 +161,28 @@ export function stageSave(
     place(guard, line.guard, 0)
     place(animal, sail ? line.sail : line.runner, lift)
   }
-  if (stain) {
+  if (stain) spread(stain, (clip === 'saveApex' ? apex : paths[clip]).guard)
+}
+
+export function stageAt(mark: Vec3, yaw: number, t: number, mirror: boolean, clip: string, down: number) {
+  const sign = mirror ? -1 : 1, c = Math.cos(yaw), s = Math.sin(yaw)
+  function place(a: AssetInstance, keys: Key[], height: number, pose = clip, elapsed = t + windUp) {
+    const x = sign * sample(keys, t, 1), d = sample(keys, t, 2)
+    a.root.position.set(mark.x + c * x - s * d, mark.y + height, mark.z - s * x - c * d)
+    a.root.rotation.set(0, yaw + sign * sample(keys, t, 3), 0)
+    a.root.scale.set(sign, 1, 1)
+    a.setPose(pose, elapsed)
+  }
+  function spread(stain: AssetInstance, guardKeys: Key[]) {
     const pool = ease((t - down + 0.39) / 0.39)
     stain.root.visible = pool > 0
-    const last = (clip === 'saveApex' ? apex : paths[clip]).guard.at(-1)!
+    const last = guardKeys.at(-1)!
     const x = sign * (last[1] - 0.3)
     stain.root.position.set(mark.x + c * x - s * last[2], mark.y + 0.021, mark.z - s * x - c * last[2])
     stain.root.rotation.set(0, yaw, 0)
     stain.root.scale.set(sign * pool, 1, pool * 0.75)
   }
+  return { place, spread }
 }
 
 /** Seek the existing flash to frame zero on a crossed shot beat. Keep

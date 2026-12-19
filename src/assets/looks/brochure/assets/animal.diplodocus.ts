@@ -163,8 +163,10 @@ export default define('animal.diplodocus', (press) => {
   const arch = [0.98, 0.95, 0.78, 0.51, 0.16, -0.26, -0.67, -1.1, -1.15, -0.64, -0.2]
   const stoop = [1.15, 1.08, 0.8, -0.025, -0.59, -1.14, -1.41, -1.4, -1.08, -0.45, -0.1]
   const hook = [0.8, 1.05, 1.06, 0.56, -0.36, -1.14, -1.4, -1.36, -1.04, -0.56, 0]
+  const curl = [1.43, 1.68, 1.81, 1.65, 1.22, 0.39, -0.5, -1.2, -1.55, -1.76, -1.75]
   const rearHip = -1.95
   return animal(press, {
+    stun: 'animal.diplodocus',
     trunk,
     neck,
     head,
@@ -181,7 +183,23 @@ export default define('animal.diplodocus', (press) => {
     charge: true,
     warn: 4.2,
     stamp: press.night,
-    pose({ clip, time, cycle, trunk, neck, tail, head, wave, phase, hit, alert, dazed, run, fall, eat }) {
+    pose({ stun, clip, time, cycle, trunk, neck, tail, head, wave, phase, hit, alert, dazed, run, fall, eat }) {
+      if (stun) {
+        // Take the weight off the near forefoot. Lay the long S out on
+        // the far side of the man, keeping the muzzle clear of the eye.
+        const { folded, inhale, test, up, wave, snap, startle, turn, limp } = stun
+        neck.quaternion.copy(trunk.quaternion).invert()
+        const drop = 0.042 + 0.278 * folded + 0.116 * up + 0.052 * startle + 0.061 * inhale + 0.059 * Math.sin(Math.PI * folded)
+        const end = crane(neck, i => stoop[i]! + drop +
+          (i > 4 ? 0.18 * test - 0.025 * limp + 0.025 * wave : 0),
+        i => hook[i]! * (1 - turn) + curl[i]! * turn - 0.19 * snap + 0.065 * wave)
+        head.position.copy(end)
+        head.rotation.set(0.03 + 0.12 * up - 0.19 * test - 0.09 * inhale,
+          -0.52 * snap - 1.05 * turn + 0.08 * wave, 0.15 * folded)
+        tail.quaternion.copy(trunk.quaternion).invert()
+        whip(tail, i => 0.26 - 0.046 * i - 0.082 * folded, i => 0.034 * i * (wave + folded + 0.38 * inhale))
+        return
+      }
       if (clip === 'attack' && press.night) {
         // Rock about the rear axle. Sink into the loaded legs before
         // lifting, then let the neck and tail counter the rising chest.
