@@ -484,7 +484,8 @@ export function runner(press: Press, d: Runner) {
     head.quaternion.multiply(direction.setFromEuler(look.set(aim, yaw, 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))
     head.rotation.y += (close ? 0.43 : -0.43) * fall
     jaw.rotation.x = 0.58 + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
-    display(t < meet + 0.1)
+    // The pack save has 2.1 m of headroom. Lay the tips back for the bite.
+    display(t < meet + 0.1, d.sickle ? .33 : 1)
     flap(0.36 + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
@@ -776,10 +777,9 @@ export function runner(press: Press, d: Runner) {
       jaw.rotation.x = 1.15 + 0.065 * Math.cos(a)
       tail.rotation.set(1.97, -0.76 + 0.028 * breath, 0)
     } else if (warn && rear) {
-      // Unfold the entire line over the legs. The tail hooks up past
-      // one wrist, leaving daylight between throat, fingers and tip.
+      // Keep the split tip out beside the wrist and the tail long in profile.
       trunk.rotation.x = -0.91 - 0.026 * breath
-      tail.rotation.set(1.49, -0.98 + 0.033 * breath, 0)
+      tail.rotation.x = 1.04
       head.rotation.set(-trunk.rotation.x - 0.055, 0, 0)
       jaw.rotation.x = 0.99 + 0.065 * Math.cos(a)
     } else if (warn) {
@@ -791,12 +791,12 @@ export function runner(press: Press, d: Runner) {
       jaw.rotation.x = 0.77 + 0.09 * Math.cos(a)
     }
     if (press.night) {
-      // Keep the double sails upright, the wrist fans horizontal and
-      // the little pack's flag tail clear of its own outline.
+      // Keep the long tail behind the collar so a three-quarter view
+      // still separates it from the hind legs.
       if (warn) {
         jaw.rotation.x += 0.21 * Math.sin(2 * a)
-        tail.rotation.y = (d.tiny ? -1.23 : rear ? 0.62 : -0.94) + 0.21 * breath
-        if (!d.sickle && !d.tiny) tail.rotation.x = 0.62
+        tail.rotation.y = (d.tiny ? -1.23 : rear ? 0.89 : 0.06) + 0.21 * breath
+        if (!d.sickle && !d.tiny) tail.rotation.x = 0.47
         if (d.tiny) {
           tail.rotation.x = 1.48
           jaw.rotation.x -= 0.15
@@ -825,7 +825,7 @@ export function runner(press: Press, d: Runner) {
       trunk.rotation.x += (upright - trunk.rotation.x) * rearing
       head.rotation.x += (-trunk.rotation.x + (rear ? -0.055 : 0.055) - head.rotation.x) * rearing
       jaw.rotation.x += ((rear ? 0.99 : 0.77) - jaw.rotation.x) * rearing
-      tail.rotation.x += ((rear ? 1.49 : 0.62) - tail.rotation.x) * rearing
+      tail.rotation.x += ((rear ? 1.04 : 0.47) - tail.rotation.x) * rearing
     }
     if (press.night && (warn || clip === 'idle' || clip === 'eat')) {
       // Lane/actors round four (LIFE): standing, it looks round in quick turns of the head, shifts its

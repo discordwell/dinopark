@@ -6,7 +6,7 @@ import { EYES, NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { farShapes } from '../../game/fp/actors.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 
-const w = 320, h = P.rows
+const w = 320, h: number = P.rows
 const renderer = new T.WebGLRenderer({ preserveDrawingBuffer: true })
 const print = createNightPrint(renderer)
 print.fit(w, h)

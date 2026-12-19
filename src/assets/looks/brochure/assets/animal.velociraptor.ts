@@ -79,7 +79,7 @@ export default define('animal.velociraptor', (press) => {
           [0.13, 0.013, 0.166, 0.157],
         ],
         (j, i) => {
-          if (m.night) m.surface = j < 2 ? tile.display : tile.hide
+          m.surface = j < 2 ? tile.display : m.night ? tile.hide : tile.enamel
           return j === 0
             ? gold
             : j === 2 || j === 4
@@ -91,7 +91,7 @@ export default define('animal.velociraptor', (press) => {
                   : !press.night && j === 5 ? flank : back
         },
       )
-      if (m.night) m.surface = tile.display
+      m.surface = tile.display
       for (const s of sides)
         loft(
           m,
@@ -108,15 +108,16 @@ export default define('animal.velociraptor', (press) => {
     // farther back. The width is the same folded and erect, inside the brow.
     crown(m) {
       for (let i = 0; i < 4; i++) {
-        const z = .135 - .087 * i, rake = .29 + .12 * i, length = .82 - .124 * i
+        const z = .135 - .087 * i, rake = .36 + .108 * i
+        const x = [0, .091, -.092, 0][i]!, length = [.82, .737, .642, .462][i]!
         const y = .134 - .029 * i
         m.lathe(
           (_, band) => band === 2 ? (i % 2 ? gold : back) : band ? flash : flank,
           [
             [y, .107, .087, 0, z],
-            [y + .33 * length, .157, .132, 0, z - .2 * rake],
-            [y + .78 * length, .132, .096, 0, z - .6 * rake],
-            [y + length, .012, .014, 0, z - rake],
+            [y + .33 * length, .123, .119, .51 * x, z - .21 * rake],
+            [y + .7 * length, .089, .108, x, z - .56 * rake],
+            [y + length, .018, .018, 1.5 * x, z - rake],
           ],
           5,
         )
@@ -126,7 +127,7 @@ export default define('animal.velociraptor', (press) => {
         m.beam(flash, [s * 0.103, 0.179, 0.024], [s * 0.086, 0.127, 0.254], 0.045, 0.048)
     },
     fold(x, y, z) {
-      return [x, .135 + .11 * y + .16 * z, z - .35 * (y - .14)]
+      return [x, .16 + .15 * y + .15 * z, z - .28 * (y - .14)]
     },
   })
 })
