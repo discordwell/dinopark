@@ -207,6 +207,9 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
     // there, well inside it (R154's margin): one that stood where it came in, at the edge, was left out of it by a walk.
     const framedNow = (a: Actor): boolean => a.framed !== undefined && a.framed.at === tick
     if (members.every((a) => framedNow(a) && (a.framed?.seconds ?? 0) >= STRIKE_WARNING.framedSeconds - 1e-9)) return members.map(rising)
+    // Its anger lasts as a hunt's does (HUNTER_SIGHT.hostileForSeconds): one that has not stood in your frame by then (left
+    // behind round buildings while you ran on, found in R164's table: a cry 244 s after its kill) lets go and follows.
+    if ((tick as number) - since >= Math.round(HUNTER_SIGHT.hostileForSeconds * TICK_HZ)) return members.map((a) => [keepStep(level, input, keeping(a, tick), members), WATCHING])
     return members.map((a) => [framedNow(a) && wellInFrame(input.player, a.at) ? { ...a, mode: 'wander', timer: 0, facing: facing(a) } : keepStep(level, input, a, members), WATCHING])
   }
   if (phase === 'rise') {

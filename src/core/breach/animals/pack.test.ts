@@ -9,7 +9,7 @@ import type { ActorId } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../../testing/levels.ts'
 import { cell } from '../../../testing/parks.ts'
-import { STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
+import { HUNTER_SIGHT, STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { packId, tickOf } from '../../ids.ts'
@@ -304,6 +304,19 @@ describe('a kill costs (R162 (1))', () => {
     // Before: it never cried in the 30 s. Now 8.5 s: half a circle round you at a raptor's pace less your walk, and a second.
     expect(cried).not.toBeNull()
     expect((cried! - t0) / TICK_HZ).toBeLessThan(10)
+  })
+
+  // Found in R164's table (finisher, exposed 1): a mate left behind round buildings cried 244 s after the kill, far from it.
+  it('a mate that has not stood in your frame within a hunt\'s anger (HUNTER_SIGHT.hostileForSeconds) lets go and follows', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const shot = stepPackAnimals(level, inputOf(level, kept.actors, kept.attention, p, t0, kept.actors[0]!.id), 'wound', NOT_EASY)
+    // In a station the frame never counts (R139), so it never cries.
+    const inside = { ...p, inside: cell(10, 10) }
+    const phases: string[] = []
+    play(level, { actors: [...shot.actors], attention: [...shot.attention] }, HUNTER_SIGHT.hostileForSeconds + 2, () => inside, () => NOT_EASY, (r) => phases.push(r.actors[1]!.turned?.phase ?? ''), t0 + 1)
+    expect(phases.slice(0, Math.round((HUNTER_SIGHT.hostileForSeconds - 1) * TICK_HZ)).every((x) => x === 'cry')).toBe(true)
+    expect(phases.at(-1)).toBe('keep')
   })
 
   it('the mate hit before its leap is wounded like any other and follows alone', () => {
