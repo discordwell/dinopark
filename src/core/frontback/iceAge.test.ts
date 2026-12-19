@@ -387,13 +387,20 @@ describe('the morning after (04 8.5)', () => {
   })
 
   it("says what a near miss passed on and opened, on sprawling's morning as stranger L met it (1484 of 1500, \"2 more columns are ours\" that were not)", () => {
-    // The park the stranger met: sprawling before core round nine made the test parks late parks.
-    const cut = savedCut('sprawling')
+    // The park the stranger met: sprawling before core round nine made the test parks late parks. Core eighteen (R171):
+    // the sprawling park saved at TOWER.view [5, 7] counts 1562 of 1500, so its triceratops Juniper is sold first,
+    // and it counts 1498: the stranger's near miss again.
     // Every pen mended, as the morning was before R136: the stranger's day 8 and day 9.
-    let p: FbPark = { ...morningAfter(cut, { ending: 'contain', broken: [], fallen: [] }), cashM: 0.8 }
+    const sold = act(morningAfter(savedCut('sprawling'), { ending: 'contain', broken: [], fallen: [] }), { type: 'sell', id: 3 })
+    if (!sold.ok) throw new Error('the sale was refused')
+    let p: FbPark = { ...sold.park, cashM: 0.8 }
     let r = runDay(p)
-    while (!r.report.late) { p = r.park; r = runDay(p) }
-    expect(r.report.nearMiss).toEqual({ counted: 1484, demand: 1500, feeM: NEAR_MISS.feeM, columns: 0 })
+    for (let d = 0; !r.report.late; d++) {
+      if (d > 20) throw new Error('no day late in twenty days')
+      p = r.park
+      r = runDay(p)
+    }
+    expect(r.report.nearMiss).toEqual({ counted: 1498, demand: 1500, feeM: NEAR_MISS.feeM, columns: 0 })
     // "Every new pen I tried showed fewer guests": not stuck by the rules (04 9). The land by Sprout takes
     // pens that gain; only those whose lane passes Sprout's viewing spot lose, and the hand names Sprout.
     const click = sensibleClick(r.park)!
@@ -401,7 +408,7 @@ describe('the morning after (04 8.5)', () => {
     expect(shown.ok && shown.guestsDelta).toBeGreaterThan(0)
     expect(shown.ok && shown.priceM).toBeLessThanOrEqual(r.park.cashM)
     const met = runDay(r.park)
-    expect(met.report).toMatchObject({ verdict: 'met', nearMiss: { counted: 1484, demand: 1500, feeM: NEAR_MISS.feeM } })
+    expect(met.report).toMatchObject({ verdict: 'met', nearMiss: { counted: 1498, demand: 1500, feeM: NEAR_MISS.feeM } })
   })
 
   it('goes on with the Ice Age after the night, with no second cut, and lands the mammoths when every part is staked and ten days have passed since the letter (R138 (2))', () => {

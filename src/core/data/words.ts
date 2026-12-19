@@ -280,7 +280,9 @@ export const COINED: readonly Coined[] = [
     half: 'day',
     shown: { picture: ['asset:platform.tower'] },
     means: 'A platform the player upgraded; its badge is the mark its three (or five) animals share.',
-    introduced: { moment: 'The advisor names the tower and its mark before it can be built: "From Bramble’s platform guests see three hunters. Upgrade it to a themed tower."', by: ['advisor:NEED_LINE.tower', 'advisor:OWNER_LINES.tower'] },
+    // Core eighteen (R171, TOWER.view [5, 7]): the follower on seed 2 upgrades a platform while the advisor says the owner's
+    // other line, so the investors' letter's note, which names the themed tower and its mark, is the introduction there.
+    introduced: { moment: 'The investors’ letter’s note names the themed tower and its mark, and the advisor names the tower before it can be built: "From Bramble’s platform guests see three hunters. Upgrade it to a themed tower."', by: ['advisor:NEED_LINE.tower', 'advisor:OWNER_LINES.tower', 'letter:note.investors'] },
     round: TOWER.round,
   },
   {
@@ -718,6 +720,7 @@ export const WORDS_JUDGED: readonly string[] = `
   shut unguarded
   another sharing sight placed third own spot be
   lost as began
+  five again too quarters
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

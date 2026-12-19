@@ -1,7 +1,8 @@
 /**
  * R164 (the coordinator's, 2026-12-19): the racks are sized by the fight, BAND_05.roundsPerFight for today's and
  * woundRoundsPerFight for the second. Today's racks on the three test parks are pinned as they stood before R164
- * (lane/pack 2cbcb2f6, the night the test door opens, at each park's own seed and at seeds 1 and 2).
+ * (lane/pack 2cbcb2f6, the night the test door opens, at each park's own seed and at seeds 1 and 2), and pinned again on
+ * the parks core eighteen saved at TOWER.view [5, 7] (R171), by .audit/c18/racks.ts on lane/core.
  */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../../contract/ids.ts'
@@ -10,9 +11,9 @@ import { referencePark } from '../../testing/referenceParks.ts'
 import { withFight } from './pack.ts'
 
 const BEFORE_R164: Record<'compact' | 'sprawling' | 'exposed', Record<number, number[]>> = {
-  compact: { 4: [0, 0, 2, 0, 0, 2, 2, 0, 2, 0], 1: [0, 0, 5, 0, 0, 3, 5, 0, 5, 0], 2: [0, 0, 3, 0, 0, 3, 4, 0, 3, 0] },
-  sprawling: { 33: [4, 0, 0, 0, 4, 4, 0, 0, 0, 4, 0, 0], 1: [0, 0, 0, 5, 0, 0, 3, 0, 5, 0, 0, 5], 2: [5, 0, 0, 0, 5, 3, 0, 0, 0, 5, 0, 0] },
-  exposed: { 16: [0, 0, 0, 4, 4, 0, 4, 4, 0, 0, 0], 1: [0, 0, 0, 4, 4, 0, 4, 4, 0, 0, 0], 2: [0, 0, 0, 4, 3, 0, 3, 3, 0, 0, 0] },
+  compact: { 4: [0, 0, 0, 0, 2, 0, 2, 2, 0, 2, 0, 0], 1: [0, 0, 6, 0, 0, 5, 6, 0, 0, 6, 0, 0], 2: [0, 0, 5, 0, 0, 3, 5, 0, 0, 5, 0, 0] },
+  sprawling: { 33: [3, 3, 0, 0, 0, 4, 0, 3, 0, 0, 0, 0], 1: [0, 0, 0, 3, 0, 0, 0, 0, 3, 0, 3, 4], 2: [0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 2, 2] },
+  exposed: { 16: [5, 0, 5, 0, 5, 0, 5, 0, 0, 0], 1: [5, 0, 5, 0, 5, 0, 5, 0, 0, 0], 2: [5, 0, 5, 0, 5, 0, 5, 0, 0, 0] },
 }
 
 describe('the racks are sized by the fight (R164)', () => {

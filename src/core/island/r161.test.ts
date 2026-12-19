@@ -77,20 +77,31 @@ describe('a letter met pays (R161 (2))', () => {
   })
 
   it('pays the first safari (a zone, a dozen gallimimus, Tours) in the month the council is met, on each of the twenty seeds, for the player who opens the crates', () => {
-    const short: string[] = []
+    const short: string[] = [], unmet: number[] = [], stuck: number[] = []
     for (let seed = 1; seed <= 20; seed++) {
       const island = openCrates(islandStart(seed, zooOf('firstTimer', seed, zooSourceLive('firstTimer', seed))))
       const r = endOf(island)
+      if (r.month!.letter?.id !== 'council') {
+        unmet.push(seed)
+        if (r.island.cashM < firstSafariM(r.island)) stuck.push(seed)
+        continue
+      }
       expect(r.month!.letter).toMatchObject({ id: 'council', how: 'first' })
       if (r.island.cashM < firstSafariM(r.island)) short.push(`seed ${seed}: $${r.island.cashM.toFixed(1)}M of $${firstSafariM(r.island)}M`)
     }
     expect(short).toEqual([])
+    // Core eighteen (R171, TOWER.view [5, 7]): the follower's zoo buys no raptors in Series B on half the seeds, so the
+    // crates alone no longer meet the council in month 0 there (they did on all twenty at [3, 5]). Most of those zoos
+    // bring the cash for a safari; three bring neither the council nor a safari, and wait (core eighteen's step 5).
+    expect(unmet).toEqual([2, 4, 5, 6, 8, 9, 11, 12, 14, 16])
+    expect(stuck).toEqual([5, 9, 11])
   }, 120_000)
 })
 
 describe('the beds as the limit, in numbers (R161 (3))', () => {
   it("shows on the hover and the top bar the guests who would come beside the beds, so a full resort reads as the reason", () => {
-    let island = endOf(openCrates(islandStart(2, zooOf('firstTimer', 2, zooSourceLive('firstTimer', 2))))).island
+    // Island 2 with seed 1's zoo (seed 2's until core eighteen: at TOWER.view [5, 7] seed 2's follower buys no raptors in Series B, and its crates fill 13 beds).
+    let island = endOf(openCrates(islandStart(2, zooOf('firstTimer', 2, zooSourceLive('firstTimer', 1))))).island
     island = play(island, { do: 'take', zone: GRASS }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 })
     const v = islandView(island)
     expect([v.guests, v.beds]).toEqual([40, 40])

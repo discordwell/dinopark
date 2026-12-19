@@ -6,13 +6,13 @@ import { islandNight } from '../../core/island/night.ts'
 import { newRisk } from '../../core/park/newPark.ts'
 import { stakeCorners } from '../../core/frontback/iceAge.ts'
 import { nightAhead } from '../../core/frontback/iceAge.ts'
-import { flowAct, flowAnswer, flowAt, flowRead, flowRunDay, flowTick } from '../../core/view/fbFlow.ts'
+import { flowAct, flowAnswer, flowAt, flowAtCut, flowMorning, flowRead, flowRunDay, flowTick } from '../../core/view/fbFlow.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { REFERENCE_PARK_NAMES } from '../../core/testing/referenceParks.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
-import { referencePark } from '../../core/testing/referenceParks.ts'
+import { latePark, parkAtTheCut, referencePark } from '../../core/testing/referenceParks.ts'
 import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
 import { lostLines } from '../../core/view/fbView.ts'
 import { fbEntities } from '../builder/fbScene.ts'
@@ -45,12 +45,14 @@ describe('the test door', () => {
 
   // The coordinator on 80d13720: ?park=compact, one more part staked, no cut. The test page promises the
   // next part is the cut on a park that is not over; on one over at its bell, B is the way.
+  // Core eighteen (R171, TOWER.view [5, 7]): exposed is no longer over at its bell; its project is walled in at four
+  // parts, so no part stands anywhere and B is the only way there too.
   it.each(REFERENCE_PARK_NAMES)('opens %s in the builder where the next part staked is the cut, or B is the only way', (name) => {
     const { park } = door(`park=${name}`)
     const f = flowAt(park!.seed, park!.park)
     expect(f.beat.kind).toBe('build')
     const corners = stakeCorners(f.park)
-    if (f.park.over) {
+    if (f.park.over || name === 'exposed') {
       expect(corners).toEqual([])
       return
     }
@@ -183,8 +185,13 @@ describe('the test door', () => {
   // pens that are seen and kept mend at once, not boarded for good.
   // R138 (4): R133 went with the open park's days. A bell-cut morning's broken pens mend in their turns as the
   // open park's days run (R136 (1)), and the day's line names them.
+  // Core eighteen (R171, TOWER.view [5, 7]): no reference park is cut at its bell any more (exposed was), so the morning
+  // is made as the door makes it (testDoor.ts, morning=1) on the optimiser's late park on seed 13, cut at its bell.
   it('mends a bell-cut morning\'s broken pens in their turns as the open park\'s days run (R138)', () => {
-    const f = door('park=exposed&morning=1').morning!
+    const found = { seed: 13, park: latePark(parkAtTheCut(13, 'optimiser')) }
+    expect([found.park.over, found.park.attack?.by]).toEqual([true, 'bell'])
+    const { act } = nightOf(found.park, found.seed as Seed)
+    const f = flowMorning(flowAtCut(found.seed, found.park), nightReportOf(found.park, act.level, endNight(act, found.park).card))!
     expect(f.beat.kind).toBe('last')
     expect(f.park.broken.length).toBeGreaterThan(0)
     const open = flowRead(f)

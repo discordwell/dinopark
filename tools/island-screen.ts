@@ -33,4 +33,4 @@ for (let seed = s0; seed <= s1; seed++) {
   const pens = r.clicks.filter((c) => c.do === 'pen').length
   console.log([seed, pens, r.island.crates.filter((c) => c.heads > 0).length, r.island.cashM.toFixed(0), r.councilMet ?? '-', r.island.history.map((h) => h.filled).join(' ')].join('\t'))
 }
-console.log(`council met by month ${LETTERS[0]!.by}: ${met} of ${s1 - s0 + 1} (07 step 7's check: 15 of 20)`)
+console.log(`council met by month ${LETTERS[0]!.by}: ${met} of ${s1 - s0 + 1} (07 step 7's check: 15 of 20; 10 since core eighteen's TOWER.view [5, 7])`)

@@ -19,7 +19,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { ANIMAL_NAMES } from '../src/core/data/frontBack.ts'
+import { ANIMAL_NAMES, FB_PLAYERS } from '../src/core/data/frontBack.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { COINED, ITSELF, NIGHT, PICTURES_JUDGED, WORDS_JUDGED, type Coined } from '../src/core/data/words.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
@@ -195,7 +195,8 @@ const tokens = (text: string): string[] =>
   text.toLowerCase().replace(/[’‘]/g, "'").replace(/'s\b/g, '').split(/[^a-z']+/).map((t) => t.replace(/^'+|'+$/g, '')).filter((t) => t.length > 0)
 
 /** Names, not words: the animals' and the detail's. */
-const NAMES = new Set([...ANIMAL_NAMES, ...ROSTER].map((n) => n.toLowerCase()))
+// The careful player's names for its pens are names too (core eighteen: the test door's sprawling park has a Tracker).
+const NAMES = new Set([...ANIMAL_NAMES, ...ROSTER, ...FB_PLAYERS.carefulNames].map((n) => n.toLowerCase()))
 /** Strings that are a name and nothing else. */
 const NAME_IDS = new Set(['sign:name', 'card:name', 'siren:name'])
 

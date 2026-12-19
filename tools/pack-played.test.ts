@@ -28,6 +28,9 @@ describe('tools/pack-played.ts', () => {
     expect(read(n)).toEqual(counts)
     expect(n.woundToFrame).toHaveLength(fought.wounds)
     const paged = readPlayed(recorded(states, 5))
-    expect(read(paged)).toEqual(counts)
+    // At 5 ticks a frame the page sees an empty spell begin and end on its frames, so its empty time may differ by a
+    // second (core eighteen: compact's night at TOWER.view [5, 7] is 393 s a tick and 392 s paged); the counts do not.
+    expect({ ...read(paged), emptySeconds: 0 }).toEqual({ ...counts, emptySeconds: 0 })
+    expect(Math.abs(paged.emptySeconds - counts.emptySeconds)).toBeLessThanOrEqual(1)
   }, 180_000)
 })

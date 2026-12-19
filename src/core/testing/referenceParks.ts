@@ -25,9 +25,9 @@ import { SPRAWLING_AT_THE_CUT } from '../data/parks/sprawling.ts'
 // cells against a median of 94). Since core round nine each is a late park (`latePark`): two raptor grounds
 // on land its player left free (`node tools/core-owned.ts --where` prints what each owns and where).
 export const REFERENCE_PARKS = {
-  compact: "The optimiser's park on seed 4 at the IPO's cut, as a late park: nine pens and two raptor grounds, the Raptor Safari's 12 and the hunting ground's 10; 30 of its raptors loose at night and the tyrannosaur; the old night's tour is the shortest of the three.",
-  sprawling: "The careful player's park on seed 33 at the IPO's cut, as a late park: twelve pens, most hunters behind moats, and two raptor grounds of 12 and 10; 26 raptors loose, no large animal; the band's walk is the longest of the three, 2.0 km.",
-  exposed: "The optimiser's park on seed 16 at the IPO's cut, as a late park: thirteen pens, four raptor pens on wire, and two raptor grounds of 12 and 10, one beside the walk; 32 raptors loose, and the stake already past (B is the way).",
+  compact: "The optimiser's park on seed 4 at the IPO's cut, as a late park: nine pens and two raptor grounds, the Raptor Safari's 12 and the hunting ground's 10; 30 of its raptors loose at night and the tyrannosaur; the band's walk is the longest of the three since core eighteen's TOWER.view [5, 7], 1.7 km (the old night's tour was the shortest when it was chosen).",
+  sprawling: "The careful player's park on seed 33 at the IPO's cut, as a late park: eleven pens, every hunter behind a moat, the tyrannosaur among them, and two raptor grounds of 12 and 10; 22 raptors loose; the band's walk is 1.3 km (the longest of the three, 2.0 km, until core eighteen's TOWER.view [5, 7]).",
+  exposed: "The optimiser's park on seed 16 at the IPO's cut, as a late park: nine pens, four raptor pens on wire, and two raptor grounds of 12 and 10, one beside the walk; 30 raptors loose, and the Ice Age project walled in at four parts, so no part stands anywhere (B is the way; until core eighteen's TOWER.view [5, 7] it was over at its bell).",
 } as const
 
 export type ReferenceParkName = keyof typeof REFERENCE_PARKS

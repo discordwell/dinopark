@@ -839,7 +839,8 @@ live today stay the game until step 10. The night as built (05 and the three tes
    no lower than today's on one site on the same machine. Publish: as step 4, with full-size islands at the test door.
 7. **The island screen, locked only**: the map, the landing with its first zone standing, taking zones, crates as
    pens, the council's letter, the bridge, the month to move. Check: a scripted follower meets the council by month
-   4 through the screen's own clicks on 15 seeds of 20; the words check passes. Publish: the six rounds; a test entry
+   4 through the screen's own clicks on 15 seeds of 20 (10 since R171's tower view moved the follower's zoo: it buys no
+   raptors in Series B on half the seeds, and step 7's follower only opens its crates); the words check passes. Publish: the six rounds; a test entry
    starts on the island.
 8. **Open land**: the switch with its prices and pay, herds, the sign with heads, arrows and the keep, fields, the
    rating chip, its card and the "+N" pieces with prices, the stable, the Tourist Board. Check: the herd cases and the

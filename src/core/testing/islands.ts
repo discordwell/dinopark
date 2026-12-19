@@ -22,9 +22,9 @@ export const TWENTY_ISLANDS: readonly { readonly seed: number; readonly player: 
  * one whose raptors stand behind fences.
  */
 export const REFERENCE_ISLANDS = {
-  thin: "The neglecter's island on seed 10, cut in month 15: $120M, five zones built, 11 wild raptors in two packs and the zoo's six in a pen; the least money of the twenty but the first-timers' (core sixteen's lights cut seed 5's first-timer at month 14 with $76M).",
-  rich: "The follower's island on seed 7, cut in month 14: $133M, five zones built of seven taken, 29 wild raptors in three packs among four herds, eight pens; the most raptors of the twenty but the first-timers' (core sixteen's lights let seed 11's first-timer breed 30, where it had 18).",
-  fenced: "The careful player's island on seed 3, cut in month 15: its eight pens, the zoo's raptors among them, inside the landing zone's fence, its pack of 11 in a fenced tours zone rated 7; five of its pens hold at night.",
+  thin: "The follower's island on seed 1, cut in month 15: $126M, five zones built of six taken, 23 wild raptors in three packs and the zoo's six in a pen; the least money of the twenty but the first-timers' (core eighteen, TOWER.view [5, 7]: the neglecter's seed 10, thin until then, now cuts in month 14 with $147M).",
+  rich: "The follower's island on seed 7, cut in month 14: $143M, four zones built of five taken, 29 wild raptors in three packs among three herds, nine pens; the most raptors of the twenty (seed 19's follower has as many; core sixteen's lights let seed 11's first-timer breed 30, where it had 18, and it breeds 26 since core eighteen).",
+  fenced: "The careful player's island on seed 3, cut in month 15: its seven pens, the zoo's raptors among them, inside the landing zone's fence, its pack of 11 in a fenced tours zone rated 7; four of its pens hold at night (eight and five until core eighteen's TOWER.view [5, 7]).",
 } as const
 
 export type ReferenceIslandName = keyof typeof REFERENCE_ISLANDS
@@ -32,7 +32,7 @@ export type ReferenceIslandName = keyof typeof REFERENCE_ISLANDS
 export const REFERENCE_ISLAND_NAMES = Object.keys(REFERENCE_ISLANDS) as ReferenceIslandName[]
 
 export const REFERENCE_ISLAND_PLAYERS: Readonly<Record<ReferenceIslandName, { readonly seed: number; readonly player: IslandPlayer }>> = {
-  thin: { seed: 10, player: 'neglect' },
+  thin: { seed: 1, player: 'follower' },
   rich: { seed: 7, player: 'follower' },
   fenced: { seed: 3, player: 'careful' },
 }

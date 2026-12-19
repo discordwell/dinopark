@@ -166,20 +166,24 @@ describe('guests a day (04 3.7)', () => {
     const at = (id: number, species: SpeciesId, x: number, tower?: 3 | 5): FbPen =>
       ({ id, species, corner: cellOf(x - (FB_SPECIES[species].side >> 1), 10), turn: 'north', fence: 'wire', name: `p${id}`, ...(tower ? { tower } : {}) })
     const read = (pens: FbPen[]) => towersOf(pens, pens.map(() => true), pens.map(() => 100))
+    // Core eighteen (R171): the platforms stand at distances read from TOWER.view, so the layouts keep their meaning when it moves.
+    const [near, far] = TOWER.view
     it('"share 2/3 dinos": each of two towers whose threes share two animals gets three quarters', () => {
-      // Platforms on one row at x = 3, 5, 6, 8: the first tower sees 3..6, the second 5..8.
-      const t = read([at(1, 'gallimimus', 3, 3), at(2, 'stegosaurus', 5), at(3, 'triceratops', 6), at(4, 'diplodocus', 8, 3)])
+      // Platforms on one row (at view [3, 5]: x = 3, 5, 6, 8): the first tower sees the middle two and not the last, the second the middle two and not the first.
+      const t = read([at(1, 'gallimimus', 3, 3), at(2, 'stegosaurus', 2 + near), at(3, 'triceratops', 3 + near), at(4, 'diplodocus', 2 + 2 * near, 3)])
       expect(t.map((x) => [x.animals, x.shared])).toEqual([[[1, 2, 3], true], [[2, 3, 4], true]])
       for (const x of t) expect(x.guests).toBeCloseTo(TOWER.bonus[0] * 300 * TOWER.sharedShare)
     })
     it('two towers that share one animal keep the whole bonus (his side\'s reading)', () => {
-      // Grazers at 2, 4, 5 for the first; the triceratops at 5, a raptor at 7 and a second gallimimus at 8, all Cretaceous, for the second.
-      const t = read([at(1, 'gallimimus', 2, 3), at(2, 'stegosaurus', 4), at(3, 'triceratops', 5), at(4, 'velociraptor', 7), at(5, 'gallimimus', 8, 3)])
+      // At view [3, 5]: grazers at 2, 4, 5 for the first; the triceratops at 5, a raptor at 7 and a second gallimimus at 8, all Cretaceous, for the second.
+      const t = read([at(1, 'gallimimus', 2, 3), at(2, 'stegosaurus', 1 + near), at(3, 'triceratops', 2 + near), at(4, 'velociraptor', 1 + 2 * near), at(5, 'gallimimus', 2 + 2 * near, 3)])
       expect(t.map((x) => [x.tag, x.animals, x.shared])).toEqual([['grazer', [1, 2, 3], false], ['cretaceous', [3, 4, 5], false]])
       for (const x of t) expect(x.guests).toBeCloseTo(TOWER.bonus[0] * 300)
     })
     it('"5-of-a-kind in a slightly larger radius": the second tier counts five of the mark for half their guests', () => {
-      const pens = [at(1, 'gallimimus', 6, 3), at(2, 'stegosaurus', 7), at(3, 'triceratops', 8), at(4, 'gallimimus', 2), at(5, 'stegosaurus', 11)]
+      // At view [3, 5]: the tower at 6, its three at 7 and 8, two more of the mark at 2 and 11, inside five cells and outside three.
+      const c = far + 1
+      const pens = [at(1, 'gallimimus', c, 3), at(2, 'stegosaurus', c + 1), at(3, 'triceratops', c + 2), at(4, 'gallimimus', c - far + 1), at(5, 'stegosaurus', c + far)]
       const t3 = read(pens)[0]!
       expect([t3.animals, t3.canUpgrade, t3.guests]).toEqual([[1, 2, 3], true, TOWER.bonus[0] * 300])
       const t5 = read(pens.map((p) => (p.id === 1 ? { ...p, tower: 5 as const } : p)))[0]!
@@ -214,12 +218,12 @@ describe('moves and sales (04 3.9)', () => {
   })
 
   it('says what each route of a click cost, the price the core charged (stranger I, findings 11 and 13: the hand summed the cells on the park before a move)', () => {
-    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, laid its ways for 4.3; since core round eleven (R148's towers) that park's lay for 1.3; since core round thirteen (the plot named at two thirds full) for 2.4.
+    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, laid its ways for 4.3; since core round eleven (R148's towers) that park's lay for 1.3; since core round thirteen (the plot named at two thirds full) for 2.4. Since core eighteen (TOWER.view [5, 7]) pen 3 stands boxed in, and pen 2 moved the same way lays for 2.2.
     const p = { ...parkAtRound(1, 'follower', 3), cashM: 1000 }
-    const pen = p.pens.find((x) => x.id === 3)!
-    const moved = act(p, { type: 'move', id: 3, corner: pen.corner + 1, turn: 'north' })
+    const pen = p.pens.find((x) => x.id === 2)!
+    const moved = act(p, { type: 'move', id: 2, corner: pen.corner + 1, turn: 'north' })
     if (!moved.ok) throw new Error('refused')
-    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(2.4)
+    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(2.2)
     // Every click that lays routes: what it charged is its own price and its routes' prices, and nothing else.
     let checked = 0
     for (const x of [...p.pens, ...p.buildings.filter((b) => b.kind !== 'visitorCenter' && b.kind !== 'lab')]) {
@@ -514,8 +518,8 @@ describe('the scripted players', () => {
 
   it('the advisor names the pen to sell when nothing fits, and the follower places the animal on its ground for more guests (step 5)', () => {
     const named: { before: FbPark; after?: FbPark }[] = []
-    // Seed 9 (seed 2 until core round thirteen, whose follower now buys the plot and never runs out of room).
-    playGame(9, 'follower', (before, a, after) => {
+    // Seed 31 (seed 2 until core round thirteen, whose follower now buys the plot and never runs out of room; seed 9 until core eighteen's TOWER.view [5, 7]).
+    playGame(31, 'follower', (before, a, after) => {
       const last = named.at(-1)
       if (last && !last.after) { expect(a).toEqual(advice(last.before).then); last.after = after }
       const need = advice(before).need

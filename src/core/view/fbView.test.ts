@@ -75,7 +75,8 @@ describe("s.11's line", () => {
 describe('a part that fits only turned', () => {
   // Stranger I (227, 261, 266): "No room for a tyrannosaurus on our land" stood while a spot fitted, turned.
   it('is told apart from a part that fits nowhere at all', () => {
-    const park = parkAtRound(2, 'follower', 3)
+    // Seed 4 (seed 2 until core eighteen's TOWER.view [5, 7], whose round-three park on seed 2 fits it turned north too).
+    const park = parkAtRound(4, 'follower', 3)
     const held = { kind: 'part', part: { type: 'pen', species: 'diplodocus', fence: 'wire' } } as const
     expect(fitsOf(park, held, 'north')).toEqual([])
     expect(fitsTurned(park, held, 'north')).toBe(true)
@@ -519,7 +520,8 @@ describe("s.9 in the tyrannosaur's letter", () => {
 // fed it (every ghost +0); the advisor's own click was to move the pen. The line and the palette follow the click.
 describe('a hungry pen no yard can reach', () => {
   it('is told to move, and the palette does not light the keeper yard', () => {
-    const f = playFollower(9, (x) => x.beat.kind === 'build' && (() => { const a = advice(x.park); return a.need.kind === 'bowl' && a.click?.type === 'move' })())
+    // Seed 3 (seed 9 until core eighteen's TOWER.view [5, 7], whose follower on seed 9 never meets such a pen).
+    const f = playFollower(3, (x) => x.beat.kind === 'build' && (() => { const a = advice(x.park); return a.need.kind === 'bowl' && a.click?.type === 'move' })())
     expect(f.beat.kind).toBe('build')
     const a = advice(f.park)
     if (a.need.kind !== 'bowl') throw new Error('no hungry pen')

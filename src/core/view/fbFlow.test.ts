@@ -10,7 +10,7 @@ import { BRIDGE, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
 import { FIRST_STAR } from './fbWords.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { iceAge, mendOrder } from '../frontback/view.ts'
-import { maxXOf } from '../frontback/park.ts'
+import { W, maxXOf } from '../frontback/park.ts'
 import { followerMove, playFollower } from '../testing/fbPlay.ts'
 import { MET_LATE, nearMissNeeds } from './fbWords.ts'
 
@@ -137,7 +137,9 @@ describe('the builder flow', () => {
     if (f.beat.kind !== 'verdict') return
     expect(f.park.late).toBe(true)
     expect(f.beat.byDay).toBe(f.park.deadline)
-    expect(maxXOf(f.park)).toBe(ROUNDS[f.park.round]!.maxX + BRIDGE.columns)
+    // Beyond the land owned, a plot bought included (core eighteen: at TOWER.view [5, 7] the first late follower, seed 1, has bought one).
+    expect(maxXOf(f.park)).toBe(Math.min(W - 1, maxXOf({ ...f.park, late: false }) + BRIDGE.columns))
+    expect(maxXOf({ ...f.park, late: false })).toBeGreaterThanOrEqual(ROUNDS[f.park.round]!.maxX)
     const round = f.park.round
     const next = playFollower(f.seed, (g) => g.beat.kind === 'verdict' && g.steps.length > f.steps.length, f)
     expect(next.beat.kind).toBe('verdict')

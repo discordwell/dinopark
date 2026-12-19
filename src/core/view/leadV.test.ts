@@ -44,14 +44,15 @@ describe('the V over a job a straight walk away', () => {
     if (!lead) throw new Error('no lead')
     return lead
   }
-  // Places 22 m from relay 1's box at (619.5, 4.5) on compact as core round eleven's towers and plots left it (core moved
-  // them from (310, 295) and (323, 313), found by .audit/c11/tmp/leadv.ts on lane/core: every 5 degrees round the box).
+  // Places 22 m from relay 1's box at (172.5, 220.5) on compact as core eighteen's TOWER.view [5, 7] left it (core moved
+  // them from (310, 295) and (323, 313), then from (620, 27) and (605, 21) with the box at (619.5, 4.5); found by
+  // .audit/c18/leadv.ts on lane/core: every 5 degrees round the box).
   it('stands over the job from 22 m when the way there is straight', () => {
-    const lead = leadAt(620, 27)
+    const lead = leadAt(173, 243)
     expect(lead).toMatchObject({ kind: 'relay', relay: 1, clear: true })
   })
   it('does not stand over it from 22 m when the way turns first', () => {
-    expect(leadAt(605, 21)).toMatchObject({ kind: 'relay', relay: 1, clear: false })
+    expect(leadAt(189, 235)).toMatchObject({ kind: 'relay', relay: 1, clear: false })
   })
   // Look round twenty-four (stranger S, docs/play/breach-s: "~46: held E at a post under the bolt mark: nothing. The post
   // was behind a barrier"; the rules lane measured the V over a place with something solid between 11 to 39 s a night):

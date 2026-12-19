@@ -24,18 +24,18 @@ describe('the twenty islands at the cut', () => {
     for (const r of Object.values(REFERENCE_ISLAND_PLAYERS)) expect(TWENTY_ISLANDS).toContainEqual(r)
     const all = TWENTY_ISLANDS.map(({ seed, player }) => islandGameAtTheCut(seed, player).island)
     const thin = referenceIsland('thin').island, rich = referenceIsland('rich').island, fenced = referenceIsland('fenced').island
-    // thin: the least money of the twenty but the first-timers' (core sixteen's lights cut seed 5's day at month 14 with $76M).
+    // thin: the least money of the twenty but the first-timers' (core sixteen's lights cut seed 5's day at month 14 with $76M; core eighteen's view moved it from seed 10's neglecter to seed 1's follower).
     expect(Math.min(...all.filter((_, k) => TWENTY_ISLANDS[k]!.player !== 'firstTimer').map((i) => i.cashM))).toBe(thin.cashM)
-    expect(cutReading(thin).wildRaptors).toBe(11)
+    expect(cutReading(thin).wildRaptors).toBe(23)
     // rich: the most wild raptors of the twenty but the first-timers' (core sixteen's lights let seed 11's first-timer breed 30).
     expect(Math.max(...all.filter((_, k) => TWENTY_ISLANDS[k]!.player !== 'firstTimer').map((i) => cutReading(i).wildRaptors))).toBe(cutReading(rich).wildRaptors)
     expect(cutReading(rich).wildRaptors).toBe(29)
-    // fenced: the raptor pen in a fenced zone, the largest pack in a fenced zone rated 7, five pens held.
+    // fenced: the raptor pen in a fenced zone, the largest pack in a fenced zone rated 7, four pens held (five until core eighteen).
     const zones = oursOf(fenced)
     const penZone = zones.find((z) => z.pens.some((p) => p.species === 'velociraptor'))!
     expect(penZone.buildings.fence).toBe(true)
     const packZone = [...zones].sort((a, b) => (b.pack?.n ?? 0) - (a.pack?.n ?? 0))[0]!
     expect([packZone.pack?.n, packZone.buildings.fence, ratingOf(fenced, packZone)]).toEqual([11, true, 7])
-    expect(cutReading(fenced).pens.filter((p) => p.state === 'held').length).toBe(5)
+    expect(cutReading(fenced).pens.filter((p) => p.state === 'held').length).toBe(4)
   }, 60_000)
 })
