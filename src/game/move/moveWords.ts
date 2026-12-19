@@ -80,6 +80,19 @@ export const MOVE_WORDS = {
  * The card the island opens on the morning after its night (round twenty-four, step 1): that it is the morning after,
  * how the night ended, who fell and what was lost. The island's screen then shows each loss on its zone.
  */
+/**
+ * The card between the island's last day and its night (hand play, round twenty-four: the investors' bell cut the
+ * island straight into the control room, with no word that the day was over or why). Its button is the click the
+ * night's first look needs.
+ */
+export const NIGHT_CARD = {
+  title: 'The last day is over',
+  part: 'The Ice Age’s last part is staked. That was the island’s last day.',
+  bell: 'The investors’ date has passed. That was the island’s last day.',
+  falls: 'Night falls on the island.',
+  go: 'Into the night',
+} as const
+
 export const MORNING_CARD = {
   title: 'The morning after the night',
   plane: 'The night is over. The airstrip is open, and guests land again today.',

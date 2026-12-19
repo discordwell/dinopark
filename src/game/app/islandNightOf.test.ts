@@ -3,8 +3,8 @@ import { islandView } from '../../core/island/view.ts'
 import { decodeIsland, encodeIsland } from '../../core/island/save.ts'
 import { referenceIsland } from '../../core/testing/islands.ts'
 import { islandCutNight, islandLostLines, islandMorningOf } from './islandNightOf.ts'
-import { morningLines } from './morningCard.ts'
-import { MORNING_CARD, NIGHT_PLACE } from '../move/moveWords.ts'
+import { morningLines, nightLines } from './morningCard.ts'
+import { MORNING_CARD, NIGHT_CARD, NIGHT_PLACE } from '../move/moveWords.ts'
 import { endNight } from './testDoor.ts'
 
 // Round twenty-three, step 3: the island day goes on past the bell, to the night over the island and the morning after
@@ -65,5 +65,13 @@ describe("the island day's night and morning", () => {
     expect(morningLines(fell).slice(1)).toEqual(['Fell in the night: Okafor, Reyes.', 'Animals lost: Velociraptor 3.'])
     expect(morningLines({ ...fell, morning: { ...fell.morning, fallen: [], lost: [], ending: 'town', stripOpens: fell.month + 2 } })).toEqual([MORNING_CARD.town(fell.month + 2), MORNING_CARD.fallen([]), MORNING_CARD.lost([])])
     expect(MORNING_CARD.town(5)).toContain('month 6')
+  })
+  // Hand play, round twenty-four: the investors' bell cut the island straight into the control room with no word.
+  it('says at the cut that the island\'s day is over, and what ended it, before the night', () => {
+    const { island } = referenceIsland('thin')
+    for (const by of ['part', 'bell'] as const) {
+      expect(nightLines({ ...island, cut: { month: island.month, by } })).toEqual([by === 'part' ? NIGHT_CARD.part : NIGHT_CARD.bell, NIGHT_CARD.falls])
+    }
+    expect(() => nightLines({ ...island, cut: null })).toThrow()
   })
 })

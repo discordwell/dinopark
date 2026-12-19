@@ -85,23 +85,31 @@ interface NightOver {
 /**
  * The cut on the island: the night over it (islandNightOf.ts, with its stand-ins), saved apart from the island
  * (ISLAND_NIGHT_KEY) so a reload in the night opens the night; its ending card's button opens the island's morning.
- * The cutting click holds the mouse, as the zoo's verdict does (main.ts toNight): the night does not wait for another.
+ * A fresh cut first says the day is over (nightCard, over the island's last frame), and its button's click holds the
+ * mouse, as the zoo's verdict does (main.ts toNight): the night does not wait for another. A night the save already
+ * began opens as it stood: the Continue card has said it is the night.
  */
 async function playIslandNight(stage: Stage, island: Island, over: NightOver): Promise<void> {
-  if (!over.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
   over.keep?.(island)
-  window.__island?.dispose()
-  window.__island = undefined
-  const [{ islandCutNight, islandMorningOf }, { createApp }] = await Promise.all([import('./islandNightOf.ts'), import('./hooks.ts')])
+  const [{ islandCutNight, islandMorningOf }, { createApp }, { nightCard }] = await Promise.all([import('./islandNightOf.ts'), import('./hooks.ts'), import('./morningCard.ts')])
   const { night, act } = islandCutNight(island)
   const found = over.saving?.found
   const begin = found?.ok && found.game.act === 'breach' && found.game.seed === act.seed ? found.game : act
+  let held = false
+  if (begin === act) {
+    await nightCard(island, () => {
+      if (!over.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+      held = true
+    })
+  }
+  window.__island?.dispose()
+  window.__island = undefined
   let morning: Island | null = null
   const app = createApp(stage, {
     headless: over.headless,
     start: begin,
     saving: over.saving ?? undefined,
-    cutByClick: begin === act && document.pointerLockElement !== null,
+    cutByClick: held,
     morning: {
       ended(level, card) {
         const after = islandMorningOf(island, night, level, card)
