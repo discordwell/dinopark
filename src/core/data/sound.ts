@@ -181,6 +181,8 @@ export const LIMP_GAIT = {
   run: { pace: { velociraptor: 5.25, dilophosaurus: 4.5 }, cycle: { velociraptor: 0.36, dilophosaurus: 0.52 } },
   soundAt: 0.35, hipAt: 0.12, weak: 0.45, hip: 0.8, hipSeconds: 0.18, hipHz: 900,
   runAbove: 3, standing: 0.3, smoothSeconds: 0.3, metres: { large: 40, small: 24 }, volume: { large: 0.9, small: 1.8 },
+  /** Sound twelve: over these last metres before `metres` the feet fade to nothing (a share falling evenly to 0). */
+  fadeMetres: { large: 12, small: 8 },
 } as const
 
 /** What every footfall shares: a hind foot this much of the fore, leaves shivering at `shiverHz`, the ticks of claws and of shaken stones, the crunch's Q. */
@@ -1098,6 +1100,8 @@ export const NIGHT_PROOF = {
   /** Sound eleven, the second fight: the followers heard ([x, z, metres off]: behind left, behind, behind right; pack.md's 16 to 24 m), for `followSeconds`; a pair running `fleeMetres` ahead. */
   followers: [[-11.3, 11.3, 16], [0, 20, 20], [17, 17, 24]],
   followSeconds: 16,
+  /** Sound twelve: one follower ahead or behind, heard this long (its packFollows chuckle and the next one or two). */
+  behindSeconds: 8,
   fleeMetres: 8,
   limp: { fromMetres: 3, sideMetres: 0.8, sliceSeconds: 0.05, walkSeconds: 8, runSeconds: 4 },
   confuse: { floorDb: -30, bandDb: 4, shapeDb: 5, bodyDb: 20, envelopeSeconds: 3 },
