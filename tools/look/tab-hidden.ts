@@ -1,4 +1,6 @@
-// Usage: node tools/look/tab-hidden.ts <dist dir> [--query '?park=compact&attack=door'] [--away 10] [--after 90]
+// Usage: node tools/look/tab-hidden.ts <dist dir> [--query '?park=compact&attack=door'] [--away 10] [--after 90] [--headed]
+// --headed opens a windowed Chromium (run it under xvfb-run): headless Chromium keeps every tab 'visible', so only a
+// windowed one hides the page when another tab comes to the front.
 // Look round twenty-eight, step 6 (look r27: once the canvas had been hidden and shown again, software GL drew at 0.3 frames a
 // second for minutes): does a real tab switch do the same? Opens the built page as the strangers' hand does (one Chromium,
 // software GL, 1280x800), at the park's door, and counts frames a second (requestAnimationFrame over 4 s) standing still;
@@ -6,6 +8,7 @@
 // document.visibilityState goes 'hidden', as when a player switches tabs), brings the page back, and counts again every
 // 10 s for --after seconds. Prints the visibility the page saw, and each count.
 import { createReadStream, existsSync, statSync } from 'node:fs'
+import { loadavg } from 'node:os'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { chromium } from 'playwright'
@@ -19,6 +22,7 @@ const dist = resolve(args[0] ?? 'dist')
 const query = flag('--query', '?park=compact&attack=door')
 const away = Number(flag('--away', '10'))
 const after = Number(flag('--after', '90'))
+const headed = args.includes('--headed')
 const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' }
 const server = createServer((req, res) => {
   const path = decodeURIComponent((req.url ?? '/').split('?')[0]!)
@@ -31,7 +35,7 @@ const server = createServer((req, res) => {
 await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
 const port = (server.address() as { port: number }).port
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ headless: !headed, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
 const page = await context.newPage()
 page.setDefaultTimeout(600_000)
@@ -47,7 +51,7 @@ const fps = (): Promise<number> =>
     requestAnimationFrame(tick)
   }))
 const t0 = Date.now()
-const clock = (): string => `${((Date.now() - t0) / 1000).toFixed(0)} s`
+const clock = (): string => `${((Date.now() - t0) / 1000).toFixed(0)} s (load ${loadavg()[0]!.toFixed(1)})`
 
 await page.goto(`http://127.0.0.1:${port}/${query}`)
 await page.waitForFunction(() => (window as unknown as { __dino?: { ready?: boolean } }).__dino?.ready === true, undefined, { timeout: 0 })
