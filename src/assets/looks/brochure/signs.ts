@@ -35,8 +35,16 @@ export function wreathName(name: string) {
 // The unused ninth sort marks a broken board. Its low pair of bits
 // stores the need independently, since all three sockets are empty.
 const broken = sorts.length ** 8 * 64
-export function brokenSign(animal: Resident, name: string, lack: 'path' | 'bowl' | 'eye' | null) {
-  return broken + gateSign(animal, name, lack === 'path' ? 0 : lack === 'bowl' ? 1 : lack === 'eye' ? 2 : 3)
+export function brokenSign(
+  animal: Resident,
+  name: string,
+  lack: 'path' | 'bowl' | 'eye' | null,
+  days: number | null = null,
+) {
+  // One block per day. The unnumbered block keeps the old variant,
+  // and even the end of block ten fits a Number without rounding.
+  const turn = days === null ? 0 : Math.min(9, Math.max(1, Math.trunc(days)))
+  return (1 + turn) * broken + gateSign(animal, name, lack === 'path' ? 0 : lack === 'bowl' ? 1 : lack === 'eye' ? 2 : 3)
 }
 
 export function readName(type: number) {
@@ -53,12 +61,14 @@ export function readGate(variant: number) {
   const name = readName(Math.floor(v / 64))
   const stars = (v % 4) as Stars
   const fallen = variant >= broken
+  const days = Math.floor(variant / broken) - 1
   return {
     name,
     animal: residentOrder[Math.floor((v % 32) / 4)]!,
     stars: fallen ? (0 as const) : stars,
     pennant: fallen ? stars !== 3 : v % 64 < 32,
     ...(fallen ? { need: stars } : {}),
+    ...(days > 0 && days <= 9 ? { days } : {}),
   }
 }
 
@@ -98,7 +108,7 @@ function pennant(m: Cut, stars: number) {
 
 // Hang a works plate on the surviving strap. The eye costs a third
 // star, but only the path and bowl can keep the crew away.
-function worksPlate(m: Cut, animal: Resident, name: string, need: Stars) {
+function worksPlate(m: Cut, animal: Resident, name: string, need: Stars, days?: number) {
   const crew = need >= 2
   const shift = need === 3 ? 1.18 : 0
   m.at([shift, 0, 0], 0, () => {
@@ -114,16 +124,30 @@ function worksPlate(m: Cut, animal: Resident, name: string, need: Stars) {
       })
     }
     if (need !== 3) m.at([0, 0.23, -0.05], 0, () => pennant(m, need))
-    // The bolted disc can be read even before the name comes into focus.
-    for (const [i, col] of [ink, paper, crew ? gold : red].entries())
-      round(m, col, -3.81, 1.87, 0.13 + 0.03 * i, 1.87 - 0.17 * i)
-    if (crew) {
-      m.at([-3.81, 1.87, 0.23], 0, () => {
+    if (days) {
+      // Clip the corners so the plate can take a full-height upright
+      // numeral beside the smaller hammer, even on the tipped strap.
+      for (const [i, col] of [ink, paper, gold].entries()) {
+        const x = 2 - i * 0.14, y = 1.85 - i * 0.14, r = 0.54 - i * 0.06
+        m.at([-3.68, 1.87, 0.13 + i * 0.03], 0, () => {
+          stamp(m, [
+            [-x + r, y], [x - r, y], [x, y - r], [x, r - y],
+            [x - r, -y], [r - x, -y], [-x, r - y], [-x, y - r],
+          ], col, 1, 0)
+        })
+      }
+      m.at([-2.89, 1.78, 0.23], 0, () => lettering(m, String(days), 0, 0, 0, 1.84, 2.14, ink), 1, 0.23)
+    } else {
+      for (const [i, col] of [ink, paper, crew ? gold : red].entries())
+        round(m, col, -3.81, 1.87, 0.13 + 0.03 * i, 1.87 - 0.17 * i)
+    }
+    if (crew || days) {
+      m.at([days ? -4.55 : -3.81, 1.87, 0.23], 0, () => {
         m.panel(ink, 0, -0.31, 0, 0.52, 2.03)
         m.panel(ink, -0.23, 0.72, 0, 1.53, 0.7)
         m.quad(ink, [0.46, 1.07, 0], [1.02, 0.63, 0], [1.23, 0.15, 0], [0.45, 0.38, 0])
         m.panel(gold, -0.65, 0.72, 0.01, 0.12, 0.73)
-      }, 1, -0.49)
+      }, days ? 0.71 : 1, -0.49)
     } else {
       for (const s of [-1, 1])
         m.at([-3.81, 1.87, 0.24 + s * 0.02], 0, () => {
@@ -136,7 +160,7 @@ function worksPlate(m: Cut, animal: Resident, name: string, need: Stars) {
 }
 
 export function namedBoard(press: Press, variant: number) {
-  const { name, animal, stars, pennant: flag, need } = readGate(variant)
+  const { name, animal, stars, pennant: flag, need, days } = readGate(variant)
   const m = new Cut(press)
   const shift = !m.night && stars < 3 && flag ? -1.2 : 0
   m.surface = m.night ? tile.leaflet : tile.lit
@@ -148,7 +172,7 @@ export function namedBoard(press: Press, variant: number) {
   const supports = m.vertexCount
   const clips = { idle: 1, earn: 0.58 }
   if (!m.night && need !== undefined) {
-    worksPlate(m, animal, name, need)
+    worksPlate(m, animal, name, need, days)
     const board = m.finish(false)
     planPrint(board, flag ? 5.68 : 4.5, supports, false, true)
     return instance(board, clips)

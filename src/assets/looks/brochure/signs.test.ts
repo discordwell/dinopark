@@ -145,7 +145,7 @@ for (const night of [false, true])
     measure(
       'prop.sign.gate',
       residentOrder.flatMap((animal) =>
-        (['path', 'bowl', 'eye', null] as const).map(need => brokenSign(animal, '88888888', need)),
+        (['path', 'bowl', 'eye', null] as const).flatMap(need => [null, 8].map(days => brokenSign(animal, '88888888', need, days))),
       ),
       night ? 644 : 478,
       1,
@@ -215,6 +215,21 @@ it('hangs only what the round asks for, even after losing every star', () => {
       board.setPose('earn', 0.12)
       expect(cost(board.root).calls).toBe(1)
       board.dispose()
+    }
+  }
+})
+
+it('keeps the repair day independent of the name, need and zero stars', () => {
+  for (const animal of residentOrder) {
+    for (const [need, lack] of (['path', 'bowl', 'eye', null] as const).entries()) {
+      const name = '????????'
+      const legacy = brokenSign(animal, name, lack)
+      expect(brokenSign(animal, name, lack, null)).toBe(legacy)
+      for (let days = 1; days <= 9; days++) {
+        const v = brokenSign(animal, name, lack, days)
+        expect(Number.isSafeInteger(v)).toBe(true)
+        expect(readGate(v)).toEqual({ animal, name, stars: 0, need, pennant: lack !== null, days })
+      }
     }
   }
 })
