@@ -11,7 +11,7 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
+import { Color, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
 import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -461,6 +461,14 @@ const BODY_CLIPS: ReadonlySet<string | null> = new Set(NIGHT_BODY.clips)
 export const reads = (e: EntityView, looking: boolean): boolean => BODY_ASSETS.has(e.asset) && e.clip !== 'death' && e.clip !== 'eat' && (looking || BODY_CLIPS.has(e.clip))
 
 /**
+ * Lane/actors round ten, for look's muzzle flash (MUZZLE_FLASH, lane/look 8754671c): the flash's share this frame, 0 the
+ * night's own, 1 the shot's instant. Look sets it from `NightFrame.flash` each frame; a far shape takes it toward
+ * FAR_SHAPES.flashColour, less with distance and none from `flashByMetres` (the flash's own reach), as a near body takes
+ * the eye's light in the stock.
+ */
+export const farFlash = { value: 0 }
+
+/**
  * R102, lane/actors round two (FAR_SHAPES): an animal past the fog's first metres is a flat dark shape
  * against the fog's lit band, and one past `depthMetres` is scaled about the eye to stand there on its
  * own line of sight, so it covers in the frame just what it would where it stands and the far plane
@@ -527,6 +535,8 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       let material = shape.get(instance)
       if (!material) shape.set(instance, (material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })))
       material.opacity = opacity
+      const lit = Math.min(1, Math.max(0, farFlash.value)) * Math.max(0, 1 - metres / FAR_SHAPES.flashByMetres)
+      material.color.set(FAR_SHAPES.colour).lerp(flashColour.set(FAR_SHAPES.flashColour), lit)
       for (const mesh of meshes(instance)) {
         own.set(mesh, mesh.material)
         mesh.material = material
@@ -534,6 +544,8 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
     },
   }
 }
+
+const flashColour = new Color()
 
 const MASK = new MeshBasicMaterial({ color: 0xff00ff, fog: false })
 

@@ -12,7 +12,7 @@ import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
 import { FALLEN, GIVE_WAY, HIT_READ, NOTICE, RISE, SAVE_SCENE, WITNESS } from '../../core/data/look.ts'
 import { contactSeconds, saveFromOf } from './save.ts'
-import { createActors, fallen, spoorStills, stanceOf } from './actors.ts'
+import { createActors, fallen, farFlash, spoorStills, stanceOf } from './actors.ts'
 import { cellAt, penId } from '../../core/ids.ts'
 
 const made: AssetInstance[] = []
@@ -343,6 +343,23 @@ describe('the night animals', () => {
     // At 30 m the far shape, as any animal there.
     at(raptor, stalk, 30)
     expect(kinds(raptor)).toEqual(['MeshBasicMaterial:'])
+    // The muzzle's flash (look sets farFlash) lifts the far shape at 30 m, less at 50 m, and leaves it dark again after.
+    const grey = (a: AssetInstance) => {
+      let c = 0
+      a.root.traverse((o) => { const m = (o as Mesh).material as MeshBasicMaterial | undefined; if (m?.color) c = m.color.r + m.color.g + m.color.b })
+      return c
+    }
+    const dark = grey(raptor)
+    farFlash.value = 1
+    at(raptor, stalk, 30)
+    const near = grey(raptor)
+    at(raptor, stalk, 50)
+    const further = grey(raptor)
+    farFlash.value = 0
+    at(raptor, stalk, 30)
+    expect(near).toBeGreaterThan(further)
+    expect(further).toBeGreaterThan(dark)
+    expect(grey(raptor)).toBeCloseTo(dark, 6)
     // Up close it is the kit's own again.
     at(raptor, stalk, 5)
     expect(kinds(raptor)).toEqual(own)
