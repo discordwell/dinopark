@@ -114,8 +114,8 @@ export function openingIso(ground: Bounds | readonly Vec2[], aspect: number, lea
 /**
  * The opening of `ground` in the room a window `width` by `height` pixels leaves beside a panel `room.left` wide and
  * below a bar `room.top` high (art/morning2; round twenty-four, the move's page): fitted and centred in that room, the
- * fit's own step when `whole`, else openingIso's step nearer. Ground wider than the farthest step can fit there stands
- * from the room's left and top edges, not centred under the panel and the bar.
+ * fit's own step when `whole`, else openingIso's step nearer. Whole ground wider than the farthest step can fit there
+ * stands from the room's left and top edges, not centred under the panel and the bar.
  */
 export function roomIso(ground: Bounds | readonly Vec2[], width: number, height: number, room: { left: number; top: number }, whole: boolean, lean?: Vec2): IsoView {
   const covered = Math.min(room.left, width / 2)
@@ -130,6 +130,7 @@ export function roomIso(ground: Bounds | readonly Vec2[], width: number, height:
   // The picture moves right half the panel and down half the bar: the target moves the other way on the ground, its
   // up foreshortened by the pitch.
   const centred = along(fit.target, -covered / 2 / perMetre, high / 2 / perMetre / sin)
+  if (!whole) return { target: centred, step }
   let left = Infinity
   let top = Infinity
   for (const c of 'min' in ground ? boxCorners(ground) : ground) {

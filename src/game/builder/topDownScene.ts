@@ -468,7 +468,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // and below the room a page over it keeps at the top (the move's bar and captions).
       to = roomIso(ground, rect.width, rect.height, { left: room, top }, whole, { x: W / 2, z: D / 2 })
     }
-    pointer.reach(to.target)
+    // The whole park, fitted beside and below a page over it, may need the view's target off the site.
+    if (whole) pointer.reach(to.target)
     // From one framing to the next, a glide: the player sees where the view went.
     if (framed === null) place(to)
     else glideTo(to, PLAN_LOOK.reframeSeconds)

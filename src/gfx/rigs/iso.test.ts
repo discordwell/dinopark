@@ -114,7 +114,6 @@ describe('the isometric camera', () => {
     const room = { left: 392, top: 178 }
     for (const [ground, whole] of [
       [{ min: { x: 250, z: 150 }, max: { x: 420, z: 300 } }, true],
-      [{ min: { x: 250, z: 150 }, max: { x: 420, z: 300 } }, false],
       [site, true],
     ] as const) {
       const view = roomIso(ground, w, h, room, whole, { x: 360, z: 240 })
@@ -122,8 +121,8 @@ describe('the isometric camera', () => {
       const at = [ground.min, ground.max, { x: ground.min.x, z: ground.max.z }, { x: ground.max.x, z: ground.min.z }].map((c) => isoScreenAt(camera, w, h, c.x, c.z))
       expect(Math.min(...at.map((p) => p.x))).toBeGreaterThanOrEqual(room.left - 1e-6)
       expect(Math.min(...at.map((p) => p.y))).toBeGreaterThanOrEqual(room.top - 1e-6)
-      if (whole && ground !== site) expect(Math.max(...at.map((p) => p.x))).toBeLessThanOrEqual(w + 1e-6)
-      if (whole && ground !== site) expect(Math.max(...at.map((p) => p.y))).toBeLessThanOrEqual(h + 1e-6)
+      if (ground !== site) expect(Math.max(...at.map((p) => p.x))).toBeLessThanOrEqual(w + 1e-6)
+      if (ground !== site) expect(Math.max(...at.map((p) => p.y))).toBeLessThanOrEqual(h + 1e-6)
       if (ground === site) expect(view.step).toBe(PLAN_LOOK.zoomSteps.length - 1)
     }
   })
