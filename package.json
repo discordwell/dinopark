@@ -27,6 +27,7 @@
     "proof:shapes": "node tools/proof-shapes.ts",
     "check:first-half": "node tools/first-half-check.ts",
     "check:opening": "node tools/opening-check.ts",
+    "check:island": "node tools/island-screen-check.ts",
     "check:clean-clone": "tools/clean-clone-check.sh"
   },
   "dependencies": {

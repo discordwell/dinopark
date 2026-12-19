@@ -1,13 +1,14 @@
-// Usage: node tools/island-table.ts [--seeds 1-20] [--herd] [--zoo research|live] [--sim]
+// Usage: node tools/island-table.ts [--seeds 1-20] [--herd] [--zoo research|live] [--07]
 // 07's build order, step 1's check: the island's rules (src/core/island) printing 07 section 6's three herd cases and
 // the sweep of starts, exiting 1 unless they are what 07 prints; then (unless --herd) the scripted players of 07
 // section 20 over the seeds, each of section 20's rows the rules can make beside 07's numbers, a row marked ">10%"
 // where any of its numbers differs from 07's by more than a tenth.
 // --zoo research (the default) lands each player with the zoo sim.mjs landed it with (docs/design/round-5/research/parks,
 // the zoo at the end of round 3 at 1669aef4); --zoo live plays today's zoo (parkAtRound(seed, player, 3)) to the move.
-// --sim plays sim.mjs's reading of the three rules 07 and sim.mjs read differently (data/island.ts READINGS_SIM).
+// The rules play sim.mjs's reading where 07's old words and sim.mjs differed (R158, data/island.ts ISLAND_READINGS);
+// --07 plays 07's old words instead (READINGS_07, R158's undo).
 import { readFileSync } from 'node:fs'
-import { HUNTER, LETTERS, PREY, READINGS_07, READINGS_SIM, TERRAIN, type IslandTerrain } from '../src/core/data/island.ts'
+import { HUNTER, ISLAND_READINGS, LETTERS, PREY, READINGS_07, TERRAIN, type IslandTerrain } from '../src/core/data/island.ts'
 import { ISLAND_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
 import { cutReading } from '../src/core/island/cut.ts'
 import { capOf, herdStep, redOf, suggestedKeep } from '../src/core/island/herd.ts'
@@ -87,18 +88,18 @@ function sweep(terrain: IslandTerrain, fields: number): string {
 }
 
 const herdLines: string[] = []
-// The raptors-first case is on bare grass (C = 80), as sim.mjs's script plays it and 07 prints it; the other two on grass with two fields (C = 112).
-for (const [name, script, fields] of [['prey first, keep at first red', held, 2], ['raptors first (prey at month 2)', raptorsFirst, 0], ['prey first, pack left alone', alone, 2]] as const) {
-  herdLines.push(`  ${name.padEnd(32)} ${herdCase(script, fields).filter((_, i) => i <= 12 || i % 3 === 0).join(' ')}`)
+// The raptors-first case is on bare grass (C = 80), as sim.mjs's script plays it and 07's label says (R158); the other two on grass with two fields (C = 112).
+for (const [name, script, fields] of [['prey first, keep at first red', held, 2], ['raptors first, bare grass (prey at month 2)', raptorsFirst, 0], ['prey first, pack left alone', alone, 2]] as const) {
+  herdLines.push(`  ${name.padEnd(43)} ${herdCase(script, fields).filter((_, i) => i <= 12 || i % 3 === 0).join(' ')}`)
 }
-herdLines.push(`  ${''.padEnd(32)} (months 0-12, then 15, 18, 21, 24)`)
+herdLines.push(`  ${''.padEnd(43)} (months 0-12, then 15, 18, 21, 24)`)
 herdLines.push(`  births a head a month (b): ${Object.entries(PREY).map(([k, v]) => `${k} ${v.b}`).join(', ')}; a raptor eats ${HUNTER.velociraptor.n} small a month, a T. rex ${HUNTER.tyrannosaurus.n} large`)
 herdLines.push("  The sign's suggested keep held from 12 starts a land (prey 12, C/4, C/2, 0.9C; raptors 2, 6, 12), 36 months:")
 for (const [t, f] of [['grass', 0], ['grass', 2], ['forest', 2], ['scrub', 2]] as const) herdLines.push(`    ${t}${f ? ' with 2 fields' : ''}, keep ${Math.floor((TERRAIN[t].feeds + f * 16) / 10)}: ${sweep(t, f)}`)
 
 const block = doc.slice(doc.indexOf('The three cases, prey/raptors'))
 const expected = block.slice(block.indexOf('```\n') + 4, block.indexOf('\n```', block.indexOf('```\n') + 4)).split('\n')
-console.log("07 section 6: three herds on planted grass (plants feed 112 gallimimus, cover 4): prey/raptors at the start of each month, and the sweep")
+console.log("07 section 6: three herds on grass (prey first on two fields, C = 112; raptors first bare, C = 80; cover 4): prey/raptors at the start of each month, and the sweep")
 let herdOk = true
 expected.forEach((want, i) => {
   const got = herdLines[i] ?? '(missing)'
@@ -129,7 +130,7 @@ const ZOO = arg('--zoo', 'research')
 
 const t0 = Date.now()
 const games: Record<string, IslandGame[]> = {}
-const READINGS = process.argv.includes('--sim') ? READINGS_SIM : READINGS_07
+const READINGS = process.argv.includes('--07') ? READINGS_07 : ISLAND_READINGS
 const live = new Map<string, ZooSource>()
 const liveOf = (p: IslandPlayer, seed: number): ZooSource => { const k = `${zooPlayerOf(p)}-${seed}`; if (!live.has(k)) live.set(k, zooSourceLive(p, seed)); return live.get(k)! }
 for (const p of ISLAND_PLAYERS) games[p] = SEEDS.map((seed) => playIsland(p, seed, ZOO === 'live' ? liveOf(p, seed) : zooSourceResearch(p, seed), READINGS))
@@ -219,7 +220,7 @@ const differs = (a: string, b: string): boolean => {
   return x.some((v, i) => Math.abs(v - y[i]!) > 0.1 * Math.max(Math.abs(v), Math.abs(y[i]!)) + 1e-9)
 }
 console.log()
-console.log(`07 section 20, the scripted players on seeds ${s0}-${s1} (${ZOO} zoo; ${READINGS === READINGS_SIM ? "sim.mjs's readings" : "07's readings"}; ${(ms / 1000).toFixed(1)} s). Columns: ${ISLAND_PLAYERS.join(' | ')}. Each row: the rules here, then 07's.`)
+console.log(`07 section 20, the scripted players on seeds ${s0}-${s1} (${ZOO} zoo; ${READINGS === READINGS_07 ? "07's old readings (--07)" : "sim.mjs's readings (R158)"}; ${(ms / 1000).toFixed(1)} s). Columns: ${ISLAND_PLAYERS.join(' | ')}. Each row: the rules here, then 07's.`)
 let off = 0
 for (const [label, target, mine] of rows) {
   if (!target && !mine) { console.log(`  ${label}`); continue }

@@ -8,11 +8,12 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
-import type { JobsView, PlaceShape, Vec3 } from '../../contract/view.ts'
+import type { JobLight, JobsView, PlaceShape, Vec3 } from '../../contract/view.ts'
 import { JOB_PLACE, LEVER, SHELTER_SOCKETS } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { cellX, cellY } from '../ids.ts'
-import { doorRelaysOf, packsInEarshot, socketsOf, stationState } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, packsInEarshot, socketsOf, stationState } from '../breach/power.ts'
+import { leadOf } from '../breach/lead.ts'
 
 /**
  * The shape a relay's place is drawn with: the animal's outline at its pen; else the station's sign or the lab's flask
@@ -84,4 +85,29 @@ export function calledRefugeOf(act: BreachAct): SiteCell | null {
   const lit = level.stations.filter((s) => stationState(level, b.relaysOn, s.cell) === 'staffed')
   const away = (cell: SiteCell) => Math.hypot((cellX(cell) + 0.5) * m - b.player.at.x, (cellY(cell) + 0.5) * m - b.player.at.z)
   return lit.reduce<SiteCell | null>((best, s) => (best === null || away(s.cell) < away(best) ? s.cell : best), null)
+}
+
+/**
+ * Look round twenty-four (R157 (1): "Each job not yet done stands under a light of its own ...; the next one in the night's
+ * order is the one that pulses"): each job's light, at its lever. The next is the rules' lead while it is a job; while
+ * the lead is a rack, the job the night's order names next (the rules' nextJob: round from the one after the last
+ * pulled, the first not on). Once the shelter's door is open the jobs left are not needed and their lights go out; a
+ * pulled job's light is amber, as its socket.
+ */
+export function jobLightsOf(act: BreachAct): readonly JobLight[] {
+  const { breach: b, level } = act
+  const order = doorRelaysOf(level)
+  if (order.length === 0) return []
+  const open = doorOpen(level, b.relaysOn)
+  const lead = open ? null : leadOf(level, b)
+  const last = b.pulls?.[b.pulls.length - 1]?.job
+  const from = last === undefined ? 0 : order.indexOf(last) + 1
+  const inOrder = order.map((_, i) => order[(from + i) % order.length]!).find((id) => b.relaysOn[id] !== true)
+  const next = open ? undefined : lead?.kind === 'job' && lead.job !== undefined ? lead.job : inOrder
+  return order.flatMap((id) => {
+    const r = level.relays.find((x) => x.id === id)
+    if (!r) return []
+    const state: JobLight['state'] = b.relaysOn[id] === true ? 'done' : open ? 'off' : id === next ? 'next' : 'todo'
+    return [{ at: { x: r.box.x, z: r.box.z }, state }]
+  })
 }

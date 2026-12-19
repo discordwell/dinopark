@@ -467,6 +467,13 @@ export const ADVISOR = {
   towerFirst: 1,
   /** R148: with the round's demand met, he names the plot on offer when the cash pays it and this much more. [guess] */
   landSpareM: 10,
+  /**
+   * Core round thirteen: he names the plot on offer once, in the first round the parcel's ground stands this full
+   * (park.ts parcelFull) and the cash pays for it, before any animal. [guess: the coordinator's two thirds, brief 13]
+   */
+  landFull: 2 / 3,
+  /** The square a pen needs, for how full the parcel is (park.ts parcelFull): the smallest pen's side. [guess] */
+  fullSide: 3,
 } as const
 
 /**

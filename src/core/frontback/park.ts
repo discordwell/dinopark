@@ -6,7 +6,7 @@
  * are part of that value: nothing outside this folder writes to them.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -213,6 +213,11 @@ export interface FbPark {
   /** R148: how many of LAND.plots the player has bought, in order (the first is bought before the second). */
   readonly bought: number
   /**
+   * Core round thirteen: the round in which the advisor named the plot on offer (`landNamed`), set by the first act
+   * that leaves it named and cleared when a plot is bought; null before. He names each plot in that round only.
+   */
+  readonly landNamed: number | null
+  /**
    * R150: attention by day, per exhibit animal by its pen's id: what the player did with it and how often, written by
    * the acts (rename, paint, move, tower, look). A record only: no rule of the day reads it; sold animals keep their row.
    */
@@ -313,6 +318,40 @@ export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly 
   return { plot: park.bought, priceM: plot.priceM, x, columns: Math.min(plot.columns, W - x) }
 }
 export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
+
+/**
+ * Core round thirteen: how full the parcel is, as a player sees it: the share of its ground a pen may stand on where
+ * no square of `ADVISOR.fullSide` free cells fits (taken, or too hemmed in for a pen).
+ */
+export function parcelFull(park: Pick<FbPark, 'round' | 'bridged' | 'late' | 'bought' | 'terrain' | 'kind'>): number {
+  const side = ADVISOR.fullSide
+  const ground = (c: number): boolean => inParcel(park, c) && groundTakes(park.terrain[c]!, true)
+  const room = new Uint8Array(N)
+  for (let c = 0; c < N; c++) {
+    const sq = squareCells(c, side)
+    if (sq && sq.every((q) => ground(q) && park.kind[q] === KIND.free)) for (const q of sq) room[q] = 1
+  }
+  let all = 0
+  let full = 0
+  for (let c = 0; c < N; c++) {
+    if (!ground(c)) continue
+    all++
+    if (!room[c]) full++
+  }
+  return all ? full / all : 0
+}
+
+/**
+ * Core round thirteen: the plot the advisor names now, or null. He names the plot on offer once: in the first round
+ * the parcel stands `ADVISOR.landFull` full or more and the cash pays for it (the round `park.landNamed` holds once
+ * an act has left it named), and in no later round.
+ */
+export function landNamed(park: Pick<FbPark, 'round' | 'bridged' | 'late' | 'bought' | 'terrain' | 'kind' | 'cashM' | 'landNamed'>): { readonly plot: number; readonly priceM: number } | null {
+  const offer = plotOnOffer(park)
+  if (!offer || park.cashM < offer.priceM) return null
+  if (park.landNamed !== null) return park.landNamed === park.round ? offer : null
+  return parcelFull(park) >= ADVISOR.landFull ? offer : null
+}
 
 export const isPath = (k: number): boolean => k === KIND.path || k === KIND.under
 export const isLane = (k: number): boolean => k === KIND.lane || k === KIND.under
@@ -423,6 +462,7 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     herd: null,
     nearSpot: null,
     bought: 0,
+    landNamed: null,
     attention: {},
     grounds: [],
     best: null,

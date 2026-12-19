@@ -3,7 +3,7 @@
  * it, the control room at its near end and a resort beside it, paid from the zoo's money; the zoo's animals in crates
  * by the plane; the island council's letter open (07 section 18, decision 1).
  */
-import { BUILD, LANDING, LETTERS, READINGS_07, type IslandReadings } from '../data/island.ts'
+import { BUILD, LANDING, LETTERS, ISLAND_READINGS, type IslandReadings } from '../data/island.ts'
 import { islandGround } from './map.ts'
 import type { Island, OurZone, Zone, ZooAtTheMove } from './state.ts'
 
@@ -12,7 +12,7 @@ export function landingPriceM(first: Pick<Zone, 'priceM'>): number {
   return first.priceM + BUILD.airstrip.priceM + BUILD.control.priceM + LANDING.resorts * BUILD.resort.priceM
 }
 
-export function islandStart(seed: number, zoo: ZooAtTheMove, readings: IslandReadings = READINGS_07): Island {
+export function islandStart(seed: number, zoo: ZooAtTheMove, readings: IslandReadings = ISLAND_READINGS): Island {
   const ground = islandGround(seed)
   const w = ground.zones[ground.landing]!
   const first: OurZone = {
