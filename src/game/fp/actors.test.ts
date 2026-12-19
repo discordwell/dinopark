@@ -10,11 +10,10 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
-import { WOUND } from '../../core/data/animals.ts'
+import { EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { riseAdvance, saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
-import { SAVE } from '../../core/data/breach.ts'
+import { SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { guardSceneOf } from '../../core/guardScene.ts'
 import { memberId } from '../../core/ids.ts'
 import { stunBeats } from '../../assets/looks/brochure/stun.ts'
@@ -682,25 +681,34 @@ describe('the night animals', () => {
     actors.begin({ ...view([]), entities: [at(-7.6)], turned: hurt }, H.flashSeconds + 0.02)
     const recoiling = place(actors, at(-7.6))
     expect(flashed(recoiling)).toBe(false)
-    // Where the round met it, on the heading it had (toward you, +Z), not where the rules have it running; once the rules hold
-    // it there for its stagger themselves (lane/pack's WOUND.staggerSeconds, round seventeen), where they have it.
-    expect(recoiling.root.position.z).toBeCloseTo('staggerSeconds' in WOUND ? -7.6 : -7)
+    // Where the rules hold it for its stagger (WOUND.staggerSeconds), on the heading it had when the round met it (toward you, +Z).
+    expect(recoiling.root.position.z).toBeCloseTo(-7.6)
     expect(Math.abs(recoiling.root.rotation.y)).toBeLessThan(1e-6)
-    // Past its struck and its catch-up it is where the rules have it, going away, its wound on the same side.
-    actors.begin({ ...view([]), entities: [at(-11)], turned: hurt }, struck + H.catchSeconds + 0.01)
+    // Past its struck it is where the rules have it, going away, its wound on the same side.
+    actors.begin({ ...view([]), entities: [at(-11)], turned: hurt }, struck + 0.01)
     const going = place(actors, at(-11))
     expect(going.root.position.z).toBeCloseTo(-11)
     expect(Math.abs(Math.atan2(Math.sin(going.root.rotation.y - Math.PI), Math.cos(going.root.rotation.y - Math.PI)))).toBeLessThan(1e-6)
     expect(going.root.userData.woundSide).toBe(-1)
-    // Round seventeen (TURNED_READ.hurt.far): met 18 m off, where its stagger is a few print pixels, the flash lasts longer.
+    // Round eighteen (art/night-bodies' knockdown; round seventeen's far flash gone): met 18 m off, where struck is a smear,
+    // it is knocked down facing the shot, flashed no longer than near.
     const far = (z: number) => ({ ...animal('actor:5', 'animal.velociraptor', 0, z, Math.PI, 'limpRun'), clipTime: 0 })
     const farHurt = { 'actor:5': { phase: 'run' as const, seconds: 0, hurt: true } }
     actors.begin({ ...view([]), entities: [far(-18)], struck: ['actor:5'], turned: farHurt }, 10)
     expect(flashed(place(actors, far(-18)))).toBe(true)
-    actors.begin({ ...view([]), entities: [far(-18.2)], turned: farHurt }, 10 + H.far.flashSeconds - 0.03)
-    expect(flashed(place(actors, far(-18.2)))).toBe(true)
-    actors.begin({ ...view([]), entities: [far(-18.4)], turned: farHurt }, 10 + H.far.flashSeconds + 0.03)
-    expect(flashed(place(actors, far(-18.4)))).toBe(false)
+    actors.begin({ ...view([]), entities: [far(-18)], turned: farHurt }, 10 + H.flashSeconds + 0.03)
+    const knocked = place(actors, far(-18))
+    expect(flashed(knocked)).toBe(false)
+    expect(Math.abs(knocked.root.rotation.y)).toBeLessThan(1e-6)
+    // On its side: its skull lies lower than standing, at her frame 5 (0.17 s).
+    const skullY = (a: AssetInstance) => { a.root.updateMatrixWorld(true); return a.root.getObjectByName('skull')!.getWorldPosition(new Vector3()).y }
+    actors.begin({ ...view([]), entities: [far(-18)], turned: farHurt }, 10 + 5 / 30)
+    const down = skullY(place(actors, far(-18)))
+    const near = { ...animal('actor:11', 'animal.velociraptor', 0, -7, Math.PI, 'limpRun'), clipTime: 0 }
+    actors.begin({ ...view([]), entities: [near], struck: ['actor:11'], turned: { 'actor:11': { phase: 'run', seconds: 0, hurt: true } } }, 20)
+    place(actors, near)
+    actors.begin({ ...view([]), entities: [near], turned: { 'actor:11': { phase: 'run', seconds: 0, hurt: true } } }, 20 + 5 / 30)
+    expect(down).toBeLessThan(skullY(place(actors, near)) - 0.2)
     // Whole again (a reload back past its wound), the rig is told so.
     actors.begin({ ...view([]), entities: [at(-11)] }, 5)
     expect(place(actors, { ...at(-11), clip: 'run' }).root.userData.woundSide).toBeUndefined()
@@ -725,12 +733,26 @@ describe('the night animals', () => {
     expect(pacer.root.userData).toMatchObject({ packFocus: true, packSide: expect.any(Number) })
     // Round seventeen (R162 (2), art/second-fight's watcherGaze): it carries the watcher's eyes, not the ordinary pair.
     expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
-    // Running from you (its body to -Z), the whole one looks back over its shoulder; the hurt one does not.
+    // Running from you (its body to -Z), each of the pair looks back over its shoulder at you, and its eyes are on you.
+    // Round eighteen (round seventeen's twelve staged wounds: at 24 m "the flash and then an empty night"): the hurt one too.
     const runner = { ...animal('actor:6', 'animal.velociraptor', 0.5, -9, Math.PI, 'run'), clipTime: 0 }
     actors.begin({ ...view([]), entities: [runner], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: false } } }, 4)
-    expect(skullYaw(place(actors, runner)).z).toBeGreaterThan(-0.5)
-    actors.begin({ ...view([]), entities: [runner], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: true } } }, 4.1)
-    expect(skullYaw(place(actors, runner)).z).toBeLessThan(-0.5)
+    expect(skullYaw(place(actors, runner)).z).toBeGreaterThan(Math.cos((EYES.facingDegrees * Math.PI) / 180))
+    expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
+    const limper = { ...runner, clip: 'limpRun' as const }
+    actors.begin({ ...view([]), entities: [limper], turned: { 'actor:6': { phase: 'run', seconds: 1, hurt: true } } }, 4.1)
+    expect(skullYaw(place(actors, limper)).z).toBeGreaterThan(Math.cos((EYES.facingDegrees * Math.PI) / 180))
+    expect(actors.pairs()).toHaveLength(1)
+    // Round eighteen (TURNED_READ.pace; round seventeen's frames: followers walking back at you looked square aside, no eyes,
+    // for more than six seconds): a follower walking straight at you walks with its head and eyes on you, not in her pace.
+    const comer = (z: number) => ({ ...animal('actor:12', 'animal.velociraptor', 0, z, 0, 'walk'), clipTime: 0.3 })
+    const keeps = { 'actor:12': { phase: 'keep' as const, seconds: 4, hurt: false } }
+    actors.begin({ ...view([]), entities: [comer(-25)], turned: keeps }, 6)
+    place(actors, comer(-25))
+    actors.begin({ ...view([]), entities: [comer(-24.7)], turned: keeps }, 6.1)
+    const coming = place(actors, comer(-24.7))
+    expect(skullYaw(coming).z).toBeGreaterThan(Math.cos((EYES.facingDegrees * Math.PI) / 180))
+    expect(actors.pairs().map((p) => p.watcher === true)).toEqual([true])
     // Rising 16 m off: Astra's rise, its long step toward you kept through the warning, and back to the rules' place coming in.
     const riser = { ...animal('actor:8', 'animal.velociraptor', 0, -16, 0, 'warn'), clipTime: 1 }
     const rising = (phase: 'rise' | 'in', seconds: number) => {
@@ -747,6 +769,35 @@ describe('the night animals', () => {
     expect(mourner.root.userData.packSide).toBe(-1)
     expect(Math.abs(mourner.root.rotation.y)).toBeLessThan(1e-6)
     expect(-mourner.root.position.z).toBeCloseTo(16)
+  })
+
+  // Round eighteen (art/night-bodies' watchYaw; round seventeen's twelve staged wounds: which of the pair was hurt read in 0 of
+  // 12): the whole one standing watch looks over its shoulder at its hurt mate now and then, its eyes off you, then back.
+  it('turns the whole follower\'s head to its hurt mate now and then, its eyes off you meanwhile', () => {
+    const actors = createActors()
+    const skull = (a: AssetInstance) => {
+      a.root.updateMatrixWorld(true)
+      const head = a.root.getObjectByName('skull')!
+      return new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (a.root.quaternion.constructor as typeof import('three').Quaternion)())).setY(0).normalize()
+    }
+    // It stands 16 m ahead facing you; its hurt mate stands 6 m behind it and 3 m to its right (+X).
+    const whole = { ...animal('actor:20', 'animal.velociraptor', 0, -16, 0, 'idle'), clipTime: 0 }
+    const hurt = { ...animal('actor:21', 'animal.velociraptor', 3, -22, 0, 'limp'), clipTime: 0 }
+    const turned = { 'actor:20': { phase: 'keep' as const, seconds: 5, hurt: false }, 'actor:21': { phase: 'keep' as const, seconds: 5, hurt: true } }
+    const toMate = new Vector3(3, 0, -6).normalize()
+    let atMate = 0
+    let onYou = 0
+    for (let t = 0; t < TURNED_READ.mate.everySeconds; t += 0.1) {
+      actors.begin({ ...view([]), entities: [whole, hurt], turned }, 30 + t)
+      const a = place(actors, whole)
+      const eyes = actors.pairs().length
+      if (skull(a).dot(toMate) > Math.cos(Math.PI / 6)) {
+        atMate++
+        expect(eyes).toBe(0)
+      } else if (eyes === 1) onYou++
+    }
+    expect(atMate).toBeGreaterThan(5)
+    expect(onYou).toBeGreaterThan(10)
   })
 
   // Found playing (lane/actors, seed 2 careful, r8-p-c14): the tick a dilophosaurus' leap landed, the member
@@ -772,8 +823,8 @@ describe('the night animals', () => {
     const during = offLine(1)
     const half = Math.atan2(assetSpec('animal.velociraptor').size[2] / 2, during.gap)
     expect(during.other).toBeGreaterThanOrEqual((GIVE_WAY.degrees * Math.PI) / 180 + half - 1e-6)
-    // Round sixteen: it stands back along its line, to GIVE_WAY.standOffMetres but never past him (3.5 m here).
-    expect(during.gap).toBeCloseTo(3.5)
+    // Round eighteen: it stands back along its line as far as the rules hold it (SCENE_HOLD.standMetres).
+    expect(during.gap).toBeCloseTo(SCENE_HOLD.standMetres)
     // The one on him is the scene's (save.ts), leaping on the line from you to him: never stepped aside.
     expect(Math.abs(Math.atan2(during.on.x, -during.on.z))).toBeLessThan(0.05)
     // Back where the rules stand it once his scene is over.
@@ -797,14 +848,13 @@ describe('the night animals', () => {
       const toHim = Math.atan2(man.at.x - p.x, man.at.z - p.z)
       return { gap: Math.hypot(p.x, p.z), right: Math.atan2(p.x, -p.z), offHim: Math.abs(Math.atan2(Math.sin(a.root.rotation.y - toHim), Math.cos(a.root.rotation.y - toHim))), eyes: actors.pairs().length }
     }
-    // Drawn eased back from your eye (approachFace), short of where he stands back to.
+    // Drawn eased back from your eye (approachFace).
     const before = drawn(null)
-    expect(before.gap).toBeLessThan(GIVE_WAY.standOffMetres)
     expect(before.eyes).toBe(1)
     const during = drawn(1)
     const half = Math.atan2(Math.max(...assetSpec('animal.dilophosaurus').size.filter((_, i) => i !== 1)) / 2, during.gap)
-    expect(during.gap).toBeCloseTo(GIVE_WAY.standOffMetres)
-    expect(during.right).toBeGreaterThanOrEqual((GIVE_WAY.middleDegrees * Math.PI) / 180 + half - 1e-6)
+    expect(during.gap).toBeCloseTo(Math.max(before.gap, SCENE_HOLD.standMetres))
+    expect(during.right).toBeGreaterThanOrEqual((SCENE_HOLD.middleDegrees * Math.PI) / 180 + half - 1e-6)
     expect(during.offHim).toBeLessThan(0.05)
     expect(during.eyes).toBe(0)
     // Back where the rules stand it, eyes on you, once his scene is over.

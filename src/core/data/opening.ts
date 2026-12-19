@@ -94,6 +94,13 @@ export const OPENING = {
   stillSeconds: 5,
   stillHoldMetres: 2.5,
   /**
+   * Round twenty-one (actors' 17:25Z ask; stranger W, sprawling, turned the view and pressed no key for 17 s while it
+   * "stands at your face and never bites or moves"): one who looks round and presses no key is held only this long after
+   * the raptor drops or their first look, whichever is later; then it comes on. One who touches nothing is still never
+   * caught (the feel lane's reader). Mine, reversible. Undo: Infinity (held for ever, as at 3636c87d).
+   */
+  lookHoldSeconds: 15,
+  /**
    * R154 (2026-12-19, an animal earns the frame before it strikes): come up behind you unseen, the raptor does not wait at
    * your back; it runs past and cuts in this far ahead along your look (or as far as the floor allows), turns and comes,
    * so it catches you seen whichever way you look. Undo: 0 (it held at your back, as at bd493c72).

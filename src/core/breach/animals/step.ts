@@ -8,7 +8,7 @@
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
-import { BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
+import { ANIMAL_WAY, BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
@@ -23,6 +23,7 @@ import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
+import { localNextPoint } from '../way.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -1044,10 +1045,14 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   const goal = h.goal ?? penCentre(t.level, big.pen)
   if (h.until === undefined) {
     const moved = { ...h, ...walkPoint(t, h.at, goal, speed) }
-    if (distance(moved.at, goal) > REACH.largeMetres + EPSILON) return moved
+    // Round twenty-one: a horn on a relay's box may stand where nothing that size gets within reach; as near as its way goes is there.
+    const asNear = distance(moved.at, h.at) <= EPSILON
+    if (distance(moved.at, goal) > REACH.largeMetres + EPSILON && !asNear) return moved
     return { ...moved, until: ticksAfter(t, h.siren === true ? BIG_ONE.doorWaitSeconds : BIG_ONE.searchSeconds) }
   }
   if (tick < h.until) return h
+  // Round twenty-one (the quiet wait): it is seen and heard to give up and go, so a player who waited knows the wait worked.
+  t.events.push({ kind: 'bigOneLeaves', from: h.at, home: penCentre(t.level, big.pen) })
   return goHome(h, null)
 }
 
@@ -1277,16 +1282,20 @@ function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {
 }
 
 /**
- * One tick's walk toward `to`: straight when nothing blocks the way, otherwise toward the next site
- * cell on the shortest route over open cells. The world nav grid's `findPath` costs about 30 ms a
- * call at 1 m nav cells, too slow for every animal every tick; the site grid has 600 cells.
+ * One tick's walk toward `to`: straight when nothing blocks the way; otherwise over the level's nav cells round its
+ * next goal (`localNextPoint`), that goal being `to` when it is near and else the middle of the next site cell on the
+ * shortest route over open cells. The whole nav grid's field costs about 30 ms at 1 m nav cells, too slow for every
+ * animal every tick; the site grid has 600 cells. Round twenty-one: walked only by site cells' middles, an animal
+ * whose goal shared its cell walked straight into what stood between and stood there all night (cut.seed4).
  */
 function walkPoint(t: Tick, from: Vec2, to: Vec2, speed: number): { at: Vec2; facing: number } | null {
   const gap = distance(from, to)
   if (gap <= EPSILON) return null
   const set = levelColliders(t.level)
   const blocked = raycast(set, from, sub(to, from), gap, (c) => c.blocksMove) !== null
-  const next = blocked ? (nextCellToward(t.level, from, to) ?? to) : to
+  const near = gap <= ANIMAL_WAY.localMetres - t.level.cellWorldMetres
+  const goal = !blocked || near ? to : (nextCellToward(t.level, from, to) ?? to)
+  const next = blocked ? (localNextPoint(t.level, from, goal) ?? goal) : to
   const step = Math.min(speed * TICK_SECONDS, distance(from, next))
   const facing = yawTo(from, next)
   const at = moveCircle(set, from, { x: -Math.sin(facing) * step, z: -Math.cos(facing) * step }, t.level.geometry.agentRadius).position

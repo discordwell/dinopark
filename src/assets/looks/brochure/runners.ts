@@ -1,9 +1,10 @@
+import { feint, knockdown } from './night-bodies.ts'
 import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
 import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
-import { LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
+import { CLAW_WAIT, LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
 import { riseSeconds, isSave, saveBeats, packLengths, windUp, type SaveClip } from './save.ts'
 import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, animalRig, shadowStep, life, type Fold } from './motion.ts'
 
@@ -564,7 +565,9 @@ export function runner(press: Press, d: Runner) {
   }
   if (!d.tiny) Object.assign(lengths, d.sickle
     ? { watch: 4.8, limp: .76, limpRun: .36 }
-    : { watch: 5.6, limp: .96, limpRun: .52 }, fightLengths, { pace: d.sickle ? 1.2 : 1.6 })
+    : { watch: 5.6, limp: .96, limpRun: .52 }, fightLengths, { pace: d.sickle ? 1.2 : 1.6, knockdown: 14 / 30 })
+
+  if (d.sickle) lengths.feint = 15 / 30
 
   // Hear something off to one side, follow it, decide against going in.
   // Only the leading foot makes the false start. Plant it before the
@@ -574,13 +577,17 @@ export function runner(press: Press, d: Runner) {
     const beat = (start: number, span: number) => ease((u - start) / span)
     const search = beat(.04, .06) - beat(.21, .19)
     const check = beat(.27, .12) - beat(.46, .045)
-    const fixed = root.userData.packFocus === true || !!hurt
+    const yaw = root.userData.watchYaw
+    const aimed = Number.isFinite(yaw)
+    const angle = aimed ? Math.max(-2.62, Math.min(2.62, yaw)) : 0
+    const back = ease(Math.abs(angle) / 1.7)
+    const fixed = aimed || root.userData.packFocus === true || !!hurt
     const cock = (beat(.12, .08) - beat(.29, .075)) * (fixed ? .2 : 1)
-    const load = beat(.49, .09) - beat(.58, .047)
-    const throwHead = beat(.57, .055) - beat(.66, .105)
-    const lunge = beat(.58, .063) - beat(.68, .116)
-    const stepOut = beat(.562, .07), stepIn = beat(.753, .077)
-    const shift = Math.sin(a) - .44 * lunge
+    const load = (beat(.49, .09) - beat(.58, .047)) * (1 - back)
+    const throwHead = (beat(.57, .055) - beat(.66, .105)) * (1 - back)
+    const lunge = (beat(.58, .063) - beat(.68, .116)) * (1 - back)
+    const travel = (beat(.562, .07) - beat(.753, .077)) * (1 - back)
+    const shift = Math.sin(a) * (1 - .65 * back) - .44 * lunge
     const turn = (d.sickle ? 1 : -1) * (search - .88 * check) * (fixed ? .33 : 1)
     const y = d.hip - .08 * Math.abs(hurt) + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
     const z = -.102 - .085 * load + .35 * lunge
@@ -595,14 +602,26 @@ export function runner(press: Press, d: Runner) {
     head.position.set(0, ...d.neck)
     head.rotation.set(-pitch - .05 - .09 * cock + .08 * throwHead, .66 * turn,
       fixed ? -.56 * hurt : (d.sickle ? -.49 : .4) * cock + .17 * check)
+    if (aimed) {
+      // Keep the feet and tail pointing down the path. Raise the chin
+      // clear of the shoulder and undo the long runner's unequal X/Z
+      // scale so the snout follows the requested bearing in root space.
+      const aim = Math.atan2(Math.sin(angle) / d.scale[0], Math.cos(angle) / d.scale[2])
+      const shoulder = .47 * aim
+      trunk.quaternion.setFromEuler(look.set(pitch - .26 * back, shoulder, -.105 * shift, 'YXZ'))
+      tail.rotation.y = tail.rotation.y * (1 - back) - 1.3 * shoulder
+      tail.rotation.x += .26 * back
+      head.quaternion.copy(trunk.quaternion).invert()
+      head.quaternion.multiply(direction.setFromEuler(look.set(-.05 + .10 * back, aim, -.56 * hurt, 'YXZ')))
+    }
     jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead
     display(false)
     flap(.18 + .52 * throwHead, .13 * shift, false)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const lead = s > 0
-      const lift = lead ? .143 * Math.sin(PI * (stepOut - stepIn)) : 0
-      const reach = s * .139 - .102 - z + (lead ? .37 * (stepOut - stepIn) : 0)
+      const lift = lead ? .143 * Math.sin(PI * travel) : 0
+      const reach = s * .139 - .102 - z + (lead ? .37 * travel : 0)
       hip.position.set(s * .183, y - s * .019 * shift, z)
       knee(hip, knot, ankle, .47, .413, reach, hip.position.y - .2 - lift, lift)
     })
@@ -617,7 +636,9 @@ export function runner(press: Press, d: Runner) {
       return b ? [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])] : a
     }
     balance.position.set(0, 0, 0)
-    balance.rotation.set(0, p.pivot ?? 0, 0)
+    const pivot = p.pivot ?? 0
+    const bank = p.roll ?? 0
+    balance.rotation.set(0, pivot, bank)
     trunk.position.set(...blend(p.centre, end?.centre))
     trunk.rotation.set(...blend(p.chest, end?.chest))
     head.position.set(0, ...d.neck)
@@ -642,12 +663,22 @@ export function runner(press: Press, d: Runner) {
       knee(hip, knot, ankle, .47, .413, mix(a.reach, b.reach),
         hip.position.y - .2 - mix(a.lift, b.lift), mix(a.pitch, b.pitch))
     })
+    if (bank) {
+      // Roll around the hips. Only the internal group moves, including
+      // the instanced legs when the shoulder takes their weight.
+      const offset = Math.sin(bank) * trunk.position.y
+      balance.position.x = Math.cos(pivot) * offset
+      balance.position.z = -Math.sin(pivot) * offset
+      restOnFloor(balance)
+    }
   }
 
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
-    prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
+    prone?.(clip === 'knockdown' && t >= 2 / 30 && t < 13 / 30 ? 'wounded'
+      : isSave(clip) && t >= lengths[clip]! - 0.28)
     balance.rotation.y = 0
+    balance.position.z = 0
     let gesture: PackPose | undefined
     if (!d.tiny) {
       const side = root.userData.packSide === -1 ? -1 : 1
@@ -658,14 +689,17 @@ export function runner(press: Press, d: Runner) {
       if (clip === 'pace') return perform(pace(d, t, lengths.pace!, side, hurt))
       if (clip === 'limp' || clip === 'limpRun')
         return perform(limp(d, t / lengths[clip]!, clip === 'limpRun', lengths[clip]!, hurt || -1))
+      if (clip === 'knockdown')
+        return perform(knockdown(d, 30 * t, hurt || -1), limp(d, 0, false, lengths.limp!, hurt || -1))
       if (clip === 'struck')
         return perform(struck(d, 30 * t, hurt || -1), limp(d, 0, true, lengths.limpRun!, hurt || -1))
+      if (clip === 'feint' && d.sickle) gesture = feint(30 * t)
       if (clip === 'mourn') gesture = mourn(d, 30 * t, side)
       if (clip === 'rise') gesture = standUp(d, 30 * t, hurt)
       if (gesture) {
         if (!gesture.settle) return perform(gesture)
+        t = clip === 'feint' && t < .25 ? CLAW_WAIT.warnSeconds : 0
         clip = 'warn'
-        t = 0
       }
     }
     if (d.sickle && (clip === 'stunFall' || clip === 'stunHold' || clip === 'stunRise' ||
