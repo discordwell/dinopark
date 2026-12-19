@@ -563,10 +563,6 @@ export function nextBreachStep(
       // its leap (twist-aware seeds 16 and 42 died at one dilophosaurus pack 120 times running).
       const coming = b.rounds > 0 ? target(level, b, false) : null
       if (coming && (b.headline.lure !== null || distance(coming.at, b.player.at) < distance(b.headline.at, b.player.at))) return out(shoot(act, coming, skill, p))
-      // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): at its heels
-      // one turns to the roar, as a person does; run from it unseen for ever and it charged again at each step out of
-      // the station (scripted.test R27, the thrill-seeker's whole-run seed first-timer, dry with five jobs done).
-      if (distance(b.headline.at, b.player.at) <= BOT.faceBigOneMetres) return out({ ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, b.headline.at)) })
       const refuge = nearestRefuge(level, b, stations, p, true, b.headline.at)
       if (refuge) return out(walkTo(level, b, refuge, true, p))
     }

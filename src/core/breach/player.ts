@@ -45,7 +45,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 /**
  * One tick of looking and stepping on firm ground (r80): the new yaw and pitch, the unit direction of
  * the step, the stance, the sprint time left and the metres walked. Sprint spends sprint time, which
- * comes back while you are not running.
+ * comes back only while you are not trying to sprint.
  */
 export function stride(player: PlayerState, input: FirstPersonInput, dt: number): { readonly yaw: number; readonly pitch: number; readonly dir: Vec2; readonly stance: Stance; readonly sprintLeft: number; readonly metres: number } {
   const yaw = wrapAngle(player.yaw + input.yawDelta)
@@ -53,14 +53,9 @@ export function stride(player: PlayerState, input: FirstPersonInput, dt: number)
   const wish = add(scale(right(yaw), input.moveX), scale(forward(yaw), input.moveZ))
   const push = Math.min(1, length(wish))
   const dir = push === 0 ? wish : scale(wish, push / length(wish))
-  // Round sixteen, Addendum 21 (f) (night-local-7: "Running lasts about one second, then you walk"): a run already
-  // going spends the sprint time to its end; a new one starts only with `sprintResumeSeconds` in hand, and the time comes
-  // back on every tick you are not running, Shift held or not (it came back only with Shift let go, so a player who
-  // keeps it down walked on empty and got a second's run from each short let-go).
   const wantsSprint = input.sprint && !input.crouch && push > 0
-  const canSprint = player.stance === 'sprint' ? player.sprintLeft > 0 : player.sprintLeft >= PLAYER.sprintResumeSeconds - 1e-9
-  const sprintTime = wantsSprint && canSprint ? Math.min(dt, player.sprintLeft) : 0
-  const sprintLeft = sprintTime > 0
+  const sprintTime = wantsSprint ? Math.min(dt, player.sprintLeft) : 0
+  const sprintLeft = wantsSprint
     ? player.sprintLeft - sprintTime
     : Math.min(PLAYER.sprintSeconds, player.sprintLeft + PLAYER.sprintRecoverPerSecond * dt)
   const stance: Stance = input.crouch ? 'crouch' : sprintTime > 0 ? 'sprint' : 'walk'
