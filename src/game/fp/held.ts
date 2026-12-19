@@ -56,20 +56,30 @@ export function createHeldOverWorld(): HeldOverWorld {
 /**
  * Round eleven (R121, R122; three strangers did not notice they were armed, R119 adds no word): the frame the
  * rifle first hangs in the hands, the rifle and the hands start HANDS.armFrom below (`from`, the screen's eased
- * heights) and stand at the ready playing the 'reload' clip for HANDS.armSeconds, so taking it is seen as an act.
- * The first frame raises nothing: a night loaded with the rifle in hand.
+ * heights), so taking it is seen as an act. The first frame raises nothing: a night loaded with the rifle in hand.
+ * Look round twenty-two (R151; local-7: "Nothing told me I had picked it up."): they come up in the ready carry (the
+ * walk's own clip, not the hands working the bolt) over HANDS.armSeconds (`armRise`), and the brass row with them (hud.ts).
  */
 export function createArming(from: (key: string, y: number) => void): (inEye: readonly EntityView[], seconds: number) => readonly EntityView[] {
   let was: boolean | null = null
   let ago = Infinity
   return (inEye, seconds) => {
     const has = inEye.some((e) => e.key === 'held:rifle')
-    if (was === false && has) {
-      ago = 0
-      for (const key of ['held:rifle', 'held:hands']) from(key, -HANDS.armFrom)
-    } else ago += seconds
+    if (was === false && has) ago = 0
+    else ago += seconds
     was = has
     if (ago >= HANDS.armSeconds) return inEye
-    return inEye.map((e) => (e.key === 'held:rifle' || e.key === 'held:hands' ? { ...e, at: { ...e.at, y: 0 }, clip: 'reload', clipTime: ago } : e))
+    const y = -HANDS.armFrom * (1 - armRise(ago))
+    return inEye.map((e) => {
+      if (e.key !== 'held:rifle' && e.key !== 'held:hands') return e
+      from(e.key, e.at.y + y)
+      return { ...e, at: { ...e.at, y: e.at.y + y } }
+    })
   }
+}
+
+/** Look round twenty-two: how far up the rifle and the brass row are `ago` seconds after the rifle came to hand, 0 to 1, eased in and out over HANDS.armSeconds. */
+export function armRise(ago: number): number {
+  const t = Math.min(1, Math.max(0, ago / HANDS.armSeconds))
+  return t * t * (3 - 2 * t)
 }
