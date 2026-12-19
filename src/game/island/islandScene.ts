@@ -34,7 +34,8 @@ export interface IslandView { readonly centre: Vec2; readonly half: number }
 
 export interface IslandScene {
   /** Stands the camera at `view`: what toScreen and groundAt read from then on. */
-  look(view: IslandView): void
+  /** Stands the camera at `view` (what toScreen and groundAt read from then on); `settled` is where a glide ends. */
+  look(view: IslandView, settled: IslandView): void
   /**
    * Draws the frame `seconds` after the last, from where the camera stands; true when the picture was drawn again. While
    * `timed`, a drawn frame is waited out (a pixel read back), so the time after it is when the picture is there.
@@ -293,10 +294,34 @@ export function createIslandScene(stage: Stage): IslandScene {
 
   let clock = 0
   let still = 0
+  let now: IslandView = { centre: { x: 0, z: 0 }, half: 1 }
+  let gliding = false
+  /** The view the canvas last showed; its picture is scaled to where the camera now stands (an orthographic zoom is just that). */
+  let shown: IslandView | null = null
+  const canvas = stage.renderer.domElement
+  const transform = canvas.style.transform
+  const origin = canvas.style.transformOrigin
+  canvas.style.transformOrigin = '0 0'
+  const follow = (): void => {
+    if (!shown || (shown.half === now.half && shown.centre.x === now.centre.x && shown.centre.z === now.centre.z)) {
+      if (canvas.style.transform) canvas.style.transform = ''
+      return
+    }
+    const k = shown.half / now.half
+    const d = isoScreenAt(camera, innerWidth, innerHeight, shown.centre.x, shown.centre.z, 0)
+    canvas.style.transform = `translate(${(d.x - k * (innerWidth / 2)).toFixed(2)}px,${(d.y - k * (innerHeight / 2)).toFixed(2)}px) scale(${k.toFixed(5)})`
+  }
   return {
-    look: place,
+    look(v, s) {
+      place(v)
+      now = v
+      gliding = Math.abs(v.half - s.half) > 1e-4 || Math.abs(v.centre.x - s.centre.x) > 1e-3 || Math.abs(v.centre.z - s.centre.z) > 1e-3
+    },
     frame(f, seconds, timed = false) {
       clock += seconds
+      // While the view glides, the canvas's last picture is scaled along and nothing is drawn: the glide is the answer.
+      follow()
+      if (gliding) return false
       const far = half > ISLAND_LOOK.farHalf
       // Close, only the zones round the one in the view's middle are built (art: "cull whole offscreen zones").
       const mid = isoGroundAt(camera, innerWidth, innerHeight, innerWidth / 2, innerHeight / 2)
@@ -319,6 +344,8 @@ export function createIslandScene(stage: Stage): IslandScene {
       still = 0
       stock.setLights({ sun: [...ISLAND_LOOK.sun], time: clock })
       stage.render()
+      shown = now
+      follow()
       if (timed) waitOut()
       return true
     },
@@ -351,6 +378,8 @@ export function createIslandScene(stage: Stage): IslandScene {
       stage.scene.remove(root)
       stage.scene.background = background
       stage.renderer.shadowMap.enabled = shadows
+      canvas.style.transform = transform
+      canvas.style.transformOrigin = origin
       stage.useCamera(null)
     },
   }
