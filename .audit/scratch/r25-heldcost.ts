@@ -22,13 +22,13 @@ await page.waitForFunction(() => (window as unknown as { __dino?: { ready?: bool
 await page.waitForTimeout(3000)
 await page.mouse.click(640, 300)
 await page.waitForTimeout(3000)
-for (const held of [false, true]) {
+for (const held of [false]) {
   const r = await page.evaluate(async (held) => {
     const w = window as unknown as Record<string, unknown> & { __fpCost: () => { calls: number; triangles: number; meshes: Record<string, number> }; __fpPrograms: () => string[] }
     w.__fpNoHeld = held
     await new Promise((d) => setTimeout(d, 1500))
     const c = w.__fpCost()
-    return { calls: c.calls, triangles: c.triangles, programs: w.__fpPrograms().length, meshes: Object.entries(c.meshes).filter(([k]) => /^fp\.|held|other/.test(k)) }
+    return { calls: c.calls, triangles: c.triangles, programs: w.__fpPrograms().length, meshes: Object.entries(c.meshes).sort((a, b) => b[1] - a[1]) }
   }, held)
   console.log(held ? 'no hands' : 'whole', JSON.stringify(r))
 }
