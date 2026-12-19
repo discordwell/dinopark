@@ -985,7 +985,7 @@ function mapGround(level: BreachLevel, park: ParkState): readonly MapGround[] {
   return ground
 }
 
-function mapOf(act: BreachAct): MapView | null {
+export function mapOf(act: BreachAct): MapView | null {
   const { breach: b, level, park } = act
   if (b.map === null) return null
   const m = level.cellWorldMetres
