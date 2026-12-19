@@ -79,10 +79,15 @@ function start() {
       const line = document.createElement('div')
       line.className = 'rail'
       line.innerHTML = `<b>${d} m</b> <small>${first ? 'First pass' : 'Revised'} · ${rear ? 'Rear' : clip === 'watch' ? 'Three-quarter' : 'Profile'}</small><a href="${file}">Full print</a>`
+      if (beast === 'diplodocus' && d === 10 && !rear) {
+        const wide = document.createElement('a')
+        wide.href = url(filename(selected, d) + '-wide')
+        wide.textContent = 'Full tail'
+        line.append(wide)
+      }
       const row = document.createElement('div')
       row.className = 'row'
-      const wide = beast === 'diplodocus' && d === 10 && !rear
-      const cell = wide ? 512 : 320
+      const cell = 320
       const span = beast === 'diplodocus' ? 185 : beast === 'apex' ? 114 : beast === 'velociraptor' ? 40 : 82
       const crop = Math.min(cell, span * 30 / d)
       fractions[clip].forEach((fraction, i) => {

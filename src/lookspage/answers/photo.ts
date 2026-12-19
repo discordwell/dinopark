@@ -37,7 +37,7 @@ const lamps = [-1, 1].map(s => {
 export const canvas = renderer.domElement
 let current: ReturnType<typeof put> | undefined
 let last = -1
-export function stage(index: number, metres: number) {
+export function stage(index: number, metres: number, fullSpan = false) {
   const { beast, rear, clip } = studies[index]!
   const long = beast === 'diplodocus'
   if (!current || index !== last) {
@@ -49,13 +49,17 @@ export function stage(index: number, metres: number) {
     last = index
   }
   const animal = current
-  const width = long && metres === 10 && !rear ? 512 : 320
+  const closeProfile = long && metres === 10 && !rear
+  const width = closeProfile && fullSpan ? 512 : 320
   print.fit(width, P.rows)
   camera.aspect = width / P.rows
   camera.updateProjectionMatrix()
   camera.position.set(0, 1.65, metres)
   const aim = long ? clip === 'flinch' ? 4.14 : 2.8 : beast === 'apex' ? 3 : beast === 'velociraptor' ? .8 : 1.8
-  camera.lookAt(0, aim, 0)
+  // A 24 m animal spans more than a 16:9 frame here. Keep the head
+  // and the feet together, with a second print for the whole tail.
+  if (closeProfile && !fullSpan && clip === 'flinch') camera.lookAt(2.2, 3.8, 0)
+  else camera.lookAt(closeProfile && !fullSpan ? 3.4 : 0, aim, 0)
   // The last 10 m of a long tail would pass through a camera directly
   // behind the hip. Keep a little of the flank in that view.
   animal.root.rotation.y = rear ? Math.PI + (long ? .39 : .17) : clip === 'watch' ? .85 : long && clip === 'flinch' ? 1.66 : Math.PI / 2
@@ -79,8 +83,8 @@ export function stage(index: number, metres: number) {
   return { duration, draw, width }
 }
 
-function strip(index: number, metres: number) {
-  const { duration, draw, width } = stage(index, metres)
+function strip(index: number, metres: number, fullSpan = false) {
+  const { duration, draw, width } = stage(index, metres, fullSpan)
   const page = document.createElement('canvas')
   page.width = width * 8
   page.height = P.rows

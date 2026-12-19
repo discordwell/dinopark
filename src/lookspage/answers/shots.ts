@@ -23,8 +23,10 @@ try {
   for (const [i, study] of studies.entries()) {
     for (const d of [10, 30]) {
       const name = filename(study, d)
-      if (!filter.length || filter.some(test => name.includes(test)))
-        await save(name, await page.evaluate(([i, d]) => window.answersStrip(i, d), [i, d] as const))
+      if (filter.length && !filter.some(test => name.includes(test))) continue
+      await save(name, await page.evaluate(([i, d]) => window.answersStrip(i, d), [i, d] as const))
+      if (study.beast === 'diplodocus' && !study.rear && d === 10)
+        await save(name + '-wide', await page.evaluate(i => window.answersStrip(i, 10, true), i))
     }
   }
   if (!filter.length || filter.includes('coats')) {
