@@ -7,14 +7,14 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { N, W, newFbPark, penEnds, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
-import { FB_SPECIES, ICE_AGE } from '../../core/data/frontBack.ts'
+import { FB_SPECIES, ICE_AGE, LAND } from '../../core/data/frontBack.ts'
 import { runDay } from '../../core/frontback/day.ts'
 import { nextPart, stakeCorners } from '../../core/frontback/iceAge.ts'
 import { morningAfter } from '../../core/frontback/morning.ts'
 import { gateSigns } from '../../core/frontback/view.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { STAR_ROUND, readPark } from '../../core/frontback/rules.ts'
-import { fbEntities, fbGuests, fbPenEnds, groundEntities, pathRuns, pathTo, plotEntity, routePriceM, penEntities, towerLook } from './fbScene.ts'
+import { fbEntities, fbGuests, fbMeadow, fbPenEnds, forSale, groundEntities, pathRuns, pathTo, plotEntity, routePriceM, penEntities, towerLook } from './fbScene.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { fbFrame, FB_IDLE } from '../../core/view/fbView.ts'
 
@@ -228,6 +228,30 @@ describe('the themed tower on the plan (R148, art/zoo)', () => {
   })
   it('with no pack in view, earns less under its own animal’s mark', () => {
     expect(towerLook('velociraptor', { tag: null, tier: 3, shared: false })).toBe(towerVariant(FB_SPECIES.velociraptor.tags[0]!, 3, true))
+  })
+})
+
+describe('the land for sale on the plan (R148, art/zoo)', () => {
+  const seriesA = parkAtRound(1, 'follower', LAND.plots[0]!.round)
+  it('is a hay field with its SALE board while it is offered, and nothing once bought or before its round', () => {
+    const sale = fbEntities(seriesA).filter((e) => e.asset === 'ground.field' || e.asset === 'prop.sign.sale')
+    expect(sale.map((e) => e.asset).sort()).toEqual(['ground.field', 'prop.sign.sale'])
+    expect(sale.find((e) => e.asset === 'prop.sign.sale')!.variant).toBe(0)
+    const out = act({ ...seriesA, cashM: 100 }, { type: 'land' })
+    if (!out.ok) throw new Error(out.refusal.code)
+    for (const p of [out.park, parkAtRound(1, 'follower', 0)]) expect(fbEntities(p).some((e) => e.asset === 'ground.field' || e.asset === 'prop.sign.sale')).toBe(false)
+  })
+  it('keeps the water, ridges and woods it holds drawn on the field, and no meadow on it', () => {
+    let seen = 0
+    for (const seed of [1, 2, 3]) {
+      const park = parkAtRound(seed, 'follower', LAND.plots[0]!.round)
+      const onIt = park.terrain.flatMap((t, c) => (t !== 'open' && forSale(park, c) ? [c] : []))
+      const keys = new Set(fbEntities(park).map((e) => e.key))
+      for (const c of onIt) expect(keys.has(`terrain:${c}`)).toBe(true)
+      seen += onIt.length
+      expect(fbMeadow(park).clear.some((c) => forSale(park, c))).toBe(false)
+    }
+    expect(seen).toBeGreaterThan(0)
   })
 })
 

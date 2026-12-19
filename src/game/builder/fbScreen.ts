@@ -14,6 +14,7 @@ import type { EntityView, GuestView } from '../../contract/view.ts'
 import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
 import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
+import { salePieces } from '../../assets/looks/brochure/parcels.ts'
 import { mammothSeal } from '../../assets/looks/brochure/ui/landing.ts'
 import { iceAge } from '../../core/frontback/view.ts'
 import { parkOpen } from '../../core/frontback/morning.ts'
@@ -32,8 +33,8 @@ import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { fitsKept, lostLines, openFirst, ownerMoment, towerCard, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -99,6 +100,8 @@ export interface FbHandlers {
   mend(id: number): void
   /** R148: a pen's platform upgraded to a themed tower, or a tower to its second tier. */
   tower(id: number): void
+  /** R148: the land for sale bought, from a click on its sign. */
+  buy(): void
   closeCard(): void
 }
 
@@ -210,6 +213,10 @@ const CSS = `
 .fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-name{position:absolute;padding:0;border:0;background:none;cursor:text;pointer-events:auto}
 .fb-name:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
+.fb-sale{position:absolute;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
+.fb-sale:hover{outline:2px dashed #ffb928;outline-offset:1px;border-radius:4px}
+.fb-sale b{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);padding:1px 6px;border:2px solid #123849;border-radius:4px;background:#fff8e0;color:#123849;font:800 14px Arial,sans-serif;white-space:nowrap;box-shadow:1px 2px 0 #03263355}
+.fb-sale.no b{background:#ed4034;border-color:#7a1410;color:#fff}
 .fb-siren{padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:200px;border-color:#ed4034;box-shadow:0 0 0 4px rgba(237,64,52,.35),3px 4px 0 rgba(6,60,68,.34)}
 .fb-siren .who{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800}
 .fb-siren .who .ic{width:36px;height:36px}
@@ -485,7 +492,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   let handShown: { key: string; root: Object3D; dispose(): void } | null = null
   /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the first breakout, the threat meter's first move. */
-  const firstSaid = new Set<'red' | 'lit' | 'siren' | 'threat'>()
+  const firstSaid = new Set<'red' | 'lit' | 'siren' | 'threat' | 'land'>()
   /** The threat meter's last reading drawn (null before the first pen, and on the screen's first frame). */
   let threatAt: number | null = null
   /** A route in walking order: from the cell it joins, through the laid cells, to the end it was laid for. */
@@ -960,8 +967,42 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     lostCard.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, (top?.x ?? innerWidth / 2) + 12))}px`
     lostCard.el.style.top = `${Math.min(innerHeight - 140, Math.max(70, (top?.y ?? innerHeight / 2) - 10))}px`
   }
+  // R148: the land for sale: a click on its sign (art/zoo's SALE board, the price over it) buys it, or the board
+  // says in three words why not.
+  const saleButton = onLand.appendChild(Object.assign(document.createElement('button'), { className: 'fb-sale' }))
+  saleButton.dataset.action = 'buy'
+  saleButton.hidden = true
+  let sale: { sign: NonNullable<ReturnType<typeof saleSign>>; until: number; ticket: string | null } | null = null
+  const saleSize = assetSpec('prop.sign.sale').size
+  const drawSale = (m: FbModel) => {
+    const sign = m.phase.kind === 'build' && m.held === null ? saleSign(m.park) : null
+    sale = sign ? { sign, until: sale?.until ?? 0, ticket: sale?.ticket ?? null } : null
+    const foot = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, 0) : null
+    const top = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, saleSize[1]) : null
+    saleButton.hidden = !sale || !foot || !top
+    if (!sale || !foot || !top) return
+    const ticket = clock < sale.until ? sale.ticket : null
+    const label = ticket ?? money(sale.sign.priceM)
+    if (saleButton.dataset.label !== label) {
+      saleButton.dataset.label = label
+      saleButton.innerHTML = `<b>${esc(label)}</b>`
+      saleButton.classList.toggle('no', ticket !== null)
+      saleButton.setAttribute('aria-label', `${BUTTON.buy} ${money(sale.sign.priceM)}`)
+    }
+    const w = Math.max(FB_VIEW.nameMinPixels, saleSize[0] / scene.metresPerPixel())
+    const h = Math.max(FB_VIEW.nameMinPixels, foot.y - top.y)
+    saleButton.style.left = `${foot.x - w / 2}px`
+    saleButton.style.top = `${foot.y - h}px`
+    saleButton.style.width = `${w}px`
+    saleButton.style.height = `${h}px`
+    saleButton.hidden = covered(foot.x, foot.y - h / 2, w / 2)
+  }
   const onName = (e: MouseEvent) => {
     const t = e.target instanceof Element ? e.target.closest('button') : null
+    if (t === saleButton && sale) {
+      if (sale.sign.refused !== null) sale = { ...sale, until: clock + FB_VIEW.saleTicketSeconds, ticket: sale.sign.refused }
+      on.buy()
+    }
     if (t instanceof HTMLButtonElement && t.dataset.action === 'name' && t.dataset.pen) on.nameSign(Number(t.dataset.pen))
     if (t instanceof HTMLButtonElement && t.dataset.action === 'lost' && t.dataset.id) {
       on.closeCard()
@@ -990,6 +1031,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark; from: number; shown: boolean } | null = null
   let sirenShown: number | null = null
   let lanesLaidFor = -1
+  let lanesSaidAt = -1
+  let offeredBefore: { x: number; columns: number; bought: number } | null = null
+  let soldBoard: { x: number; columns: number; until: number } | null = null
   let layingFrom: number | null = null
   let owner: { moment: OwnerMoment; pens: number; from: number; shown: boolean } | null = null
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
@@ -1037,7 +1081,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         else if (m.phase.kind === 'build') {
           if (layingFrom === null) {
             layingFrom = clock
-            if (m.park.kind.some((k, c) => k !== 0 && laneDepths(m.park)[c]! >= 0)) advisor.react(LANES_LAID, FB_VIEW.reactSeconds)
+            if (m.park.kind.some((k, c) => k !== 0 && laneDepths(m.park)[c]! >= 0)) {
+              advisor.react(LANES_LAID, FB_VIEW.reactSeconds)
+              lanesSaidAt = clock
+            }
           }
           const deepest = Math.max(0, ...laneDepths(m.park))
           lanes = Math.floor((clock - layingFrom) * FB_VIEW.laneCellsPerSecond)
@@ -1048,6 +1095,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         }
       }
       phaseShown = m.phase.kind
+      // R148: the first land for sale, said once, after the lanes' word when both come as Series A opens.
+      if (m.phase.kind === 'build' && saleSign(m.park) && !firstSaid.has('land')) {
+        firstSaid.add('land')
+        advisor.react(LAND_FIRST, FB_VIEW.reactSeconds * 2, lanesSaidAt === clock ? FB_VIEW.reactSeconds : 0)
+      }
+      // The land just bought keeps its board, turned to BOUGHT, a moment (art/zoo's handoff).
+      const offered = saleSign(m.park)
+      if (offeredBefore && m.park.bought > offeredBefore.bought) soldBoard = { x: offeredBefore.x, columns: offeredBefore.columns, until: clock + FB_VIEW.boughtSeconds }
+      offeredBefore = offered ? { x: offered.x, columns: offered.columns, bought: m.park.bought } : null
+      if (soldBoard && clock >= soldBoard.until) soldBoard = null
 
       // The advisor's one line in the build, the first that applies: the owner's line where R118 (5) puts it;
       // the held part fitting nowhere on our land, with the way out; a lack's first time on a sign, named with
@@ -1165,7 +1222,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
-      for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
+      const onSale = saleSign(m.park)
+      for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) if (!onSale || x < onSale.x || x >= onSale.x + onSale.columns) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
       // Columns that just became ours (a near miss's day, a new round) are washed gold until the next day runs:
       // stranger I (298) never found the "2 more columns" the advisor named.
       if (lastParcel !== null && f.parcelMaxX > lastParcel) freshColumns = { from: lastParcel + 1, to: f.parcelMaxX }
@@ -1225,10 +1283,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // the need (stranger I, 151: "the shelter's 500 m from the control room never shows at all").
       const shelterRing = m.phase.kind === 'build' && m.park.round >= SECTIONS.s14.round && (heldId(m.held) === 'building.shelter' || (f.need.kind === 'section' && f.need.section === 's14'))
       if (shelterRing) for (const c of stationRings(m.park, 'control')) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.45 })
-      drawNames(m, base)
+      const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
+      const drawn = sold.length ? [...base, ...sold] : base
+      drawNames(m, drawn)
       drawLost(m)
+      drawSale(m)
       scene.frame(seconds, {
-        entities: base,
+        entities: drawn,
         ghost,
         pens: fbPenPlans(m.park),
         marks,

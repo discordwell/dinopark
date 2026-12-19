@@ -21,10 +21,10 @@ import { iceAge, type Part } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { ARMOURY, ICE_AGE, MOVE } from '../data/frontBack.ts'
 import type { Flow } from './fbFlow.ts'
-import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, shownGain, tileTitle, towerCard, type FbFrame, type Held } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, saleSign, shownGain, tileTitle, towerCard, type FbFrame, type Held } from './fbView.ts'
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
-  LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
+  LAND_FIRST, LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
   STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf,
 } from './fbWords.ts'
 
@@ -76,9 +76,11 @@ export interface Eye {
   /** The threat meter's last reading and whether its first move has been said (fbScreen's threatAt, firstSaid). */
   readonly threatAt: number | null
   readonly threatSaid: boolean
+  /** Whether the advisor's word on the first land for sale has been said (fbScreen's firstSaid 'land'). */
+  readonly landSaid: boolean
 }
 
-export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null, threatAt: null, threatSaid: false }
+export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null, threatAt: null, threatSaid: false, landSaid: false }
 
 /** Collects one frame's texts and marks. */
 class Sheet {
@@ -469,6 +471,18 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
     if (frame.threat !== null && after.threatAt !== null && Math.abs(frame.threat - after.threatAt) > 1e-9 && !after.threatSaid) {
       sheet.say('react:THREAT_FIRST', THREAT_FIRST)
       after = { ...after, threatSaid: true }
+    }
+    // R148: the land for sale, its SALE board and price on the map (drawSale), the advisor's word the first time,
+    // and a refused click's three words on the board.
+    const sale = saleSign(f.park)
+    if (sale && !held) {
+      sheet.draw('plan', 'asset:prop.sign.sale')
+      sheet.say('plan:sale', money(sale.priceM))
+      if (next?.type === 'land' && sale.refused !== null) sheet.say('plan:sale', sale.refused)
+    }
+    if (sale && !after.landSaid) {
+      sheet.say('react:LAND_FIRST', LAND_FIRST)
+      after = { ...after, landSaid: true }
     }
     // One good spot for the part the advisor names, while that part is in hand (fbFrame's `suggested`).
     if (held && next && 'turn' in next && fbFrame(f.park, { held, turn: next.turn, hover: null }).suggested.length) sheet.draw('plan', 'spot.suggested')

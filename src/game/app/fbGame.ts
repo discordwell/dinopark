@@ -206,6 +206,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     },
     mend: (id) => void doAct({ type: 'mend', id }),
     tower: (id) => void doAct({ type: 'tower', id }),
+    buy: () => void doAct({ type: 'land' }),
   })
 
   const phaseOf = (beat: Beat): FbPhase => {

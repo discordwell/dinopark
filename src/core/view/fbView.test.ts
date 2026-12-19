@@ -1,6 +1,6 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { FB_SPECIES, ICE_AGE, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { FB_SPECIES, ICE_AGE, LAND, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
@@ -8,7 +8,7 @@ import { readPark, uncoveredPath } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots, towerCard } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -290,6 +290,29 @@ describe('the themed tower on a pen’s card (R148)', () => {
   it('says nothing of towers before their round', () => {
     const early = parkAtRound(9, 'follower', TOWER.round - 1)
     for (const p of early.pens) expect(towerCard(early, p.id)).toEqual({ sees: null, offer: null })
+  })
+})
+
+describe('the land for sale on screen (R148)', () => {
+  const seriesA = parkAtRound(1, 'follower', LAND.plots[0]!.round)
+  it('shows its sign from its round, beyond the land owned, at its price', () => {
+    expect(saleSign(parkAtRound(1, 'follower', 0))).toBeNull()
+    const sign = saleSign({ ...seriesA, cashM: 100 })!
+    expect(sign).toEqual({ x: maxXOf(seriesA) + 1, columns: LAND.plots[0]!.columns, priceM: LAND.plots[0]!.priceM, refused: null })
+  })
+  it('says in three words or fewer why a click cannot buy it', () => {
+    const poor = { ...seriesA, cashM: LAND.plots[0]!.priceM - 1 }
+    const refused = saleSign(poor)!.refused!
+    expect(refused).toBe(`NEED $${LAND.plots[0]!.priceM.toFixed(1)}M`)
+    expect(refused.split(/\s+/).length).toBeLessThanOrEqual(3)
+  })
+  it('is gone once bought, and the land is ours like any other', () => {
+    const rich = { ...seriesA, cashM: 100 }
+    const out = act(rich, { type: 'land' })
+    if (!out.ok) throw new Error(out.refusal.code)
+    expect(maxXOf(out.park)).toBe(maxXOf(rich) + LAND.plots[0]!.columns)
+    expect(saleSign(out.park)).toBeNull()
+    expect(fbFrame(out.park, FB_IDLE).parcelMaxX).toBe(maxXOf(out.park))
   })
 })
 

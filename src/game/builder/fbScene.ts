@@ -15,6 +15,7 @@ import { brokenSign, gateSign, type Stars } from '../../assets/looks/brochure/si
 import { steppeFence, steppeHerd, steppePieces } from '../../assets/looks/brochure/mammoth.ts'
 import { brokenRun, memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { towerVariant } from '../../assets/looks/brochure/tower.ts'
+import { salePieces } from '../../assets/looks/brochure/parcels.ts'
 import { BUILDING_SIDE, FB_SPECIES, type BuildingKind, type FenceKind, type Tag } from '../../core/data/frontBack.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -22,7 +23,7 @@ import { SPECIES } from '../../core/data/species.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { HERD_NAME } from '../../core/view/fbWords.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { H, W, KIND, TURNS, cellOf, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPlot, type Turn } from '../../core/frontback/park.ts'
+import { H, W, KIND, TURNS, cellOf, plotOnOffer, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
 import { enterCost } from '../../core/frontback/ways.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
@@ -430,6 +431,10 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
   const of = { water: (c: number) => park.terrain[c] === 'water', ridge: (c: number) => park.terrain[c] === 'ridge' }
   // art/mammoth: the landed herd's steppe clears terrain and trees on exactly its cells.
   const steppe = new Set(park.herd?.cells ?? [])
+  // R148: the plot for sale is art/zoo's hay field with its SALE board. Its water, ridges and woods stay drawn on
+  // it: what is bought is what was seen.
+  const sale = plotOnOffer(park)
+  if (sale) out.push(...salePieces(sale.x, 0, sale.columns, H, 'sale'))
   park.terrain.forEach((t, c) => {
     if (t === 'open' || steppe.has(c)) return
     const w = centre(c)
@@ -564,11 +569,17 @@ export function pathRuns(park: FbPark): WalkRun[] {
   return runs.map((r) => ({ key: `${r[0]}-${r[1]}`, points: r.map((c) => ({ ...centre(c), y: top })) }))
 }
 
+/** R148: a cell of the plot on offer, under art/zoo's hay field (no meadow there until it is bought). */
+export function forSale(park: Pick<FbPark, 'round' | 'bought'>, c: number): boolean {
+  const sale = plotOnOffer(park)
+  return sale !== null && xOf(c) >= sale.x && xOf(c) < sale.x + sale.columns
+}
+
 export function fbMeadow(park: FbPark): MeadowView {
   const taken = builtCells(park)
   return {
     seed: park.mapSeed,
-    clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i) ? [i as SiteCell] : [])),
+    clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i) && !forSale(park, i) ? [i as SiteCell] : [])),
     walks: pathRuns(park),
     keepFree: [],
   }

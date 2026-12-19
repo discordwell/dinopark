@@ -109,8 +109,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   save: () => 'Save up: run a day and the gate pays.',
   eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
   open: () => 'That should do. Run the day.',
-  // Core (round eleven, R148): the advisor names the plot for sale; the words are the builder's to change.
-  land: () => 'A plot next door is for sale. Buy it and build there.',
+  // Core (round eleven, R148): the advisor names the land for sale, and where it is bought: its sign (round nineteen).
+  land: () => 'More land would help. Click the sale sign next door to buy it.',
   // Core (round eleven, R148): the advisor names a tower, and says where it is made: the platform's card (round nineteen).
   tower: (n, name) => (n.kind !== 'tower' ? '' : n.tier === 3
     ? `Guests on ${name(n.pen)}’s platform see three ${SCENE_NAME[n.tag]}. Click it to upgrade it to a themed tower.`
@@ -344,6 +344,8 @@ export const DAY_MONEY = (netM: number): string => (netM >= 0 ? ` The day made $
 /** The buttons: run the day, open a letter, the two answers to a siren, the hand's turn. */
 export const BUTTON = {
   runDay: 'Run the day',
+  /** R148: the land for sale's sign, read aloud with its price. */
+  buy: 'Buy',
   letter: 'To work',
   stun: 'Stun',
   lethal: 'Lethal',
@@ -364,6 +366,9 @@ export const THREAT_NAME = 'Threat'
 
 /** R148: the advisor's line the first time the threat meter moves (twelve words at most). */
 export const THREAT_FIRST = 'Threat needle moved. Hunters and big ones push it; keepers calm it.'
+
+/** R148: the advisor's line the first time land is for sale, with its sign on the map. */
+export const LAND_FIRST = 'The land next door is for sale. Click its sign to buy it.'
 
 /** R148: a list of names as a person says it: "Fig", "Fig and Juno", "Fig, Juno and Otto". */
 const namesSaid = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)

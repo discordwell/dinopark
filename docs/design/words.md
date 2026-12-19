@@ -66,3 +66,6 @@ All plain. None needs a row.
 
 - **The tower's badge** (`tower-badge`, art/zoo): a picture row, introduced by the advisor's tower line or the owner's. Passes on all nine walks.
 - **The owner's tower line**, said at last: every word of it judged plain as he wrote it, his spellings too ("diplodicus", "dinosuars", "preem").
+- **The tower row** on a pen's card ("Sees Fig, Juno and Otto: three hunters.", "Themed tower", "Upgrade again"): *kind* and *become* judged plain (the advisor's "three of a kind").
+- **The threat meter** (R148): the dial's name *Threat* and the advisor's line on its first move ("Threat needle moved. Hunters and big ones push it; keepers calm it."): *threat*, *needle*, *moved*, *push*, *calm*, *big* judged plain. The dial is named on its face, so no picture row.
+- **The land for sale** (R148): art/zoo's hay field and SALE board on the map, its price over the board, and the advisor's first-offer line ("The land next door is for sale. Click its sign to buy it."). *Sale* and *buy* judged plain; the board is its own explanation, so no picture row. A refused click puts the cash ticket on the board ("NEED $6.0M"), the words the hand already uses.

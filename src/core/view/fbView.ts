@@ -9,12 +9,12 @@ import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, uncoveredPath } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName } from './fbWords.ts'
+import { BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -418,6 +418,21 @@ export interface TowerCard {
   readonly sees: string | null
   /** The upgrade the rules would take now (a tower, or its second tier), with its price; null when none would. */
   readonly offer: { readonly label: string; readonly priceM: number; readonly affordable: boolean } | null
+}
+
+/** R148: the land for sale as its sign shows it: where it lies, its price, and the three words a click gets if refused. */
+export interface SaleSign {
+  readonly x: number
+  readonly columns: number
+  readonly priceM: number
+  readonly refused: string | null
+}
+
+export function saleSign(park: FbPark): SaleSign | null {
+  const offer = plotOnOffer(park)
+  if (!offer) return null
+  const out = act(park, { type: 'land' })
+  return { x: offer.x, columns: offer.columns, priceM: offer.priceM, refused: out.ok ? null : ticketOf(out.refusal, park) }
 }
 
 /** The tower row of pen `id`'s card, read from the core's towers and its preview of the upgrade (act 'tower'). */
