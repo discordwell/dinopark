@@ -504,7 +504,7 @@ export const VOICES = {
    * (`pushes`, a tight metal tock with no click into place), and the locker shut on it (`shutAt`). Not the general refusal:
    * the rounds are there, the rifle has no room.
    */
-  rackFull: { level: 0.09, ringAt: 0.42, ringHz: 3900, ring: 0.11, round: 0.5, pushes: [0.62, 0.78], pushHz: 1800, pushQ: 6, pushSeconds: 0.03, push: 1.6, stopHz: 260, stopSeconds: 0.06, stop: 0.9, shutAt: 1.05, shutHz: 2100, shut: 1.4, thudHz: 180, thud: 0.8 },
+  rackFull: { level: 0.75, ringAt: 0.42, ringHz: 3900, ring: 0.11, round: 0.12, pushes: [0.62, 0.78], pushHz: 1800, pushQ: 6, pushSeconds: 0.03, push: 1.6, stopHz: 260, stopSeconds: 0.06, stop: 0.9, shutAt: 1.05, shutHz: 2100, shut: 1.4, thudHz: 180, thud: 0.8 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /**

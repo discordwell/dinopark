@@ -41,6 +41,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `relay.already` | This one is already on | relayAlreadyOn | at the box | 4 | 1.43 | -14.0 | -32.1 | -28.1 | -24.9 | -28.1 | 125 | 185 | 10 | `player.hurt` 3.5 + 6.3 | [png](night/relay.already.png) |
 | `station.dead` | No power here | stationDead | at the station | 4 | 0.92 | -8.2 | -37.2 | -30.0 | -27.3 | -27.8 | 4000 | 3505 | 5 | `animal.step:scatter` 5.6 + 8.9 | [png](night/station.dead.png) |
 | `rack.empty` | Nothing left to take here | rackEmpty | at the station | 4 | 1.24 | -13.7 | -36.0 | -31.5 | -28.5 | -28.6 | 500 | 562 | 5 | `animal.call:velociraptor` 4.1 + 6.5 | [png](night/rack.empty.png) |
+| `rack.full` | Rounds here, but my rifle is full | rifleFull | at the station | 4 | 1.87 | -14.5 | -37.1 | -31.4 | -28.6 | -28.9 | 2000 | 1491 | 0 | `pack.wound` 3.8 + 7.7 | [png](night/rack.full.png) |
 | `door.open@0.5` | A door opens | saved (with station.save) | at the station | 4 | 1.82 | -17.4 | -34.4 | -30.8 | -27.3 | -31.3 | 63 | 143 | 366 | `relay.already` 2.3 + 8.9 | [png](night/door.open@0.5.png) |
 | `station.save` | Safe here; you will wake here | saved | at the station | 4 | 2.42 | -19.8 | -32.7 | -29.1 | -26.0 | -31.8 | 125 | 173 | 421 | `animal.charge:triceratops` 4.2 + 5.4 | [png](night/station.save.png) |
 | `door.barred` | Locked. Not yet | doorBarred | at your hand | 4 | 1.16 | -16.2 | -32.9 | -27.5 | -25.5 | -25.8 | 1000 | 995 | 125 | `member.hit` 5.2 + 7.7 | [png](night/door.barred.png) |
