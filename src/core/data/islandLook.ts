@@ -136,10 +136,22 @@ export const ISLAND_LOOK = {
    * runners and 42–50 m between large animals"): where each group stands, local metres, how far a month moves it, and the
    * most of a kind drawn (the sign carries the count).
    */
-  herd: { prey: [-40, -10], pack: [70, 40], drift: 60, perRow: 6, gapSmall: 26, gapLarge: 46, most: 24 } as {
+  herd: { prey: [-40, -10], pack: [70, 40], drift: 60, perRow: 6, gapSmall: 26, gapLarge: 46, most: 24, tries: 36, edge: 12, clearance: 6 } as {
     readonly prey: readonly [number, number]; readonly pack: readonly [number, number]
     readonly drift: number; readonly perRow: number; readonly gapSmall: number; readonly gapLarge: number; readonly most: number
+    /** Round three (step 1 (f)): places tried past the herd's own while some fall on a building; metres kept in from the zone's edge and round each building. */
+    readonly tries: number; readonly edge: number; readonly clearance: number
   },
+  /**
+   * The chip's band (round three, step 1 (c)): a short scale under each zone's chip, 0 to 10 with the rules' comfortable
+   * band filled and the number's place marked, in CSS pixels at the sign's own scale (art's chip is 56 by 14).
+   */
+  chipScale: { w: 56, h: 8, gap: 1 },
+  /**
+   * The far map's signs (round three, step 1 (e)): each kind's head, its count and its arrow, and the chip's number on
+   * its scale, at a size read without hovering. A zone drawn narrower than `leastZonePx` shows its pin alone.
+   */
+  farSign: { leastZonePx: 110, headPx: 15, fontPx: 13, lift: 34 },
   /** The threat meter's needle until the core reads one for the island (asks/core.md, 2026-12-19): low, as nothing is loose. */
   threatStandIn: 0.12,
 } as const

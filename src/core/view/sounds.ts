@@ -197,8 +197,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('station.dead', atCell(event.station))]
     case 'relayAlreadyOn':
       return [cue('relay.already', where(hearing?.relayAt?.(event.relay)))]
+    // Sound thirteen (stranger W: "rack.empty at the SECURITY booth with nothing on screen"): since round nineteen a rack
+    // answers only your hand at its locker (RACK), so the empty one is heard where the rounds are, at you, as rack.take is:
+    // the same latch from the same place, and then no brass. It was heard from the station's middle, metres off.
     case 'rackEmpty':
-      return [cue('rack.empty', atCell(event.station))]
+      return [cue('rack.empty')]
     // Edited by gameplay, round twenty (R95(d)): the rifle full at a rack that holds rounds is a refusal.
     case 'rifleFull':
       return [cue('ui.refuse', atCell(event.station))]
@@ -212,14 +215,19 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // where it buckles, on the drawn beat after its flash (PACK_HEARD); its pair turning to run is heard going where it
     // turned (PACK_FLEE); settling at its distance, one chuckle (the scene's follower clock takes turns with it: follow.ts);
     // rising on easy prey, its clicks quickening into the chitter where it stands (PACK_RISE), the hiss after them.
+    // Sound thirteen (a far wound): its own cry, the hurt one with yelps after it that carry (PACK_WOUND).
     case 'packWounded':
-      return [{ ...cue('animal.hurt', ground(event.at)), after: PACK_HEARD.woundCryAfter }]
+      return [{ ...cue('pack.wound', ground(event.at)), after: PACK_HEARD.woundCryAfter }]
     case 'packRuns':
       return [cue('pack.flee', ground(event.at))]
     case 'packFollows':
       return [cue('pack.follow', ground(event.at))]
     case 'packRises':
       return [cue('pack.rise', ground(event.at))]
+    // lane/pack, 2026-12-19 (R162 (1); asked of sound in asks/sound.md): the avenging mate's cry and a pair's coming in.
+    case 'packCries':
+    case 'packComes':
+      return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':
       return []

@@ -1,13 +1,15 @@
 // Usage: node tools/pack-table.ts <rows.jsonl> [...]
 // lane/pack, 2026-12-19: the two fights' table from tools/pack-fight.ts's rows: for each fight, bot and park, the means a
 // night over its seeds (hurts, men lost, deaths, rounds fired, dry clicks, kills, wounds, minutes), the lowest rounds held
-// (the median night's lowest, and how many nights stood at 0), nights ended, and under the second fight the rises by what
-// brought them, the pairs that came in and the hits they landed.
+// (the median night's lowest, and how many nights stood at 0), nights ended, and under the second fight (R162) the kills in
+// the leap and by a second round, the mates that cried and came and what they landed, the followers that came in (on the
+// empty rifle or a hit) and all a turned pair landed. Then the same over the three parks, a bot a line.
 import { readFileSync } from 'node:fs'
 
 interface Row {
   fight: string; park: string; seed: number; who: string
   hurts: number; men: number; deaths: number; fired: number; dry: number; lowest: number | null; kills: number; wounds: number
+  leapKills?: number; finishKills?: number; cries?: number; comes?: Record<string, number>; avengerLanded?: number
   runs: number; rises: Record<string, number>; cameIn: number; landedByTurned: number; minutes: number; ended: string; bad: string[]
 }
 
@@ -17,15 +19,27 @@ const median = (xs: number[]): number => {
   const s = [...xs].sort((a, b) => a - b)
   return s.length === 0 ? NaN : (s[Math.floor((s.length - 1) / 2)]! + s[Math.ceil((s.length - 1) / 2)]!) / 2
 }
-const keys = [...new Set(rows.map((r) => `${r.fight}|${r.who}|${r.park}`))]
-console.log('| fight | bot | park | nights | hurts | men | deaths | fired | dry | lowest (median; at 0) | kills | wounds | minutes | ended | rises empty / hurt | came in | landed by turned |')
-console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|')
-for (const key of keys) {
-  const [fight, who, park] = key.split('|') as [string, string, string]
-  const g = rows.filter((r) => r.fight === fight && r.who === who && r.park === park)
+
+const HEAD = '| fight | bot | park | nights | hurts | men | deaths | fired | dry | lowest (median; at 0) | kills (leap / 2nd round) | wounds | minutes | ended | mate cried | mate came / landed | followers came in (empty / hit) | landed by turned |'
+function line(g: Row[], fight: string, who: string, park: string): string {
   const low = g.map((r) => r.lowest ?? 0)
-  const f = (k: keyof Row) => mean(g.map((r) => r[k] as number))
-  console.log(`| ${fight} | ${who} | ${park} | ${g.length} | ${f('hurts')} | ${f('men')} | ${f('deaths')} | ${f('fired')} | ${f('dry')} | ${median(low)}; ${low.filter((x) => x === 0).length} | ${f('kills')} | ${f('wounds')} | ${f('minutes')} | ${g.filter((r) => r.ended !== 'none').length} | ${mean(g.map((r) => r.rises.empty ?? 0))} / ${mean(g.map((r) => r.rises.hurt ?? 0))} | ${f('cameIn')} | ${f('landedByTurned')} |`)
+  const f = (k: keyof Row) => mean(g.map((r) => (r[k] as number | undefined) ?? 0))
+  const c = (why: string) => mean(g.map((r) => r.comes?.[why] ?? 0))
+  return `| ${fight} | ${who} | ${park} | ${g.length} | ${f('hurts')} | ${f('men')} | ${f('deaths')} | ${f('fired')} | ${f('dry')} | ${median(low)}; ${low.filter((x) => x === 0).length} | ${f('kills')} (${f('leapKills')} / ${f('finishKills')}) | ${f('wounds')} | ${f('minutes')} | ${g.filter((r) => r.ended !== 'none').length} | ${f('cries')} | ${c('avenge')} / ${f('avengerLanded')} | ${c('empty')} / ${c('hurt')} | ${f('landedByTurned')} |`
+}
+
+console.log(HEAD)
+console.log(HEAD.replace(/[^|]+/g, '---'))
+for (const key of [...new Set(rows.map((r) => `${r.fight}|${r.who}|${r.park}`))]) {
+  const [fight, who, park] = key.split('|') as [string, string, string]
+  console.log(line(rows.filter((r) => r.fight === fight && r.who === who && r.park === park), fight, who, park))
+}
+console.log('\nOver the parks:\n')
+console.log(HEAD)
+console.log(HEAD.replace(/[^|]+/g, '---'))
+for (const key of [...new Set(rows.map((r) => `${r.fight}|${r.who}`))]) {
+  const [fight, who] = key.split('|') as [string, string]
+  console.log(line(rows.filter((r) => r.fight === fight && r.who === who), fight, who, 'all'))
 }
 const bad = rows.flatMap((r) => r.bad)
 console.log(`\n${rows.length} nights; check failures: ${bad.length}`)

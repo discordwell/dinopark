@@ -149,15 +149,18 @@ export interface Actor {
   /**
    * lane/pack, 2026-12-19 (the second fight, docs/design/round-6/pack.md; 07 rule 18): under `BreachState.fight` 'wound', this
    * animal's pair has turned from you: it runs (`run`), keeps its distance in view and follows (`keep`), rises on easy prey
-   * (`rise`, its warning) and comes in (`in`), each since tick `since`. Absent: whole, or today's fight.
+   * (`rise`, its warning) and comes in (`in`), each since tick `since`. R162 (1): its mate killed, it goes where you see it
+   * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
    */
   readonly turned?: Turned
 }
 
 /** lane/pack, 2026-12-19: a turned pair's phase (Actor.turned). */
 export interface Turned {
-  readonly phase: 'run' | 'keep' | 'rise' | 'in'
+  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in'
   readonly since: Tick
+  /** R162 (1): the mate your round killed (its body, for the view to turn the crier's head to); it cries in your frame and comes in whatever the rifle holds. */
+  readonly avenges?: ActorId
 }
 
 /** lane/pack, 2026-12-19: the night's fight. 'wound' is the second fight (07 rule 18), chosen only at the test door; absent is today's. */
@@ -798,7 +801,9 @@ export interface AnimalTickResult {
  * `packWounded`: a round met it before its leap and it lives, hurt (Actor.damaged). `packRuns`: its pair turns from you and
  * runs, because one was wounded or killed, or it saw that happen near you (`saw`). `packFollows`: it keeps its distance in
  * view and follows (after running, or falling back after coming in). `packRises`: easy prey, the rifle empty or you hurt:
- * the followers that see you rise at once, and come after their warning. Emitted by the breach tick (src/core/acts/breach.ts)
+ * the followers that see you rise at once, and come after their warning. R162 (1): `packCries`, a pair hunter whose mate your
+ * round killed cries where you see it (it has stood a second in your frame), its warning begun; `packComes`: a pair that
+ * rose (on easy prey) or cried (`avenge`) comes in, its warning shown, and the hunt's rules take it. Emitted by the breach tick (src/core/acts/breach.ts)
  * from `packEventsOf(before, after)` (src/core/breach/animals/pack.ts), which names them from the state's changes
  * (Actor.turned, its `since` the tick; Actor.damaged). Only under the second fight.
  */
@@ -807,3 +812,5 @@ export type PackEvent =
   | { readonly kind: 'packRuns'; readonly pack: PackId; readonly at: Vec2; readonly why: 'wounded' | 'killed' | 'saw' }
   | { readonly kind: 'packFollows'; readonly pack: PackId; readonly at: Vec2 }
   | { readonly kind: 'packRises'; readonly pack: PackId; readonly at: Vec2; readonly why: 'empty' | 'hurt' }
+  | { readonly kind: 'packCries'; readonly pack: PackId; readonly actor: ActorId; readonly at: Vec2 }
+  | { readonly kind: 'packComes'; readonly pack: PackId; readonly at: Vec2; readonly why: 'avenge' | 'empty' | 'hurt' }

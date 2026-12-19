@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { memberId } from '../../core/ids.ts'
 import { AGAIN_FILL, BREACH_HUD, EYES, NIGHT_PRINT, SOCKETS, STRIKE_MARK } from '../../core/data/look.ts'
-import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearing } from './hud.ts'
+import { ammoOf, bearingOf, createMarks, doorPixels, facesRow, inScene, strikeMarks, strikeSvg, tellBearings } from './hud.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { doorPicture } from './sockets.ts'
 import { youFace } from './you.ts'
@@ -43,7 +43,7 @@ describe('the HUD says where and only what was lost', () => {
 
   // The second stranger's finding 9: a red edge for two minutes, twice, with nothing in a full turn.
   it('the red tell shows only while the hunting headline is near enough to turn and find', () => {
-    const near = (x: number, z: number, headlineNear = true) => tellBearing(view([], { entities: [headline(x, z)] }, { headlineNear }))
+    const near = (x: number, z: number, headlineNear = true) => tellBearings(view([], { entities: [headline(x, z)] }, { headlineNear }), 16 / 10)[0] ?? null
     expect(near(0, -20)).toBeCloseTo(0)
     expect(near(0, -(BREACH_HUD.tellMetres + 30))).toBeNull()
     expect(near(0, -20, false)).toBeNull()
@@ -53,7 +53,7 @@ describe('the HUD says where and only what was lost', () => {
   it('the red edge shows a raptor coming for you from out of the frame, on its side, and not one ahead or only looking', () => {
     const raptor = (x: number, z: number): EntityView => ({ ...headline(x, z), key: 'actor:4', asset: 'animal.velociraptor' })
     const tell = (x: number, z: number, kind: 'marked' | 'look' = 'marked') =>
-      tellBearing(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind }] }, { headlineNear: false }))
+      tellBearings(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind }] }, { headlineNear: false }), 16 / 10)[0] ?? null
     expect(tell(15, 0)).toBeCloseTo(90)
     expect(tell(0, 15)).toBeCloseTo(180)
     // Ahead you see its eyes; only looking, it is no tell; too far, none.
@@ -62,11 +62,32 @@ describe('the HUD says where and only what was lost', () => {
     expect(tell(EYES.showMetres + 5, 0)).toBeNull()
   })
 
+  // Look round twenty-seven (stranger W, sprawling n164 to n168: "the red edge wash jumped sides when I turned toward it, and
+  // nothing was ever there"; a raptor each side, and the edge showed only the nearer one outside 30 degrees): each animal
+  // coming out of the frame has its own edge on its side, and turning to one brings it into the frame without moving the other's.
+  it('each animal coming from out of the frame has its own red edge, and turning to one leaves the other where it is', () => {
+    const raptor = (key: string, x: number, z: number): EntityView => ({ ...headline(x, z), key, asset: 'animal.velociraptor' })
+    // Yaw 0 faces -z, +x to the right: one 12 m off at 60 degrees left, one 18 m off at 100 degrees right.
+    const deg = Math.PI / 180
+    const left = raptor('actor:1', -12 * Math.sin(60 * deg), -12 * Math.cos(60 * deg))
+    const right = raptor('actor:2', 18 * Math.sin(100 * deg), -18 * Math.cos(100 * deg))
+    const seen = (yaw: number) => {
+      const v = view([], { entities: [left, right], glints: [{ key: 'actor:1', kind: 'marked' }, { key: 'actor:2', kind: 'marked' }] }, { headlineNear: false })
+      return tellBearings({ ...v, camera: { ...v.camera, yaw } }, 16 / 10).map((b) => Math.round(b))
+    }
+    expect(seen(0)).toEqual([300, 100])
+    // Turned 60 degrees left (yaw +60): the left one is ahead, in the frame and edgeless; the right one is now 160 degrees right.
+    expect(seen(60 * deg)).toEqual([160])
+    // Inside the frame's half width at 16:10 (38 degrees), no edge: one at 35 degrees right.
+    const inFrame = raptor('actor:3', 10 * Math.sin(35 * deg), -10 * Math.cos(35 * deg))
+    expect(tellBearings(view([], { entities: [inFrame], glints: [{ key: 'actor:3', kind: 'marked' }] }, { headlineNear: false }), 16 / 10)).toEqual([])
+  })
+
   // Look round seventeen, step 4 (05 rule 4; actors' strikes.ts with 05's switches on: two of three pack hits that
   // landed began their attack 32.2 and 34.7 m off, where round seven's 30 m edge showed nothing).
   it('the red edge shows a pack coming from as far as its eyes are drawn', () => {
     const raptor = (x: number, z: number): EntityView => ({ ...headline(x, z), key: 'actor:4', asset: 'animal.velociraptor' })
-    const tell = (x: number, z: number) => tellBearing(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind: 'marked' }] }, { headlineNear: false }))
+    const tell = (x: number, z: number) => tellBearings(view([], { entities: [raptor(x, z)], glints: [{ key: 'actor:4', kind: 'marked' }] }, { headlineNear: false }), 16 / 10)[0] ?? null
     expect(tell(32.2, 0)).toBeCloseTo(90)
     expect(tell(-34.7, 0)).toBeCloseTo(270)
     expect(tell(0, 47)).toBeCloseTo(180)
@@ -253,7 +274,7 @@ describe('the mark of a hit on its way from out of the frame', () => {
   it('is unlike the haze of an animal that has only seen you: hard slashes of red, and no haze for it', () => {
     expect(strikeSvg(3).svg.match(/<path /g)).toHaveLength(3)
     expect(strikeSvg(3).svg).not.toMatch(/gradient/i)
-    expect(tellBearing(told(0, 6, 1))).toBeNull()
+    expect(tellBearings(told(0, 6, 1), 16 / 10)).toEqual([])
     expect(strikeMarks(view([]), 1, 0)).toEqual([])
   })
 })

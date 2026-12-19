@@ -101,6 +101,9 @@ export type SoundName =
   // Sound eleven, the second fight (lane/pack, behind the test door): a follower's chuckle where it keeps its distance, the
   // followers coming in (packRises), a pair turning to run (packRuns), the mate of one you killed crying for it (packCries).
   | 'pack.follow' | 'pack.rise' | 'pack.flee' | 'pack.cry'
+  // Sound thirteen (a far wound, lane/pack's 16:39Z): a pair hunter your round met, its cry of pain and the yelps after it,
+  // which carry where a hurt cry does not.
+  | 'pack.wound'
   | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
   // Sound ten (07 sections 2 and 21, the island's first screen, behind the test door): money going out ("the coin
   // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
@@ -483,10 +486,15 @@ export interface FirstPersonView {
   readonly mends?: readonly Vec3[]
 }
 
-/** Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). */
+/**
+ * Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). Look round twenty-seven: `way` is the
+ * way out's own light, over the shelter's open door where its stair starts (WAY_LIGHT), once the door is open.
+ */
 export interface JobLight {
   readonly at: { readonly x: number; readonly z: number }
-  readonly state: 'next' | 'todo' | 'done' | 'off'
+  readonly state: 'next' | 'todo' | 'done' | 'off' | 'way'
+  /** Look round twenty-seven: the job stands in plain sight near you (JOB_LIGHT.nearMetres); its own sign marks it, so no light. */
+  readonly near?: true
 }
 
 /**
@@ -496,6 +504,19 @@ export interface JobLight {
 export interface Glint {
   readonly key: string
   readonly kind: 'look' | 'marked'
+}
+
+/**
+ * Look round twenty-six (stranger U: "Fences at night are invisible walls"): one straight run of a rail's pale cap, from `a`
+ * to `b` on the ground plan (x, z metres), `y` metres up and `across` metres deep; a post stands at each end.
+ */
+export interface RailCap {
+  readonly a: { readonly x: number; readonly z: number }
+  readonly b: { readonly x: number; readonly z: number }
+  readonly y: number
+  readonly across: number
+  /** Look round twenty-seven: metres between the posts it sits on along its length (a bank's); absent, posts at its ends only. */
+  readonly posts?: number
 }
 
 /**
@@ -512,6 +533,8 @@ export interface SceneryView {
   readonly animals?: BreachLevel['animals']
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
+  /** Look round twenty-six: the pale caps along what stops the walk (src/core/view/railCaps.ts). */
+  readonly railCaps?: readonly RailCap[]
   /**
    * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the
    * night and the map in your hands lay the exhibit built by day (`exhibitPieces`) where the pen floor was.

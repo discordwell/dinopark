@@ -230,6 +230,11 @@ export interface BreachLevel {
      * in a dark station.
      */
     readonly rounds: number
+    /**
+     * R164 (lane/pack, 2026-12-19): the rack under the second fight (`BAND_05.woundRoundsPerFight`); `withFight(act,
+     * 'wound')` lays it in `rounds`' place. Absent (a level made before R164): the same as `rounds`.
+     */
+    readonly woundRounds?: number
   }[]
   /**
    * Round nine (04 section 7): what the night supplied that the player did not build, for the map's blue
