@@ -18,6 +18,10 @@ export const ISLAND_LOOK = {
   outLift: 0.05,
   /** Seconds the view takes to glide in to a zone and back out. */
   glideSeconds: 0.35,
+  /** Seconds a letter met holds the top bar, its seal stamped and its line said, before the next letter shows. */
+  metSeconds: 3,
+  /** Seconds a zone whose pack crashed flashes (07 section 15: "its zone flashes"). */
+  flashSeconds: 2.5,
   /** Seconds a refusal's ticket stays over the zone clicked. */
   ticketSeconds: 1.6,
   /** CSS pixels the ticket stands below the zone's middle, clear of the hover's tip at the pointer. */
@@ -51,6 +55,8 @@ export const ISLAND_LOOK = {
    * close frame (round one) and 265 of 364 ms at rest (tools/island-cost.ts); zoomed out they cost about 5 ms and stay.
    */
   closeShadows: false,
+  /** A crate opening into its pen is drawn at this share of art's crate. */
+  openingScale: 1,
   /** The sea behind the island's own coast (art's photographs' background). */
   sea: '#20b9cc',
   /**
@@ -88,6 +94,33 @@ export const ISLAND_LOOK = {
   resortClear: [78, 64] as readonly [number, number],
   /** The town keeps this much of its zone clear (art: 325 by 214 m). */
   townClear: [325, 214] as readonly [number, number],
+  /**
+   * A zone of ours' pieces (art's brochure.md, "Settings and facilities on the ground"), local metres from its middle, with
+   * a turn where one is given: art's example places repacked so that every piece fits beside the others in one zone. The
+   * setting's paths (locked, track, roam) lie at the middle; a second station stands beside the first.
+   */
+  open: {
+    shed: [-140, -85], lodge: [-140, -85], fuel: [-95, -90],
+    stations: [[-40, -85], [5, -85]], armoury: [55, -85], guestShelter: [105, -85], guestEscape: [150, -20, Math.PI / 2],
+    stable: [-60, 85], restaurant: [77, 68], fence: [0, 105], moat: [0, 82],
+    fields: [[0, 24], [98, 24]],
+  } as {
+    readonly shed: readonly [number, number]; readonly lodge: readonly [number, number]; readonly fuel: readonly [number, number]
+    readonly stations: readonly (readonly [number, number])[]; readonly armoury: readonly [number, number]
+    readonly guestShelter: readonly [number, number]; readonly guestEscape: readonly [number, number, number]
+    readonly stable: readonly [number, number]; readonly restaurant: readonly [number, number]
+    readonly fence: readonly [number, number]; readonly moat: readonly [number, number]
+    readonly fields: readonly (readonly [number, number])[]
+  },
+  /**
+   * The herd and the pack loose on a zone (art: "break the columns every six, stagger the next row ... 23–28 m between
+   * runners and 42–50 m between large animals"): where each group stands, local metres, how far a month moves it, and the
+   * most of a kind drawn (the sign carries the count).
+   */
+  herd: { prey: [-40, -10], pack: [70, 40], drift: 60, perRow: 6, gapSmall: 26, gapLarge: 46, most: 24 } as {
+    readonly prey: readonly [number, number]; readonly pack: readonly [number, number]
+    readonly drift: number; readonly perRow: number; readonly gapSmall: number; readonly gapLarge: number; readonly most: number
+  },
   /** The threat meter's needle until the core reads one for the island (asks/core.md, 2026-12-19): low, as nothing is loose. */
   threatStandIn: 0.12,
 } as const

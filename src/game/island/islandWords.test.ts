@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../../core/data/words.ts'
-import { ASSISTANT, BUILD_WORD, HOVER, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, islandMoney, letterLine, monthWord } from './islandWords.ts'
+import { ANIMAL_BAR, SETTINGS } from '../../core/data/island.ts'
+import { ASSISTANT, BUILD_WORD, HOVER, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 
 /** words.test.ts's tokens: lower case, possessives and numbers off. */
@@ -22,7 +23,14 @@ const SHOWN = [
   ...Object.keys(LAND_WORD).map((t) => HOVER.wild(t as keyof typeof LAND_WORD, 4)),
   HOVER.ours, HOVER.town, HOVER.airstrip,
   REFUSAL({ code: 'not-next-to-ours' })!, REFUSAL({ code: 'not-ours' })!, REFUSAL({ code: 'cash', priceM: 604, cashM: 50 })!,
-  BUILD_WORD.resort, ASSISTANT, THREAT_NAME,
+  ASSISTANT, THREAT_NAME,
+  LETTER_SHORT.met(2, 34, 30),
+  ...SETTINGS.map((k) => `${SETTING_WORD[k]} ${switchPrice(4)} ${switchPay(3.24)}`),
+  builds(['track'])!, builds(['track', 'resort'])!, builds(['resort'])!,
+  ...Object.values(BUILD_WORD).map((w) => `${pieceName(w, 3)} ${islandMoney(8)}`),
+  ...ANIMAL_BAR.map((a) => `${lotName(a.kind, a.heads)} ${islandMoney(12)}`),
+  // Art's own words in its prints: the chip's and the keep's (src/assets/looks/brochure/island/sign.ts).
+  'Security 4', 'Keep off',
 ]
 
 describe("the island screen's words", () => {

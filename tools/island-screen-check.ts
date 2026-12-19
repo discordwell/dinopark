@@ -62,8 +62,8 @@ async function follow(page: Page, url: (file: string) => string, seed: number): 
   await ready(page)
   // Where things are drawn: the zones' places (what a person sees), which is ours, which touch it.
   const layout = await page.evaluate(() => {
-    const f = window.__island!.frame()
-    return { landing: f.landing, zones: f.zones.map((z) => ({ index: z.index, x: z.x, y: z.y, land: z.land })) }
+    const f = window.__island!.view()
+    return { landing: f.landing.zone, zones: f.zones.map((z) => ({ index: z.zone, x: z.x, y: z.y, land: z.land })) }
   })
   const crateNames = new Set((await page.$$eval('.il .crates button', (bs) => bs.map((b) => (b.textContent ?? '').trim().toLowerCase()))))
   const ours = layout.zones[layout.landing]!

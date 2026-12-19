@@ -42,7 +42,7 @@ async function timed(page: Page, change: string, act: () => Promise<void>): Prom
   const after = r.draws.filter((d) => d.at >= r.t0)
   if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame after it`)
   const drew = after.filter((d) => d.drew)
-  if (process.argv.includes('--frames')) console.log(`${change}: ${after.filter((d) => d.ms > 30).map((d) => `${(d.at - r.t0).toFixed(0)} [${d.work}]`).join('; ')}`)
+  if (process.argv.includes('--frames')) console.log(`${change}: ${after.filter((d) => d.ms > 30).map((d) => `${(d.at - r.t0).toFixed(0)}: ${d.ms.toFixed(0)} ms`).join('; ')}`)
   return {
     change,
     answered: after[0]!.at - r.t0,
@@ -68,10 +68,10 @@ await driveBuild(60 * 10, async (page, url) => {
     })
     await page.waitForTimeout(2000)
     const f = await page.evaluate(() => {
-      const v = window.__island!.frame()
-      const L = v.zones[v.landing]!
+      const v = window.__island!.view()
+      const L = v.zones[v.landing.zone]!
       const next = v.zones.find((z) => z.land === 'wild' && Math.abs(z.x - L.x) + Math.abs(z.y - L.y) === 1)!
-      return { landing: v.landing, next: next.index }
+      return { landing: v.landing.zone, next: next.zone }
     })
     const at = (zone: number) => page.evaluate((z) => window.__island!.zoneAt(z), zone)
     const click = async (zone: number) => {

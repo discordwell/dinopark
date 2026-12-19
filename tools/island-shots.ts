@@ -32,8 +32,8 @@ await driveBuild(60 * 10, async (page, url) => {
   await page.goto(url(`?island=1&seed=${seed}&headless=1`))
   await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
   const layout = await page.evaluate(() => {
-    const f = window.__island!.frame()
-    return { landing: f.landing, town: f.town, zones: f.zones.map((z) => ({ index: z.index, x: z.x, y: z.y, land: z.land })) }
+    const f = window.__island!.view()
+    return { landing: f.landing.zone, town: f.town, zones: f.zones.map((z) => ({ index: z.zone, x: z.x, y: z.y, land: z.land })) }
   })
   const L = layout.zones[layout.landing]!
   const near = layout.zones.filter((z) => z.land === 'wild' && Math.max(Math.abs(z.x - L.x), Math.abs(z.y - L.y)) === 1)
@@ -103,7 +103,7 @@ await driveBuild(60 * 10, async (page, url) => {
   const openAll = async (s: number): Promise<number> => {
     await page.goto(url(`?island=1&seed=${s}&headless=1`))
     await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
-    const landing = await page.evaluate(() => window.__island!.frame().landing)
+    const landing = await page.evaluate(() => window.__island!.view().landing.zone)
     // The landing's line read first, as a person would.
     await clockOn(page, 13)
     const at = await zoneAt(page, landing)
