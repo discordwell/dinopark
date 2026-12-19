@@ -121,3 +121,5 @@ Stubborn tries: Resort $0M (picked, refused on my square, 105); click advisor (n
 - Q3 wrong on count: first grass square shows gallimimus icons 6 + 6 (with a dash) = about 12, not 20; raptors 6 + 2 = 8 (dash, steady); "+11" gold tag; Security 5; crop field inside the track. Going steady, not growing. The stego square beside it has ~15 stegosaurs (5+5+4+1, green up arrow) -- growing.
 - Q2: buttons as I remembered (seen in 049, 067, 096); Keep was right.
 - Q4: unchanged -- nothing on screen explains "+11"/"+42".
+
+### Step 3 (17:13): read 07-island.md §1-6, §21 and owner-notes 'Zoo, then island'; section added to README.
