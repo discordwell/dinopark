@@ -64,6 +64,8 @@ export interface CutPen {
   /** No keeper with food reaches its back, seen or not: the animal is hungry. */
   readonly hungry: boolean
   readonly scenes: readonly Tag[]
+  /** R148: its platform is a themed tower of this tier (a landmark at night); null: a plain platform. */
+  readonly tower: 3 | 5 | null
   readonly guests: number
   /** Broken in an earlier night and not yet mended (04 8.5): no stars. */
   readonly broken: boolean
@@ -212,6 +214,7 @@ export function cutOf(park: FbPark): CutPark {
       kept: p.kept,
       hungry,
       scenes: p.scenes,
+      tower: p.pen.tower ?? null,
       guests: p.guests,
       broken: p.broken,
     }

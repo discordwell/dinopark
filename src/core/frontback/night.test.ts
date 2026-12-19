@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
 import { walkCheck } from '../park/facts.ts'
 import { signedDistance } from '../geom/shapes.ts'
-import { cellCentreWorld } from '../ids.ts'
+import { cellCentreWorld, penId } from '../ids.ts'
+import { referencePark } from '../testing/referenceParks.ts'
 import { nightOf, nightReportOf, parkStateOf } from './night.ts'
 import { cutOf } from './cut.ts'
 import { morningAfter } from './morning.ts'
@@ -109,6 +110,36 @@ describe('the new park at night (the generator as it is today)', () => {
     expect(report.broken).not.toContain(out.pen)
     expect(report.fallen).toContainEqual({ name: posted.name, building: station.id })
     for (const id of level.detail.culled.filter((m) => m !== posted.id)) expect(report.fallen).toContainEqual({ name: old.detail.find((m) => m.id === id)!.name, building: -1 })
+  })
+
+  // Found when parkStateOf first handed the night its grounds: the cut stood the regulation's station inside compact's
+  // hunting ground (the old placement knew no ground), and exposed's night could supply its refuge in one.
+  it.each(['compact', 'sprawling', 'exposed'] as const)("stands no station of the %s night inside a ground", (name) => {
+    const { park } = referencePark(name)
+    const inGround = new Set<number>(park.grounds.flatMap((g) => g.cells))
+    const { level } = nightOf(park, 1 as Seed).act
+    expect(level.stations.map((s) => s.cell as number).filter((c) => inGround.has(c))).toEqual([])
+  })
+
+  it("hands the night the park's grounds, and takes a ground's dead from its head in the morning (gameplay's asks 4 and 8)", () => {
+    const { park } = referencePark('compact')
+    const state = parkStateOf(park)
+    expect(state.grounds!.map((g) => [g.id, g.head, g.hunter])).toEqual(park.grounds.map((g) => [g.id, g.head, true]))
+    const { level, park: old } = nightOf(park, 1 as Seed).act
+    const ground = park.grounds[0]!
+    const pen = park.pens[0]!
+    const report = nightReportOf(park, level, {
+      ending: 'contain', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
+      fates: old.detail.map((m) => ({ member: m.id, name: m.name, fate: 'survived' as const })),
+      killed: [
+        { cause: { kind: 'ground', ground: ground.id }, count: 3 },
+        { cause: { kind: 'fence', pen: penId(pen.id) }, count: 1 },
+        { cause: { kind: 'ground', ground: ground.id }, count: 2 },
+        { cause: { kind: 'scatter' }, count: 4 },
+      ],
+    })
+    expect(report.dead).toEqual([{ home: ground.id, count: 5 }, { home: pen.id, count: 1 }])
+    expect(morningAfter(park, report).grounds.find((g) => g.id === ground.id)!.head).toBe(ground.head - 5)
   })
 
   it('cuts at any moment the test door asks: at the Ice Age\'s cut, plots staked, and the morning after', () => {

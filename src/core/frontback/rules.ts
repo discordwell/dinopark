@@ -4,14 +4,14 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_BONUS, SECTIONS, STARS, STAR_SHARE,
+  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_SPECIES, SECTIONS, STARS, STAR_SHARE, TAGS, TOWER,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
 import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { stepsFrom } from './ways.ts'
 
-/** The round each star and scenes come into force (04 5). */
-export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: 4 } as const
+/** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
+export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: TOWER.round } as const
 
 /** What a pen lacks next, the one icon on its gate sign (04 3, first paragraph). */
 export type Lack = 'path' | 'bowl' | 'eye' | null
@@ -26,7 +26,7 @@ export interface PenReading {
   readonly unspoilt: boolean
   /** The works cells within 2 of its viewing spot: the hand's red lines. */
   readonly spoiledBy: readonly number[]
-  /** The tags of the scenes it stands in. */
+  /** The marks of the towers that count it (R148; its gate sign's banners). */
   readonly scenes: readonly Tag[]
   /** 1, 2, 3...: which pen of its species this is, in the order they were placed. */
   readonly nth: number
@@ -49,6 +49,8 @@ export interface HerdReading {
 
 export interface ParkReading {
   readonly pens: readonly PenReading[]
+  /** R148: every tower, in the order its pens were placed. Their guests are in their animals' `guests`. */
+  readonly towers: readonly TowerReading[]
   /** The mammoths once landed (R138 (2)); null before. Their guests are in `guests`. */
   readonly herd: HerdReading | null
   readonly guests: number
@@ -96,33 +98,76 @@ export function spoilersOf(works: Uint8Array, spot: number): number[] {
   return out.sort((a, b) => cheb(a, spot) - cheb(b, spot) || a - b)
 }
 
+/** R148: a themed tower as the park stands, read from its platform's pen. */
+export interface TowerReading {
+  /** The pen whose platform it is. */
+  readonly pen: number
+  /** The tier the player paid for: 3, then 5 (TOWER.five). */
+  readonly tier: 3 | 5
+  /** The mark its pack shares; null when no pack no other tower has stands in its view (it pays nothing). */
+  readonly tag: Tag | null
+  /** The animals it counts, by pen id: its pack of three, and at the second tier with five in its wider view the two more. */
+  readonly animals: readonly number[]
+  /** It counts five (TOWER.bonus[1]). */
+  readonly five: boolean
+  /** A tier-3 tower whose wider view holds five of its mark: the second upgrade is on offer. */
+  readonly canUpgrade: boolean
+  /** It shares TOWER.sharedAnimals or more counted animals with another tower, so each gets TOWER.sharedShare. */
+  readonly shared: boolean
+  /** Guests a day it adds. */
+  readonly guests: number
+}
+
+/** Pen indexes within `cells` of pen `t`'s platform that are `eligible`. */
+const inView = (spots: readonly number[], eligible: readonly boolean[], t: number, cells: number): number[] =>
+  spots.map((_, j) => j).filter((j) => eligible[j] && spots[t]! >= 0 && spots[j]! >= 0 && cheb(spots[t]!, spots[j]!) <= cells)
+
 /**
- * 04 3.6: three different species that share a tag, all seen from spots within 3 cells of each
- * other. Returns, for each seen pen (by index in `pens`), the tags of the scenes it stands in.
+ * R148, his three sentences (TOWER): each tower, in the order its pens were placed, stands on the pack in its
+ * view worth most to it that no earlier tower stands on: three animals (pens) of different species sharing a
+ * mark, their platforms within TOWER.view[0] of its own; at the second tier, the pack and the two more animals
+ * with that mark in TOWER.view[1] that draw most. Its bonus is TOWER.bonus of its counted animals' guests
+ * (`base`), cut to TOWER.sharedShare when it shares TOWER.sharedAnimals counted animals with another tower.
+ * A pack that shares that many with an earlier tower's is worth TOWER.sharedShare to the choosing, so a tower
+ * takes a pack of its own where its view has one. Ties go to the earlier mark, then the earlier pens.
+ * `eligible`: seen and not broken (a tower's own pen must be too).
  */
-export function scenesOf(pens: readonly FbPen[], seen: readonly boolean[]): Tag[][] {
-  const out: Tag[][] = pens.map(() => [])
+export function towersOf(pens: readonly FbPen[], eligible: readonly boolean[], base: readonly number[]): TowerReading[] {
   const spots = pens.map((p) => penEnds(p).front)
-  const near = (i: number, j: number): boolean => cheb(spots[i]!, spots[j]!) <= STARS.sceneCells
-  for (let i = 0; i < pens.length; i++) {
-    if (!seen[i]) continue
-    for (const tag of FB_SPECIES[pens[i]!.species].tags) {
-      const mates = []
-      for (let j = 0; j < pens.length; j++) {
-        if (j === i || !seen[j] || !near(i, j) || pens[j]!.species === pens[i]!.species) continue
-        if (FB_SPECIES[pens[j]!.species].tags.includes(tag)) mates.push(j)
-      }
-      let found = false
-      for (let a = 0; a < mates.length && !found; a++) {
-        for (let b = a + 1; b < mates.length && !found; b++) {
-          const pa = pens[mates[a]!]!, pb = pens[mates[b]!]!
-          if (pa.species !== pb.species && near(mates[a]!, mates[b]!)) found = true
+  const tags = pens.map((p) => FB_SPECIES[p.species].tags)
+  const chosen: { i: number; tier: 3 | 5; tag: Tag | null; set: number[]; pack: string; five: boolean; canUpgrade: boolean }[] = []
+  const shares = (a: readonly number[], b: readonly number[]): boolean => a.filter((x) => b.includes(x)).length >= TOWER.sharedAnimals
+  const sum = (set: readonly number[]): number => set.reduce((n, j) => n + base[j]!, 0)
+  for (let t = 0; t < pens.length; t++) {
+    const tier = pens[t]!.tower
+    if (!tier) continue
+    let top: { tag: Tag; set: number[]; pack: string; five: boolean; canUpgrade: boolean; value: number } | null = null
+    if (eligible[t]) {
+      const near = inView(spots, eligible, t, TOWER.view[0])
+      const wide = inView(spots, eligible, t, TOWER.view[1])
+      for (const tag of TAGS) {
+        const marked = near.filter((j) => tags[j]!.includes(tag))
+        for (let a = 0; a < marked.length; a++) for (let b = a + 1; b < marked.length; b++) for (let c = b + 1; c < marked.length; c++) {
+          const three = [marked[a]!, marked[b]!, marked[c]!]
+          if (new Set(three.map((j) => pens[j]!.species)).size < SCENE_SPECIES) continue
+          const pack = three.map((j) => pens[j]!.id).join(',')
+          if (chosen.some((x) => x.pack === pack)) continue
+          const more = wide.filter((j) => !three.includes(j) && tags[j]!.includes(tag)).sort((x, y) => base[y]! - base[x]! || x - y).slice(0, TOWER.five - SCENE_SPECIES)
+          const canFive = more.length === TOWER.five - SCENE_SPECIES
+          const five = tier === 5 && canFive
+          const set = five ? [...three, ...more] : three
+          const value = TOWER.bonus[five ? 1 : 0] * sum(set) * (chosen.some((x) => shares(x.set, set)) ? TOWER.sharedShare : 1)
+          if (!top || value > top.value + 1e-9) top = { tag, set, pack, five, canUpgrade: tier === 3 && canFive, value }
         }
       }
-      if (found) out[i]!.push(tag)
     }
+    chosen.push(top ? { i: t, tier, ...top } : { i: t, tier, tag: null, set: [], pack: '', five: false, canUpgrade: false })
   }
-  return out
+  return chosen.map((x) => {
+    const shared = x.tag !== null && chosen.some((y) => y !== x && y.tag !== null && shares(x.set, y.set))
+    const g = x.tag === null ? 0 : TOWER.bonus[x.five ? 1 : 0] * sum(x.set) * (shared ? TOWER.sharedShare : 1)
+    return { pen: pens[x.i]!.id, tier: x.tier, tag: x.tag, animals: x.set.map((j) => pens[j]!.id), five: x.five, canUpgrade: x.canUpgrade, shared, guests: g }
+  })
 }
 
 /** How many more species of `tag` the spot would need for a scene ("Hunters 2 of 3"): the count of distinct species seen near it. */
@@ -131,7 +176,7 @@ export function sceneCount(park: FbPark, spot: number, tag: Tag, extra?: Species
   if (extra && FB_SPECIES[extra].tags.includes(tag)) species.add(extra)
   for (const p of park.pens) {
     const f = penEnds(p).front
-    if (f >= 0 && cheb(f, spot) <= STARS.sceneCells && FB_SPECIES[p.species].tags.includes(tag)) species.add(p.species)
+    if (f >= 0 && cheb(f, spot) <= TOWER.view[0] && FB_SPECIES[p.species].tags.includes(tag)) species.add(p.species)
   }
   return species.size
 }
@@ -190,23 +235,38 @@ export function readPark(park: FbPark): ParkReading {
     const stars = (broken || !seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
     return { pen, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken }
   })
-  const scenes = park.round >= STAR_ROUND.scenes ? scenesOf(park.pens, base.map((b) => b.seen && !b.broken)) : park.pens.map(() => [] as Tag[])
   const count = new Map<SpeciesId, number>()
-  let guests = 0
-  const pens = base.map((b, i): PenReading => {
+  const plain = base.map((b) => {
     const nth = (count.get(b.pen.species) ?? 0) + 1
     count.set(b.pen.species, nth)
-    const sp = FB_SPECIES[b.pen.species]
-    const g = sp.crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * (1 + SCENE_BONUS * scenes[i]!.length)
+    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view }
+  })
+  const towers = park.round >= STAR_ROUND.scenes ? towersOf(park.pens, base.map((b) => b.seen && !b.broken), plain.map((p) => p.g)) : []
+  // A tower's bonus is its counted animals' share: each carries its part, with the tower's mark.
+  const extra = base.map(() => 0)
+  const scenes: Tag[][] = base.map(() => [])
+  const index = new Map(park.pens.map((p, i) => [p.id, i]))
+  for (const t of towers) {
+    if (t.tag === null) continue
+    const share = TOWER.bonus[t.five ? 1 : 0] * (t.shared ? TOWER.sharedShare : 1)
+    for (const id of t.animals) {
+      const i = index.get(id)!
+      extra[i]! += share * plain[i]!.g
+      if (!scenes[i]!.includes(t.tag)) scenes[i]!.push(t.tag)
+    }
+  }
+  let guests = 0
+  const pens = base.map((b, i): PenReading => {
+    const g = plain[i]!.g + extra[i]!
     guests += g
     const lack: Lack = !b.seen ? 'path' : park.round >= STAR_ROUND.kept && !b.kept ? 'bowl' : park.round >= STAR_ROUND.unspoilt && !b.unspoilt ? 'eye' : null
-    return { ...b, scenes: scenes[i]!, nth, guests: Math.round(g), lack }
+    return { ...b, scenes: scenes[i]!, nth: plain[i]!.nth, guests: Math.round(g), lack }
   })
   const herd = park.herd ? readHerd(park, steps, seenSet, works) : null
   if (herd) guests += herd.guests
   const breaches = breachesOf(park)
   const total = Math.round(guests)
-  return { pens, herd, guests: total, breaches, counted: breaches.length ? 0 : total }
+  return { pens, towers, herd, guests: total, breaches, counted: breaches.length ? 0 : total }
 }
 
 /** The mammoths' stars as any pen's: seen from their front, kept at their back within MAMMOTHS.reach, unspoilt at the front. */

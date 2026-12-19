@@ -16,7 +16,7 @@ import type { Timeline } from '../../src/soundpage/timeline.ts'
 import type { SoundCue } from '../../src/contract/view.ts'
 import type { SoundScene } from '../../src/game/sound/scene.ts'
 import { NIGHT_PROOF, SAVE_SOUND } from '../../src/core/data/sound.ts'
-import { WARNING } from '../../src/core/data/look.ts'
+import { GUARD_SCENE, WARNING } from '../../src/core/data/look.ts'
 import { bandPass, meter } from './meter.ts'
 import { withRenderer } from './renderer.ts'
 import { bandDistance, confusable, readingOf, shapeDistance, type Reading } from './table.ts'
@@ -119,8 +119,8 @@ await withRenderer(async (render) => {
   }
 
   if (all || what.has('scene')) {
-    for (const [member, kind] of [[0, 'velociraptor'], [1, 'velociraptor'], [2, 'velociraptor'], [0, 'triceratops']] as const) {
-      const rendered = await render({ timeline: saveScene(member, kind), sampleRate: RATE, seed: 1 })
+    for (const [clip, kind] of [['saveSide', 'velociraptor'], ['saveShoulder', 'velociraptor'], ['saveAhead', 'velociraptor'], ['saveSide', 'triceratops']] as const) {
+      const rendered = await render({ timeline: saveScene(clip, kind), sampleRate: RATE, seed: 1 })
       const ch = rendered.floats
       console.log(`  played: ${rendered.rendered.played.filter((p) => p.t >= 1.9).map((p) => `${f(p.t - 2, 2)} ${p.key}`).join(', ')}`)
       const frame = Math.round(0.01 * RATE)
@@ -131,10 +131,10 @@ await withRenderer(async (render) => {
         const before = Math.max(...e.slice(i - 5, i))
         if (e[i]! - before > 6 && e[i]! > -60 && (onsets.length === 0 || i * 0.01 - onsets[onsets.length - 1]! > 0.08)) onsets.push(i * 0.01)
       }
-      const name = kind === 'triceratops' ? 'large' : SAVE_SOUND.order[member]
-      const b = kind === 'triceratops' ? SAVE_SOUND.large : SAVE_SOUND.pack[SAVE_SOUND.order[member]]
+      const name = kind === 'triceratops' ? 'large' : clip
+      const b = GUARD_SCENE.beats[kind === 'triceratops' ? 'saveApex' : clip]
       const hit = 2
-      const beats = Object.entries(b).filter(([, v]) => v !== null).map(([k, v]) => `${k} ${f(SAVE_SOUND.windUp + (v as number), 2)}`).join(', ')
+      const beats = Object.entries(b).filter(([, v]) => v !== null).map(([k, v]) => `${k} ${f(GUARD_SCENE.windUp + (v as number), 2)}`).join(', ')
       console.log(`${name}:${kind}: onsets from the hit ${onsets.map((t) => f(t - hit, 2)).filter((x) => Number(x) > -0.05).join(' ')}; Astra's beats from the hit ${beats}; last sound above -50 dB ${f(lastAbove(e, -50) - hit, 2)} s`)
     }
   }

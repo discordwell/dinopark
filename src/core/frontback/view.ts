@@ -28,6 +28,8 @@ export interface GateSign {
   /** The pennant: closed eye ('path'), bowl ('bowl'), crossed eye ('eye'); null at three stars or before the round that asks for it. */
   readonly lack: Lack
   readonly scenes: readonly Tag[]
+  /** R148: its platform is a themed tower of this tier; null: a plain platform. */
+  readonly tower: 3 | 5 | null
   readonly guests: number
   /** Broken in the night (04 8.5): no stars until it mends at the end of a day it is seen and kept. */
   readonly broken: boolean
@@ -41,6 +43,7 @@ export function gateSigns(park: FbPark): GateSign[] {
     stars: r.stars,
     lack: r.lack,
     scenes: r.scenes,
+    tower: r.pen.tower ?? null,
     guests: r.guests,
     broken: r.broken,
   }))
@@ -180,7 +183,7 @@ export const sectionsInForce = (park: FbPark): SectionId[] =>
 
 export const LACKS: readonly Exclude<Lack, null>[] = ['path', 'bowl', 'eye']
 /** Every need's kind, for the screen's test that its table has a line for each (R118 (1)); a record, so a new kind cannot be left out. */
-const NEED_KIND_SET: Readonly<Record<Need['kind'], true>> = { section: true, bowl: true, path: true, animal: true, 'no-room': true, save: true, eye: true, mend: true, open: true }
+const NEED_KIND_SET: Readonly<Record<Need['kind'], true>> = { section: true, bowl: true, path: true, animal: true, 'no-room': true, save: true, eye: true, mend: true, open: true, tower: true, land: true }
 export const NEED_KINDS = Object.keys(NEED_KIND_SET) as Need['kind'][]
 export { REFUSAL_CODES }
 export type { Refusal, Need, Lack }

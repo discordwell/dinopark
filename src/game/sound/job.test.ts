@@ -10,6 +10,10 @@ import type { SoundCue } from '../../contract/view.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { advanceBreach } from '../../core/acts/breach.ts'
 import { packsInEarshot } from '../../core/breach/power.ts'
+import { detailAtDoor } from '../../core/breach/start.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { Collider } from '../../core/geom/shapes.ts'
+import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { JOB } from '../../core/data/breach.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { VOICES } from '../../core/data/sound.ts'
@@ -24,13 +28,12 @@ const hearing = { actorAt: () => ({ x: 1, z: 1 }), packAt: () => null, armed: tr
 const one = (e: object): SoundCue[] => soundsFor([e] as unknown as GameEvent[], hearing)
 
 describe('the job by ear (round six)', () => {
-  it('hears a pulled job as the lever home and its socket, a step higher each socket, and a horn that calls nothing as its cough', () => {
+  // Sound eight (stranger P: "job.horn:0 plays at each relay but I never heard a horn"): a horn that called nothing was
+  // a cough under the night's bed, named as a horn. Nothing is heard after the clunk when nothing is coming.
+  it('hears a pulled job as the lever home and its socket, a step higher each socket, and nothing more when it calls nothing', () => {
     const pulled = (packs: number, done: number) => one({ kind: 'jobPulled', job: 3, at: { x: 4, z: 5 }, packs, done, needed: 4 })
     expect(pulled(2, 1)).toEqual([{ sound: 'job.done', at: { x: 4, y: 0, z: 5 }, volume: 1, count: 1 }])
-    const none = pulled(0, 3)
-    expect(none.map((c) => [c.sound, c.count])).toEqual([['job.done', 3], ['job.horn', 0]])
-    // The cough comes after the clunk, not over it.
-    expect(none[1]!.after).toBeGreaterThan(VOICES.jobDone.clunkAt)
+    expect(pulled(0, 3)).toEqual([{ sound: 'job.done', at: { x: 4, y: 0, z: 5 }, volume: 1, count: 3 }])
   })
 
   it('hears each blast of the horn as one, after the lever; the pack it called answers from the scene, not its warning', () => {
@@ -118,5 +121,59 @@ describe('a death always answers a shot (round six, step 2, with actors)', () =>
     expect(rifle.at).toEqual({ x: -8, y: 0, z: 1 })
     expect(death.at).not.toBeNull()
     expect(rifle.after).toBeLessThan(death.after!)
+  })
+})
+
+// Sound eight (stranger P: "radio.rollCall at the door carried no words I could hear"): the roll call says who is with you
+// without words, one man keying his radio twice for each of the detail with you at the door, and the channel left open
+// after them when any was taken. Read from the level's lines until the event carries the counts.
+describe('the roll call by count (sound eight)', () => {
+  for (const name of REFERENCE_PARK_NAMES) {
+    it(`${name}: one answer for each man with you at the door, and the open channel only for one taken`, () => {
+      const act = cutAt(buildReferencePark(name)).act
+      if (act.act !== 'breach') throw new Error('no night')
+      const { level } = act
+      const cues = soundsFor([{ kind: 'rollCall', lines: level.rollCall }] as GameEvent[], hearing)
+      const withYou = detailAtDoor(level, act.breach.waiting).withYou.length
+      const taken = level.rollCall.filter((l) => !/, with you[.,]/.test(l) && !/Not on the island\.$/.test(l)).length
+      expect(cues[0]).toMatchObject({ sound: 'radio.rollCall', count: withYou })
+      expect(cues.slice(1).map((c) => c.count)).toEqual(taken > 0 ? [0] : [])
+      expect(level.rollCall.length, `${name}: ${level.rollCall.join(' | ')}`).toBeGreaterThan(0)
+    })
+  }
+})
+
+// Sound eight (gameplay's `blocked`, 217fa19c; stranger M ran in place at the lake's edge "with no bump or sound"): a step
+// that goes nowhere is heard through the rules and the view, a wade against the water and a bump against anything solid,
+// about once a stride and never while the step goes.
+describe('a step that goes nowhere, by ear (sound eight)', () => {
+  const base = corridorLevel()
+  const start = corridorBreachState(base)
+  const wall = (id: string): Collider => ({ id, shape: { kind: 'box', min: { x: start.player.at.x + 1, z: start.player.at.z - 5 }, max: { x: start.player.at.x + 2, z: start.player.at.z + 5 } }, blocksMove: true, blocksSight: true })
+  const heard = (collider: Collider | null, seconds: number): SoundCue[] => {
+    const act = cutAt(buildReferencePark(REFERENCE_PARK_NAMES[0]!)).act
+    if (act.act !== 'breach') throw new Error('no night')
+    const level: BreachLevel = { ...base, geometry: { ...base.geometry, colliders: collider ? [collider] : [] } }
+    let state: BreachAct = { ...act, level, breach: { ...corridorBreachState(level), player: { ...start.player, yaw: -Math.PI / 2 } } }
+    const cues: SoundCue[] = []
+    for (let t = 0; t < seconds * TICK_HZ; t++) {
+      const next = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 })
+      if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+      state = next.state
+      cues.push(...breachView(state, next.events).sounds.filter((c) => c.sound.startsWith('step.bump')))
+    }
+    return cues
+  }
+  it('against a wall, a bump; against the water, a wade; in the open, neither', () => {
+    const solid = heard(wall('wall'), 3)
+    expect(solid.length).toBeGreaterThan(2)
+    expect(new Set(solid.map((c) => c.sound))).toEqual(new Set(['step.bump']))
+    expect(new Set(heard(wall('water:10:5'), 3).map((c) => c.sound))).toEqual(new Set(['step.bump.water']))
+    expect(heard(null, 3)).toEqual([])
+  })
+  it('as hard as you went at it: a crouch softer than a walk, a sprint harder', () => {
+    const at = (stance: 'crouch' | 'walk' | 'sprint') => soundsFor([{ kind: 'blocked', stance, against: 'solid' }] as GameEvent[])[0]!.volume
+    expect(at('crouch')).toBeLessThan(at('walk'))
+    expect(at('sprint')).toBeGreaterThan(at('walk'))
   })
 })

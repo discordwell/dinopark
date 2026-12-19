@@ -1,10 +1,11 @@
 /**
  * Unit `park-screens`. The ground round the site, drawn only: the verge's gravel aprons at the gate (art/ingame), the paved join from the opening to the hall,
  * the way in beyond it (art/arrival, brochure.md "The way in": the gate, the forecourt, the shuttle and
- * the road), and the island's coast and sea round all of it (art/land, "The island"). The builder, the
- * console and the paper map (parkPicture) draw the same pieces.
+ * the road), and the suburb's streets and gardens round all of it (art/zoo, brochure.md "Beyond the fence"; R148:
+ * "you start with, like, a suburban dino-zoo!"). The builder, the console and the paper map (parkPicture) draw the
+ * same pieces.
  */
-import { arrivalPieces, coastPiece } from '../../assets/looks/brochure/index.ts'
+import { arrivalPieces, suburbPiece } from '../../assets/looks/brochure/index.ts'
 import { vergeTiles } from '../../assets/looks/brochure/terrain.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -20,9 +21,9 @@ export const hallOf = (entities: readonly EntityView[]): EntityView | null => en
 
 /**
  * The gate's verge, the join and the way in for a park whose hall is `hall` (none of the way in without one),
- * and the island's coast, shaped round the ridges among `terrain` that reach the survey's edge (art/ground).
+ * and the suburb round the whole survey (the plots for sale included, so the houses stay put as land changes hands).
  */
-export function wayIn(site: Site, hall: EntityView | null, terrain: readonly EntityView[] = []): EntityView[] {
+export function wayIn(site: Site, hall: EntityView | null): EntityView[] {
   const M = site.cellWorldMetres
   const D = site.height * M
   // The western column of the two-cell hall, whose middle is on the line between its columns.
@@ -32,8 +33,8 @@ export function wayIn(site: Site, hall: EntityView | null, terrain: readonly Ent
   const out = vergeTiles(site.width, site.height, gate)
     .filter((t) => t.variant >= 2)
     .map((t) => tile(`verge:${t.i}:${t.j}`, 'ground.verge', (t.i + 0.5) * M, 0, (t.j + 0.5) * M, { facing: t.yaw, variant: t.variant }))
-  // One coast for the whole island, its causeway at the opening (none with no hall); its variant is a full JS number, never cast to 32 bits.
-  out.push(coastPiece(site.width, site.height, gate, terrain))
+  // One suburb for the whole survey, its street opening at the gate (the middle with no hall).
+  out.push(suburbPiece(site.width, site.height, gate >= 0 ? gate : Math.floor(site.width / 2) - 1))
   if (!hall) return out
   const { approachWidth, approachY, hallDepthPerScale } = PLAN_LOOK.verge
   const gap = M - hallDepthPerScale * hall.scale

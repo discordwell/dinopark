@@ -1,0 +1,890 @@
+<!doctype html>
+<!-- Design round 5's prototype of one zone (docs/design/07-island.md, section 21): a test page for two strangers. It is not part of the game. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dinopark</title>
+<style>
+:root{--stock:#fff5d5;--ink:#123849;--sea:#136372;--gold:#ffb928;--alert:#ed4034;--leaf:#148363;--rule:rgba(18,56,73,.16);--dim:rgba(18,56,73,.62)}
+html,body{margin:0;height:100%;overflow:hidden;background:#2fb0c4;color:var(--ink);font:13px/1.35 system-ui,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:absolute;left:0;top:0;display:block}
+[hidden]{display:none!important}
+button{font:inherit;color:var(--ink);cursor:pointer}
+.panel{position:absolute;background:var(--stock);color:var(--ink);border:2px solid var(--ink);border-radius:10px;box-shadow:3px 4px 0 rgba(6,60,68,.34);box-sizing:border-box}
+#strip{top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:5px 16px 5px 7px;border-radius:4px;font-size:15px;white-space:nowrap;pointer-events:none}
+#strip .seal{width:38px;height:38px;flex:none}
+#strip strong{font:700 16px Georgia,serif}
+#strip b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+#cash{top:8px;right:8px;padding:7px 14px 8px;min-width:118px;text-align:right;pointer-events:none}
+#money{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+#month{font-size:15px;font-weight:700}
+#cash .bar{height:5px;margin-top:4px;border-radius:3px;background:var(--rule);overflow:hidden}
+#cash .bar i{display:block;height:100%;width:0;background:var(--gold)}
+#pal{top:8px;left:8px;width:200px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.tile{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:3px 8px 3px 5px;text-align:left;background:#fffaea;border:1.5px solid var(--rule);border-radius:6px;font-weight:700}
+.tile:hover{border-color:var(--gold)}
+.tile.on{background:var(--gold);border-color:var(--ink)}
+.tile svg{width:36px;height:36px;flex:none}
+.tile .nm{display:flex;flex-direction:column;flex:1;min-width:0}
+.tile .nm b{font-size:14px}
+.tile .nm span{display:flex;justify-content:space-between;font-size:13px}
+.tile .pr{color:var(--dim);font-weight:600;font-variant-numeric:tabular-nums}
+.tile.on .pr{color:var(--ink)}
+.tile .add{margin-left:auto;font-size:15px;font-weight:800;color:var(--leaf)}
+#build{display:flex;flex-direction:column;gap:4px;margin-top:3px;padding-top:6px;border-top:1.5px solid var(--rule)}
+#switch{display:flex;gap:4px;padding:5px}
+#switch button{display:flex;flex-direction:column;align-items:center;gap:1px;width:64px;padding:4px 2px 3px;background:#fffaea;border:1.5px solid var(--rule);border-radius:6px;font-size:13px;font-weight:700}
+#switch button svg{width:30px;height:25px}
+#switch button b{font-size:12.5px;color:var(--leaf);font-variant-numeric:tabular-nums}
+#switch button.on{background:var(--gold);border-color:var(--ink)}
+#switch button:not(.on):hover{border-color:var(--gold)}
+.sign{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
+.sign .board{display:flex;flex-direction:column;gap:3px;padding:4px 6px;background:var(--stock);border:2px solid var(--ink);border-radius:5px;box-shadow:1px 3px 0 rgba(3,38,51,.33)}
+.sign .post{width:3px;height:16px;margin-left:16px;background:var(--ink)}
+.sign .grp{display:flex;align-items:center;gap:4px}
+.sign .rows{display:flex;flex-direction:column;gap:1px}
+.sign .row{display:flex;height:var(--hs)}
+.sign .h{display:block;height:var(--hs);background-size:var(--hs) var(--hs);background-repeat:repeat-x}
+.sign .p{background-image:var(--prey)}
+.sign .rows.pr{--hs:11px}
+.sign .rows.hr{--hs:14px}
+.sign .r{background-image:var(--raptor)}
+.sign .x{background-image:var(--raptorRed)}
+.sign .arrow{width:14px;height:16px;flex:none}
+.sign .keep{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:800;pointer-events:auto}
+.sign .keep button{min-width:22px;height:19px;padding:0 4px;background:#fffaea;border:1.5px solid var(--ink);border-radius:4px;font-size:12px;font-weight:800;line-height:1}
+.sign .keep button.n{min-width:26px;font-variant-numeric:tabular-nums}
+.sign .keep button.n.unset{border:2px dashed var(--gold);animation:want 1.6s ease-in-out infinite}
+.sign .keep button.n.mark{box-shadow:0 0 0 2px var(--gold)}
+.sign .keep button.n.set{background:var(--gold)}
+@keyframes want{50%{box-shadow:0 0 0 3px rgba(255,185,40,.55)}}
+.chip{position:absolute;left:100%;bottom:16px;margin-left:5px;display:flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border:2px solid var(--ink);border-radius:12px;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:auto;box-shadow:1px 2px 0 rgba(3,38,51,.33)}
+.chip svg{width:16px;height:16px}
+.chip.low{background:#ffd3cc}.chip.ok{background:#cdf1d7}.chip.high{background:#ffe7b0}
+.chip.pv{outline:2px dashed var(--ink);outline-offset:1px}
+.card{position:absolute;left:100%;bottom:44px;margin-left:5px;display:flex;flex-direction:column;gap:2px;padding:5px 8px;background:var(--stock);border:2px solid var(--ink);border-radius:6px;box-shadow:1px 3px 0 rgba(3,38,51,.33);pointer-events:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.card div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card svg{width:20px;height:18px}
+#advisor{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:12px;max-width:min(660px,92vw);pointer-events:none}
+#advisor .face{width:48px;height:48px;flex:none;border:2px solid var(--ink);border-radius:50%;overflow:hidden;background:#7fd3e0}
+#say{position:relative;margin-bottom:4px;padding:9px 14px;background:var(--stock);border:2px solid var(--ink);border-radius:14px;box-shadow:2px 3px 0 rgba(6,60,68,.34);font:600 15px/1.35 system-ui,Arial,sans-serif;text-wrap:balance}
+#say::before{content:"";position:absolute;left:-9px;bottom:12px;border:7px solid transparent;border-right-color:var(--ink);border-left:0}
+#ticket{position:absolute;left:0;top:0;z-index:5;display:flex;align-items:center;gap:5px;padding:2px 7px;background:var(--ink);color:var(--stock);border:2px solid var(--stock);border-radius:4px;box-shadow:1px 3px 0 rgba(3,38,51,.33);font:800 13px Arial,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none}
+#ticket svg{display:none;width:15px;height:15px}
+#ticket.no svg{display:block}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="signs"></div>
+<div id="strip" class="panel"><span class="seal"></span><span><strong>Tourist Board:</strong> <b id="beds">34</b> of 100 guests in beds by month 12</span></div>
+<div id="cash" class="panel"><div id="money"></div><div id="month"></div><div class="bar"><i id="tick"></i></div></div>
+<div id="pal" class="panel" hidden><div id="lots"></div><div id="build" hidden></div></div>
+<div id="switch" class="panel" hidden></div>
+<div id="advisor"><span class="face"></span><div id="say" hidden></div></div>
+<div id="ticket" hidden><svg viewBox="0 0 16 16"><rect width="16" height="16" rx="3" fill="#ed4034"/><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="#fff5d5" stroke-width="2.4" stroke-linecap="round"/></svg><span></span></div>
+<script>
+'use strict'
+// ======================================================================== 07's rules, as round-5/synthesis/sim.mjs plays them
+// Every number is 07's (rules 1 to 10, sections 5 and 6) unless its comment says otherwise. The page computes and draws;
+// the words it shows are the ones 07 allows (section 21's, the assistant's lines of sections 2 and 15) and, where 07
+// names no word for a refusal, the built builder's own ticket (fbWords.ts).
+const W = 8, H = 6, ZX = 15, ZY = 10 // rule 1: 8 by 6 zones of 15 by 10 cells
+const TOWN = { x: 7, y: 2 } // the town in column 8; the landing (F below) in column 2
+const MAP = ['bsfgsbbb', 'fgshfggb', 'sfgfggfT', 'bFgshfgb', 'sgfgsgbb', 'bbsfbbbb'] // two high zones in the middle columns
+const GROUND = { // rule 3: plants feed, cover, view
+  g: { word: 'Grass', feeds: 80, cover: 4, view: 1.0 },
+  f: { word: 'Forest', feeds: 48, cover: 12, view: 0.4 },
+  s: { word: 'Scrub', feeds: 32, cover: 6, view: 0.7 },
+  b: { word: 'Beach', feeds: 16, cover: 0, view: 0.8 },
+  h: { word: 'High land', feeds: 24, cover: 8, view: 1.2 },
+}
+const PEOPLE = [400, 30, 10, 3, 0] // rule 2: by zones from the town
+const FAR = [1.2, 1.2, 1.1, 1.0, 0.9, 0.8, 0.8, 0.8] // rule 6
+const COMFORT = [0.35, 0.55, 0.8, 0.95, 1, 1, 1, 0.95, 0.8, 0.7, 0.6] // rule 10: guests who come, by rating
+const BILL = [4, 3, 2, 1, 0.75, 0.5, 0.25, 0, 0, 0, 0] // rule 10: breakouts a month with hunters loose
+const BASE = { locked: 4, tours: 2, roam: 1, hunt: 1 }
+const SETTINGS = ['locked', 'tours', 'roam', 'hunt']
+const SETTING_WORD = { locked: 'Locked', tours: 'Tours', roam: 'Roam', hunt: 'Hunt' }
+const LOTS = { // section 21 frame 4: what the animal bar sells
+  gallimimus: { word: 'Gallimimus', heads: 12, eggM: 1 },
+  velociraptor: { word: 'Velociraptor', heads: 6, eggM: 2 },
+}
+const PIECES = { // rule 10's pieces on the build bar, each with what it adds; prices and upkeep are sim.mjs's
+  station: { word: 'Station', shown: '+3', priceM: 8, upkeepM: 0.4, adds: (z) => (z.stations === 0 ? 3 : z.stations === 1 ? 1 : 0) },
+  fence: { word: 'Fence', shown: '+2', priceM: 4, upkeepM: 0, adds: (z) => (z.fence ? 0 : 2) },
+  shelter: { word: 'Shelter', shown: '+1', priceM: 3, upkeepM: 0.1, adds: (z) => (z.shelter ? 0 : 1) },
+  escape: { word: 'Escape', shown: '+1', priceM: 6, upkeepM: 0.2, adds: (z) => (z.escape ? 0 : 1) },
+}
+const PENS_DRAW = 34 // the zoo's crates, penned in the first zone, fill 34 beds at month 3 (section 21 frame 1)
+const MONTH_SECONDS = Math.max(1, Number(new URLSearchParams(location.search).get('s')) || 60) // 06: a month about a minute
+// The assistant's lines, word for word from 07 (sections 2 and 15), each said once at its moment.
+const LINES = {
+  zone: "Each square is a zone. Far from town it's cheap; nearer town, people live on it.",
+  switch: 'A zone can be locked, toured by jeep, free to roam, or free to hunt. Each shows what it would pay.',
+  prey: 'Prey first. A dozen gallimimus on grass will double in a few months. Then raptors.',
+  sign: 'This sign counts the prey and the hunters. The arrows show next month.',
+  rating: "People want their dinosaur experiences to be safe. Every zone gets a security rating, 0 to 10. They're most comfortable between 3 and 7.",
+  station: 'A security station lifts the rating most. Fences, shelters and escapes add a little.',
+  red: "Red means those raptors will eat faster than the gallimimus breed. Set a keep and I'll sell the young above it.",
+  crash: 'They ate every gallimimus, then starved. Watch the arrows on the sign.',
+  shelter: 'Guests like a way out. A shelter or an escape adds a point.',
+  guns: 'Guests can see too many guns here. They come for dinosaurs.',
+}
+
+const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+const zones = []
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const ch = MAP[y][x], town = ch === 'T', first = ch === 'F', d = cheb({ x, y }, TOWN)
+  zones.push({
+    x, y, i: zones.length, ground: town ? null : first ? 'g' : ch, town, first, d,
+    priceM: 4 + PEOPLE[Math.min(d, PEOPLE.length - 1)] * 1.5,
+    ours: first, setting: 'locked', lodge: first, track: false, control: first, airstrip: first, pens: first ? 3 : 0,
+    herd: 0, pack: 0, keep: null, stations: 0, fence: false, shelter: false, escape: false,
+    peak: 0, guests: 0, hunters: 0, herdS: [], packS: [], peopleS: [],
+  })
+}
+const G = { month: 3, cash: 41, beds: 34, t: 0, held: null, open: null, card: null, bar: false, chip: false, keep: false }
+const ours = () => zones.filter((z) => z.ours)
+const loose = (z) => z.herd + z.pack > 0
+const rise = () => 1.02 ** (G.month - 3) // rule 8: egg prices rise 2% a month, from section 21's prices at month 3
+const lotPrice = (k) => LOTS[k].heads * LOTS[k].eggM * rise()
+const heldPrice = (h) => (h in PIECES ? PIECES[h].priceM : lotPrice(h))
+const keepSuggested = (z) => Math.floor(GROUND[z.ground].feeds / 8) // section 6: a raptor for every 8 its plants feed
+
+/** Rule 10: the setting's base, less what runs loose, plus what is built; 0 to 10. */
+function ratingTerms(z, s = z.setting) {
+  const t = [[s, BASE[s]]]
+  if (z.pack > 0 && s !== 'locked') { t.push(['raptor', -2]); if (z.pack > 12) t.push(['raptor', -1]) }
+  if (z.stations >= 1) t.push(['station', 3])
+  if (z.stations >= 2) t.push(['station', 1])
+  if (z.fence) t.push(['fence', 2])
+  if (z.shelter) t.push(['shelter', 1])
+  if (z.escape) t.push(['escape', 1])
+  if (z.control) t.push(['control', 1])
+  return t
+}
+const rating = (z, s = z.setting) => Math.max(0, Math.min(10, ratingTerms(z, s).reduce((a, [, n]) => a + n, 0)))
+
+/** Section 6, the month's step, by hand (sim.mjs herdStep, gallimimus prey and velociraptor hunters). */
+function step(z) {
+  const C = GROUND[z.ground].feeds, S = GROUND[z.ground].cover, P = z.herd, R = z.pack
+  let born = 0, hungry = 0
+  if (P >= 2) { if (P <= C) born = Math.floor(0.5 * P * (1 - P / C)); else hungry = Math.ceil((P - C) / 2) }
+  else if (P > C) hungry = P - C
+  const eaten = Math.min(R, Math.max(0, P - S)) // each raptor eats one, never below the cover
+  const fed = eaten
+  const young = fed >= 2 ? Math.floor(fed / 2) : 0 // each two fed have one young
+  return { prey: Math.max(0, P + born - hungry - eaten), hunters: fed + young + Math.floor((R - fed) / 2), fed } // half the unfed die
+}
+/** Next month by the same arithmetic, the hunt (`take`) and the keep applied: the sign's arrows and the switch's pays. A locked zone does not step. */
+function next(z, setting = z.setting) {
+  if (setting === 'locked') return { prey: z.herd, hunters: z.pack, fed: z.pack, take: 0 }
+  const s = step(z)
+  let h = s.hunters, take = 0
+  if (setting === 'hunt') { take = Math.min(6, z.keep === null ? h : Math.max(0, h - z.keep)); h -= take }
+  if (z.keep !== null) h = Math.min(h, z.keep)
+  return { prey: s.prey, hunters: h, fed: s.fed, take }
+}
+/** Rule 4: the switch costs $1M and raises the track for tours and a lodge where the zone has none. */
+const switchCost = (z, s) => (s === z.setting ? 0 : 1 + (s === 'tours' && !z.track ? 3 : 0) + (s !== 'locked' && !z.lodge ? 12 : 0))
+
+/**
+ * Rules 6 and 7: each zone's guests and pay for a month, on the counts as they stand (the month's end, after the step).
+ * `over` asks next month instead, with one zone tried in another setting: the switch's pays, on the sign's counts.
+ */
+function allocate(over) {
+  const setting = (z) => (over && over.z === z ? over.s : z.setting)
+  const lodged = (z) => z.lodge || (over && over.z === z && over.s !== 'locked')
+  const own = ours()
+  const cap = Math.min(own.filter(lodged).length * 40, 150) // a lodge sleeps 40; the airstrip lands 150
+  const rows = own.map((z) => {
+    const s = setting(z), c = COMFORT[rating(z, s)], V = GROUND[z.ground].view * FAR[z.d]
+    const n = over ? next(z, s) : { prey: z.herd, hunters: z.pack, take: z.hunters }
+    const herd = Math.min(12, n.prey), pack = Math.min(12, n.hunters)
+    const see = s === 'tours' ? V * (herd * 1 + pack * 5) : s === 'roam' ? V * (herd * 1 + 0.5 * pack * 5) : 0
+    return { z, s, see: see * c, pens: (z.first ? PENS_DRAW : 0) * c, hunters: n.take, near: own.some((o) => lodged(o) && cheb(o, z) <= 1) }
+  })
+  const allHunters = rows.reduce((a, r) => a + r.hunters, 0)
+  const hunterBeds = Math.min(allHunters, cap) // hunters book first
+  const wanted = rows.reduce((a, r) => a + (r.near ? r.see + r.pens : 0), 0)
+  const share = wanted > 0 ? Math.min(1, Math.max(0, cap - hunterBeds) / wanted) : 0
+  const hShare = allHunters > 0 ? hunterBeds / allHunters : 0
+  let filled = hunterBeds
+  for (const r of rows) {
+    const k = r.near ? share : 0, open = r.see * k, pen = r.pens * k, fee = r.s === 'tours' ? 0.3 : r.s === 'roam' ? 0.1 : 0
+    filled += open + pen
+    r.guests = open + pen + r.hunters * hShare
+    r.money = r.guests * 0.2 + open * fee + pen * 0.03 + (over ? r.hunters * 4 : 0) // room, fee, pens; a raptor's kill $4M
+  }
+  return { rows, filled }
+}
+const payOf = (z, s) => allocate({ z, s }).rows.find((r) => r.z === z).money
+
+function monthEnds() {
+  let crashed = false
+  const open = ours().filter((z) => z.setting !== 'locked' && loose(z))
+  for (const z of open) {
+    const s = step(z)
+    z.herd = s.prey
+    z.pack = s.hunters
+    z.peak = Math.max(z.peak, z.pack)
+    if (z.peak >= 8 && z.pack <= z.peak / 2) { z.peak = z.pack; crashed = true } // a crash: the pack at half its peak
+  }
+  let income = 0
+  const hunts = open.filter((z) => z.setting === 'hunt')
+  for (const z of ours()) z.hunters = 0
+  for (const z of [...open.filter((x) => x.setting !== 'hunt'), ...hunts]) {
+    if (z.setting === 'hunt') { // rule 13: hunters shoot the pack down to its keep, at most 6 a month
+      const take = Math.min(6, z.keep === null ? z.pack : Math.max(0, z.pack - z.keep))
+      income += take * 4
+      z.pack -= take
+      z.hunters = take
+    }
+    if (z.keep !== null && z.pack > z.keep) { // rule 8: above the keep the young go to a hunt zone with room, else are sold
+      let over = z.pack - z.keep
+      z.pack = z.keep
+      for (const h of hunts) {
+        if (h === z) continue
+        const m = Math.min(Math.max(0, (h.keep ?? 0) + 6 - h.pack), over)
+        h.pack += m
+        over -= m
+      }
+      income += over * LOTS.velociraptor.eggM * rise() * 0.5
+    }
+  }
+  const a = allocate(null)
+  let costs = 0
+  for (const r of a.rows) { r.z.guests = r.guests; income += r.money }
+  for (const z of ours()) {
+    costs += 0.3 + (z.airstrip ? 1 : 0) + (z.lodge ? 0.6 : 0) + (z.track ? 0.2 : 0) + z.pens * 0.1
+    for (const p in PIECES) costs += PIECES[p].upkeepM * (p === 'station' ? z.stations : z[p] ? 1 : 0)
+    if (z.pack > 0 && z.setting !== 'locked') costs += BILL[rating(z)] * (z.shelter ? 0.5 : 1)
+  }
+  G.cash += income - costs
+  G.beds = Math.round(a.filled)
+  G.month++
+  for (const z of ours()) syncAnimals(z)
+  if (crashed) say('crash')
+  if (!G.chip && ours().some(loose)) { G.chip = true; say('rating'); say('station') }
+  sound('month')
+  changed()
+}
+
+// ======================================================================== what the hand does
+const takeRefusal = (z) => (z.ours ? null : z.priceM > G.cash ? 'TOO DEAR' : ours().some((o) => cheb(o, z) === 1) ? null : 'NOT NEXT TO OURS')
+const heldRefusal = (h, z) => (!z.ours ? 'NOT OURS YET' : h in PIECES && PIECES[h].adds(z) === 0 ? 'NO CHANGE' : heldPrice(h) > G.cash ? 'TOO DEAR' : null)
+
+function take(z) {
+  G.cash -= z.priceM
+  z.ours = true
+  G.open = z
+  G.card = null
+  G.bar = true
+  say('zone') // said at the first hover of wild land; here only if a click came before any hover
+  say('switch')
+  sound('coin')
+  changed()
+}
+function setSetting(z, s) {
+  const cost = switchCost(z, s)
+  if (cost > G.cash) return refuse('TOO DEAR')
+  G.cash -= cost
+  if (s === 'tours') z.track = true
+  if (s !== 'locked') z.lodge = true
+  z.setting = s
+  sound('coin')
+  changed()
+}
+function drop(k, z, at) {
+  G.cash -= lotPrice(k)
+  if (k === 'gallimimus') z.herd += LOTS[k].heads
+  else z.pack += LOTS[k].heads
+  syncAnimals(z, at)
+  say('sign')
+  G.held = null
+  sound('drop')
+  changed()
+}
+function place(p, z) {
+  G.cash -= PIECES[p].priceM
+  if (p === 'station') z.stations++
+  else z[p] = true
+  G.held = null
+  sound('coin')
+  changed()
+}
+function hold(k) {
+  G.held = k
+  G.card = null
+  if (k in LOTS) say('prey')
+  sound('pick')
+  changed()
+}
+function putDown() { if (G.held) { G.held = null; changed() } }
+function setKeep(z, n) { z.keep = Math.max(0, Math.min(40, n)); sound('pick'); changed() }
+function refuse(word) { G.flash = { word, until: performance.now() + 1800, zone: hoverZone() }; sound('nope') }
+
+/** Lines that wait on the state: the first red head, a station under 3, a zone over 7. */
+function checkLines() {
+  const shown = ours().filter(loose)
+  if (!G.keep && shown.some((z) => z.setting !== 'locked' && z.pack - next(z).fed > 0)) { G.keep = true; say('red') }
+  if (G.chip && shown.some((z) => z.stations > 0 && rating(z) < 3)) say('shelter')
+  if (G.chip && shown.some((z) => rating(z) > 7)) say('guns')
+}
+let dirty = true
+function changed() { checkLines(); dirty = true }
+
+// ======================================================================== the assistant: one line at a time, each once
+const said = new Set(), queue = []
+let lineUntil = 0
+function say(id) { if (!said.has(id)) { said.add(id); queue.push(id) } }
+function pumpLines(now) {
+  if (!queue.length || now < lineUntil) return
+  const el = document.getElementById('say'), line = LINES[queue.shift()]
+  el.textContent = line
+  el.hidden = false
+  lineUntil = now + 1000 * (2.5 + 0.25 * line.split(' ').length) // the next line waits until this one can be read
+}
+
+// ======================================================================== sound (and window.__heard for the hand tool)
+let audio = null
+function sound(key) {
+  try { if (Array.isArray(window.__heard)) window.__heard.push({ t: performance.now() / 1000, key, pan: 0, gain: 1 }) } catch {}
+  try {
+    audio = audio || new AudioContext()
+    const notes = { coin: [[988, 0, 0.07], [1319, 0.07, 0.12]], pick: [[660, 0, 0.05]], drop: [[330, 0, 0.08], [220, 0.06, 0.12]], nope: [[180, 0, 0.16]], month: [[523, 0, 0.09], [659, 0.1, 0.12]] }[key]
+    for (const [f, at, len] of notes) {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at
+      o.type = key === 'nope' ? 'square' : 'triangle'
+      o.frequency.value = f
+      g.gain.setValueAtTime(key === 'month' ? 0.05 : 0.09, t)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len)
+      o.connect(g).connect(audio.destination)
+      o.start(t)
+      o.stop(t + len + 0.02)
+    }
+  } catch {}
+}
+
+// ======================================================================== pictures
+const svgUrl = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`
+const head = (fill, vb, d, eye) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}"><path d="${d}" fill="${fill}" stroke="#123849" stroke-width="${vb / 11}" stroke-linejoin="round"/><circle cx="${eye[0]}" cy="${eye[1]}" r="${vb / 13}" fill="${fill === '#f2a541' ? '#123849' : '#fff5d5'}"/></svg>`
+const PREY_HEAD = head('#f2a541', 10, 'M1.5 8.6Q1 4.2 4.6 3.4L8.9 4.2L8.6 5.5L6.3 6Q5.7 9 1.5 8.6Z', [5.1, 4.8])
+const RAPTOR_PATH = 'M1 10.6Q1 4.4 6 3.6L11.2 5.1L10.8 6.7L7.9 7.3Q7.2 11.2 1 10.6Z'
+document.documentElement.style.setProperty('--prey', svgUrl(PREY_HEAD))
+document.documentElement.style.setProperty('--raptor', svgUrl(head('#4a5fc1', 12, RAPTOR_PATH, [6.4, 5.4])))
+document.documentElement.style.setProperty('--raptorRed', svgUrl(head('#ed4034', 12, RAPTOR_PATH, [6.4, 5.4])))
+const ICON = {
+  locked: '<svg viewBox="0 0 30 25"><rect x="8" y="11" width="14" height="11" rx="2" fill="#ffb928" stroke="#123849" stroke-width="2"/><path d="M11 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#123849" stroke-width="2.4"/></svg>',
+  tours: '<svg viewBox="0 0 30 25"><path d="M3 16h24v-5l-4-1-3-5H10l-2 5H3z" fill="#2e9e5b" stroke="#123849" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 7h7l2 3h-11z" fill="#bfeaf2"/><circle cx="9" cy="18" r="3" fill="#123849"/><circle cx="21" cy="18" r="3" fill="#123849"/></svg>',
+  roam: '<svg viewBox="0 0 30 25"><circle cx="15" cy="5" r="3.2" fill="#ff793a" stroke="#123849" stroke-width="1.5"/><path d="M15 8.5v7l-4.5 6.5M15 15.5l4.5 6.5M10 12.5l5-3 5 3" fill="none" stroke="#123849" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  hunt: '<svg viewBox="0 0 30 25"><ellipse cx="15" cy="17" rx="12.5" ry="3.6" fill="#a55635" stroke="#123849" stroke-width="1.8"/><path d="M8 16c0-6.5 3-10 7-10s7 3.5 7 10" fill="#c8733f" stroke="#123849" stroke-width="1.8"/><path d="M8.4 13.5h13.2" stroke="#ff793a" stroke-width="2.6"/></svg>',
+  station: '<svg viewBox="0 0 36 36"><path d="M18 3l12 4v9c0 8-5 13-12 17C11 29 6 24 6 16V7z" fill="#2a7fc1" stroke="#123849" stroke-width="2"/><path d="M18 10l2.4 5 5.4.6-4 3.7 1.1 5.3L18 22l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z" fill="#ffb928" stroke="#123849" stroke-width="1"/></svg>',
+  fence: '<svg viewBox="0 0 36 36"><path d="M6 13l3-4 3 4v16H6zM15 13l3-4 3 4v16h-6zM24 13l3-4 3 4v16h-6z" fill="#fff5d5" stroke="#123849" stroke-width="1.8"/><path d="M3 17h30M3 24h30" stroke="#123849" stroke-width="2.4"/></svg>',
+  shelter: '<svg viewBox="0 0 36 36"><path d="M7 31V19l11-9 11 9v12z" fill="#ffe2ad" stroke="#123849" stroke-width="2"/><path d="M4 20L18 8l14 12" fill="none" stroke="#148363" stroke-width="4" stroke-linecap="round"/><rect x="14.5" y="21" width="7" height="10" fill="#123849"/></svg>',
+  escape: '<svg viewBox="0 0 36 36"><path d="M4 21h28l-5 8H9z" fill="#ff793a" stroke="#123849" stroke-width="2" stroke-linejoin="round"/><path d="M18 5v16M18 6l9 12h-9z" fill="#fff5d5" stroke="#123849" stroke-width="2" stroke-linejoin="round"/><path d="M2 32q4-3 8 0t8 0 8 0 8 0" fill="none" stroke="#2a7fc1" stroke-width="2"/></svg>',
+  control: '<svg viewBox="0 0 36 36"><path d="M5 30V21h26v9z" fill="#e9e3f5" stroke="#123849" stroke-width="2"/><path d="M8 21a10 9 0 0 1 20 0z" fill="#7b5bd6" stroke="#123849" stroke-width="2"/></svg>',
+  raptor: `<svg viewBox="0 0 12 12"><path d="${RAPTOR_PATH}" fill="#4a5fc1" stroke="#123849" stroke-width="1.1"/></svg>`,
+  gallimimus: '<svg viewBox="0 0 36 36"><path d="M2 18Q9 16 13 18Q18 15 22 16L26 8Q28 5 31 6L34 7.5L29.5 9.5L25.5 18Q24 23 19 24L20.5 32H18L16 25L13 32H10.5L13 24Q7 22 2 18Z" fill="#f2a541" stroke="#123849" stroke-width="1.6" stroke-linejoin="round"/><circle cx="29.4" cy="7.3" r="1" fill="#123849"/></svg>',
+  velociraptor: '<svg viewBox="0 0 36 36"><path d="M1 13L13 17Q17 13.5 23 13.5L26.5 11Q31 9.5 34.5 12L33.5 14.3L29 15L27.5 18Q26 23 21 24L22.5 32H19.5L18 25L15 32H12L14 24Q9 21 1 13Z" fill="#4a5fc1" stroke="#123849" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 17l1.5 4M19.5 16l1.5 4" stroke="#2a3a8c" stroke-width="1.6"/><circle cx="30" cy="12" r="1" fill="#fff5d5"/></svg>',
+  seal: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5" fill="#136372" stroke="#123849" stroke-width="2"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#fff5d5" stroke-width="1.4"/><rect x="11" y="15" width="18" height="12" rx="2" fill="#ffb928" stroke="#123849" stroke-width="1.6"/><path d="M16 15v-3h8v3M11 20h18" fill="none" stroke="#123849" stroke-width="1.6"/></svg>',
+  face: '<svg viewBox="0 0 48 48"><path d="M7 48q2-13 17-13t17 13z" fill="#fff"/><path d="M20 35l4 6 4-6" fill="#2a7fc1"/><circle cx="24" cy="22" r="10.5" fill="#f3c69b"/><path d="M13 20q1-12 11-12t11 11q-5-6-11-5t-11 6z" fill="#6b3f22"/><circle cx="20" cy="23" r="3.3" fill="#fff" stroke="#123849" stroke-width="1.6"/><circle cx="28" cy="23" r="3.3" fill="#fff" stroke="#123849" stroke-width="1.6"/><circle cx="20" cy="23" r="1" fill="#123849"/><circle cx="28" cy="23" r="1" fill="#123849"/><path d="M23.3 23h1.4M21 28.5q3 2 6 0" stroke="#123849" stroke-width="1.4" fill="none"/></svg>',
+  shield: '<svg viewBox="0 0 16 16"><path d="M8 1l6 2v4.5c0 4-2.6 6.5-6 7.5-3.4-1-6-3.5-6-7.5V3z" fill="#2a7fc1" stroke="#123849" stroke-width="1.3"/></svg>',
+}
+const ARROW = (delta) => {
+  if (delta === 0) return '<svg class="arrow" viewBox="0 0 14 16"><rect x="2" y="7" width="10" height="3" rx="1.5" fill="#7a8d94"/></svg>'
+  const s = Math.abs(delta) >= 7 ? 1 : Math.abs(delta) >= 3 ? 0.8 : 0.6, up = delta > 0
+  const path = `M7 ${8 - 7 * s}L${7 + 6 * s} ${8}H${7 + 2.4 * s}V${8 + 7 * s}H${7 - 2.4 * s}V8H${7 - 6 * s}Z`
+  return `<svg class="arrow" viewBox="0 0 14 16"><path d="${path}" fill="${up ? '#148363' : '#e8590c'}" stroke="#123849" stroke-width="1" transform="${up ? '' : 'rotate(180 7 8)'}"/></svg>`
+}
+
+// ======================================================================== the map: plain shapes on a canvas, 2:1 isometric
+// willReadFrequently keeps the canvas on the CPU: under software GL (a headless browser) a GPU canvas ran 8 frames a second
+const canvas = document.getElementById('map'), c = canvas.getContext('2d', { willReadFrequently: true })
+const A = 8 // screen pixels a cell, along each axis of the plan
+let ox = 0, oy = 0, dpr = 1, VW = 0, VH = 0
+const P = (px, py) => [ox + (px - py) * A, oy + ((px + py) * A) / 2]
+function toPlan(sx, sy) { const u = (sx - ox) / A, v = (sy - oy) / (A / 2); return [(u + v) / 2, (v - u) / 2] }
+function zoneAt(sx, sy) {
+  const [px, py] = toPlan(sx, sy), x = Math.floor(px / ZX), y = Math.floor(py / ZY)
+  return x >= 0 && y >= 0 && x < W && y < H ? zones[y * W + x] : null
+}
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+function poly(g, pts) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath() }
+const zoneCorners = (z, Q = P, inset = 0) => {
+  const x0 = z.x * ZX + inset, y0 = z.y * ZY + inset, x1 = (z.x + 1) * ZX - inset, y1 = (z.y + 1) * ZY - inset
+  return [Q(x0, y0), Q(x1, y0), Q(x1, y1), Q(x0, y1)]
+}
+function ellipse(g, x, y, rx, ry, fill) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fillStyle = fill; g.fill() }
+function shade(g, pts, fill) { poly(g, pts); g.fillStyle = fill; g.fill(); g.strokeStyle = '#123849'; g.lineWidth = 1; g.stroke() }
+/** A box standing on the plan rectangle (px, py, w, d), h cells tall; the two faces toward the viewer and the top. */
+function box(g, Q, px, py, w, d, h, top, left, right) {
+  const up = h * A, a = Q(px, py), b = Q(px + w, py), cc = Q(px + w, py + d), e = Q(px, py + d)
+  const raise = (p) => [p[0], p[1] - up]
+  shade(g, [e, cc, raise(cc), raise(e)], left)
+  shade(g, [b, cc, raise(cc), raise(b)], right)
+  shade(g, [raise(a), raise(b), raise(cc), raise(e)], top)
+}
+function hipRoof(g, Q, px, py, w, d, h, rh, light, dark) {
+  const up = h * A, m = Q(px + w / 2, py + d / 2), apex = [m[0], m[1] - up - rh * A]
+  const r = (p) => [p[0], p[1] - up], a = r(Q(px, py)), b = r(Q(px + w, py)), cc = r(Q(px + w, py + d)), e = r(Q(px, py + d))
+  shade(g, [a, b, apex], dark); shade(g, [a, e, apex], dark); shade(g, [e, cc, apex], light); shade(g, [b, cc, apex], dark)
+}
+
+// ---------------------------------------------------------------------- the still ground, drawn once
+const GROUND_FILL = { g: '#a8d96c', f: '#6fbf5c', s: '#d0cf88', b: '#f4dca2', h: '#d3d5bd' }
+const ground = document.createElement('canvas')
+const MARGIN = 90, GX = 60 * A + MARGIN, GY = MARGIN, GW = 180 * A + 2 * MARGIN, GH = 90 * A + 2 * MARGIN
+function drawGround() {
+  ground.width = Math.ceil(GW * dpr); ground.height = Math.ceil(GH * dpr)
+  const g = ground.getContext('2d', { willReadFrequently: true })
+  g.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const Q = (px, py) => [GX + (px - py) * A, GY + ((px + py) * A) / 2]
+  // the coast: shallows, then sand, round the 120 by 60 cells of land
+  const shore = (grow, amp) => {
+    const pts = [], sides = [[0, 0, 1, 0, 0, -1, 120], [120, 0, 0, 1, 1, 0, 60], [120, 60, -1, 0, 0, 1, 120], [0, 60, 0, -1, -1, 0, 60]]
+    let s = 0
+    const r = () => grow + amp * (Math.sin(s / 6.3) * 0.7 + Math.sin(s / 2.9 + 1.7) * 0.3)
+    sides.forEach(([x, y, dx, dy, nx, ny, len], k) => {
+      for (let t = 0; t < len; t += 1.5, s += 1.5) pts.push(Q(x + dx * t + nx * r(), y + dy * t + ny * r()))
+      const [cx, cy] = [[120, 0], [120, 60], [0, 60], [0, 0]][k], a0 = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][k]
+      for (let q = 0; q < 8; q++, s += 0.8) { const ang = a0 + (q / 8) * (Math.PI / 2); pts.push(Q(cx + Math.cos(ang) * r(), cy + Math.sin(ang) * r())) }
+    })
+    return pts
+  }
+  poly(g, shore(9, 2)); g.fillStyle = 'rgba(170,240,232,.55)'; g.fill()
+  poly(g, shore(3.4, 1.4)); g.fillStyle = '#f6dca0'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.stroke()
+  for (const z of zones) { poly(g, zoneCorners(z, Q)); g.fillStyle = z.town ? '#e9e1cd' : GROUND_FILL[z.ground]; g.fill() }
+  // what stands on each zone, sorted back to front
+  const things = []
+  for (const z of zones) {
+    const R = rng(z.i * 9973 + 7), x0 = z.x * ZX, y0 = z.y * ZY
+    const at = (n, f, inset = 0.7) => { for (let k = 0; k < n; k++) { const px = x0 + inset + R() * (ZX - 2 * inset), py = y0 + inset + R() * (ZY - 2 * inset); things.push([px + py, () => f(...Q(px, py), R)]) } }
+    if (z.town) { townOf(z, Q, things, R); continue }
+    if (z.first) { at(10, tuft); continue }
+    const kind = z.ground
+    for (let k = 0; k < 4; k++) { const px = x0 + 2 + R() * 11, py = y0 + 2 + R() * 6, [sx, sy] = Q(px, py); ellipse(g, sx, sy, 10 + R() * 16, 5 + R() * 7, kind === 'b' ? 'rgba(233,201,135,.5)' : 'rgba(255,255,255,.12)') }
+    if (kind === 'g') { at(26, tuft); at(6, flower) }
+    if (kind === 'f') { at(30, tree); at(8, tuft) }
+    if (kind === 's') { at(14, bush); at(16, dryTuft) }
+    if (kind === 'b') { at(4, palm); at(8, ripple) }
+    if (kind === 'h') { at(12, rock); at(10, dryTuft) }
+  }
+  firstZoneGround(g, Q)
+  things.sort((a, b) => a[0] - b[0])
+  for (const [, f] of things) f()
+  function tuft(x, y) { g.strokeStyle = 'rgba(60,130,50,.75)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 2.5, y - 3); g.lineTo(x, y); g.lineTo(x + 2.5, y - 3.5); g.moveTo(x, y); g.lineTo(x + 0.4, y - 4); g.stroke() }
+  function dryTuft(x, y) { g.strokeStyle = 'rgba(150,130,60,.8)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x - 2, y - 2.5); g.lineTo(x, y); g.lineTo(x + 2, y - 3); g.stroke() }
+  function flower(x, y, R) { ellipse(g, x, y - 1, 1.6, 1.3, R() < 0.5 ? '#fff5d5' : '#ffca28') }
+  function tree(x, y, R) {
+    const s = 4.6 + R() * 1.8
+    ellipse(g, x + 1, y, s * 0.95, s * 0.45, 'rgba(18,56,73,.2)')
+    g.fillStyle = '#7a4a2a'; g.fillRect(x - 1, y - s * 0.9, 2, s * 0.9)
+    ellipse(g, x, y - s * 1.35, s * 0.85, s * 0.8, R() < 0.3 ? '#2b7d3a' : '#33903f')
+    ellipse(g, x - s * 0.25, y - s * 1.6, s * 0.4, s * 0.35, '#57b85f')
+  }
+  function bush(x, y, R) { const s = 3 + R() * 1.6; ellipse(g, x, y, s * 1.1, s * 0.5, 'rgba(18,56,73,.15)'); ellipse(g, x, y - s * 0.6, s, s * 0.7, '#97a64f'); ellipse(g, x - s * 0.3, y - s * 0.85, s * 0.45, s * 0.35, '#b6c26a'); if (R() < 0.4) ellipse(g, x + s * 0.4, y - s * 0.7, 1.1, 1.1, '#ff793a') }
+  function palm(x, y) {
+    ellipse(g, x + 2, y, 5, 2, 'rgba(18,56,73,.18)')
+    g.strokeStyle = '#8a5a32'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 3, y - 6, x + 1, y - 12); g.stroke()
+    g.strokeStyle = '#2f9a48'; g.lineWidth = 2; g.beginPath()
+    for (const [dx, dy] of [[-6, -9], [6, -9], [-5, -14], [5, -14], [0, -16]]) { g.moveTo(x + 1, y - 12); g.quadraticCurveTo(x + 1 + dx / 2, y - 14, x + 1 + dx, y + dy + 1) }
+    g.stroke()
+  }
+  function ripple(x, y) { g.strokeStyle = 'rgba(210,170,100,.6)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 4, Math.PI * 1.1, Math.PI * 1.9); g.stroke() }
+  function rock(x, y, R) { const s = 3 + R() * 2.5; poly(g, [[x - s, y], [x - s * 0.6, y - s * 1.1], [x + s * 0.3, y - s * 1.3], [x + s, y - s * 0.3], [x + s * 0.5, y + s * 0.3]]); g.fillStyle = R() < 0.5 ? '#a9a48e' : '#bdb8a0'; g.fill(); g.strokeStyle = 'rgba(18,56,73,.45)'; g.lineWidth = 1; g.stroke() }
+}
+function townOf(z, Q, things, R) {
+  const g = ground.getContext('2d'), x0 = z.x * ZX, y0 = z.y * ZY
+  g.strokeStyle = '#d6c7a6'; g.lineWidth = 5
+  for (const yy of [y0 + 3.4, y0 + 6.6]) { const a = Q(x0 + 0.5, yy), b = Q(x0 + 14.5, yy); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke() }
+  const roofs = [['#ed4034', '#c22d22'], ['#2a7fc1', '#1d5f94'], ['#ff793a', '#d95f24'], ['#7b5bd6', '#5d40b0'], ['#148363', '#0e624a']]
+  for (let col = 0; col < 5; col++) for (let row = 0; row < 3; row++) {
+    const px = x0 + 0.8 + col * 2.8, py = y0 + 0.5 + row * 3.2, w = 1.9 + R() * 0.4, d = 1.7, h = 1 + R() * 0.6, rf = roofs[Math.floor(R() * roofs.length)]
+    things.push([px + w + py + d, () => { box(g, Q, px, py, w, d, h, '#fff8e6', '#f1e4c4', '#e2d0a4'); hipRoof(g, Q, px, py, w, d, h, 1.1, rf[0], rf[1]) }])
+  }
+}
+function firstZoneGround(g, Q) {
+  const z = zones.find((q) => q.first), x0 = z.x * ZX, y0 = z.y * ZY
+  shade(g, [Q(x0 + 0.8, y0 + 0.9), Q(x0 + 14.2, y0 + 0.9), Q(x0 + 14.2, y0 + 3.3), Q(x0 + 0.8, y0 + 3.3)], '#8d99a6')
+  g.strokeStyle = '#fff5d5'; g.lineWidth = 1.6; g.setLineDash([7, 6]); g.beginPath(); g.moveTo(...Q(x0 + 1.6, y0 + 2.1)); g.lineTo(...Q(x0 + 13.4, y0 + 2.1)); g.stroke(); g.setLineDash([])
+  for (const p of PENS) {
+    shade(g, [Q(x0 + p.x, y0 + p.y), Q(x0 + p.x + 2.8, y0 + p.y), Q(x0 + p.x + 2.8, y0 + p.y + 2.4), Q(x0 + p.x, y0 + p.y + 2.4)], p.floor)
+    ellipse(g, ...Q(x0 + p.x + 0.8, y0 + p.y + 0.6), 4, 2, '#5cc6e6')
+  }
+}
+const PENS = [ // the zoo's three crates, penned
+  { x: 8.3, y: 4.2, floor: '#b9db7a', kind: 'tri' },
+  { x: 11.5, y: 4.2, floor: '#e3b77d', kind: 'steg' },
+  { x: 9.9, y: 7.1, floor: '#9fd29a', kind: 'diplo' },
+]
+
+// ---------------------------------------------------------------------- animals and people that move
+const zoneBox = (z, inset) => [z.x * ZX + inset, z.y * ZY + inset, (z.x + 1) * ZX - inset, (z.y + 1) * ZY - inset]
+function spot(z) { const [a, b, cc, d] = zoneBox(z, 1.4); return [a + Math.random() * (cc - a), b + Math.random() * (d - b)] }
+function sprite(z, at) { const p = at || spot(z), t = spot(z); return { x: p[0], y: p[1], tx: t[0], ty: t[1], rest: 0, burst: at ? 1 : 0, ph: Math.random() * 6, face: 1 } }
+function fit(list, n, z, at) {
+  while (list.length > n) list.splice(Math.floor(Math.random() * list.length), 1)
+  while (list.length < n) list.push(sprite(z, at && [at[0] + (Math.random() - 0.5) * 0.8, at[1] + (Math.random() - 0.5) * 0.8]))
+}
+function syncAnimals(z, at) {
+  fit(z.herdS, Math.min(z.herd, 60), z, at)
+  fit(z.packS, Math.min(z.pack, 40), z, at)
+  const people = z.setting === 'hunt' ? Math.min(6, z.hunters) : z.setting === 'roam' ? Math.min(10, Math.ceil(z.guests / 3)) : 0
+  fit(z.peopleS, people, z)
+}
+function walk(list, z, dt, speed) {
+  const [a, b, cc, d] = zoneBox(z, 1.2)
+  for (const s of list) {
+    if (s.rest > 0) { s.rest -= dt; continue }
+    const dx = s.tx - s.x, dy = s.ty - s.y, dist = Math.hypot(dx, dy), v = speed * (1 + 4 * s.burst) * dt
+    s.burst = Math.max(0, s.burst - dt * 0.7)
+    if (dist < 0.2) { const t = spot(z); s.tx = t[0]; s.ty = t[1]; s.rest = Math.random() * 2.5; continue }
+    s.x += (dx / dist) * Math.min(v, dist); s.y += (dy / dist) * Math.min(v, dist)
+    s.x = Math.max(a, Math.min(cc, s.x)); s.y = Math.max(b, Math.min(d, s.y))
+    const sdx = dx - dy
+    if (Math.abs(sdx) > 0.05) s.face = sdx > 0 ? 1 : -1
+    s.ph += dt * 10
+  }
+}
+function drawGalli(x, y, f, ph) {
+  ellipse(c, x, y, 3.6, 1.4, 'rgba(18,56,73,.22)')
+  c.strokeStyle = '#123849'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - 1, y - 3); c.lineTo(x - 1 + Math.sin(ph), y); c.moveTo(x + 1, y - 3); c.lineTo(x + 1 - Math.sin(ph), y); c.stroke()
+  c.beginPath(); c.ellipse(x, y - 4.2, 3.4, 2, 0, 0, Math.PI * 2); c.fillStyle = '#f2a541'; c.fill(); c.stroke()
+  c.beginPath(); c.moveTo(x + 2 * f, y - 5); c.lineTo(x + 3.6 * f, y - 9); c.moveTo(x - 3 * f, y - 4.4); c.lineTo(x - 6 * f, y - 3.6); c.strokeStyle = '#123849'; c.lineWidth = 1.6; c.stroke()
+  ellipse(c, x + 4 * f, y - 9.4, 1.5, 1.1, '#f2a541')
+}
+function drawRaptor(x, y, f, ph, red) {
+  ellipse(c, x, y, 4.4, 1.6, 'rgba(18,56,73,.25)')
+  c.strokeStyle = '#123849'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 1, y - 3); c.lineTo(x - 1 + Math.sin(ph) * 1.4, y); c.moveTo(x + 1.2, y - 3); c.lineTo(x + 1.2 - Math.sin(ph) * 1.4, y); c.stroke()
+  c.beginPath(); c.moveTo(x - 7 * f, y - 5.5); c.lineTo(x - 2 * f, y - 4.4); c.lineWidth = 1.8; c.stroke()
+  c.beginPath(); c.ellipse(x, y - 4.4, 3.6, 2.1, 0, 0, Math.PI * 2); c.fillStyle = red ? '#ed4034' : '#4a5fc1'; c.fill(); c.lineWidth = 1; c.stroke()
+  c.beginPath(); c.ellipse(x + 3.6 * f, y - 6.2, 2.2, 1.4, 0, 0, Math.PI * 2); c.fill(); c.stroke()
+}
+function drawPerson(x, y, col, ph, hat) {
+  ellipse(c, x, y, 2, 0.8, 'rgba(18,56,73,.22)')
+  c.strokeStyle = '#123849'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x - Math.sin(ph) * 0.8, y); c.stroke()
+  c.fillStyle = col; c.fillRect(x - 1.3, y - 6, 2.6, 3.4)
+  ellipse(c, x, y - 7.3, 1.4, 1.4, '#f3c69b')
+  if (hat) { c.fillStyle = '#a55635'; c.fillRect(x - 2, y - 8.6, 4, 1) }
+}
+function drawJeep(x, y, f) {
+  ellipse(c, x, y + 0.5, 5, 2, 'rgba(18,56,73,.25)')
+  c.fillStyle = '#2e9e5b'; c.strokeStyle = '#123849'; c.lineWidth = 1
+  poly(c, [[x - 5, y - 1], [x + 5, y - 1], [x + 5, y - 4.5], [x + 2 * f, y - 4.5], [x + 1 * f, y - 7], [x - 3 * f, y - 7], [x - 5, y - 4.5]]); c.fill(); c.stroke()
+  ellipse(c, x - 3, y - 0.5, 1.4, 1.4, '#123849'); ellipse(c, x + 3, y - 0.5, 1.4, 1.4, '#123849')
+}
+function drawPenAnimal(p, x, y, t) {
+  const bob = Math.sin(t * 1.3 + p.x) * 0.6
+  ellipse(c, x, y, 7, 2.6, 'rgba(18,56,73,.22)')
+  c.strokeStyle = '#123849'; c.lineWidth = 1
+  if (p.kind === 'diplo') {
+    c.beginPath(); c.moveTo(x + 4, y - 6); c.quadraticCurveTo(x + 8, y - 12 + bob, x + 9, y - 17 + bob); c.lineWidth = 2.6; c.strokeStyle = '#9b7fd4'; c.stroke(); c.lineWidth = 1; c.strokeStyle = '#123849'
+    c.beginPath(); c.ellipse(x, y - 5, 6.5, 3.6, 0, 0, Math.PI * 2); c.fillStyle = '#9b7fd4'; c.fill(); c.stroke()
+    ellipse(c, x + 9.6, y - 17.4 + bob, 2, 1.4, '#9b7fd4')
+  } else if (p.kind === 'steg') {
+    c.fillStyle = '#ff793a'; for (let k = -2; k <= 2; k++) { poly(c, [[x + k * 2 - 1.4, y - 7], [x + k * 2, y - 11 + Math.abs(k)], [x + k * 2 + 1.4, y - 7]]); c.fill(); c.stroke() }
+    c.beginPath(); c.ellipse(x, y - 5, 6.2, 3.4, 0, 0, Math.PI * 2); c.fillStyle = '#e0a03c'; c.fill(); c.stroke()
+  } else {
+    c.beginPath(); c.ellipse(x, y - 5, 6, 3.6, 0, 0, Math.PI * 2); c.fillStyle = '#8fb06a'; c.fill(); c.stroke()
+    c.beginPath(); c.ellipse(x + 6, y - 6 + bob * 0.3, 3, 3, 0, 0, Math.PI * 2); c.fillStyle = '#c9d98f'; c.fill(); c.stroke()
+  }
+}
+
+// ---------------------------------------------------------------------- built things on a zone
+// where each thing stands in a zone, in cells from its north corner (the sign stands at 2.2, 2.2; the track loops the middle)
+const SLOT = { lodge: [0.8, 6.8, 2.6, 2.2], station: [[12, 0.9], [9.3, 0.9]], shelter: [5.8, 7.6], escape: [12.6, 7.3] }
+function lodgeAt(g, Q, px, py) { box(g, Q, px, py, 2.8, 2.2, 1.3, '#fff8e6', '#f1e4c4', '#e2d0a4'); hipRoof(g, Q, px, py, 2.8, 2.2, 1.3, 1.5, '#ed4034', '#c22d22') }
+function stationAt(g, Q, px, py) {
+  box(g, Q, px, py, 2, 1.8, 1.4, '#3d9fd0', '#2a7fc1', '#1f6aa5')
+  const [sx, sy] = Q(px + 1, py + 1.8)
+  g.fillStyle = '#ffb928'; g.strokeStyle = '#123849'; g.lineWidth = 0.8
+  poly(g, Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? 1.6 : 3.6, a = -Math.PI / 2 + (k * Math.PI) / 5; return [sx - 4 + r * Math.cos(a), sy - 6 + r * Math.sin(a)] })); g.fill(); g.stroke()
+}
+function shelterAt(g, Q, px, py) { box(g, Q, px, py, 1.6, 1.4, 0.8, '#ffe2ad', '#f0cf8f', '#e0bb74'); const [sx, sy] = Q(px + 0.8, py + 0.7); g.beginPath(); g.ellipse(sx, sy - 0.8 * A, 7.5, 6.5, 0, Math.PI, 0); g.fillStyle = '#148363'; g.fill(); g.strokeStyle = '#123849'; g.lineWidth = 1; g.stroke() }
+function escapeAt(g, Q, px, py) {
+  const [sx, sy] = Q(px + 0.9, py + 0.8)
+  ellipse(g, sx, sy, 8, 3, 'rgba(18,56,73,.2)')
+  g.strokeStyle = '#123849'; g.lineWidth = 1.2; g.beginPath(); for (const dx of [-6, 6]) { g.moveTo(sx + dx, sy); g.lineTo(sx + dx, sy - 9) } g.stroke()
+  poly(g, [[sx - 9, sy - 9], [sx, sy - 13], [sx + 9, sy - 9], [sx, sy - 5]]); g.fillStyle = '#ffca28'; g.fill(); g.stroke()
+  poly(g, [[sx - 6, sy - 3], [sx + 6, sy - 3], [sx + 4, sy], [sx - 4, sy]]); g.fillStyle = '#ff793a'; g.fill(); g.stroke()
+}
+function controlAt(g, Q, px, py) {
+  box(g, Q, px, py, 2.8, 2.6, 1, '#efe9fa', '#e2d9f3', '#cfc2ea')
+  const [sx, sy] = Q(px + 1.4, py + 1.3)
+  g.beginPath(); g.ellipse(sx, sy - A, 15, 11, 0, Math.PI, 0); g.fillStyle = '#7b5bd6'; g.fill(); g.strokeStyle = '#123849'; g.lineWidth = 1; g.stroke()
+  ellipse(g, sx - 4, sy - A - 6, 4, 2.4, 'rgba(255,255,255,.45)')
+}
+function planeAt(g, Q, px, py) {
+  const rect = (x, y, w, d, lift) => [Q(x, y), Q(x + w, y), Q(x + w, y + d), Q(x, y + d)].map(([a, b]) => [a, b - lift])
+  for (const lift of [0, 4]) {
+    const fill = lift ? '#ffffff' : 'rgba(18,56,73,.22)'
+    for (const r of [rect(px, py - 0.35, 6, 0.7, lift), rect(px + 2.6, py - 1.9, 1.1, 3.8, lift), rect(px + 0.1, py - 0.9, 0.6, 1.8, lift)]) { poly(g, r); g.fillStyle = fill; g.fill(); if (lift) { g.strokeStyle = '#123849'; g.lineWidth = 1; g.stroke() } }
+  }
+  ellipse(g, ...Q(px + 5.4, py).map((v, k) => v - (k ? 4.5 : 0)), 2, 1.2, '#5cc6e6')
+}
+function trackPoint(z, u) { // a loop round the middle of the zone, u from 0 to 1
+  const x0 = z.x * ZX + 3.6, y0 = z.y * ZY + 3.2, w = 7.8, d = 3.6, per = 2 * (w + d)
+  let s = (((u % 1) + 1) % 1) * per
+  if (s < w) return [x0 + s, y0]; s -= w
+  if (s < d) return [x0 + w, y0 + s]; s -= d
+  if (s < w) return [x0 + w - s, y0 + d]; s -= w
+  return [x0, y0 + d - s]
+}
+function drawTrack(z) {
+  const x0 = z.x * ZX + 3.6, y0 = z.y * ZY + 3.2
+  c.lineJoin = 'round'
+  for (const [col, wd] of [['#d9b77c', 9], ['#ffecbf', 6]]) { poly(c, [P(x0, y0), P(x0 + 7.8, y0), P(x0 + 7.8, y0 + 3.6), P(x0, y0 + 3.6)]); c.strokeStyle = col; c.lineWidth = wd; c.stroke() }
+  c.lineJoin = 'miter'
+}
+function fencePosts(z, list) {
+  const [a, b, cc, d] = zoneBox(z, 0.35), pts = []
+  for (let t = a; t <= cc; t += 1.25) { pts.push([t, b]); pts.push([t, d]) }
+  for (let t = b + 1.25; t < d; t += 1.25) { pts.push([a, t]); pts.push([cc, t]) }
+  for (const [px, py] of pts) list.push([px + py, () => { const [sx, sy] = P(px, py); c.fillStyle = '#fff5d5'; c.strokeStyle = '#123849'; c.lineWidth = 0.8; c.fillRect(sx - 1, sy - 6, 2, 6); c.strokeRect(sx - 1, sy - 6, 2, 6) }])
+  list.push([a + b - 0.5, () => { c.strokeStyle = 'rgba(255,245,213,.95)'; c.lineWidth = 1.4; for (const lift of [2.5, 5]) { poly(c, [P(a, b), P(cc, b), P(cc, d), P(a, d)].map(([x, y]) => [x, y - lift])); c.stroke() } }])
+}
+
+// ---------------------------------------------------------------------- one frame
+let mouse = null, overUI = true, hoverSetting = null, last = performance.now(), clock = 0
+const hoverZone = () => (mouse && !overUI ? zoneAt(mouse[0], mouse[1]) : null)
+function drawMap(t) {
+  c.setTransform(dpr, 0, 0, dpr, 0, 0)
+  c.fillStyle = '#2fb0c4'; c.fillRect(0, 0, VW, VH)
+  c.strokeStyle = 'rgba(255,255,255,.32)'; c.lineWidth = 1.5
+  const wr = rng(5)
+  for (let k = 0; k < 90; k++) { const px = -40 + wr() * 200, py = -30 + wr() * 120, [sx, sy] = P(px, py); if (sx < -20 || sy < -20 || sx > VW + 20 || sy > VH + 20) continue; c.beginPath(); c.arc(sx + Math.sin(t * 0.6 + k) * 2, sy, 6, Math.PI * 1.15, Math.PI * 1.85); c.stroke() }
+  c.drawImage(ground, ox - GX, oy - GY, GW, GH)
+  const hz = hoverZone(), held = G.held
+  for (const z of zones) if (!z.ours) { poly(c, zoneCorners(z, P, 0.12)); c.setLineDash([6, 5]); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]) }
+  if (hz) {
+    poly(c, zoneCorners(hz))
+    c.fillStyle = held ? (heldRefusal(held, hz) ? 'rgba(237,64,52,.42)' : 'rgba(123,231,137,.55)') : 'rgba(255,255,255,.22)'
+    c.fill()
+  }
+  for (const z of zones) if (z.ours) {
+    poly(c, zoneCorners(z, P, 0.12)); c.strokeStyle = '#123849'; c.lineWidth = 4; c.stroke(); c.strokeStyle = '#fff5d5'; c.lineWidth = 2; c.stroke()
+    if (z.track) drawTrack(z)
+  }
+  if (G.open) { poly(c, zoneCorners(G.open, P, 0.12)); c.strokeStyle = '#ffb928'; c.lineWidth = 3; c.stroke() }
+  const list = []
+  for (const z of zones) if (z.ours) {
+    const x0 = z.x * ZX, y0 = z.y * ZY
+    if (z.first) {
+      list.push([x0 + 4 + y0 + 3.5, () => controlAt(c, P, x0 + 1.2, y0 + 4.7)])
+      list.push([x0 + 7.6 + y0 + 7.0, () => lodgeAt(c, P, x0 + 4.8, y0 + 4.8)])
+      list.push([x0 + 10 + y0 + 2.1, () => planeAt(c, P, x0 + 4, y0 + 2.1)])
+      for (const p of PENS) {
+        const [px, py] = [x0 + p.x + 1.4 + Math.sin(t * 0.4 + p.y) * 0.5, y0 + p.y + 1.2]
+        list.push([px + py, () => drawPenAnimal(p, ...P(px, py), t)])
+        list.push([x0 + p.x + y0 + p.y + 5.2, () => { c.strokeStyle = '#fff5d5'; c.lineWidth = 1.5; for (const lift of [2, 4.5]) { poly(c, [P(x0 + p.x, y0 + p.y), P(x0 + p.x + 2.8, y0 + p.y), P(x0 + p.x + 2.8, y0 + p.y + 2.4), P(x0 + p.x, y0 + p.y + 2.4)].map(([a, b]) => [a, b - lift])); c.stroke() } }])
+      }
+    } else if (z.lodge) { const [lx, ly, w, d] = SLOT.lodge; list.push([x0 + lx + w + y0 + ly + d, () => lodgeAt(c, P, x0 + lx, y0 + ly)]) }
+    for (let k = 0; k < Math.min(2, z.stations); k++) { const [sx, sy] = SLOT.station[k]; list.push([x0 + sx + 2 + y0 + sy + 1.8, () => stationAt(c, P, x0 + sx, y0 + sy)]) }
+    if (z.shelter) list.push([x0 + SLOT.shelter[0] + 1.6 + y0 + SLOT.shelter[1] + 1.4, () => shelterAt(c, P, x0 + SLOT.shelter[0], y0 + SLOT.shelter[1])])
+    if (z.escape) list.push([x0 + SLOT.escape[0] + 1.6 + y0 + SLOT.escape[1] + 1.4, () => escapeAt(c, P, x0 + SLOT.escape[0], y0 + SLOT.escape[1])])
+    if (z.fence) fencePosts(z, list)
+    const red = z.setting === 'locked' ? 0 : Math.max(0, z.pack - next(z).fed)
+    for (const s of z.herdS) list.push([s.x + s.y, () => drawGalli(...P(s.x, s.y), s.face, s.ph)])
+    z.packS.forEach((s, k) => list.push([s.x + s.y, () => drawRaptor(...P(s.x, s.y), s.face, s.ph, k >= z.packS.length - Math.min(red, z.packS.length))]))
+    for (const s of z.peopleS) list.push([s.x + s.y, () => drawPerson(...P(s.x, s.y), z.setting === 'hunt' ? '#ff793a' : '#2a7fc1', s.ph, z.setting === 'hunt')])
+    if (z.setting === 'tours' && z.track) {
+      const jeeps = Math.min(6, Math.ceil(z.guests / 5))
+      for (let k = 0; k < jeeps; k++) { const u = t / 40 + k / jeeps, [px, py] = trackPoint(z, u), [nx, ny] = trackPoint(z, u + 0.01); list.push([px + py, () => drawJeep(...P(px, py), nx - ny - (px - py) >= 0 ? 1 : -1)]) }
+    }
+  }
+  // the ghost: a piece where it would stand, the animals under the pointer
+  if (held && hz && !heldRefusal(held, hz) && held in PIECES) {
+    const x0 = hz.x * ZX, y0 = hz.y * ZY
+    list.push([1e9, () => {
+      c.globalAlpha = 0.7
+      if (held === 'station') { const [sx, sy] = SLOT.station[Math.min(1, hz.stations)]; stationAt(c, P, x0 + sx, y0 + sy) }
+      if (held === 'shelter') shelterAt(c, P, x0 + SLOT.shelter[0], y0 + SLOT.shelter[1])
+      if (held === 'escape') escapeAt(c, P, x0 + SLOT.escape[0], y0 + SLOT.escape[1])
+      if (held === 'fence') { const l = []; fencePosts(hz, l); for (const [, f] of l) f() }
+      c.globalAlpha = 1
+    }])
+  }
+  if (held && held in LOTS && mouse && !overUI) list.push([1e9, () => { for (let k = 0; k < 3; k++) (held === 'gallimimus' ? drawGalli : drawRaptor)(mouse[0] - 9 + k * 9, mouse[1] + 2 + (k % 2) * 4, 1, t * 8 + k, false) }])
+  list.sort((a, b) => a[0] - b[0])
+  for (const [, f] of list) f()
+}
+
+// ======================================================================== words on screen
+const $ = (id) => document.getElementById(id)
+const money = (v) => { const a = Math.abs(v), whole = a >= 10 || Math.abs(a - Math.round(a)) < 0.05; return (v < -0.05 ? '−' : '') + '$' + (whole ? Math.round(a) : a.toFixed(1)) + 'M' }
+const signs = new Map()
+function render() {
+  $('beds').textContent = G.beds
+  $('money').textContent = money(G.cash)
+  $('month').textContent = 'Month ' + G.month
+  $('pal').hidden = !G.bar
+  $('lots').innerHTML = Object.entries(LOTS).map(([k, l]) => `<button class="tile${G.held === k ? ' on' : ''}" data-hold="${k}">${ICON[k]}<span class="nm"><b>${l.word}</b><span><span>${l.heads}</span><span class="pr">${money(lotPrice(k))}</span></span></span></button>`).join('')
+  $('build').hidden = !G.chip
+  $('build').innerHTML = Object.entries(PIECES).map(([k, p]) => `<button class="tile${G.held === k ? ' on' : ''}" data-hold="${k}">${ICON[k]}<b>${p.word}</b><span class="add">${p.shown}</span></button>`).join('')
+  const sw = $('switch')
+  sw.hidden = !G.open
+  if (G.open) sw.innerHTML = SETTINGS.map((s) => `<button data-set="${s}" class="${G.open.setting === s ? 'on' : ''}">${ICON[s]}<span>${SETTING_WORD[s]}</span><b>${money(payOf(G.open, s))}</b></button>`).join('')
+  for (const z of zones) {
+    const show = z.ours && loose(z)
+    let el = signs.get(z.i)
+    if (!show) { if (el) { el.remove(); signs.delete(z.i) } continue }
+    if (!el) { el = document.createElement('div'); el.className = 'sign'; $('signs').appendChild(el); signs.set(z.i, el) }
+    el.innerHTML = signHtml(z)
+  }
+}
+function headRows(n, red, cls) {
+  let out = ''
+  for (let k = 0; k * 10 < n; k++) {
+    const inRow = Math.min(10, n - k * 10), redFrom = n - red, plain = Math.max(0, Math.min(inRow, redFrom - k * 10)), hs = cls === 'pr' ? 11 : 14
+    out += `<div class="row">${plain ? `<i class="h ${cls === 'pr' ? 'p' : 'r'}" style="width:${plain * hs}px"></i>` : ''}${inRow - plain ? `<i class="h x" style="width:${(inRow - plain) * hs}px"></i>` : ''}</div>`
+  }
+  return `<div class="rows ${cls}">${out}</div>`
+}
+function signHtml(z) {
+  const n = next(z), red = z.setting === 'locked' ? 0 : Math.max(0, z.pack - n.fed)
+  let board = ''
+  if (z.herd > 0) board += `<div class="grp">${headRows(z.herd, 0, 'pr')}${ARROW(n.prey - z.herd)}</div>`
+  if (z.pack > 0) board += `<div class="grp">${headRows(z.pack, red, 'hr')}${ARROW(n.hunters - z.pack)}</div>`
+  if (G.keep && z.pack > 0) {
+    const sug = keepSuggested(z), v = z.keep ?? sug
+    board += `<div class="keep">Keep <button class="n ${z.keep === null ? 'unset' : 'set'}${v === sug ? ' mark' : ''}" data-keep="${z.i}" data-v="${v}">${v}</button><button data-keep="${z.i}" data-v="${v - 1}">−</button><button data-keep="${z.i}" data-v="${v + 1}">+</button></div>`
+  }
+  let chip = ''
+  if (G.chip) {
+    const pv = previewRating(z), r = pv ?? rating(z)
+    chip = `<button class="chip ${r < 3 ? 'low' : r > 7 ? 'high' : 'ok'}${pv !== null ? ' pv' : ''}" data-card="${z.i}">${ICON.shield}<span>Security ${r}</span></button>`
+    if (G.card === z) chip += `<div class="card">${ratingTerms(z).map(([k, v]) => `<div>${ICON[k]}<span>${v > 0 && k !== z.setting ? '+' : ''}${v < 0 ? '−' + -v : v}</span></div>`).join('')}</div>`
+  }
+  return `<div class="board">${board}</div><div class="post"></div>${chip}`
+}
+/** The chip's number with the thing in hand or the setting under the pointer, before the click. */
+function previewRating(z) {
+  if (hoverSetting && G.open === z && hoverSetting !== z.setting) return rating(z, hoverSetting)
+  const hz = hoverZone()
+  if (G.held in PIECES && hz === z && !heldRefusal(G.held, z)) {
+    const was = { stations: z.stations, fence: z.fence, shelter: z.shelter, escape: z.escape }
+    if (G.held === 'station') z.stations++
+    else z[G.held] = true
+    const r = rating(z)
+    Object.assign(z, was)
+    return r
+  }
+  return null
+}
+let lastPreview = ''
+function placeOverlays() {
+  for (const [i, el] of signs) {
+    const z = zones[i], [sx, sy] = P(z.x * ZX + 2.2, z.y * ZY + 2.2)
+    el.style.transform = `translate(${Math.round(sx) - 17}px,${Math.round(sy)}px) translate(0,-100%)` // by its post, so the keep's buttons stay put as the counts change
+  }
+  if (G.open) {
+    const sw = $('switch'), [sx, sy] = P((G.open.x + 1) * ZX, (G.open.y + 1) * ZY), w = sw.offsetWidth
+    sw.style.left = Math.round(Math.max(8, Math.min(VW - w - 8, sx - w / 2))) + 'px'
+    sw.style.top = Math.round(Math.min(VH - sw.offsetHeight - 76, sy + 10)) + 'px'
+  }
+  // the ticket under the pointer: a price before the click, the reason after a refused one
+  const tk = $('ticket'), now = performance.now()
+  let word = null, no = false
+  const hz = hoverZone()
+  if (G.flash && now < G.flash.until && (G.flash.zone === hz || G.flash.zone === null)) { word = G.flash.word; no = true }
+  else if (hoverSetting && G.open) { const cost = switchCost(G.open, hoverSetting); if (cost) word = money(cost) }
+  else if (hz && G.held) { const r = heldRefusal(G.held, hz); if (r) { word = r; no = true } else if (G.held in PIECES) word = money(PIECES[G.held].priceM) }
+  else if (hz && !hz.ours && !G.held) { word = hz.town ? money(hz.priceM) : GROUND[hz.ground].word + ' ' + money(hz.priceM); if (!hz.town) say('zone') }
+  tk.hidden = !word || !mouse
+  if (word && mouse) {
+    tk.lastChild.textContent = word
+    tk.className = no ? 'no' : ''
+    const b = hoverSetting && G.open && document.querySelector(`#switch [data-set="${hoverSetting}"]`)
+    if (b) { const r = b.getBoundingClientRect(); tk.style.transform = `translate(${Math.round(r.left + r.width / 2 - tk.offsetWidth / 2)}px,${Math.round(r.top - tk.offsetHeight - 6)}px)` } // above the button, its pay left readable
+    else tk.style.transform = `translate(${mouse[0] + 14}px,${mouse[1] + 16}px)`
+  }
+  const pv = [...signs.keys()].map((i) => previewRating(zones[i])).join()
+  if (pv !== lastPreview) { lastPreview = pv; dirty = true }
+}
+
+// ======================================================================== the hand
+let down = null
+canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); putDown() })
+canvas.addEventListener('pointerdown', (e) => { if (e.button === 0) down = { map: true, x: e.clientX, y: e.clientY, ox, oy, moved: false } })
+window.addEventListener('pointermove', (e) => {
+  mouse = [e.clientX, e.clientY]
+  overUI = e.target !== canvas
+  if (down && down.map) {
+    if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true
+    if (down.moved) { ox = down.ox + e.clientX - down.x; oy = down.oy + e.clientY - down.y }
+  }
+})
+window.addEventListener('pointerup', (e) => {
+  const d = down
+  down = null
+  if (!d) return
+  if (d.map && !d.moved && e.target === canvas) clickMap(e.clientX, e.clientY)
+  if (d.tile && e.target === canvas) clickMap(e.clientX, e.clientY)
+  if (d.tile && d.wasHeld && e.target.closest?.('[data-hold]')?.dataset.hold === d.tile) putDown()
+})
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target.closest?.('[data-hold],[data-set],[data-keep],[data-card]')
+  if (!t || e.button !== 0) return
+  e.preventDefault()
+  if (t.dataset.hold) { const k = t.dataset.hold; down = { tile: k, wasHeld: G.held === k }; if (G.held !== k) hold(k) }
+  else if (t.dataset.set) { if (G.open && t.dataset.set !== G.open.setting) setSetting(G.open, t.dataset.set) }
+  else if (t.dataset.keep) setKeep(zones[Number(t.dataset.keep)], Number(t.dataset.v))
+  else if (t.dataset.card) { const z = zones[Number(t.dataset.card)]; G.card = G.card === z ? null : z; dirty = true }
+})
+document.addEventListener('pointerover', (e) => { const t = e.target.closest?.('[data-set]'); hoverSetting = t ? t.dataset.set : null })
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { putDown(); G.open = null; G.card = null; dirty = true } })
+function clickMap(sx, sy) {
+  const z = zoneAt(sx, sy)
+  G.card = null
+  if (G.held) {
+    if (!z) return
+    const no = heldRefusal(G.held, z)
+    if (no) return refuse(no)
+    return G.held in PIECES ? place(G.held, z) : drop(G.held, z, toPlan(sx, sy))
+  }
+  if (!z) { G.open = null; dirty = true; return }
+  if (z.ours) { G.open = G.open === z ? null : z; sound('pick'); dirty = true; return }
+  const no = takeRefusal(z)
+  if (no) return refuse(no)
+  take(z)
+}
+
+// ======================================================================== the loop
+function resize() {
+  dpr = window.devicePixelRatio || 1
+  const first = !VW
+  VW = innerWidth; VH = innerHeight
+  canvas.width = Math.round(VW * dpr); canvas.height = Math.round(VH * dpr)
+  canvas.style.width = VW + 'px'; canvas.style.height = VH + 'px'
+  if (first) { ox = VW / 2 + 100 - 300; oy = VH / 2 + 10 - 390 } // the landing and the town both in view
+  drawGround()
+}
+function frame(now) {
+  requestAnimationFrame(frame)
+  if (now - last < 30) return // at most about 30 frames a second
+  const wall = Math.min(1, (now - last) / 1000), dt = Math.min(0.1, wall)
+  last = now
+  clock += dt
+  if (!document.hidden) { G.t += wall; if (G.t >= MONTH_SECONDS) { G.t -= MONTH_SECONDS; monthEnds() } } // months run on the wall clock
+  for (const z of zones) if (z.ours) {
+    walk(z.herdS, z, dt, 1.1); walk(z.packS, z, dt, 1.5); walk(z.peopleS, z, dt, 0.6)
+    const people = z.setting === 'hunt' ? Math.min(6, z.hunters) : z.setting === 'roam' ? Math.min(10, Math.ceil(z.guests / 3)) : 0
+    if (z.peopleS.length !== people) fit(z.peopleS, people, z)
+  }
+  pumpLines(now)
+  drawMap(clock)
+  if (dirty) { dirty = false; render() }
+  placeOverlays()
+  $('tick').style.width = (100 * G.t) / MONTH_SECONDS + '%'
+}
+document.querySelector('#strip .seal').innerHTML = ICON.seal
+document.querySelector('#advisor .face').innerHTML = ICON.face
+addEventListener('resize', resize)
+resize()
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

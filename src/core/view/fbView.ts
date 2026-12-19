@@ -3,18 +3,18 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, STARS, type PartyId, type SectionId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, STARS, TOWER, type PartyId, type SectionId } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import { threatOf } from '../frontback/threat.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { TOWER_LINE_ON } from '../data/advisor.ts'
 import { STAR_ROUND, breachesOf, largePens, uncoveredPath } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { LETTER, LOST_LINE, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
+import { BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -74,6 +74,8 @@ export interface FbFrame {
   readonly stake: StakeTile | null
   /** R136: each broken pen's turn to mend, its price now, or the need that keeps it from mending (the core's mendOrder). */
   readonly mends: readonly MendRow[]
+  /** R148: the threat meter's reading, 0 to 1 (the core's threatOf); null before the first pen. It decides nothing. */
+  readonly threat: number | null
 }
 
 export interface StakeTile {
@@ -142,20 +144,6 @@ export const SECTION_PART: Readonly<Record<SectionId, 'control' | 'station' | 's
 export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed' | 'tower'
 
 /**
- * The owner's `tower` moment (R144): "the first time you place another pen nearby", read here as a pen just
- * placed whose front stands within STARS.sceneCells of another pen's front (where the guests' platforms
- * share their sights). The core's own moment replaces this when it lands (its round ten, step 3); until
- * then TOWER_LINE_ON keeps it from being said.
- */
-export function towerMoment(park: FbPark, before: FbPark | null): boolean {
-  if (before === null || park.pens.length <= before.pens.length) return false
-  const old = new Set(before.pens.map((p) => p.id))
-  const fronts = (pens: readonly FbPen[]) => pens.map((p) => penEnds(p).front).filter((c) => c >= 0)
-  const others = fronts(park.pens.filter((p) => old.has(p.id)))
-  return fronts(park.pens.filter((p) => !old.has(p.id))).some((f) => others.some((o) => Math.max(Math.abs(xOf(f) - xOf(o)), Math.abs(yOf(f) - yOf(o))) <= STARS.sceneCells))
-}
-
-/**
  * The owner's moment a change of the park brings, the latest first: the first tyrannosaurus put in its pen
  * ("Underwhelmed?", a beat after it arrives; the owner: "there has to be a scene where you get like a T-Rex
  * and the game asks you"); the first hunters on sale ("Personally I recommend..."); the animals the lab
@@ -167,7 +155,9 @@ export function towerMoment(park: FbPark, before: FbPark | null): boolean {
 export function ownerMoment(park: FbPark, before: FbPark | null): OwnerMoment | null {
   const rex = (p: FbPark) => p.pens.some((x) => x.species === 'tyrannosaurus')
   if (rex(park) && before !== null && !rex(before)) return 'underwhelmed'
-  if (TOWER_LINE_ON && towerMoment(park, before)) return 'tower'
+  // R148: the core's moment, the first pen placed near another where towers are open (park.nearSpot turns from null).
+  const near = (p: FbPark) => typeof p.nearSpot === 'number'
+  if (near(park) && before !== null && !near(before)) return 'tower'
   if (rex(park)) return null
   const hunters = (p: FbPark) => palette(p).some((e) => e.ready && e.part.type === 'pen' && FB_SPECIES[e.part.species].tags.includes('hunter'))
   if (hunters(park)) return before !== null && !hunters(before) ? 'expect' : null
@@ -297,7 +287,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   const signs = gateSigns(park)
   const nameOf = (pen: number) => signs.find((s) => s.pen === pen)?.name ?? ''
   const round = ROUNDS[Math.min(park.round, ROUNDS.length - 1)]!
-  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' || a.need.kind === 'mend' ? a.need.pen : null
+  const needPen = a.need.kind === 'bowl' || a.need.kind === 'eye' || a.need.kind === 'path' || a.need.kind === 'mend' || a.need.kind === 'tower' ? a.need.pen : null
   const click = a.click
   const heldPart = ui.held?.kind === 'part' ? ui.held.part : null
   const same = click && heldPart && (click.type === 'pen' ? heldPart.type === 'pen' && heldPart.species === click.species : click.type === 'building' && heldPart.type === 'building' && heldPart.kind === click.kind)
@@ -316,6 +306,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     parcelMaxX: maxXOf(park),
     stake: stakeTile(park),
     mends: park.broken.length ? mendOrder(park) : [],
+    threat: park.pens.length ? threatOf(park) : null,
   }
 }
 
@@ -420,3 +411,43 @@ export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): num
  */
 export const openFirst = (park: FbPark, at: { readonly day: number; readonly staked: number } | null): boolean =>
   at !== null && at.day === park.day && at.staked === park.plots.length
+
+/** R148: what a pen's card says of its platform: what its tower sees, and the upgrade on offer with its price. */
+export interface TowerCard {
+  /** What its tower sees (TOWER_SEES); null for a plain platform. */
+  readonly sees: string | null
+  /** The upgrade the rules would take now (a tower, or its second tier), with its price; null when none would. */
+  readonly offer: { readonly label: string; readonly priceM: number; readonly affordable: boolean } | null
+}
+
+/** R148: the land for sale as its sign shows it: where it lies, its price, and the three words a click gets if refused. */
+export interface SaleSign {
+  readonly x: number
+  readonly columns: number
+  readonly priceM: number
+  readonly refused: string | null
+}
+
+export function saleSign(park: FbPark): SaleSign | null {
+  const offer = plotOnOffer(park)
+  if (!offer) return null
+  const out = act(park, { type: 'land' })
+  return { x: offer.x, columns: offer.columns, priceM: offer.priceM, refused: out.ok ? null : ticketOf(out.refusal, park) }
+}
+
+/** The tower row of pen `id`'s card, read from the core's towers and its preview of the upgrade (act 'tower'). */
+export function towerCard(park: FbPark, id: number): TowerCard {
+  const pen = penById(park, id)
+  if (!pen || park.round < TOWER.round) return { sees: null, offer: null }
+  const towers = reading(park).towers
+  const t = towers.find((x) => x.pen === id)
+  const name = (penId: number) => penById(park, penId)?.name ?? ''
+  const other = t?.shared ? towers.find((x) => x !== t && x.tag !== null && x.animals.filter((a) => t.animals.includes(a)).length >= TOWER.sharedAnimals) : undefined
+  const sees = t ? TOWER_SEES({ tag: t.tag, animals: t.animals.map(name), sharedWith: other ? name(other.pen) : null }) : null
+  const tier = pen.tower === 5 ? null : pen.tower === 3 ? 1 : 0
+  // Taken by the rules but for the money: offered, and shut until it can be paid.
+  const out = tier === null ? null : act(park, { type: 'tower', id })
+  const takes = out !== null && (out.ok || out.refusal.code === 'cash')
+  const offer = tier !== null && takes ? { label: tier === 0 ? BUTTON.tower : BUTTON.towerAgain, priceM: TOWER.priceM[tier], affordable: out!.ok } : null
+  return { sees, offer }
+}

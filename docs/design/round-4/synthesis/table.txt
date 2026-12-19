@@ -1,0 +1,64 @@
+20 seeds, median [range]                            follower            optimiser           careful             pens only         first-timer           target
+1 the floor
+  raptors in reach of the walk at the cut           28 [22-28]          28 [22-28]          22 [22-22]          6 [2-12]          27 [20-34]            22-34; median 28 or under
+  parks under 22 in reach                           0/20                0/20                0/20                20/20             3/20                  fol, opt, careful 0
+  raptors owned: safari / pens (median)             22 / 6              22 / 6              22 / 6              0 / 12            22 / 6                says where
+  safari waits at round 4: no land / no money       0 / 2               0 / 0               0 / 0               0 / 0             0 / 2                 no land 0 (04: stuck under 5%)
+  walk runs down the safari's track                 20/20               20/20               20/20               0/20              20/20
+2 rounds 4 to 6
+  r4 / r5 / r6 met at the first deadline, %         80 / 80 / 80        80 / 95 / 90        85 / 45 / 15        0 / 0 / 0         60 / 75 / 30          follower 60-80; opt 85-95
+  best day by the r4 / r5 / r6 deadline             1322 / 1709 / 2067  1349 / 1829 / 2198  1286 / 1629 / 1901  800 / 917 / 919   1260 / 1729 / 1903    asks 1250 / 1650 / 2000
+  r4 met with pens alone, any day, %                0                   0                   0                   0                 0                     0
+  tyrannosaur by the cut / no room for one          20 / 5              20 / 4              20 / 4              13 / 0            20 / 6                20 / 0
+  r6 stables / tame at the cut (median)             2 / 1               3 / 3               1 / 1               0 / 0             2 / 1                 a ride before the cut
+3 buying eggs against breeding
+  breed wins / buy wins / tie, of 20                13 / 5 / 2          12 / 6 / 2          12 / 5 / 3                                                  neither on every seed
+  hatchery built / eggs bought / bred / hunted      18 / 17 / 4 / 11    14 / 17 / 2 / 9     17 / 21 / 4 / 16    0 / 0 / 0 / 0     18 / 17 / 5 / 15
+  a raptor egg at the cut, $M                       4.2 [3.0-5.6]       4.2 [2.8-5.2]       4.5 [2.8-7.5]       2.5 [2.1-3.4]     4.6 [3.0-6.1]         1.5 as round 4 opens
+4 the first half's length (first-timer, the model)
+  minutes: rounds 1-3 / 4-6 / all [10th-90th]                                                                                     31 / 30 / 62 [51-69]  04: 15-25
+  today's rounds 4-6, same model                                                                                                  41 [22-52]            stranger I: 70
+  towers at the cut (parks with one)                3 (2)               5 (4)               4 (4)               7 (6)             3 (2)
+5 the night (proxy.mjs)
+  skilled: first nights lost /100                   0 [0-0]             0 [0-0]             0 [0-0]             0 [0-0]           0 [0-0]               5 or fewer
+  first-timer: first nights lost /100               14 [6-15]           14 [6-15]           6 [6-7]             1 [1-2]           14 [5-22]             3 to 20
+  first-timer men lost, median (mean)               0 (1.0)             0 (1.0)             0 (0.8)             0 (0.2)           0 (1.0)               1 or 2
+  skilled men lost, median                          0                   0                   0                   0                 0                     0 or 1
+  kills skilled / first-timer                       6 / 8               6 / 8               6 / 8               3 / 5             6 / 8                 6 / 3 or more
+  rounds in the park                                45 [42-54]          45 [42-45]          35 [35-35]          19 [14-19]        45 [40-54]            1.6 a raptor awake
+  large animals out / within 48 m of the walk       4 / 2 [0-4]         1 / 1 [0-2]         2 / 1 [0-2]         5 / 3 [1-5]       4 / 2 [0-4]           3-5 out (need.md)
+  walk, m                                           1739 [1590-2076]    1659 [1492-1967]    1814 [1503-2061]    1866 [1588-2071]  1718 [1554-1944]      1500-2100
+  quiet stretch, s                                  189 [185-240]       189 [185-240]       242 [240-245]       293 [281-300]     205 [185-246]         90 or less
+  proxy targets met of 12                           10 [10-10]          10 [9-10]           10 [10-10]          8 [8-8]           10 [9-10]
+  the cut on round 6's day n (part / bell)          1 (17/3)            1 (17/3)            2 (15/5)            5 (6/14)          1 (18/2)              unpredictable
+  careful better off: ft lost, careful < follower                                           6.3 < 14.0                                                  04 section 7
+night targets missed, follower: first-timer loses 1 or 2 men (median) on 20; no quiet stretch over 90 s on 20
+night targets missed, optimiser: first-timer loses 1 or 2 men (median) on 20; no quiet stretch over 90 s on 20; walk 1,500 to 2,100 m (R99) on 1
+night targets missed, careful: first-timer loses 1 or 2 men (median) on 20; no quiet stretch over 90 s on 20
+
+A first-timer, seed 1 (follower-1's park), rounds 4 to 6 (minutes: 15.9, 6.7, 7.7):
+  r4 day 6: control room at column 11 row 18
+  r4 day 6: shelter at column 24 row 0
+  r4 day 6: the Raptor Safari, 9 long, north-south at column 22 row 9 (the advisor names it), $6.5M
+  r4 day 6: the licence's crate: 12 raptor eggs hatch on it
+  r4 day 7: day ends: 989 of 1250 (pens 694, safari 295, hunt 0), $14.4M
+  r4 day 8: day ends: 989 of 1250 (pens 694, safari 295, hunt 0), $22.2M
+  r4 day 8: an egg now costs $2.02M: the advisor names the hatchery
+  r4 day 9: day ends: 1234 of 1250 (pens 694, safari 540, hunt 0), $15.4M
+  r4 day 9: hatchery at the safari's back gate ($6M); an egg costs $2.02M
+  r4 day 10: day ends: 1234 of 1250 (pens 694, safari 540, hunt 0), $16.4M
+  r4 day 10: stegosaurus pen (wire) at column 18 row 4
+  r4 day 11: day ends: 1283 of 1250 (pens 743, safari 540, hunt 0), $29.9M
+  r5 day 11: hunting lodge at the safari's front gate, 2 parties a day
+  r5 day 11: tyrannosaurus pen (electric) at column 14 row 14
+  r5 day 11: lodge certified as an armoury
+  r5 day 12: day ends: 1762 of 1650 (pens 862, safari 540, hunt 360), $24.7M
+  r6 day 12: the Ice Age opens; the animals wait 4 parts
+  r6 day 13: day ends: 1619 of 2000 (pens 719, safari 540, hunt 360), $77.8M
+  r6 day 13: THE CUT: the click on part 4 of the Ice Age
+  r6 day 14: day ends: 1569 of 2000 (pens 719, safari 491, hunt 360), $92.4M
+  r6 day 14: stable at the diplodocus pen's front
+  r6 day 15: day ends: 1520 of 2000 (pens 719, safari 442, hunt 360), $99.6M
+  r6 day 15: a saddle on the diplodocus: the advisor says guests will pay to ride it
+  r6 day 16: day ends: 1721 of 2000 (pens 969, safari 393, hunt 360), $127.3M
+  r6 day 17: day ends: 1770 of 2000 (pens 969, safari 442, hunt 360), $130.2M

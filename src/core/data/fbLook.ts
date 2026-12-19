@@ -55,9 +55,9 @@ export const FB_VIEW = {
   laneCellsPerSecond: 6,
   /** A gate sign's name button is at least this many CSS pixels across, however small the sign is drawn (one can aim at it). */
   nameMinPixels: 18,
-  /** A scene banner stands this many metres out from its pen's front gate, and two banners at one spot this far apart. */
-  bannerOutMetres: 6,
-  bannerApartMetres: 10,
+  /** R148: seconds the land just bought keeps art/zoo's BOUGHT board, and a refused click's ticket stays on the sale sign. [guess] */
+  boughtSeconds: 3,
+  saleTicketSeconds: 2,
   /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
   freshLandOpacity: 0.28,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */

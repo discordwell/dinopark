@@ -118,12 +118,12 @@ describe("the night's core in sound (round four)", () => {
 
   // Found by stranger J (finding 21): the relay's horn at 2.5 was the loudest sound of the night on the first
   // instant of every hold, the same whether it woke three packs or none, until it meant only "here comes death".
-  // Round six: the rules sound it one blast a pack (job.test.ts); a horn that calls nothing is jobPulled's cough.
+  // Round six: the rules sound it one blast a pack (job.test.ts). Sound eight: a horn that calls nothing is not heard.
   it("sounds a job's horn as one blast a pack called, so a horn that calls nothing is told from one that calls three", () => {
     const horn = soundsFor([{ kind: 'noise', noise: { kind: 'relay', at: { x: 0, z: 0 }, cells: 3 } }] as unknown as GameEvent[])
     expect(horn.map((c) => [c.sound, c.count])).toEqual([['job.horn', 1]])
     const none = soundsFor([{ kind: 'jobPulled', job: 0, at: { x: 0, z: 0 }, packs: 0, done: 1, needed: 3 }] as unknown as GameEvent[])
-    expect(none.filter((c) => c.sound === 'job.horn').map((c) => c.count)).toEqual([0])
+    expect(none.filter((c) => c.sound === 'job.horn')).toEqual([])
   })
 
   it('hears a pack roused by a loud act as roused, and one that saw you as found', () => {
