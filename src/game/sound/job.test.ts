@@ -99,3 +99,21 @@ describe('the horn on a reference park, through the view (round six)', () => {
     })
   }
 })
+
+describe('a death always answers a shot (round six, step 2, with actors)', () => {
+  const down = (by?: 'you' | 'member'): GameEvent => ({ kind: 'actorDown', actor: 7 as never, ...(by ? { by } : {}) })
+  it('an animal you shot dies where it fell, your shot already heard', () => {
+    expect(soundsFor([down()], hearing).map((c) => c.sound)).toEqual(['animal.die'])
+    expect(soundsFor([down('you')], hearing).map((c) => c.sound)).toEqual(['animal.die'])
+  })
+  // Actors' downs.ts on the published rules: a man who lives a raptor's hit takes it down 2 s later with no
+  // scene, where you may not be looking; its death came from nothing.
+  it("an animal a man took down dies to his rifle, both where it fell, the death a beat after", () => {
+    const cues = soundsFor([down('member')], hearing)
+    expect(cues.map((c) => c.sound)).toEqual(['rifle.shot', 'animal.die'])
+    expect(cues[0]!.at).toEqual(cues[1]!.at)
+    expect(cues[0]!.at).not.toBeNull()
+    expect(cues[1]!.after).toBe(VOICES.memberShot.dieAfterSeconds)
+    expect(cues[0]!.volume).toBeLessThan(1)
+  })
+})

@@ -286,6 +286,13 @@ export const VOICES = {
    * in the radio's band, no voice in it) until it clicks off. Round four: the shout was his cry too, and a
    * person could take one for the other (docs/proof/sound/night.md).
    */
+  /**
+   * Round six (actors' round nine, step 5): an animal a man took down (actorDown by 'member') dies to his shot,
+   * as yours die to yours: his rifle where it fell (he stands within its leap), a little under yours, and its
+   * death `dieAfterSeconds` after. Without it the published rules' kill 2 s after a hit he lived came from
+   * nothing, where you may not be looking.
+   */
+  memberShot: { volume: 0.8, dieAfterSeconds: 0.12 },
   memberDie: { level: 0.3, seconds: 0.9, breathHz: [520, 1100], breathQ: 3, carrierAt: 0.5, carrierSeconds: 1.8, carrierHz: 1700, carrierQ: 1.2, carrier: 0.18, clickHz: 2500 },
   /**
    * Round four, R108, R123: a man of the detail steps in front of you, in view: his boots skidding in

@@ -37,7 +37,7 @@ No raptor crouched in these six nights (no `animal.tell` row): the bots shot fir
 | sound | raised by | decision | why |
 |---|---|---|---|
 | `animal.die`, by you | `actorDown {by: 'you'}` | placed where it fell | you fired at it; 48 of 84 seen, the unseen ones 60 m off (median) and 15.6 dB under near, so they sound far |
-| `animal.die`, by a man | `actorDown {by: 'member'}` | placed where it fell | the man stepped in beside you in view (R123) and took it with him; none in six nights |
+| `animal.die`, by a man | `actorDown {by: 'member'}` | placed where it fell, after his rifle there (`rifle.shot` at 0.8, the death 0.12 s after: VOICES.memberShot) | with actors (asks/sound.md 23:52Z): in the published rules a man who lives a raptor's hit takes it down 2 s later with no scene, where you may not be looking. A death that answers no shot is the stranger's "nothing seen dying". With his shot first, every death answers a shot, as yours do. None by a man in the bots' six nights (actors' downs.ts: 1 on two of six with --held 05) |
 | `animal.die`, the opening's pair | opening.ts, the drawn bite | placed, at the bite | staged in front of the view; the "small red animal at the door" a stranger saw |
 | `member.hit`, `member.die` | `hit` taken by a man | at you, unplaced | the man is at your side when he takes it (R108, R123); 3 of 3 seen |
 | `player.die` | `hit` taken by you | at you | your own death |
