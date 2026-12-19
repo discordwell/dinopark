@@ -102,6 +102,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // close warning as its tell (VOICES.near), so it is heard as telling you off, not as coming to kill.
     case 'windup':
       return [cue('animal.near', ground(event.at), WINDUP[event.attack])]
+    // Gameplay, round seventeen (2026-12-19), for exhaustiveness: sound's own ask (08:12Z); sound gives it its grunt.
+    case 'backedOff':
+      return []
     // Round three (sound lane): your death is one sound, the same every time; a member of the detail taking the
     // blow for you (R108, R116) is theirs: their body hit, their cry cut short, their radio dead, so you hear someone paid.
     // Sound seven (05 rule 3): a man taking the hit is his scene's, heard on its clock (`guardSaves`).
@@ -231,9 +234,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'strikeStart':
       return [cue('animal.roar', ground(event.from))]
     case 'strikeEnd':
-      return []
-    // R153: flares go (05's decision 9, at 08:25Z on 2026-12-19); their throw and burn went with them (sound eight).
-    case 'flareThrown':
       return []
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     case 'footstep':

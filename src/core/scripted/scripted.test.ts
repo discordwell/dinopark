@@ -180,7 +180,7 @@ describe('R27: the breach profiles', () => {
   it('the twist-aware park builds a keeper tunnel to the T. rex pen, and its player takes it out of a strike', () => {
     // R34 put the lab beside the visitor center and R53, R54 send the player to a station for the
     // rifle first and keep it quiet: in 40 seeds no whole run goes under any more (seed 4 and 47
-    // did). So the strike is set up: struck a cell from the tunnel's lab door, with no flare.
+    // did). So the strike is set up: struck a cell from the tunnel's lab door.
     const before = firstHalf('twistAware', 47)
     if (before.final.act !== 'breach') throw new Error('no breach')
     expect(before.final.park.keeperTunnels.length).toBe(1)
@@ -194,7 +194,7 @@ describe('R27: the breach profiles', () => {
     const b = act.breach
     // 05 rule 8 (round fourteen): the strike is the big one's charge, so the T. rex is made the big one, and the player
     // holds fewer rounds than turn it (BIG_ONE.hitsToTurn).
-    act = { ...act, level: { ...act.level, bigOne: { pen: act.level.headline.pen, species: act.level.headline.species } }, breach: { ...b, armed: true, rounds: BIG_ONE.hitsToTurn - 1, flares: 0, player: { ...b.player, at }, headline: { ...b.headline, phase: 'striking', at: { x: at.x + 3 * m, z: at.z }, unseenFor: 0, lure: null } } }
+    act = { ...act, level: { ...act.level, bigOne: { pen: act.level.headline.pen, species: act.level.headline.species } }, breach: { ...b, armed: true, rounds: BIG_ONE.hitsToTurn - 1, player: { ...b.player, at }, headline: { ...b.headline, phase: 'striking', at: { x: at.x + 3 * m, z: at.z }, unseenFor: 0 } } }
     let under = false
     for (let i = 0; i < 20 * TICK_HZ && !under && act.act === 'breach'; i++) {
       const next = advanceGame(act, { act: 'breach', input: nextBreachInput(act, 0.7) })

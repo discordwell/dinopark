@@ -75,10 +75,10 @@ describe('R108: you do not see the detail', () => {
     let k = 0
     const actors = b.actors.map((x) => (x.kind === 'compy' ? { ...x, at: { x: p.x + 4 * Math.cos(2.1 * k), z: p.z + 4 * Math.sin(2.1 * k++) }, mode: 'crouch' as const, timer: 0.1 } : x))
     const attention = b.attention.map((x, id) => (b.actors[id]?.kind === 'compy' ? { ...x, state: 'hostile' as const, seconds: 30, by: 'shot' as const } : x))
-    // R139: they crouch behind you unseen, so they tell, and leap a tell's time later. 05 rule 3 (Addendum 15): you are
-    // hurt already, so the landing is a man's.
-    const r = play({ ...act, breach: { ...b, actors, attention, hurt: { at: b.tick, by: 'headline' } } }, 1 + STRIKE_WARNING.tellSeconds)
-    expect(r.events.filter((e) => e.kind === 'leap').length).toBeGreaterThanOrEqual(3)
+    // R139, R154: crouched round you, the ones out of your frame tell and come round into it; what leaps has stood there a
+    // second. 05 rule 3 (Addendum 15): you are hurt already, so the landing is a man's.
+    const r = play({ ...act, breach: { ...b, actors, attention, hurt: { at: b.tick, by: 'headline' } } }, 4 + STRIKE_WARNING.tellSeconds)
+    expect(r.events.filter((e) => e.kind === 'leap').length).toBeGreaterThanOrEqual(1)
     expect(r.act.breach.hits).toHaveLength(1)
     expect(r.act.breach.hits[0]?.takenBy).toBe(memberId(0))
     expect(r.events.some((e) => e.kind === 'reloaded')).toBe(false)
@@ -136,7 +136,7 @@ describe('05 rule 3: a man for a raptor', () => {
     const you = { ...corridorBreachState(raptors).player, at: corridorPoint(9, 10), yaw: -Math.PI / 2 }
     // One raptor 7 m in front of you, hunting you, one of its pack having leapt (it comes straight on).
     const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: you.at.x + 7 + k * 20, z: you.at.z }, mode: 'stalk' as const, timer: 0, ...(k === 2 ? { mode: 'dead' as const, struck: true as const } : {}) }))
-    const input = { tick: tickOf(1), player: you, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: corridorBreachState(raptors).headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
+    const input = { tick: tickOf(1), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: corridorBreachState(raptors).headline, walkedCells: 0, doorGrace: false, lit: false }
     const crouch = (longer: boolean): number => stepAnimals(raptors, { ...input, ...(longer ? { longerWindow: true } : {}) }).actors.find((x) => x.mode === 'crouch')?.timer ?? NaN
     expect(crouch(true) - crouch(false)).toBeCloseTo(FODDER.pounce.afterManSeconds, 6)
     // In the whole core the longer window is spent on that crouch.

@@ -5,7 +5,6 @@
 import type {
   ActorId,
   AlarmId,
-  FlareId,
   MemberId,
   PackId,
   PenId,
@@ -29,7 +28,6 @@ export const alarmId = (n: number): AlarmId => n as AlarmId
 export const relayId = (n: number): RelayId => n as RelayId
 export const packId = (n: number): PackId => n as PackId
 export const actorId = (n: number): ActorId => n as ActorId
-export const flareId = (n: number): FlareId => n as FlareId
 
 /** A site cell from its column and row, or null off the site. */
 export function cellAt(x: number, y: number): SiteCell | null {

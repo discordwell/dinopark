@@ -1,7 +1,7 @@
 /**
- * r93's contain walk as the bot plays it. Found in round fifteen (wander seed 1's thrill-seeker): its hold at the gate
- * was broken with its flare spent, and it stood at the gate for 200 minutes, every step toward a locker turned back
- * by the walk to the gate. With no flare in hand and none burning in the pen it fetches one first.
+ * r93's contain walk as the bot plays it. Found in round fifteen (wander seed 1's thrill-seeker): it stood at the gate
+ * for 200 minutes. R153 (2026-12-19): the flare it then fetched first went with the flares, and contain is not offered
+ * until the shell is built; on a level that offers it, the walk still ends.
  */
 import { describe, expect, it } from 'vitest'
 import type { BreachAct } from '../../contract/game.ts'
@@ -26,16 +26,16 @@ function mapInHand(cut: BreachAct): BreachAct {
   return act
 }
 
-describe('r93: on the contain walk with no flare, the bot fetches one before the gate', () => {
+describe('r93: the contain walk ends', () => {
   for (const name of REFERENCE_PARK_NAMES) {
-    it(`the ${name} night: from the gate empty-handed, it comes in to a locker`, () => {
+    it(`the ${name} night: from the gate, it holds it or comes in`, () => {
       const start = mapInHand(cutAt(buildReferencePark(name)).act)
       const { level } = start
       const gate = cellCentreWorld(level.ending.headlineGate, level.cellWorldMetres)
       let act: BreachAct = {
         ...start,
         // The contain walk comes after the shelter's door is open (r92): every job done.
-        breach: { ...start.breach, phase: 'contain', relaysOn: level.relays.map(() => true), flares: 0, activeFlares: [], actors: [], attention: [], player: { ...start.breach.player, at: gate } },
+        breach: { ...start.breach, phase: 'contain', relaysOn: level.relays.map(() => true), actors: [], attention: [], player: { ...start.breach.player, at: gate } },
       }
       let mind: BotMind = FRESH_MIND
       let ended = false

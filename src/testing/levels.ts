@@ -61,7 +61,7 @@ export function corridorLevel(): BreachLevel {
       scattered: [{ member: memberId(2), station, act: riskActIndex(0) }],
     },
     rollCall: ['Okafor, with you.', 'Dana, at the east station, covering your inspection.', 'Reyes, injured.', 'Marsh, Abara, Lindqvist: no answer.'],
-    start: { rounds: AMMO.doorRifle.rounds, flares: AMMO.startFlares },
+    start: { rounds: AMMO.doorRifle.rounds },
     estimate: { minutes: 10, tourCells: tour.length, packs: 1, relays: 1 },
     coverage: { publicCells: tour.length, touredPublicCells: tour.length, share: 1 },
     ending: { containOffered: true, headlineGate: cell(10, 7) },
@@ -120,23 +120,20 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
   const snapshot: BreachSnapshot = {
     tick: tickOf(0),
     player: { at: level.spawn.at, yaw: level.spawn.yaw, pitch: 0, stance: 'walk', sprintLeft: PLAYER.sprintSeconds, underground: null, inside: null, walkedMetres: 0, cooldown: 0 },
-    // Armed with 12 rounds and a flare, as if from a station: the corridor tests the rifle and flares (R53 starts you unarmed).
+    // Armed with 12 rounds, as if from a station: the corridor tests the rifle (R53 starts you unarmed).
     armed: true,
     rounds: 12,
-    flares: 1,
     // Okafor, as if met at a station: the corridor tests the detail as lives (R52 has you leave alone).
     withYou: [memberId(0)],
     waiting: level.stations.map((s) => ({ station: s.cell, members: s.waiting })),
     dead: [],
     relaysOn: level.relays.map(() => false),
     relayProgress: level.relays.map(() => 0),
-    flaredStations: [],
     racksTaken: [],
     racksLeft: [],
-    headline: { phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0, lure: null },
+    headline: { phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0 },
     actors: [],
     attention: [],
-    activeFlares: [],
   }
   // R108: Okafor is with you, unseen; nobody walks your trail.
   return { ...snapshot, save: { at: 'door', snapshot }, hits: [], reloads: 0, phase: 'crossing', holding: null, ending: null, nextId: 1, noises: [], opening: null, party: [], trail: [], companion: QUIET, useHeld: false, map: { raisedSeconds: 0, circle: null, notes: [] } }

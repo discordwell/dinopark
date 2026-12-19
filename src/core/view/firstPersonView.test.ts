@@ -14,11 +14,11 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
-import { FLARE, HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
+import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
-import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
+import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { forward } from '../geom/vec2.ts'
 import { penCells } from '../park/footprint.ts'
@@ -73,10 +73,10 @@ describe('the breach view', () => {
     expect(tornRails([far], level, park).some((e) => e.variant === NIGHT_RAIL.torn)).toBe(false)
   })
 
-  test('the camera is at the player\'s eye; the HUD counts rounds, flares and the door\'s jobs; it is night', () => {
+  test('the camera is at the player\'s eye; the HUD counts rounds and the door\'s jobs; it is night', () => {
     const v = breachView(act, [])
     expect(v.camera.at).toEqual({ x: act.breach.player.at.x, y: PLAYER.eyeHeight, z: act.breach.player.at.z })
-    expect(v.hud).toMatchObject({ rounds: 12, flares: 1, headlineNear: false })
+    expect(v.hud).toMatchObject({ rounds: 12, headlineNear: false })
     // Round ten (gameplay's 09:10Z): the jobs are the errands the way out needs (doorRelays), the lead not among them;
     // round fifteen: counted on the shelter door's sockets, not in words.
     const two = { ...level, relays: [level.relays[0]!, { ...level.relays[0]!, id: 1 as typeof level.relays[0]['id'] }], doorRelays: [1 as typeof level.relays[0]['id']] }
@@ -115,8 +115,8 @@ describe('the breach HUD', () => {
   })
 
   test('r67, r83: rounds count against what the rifle holds, 12 (one row)', () => {
-    const hud = breachView(withBreach({ rounds: 7, flares: 0 }), []).hud
-    expect(hud).toMatchObject({ rounds: 7, roundsMax: AMMO.doorRifle.holds, flares: 0 })
+    const hud = breachView(withBreach({ rounds: 7 }), []).hud
+    expect(hud).toMatchObject({ rounds: 7, roundsMax: AMMO.doorRifle.holds })
     expect(hud.roundsMax).toBeLessThanOrEqual(BRASS.perRow)
   })
 
@@ -201,16 +201,18 @@ describe('the breach HUD', () => {
     expect(helpLine(away, IDLE_UI)).toBe('')
   })
 
-  // Look round twenty-one, stranger P (sprawling 247): "a red tube with a drawn face appears in my left hand after the first
-  // rack and rises by itself near animals; nothing says what it is or that F throws it". While it is up, F stands by it.
-  test('F\'s cap stands by the left hand while the flare is up, and not while it hangs low or none is carried', () => {
-    const crossing = withBreach({ phase: 'crossing', flares: 1, attention: [], relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at(2, 2), walkedMetres: 40 } })
-    const f = (a: BreachAct) => breachView(a, []).keycaps?.find((k) => k.keys.includes('F'))
-    expect(f(crossing)).toBeUndefined()
-    // An animal that has seen you raises the hands, and the flare with them.
+  // R153 (2026-12-19, 05 decision 9): the flares are gone. Stranger P (sprawling 247) met "a red tube with a drawn face
+  // in my left hand after the first rack"; stranger Q's flare "lit itself at the first crate and F did nothing". Nothing of it is left.
+  test('R153: no flare in the hands, on the HUD, on the map or in the keys, with an animal near or not', () => {
+    const crossing = withBreach({ phase: 'crossing', attention: [], relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at(2, 2), walkedMetres: 40 } })
     const near = withBreach({ ...crossing.breach, attention: [{ state: 'warning', seconds: 2, by: 'sight' }] as unknown as BreachAct['breach']['attention'] })
-    expect(f(near)).toMatchObject({ keys: ['F'], at: null, byHand: true })
-    expect(f(withBreach({ ...near.breach, flares: 0 }))).toBeUndefined()
+    for (const a of [crossing, near]) {
+      const v = breachView(a, [])
+      expect(v.entities.filter((e) => e.asset.includes('flare'))).toEqual([])
+      expect(v.hud).not.toHaveProperty('flares')
+      expect(v.hud.map?.markers.some((m) => 'flare' in m) ?? false).toBe(false)
+      expect((v.keycaps ?? []).flatMap((k) => k.keys as readonly string[])).not.toContain('F')
+    }
   })
 
   // Regression (2026-12-17, the first stranger's night): HOLD M FOR THE MAP was the only line on screen all night.
@@ -234,15 +236,13 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ phase: 'atStrongpoint' }, sold), []).hud.prompt?.options).toEqual(['escape'])
   })
 
-  test('the map marks relays by number, stations (with no names, R116) and their flare, packs, the strongpoint and you', () => {
+  test('the map marks relays by number, stations (with no names, R116), packs, the strongpoint and you', () => {
     const map = breachView(act, []).hud.map
     expect(map).not.toBeNull()
     const markers = map?.markers ?? []
-    expect(markers.find((m) => m.kind === 'station')).toMatchObject({ label: '', flare: true })
+    expect(markers.find((m) => m.kind === 'station')).toMatchObject({ label: '' })
     expect(markers.filter((m) => m.kind === 'relay').map((m) => m.label)).toEqual(['1'])
     expect(markers.some((m) => m.kind === 'pack') && markers.some((m) => m.kind === 'strongpoint') && markers.some((m) => m.kind === 'player')).toBe(true)
-    const station = level.stations[0]!.cell
-    expect(breachView(withBreach({ flaredStations: [station] }), []).hud.map?.markers.find((m) => m.kind === 'station')?.flare).toBe(false)
   })
 
   test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way', () => {
@@ -479,7 +479,7 @@ describe('the breach world', () => {
   // Round eleven (R121, R122): three strangers did not notice they were armed; the rounds from a rack are heard going into the rifle.
   // Sound round four: one click a round and the bolt worked after them, as one sound (rack.take).
   test('a refill is heard at the station and in the rifle', () => {
-    const sounds = breachView(withBreach({ armed: true, rounds: 8 }), [{ kind: 'refilled', rounds: 8, flares: 1 }]).sounds.map((c) => c.sound)
+    const sounds = breachView(withBreach({ armed: true, rounds: 8 }), [{ kind: 'refilled', rounds: 8 }]).sounds.map((c) => c.sound)
     expect(sounds).toEqual(expect.arrayContaining(['rack.take']))
   })
 
@@ -492,26 +492,12 @@ describe('the breach world', () => {
     expect(map({ ...level, supplied: [{ kind: 'refuge', cell }] })?.supplied).toEqual([{ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 }])
   })
 
-  test('r82: a burning flare draws with its glow and a red light', () => {
-    const v = breachView(withBreach({ activeFlares: [{ id: flareId(4), at: at(9, 10), secondsLeft: 3 }] }), [])
-    expect(keyed(v, 'flare:4')).toMatchObject({ asset: 'prop.flare', clip: 'burn' })
-    expect(keyed(v, 'flare:4:glow')?.asset).toBe('fx.flare-glow')
-    expect(v.lamps.find((l) => l.key === 'flare:4')?.on).toBe(true)
-  })
 
-  test('the hands and the rifle are eye assets, drawn with the camera; a carried flare rides in the left hand', () => {
+  test('the hands and the rifle are eye assets, drawn with the camera', () => {
     const held = (b: BreachAct) => breachView(b, []).entities.filter((e) => assetSpec(e.asset).pivot === 'eye').map((e) => e.asset).sort()
-    expect(held(withBreach({ flares: 0 }))).toEqual(['fp.hands', 'fp.rifle'])
-    expect(held(withBreach({ flares: 1 }))).toEqual(['fp.flare', 'fp.hands', 'fp.rifle'])
+    expect(held(withBreach({}))).toEqual(['fp.hands', 'fp.rifle'])
   })
 
-  test('a flare just thrown plays the throw on the hands and the flare, then the hands go back to the walk', () => {
-    const thrown = (burnt: number) => breachView(withBreach({ flares: 0, activeFlares: [{ id: flareId(4), at: at(9, 10), secondsLeft: FLARE.burnSeconds - burnt }] }), [])
-    expect(keyed(thrown(0.25), 'held:hands')).toMatchObject({ clip: 'throw', clipTime: 0.25 })
-    expect(keyed(thrown(0.25), 'held:flare')).toMatchObject({ clip: 'throw', clipTime: 0.25 })
-    expect(keyed(thrown(5), 'held:hands')?.clip).toBe('walk')
-    expect(keyed(thrown(5), 'held:flare')).toBeUndefined()
-  })
 
   test('r69: held pens stand fenced by tier with a closed gate; loose pens leave broken bays and an open gate', () => {
     const [loose, held] = park.pens

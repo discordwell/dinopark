@@ -161,15 +161,13 @@ export interface MapMarker {
    * `doorRelaysOf` order (`boardNumberOf`); absent for one the way out does not need (the lead).
    */
   readonly board?: number
-  /** A station that still holds its one flare (R18). */
-  readonly flare?: boolean
   /** Round fifteen (05 section 2): a job's place, the shape the map inks it with in place of a number. */
   readonly shape?: PlaceShape
 }
 
 /** Round fifteen (05 section 6): one keycap of FirstPersonView.keycaps. `hold`: the key is held, not pressed once. */
 export interface Keycap {
-  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift' | 'F')[]
+  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift')[]
   readonly at: Vec3 | null
   readonly hold?: true
   /**
@@ -177,8 +175,6 @@ export interface Keycap {
    * the entities (on the lever's lit face, sliding with the handle), so the screen draws no keycap of its own for it.
    */
   readonly onObject?: true
-  /** Look round twenty-one: the key stands by the left hand, by what it throws (F by the raised flare, KEYCAP_HAND). */
-  readonly byHand?: true
 }
 
 /**
@@ -281,7 +277,6 @@ export interface LeadPlace {
 export interface HudView {
   readonly rounds: number
   readonly roundsMax: number
-  readonly flares: number
   readonly detail: readonly { readonly member: MemberId; readonly name: string; readonly state: 'withYou' | 'waiting' | 'dead' | 'culled' | 'injured' }[]
   readonly prompt: Prompt | null
   /** How far a hold at a relay or a gate has gone, 0 to 1, or null when nothing is held. */
@@ -353,7 +348,7 @@ export type GuardScene =
 
 export interface FirstPersonView {
   readonly camera: CameraView
-  /** Things that move or change: animals, members, relays, gates, flares, effects, the hands. */
+  /** Things that move or change: animals, members, relays, gates, effects, the hands. */
   readonly entities: readonly EntityView[]
   readonly lamps: readonly LampView[]
   readonly lighting: LightingPreset
@@ -381,8 +376,7 @@ export interface FirstPersonView {
   readonly holds?: readonly { readonly key: string; readonly at: Vec3; readonly share: number }[]
   /**
    * Round fifteen (05 section 6): every key prompt as a keycap on what it works: `at`, where it stands in the world
-   * (the door's wheel, the map, the tunnel's mouth, a lever, a gate), or null for one held in the frame (M for the map,
-   * F for the flare). The keys of a keycap are pressed together.
+   * (the door's wheel, the map, the tunnel's mouth, a lever, a gate), or null for one held in the frame (M for the map). The keys of a keycap are pressed together.
    */
   readonly keycaps?: readonly Keycap[]
   /** R129 (2): in the frame of the reload, the night was lost and begins again at the door, whole. Absent otherwise. */

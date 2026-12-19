@@ -154,7 +154,7 @@ function reportBreach(persona: string, profile: BreachProfile, runs: readonly Su
   console.log(`sight (R59): hunters or packs that noticed you (warning) ${counts('sightWarning')} (${f1(counts('sightWarning') / Math.max(1, breached.length))} a run), that turned on you by sight ${counts('truceBreak:sight')} (${f1(counts('truceBreak:sight') / Math.max(1, breached.length))} a run)`)
   const deathKeys = [...new Set(breached.flatMap((r) => Object.keys(r.counts).filter((k) => k.startsWith('death:'))))].sort()
   console.log(`deaths by what struck and what turned it: ${JSON.stringify(Object.fromEntries(deathKeys.map((k) => [k.slice('death:'.length), counts(k)])))}`)
-  const breaks = Object.fromEntries(['sight', 'shot', 'sprint', 'flare', 'relay', 'companion'].map((k) => [k, counts(`truceBreak:${k}`)]))
+  const breaks = Object.fromEntries(['sight', 'shot', 'sprint', 'relay', 'companion'].map((k) => [k, counts(`truceBreak:${k}`)]))
   const noteKinds = ['brokenIn', 'fenceDown', 'relayDead', 'relayRestored', 'body', 'wreck']
   console.log(`map (R42, R56): up ${per((r) => (r.counts.mapUpTick ?? 0) / TICK_HZ)} seconds a run, the circle shown ${per((r) => r.counts.mapCircle ?? 0)} times a run; notes ${per((r) => noteKinds.reduce((n, k) => n + (r.counts[`mapNote:${k}`] ?? 0), 0))} a run, by ${JSON.stringify(Object.fromEntries(noteKinds.map((k) => [k, counts(`mapNote:${k}`)])))}`)
   console.log(`companion (R55, R62): warnings ${counts('companionWarning')} (runs with one or more: ${breached.filter((r) => (r.counts.companionWarning ?? 0) > 0).length}), breaks ${counts('companionBreak')}, member deaths ${counts('companionMemberDeath')} (hits survived ${counts('companionMemberHit')}), player deaths ${counts('companionPlayerDeath')}, over ${breached.length} runs`)
@@ -171,7 +171,7 @@ function reportBreach(persona: string, profile: BreachProfile, runs: readonly Su
   }
   console.log(`contain (r92, step 8): offered on ${offered.length} of ${breached.length} (${pct(offered.length, breached.length)}; IPO median offered ${ipoOf(offered)}, not offered ${ipoOf(breached.filter((r) => !r.containOffered))}); taken ${offered.filter((r) => r.ending === 'contain').length} of ${offered.length}; minutes to contain ${minutesOf('contain')}, to escape ${minutesOf('escape')}`)
   console.log(`deaths with a cause: ${pct(sum((r) => r.causedDeaths), deaths)} of ${deaths}; causes ${JSON.stringify(tally(breached, (r) => r.deathCauses))}`)
-  console.log(`strikes: ${counts('strikeStart')} (${f1(counts('strikeStart') / Math.max(1, breached.length))} a run), lured ${counts('strikeLured')}, ended by ${JSON.stringify(strikeEnds)}`)
+  console.log(`strikes: ${counts('strikeStart')} (${f1(counts('strikeStart') / Math.max(1, breached.length))} a run), ended by ${JSON.stringify(strikeEnds)}`)
   console.log(`relays restored: ${sum((r) => r.relaysOn)} of ${sum((r) => r.relays)}; tunnel trips (R65) ${counts('underground')} over ${breached.filter((r) => (r.counts.underground ?? 0) > 0).length} runs (from a strike ${counts('underground:strike')}, round a hunter's ground or on the way ${counts('underground:quiet')}; parks with a tunnel ${breached.filter((r) => r.tunnels > 0).length}); median share ${median(ended.flatMap((r) => (r.share === null ? [] : [r.share])))}%`)
   // R99: the share of the park the player built that the night's walk brought within sight (ROUTE_SIGHT).
   const share = (seen: string, all: string): number[] => breached.flatMap((r) => ((r.counts[all] ?? 0) > 0 ? [(r.counts[seen] ?? 0) / (r.counts[all] as number)] : []))
@@ -204,8 +204,8 @@ function report(all: readonly Summary[], profiles: readonly BreachProfile[]): vo
   const watched = [
     'siren', 'dispatched:stun', 'dispatched:lethal', 'guestsHurt', 'memberInjured', 'keepersCaught', 'riskTaken:seat',
     'actChanged:ipo->build', 'rollCall', 'relayOn', 'memberJoined', 'packAlerted', 'leap', 'charge', 'actorDown', 'hit', 'hit:headline', 'hit:fence',
-    'hit:stun', 'hit:feeding', 'hit:scatter', 'reloaded', 'headlineCall', 'strikeStart', 'strikeLured', 'stationFlare', 'strikeEnd:station',
-    'strikeEnd:lostSight', 'strikeEnd:member', 'strikeEnd:underground', 'flareThrown', 'dryFire', 'doorOpen', 'ended:contain', 'ended:escape', 'underground',
+    'hit:stun', 'hit:feeding', 'hit:scatter', 'reloaded', 'headlineCall', 'strikeStart', 'strikeEnd:station',
+    'strikeEnd:lostSight', 'strikeEnd:member', 'strikeEnd:underground', 'dryFire', 'doorOpen', 'ended:contain', 'ended:escape', 'underground',
   ]
   const zero = watched.filter((k) => !totals[k])
   console.log(`\n== counters at zero: ${zero.length ? zero.join(', ') : 'none'}`)
