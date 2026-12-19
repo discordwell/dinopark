@@ -1450,6 +1450,13 @@ export const HIT_READ = {
   lookSeconds: 2.5,
   lookInSeconds: 0.15,
   lookOutSeconds: 0.6,
+  /**
+   * Lane/actors round fifteen (round fourteen's frames: the flash, fireSeconds and flashSeconds, about 0.65 s at 20 frames a
+   * second, covered the whole 0.4 s flinch, so it was seen only as a flat white shape): a rig with Astra's `flinch` flashes
+   * for this long from the round (and on the first frame drawn after it, at any frame rate), then recoils in her clip, then
+   * turns its head to you: the round lands, the animal recoils, it looks at you, in that order. [guess]
+   */
+  recoilFlashSeconds: 0.12,
 } as const
 
 /**

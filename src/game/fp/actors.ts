@@ -701,11 +701,13 @@ export function hitRead(): {
         const into = hit ? now - hit.at : Infinity
         // Round fourteen (art/answers, "A round lands at frame 0"): a rig with Astra's own flinch recoils over its planted
         // feet for the clip's length and only then turns its head to you; the others stagger in their stunned sag.
+        // Round fifteen: its flinch begins as its short flash ends (HIT_READ.recoilFlashSeconds), so the two read in order.
         const recoils = instance.clips.includes('flinch')
+        const from = recoils ? HIT_READ.recoilFlashSeconds : 0
         const flinch = recoils ? instance.clipLength('flinch') : instance.clipLength('stunned') * HIT_READ.flinchShare
-        const looksFrom = recoils ? flinch : 0
+        const looksFrom = from + (recoils ? flinch : 0)
         if (!hit || into >= looksFrom + HIT_READ.lookSeconds) return
-        if (recoils && into < flinch) instance.setPose('flinch', into)
+        if (recoils && into >= from && into < from + flinch) instance.setPose('flinch', into - from)
         else if (!recoils && flinch > 0 && into < flinch) {
           instance.setPose('stunned', into)
           const push = HIT_READ.knockMetres * Math.sin((Math.PI * into) / flinch)
@@ -739,8 +741,11 @@ export function hitRead(): {
       // The rifle's fire pose stands over the line of the shot for AMMO.fireSeconds (found on the print at 4 frames a
       // second, round five), so the flash runs past it, and shows on the first frame drawn once it is over.
       const into = hit ? now - hit.at : Infinity
-      if (!hit || (hit.drawn && into >= AMMO.fireSeconds + HIT_READ.flashSeconds)) return
-      if (into >= AMMO.fireSeconds) hit.drawn = true
+      // Round fifteen: one with Astra's flinch flashes only as the round lands (HIT_READ.recoilFlashSeconds), then recoils.
+      const recoils = instance.clips.includes('flinch')
+      const lasts = recoils ? HIT_READ.recoilFlashSeconds : AMMO.fireSeconds + HIT_READ.flashSeconds
+      if (!hit || (hit.drawn && into >= lasts)) return
+      if (recoils || into >= AMMO.fireSeconds) hit.drawn = true
       const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
       instance.root.traverse((o) => {
         const mesh = o as Mesh

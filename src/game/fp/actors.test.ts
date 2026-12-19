@@ -372,19 +372,26 @@ describe('the night animals', () => {
       expect(flashed(hit), key).toBe(true)
       const struckAt = headAt(hit)
       const length = hit.clipLength('flinch')
+      // Round fifteen (round fourteen's frames: the flash covered the whole flinch): the flash is over before it recoils.
+      const recoil = 0.1 + HIT_READ.recoilFlashSeconds
+      frame(recoil - 0.01)
+      const flashing = place(actors, big)
+      expect(flashed(flashing), key).toBe(true)
+      expect(headAt(flashing).distanceTo(struckAt), key).toBeLessThan(1e-6)
       // At its peak the head is thrown back along its own line and up, its feet where they were: it did not fall.
-      frame(0.1 + 0.11)
+      frame(recoil + 0.11)
       const peak = place(actors, big)
+      expect(flashed(peak), key).toBe(false)
       const back = headAt(peak).sub(struckAt)
       expect(-(back.x * Math.sin(big.facing) + back.z * Math.cos(big.facing)), key).toBeGreaterThan(0.05)
       expect(back.y, key).toBeGreaterThan(-0.05)
       expect([peak.root.position.x, peak.root.position.z], key).toEqual([big.at.x, big.at.z])
       // Its head stays its own through the flinch, and comes round to you after it.
       expect(Math.abs(head(peak) - off), key).toBeLessThan(15)
-      frame(0.1 + length + 0.3)
+      frame(recoil + length + 0.3)
       expect(head(place(actors, big)), key).toBeLessThan(off - 20)
       // And back to its own heading once the look is over.
-      frame(0.1 + length + HIT_READ.lookSeconds + 0.1)
+      frame(recoil + length + HIT_READ.lookSeconds + 0.1)
       expect(head(place(actors, big)), key).toBeCloseTo(off, 3)
     }
   })
