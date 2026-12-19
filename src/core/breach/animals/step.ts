@@ -883,7 +883,7 @@ function warned(t: Tick, framed: number | undefined, toldAt: TickNo | undefined)
 /** R139: it tells where it is, once an attack; returns it with the tick of its tell. */
 function told<A extends { readonly toldAt?: TickNo; readonly at: Vec2 }>(t: Tick, by: ActorId | 'headline', a: A): A {
   if (a.toldAt !== undefined) return a
-  t.events.push({ kind: 'tell', by, at: a.at })
+  t.events.push({ kind: 'tell', by, at: a.at, inSeconds: STRIKE_WARNING.tellSeconds })
   return { ...a, toldAt: t.input.tick }
 }
 

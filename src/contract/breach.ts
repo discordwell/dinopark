@@ -569,9 +569,11 @@ export type BreachEvent =
   /**
    * R139 (2026-12-19): no hit comes with nothing before it. A striker that has not stood in your frame for a second
    * lately tells where it is (sound places it at `at`, look marks that edge of the screen) at least
-   * STRIKE_WARNING.tellSeconds before its hit may land. The oracle's name and shape (asks/gameplay.md 00:28Z).
+   * STRIKE_WARNING.tellSeconds before its hit may land. The oracle's name and shape (asks/gameplay.md 00:28Z), with
+   * look's and sound's `inSeconds` (01:10Z, 01:25Z): the least seconds until the hit may land (it lands then or later,
+   * or not at all). Who it lands on is chosen as it lands (a man may step in), so the event does not say.
    */
-  | { readonly kind: 'tell'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
+  | { readonly kind: 'tell'; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly inSeconds: number }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
   /** 05 rule 8: `turned`, three hits turned the big one home; `member`, a man stepped in and it feeds on him. */
   | { readonly kind: 'strikeEnd'; readonly why: 'lostSight' | 'underground' | 'station' | 'member' | 'turned' }

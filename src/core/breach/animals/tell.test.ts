@@ -40,7 +40,7 @@ describe('R139: a warning before every hit', () => {
     expect(tell).toBeGreaterThanOrEqual(0)
     expect(hit).toBeGreaterThan(tell)
     expect(hit - tell).toBeGreaterThanOrEqual(Math.round(STRIKE_WARNING.tellSeconds * TICK_HZ))
-    expect(rs[tell]?.events).toContainEqual({ kind: 'tell', by: 0, at: expect.any(Object) })
+    expect(rs[tell]?.events).toContainEqual({ kind: 'tell', by: 0, at: expect.any(Object), inSeconds: STRIKE_WARNING.tellSeconds })
   })
 
   it('a raptor stalking in front of you gives no tell; you saw it come', () => {
