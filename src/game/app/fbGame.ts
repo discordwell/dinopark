@@ -308,11 +308,12 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   const advance = (seconds: number): void => {
     clock += seconds
     take(flowTick(flow, seconds))
+    draw(seconds)
+    // Said after the frame, so a long step (a check's) does not spend the line's seconds before it is seen.
     if (escAt !== null && escAt >= 0 && clock >= escAt) {
       escAt = -1
       if (held && flow.beat.kind === 'build') screen.react(ESC_PUTS_DOWN, FB_VIEW.reactSeconds)
     }
-    draw(seconds)
   }
   const loop = (now: number): void => {
     const dt = Math.min(0.1, (now - last) / 1000)
