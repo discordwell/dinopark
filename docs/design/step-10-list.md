@@ -116,14 +116,22 @@ These go with the rounds:
 
 ## Must move to the island before the switch flips
 
-1. **A save made in rounds 4 to 6** (07 step 10's last sentence). `islandAtTheLease` (`src/core/island/fromRounds.ts`)
-   exists, but `islandDay.ts` does not call it. The day reads only `ZOO_KEY` and `ISLAND_KEY`, so a player with a
-   six-rounds run in `dinopark.builder` would start over. Builder lane: read the old key in `toSavedIsland`.
-2. **The island's own night and morning.** As built in round 23, `?day=island` cuts at the bell and plays a stand-in
-   night: the test door's island cut on the 2×2 block (`islandNightOf.ts`), always the plane's way out and never the
-   town, with the zoo's `nightReportOf` as the report. The island lane's `IslandStart.onCut` and
-   `IslandStart.morning` are on lane/island and not on main. The day passes them through a cast
-   (`IslandStartPast`).
+1. **A save made in rounds 4 to 6** (07 step 10's last sentence). Moved in round 24: with no island-day run of its
+   own, the island day reads the six rounds' run (`src/game/app/fromSixRounds.ts` on core's `islandAtTheLease`). A run
+   in rounds 4 to 6 opens on the island's landing at the lease with the zoo it holds, and the landing says the owner's
+   resorts line. A run in rounds 1 to 3 plays on where it stands. A run at or past the cut is left to the six rounds.
+   The test page copies the save; the plain address, once switched, moves it.
+2. **The island's own night and morning.** Joined in round 24: the cutting click goes to the night over the island at
+   once (`IslandStart.onCut`), on `?day=island` and on `?island=1`. The night's card names where each man fell by the
+   island's places. The morning opens on a card that says it is the morning after, how the night ended, who fell and
+   the animals lost, then the island on its morning (`IslandStart.morning`). The stand-ins that remain:
+   - The level is the 2×2 block round the landing (core's `islandNight`), not 07 section 11's built zones and their
+     ring. Waits for gameplay's round twenty-two (the site's size in the level).
+   - The way out is 05's helicopter pad at the shelter, and the card says so. The plane is in the level's data only
+     (`BreachLevel.plane`). Waits for gameplay (the plane's blockers) and look (the plane drawn). The run for the town
+     is not in the night. Waits for gameplay.
+   - The night adds the zoo's regulation stations the block lacks (`cutAt`'s `supplyPark`). Waits for gameplay and core.
+   - The night opens in 05's dome, which stands as the island's control room in the landing zone.
 3. **The T. rex and the `underwhelmed` beat** on the island's screen (07 step 10, "the T. rex").
 4. **The station regulation sign** (s.7) in the night as built. It stays as is, and nothing has to move.
 
