@@ -4,7 +4,7 @@
  * selected frame says. HTML only, from the rules' own view (core's `islandView`): it decides nothing. Every press inside
  * a zone's group carries `data-zone`, so the screen gives it to that zone and never to the ground behind it.
  */
-import { buildIcon, keep, settingIcon, settingPin, sign, type Count, type SignPart } from '../../assets/looks/brochure/island/index.ts'
+import { keep, ridingIcon, settingIcon, settingPin, sign, type Count, type SignPart } from '../../assets/looks/brochure/island/index.ts'
 import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
 import { SECURITY, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
@@ -34,9 +34,15 @@ const countOf = (c: SignCount | null, red = 0): Count | null => c && { kind: c.k
 const part = (p: SignPart, k: number, ox: number, oy: number): string =>
   `<div class="part" style="left:${(ox + p.x * k).toFixed(1)}px;top:${(oy + p.y * k).toFixed(1)}px;width:${(p.w * k).toFixed(1)}px;height:${(p.h * k).toFixed(1)}px">${p.art}</div>`
 
-/** The "+N": the heads past the sign's rows, where art puts its own tag. */
-const more = (n: number, k: number, ox: number, oy: number): string =>
-  n <= 0 ? '' : `<div class="more" style="left:${(ox + 19.5 * k).toFixed(1)}px;top:${(oy - 14 * k).toFixed(1)}px;font-size:${(8 * k).toFixed(1)}px">+${n}</div>`
+/**
+ * The "+N": the heads past the sign's rows, where art puts its own tag, one per kind with that kind's head before it, so
+ * it reads "eleven more of these" (round four, step 2: stranger X took a bare "+11" for births).
+ */
+const more = (cs: readonly (SignCount | null)[], k: number, ox: number, oy: number): string => {
+  const over = cs.filter((c): c is SignCount => c !== null && c.more > 0)
+  return over.length === 0 ? '' : `<div class="more" style="left:${(ox + 19.5 * k).toFixed(1)}px;top:${(oy - 14 * k).toFixed(1)}px;font-size:${(8 * k).toFixed(1)}px">` +
+    over.map((c) => `<span><i>${headIcon(c.kind)}</i>+${c.more}</span>`).join('') + '</div>'
+}
 
 /**
  * The chip's band: 0 to 10 in eleven steps, the owner's "most comfortable between 3 and 7" filled green, the number's
@@ -72,7 +78,7 @@ function signHtml(z: ZoneView, k: number, ox: number, oy: number, preview: Previ
     preview !== null && 'setting' in preview,
   )
   const dashed = preview !== null && ('keep' in preview || preview.sign !== null)
-  return `<div class="parts${dashed ? ' preview' : ''}">` + parts.map((p) => part(p, k, ox, oy)).join('') + more((s?.prey?.more ?? 0) + (s?.pack?.more ?? 0), k, ox, oy) + '</div>' +
+  return `<div class="parts${dashed ? ' preview' : ''}">` + parts.map((p) => part(p, k, ox, oy)).join('') + more(s ? [s.prey, s.pack] : [], k, ox, oy) + '</div>' +
     (chip === undefined ? '' : bandUnder(chip, k, ox, oy, preview !== null && 'setting' in preview))
 }
 
@@ -140,7 +146,7 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
     return `<button class="set${s.lit ? ' lit' : ''}${short}" data-set="${s.setting}" style="left:${x}px;top:${y}px">` +
       `<span class="ic">${settingIcon(s.setting, s.lit)}</span><span class="tx"><span class="nm">${esc(SETTING_WORD[s.setting])}${price ? ' ' : ''}${price}</span>${pay}</span>` +
       // Close up the pin is not drawn, so riding's mark stands on the Roam button it comes with.
-      (s.setting === 'roam' && o.riding ? `<span class="ic ride">${buildIcon('stable')}</span>` : '') + '</button>'
+      (s.setting === 'roam' && o.riding ? `<span class="ic ride">${ridingIcon}</span>` : '') + '</button>'
   }).join('')
   return `<div class="zg sel" data-zone="${z.zone}" aria-label="${label}" style="left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;transform:scale(${k.toFixed(3)})">` +
     signHtml(z, 1.7, -151, -85, preview) + keepHtml + buttons + '</div>'
@@ -148,7 +154,7 @@ export function zoneGroup(z: ZoneView, cx: number, cy: number, w: number, mode: 
 
 /** Guests ride here (the rules' `riding`: a roam zone with a stable and four or more large plant-eaters): the stable's mark beside the pin. */
 const riding = (o: NonNullable<ZoneView['open']>, x: number, y: number, size: number): string =>
-  o.riding ? `<div class="pin ride" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${size}px;height:${size}px">${buildIcon('stable')}</div>` : ''
+  o.riding ? `<div class="pin ride" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${size}px;height:${size}px">${ridingIcon}</div>` : ''
 
 /** The keep (rule 8): art's "Keep off − +" with the suggestion's gold tag, each a real control. */
 function keepGroup(s: SignView): string {

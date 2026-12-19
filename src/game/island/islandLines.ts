@@ -47,3 +47,11 @@ export function monthEnd(s: Lines): Lines {
 export function linesAfter(s: Lines, seconds: number): Lines {
   return settle({ ...s, time: s.time + seconds })
 }
+
+/**
+ * An island opened from a save: every line due so far counts as heard, none waits or is up (round four: a reload said
+ * them all again, one after another, "Every zone gets a security rating" at month 16).
+ */
+export function heard(s: Lines): Lines {
+  return { ...noLines, said: s.said, time: s.time }
+}
