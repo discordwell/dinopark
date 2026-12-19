@@ -562,6 +562,10 @@ export function nextBreachStep(
   const lockers = lit.filter((c) => rackAt(level, b, c) > 0)
   // A dry rifle and no rack left to fill it: nothing it backs off from will be fought later.
   const stranded = b.rounds === 0 && lockers.length === 0
+  // R167 (2), lane/pack 2026-12-19: under the second fight, stranded, it runs for its next job or the way out: no stop to
+  // read the map, and a sprint whenever its sprint time is whole, held while it lasts (a sprint already begun goes on).
+  const runs = b.fight === 'wound' && stranded && b.phase === 'crossing'
+  const running = runs && (b.player.stance === 'sprint' ? b.player.sprintLeft > 0 : b.player.sprintLeft >= PLAYER.sprintSeconds)
   const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
@@ -629,8 +633,9 @@ export function nextBreachStep(
   }
 
   // Outnumbered (more rounds coming than it expects to land) with a station close: run inside first.
-  // A first-timer learns this by dying (R27).
-  if (reacting && b.reloads >= p.retreatAfterDeaths && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
+  // A first-timer learns this by dying (R27). R167 (2): stranded under the second fight, every profile does (the opening
+  // taught it a shut door), and a pair the door refuses twice gives it the time to run on.
+  if (reacting && (b.reloads >= p.retreatAfterDeaths || runs) && b.player.inside === null && hostileRounds(level, b, knows) > b.rounds * p.hitShare) {
     const station = nearestRefuge(level, b, stations, p, false)
     if (station && distance(b.player.at, station.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, station, true, p))
   }
@@ -678,7 +683,7 @@ export function nextBreachStep(
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
-  if (tick < pauseUntil && !threat) return out({ ...IDLE_INPUT, map: true })
+  if (tick < pauseUntil && !threat && !runs) return out({ ...IDLE_INPUT, map: true })
 
   // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
   // when one is very near: it does not yet know a station mends).
@@ -691,7 +696,10 @@ export function nextBreachStep(
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
   // lane/pack, 2026-12-19: under the second fight, a player who watches its followers keeps rounds in the rifle for them.
   const followed = b.fight === 'wound' && b.actors.some((a) => a.mode !== 'dead' && a.turned !== undefined)
-  const want = Math.max(Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill)))), followed ? p.keepsForFollowers : 0)
+  // Round four (R167): followed, it never stays empty while a rack holds rounds (found in round four's table: the finisher on
+  // compact 9, dry with a rack left, made for it only while it saw the follower coming and for its job when it did not, and
+  // turned between the two each tick until the cap; the rifle empty is what brings a follower in).
+  const want = Math.max(Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill)))), followed ? Math.max(1, p.keepsForFollowers) : 0)
   const coming = hostileNear(level, b, knows) || b.actors.some((a) => comes(b, a) && knows(a))
   // Not with the shelter open and the night's end its goal: home is the nearer refuge, and a rack away from it only led
   // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
@@ -709,7 +717,8 @@ export function nextBreachStep(
   if (guard) return out(shoot(act, guard, skill, p))
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
-  return out(walkTo(level, b, goal, home && coming && !p.sprintOnlyInStrike, p, ...sneakRound(goal)))
+  // R167 (2): stranded under the second fight, it runs (above), whatever it keeps its sprint for otherwise.
+  return out(walkTo(level, b, goal, (home && coming && !p.sprintOnlyInStrike) || running, p, ...sneakRound(goal)))
 }
 
 /** R154: one tick of the back-turner: on along the lead, E held where the lead's job is in reach; nothing else. */

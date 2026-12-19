@@ -26,6 +26,13 @@ describe("07's island, played", () => {
     expect(out).toContain('section 6: as 07 prints, line for line')
   })
 
+  // R166 (2), core seventeen: 07 step 10's check reads section 20's count rows as ranges; the rules as built sit inside each.
+  it("plays section 20's rows inside the ranges 07 prints (node tools/island-table.ts)", () => {
+    const out = execFileSync(process.execPath, ['tools/island-table.ts'], { encoding: 'utf8' })
+    expect(out).toContain('rows outside their range: 0')
+    expect(out).not.toContain('OUTSIDE')
+  }, 60_000)
+
   for (const player of ISLAND_PLAYERS) {
     it(`brings the ${player} to the cut, the same way twice`, () => {
       const a = playIsland(player, 3, zoo)

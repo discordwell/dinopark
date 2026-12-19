@@ -2,15 +2,28 @@
  * One click on the island (07 sections 2, 5 and 21): what it costs and what it changes. Every button shows its price
  * before the click (07 section 21), so `priceOfAct` is what the screen reads and `islandAct` what the click does.
  */
-import { BUILD, FIELD, ISLAND_ICE, ISLAND_MAP, SET_M, eggOfKind, type Setting } from '../data/island.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { BUILD, FEES, FIELD, ISLAND_EGGS, ISLAND_ICE, ISLAND_MAP, ISLAND_RIDING, PREY, SET_M, eggOfKind, type Setting } from '../data/island.ts'
 import { signMonth, suggestedKeep } from './herd.ts'
 import type { Island, IslandAct, IslandRefusal, OurZone, ZoneUse } from './state.ts'
 import { draftOf, frozen, isOurs, resortNear, touchesOurs, type Draft } from './zones.ts'
 
-/** Rule 4: a change of setting costs $1M, and raises the track for tours and a resort where none stands in reach. */
+/** What a head of `kind` costs bought now (ISLAND_EGGS, core seventeen): its list price, risen with the heads of its kind held loose. */
+export function eggPriceM(island: Pick<Island, 'zones'>, kind: SpeciesId): number {
+  if (!ISLAND_EGGS.rises) return eggOfKind(kind)
+  const held = island.zones.reduce((s, z) => s + (z.land === 'ours' ? (z.herd?.kind === kind ? z.herd.n : 0) + (z.pack?.kind === kind ? z.pack.n : 0) : 0), 0)
+  return eggOfKind(kind) * (1 + held / ISLAND_EGGS.perList)
+}
+
+/** Its herd can be ridden: FEES.rideHeads large plant-eaters or more (07 section 5, the stable). */
+export const rideable = (z: Pick<OurZone, 'herd'>): boolean => !!z.herd && PREY[z.herd.kind].large && z.herd.n >= FEES.rideHeads
+/** Core seventeen (ISLAND_RIDING.raisesStable): Roam raises the stable where none stands and the herd can be ridden. */
+export const roamRaisesStable = (z: OurZone, to: Setting): boolean => ISLAND_RIDING.raisesStable && to === 'roam' && !z.buildings.stable && rideable(z)
+
+/** Rule 4: a change of setting costs $1M, and raises the track for tours, a resort where none stands in reach, and (ISLAND_RIDING) the stable for roam. */
 export function setPriceM(island: Island, z: OurZone, to: Setting): number {
   const track = z.use.setting !== 'locked' && z.use.track
-  return SET_M + (to === 'tours' && !track ? BUILD.track.priceM : 0) + (to !== 'locked' && !resortNear(island, z) ? BUILD.resort.priceM : 0)
+  return SET_M + (to === 'tours' && !track ? BUILD.track.priceM : 0) + (to !== 'locked' && !resortNear(island, z) ? BUILD.resort.priceM : 0) + (roamRaisesStable(z, to) ? BUILD.stable.priceM : 0)
 }
 
 /** A zone on the island's rim or of beach: where sim.mjs's reading lets a guest escape stand (R158). */
@@ -18,14 +31,15 @@ export const onCoast = (z: Pick<OurZone, 'terrain' | 'x' | 'y'>): boolean => z.t
 
 type Priced = { readonly ok: true; readonly priceM: number } | { readonly ok: false; readonly refusal: IslandRefusal }
 const no: Priced = { ok: false, refusal: { code: 'not-allowed' } }
-const why = (code: Exclude<IslandRefusal['code'], 'cash'>): Priced => ({ ok: false, refusal: { code } as IslandRefusal })
+const why = (code: Exclude<IslandRefusal['code'], 'cash' | 'other-kind'>): Priced => ({ ok: false, refusal: { code } as IslandRefusal })
+const otherKind = (kind: SpeciesId): Priced => ({ ok: false, refusal: { code: 'other-kind', kind } })
 const price = (priceM: number): Priced => ({ ok: true, priceM })
 
 /** What the act would cost now, or why it cannot be done (cash aside). */
 export function priceOfAct(island: Island, a: IslandAct): Priced {
   // Nothing is built between the cut and the morning (the night is ahead).
-  if (island.cut && island.morning === null) return no
-  if (a.do === 'runway') return island.runway ? no : price(BUILD.runway.priceM)
+  if (island.cut && island.morning === null) return why('night')
+  if (a.do === 'runway') return island.runway ? why('most') : price(BUILD.runway.priceM)
   // Rule 14: a part staked on the marked zone, at most ISLAND_ICE.partsAMonth a month (the marking is the first part).
   if (a.do === 'stake') return island.ice.asked === null || island.ice.zone === null ? why('not-asked') : island.ice.stakedThisMonth >= ISLAND_ICE.partsAMonth || island.ice.parts >= ISLAND_ICE.parts ? why('most') : price(ISLAND_ICE.stakeM)
   const z = island.zones[a.zone]
@@ -63,12 +77,12 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
       }
     case 'plant': return z.fields.length < FIELD.most ? price(FIELD.priceM) : why('most')
     case 'pen': return (island.crates[a.crate]?.heads ?? 0) > 0 ? price(BUILD.pen.priceM) : why('none')
-    case 'buyPen': return a.heads > 0 ? price(BUILD.pen.priceM + a.heads * eggOfKind(a.species)) : why('none')
-    case 'herd': return a.n <= 0 ? why('none') : z.herd && z.herd.kind !== a.kind ? why('other-kind') : price(a.n * eggOfKind(a.kind))
+    case 'buyPen': return a.heads > 0 ? price(BUILD.pen.priceM + a.heads * eggPriceM(island, a.species)) : why('none')
+    case 'herd': return a.n <= 0 ? why('none') : z.herd && z.herd.kind !== a.kind ? otherKind(z.herd.kind) : price(a.n * eggPriceM(island, a.kind))
     case 'pack': {
       if (a.n <= 0) return why('none')
-      if (z.pack && z.pack.kind !== a.kind) return why('other-kind')
-      if (a.from === undefined) return price(a.n * eggOfKind(a.kind))
+      if (z.pack && z.pack.kind !== a.kind) return otherKind(z.pack.kind)
+      if (a.from === undefined) return price(a.n * eggPriceM(island, a.kind))
       const from = island.zones[a.from]
       return from && isOurs(from) && a.from !== a.zone && from.pack?.kind === a.kind && from.pack.n >= a.n ? price(0) : why('none')
     }
@@ -76,7 +90,7 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
     case 'single': {
       if (z.use.setting !== 'hunt') return why('needs-hunt')
       const owned = island.crates.some((c) => c.species === a.species && c.heads > 0) || island.zones.some((o) => isOurs(o) && o.pens.some((p) => p.species === a.species && p.heads > 0))
-      return price(owned ? 0 : eggOfKind(a.species))
+      return price(owned ? 0 : eggPriceM(island, a.species))
     }
     case 'paint': return z.pens[a.pen] ? price(0) : no
   }
@@ -124,6 +138,7 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
       // The switch raises what the setting needs (rule 4): the track for tours, a resort where none stands in reach.
       if (a.to !== 'locked' && !resortNear(island, island.zones[a.zone]!)) z!.buildings.resorts++
       const was = island.zones[a.zone] as OurZone
+      if (roamRaisesStable(was, a.to)) z!.buildings.stable = true
       z!.use = setUse(was.use, a.to, suggestedKeep(was, signMonth(island)))
       if (a.to === 'tours' && z!.toursSince === null) z!.toursSince = d.month
       break

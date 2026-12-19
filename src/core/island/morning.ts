@@ -6,8 +6,10 @@
  * from the pens, herds and packs they lived in, names the men lost, and shuts the strip for ISLAND_NIGHT.townShutMonths
  * after a run for the town; the same island then runs on (the day's month ends again, no letter left to meet).
  * A broken pen draws nothing until it is mended a month on (ISLAND_MEND; 07 section 9's "as built": its stars none).
+ * R166 (4): a letter still open at the cut is closed by the night, so the morning's top bar holds the mammoths and the
+ * town, not an idea for a letter that no longer matters (undo: leave it open, as core sixteen did).
  */
-import { ISLAND_MEND, ISLAND_NIGHT } from '../data/island.ts'
+import { ISLAND_MEND, ISLAND_NIGHT, LETTERS } from '../data/island.ts'
 import type { NightReport, WayOut } from '../frontback/morning.ts'
 import type { IslandNight } from './night.ts'
 import type { Island, IslandMorning } from './state.ts'
@@ -49,6 +51,9 @@ export function islandMorningAfter(island: Island, night: IslandNight, report: N
     if (pen) pen.mendsAt = island.month + ISLAND_MEND.months
   }
   for (const z of d.zones) if (isOurs(z)) z.pens = z.pens.filter((p) => p.heads > 0)
+  for (let i = d.letters.open; i < LETTERS.length; i++) d.letters.decided.push({ id: LETTERS[i]!.id, month: island.cut.month, how: 'night' })
+  d.letters.open = LETTERS.length
+  d.letters.bridged = false
   d.morning = {
     ending: way,
     stripOpens: island.month + (way === 'town' ? ISLAND_NIGHT.townShutMonths : 0),
