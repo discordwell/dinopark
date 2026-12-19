@@ -66,12 +66,25 @@ export const BEARINGS = {
  * the hands take the pistol at `pistolAt` and the map at `mapAt`. From the door's shutting to the scene's end you do not
  * walk: nobody leaves the tunnel without the pistol and the map. The three are the accepted art's clips (art/checkpoint
  * c50660c6, docs/art/looks/brochure.md "One eye through both pickups"): `takePistol` 1.5 s, its grip at 0.5 s; then
- * `takeMap` 1.5 s, its grip 0.6 s in. Undo: `seconds` 0 (the pistol and the map at today's moment, no scene).
+ * `takeMap` 1.5 s, its grip 0.6 s in; after the walk to the counter. Undo: `seconds` 0 (the pistol and the map at today's
+ * moment, no scene).
  */
 export const CHECKPOINT = {
-  seconds: 3,
-  pistolAt: 0.5,
-  mapAt: 2.1,
+  /**
+   * Actors' ask (asks/way.md 23:44Z, lane/actors 6c28835d): the eye walks round the booth's front to its counter before
+   * the first grip, at about a walk's pace, so the clips' times stand after it: `pistolAt` = walk + 0.5, `mapAt` = walk +
+   * 2.1, `seconds` = walk + 3. [guess] actors' 2.0. Undo: 0 (and 3, 0.5, 2.1).
+   */
+  walkSeconds: 2,
+  seconds: 5,
+  pistolAt: 2.5,
+  mapAt: 4.1,
+  /**
+   * Actors' ask (asks/way.md 23:44Z (2)): control comes back where the hands are, at the booth's counter looking in
+   * (`back`, plan metres as `desk`; the yaw `level.opening.outward` + PI), so the view need not ease the eye 4.4 m round the
+   * booth while you already have control. Undo: null (you stay where you stood, looking where you looked).
+   */
+  back: { u: 3.66, v: -2.95 } as { readonly u: number; readonly v: number } | null,
   /**
    * Where the checkpoint's booth stands (its base centre) in the opening's plan (src/core/data/opening.ts: `u` metres to
    * the right of a person walking in, `v` metres in from the door, negative outside): the accepted art's "each tunnel

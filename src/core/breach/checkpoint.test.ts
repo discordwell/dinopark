@@ -18,6 +18,8 @@ import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { withWay } from './mapNight.ts'
 import { nightLost } from './hits.ts'
+import { openingPoint } from './opening.ts'
+import { wrapAngle } from './player.ts'
 
 const door = (way: boolean): BreachAct => {
   const found = referencePark('compact')
@@ -66,6 +68,13 @@ describe('R175 (1), 08 section 3.2: the checkpoint and its scene', () => {
     expect((at('ends') - at('begins')) / TICK_HZ).toBeCloseTo(CHECKPOINT.seconds, 1)
     expect(map.act.breach.tick - today.act.breach.tick).toBe(Math.round(CHECKPOINT.seconds * TICK_HZ))
     expect(today.events.some(({ e }) => e.kind === 'checkpoint')).toBe(false)
+  })
+
+  it("gives control back at the booth's counter, looking in, where the scene's eye is (actors' ask, asks/way.md 23:44Z)", () => {
+    const { level, breach: b } = map.act
+    expect(distance(b.player.at, openingPoint(level, CHECKPOINT.back!))).toBeLessThan(1e-9)
+    expect(Math.abs(wrapAngle(b.player.yaw - (level.opening.outward + Math.PI)))).toBeLessThan(1e-9)
+    expect(CHECKPOINT.pistolAt - CHECKPOINT.walkSeconds).toBeCloseTo(0.5, 9)
   })
 
   it('ends with the pistol and its seven rounds and the map in your hands, and the two rings drawn', () => {

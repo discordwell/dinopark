@@ -26,7 +26,7 @@ import { letsGoOnGrowl } from '../src/core/scripted/mapReader.ts'
 import { doorNight } from './night-lead.ts'
 
 type Outcome = 'finished' | 'letGo' | 'knocked' | 'hurt' | 'neither'
-interface Fork { readonly open: boolean; readonly outcome: Outcome; readonly seconds: number }
+interface Fork { readonly open: boolean; readonly outcome: Outcome; readonly seconds: number; readonly pairMetres: number }
 
 function fork(from: GameState, who: BreachProfile): { outcome: Outcome; seconds: number } {
   if (from.act !== 'breach' || from.breach.mapNight === undefined) return { outcome: 'neither', seconds: 0 }
@@ -55,12 +55,13 @@ function forksOf(park: ReferenceParkName, seed: number, who: BreachProfile): For
     const w = t.mind.way
     const a = t.after.breach
     if (w === undefined || w.readingSince !== (t.before.breach.tick as number)) return
-    if (!a.actors.some((x) => x.pack !== null && x.mode !== 'dead' && distance(x.at, a.player.at) <= WAY_MEASURE.pairNearMetres)) return
+    const pairMetres = Math.min(...a.actors.filter((x) => x.pack !== null && x.mode !== 'dead').map((x) => distance(x.at, a.player.at)))
+    if (!(pairMetres <= WAY_MEASURE.pairNearMetres)) return
     const m = WAY_MEASURE.backToFenceMetres
     const p = a.player.at
     const near = collidersIn(levelColliders(level), { min: { x: p.x - m, z: p.z - m }, max: { x: p.x + m, z: p.z + m } }, (c) => c.blocksMove)
     const open = !near.some((c) => signedDistance(c.shape, p).distance <= m)
-    out.push({ open, ...fork(t.after, who) })
+    out.push({ open, pairMetres, ...fork(t.after, who) })
   })
   return out
 }
@@ -90,3 +91,7 @@ for (const who of whos) {
   }
 }
 for (const open of [true, false]) line('all', '', open, every.filter((x) => x.open === open))
+// The same, by how near the nearest hunter was as the reading began: within half of WAY_MEASURE.pairNearMetres, or beyond.
+const half = WAY_MEASURE.pairNearMetres / 2
+for (const open of [true, false]) line(`<=${half} m`, '', open, every.filter((x) => x.open === open && x.pairMetres <= half))
+for (const open of [true, false]) line(`>${half} m`, '', open, every.filter((x) => x.open === open && x.pairMetres > half))
