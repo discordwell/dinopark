@@ -135,7 +135,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     })
     return hiddenNear.size
   }
-  ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number, number, number, number, number])[], far: number) => {
+  ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number] | readonly [number, number, number, number, number, number])[], far: number, animals = false) => {
     const caster = new T.Raycaster()
     caster.far = far
     root.updateMatrixWorld(true)
@@ -143,9 +143,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       while (o && !/^[a-z]+\.|^patch:|@/.test(o.name)) o = o.parent
       return o ? o.name.replace(/@.*/, '') : 'other'
     }
-    return rays.map(([x, y, z, dx, dy, dz]) => {
-      caster.set(new T.Vector3(x, y, z), new T.Vector3(dx, dy, dz).normalize())
-      const hit = caster.intersectObject(root, true).find((h) => (h.object as T.Mesh).isMesh && !owner(h.object).startsWith('animal.'))
+    // A ray is an origin and a direction, or a point of the frame (-1 to 1 each way) through the drawn camera.
+    return rays.map((r) => {
+      if (r.length === 2) caster.setFromCamera(new T.Vector2(r[0], r[1]), camera)
+      else caster.set(new T.Vector3(r[0], r[1], r[2]), new T.Vector3(r[3], r[4], r[5]).normalize())
+      const hit = caster.intersectObject(root, true).find((h) => (h.object as T.Mesh).isMesh && (animals || !owner(h.object).startsWith('animal.')))
       return hit ? [hit.distance, owner(hit.object)] : null
     })
   }
