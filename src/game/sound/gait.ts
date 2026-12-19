@@ -4,7 +4,7 @@
  * movement from frame to frame, so the beats keep the drawn clip's (which is stepped by the ground it covers); standing,
  * it makes none. The view's own footfalls (firstPersonView `footfalls`) are a walk's and play no limp.
  */
-import { KINDS, LIMP_GAIT } from '../../core/data/sound.ts'
+import { KINDS, LIMP_GAIT, PACK_WOUND } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import type { HeardAnimal } from './scene.ts'
 import type { AnimalKind } from './voices.ts'
@@ -17,10 +17,16 @@ export interface Foot {
   readonly cycle: number
   /** Sound twelve: its share of the full step, 1 until LIMP_GAIT.fadeMetres before it is out of hearing, then to 0. */
   readonly fade: number
+  /** Sound thirteen: running from you (PACK_WOUND.flight), heard far; `even`: not hurt, so not on a limp. */
+  readonly fleeing: boolean
+  readonly even: boolean
 }
 
 export interface Gait {
-  /** The animals limping now, heard from `player`: the feet that land from `now` to `until`, each once. */
+  /**
+   * The animals limping now, heard from `player`: the feet that land from `now` to `until`, each once. Sound thirteen: and
+   * those fleeing (a pair your round turned), the hurt one on its limp, the other even, both heard to PACK_WOUND.flight.
+   */
   update(limping: readonly HeardAnimal[], player: Vec2, now: number, until: number): Foot[]
   stop(): void
 }
@@ -70,7 +76,10 @@ export function createGait(): Gait {
         // Sound twelve (sound eleven's finding: a wounded raptor's run "stops at once instead of fading out"): its feet fade
         // over the last `fadeMetres` before it is out of hearing, not cut there.
         const size = KINDS[a.kind].size >= KINDS.stegosaurus.size ? 'large' : 'small'
-        const fade = Math.min(1, (G.metres[size] - Math.hypot(a.at.x - player.x, a.at.z - player.z)) / G.fadeMetres[size])
+        const fleeing = a.fleeing === true
+        const even = fleeing && a.limping !== true
+        const [far, fadeOver] = fleeing ? [PACK_WOUND.flight.metres, PACK_WOUND.flight.fadeMetres] : [G.metres[size], G.fadeMetres[size]]
+        const fade = Math.min(1, (far - Math.hypot(a.at.x - player.x, a.at.z - player.z)) / fadeOver)
         if (pace < G.standing || cycle === null || fade <= 0) {
           was.next = Math.max(was.next, now)
           continue
@@ -78,8 +87,9 @@ export function createGait(): Gait {
         was.next = Math.max(was.next, now)
         while (was.next < until) {
           for (const weak of [true, false]) {
-            const t = was.next + (weak ? 0 : G.soundAt * cycle)
-            if (t >= now) feet.push({ animal: a, weak, t, cycle, fade })
+            // Sound thirteen: one not hurt runs even, its two feet half a cycle apart and alike.
+            const t = was.next + (weak ? 0 : (even ? 0.5 : G.soundAt) * cycle)
+            if (t >= now) feet.push({ animal: a, weak: weak && !even, t, cycle, fade, fleeing, even })
           }
           was.next += cycle
         }

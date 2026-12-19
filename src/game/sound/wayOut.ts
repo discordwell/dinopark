@@ -7,19 +7,21 @@
  * Sound ten (look twenty-three's line in, chosen from where you stand and face): the place at each second is flight.ts's
  * heliAt, the one the screen draws, so the ear holds no copy of the flight's geometry.
  */
+import { HELI_BOARD } from '../../core/data/breach.ts'
 import { WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { approachFrom, heliAt, type padOf } from '../fp/flight.ts'
 import type { HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
-import { filter, gain, noise, osc, type Strike, tremolo } from './synth.ts'
+import { filter, gain, noise, osc, type Strike } from './synth.ts'
 
 /**
  * Where the helicopter lands (the pad on the shelter's deck) and its heading there: flight.ts's padOf. Sound eleven:
  * `flown`, the seconds it has flown by the picture's clock (flightClock), so a sound that starts late starts it where the
- * screen has it; Infinity, on the pad already. Absent: it sets off as it is first heard.
+ * screen has it; Infinity, on the pad already. Absent: it sets off as it is first heard. Sound thirteen: `boarding`, the
+ * seconds since you began to board it (BreachState.boarding, HELI_BOARD), absent before.
  */
-export type Flight = ReturnType<typeof padOf> & { readonly flown?: number }
+export type Flight = ReturnType<typeof padOf> & { readonly flown?: number; readonly boarding?: number }
 
 /**
  * Sound eleven (round ten's "the rotor flies its 40 s from the moment the sound starts"): the flight's clock as the screen
@@ -73,7 +75,7 @@ const FOREVER = 3600
 
 export function createWayOut(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, rng: () => number): WayOut {
   const W = WAY_OUT_SOUND
-  let rotor: { readonly sound: Held; readonly since: number; readonly path: ReturnType<typeof heardFlight> } | null = null
+  let rotor: { readonly sound: Held; readonly since: number; readonly path: ReturnType<typeof heardFlight>; readonly blades: OscillatorNode; readonly whine: OscillatorNode; readonly lift: GainNode; boarded: boolean } | null = null
   return {
     update(flight, ear, now) {
       if (!flight) return rotor ? this.stop(now) : []
@@ -81,13 +83,28 @@ export function createWayOut(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
       if (!rotor) {
         const sound = held(ctx, into, reverb, W.law, W.level, now, W.inSeconds)
         const s: Strike = { ctx, out: sound.input, t: now, rng }
-        // The blades: a band of air chopped at the blade rate.
-        const chop = tremolo(s, W.bladeHz, W.chop, FOREVER)
-        noise(s, now, FOREVER).connect(filter(ctx, 'bandpass', W.bandHz, W.q)).connect(chop).connect(sound.input)
+        // The blades: a band of air chopped at the blade rate. Sound thirteen: through `lift`, which the boarding raises.
+        const lift = gain(ctx, 1)
+        lift.connect(sound.input)
+        const chop = gain(ctx, 1 - W.chop / 2)
+        const blades = osc(s, 'sine', W.bladeHz, now, FOREVER)
+        blades.connect(gain(ctx, W.chop / 2)).connect(chop.gain)
+        noise(s, now, FOREVER).connect(filter(ctx, 'bandpass', W.bandHz, W.q)).connect(chop).connect(lift)
         // The engine under it and its turbine over it.
-        osc(s, 'sine', W.rumbleHz, now, FOREVER).connect(gain(ctx, W.rumble)).connect(sound.input)
-        osc(s, 'sine', W.whineHz, now, FOREVER).connect(gain(ctx, W.whine)).connect(sound.input)
-        rotor = { sound, since: now - (flight.flown ?? 0), path: heardFlight(flight, ear) }
+        osc(s, 'sine', W.rumbleHz, now, FOREVER).connect(gain(ctx, W.rumble)).connect(lift)
+        const whine = osc(s, 'sine', W.whineHz, now, FOREVER)
+        whine.connect(gain(ctx, W.whine)).connect(lift)
+        rotor = { sound, since: now - (flight.flown ?? 0), path: heardFlight(flight, ear), blades, whine, lift, boarded: false }
+      }
+      // Sound thirteen (HELI_BOARD): you are boarding: the rotor spools up to lift over the seconds left of it.
+      if (flight.boarding !== undefined && !rotor.boarded) {
+        rotor.boarded = true
+        const B = W.board
+        const end = now - flight.boarding + HELI_BOARD.seconds
+        for (const [param, to] of [[rotor.blades.frequency, B.bladeHz], [rotor.whine.frequency, B.whineHz], [rotor.lift.gain, B.lift]] as const) {
+          param.setValueAtTime(param.value, now)
+          param.linearRampToValueAtTime(to, Math.max(now + 0.1, end))
+        }
       }
       const h = rotor.path(now - rotor.since)
       const at = heard(h, h.y - flight.pad.y, ear)

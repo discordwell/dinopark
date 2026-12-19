@@ -19,11 +19,11 @@ import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { levelNav } from '../../level/geometry.ts'
 import { openingPoint } from './opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
-import { leadOf, leadPlaceOf } from './lead.ts'
+import { leadOf, leadPlaceOf, stairFootOf } from './lead.ts'
 import { doorRelaysOf } from './power.ts'
 import type { RelayId } from '../../contract/ids.ts'
 import { clearLine, clearWidths, costFrom, fieldTo, navCellCentre, nextPoint, wayCells } from './way.ts'
-import { LEAD_WORLD } from '../data/breach.ts'
+import { LEAD_WORLD, SHELTER_STAIR } from '../data/breach.ts'
 
 const nights = REFERENCE_PARK_NAMES.map((name) => {
   const act = cutAt(buildReferencePark(name)).act
@@ -44,15 +44,24 @@ describe('05 rule 6: what the lead points to', () => {
       const pulled = (...ids: RelayId[]): Partial<BreachState> => ({ relaysOn: b.relaysOn.map((on, id) => on || ids.includes(id as RelayId)), pulls: ids.map((job) => ({ job, packs: 0 })) })
       expect(leadOf(level, { ...b, ...pulled(order[2]!) })?.job, name).toBe(order[3] ?? order[0])
       expect(leadOf(level, { ...b, ...pulled(order[order.length - 1]!) })?.job, name).toBe(order[0])
-      // Round sixteen (stranger P was led from rack to rack at 4 rounds and fewer): a rack only with the rifle dry.
+      // Round sixteen (stranger P was led from rack to rack at 4 rounds and fewer): a rack only with the rifle low. Round
+      // twenty (a careful player on a thin island ended dry with its racks never seen): at its last round, before it is dry.
       expect(leadOf(level, { ...b, rounds: 0 })?.kind, name).toBe('rack')
-      for (const rounds of [1, 2, 3, 4]) expect(leadOf(level, { ...b, rounds })?.kind, `${name} at ${rounds}`).toBe('job')
+      expect(leadOf(level, { ...b, rounds: 1 })?.kind, name).toBe('rack')
+      for (const rounds of [2, 3, 4]) expect(leadOf(level, { ...b, rounds })?.kind, `${name} at ${rounds}`).toBe('job')
       // Every rack drawn: the jobs again.
       expect(leadOf(level, { ...b, rounds: 0, racksTaken: level.stations.map((s) => s.cell) })?.kind, name).toBe('job')
       // The door open: home.
       const home = leadOf(level, { ...b, relaysOn: b.relaysOn.map(() => true) })
       expect(home?.kind, name).toBe('home')
-      expect(home?.at, name).toEqual(cellCentreWorld(level.strongpoint, level.cellWorldMetres))
+      // Round twenty (stranger W: 391 s circling the way out, up a stair the pointer never reached): home is the foot of the
+      // shelter's flight, inside its open door, between the shelter's middle and its step (the walk below reaches it).
+      const foot = stairFootOf(level)
+      expect(home?.at, name).toEqual(foot)
+      const sp = cellCentreWorld(level.strongpoint, level.cellWorldMetres)
+      const step = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
+      expect(distance(foot, sp) + distance(foot, step), name).toBeCloseTo(distance(sp, step), 6)
+      expect(distance(foot, sp), name).toBeCloseTo(SHELTER_STAIR.footMetres, 6)
     })
   }
 })

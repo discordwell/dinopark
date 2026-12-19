@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { startBreach } from '../../core/breach/start.ts'
-import { cellCentreWorld, seedOf } from '../../core/ids.ts'
+import { cellCentreWorld, seedOf, tickOf } from '../../core/ids.ts'
+import { TICK_HZ } from '../../core/data/scale.ts'
 import { corridorLevel } from '../../testing/levels.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
@@ -31,6 +32,23 @@ describe('sound eight, R152: the way out heard', () => {
     const heli = breachView(after, []).entities.find((e) => e.asset === 'vehicle.helicopter')
     expect(heli && Math.hypot(heli.at.x - on.wayOut!.pad.x, heli.at.z - on.wayOut!.pad.z)).toBeLessThan(level.cellWorldMetres)
     expect(breachView(before, []).entities.some((e) => e.asset === 'vehicle.helicopter')).toBe(false)
+  })
+
+  // Sound thirteen (round nineteen's HELI_BOARD: four seconds of boarding with nothing heard for them): the scene says how
+  // long you have been boarding, so the boots, the door and the rotor's lift are heard on its clock.
+  it('says how long you have been boarding, from the tick it began, and nothing before', () => {
+    const level = corridorLevel()
+    const park = buildPark(PLANS.THRILL_SEEKER)
+    const risk = riskOf(PLANS.THRILL_SEEKER)
+    const before = playOpening({ version: 1, seed: seedOf(941131843), act: 'breach', park, risk, level, breach: startBreach(park, risk, level) }).act
+    const open = { ...before, breach: { ...before.breach, relaysOn: level.relays.map(() => true) } }
+    const flight = (b: typeof open.breach) => {
+      const scene = sceneOf({ ...open, breach: b }, null)
+      if (scene.kind !== 'night' || !scene.wayOut) throw new Error('no way out')
+      return scene.wayOut
+    }
+    expect(flight(open.breach).boarding).toBeUndefined()
+    expect(flight({ ...open.breach, boarding: tickOf(open.breach.tick - TICK_HZ / 2) }).boarding).toBeCloseTo(0.5, 6)
   })
 
   // Sound nine (the brief's step 4): the rotor follows the screen's flight in, not the pad. Sound ten (look twenty-three,

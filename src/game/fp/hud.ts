@@ -31,7 +31,7 @@ import { createRim, hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
-import { sightSvg } from './sight.ts'
+import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
@@ -142,7 +142,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const opening = createOpeningHud(root)
   const marks = createMarks()
   const sockets = createSockets(BREACH_HUD.boardSeconds)
-  const sight = sightSvg()
   let chooseKey = ''
   let lastLine: string | null = null
   let seconds = 0
@@ -171,10 +170,12 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       seconds += frameSeconds
       const strikes = strikeMarks(view, fw / Math.max(1, fh), seconds)
       // Look round twenty: while a strike is marked at an edge, the haze of an animal that has seen you gives way to it, so one red says one thing.
-      const bearing = strikes.length > 0 ? null : tellBearing(view)
-      show(el.near, bearing !== null)
-      if (bearing !== null) {
-        const glow = `linear-gradient(${Math.round(bearing)}deg, transparent ${BREACH_HUD.tellClear}%, rgba(255,21,6,${BREACH_HUD.tellRed}))`
+      // Look round twenty-seven (stranger W, sprawling n164 to n168: "the red edge wash jumped sides when I turned toward it"):
+      // each animal out of the frame that is coming has its own red on its side, so turning to one never moves another's.
+      const bearings = strikes.length > 0 ? [] : tellBearings(view, fw / Math.max(1, fh))
+      show(el.near, bearings.length > 0)
+      if (bearings.length > 0) {
+        const glow = bearings.map((b) => `linear-gradient(${Math.round(b)}deg, transparent ${BREACH_HUD.tellClear}%, rgba(255,21,6,${BREACH_HUD.tellRed}))`).join(', ')
         if (el.near.style.background !== glow) el.near.style.background = glow
       }
       // Round nineteen (05 rule 3): hurt, the frame rimmed in blood until the rules mend you; still once dry (hurt.ts).
@@ -194,8 +195,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }).join(''))
       show(el.cross, hud.crosshair)
       // Round sixteen (SIGHT): four ticks round an open middle, paper in a dark rim, in print pixels.
-      const sightPx = Math.round(sight.size * px)
-      set(el.cross, hud.crosshair ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
+      // Look round twenty-six: parted round an animal under it (sightOpening).
+      const open = hud.crosshair ? sightOpening(view.entities, view.camera, fw / Math.max(1, fh)) : null
+      const sight = open ? sightSvg(open.x, open.y) : null
+      const sightPx = sight ? Math.round(sight.size * px) : 0
+      set(el.cross, sight ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       // Look round twenty: as the night begins again the door shows large with the sockets it keeps (sockets.ts `kept`).
@@ -419,25 +423,30 @@ export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof b
 }
 
 /**
- * The headline's tell: the bearing of the red edge, or null for none. The second stranger's night: two
- * minutes of red with nothing in a full turn taught nothing; it shows only while the hunting headline
- * is near enough to turn and find (BREACH_HUD.tellMetres).
+ * The red edges: the bearings of the headline's tell and of each animal coming for you out of the frame, nearest first.
+ * The second stranger's night: two minutes of red with nothing in a full turn taught nothing; the headline's shows only
+ * while the hunting headline is near enough to turn and find (BREACH_HUD.tellMetres).
+ * Look round twenty-seven (stranger W, sprawling n164 to n168: "the red edge wash jumped sides when I turned toward it ...
+ * nothing was ever there"; two raptors, one each side, and the edge showed the nearer one outside 30 degrees only): every
+ * animal coming for you that stands out of the frame (wider than the frame's half width at `aspect`, NIGHT_PRINT's
+ * field) shows on its side, at most BREACH_HUD.tellMost; one in the frame shows none, as its eyes are there.
  */
-export function tellBearing(view: FirstPersonView): number | null {
+export function tellBearings(view: FirstPersonView, aspect: number): number[] {
   const within = (key: string, metres: number): boolean => {
     const e = view.entities.find((x) => x.key === key)
     return e !== undefined && Math.hypot(e.at.x - view.camera.at.x, e.at.z - view.camera.at.z) <= metres
   }
-  if (view.hud.headlineNear && within('headline', BREACH_HUD.tellMetres)) return bearingOf(view, 'headline')
-  // Lane/actors round two (both strangers: the raptor pack "was never on screen until one was already in
-  // the air at my face"): an animal warning you or coming for you (its eyes marked) out of the frame's
-  // middle shows on its side too, the nearest first.
+  const out: number[] = []
+  if (view.hud.headlineNear && within('headline', BREACH_HUD.tellMetres)) out.push(bearingOf(view, 'headline')!)
+  // Lane/actors round two (both strangers: the raptor pack "was never on screen until one was already in the air at my
+  // face"): an animal warning you or coming for you (its eyes marked) out of the frame shows on its side too.
+  const half = (Math.atan(Math.tan(((NIGHT_PRINT.fovDegrees / 2) * Math.PI) / 180) * aspect) * 180) / Math.PI
   const coming = view.glints
     .filter((g) => g.kind === 'marked' && within(g.key, EYES.showMetres))
     .map((g) => ({ bearing: bearingOf(view, g.key)!, metres: distanceTo(view, g.key) }))
-    .filter((c) => Math.abs(((c.bearing + 180) % 360) - 180) > BREACH_HUD.tellOutsideDegrees)
+    .filter((c) => Math.abs(((c.bearing + 180) % 360) - 180) > half)
     .sort((a, b) => a.metres - b.metres)
-  return coming[0]?.bearing ?? null
+  return [...out, ...coming.map((c) => c.bearing)].slice(0, BREACH_HUD.tellMost)
 }
 
 const distanceTo = (view: FirstPersonView, key: string): number => {
