@@ -138,6 +138,17 @@ export function repeatKind(park: FbPark, held: Held | null): { readonly species:
   return nth < 2 ? null : { species, nth, share: NOVELTY[Math.min(nth, NOVELTY.length) - 1]! }
 }
 
+/**
+ * A click with a part in hand that the core refuses, on a pen: the pen whose card it opens, the part put down.
+ * Round twenty-three (stranger Y): with a keeper yard in hand the advisor said "Click a pen to move it." and a click
+ * on a pen did nothing; only Escape freed the hand. `action`: the click at the ghost drawn, or null when none is drawn. Null where the click builds, or is on no pen.
+ */
+export function penClickedThrough(park: FbPark, held: Held, action: Action | null, cell: number): number | null {
+  if (held.kind !== 'part' || (action !== null && act(park, action).ok)) return null
+  const owner = park.owner[cell] ?? -1
+  return park.pens.some((p) => p.id === owner) ? owner : null
+}
+
 /** The click a held thing makes at `corner`. */
 export function heldAction(held: Held, corner: number, turn: Turn): Action {
   if (held.kind === 'part') return placing(held.part, corner, turn)

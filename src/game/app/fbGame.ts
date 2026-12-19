@@ -11,7 +11,7 @@ import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/par
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, penClickedThrough, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -163,11 +163,21 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       // behind the pointer: the click builds on the ghost's corner, or is refused when no ghost of what is in
       // hand, turned as it is, was on screen.
       const drawn = shown
-      if (drawn === null || drawn.hand !== handKey(held, turn)) {
+      const ghost = drawn !== null && drawn.hand === handKey(held, turn) ? drawn : null
+      const action = ghost ? heldAction(held, ghost.corner, turn) : null
+      // A refused click on a pen opens the pen, as the advisor's "Click a pen to move it." says (stranger Y).
+      const through = penClickedThrough(flow.park, held, action, cell)
+      if (through !== null) {
+        held = null
+        inspecting = through
+        naming = null
+        look(through)
+        return
+      }
+      if (action === null) {
         sound?.refused()
         return
       }
-      const action = heldAction(held, drawn.corner, turn)
       if (!doAct(action)) return
       if (!keptInHand(flow.park, held, action)) held = null
       // A yard or a station stays in hand for the next, with no ghost over the one just built until the pointer

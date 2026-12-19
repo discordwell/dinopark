@@ -11,7 +11,7 @@ import { flowRunDay, flowStart } from './fbFlow.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand, grantOf, repeatKind } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand, grantOf, repeatKind, penClickedThrough } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -166,6 +166,22 @@ describe('a tool the cash no longer pays for', () => {
     expect(heldPaid(poor, held)).toBe(false)
     expect(FITS_CASH('Keeper yard', heldPriceM(park, held), poor.cashM)).not.toMatch(/room|land/)
     for (const kind of ['control', 'shelter'] as const) expect(keptInHand(rich, { kind: 'part', part: { type: 'building', kind } }, { type: 'building', kind, corner: 0, turn: 'south' })).toBe(false)
+  })
+  // Stranger Y: "No room for a keeper yard on our land. Click a pen to move it." while a click on a pen did nothing.
+  it('opens the pen a refused click lands on, and builds where the click is not refused', () => {
+    const park = playFollower(1, (f) => f.park.round === 1 && f.beat.kind === 'build').park
+    const pen = park.pens[0]!
+    const yard = { type: 'building', kind: 'yard' } as const
+    const held = { kind: 'part', part: yard } as const
+    const onPen = { ...yard, corner: pen.corner, turn: 'south' } as const
+    expect(act(park, onPen).ok).toBe(false)
+    expect(penClickedThrough(park, held, onPen, pen.corner)).toBe(pen.id)
+    expect(penClickedThrough(park, held, null, pen.corner)).toBe(pen.id)
+    const fits = fitCorners(park, held, 'south')[0]!
+    expect(penClickedThrough(park, held, { ...yard, corner: fits, turn: 'south' }, pen.corner)).toBeNull()
+    expect(penClickedThrough(park, { kind: 'moving', id: pen.id }, onPen, pen.corner)).toBeNull()
+    const ground = park.owner.findIndex((o) => o === -1)
+    expect(penClickedThrough(park, held, onPen, ground)).toBeNull()
   })
 })
 
