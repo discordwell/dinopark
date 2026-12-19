@@ -3,9 +3,11 @@ import { getAsset } from '../../../registry.ts'
 import { assetSpec, type AssetName } from '../../../../contract/asset-names.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
 import { FB_SPECIES } from '../../../../core/data/frontBack.ts'
+import { flatCoat } from '../coats.ts'
+import { natural } from './portraits.ts'
 import { exhibitPieces } from '../exhibits.ts'
 import { penDisplay } from '../day-pen.ts'
-import { Cut, gold, ink, instance, loft, paper, PI, red, sea, tile } from '../ink.ts'
+import { Cut, ink, instance, loft, paper, PI, red, sea, tile } from '../ink.ts'
 import { flat } from '../terrain.ts'
 import { patch, type Terrain } from './land.ts'
 
@@ -27,18 +29,8 @@ export function mark(m: Cut, species: SpeciesId) {
   const bull = species === 'triceratops',
     long = species === 'diplodocus',
     rex = species === 'tyrannosaurus'
-  const w = runner || hunter ? 3 : 5.2
-  const c = runner
-    ? '#ff8c0b'
-    : hunter
-      ? '#0b59e2'
-      : rex
-        ? '#d97238'
-        : bull
-          ? '#18dfcf'
-          : long
-            ? '#6498ee'
-            : '#ec9a34'
+  const w = runner || hunter ? 4.6 : 6
+  const c = natural[species]
   const head = runner ? 10 : long ? 15 : hunter ? 5 : 7
   const neck = long ? 15 : 7
   loft(
@@ -46,17 +38,25 @@ export function mark(m: Cut, species: SpeciesId) {
     [
       [-(long ? 17 : 10), 5, 0.2, 0.3],
       [-4, 5, w * 0.8, 2],
-      [1, 5, w, w],
+      [1, 5, w, Math.min(w, 4.8)],
       [4, 5, w * 0.65, 2],
       [neck, head, w * 0.42, 1.6],
       [neck + 3, head, w * 0.55, 1.5],
     ],
-    (_, i) => (i === 0 || i === 5 ? ink : c),
+    (_, i) => {
+      const underside = i === 2 || i === 3
+      m.surface = underside ? tile.enamel : tile.skin
+      return underside ? ink : c
+    },
     6,
   )
-  m.box(c, 0, head, neck + 1, w * 1.5, runner ? 4 : 5, 5)
+  m.surface = tile.skin
+  m.box(c, 0, head, neck + 1, w * 1.6, runner ? 5 : 6, 6)
+  m.surface = tile.enamel
   if (bull) {
-    m.box(sea, 0, 7, 5, 12, 8, 2)
+    m.surface = tile.skin
+    m.box(c, 0, 7, 5, 12, 8, 2)
+    m.surface = tile.enamel
     m.box(red, 0, 11, 5, 11, 2, 2)
     for (const s of [-1, 1]) m.beam(paper, [s * 2, 9, 5], [s * 3, 11, 11], 1.8)
   }
@@ -72,11 +72,12 @@ export function mark(m: Cut, species: SpeciesId) {
     root.add(foot)
     return foot
   })
-  return instance(root, { idle: 1, walk: 1 }, (clip, t) => {
+  const a = instance(root, { idle: 1, walk: 1 }, (clip, t) => {
     const step = clip === 'walk' ? Math.sin(t * 2 * PI) : 0
     body.position.y = Math.abs(step) * 0.56
     feet.forEach((f, i) => f.position.set(0, 4, (i ? 1 : -1) * step * 2))
   })
+  return flatCoat(a, body, c)
 }
 
 export const penSide = (species: SpeciesId) => FB_SPECIES[species].side * 24
@@ -142,10 +143,16 @@ export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boo
     for (const x of [-half + 9, half - 9]) m.at([x, 0, -3], x, () => patch(m, terrain, 3, far), 0.54)
   }
   if (far) {
-    // Print the canopy in broad stripes at 0.4 px/m.
-    for (let i = -2; i <= 2; i++) m.box(i % 2 ? paper : red, gateX + 18 + i * 5, 10, half + 5, 5, 1.5, 9)
+    // At landing scale the resident is two pixels high. Put the same
+    // tin on the viewing canopy, with a deep fascia against pale sand.
+    m.box(ink, gateX + 12, 9, half, 46, 10, 22)
+    m.surface = tile.skin
+    m.box(paper, gateX + 12, 14, half, 44, 5, 20)
+    m.surface = tile.enamel
   }
   m.shadowShape((p) => p.disc(ink, 0, 7, -half + 10, half * 0.84, 7, 8))
-  root.add(m.finish())
-  return instance(root)
+  const dress = m.finish()
+  root.add(dress)
+  const a = instance(root)
+  return far ? flatCoat(a, dress, paper) : a
 }
