@@ -8,7 +8,7 @@ export function frames(view: View, animal: Animal) {
     case 'mourn': return [0, 9, 13, 18, 25, 46, 57, 64]
     case 'struck-left': case 'struck-right': return [0, 2, 4, 6, 8, 10, 12, 14]
     case 'rise-rail': case 'rise-sign': return [0, 3, 6, 9, 13, 16, 20, 24]
-    case 'pace': return Array.from({length: 8}, (_, i) => i * (animal === 'velociraptor' ? 4.5 : 6))
+    case 'pace': return Array.from({length: 8}, (_, i) => Math.round(i * (animal === 'velociraptor' ? 4.5 : 6)))
     case 'eyes-sign': case 'eyes-job': return [0, 12, 24, 36, 48, 60, 72, 84]
   }
 }
