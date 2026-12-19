@@ -357,6 +357,14 @@ Sent about 23:10Z, in answer to three open points.
 
 > Yeah the underground keeper access rooms are never broken into. Flares are totally fine. rifle: I think that you have to find a rifle at a weapon station. You get a pistol along with a map because there's a little guard post outside and in the cutscene you pick both of them up.
 
+## The all-clear when every guest lives, 2026-12-19
+
+Sent about 23:25Z, in answer to the question whether signalling the all-clear with no guests in the park still forces the sale. Whole and as written.
+
+> All clear with no guests in the park. You're in practice, probably going to have guests, but if you really prepare then you just don't get that ending. You could even get, "Well okay."
+>
+> If all the guests are able to survive, even with the all clear, if you're just weird like that, if you build a super janked foreknowledge park, you get to continue playing. It'll basically say it'll be the same screen as though you had survived and you'll get an achievement. It'll say, "The failure of the evacuation alarm was concerning, but your other security measures were successful.
+
 ## Build instructions
 
 From 2026-12-16:

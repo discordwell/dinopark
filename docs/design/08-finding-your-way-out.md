@@ -457,9 +457,13 @@ is still first person and still dangerous. It is short.
 | How the player got out | What follows |
 |---|---|
 | Out, without the all-clear | His: "the option to continue playing your current park or to sell out and start a new one". |
-| Out by the all-clear, guests in the park | His ending scene: some accuse the player; most think it "an unfortunate accident"; "Plenty of commentators note that these sorts of multi-system failures seem to be uncommonly frequent when dinosaurs are involved, but for some that's simply part of the allure of these prehistoric titans." Then "your investors force you to sell and you go on to have a successful career heading PR & crisis response at United Healthcare." No option to continue. |
-| Out by the all-clear, no guests in the park | The scene without the forced sale; the player may continue **[mine: my reading of "Unless your park is empty of guests for whatever reason"; question 3]**. |
+| Out by the all-clear, and a guest died | His ending scene: some accuse the player; most think it "an unfortunate accident"; "Plenty of commentators note that these sorts of multi-system failures seem to be uncommonly frequent when dinosaurs are involved, but for some that's simply part of the allure of these prehistoric titans." Then "your investors force you to sell and you go on to have a successful career heading PR & crisis response at United Healthcare." No option to continue. |
+| Out by the all-clear, and every guest lived, or there were none | His, at 23:25Z: "you get to continue playing ... the same screen as though you had survived and you'll get an achievement. It'll say, 'The failure of the evacuation alarm was concerning, but your other security measures were successful.'" |
 | Dead | As 05 has it. |
+
+What decides between the two all-clear endings is whether any guest died, not whether the button was pressed. He
+expects the second to be rare: "if you're just weird like that, if you build a super janked foreknowledge park". His
+"You could even get, 'Well okay.'" is kept as a possible line for that screen; where it goes is his to say.
 
 ## 9. What the player finds on the way
 
@@ -582,7 +586,8 @@ Questions only he can answer (the first, where the player finally gets out, he a
 section 4):
 
 2. **What becomes of the rifle?** Answered at 23:10Z: found at a weapon station (section 3.3).
-3. **The all-clear with no guests in the park.** I read his sentence as: no forced sale, and the player may continue.
+3. **The all-clear with no guests in the park.** Answered at 23:25Z (section 8.4): if every guest lived, the player
+   continues, with an achievement and his line.
 4. **"United Healthcare"** is a real company named in a public game. Kept as he wrote it unless he says otherwise.
 5. **Flares.** Answered at 23:00Z: "Flares are fine, by the way", and at 23:10Z: "Flares are totally fine." Read as: they belong in the game. They come back,
    red, and are taught in play; with the edge wash gone there is nothing left to mistake their light for.
@@ -596,6 +601,6 @@ door never opens (5.3); the room mends the player and replaces lit stations (5.4
 the hatches (5.5); where jeeps stand, how far the engine carries, what a treat is for, how a mount behaves (5.6); a
 zone's state is fixed on entry, by order first and the clock second, and the table's contents (5.7); the radio at the airfield (6.2); the growl carries through rain (6.2); flying animals circle and do not kill (6.2); what shows between
 the screens (7.1); the response screen's fixed points (7.2); the break waits for a storm (8.1); the barrier shuts by
-itself (8.2); 20 seconds (8.2); what the all-clear does (8.3); the ending with no guests (8.4); which kind of ruined
+itself (8.2); 20 seconds (8.2); what the all-clear does (8.3); which kind of ruined
 resort the player meets (9); the three-part rule (10); a growl never comes without an attack (10); the setting that
 draws sounds (10); what an agent playtester is told (12).
