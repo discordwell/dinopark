@@ -14,9 +14,10 @@ const seeds = Number(process.argv[2] ?? 20)
 /**
  * The parks of seeds 1 to 20 that must make a tower, at the rules as they stand: 15 at TOWER.view [3, 5] (seeds 1, 3, 8,
  * 15 and 19 cannot, asks/core.md 17:58Z). The coordinator, 19:32Z: the check guards what is built now and tightens to
- * 20 in the commit that brings core's TOWER.view [5, 7]. Fewer seeds: every park.
+ * 20 in the commit that brings core's TOWER.view [5, 7]. Fewer seeds: every park. Core eighteen (R171): TOWER.view is
+ * [5, 7], and every one of the twenty must make a tower.
  */
-const LEAST_OF_20 = 15
+const LEAST_OF_20 = 20
 const least = seeds === 20 ? LEAST_OF_20 : seeds
 
 interface Row {
