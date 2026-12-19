@@ -77,6 +77,7 @@ for (const hunter of Object.keys(clearance) as SaveHunter[]) {
       }
       const [left, right, ahead, behind] = clearance[hunter][clip]!
       expect(area.min.y).toBeGreaterThan(-0.01)
+      if (!big) expect(area.max.y).toBeLessThan(hunter === 'animal.velociraptor' ? 2.1 : 3)
       expect(-area.min.x).toBeLessThan(left)
       expect(area.max.x).toBeLessThan(right)
       expect(-area.min.z).toBeLessThan(ahead)
