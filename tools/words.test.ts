@@ -195,5 +195,6 @@ function literals(code: string): string[] {
   const bare = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   const out: string[] = []
   for (const m of bare.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) out.push(m[1] ?? m[2] ?? m[3] ?? '')
-  return out.map((s) => s.replace(/\$\{[^}]*\}/g, ' ').replace(/<[^>]*>/g, ' '))
+  // A style sheet is not text on screen (fbScreen's CSS names grid columns).
+  return out.map((s) => s.replace(/\$\{[^}]*\}/g, ' ')).filter((s) => !/[{}]/.test(s)).map((s) => s.replace(/<[^>]*>/g, ' '))
 }
