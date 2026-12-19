@@ -300,3 +300,63 @@ rise together. The door buys minutes; a player who has turned six pairs and has 
 the end that R167 provides. Under today's fight the same player loses 1 night in 30. What is left to rule, for the
 coordinator: the many turned pairs (R162's witnesses: every pair awake within 48 m turns on a wound), or the racks.
 R167 adds no round anywhere and this round moved none.
+
+
+# Round five: R169, on gameplay's walk-sized racks (lane/pack, round ten)
+
+## Step 1: the table again on the walk-sized racks
+
+Measured at lane/pack 9ee47441: main e860cd85 with gameplay's ac694906 merged (the racks sized by the fights the walk
+meets, `BAND_05.metresPerFight` 300, `roundsPerFight` 1.7, `woundRoundsPerFight` 1.06), and the rules of round four
+unchanged. Five bots by two fights by 30 nights (the three test parks by seeds 1 to 10), `node tools/pack-fight.ts
+--fights <fight> --who <bot> --parks <park> --check` on dinopark-w4, then `node tools/pack-table.ts`. `--check` passed on
+all 300 nights. The rows now also carry, for each death, the pairs walking with the player then (turned, not given up)
+and how many of those it could have seen turn (`seenTurning` at the shot: inside the frame's half of
+`NIGHT_PRINT.fovDegrees`, within `NIGHT_PRINT.far`, nothing between; the pair the round met always counts as seen).
+
+The racks at the door are smaller than round four's: `node tools/pack-racks.ts` gives, today's fight against the second,
+compact 11 against 5, sprawling 13 against 6, exposed 13 against 6 (round four: 18 against 9, 18 against 9, 16 against 8).
+
+| fight | bot | park | nights | hurts | men | deaths | fired | dry | lowest (median; at 0) | kills (leap / 2nd round) | wounds | minutes | ended | mate cried | mate came / landed | followers came in (empty / hit) | landed by turned |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today | finisher | all | 30 | 2.40 | 1.47 | 0.10 | 16.30 | 0.57 | 0; 21 | 9.63 (0.40 / 0.00) | 0.00 | 16.67 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | firstTimer | all | 30 | 2.40 | 1.47 | 0.10 | 16.30 | 0.57 | 0; 21 | 9.63 (0.40 / 0.00) | 0.00 | 16.67 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | holder | all | 30 | 2.40 | 1.47 | 0.10 | 16.30 | 0.57 | 0; 21 | 9.63 (0.40 / 0.00) | 0.00 | 16.67 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 7.70 | 0.00 | 4; 1 | 7.37 (0.00 / 0.00) | 0.00 | 13.91 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | all | 30 | 3.20 | 1.43 | 0.13 | 16.73 | 0.60 | 0; 16 | 9.53 (0.50 / 0.00) | 0.00 | 16.57 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| wound | finisher | all | 30 | 6.60 | 4.50 | 0.83 | 17.43 | 0.30 | 0; 30 | 4.80 (0.13 / 4.67) | 5.97 | 20.24 | 30 | 2.80 | 2.10 / 1.00 | 3.97 / 0.00 | 6.17 |
+| wound | firstTimer | all | 30 | 1.60 | 1.10 | 0.27 | 9.37 | 0.17 | 2; 10 | 0.03 (0.03 / 0.00) | 5.13 | 16.19 | 30 | 0.00 | 0.00 / 0.00 | 2.97 / 0.00 | 2.40 |
+| wound | holder | all | 30 | 1.60 | 1.10 | 0.27 | 9.37 | 0.17 | 2; 10 | 0.03 (0.03 / 0.00) | 5.13 | 16.19 | 30 | 0.00 | 0.00 / 0.00 | 2.97 / 0.00 | 2.40 |
+| wound | skilled | all | 30 | 0.40 | 0.33 | 0.07 | 4.97 | 0.00 | 5; 3 | 0.43 (0.00 / 0.40) | 4.43 | 16.74 | 30 | 0.33 | 0.30 / 0.37 | 0.33 / 0.00 | 0.70 |
+| wound | slow | all | 30 | 1.40 | 0.63 | 0.17 | 8.47 | 0.00 | 3; 6 | 0.13 (0.13 / 0.00) | 5.00 | 15.86 | 30 | 0.00 | 0.00 / 0.00 | 1.70 / 0.00 | 1.47 |
+
+At each death (the pairs with the player, and in brackets how many of them it could have seen turn):
+
+| fight | bot | deaths | by | pairs with the player (seen turn) | most at once (mean; max) | witnesses turned (seen) |
+|---|---|---|---|---|---|---|
+| today | finisher | 3 | velociraptor 3 | 0 (0), 0 (0), 0 (0) | 0.00; 0 | 0 (0) |
+| today | firstTimer | 3 | velociraptor 3 | 0 (0), 0 (0), 0 (0) | 0.00; 0 | 0 (0) |
+| today | holder | 3 | velociraptor 3 | 0 (0), 0 (0), 0 (0) | 0.00; 0 | 0 (0) |
+| today | skilled | 0 | - | - | 0.00; 0 | 0 (0) |
+| today | slow | 4 | velociraptor 4 | 0 (0), 0 (0), 0 (0), 0 (0) | 0.00; 0 | 0 (0) |
+| wound | finisher | 25 | velociraptor 21, follower 4 | 0 (0), 0 (0), 0 (0), 0 (0), 1 (0), 0 (0), 0 (0), 1 (1), 0 (0), 1 (1), 0 (0), 1 (1), 0 (0), 0 (0), 1 (0), 1 (1), 1 (1), 0 (0), 2 (1), 1 (1), 0 (0), 0 (0), 0 (0), 1 (0), 1 (1) | 1.57; 4 | 18 (4) |
+| wound | firstTimer | 8 | follower 7, velociraptor 1 | 2 (2), 6 (6), 3 (3), 6 (5), 4 (3), 3 (3), 8 (7), 5 (5) | 5.17; 10 | 24 (9) |
+| wound | holder | 8 | follower 7, velociraptor 1 | 2 (2), 6 (6), 3 (3), 6 (5), 4 (3), 3 (3), 8 (7), 5 (5) | 5.17; 10 | 24 (9) |
+| wound | skilled | 2 | follower 2 | 3 (3), 4 (3) | 3.90; 7 | 5 (0) |
+| wound | slow | 5 | follower 5 | 2 (2), 3 (3), 6 (6), 2 (2), 8 (7) | 5.40; 9 | 24 (7) |
+
+What moved from round four (the same bots, parks and seeds; round four at 49d32d50):
+
+- **First-timer, second fight**: nights lost 0.17 to **0.27** (5 to 8), men 0.87 to 1.10, hurts 1.27 to 1.60. Not
+  under 0.10: step 2 is needed.
+- **First-timer, today's fight**: nights lost 0.03 to 0.10 (1 to 3), men 1.10 to 1.47, hurts 2.00 to 2.40. The walk-sized
+  racks make today's fight harder too; R167's "near today's fight" now means near 0.10.
+- **Slow, second fight**: 0.10 to 0.17. **Skilled, second fight**: hurt for the first time (0.40 a night, 2 nights lost of
+  30). **Finisher**: 0.80 to 0.83.
+- **Who walks with the player when it dies** (first-timer): 2 to 8 pairs, 37 in all over the 8 deaths, and 34 of those 37 it
+  could have seen turn. The many followers are not, on these racks, the witnesses R169 names: they are the pairs the
+  first-timer wounded itself (5.13 wounds a night), each of which follows. Of the 24 witnesses that turned over the 30
+  nights, 9 could have been seen turning.
+
+`woundRoundsPerFight` stays at gameplay's 1.06 (R164's 0.75 moved by gameplay's 1.7 / 1.2): R169 (3) moves the racks only
+after step 2 has been tried, so step 1 sets no new number.
