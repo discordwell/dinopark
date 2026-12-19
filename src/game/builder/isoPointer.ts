@@ -224,7 +224,10 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     const steps = Math.trunc(wheel / WHEEL_STEP)
     if (steps === 0) return
     wheel = 0
-    zoomAt(steps, { x: e.clientX, y: e.clientY })
+    // In toward the pointer, out about the middle of the window: out about the pointer threw the park off the
+    // screen (stranger N's finding 6).
+    const r = rect()
+    zoomAt(steps, steps < 0 ? { x: e.clientX, y: e.clientY } : { x: r.left + r.width / 2, y: r.top + r.height / 2 })
     updateHover()
   }
   const onMouse = (e: PointerEvent) => {

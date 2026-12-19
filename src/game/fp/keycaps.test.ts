@@ -16,6 +16,14 @@ describe('a keycap on what it works (05 section 6)', () => {
     expect(onFrame(camera(-Math.PI / 2), { x: 10, y: 1.6, z: 0 }, 1).u).toBeCloseTo(0.5)
     expect(onFrame(camera(0, 0.3), { x: 0, y: 1.6, z: -10 }, 1).v).toBeGreaterThan(0.5)
   })
+  // Look round twenty (KEYCAP_NEAR): two steps short, the same cap with no key on it.
+  it('draws a cap that is near but not yet in reach as the same cap, empty', () => {
+    const lit = keycapSvg({ keys: ['E'], at: null })
+    const near = keycapSvg({ keys: ['E'], at: null, near: true })
+    expect(near.width).toBe(lit.width)
+    expect(near.svg.split('<rect').length).toBe(4)
+    expect(lit.svg.split('<rect').length).toBeGreaterThan(4)
+  })
   it('draws keys pressed together side by side, Shift wider, and no word', () => {
     const one = keycapSvg({ keys: ['E'], at: null })
     const two = keycapSvg({ keys: ['Shift', 'W'], at: null })

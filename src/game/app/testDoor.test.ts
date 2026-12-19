@@ -109,6 +109,6 @@ describe('the test door', () => {
     let ran = flowRunDay(open)
     for (let i = 0; i < 1000 && ran.beat.kind === 'day'; i++) ran = ran.beat.waiting ? flowAnswer(ran, ran.beat.waiting.answers[0]!) : flowTick(ran, 0.25)
     for (const id of first) expect(ran.park.broken).not.toContain(id)
-    expect(ran.said?.text).toMatch(/^Day \d+: \d+ guests\. Mended: /)
+    expect(ran.said?.text).toMatch(/^Day \d+: \d+ guests\. The day (made|cost) \$[\d.]+M\. Mended: /)
   })
 })

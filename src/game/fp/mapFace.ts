@@ -12,7 +12,7 @@ import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '
 import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../assets/firstperson/places.ts'
 import { jobInk, jobShapes, type JobShape } from '../../assets/looks/brochure/jobs.ts'
 import { MAP } from '../../core/data/breach.ts'
-import { MAP_FACE, SOCKETS } from '../../core/data/look.ts'
+import { MAP_FACE, ONE_LEAD, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
 import { forward } from '../../core/geom/vec2.ts'
 
@@ -123,7 +123,8 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       const pulsing = asked && beat !== null && beat < 1 ? { cells: asked.cells, k: beat } : null
       const dead = map.markers.filter((m) => m.kind === 'relay')
       const inked = links.filter((l) => dead.some((m) => same(m, l.to)))
-      const key = JSON.stringify([pulsing && pulsing.k.toFixed(2), inked.length, map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)], map.refuge ?? null])
+      const lead = leadCell(map, metres)
+      const key = JSON.stringify([lead && [lead.x.toFixed(1), lead.y.toFixed(1)], map.shelter?.jobs.jobs.map((j) => j.done) ?? null, pulsing && pulsing.k.toFixed(2), inked.length, map.notes.length, map.circle && [map.circle.x.toFixed(2), map.circle.y.toFixed(2)], grow.toFixed(2), map.facing.toFixed(2), me && [me.x.toFixed(1), me.y.toFixed(1)], map.refuge ?? null])
       if (key === shown) return
       shown = key
       if (me) knot = knotOf(map, at, me, circleOf(at, me, 1, metres).r)
@@ -139,7 +140,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       // Before the circle, you on the whole map from the first frame it is up: the wedge's fill under the
       // route, its outline and the dot over it, so the route's first stop is never hidden in the wedge.
       const open = me && !(map.circle && grow > 0) ? (part: 'under' | 'over') => you(ctx, part, ...at(me.x, me.y), (yaw) => paperHeading(at, me, yaw), map.facing, F.wedgeOpenPixels, F.wedgeLine) : null
-      inkLayers(ctx, map, at, ink, F.noteLine, inked, pulsing, open)
+      inkLayers(ctx, map, at, ink, F.noteLine, inked, pulsing, open, undefined, lead, me ?? null)
       if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), ink * F.refugeCells, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
@@ -159,7 +160,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // You, and the way you face through the paper's own projection (paperHeading): the relay you
         // are walking to lies in front of you, inside the see-through wedge.
         const held = (part: 'under' | 'over') => you(ctx, part, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
-        inkLayers(ctx, map, at, ink / near, F.noteLine / near, inked, pulsing, held, blot / near)
+        inkLayers(ctx, map, at, ink / near, F.noteLine / near, inked, pulsing, held, blot / near, lead, me ?? null)
         if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), (ink * F.refugeCells) / near, F.noteLine / near)
         ctx.restore()
         ctx.lineWidth = 3
@@ -232,14 +233,79 @@ export function inkLayers(
   pulsing: { readonly cells: Parameters<typeof pulse>[1]; readonly k: number } | null,
   you: ((part: 'under' | 'over') => void) | null,
   blot?: number,
+  lead: { readonly x: number; readonly y: number } | null = null,
+  me: { readonly x: number; readonly y: number } | null = null,
 ): void {
   notes(ctx, map, at, s, note)
   plan(ctx, map, at, s, note, blot)
   line(ctx, inked, at, s, note)
   if (pulsing) pulse(ctx, pulsing.cells, pulsing.k, at, s, note)
-  if (map.shelter) shelterDoor(ctx, map.shelter.jobs, ...at(map.shelter.x, map.shelter.y), s * F.shapeCells * F.doorShapes, note)
+  const mark = lead && at(lead.x, lead.y)
+  if (map.shelter) {
+    // Look round twenty (stranger O: the H card "sits on the map and covers the place I stand and the line I was meant
+    // to follow"): the door stands aside, on a blue lead to its place, from you and from the next job (doorAside).
+    const w = s * F.shapeCells * F.doorShapes
+    const place = at(map.shelter.x, map.shelter.y)
+    const keep = [...(me ? [at(me.x, me.y)] : []), ...(mark ? [mark] : [])]
+    const door = doorAside(place, w, doorHeight(map.shelter.jobs, w), keep, s * F.shapeCells * F.doorKeep)
+    if (door[0] !== place[0] || door[1] !== place[1]) {
+      ctx.strokeStyle = F.blue
+      ctx.lineWidth = note
+      ctx.beginPath()
+      ctx.moveTo(place[0], place[1])
+      ctx.lineTo(door[0], door[1])
+      ctx.stroke()
+    }
+    shelterDoor(ctx, map.shelter.jobs, door[0], door[1], w, note)
+  }
+  // Look round twenty (stranger O: "Nothing on the map marks the job still to do"): the next job, the one the night's
+  // lead names, under the lead's own chevron in its own colour.
+  if (mark) leadChevron(ctx, mark[0], mark[1], s * F.shapeCells * F.leadMark, note)
   you?.('under')
   you?.('over')
+}
+
+/** Look round twenty: the place the night's one lead names (MapView.leads, as lead.ts takes it), in site cells; null for none. */
+export function leadCell(map: MapView, metres: number): { x: number; y: number } | null {
+  const l = map.leads?.find((p) => p.why !== 'other') ?? map.leads?.[0]
+  return l ? { x: l.at.x / metres, y: l.at.z / metres } : null
+}
+
+/**
+ * Look round twenty: where the shelter's door, `w` by `h` paper pixels, stands so that no point of `keep` (you, the next
+ * job) lies within `margin` of it: at its place when none does, else moved straight away from the nearest such point
+ * until all are clear (by whole steps of a tenth of its width, at most four widths).
+ */
+export function doorAside(place: readonly [number, number], w: number, h: number, keep: readonly (readonly [number, number])[], margin: number): readonly [number, number] {
+  const covers = (x: number, y: number) => keep.some(([kx, ky]) => Math.abs(kx - x) < w / 2 + margin && Math.abs(ky - y) < h / 2 + margin)
+  if (!covers(place[0], place[1])) return place
+  const near = keep.reduce((a, b) => (Math.hypot(a[0] - place[0], a[1] - place[1]) <= Math.hypot(b[0] - place[0], b[1] - place[1]) ? a : b))
+  let [ux, uy] = [place[0] - near[0], place[1] - near[1]]
+  const d = Math.hypot(ux, uy)
+  ;[ux, uy] = d > 1e-6 ? [ux / d, uy / d] : [0, -1]
+  for (let k = 1; k <= 40; k++) {
+    const [x, y] = [place[0] + ux * k * w * 0.1, place[1] + uy * k * w * 0.1]
+    if (!covers(x, y)) return [x, y]
+  }
+  return [place[0] + ux * 4 * w, place[1] + uy * 4 * w]
+}
+
+/** The lead's chevron on the paper: a V pointing down at (`x`, `y`), `w` wide, in ONE_LEAD's colour on a dark rim. */
+function leadChevron(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, line: number): void {
+  const [r, g, b] = ONE_LEAD.colour.map((c) => Math.round(c * 255))
+  ctx.save()
+  ctx.lineJoin = 'miter'
+  ctx.beginPath()
+  ctx.moveTo(x - w / 2, y - w * 0.9)
+  ctx.lineTo(x, y - w * 0.25)
+  ctx.lineTo(x + w / 2, y - w * 0.9)
+  ctx.strokeStyle = '#000'
+  ctx.lineWidth = line * 5
+  ctx.stroke()
+  ctx.strokeStyle = `rgb(${r},${g},${b})`
+  ctx.lineWidth = line * 2.6
+  ctx.stroke()
+  ctx.restore()
 }
 
 /**
@@ -247,8 +313,17 @@ export function inkLayers(
  * on the paper is the corner's door (sockets.ts), `w` wide at `x, y`, on a paper halo: its K sockets red until filled,
  * paper once filled in the order pulled, then a hollow grey slot for each job it does not need.
  */
+/** The shelter's door's height on the paper at width `w` (shelterDoor's own layout). */
+export function doorHeight(jobs: JobsView, w: number): number {
+  const slots = jobs.sockets
+  const cols = Math.min(SOCKETS.columns, Math.max(1, slots))
+  const cell = w / (cols + 1)
+  return Math.ceil(slots / cols) * cell + cell + cell * 0.6
+}
+
 export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: number, y: number, w: number, line: number): void {
-  const slots = jobs.jobs.length
+  // Look round twenty: the sockets the door needs, as the corner's door (sockets.ts), no spare grey slots.
+  const slots = jobs.sockets
   const shapes = jobs.jobs.filter((j) => j.done).slice(0, jobs.sockets).map((j) => j.shape)
   const filled = shapes.length
   const cols = Math.min(SOCKETS.columns, Math.max(1, slots))
@@ -266,7 +341,7 @@ export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: nu
     const cx = left + pad + (i % cols) * cell
     const cy = top + pad + cell * 0.6 + Math.floor(i / cols) * cell
     const inset = cell * 0.12
-    ctx.fillStyle = i >= jobs.sockets ? SOCKETS.spare : i < filled ? SOCKETS.lit : SOCKETS.emptyGlow
+    ctx.fillStyle = i < filled ? SOCKETS.lit : SOCKETS.emptyGlow
     ctx.fillRect(cx + inset, cy + inset, cell - 2 * inset, cell - 2 * inset)
     // Round eighteen (round seventeen's own finding: "the first socket filling reads only if you look for it"): a filled
     // socket carries its job's shape as the corner's does, and the one filled last is ringed red, as the corner rings it.
@@ -276,10 +351,6 @@ export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: nu
       ctx.strokeStyle = SOCKETS.fresh
       ctx.lineWidth = line
       ctx.strokeRect(cx + inset - line, cy + inset - line, cell - 2 * inset + 2 * line, cell - 2 * inset + 2 * line)
-    }
-    if (i >= jobs.sockets) {
-      ctx.fillStyle = SOCKETS.door
-      ctx.fillRect(cx + 2.5 * inset, cy + 2.5 * inset, cell - 5 * inset, cell - 5 * inset)
     }
   }
   ctx.restore()

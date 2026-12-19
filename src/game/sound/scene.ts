@@ -14,6 +14,7 @@ import type { Vec2 } from '../../core/geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS } from '../../core/data/breach.ts'
+import { TICK_HZ } from '../../core/data/scale.ts'
 import type { Eating } from './feeding.ts'
 import type { AnimalKind } from './voices.ts'
 
@@ -37,6 +38,8 @@ export interface HeardAnimal {
   readonly crouching?: boolean
   /** Round six (05 rule 6): its pack called by a job's horn (attention by 'relay'), awake or not before it. */
   readonly called?: boolean
+  /** Sound seven (05 rule 3, Addendum 15): a large animal a man's shot stunned, the seconds until it is on its feet (the rules' clock). */
+  readonly stunned?: number
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -87,10 +90,19 @@ export type SoundScene =
       readonly hold?: { readonly at: Vec2; readonly share: number }
       /** Round six: the jobs pulled so far, so a hold that stops as one more is pulled is heard pulled home, not let go. */
       readonly jobs?: number
+      /** Sound seven (05 rule 3): the seconds you have been hurt (BreachState.hurt), while you are; absent well. */
+      readonly hurt?: number
       readonly solo?: NightPart
     }
   /** The ending card, or nothing to hear; the sounds page's samples name the space and the animal they are heard in. */
-  | { readonly kind: 'quiet'; readonly space?: 'day' | 'room' | 'night'; readonly animals?: readonly HeardAnimal[]; readonly surface?: 'paving' | 'grass' }
+  | {
+      readonly kind: 'quiet'
+      readonly space?: 'day' | 'room' | 'night'
+      readonly animals?: readonly HeardAnimal[]
+      readonly surface?: 'paving' | 'grass'
+      /** The game's ending card: the bed the night ended in plays on under it (FB_SOUND.cardShare). */
+      readonly card?: true
+    }
 
 const PAVED = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
 const HUNTERS: ReadonlySet<string> = new Set(HUNTER_SIGHT.hunters)
@@ -148,7 +160,7 @@ function framed(view: ScreenView | null, pens: readonly HeardAnimal[]): { readon
 }
 
 export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
-  if (game.act === 'ending') return { kind: 'quiet' }
+  if (game.act === 'ending') return { kind: 'quiet', card: true }
   if (game.act !== 'breach') {
     const pens = game.park.pens.map((p) => {
       const m = view?.screen === 'builder' || view?.screen === 'console' ? view.view.pens.find((v) => v.pen === p.id) : undefined
@@ -168,7 +180,9 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id]))
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
   const hl = b.headline
-  if (hl.phase !== 'away' || o) animals.push(animal(hl.at, level.headline.species))
+  // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
+  const hlStunned = hl.stunned && hl.until !== undefined && hl.until > b.tick ? (hl.until - b.tick) / TICK_HZ : undefined
+  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', ...(hlStunned !== undefined ? { stunned: hlStunned } : {}) })
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
@@ -192,6 +206,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
+    ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
   }
 }
 
@@ -228,6 +243,7 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined): HeardAnima
     ...(stirred ? { stirred } : {}),
     ...(a.mode === 'crouch' ? { crouching: true } : {}),
     ...(attention?.by === 'relay' && attention.state !== 'ignoring' ? { called: true } : {}),
+    ...(a.mode === 'stunned' ? { stunned: a.timer } : {}),
   }
 }
 
