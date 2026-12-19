@@ -1121,6 +1121,14 @@ export const FB_SOUND = {
 } as const
 
 /**
+ * Sound nine: the zoo's last months on the test page (src/game/sound/moveSound.ts). What changes on one frame is
+ * heard one after another, `gapSeconds` apart, in the order it happened: the month turned, the line said, the card up.
+ */
+export const MOVE_SOUND = {
+  gapSeconds: 1.2,
+} as const
+
+/**
  * Sound seven, step 5: what the morning's first seconds must not be (tools/sound/dawn.ts, src/soundpage/dawn.test.ts):
  * over its first `seconds`, never `quietSeconds` running with every 400 ms under `floorLufs` (round six's tape held
  * -67 to -70 LUFS for about 5 s, which a player takes for a hang).
