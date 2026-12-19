@@ -28,10 +28,20 @@ describe("the island's page clock", () => {
     expect(t).toBeCloseTo(100)
   })
 
-  it('stops at the end when the day is over', () => {
+  it("stands at the end when the day is over, the page's time running on", () => {
     let t = 0
-    const at = runClock(50, 30, 60, (s) => void (t += s), () => false)
-    expect(t).toBeCloseTo(10)
-    expect(at).toBe(0)
+    let ends = 0
+    const over = () => {
+      ends++
+      return false
+    }
+    const at = runClock(50, 30, 60, (s) => void (t += s), over)
+    expect(at).toBe(60)
+    expect(t).toBeCloseTo(30)
+    // The stranger at the move (113): the bar looped on "Month 21" at the cut; it stays full, frame after frame.
+    let again = at
+    for (let i = 0; i < 5; i++) again = runClock(again, 20, 60, (s) => void (t += s), over)
+    expect(again).toBe(60)
+    expect(t).toBeCloseTo(130)
   })
 })
