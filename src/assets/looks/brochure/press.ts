@@ -1,3 +1,4 @@
+import { smearGLSL } from './hurt.ts'
 import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
 import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
@@ -535,6 +536,7 @@ function printShop(night: boolean) {
             low+=blades*(.35+.9*blades.g)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           }
           vec3 surface=paint+bounce*max(.121,stock)+shine+low;
+          ${smearGLSL}
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
           if(kind==${tile.lens}) surface=base*(1.+.95*fog);

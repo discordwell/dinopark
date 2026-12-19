@@ -1,3 +1,4 @@
+import { hurtVariant, smear } from '../hurt.ts'
 import { carryHeavy, supportHeavy } from '../heavy.ts'
 import {
   define,
@@ -109,7 +110,7 @@ function hand(press: Press, s: number, open: boolean) {
 }
 
 export default define('fp.hands', (press,variant) => {
-  const heavy = press.night && variant === 1
+  const heavy = press.night && (variant === 1 || variant === hurtVariant + 1)
   const rig = new Group(),
     gun = new Group(),
     up = new Vector3(0, 1, 0),
@@ -119,6 +120,11 @@ export default define('fp.hands', (press,variant) => {
       palm = new Group()
     const curled = hand(press, s, false),
       extended = s === -1 ? hand(press, s, true) : null
+    if (press.night && (variant === hurtVariant || variant === hurtVariant + 1)) {
+      smear(arm, 'sleeve', s)
+      smear(curled, 'hand', s)
+      if (extended) smear(extended, 'hand', s)
+    }
     palm.add(curled)
     if (extended) palm.add(extended)
     rig.add(arm, palm)
@@ -168,5 +174,5 @@ export default define('fp.hands', (press,variant) => {
       arm.scale.y = delta.length() / 0.29
       arm.quaternion.setFromUnitVectors(up, delta.normalize())
     }
-  })
+  }, true)
 })

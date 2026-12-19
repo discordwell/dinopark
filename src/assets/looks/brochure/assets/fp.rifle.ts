@@ -1,3 +1,4 @@
+import { hurtVariant, smear } from '../hurt.ts'
 import {
   define,
   muzzleLight,
@@ -19,7 +20,7 @@ import {
 import { Group } from 'three'
 import { fpLengths, magazineOffset } from '../../../firstperson/pose.ts'
 
-export default define('fp.rifle', (press) => {
+export default define('fp.rifle', (press, variant) => {
   const gun = new Group(),
     m = new Cut(press)
   const steel = '#819591',
@@ -78,7 +79,9 @@ export default define('fp.rifle', (press) => {
     for (const s of [-1, 1])
       m.beam(paper, [0, 0.086 - i * 0.002, 0.136 + i * 0.038], [s * 0.022, 0.078, 0.156 + i * 0.038], 0.006)
   }
-  gun.add(m.finish(false))
+  const receiver = m.finish(false)
+  if (press.night && variant === hurtVariant) smear(receiver, 'rifle')
+  gun.add(receiver)
   const magazine = new Cut(press)
   magazine.surface = tile.leaflet
   magazine.box(steel, 0, -0.053, -0.156, 0.061, 0.129, 0.091)
@@ -95,5 +98,5 @@ export default define('fp.rifle', (press) => {
   return equipment(gun, { idle, walk, run, aim, fire, reload, hold }, (clip, t) => {
     carry(gun, clip, t)
     magazineOffset(mag.position, clip, t)
-  })
+  }, true)
 }, (clip, t) => clip === 'fire' ? muzzleLight(t) : [])
