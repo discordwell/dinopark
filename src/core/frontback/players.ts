@@ -18,7 +18,7 @@ import {
 } from './park.ts'
 import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
-import { ICE_AGE_FROM, nextPart, onProjectGround, stakeFault } from './iceAge.ts'
+import { ICE_AGE_FROM, nextPart, onProjectGround, standFault } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
 
 export type PlayerName = 'follower' | 'optimiser' | 'careful'
@@ -153,7 +153,8 @@ function planZone(park: FbPark): number[] {
   for (let x = W - sides[0]!; x >= 0; x--) {
     for (let y = 0; y + sides[0]! <= H; y++) {
       const c = y * W + x
-      if (stakeFault(park, c, sides[0]!) !== null) continue
+      // Where a first part stands; the zone grown from it to every part is one R142's search allows.
+      if (standFault(park, c, sides[0]!) !== null) continue
       const plan = growZone(park, [c])
       if (plan.length === sides.length) return plan
       if (plan.length > top.length) top = plan

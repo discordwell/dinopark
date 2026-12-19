@@ -31,7 +31,7 @@ export function touchesZone(park: FbPark, corner: number, side: number): boolean
 }
 
 /** Why a part of `side` cannot stand at `corner` at all: off the project's ground, not open or forest, not free, or (R128 (1)) apart from the zone. */
-function standFault(park: FbPark, corner: number, side: number): Refusal | null {
+export function standFault(park: FbPark, corner: number, side: number): Refusal | null {
   const cells = corner < 0 ? null : squareCells(corner, side)
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
