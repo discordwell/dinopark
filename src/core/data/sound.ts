@@ -187,9 +187,11 @@ export const VOICES = {
   /**
    * R55, R59: the warning the owner wrote, breath through the teeth. A hiss rises for most of its
    * length with a reptile's rattle in its throat and is cut off, not faded: the sound to fear. The
-   * band sits higher the smaller the animal (`bandHz` at size 1, `smallHz` more at size 0).
+   * band sits higher the smaller the animal (`bandHz` at size 1, `smallHz` more at size 0). Sound seven: 2 dB under
+   * round six's 0.27, so the night's most repeated sound (4542 in six bot nights) is no longer over a man's scene at
+   * 10 m, and a pack 24 m off still warns 11 LU over the night (docs/proof/sound/night.md, margin rows).
    */
-  hiss: { level: 0.27, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
+  hiss: { level: 0.215, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
   /**
@@ -455,6 +457,18 @@ export const SAVE_SOUND = {
   turnAt: 0.16,
   /** You are well again as both are down: your breath (HURT.quiet) this long after. */
   wellAfter: 0.35,
+} as const
+
+/**
+ * Sound seven (stranger M, docs/play/breach-m finding 7: "Running into the lake or a barrier runs in place with no bump
+ * or sound"; 30 s lost): a step that goes nowhere, at your feet: the boot stopped short and scuffing (`scuff`), your
+ * body knocking against what is there (`knock`), your kit jolted on you (`kit`). Not a footstep, which only walking makes.
+ */
+export const BUMP = {
+  level: 0.35,
+  scuff: { hz: 1500, q: 1.1, seconds: 0.12, gain: 1 },
+  knock: { at: 0.03, hz: 130, toHz: 70, seconds: 0.14, gain: 1 },
+  kit: { at: 0.05, hz: [2700, 3400], gain: 0.5 },
 } as const
 
 /**
@@ -963,7 +977,7 @@ export const DAY_VOICES = {
  * day's guests arrive over its first `arriveShare`. The tune's layers by the round and the pens. The
  * view is read from the screen every `viewSeconds`, on a lattice of every `viewStride` cell. The river is
  * heard from its `waterPoints` cells nearest the view. The morning after begins quiet: the bed rises over
- * `morningRiseSeconds`, no tune and no crowd until the player has done something.
+ * `morningRiseSeconds` from `morningFloor`, the birds first, no tune and no crowd until the player has done something.
  */
 export const FB_SOUND = {
   perWalker: 10,
@@ -974,6 +988,13 @@ export const FB_SOUND = {
   viewStride: 2,
   waterPoints: 4,
   morningRiseSeconds: 6,
+  /**
+   * Sound seven: the morning's bed starts at this share of its level (not silence: round six's morning tape opened on
+   * 5 s at -67 to -70 LUFS, which a player takes for a hang) and its birds sing `dawnChorus` times as often while
+   * the morning is untouched, the first of them at once.
+   */
+  morningFloor: 0.35,
+  dawnChorus: 3,
   /** The hand's ticks (hand.ok, hand.no) at most this often. */
   handSeconds: 0.12,
   /** The advisor's bloop at most this often. */

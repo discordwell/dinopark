@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { CALLS, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -1141,6 +1141,22 @@ const animalFall: Voice = (s, kind) => {
   breathe(later(s, v.outAt), false, v.outSeconds, v.out, STUN_SOUND.breath.formants.map((f) => f * (1.4 - size * 0.6)), STUN_SOUND.breath.q)
 }
 
+/** Sound seven (stranger M): a step that goes nowhere: the boot stopped short, your body against what is there, your kit jolted. */
+const bump: Voice = (s) => {
+  const v = BUMP
+  const n = noise(s, s.t, v.scuff.seconds)
+  const ne = envelope(s.ctx)
+  strike(ne.gain, s.t, v.scuff.gain, 0.006, v.scuff.seconds)
+  n.connect(filter(s.ctx, 'bandpass', v.scuff.hz, v.scuff.q)).connect(ne).connect(s.out)
+  const t = s.t + v.knock.at
+  const k = osc(s, 'sine', v.knock.hz, t, v.knock.seconds)
+  k.frequency.exponentialRampToValueAtTime(v.knock.toHz, t + v.knock.seconds)
+  const ke = envelope(s.ctx)
+  strike(ke.gain, t, v.knock.gain, 0.003, v.knock.seconds)
+  k.connect(ke).connect(s.out)
+  v.kit.hz.forEach((hz, i) => tick(later(s, v.kit.at + i * 0.035), hz, 0.015, v.kit.gain, 4))
+}
+
 /** Sound seven, 05 rule 3: the animal turning from you onto him: its feet wheeling under it, its angry call bent up as it goes. */
 const animalTurn: Voice = (s, kind) => {
   const k = kind ?? 'velociraptor'
@@ -1435,6 +1451,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'member.rifle': (s) => memberRifle(into(s, SAVE_SOUND.rifle.level), null),
   'member.boot': (s) => memberBoot(into(s, SAVE_SOUND.boot.level), null),
   'animal.turn': animalTurn,
+  'step.bump': (s) => bump(into(s, BUMP.level), null),
   'animal.fall': (s, kind) => animalFall(into(s, STUN_SOUND.fall.level), kind),
   'animal.rise': (s, kind) => animalRise(into(s, STUN_SOUND.rise.level), kind),
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.

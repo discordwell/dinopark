@@ -84,6 +84,9 @@ export type SoundName =
   // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending; a man's scene (his rifle, his
   // boots, the animal turning on him); a large animal stunned (its fall and its rise; its breathing is the scene's).
   | 'player.hurt' | 'player.mend.station' | 'player.mend.quiet' | 'member.rifle' | 'member.boot' | 'animal.turn' | 'animal.fall' | 'animal.rise'
+  // Sound seven (stranger M, breach-m finding 7: "Running into the lake or a barrier runs in place with no bump or sound"):
+  // a step that goes nowhere.
+  | 'step.bump'
 
 export interface SoundCue {
   readonly sound: SoundName

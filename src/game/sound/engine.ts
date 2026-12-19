@@ -346,8 +346,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             mode = 'day'
             // Round five: the morning after begins quiet and the park comes up round you.
             buses.day.gain.cancelScheduledValues(now)
-            buses.day.gain.setValueAtTime(scene.morning ? 0 : MIX.buses.day, now)
-            if (scene.morning) buses.day.gain.linearRampToValueAtTime(MIX.buses.day, now + FB_SOUND.morningRiseSeconds)
+            // Sound seven (round six's tape: 5 s at -67 to -70 LUFS read as a hang): it rises from a floor, not from nothing.
+            buses.day.gain.setValueAtTime(scene.morning ? MIX.buses.day * FB_SOUND.morningFloor : MIX.buses.day, now)
+            if (scene.morning) buses.day.gain.setTargetAtTime(MIX.buses.day, now, FB_SOUND.morningRiseSeconds / 3)
           }
           lastDay = scene
           day?.update(scene, now, until)
