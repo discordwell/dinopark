@@ -1,3 +1,4 @@
+import { faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
 import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
@@ -107,6 +108,9 @@ function printShop(night: boolean) {
         #endif
         world=(transform*vec4(position,1.)).xyz;
         #ifdef NIGHT
+          if(paint.w==${tile.apron}.) {
+            world=(transform*vec4(position.x*9.,position.y,position.z*9.5,1.)).xyz;
+          }
           // The island is one 640 m quad. Clip its corners to the local
           // square before projection. Clipping the huge triangles in NDC
           // can otherwise put the turf on top of raised paving at eye height.
@@ -167,7 +171,11 @@ function printShop(night: boolean) {
             vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
             world=cameraPosition+ray*mat3(viewMatrix)*38.;
           }
-          // Only the pad's illuminated fascia travels with the far beam.
+          // Reserve the last sliver of depth for lit buildings. The new
+          // z/w increases with range so nearer walls still hide farther ones.
+          if(paint.w==${tile.frontage}. || paint.w==${tile.apron}.)
+            gl_Position.z=min(gl_Position.z,gl_Position.w-.0075);
+          // The pad's illuminated fascia crosses the cut on the approach.
           // Keep real XY perspective and let every nearer surface cover it.
           if(paint.w==${tile.runwaySign}.) {
             // The wide backing crosses the far plane before its lettering.
@@ -199,6 +207,7 @@ function printShop(night: boolean) {
       #ifdef NIGHT
       uniform sampler2D patina,scales;
       ${lightGLSL}
+      ${faceGLSL}
       uniform bool printInk;
       void outputInk(vec3 colour, float edge, float gradient) {
         if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1.);
@@ -307,6 +316,27 @@ function printShop(night: boolean) {
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
           if(kind==16 || distanceToEye>dp.fog.near) haze+=horizon(eye,time);
+          if(kind==${tile.frontage} || kind==${tile.apron}) {
+            if(!gl_FrontFacing) discard;
+            float fade=smoothstep(255.,${frontageReach-16}.,distanceToEye);
+            if(kind==${tile.apron}) {
+              float r=length(local.xz);
+              if(r>=1. || distanceToEye>80.) discard;
+              float light=(1.-smoothstep(.25,1.,r))*(1.-smoothstep(42.,80.,distanceToEye));
+              vec3 pavingStone=texture2D(paving,world.xz/6.).rgb;
+              outputInk(mix(haze,base*(.5+.46*pavingStone),light),1.,light);
+              return;
+            }
+            if(printUV.x>0.) {
+              vec4 face=frontage(printUV,distanceToEye);
+              if(face.a<.5) discard;
+              base=face.rgb;
+            }
+            vec2 spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;
+            float air=.12*smoothstep(55.,260.,distanceToEye);
+            outputInk(mix(mix(base*vignette(spot),haze,air),haze,fade),1.,fade);
+            return;
+          }
           if(kind==${tile.runwaySign}) {
             if(!gl_FrontFacing || distanceToEye>92.) discard;
             float range=smoothstep(70.,92.,distanceToEye);
@@ -528,6 +558,7 @@ function printShop(night: boolean) {
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
           if(kind==${tile.lens}) surface=base*(1.+.95*fog);
+          if(kind==${tile.rackGlass}) surface=mix(base,vec3(1.,.74,.32)*1.8,smoothstep(15.,24.,distanceToEye));
           if(kind==${tile.socket}) surface=texture2D(sheet,printUV).rgb*(1.+.95*fog);
           float edge=vignette(spot);
           // Let silhouettes cut the bank until the very last metres.

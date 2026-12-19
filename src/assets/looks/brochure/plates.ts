@@ -1,3 +1,4 @@
+import { printFronts } from './frontage.ts'
 import { printSockets } from './jobs.ts'
 import * as T from 'three'
 import { enamel, meadow, paving } from './weathering.ts'
@@ -146,7 +147,10 @@ export function plates(night: boolean) {
         draw(w, h)
         c.restore()
       }
-      if (night) printSockets(c)
+      if (night) {
+        printFronts(c)
+        printSockets(c)
+      }
       panel(badge, 'transparent', () => dino(c))
       panel(title, red, () => {
         c.fillStyle = orange

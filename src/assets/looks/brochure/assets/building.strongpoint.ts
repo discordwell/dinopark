@@ -1,5 +1,6 @@
 import { socketIds, socketPanel } from '../jobs.ts'
-import { Mesh, Vector3 } from 'three'
+import { Mesh } from 'three'
+import { selectFrontage, shelterFronts } from '../frontage.ts'
 import type { Light } from '../press.ts'
 import {
   define,
@@ -54,7 +55,8 @@ function flightDeck(m: Cut) {
     for (let i = 0; i < 4; i++)
       m.at([0, 0, 0], (i * PI) / 2, () => {
         for (const x of [-6, -3, 0, 3, 6]) {
-          m.box(ink, x, 0.058, 9.36, 0.67, 0.15, 0.46)
+          if (m.night) m.at([x,.13,9.36], 0, () => m.panel(ink, 0,0,0,.67,.46), 1, 0, -PI/2)
+          else m.box(ink, x, 0.058, 9.36, 0.67, 0.15, 0.46)
           light(m, [x, 0.16, 9.36], 0.43, 0.14, false, 0.29)
           if (!m.night) m.box(gold, x, -0.5, 9.89, 1.59, 0.25, 0.22)
         }
@@ -160,7 +162,7 @@ function vault(m: Cut, open: boolean, variant: number) {
 // The same H and gold arrows on all faces. In local +X the entrance
 // is to the left, in -X to the right. Either way around the back works.
 // Each flat return faces out so a far wall never shows through the near one.
-function wayIn(m: Cut, sockets: boolean) {
+function wayIn(m: Cut) {
   m.surface = tile.runwaySign
   // Slit windows in the cab and the end lamps on the landing deck
   // carry the sweep down to the roof even before the tower can draw.
@@ -177,18 +179,16 @@ function wayIn(m: Cut, sockets: boolean) {
     m.at([8.32,7.45,8.32], PI/4, () => m.panel('#699c96', 0, 0, 0, 4.62, .32))
     for (const s of [-1, 1]) {
       m.panel('#344d50', s*4.53, .58, 9.99, 4.16, .52)
-      // Stop the reflective edging at the new, wider lock box.
-      if (front && sockets && s > 0) m.panel('#588181',6.58,4.855,9.99,.27,4.8)
-      else m.panel('#588181', s*6.58, 3.93, 9.99, .27, 6.65)
+      m.panel('#588181', s*6.58, 3.93, 9.99, .27, 6.65)
       m.panel('#7d9a8f', s*5.14, 6.48, 9.99, 2.9, .44)
-      if (front) m.panel('#567573', s*4.74, 3.38, 9.74, 3.22, .46)
-      if (front) m.panel(cream, s*2.48, 2.55, 9.82, .3, 4.16)
+      if (front) m.panel('#affff4', s*5.36, 4.23, 9.74, 2.85, .61)
+      if (front) m.panel('#a6ffed', s*2.48, 2.55, 9.82, .39, 4.16)
     }
-    const y = front ? 5.8 : 3.66, size = front ? .78 : 1
+    const y = front ? 5.87 : 3.66, size = front ? .85 : 1.42
     // Restrict the dark backing to the sign. Never seal the passage.
     m.panel('#111f24', 0, y, 9.87, front ? 4.24 : 12.48, 3.48*size)
-    for (const s of [-1,1]) m.panel(paper, s*1.08*size, y, 9.91, .68*size, 3.04*size)
-    m.panel(paper, 0, y, 9.91, 1.63*size, .67*size)
+    for (const s of [-1,1]) m.panel('#bdffff', s*1.08*size, y, 9.91, .78*size, 3.04*size)
+    m.panel('#bdffff', 0, y, 9.91, 1.63*size, .78*size)
     if (front) {
       m.panel(cream, 0, 4.53, 9.93, 5.26, .29)
       return
@@ -205,7 +205,8 @@ function wayIn(m: Cut, sockets: boolean) {
 }
 
 export default define('building.strongpoint', (press, variant) => {
-  let padEnd = 0, signsEnd = 0
+  let padEnd = 0
+  const fronts: number[] = []
   const asset = switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
     const { concrete, steel, slate } = m.night ? night : day
@@ -214,8 +215,7 @@ export default define('building.strongpoint', (press, variant) => {
     if (m.night) {
       flightDeck(m)
       padEnd = m.vertexCount
-      wayIn(m, socketIds(variant).length > 0)
-      signsEnd = m.vertexCount
+      wayIn(m)
       m.surface = tile.enamel
       course(m, ink, 6.72, 0.64, 19.7, 19.7, 3.21)
       course(m, concrete, 7.36, 0.38, 20, 20, 3.31)
@@ -251,24 +251,15 @@ export default define('building.strongpoint', (press, variant) => {
       a.box(ink, -6.56, 10.34, -6.56, 4.31, 4.68, 4.31)
       a.post(ink, -6.56, 14.27, -6.56, 0.93, 3.39, 0.33, 6)
     })
+    if (m.night) {
+      fronts.push(m.vertexCount)
+      shelterFronts(m)
+    }
     return m
   }, { seconds: 3.2 })
   if (press.night) {
-    const eye = new Vector3()
-    for (const shell of asset.root.children) {
-      if (!(shell instanceof Mesh)) continue
-      // The normal frustum stops at 34 m. Outside it submit just the
-      // short fascia range, still in the building's one stock draw.
-      shell.frustumCulled = false
-      shell.onBeforeRender = (_, __, camera) => {
-        shell.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))
-        const x = Math.abs(eye.x), z = Math.abs(eye.z)
-        if (eye.y >= STRONGPOINT_DECK_HEIGHT && x < 9 && z < 9 && x + z < 15)
-          shell.geometry.setDrawRange(0, padEnd)
-        else if (x*x + z*z > 50*50)
-          shell.geometry.setDrawRange(padEnd, x*x + z*z > 108*108 ? 0 : signsEnd - padEnd)
-      }
-      shell.onAfterRender = () => shell.geometry.setDrawRange(0, Infinity)
+    for (const [i, shell] of asset.root.children.entries()) {
+      if (shell instanceof Mesh) selectFrontage(shell, fronts[i]!, 36, { y: STRONGPOINT_DECK_HEIGHT, end: padEnd })
     }
   }
   return asset

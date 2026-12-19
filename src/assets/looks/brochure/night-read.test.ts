@@ -127,6 +127,7 @@ it('points both side walls towards local +Z and keeps the sign out of the landin
       tips.push(Math.sign(p.getX(i)))
     }
     expect(tips.sort()).toEqual([-1,-1,1,1])
+    const near = { ...wall.geometry.drawRange }
     const camera = new PerspectiveCamera()
     function draw(y: number, z: number) {
       camera.position.set(0,y,z)
@@ -134,18 +135,21 @@ it('points both side walls towards local +Z and keeps the sign out of the landin
       Reflect.apply(wall.onBeforeRender, wall, [null, null, camera])
       const range = { ...wall.geometry.drawRange }
       Reflect.apply(wall.onAfterRender, wall, [])
-      expect(wall.geometry.drawRange).toEqual({ start: 0, count: Infinity })
+      expect(wall.geometry.drawRange).toEqual(near)
       return range
     }
     const pad = draw(9.63, 0)
     const far = draw(1.62, 70)
     expect(pad.start).toBe(0)
-    expect(pad.count).toBe(far.start)
-    expect(far.count).toBeGreaterThan(0)
+    expect(pad.count).toBeLessThan(far.start)
+    expect(ink.getW(pad.count)).toBe(tile.runwaySign)
+    expect(far.start).toBe(near.count)
+    expect(far.start).toBeLessThan(ink.count)
     for (let i = 0; i < ink.count; i += 3)
-      expect(ink.getW(i) === tile.runwaySign).toBe(i >= far.start && i < far.start + far.count)
-    expect(draw(1.62, 120).count).toBe(0)
-    expect(draw(1.62, 20).count).toBe(Infinity)
+      expect(ink.getW(i) === tile.frontage).toBe(i >= far.start)
+    expect(draw(1.62, 250)).toEqual(far)
+    expect(draw(1.62, 321).count).toBe(0)
+    expect(draw(1.62, 20)).toEqual(near)
   }
   a.dispose()
 })
