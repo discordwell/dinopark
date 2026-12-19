@@ -18,15 +18,15 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
   it('fills in the order the jobs are pulled, the one just filled outlined for a while', () => {
     const sockets = createSockets(3)
     expect(sockets.frame(undefined, 0.1)).toBeNull()
-    expect(lit(sockets.frame(jobs([false, false, false]), 0.1)!.svg)).toBe(0)
+    expect(sockets.frame(jobs([false, false, false]), 0.1)).toBeNull()
     const one = sockets.frame(jobs([false, false, true]), 0.1)!
     expect(lit(one.svg)).toBe(1)
     expect(one.svg).toContain('#ff1506')
     expect(sockets.frame(jobs([false, false, true]), 3)!.svg).not.toContain('#ff1506')
     const two = sockets.frame(jobs([true, false, true]), 0.1)!
     expect(lit(two.svg)).toBe(2)
-    // A night begun again empties them.
-    expect(lit(sockets.frame(jobs([false, false, false]), 0.1)!.svg)).toBe(0)
+    // A night begun again empties them, and the door is put away until a job fills one again.
+    expect(sockets.frame(jobs([false, false, false]), 0.1)).toBeNull()
   })
 
   it('a door first seen mid-night marks no socket as just filled', () => {
@@ -48,7 +48,7 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     expect(siren(sockets.frame(jobs([true, true]), SOCKETS.sirenSeconds)!.svg)).toBe(true)
     expect(siren(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg)).toBe(true)
     // A night begun again puts it out.
-    expect(siren(sockets.frame(jobs([false, false]), 0.1)!.svg)).toBe(false)
+    expect(siren(sockets.frame(jobs([true, false]), 0.1)!.svg)).toBe(false)
     expect(beaconAt(Infinity)).toBe('lit')
   })
 
@@ -68,9 +68,20 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     expect(spare(door.svg)).toBe(2)
   })
 
+  // Round nineteen (stranger M: "Nothing says what the H panel is until a square lights"): the door is first met large
+  // as the first job fills its socket.
+  it('is first shown as the first job fills a socket, large', () => {
+    const sockets = createSockets(3)
+    expect(sockets.frame(jobs([false, false, false, false, false, false], 4), 0.1)).toBeNull()
+    expect(sockets.frame(jobs([false, false, false, false, false, false], 4), 30)).toBeNull()
+    const door = sockets.frame(jobs([true, false, false, false, false, false], 4), 0.1)!
+    expect(door.big).toBe(true)
+    expect(lit(door.svg)).toBe(1)
+  })
+
   it('shows the door large while a socket has just filled, and at its size before and after', () => {
     const sockets = createSockets(3)
-    expect(sockets.frame(jobs([false, false, false], 2), 0.1)!.big).toBeUndefined()
+    expect(sockets.frame(jobs([false, false, false], 2), 0.1)).toBeNull()
     expect(sockets.frame(jobs([true, false, false], 2), 0.1)!.big).toBe(true)
     expect(sockets.frame(jobs([true, false, false], 2), 1)!.big).toBe(true)
     expect(sockets.frame(jobs([true, false, false], 2), 2.5)!.big).toBeUndefined()
