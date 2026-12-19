@@ -5,7 +5,7 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { BIG_CALL, FB_SOUND, HURT, KINDS, LIMP_GAIT, MIX, PACK_VOICE, PLACE, SPACES, VOICES } from '../../core/data/sound.ts'
+import { BIG_CALL, FB_SOUND, HURT, KINDS, LIMP_GAIT, MIX, PACK_FOLLOW, PACK_VOICE, PLACE, SPACES, STRUCK_MEANT, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
@@ -18,7 +18,7 @@ import { createComing, type Coming } from './coming.ts'
 import { createFollow, type Follow } from './follow.ts'
 import { createGait, type Gait } from './gait.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
-import { gain, seeded, type Strike } from './synth.ts'
+import { gain, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
 import { alarmOf, breathOf, callOf, limpStepOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
@@ -467,15 +467,22 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           // Sound eleven: a hurt animal's limp, on the drawn cycle, where it goes (gait.ts).
           gait ??= createGait()
           for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping) : [], scene.player, now, until)) {
-            const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume: KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small }, cues)
+            const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume: f.fade * (KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small) }, cues)
             limpStepOf({ ...animalStrike({ ctx, out: node, t: f.t, rng }, f.animal), limp: false }, f.animal.kind, f.weak, f.cycle)
             started.push({ key: f.weak ? 'animal.limp:weak' : 'animal.limp', gain: heard.gain, pan: heard.pan, at: f.t, metres: heard.metres, ...(f.animal.key ? { who: f.animal.key } : {}) })
           }
           // Sound eleven, the second fight: each follower's chuckle where it keeps its distance (follow.ts).
           follow ??= createFollow()
-          for (const c of follow.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.following) : [], now, until)) {
+          const behindYou = (a: HeardAnimal): boolean => hearCue({ sound: 'pack.follow', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 }, listener).ahead < 0
+          for (const c of follow.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.following) : [], now, until, scene.player, behindYou)) {
             const { node, heard } = place({ sound: 'pack.follow', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: 1 }, cues)
             VOICE['pack.follow'](animalStrike({ ctx, out: node, t: c.t, rng }, c.animal), c.animal.kind)
+            // Sound twelve: one behind you, while you stand still, shifts its feet on the ground after it chuckles.
+            if (c.feet !== undefined) {
+              const feet = place({ sound: 'animal.step', at: { x: c.animal.at.x, y: 0, z: c.animal.at.z }, volume: PACK_FOLLOW.feet.level }, cues)
+              for (const after of PACK_FOLLOW.feet.steps) VOICE['animal.step'](animalStrike({ ctx, out: feet.node, t: c.feet + after, rng }, c.animal), c.animal.kind)
+              started.push({ key: 'pack.follow:feet', gain: feet.heard.gain, pan: feet.heard.pan, at: c.feet, metres: feet.heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
+            }
             started.push({ key: 'pack.follow', gain: heard.gain, pan: heard.pan, at: c.t, metres: heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
           }
           // Sound eight, R152: the way out over the shelter once the door is open.
@@ -518,7 +525,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       return started
     },
-    cue(cue, scene, heardBy, now) {
+    cue(given, scene, heardBy, now) {
+      // Sound twelve: struck sounds as meant (the sounds page's switch) at their made-up levels (STRUCK_MEANT).
+      const cue = struckNow() === 'meant' ? { ...given, volume: given.volume * 10 ** ((STRUCK_MEANT.makeupDb[given.sound as keyof typeof STRUCK_MEANT.makeupDb] ?? 0) / 20) } : given
       listener = heardBy ?? listener
       // The same sound from the same place is not started twice at once (your footsteps arrive every
       // tick); four animals hissing at once from four places are four hisses.

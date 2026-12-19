@@ -5,7 +5,7 @@ import { smearGLSL } from './hurt.ts'
 import { counterSnap, faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
-import { NIGHT_BODY as body, NIGHT_PRINT as print } from '../../../core/data/look.ts'
+import { FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
@@ -16,6 +16,8 @@ import { paddock, plates, wear } from './plates.ts'
 
 /** A GLSL float. */
 const f = (n: number): string => n.toFixed(4)
+/** FAR_SHAPES.colour as a GLSL vec3. */
+const farColour = `vec3(${[16, 8, 0].map((k) => f(((far.colour >> k) & 255) / 255)).join(',')})`
 
 export type Light = [...V, number, Signal?, Pool?] // negative power selects a red safety lamp
 
@@ -604,6 +606,15 @@ function printShop(night: boolean) {
           // Let silhouettes cut the bank until the very last metres.
           float veil=fog*smoothstep(dp.fog.near+(.53*(dp.fog.far-dp.fog.near)),dp.fog.far,distanceToEye);
           vec3 outInk=(surface*(1.-fog)+glow)*edge+haze*veil;
+          // Lane/actors round sixteen, step 5 (PAINTED_NEAR): out of the lamps a painted animal is no darker than its far shape
+          // past 24 m (FAR_SHAPES: a dark of its coat), carried in to where its own colours read, its markings and form kept.
+          if(dyed && !flush && kind!=${tile.pin} && kind!=${tile.tooth}) {
+            float carried=smoothstep(${f(painted.fromMetres)},${f(painted.fullMetres)},distanceToEye);
+            float facing=pow(1.-clamp(dot(-eye,n),0.,1.),2.);
+            float shade=${f(painted.shade)}+${f(1 - painted.shade)}*clamp(max(n.y,0.)+facing,0.,1.);
+            vec3 farInk=mix(${farColour},base,${f(far.coatShare)});
+            outInk=max(outInk,farInk*shade*carried);
+          }
           float transition=smoothstep(.05,.23,gradient)*(1.-smoothstep(.45,.82,gradient));
           outputInk(outInk,1.,max(transition,veil));
         #endif
