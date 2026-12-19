@@ -1597,6 +1597,12 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * `mate` (round eighteen, art/night-bodies' watch with watchYaw; "which of a pair is hurt" read in 0 of 12 staged wounds): the
  * whole one of a following pair standing in its watch looks over its shoulder at its hurt mate (within `withinMetres`) for
  * `forSeconds` of every `everySeconds`, eased over `easeSeconds` [guess].
+ * Round nineteen, step 2 (round eighteen's frames: "which of a pair is hurt" after the first second, at 20 to 30 m two dark
+ * shapes, each with lit eyes; and the wounded one drawn pale through its stagger, unexplained): the pale was NIGHT_BODY left
+ * off, its clips not among NIGHT_BODY.clips, so the fog greyed its own colours pale while its running mate was darkened. Kept on
+ * purpose and made whole: a hurt one of a turned pair in `hurt.paleClips` is never drawn in the night body, so from
+ * NIGHT_BODY.fromMetres to the far shape it stands fog-pale beside its dark mate whatever its clip or its eyes; it carries its
+ * head `headDownDegrees` low, and (`dimEyes`) its pair is the dim one of a sleeper (EYES.stillTone), not the watcher's bright pins [guess].
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  * `leave` (round nineteen, R167 (1): "The player sees it go: the pair stands in the frame, turns, and its eyes go out";
  * lane/pack's `gone` turns the rules' facing from you in one tick): one that has given you up and goes comes round from you
@@ -1608,7 +1614,7 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
 export const TURNED_READ = {
   leave: { turnSeconds: 0.9, headFromSeconds: 0.45, headSeconds: 0.6, neckDegrees: 100 },
   mate: { withinMetres: 20, everySeconds: 3.5, forSeconds: 1.4, easeSeconds: 0.3 },
-  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10 },
+  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10, paleClips: ['struck', 'knockdown', 'limp', 'limpRun', 'watch', 'pace', 'rise', 'warn'] as readonly string[], headDownDegrees: 22, dimEyes: true },
   lookBack: { degrees: 120 },
   pace: { acrossDegrees: 50 },
   rise: { inSeconds: 0.5 },

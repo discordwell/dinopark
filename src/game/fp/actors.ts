@@ -224,6 +224,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       headOn(e, instance, you, looking.has(e.key), turn)
       mateLook(e, instance, turn, hurtMateOf(e, turned, laid), now)
       goes.place(e, instance, you, turn, now)
+      hangHead(e, instance, turn)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -251,7 +252,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const r = instance.root
       drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
       turnedPose(e, instance, you, turn)
-      shapes.place(e, instance, eye, reads(e, looking.has(e.key)), coat)
+      // Round nineteen (TURNED_READ.hurt.paleClips): the hurt one of a turned pair stays fog-pale beside its darkened mate.
+      const pale = turn?.hurt === true && PAIR.has(e.asset) && e.clip !== null && TURNED_READ.hurt.paleClips.includes(e.clip)
+      shapes.place(e, instance, eye, !pale && reads(e, looking.has(e.key)), coat)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
@@ -268,7 +271,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (watches && e.clip !== null && WATCHER_CLIPS.has(e.clip) && PAIR.has(e.asset)) {
         const gaze = watcherGaze(e.asset as 'animal.velociraptor' | 'animal.dilophosaurus', instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
         if (gaze) {
-          pairs.push(gaze)
+          // Round nineteen (TURNED_READ.hurt.dimEyes): the hurt one's pair is the dim one, its mate's the bright watcher's.
+          pairs.push(turn?.hurt === true && TURNED_READ.hurt.dimEyes ? { ...gaze, watcher: false, still: true } : gaze)
           gazed.push(e.key)
         }
         return
@@ -586,6 +590,13 @@ function mateLook(e: EntityView, instance: AssetInstance, turn: TurnedView | und
   const toMate = Math.atan2(dx * Math.cos(r) - dz * Math.sin(r), dx * Math.sin(r) + dz * Math.cos(r))
   data.watchYaw = toMate * share
   instance.setPose('watch', e.clipTime)
+}
+
+/** Round nineteen, step 2 (TURNED_READ.hurt.headDownDegrees): the hurt one of a turned pair carries its head low, standing or going. */
+function hangHead(e: EntityView, instance: AssetInstance, turn: TurnedView | undefined): void {
+  if (turn?.hurt !== true || !PAIR.has(e.asset) || e.clip === null || !TURNED_READ.hurt.paleClips.includes(e.clip)) return
+  const head = instance.root.getObjectByName('skull')
+  if (head) head.rotation.x += (TURNED_READ.hurt.headDownDegrees * Math.PI) / 180
 }
 
 /**

@@ -811,6 +811,25 @@ describe('the night animals', () => {
     expect(outAt).toBeLessThan(TURNED_READ.leave.headFromSeconds + TURNED_READ.leave.headSeconds + 0.05)
   })
 
+  // Round nineteen, step 2 (round eighteen's frames: at 20 to 30 m "two dark shapes, each with one lit eye ... a player can
+  // only guess which one they hit"): the hurt one's pair is the dim one and its head is carried low; its mate's are bright and up.
+  it('gives the hurt one of a following pair the dim pair and a low head, its mate the bright pair', () => {
+    const actors = createActors()
+    const eyesOf = (hurt: boolean) => {
+      const one = { ...animal('actor:40', 'animal.velociraptor', 0, -20, 0, 'idle'), clipTime: 0 }
+      actors.begin({ ...view([{ key: 'actor:40', kind: 'look' }]), entities: [one], turned: { 'actor:40': { phase: 'keep', seconds: 5, hurt } } }, 50)
+      const a = place(actors, one)
+      a.root.updateMatrixWorld(true)
+      return { pair: actors.pairs()[0]!, skull: a.root.getObjectByName('skull')!.getWorldPosition(new Vector3()).y }
+    }
+    const whole = eyesOf(false)
+    const hurt = eyesOf(true)
+    expect(whole.pair).toMatchObject({ watcher: true })
+    expect(hurt.pair).toMatchObject({ watcher: false, still: true })
+    expect(hurt.pair.left.y).toBeLessThan(whole.pair.left.y - 0.03)
+    expect(hurt.skull).toBeLessThan(whole.skull)
+  })
+
   // Round eighteen (art/night-bodies' watchYaw; round seventeen's twelve staged wounds: which of the pair was hurt read in 0 of
   // 12): the whole one standing watch looks over its shoulder at its hurt mate now and then, its eyes off you, then back.
   it('turns the whole follower\'s head to its hurt mate now and then, its eyes off you meanwhile', () => {
