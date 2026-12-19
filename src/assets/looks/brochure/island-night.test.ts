@@ -5,7 +5,7 @@ import { listAssets } from '../../registry.ts'
 import { tile } from './ink.ts'
 import { worldLights } from './lights.ts'
 import { bounds } from './measure.ts'
-import { wayOutPicture } from './wayout.ts'
+import { JOB_LAMP_INK, wayOutPicture } from './wayout.ts'
 import { terrains } from './island/land.ts'
 import {
   islandNight as night,
@@ -98,7 +98,8 @@ describe('one lamp per pull', () => {
         expect(Math.round(code.getY(0) * 255)).toBe(n)
         const picture = planePicture(k, n)
         expect(picture.svg).not.toEqual(wayOutPicture(k, n).svg)
-        expect(picture.svg.match(/#fa3820/g)?.length ?? 0).toBe(k - n)
+        // Look round twenty-eight: a job not done is JOB_LAMP_INK.todo (teal since look round twenty-four, R157 (1)), not '#fa3820'.
+        expect(picture.svg.split(JOB_LAMP_INK.todo.bezel).length - 1).toBe(k - n)
         const lamps = planeSockets(k)
         let found = 0
         a.root.traverseVisible((o) => {
