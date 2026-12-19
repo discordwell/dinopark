@@ -1073,9 +1073,11 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return lostYou(t, h, 'lostSight')
   // It runs at you while it sees you, and on along its line to where it last saw you when not. R154: come up on you
   // unseen, it does not stand at your back: it goes on past into your frame and comes from there.
-  const cutIn = seen && !inFrame(t, h.at) && distance(h.at, p.at) <= BIG_ONE.cutInMetres + REACH.largeMetres + EPSILON
+  // That near, it keeps in front of you: in your frame, at the middle of its reach; out of it, `BIG_ONE.cutInMetres` on.
+  const near = distance(h.at, p.at) <= BIG_ONE.cutInMetres + REACH.largeMetres + EPSILON
+  const goal = !near ? p.at : aheadOfYou(t, inFrame(t, h.at) ? REACH.largeMetres / 2 : BIG_ONE.cutInMetres)
   const moved: HeadlineState = seen
-    ? { ...h, hits, ...walkPoint(t, h.at, cutIn ? aheadOfYou(t, BIG_ONE.cutInMetres) : p.at, speed), unseenFor }
+    ? { ...h, hits, ...walkPoint(t, h.at, goal, speed), unseenFor }
     : { ...h, hits, at: ahead(t, h.at, h.facing, speed), unseenFor }
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
   if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t) || spelled(t, 'headline', null)) return framedMoved
