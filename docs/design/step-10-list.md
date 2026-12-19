@@ -121,8 +121,9 @@ These go with the rounds:
    in rounds 4 to 6 opens on the island's landing at the lease with the zoo it holds, and the landing says the owner's
    resorts line. A run in rounds 1 to 3 plays on where it stands. A run at or past the cut is left to the six rounds.
    The test page copies the save; the plain address, once switched, moves it.
-2. **The island's own night and morning.** Joined in round 24: the cutting click goes to the night over the island at
-   once (`IslandStart.onCut`), on `?day=island` and on `?island=1`. The night's card names where each man fell by the
+2. **The island's own night and morning.** Joined in round 24: the cut (`IslandStart.onCut`), on `?day=island` and
+   on `?island=1`, first shows a card over the island's last frame that says the day is over and what ended it (the
+   Ice Age's last part, or the investors' date); its button opens the night over the island. The night's card names where each man fell by the
    island's places. The morning opens on a card that says it is the morning after, how the night ended, who fell and
    the animals lost, then the island on its morning (`IslandStart.morning`). The stand-ins that remain:
    - The level is the 2×2 block round the landing (core's `islandNight`), not 07 section 11's built zones and their
