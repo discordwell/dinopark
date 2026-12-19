@@ -77,6 +77,8 @@ describe("R121: a station's rack", () => {
     // From just west of the station, walk east into it.
     let state: GameState = actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } })
     for (let i = 0; i < 12 * TICK_HZ && state.act === 'breach' && state.breach.player.inside === null; i++) state = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 }).state
+    // Round nineteen (RACK): the rack gives when you ask at it: use, inside.
+    if (state.act === 'breach') state = advanceBreach(state, { ...IDLE_INPUT, use: true }).state
     if (state.act !== 'breach') throw new Error('left the breach')
     return state.breach
   }
@@ -85,10 +87,10 @@ describe("R121: a station's rack", () => {
   it('its rack gives what it holds once', () => {
     const first = enter({ ...quiet(), rounds: 3 })
     expect(first.rounds).toBe(AMMO.doorRifle.holds)
-    // R121: the fixture's rack holds a rifle's load; the first visit drew all but the 3 you came with.
+    // R121: the fixture's rack holds a rifle's load; the first visit drew all but the 3 you came with, and round
+    // nineteen (RACK): the rack is spent once taken, so the second visit draws nothing.
     const second = enter({ ...first, rounds: 3 })
-    expect(second.rounds).toBe(6)
-    expect(enter({ ...second, rounds: 3 }).rounds).toBe(3)
+    expect(second.rounds).toBe(3)
   })
 
   // R121 (2026-12-18): "a station's rack holds a count, given once ... a rack once taken is empty for the
@@ -98,6 +100,7 @@ describe("R121: a station's rack", () => {
     const enterIn = (b: BreachState): BreachState => {
       let state: GameState = { ...actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } }), level: racked }
       for (let i = 0; i < 12 * TICK_HZ && state.act === 'breach' && state.breach.player.inside === null; i++) state = advanceBreach(state, { ...IDLE_INPUT, moveZ: 1 }).state
+      if (state.act === 'breach') state = advanceBreach(state, { ...IDLE_INPUT, use: true }).state
       if (state.act !== 'breach') throw new Error('left the breach')
       return state.breach
     }
@@ -105,12 +108,15 @@ describe("R121: a station's rack", () => {
     expect(first.rounds).toBe(11)
     expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
     expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
-    // Round nine: with the rifle nearly full you draw what it has room for; the rest stays in the rack.
+    // Round nineteen (RACK, amends round nine): you take once, when you ask; with the rifle nearly full you draw what it
+    // has room for and the rest is left behind. With the rifle full you take nothing and the rack keeps its count.
     const topped = enterIn({ ...quiet(), rounds: AMMO.doorRifle.holds - 1 })
     expect(topped.rounds).toBe(AMMO.doorRifle.holds)
-    expect(topped.racksTaken).toEqual([])
-    expect(topped.racksLeft).toEqual([{ station: racked.stations[0]?.cell, rounds: 7 }])
-    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(7)
+    expect(topped.racksTaken).toEqual([racked.stations[0]?.cell])
+    expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(0)
+    const full = enterIn({ ...quiet(), rounds: AMMO.doorRifle.holds })
+    expect(full.racksTaken).toEqual([])
+    expect(enterIn({ ...full, rounds: 0 }).rounds).toBe(8)
   })
 
 })

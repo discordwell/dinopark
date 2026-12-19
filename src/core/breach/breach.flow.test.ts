@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type HeadlineState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER, SAVE, WAKE } from '../data/breach.ts'
+import { AMMO, FOUNDER_SHARE, HELI_BOARD, HOLDS, PLAYER, SAVE, WAKE } from '../data/breach.ts'
 import { WITNESS } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, cellCentreWorld, memberId, penId, relayId, seedOf, tickOf, viewId } from '../ids.ts'
@@ -84,6 +84,17 @@ function step(act: BreachAct, input: FirstPersonInput): Run {
   return { state: next.state, events: [...next.events] }
 }
 
+/**
+ * Round nineteen, step 5 (HELI_BOARD): an escape chosen at the pad boards the helicopter, input ignored, and the night
+ * ends HELI_BOARD.seconds later: one tick that must be accepted, then idle ticks to the end, the events of all of them.
+ */
+function escape(act: BreachAct, input: FirstPersonInput): Run {
+  const first = step(act, input)
+  if (first.state.act !== 'breach') return first
+  const rest = play(first.state, () => IDLE_INPUT, () => false, HELI_BOARD.seconds * TICK_HZ + 2)
+  return { state: rest.state, events: [...first.events, ...rest.events] }
+}
+
 function breachOf(state: GameState): BreachAct {
   if (state.act !== 'breach') throw new Error(`left the breach for ${state.act}`)
   return state
@@ -132,11 +143,16 @@ describe('the bell (r62 to r67, R51, R52)', () => {
 describe('stations (r83)', () => {
   // R116 (2026-12-18): the station hands over nobody of its own. 05 rule 3 (2026-12-18): Dana, whom the
   // cut cut off (level.detail.scattered), waits there undrawn and joins as you come in; nothing saves.
-  it('r83: entering the station refills to its rack, and does not save; 05 rule 3: Dana, cut off, waits there and joins', () => {
+  it('r83: in the station, use refills to its rack (round nineteen), and it does not save; 05 rule 3: Dana, cut off, waits there and joins', () => {
     const spent = startAct(level, { rounds: 3 })
     expect(spent.breach.withYou).toEqual([])
     expect(spent.breach.waiting).toEqual([{ station: cell(10, 10), members: [memberId(2)] }])
-    const { state, events } = play(spent, faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
+    const walked = play(spent, faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
+    // Round nineteen (RACK): walking in gives nothing; use inside asks the rack.
+    expect(breachOf(walked.state).breach.rounds).toBe(3)
+    const asked = step(breachOf(walked.state), { ...IDLE_INPUT, use: true })
+    const state = asked.state
+    const events = [...walked.events, ...asked.events]
     const b = breachOf(state).breach
     expect(b.player.inside).toBe(cell(10, 10))
     expect(b.save.at).toBe('door')
@@ -150,13 +166,17 @@ describe('stations (r83)', () => {
   // Amended round nine (R121, 2026-12-18): its rack gives once and then says it is empty. 05 step 4: no save.
   it('r83: every time you enter, not only the first', () => {
     // 05 rule 1: come in with an empty rifle, so the rack (a rifle's load) gives all it holds.
-    const inStation = play(startAct(level, { rounds: 0 }), faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
-    expect(breachOf(inStation.state).breach.player.inside).toBe(cell(10, 10))
+    const walkedIn = play(startAct(level, { rounds: 0 }), faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
+    expect(breachOf(walkedIn.state).breach.player.inside).toBe(cell(10, 10))
+    // Round nineteen (RACK): use inside asks the rack, once.
+    const inStation = step(breachOf(walkedIn.state), { ...IDLE_INPUT, use: true })
+    expect(breachOf(inStation.state).breach.rounds).toBeGreaterThan(0)
     const out = play(breachOf(inStation.state), faceEast, (a) => a.breach.player.inside === null, 30 * TICK_HZ)
     const drained = breachOf(out.state)
     const back = { ...drained, breach: { ...drained.breach, rounds: 1 } }
     const west = (a: BreachAct): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: Math.PI / 2 - a.breach.player.yaw })
-    const again = play(back, west, (a) => a.breach.player.inside !== null, 30 * TICK_HZ)
+    const walkedBack = play(back, west, (a) => a.breach.player.inside !== null, 30 * TICK_HZ)
+    const again = step(breachOf(walkedBack.state), { ...IDLE_INPUT, use: true })
     expect(breachOf(again.state).breach.rounds).toBe(1)
     expect(breachOf(again.state).breach.save.at).toBe('door')
     expect(again.events.map((e) => e.kind)).toContain('rackEmpty')
@@ -359,7 +379,14 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     expect(inside.breach.save.at).toBe('door')
     const waiting = step(inside, IDLE_INPUT)
     expect(waiting.state.act).toBe('breach')
-    const out = step(inside, { ...IDLE_INPUT, choose: 'escape' })
+    // Round nineteen, step 5 (stranger T: "the night ended while I ran at the stairs, with no helicopter on screen"): the
+    // escape boards the helicopter, your input ignored, and ends HELI_BOARD.seconds later.
+    const boarding = breachOf(step(inside, { ...IDLE_INPUT, choose: 'escape' }).state)
+    expect(boarding.breach.boarding).toBe(boarding.breach.tick)
+    const nearly = play(boarding, () => ({ ...IDLE_INPUT, moveZ: -1, fire: true }), () => false, HELI_BOARD.seconds * TICK_HZ - 1)
+    expect(breachOf(nearly.state).breach.player.at).toEqual(boarding.breach.player.at)
+    expect(nearly.events.filter((e) => e.kind === 'shot')).toEqual([])
+    const out = escape(inside, { ...IDLE_INPUT, choose: 'escape' })
     if (out.state.act !== 'ending') throw new Error('did not end')
     expect(out.state.card).toMatchObject({ ending: 'escape', sharePercent: FOUNDER_SHARE.escapePercent, valuationM: park.ipo.valuationM, sold: false })
     expect(out.events).toContainEqual({ kind: 'ended', ending: 'escape' })
@@ -395,7 +422,7 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     expect(back.breach.phase).toBe('atStrongpoint')
     expect(back.breach.player.inside).toBe(level.strongpoint)
     expect(back.breach.lostNights ?? []).toEqual([])
-    const out = step(back, { ...IDLE_INPUT, choose: 'contain' })
+    const out = escape(back, { ...IDLE_INPUT, choose: 'contain' })
     if (out.state.act !== 'ending') throw new Error('did not end')
     expect(out.state.card.ending).toBe('escape')
     expect(out.events.filter((e) => e.kind === 'containFailed')).toEqual([])
@@ -406,7 +433,7 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     const inside = breachOf(play(before, faceEast, (a) => a.breach.phase !== 'crossing', 10 * TICK_HZ).state)
     const chose = breachOf(step(inside, { ...IDLE_INPUT, choose: 'contain' }).state)
     const back = { ...chose, breach: { ...chose.breach, phase: 'atStrongpoint' as const } }
-    const out = step(back, { ...IDLE_INPUT, choose: 'escape' })
+    const out = escape(back, { ...IDLE_INPUT, choose: 'escape' })
     if (out.state.act !== 'ending') throw new Error('did not end')
     expect(out.state.card.ending).toBe('escape')
     expect(out.events.filter((e) => e.kind === 'containFailed')).toEqual([{ kind: 'containFailed', at: chose.breach.player.at }])
@@ -426,7 +453,7 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
   it('r92: any other park escapes as it reaches the strongpoint', () => {
     const noLine: BreachLevel = { ...level, ending: { ...level.ending, containOffered: false } }
     const before = placed(startAct(noLine, { phase: 'crossing', relaysOn: [true] }), 14, 10)
-    const { state } = play(before, faceEast, () => false, 10 * TICK_HZ)
+    const { state } = play(before, faceEast, () => false, (10 + HELI_BOARD.seconds) * TICK_HZ)
     if (state.act !== 'ending') throw new Error('did not end')
     expect(state.card.ending).toBe('escape')
   })
@@ -450,7 +477,7 @@ describe('relays, the strongpoint and the ending (r75, r77, r92 to r94)', () => 
     // 05 rule 3 (Addendum 15): the first blow hurts you, the second is Okafor's, and he dies.
     const blow = { by: 'headline' as const, at: { x: 0, z: 0 }, cause: { kind: 'headline' as const }, large: true }
     animals.queued = [[blow], [blow]]
-    const { state } = play(before, (a) => (a.breach.phase === 'atStrongpoint' ? { ...IDLE_INPUT, choose: 'escape' } : faceEast(a)), () => false, 10 * TICK_HZ)
+    const { state } = play(before, (a) => (a.breach.phase === 'atStrongpoint' ? { ...IDLE_INPUT, choose: 'escape' } : faceEast(a)), () => false, (10 + HELI_BOARD.seconds) * TICK_HZ)
     if (state.act !== 'ending') throw new Error('did not end')
     expect(state.card.hits).toEqual([expect.objectContaining({ takenBy: memberId(0), died: true })])
     expect(state.card.sharePercent).toBe(FOUNDER_SHARE.escapePercent - FOUNDER_SHARE.perDeathPercent)

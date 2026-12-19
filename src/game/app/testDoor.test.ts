@@ -88,15 +88,15 @@ describe('the test door', () => {
     const text = [card.title, ...card.lines, ...card.deaths].join('\n')
     expect(text).not.toMatch(/\$|%|sold|save|valu/i)
     // Look round twenty-two (gameplay's Addendum 21 (g); local-5: "I saw nothing of this."): the card names the dead whose
-    // fall the night showed, and counts the rest.
-    const unseen = ended.card.fates.filter((f) => (f.fate === 'died' || f.fate === 'culled') && f.shown === false).map((f) => f.name)
-    for (const name of lost) expect(card.deaths.join(' ').includes(name)).toBe(!unseen.includes(name))
+    // fall the night showed. R160 (stranger T: "One more died out of view."): and counts no one else.
+    const shown = ended.card.fates.filter((f) => (f.fate === 'died' || f.fate === 'culled') && f.shown !== false).map((f) => f.name)
+    for (const name of lost) expect(card.deaths.join(' ').includes(name)).toBe(shown.includes(name))
     for (const name of living) expect(text).not.toContain(name)
     // R137 (stranger L: "I do not know what 'the cull' is"; Okafor and Abara never found): the card names each
     // where they stood, in the words the morning's map gives them.
-    const named = lostLines(morning).filter((line) => !unseen.some((name) => line.startsWith(`${name} `)))
-    expect(card.deaths).toEqual(unseen.length === 0 ? named : [...named, unseen.length === 1 ? 'One more died out of view.' : `${unseen.length} more died out of view.`])
-    expect(card.deaths.join(' ')).not.toMatch(/cull/)
+    const named = lostLines(morning).filter((line) => shown.some((name) => line.startsWith(`${name} `)))
+    expect(card.deaths).toEqual(named)
+    expect(card.deaths.join(' ')).not.toMatch(/cull|out of view/)
     for (const line of named) expect(line).toMatch(/ died at the (station|control room|shelter|keeper yard)\.$/)
     // The night with no morning (B before the cut) keeps gameplay's card whole.
     const plain = viewOf(ended, IDLE_UI, [])

@@ -12,6 +12,8 @@ import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import { cellCentreWorld } from '../ids.ts'
+import { HELI_BOARD } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { corridorLevel } from '../../testing/levels.ts'
 import { spawnActors } from './animals/spawn.ts'
@@ -62,7 +64,9 @@ describe('the contain walk', () => {
       act = next.state
     }
     expect(act.breach.phase).toBe('atStrongpoint')
-    const escaped = advanceBreach(act, { ...IDLE_INPUT, choose: 'escape' })
+    // Round nineteen, step 5 (HELI_BOARD): the escape boards the helicopter and ends HELI_BOARD.seconds later.
+    let escaped = advanceBreach(act, { ...IDLE_INPUT, choose: 'escape' })
+    for (let i = 0; i < HELI_BOARD.seconds * TICK_HZ + 1 && escaped.state.act === 'breach'; i++) escaped = advanceBreach(escaped.state, IDLE_INPUT)
     expect(escaped.state.act).toBe('ending')
   })
 })

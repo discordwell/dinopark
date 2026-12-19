@@ -4,7 +4,7 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { doorOpen, doorRelaysOf, hornsWhenOn, rackAt, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, hornsWhenOn, rackAt, rackInReach, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -136,6 +136,12 @@ export interface BotMind {
   readonly firedAt: number
   /** Round eighteen: with `lookSeconds`, the animals it saw at its last look, and that look's tick. */
   readonly seen?: { readonly at: number; readonly actors: readonly ActorId[] }
+  /**
+   * Round nineteen, step 6 (round eighteen's finding: the first-timer's look swung 180 degrees every tick between two
+   * stalkers 8 to 10 m off, a standoff of minutes): the animal it shot at last tick; it stays on it while it comes as
+   * near as any other of the same kind of threat.
+   */
+  readonly aim?: ActorId
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
@@ -328,12 +334,13 @@ function hostileRounds(level: BreachLevel, b: BreachState, knows: Knows = ALL): 
  * The fodder to shoot now, most urgent first: leaping, crouching, stalking, alert, then (when the
  * profile shoots first) feeding in reach.
  */
-function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Knows = ALL, wounded: WoundedShot = 'asComes'): Actor | null {
+function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Knows = ALL, keep?: ActorId, wounded: WoundedShot = 'asComes'): Actor | null {
   const range = AMMO.rangeCells * level.cellWorldMetres
   const reach = BOT.shootFeedingCells * level.cellWorldMetres
   const colliders = levelColliders(level)
   const rank = (a: Actor): number => (a.mode === 'leap' ? 0 : a.mode === 'crouch' ? 1 : a.mode === 'stalk' ? 2 : a.mode === 'alert' ? 3 : 4)
   let best: { actor: Actor; rank: number; d: number } | null = null
+  let kept: { actor: Actor; rank: number; d: number } | null = null
   for (const actor of b.actors) {
     if (actor.mode === 'dead' || actor.rounds <= 0) continue
     const d = distance(b.player.at, actor.at)
@@ -345,7 +352,10 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Kno
     if (!lineOfSight(colliders, b.player.at, actor.at) || !knows(actor)) continue
     const r = rank(actor)
     if (best === null || r < best.rank || (r === best.rank && d < best.d)) best = { actor, rank: r, d }
+    if (actor.id === keep) kept = { actor, rank: r, d }
   }
+  // Round nineteen, step 6: it stays on the one it aims at while that one is as pressing and no more than BOT.keepAimMetres farther.
+  if (kept !== null && best !== null && kept.rank <= best.rank && kept.d <= best.d + BOT.keepAimMetres) return kept.actor
   return best?.actor ?? null
 }
 
@@ -477,6 +487,8 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
   const guard = why === 'relay' && b.rounds > 0 ? guardOf(level, b, cell) : null
   if (guard) return shoot(act, guard, skill)
   if (why === 'relay' && atBox(level, b, cell, at)) return holdUse(b, at)
+  // Round nineteen (RACK): at the station's rack, it asks for the rounds.
+  if (why === 'station' && rackInReach(level, b) === cell && rackAt(level, b, cell) > 0 && b.rounds < AMMO.doorRifle.holds) return b.useHeld ? IDLE_INPUT : { ...IDLE_INPUT, use: true }
   const striking = b.headline.phase === 'striking' && b.player.inside === null
   return walkTo(level, b, { at, why: why === 'cell' ? 'gate' : why, cell }, striking, p)
 }
@@ -521,7 +533,8 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const next: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }) }
+  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }) }
+  let next = nextMind
   // R154: a person turns and settles the sights before a shot (`settleSeconds`): after the last shot, and after first
   // answering the threat; the trigger waits for it.
   const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))
@@ -558,6 +571,12 @@ export function nextBreachStep(
   // last tick's memory was empty then, so it took the end it faced, the one it had just come down at,
   // and came straight back up: twist-aware seed 15 went down and up at one hatch for 200 minutes).
   if (b.player.underground !== null) return out(underground(level, b, downAt, goal, p))
+  // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
+  const rack = rackInReach(level, b)
+  const inRack = rack === null ? 0 : rackAt(level, b, rack)
+  // Inside the station it came for them (or to mend): it takes whatever the rifle has room for.
+  const room = AMMO.doorRifle.holds - b.rounds
+  if (!reacting && inRack > 0 && room > 0 && (inRack <= room || b.rounds <= BOT.rackTakeAtMost || b.player.inside === rack)) return out(b.useHeld ? IDLE_INPUT : { ...IDLE_INPUT, use: true })
   // R154: the back-turner walks the lead and looks only where it walks.
   if (!p.facesAnimals) return out(walkTheLead(act, p))
   // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): it lost you at a
@@ -612,8 +631,11 @@ export function nextBreachStep(
   }
 
   // Fodder: shoot what comes at you once it has reacted, and (shooting first) packs feeding within reach (r81).
-  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding, knows, p.wounded) : null
-  if (prey && (reacting || !comes(b, prey))) return out(shoot(act, prey, skill, p))
+  const prey = b.rounds > 0 ? target(level, b, p.shootsFeeding, knows, mind.aim, p.wounded) : null
+  if (prey && (reacting || !comes(b, prey))) {
+    next = { ...nextMind, aim: prey.id }
+    return out(shoot(act, prey, skill, p))
+  }
   // lane/pack (R162): one that finishes what it wounds puts a second round in it while it limps.
   const finish = p.wounded === 'finish' && b.fight === 'wound' && b.rounds > 0 ? limping(level, b, knows) : null
   if (finish) return out(shoot(act, finish, skill, p))

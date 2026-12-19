@@ -8,8 +8,10 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import { JOB, PLAYER } from '../data/breach.ts'
-import { distance } from '../geom/vec2.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import { JOB, PLAYER, RACK } from '../data/breach.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { huntsBySight } from './sight.ts'
 
@@ -99,6 +101,19 @@ export function packsInEarshot(b: Pick<BreachState, 'actors' | 'attention'>, rel
     if (d <= JOB.earshotMetres + 1e-9) near.set(a.pack, Math.min(d, near.get(a.pack) ?? Infinity))
   }
   return [...near].filter(([pack]) => !hostile.has(pack)).sort((x, y) => x[1] - y[1] || x[0] - y[0]).map(([pack]) => pack)
+}
+
+/** Round nineteen (RACK): where a station's rack (its ammunition locker) stands, out from the station's left side. */
+export function rackPoint(level: BreachLevel, station: SiteCell): Vec2 {
+  const c = cellCentreWorld(station, level.cellWorldMetres)
+  return { x: c.x - (assetSpec('station.security').size[0] as number) / 2 - RACK.besideMetres, z: c.z }
+}
+
+/** Round nineteen (RACK): the lit station whose rack you stand at (within reach of its locker, or inside it); null if none. */
+export function rackInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>): SiteCell | null {
+  if (b.player.underground !== null) return null
+  const st = level.stations.find((s) => b.player.inside === s.cell || distance(rackPoint(level, s.cell), b.player.at) <= PLAYER.useRangeMetres)
+  return st === undefined || refugeDark(level, b.relaysOn, st.cell) ? null : st.cell
 }
 
 /** R121: the rounds still in a station's rack. */
