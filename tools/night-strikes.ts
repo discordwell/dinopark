@@ -75,6 +75,8 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: BreachP
     catches: count(catches),
     menGaps,
     ending: final.act === 'ending' ? final.card.ending : 'none',
+    // The band's men lost (night-measure's menLost, Addendum 14's column): the card's dead, the opening's and the cut's included.
+    cardDead: final.act === 'ending' ? final.card.fates.filter((f) => f.fate === 'died').length : null,
     minutes: Math.round(ticks / TICK_HZ / 6) / 10,
   }
 }
