@@ -117,7 +117,7 @@ await driveBuild(60 * 10, async (page, url) => {
   await openAll(Number(arg('short', '1')))
   for (let m = 0; m < 5; m++) await clockOn(page, ISLAND_LOOK.monthSeconds)
   await shot('08-bridge')
-  const full = await openAll(Number(arg('full', '3')))
+  const full = await openAll(Number(arg('full', '6')))
   await clockOn(page, ISLAND_LOOK.monthSeconds)
   await clockOn(page, 1)
   await shot('09-beds-full')
