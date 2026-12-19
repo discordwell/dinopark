@@ -12,6 +12,7 @@ import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { leadOf } from './lead.ts'
 
 describe('R151: the rifle cannot be left at the door', () => {
   for (const name of REFERENCE_PARK_NAMES) {
@@ -32,6 +33,8 @@ describe('R151: the rifle cannot be left at the door', () => {
       expect(s.breach.rounds, name).toBe(s.level.start.rounds)
       expect(s.breach.map, name).not.toBeNull()
       expect(events.filter((e) => e.kind === 'armed'), name).toEqual([{ kind: 'armed', rounds: s.level.start.rounds }])
+      // The coordinator, 07:11Z: a lead from the first frame outside, to the night's first job.
+      expect(leadOf(s.level, s.breach)?.kind, name).toBe('job')
     })
   }
 })
