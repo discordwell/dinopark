@@ -305,6 +305,7 @@ export const RAIL_CAP = {
   by: 8,
   // Look round twenty-seven, step 6 (look r26's own frame rail-exposed-03: "a flat grey line floating along the horizon"):
   // at a bank, where nothing else stands, the cap sits on a post every `waterPosts` metres, until art draws a bank rail.
+  // Round twenty-eight: art drew it (BANK_RAIL); only the night-bodies print's "old" side still lays this cap.
   waterPosts: 2,
 } as const
 
@@ -979,6 +980,14 @@ export const MARK_REACH = { fenceMetres: 30 } as const
  * cell, its inner face `gap` metres inside the site wall's face.
  */
 export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
+
+/**
+ * Look round twenty-eight, step 5 (art/night-bodies, docs/art/looks/brochure.md "Look lane · water"): the water's bank at
+ * night is the timber bank rail `asset` at grade on the dry side of every blocking water box (railCaps.ts bankRails), its
+ * centreline `out` metres from the box's face, bays `bay` along each run, a `end` sleeve on an open end and a `turn`
+ * sleeve on a right angle, in place of round twenty-seven's cap on posts and the guest rail dressing laid on the bank.
+ */
+export const BANK_RAIL = { asset: 'prop.rail.bank', out: 0.4, bay: 0, end: 1, turn: 2 } as const
 
 /**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it

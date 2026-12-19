@@ -38,7 +38,7 @@ import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
-import { railCaps } from './railCaps.ts'
+import { bankRails, railCaps } from './railCaps.ts'
 import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
@@ -521,6 +521,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   out.push(...bannerPosts(level, park, pools).posts)
 
   // R51: the command center is the opening's set; nothing of the park stands inside it.
+  // Look round twenty-eight, step 5: the water's bank rail (art/night-bodies), from the water's own colliders.
+  out.push(...bankRails(level.geometry.colliders))
   const kept = [...tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
