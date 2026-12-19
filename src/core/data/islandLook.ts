@@ -18,6 +18,11 @@ export const ISLAND_LOOK = {
   outLift: 0.05,
   /** Seconds the view takes to glide in to a zone and back out. */
   glideSeconds: 0.35,
+  /**
+   * A picture slower than this (ms) and the view moves at once instead of gliding: on w2's software GL a glide's frames
+   * between the map and a zone cost 1 to 2 s each (tools/island-latency.ts), so a glide there is two stills a second apart.
+   */
+  glideMostFrameMs: 100,
   /** Seconds a letter met holds the top bar, its seal stamped and its line said, before the next letter shows. */
   metSeconds: 3,
   /** Seconds a zone whose pack crashed flashes (07 section 15: "its zone flashes"). */

@@ -249,9 +249,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       half: Math.exp(Math.log(glide.from.half) + (Math.log(to.half) - Math.log(glide.from.half)) * e),
     }
   }
+  /** The last picture of the island took this long to draw (ms): on a machine where a frame is slower than a glide's step, the view moves at once. */
+  let pictureMs = 0
   const zoomTo = (zone: number | null): void => {
     if (zone === zoomed) return
-    glide = { from: view, t: 0 }
+    glide = pictureMs > ISLAND_LOOK.glideMostFrameMs ? null : { from: view, t: 0 }
     zoomed = zone
   }
   /** A zone of ours selected: its switch opens and the view centres on it (art: "Centre and zoom the selected zone as the switch opens"). */
@@ -843,6 +845,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     }
     const t0 = performance.now()
     const drew = scene.frame(look, s, draws !== null)
+    if (drew) pictureMs = performance.now() - t0
     draws?.push({ at: performance.now(), ms: performance.now() - t0, drew, buildMs: scene.buildMs() })
     player?.play(cues.splice(0), null, quiet())
     heardCrate = null
