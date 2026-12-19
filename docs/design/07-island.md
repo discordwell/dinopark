@@ -91,7 +91,9 @@ bridge as built: two more months and $10M once, with the zoo's built line for it
 4. **A zone** holds one herd of plant-eaters, one pack of meat-eaters and any number of pens [A, guess]. Its setting
    is locked, tours, roam or hunt (his). The switch shows, for each setting, its price now and what the zone would
    earn a month in it as it stands: its animals, its rating, its free beds. An empty zone reads +$0M on all four.
-   Hovering a setting shows what it builds and previews the top bar's guests and the chip. A change costs $1M and
+   Hovering a setting shows what it builds and previews the top bar's guests and the chip; beside the guests it shows
+   the guests who would come and the beds there are, so that where the beds are full the hover says so in numbers and
+   the next resort reads as the next thing to build; the top bar's count shows the same two (R161). A change costs $1M and
    raises what the setting needs: the track for tours ($3M), and a resort ($12M) when none stands in the zone or next
    to it [E; prices guess].
 5. **The month's step** (section 6) runs in every zone not locked. In a locked zone animals neither breed nor eat.
@@ -107,13 +109,22 @@ bridge as built: two more months and $10M once, with the zoo's built line for it
    $0.3M on tours, $0.1M on roam, $0.03M at pens; riding adds $0.25M in a roam zone with a stable and 4 or more large
    plant-eaters; pens within 2 zones of the town draw day visitors at $0.3M [A, guess and sim].
 8. **The keep.** Each zone's pack has a keep. It is off until the player sets it with − and + on the sign, which
-   marks a suggestion: one raptor for every 10 heads the zone's plants feed, at least 2 (sim). At each month's end a
+   marks a suggestion: one raptor for every 10 heads the zone's plants feed, at least 2 (sim). Setting a zone to Hunt
+   sets its keep at the suggestion when it is off; the player may then lower it or turn it off, and the pay the switch
+   shows for Hunt is the pay at that keep (R161). At each month's end a
    pack above its keep is cut to it. Those above go to a hunt zone with room, then to a restaurant (6 a month), then
    are sold at half the egg price (built: `MOVE.sellShare` 0.5). Egg prices stay as listed.
 9. **The letters** ask for guests in beds a month: the island council 30 by 4 months after the landing; the Tourist
    Board 100 by 12 months after the lease (sim: 95 let the follower meet it on 19 seeds of 20); the investors 200 by 20
    months after the lease (guess). Hunters in resort beds count. Met when the count reaches the ask; the next letter
-   shows. Short at the date: two more months and $10M once (built: `BRIDGE`, days read as months), once for each letter
+   shows. A letter met pays, as a party's round does in the zoo: the council's grant is $12M, the least whole sum
+   that, with the money left after the crates and the first month's takings, pays for the first safari (a far zone, a
+   dozen gallimimus and Tours, $20M) in the month the letter is met on each of the twenty seeds, the lobbied ones the
+   short ones (largest shortfall $9.9M, seed 5), with $2M to spare. Met in the bridge's months, it pays 0.8 of that
+   (built: `BRIDGE.nextGrantShare`). The Tourist Board's and the investors' letters pay nothing: by the same reasoning
+   the next thing each asks for is already paid for (the T. rex in a pen, $31M, against $39M or more in hand on every
+   seed where a scripted player meets the Tourist Board), and the investors' letter is the last before the cut (R161;
+   `tools/island-grant.ts`). Short at the date: two more months and $10M once (built: `BRIDGE`, days read as months), once for each letter
    and only at that letter's own date (corrected to the simulation's reading, R158).
 10. **The security rating**, 0 to 10 a zone (his). The setting's base (locked 4, tours 2, roam 1, hunt 1), less 2 for
     meat-eaters loose and 1 more over 12, less 2 for a T. rex; plus a station 3 and a second 1, a fence 2, a moat 3, an
@@ -260,6 +271,16 @@ prey when red stays, or the keep 2 lower) holds 11 or 12 of 12. Beside the meat-
 its line at the first red head or the first Hunt setting, whichever comes first, the suggestion marked; after a
 click it shows the number. The sign shows no plants count; a field shows as a field.
 
+**Too soon** (R161). Raptors dropped a month after a dozen prey show no red head and a flat prey arrow at the drop: the
+sign forecasts one month, and seventeen prey breed for six raptors that month. No fixed look-ahead of the red head
+tells a drop too soon from one in time: on grass with two fields, drops on 12, 17 and 24 prey crash under the
+assistant's teaching (the keep at the suggestion from the first red head) and drops on 33 or more hold, while the red
+head looked ahead two months shows on both (`tools/island-too-soon.ts`: two months ahead flags 25 of 28 drops on four
+lands, 16 of which hold). What tells them apart is the pack's appetite at its keep against the herd's growth, played
+out: the sign also says in how many months a raptor would first starve under that teaching, looking up to 12 months
+ahead (the longest a too-soon drop took was 7). It agrees with the outcome on 28 of 28 drops. On bare grass, six
+raptors on 17 gallimimus read 3 at the drop; on 23, nothing.
+
 **Plants** add 16 a field: one kind of field (his "introduce certain plants"). **Hunts, the restaurant and sales**
 take heads above the keep, in that order. They keep counts down more than they pay: sales are 0 to 4% of the money
 and the restaurant less than 0.5% for all six players (sim). His "serve dinosaur in your restaurants!" is present
@@ -291,7 +312,8 @@ would pay a lot of money to mount one of these big ol' T-Rex heads on my lodge. 
 you where you give him progressively larger game to hunt."
 
 He comes 3 months into the Tourist Board's letter if no zone is set to tours (rule 12) and says his line (21 words).
-The assistant: "He'll start smaller. Set a zone to Hunt and give him a raptor." (13). Each step needs a hunt zone: a
+The assistant: "He'll start smaller. Set a zone to Hunt and give him a raptor." (13). Setting Hunt sets the zone's keep
+at the suggestion (rule 8, R161), so his friends shoot down to it, not the whole pack. Each step needs a hunt zone: a
 raptor from its pack, then a single dilophosaurus, triceratops and T. rex, each bought and ticked "Can be hunted". His
 friends add 2 hunters a month a step. The player who never runs a safari meets him on 20 seeds of 20 and pays out all
 four steps (sim); the quest is 13% of its money. A player who offers safaris never meets him; the investors' guests ask
@@ -798,6 +820,20 @@ the island (research: day.md and data/README.md for the zoo; the island's minute
 guesses). That rests on one stranger: stranger I took 73 minutes for rounds 1 to 3, which would put the day near 117.
 Counted by clicks, the island to the cut is 37 clicks over 17.5 months; doubling any per-click, per-month or new-thing
 time gives 73 to 81 minutes. Between clicks the player watches the month run, the signs' arrows and the beds.
+
+**What R161 moved** (the rules in `src/core/island` with the council's $12M grant and Hunt's keep, on the research
+zoo as the table above; `node tools/island-table.ts`). Hunt's keep moves no row: every scripted player sets its own
+keep with the zone. The grant moves these, the rest are as printed (R161):
+- earned a month at months 3, 6, 12: careful 9,26,50; first-timer 5,9,33.
+- zone-months locked/tours/roam/hunt: follower 38/44/8/9; first-timer 41/47/6/7.
+- income %: neglecter 62/14/23/0/0/0/0; first-timer 59/0/29/0/0/1/0.
+- rating at the cut: follower 4 [2-5].
+- letters met by the date: first-timer 19-12-20 (the Tourist Board on 12 seeds, was 10).
+- cut: first-timer 16.5 [14-19].
+- zones built; K of M: follower 6; 3/5; first-timer 5; 3/4.
+- raptors wild + penned: first-timer 17+6.
+- leader: neglecter veloc 16; first-timer veloc 19; 5; 15.
+- seeds with 3+ months and no click: neglecter 3 (3).
 
 **What the simulation made me change.**
 - The Tourist Board's ask rose from A's 95 to 100: with the landing standing and the switch raising the resort, beds

@@ -13,7 +13,7 @@ import type { SpeciesId } from '../../contract/park.ts'
  * The island rules' edition: bump it when a rule's code (not a number here) changes what a saved island plays, so a
  * save made under the old rules is refused (src/core/island/save.ts; the stamp also covers every table here).
  */
-export const ISLAND_RULES_EDITION = 1
+export const ISLAND_RULES_EDITION = 2
 
 /** The plant-eaters a zone's herd can be, and the meat-eaters its pack can be (07 rule 4: one herd and one pack a zone). */
 export type PreyKind = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus'
@@ -143,7 +143,17 @@ export const ANIMAL_BAR: readonly { readonly kind: PreyKind | HunterKind; readon
 export const SINGLE_KINDS: readonly SpeciesId[] = ['dilophosaurus', 'stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus']
 
 /** The sign (07 section 6): heads in rows, at most `rows` rows of `perRow`, then "+N". [guess: perRow; rows 07's] */
-export const SIGN = { perRow: 12, rows: 4 } as const
+export const SIGN = {
+  perRow: 12,
+  rows: 4,
+  /**
+   * R161: how far the sign's "too soon" looks, in months: the pack is projected with the keep at the suggestion from its
+   * first red head (the assistant's teaching), and the sign says in how many months a raptor would first starve. 7 months
+   * is the longest a too-soon drop took to starve on grass, forest and scrub (tools/island-too-soon.ts); a red head
+   * looked ahead by any number of months cannot tell those drops from ones that hold. [mine: measured]
+   */
+  ahead: 12,
+} as const
 
 /** 07 rule 7: beds and seats. [guess] */
 export const BEDS = { resort: 40, airstripSeats: 150, runwaySeats: 400 } as const
@@ -275,13 +285,16 @@ export const HUNT = {
  * [guess; the Tourist Board's 100 sim: at 95 the follower met it on 19 seeds of 20] (07 section 18, decision 5)
  */
 export type LetterId = 'council' | 'tourism' | 'investors'
-export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly by: number; readonly fromLanding: boolean }[] = [
-  { id: 'council', ask: 30, by: 4, fromLanding: true },
-  { id: 'tourism', ask: 100, by: 12, fromLanding: false },
-  { id: 'investors', ask: 200, by: 20, fromLanding: false },
+export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly by: number; readonly fromLanding: boolean; readonly grantM: number }[] = [
+  { id: 'council', ask: 30, by: 4, fromLanding: true, grantM: 12 },
+  { id: 'tourism', ask: 100, by: 12, fromLanding: false, grantM: 0 },
+  { id: 'investors', ask: 200, by: 20, fromLanding: false, grantM: 0 },
 ]
-/** Short at a letter's date: two more months and $10M, once a letter. [built: BRIDGE, days read as months] */
-export const ISLAND_BRIDGE = { months: 2, loanM: 10 } as const
+/**
+ * Short at a letter's date: two more months and $10M, once a letter. [built: BRIDGE, days read as months] A letter met in
+ * the bridge's months pays `grantShare` of its grant, as a bridged round's next grant does in the zoo. [built: BRIDGE.nextGrantShare]
+ */
+export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
 
 /**
  * 07 rule 14: the Ice Age. Asked `afterLetter` months into the investors' letter once a raptor safari of `safariHeads` or

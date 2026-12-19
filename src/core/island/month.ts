@@ -237,10 +237,14 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     if (L) { d.letters.openedAt[L.id] = month + 1; d.letters.by = Math.max(letterDate(d as unknown as Island, i), month + 1) }
   }
   const L = LETTERS[d.letters.open]
+  let grantM = 0
   if (L && filledN >= L.ask) {
     const out: LetterOutcome = { id: L.id, month, how: month <= letterDate(d as unknown as Island, d.letters.open) ? 'first' : 'bridge' }
     d.letters.decided.push(out)
     letter = out
+    // R161 (2): a letter met pays, as a party's round does in the zoo; met in the bridge's months, the bridged share.
+    grantM = L.grantM * (out.how === 'first' ? 1 : ISLAND_BRIDGE.grantShare)
+    d.cashM += grantM
     openLetter(d.letters.open + 1)
   } else if (L && month >= d.letters.by) {
     if (!d.letters.bridged && d.letters.by === letterDate(d as unknown as Island, d.letters.open)) {
@@ -276,5 +280,5 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   const bell = bellRung(d as unknown as Island)
   if (bell) d.cut = { month, by: 'bell' }
   else d.month = month + 1
-  return { island: frozen(d), report: { month, zones, filled: filledN, wanted: wanted + shooters, netM, letter, hunterCame, questPaidM: questM, iceAsked, firstRed } }
+  return { island: frozen(d), report: { month, zones, filled: filledN, wanted: wanted + shooters, netM, letter, grantM, hunterCame, questPaidM: questM, iceAsked, firstRed } }
 }

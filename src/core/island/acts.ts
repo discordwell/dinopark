@@ -3,6 +3,7 @@
  * before the click (07 section 21), so `priceOfAct` is what the screen reads and `islandAct` what the click does.
  */
 import { BUILD, FIELD, ISLAND_ICE, ISLAND_MAP, SET_M, eggOfKind, type Setting } from '../data/island.ts'
+import { signMonth, suggestedKeep } from './herd.ts'
 import type { Island, IslandAct, IslandRefusal, OurZone, ZoneUse } from './state.ts'
 import { draftOf, frozen, isOurs, resortNear, touchesOurs, type Draft } from './zones.ts'
 
@@ -71,14 +72,18 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
   }
 }
 
-function setUse(use: ZoneUse, to: Setting): Draft<ZoneUse> {
+/**
+ * The zone's use in its new setting. R161 (4): setting a zone to Hunt sets its keep at the sign's suggestion (`suggested`)
+ * when it is off, so the hunters shoot down to it and not the whole pack; a keep the player set stays.
+ */
+function setUse(use: ZoneUse, to: Setting, suggested: number): Draft<ZoneUse> {
   const track = use.setting !== 'locked' && use.track
   const keep = use.setting !== 'locked' ? use.keep : null
   switch (to) {
     case 'locked': return { setting: 'locked' }
     case 'tours': return { setting: 'tours', track: true, keep }
     case 'roam': return { setting: 'roam', track, keep }
-    case 'hunt': return { setting: 'hunt', track, keep, singles: use.setting === 'hunt' ? [...use.singles] : [] }
+    case 'hunt': return { setting: 'hunt', track, keep: keep ?? suggested, singles: use.setting === 'hunt' ? [...use.singles] : [] }
   }
 }
 
@@ -108,7 +113,8 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     case 'set': {
       // The switch raises what the setting needs (rule 4): the track for tours, a resort where none stands in reach.
       if (a.to !== 'locked' && !resortNear(island, island.zones[a.zone]!)) z!.buildings.resorts++
-      z!.use = setUse((island.zones[a.zone] as OurZone).use, a.to)
+      const was = island.zones[a.zone] as OurZone
+      z!.use = setUse(was.use, a.to, suggestedKeep(was, signMonth(island)))
       if (a.to === 'tours' && z!.toursSince === null) z!.toursSince = d.month
       break
     }

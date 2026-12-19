@@ -19,7 +19,7 @@ import {
   type HunterKind, type IslandTerrain, type LetterId, type PreyKind, type Setting,
 } from '../data/island.ts'
 import { islandAct, priceOfAct } from './acts.ts'
-import { fieldRipe, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd.ts'
+import { fieldRipe, forecast, keepOf, redOf, signMonth, starvesIn, suggestedKeep } from './herd.ts'
 import { letterDate, endMonth } from './month.ts'
 import { ratingOf, ratingParts, type RatingPart } from './rating.ts'
 import type { Island, IslandAct, IslandCut, IslandRefusal, LetterOutcome, MonthReport, OurZone, ZoneIndex, ZoneMonth } from './state.ts'
@@ -55,6 +55,12 @@ export interface SettingView {
   readonly payM: number
   /** The top bar's guests in beds at that month's end (the hover's preview). */
   readonly guests: number
+  /**
+   * R161 (3): the guests who would come at that month's end, beds or not, and the beds there would be (the click's
+   * resort counted), so that a full resort reads as the limit: guests in beds are the lesser of the two (and of the seats).
+   */
+  readonly wanted: number
+  readonly beds: number
   /** The chip's number in it, now (the hover's dashed chip). */
   readonly rating: number
 }
@@ -92,8 +98,12 @@ export interface KeepView {
 /** A zone's sign at its corner (07 section 6): no plants count; a field shows as a field. */
 export interface SignView {
   readonly prey: SignCount | null
-  /** The meat-eaters, with the heads that are red: raptors the herd cannot breed for. */
-  readonly pack: (SignCount & { readonly red: number }) | null
+  /**
+   * The meat-eaters, with the heads that are red (raptors the herd cannot breed for) and, R161, "too soon": in how many
+   * months one would first starve with the keep at the suggestion from its first red head (0: at this month's end), or
+   * null when none would within SIGN.ahead months (herd.ts starvesIn). A drop made too soon shows it at the drop.
+   */
+  readonly pack: (SignCount & { readonly red: number; readonly starvesIn: number | null }) | null
   /** Shown from the zone's first red head or its first month on Hunt, whichever came first, or once a keep is set; else null. */
   readonly keep: KeepView | null
 }
@@ -240,6 +250,9 @@ export interface IslandView {
   readonly threat: number
   /** Guests in beds at the last month's end (0 before the first). */
   readonly guests: number
+  /** R161 (3): beside it, the guests who wanted to come at the last month's end (0 before the first) and the beds there are now. */
+  readonly wanted: number
+  readonly beds: number
   readonly map: { readonly w: number; readonly h: number }
   /** Every zone, row by row: index = y * map.w + x. */
   readonly zones: readonly ZoneView[]
@@ -283,11 +296,15 @@ function tried(island: Island, a: IslandAct): Island | null {
   return r.ok ? { ...r.island, cashM: r.island.cashM - Math.max(0, p.priceM - island.cashM) } : null
 }
 
-/** The month's end played on a copy: what the zone would take, and the guests in beds. */
-function nextMonth(island: Island, zone: ZoneIndex): { readonly payM: number; readonly guests: number } {
-  if (island.cut) return { payM: 0, guests: 0 }
+/** Beds in resorts over the island (rule 7: pooled). */
+const bedsOf = (island: Island): number => oursOf(island).reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
+
+type Next = { readonly payM: number; readonly guests: number; readonly wanted: number; readonly beds: number }
+/** The month's end played on a copy: what the zone would take, the guests in beds, the guests who would come, and the beds. */
+function nextMonth(island: Island, zone: ZoneIndex): Next {
+  if (island.cut) return { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
   const r = endMonth(island).report
-  return { payM: r.zones.find((z) => z.zone === zone)?.takingsM ?? 0, guests: r.filled }
+  return { payM: r.zones.find((z) => z.zone === zone)?.takingsM ?? 0, guests: r.filled, wanted: r.wanted, beds: bedsOf(island) }
 }
 
 const arrowOf = (d: number): SignCount['arrow'] => (d > 0 ? 'up' : d < 0 ? 'down' : 'flat')
@@ -317,7 +334,7 @@ function signOf(island: Island, z: OurZone, zone: ZoneIndex, keepShown: boolean)
   const red = redOf(z, m)
   const [preyRows, packRows] = rowsOf([{ n: z.herd?.n ?? 0, red: 0 }, { n: z.pack?.n ?? 0, red }])
   const prey: SignCount | null = z.herd ? { kind: z.herd.kind, n: z.herd.n, next: z.herd.n + f.prey, arrow: arrowOf(f.prey), ...preyRows! } : null
-  const pack = z.pack ? { kind: z.pack.kind, n: z.pack.n, next: z.pack.n + f.hunters, arrow: arrowOf(f.hunters), ...packRows!, red } : null
+  const pack = z.pack ? { kind: z.pack.kind, n: z.pack.n, next: z.pack.n + f.hunters, arrow: arrowOf(f.hunters), ...packRows!, red, starvesIn: starvesIn(z, m) } : null
   let keep: KeepView | null = null
   if (keepShown && z.use.setting !== 'locked') {
     const n = keepOf(z)
@@ -334,18 +351,18 @@ const SECURITY_PIECES: readonly BuildWhat[] = ['station', 'fence', 'moat', 'armo
 const LIT_UNDER_BAND: readonly BuildWhat[] = ['station', 'fence', 'guestShelter', 'guestEscape']
 const BAR: readonly BuildWhat[] = [...SECURITY_PIECES, 'resort', 'track', 'stable', 'restaurant']
 
-function openOf(island: Island, z: OurZone, zone: ZoneIndex, base: { payM: number; guests: number } | null, bedsFull: boolean): OpenView {
+function openOf(island: Island, z: OurZone, zone: ZoneIndex, base: Next | null, bedsFull: boolean): OpenView {
   const history = island.history
   const mine = (h: (typeof history)[number] | undefined): ZoneMonth | null => h?.zones.find((x) => x.zone === zone) ?? null
   const lastMonth = mine(history[history.length - 1])
   const before = mine(history[history.length - 2])
   const rating = ratingOf(island, z)
   const switchOf = (to: Setting): SettingView => {
-    if (to === z.use.setting) return { setting: to, lit: true, offer: { ok: false, refusal: { code: 'same' } }, builds: [], payM: base?.payM ?? 0, guests: base?.guests ?? 0, rating }
+    if (to === z.use.setting) return { setting: to, lit: true, offer: { ok: false, refusal: { code: 'same' } }, builds: [], payM: base?.payM ?? 0, guests: base?.guests ?? 0, wanted: base?.wanted ?? 0, beds: base?.beds ?? bedsOf(island), rating }
     const after = tried(island, { do: 'set', zone, to })
     const track = z.use.setting !== 'locked' && z.use.track
     const builds: ('track' | 'resort')[] = [...(to === 'tours' && !track ? ['track' as const] : []), ...(to !== 'locked' && !resortNear(island, z) ? ['resort' as const] : [])]
-    const next = after ? nextMonth(after, zone) : { payM: 0, guests: 0 }
+    const next = after ? nextMonth(after, zone) : { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
     const az = after?.zones[zone]
     return { setting: to, lit: false, offer: offerOf(island, { do: 'set', zone, to }), builds, ...next, rating: az && isOurs(az) && after ? ratingOf(after, az) : rating }
   }
@@ -388,7 +405,7 @@ function openOf(island: Island, z: OurZone, zone: ZoneIndex, base: { payM: numbe
 export function islandView(island: Island): IslandView {
   const last = island.history[island.history.length - 1]
   const sent = new Map((last?.zones ?? []).map((s) => [s.zone, s.guests]))
-  const beds = oursOf(island).reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
+  const beds = bedsOf(island)
   const seats = island.runway ? BEDS.runwaySeats : BEDS.airstripSeats
   const bedsFull = beds > 0 && (last?.filled ?? 0) >= beds
   const base = island.cut ? null : endMonth(island).report
@@ -404,7 +421,7 @@ export function islandView(island: Island): IslandView {
     pens: isOurs(z) ? z.pens.map((p) => ({ species: p.species, heads: p.heads, name: p.name, fromZoo: p.fromZoo, ...(p.coat ? { coat: p.coat } : {}) })) : [],
     resorts: isOurs(z) ? z.buildings.resorts : 0,
     guests: sent.get(zone) ?? 0,
-    open: isOurs(z) ? openOf(island, z, zone, base && { payM: base.zones.find((r) => r.zone === zone)?.takingsM ?? 0, guests: base.filled }, bedsFull) : null,
+    open: isOurs(z) ? openOf(island, z, zone, base && { payM: base.zones.find((r) => r.zone === zone)?.takingsM ?? 0, guests: base.filled, wanted: base.wanted, beds }, bedsFull) : null,
   }))
   const oursAt = island.zones.flatMap((z, i) => (isOurs(z) ? [i] : []))
   const crates: CrateView[] = island.crates.flatMap((c, crate) =>
@@ -432,6 +449,8 @@ export function islandView(island: Island): IslandView {
     cashM: island.cashM,
     threat: islandThreat(island),
     guests: last?.filled ?? 0,
+    wanted: last?.wanted ?? 0,
+    beds,
     map: { w: ISLAND_MAP.w, h: ISLAND_MAP.h },
     zones,
     town: island.town,

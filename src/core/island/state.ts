@@ -285,6 +285,8 @@ export interface MonthReport {
   readonly wanted: number
   readonly netM: number
   readonly letter: LetterOutcome | { readonly id: LetterId; readonly how: 'bridged' } | null
+  /** What the letter met this month paid in (R161: a letter met pays), $M; 0 in a month no letter was met. */
+  readonly grantM: number
   readonly hunterCame: boolean
   readonly questPaidM: number
   readonly iceAsked: boolean
