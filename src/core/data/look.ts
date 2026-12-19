@@ -384,8 +384,8 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * the player has walked `moveHintMetres`; the map's from `mapHintSeconds` into the breach for
  * `mapHintShowSeconds`, only while the map has never been raised (the rules' MapState.heldOnce). R129 (6): the
  * row tells each one the opening takes as it takes him (src/core/view/cuts.ts).
- * The red edge also shows an animal warning you or coming for you more than `tellOutsideDegrees` off the frame's
- * middle (lane/actors), as far as its eyes are drawn (EYES.showMetres; look round seventeen, step 4, 05 rule 4: two of
+ * The red edge also shows an animal warning you or coming for you out of the frame (lane/actors; look round twenty-seven:
+ * each its own edge, at most `tellMost`, and none for one inside the frame's width), as far as its eyes are drawn (EYES.showMetres; look round seventeen, step 4, 05 rule 4: two of
  * three pack hits that landed began their attack 32 and 35 m off, beyond round seven's 30 m, so the edge never showed
  * them; a pack a horn calls comes from 48 m, JOB.earshotMetres). The hunting headline's tell keeps `tellMetres`.
  */
@@ -459,7 +459,7 @@ export const HURT_EDGE = {
  */
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
