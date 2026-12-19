@@ -43,6 +43,7 @@ export interface Gaze {
   still?: boolean
   /** A following hunter. Keep the actual pin slope and spacing. */
   watcher?: boolean
+  woundSide?: number
 }
 
 /** Read after posing, before batching. Pass a positioned placeholder for
@@ -79,7 +80,8 @@ export function watcherGaze(
   const toward = new T.Vector3(eye.x, eye.y, eye.z).sub(head.getWorldPosition(new T.Vector3()))
   const forward = head.getWorldDirection(new T.Vector3())
   if (forward.dot(toward.normalize()) < Math.cos(EYES.facingDegrees * Math.PI / 180)) return null
-  return { ...animalGaze(name, root, false), watcher: true }
+  const side = root.userData.woundSide
+  return { ...animalGaze(name, root, false), watcher: true, woundSide: side === -1 || side === 1 ? side : 0 }
 }
 
 // At contact the rules measure from the pelvis. Keep the mouth on the near
@@ -166,7 +168,7 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         // round seven: every tone keeps its hue, because the tone is what the player reads (still, risen, coming).
         vec3 pale=abs(lid)>2.5?vec3(${EYES.stillLit.map((c) => c.toFixed(3)).join(',')}):abs(lid)>1.5?vec3(1.,.94,.62):vec3(${EYES.lookLit.map((c) => c.toFixed(3)).join(',')});
         iris=mix(mix(gold,pale,min(.65,light*.15)),vec3(1.,.13,.035),min(${EYES.markedRedMax.toFixed(3)},.4*red));
-        if(watcher) iris=vec3(1.,.83,.43);
+        if(watcher) iris=abs(lid)>4.5?vec3(.63,.19,.05):vec3(1.,.83,.43);
       }`,
     fragmentShader: `
       varying vec3 iris;
@@ -176,7 +178,7 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
         // One hot pixel at the pin, with a copper lower lid.
         if(small>1.5){
           vec2 at=floor(gl_PointCoord*3.);
-          if(at.x!=1. || at.y==0.) discard;
+          if(at.x!=1. || at.y==0. || (iris.g<.3 && at.y==2.)) discard;
           gl_FragColor=vec4(floor((at.y==1.?iris:vec3(.88,.36,.07))*31.+.5)/31.,1.);
           return;
         }
@@ -219,7 +221,7 @@ export function eyePairs(viewport: T.Vector2, depth: T.Texture) {
       for (const side of [-1, 1]) {
         p.setXYZ(i, centre.x, centre.y, centre.z)
         h.setXYZ(i, across.x, across.y, across.z)
-        l.setX(i++, side * (pair.watcher ? 4 : pair.still ? 3 : pair.marked ? 2 : 1))
+        l.setX(i++, side * (pair.watcher ? (side === pair.woundSide ? 5 : 4) : pair.still ? 3 : pair.marked ? 2 : 1))
       }
     }
     p.needsUpdate = h.needsUpdate = l.needsUpdate = true

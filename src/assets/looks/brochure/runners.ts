@@ -585,19 +585,19 @@ export function runner(press: Press, d: Runner) {
     const cock = (beat(.12, .08) - beat(.29, .075)) * (fixed ? .2 : 1)
     const load = (beat(.49, .09) - beat(.58, .047)) * (1 - back)
     const throwHead = (beat(.57, .055) - beat(.66, .105)) * (1 - back)
-    const lunge = (beat(.58, .063) - beat(.68, .116)) * (1 - back)
+    const lunge = (beat(.58, .063) - beat(.68, .116)) * (1 - back) * (hurt ? .24 : 1)
     const travel = (beat(.562, .07) - beat(.753, .077)) * (1 - back)
     const shift = Math.sin(a) * (1 - .65 * back) - .44 * lunge
     const turn = (d.sickle ? 1 : -1) * (search - .88 * check) * (fixed ? .33 : 1)
-    const y = d.hip - .08 * Math.abs(hurt) + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
+    const y = d.hip - .135 * Math.abs(hurt) + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
     const z = -.102 - .085 * load + .35 * lunge
-    const pitch = -.17 + .42 * Math.abs(hurt) - .26 * cock + (fixed ? .07 : .19) * check
-      - .18 * load + (fixed ? .15 : .49) * throwHead
+    const pitch = -.17 + .68 * Math.abs(hurt) - .26 * cock + (fixed ? .07 : .19) * check
+      - .18 * load + (hurt ? .04 : fixed ? .15 : .49) * throwHead
     balance.position.set(0, 0, 0)
     balance.rotation.z = 0
     trunk.position.set(.072 * shift, y, z)
     trunk.rotation.set(pitch, .19 * turn, -.105 * shift)
-    tail.rotation.set(-pitch + .13 * Math.sin(2 * a - .6) + .28 * lunge,
+    tail.rotation.set(-pitch + .13 * Math.sin(2 * a - .6) + .28 * lunge - (.79 + .16 * lunge) * Math.abs(hurt),
       .58 * turn + .5 * Math.sin(a - .4) - .43 * lunge, 0)
     head.position.set(0, ...d.neck)
     head.rotation.set(-pitch - .05 - .09 * cock + .08 * throwHead, .66 * turn,
@@ -614,7 +614,7 @@ export function runner(press: Press, d: Runner) {
       head.quaternion.copy(trunk.quaternion).invert()
       head.quaternion.multiply(direction.setFromEuler(look.set(-.05 + .10 * back, aim, -.56 * hurt, 'YXZ')))
     }
-    jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead
+    jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead + .14 * Math.abs(hurt)
     display(false)
     flap(.18 + .52 * throwHead, .13 * shift, false)
     legs((s, chain) => {
