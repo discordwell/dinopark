@@ -1,4 +1,4 @@
-// Usage: node tools/actors/arrive.ts [--parks compact,sprawling,exposed] [--players frightened,firstTimer,screen,idle] [--verbose]
+// Usage: node tools/actors/arrive.ts [--parks compact,sprawling,exposed] [--players frightened,firstTimer,screen,idle] [--verbose] [--states dir]
 // Round twelve, step 1 (stranger P: "four guards died for me, and only once did I see the guard arrive before he died"; the
 // owner's "The guard who saves you"): is the man of a scene seen before he falls? Plays each reference park's night with the
 // scripted players until the rules' first `guardSaves` on a pack hunter, then plays that save six ways on the game's clock
@@ -10,6 +10,8 @@
 //   row     seconds from the hit his face goes out (look's hud.ts inScene: guardDown), and the drawn down
 //   ear     seconds from the hit sound places member.die (sounds.ts saveCues, by its own choice of clip)
 // A man is "seen arriving" when `before` is at least ARRIVE_SECONDS.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { Object3D } from 'three'
 import type { AssetInstance } from '../../src/contract/assets.ts'
 import { IDLE_INPUT, type BreachEvent, type FirstPersonInput } from '../../src/contract/breach.ts'
@@ -51,6 +53,8 @@ const flag = (name: string): string | null => {
 const parks = (flag('--parks')?.split(',') ?? REFERENCE_PARK_NAMES) as ReferenceParkName[]
 const players = (flag('--players')?.split(',') ?? ['frightened', 'firstTimer', 'screen', 'idle']) as BreachProfile[]
 const verbose = args.includes('--verbose')
+/** --states <dir>: also write each park's state before its save there (for save-stage.ts and rise-frames.ts to draw). */
+const statesDir = flag('--states')
 
 type Saves = Extract<BreachEvent, { kind: 'guardSaves' }>
 interface Found { park: string; profile: string; before: BreachAct; input: FirstPersonInput; save: Saves }
@@ -163,6 +167,10 @@ for (const park of parks) {
     continue
   }
   const b = found.before.breach
+  if (statesDir) {
+    mkdirSync(statesDir, { recursive: true })
+    writeFileSync(join(statesDir, `arrive-${park}.json`), JSON.stringify(found.before))
+  }
   console.log(`${park}: ${found.profile} at ${(b.tick / TICK_HZ).toFixed(1)} s, member ${found.save.member}, rules' side ${found.save.from}, clear ${JSON.stringify(found.save.clear)}`)
   for (const from of ['left', 'right'] as const) for (const way of ['ahead', 'side', 'running'] as const) rows.push(play(found, from, way))
 }
