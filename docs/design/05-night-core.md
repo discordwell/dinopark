@@ -166,6 +166,17 @@ went back to a save N times" (`cardView.ts`) and the fates of the living are del
    longer. A man the cut cut off waits, undrawn, at a station the player built, and his face lights
    when you enter. With no man left, the next one that lands ends the night, and it begins again at
    the door, whole (R129 (2)).
+   **The owner, 2026-12-19** (`docs/owner-notes.md`, "The guard who saves you"; his words, kept as
+   written): "Game should not cut to each guard. We're going to need animations here but, like, if a dinosaur is about to claw you to death or eat you there's a sudden gunshot and the guard runs in. The dinosaur turns and jumps on him instead. Both die, we'll need a few different sequences for how this plays out (you shouldn't be losing guard very often, though). Agreed with giving you the rifle early and keeping a low ammo count."
+   So the view never turns or cuts to a man: R123's turn of the eye is deleted, and with it anything
+   else that takes the view from the player. The rule plays as one scene in front of the player,
+   through their own eyes, their hands in the frame: the raptor is on you, in the frame and about to
+   kill (R139); a gunshot from outside the frame; the man runs into the frame; the raptor turns from
+   you and leaps on him; both die there, and both bodies stay. Three sequences to begin with,
+   differing in where the man comes from and how the two go down, chosen by what the ground allows.
+   A player must be able to say afterwards that one of theirs died saving them, and never that they
+   died. For the large animals and the big one rules 8 and 9 stand as written (the man is taken, the
+   animal lives) until he says otherwise.
 4. **The truce.** Every animal starts asleep or feeding and sees a set distance, less in the dark
    and less crouched. Stay in a raptor's sight a moment and it rises, shadows you and hisses (S9);
    back off and it settles. Stay longer and the truce breaks: every pack in earshot comes, and the
@@ -242,7 +253,7 @@ Series-A night never offers it.
 | First nights lost of 100 | skilled 5, first-timer 20 (R129 (3)) | skilled 0 to 6 (compact 6); first-timer 5 to 24 (follower 23, optimiser 24) |
 | Minutes a night | reference 7 to 15 skilled, 9 to 25 first-timer; six-round 15 to 25 and 18 to 35 | met on 9 rows; optimiser 14.4 and 15.0, careful first-timer 17.0 |
 | Rounds | skilled ends with 4 or fewer; first-timer dry in half the nights | met on 12 rows |
-| Men lost (05's own) | skilled 0 to 2, first-timer 2 to 4 | met on 12 rows |
+| Men lost (the owner, 2026-12-19: "you shouldn't be losing guard very often") | skilled 0 or 1, first-timer 1 or 2 on a first night on a reference park (his side's reading of his words; 05's own was 0 to 2 and 2 to 4) | not yet measured against the new target |
 | Packs the skilled player passes | 25 to 80% | met on 5 rows; exposed 19% |
 | Kills | skilled 6, first-timer 3 or more | met (7 to 16) |
 | The order, six-round parks | careful costs no more than the others, within 0.1 | met |
@@ -255,6 +266,14 @@ restart: on the reference parks the first-timer loses 17, 14 and 6 first nights 
 fallback, a man every second time, means nothing without saves, so a miss in the core brings the
 band's amount down instead. The men-lost targets are below R123's "a skilled player loses one or two
 on most nights, a first-timer three to five", because a Series-A row holds four.
+
+**Amended 2026-12-19 by the owner's ruling.** A man is now the rare, heavy cost, and his scene (rule 3)
+must stay an event. The men-lost targets above are lower than 05's own, and first nights lost stay as
+they were. The night is brought there with windows, pack sizes, how often a pack can be passed and
+what the lead does when the rifle is low; not with more rounds ("keeping a low ammo count": six at
+the door, twelve in the rifle, the racks as rule 12, never raised to make the night kinder) and not
+with a health bar. Whether the player takes a hit of their own before a man steps in is with the
+owner; nothing is built for it.
 
 Five strangers wrote some form of "Both nights looked and played like the same night twice"
 (*research*: `verdicts.md`). The band puts its raptors on dark ground first, so a park walked by
@@ -518,12 +537,16 @@ of mechanics, creatures, levels, interface or look is recreated.
    the cost of "cowboy moves"; here it is the cut's cull, and a Series-A park has no life to find.
 6. **Every landed hit kills the man,** against "usually at the cost of their own life". A man who
    lived would cost nothing, and the row would stop counting.
+   **The owner's now, 2026-12-19: "Both die".** The man dies and so does the raptor (rule 3). It
+   goes on with its scene, not before: the view no longer turns to him.
 7. **The truce breaks as he wrote it:** "every nearby ‘saur homes in on you", and "your squad won’t
    take one for the team the second time". It costs 1 to 4 first-timer nights of 100 (section 9).
    The NPC of "later on you’ll get an NPC" is not designed for.
 8. **The rifle is at the door,** overturning R122, which read "This is the sneaking part." as an
    unarmed first stretch. Seven strangers wrote that they were never short of rounds, and two that
    the rifle was "for nothing" (B, F). Here the sneaking part is passing the door's pair to keep six.
+   **The owner's now, 2026-12-19: "Agreed with giving you the rifle early and keeping a low ammo
+   count."** R122's unarmed stretch and the lead to the first rifle go.
 9. **Flares are deleted and the heavy gun stays.** Flares are a second weapon the count does not
    need (S20). The heavy gun is S16. One shell is carried at a time, so a second armoury is a second
    place to reload: "You want them distributed."
