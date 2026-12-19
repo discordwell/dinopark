@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
+import { BRIDGE, BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
@@ -128,6 +128,14 @@ export function grantOf(park: FbPark): { readonly from: string; readonly grantM:
   const last = park.record.findLast((x) => x.round === park.round - 1)
   const share = !last || !last.bridged ? 1 : last.met ? BRIDGE.nextGrantShare : BRIDGE.secondMissGrantShare
   return { from: LETTER[spec.partyId].from, grantM: spec.grantM * share }
+}
+
+/** An animal in hand the park already has: which of its kind it would be and its share of the first's draw (NOVELTY); null otherwise. */
+export function repeatKind(park: FbPark, held: Held | null): { readonly species: SpeciesId; readonly nth: number; readonly share: number } | null {
+  if (held?.kind !== 'part' || held.part.type !== 'pen') return null
+  const species = held.part.species
+  const nth = park.pens.filter((p) => p.species === species).length + 1
+  return nth < 2 ? null : { species, nth, share: NOVELTY[Math.min(nth, NOVELTY.length) - 1]! }
 }
 
 /** The click a held thing makes at `corner`. */

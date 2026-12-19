@@ -199,6 +199,12 @@ export const FIRST_STAR = (penName: string, round: number): string =>
   `${STAR_EARNED[1](penName)}. ${round >= STAR_ROUND.unspoilt ? 'Fed and a clear view earn the other two.' : round >= STAR_ROUND.kept ? 'Fed earns the second; the next letter adds a clear view.' : 'The next two letters bring stars for fed and a clear view.'}`
 /** Item 14: the first part in hand with a good spot lit: the two tints of the ground (stranger G never learned them). */
 export const LIT_GROUND = 'Lit ground takes it. The gold square is a good spot.'
+/**
+ * Round twenty-three (stranger Y): a second animal of a kind drew +30 to +56 guests against the first's +112, and
+ * nothing said why. Said once, when an animal the park already has is first in hand. `share`: NOVELTY's.
+ */
+export const REPEAT_KIND = (species: string, nth: number, share: number): string =>
+  `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first's guests: people come for new kinds.`
 /** Item 2: the first red line in the hand (stranger I lost about 15 minutes; N read them as lane crosses). */
 export const RED_LINE = 'Red line: those works would spoil the view.'
 /**
