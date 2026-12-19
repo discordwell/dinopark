@@ -371,6 +371,13 @@ export interface BreachState extends BreachSnapshot {
    * claw has not come (or there was no man in the room).
    */
   readonly grabSeen?: boolean
+  /**
+   * Round nineteen, step 5 (stranger T: "the night ended while I ran at the stairs, with no helicopter on screen"; look's
+   * 12:45Z ask): the tick you reached the helicopter's pad with the way out yours and the escape chosen. For
+   * HELI_BOARD.seconds your input is ignored while the view shows the climb, the helicopter idling on its pad and its door;
+   * then the night ends. Absent: not boarding.
+   */
+  readonly boarding?: Tick
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
   readonly longerWindow?: true
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */

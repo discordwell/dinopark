@@ -21,7 +21,7 @@ import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
-import { AMMO, DOOR, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
+import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
@@ -48,7 +48,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R80: the waking after a death: your input is ignored while the screen shows the death and its red beat
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
-  if (waking) input = IDLE_INPUT
+  // Round nineteen, step 5 (HELI_BOARD): boarding the helicopter, likewise.
+  if (waking || b.boarding !== undefined) input = IDLE_INPUT
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   const before = b.player
@@ -230,7 +231,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       events.push({ kind: 'containFailed', at: b.player.at })
       b = { ...b, containFailed: b.tick }
     }
-    if (!level.ending.containOffered || b.containFailed !== undefined || input.choose === 'escape') return end(act, b, 'escape', events)
+    // Round nineteen, step 5 (HELI_BOARD): the escape is the helicopter, seen: you board it, then the night ends.
+    if (b.boarding !== undefined) {
+      if (b.tick - b.boarding >= Math.round(HELI_BOARD.seconds * TICK_HZ)) return end(act, b, 'escape', events)
+    } else if (!level.ending.containOffered || b.containFailed !== undefined || input.choose === 'escape') {
+      if (HELI_BOARD.seconds <= 0) return end(act, b, 'escape', events)
+      b = { ...b, boarding: b.tick }
+    }
     if (input.choose === 'contain') b = { ...b, phase: 'contain', holding: null, headline: { ...b.headline, phase: 'contain' }, containFrom: b.containFrom ?? b.tick }
   } else if (b.phase === 'contain') {
     const held = holdContain(level, b, input, events)

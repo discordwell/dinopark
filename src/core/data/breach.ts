@@ -45,6 +45,13 @@ export const AMMO = {
 } as const
 
 /**
+ * Round nineteen, step 5 (stranger T: "the night ended while I ran at the stairs, with no helicopter on screen"; look's
+ * 12:45Z ask, option 1): from the moment you reach the helicopter's pad (the strongpoint, its door open) with the escape
+ * chosen, your input is ignored for `seconds` while the view shows the climb and the helicopter; then the night ends. Undo: 0.
+ */
+export const HELI_BOARD = { seconds: 4 } as const
+
+/**
  * Round nineteen (the coordinator after stranger T: "a station handed back four rounds each time T walked past it, five
  * times, with nothing seen or heard"): a rack gives its rounds when you ask at it (use), once, and not as you walk in. You
  * ask within PLAYER.useRangeMetres of its locker, which stands `besideMetres` out from the station's left side (look's
