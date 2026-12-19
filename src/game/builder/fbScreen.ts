@@ -1141,7 +1141,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
       const introFirst = intro !== null && (owner?.moment === 'expect' || owner?.moment === 'tower') && clock - intro.from < FB_VIEW.introBeatSeconds
       const ownerNow = owner && !introFirst && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
-      if (ownerNow && owner && !owner.shown) owner = { ...owner, shown: true, pens: m.park.pens.length }
+      // His line is an instruction, under any reaction: when it comes, the reaction goes, or a star earned by the
+      // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
+      // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
+      if (ownerNow && owner && !owner.shown) {
+        owner = { ...owner, shown: true, pens: m.park.pens.length }
+        advisor.hush()
+      }
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
       // for a tyrannosaurus" stood while a spot fitted, turned).
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
