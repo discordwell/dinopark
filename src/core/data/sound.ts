@@ -196,6 +196,8 @@ export const VOICES = {
    * (docs/proof/sound/night.md, margin rows).
    */
   hiss: { level: 0.19, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
+  /** R72: the small ones running from a loud act, their own feet where each stood (sound eight: it was a man's sprint at 0.3). */
+  scatter: { volume: 0.3 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
   /**

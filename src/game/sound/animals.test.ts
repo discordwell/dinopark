@@ -34,6 +34,12 @@ describe('sound eight, R150: the animals by ear', () => {
     }
   })
 
+  it("small ones scattering from your noise are heard as their own feet, not a man's sprint (night-local-7)", () => {
+    const cues = soundsFor([{ kind: 'scatter', actor: actorId(3), at: { x: -4, z: 1 }, from: { x: 0, z: 0 }, noise: 'sprint' } as GameEvent], hearing)
+    expect(cues.map((c) => c.sound)).toEqual(['animal.step'])
+    expect(cues[0]?.at).toEqual({ x: -4, y: 0, z: 1 })
+  })
+
   it('an animal with no pack is heard alone, a pack animal with its pack', () => {
     const level = { ...corridorWithAnimal('triceratops', 'loose'), packs: corridorLevel().packs }
     const park = buildPark(PLANS.THRILL_SEEKER)

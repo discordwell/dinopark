@@ -142,8 +142,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('member.step', ground(event.at))]
     // R72: the small ones running from a loud act, heard where each one stood. R81: not the chitter,
     // which is kept for a pack that has turned: their feet, running off.
+    // Sound eight (night-local-7: "Three quiet step.sprint on my left or right each time I started to run. Other staff
+    // running nearby?"): their own small feet (animal.step in the voice of the one that ran), not a man's sprint.
     case 'scatter':
-      return [cue('step.sprint', ground(event.at), 0.3)]
+      return [cue('animal.step', ground(event.at), VOICES.scatter.volume)]
     // R80: the save loaded after a death; a gun is heard only by a player who carries one (the event
     // says whether you wake armed, gameplay lane 2026-12-17).
     // Round three, R119: the waking at the red beat, one sound, the same every time (the engine holds it to the beat).
