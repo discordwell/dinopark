@@ -34,7 +34,7 @@ import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SHUT_TICKET, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -657,13 +657,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // what makes one; this is where a player holding a pen finds it).
       const opens = towersOpened(park, pr)[0]
       if (opens !== undefined) advisor.react(TOWER_OPENS(opens === park.nextId ? null : penById(park, opens)?.name ?? null), FB_VIEW.reactSeconds)
-      if (gain.shuts) {
+      if (gain.ticket) {
         const where = shutOf(after)?.cells ?? []
         const near = (c: number) => Math.hypot(xOf(c) - xOf(spotCell), yOf(c) - yOf(spotCell))
         // On the unguarded place nearest the ghost, but clear of the ghost's own ticket.
         const byNear = [...where].sort((a, b) => near(a) - near(b))
         const at = byNear.find((c) => near(c) >= FB_VIEW.shutTicketCells && clear(c)) ?? byNear.find(clear) ?? where[0]
-        if (at !== undefined) shut = { spot: { ...cellCentre(at), y: 2.83 }, reason: SHUT_TICKET[gain.shuts] }
+        if (at !== undefined) shut = { spot: { ...cellCentre(at), y: 2.83 }, reason: gain.ticket }
       }
       placement = {
         spot,

@@ -4,8 +4,8 @@ import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data
 import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
-import { breachesOf, readPark, uncoveredPath } from '../frontback/rules.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
+import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
 import { iceAge, placing } from '../frontback/view.ts'
@@ -218,7 +218,29 @@ describe('the guests the hand shows', () => {
         expect(gain.guests).toBe(Math.round(pr.guestsDelta))
         expect(gain.guests).toBeGreaterThan(-reading(park).counted)
         expect(gain.shuts).toBe(pr.reading.breaches[0])
-        expect(SHUT_TICKET[gain.shuts!]).toMatch(/^SHUT\. /)
+        expect(gain.ticket).toMatch(/^SHUT\. /)
+      }
+    }
+    expect(found).toBe(1)
+  })
+
+  // Round twenty-one, stranger U (docs/play/first-half-u frame 209): 'SHUT. ARMOURY SHORT' stood on the tyrannosaur's
+  // ghost however many armouries stood, and she built three when the shut was the weapons. The ticket counts them.
+  it("counts s.11's weapons on the large predator's ghost: held of needed", () => {
+    let found = 0
+    for (let seed = 1; seed <= 4 && found === 0; seed++) {
+      const park = { ...parkAtRound(seed, 'follower', SECTIONS.s11.round), cashM: 1000 }
+      if (reading(park).breaches.includes('s11')) continue
+      const fence = fenceShown(park, 'tyrannosaurus')
+      for (let c = 0; c < H * W && found === 0; c++) {
+        for (const turn of TURNS) {
+          const pr = preview(park, { type: 'pen', species: 'tyrannosaurus', corner: c, turn, fence })
+          if (!pr.ok || shownGain(park, pr).shuts !== 's11') continue
+          found++
+          expect(shownGain(park, pr).ticket).toBe(`SHUT. WEAPONS ${weaponsHeld(pr.after)} OF ${weaponsNeeded(pr.after)}`)
+          expect(weaponsNeeded(pr.after)).toBeGreaterThan(weaponsHeld(pr.after))
+          break
+        }
       }
     }
     expect(found).toBe(1)

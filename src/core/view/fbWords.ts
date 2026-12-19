@@ -163,13 +163,18 @@ export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { 
  * The hand's red ticket where a click would newly shut the park (stranger R, f146: "-994" said nothing of why),
  * standing at the place the shut is, as SHUT_LINE says it once the click is made. The hand's lettering has no colon.
  */
-export const SHUT_TICKET: Readonly<Record<SectionId, string>> = {
+export const SHUT_TICKET: Readonly<Record<Exclude<SectionId, 's11'>, string>> = {
   s4: 'SHUT. NO CONTROL ROOM',
   s7: 'SHUT. PATH UNGUARDED',
   s9: 'SHUT. BEHIND WIRE',
-  s11: 'SHUT. ARMOURY SHORT',
   s14: 'SHUT. SHELTER TOO NEAR',
 }
+/**
+ * s.11's ticket counts the weapons: 'SHUT. ARMOURY SHORT' stood on the tyrannosaur's ghost however many armouries
+ * there were, and stranger U built three ($16M) when the shut was weapons, sold once the predator stands (round
+ * twenty-one, docs/play/first-half-u frame 209; her own suggestion, "weapons 0/3").
+ */
+export const WEAPONS_TICKET = (held: number, needed: number): string => `SHUT. WEAPONS ${held} OF ${needed}`
 /** A missed or bridged card's word for what was missing when nothing shut the park: the guests short. */
 export const SHORT_BY = (n: number): string => `${n} guests a day short.`
 /** The advisor's line with a station in hand when no spot on our land would reach the red path. */

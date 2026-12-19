@@ -14,7 +14,7 @@ import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, TOWER_SHORT, animalName, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, TOWER_SEES, TOWER_SHORT, WEAPONS_TICKET, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -428,11 +428,15 @@ export { partId }
 export interface HandGain {
   readonly guests: number
   readonly shuts: SectionId | null
+  /** The red ticket the hand shows for `shuts` (SHUT_TICKET; s.11's counts the weapons), or null. */
+  readonly ticket: string | null
 }
 
 export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): HandGain {
   const before = reading(park).breaches
-  return { guests: Math.round(pr.guestsDelta), shuts: pr.reading.breaches.find((s) => !before.includes(s)) ?? null }
+  const shuts = pr.reading.breaches.find((s) => !before.includes(s)) ?? null
+  const ticket = shuts === null ? null : shuts === 's11' ? WEAPONS_TICKET(weaponsHeld(pr.after), weaponsNeeded(pr.after)) : SHUT_TICKET[shuts]
+  return { guests: Math.round(pr.guestsDelta), shuts, ticket }
 }
 
 /**
