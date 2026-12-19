@@ -365,6 +365,12 @@ export interface FirstPersonView {
    */
   readonly intercept?: { readonly member: string; readonly by: string | null; readonly seconds: number }
   /**
+   * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
+   * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
+   * frame in blood (hurt.ts). Absent: well.
+   */
+  readonly hurt?: { readonly seconds: number }
+  /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key
    * of a dead lamp that blinks on the refusal (a station waiting for power), if any. R126 (b): `station`, the

@@ -373,6 +373,29 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  */
 export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506' } as const
 
+/**
+ * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
+ * screen's edge and on your hands, your breath heard"): while you are hurt the frame is rimmed in blood, in the print's
+ * own pixels (hurt.ts), so "the next one kills" reads in one glance and is never the haze of an animal that has seen you
+ * (soft, bright, one side, pulsing) nor R139's strike mark (hard slashes, one side, blinking): all four edges, still,
+ * darkest at the border and dark red inward. The rim is `base` print pixels deep, `ripple` more or less along it (two
+ * waves `waves` print pixels long), `corner` more in each corner fading over `cornerReach`, and `drips` hanging from the
+ * top edge (share of the width, print pixels long), stepped `step` pixels. Its `layers` are drawn outermost first, each
+ * `share` of the depth, opaque; for `wetSeconds` after the hit the first layer is `wet`, drying to its own colour.
+ */
+export const HURT_EDGE = {
+  base: 4,
+  ripple: 2,
+  waves: [23, 9],
+  corner: 22,
+  cornerReach: 42,
+  drips: [[0.18, 9], [0.23, 5], [0.71, 12], [0.86, 6]],
+  step: 2,
+  layers: [{ share: 1, colour: '#5c0805' }, { share: 0.55, colour: '#2e0302' }, { share: 0.22, colour: '#120100' }],
+  wet: '#a50d07',
+  wetSeconds: 1.2,
+} as const
+
 export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**

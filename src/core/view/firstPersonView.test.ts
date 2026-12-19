@@ -94,6 +94,14 @@ const keyed = (v: { entities: readonly EntityView[] }, key: string) => v.entitie
 const at3 = corridorPoint(3, 10)
 
 describe('the breach HUD', () => {
+  // Look round nineteen (05 rule 3, staged on lane/gameplay 424d5efe's BreachState.hurt): hurt shows from the hit's tick
+  // until the rules mend you, with the seconds since the hit; well, nothing.
+  test('05 rule 3: hurt is carried from the rules\' hurt, with the seconds since the hit, and gone once mended', () => {
+    const tick = act.breach.tick
+    const hurt = { hurt: { at: tick - 3 * TICK_HZ, by: 0 } } as unknown as Partial<BreachAct['breach']>
+    expect(breachView(withBreach(hurt), []).hurt?.seconds).toBeCloseTo(3)
+    expect(breachView(withBreach({}), []).hurt).toBeUndefined()
+  })
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell
     const state = (b: Partial<BreachAct['breach']>) => breachView(withBreach(b), []).hud.detail.find((d) => d.member === memberId(2))?.state

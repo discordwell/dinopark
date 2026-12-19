@@ -10,6 +10,7 @@
  *   (round fifteen; strangers local-1 and -4 read "0/6 ALIVE" over the row while they still played: the six are the men,
  *   your own life is the hands and the rifle). One spent is outlined in the paper's colour (R132 (2)), drawn living while
  *   the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
+ * - round nineteen (05 rule 3): hurt, the frame rimmed in blood (hurt.ts), still, all four edges, until you are mended;
  * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
  * - R114: the strongpoint's board under the faces row, its lamps numbered as on the door, up all night (round twelve), a job done crossed out;
  * - the hold at a relay or a gate, as a bar that fills;
@@ -22,8 +23,9 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
+import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
+import { hurtSvg } from './hurt.ts'
 import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
@@ -79,6 +81,9 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .strikes svg{position:absolute;display:block;image-rendering:pixelated}
 @keyframes fp-pulse{50%{opacity:.5}}
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
+/* Round nineteen (05 rule 3): hurt, the frame rimmed in blood in the print's pixels (hurt.ts). */
+.fp-hud .hurt{position:absolute;inset:0}
+.fp-hud .hurt svg{display:block;width:100%;height:100%}
 /* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
 .fp-hud .wake{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 64px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:20px;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:4px 12px;border-radius:2px}
 .fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
@@ -100,6 +105,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const root = document.createElement('div')
   root.className = 'fp-hud'
   root.innerHTML = `<style>${CSS}</style>
+    <div class="hurt" hidden></div>
     <div class="dying" hidden></div>
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
@@ -114,7 +120,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
     corner: q('.corner'), door: q('.door'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -156,6 +162,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
       seconds += frameSeconds
       const [fw, fh] = [root.clientWidth, root.clientHeight]
+      // Round nineteen (05 rule 3): hurt, the frame rimmed in blood until the rules mend you; still once dry (hurt.ts).
+      show(el.hurt, view.hurt !== undefined)
+      set(el.hurt, view.hurt ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(view.hurt.seconds, HURT_EDGE.wetSeconds)) : '')
       set(el.strikes, strikeMarks(view, fw / Math.max(1, fh), seconds).filter((m) => m.lit).map((m) => {
         const pic = strikeSvg(m.slashes)
         const inset = (STRIKE_MARK.inset * px) / Math.max(1, fh)

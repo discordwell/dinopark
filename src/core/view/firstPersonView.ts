@@ -1469,8 +1469,20 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }),
     keycaps: keycapsOf(act),
     ...(intercept === null ? {} : { intercept }),
+    ...hurtOf(b),
     ...refusedOf(act, happened),
   }
+}
+
+/**
+ * Look round nineteen (05 rule 3, Addendum 15: two states and no bar, his side's reading): how long you have been hurt.
+ * Staged: the rules' `BreachState.hurt` ({ at: Tick, by }) is lane/gameplay 424d5efe's, not yet on main, so it is read
+ * by that shape until it lands. Gone when the rules mend you (their `mended` event): in a lit station at once, or after
+ * their quiet stretch.
+ */
+function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
+  const hurt = (b as BreachState & { readonly hurt?: { readonly at: number } }).hurt
+  return hurt === undefined ? {} : { hurt: { seconds: Math.max(0, (b.tick - hurt.at) / TICK_HZ) } }
 }
 
 /**
