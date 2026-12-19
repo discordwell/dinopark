@@ -35,6 +35,9 @@ interface Job {
 interface Cell extends Job {
   readonly ending: string
   readonly minutes: number
+  /** Hits that landed on a man or on you, and the flares thrown: a switch the night never reaches changes nothing. */
+  readonly hits: number
+  readonly flares: number
 }
 
 function playOne({ setting, player, seed }: Job): Cell {
@@ -43,7 +46,8 @@ function playOne({ setting, player, seed }: Job): Cell {
   const before: RunResult = { final: start, ended: false, inputs: 0, ticks: { operations: 0, breach: 0 }, log: [], refusals: 0, counts: {} }
   const run = runOnFrom(before, { seed: seedOf(seed), persona: NIGHT_PERSONA[player], maxInputs: MAX_INPUTS, profile: 'skilled' })
   const ending = run.ended && run.final.act === 'ending' ? run.final.card.ending : `stuck in ${run.final.act}`
-  return { setting, player, seed, ending, minutes: run.ticks.breach / TICK_HZ / 60 }
+  const hits = run.final.act === 'ending' ? run.final.card.hits.length : run.final.act === 'breach' ? run.final.breach.hits.length : 0
+  return { setting, player, seed, ending, minutes: run.ticks.breach / TICK_HZ / 60, hits, flares: run.counts['flareThrown'] ?? 0 }
 }
 
 const arg = (name: string, fallback: string): string => {
@@ -75,7 +79,7 @@ if (process.argv[2] === 'worker') {
   })))).flat()
   const passes = (c: Cell): boolean => c.ending === 'escape' || c.ending === 'contain'
   console.log(`# The gate's batch under 05's switches (${cells.length} nights, ${Math.round((Date.now() - started) / 60000)} min)\n`)
-  console.log(`Each cell: how the skilled night ended and its minutes. The gate passes a batch whose ${PLAYERS.length * count} nights all end in escape or contain.\n`)
+  console.log(`Each cell: how the skilled night ended, its minutes, and h<hits on a man or you>/f<flares thrown>. The gate passes a batch whose ${PLAYERS.length * count} nights all end in escape or contain.\n`)
   for (const setting of settings) {
     const mine = cells.filter((c) => c.setting === setting)
     const ok = mine.filter(passes).length
@@ -84,7 +88,7 @@ if (process.argv[2] === 'worker') {
     console.log(`|---|${Array.from({ length: count }, () => '---').join('|')}|`)
     for (const player of PLAYERS) {
       const row = Array.from({ length: count }, (_, i) => mine.find((c) => c.player === player && c.seed === from + i))
-      console.log(`| ${player} | ${row.map((c) => (c ? `${passes(c) ? c.ending : `**${c.ending}**`} ${c.minutes.toFixed(1)}` : '-')).join(' | ')} |`)
+      console.log(`| ${player} | ${row.map((c) => (c ? `${passes(c) ? c.ending : `**${c.ending}**`} ${c.minutes.toFixed(1)} h${c.hits}/f${c.flares}` : '-')).join(' | ')} |`)
     }
     console.log('')
   }
