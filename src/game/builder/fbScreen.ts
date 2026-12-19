@@ -482,7 +482,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const clear = (c: number): boolean => {
       const w = cellCentre(c)
       const at = scene.toScreen(w.x, w.z, 2.83)
-      return at !== null && !covered(at.x, at.y, FB_VIEW.ticketClearPixels)
+      const pad = FB_VIEW.ticketClearPixels
+      return at !== null && at.x >= pad && at.y >= pad && at.x <= innerWidth - pad && at.y <= innerHeight - pad && !covered(at.x, at.y, pad)
     }
     const spotCell = (!pr.ok ? cells.find(clear) : undefined) ?? cells[0]!
     const key = `${JSON.stringify(h.held)}:${h.corner}:${h.turn}:${park.nextId}:${park.cashM}:${mpp.toFixed(3)}:${spotCell}`

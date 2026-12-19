@@ -8,8 +8,9 @@ import { readPark } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, cornerAt, fbFrame, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette } from './fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette } from './fbView.ts'
 import { nextPart } from '../frontback/iceAge.ts'
+import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { preview, reading } from '../frontback/hand.ts'
 
@@ -160,7 +161,7 @@ describe("the Ice Age's part in hand (R142 (1): placing one is never a hunt)", (
     expect(corners.size).toBeGreaterThan(0)
     const dist = (a: number, b: number) => Math.hypot(xOf(a) - xOf(b), yOf(a) - yOf(b))
     for (const cell of [0, W - 1, (H - 1) * W, H * W - 1, (H >> 1) * W + (W >> 1)]) {
-      const corner = heldCorner(park, { kind: 'stake' }, cell)
+      const corner = heldCorner(park, { kind: 'stake' }, cell, 'north')
       expect(corners.has(corner)).toBe(true)
       const at = cornerAt(cell, nextPart(park)!)
       for (const c of corners) expect(dist(corner, at)).toBeLessThanOrEqual(dist(c, at) + 1e-9)
@@ -168,5 +169,25 @@ describe("the Ice Age's part in hand (R142 (1): placing one is never a hunt)", (
       expect(hand.corner).toBe(corner)
       expect(hand.preview.ok).toBe(true)
     }
+  })
+})
+
+describe('a part in hand near a place it fits', () => {
+  // Round seventeen's play: a diplodocus and two keeper yards took eight tries each on a crowded Series A.
+  it('goes to the nearest corner it fits within FB_VIEW.snapCells, and stays under the pointer to say why when none is near', () => {
+    const park = parkAtRound(1, 'optimiser', 2)
+    const tile = shownPalette(park, { kind: 'none' } as never).find((t) => t.part.type === 'building' && t.part.kind === 'yard')!
+    const held = { kind: 'part' as const, part: tile.part }
+    const fits = new Set(fitCorners(park, held, 'north'))
+    const cheb = (a: number, b: number) => Math.max(Math.abs(xOf(a) - xOf(b)), Math.abs(yOf(a) - yOf(b)))
+    let near = 0, far = 0
+    for (let cell = 0; cell < W * H; cell++) {
+      const at = cornerAt(cell, 2)
+      if (fits.has(at)) { expect(heldCorner(park, held, cell, 'north')).toBe(at); continue }
+      const to = heldCorner(park, held, cell, 'north')
+      if ([...fits].some((c) => cheb(c, at) <= FB_VIEW.snapCells)) { near++; expect(fits.has(to) && cheb(to, at) <= FB_VIEW.snapCells).toBe(true) } else { far++; expect(to).toBe(at) }
+    }
+    expect(near).toBeGreaterThan(0)
+    expect(far).toBeGreaterThan(0)
   })
 })

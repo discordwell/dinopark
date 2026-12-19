@@ -10,6 +10,7 @@ import { preview as previewOf, reading, type Preview } from '../frontback/hand.t
 import { nextPart } from '../frontback/iceAge.ts'
 import { H, TURNS, W, buildingById, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
+import { FB_VIEW } from '../data/fbLook.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { LETTER, LOST_LINE, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
@@ -176,11 +177,36 @@ export function cornerAt(cell: number, side: number): number {
  * Where the held thing goes with the pointer on `cell`. The Ice Age's part goes to the corner nearest the
  * pointer where it may be staked (R142 (1): "placing one is never a hunt"; round sixteen, frames 15 and 19:
  * by the site's edge the ghost stood red in one place as the pointer moved), and where it stands when none is.
+ * Any other part goes to the nearest corner where it fits within FB_VIEW.snapCells of the pointer's
+ * (round seventeen's play: a diplodocus and two keeper yards took eight tries each across LANE HERE, PATH
+ * HERE, NEEDS CLEAR LAND and NOT OURS YET on a crowded Series A), else stays under the pointer to show why.
  */
-export function heldCorner(park: FbPark, held: Held, cell: number): number {
+export function heldCorner(park: FbPark, held: Held, cell: number, turn: Turn): number {
   const corner = cornerAt(cell, sideOfHeld(park, held))
-  if (held.kind !== 'stake') return corner
-  return nearestOf(iceAge(park).corners, corner) ?? corner
+  if (held.kind === 'stake') return nearestOf(iceAge(park).corners, corner) ?? corner
+  const fits = fitCorners(park, held, turn)
+  if (fits.includes(corner)) return corner
+  const near = nearestOf(fits, corner)
+  return near !== null && Math.max(Math.abs(xOf(near) - xOf(corner)), Math.abs(yOf(near) - yOf(corner))) <= FB_VIEW.snapCells ? near : corner
+}
+
+const fitting = new WeakMap<FbPark, Map<string, readonly number[]>>()
+/** The corners where the held thing fits as the hand is turned, once per park, held thing and turn. */
+export function fitCorners(park: FbPark, held: Held, turn: Turn): readonly number[] {
+  let byKey = fitting.get(park)
+  if (!byKey) fitting.set(park, (byKey = new Map()))
+  const key = `${JSON.stringify(held)}:${turn}`
+  let out = byKey.get(key)
+  if (!out) {
+    const side = sideOfHeld(park, held)
+    const found: number[] = []
+    for (let corner = 0; corner < W * H; corner++) {
+      if (xOf(corner) > W - side || yOf(corner) > H - side) continue
+      if (act(park, heldAction(held, corner, turn)).ok) found.push(corner)
+    }
+    byKey.set(key, (out = found))
+  }
+  return out
 }
 
 /** The corner of `corners` nearest `to`, or null when there is none. */
@@ -201,11 +227,7 @@ export function nearestOf(corners: readonly number[], to: number): number | null
 export function fitsOf(park: FbPark, held: Held, turn: Turn): readonly number[] {
   const side = sideOfHeld(park, held)
   const cells = new Set<number>()
-  for (let corner = 0; corner < W * H; corner++) {
-    if (xOf(corner) > W - side || yOf(corner) > H - side) continue
-    if (!act(park, heldAction(held, corner, turn)).ok) continue
-    for (const c of squareCells(corner, side) ?? []) cells.add(c)
-  }
+  for (const corner of fitCorners(park, held, turn)) for (const c of squareCells(corner, side) ?? []) cells.add(c)
   return [...cells]
 }
 
@@ -245,7 +267,7 @@ export function fitsTurned(park: FbPark, held: Held, turn: Turn): boolean {
 export function handFrame(park: FbPark, ui: FbUi): HandFrame | null {
   if (!ui.held || ui.hover === null) return null
   const side = sideOfHeld(park, ui.held)
-  const corner = heldCorner(park, ui.held, ui.hover)
+  const corner = heldCorner(park, ui.held, ui.hover, ui.turn)
   const preview = ui.held.kind === 'part' ? hand(park, ui.held.part, corner, ui.turn) : ui.held.kind === 'moving' ? handMoving(park, ui.held.id, corner, ui.turn) : previewOf(park, { type: 'stake', corner })
   return { corner, side, turn: ui.turn, held: ui.held, preview }
 }

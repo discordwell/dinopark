@@ -123,7 +123,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
         naming = null
         return
       }
-      const action = heldAction(held, heldCorner(flow.park, held, cell), turn)
+      const action = heldAction(held, heldCorner(flow.park, held, cell, turn), turn)
       if (doAct(action) && (action.type === 'move' || action.type === 'pen' || action.type === 'stake')) held = null
     },
     hold(tile) {
