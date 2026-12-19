@@ -212,7 +212,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
       show(el.faces, hud.detail.length > 0)
-      set(el.faces, facesRow(now.held.size > 0 ? detail.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : detail, now.changed))
+      // R160: a man already lost on the screen's first frame was never seen to fall: he is not in the row.
+      const seen = detail.filter((d) => !now.unseen.has(d.member as number))
+      set(el.faces, facesRow(now.held.size > 0 ? seen.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : seen, now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).flatMap((cap) => {
@@ -335,6 +337,12 @@ export interface MarksNow {
    * had before, to draw instead.
    */
   readonly held: ReadonlyMap<number, string>
+  /**
+   * Look round twenty-five (R160: "a face crosses only for a man who died in the frame"): the men already dead on the
+   * first frame this screen drew (a page opened on a save, the test door's night at the door), whose fall nobody saw
+   * here. The row leaves them out.
+   */
+  readonly unseen: ReadonlySet<number>
 }
 
 /**
@@ -355,6 +363,7 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   // The faces coming back, in the row's order, with the state each had, and the seconds since the night began again.
   let back: [number, string][] = []
   let backAgo = Infinity
+  let unseen: ReadonlySet<number> = new Set()
   return {
     frame(view, frameSeconds, woke = false) {
       backAgo += frameSeconds
@@ -364,7 +373,8 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
       if (view.sounds.some((s) => s.sound === 'rifle.dry')) dryLeft = BREACH_HUD.ammoSeconds
       const states = new Map(hud.detail.map((d) => [d.member as number, d.state]))
       const lost = (s: string | undefined) => s === 'dead' || s === 'culled'
-      if (lastStates !== null) {
+      if (lastStates === null) unseen = new Set([...states].filter(([, s]) => lost(s)).map(([m]) => m))
+      else {
         const before = lastStates
         // Round seventeen (05 rule 3): a face that lights as its man joins you from a station is outlined as one spent is.
         const joined = (m: number, s: string) => s !== 'waiting' && !lost(s) && before.get(m) === 'waiting'
@@ -392,7 +402,7 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         again = false
       }
       const held = new Map(back.filter((_, i) => backAgo < AGAIN_FILL.from + i * AGAIN_FILL.step))
-      return { dry: dryLeft > 0, changed, again, held }
+      return { dry: dryLeft > 0, changed, again, held, unseen }
     },
   }
 }

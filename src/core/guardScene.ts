@@ -43,10 +43,11 @@ const sidesOf = (from: GuardSaves['from'], member: number): readonly Side[] =>
   from === 'right' ? ['right', 'left'] : from === 'left' ? ['left', 'right'] : member % 2 === 0 ? ['left', 'right'] : ['right', 'left']
 
 /**
- * A pack hunter's: from your right first, whatever the rules heard. Turned in from there (GUARD_SCENE.frame), he and the
- * raptor fall left of your rifle; from the left, turned in, they fall behind it.
+ * A pack hunter's: from your left first, whatever the rules heard. Round fifteen (stranger T: "did my round hit him?"): he
+ * stays on his side of your look (GUARD_SCENE.frame), so from your left he and the raptor fall left of your rifle, held on
+ * the right; from your right they fall under it. Round twelve had your right first, the scene turned in.
  */
-const PACK_SIDES: readonly Side[] = ['right', 'left']
+const PACK_SIDES: readonly Side[] = ['left', 'right']
 
 /** The scene the rules' `guardSaves` began against `asset` (the striker's), or null for an animal Astra draws none for. */
 export function guardSceneOf(save: Pick<GuardSaves, 'member' | 'from' | 'clear' | 'stunSeconds'>, asset: string): GuardScene | null {
@@ -132,3 +133,24 @@ export function stunDownAt(you: Vec2, yaw: number, species: Species, mirror: boo
   const facing = mark.yaw + sign * turn + Math.PI
   return { at: { x: mark.at.x + r.x * sign * across + f.x * ahead, z: mark.at.z + r.z * sign * across + f.z * ahead }, facing: Math.atan2(Math.sin(facing), Math.cos(facing)) }
 }
+
+/**
+ * Round fifteen, step 5 (the bodies at the cut): where a pack hunter's `scene` lays the man and the animal once both are
+ * down (GUARD_SCENE.saveDown, Astra's last keys), for an eye that stood at `you` looking along `yaw` (PlayerState's) when
+ * the scene stopped following it (GUARD_SCENE.followSeconds after the hit): each place, and its heading in the rules' yaw
+ * (0 faces -Z). The rules can lay Hit.fell and the dead striker there, so a page drawing the night without the scene (a
+ * reload, the page opened again) draws them where the scene left them.
+ */
+export function saveDownAt(scene: Extract<GuardScene, { kind: 'pack' }>, you: Vec2, yaw: number): { readonly man: Laid; readonly animal: Laid } {
+  const keys = GUARD_SCENE.saveDown[scene.clip]
+  const mark = sceneMark(scene, you, yaw)
+  const sign = scene.mirror ? -1 : 1
+  const r = right(mark.yaw)
+  const f = forward(mark.yaw)
+  const lay = ([across, ahead, turn]: readonly number[]): Laid => {
+    const facing = mark.yaw + sign * turn! + Math.PI
+    return { at: { x: mark.at.x + r.x * sign * across! + f.x * ahead!, z: mark.at.z + r.z * sign * across! + f.z * ahead! }, facing: Math.atan2(Math.sin(facing), Math.cos(facing)) }
+  }
+  return { man: lay(keys.guard), animal: lay(scene.hunter === 'animal.dilophosaurus' ? keys.sail : keys.runner) }
+}
+type Laid = { readonly at: Vec2; readonly facing: number }

@@ -161,7 +161,7 @@ function vault(m: Cut, open: boolean, lamps: number[]) {
 }
 
 // The same aircraft and gold arrows on all faces. In local +X the entrance
-// is to the left, in -X to the right. Either way around the back works.
+// is to the left, in -X to the right; the back's point one way round.
 // Each flat return faces out so a far wall never shows through the near one.
 function wayIn(m: Cut, ids: number[]) {
   m.surface = tile.runwaySign
@@ -198,8 +198,10 @@ function wayIn(m: Cut, ids: number[]) {
     const y = 3.66
     wayOutPanel(m, [], y, 9.98, 5.1)
     m.surface = tile.runwaySign
+    // Look round twenty-five (stranger T, p1-09: "A helicopter between a left arrow and a right arrow: I could not tell
+    // which way to go"): the back's two arrows point one way too, on round past the side that points on to the front.
     for (const s of [-1,1]) {
-      const dir = side === 2 ? s : -side
+      const dir = side === 2 ? 1 : -side
       const x = s*4.06
       m.panel(gold, x - dir*.47, y, 9.92, 2.65, .57)
       // Use a solid point, keeping outward winding in both directions.
