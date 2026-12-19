@@ -3,7 +3,7 @@
  * on the hand-built corridor level. Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
-import type { BreachAct } from '../../contract/game.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
@@ -13,7 +13,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
-import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
+import { FLARE, HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
@@ -263,6 +263,20 @@ describe('the breach world', () => {
     expect(keyed(v, 'actor:1')?.asset).toBe('animal.compy')
   })
 
+  // Look round twenty (R139, gameplay's `tell`): a striker that has told is in the HUD's strike tells, where it stands, with
+  // the seconds its hit must still wait; one that has not told, or is dead, is not.
+  test('r139: the view carries each striker that has told until its hit, where it stands now', () => {
+    const p = act.breach.player
+    const raptor = (id: number, mode: Actor['mode'], toldAt?: number): Actor => ({ id: actorId(id), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z + id }, facing: 0, mode, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, ...(toldAt === undefined ? {} : { toldAt: tickOf(toldAt) }) })
+    const v = breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'crouch', 85), raptor(2, 'stalk'), raptor(3, 'dead', 90)] }), [])
+    expect(v.hud.strikeTells).toEqual([{ at: { x: p.at.x + 6, z: p.at.z + 1 }, inSeconds: expect.closeTo(STRIKE_WARNING.tellSeconds - 15 / TICK_HZ, 6) }])
+    expect(breachView(withBreach({ tick: tickOf(400), actors: [raptor(1, 'crouch', 85)] }), []).hud.strikeTells![0]!.inSeconds).toBe(0)
+    // One on you (its leap ends where you stand) has no edge to be marked at; nor has any while a man's scene plays.
+    expect(breachView(withBreach({ tick: tickOf(100), actors: [{ ...raptor(1, 'leap', 85), at: { x: p.at.x + 0.5, z: p.at.z } }] }), []).hud.strikeTells).toEqual([])
+    const save = { tick: tickOf(95), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true, by: actorId(9) }
+    expect(breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'crouch', 85)], hits: [save] }), []).hud.strikeTells).toEqual([])
+  })
+
   // Round sixteen (R132 (2): "a man's death is never taken for your own"; strangers local-1 to -4 took each man's fall for
   // their own): the camera shook for every hit, a man's included, the one shake a player ever felt saying "I was hit".
   test('r84: the member who takes a lethal hit appears ahead of you; the camera shakes only for a hit you take', () => {
@@ -294,6 +308,45 @@ describe('the breach world', () => {
   // only sign was a one-frame face". The rules land hits 0.03 to 0.27 s apart (sprawling first-timer 223.4 s: a
   // member lives, one dies 0.13 s later, another 0.27 s later), and each later hit restarted the eye's turn, or
   // ended it when he lived: each man was on screen for a frame. R123: the first scene plays out whole.
+  // Lane/actors round eleven (05 rule 3, R140; sound's ask, asks/actors.md 03:40Z): the man's scene begins with the rules'
+  // event and plays the side it says; a hit of your own (`hurt`) spends no man and begins no scene.
+  test('R140: the man\'s scene begins in the frame of the rules\' guardSaves, from the side it gives; a hurt begins none', () => {
+    const raptor: Actor = { id: actorId(0), kind: 'velociraptor', at: at(12, 10), facing: 0, mode: 'dead', timer: 0, rounds: 0, pack: packId(0), pen: null, cause: null }
+    const tick = tickOf(90)
+    const hit = { tick, cause: { kind: 'scatter' as const }, takenBy: memberId(1), died: true, by: actorId(0) }
+    const state = withBreach({ tick, hits: [hit], actors: [raptor] })
+    const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
+    const v = breachView(state, [save])
+    expect(v.guardSave).toMatchObject({ member: 'member:1', by: 'actor:0', scene: { kind: 'pack', hunter: 'animal.velociraptor', mirror: true } })
+    // Only in that frame: the screen keeps the scene from it.
+    expect(breachView(state, []).guardSave).toBeUndefined()
+    const hurt = breachView(withBreach({ tick, actors: [raptor], hurt: { at: tick, by: actorId(0) } }), [{ kind: 'hurt', by: actorId(0), at: at(12, 10) }])
+    expect(hurt.guardSave).toBeUndefined()
+    expect(hurt.intercept).toBeUndefined()
+  })
+
+  // Look round twenty (05 rule 3: nothing of your own hit while his scene plays): the hit he takes for you draws no blood
+  // burst before your eye; his scene, seen from the side, is what shows it. A man with no scene drawn keeps the burst.
+  test('a man\'s scene draws no blood before the eye in the frame of the hit', () => {
+    const raptor: Actor = { id: actorId(0), kind: 'velociraptor', at: at(12, 10), facing: 0, mode: 'dead', timer: 0, rounds: 0, pack: packId(0), pen: null, cause: null }
+    const tick = tickOf(90)
+    const hit = { tick, cause: { kind: 'scatter' as const }, takenBy: memberId(1), died: true, by: actorId(0) }
+    const state = withBreach({ tick, hits: [hit], actors: [raptor] })
+    const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
+    const blood = (events: GameEvent[]) => breachView(state, events).entities.filter((e) => e.asset === 'fx.blood')
+    const struck: GameEvent = { kind: 'hit', hit, by: actorId(0), at: at(12, 10), you: { at: at(10, 10), yaw: 0 } }
+    expect(blood([struck, save])).toEqual([])
+    expect(blood([struck])).toHaveLength(1)
+  })
+
+  // Addendum 15 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed"): risen, it goes on hurt.
+  test('a large animal a man\'s shot stunned walks and runs in Astra\'s hurt gaits after; a whole one in its own', () => {
+    const tri = (mode: 'wander' | 'charge', damaged: boolean): Actor => ({ id: actorId(0), kind: 'triceratops', at: at(12, 10), facing: 0, mode, timer: 0, rounds: 0, pack: null, pen: null, cause: null, ...(damaged ? { damaged: true as const } : {}) })
+    const clip = (a: Actor) => keyed(breachView(withBreach({ actors: [a] }), []), 'actor:0')?.clip
+    expect([clip(tri('wander', false)), clip(tri('charge', false))]).toEqual(['walk', 'charge'])
+    expect([clip(tri('wander', true)), clip(tri('charge', true))]).toEqual(['hurtWalk', 'hurtRun'])
+  })
+
   test('R123: a later hit inside a life\'s scene never restarts or ends it; the next scene is the next lethal hit after it', () => {
     const p = act.breach.player
     const hit = (s: number, member: number, died: boolean) => ({ tick: tickOf(s * 30), cause: { kind: 'headline' as const }, takenBy: memberId(member), died, by: actorId(member), ...(died ? { fell: { at: { x: p.at.x + member, z: p.at.z - 3 }, yaw: 0 } } : {}) })

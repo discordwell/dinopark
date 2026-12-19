@@ -82,6 +82,8 @@ export const BREACH_PROFILES = {
     openFireAfterDeaths: 0,
     /** Round eleven (R129 (5), stranger H ran because the opening taught Shift and W): it sprints wherever it walks, as a frightened person does. */
     sprintsEverywhere: false,
+    /** 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station to mend when one is this many seconds' walk away or nearer (0: never). */
+    mendWithinSeconds: 40,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -99,6 +101,7 @@ export const BREACH_PROFILES = {
     gawkSeconds: 8,
     openFireAfterDeaths: 1,
     sprintsEverywhere: false,
+    mendWithinSeconds: 15,
   },
   /**
    * Round eight (the two strangers of 2026-12-18 and the coordinator's 06:59Z ask): a first-timer who
@@ -123,6 +126,7 @@ export const BREACH_PROFILES = {
     gawkSeconds: 8,
     openFireAfterDeaths: 1,
     sprintsEverywhere: false,
+    mendWithinSeconds: 0,
   },
   /**
    * Round eleven (R129 (5), the coordinator's measure from stranger H): the screen player, frightened. It
@@ -144,6 +148,7 @@ export const BREACH_PROFILES = {
     gawkSeconds: 8,
     openFireAfterDeaths: 1,
     sprintsEverywhere: true,
+    mendWithinSeconds: 0,
   },
 } as const
 

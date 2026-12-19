@@ -143,6 +143,27 @@ export interface ParkState {
    * re-routed so the value on screen holds; absent (or null) while the walk is whole or was never finished.
    */
   readonly finishedWalk?: { readonly walk: readonly SiteCell[]; readonly stops: readonly ViewId[] } | null
+  /**
+   * 06 rule 2 (core round nine): the park's open grounds as the cut gives them (`groundsAtCut`), for the night to walk and
+   * the band to read; absent on a park that has none to give (the old core's parks).
+   */
+  readonly grounds?: readonly ParkGround[]
+}
+
+/** An open ground at the cut (core's `CutGround`, what the night reads of it). */
+export interface ParkGround {
+  readonly id: number
+  readonly name: string
+  readonly cells: readonly SiteCell[]
+  /** Its gate on the path (a job's place), and its keeper gate on the lane (null: none). */
+  readonly front: SiteCell
+  readonly back: SiteCell | null
+  /** How many animals live on it. */
+  readonly head: number
+  /** Its animals are hunters: the night's raptors. */
+  readonly hunter: boolean
+  /** Its animals are out at night (an electric fence is open, as a pen's). */
+  readonly out: boolean
 }
 
 /** A park with every building, as operations, the IPO and the generator need it. */

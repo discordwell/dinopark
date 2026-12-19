@@ -17,7 +17,7 @@ const cut = (): BreachAct => {
 
 describe('the held decisions of 05', () => {
   it('are all off in the game as published', () => {
-    expect(HELD_05).toEqual({ everyHitKillsTheMan: false, noFlares: false })
+    expect(HELD_05).toEqual({ noFlares: false })
     expect(heldOf(cut().level)).toEqual(HELD_05)
   })
 
