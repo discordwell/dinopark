@@ -1,10 +1,11 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { LEAD_GROWS, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
+import { LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, createLeadMark, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, type LeadMark, WAY_OUT } from './marks.ts'
+import { arrowPixels, chevronCells, createLeadMark, createMarks, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, type LeadMark, WAY_OUT } from './marks.ts'
 import type { Lead } from './lead.ts'
+import type { NightPrint } from './print.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -264,5 +265,96 @@ describe('the one arrow', () => {
 
   it('is gone once something happens where you stand', () => {
     expect(createLeadMark()(way(0, { here: true }), eye(), 0, W, H)).toBeNull()
+  })
+
+  // Look round twenty-five (stranger T: "near a target the sky arrow swings about 90 degrees per few metres; in compact I
+  // circled a relay 95 s and never found its sign"): within LEAD_HANDOVER.metres the arrow hands over to the place itself.
+  describe('hands over to the place near it', () => {
+    const near = LEAD_HANDOVER.metres - 1
+    /** A place `near` metres off at `degrees` round from straight ahead, behind a barrier: not a straight walk, its walk's next point off to the left. */
+    const place = (degrees: number): Lead => {
+      const a = (degrees * Math.PI) / 180
+      return { x: Math.sin(a) * near, z: -Math.cos(a) * near, kind: 'fault', toward: { x: -3, z: 1 }, clear: false, here: false }
+    }
+    const settle = (lead: Lead, camera: T.PerspectiveCamera, from = createLeadMark()) => {
+      let m = from(lead, camera, 0, W, H)!
+      for (let t = 1 / 60; t < 1; t += 1 / 60) m = from(lead, camera, t, W, H)!
+      return m
+    }
+
+    it('stands the V over a place in the frame whether or not it is a straight walk away', () => {
+      const m = settle(place(10), eye())
+      expect(m.form).toBe('v')
+      expect(m.x).toBeGreaterThan(W / 2)
+      // Further off, behind its barrier, it is the arrow at home pointing the way round.
+      const far = { ...place(10), x: place(10).x * 4, z: place(10).z * 4 }
+      expect(settle(far, eye()).form).toBe('arrow')
+    })
+
+    it('marks a place out of the frame at the edge on its side, pointing out', () => {
+      for (const [degrees, side] of [[80, 1], [-80, -1], [150, 1], [-150, -1]] as const) {
+        const m = settle(place(degrees), eye())
+        expect(m.form).toBe('edge')
+        expect(Math.sign(m.ux)).toBe(side)
+        expect(m.uy).toBe(0)
+        expect(side > 0 ? m.x > W * 0.9 : m.x < W * 0.1).toBe(true)
+        for (const r of m.rects) expect(r.left >= 0 && r.left + r.w <= W).toBe(true)
+      }
+    })
+
+    it('holds its side as you turn your back on it, and comes back to the V as you face it', () => {
+      const mark = createLeadMark()
+      settle(place(150), eye(), mark)
+      // Turned left 40 degrees: the place passes straight behind to 170 degrees on the left.
+      let m = mark(place(150), eye(40), 1, W, H)!
+      expect(Math.sign(m.ux)).toBe(1)
+      m = settle(place(150), eye(-150), mark)
+      expect(m.form).toBe('v')
+    })
+
+    it('keeps the V on its place however fast the place moves in the frame', () => {
+      const mark = createLeadMark()
+      settle(place(0), eye(), mark)
+      for (let k = 1; k <= 20; k++) {
+        const camera = eye(k % 2 === 0 ? 12 : -12)
+        const m = mark(place(0), camera, 1 + k / 60, W, H)!
+        expect(m.form).toBe('v')
+        const p = new T.Vector3(place(0).x, LEAD_POINTER.height, place(0).z).project(camera)
+        expect(m.x).toBeCloseTo(((p.x + 1) / 2) * W, 3)
+      }
+    })
+
+    it('takes it back past its distance and a margin, not at the line', () => {
+      const mark = createLeadMark()
+      const at = (metres: number): Lead => ({ ...place(10), x: Math.sin(0.17) * metres, z: -Math.cos(0.17) * metres })
+      expect(settle(at(LEAD_HANDOVER.metres - 0.5), eye(), mark).form).toBe('v')
+      expect(settle(at(LEAD_HANDOVER.metres + LEAD_HANDOVER.back / 2), eye(), mark).form).toBe('v')
+      expect(settle(at(LEAD_HANDOVER.metres + LEAD_HANDOVER.back + 1), eye(), mark).form).toBe('arrow')
+    })
+  })
+})
+
+// Look round twenty-five (stranger T, docs/play/breach-t finding 11: "The sky arrow sits behind world objects. Walls,
+// banners and poles hide it."): the lead was added to the frame's light, so a lit wall washed it out and its sign's dark
+// plate let the world show through. It is written over everything, last, with a dark ring round it.
+describe('the lead is never behind the world', () => {
+  it('is written over the frame as it is, after every other mark, ringed in the dark', () => {
+    const print = { viewport: new T.Vector2(320, 180), over: new T.Scene(), depth: new T.Texture() } as unknown as NightPrint
+    const marks = createMarks(print)
+    const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, 320 / 180, NIGHT_PRINT.near, NIGHT_PRINT.far)
+    camera.updateMatrixWorld()
+    marks.set([], camera, 0, { lead: { x: 0, z: -400, kind: 'rescue', toward: { x: 0, z: -20 }, clear: false, here: false } })
+    const meshes = print.over.children as T.Mesh[]
+    const lead = meshes.find((m) => m.name === 'lead')!
+    expect((lead.material as T.ShaderMaterial).blending).toBe(T.NoBlending)
+    expect(lead.renderOrder).toBeGreaterThan(Math.max(...meshes.filter((m) => m !== lead).map((m) => m.renderOrder)))
+    expect(lead.geometry.drawRange.count).toBeGreaterThan(0)
+    const tint = lead.geometry.getAttribute('tint')
+    const ring = Array.from({ length: lead.geometry.drawRange.count }, (_, i) => [tint.getX(i), tint.getY(i), tint.getZ(i)]).filter((c) => c.every((v, k) => Math.abs(v - LEAD_HANDOVER.outline[k]!) < 1e-6))
+    expect(ring.length).toBeGreaterThan(0)
+    // Nothing of the lead is kept or dropped by the scene's depth.
+    const anchor = lead.geometry.getAttribute('anchor')
+    for (let i = 0; i < lead.geometry.drawRange.count; i++) expect(anchor.getZ(i)).toBeLessThan(-1e5)
+    marks.dispose()
   })
 })

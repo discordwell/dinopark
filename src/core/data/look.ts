@@ -687,8 +687,12 @@ export const DRESSING = {
    * gate or station (where it would stand before the gate); the walk is surveyed
    * every `sample` metres. `light` is the post's warm torch under the banner, in the post's frame (+Z
    * to the walk): x, y, z, power. It dips for `dipSeconds` every `everySeconds`, post i `staggerSeconds` × i later.
+   * Look round twenty-five (sprawling's door: a post 5.4 m out hid the next job's light from every heading, 0 of 36): no
+   * post within `clearOfSight` metres of the sight from where the night starts outside the door (the door, and the map's
+   * place) to a job's light, where that sight passes lower than the post's top.
    */
   banner: {
+    clearOfSight: 1.5,
     gap: 16,
     turn: 8,
     lateral: 6,
@@ -935,6 +939,21 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * True is the trial, for the owner to take or leave.
  */
 export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5, downWhileLit: false as boolean, litInset: 0.1 } as const
+
+/**
+ * Look round twenty-five, step 1 (stranger T, docs/play/breach-t: "near a target the sky arrow swings about 90 degrees
+ * per few metres; in compact I circled a relay 95 s and never found its sign"; "the sky arrow sits behind walls,
+ * banners and poles"). Within `metres` of its place the arrow hands over to the place itself: the V over it wherever it
+ * is in the frame (a straight walk away or not), and out of the frame an arrow at the frame's edge on its side,
+ * `inset` print pixels in, `y` up the frame (0 bottom, 1 top), pointing out. Past `metres` + `back` the arrow takes it
+ * back, so it does not flicker at the line. The side holds while the place is within `keepDegrees` of straight behind,
+ * so it does not swap sides as you turn your back on it. `metres` is where the arrow's aim turns faster per metre walked
+ * than it may turn (LEAD_ONE.swingDegrees a second at the walk's 3 m a second, 20 degrees a metre) on the scripted walks
+ * to every job and shelter of the three parks (tools/look/handover.ts). Every mark of the lead is written over the frame
+ * as it is, not added to it, with a dark ring `outline` one print pixel round it, so no wall, banner, pole or lit sign
+ * is ever drawn over it or shows through it.
+ */
+export const LEAD_HANDOVER = { metres: 6, back: 2, inset: 12, y: 0.5, keepDegrees: 30, outline: [0.03, 0.04, 0.05] } as const
 
 /**
  * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four

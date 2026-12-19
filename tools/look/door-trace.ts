@@ -1,0 +1,83 @@
+// Usage: node tools/look/door-trace.ts <dist dir> [--park sprawling] [--seconds 4] [--top 30]
+// Look round twenty-five, step 7: where a door frame's time goes, from Chromium's own trace (playwright's
+// browser.startTracing) of --seconds standing at the test park's door after the click: each thread's events summed by
+// name (their own time, children taken out), per frame, with the thread's share of the traced time. Shares do not move
+// with the machine's load the way frames a second do.
+import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { extname, join, resolve } from 'node:path'
+import { chromium } from 'playwright'
+
+const args = process.argv.slice(2)
+const flag = (name: string, or: string): string => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args[i + 1] ?? or) : or
+}
+const dist = resolve(args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')) ?? 'dist')
+const park = flag('--park', 'sprawling')
+const seconds = Number(flag('--seconds', '4'))
+const top = Number(flag('--top', '30'))
+const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' }
+const server = createServer((req, res) => {
+  let file = join(dist, decodeURIComponent((req.url ?? '/').split('?')[0]!))
+  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
+  if (!existsSync(file)) file = join(dist, 'index.html')
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
+  createReadStream(file).pipe(res)
+})
+await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+const port = (server.address() as { port: number }).port
+
+interface Ev { name: string; ph: string; ts: number; dur?: number; tdur?: number; pid: number; tid: number; args?: { name?: string } }
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+page.setDefaultTimeout(600_000)
+await page.goto(`http://127.0.0.1:${port}/?park=${park}&attack=door`)
+await page.waitForFunction(() => (window as unknown as { __dino?: { ready?: boolean } }).__dino?.ready === true, undefined, { timeout: 0 })
+await page.waitForTimeout(3000)
+await page.mouse.click(640, 300)
+await page.waitForTimeout(3000)
+await browser.startTracing(page, { categories: ['toplevel', 'gpu', 'viz', 'cc', 'blink', 'v8', 'devtools.timeline', 'disabled-by-default-devtools.timeline'] })
+const frames = await page.evaluate(async (seconds) => new Promise<number>((done) => {
+  let n = 0
+  const start = performance.now()
+  const tick = (): void => {
+    n++
+    if (performance.now() - start < seconds * 1000) requestAnimationFrame(tick)
+    else done(n)
+  }
+  requestAnimationFrame(tick)
+}), seconds)
+const trace = JSON.parse((await browser.stopTracing()).toString('utf8')) as { traceEvents: Ev[] }
+await browser.close()
+server.close()
+
+const threads = new Map<string, string>()
+for (const e of trace.traceEvents) if (e.ph === 'M' && e.name === 'thread_name') threads.set(`${e.pid}:${e.tid}`, e.args?.name ?? '?')
+// Complete events per thread, nested by time: each one's own time is its duration less its children's.
+const byThread = new Map<string, Ev[]>()
+for (const e of trace.traceEvents) if (e.ph === 'X' && e.dur !== undefined) byThread.set(`${e.pid}:${e.tid}`, [...(byThread.get(`${e.pid}:${e.tid}`) ?? []), e])
+const own = new Map<string, number>()
+const threadTotal = new Map<string, number>()
+for (const [key, evs] of byThread) {
+  evs.sort((a, b) => a.ts - b.ts || (b.dur ?? 0) - (a.dur ?? 0))
+  const stack: { end: number; name: string; self: number }[] = []
+  const close = (upTo: number) => {
+    while (stack.length > 0 && stack[stack.length - 1]!.end <= upTo) {
+      const done = stack.pop()!
+      const k = `${threads.get(key) ?? key}\t${done.name}`
+      own.set(k, (own.get(k) ?? 0) + done.self)
+    }
+  }
+  for (const e of evs) {
+    close(e.ts)
+    const parent = stack[stack.length - 1]
+    if (parent) parent.self -= e.dur!
+    else threadTotal.set(threads.get(key) ?? key, (threadTotal.get(threads.get(key) ?? key) ?? 0) + e.dur!)
+    stack.push({ end: e.ts + e.dur!, name: e.name, self: e.dur! })
+  }
+  close(Infinity)
+}
+console.log(`${park}: ${frames} frames in ${seconds} s (${(frames / seconds).toFixed(1)} fps)`)
+for (const [t, us] of [...threadTotal].sort((a, b) => b[1] - a[1]).slice(0, 8)) console.log(`thread\t${t}\t${(us / 1000 / frames).toFixed(1)} ms a frame`)
+for (const [k, us] of [...own].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`own\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame`)
