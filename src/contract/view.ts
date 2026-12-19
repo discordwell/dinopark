@@ -91,6 +91,8 @@ export type SoundName =
   // bright manner: a platform made a themed tower (count: its tier, 3 or 5), a plot bought, the calendar's month, and each
   // card of the move. The threat meter never sounds (the builder's brief; the coordinator, 2026-12-19T08:46Z).
   | 'build.tower' | 'park.plot' | 'park.month'
+  // Sound nine (gameplay's `backedOff`, asked 08:12Z): a large animal whose swing or stamp missed you lets you be: it settles.
+  | 'animal.settle'
   | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
 
 export interface SoundCue {

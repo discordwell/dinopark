@@ -444,6 +444,23 @@ const charge: Voice = (s, kind) => {
   breath.connect(filter(s.ctx, 'bandpass', v.breathHz, 1.5)).connect(be).connect(s.out)
 }
 
+/** Sound nine (gameplay's `backedOff`): a large animal letting you be: a long breath out, and a foot set down as it turns. */
+const settle: Voice = (s, kind) => {
+  const v = VOICES.settle
+  const low = 1.3 - sizeOf(kind ?? 'triceratops') * 0.35
+  for (const [at, seconds, g] of v.breaths) {
+    const t = s.t + at
+    const n = noise(s, t, seconds)
+    const bp = filter(s.ctx, 'bandpass', v.fromHz * low, v.q)
+    bp.frequency.setValueAtTime(v.fromHz * low, t)
+    bp.frequency.exponentialRampToValueAtTime(v.toHz * low, t + seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t, g, seconds * 0.12, seconds, seconds * 0.6)
+    n.connect(bp).connect(e).connect(s.out)
+  }
+  footfallOf(into({ ...s, t: s.t + v.footAt }, v.foot), kind ?? 'triceratops')
+}
+
 const near: Voice = (s, kind) => {
   const v = VOICES.near
   const low = 1.3 - sizeOf(kind) * 0.5
@@ -1471,6 +1488,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),
+  'animal.settle': (s, kind) => settle(into(s, VOICES.settle.level), kind),
   'animal.hiss': (s, kind) => {
     warningOf(s, kind)
   },

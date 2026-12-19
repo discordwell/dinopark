@@ -213,6 +213,13 @@ export const VOICES = {
    * the first of a growl in its throat (`growl`, pitched by its size). Near, not far: the nose's hiss band and
    * the claws' high scrape are the detail a far roar has lost, and it is short and dry where the roar is long.
    */
+  /**
+   * Sound nine (gameplay's `backedOff`): a large animal that wound up and found you out of reach lets you be: a short
+   * huff and then a long low breath out through its nose (`breaths`: [at, seconds, gain], its band falling from `fromHz`
+   * to `toHz` for an animal of size 0.85, lower for a larger), no growl, and a heavy foot set down as it turns away
+   * (`footAt`, `foot` of a step). Not its snort (short, sharp, rising): the end of the warning, not the warning.
+   */
+  settle: { level: 0.6, breaths: [[0, 0.3, 0.9], [0.4, 1.3, 1.2]], fromHz: 520, toHz: 260, q: 2.5, footAt: 1.3, foot: 0.7 },
   near: {
     level: 1,
     snorts: [[0, 0.16, 1.6], [0.21, 0.1, 1]],
