@@ -22,6 +22,8 @@ export const ISLAND_LOOK = {
   glideSeconds: 0.35,
   /** Seconds a refusal's ticket stays over the zone clicked. */
   ticketSeconds: 1.6,
+  /** CSS pixels the ticket stands below the zone's middle, clear of the hover's tip at the pointer. */
+  ticketDrop: 34,
   /** Seconds the money's drop ("−$4M") rises from a zone taken. */
   dropSeconds: 1.4,
   /**

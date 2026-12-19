@@ -98,4 +98,32 @@ await driveBuild(60 * 10, async (page, url) => {
   await clockOn(page, ISLAND_LOOK.glideSeconds + 0.1)
   await page.mouse.move(1270, 790)
   await shot('07-zoomed-in')
+
+  // The letter's date passed short: the bridge (a seed whose crates draw under 30), and the beds full (one whose draw fills them).
+  const openAll = async (s: number): Promise<number> => {
+    await page.goto(url(`?island=1&seed=${s}&headless=1`))
+    await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
+    const landing = await page.evaluate(() => window.__island!.frame().landing)
+    const at = await zoneAt(page, landing)
+    for (;;) {
+      const crate = await page.$('.il .crates button')
+      if (!crate) break
+      await crate.click()
+      await page.mouse.click(at.x, at.y)
+    }
+    await page.mouse.move(1270, 790)
+    return landing
+  }
+  await openAll(Number(arg('short', '1')))
+  for (let m = 0; m < 5; m++) await clockOn(page, ISLAND_LOOK.monthSeconds)
+  await shot('08-bridge')
+  const full = await openAll(Number(arg('full', '3')))
+  await clockOn(page, ISLAND_LOOK.monthSeconds)
+  await clockOn(page, 1)
+  await shot('09-beds-full')
+  await (await page.$('.il .build button'))!.click()
+  const f = await zoneAt(page, full)
+  await page.mouse.click(f.x, f.y)
+  await clockOn(page, 0.3)
+  await shot('10-resort-built')
 })

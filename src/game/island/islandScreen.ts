@@ -152,6 +152,12 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     return scene.inView(z.x, z.y, aspect())
   }
   let view = targetView()
+  scene.look(view)
+  /** The view as it stands now, glide and window size included; the camera stands there before anything reads it. */
+  const lookNow = (): void => {
+    view = viewNow()
+    scene.look(view)
+  }
   let glide: { from: IslandView; t: number } | null = null
   const viewNow = (): IslandView => {
     const to = targetView()
@@ -188,7 +194,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   }
   const refuse = (text: string | null, zone: number): void => {
     play('ui.refuse')
-    if (text) effect('ticket', text, at(zone), ISLAND_LOOK.ticketSeconds, false)
+    // Under the zone's middle, clear of the hover's price at the pointer.
+    if (text) {
+      const p = at(zone)
+      effect('ticket', text, { x: p.x, y: p.y + ISLAND_LOOK.ticketDrop }, ISLAND_LOOK.ticketSeconds, false)
+    }
     polyOf(zone)?.classList.add('no')
     setTimeout(() => polyOf(zone)?.classList.remove('no'), ISLAND_LOOK.ticketSeconds * 1000)
   }
@@ -491,8 +501,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const s = Math.min(ISLAND_LOOK.stepMostSeconds, (now - last) / 1000)
     last = now
     if (!headless) seconds(s)
-    view = viewNow()
-    scene.frame(frame, view, s)
+    lookNow()
+    scene.frame(frame, s)
     draw()
     player?.play(cues.splice(0), null, QUIET)
     requestAnimationFrame(tick)
@@ -504,7 +514,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     frame: () => frame,
     seconds: (s) => {
       seconds(s)
-      view = viewNow()
+      lookNow()
       draw()
     },
     zoneAt: (zone) => at(zone),

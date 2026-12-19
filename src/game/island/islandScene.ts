@@ -31,8 +31,10 @@ export const inZone = (zx: number, zy: number, cx: number, cz: number): Vec2 => 
 export interface IslandView { readonly centre: Vec2; readonly half: number }
 
 export interface IslandScene {
-  /** Draws the frame `seconds` after the last; `view` is where the camera stands now. */
-  frame(f: IslandFrame, view: IslandView, seconds: number): void
+  /** Stands the camera at `view`: what toScreen and groundAt read from then on. */
+  look(view: IslandView): void
+  /** Draws the frame `seconds` after the last, from where the camera stands. */
+  frame(f: IslandFrame, seconds: number): void
   /** The camera's view that shows the whole island, or one zone, on a window `aspect` wide for its height. */
   outView(aspect: number): IslandView
   inView(zx: number, zy: number, aspect: number): IslandView
@@ -191,13 +193,13 @@ export function createIslandScene(stage: Stage): IslandScene {
   }
 
   return {
-    frame(f, view, seconds) {
+    look: place,
+    frame(f, seconds) {
       if (!built) build(f)
       syncResorts(f)
       syncPens(f)
       syncCrates(f)
       for (const l of layers) l.layer.sync(l.entities, seconds)
-      place(view)
       stage.render()
     },
     outView(aspect) {
