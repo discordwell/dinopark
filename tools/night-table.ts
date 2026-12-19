@@ -306,8 +306,8 @@ const jobs: Job[] = parks.flatMap((park) => (TABLE_PARKS.includes(park) ? seeds 
 
 if (process.send) {
   process.on('message', (part: Job[]) => {
-    process.send!(play(part))
-    process.exit(0)
+    // Exit once the rows are handed over: an exit straight after send can drop a large message.
+    process.send!(play(part), () => process.exit(0))
   })
 } else {
   const started = Date.now()
@@ -327,7 +327,7 @@ if (process.send) {
       const child = fork(self, process.argv.slice(2))
       child.once('message', (rows) => resolve(rows as Kept[]))
       child.once('error', reject)
-      child.once('exit', (code) => (code === 0 ? undefined : reject(new Error(`a table process exited ${code}`))))
+      child.once('exit', (code) => reject(new Error(`a table process exited ${code} before its rows came`)))
       child.send(l.jobs)
     })))
     nights = parts.flat()

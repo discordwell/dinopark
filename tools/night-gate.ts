@@ -51,8 +51,7 @@ const arg = (name: string, fallback: string): string => {
 
 if (process.argv[2] === 'worker') {
   process.on('message', (jobs: Job[]) => {
-    process.send!(jobs.map(playOne))
-    process.exit(0)
+    process.send!(jobs.map(playOne), () => process.exit(0))
   })
 } else {
   const from = Number(arg('from', '1'))
@@ -69,7 +68,7 @@ if (process.argv[2] === 'worker') {
     const child = fork(self, ['worker'])
     child.once('message', (m) => resolve(m as Cell[]))
     child.once('error', reject)
-    child.once('exit', (code) => (code === 0 ? undefined : reject(new Error(`a gate process exited ${code}`))))
+    child.once('exit', (code) => reject(new Error(`a gate process exited ${code} before its nights came`)))
     child.send(lane)
   })))).flat()
   const passes = (c: Cell): boolean => c.ending === 'escape' || c.ending === 'contain'
