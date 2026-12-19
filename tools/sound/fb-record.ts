@@ -111,8 +111,8 @@ if (window === 'morning' && f.beat.kind === 'end') {
     for (let i = 0; i < ICE_AGE.parts.length && f.beat.kind === 'build'; i++) f = flowAct(f, stakeClick(f.park)!)!
   }
   let t = cutAt + FB_RECORD.nightSeconds
-  // The night's ending card: its sting, then the card held, nothing under it (scene.ts: the ending is quiet).
-  frames.push({ t, scene: { kind: 'quiet' }, listener: null, cues: [{ sound: 'sting.ending', at: null, volume: 1 }] })
+  // The night's ending card: its sting, then the card held, the night's bed fading under it (scene.ts: the ending card).
+  frames.push({ t, scene: { kind: 'quiet', card: true }, listener: null, cues: [{ sound: 'sting.ending', at: null, volume: 1 }] })
   seams.push({ name: 'card', second: t })
   t += FB_RECORD.cardSeconds
   const night = nightOf(f.park, SEED as Seed)

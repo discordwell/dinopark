@@ -106,14 +106,17 @@ describe('a death always answers a shot (round six, step 2, with actors)', () =>
     expect(soundsFor([down()], hearing).map((c) => c.sound)).toEqual(['animal.die'])
     expect(soundsFor([down('you')], hearing).map((c) => c.sound)).toEqual(['animal.die'])
   })
-  // Actors' downs.ts on the published rules: a man who lives a raptor's hit takes it down 2 s later with no
-  // scene, where you may not be looking; its death came from nothing.
-  it("an animal a man took down dies to his rifle, both where it fell, the death a beat after", () => {
-    const cues = soundsFor([down('member')], hearing)
-    expect(cues.map((c) => c.sound)).toEqual(['rifle.shot', 'animal.die'])
-    expect(cues[0]!.at).toEqual(cues[1]!.at)
-    expect(cues[0]!.at).not.toBeNull()
-    expect(cues[1]!.after).toBe(VOICES.memberShot.dieAfterSeconds)
-    expect(cues[0]!.volume).toBeLessThan(1)
+  // Actors' downs.ts on round six's rules: a man who lived a raptor's hit took it down 2 s later with no scene, and its
+  // death came from nothing. Sound seven: a man takes one down only in his scene (guardSaves), which opens on his rifle
+  // and ends with both down; the rules' drop of it after is silent (hurt.test.ts hears it through the rules).
+  it('an animal a man took down died to his rifle in his scene, his shot first and its death at both down', () => {
+    expect(soundsFor([down('member')], hearing)).toEqual([])
+    const save: GameEvent = { kind: 'guardSaves', member: 0 as never, by: 7 as never, at: { x: 0, z: -3 }, from: 'left', shotFrom: { x: -8, z: 1 }, clear: { left: 9, right: 9, ahead: 9, behind: 9 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
+    const cues = soundsFor([save], hearing)
+    const rifle = cues.find((c) => c.sound === 'member.rifle')!
+    const death = cues.find((c) => c.sound === 'animal.die')!
+    expect(rifle.at).toEqual({ x: -8, y: 0, z: 1 })
+    expect(death.at).not.toBeNull()
+    expect(rifle.after).toBeLessThan(death.after!)
   })
 })
