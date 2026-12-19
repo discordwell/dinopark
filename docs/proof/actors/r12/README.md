@@ -32,3 +32,20 @@ placing the two as the screen does.
 - `arrive-compact-saveAhead-r.jpg`, `arrive-compact-saveSide.jpg` (from the left: his fall is behind the rifle).
 - `arrive-compact-triceratops-r.jpg`: the thrown man lands left of the rifle, no longer under the right fist.
 - `arrive-compact-apex.jpg`: the tyrannosaur's jaws no longer fill the frame; he is in it from the second frame.
+
+# Step 2: who stands by the door
+
+Stranger P: "a guard kneeling at a post and standing figures in tan by the 18 booth never move or speak; I could not tell
+guards from scenery".
+
+- No man of the detail is drawn in the night outside his scene: the only `person.detail` entities are the door's dead man
+  and the men of scenes; a lit station's rack variant (100 and up) never draws the station art's sentry or its profiles.
+- The people P saw are park staff: `breachScenery` drew a dead keeper (`person.keeper`, gold shirt, teal dungarees, the
+  death clip's last pose crumpled 0.54 m high with the face to the ground) 2 m from every feeding pack's carcass whose cause
+  was the lab or an incident. Since R149 every raptor pack 05's band stands along the way carries the lab's cause
+  (level/generate.ts `causeOf`, "temporary"), so the night laid 21 (compact), 19 (sprawling) and 25 (exposed) crumpled keepers
+  in tan along the way, by posts and gates, with no blood and nothing that said dead. They leave: a keeper lies only where
+  the level set a lab's or incident's compys feeding (none on a park that owns its animals). `who-keeper-before-after.jpg`:
+  keeper 16 on the compact night, before and after, 6 m off (`scene-frames.ts --at 163,196,170`).
+- The "18 booth" is pen 17's broken gate (`gate.pen` variant 118); its cream uprights and red lamp stand head-high and may be
+  what read as standing figures in tan (they did not change: Astra's art).
