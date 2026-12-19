@@ -34,6 +34,13 @@ describe('sound eight, R150: the animals by ear', () => {
     }
   })
 
+  // Sound nine (gameplay's backedOff, 09:26Z): the end of the warning is heard, and not as the warning.
+  it('a large animal that finds you out of reach settles where it stands, not with its snort', () => {
+    const cues = soundsFor([{ kind: 'backedOff', actor: actorId(3), at: { x: 9, z: 0 } } as GameEvent], hearing)
+    expect(cues.map((c) => c.sound)).toEqual(['animal.settle'])
+    expect(cues[0]?.at).toEqual({ x: 9, y: 0, z: 0 })
+  })
+
   it("small ones scattering from your noise are heard as their own feet, not a man's sprint (night-local-7)", () => {
     const cues = soundsFor([{ kind: 'scatter', actor: actorId(3), at: { x: -4, z: 1 }, from: { x: 0, z: 0 }, noise: 'sprint' } as GameEvent], hearing)
     expect(cues.map((c) => c.sound)).toEqual(['animal.step'])
