@@ -21,7 +21,7 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { stepAnimals } from './animals/step.ts'
-import { landingNow, mend, resolveHits } from './hits.ts'
+import { landingNow, mend, resolveHits, seenDown } from './hits.ts'
 import { startBreach } from './start.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -128,6 +128,26 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(body.busy).toEqual({ seconds: SAVE.sceneSeconds, dies: true })
     expect(distance(body.at, b.player.at)).toBeGreaterThan(distance(save.at, b.player.at))
     expect(distance(body.at, save.at)).toBeLessThanOrEqual(SAVE.raptorBody.beyond + SAVE.raptorBody.aside + 1e-6)
+  })
+
+  // Round sixteen (stranger P, docs/play/breach-p: "the cross on his portrait came some seconds after the die sound";
+  // "only once did I see the guard arrive before he died"): he comes from a side when one is open, the right first,
+  // and his face is crossed when both are down, not at the hit.
+  it('round sixteen: he comes in from the right when it is open, and is crossed only when both are down', () => {
+    const base = corridorBreachState(level)
+    const b: BreachState = { ...base, actors: [raptor(base)], hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
+    const r = resolveHits(b, level, [raptorHit(b)])
+    const save = r.events.find((e) => e.kind === 'guardSaves')
+    if (save?.kind !== 'guardSaves') throw new Error('no scene')
+    if (save.clear.right >= SAVE.runMetres - SAVE.nearerMetres) expect(save.from).toBe('right')
+    else if (save.clear.left >= SAVE.runMetres - SAVE.nearerMetres) expect(save.from).toBe('left')
+    // A second save later in the night, from the same ground, comes the same way (no turn to behind your shoulder).
+    const again = resolveHits({ ...r.state, hurt: { at: r.state.tick, by: actorId(0) }, actors: [raptor(base)] }, level, [raptorHit(b)])
+    expect(again.events.find((e) => e.kind === 'guardSaves')).toMatchObject({ from: save.from })
+    const hit = r.state.hits.at(-1)!
+    expect(hit.downAt).toBe(tickOf(b.tick + ticks(save.downInSeconds)))
+    expect(seenDown({ ...r.state, tick: tickOf(hit.downAt! - 1) }, memberId(0))).toBe(false)
+    expect(seenDown({ ...r.state, tick: hit.downAt! }, memberId(0))).toBe(true)
   })
 
   it('hurt with no man left: the hit lands on you and the night begins again, well', () => {

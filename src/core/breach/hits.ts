@@ -54,9 +54,10 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   // Hurt, with a man: his scene, and you are well again.
   const large = landing.large
   const ground = groundOf(level, b)
-  const from = sideOf(b, ground, large)
+  const from = sideOf(ground, large)
   const fell = fellAt(level, b, landing.at, large, from)
-  const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell }
+  const downInSeconds = large ? SAVE.downSeconds.large : SAVE.downSeconds.pack
+  const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell, downAt: tickOf(b.tick + ticks(downInSeconds)) }
   const save: BreachEvent = {
     kind: 'guardSaves',
     member,
@@ -65,7 +66,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     from,
     shotFrom: shotFromOf(b, fell.at, from),
     clear: ground,
-    downInSeconds: large ? SAVE.downSeconds.large : SAVE.downSeconds.pack,
+    downInSeconds,
     sceneSeconds: SAVE.sceneSeconds,
     ...(large ? { stunSeconds: SAVE.stunSeconds } : {}),
   }
@@ -157,16 +158,17 @@ function groundOf(level: BreachLevel, b: BreachState): { readonly left: number; 
 
 /**
  * Where the man comes from, by what the ground allows (actors 02:20Z): left or right when SAVE.runMetres is open to that
- * side, behind when SAVE.behind is; of those that are, the next after the last scene's, so a night does not repeat one.
- * A large animal's man comes from a side (his run is the long one). Nothing open: the left, the frame's.
+ * side, behind when SAVE.behind is. Round sixteen (stranger P: "I never saw him come in, only his body after"; actors'
+ * round twelve, 07:05Z: the scene comes in from the player's right wherever the right is open, from the left only when it
+ * is not, past the shoulder only when neither side is): the right, then the left, and behind last, so he is seen coming
+ * whenever the ground lets him be. A large animal's man comes from a side (his run is the long one). Nothing open: the
+ * left, the frame's.
  */
-function sideOf(b: BreachState, ground: ReturnType<typeof groundOf>, large: boolean): 'left' | 'right' | 'behind' {
-  const open = (['left', 'right', 'behind'] as const).filter((s) =>
+function sideOf(ground: ReturnType<typeof groundOf>, large: boolean): 'left' | 'right' | 'behind' {
+  const open = (['right', 'left', 'behind'] as const).filter((s) =>
     s === 'behind' ? !large && ground.behind >= SAVE.behind.back && ground.left >= SAVE.behind.left : ground[s] >= SAVE.runMetres - SAVE.nearerMetres,
   )
-  if (open.length === 0) return 'left'
-  const before = b.hits.filter((h) => h.takenBy !== 'player').length
-  return open[before % open.length] as 'left' | 'right' | 'behind'
+  return open[0] ?? 'left'
 }
 
 /** Where he fires from as the scene begins (actors 02:20Z): SAVE.runMetres to his side of where he falls and SAVE.nearerMetres nearer you; behind, past your left shoulder. */
@@ -190,6 +192,12 @@ function fellAt(level: BreachLevel, b: BreachState, by: Vec2, large: boolean, fr
   const at = moveCircle(levelColliders(level), you, step, PLAYER.radius).position
   const back = sub(you, at)
   return { at, yaw: Math.atan2(-back.x, -back.z) }
+}
+
+/** Round sixteen: whether a man lost to you is down yet, seen dead (`Hit.downAt`); a man lost before it is. */
+export function seenDown(b: Pick<BreachState, 'hits' | 'tick'>, member: MemberId): boolean {
+  const hit = b.hits.findLast((h) => h.takenBy === member)
+  return hit?.downAt === undefined || b.tick >= hit.downAt
 }
 
 /** 05 rule 3: a man's scene began within SAVE.sceneSeconds before `tick`: nothing lands on you then. */

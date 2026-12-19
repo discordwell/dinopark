@@ -31,6 +31,7 @@ import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
+import { seenDown } from '../breach/hits.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { guardSceneOf } from '../guardScene.ts'
@@ -719,7 +720,8 @@ function detailRows(act: BreachAct): HudView['detail'] {
   return park.detail.map((d) => ({
     member: d.id,
     name: d.name,
-    state: b.dead.includes(d.id) ? 'dead'
+    // Round sixteen (stranger P: the cross came seconds before or after the picture): crossed once both are down.
+    state: b.dead.includes(d.id) && seenDown(b, d.id) ? 'dead'
       : culled(d.id) ? 'culled'
       // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
       // and lights as he joins (memberJoined, as you come in).

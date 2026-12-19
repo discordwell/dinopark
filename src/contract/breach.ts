@@ -284,6 +284,13 @@ export interface Hit {
    * every hit (member's or yours, died or not). Optional only because saves from before it lack it.
    */
   readonly by?: ActorId | 'headline'
+  /**
+   * Round sixteen (stranger P: "the cross on his portrait came some seconds after the die sound"; "the death sound came
+   * 17 s before the man appeared"): on a man's scene, the tick both are down (the hit's tick and `guardSaves`'
+   * `downInSeconds`). He is lost to you from the hit (`withYou`), but seen dead, his face crossed and his death heard,
+   * only from this tick. Absent on a hit that was not a man's scene, and in saves from before it.
+   */
+  readonly downAt?: Tick
 }
 
 /**
