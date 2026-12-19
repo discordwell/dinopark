@@ -41,7 +41,7 @@ import { createIslandScene, inZone, landingPlaces, penPlace, zoneBounds, type Is
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
   ASSISTANT, BUILD_WORD, BUY_AGAIN, CAN_BE_HUNTED, HOVER, HUNTER_LINE, ICE_WORD, ISLAND_LINES, LETTER_SHORT, REFUSAL, builds, guestsAgainstBeds, iceParts, islandMoney, letterLine, lotName,
-  monthWord, pieceName, FEEDS_TITLE, COVER_TITLE, VIEW_WORD, MORNING_BAR,
+  monthWord, penName, pieceName, FEEDS_TITLE, COVER_TITLE, VIEW_WORD, MORNING_BAR,
 } from './islandWords.ts'
 
 /** Where the island starts: its seed, what the zoo hands it, and whether the move has already said his line. */
@@ -1261,7 +1261,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       // hollow and red and the month they come back (round four, steps 3 and 4).
       const broken = p.mendsAt !== undefined
       const stars = p.stars !== undefined && (p.stars > 0 || broken) ? starsOf(p.stars, broken) : ''
-      return `<div class="tag${broken ? ' broken' : ''}" style="left:${s.x.toFixed(0)}px;top:${(s.y - 6).toFixed(0)}px"><i>${coatHead(p.species, p.coat)}</i>${esc(p.name)}${stars}${broken ? ` ${esc(monthWord(p.mendsAt!))}` : ''}</div>`
+      return `<div class="tag${broken ? ' broken' : ''}" style="left:${s.x.toFixed(0)}px;top:${(s.y - 6).toFixed(0)}px"><i>${coatHead(p.species, p.coat)}</i>${esc(penName(p))}${stars}${broken ? ` ${esc(monthWord(p.mendsAt!))}` : ''}</div>`
     }).join('')
     // From farther, a zone with a pen the night broke shows the pen's mark ringed red with the month it mends (step 3).
     const far = board.zones.filter((z) => zoomed !== z.zone && z.pens.some((p) => p.mendsAt !== undefined)).map((z) => {

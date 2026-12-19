@@ -314,7 +314,24 @@ await driveBuild(60 * 20, async (page, url) => {
     await away()
     await shot('3-broken-pen-far')
     if (z) {
-      await select(z.zone)
+      // Close by the wheel over the pens, not by a selection, whose switch and keep would stand over their tags.
+      const c = await zoneAt(page, z.zone)
+      await page.mouse.move(c.x, c.y)
+      for (let i = 0; i < 3; i++) {
+        await page.mouse.wheel(0, -240)
+        await settle()
+      }
+      const tag = await page.evaluate(() => {
+        const r = document.querySelector('.il .tags .tag.broken')?.getBoundingClientRect()
+        return r ? { x: r.left + r.width / 2, y: r.bottom + 40 } : null
+      })
+      if (tag) {
+        await page.mouse.move(tag.x, tag.y)
+        for (let i = 0; i < 2; i++) {
+          await page.mouse.wheel(0, -240)
+          await settle()
+        }
+      }
       await away()
       await shot('3-broken-pen-close')
       await month()

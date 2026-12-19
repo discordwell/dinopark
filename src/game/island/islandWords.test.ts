@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../../core/data/words.ts'
 import { ANIMAL_BAR, SETTINGS } from '../../core/data/island.ts'
-import { CAN_BE_HUNTED, COVER_TITLE, FEEDS_TITLE, MORNING_BAR, HUNTER_LINE, ICE_WORD, iceParts, VIEW_WORD } from './islandWords.ts'
+import { CAN_BE_HUNTED, COVER_TITLE, penName, FEEDS_TITLE, MORNING_BAR, HUNTER_LINE, ICE_WORD, iceParts, VIEW_WORD } from './islandWords.ts'
 import { islandGameAtTheCut } from '../../core/testing/islands.ts'
 import { islandView } from '../../core/island/view.ts'
 import { ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, guestsAgainstBeds, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
@@ -76,5 +76,13 @@ describe("the island screen's words", () => {
     const said = [guestsAgainstBeds(v.wanted, v.beds), ...v.zones.flatMap((z) => z.open?.switch.map((s) => guestsAgainstBeds(s.wanted, s.beds)) ?? [])]
     expect(said.length).toBeGreaterThan(1)
     for (const s of said) expect(s).toMatch(/^\d+ wanted, \d+ beds$/)
+  })
+})
+
+describe("a pen's tag", () => {
+  // Round four: a T. rex bought on the island stood tagged "tyrannosaurus", the rules' species id, frame 3-broken-pen-close.
+  it("names a pen bought on the island by the zoo's name for its kind, a crate's by its own name", () => {
+    expect(penName({ name: 'tyrannosaurus', species: 'tyrannosaurus', fromZoo: false })).toBe('Tyrannosaurus')
+    expect(penName({ name: 'Bramble', species: 'velociraptor', fromZoo: true })).toBe('Bramble')
   })
 })

@@ -146,5 +146,11 @@ export const builds = (what: readonly ('track' | 'resort')[]): string | null => 
 /** A lot on the animal bar before its price: "Gallimimus 12" of "Gallimimus 12 $12M" (frame 3), the animal by the zoo's name for it. */
 export const lotName = (kind: SpeciesId, heads: number): string => `${SPECIES[kind].name} ${heads}`
 
+/**
+ * A pen's name on its tag: the zoo's name for a crate's animal; a pen bought on the island, its kind by the zoo's name
+ * for it (round four: the rules name a bought pen by its species id, so the T. rex's tag read "tyrannosaurus").
+ */
+export const penName = (p: { readonly name: string; readonly species: SpeciesId; readonly fromZoo: boolean }): string => (p.fromZoo ? p.name : SPECIES[p.species].name)
+
 /** The assistant's face, as the move names it on hover. */
 export const ASSISTANT = 'Your assistant'
