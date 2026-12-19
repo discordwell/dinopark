@@ -35,7 +35,7 @@ import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf, litWayOf } from '../breach/lead.ts'
-import { seenDown } from '../breach/hits.ts'
+import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
 import { railCaps } from './railCaps.ts'
@@ -345,7 +345,7 @@ function litAheadOf(level: BreachLevel, eye: Vec3, lamps: readonly LampView[], j
   const nav = levelNav(level)
   const top = assetSpec('prop.lamp').size[1]
   const ways = lamps.filter((l) => l.way === true && l.on && Math.hypot(l.at.x - eye.x, l.at.z - eye.z) <= NIGHT_PRINT.far).map((l) => v3(l.at.x, top, l.at.z))
-  const next = jobs.filter((j) => j.state === 'next' || j.state === 'way').map((j) => v3(j.at.x, j.state === 'way' ? WAY_LIGHT.height : JOB_LIGHT.height, j.at.z))
+  const next = jobs.filter((j) => (j.state === 'next' || j.state === 'way') && j.near !== true).map((j) => v3(j.at.x, j.state === 'way' ? WAY_LIGHT.height : JOB_LIGHT.height, j.at.z))
   return [...ways, ...next].filter((p) => clearLine(nav, eye, p))
 }
 
@@ -1609,6 +1609,14 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // open only within reach, shut alike full or empty from further off), and it faces the way the station does (it
   // faced the station's own side wall, half a metre off, so its front was never seen).
   const mends: Vec3[] = []
+  // Look round twenty-seven (stranger W: "six green first-aid crosses popped up hanging in the air all over the field"; three
+  // or four over the watchers' heads in look's own frames): one cross, the nearest lit station's, and none while an animal
+  // minds you (the rules' mindedNow, the quiet that mends you counts from its end): it is for after the fight.
+  const quiet = hurtOf(b).hurt !== undefined && !mindedNow(b)
+  const nearestLit = quiet ? level.stations.filter((st) => stationLit(level, b, st.cell)).map((st) => st.cell).sort((x, y) => {
+    const [a, c] = [centreOf(x, m), centreOf(y, m)]
+    return Math.hypot(a.x - b.player.at.x, a.z - b.player.at.z) - Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z)
+  })[0] : undefined
   for (const st of level.stations) {
     const c = centreOf(st.cell, m)
     const lit = stationLit(level, b, st.cell)
@@ -1616,7 +1624,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // The doorway: the front's left bay (station.security faces +z; its door hangs at x -2.64 to -1.16).
     const door = { x: c.x - w / 4, z: c.z + l / 2 }
     // Look round twenty-four (MEND_SIGN): hurt, a lit station's first-aid sign over its doorway.
-    if (lit && hurtOf(b).hurt !== undefined) mends.push(v3(door.x, tall + MEND_SIGN.above, door.z))
+    if (st.cell === nearestLit) mends.push(v3(door.x, tall + MEND_SIGN.above, door.z))
     const atDoor = b.player.inside === st.cell || Math.hypot(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
     entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
     if (!lit) continue

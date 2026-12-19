@@ -120,6 +120,24 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ ...hurt, ...on }), []).mends).toEqual([{ x: station.x - w / 4, y: tall + MEND_SIGN.above, z: station.z + l / 2 }])
     expect(breachView(withBreach(on), []).mends).toBeUndefined()
   })
+  // Look round twenty-seven (stranger W: "six green first-aid crosses popped up hanging in the air all over the field (no
+  // idea why)"; three or four over the watchers' heads in look's frames): hurt, one cross, the nearest lit station's, and
+  // none while an animal minds you.
+  test('hurt: one first-aid sign, the nearest lit station\'s, and none while an animal minds you (stranger W)', () => {
+    const tick = act.breach.tick
+    const hurt = { hurt: { at: tick - 3 * TICK_HZ, by: 0 } } as unknown as Partial<BreachAct['breach']>
+    const on = { relaysOn: level.relays.map(() => true) }
+    const [w, , l] = assetSpec('station.security').size
+    const far = cellCentreWorld(level.stations[level.stations.length - 1]!.cell, level.cellWorldMetres)
+    const by = { x: far.x, z: far.z + l / 2 + 6 }
+    const player = { ...act.breach.player, at: by, inside: null }
+    const quiet = breachView(withBreach({ ...hurt, ...on, player, actors: [] }), []).mends ?? []
+    expect(quiet).toHaveLength(1)
+    expect(quiet[0]!.x).toBeCloseTo(far.x - w / 4)
+    expect(quiet[0]!.z).toBeCloseTo(far.z + l / 2)
+    const minding = [{ id: actorId(0), kind: 'velociraptor' as const, at: { x: by.x + 8, z: by.z }, facing: 0, mode: 'stalk' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }]
+    expect(breachView(withBreach({ ...hurt, ...on, player, actors: minding }), []).mends).toBeUndefined()
+  })
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell
     const state = (b: Partial<BreachAct['breach']>) => breachView(withBreach(b), []).hud.detail.find((d) => d.member === memberId(2))?.state

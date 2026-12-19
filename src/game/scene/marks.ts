@@ -250,7 +250,7 @@ export function createMarks(print: NightPrint): Marks {
       }
       for (const light of jobLights) {
         const value = jobLightValue(light.state, seconds)
-        if (value <= 0) continue
+        if (value <= 0 || light.near === true) continue
         // Look round twenty-seven (WAY_LIGHT): the way out's light is the helicopter, higher, over the shelter's door.
         const way = light.state === 'way'
         const at = { x: light.at.x, y: way ? WAY_LIGHT.height : JOB_LIGHT.height, z: light.at.z }

@@ -9,7 +9,9 @@ import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { JobLight, JobsView, PlaceShape, Vec3 } from '../../contract/view.ts'
-import { JOB_PLACE, LEVER, SHELTER_SOCKETS, WAY_LIGHT } from '../data/look.ts'
+import { JOB_LIGHT, JOB_PLACE, LEVER, SHELTER_SOCKETS, WAY_LIGHT } from '../data/look.ts'
+import { clearLine } from '../breach/way.ts'
+import { levelNav } from '../../level/geometry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { cellX, cellY } from '../ids.ts'
 import { doorOpen, doorRelaysOf, packsInEarshot, socketsOf, stationState } from '../breach/power.ts'
@@ -108,9 +110,22 @@ export function jobLightsOf(act: BreachAct): readonly JobLight[] {
     const r = level.relays.find((x) => x.id === id)
     if (!r) return []
     const state: JobLight['state'] = b.relaysOn[id] === true ? 'done' : open ? 'off' : id === next ? 'next' : 'todo'
-    return [{ at: { x: r.box.x, z: r.box.z }, state }]
+    return [{ at: { x: r.box.x, z: r.box.z }, state, ...(inPlainSight(level, b.player.at, r.box) ? { near: true as const } : {}) }]
   })
   return open ? [...lights, { at: wayLightAt(level), state: 'way' }] : lights
+}
+
+/**
+ * Look round twenty-seven, step 2 (look r26's frame compact-1-fault-30: the relay's own bolt and its light's, two alike in
+ * one frame): a job stands in plain sight within JOB_LIGHT.nearMetres, a straight walk from `eye` to a step short of its
+ * box (the rules' nav), so its own sign is its mark.
+ */
+function inPlainSight(level: BreachLevel, eye: { x: number; z: number }, box: { x: number; z: number }): boolean {
+  const d = Math.hypot(box.x - eye.x, box.z - eye.z)
+  if (d > JOB_LIGHT.nearMetres) return false
+  if (d < 1.5) return true
+  const short = { x: box.x + ((eye.x - box.x) / d) * 1.5, z: box.z + ((eye.z - box.z) / d) * 1.5 }
+  return clearLine(levelNav(level), eye, short)
 }
 
 /**

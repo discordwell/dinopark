@@ -637,7 +637,9 @@ export const HELD_LIGHT = { lamps: 4 } as const
  */
 // Look round twenty-six (stranger U's unexplained list: "teal, gold and beige bolts"): a done job's light goes out (`done`
 // 0), so a bolt in the world is only ever a job to do, teal; its socket in the corner fills gold as it goes out.
-export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0, farFormMetres: 1.5 } as const
+// Look round twenty-seven (look r26's compact-1-fault-30: the relay's own bolt and its light's in one frame): a job in plain
+// sight within `nearMetres` (a straight walk to it) shows no light; its own sign on its mast is its mark.
+export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0, farFormMetres: 1.5, nearMetres: 30 } as const
 
 /**
  * Look round twenty-seven, step 1 (stranger W: "Six and a half minutes circling the way out while the heli pointer swung

@@ -476,6 +476,8 @@ export interface FirstPersonView {
 export interface JobLight {
   readonly at: { readonly x: number; readonly z: number }
   readonly state: 'next' | 'todo' | 'done' | 'off' | 'way'
+  /** Look round twenty-seven: the job stands in plain sight near you (JOB_LIGHT.nearMetres); its own sign marks it, so no light. */
+  readonly near?: true
 }
 
 /**
