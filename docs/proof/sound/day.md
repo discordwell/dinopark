@@ -67,9 +67,9 @@ Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, 
 | `ui.turn` | Turned a quarter | R, or the Turn button, with something in hand | the builder | 4 | 0.38 | -24.0 | -36.5 | -35.3 | -35.0 | -35.4 | 250 | 314 | 85 | `ui.refuse` 4.6 + 10.5 | [png](day/ui.turn.png) |
 | `ui.refuse` | Refused | a click the rules refuse | the builder | 4 | 0.41 | -15.1 | -27.2 | -25.6 | -25.0 | -25.1 | 500 | 364 | 95 | `build.shelter` 7.9 + 4.5 | [png](day/ui.refuse.png) |
 | `ui.click` | Opened, or put back | a pen's card opened; a part put back unplaced | the builder | 4 | 0.18 | -11.1 | -27.5 | -28.0 | -28.0 | -28.1 | 500 | 827 | 0 | `hand.ok` 6.3 + 9.2 | [png](day/ui.click.png) |
-| `ui.card` | To work | a letter or a verdict put away | the builder | 4 | 1.23 | -16.9 | -25.7 | -23.0 | -21.8 | -21.9 | 500 | 649 | 125 | `park.star:1` 6.1 + 1.5 | [png](day/ui.card.png) |
+| `ui.card` | To work | a letter or a verdict put away | the builder | 4 | 1.23 | -16.9 | -25.7 | -23.0 | -21.8 | -21.9 | 500 | 649 | 125 | `move.island` 4.5 + 2.5 | [png](day/ui.card.png) |
 | `advisor.say` | He has something to say | the advisor's line changes | the builder | 4 | 0.33 | -27.6 | -39.2 | -38.7 | -38.7 | -38.7 | 500 | 642 | 5 | `ui.pick` 4.9 + 5.7 | [png](day/advisor.say.png) |
-| `build.path` | A path laid | a placement that lays a path or a lane | the builder | 4 | 0.58 | -19.8 | -38.5 | -34.5 | -31.9 | -32.4 | 4000 | 3281 | 65 | `park.starLost` 11.8 + 11.4 | [png](day/build.path.png) |
+| `build.path` | A path laid | a placement that lays a path or a lane | the builder | 4 | 0.58 | -19.8 | -38.5 | -34.5 | -31.9 | -32.4 | 4000 | 3281 | 65 | `park.month` 2.2 + 12.7 | [png](day/build.path.png) |
 | `ui.place` | Changed | a pen's fence changed | the builder | 4 | 0.29 | -10.2 | -24.4 | -26.6 | -25.1 | -28.7 | 125 | 218 | 35 | `ui.turn` 5.5 + 10.2 | [png](day/ui.place.png) |
 | `build.pen:gallimimus` | A pen built, and its gallimimus in it | a pen placed | the builder | 3 | 0.96 | -11.2 | -25.1 | -21.5 | -20.0 | -23.4 | 125 | 165 | 5 | `build.station` 3.9 + 6.0 | [png](day/build.pen_gallimimus.png) |
 | `build.pen:stegosaurus` | A pen built, and its stegosaurus in it | a pen placed | the builder | 3 | 2.11 | -11.2 | -28.4 | -26.1 | -20.0 | -23.4 | 125 | 168 | 5 | `build.station` 4.1 + 4.8 | [png](day/build.pen_stegosaurus.png) |
@@ -88,29 +88,39 @@ Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, 
 | `build.armoury` | Certified, locked | a station certified as the armoury | the builder | 3 | 0.49 | -14.1 | -22.4 | -22.6 | -21.5 | -40.1 | 125 | 94 | 5 | `build.shelter` 1.2 + 8.5 | [png](day/build.armoury.png) |
 | `build.move` | Moved | a pen or building moved or turned in place | the builder | 3 | 0.76 | -15.5 | -25.2 | -22.7 | -21.7 | -39.0 | 125 | 95 | 291 | `ui.letter` 2.9 + 5.7 | [png](day/build.move.png) |
 | `park.star:1` | A star | a pen's star gained | the builder | 3 | 1.17 | -17.7 | -27.0 | -23.7 | -22.4 | -22.5 | 1000 | 1190 | 80 | `ui.card` 6.1 + 1.5 | [png](day/park.star_1.png) |
-| `park.star:3` | Stars | three stars gained by one click | the builder | 3 | 1.27 | -13.4 | -24.4 | -20.3 | -18.9 | -19.1 | 2000 | 1466 | 150 | `ui.card` 7.9 + 2.7 | [png](day/park.star_3.png) |
+| `park.star:3` | Stars | three stars gained by one click | the builder | 3 | 1.27 | -13.4 | -24.4 | -20.3 | -18.9 | -19.1 | 2000 | 1466 | 150 | `move.island` 6.1 + 4.2 | [png](day/park.star_3.png) |
 | `park.starLost` | A star lost | a pen's star lost | the builder | 3 | 0.64 | -18.5 | -25.7 | -23.5 | -21.6 | -21.6 | 1000 | 718 | 15 | `build.control` 7.7 + 2.7 | [png](day/park.starLost.png) |
 | `ui.letter` | A letter | a new round's letter | the builder | 3 | 0.78 | -15.0 | -26.4 | -25.2 | -22.9 | -35.5 | 125 | 100 | 361 | `build.move` 2.9 + 5.7 | [png](day/ui.letter.png) |
-| `park.chime` | The park opens | a day run | the builder | 3 | 2.13 | -12.8 | -24.5 | -21.7 | -19.7 | -19.7 | 500 | 730 | 331 | `verdict.metLate` 7.7 + 3.3 | [png](day/park.chime.png) |
+| `park.chime` | The park opens | a day run | the builder | 3 | 2.13 | -12.8 | -24.5 | -21.7 | -19.7 | -19.7 | 500 | 730 | 331 | `move.bad` 2.8 + 6.2 | [png](day/park.chime.png) |
 | `park.crowd` | They are coming in | a day run | the builder | 4 | 1.69 | -20.6 | -36.1 | -33.1 | -30.2 | -30.3 | 500 | 572 | 496 | `verdict.met` 5.0 + 5.7 | [png](day/park.crowd.png) |
 | `ui.cash` | The day's takings | a day's end | the builder | 3 | 0.97 | -20.7 | -30.1 | -24.7 | -23.1 | -23.5 | 2000 | 2284 | 120 | `park.star:1` 6.4 + 7.6 | [png](day/ui.cash.png) |
 | `park.siren` | Something is out | a breakout stops the day | the builder | 2 | 0.98 | -11.1 | -21.4 | -18.8 | -18.1 | -18.5 | 250 | 448 | 15 | `park.gasp` 4.8 + 9.6 | [png](day/park.siren.png) |
-| `park.gasp` | The crowd saw it | a breakout stops the day | the builder | 2 | 0.80 | -11.4 | -26.0 | -23.2 | -21.1 | -21.1 | 500 | 683 | 70 | `build.stake` 4.6 + 7.9 | [png](day/park.gasp.png) |
+| `park.gasp` | The crowd saw it | a breakout stops the day | the builder | 2 | 0.80 | -11.4 | -26.0 | -23.2 | -21.1 | -21.1 | 500 | 683 | 70 | `move.island` 1.5 + 10.7 | [png](day/park.gasp.png) |
 | `day.stun` | Darted; they are relieved | a breakout answered with Stun | the builder | 2 | 1.85 | -11.1 | -27.4 | -24.5 | -19.2 | -23.1 | 125 | 256 | 55 | `build.pen:tyrannosaurus` 7.4 + 10.4 | [png](day/day.stun.png) |
 | `day.lethal` | Shot, far off; they are hushed | a breakout answered with Lethal | the builder | 2 | 1.67 | -10.7 | -25.3 | -23.2 | -19.7 | -25.6 | 63 | 141 | 40 | `build.yard` 4.6 + 4.6 | [png](day/day.lethal.png) |
-| `verdict.met` | Done | a round met | the builder | 1 | 1.49 | -9.7 | -22.3 | -19.6 | -16.8 | -16.8 | 1000 | 759 | 476 | `park.crowd` 5.0 + 5.7 | [png](day/verdict.met.png) |
+| `verdict.met` | Done | a round met | the builder | 1 | 1.49 | -9.7 | -22.3 | -19.6 | -16.8 | -16.8 | 1000 | 759 | 476 | `park.plot` 3.9 + 6.1 | [png](day/verdict.met.png) |
 | `verdict.metLate` | Done, a day late | a round met a day late, for the fee | the builder | 1 | 2.00 | -10.9 | -22.8 | -20.7 | -17.9 | -18.0 | 500 | 355 | 421 | `verdict.missed` 3.9 + 5.4 | [png](day/verdict.metLate.png) |
-| `verdict.late` | Not yet: one more day | a round short by a little on its day | the builder | 1 | 1.06 | -11.2 | -20.8 | -18.7 | -17.1 | -17.2 | 500 | 359 | 226 | `day.lethal` 3.5 + 5.9 | [png](day/verdict.late.png) |
-| `verdict.bridge` | Not yet: more days | a round missed, bridged | the builder | 1 | 1.52 | -12.5 | -20.8 | -18.6 | -16.7 | -17.5 | 500 | 279 | 210 | `verdict.met` 7.8 + 3.7 | [png](day/verdict.bridge.png) |
+| `verdict.late` | Not yet: one more day | a round short by a little on its day | the builder | 1 | 1.06 | -11.2 | -20.8 | -18.7 | -17.1 | -17.2 | 500 | 359 | 226 | `move.lobby` 1.1 + 7.3 | [png](day/verdict.late.png) |
+| `verdict.bridge` | Not yet: more days | a round missed, bridged | the builder | 1 | 1.52 | -12.5 | -20.8 | -18.6 | -16.7 | -17.5 | 500 | 279 | 210 | `move.lobby` 3.3 + 7.8 | [png](day/verdict.bridge.png) |
 | `verdict.missed` | Missed, on to the next | a round missed | the builder | 1 | 2.41 | -9.8 | -21.1 | -19.2 | -17.5 | -18.7 | 250 | 239 | 501 | `verdict.metLate` 3.9 + 5.4 | [png](day/verdict.missed.png) |
 | `ui.lost` | One of ours, lost here | R137: a lost one's sign clicked, their card open | the builder | 3 | 3.44 | -12.3 | -22.5 | -20.8 | -19.2 | -23.3 | 125 | 161 | 30 | `verdict.missed` 2.8 + 7.8 | [png](day/ui.lost.png) |
 | `park.mammoths` | The mammoths are here | R138: every part staked and the letter's days up, at a day's end | the builder | 1 | 4.29 | -10.8 | -19.4 | -19.6 | -17.5 | -19.3 | 63 | 121 | 15 | `ui.lost` 7.5 + 3.2 | [png](day/park.mammoths.png) |
 | `verdict.last` | The end of it | the last card | the builder | 1 | 2.84 | -9.2 | -22.1 | -19.5 | -16.6 | -17.3 | 250 | 459 | 877 | `verdict.missed` 6.3 + 4.6 | [png](day/verdict.last.png) |
+| `build.tower:3` | A themed tower | a pen's platform upgraded (core's FbPen.tower 3) | the builder | 3 | 1.39 | -15.5 | -27.3 | -23.6 | -21.6 | -21.7 | 1000 | 891 | 536 | `park.crowd` 4.5 + 8.2 | [png](day/build.tower_3.png) |
+| `build.tower:5` | Its second tier | the tower upgraded again (FbPen.tower 5) | the builder | 3 | 1.52 | -12.4 | -25.4 | -21.7 | -19.2 | -19.2 | 1000 | 1026 | 621 | `park.crowd` 5.3 + 6.8 | [png](day/build.tower_5.png) |
+| `park.plot` | Land bought | one of the two plots bought (asked of the builder) | the builder | 3 | 1.41 | -14.4 | -24.9 | -22.2 | -20.0 | -20.0 | 1000 | 532 | 501 | `verdict.met` 3.9 + 6.1 | [png](day/park.plot.png) |
+| `park.month` | A month gone | the calendar's month turns (asked of the builder) | the builder | 4 | 0.42 | -17.8 | -33.5 | -29.4 | -27.5 | -28.0 | 4000 | 3061 | 30 | `build.path` 2.2 + 12.7 | [png](day/park.month.png) |
+| `move.good` | Good news | the move's good news card | the builder | 2 | 1.57 | -9.6 | -22.9 | -20.0 | -18.1 | -18.3 | 500 | 685 | 386 | `verdict.met` 5.8 + 4.5 | [png](day/move.good.png) |
+| `move.bad` | Bad news (not doom) | the move's bad news card | the builder | 2 | 2.02 | -12.2 | -24.3 | -21.6 | -19.7 | -19.9 | 1000 | 755 | 15 | `park.chime` 2.8 + 6.2 | [png](day/move.bad.png) |
+| `move.clock` | The clock is running | the move's regulatory clock card | the builder | 2 | 2.50 | -8.6 | -24.1 | -18.5 | -18.0 | -18.1 | 1000 | 1457 | 702 | `build.tower:5` 3.6 + 22.4 | [png](day/move.clock.png) |
+| `move.lobby` | Asking around | the move's lobby card | the builder | 3 | 1.24 | -11.6 | -23.5 | -21.6 | -19.9 | -20.0 | 500 | 349 | 150 | `verdict.late` 1.1 + 7.3 | [png](day/move.lobby.png) |
+| `move.lease` | Signed | the move's lease card | the builder | 2 | 2.36 | -12.2 | -24.4 | -22.1 | -18.9 | -19.1 | 500 | 507 | 506 | `verdict.metLate` 2.8 + 7.6 | [png](day/move.lease.png) |
+| `move.island` | Somewhere sunny | the move's card naming the island | the builder | 2 | 1.08 | -10.6 | -23.8 | -20.8 | -18.5 | -18.5 | 1000 | 778 | 256 | `ui.card` 4.5 + 2.5 | [png](day/move.island.png) |
 | `bed:island` | Before the first pen: wind, sea, birds | the first letter put away | everywhere | 5 | 59.84 | -15.9 | -39.5 | -35.4 | -27.1 | -27.3 | 1000 | 1332 | 13355 |  | [png](day/bed_island.png) |
 | `bed:first-pens` | Two pens, a few guests, the tune begins | the founders' round | everywhere | 5 | 59.84 | -16.6 | -35.2 | -32.4 | -26.6 | -26.7 | 500 | 507 | 14187 |  | [png](day/bed_first-pens.png) |
 | `bed:park` | The park in full voice | the underwriters' round, 1500 a day | everywhere | 5 | 59.81 | -13.6 | -32.6 | -29.7 | -24.7 | -25.1 | 250 | 436 | 13330 |  | [png](day/bed_park.png) |
 | `bed:day-running` | A day running: the turnstiles | a day run | everywhere | 5 | 59.91 | -16.2 | -32.5 | -29.7 | -25.1 | -25.6 | 250 | 415 | 13150 |  | [png](day/bed_day-running.png) |
-| `bed:morning` | The morning after: quiet, hammers | the morning after the night | everywhere | 5 | 59.42 | -15.9 | -38.6 | -34.5 | -26.3 | -26.5 | 1000 | 1163 | 12934 |  | [png](day/bed_morning.png) |
+| `bed:morning` | The morning after: quiet, hammers | the morning after the night | everywhere | 5 | 59.89 | -15.1 | -37.6 | -33.1 | -26.3 | -26.6 | 1000 | 1389 | 13405 |  | [png](day/bed_morning.png) |
 | `bed:tune` | The day's tune | by day | everywhere | 5 | 57.93 | -20.0 | -33.5 | -31.3 | -27.9 | -28.9 | 250 | 323 | 1012 |  | [png](day/bed_tune.png) |
 | `bed:crowd` | The day's crowd | by day | everywhere | 5 | 59.88 | -22.7 | -42.7 | -38.3 | -33.6 | -34.8 | 2000 | 1384 | 17710 |  | [png](day/bed_crowd.png) |
 | `bed:birds` | The day's birds | by day | everywhere | 5 | 58.85 | -24.5 | -48.0 | -40.8 | -35.0 | -35.5 | 4000 | 2044 | 1498 |  | [png](day/bed_birds.png) |
