@@ -1303,6 +1303,8 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   footstep: true, ended: true, containFailed: true, blocked: true,
   // lane/pack, 2026-12-19 (actors' yes 13:36Z): the second fight's four.
   packWounded: true, packRuns: true, packFollows: true, packRises: true,
+  // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; told look and sound in their asks).
+  bigOneLeaves: true,
   // lane/pack, 2026-12-19 (R162 (1); asked of actors in asks/actors.md): the avenging mate's cry and a pair's coming in.
   packCries: true, packComes: true,
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
@@ -1503,7 +1505,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // gone the frame it rises; home, it stands there hurt. Edited by the actors lane, round fourteen, step 3: whole too, out
   // of its pen it is drawn resting and going home (turned by three hits, after a call, after a man), not gone the tick
   // it turns. Round fifteen (round fourteen's frames: walked home whole, it vanished at its pen's middle): home, whole or
-  // hurt, it stands there; it is never gone.
+  // hurt, it stands there; it is never gone. Round eighteen: turned by three hits (HeadlineState.turnedAt), it limps home.
   const atHome = level.bigOne !== undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) <= REACH.largeMetres
   const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined
   // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
@@ -1512,7 +1514,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const asset = SPECIES[level.headline.species].asset
     // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
     const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : hl.damaged === true ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
     const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)

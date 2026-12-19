@@ -49,10 +49,11 @@ const openness = (grid: readonly CellKind[], cell: SiteCell, pad: Pad): number =
 /**
  * A moment relay's box: the clear corner of its cell away from the pen it looks at, then the one
  * toward the most open ground, then the first in CORNERS' order. With no clear corner, the cell's middle.
+ * Round twenty-one (`toward`, a den's job): the corner toward the pen, so one who holds at the box faces the den over it.
  */
-export function relayBox(set: ColliderSet, grid: readonly CellKind[], cell: SiteCell, penCentre: Vec2 | null, m: number): Vec2 {
+export function relayBox(set: ColliderSet, grid: readonly CellKind[], cell: SiteCell, penCentre: Vec2 | null, m: number, toward = false): Vec2 {
   const centre = cellCentreWorld(cell, m)
-  const away = (p: Pad): number => (penCentre === null ? 0 : dot(sub(p.at, centre), sub(penCentre, centre)) < 0 ? 1 : 0)
+  const away = (p: Pad): number => (penCentre === null ? 0 : (dot(sub(p.at, centre), sub(penCentre, centre)) < 0) !== toward ? 1 : 0)
   const best = padsOf(cell, m)
     .filter((p) => padClear(set, p.at))
     .map((p, i) => ({ p, i, away: away(p), open: openness(grid, cell, p) }))

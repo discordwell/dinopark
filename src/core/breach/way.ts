@@ -7,6 +7,7 @@
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelNav } from '../../level/geometry.ts'
+import { ANIMAL_WAY } from '../data/animals.ts'
 import { BOT } from '../data/bot.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -299,6 +300,135 @@ export function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, g
     aim = centre
   }
   return aim
+}
+
+/**
+ * Round twenty-one (cut.seed4: the big one stood all night between a gate's leaf, a trunk and a relay's case, called to
+ * that relay's horn): the point an animal heads for next on its way to `to`, walked over the level's own nav cells in
+ * the square `ANIMAL_WAY.localMetres` round `to`, as far down that way as it can walk straight. A goal it cannot get to
+ * (inside something solid, or behind a fence with no way round in the square) is walked to the nearest cell of the
+ * square it can get to: as near as its way goes. Null when `from` lies outside the square or no cell of it joins.
+ * Fields are kept per goal cell and the walker's side, the newest `ANIMAL_WAY.memoMax`.
+ */
+export function localNextPoint(level: BreachLevel, from: Vec2, to: Vec2): Vec2 | null {
+  const nav = levelNav(level)
+  const goal = navIndex(nav, to)
+  let k = navIndex(nav, from)
+  if (goal < 0 || k < 0) return null
+  // Pressed against something, its own cell is blocked: the nearest open cell is the side it stands on.
+  const own = nav.blocked[k] ? nearestOpen(nav, k, from) : k
+  if (own < 0) return null
+  const region = nav.region[own] as number
+  let byGoal = localMemo.get(level)
+  if (!byGoal) {
+    byGoal = new Map()
+    localMemo.set(level, byGoal)
+  }
+  const key = `${goal}:${region}`
+  let field = byGoal.get(key)
+  if (field === undefined) {
+    field = localField(nav, goal, Math.ceil(ANIMAL_WAY.localMetres / nav.cellSize), region)
+    if (byGoal.size >= ANIMAL_WAY.memoMax) byGoal.delete(byGoal.keys().next().value as string)
+    byGoal.set(key, field)
+  }
+  if (field === null) return null
+  const f = field
+  const cost = (m: number): number => {
+    const i = (m % nav.cols) - f.i0
+    const j = Math.floor(m / nav.cols) - f.j0
+    return i < 0 || j < 0 || i >= f.w || j >= f.h ? Infinity : (f.dist[j * f.w + i] as number)
+  }
+  if (own !== k) return Number.isFinite(cost(own)) ? navCentre(nav, own) : null
+  if (!Number.isFinite(cost(k))) return null
+  const end = f.reached ? to : navCentre(nav, f.start)
+  let aim = navCentre(nav, k)
+  for (let step = 0; step < ANIMAL_WAY.lookaheadCells; step++) {
+    let best = k
+    for (const m of steps(nav, k)) if (cost(m) < cost(best)) best = m
+    if (best === k) return clearLine(nav, from, end) ? end : aim
+    k = best
+    const centre = navCentre(nav, k)
+    if (step > 0 && !clearLine(nav, from, centre)) break
+    aim = centre
+  }
+  return aim
+}
+
+/** The open nav cell nearest `p` within two cells of its blocked cell `k`, or -1. */
+function nearestOpen(nav: NavGrid, k: number, p: Vec2): number {
+  const open = around(nav, k, 2).filter((m) => !nav.blocked[m])
+  if (open.length === 0) return -1
+  const d = (m: number): number => distance(navCentre(nav, m), p)
+  return open.reduce((a, b) => (d(b) < d(a) ? b : a))
+}
+
+/** A walking-cost field over the square of nav cells within `half` cells of a goal's cell, in that square's own indexing. */
+interface LocalField {
+  readonly i0: number
+  readonly j0: number
+  readonly w: number
+  readonly h: number
+  readonly dist: Float32Array
+  /** The nav cell the field runs from: the goal's own, or the nearest of the walker's side to it. */
+  readonly start: number
+  /** Whether `start` is the goal's own cell. */
+  readonly reached: boolean
+}
+
+const localMemo = new WeakMap<BreachLevel, Map<string, LocalField | null>>()
+
+/** Dijkstra over the square round `goal` (eight ways, never cutting a blocked corner), from the nearest cell of `region` to it. */
+function localField(nav: NavGrid, goal: number, half: number, region: number): LocalField | null {
+  const gi = goal % nav.cols
+  const gj = Math.floor(goal / nav.cols)
+  const i0 = Math.max(0, gi - half)
+  const j0 = Math.max(0, gj - half)
+  const w = Math.min(nav.cols, gi + half + 1) - i0
+  const h = Math.min(nav.rows, gj + half + 1) - j0
+  const blocked = (i: number, j: number): boolean => nav.blocked[(j + j0) * nav.cols + i + i0] === 1
+  let start = -1
+  let bestD = Infinity
+  for (let j = 0; j < h; j++) {
+    for (let i = 0; i < w; i++) {
+      const d = Math.hypot(i + i0 - gi, j + j0 - gj)
+      if (d < bestD && nav.region[(j + j0) * nav.cols + i + i0] === region) {
+        start = j * w + i
+        bestD = d
+      }
+    }
+  }
+  if (start < 0) return null
+  const dist = new Float32Array(w * h).fill(Infinity)
+  const heap = new MinHeap(w * h)
+  dist[start] = 0
+  heap.push(start, 0)
+  for (;;) {
+    const k = heap.pop()
+    if (k < 0) break
+    const d = dist[k] as number
+    const i = k % w
+    const j = (k - i) / w
+    const west = i > 0 && !blocked(i - 1, j)
+    const east = i < w - 1 && !blocked(i + 1, j)
+    const north = j > 0 && !blocked(i, j - 1)
+    const south = j < h - 1 && !blocked(i, j + 1)
+    const relax = (m: number, step: number): void => {
+      if (d + step < (dist[m] as number)) {
+        dist[m] = d + step
+        heap.push(m, d + step)
+      }
+    }
+    if (west) relax(k - 1, 1)
+    if (east) relax(k + 1, 1)
+    if (north) relax(k - w, 1)
+    if (south) relax(k + w, 1)
+    if (north && west && !blocked(i - 1, j - 1)) relax(k - w - 1, Math.SQRT2)
+    if (north && east && !blocked(i + 1, j - 1)) relax(k - w + 1, Math.SQRT2)
+    if (south && west && !blocked(i - 1, j + 1)) relax(k + w - 1, Math.SQRT2)
+    if (south && east && !blocked(i + 1, j + 1)) relax(k + w + 1, Math.SQRT2)
+  }
+  const startNav = (Math.floor(start / w) + j0) * nav.cols + (start % w) + i0
+  return { i0, j0, w, h, dist, start: startNav, reached: startNav === goal }
 }
 
 /** The cells one move from `k`: four ways, and diagonals only past two open cells (as the field was built). */

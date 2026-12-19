@@ -73,6 +73,17 @@ describe('05 rule 8: the big one hears horns', () => {
     expect(r.hits).toEqual([])
   })
 
+  // Round twenty-one (the quiet wait): a player who waited it out sees and hears it give up; the event says so, once.
+  it('giving up its search it says so once, from where it stood, toward its pen (bigOneLeaves)', () => {
+    const called = bigOneHears(level, home, tickOf(0), job, 2, false).headline
+    const r = run(level, called, inStation, 120 * TICK_HZ)
+    const leaves = r.events.filter((e) => e.kind === 'bigOneLeaves')
+    expect(leaves).toHaveLength(1)
+    const at = r.results.findIndex((x) => x.events.some((e) => e.kind === 'bigOneLeaves'))
+    expect(r.results[at]!.headline.phase).toBe('away')
+    expect(leaves[0]).toEqual({ kind: 'bigOneLeaves', from: r.results[at - 1]!.headline.at, home: penCentre(level, level.bigOne!.pen) })
+  })
+
   it('a night with no big one keeps it at home whatever you do', () => {
     const r = run(plain, home, at(10, 7), 10 * TICK_HZ, () => ({ shotBigOne: true }))
     expect(r.headline).toEqual(home)
