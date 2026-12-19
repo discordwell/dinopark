@@ -10,23 +10,19 @@ import { generateBreachLevel } from '../../level/generate.ts'
 import { openingRunner } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { mapInReach, mapTakeable, openingPoint, planPoint } from '../breach/opening.ts'
+import { openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { distance, dot, forward, normalize, sub } from '../geom/vec2.ts'
+import { dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
 import { breachScenery } from './firstPersonView.ts'
 import { helpLine } from './help.ts'
 import { keycapLine } from './keycaps.ts'
-import { biting, doorWheel, SET } from './opening.ts'
+import { doorWheel, SET } from './opening.ts'
 import { IDLE_UI, viewOf } from './screen.ts'
 
-/** R100: the rules' own test of whether E now takes the map. */
-const takeable = (act: BreachAct): boolean => act.breach.opening !== null && mapTakeable(act.level, act.breach.opening, act.breach.player.at)
-/** Lane/actors round two: the words wait, too, while the large one's look at you is still drawn (BITE_STAGE.lookEndsAfterSeconds). */
-const worded = (act: BreachAct): boolean => takeable(act) && !biting(act.breach.opening!)
 const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const level = generateBreachLevel(park, risk, seedOf(1))
@@ -177,26 +173,13 @@ describe('R41 the opening, beat by beat on screen', () => {
     expect(dot(forward(bitten!.act.breach.player.yaw), normalize(sub(bite.mark, { x: bitten!.view.camera.at.x, z: bitten!.view.camera.at.z })))).toBeGreaterThan(0.9)
   })
 
-  // Regression (2026-12-17, the first stranger's night, F5): the words showed while the map lay out of reach and the first E did nothing.
-  test('7, the map: it lies at the door; one instruction, once it is in reach; picked up, it is held up to the eye', () => {
+  // R151 (2026-12-19, gameplay round sixteen): the rifle and the map come to hand with no key once the scene has played.
+  test('7, the map: it lies at the door with no words and no cap; once the drawn look is over it is in your hand', () => {
     const lying = at((s) => s.act.breach.opening?.beat === 'map')
     expect(keyed(lying.view, 'opening:map')).toMatchObject({ asset: 'opening.map' })
-    // R100: and only once the scene has played and use was let go since the door.
-    for (const s of run.filter((x) => x.act.breach.opening?.beat === 'map')) expect(s.line).toBe(worded(s.act) ? 'Press E' : '')
-    // Lane/actors round two (the coordinator pressed E under the large one's look): standing at the map, the
-    // words come once the drawn look is over, and not before.
-    let waiting = lying.act
-    while (keycapLine(waiting) === '') {
-      expect(biting(waiting.breach.opening!) || !takeable(waiting)).toBe(true)
-      const next = advanceBreach(waiting, IDLE_INPUT)
-      if (!next.ok || next.state.act !== 'breach') throw new Error('waiting at the map left the opening')
-      waiting = next.state
-    }
-    expect(keycapLine(waiting)).toBe('Press E')
-    expect(OPENING.viewTurnSeconds + waiting.breach.opening!.beatSeconds).toBeGreaterThanOrEqual(CHOMP.biteSeconds + CHOMP.lookAfterSeconds + CHOMP.lookSeconds + BITE_STAGE.lookEndsAfterSeconds - 1e-9)
-    // And the hands were out of the frame while it played, back once it is over.
+    for (const s of run.filter((x) => x.act.breach.opening?.beat === 'map')) expect(s.line).toBe('')
+    // The hands are out of the frame while the scene plays.
     expect(keyed(frameOf(lying.act), 'held:hands')?.at.y).toBe(-HANDS.stagedDrop)
-    expect(keyed(frameOf(waiting), 'held:hands')?.at.y).not.toBe(-HANDS.stagedDrop)
     const held = at((s) => s.act.breach.opening === null)
     expect(held.view.opening).toMatchObject({ beat: 'inHand', mapRaised: true })
     expect(keyed(held.view, 'held:map')?.asset).toBe('fp.map')
@@ -204,49 +187,25 @@ describe('R41 the opening, beat by beat on screen', () => {
     expect(run.at(-1)!.view.opening).toBeNull()
   })
 
-  // Proof, round four (2026-12-17): "PRESS E TO PICK UP THE MAP" showed from the start of the beat while E did nothing out of reach.
-  test('the map\'s line shows exactly when E would take the map, and E takes it whenever the line shows', () => {
-    // The skilled runner's frames, and a player who backs away from the map until it is out of reach and then comes back.
+  test('wherever you stand at the map, E or no E, the opening ends at the same moment: once the drawn look is over', () => {
     const first = at((s) => s.act.breach.opening?.beat === 'map').act
-    const away: Seen[] = []
-    let act = first
-    for (let i = 0; i < 10 * 30 && away.filter((s) => !mapInReach(level, s.act.breach.player.at)).length < 30; i++) {
-      const input = { ...IDLE_INPUT, moveZ: -1 }
-      const next = advanceBreach(act, input)
-      if (!next.ok || next.state.act !== 'breach') throw new Error('backing away left the opening')
-      act = next.state
-      away.push({ act, view: frameOf(act), line: keycapLine(act) })
-      // E pressed out of reach does nothing.
-      if (!mapInReach(level, act.breach.player.at)) {
-        const pressed = advanceBreach(act, { ...IDLE_INPUT, use: true })
-        expect(pressed.ok && pressed.state.act === 'breach' && pressed.state.breach.opening?.beat).toBe('map')
+    const endsAt = (input: FirstPersonInput): number => {
+      let act = first
+      for (let i = 0; i < 10 * 30; i++) {
+        const o = act.breach.opening!
+        const scene = OPENING.viewTurnSeconds + o.beatSeconds
+        const next = advanceBreach(act, input)
+        if (!next.ok || next.state.act !== 'breach') throw new Error('left the night')
+        expect(keycapLine(act)).toBe('')
+        if (next.state.breach.opening === null) return scene
+        act = next.state
       }
+      throw new Error('the opening never ended')
     }
-    for (let i = 0; i < 10 * 30 && !mapInReach(level, act.breach.player.at); i++) {
-      const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
-      if (!next.ok || next.state.act !== 'breach') throw new Error('walking back left the opening')
-      act = next.state
-      away.push({ act, view: frameOf(act), line: keycapLine(act) })
-    }
-    // Then stands at the map until the words come (they wait for the drawn look, BITE_STAGE.lookEndsAfterSeconds).
-    for (let i = 0; i < 5 * 30 && keycapLine(act) === ''; i++) {
-      const next = advanceBreach(act, IDLE_INPUT)
-      if (!next.ok || next.state.act !== 'breach') throw new Error('standing at the map left the opening')
-      act = next.state
-      away.push({ act, view: frameOf(act), line: keycapLine(act) })
-    }
-    const atMap = [...run.filter((s) => s.act.breach.opening?.beat === 'map'), ...away]
-    const shown = atMap.filter((s) => s.line !== '')
-    expect(shown.length).toBeGreaterThan(0)
-    expect(atMap.filter((s) => s.line === '').length).toBeGreaterThanOrEqual(30)
-    for (const s of atMap) expect(s.line !== '', `at ${distance(s.act.breach.player.at, openingPoint(level, OPENING_PLAN.map)).toFixed(2)} m`).toBe(worded(s.act))
-    for (const s of shown) {
-      // Pressed standing, or while already stepping back out of reach: the screen said E, so E takes it.
-      for (const input of [{ ...IDLE_INPUT, use: true }, { ...IDLE_INPUT, use: true, moveZ: -1, sprint: true }]) {
-        const next = advanceBreach(s.act, input)
-        expect(next.ok && next.state.act === 'breach' && next.state.breach.opening === null).toBe(true)
-      }
-    }
+    const standing = endsAt(IDLE_INPUT)
+    expect(standing).toBeGreaterThanOrEqual(CHOMP.biteSeconds + CHOMP.lookAfterSeconds + CHOMP.lookSeconds + BITE_STAGE.lookEndsAfterSeconds - 1 / 30 - 1e-9)
+    expect(endsAt({ ...IDLE_INPUT, use: true })).toBeCloseTo(standing, 6)
+    expect(endsAt({ ...IDLE_INPUT, moveZ: -1, sprint: true })).toBeCloseTo(standing, 6)
   })
 
   test('the help line never says more than one thing, and nothing before the raptor is in', () => {

@@ -81,15 +81,19 @@ describe('the first rifle', () => {
   // Found by three strangers (breach-d exposed-088, breach-e, breach-f, rounds nine and ten): the rifle "arrived in
   // the hands unnoticed"; it hung lowered from its first frame. Now it comes up and is worked.
   const piece = (key: string, y = -HANDS.drop): EntityView => ({ key, asset: key === 'held:rifle' ? 'fp.rifle' : 'fp.hands', at: { x: 0, y, z: 0 }, facing: 0, clip: 'walk', clipTime: 0.3, scale: 1, variant: 0, tint: 'none' }) as unknown as EntityView
-  it('comes up from below the frame to the ready and is worked for its clip, the frame it is first in the hands', () => {
+  // Look round twenty-two (R151; local-7: "Nothing told me I had picked it up."; art/wayout): both play the kit's
+  // armAtDoor at the eye, on one clock, then go back to the view's own carry.
+  it('plays armAtDoor on the hands and rifle together at the eye over HANDS.armSeconds, the frame it is first in the hands', () => {
     const starts: [string, number][] = []
     const arming = createArming((key, y) => starts.push([key, y]))
     expect(arming([piece('held:hands')], 0.1)).toEqual([piece('held:hands')])
     const first = arming([piece('held:hands'), piece('held:rifle')], 0.1)
-    expect(starts).toEqual([['held:rifle', -HANDS.armFrom], ['held:hands', -HANDS.armFrom]])
-    expect(first.map((e) => [e.clip, e.at.y])).toEqual([['reload', 0], ['reload', 0]])
+    expect(first.map((e) => [e.clip, e.clipTime, e.at.y])).toEqual([['armAtDoor', 0, 0], ['armAtDoor', 0, 0]])
+    expect(starts).toEqual([['held:hands', 0], ['held:rifle', 0]])
+    const mid = arming([piece('held:hands'), piece('held:rifle')], HANDS.armSeconds / 2)
+    expect(mid.map((e) => e.clipTime)).toEqual([HANDS.armSeconds / 2, HANDS.armSeconds / 2])
     const later = arming([piece('held:hands'), piece('held:rifle')], HANDS.armSeconds)
-    expect(later.map((e) => e.clip)).toEqual(['walk', 'walk'])
+    expect(later).toEqual([piece('held:hands'), piece('held:rifle')])
   })
   it('raises nothing when the night opens with the rifle in hand', () => {
     const starts: [string, number][] = []

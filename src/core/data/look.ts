@@ -452,14 +452,12 @@ export const KEYCAP_AT = { tunnel: 1.6, map: 1.0, lever: 1.5, gate: 1.4 } as con
  * is held (the clip's smoothstep). The round's first frames had the E floating in the empty doorway.
  */
 export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { x: 1.2, z: 0.32 }, openDegrees: 100 } as const
-export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1 } as const
-
 /**
- * Look round twenty (stranger O: "E does nothing one step from the relay, and nothing says why"; eleven presses for
- * nothing): a lever, the map and the contain's gate show from `metres` beyond their reach (about two steps) that they can
- * be used, as an empty keycap, its face `plate` dark and no key on it; the key itself only where E works (keycaps.ts).
+ * Look round twenty-two (local-7: "I tapped E, but E has to be held"): a key to be held carries a `track` line at its foot,
+ * and its face lights from the bottom in `fill` as the hold goes on.
  */
-export const KEYCAP_NEAR = { metres: 1.6, plate: 0.45 } as const
+export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1, track: '#5d6a67', fill: '#6f8f86' } as const
+
 
 /**
  * Look round twenty-one (stranger P, sprawling 247: the flare in the left hand and nothing saying F throws it): a key
@@ -475,24 +473,66 @@ export const KEYCAP_HAND = { u: 0.27, v: 0.4 } as const
  */
 export const JOB_LAMPS = { earshotMetres: 48 } as const
 export const SOCKETS = {
-  socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
-  door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf', fresh: '#ff1506',
   /**
-   * The siren as a picture (05 section 7.11: the last socket sounds it): a beacon `beacon` print pixels wide on the
-   * door's top, dark until every socket is filled; then it flashes (`blinkSeconds` on, as long off, with its rays) for
-   * `sirenSeconds`, and stays lit: the way home is awake. A door first seen with every socket filled shows it lit.
+   * Look round twenty-two (art/wayout): the corner is the kit's way-out sign (`wayOutPicture`), whose lamp `i` stands at
+   * (`lamp.x` + `lamp.step` i, `lamp.y`), `lamp.size` print pixels a side; a lamp paired with its job on the map is ringed
+   * in `fresh`, `ring` print pixels out (SOCKET_PAIR).
    */
-  beacon: 9, beaconTall: 4, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a', sirenHot: '#ffe0c0',
+  lamp: { x: 28, step: 14, y: 5, size: 12 },
+  ring: 1.5,
+  fresh: '#ff1506',
   /**
-   * Look round seventeen (05 rule 7, K of M; stranger K's first change: "When the player lights the first relay, they see
-   * the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for"): a job the
-   * door does not need is a hollow grey slot (`spare`) after its K sockets, and for BREACH_HUD.boardSeconds after a job
-   * fills a socket the door is drawn `bigScale` times its size, never taller than `bigHeight` of the frame: its bottom
-   * stays above the frame's middle, below which the lead's arrow runs down the right side for a place behind you (step
-   * 3's frame of sprawling's last socket: the door at 2.5 covered the right edge, and the lead home with it).
+   * Look round seventeen (stranger K's first change: "When the player lights the first relay, they see the H gate's lamp
+   * board with that lamp turning white, so they know in minute one what the six are for"): for BREACH_HUD.boardSeconds
+   * after a job lights a lamp the sign is drawn `bigScale` times its size, never taller than `bigHeight` of the frame.
+   * Look round twenty-two (the kit's sign, 84 print pixels wide for four lamps, at 2.5 covered the top right third of the
+   * frame: .audit/r22/fr5/pullA-0.50.png): nor wider than `bigWidth` of it.
    */
-  spare: '#5c6663', bigScale: 2.5, bigHeight: 0.46,
+  bigScale: 2.5, bigHeight: 0.46, bigWidth: 0.4,
 } as const
+
+/**
+ * Look round twenty-two (R152: "The night shows what it asks before it asks it"; local-5: "I still did not know what 'H'
+ * meant or what happens when the four squares are full."): the first time the map is up and no socket is filled, `from`
+ * seconds into it, each of the door's K sockets in turn pulses together with one job on the map (the board's numbers 1 to
+ * K, the order the lead takes them), `step` seconds each, once: these K things, then that door. No word.
+ */
+export const SOCKET_PAIR = { from: 0.5, step: 0.55 } as const
+
+/**
+ * Look round twenty-two (R152: "a job done is seen to fill a socket"): the job's shape flies from the frame's middle,
+ * where you stand at the job, to its socket in the corner over `seconds`, eased; `print` print pixels a side as it
+ * leaves, the socket's own size as it lands. The socket fills when it arrives.
+ */
+export const SOCKET_FLY = { seconds: 0.7, print: 26 } as const
+
+/**
+ * Look round twenty-two (R152: "the way out is one picture"): the lead home carries the shelter's door small beside the
+ * arrow (marks.ts WAY_OUT), its sockets `socket` print pixels a side `gap` apart and its beacon `beacon` wide, until the
+ * kit's way-out sign lands. Over the shelter, once the lead is home, the helicopter's lights stand `height` metres up
+ * and `aside` metres off, its red lamp blinking `hz` times a second: the way out is seen before any card.
+ */
+/**
+ * Look round twenty-two (local-5: "NOBODY LEFT", then "three people I had watched die were alive again."): when the night
+ * begins again at the door, the faces that come back light again one at a time in the row's order, the first `from`
+ * seconds after the red beat's view returns and the next `step` seconds after it: the row filling again, as at the start.
+ */
+export const AGAIN_FILL = { from: 0.8, step: 0.45 } as const
+
+/**
+ * Look round twenty-two (R152): the way-out sign beside the lead's arrow home, the kit's helicopter (`wayOutPicture`) on
+ * its plate `plate` print pixels (its 24 by 18 and a pixel round), and until the helicopter flies (art/wayout's heliFar,
+ * not yet in the world) its lights `height` metres over the shelter, `aside` metres east, the red blinking at `hz`.
+ */
+/**
+ * Look round twenty-two (R152; art/wayout's "Flight"): the helicopter flies in to the shelter once the last job is
+ * pulled (src/game/fp/flight.ts): from `from` metres out and `up` metres higher, over `seconds`, slowing as it comes,
+ * its far clip until `near` metres from the pad (the kit's proof begins 49 m ahead); it lands at `pad` (shelter
+ * metres x, z; the kit's [1.55, 8.01, -1.20], its deck height the view's), facing `yaw` past the shelter.
+ */
+export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.55, -1.2], yaw: Math.PI / 2 } as const
+
+export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } as const
 
 /**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
@@ -623,8 +663,6 @@ export const MAP_FACE = {
    */
   routeLine: 1,
   routeHalo: 0.5,
-  /** Round eleven: a done errand crossed out, the X's arms reaching this share of its ring's radius from its centre. */
-  crossOut: 1.4,
   /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
   pulseSeconds: 1.2,
   /** R126 (b): the line inked from a dead station asked at to the relay that wakes it, dashes and gaps this many notes long. */
@@ -637,14 +675,15 @@ export const MAP_FACE = {
   /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
   shapeApart: 1.4,
   /**
-   * Round seventeen: the shelter is its door with its sockets (mapFace.ts shelterDoor), `doorShapes` of a job's shape
+   * Round seventeen: the shelter is its door with its sockets (now the kit's way-out ink, mapFace.ts), `doorShapes` of a job's shape
    * wide. Round eighteen (round seventeen's finding: about 10 px sockets at playing size, "the first socket filling reads
-   * only if you look for it"): 1.3 became 2.2, and a filled socket carries its job's shape `doorShapeFill` of its width.
+   * only if you look for it"): 1.3 became 2.2.
    * Round nineteen (stranger M: the larger door "covers the east of the island"): 1.4. The corner's door, large for a
    * while after each socket fills (SOCKETS.bigScale), is where a filling is seen; the map's says where the door is.
    */
   doorShapes: 1.4,
-  doorShapeFill: 0.8,
+  /** Look round twenty-two (art/wayout): the kit's way-out ink with its halo is 30 by 24 of its 24 wide (wayOutInk). */
+  wayOutHalo: [1.25, 1],
   /**
    * Look round twenty (stranger O: the door "covers the place I stand and the line I was meant to follow"): the door
    * stands aside until you and the next job are `doorKeep` of a job's shape clear of it (mapFace.ts doorAside), and the
@@ -769,14 +808,14 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
  * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
  * R126 (a): the lead (lead.ts) is one chevron of `arm` squares of `pixels` frame pixels a side, `step` apart:
- * in the frame `above` (device coordinates) over the point `height` metres above its place, pointing down;
- * off the frame on the frame's edge inset to `edgeX` and `edgeY` of the half-frame, aimed at that point.
- * Behind you (stranger C: "it did not move when I turned 400 px, so for the next 8 min I took it for
- * decoration") it beats `behindHz` times a second, down to `behindDim` of full between beats. Round twelve: behind
- * you it runs down its side of the frame, keeping that side within `behindKeep` radians of straight behind, and the
- * border keeps `hudGap` (device coordinates) clear of the HUD's corner of faces and job dots. Round fourteen: at the
- * edge it is an arrow, not the V (marks.ts arrowPixels): a filled head `headPixels` long and `headHalf` either side at
- * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels.
+ * in the frame `above` (device coordinates) over the point `height` metres above its place, pointing down,
+ * no higher than `edgeY` of the half-frame. Behind you (stranger C: "it did not move when I turned 400 px, so for the
+ * next 8 min I took it for decoration") the arrow beats `behindHz` times a second, down to `behindDim` of full between
+ * beats. Round fourteen: the arrow (marks.ts arrowPixels) is a filled head `headPixels` long and `headHalf` either side at
+ * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels (round twenty-two: larger, as
+ * the one lead in its one place). Look round twenty-two (stranger Q, finding 3: "Every chevron I found was half hidden
+ * behind the portraits or the H panel"): `edgeY` was 0.82; at 0.5 the V's point, its arms LEAD_GROWS.armNear steps up
+ * and the way-out sign beside it end below the faces row and the corner sign (device y 0.7).
  */
 /**
  * Round seventeen (stranger K, s-273: "its chevron hardly grows in 28 s of sprinting"): the V over the lead's place has
@@ -785,17 +824,17 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
 export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 160 } as const
 
 /**
- * Look round eighteen (round seventeen's own finding: after the last socket in compact the lead home was an arrow at the
- * top's middle, its walk's next turn 2.3 m ahead, which "can read as 'look up' rather than 'go forward'"): while the
- * walk's next point lies within `aheadDegrees` of where you face (and the V is not over the place), the lead is an
- * arrow lying on the ground ahead of you, from `fromMetres` to `toMetres` out along the walk, `lift` over your feet:
- * a shaft `shaftHalf` either side, a head `headMetres` long and `headHalf` either side. It is hidden by what stands
- * nearer than its ground less `pull` metres. Looked at from too high or low to hold it whole, the border's compass.
- * First drawn on the walk's own line from 4.5 m, it lay under the rifle's muzzle, which on the long walk hangs low
- * across the frame's middle (round eighteen's frames); it lies `aside` metres to the walk's left (negative: left), clear
- * of the rifle lowered or up (firePose.test.ts).
+ * Look round twenty-two (three players at full speed, docs/play/night-local-5 to -7: "The guiding arrow takes three
+ * forms."; "The floor arrow sitting right under the rifle and the flare, so 'straight on' looked like 'no arrow'."; "It
+ * kept switching sides. When I turned toward it, it moved away."): the lead is one arrow standing at (`x`, `y`) in the
+ * frame's device coordinates (the top's middle, clear of the faces, the shelter's door, the rifle, the hands and the brass
+ * row), turning there to the way: up straight on, down behind. It is flattened to `squash` of its height, as if it lay on
+ * the ground, so up reads as "on" and not "look up" (round seventeen's finding with the arrow at the top's middle). The
+ * way it aims turns at most `swingDegrees` a second in the world, so it cannot swap sides inside a second as the walk's
+ * next point moves (your own turning turns it at once). For the last stretch it goes to over the place at `glide` print
+ * pixels a second, still pointing the way, and is the V there. A frame more than `gapSeconds` after the last starts it afresh where it belongs.
  */
-export const LEAD_GROUND = { aheadDegrees: 34, fromMetres: 5, toMetres: 8.5, shaftHalf: 0.17, headHalf: 0.55, headMetres: 1.5, aside: -0.9, lift: 0.04, pull: 0.8 } as const
+export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5 } as const
 
 /**
  * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four
@@ -810,7 +849,7 @@ export const LEAD_RACK = { gap: 2 } as const
  */
 export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
 
-export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
+export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.5, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
@@ -838,10 +877,12 @@ export const DOOR_LAMPS = {
  * `seconds` (the screen eases them). Lane/actors round two ("the rifle and flare cover the bottom middle
  * of the frame, where the bite and the hit play"): while the opening's grab and bite play and a member
  * takes a hit for you, they sink `stagedDrop` metres, out of the frame. Round eleven (R121, R122; three
- * strangers did not notice they were armed): the first rifle comes up into the frame from `armFrom` metres
- * below, at the ready, and the hands work it (its 'reload' clip) for `armSeconds`, the clip's length.
+ * strangers did not notice they were armed): the first rifle is seen taken. Look round twenty-two (R151, local-7:
+ * "Nothing told me I had picked it up."; art/wayout afd4d3ca): the hands and rifle play the kit's `armAtDoor`,
+ * `armSeconds` long, and the brass row rises into its corner over the same seconds (it had them rise from `armFrom`
+ * metres below over 1.64 s, then 1 s, in the ready carry; the kit's clip replaced that).
  */
-export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armFrom: 0.5, armSeconds: 1.64 } as const
+export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armSeconds: 1.5 } as const
 
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const

@@ -507,15 +507,6 @@ export const COINED: readonly Coined[] = [
     round: NIGHT,
   },
   {
-    id: 'empty-cap',
-    name: 'the empty keycap (a grey key box with no letter)',
-    half: 'night',
-    shown: { picture: ['keycap.empty'] },
-    means: 'A thing E will work from nearer: usable, out of reach.',
-    introduced: null,
-    round: NIGHT,
-  },
-  {
     id: 'hold-bar',
     name: 'the bar under the crosshair',
     half: 'night',

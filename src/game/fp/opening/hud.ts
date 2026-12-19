@@ -31,6 +31,7 @@ export function createOpeningHud(root: HTMLElement): OpeningHud {
     draw(view) {
       const o = view.opening
       root.classList.toggle('opening', o !== null)
+      root.classList.toggle('raised', o?.mapRaised === true)
       door.hidden = o?.doorShut == null
       if (o?.doorShut != null) fill.style.width = `${Math.round(o.doorShut * 100)}%`
       caught.hidden = !o || o.caught <= 0

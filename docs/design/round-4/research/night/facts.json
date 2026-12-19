@@ -1,0 +1,923 @@
+[
+ {
+  "name": "compact",
+  "walkM": 1536,
+  "packs": [
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 346,
+    "fromWalkM": 96
+   },
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 360,
+    "fromWalkM": 120
+   }
+  ],
+  "large": [
+   {
+    "species": "stegosaurus",
+    "fromDoorM": 265,
+    "fromWalkM": 48
+   },
+   {
+    "species": "diplodocus",
+    "fromDoorM": 122,
+    "fromWalkM": 72
+   },
+   {
+    "species": "triceratops",
+    "fromDoorM": 255,
+    "fromWalkM": 48
+   },
+   {
+    "species": "triceratops",
+    "fromDoorM": 102,
+    "fromWalkM": 24
+   }
+  ],
+  "pens": [
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "diplodocus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 6
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 6
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": false,
+    "raptors": 0
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "tyrannosaurus",
+    "hunter": true,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   }
+  ],
+  "stations": [
+   {
+    "fromDoorM": 268,
+    "fromWalkM": 48,
+    "armoury": true
+   },
+   {
+    "fromDoorM": 129,
+    "fromWalkM": 48,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 297,
+    "fromWalkM": 140,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 349,
+    "fromWalkM": 24,
+    "armoury": false
+   }
+  ]
+ },
+ {
+  "name": "sprawling",
+  "walkM": 1944,
+  "packs": [
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 379,
+    "fromWalkM": 205
+   },
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 388,
+    "fromWalkM": 217
+   }
+  ],
+  "large": [
+   {
+    "species": "diplodocus",
+    "fromDoorM": 228,
+    "fromWalkM": 0
+   },
+   {
+    "species": "stegosaurus",
+    "fromDoorM": 399,
+    "fromWalkM": 0
+   },
+   {
+    "species": "triceratops",
+    "fromDoorM": 251,
+    "fromWalkM": 0
+   }
+  ],
+  "pens": [
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "diplodocus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 6
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 6
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   }
+  ],
+  "stations": [
+   {
+    "fromDoorM": 129,
+    "fromWalkM": 48,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 366,
+    "fromWalkM": 24,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 187,
+    "fromWalkM": 87,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 205,
+    "fromWalkM": 54,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 154,
+    "fromWalkM": 54,
+    "armoury": false
+   }
+  ]
+ },
+ {
+  "name": "exposed",
+  "walkM": 1512,
+  "packs": [
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 258,
+    "fromWalkM": 258
+   },
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 307,
+    "fromWalkM": 307
+   },
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 290,
+    "fromWalkM": 87
+   },
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 301,
+    "fromWalkM": 76
+   }
+  ],
+  "large": [
+   {
+    "species": "triceratops",
+    "fromDoorM": 526,
+    "fromWalkM": 120
+   },
+   {
+    "species": "triceratops",
+    "fromDoorM": 387,
+    "fromWalkM": 24
+   },
+   {
+    "species": "stegosaurus",
+    "fromDoorM": 265,
+    "fromWalkM": 96
+   }
+  ],
+  "pens": [
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "diplodocus",
+    "hunter": false,
+    "large": true,
+    "out": false,
+    "raptors": 0
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 6
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 3
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 6
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 6
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 6
+   }
+  ],
+  "stations": [
+   {
+    "fromDoorM": 107,
+    "fromWalkM": 107,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 323,
+    "fromWalkM": 24,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 379,
+    "fromWalkM": 120,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 107,
+    "fromWalkM": 24,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 373,
+    "fromWalkM": 24,
+    "armoury": false
+   }
+  ]
+ },
+ {
+  "name": "six-follower-1",
+  "walkM": 1608,
+  "packs": [
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 173,
+    "fromWalkM": 24
+   },
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 187,
+    "fromWalkM": 0
+   }
+  ],
+  "large": [
+   {
+    "species": "triceratops",
+    "fromDoorM": 161,
+    "fromWalkM": 120
+   },
+   {
+    "species": "stegosaurus",
+    "fromDoorM": 206,
+    "fromWalkM": 107
+   },
+   {
+    "species": "diplodocus",
+    "fromDoorM": 99,
+    "fromWalkM": 99
+   },
+   {
+    "species": "triceratops",
+    "fromDoorM": 438,
+    "fromWalkM": 0
+   },
+   {
+    "species": "stegosaurus",
+    "fromDoorM": 367,
+    "fromWalkM": 48
+   }
+  ],
+  "pens": [
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "diplodocus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 6
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 6
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 6
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "tyrannosaurus",
+    "hunter": true,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   }
+  ],
+  "stations": [
+   {
+    "fromDoorM": 168,
+    "fromWalkM": 48,
+    "armoury": true
+   },
+   {
+    "fromDoorM": 485,
+    "fromWalkM": 0,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 152,
+    "fromWalkM": 24,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 173,
+    "fromWalkM": 76,
+    "armoury": false
+   }
+  ]
+ },
+ {
+  "name": "six-optimiser-30",
+  "walkM": 1656,
+  "packs": [
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 193,
+    "fromWalkM": 68
+   },
+   {
+    "raptors": 2,
+    "ground": "pen",
+    "groundCells": 9,
+    "lit": false,
+    "fromDoorM": 206,
+    "fromWalkM": 54
+   }
+  ],
+  "large": [
+   {
+    "species": "stegosaurus",
+    "fromDoorM": 216,
+    "fromWalkM": 0
+   },
+   {
+    "species": "diplodocus",
+    "fromDoorM": 72,
+    "fromWalkM": 0
+   },
+   {
+    "species": "triceratops",
+    "fromDoorM": 216,
+    "fromWalkM": 72
+   },
+   {
+    "species": "triceratops",
+    "fromDoorM": 448,
+    "fromWalkM": 288
+   }
+  ],
+  "pens": [
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": false,
+    "raptors": 0
+   },
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "diplodocus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 6
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 6
+   },
+   {
+    "species": "tyrannosaurus",
+    "hunter": true,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": false,
+    "raptors": 0
+   }
+  ],
+  "stations": [
+   {
+    "fromDoorM": 54,
+    "fromWalkM": 24,
+    "armoury": true
+   },
+   {
+    "fromDoorM": 344,
+    "fromWalkM": 72,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 268,
+    "fromWalkM": 96,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 482,
+    "fromWalkM": 251,
+    "armoury": false
+   }
+  ]
+ },
+ {
+  "name": "six-careful-60",
+  "walkM": 1728,
+  "packs": [],
+  "large": [
+   {
+    "species": "triceratops",
+    "fromDoorM": 170,
+    "fromWalkM": 120
+   },
+   {
+    "species": "diplodocus",
+    "fromDoorM": 339,
+    "fromWalkM": 170
+   },
+   {
+    "species": "triceratops",
+    "fromDoorM": 407,
+    "fromWalkM": 24
+   },
+   {
+    "species": "stegosaurus",
+    "fromDoorM": 349,
+    "fromWalkM": 0
+   }
+  ],
+  "pens": [
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": false,
+    "raptors": 0
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "diplodocus",
+    "hunter": false,
+    "large": true,
+    "out": false,
+    "raptors": 0
+   },
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "velociraptor",
+    "hunter": true,
+    "large": false,
+    "out": true,
+    "raptors": 6
+   },
+   {
+    "species": "diplodocus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "dilophosaurus",
+    "hunter": true,
+    "large": false,
+    "out": false,
+    "raptors": 3
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "triceratops",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": false,
+    "raptors": 0
+   },
+   {
+    "species": "gallimimus",
+    "hunter": false,
+    "large": false,
+    "out": true,
+    "raptors": 0
+   },
+   {
+    "species": "stegosaurus",
+    "hunter": false,
+    "large": true,
+    "out": true,
+    "raptors": 0
+   }
+  ],
+  "stations": [
+   {
+    "fromDoorM": 161,
+    "fromWalkM": 146,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 264,
+    "fromWalkM": 48,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 187,
+    "fromWalkM": 136,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 443,
+    "fromWalkM": 0,
+    "armoury": false
+   },
+   {
+    "fromDoorM": 258,
+    "fromWalkM": 99,
+    "armoury": false
+   }
+  ]
+ }
+]

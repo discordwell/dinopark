@@ -1,10 +1,10 @@
+import { wayOutPanel } from '../wayout.ts'
 import { socketIds, socketPanel } from '../jobs.ts'
 import { Mesh } from 'three'
 import { selectFrontage, shelterFronts } from '../frontage.ts'
 import type { Light } from '../press.ts'
 import {
   define,
-  digit,
   Cut,
   PI,
   blue,
@@ -41,8 +41,8 @@ function flightDeck(m: Cut) {
     m.disc(gold, 0, -0.013, 0, 6.61, 6.61, 40)
     m.disc(m.night ? sea : blue, 0, -0.006, 0, 6.02, 6.02, 40)
     if (m.night) m.surface = tile.leaflet
-    for (const s of [-1, 1]) m.box(paper, s * 1.78, -0.01, 0, 1.13, 0.02, 6.72)
-    m.box(paper, 0, -0.01, 0, 2.43, 0.02, 1.19)
+    // Keep the landing circle clear through the open door.
+    m.disc(paper, 0, 0, 0, 4.86, 4.86, 32)
     if (m.night) for (let i = 0; i < 24; i++) {
       const [x, z] = arc(i, 24)
       if (i === 15) continue
@@ -107,7 +107,7 @@ function flightDeck(m: Cut) {
   })
 }
 
-function vault(m: Cut, open: boolean, variant: number) {
+function vault(m: Cut, open: boolean, lamps: number[]) {
   const { concrete, steel, slate } = m.night ? night : day
   for (const s of [-1, 1]) {
     m.at([s * 5.92, 0, 5.32], 0, () => {
@@ -136,7 +136,7 @@ function vault(m: Cut, open: boolean, variant: number) {
     }
   }
   if (m.night) {
-    interlock(m, open, variant)
+    interlock(m, open, lamps)
     if (open) stair(m)
   } else if (open) {
     for (let i = 0; i < 10; i++) {
@@ -159,10 +159,10 @@ function vault(m: Cut, open: boolean, variant: number) {
   for (const s of [-1, 1]) m.label(stripe, s * 2.71, 5.22, 9.76, 1.07, 0.48)
 }
 
-// The same H and gold arrows on all faces. In local +X the entrance
+// The same aircraft and gold arrows on all faces. In local +X the entrance
 // is to the left, in -X to the right. Either way around the back works.
 // Each flat return faces out so a far wall never shows through the near one.
-function wayIn(m: Cut) {
+function wayIn(m: Cut, ids: number[]) {
   m.surface = tile.runwaySign
   // Slit windows in the cab and the end lamps on the landing deck
   // carry the sweep down to the roof even before the tower can draw.
@@ -173,12 +173,13 @@ function wayIn(m: Cut) {
   })
   for (const side of [0, 1, 2, -1]) m.at([0,0,0], side * PI/2, () => {
     const front = side === 0
+    m.surface = tile.runwaySign
     // Clipped corners carry the strip round to the next wall.
     m.panel('#8ab8ac', 0, 7.53, 10, 13.4, .41)
     for (const x of [-6,-3,0,3,6]) m.panel('#fff3bb', x, 8.14, 9.64, .49, .29)
     m.at([8.32,7.45,8.32], PI/4, () => m.panel('#699c96', 0, 0, 0, 4.62, .32))
     for (const s of [-1, 1]) {
-      // Keep the sill behind the board, including both grey spares.
+      // Keep the sill behind the board.
       m.panel('#344d50', s*4.53, .58, 9.94, 4.16, .52)
       m.panel('#588181', s*6.58, 3.93, 9.99, .27, 6.65)
       m.panel('#7d9a8f', s*5.14, 6.48, 9.99, 2.9, .44)
@@ -188,15 +189,13 @@ function wayIn(m: Cut) {
       }
       if (front) m.panel('#a6ffed', s*2.48, 2.55, 9.82, .39, 4.16)
     }
-    const y = front ? 5.87 : 3.66, size = front ? .85 : 1.42
-    // Restrict the dark backing to the sign. Never seal the passage.
-    m.panel('#111f24', 0, y, 9.87, front ? 4.24 : 12.48, 3.48*size)
-    for (const s of [-1,1]) m.panel('#bdffff', s*1.08*size, y, 9.91, .78*size, 3.04*size)
-    m.panel('#bdffff', 0, y, 9.91, 1.63*size, .78*size)
     if (front) {
-      m.panel(cream, 0, 4.53, 9.93, 5.26, .29)
+      wayOutPanel(m, ids, 6.04, 9.998, Math.min(10.2, (28+14*ids.length)*.132))
       return
     }
+    const y = 3.66
+    wayOutPanel(m, [], y, 9.98, 5.1)
+    m.surface = tile.runwaySign
     for (const s of [-1,1]) {
       const dir = side === 2 ? s : -side
       const x = s*4.06
@@ -214,12 +213,17 @@ export default define('building.strongpoint', (press, variant) => {
   const asset = switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
     const { concrete, steel, slate } = m.night ? night : day
+    let lamps: number[] = []
     // The two shells share an identical roof prefix. Inside its convex
     // footprint the slab hides the storeys below, even looking down.
     if (m.night) {
       flightDeck(m)
       padEnd = m.vertexCount
-      wayIn(m)
+      const ids = socketIds(variant)
+      const n = variant >= 64 ? Math.min(6, Math.floor(variant / 64)) : 2
+      lamps = ids.length ? ids : Array.from({length: n}, (_, i) => open ? 1 : variant & (1 << i))
+      wayIn(m, lamps)
+      if (!open) wayOutPanel(m, [], 3.11, 9.18, 2.68)
       m.surface = tile.enamel
       course(m, ink, 6.72, 0.64, 19.7, 19.7, 3.21)
       course(m, concrete, 7.36, 0.38, 20, 20, 3.31)
@@ -248,7 +252,7 @@ export default define('building.strongpoint', (press, variant) => {
       })
       for (const x of [-6.1, 6.1]) m.box(steel, x, 6.52, s * 8.61, 0.83, 1.31, 1.12)
     }
-    vault(m, open, variant)
+    vault(m, open, lamps)
     if (!m.night) flightDeck(m)
     m.shadowShape((a) => {
       course(a, ink, 0, 7.99, 19.94, 19.94, 2.94)
@@ -258,6 +262,7 @@ export default define('building.strongpoint', (press, variant) => {
     if (m.night) {
       fronts.push(m.vertexCount)
       shelterFronts(m)
+      wayOutPanel(m, lamps, 6.04, 9.998, 10.2, true)
     }
     return m
   }, { seconds: 3.2 })
@@ -290,8 +295,7 @@ export default define('building.strongpoint', (press, variant) => {
 
 // The original two lights were painted across the seam of the door. Put the
 // relays on the fixed frame, in level order, so they stay put when it opens.
-function interlock(m: Cut, open: boolean, variant: number) {
-  const n = variant >= 64 ? Math.min(6, Math.floor(variant / 64)) : 2
+function interlock(m: Cut, open: boolean, lamps: number[]) {
   const black = '#090e11'
   const y = open ? 4.19 : 1.66
   m.surface = tile.leaflet
@@ -321,23 +325,7 @@ function interlock(m: Cut, open: boolean, variant: number) {
     for (const dy of [-.111, .11])
       m.at([s * .122, y + dy, 9.81], 0, () => m.panel(open ? paper : red, 0, 0, 0, .37, .107), 1, -s * .67)
   }
-  const sockets = socketIds(variant)
-  if (sockets.length) return socketPanel(m, sockets)
-  // One cold or hot lens per circuit. The black webs survive the sight blur.
-  const w = .64 * n + .14
-  m.surface = tile.leaflet
-  m.box(night.steel, 2.63 + w / 2, 1.8, 9.66, w, 1.28, .49)
-  m.panel(black, 2.63 + w / 2, 1.8, 9.923, w - .06, 1.2)
-  for (let i = 0; i < n; i++) {
-    const on = open || !!(variant & (1 << i))
-    const x = 3.02 + .64 * i
-    m.surface = on ? tile.lit : tile.stop
-    m.at([x, 2.08, 9.95], 0, () => m.disc(on ? paper : red, 0, 0, 0, .235, .235, 8), 1, 0, PI / 2)
-    m.surface = tile.enamelRed
-    // A circuit index below each pilot, never a second switch plate.
-    m.label(digit(i + 1), x, 1.485, 9.95, .317, .47, true)
-  }
-  m.surface = tile.enamel
+  socketPanel(m, lamps)
 }
 
 function stair(m: Cut) {

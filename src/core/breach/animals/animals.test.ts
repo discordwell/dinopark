@@ -102,11 +102,11 @@ describe('fodder (r81, table 3.7)', () => {
 const m = level.cellWorldMetres
 
 /** Steps `ticks` ticks from `start` on `lvl`, threading actors, the headline and flares. */
-function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, each: (t: number) => Partial<AnimalTickInput> = () => ({})) {
+function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, each: (t: number, now: AnimalTickInput) => Partial<AnimalTickInput> = () => ({})) {
   const results: AnimalTickResult[] = []
   let i = input(start)
   for (let t = 0; t < ticks; t++) {
-    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), flareThrown: t === 0 ? i.flareThrown : null })
+    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t, i), flareThrown: t === 0 ? i.flareThrown : null })
     results.push(r)
     i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
   }
@@ -124,6 +124,15 @@ const withAnimal = (species: SpeciesId, state: 'loose' | 'held'): BreachLevel =>
 
 const penMiddle = { x: 22 * m, z: 14 * m }
 const at = (x: number, z: number) => ({ ...player, at: { x, z } })
+/**
+ * Round sixteen (R139 as the owner's: a blow lands only after its striker has stood a second in your frame): you stand
+ * facing the pen to your +z, where its animal is.
+ */
+const facingPen = (x: number, z: number) => ({ ...player, at: { x, z }, yaw: Math.PI })
+/** R139 likewise: each tick you turn to face the big one, as one who hears it coming. */
+const faceTheBigOne = (_t: number, now: AnimalTickInput): Partial<AnimalTickInput> => ({
+  player: { ...now.player, yaw: Math.atan2(-(now.headline.at.x - now.player.at.x), -(now.headline.at.z - now.player.at.z)) },
+})
 
 describe('rifle and packs (r81)', () => {
   // 05 rule 2 (round twelve, over r81's strength in rounds): one hit, one raptor.
@@ -267,7 +276,7 @@ describe('flares (r82)', () => {
 describe('large animals (r70, r71)', () => {
   it('r70: a loose triceratops sees you in its territory, lowers its head and charges in a line; the hit carries its fence cause', () => {
     const lvl = withAnimal('triceratops', 'loose')
-    const p = at(penMiddle.x, penMiddle.z - 3 * m)
+    const p = facingPen(penMiddle.x, penMiddle.z - 3 * m)
     const r = run(lvl, { actors: spawnActors(lvl), player: p }, 15 * TICK_HZ)
     expect(r.events.some((e) => e.kind === 'charge')).toBe(true)
     expect(r.hits[0]).toMatchObject({ cause: { kind: 'fence', pen: penId(7) }, large: true })
@@ -320,7 +329,7 @@ describe('large animals (r70, r71)', () => {
     const far = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z - 3 * m) }, 10 * TICK_HZ)
     expect(far.hits).toEqual([])
     expect(far.actors[0]?.at).toEqual(penMiddle)
-    const near = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z - 0.5 * m) }, 2 * TICK_HZ)
+    const near = run(lvl, { actors: spawnActors(lvl), player: facingPen(penMiddle.x, penMiddle.z - 0.5 * m) }, 2 * TICK_HZ)
     expect(near.hits).toHaveLength(1)
     expect(near.actors[0]?.mode).toBe('rest')
   })
@@ -331,7 +340,7 @@ describe('large animals (r70, r71)', () => {
     ['diplodocus', 0.2, 'stamp'],
   ] as const)('found by look (08:20Z, a stun death with nothing on screen): the %s says where it is before its blow lands', (species, cellsOff, attack) => {
     const lvl = withAnimal(species, 'loose')
-    const r = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z - cellsOff * m) }, 15 * TICK_HZ)
+    const r = run(lvl, { actors: spawnActors(lvl), player: facingPen(penMiddle.x, penMiddle.z - cellsOff * m) }, 15 * TICK_HZ)
     const firstHit = r.results.findIndex((x) => x.hits.length > 0)
     expect(firstHit).toBeGreaterThan(0)
     const before = r.results.slice(0, firstHit).flatMap((x) => x.events)
@@ -352,7 +361,7 @@ describe('large animals (r70, r71)', () => {
 
   it('R50: a loose diplodocus ignores you, loud or quiet, and stamps only on what blunders under it', () => {
     const lvl = withAnimal('diplodocus', 'loose')
-    const near = (metres: number) => at(penMiddle.x, penMiddle.z - metres)
+    const near = (metres: number) => facingPen(penMiddle.x, penMiddle.z - metres)
     const shot = run(lvl, { actors: spawnActors(lvl), attention: [IGNORING], player: near(3 * m), shotFrom: near(3 * m).at, noises: [{ kind: 'shot', at: near(3 * m).at, cells: 3 }] }, 2 * TICK_HZ)
     expect(shot.results.every((r) => r.attention[0]?.state === 'ignoring')).toBe(true)
     expect(shot.hits).toEqual([])
@@ -374,7 +383,11 @@ describe('large animals (r70, r71)', () => {
     const outside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, 11.5 * m) }, 10 * TICK_HZ)
     expect(outside.hits).toEqual([])
     // Inside its pen, a cell from its home (home moved to the exhibit's side with R99).
-    const inside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z) }, 10 * TICK_HZ)
+    const inside = run(lvl, { actors: spawnActors(lvl), player: at(penMiddle.x, penMiddle.z) }, 10 * TICK_HZ, (_t, now) => {
+      // R139: you turn to face it, as one who hears it in its pen.
+      const rex = now.actors[0]!
+      return { player: { ...now.player, yaw: Math.atan2(-(rex.at.x - now.player.at.x), -(rex.at.z - now.player.at.z)) } }
+    })
     expect(inside.hits).toHaveLength(1)
     expect(inside.hits[0]).toMatchObject({ cause: { kind: 'fence', pen: penId(7) }, large: true })
   })
@@ -401,7 +414,7 @@ describe('hunting round a fence (r91)', () => {
     const fence: Collider = { id: 'f', shape: { kind: 'box', min: { x: 7 * m, z: 8 * m }, max: { x: 8 * m, z: 13 * m } }, blocksMove: true, blocksSight: false }
     const lvl: BreachLevel = { ...bigLevel, grid, geometry: { ...level.geometry, colliders: [fence] } }
     const striking: HeadlineState = charging(corridorPoint(9, 10))
-    const r = run(lvl, { headline: striking }, 60 * TICK_HZ)
+    const r = run(lvl, { headline: striking }, 60 * TICK_HZ, faceTheBigOne)
     expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 })
@@ -435,8 +448,8 @@ describe('the contain walk (r93)', () => {
   it('r93: the headline strikes as you come within 3 cells of its pen, and not before', () => {
     const far = run(level, { headline: contain, player: at(gate.x, gate.z + 4 * m) }, 20 * TICK_HZ)
     expect(far.hits).toEqual([])
-    // R139: it comes on unseen behind you, so it stands over you a tell's time before it strikes.
-    const near = run(level, { headline: contain, player: at(gate.x, gate.z + 2 * m) }, (20 + STRIKE_WARNING.tellSeconds) * TICK_HZ)
+    // R139: you turn to face it as it comes, and it strikes once it has stood a second in your view.
+    const near = run(level, { headline: contain, player: at(gate.x, gate.z + 2 * m) }, (20 + STRIKE_WARNING.framedSeconds) * TICK_HZ, faceTheBigOne)
     expect(near.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
   })
 

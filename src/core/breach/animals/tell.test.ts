@@ -1,5 +1,6 @@
-// R139: no hit comes with nothing before it. A hit lands only if its striker was in your frame a second of the three
-// before it, or told where it was at least a tell's time before.
+// R139: no hit comes with nothing before it. Round sixteen (the owner's since 2026-12-19, "if the player doesn't see it
+// it doesn't matter"; the coordinator's (c)): a hit lands only if its striker stood in your frame the whole of the last
+// second. One out of your frame tells where it is, and holds until you have seen it.
 import { describe, expect, it } from 'vitest'
 import type { AnimalTickInput, AnimalTickResult, Framed } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
@@ -33,30 +34,24 @@ const firstTick = (rs: readonly AnimalTickResult[], f: (r: AnimalTickResult) => 
 
 describe('R139: a warning before every hit', () => {
   // Facing east is yaw -pi/2 (forward(yaw) runs along atan2(-x, -z)).
-  it('a raptor behind you tells where it is, and its hit waits a tell\'s time after', () => {
+  it('a raptor behind you tells where it is, and holds: no hit lands while you never see it', () => {
     const rs = night(Math.PI / 2, 8, true)
     const tell = firstTick(rs, (r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))
-    const hit = firstTick(rs, (r) => r.hits.length > 0)
     expect(tell).toBeGreaterThanOrEqual(0)
-    expect(hit).toBeGreaterThan(tell)
-    expect(hit - tell).toBeGreaterThanOrEqual(Math.round(STRIKE_WARNING.tellSeconds * TICK_HZ))
     expect(rs[tell]?.events).toContainEqual({ kind: 'tell', by: 0, at: expect.any(Object), inSeconds: STRIKE_WARNING.tellSeconds })
+    expect(rs.some((r) => r.hits.length > 0)).toBe(false)
   })
 
-  it('three seconds in your frame two and a half seconds ago is half a second of the last three: it tells first', () => {
+  it('three seconds in your frame two and a half seconds ago is not a second just now: it tells and holds', () => {
     // A frame clock that ran down at half the pace kept 1.75 s here, and the hit landed bare (sprawling, the first-timer).
     const rs = night(Math.PI / 2, 4, true, 75, { seconds: 3, at: tickOf(0) })
-    const tell = firstTick(rs, (r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))
-    const hit = firstTick(rs, (r) => r.hits.length > 0)
-    expect(tell).toBeGreaterThanOrEqual(0)
-    expect(hit - tell).toBeGreaterThanOrEqual(Math.round(STRIKE_WARNING.tellSeconds * TICK_HZ))
+    expect(firstTick(rs, (r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))).toBeGreaterThanOrEqual(0)
+    expect(rs.some((r) => r.hits.length > 0)).toBe(false)
   })
 
-  it('a raptor that left your frame a moment ago, after a second in it, strikes with no tell', () => {
+  it('a raptor that left your frame a moment ago, after a second in it, holds until it is back in it a whole second', () => {
     const rs = night(Math.PI / 2, 4, true, 3, { seconds: 1.5, at: tickOf(0) })
-    const hit = firstTick(rs, (r) => r.hits.length > 0)
-    expect(hit).toBeGreaterThanOrEqual(0)
-    expect(rs.slice(0, hit + 1).some((r) => r.events.some((e) => e.kind === 'tell'))).toBe(false)
+    expect(rs.some((r) => r.hits.length > 0)).toBe(false)
   })
 
   it('a raptor stalking in front of you gives no tell; you saw it come', () => {

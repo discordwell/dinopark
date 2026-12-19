@@ -553,11 +553,15 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     if (cell === null || byDoor || grid[cell] === 'blocked' || !lineOfSight(colliders, from, at)) return { cell: node, at: null }
     return { cell, at }
   }
-  /** A pack's home and its cause: its pen's, its ground's (06 rule 2), or 05's added raptors' (the lab's, temporary). */
+  /**
+   * A pack's home and its cause: its pen's, its ground's (06 rule 2), or, for 05's added raptors (temporary, where the
+   * park owns too few), the hunters your risk drew (`scatter`). Round sixteen, actors' ask of 07:20Z: they had the lab's
+   * cause, and the view laid a dead keeper by each as by the lab's compies.
+   */
   const causeOf = (p: (typeof band.packs)[number]): Cause => {
     if (p.ground !== null) return { kind: 'ground', ground: p.ground }
     const pen = p.pen === null ? undefined : ctx.pens.find((x) => x.id === p.pen)
-    return pen === undefined ? { kind: 'feeding', site: 'lab', view: null } : (animals.find((a) => a.pen === pen.id)?.cause ?? { kind: 'fence', pen: pen.id })
+    return pen === undefined ? { kind: 'scatter' } : (animals.find((a) => a.pen === pen.id)?.cause ?? { kind: 'fence', pen: pen.id })
   }
   for (const p of band.packs) {
     if (p.held || p.kind === 'door') continue

@@ -1,3 +1,5 @@
+import { flightFragment, flightVertex } from './flight.ts'
+import { signFragment, signVertex } from './wayout.ts'
 import { smearGLSL } from './hurt.ts'
 import { counterSnap, faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
@@ -181,6 +183,8 @@ function printShop(night: boolean) {
           if(paint.w==${tile.frontage}. || paint.w==${tile.apron}.)
             gl_Position.z=min(gl_Position.z,gl_Position.w-.0075);
           ${counterSnap}
+          ${signVertex}
+          ${flightVertex}
           // The pad's illuminated fascia crosses the cut on the approach.
           // Keep real XY perspective and let every nearer surface cover it.
           if(paint.w==${tile.runwaySign}.) {
@@ -214,6 +218,7 @@ function printShop(night: boolean) {
       uniform sampler2D patina,scales;
       ${lightGLSL}
       ${faceGLSL}
+      ${signFragment}
       uniform bool printInk;
       void outputInk(vec3 colour, float edge, float gradient) {
         if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1.);
@@ -322,6 +327,14 @@ function printShop(night: boolean) {
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
           if(kind==16 || distanceToEye>dp.fog.near) haze+=horizon(eye,time);
+          ${flightFragment}
+          if(kind==${tile.wayOut}) {
+            if(!gl_FrontFacing) discard;
+            float fade=smoothstep(275.,320.,distanceToEye);
+            vec3 face=signInk(printUV,ink.rgb);
+            outputInk(mix(face,haze,fade+.08*fog*(1.-fade)),1.,fade);
+            return;
+          }
           if(kind==${tile.frontage} || kind==${tile.apron}) {
             if(!gl_FrontFacing) discard;
             float fade=smoothstep(255.,${frontageReach-16}.,distanceToEye);

@@ -570,6 +570,9 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     }
     case 'crouch': {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt, facing: yawTo(a.at, t.player.at) }
+      // R139 (round sixteen): crouched beside you, held because you had not seen it, it waits there telling until you
+      // have (one leap, not one a tick).
+      if (distance(a.at, t.player.at) <= REACH.fodderMetres + EPSILON && !warned(t, a.framed, a.toldAt)) return { ...a, timer: STRIKE_WARNING.framedSeconds, facing: yawTo(a.at, t.player.at) }
       t.events.push({ kind: 'leap', actor: a.id })
       return { ...a, mode: 'leap', timer: FODDER.leapMetres / FODDER.leapSpeed, facing: yawTo(a.at, t.player.at) }
     }
@@ -902,11 +905,15 @@ function unframed(t: Tick, a: Actor): Actor {
   return rest
 }
 
-/** R139: may its hit land now? In the frame long enough lately, or told long enough ago. */
-function warned(t: Tick, framed: Framed | undefined, toldAt: TickNo | undefined): boolean {
-  const W = STRIKE_WARNING
-  if (framedLately(t, framed) >= W.framedSeconds - EPSILON) return true
-  return toldAt !== undefined && (t.input.tick as number) - (toldAt as number) >= Math.round(W.tellSeconds * TICK_HZ)
+/**
+ * R139, the owner's since 2026-12-19 ("The problem with smart enemies is that if the player doesn't see it it doesn't
+ * matter."; night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."): may its hit
+ * land now? Only if it has stood in your frame for the whole of the last `framedSeconds`. A tell heard from out of the
+ * frame no longer lets it land (round sixteen, the coordinator's (c)); it holds, telling, until you have seen it.
+ */
+function warned(t: Tick, framed: Framed | undefined, _toldAt: TickNo | undefined): boolean {
+  if (framed === undefined || (framed.at as number) < (t.input.tick as number) - 1) return false
+  return framed.seconds >= STRIKE_WARNING.framedSeconds - EPSILON
 }
 
 /** R139: it tells where it is, once an attack; returns it with the tick of its tell. */

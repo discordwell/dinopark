@@ -61,8 +61,7 @@ export default define('fence.broken', (press, variant) => {
       m.panel(cream, 3.71, y, 0, .162, .128)
     }
 
-    // Lay the number against the wreckage away from the alarm.
-    // The number falls with this piece instead of dangling on a wire.
+    // The portrait falls with the post, clear of the alarm.
     if (numbered) m.at([-2.21, 2.1, .47], .07, () => {
       m.box(ink, 0, 0, 0, 2, 1.62, .11)
       for (const s of [-1, 1]) m.at([0,0,s*.063], s < 0 ? Math.PI : 0, () =>

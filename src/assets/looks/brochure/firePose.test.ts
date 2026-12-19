@@ -7,7 +7,7 @@ import * as T from 'three'
 import { describe, expect, it } from 'vitest'
 import { BRASS, HANDS, NIGHT_PRINT } from '../../../core/data/look.ts'
 import { brassRow } from '../../../game/fp/brass.ts'
-import { groundArrow } from '../../../game/scene/marks.ts'
+import { createLeadMark } from '../../../game/scene/marks.ts'
 import { PLAYER } from '../../../core/data/breach.ts'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
@@ -169,21 +169,22 @@ describe('the brass row', () => {
   })
 })
 
-// Look round eighteen's own finding (docs/proof/look/night/r18, exposed armed): the lead lying on the ground straight
-// ahead was drawn on the walk's line, in the frame's bottom middle, where the rifle lowered for the long walk lay over its
-// shaft and point. It lies to the walk's left now, clear of the rifle lowered, up or aiming.
-describe('the lead on the ground straight ahead', () => {
-  it('lies clear of the rifle at the ready, walking, standing and aiming, ', () => {
+// Look round eighteen's own finding (docs/proof/look/night/r18, exposed armed), and round twenty-two's three players at
+// full speed ("The floor arrow sitting right under the rifle and the flare, so 'straight on' looked like 'no arrow'."): the
+// lead lying on the ground ahead lay under the rifle and the left hand. The one arrow stands where no held piece reaches.
+describe('the lead\'s arrow', () => {
+  it('is clear of the rifle and the hands at the ready, walking, lowered, aiming, firing and pulling, whichever way it points', () => {
     const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
     camera.position.set(0, PLAYER.eyeHeight, 0)
     camera.updateMatrixWorld()
-    const arrow = groundArrow(camera, { x: 0, z: -20 }, W, H)!
-    expect(arrow.length).toBeGreaterThan(100)
-    for (const [clip, t, drop] of [['walk', 0, HANDS.drop], ['walk', 0.3, HANDS.drop], ['walk', 0.6, HANDS.drop], ['walk', 0.3, 0], ['idle', 0, 0], ['aim', 0, 0]] as const) {
-      const mask = heldMask(clip, t, 'fp.rifle', ['fp.rifle'], null, drop)
-      // groundArrow counts rows up from the frame's bottom, the mask down from its top.
-      const under = arrow.filter(([x, y]) => mask[(H - 1 - y) * W + x] === 1).length
-      expect(under, `${clip} at ${t}, ${drop} m down`).toBe(0)
+    const masks = ([['walk', 0, HANDS.drop], ['walk', 0.3, HANDS.drop], ['walk', 0.6, HANDS.drop], ['walk', 0.3, 0], ['run', 0.2, 0], ['idle', 0, 0], ['aim', 0, 0], ['fire', 0.05, 0], ['hold', 0.5, 0], ['flinch', 0.1, 0]] as const).map(([clip, t, drop]) => heldMask(clip, t, 'fp.rifle', ['fp.rifle', 'fp.hands'], null, drop))
+    for (let degrees = -180; degrees < 180; degrees += 15) {
+      const a = (degrees * Math.PI) / 180
+      const mark = createLeadMark()({ x: 0, z: 400, kind: 'staffed', toward: { x: Math.sin(a) * 20, z: -Math.cos(a) * 20 }, clear: false, here: false }, camera, 0, W, H)!
+      for (const mask of masks)
+        for (const r of mark.rects)
+          for (let y = r.bottom; y < r.bottom + r.h; y++)
+            for (let x = r.left; x < r.left + r.w; x++) expect(mask[(H - 1 - y) * W + x], `${degrees} degrees at ${x},${y}`).toBe(0)
     }
   })
 })

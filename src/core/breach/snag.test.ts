@@ -90,3 +90,26 @@ describe('corners that stop a run', () => {
     expect(sprint(fence, at(0, 0.3), 12)).toBe(Infinity)
   })
 })
+
+/**
+ * Round sixteen, Addendum 21 (f) (night-local-6: "I ran into a picnic table, a wall, a building front and a fence, and
+ * stopped dead each time"): a run held into a long wall at a slant slides along it at the pace it ran; only a run
+ * nearly straight at it stops.
+ */
+describe('a run slides along what it hits', () => {
+  const start = corridorPoint(7, 10)
+  // A long wall 3 m east, running north-south.
+  const wall: BreachLevel = { ...base, geometry: { ...base.geometry, colliders: [{ id: 'wall', shape: { kind: 'wall', a: { x: start.x + 3, z: start.z - 30 }, b: { x: start.x + 3, z: start.z + 30 }, thickness: 0.3 }, blocksMove: true, blocksSight: true }] } }
+  const slid = (degrees: number): number => {
+    const yaw = EAST + (degrees * Math.PI) / 180
+    let p: PlayerState = { ...corridorBreachState(wall).player, at: start, yaw, sprintLeft: 1e6 }
+    for (let t = 0; t < 2 / TICK_SECONDS; t++) p = movePlayer(wall, p, { ...IDLE_INPUT, moveZ: 1, sprint: true }, TICK_SECONDS).player
+    return Math.hypot(p.at.x - start.x, p.at.z - start.z)
+  }
+  test('at 30 and 50 degrees off straight at it, two seconds of sprint cover nearly their full length', () => {
+    for (const d of [30, 50, -30]) expect(slid(d), `${d} degrees`).toBeGreaterThan(PLAYER.sprint * 2 * 0.9)
+  })
+  test('nearly straight at it, the run stops against it', () => {
+    expect(slid(5)).toBeLessThan(3.5)
+  })
+})

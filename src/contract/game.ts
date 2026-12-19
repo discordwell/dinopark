@@ -89,7 +89,12 @@ export interface EndingCard {
   readonly valuationM: number
   readonly sold: boolean
   readonly sharePercent: number
-  readonly fates: readonly { readonly member: MemberId; readonly name: string; readonly fate: 'survived' | 'died' | 'culled' | 'injured' }[]
+  /**
+   * `shown` (round sixteen, Addendum 21 (g): "Okafor and Marsh 'died at the control room'. I saw nothing of this."): for
+   * the dead, whether the night showed his fall: the member the claw took in the room, or a man's scene played to its
+   * fall. The card names those and counts the rest.
+   */
+  readonly fates: readonly { readonly member: MemberId; readonly name: string; readonly fate: 'survived' | 'died' | 'culled' | 'injured'; readonly shown?: boolean }[]
   readonly hits: readonly Hit[]
   readonly reloads: number
   readonly breachSeconds: number

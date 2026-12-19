@@ -12,10 +12,10 @@ import type { BreachState, OpeningState, SceneAnimal } from '../../contract/brea
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
-import { GRAB_AT, mapReadyAt, mapTakeable, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
+import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { cutsOf } from './cuts.ts'
-import { BITE_STAGE, CUT_BODIES, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, KEYCAP_NEAR, MAP_FACE } from '../data/look.ts'
+import { BITE_STAGE, CUT_BODIES, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -444,9 +444,9 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
 /** What the player plays with: keys and the mouse, or the touch controls. */
 type Controls = 'keys' | 'touch'
 
-const WORDS: Readonly<Record<Controls, Readonly<Record<'run' | 'door' | 'map', string>>>> = {
-  keys: { run: 'hold Shift and W to run', door: 'Hold E to shut the door.', map: 'Press E to pick up the map.' },
-  touch: { run: 'push the stick under your left thumb all the way to run', door: 'Hold Use to shut the door.', map: 'Tap Use to pick up the map.' },
+const WORDS: Readonly<Record<Controls, Readonly<Record<'run' | 'door', string>>>> = {
+  keys: { run: 'hold Shift and W to run', door: 'Hold E to shut the door.' },
+  touch: { run: 'push the stick under your left thumb all the way to run', door: 'Hold Use to shut the door.' },
 }
 
 /** Where the tunnel's mouth is from where you look, in words. */
@@ -481,11 +481,9 @@ export function openingKeycaps(act: BreachAct): Keycap[] {
       return [{ keys: ['E'], at: doorWheel(level, o.doorShut), hold: true }]
     case 'outside':
       return []
+    // R151 (gameplay, round sixteen): the rifle and the map come to hand with no key, so no cap at the map.
     case 'map':
-      if (biting(o)) return []
-      if (mapTakeable(level, o, b.player.at)) return [{ keys: ['E'], at: at(level, OPENING_PLAN.map, KEYCAP_AT.map) }]
-      // Look round twenty (KEYCAP_NEAR): two steps short of the map, the empty cap over it.
-      return distance(b.player.at, openingPoint(level, OPENING_PLAN.map)) <= OPENING.mapReachMetres + KEYCAP_NEAR.metres ? [{ keys: ['E'], at: at(level, OPENING_PLAN.map, KEYCAP_AT.map), near: true }] : []
+      return []
   }
 }
 
@@ -521,11 +519,8 @@ export function openingLine(act: BreachAct, controls: Controls): string {
       return words.door
     case 'outside':
       return ''
-    // The proof lane's first night (F5) and round four: the words showed while the map lay out of reach, and E did nothing.
-    // Only where use would take it (the rules' own test); until then the map's own light draws the eye.
+    // R151 (gameplay, round sixteen): the rifle and the map come to hand with no key, so no words at the map.
     case 'map':
-      // R100: and only once the scene has played and use was let go since the door. Lane/actors round
-    // two: and not under the large one's look at you, which the screen draws a little past the rules'.
-      return mapTakeable(level, o, b.player.at) && !biting(o) ? words.map : ''
+      return ''
   }
 }

@@ -1,4 +1,4 @@
-import { Box3, Group, type Object3D, Vector3 } from 'three'
+import { Box3, Group, MathUtils, type Object3D, Vector3 } from 'three'
 import { flinchHeld, flinchSeconds } from './hurt.ts'
 import { Cut, instance, tile, PI } from './ink.ts'
 
@@ -17,7 +17,7 @@ export function equipment(
   const mount = flinch ? new Group() : stand
   if (flinch) stand.add(mount)
   mount.add(part)
-  const model = flinch ? instance(root, { ...lengths, flinch: flinchSeconds }, (clip, t) => {
+  const model = flinch ? instance(root, { ...lengths, flinch: flinchSeconds, armAtDoor: 1.5 }, (clip, t) => {
     const hit = clip === 'flinch'
     pose(hit ? 'idle' : clip, hit ? 0 : t)
     flinchHeld(mount, hit ? t : 0)
@@ -86,6 +86,16 @@ export function leverHand(out: Vector3, share: number) {
 }
 
 export function carry(node: Object3D, clip: string, t: number) {
+  if (clip === 'armAtDoor') {
+    // The sling pivots up from the right hip. Let the player see the
+    // receiver broadside, roll it upright, then settle exactly at idle(0).
+    const lift = MathUtils.smoothstep(t, .095, .78)
+    const settle = MathUtils.smoothstep(t, .92, 1.5)
+    node.position.set(.26 - .14*lift + .124*settle, -.53 + .413*lift - .086*settle, -.52 - .075*lift + .087*settle)
+    node.rotation.set(-.21 + .31*lift - .165*settle, .64 + .46*lift - .697*settle,
+      -.37 + .5*lift - .209*settle, 'YXZ')
+    return
+  }
   const run = clip === 'run',
     speed = run ? 9.52 : clip === 'idle' ? 1.85 : 5.818
   const sway = Math.cos(speed * t),

@@ -202,31 +202,16 @@ await driveBuild(3600, async (page, url) => {
   }, 8, STEP)
   await frame(page, '06-outside', 'outside, the view turned for you: the large animal takes the small one', l)
 
+  // R151 (the coordinator, 2026-12-19): the rifle and the map are in the player's hands once the look has played, with
+  // no key and wherever they stand. Nothing here presses a key or takes a step; a prompt for the map would be a fault.
   l = await until(page, 'the map to pick up', (x) => opening(x.game)?.beat === 'map', 4)
-  // The map lies a few steps ahead along the turned view (OPENING_PLAN.map): walk to it, then take it.
-  // The words say how only once it is in reach (the first stranger's F5: they showed out of reach and E did nothing).
-  const inReach = (x: typeof l) => {
-    const g = x.game
-    if (g.act !== 'breach') return false
-    const map = openingPoint(g.level, OPENING_PLAN.map)
-    return Math.hypot(map.x - g.breach.player.at.x, map.z - g.breach.player.at.z) <= OPENING.mapReachMetres
-  }
-  if (!inReach(l) && (l.help !== '' || cap(l, 'E'))) fail(`out of reach of the map the help line says "${l.help}"${cap(l, 'E') ? ' and an E is drawn' : ''}`)
-  await page.keyboard.down('KeyW')
-  l = await until(page, 'within reach of the map', (x) => {
-    const g = x.game
-    if (g.act !== 'breach') return false
-    const map = openingPoint(g.level, OPENING_PLAN.map)
-    return Math.hypot(map.x - g.breach.player.at.x, map.z - g.breach.player.at.z) <= OPENING.mapReachMetres
-  }, 4, STEP)
-  await page.keyboard.up('KeyW')
-  // R100: the words come once the bite and the look have played, E having been let go since the door.
-  if (tells(l, /map/i, 'E') && opening(l.game)!.beatSeconds + OPENING.viewTurnSeconds < mapReadyAt()) fail(`the map's prompt showed before the look had played`)
-  l = await until(page, 'the map\'s prompt once the look has played', (x) => tells(x, /map/i, 'E'), 3, STEP)
-  if (!tells(l, /map/i, 'E')) fail(`in reach of the map the help line says "${l.help}" and no E is drawn: nothing says how to take it`)
-  await page.keyboard.down('KeyE')
-  l = await until(page, 'the map in hand', (x) => x.game.act === 'breach' && x.game.breach.opening === null, 3, STEP)
-  await page.keyboard.up('KeyE')
+  let asked = ''
+  l = await until(page, 'the rifle and the map in hand with no key pressed', (x) => {
+    if (opening(x.game) !== null && tells(x, /map/i, 'E')) asked = `the help line says "${x.help}"${cap(x, 'E') ? ' and an E is drawn' : ''}`
+    return x.game.act === 'breach' && x.game.breach.opening === null
+  }, 8, STEP)
+  if (asked) fail(`R151: the opening still asks for a key at the map (${asked})`)
+  if (l.game.act !== 'breach' || !l.game.breach.armed || l.game.breach.rounds !== 6) fail(`R151: out of the opening the player does not hold the rifle with six rounds (${l.game.act === 'breach' ? `armed ${l.game.breach.armed}, rounds ${l.game.breach.rounds}` : 'not the night'})`)
   l = await until(page, 'the map held up', (x) => x.view?.opening?.mapRaised === true && x.view.entities.some((e) => e.key === 'held:map'), 1, STEP)
   await step(page, 0.6)
   l = await look(page)

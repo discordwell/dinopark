@@ -1,3 +1,4 @@
+import { cabinDoor, flightLights } from '../flight.ts'
 import { define, Cut, PI, ink, sea, glass, blue, paper, gold, red, tile, instance, type V, badge } from '../kit.ts'
 import { Group, type Object3D, Vector3 } from 'three'
 
@@ -30,23 +31,27 @@ function cabin(m: Cut) {
       if (i === 1) col = red
       if (i >= 4 && i < 9 && a < 4 && (i >= 6 || a > 0)) col = [blue, glass, sea, ink][a]!
       if (m.night) {
+        if ((i === 4 || i === 5) && j >= 10 && j < 14) continue
         // Cabin windows above a continuous pale rescue stripe.
         const window = (i === 4 || i === 5) && a >= 2 && a < 4
-        m.surface = window ? tile.cap : tile.leaflet
-        col = window ? '#748687' : a < 1 ? '#4a5051' : a < 4 ? '#0b1215' : a === 4 ? paper : '#344448'
+        m.surface = window ? tile.lens : tile.aircraft
+        const windshield = i >= 6 && i < 9 && a >= 1 && a <= 3
+        col = window ? '#587373' : windshield ? (a===2 ? '#68949e' : '#355768') :
+          a < 1 ? '#acbdaf' : a < 4 ? '#24444a' : a === 4 ? paper : '#427079'
       }
       m.quad(col, p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1))
     }
   }
-  m.surface = m.night ? tile.leaflet : tile.enamel
+  m.surface = m.night ? tile.aircraft : tile.enamel
   for (let i = 0; i < 4; i++) m.beam(m.night ? steel : paper, p(i, 0, 0.018), p(i + 1, 0, 0.018), 0.065)
-  for (const i of [4, 5, 6, 8])
+  if (m.night) cabinDoor(m)
+  for (const i of m.night ? [6, 8] : [4, 5, 6, 8])
     for (let j = -4; j < 4; j++)
       m.beam(m.night ? '#829ca4' : paper, p(i, j, 0.016), p(i, j + 1, 0.016), 0.049)
   for (let i = 6; i < 9; i++) m.beam(m.night ? '#829ca4' : paper, p(i, 0, 0.013), p(i + 1, 0, 0.013), 0.067)
   for (const s of [-1, 1]) {
-    m.surface = m.night ? tile.leaflet : tile.enamel
-    m.at([s * 1.256, 1.73, 0.16], (s * PI) / 2, () => {
+    m.surface = m.night ? tile.aircraft : tile.enamel
+    if (!m.night || s > 0) m.at([s * 1.256, 1.73, 0.16], (s * PI) / 2, () => {
       m.box(m.night ? ink : gold, 0, -0.031, 0, 1.52, 0.169, 0.074)
       m.box(m.night ? sea : paper, 0.49, -0.14, 0, 0.33, 0.068, 0.14)
       if (!m.night) m.label(badge, 0, -0.36, 0.071, 0.86, 0.81)
@@ -57,7 +62,7 @@ function cabin(m: Cut) {
     }
     m.box(m.night ? steel : ink, s * 1.39, 0.078, 0.37, 0.148, 0.156, 4.51)
     m.beam(m.night ? steel : ink, [s * 1.39, 0.08, 2.59], [s * 1.39, 0.34, 2.97], 0.146)
-    m.surface = tile.enamel
+    m.surface = m.night ? tile.aircraft : tile.enamel
     m.at([s * 0.49, 2.86, -0.38], 0, () => {
       m.at(
         [0, 0, 0],
@@ -82,7 +87,7 @@ function cabin(m: Cut) {
       )
     })
   }
-  m.surface = m.night ? tile.leaflet : tile.enamel
+  m.surface = m.night ? tile.aircraft : tile.enamel
   m.post(ink, 0, 3.48, 0.64, 0.14, 0.76)
   m.post(m.night ? sea : gold, 0, 3.56, 0.64, 0.37, 0.16)
   m.box(m.night ? sea : paper, 0, 2.39, -4.29, 2.82, 0.13, 0.62)
@@ -99,8 +104,8 @@ function cabin(m: Cut) {
       )
     }
     m.box(ink, 5.79, 2.51, 0, 0.38, 0.31, 0.61)
-    m.surface = tile.stop
-    m.box(red, 6.18, 3.79, 0, 0.28, 0.16, 0.19)
+    m.surface = m.night ? tile.aircraft : tile.stop
+    m.box(m.night ? steel : red, 6.18, 3.79, 0, 0.28, 0.16, 0.19)
     m.surface = tile.enamel
   })
   m.shadowShape((a) => {
@@ -123,9 +128,11 @@ function liftHull(hull: Object3D, clip: string | null, t: number) {
 export default define('vehicle.helicopter', (press) => {
   const m = new Cut(press)
   cabin(m)
+  const rig = press.night ? flightLights(m) : null
   const root = new Group(),
     hull = m.finish()
   root.add(hull)
+  const lights = rig?.(hull)
   // A scene can follow the moving tail with a matching red lamp.
   const beacon = new Group()
   beacon.name = 'tail light'
@@ -134,13 +141,13 @@ export default define('vehicle.helicopter', (press) => {
   const rotor = new Cut(press),
     fan = new Cut(press)
   for (let i = 0; i < 4; i++) {
-    rotor.surface = press.night ? tile.leaflet : tile.enamel
+    rotor.surface = press.night ? tile.aircraft : tile.enamel
     rotor.at([0, 0, 0], (i * PI) / 2, () => {
       rotor.box(press.night ? slate : ink, 0, 0, 2.84, 0.386, 0.074, 5.68)
-      rotor.box(press.night ? steel : gold, 0, 0, 5.52, 0.396, 0.08, 0.61)
+      rotor.box(press.night ? paper : gold, 0, 0, 5.52, 0.396, 0.08, 0.61)
       if (!press.night) rotor.box(paper, 0, 0, 4.93, 0.398, 0.08, 0.43)
     })
-    fan.surface = press.night ? tile.leaflet : tile.enamel
+    fan.surface = press.night ? tile.aircraft : tile.enamel
     fan.at(
       [0, 0, 0],
       0,
@@ -160,19 +167,31 @@ export default define('vehicle.helicopter', (press) => {
   })
   const main = rotor.finish(),
     tail = fan.finish(false)
+  if (press.night) main.frustumCulled = tail.frustumCulled = false
   main.position.set(0, 3.89, 0.64)
   tail.position.set(0.33, 2.51, -5.79)
   hull.add(main, tail)
   function pose(clip: string, t: number) {
     const fly = clip === 'takeoff'
+    lights?.(clip,t)
+    const far = press.night && clip === 'heliFar'
+    main.visible = tail.visible = !far
     liftHull(hull, clip, t)
+    if (clip.startsWith('heli')) {
+      main.rotation.y = -.19 + Math.PI*2*4.25*t
+      tail.rotation.x = .66 + Math.PI*2*12.5*t
+      return
+    }
     const ramp = Math.min(t, 1.8)
     main.rotation.y = -0.19 + (fly ? 3 * t + 5.44 * ramp * (2 * t - ramp) : 0)
     tail.rotation.x = 0.66 + (fly ? 36 * t : 0)
   }
   pose('idle', 0)
-  return instance(root, { idle: 2, takeoff: 4 }, pose)
+  return instance(root, { idle: 2, takeoff: 4, heliFar: 4, heliNear: 4, heliWait: 4 }, pose)
 }, (clip, t) => {
+  if (clip === 'heliFar') return []
+  if (clip === 'heliWait') return [[-1.25, 1.8, .52, 5]]
+  if (clip === 'heliNear') return [[0, .9, 3.12, 6]]
   const hull = new Group()
   liftHull(hull, clip, t)
   const p = hull.localToWorld(new Vector3(...tailLamp))
