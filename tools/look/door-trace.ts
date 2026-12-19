@@ -1,8 +1,9 @@
-// Usage: node tools/look/door-trace.ts <dist dir> [--park sprawling] [--seconds 4] [--top 30]
+// Usage: node tools/look/door-trace.ts <dist dir> [--park sprawling] [--seconds 4] [--top 30] [--profile]
 // Look round twenty-five, step 7: where a door frame's time goes, from Chromium's own trace (playwright's
 // browser.startTracing) of --seconds standing at the test park's door after the click: each thread's events summed by
 // name (their own time, children taken out), per frame, with the thread's share of the traced time. Shares do not move
-// with the machine's load the way frames a second do.
+// with the machine's load the way frames a second do. --profile also samples the page's script (CDP Profiler) over the
+// same seconds and sums each function's own time a frame: build with `vite build --minify false` for names.
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
@@ -17,6 +18,7 @@ const dist = resolve(args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.st
 const park = flag('--park', 'sprawling')
 const seconds = Number(flag('--seconds', '4'))
 const top = Number(flag('--top', '30'))
+const profile = args.includes('--profile')
 const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' }
 const server = createServer((req, res) => {
   let file = join(dist, decodeURIComponent((req.url ?? '/').split('?')[0]!))
@@ -37,6 +39,12 @@ await page.waitForFunction(() => (window as unknown as { __dino?: { ready?: bool
 await page.waitForTimeout(3000)
 await page.mouse.click(640, 300)
 await page.waitForTimeout(3000)
+const cdp = profile ? await page.context().newCDPSession(page) : null
+if (cdp) {
+  await cdp.send('Profiler.enable')
+  await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
+  await cdp.send('Profiler.start')
+}
 await browser.startTracing(page, { categories: ['toplevel', 'gpu', 'viz', 'cc', 'blink', 'v8', 'devtools.timeline', 'disabled-by-default-devtools.timeline'] })
 const frames = await page.evaluate(async (seconds) => new Promise<number>((done) => {
   let n = 0
@@ -49,6 +57,8 @@ const frames = await page.evaluate(async (seconds) => new Promise<number>((done)
   requestAnimationFrame(tick)
 }), seconds)
 const trace = JSON.parse((await browser.stopTracing()).toString('utf8')) as { traceEvents: Ev[] }
+interface Node { id: number; callFrame: { functionName: string; url: string; lineNumber: number }; children?: number[] }
+const sampled = cdp ? ((await cdp.send('Profiler.stop')) as unknown as { profile: { nodes: Node[]; samples: number[]; timeDeltas: number[] } }).profile : null
 await browser.close()
 server.close()
 
@@ -79,5 +89,17 @@ for (const [key, evs] of byThread) {
   close(Infinity)
 }
 console.log(`${park}: ${frames} frames in ${seconds} s (${(frames / seconds).toFixed(1)} fps)`)
-for (const [t, us] of [...threadTotal].sort((a, b) => b[1] - a[1]).slice(0, 8)) console.log(`thread\t${t}\t${(us / 1000 / frames).toFixed(1)} ms a frame`)
+const cpu = new Map<string, number>()
+for (const e of trace.traceEvents) if (e.ph === 'X' && e.tdur !== undefined) cpu.set(threads.get(`${e.pid}:${e.tid}`) ?? '?', (cpu.get(threads.get(`${e.pid}:${e.tid}`) ?? '?') ?? 0) + e.tdur)
+for (const [t, us] of [...threadTotal].sort((a, b) => b[1] - a[1]).slice(0, 8)) console.log(`thread\t${t}\t${(us / 1000 / frames).toFixed(1)} ms a frame (cpu, nested sum ${((cpu.get(t) ?? 0) / 1000 / frames).toFixed(1)})`)
 for (const [k, us] of [...own].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`own\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame`)
+if (sampled) {
+  const self = new Map<string, number>()
+  const byId = new Map(sampled.nodes.map((n) => [n.id, n]))
+  sampled.samples.forEach((id, i) => {
+    const c = byId.get(id)!.callFrame
+    const k = `${c.functionName || '(anon)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}`
+    self.set(k, (self.get(k) ?? 0) + (sampled.timeDeltas[i] ?? 0))
+  })
+  for (const [k, us] of [...self].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`js\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame`)
+}
