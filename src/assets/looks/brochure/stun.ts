@@ -11,7 +11,7 @@ export function stunLengths(walk: number, run: number) {
     hurtWalk: walk * 1.35, hurtRun: run * 1.32 }
 }
 
-// A double breath of effort, with one side trailing the chest.
+// Fast intake, slower release.
 // Zero displacement and velocity at either end, including a seek.
 export function breath(seconds: number) {
   const a = 2 * Math.PI * (seconds % breathSeconds) / breathSeconds
@@ -19,40 +19,46 @@ export function breath(seconds: number) {
 }
 
 const front: Key[] = [
-  ...apex.guard.slice(0, 5),
-  [1.48, -1.68, 4.14, 2.17], [1.93, -2.54, 3.87, 1.84],
-  [2.16, -2.73, 3.83, 1.79], [down, -2.78, 3.83, 1.74],
+  ...apex.guard.slice(0, 2), [0.8, -1.64, 4.26, 2.13], [1.16, -0.82, 4.65, 2.18],
+  [meet, -0.66, 4.72, 2.25], [1.48, -0.9, 4.66, 2.17],
+  [1.93, -1.68, 4.51, 2.08], [2.16, -1.83, 4.49, 2.04], [down, -1.87, 4.49, 2.02],
 ]
 const side: Key[] = [
   ...apex.guard.slice(0, 3), [1.07, -1.24, 4.4, 1.86], [meet, -0.76, 4.57, 1.8],
-  [1.49, -1.14, 4.37, 2.25], [1.87, -2.02, 4.08, 3.05],
-  [2.18, -2.24, 4.02, 3.66], [down, -2.26, 4.02, 3.69],
+  [1.49, -1.09, 4.5, 2.31], [1.87, -1.74, 4.45, 3.76],
+  [2.18, -1.92, 4.44, 4.31], [down, -1.95, 4.44, 4.35],
 ]
 const horn: Key[] = [
   [-windUp, 0, 7.92, 0], [0, 0, 5.54, 0], [0.21, 0.17, 5.69, 0],
-  [0.8, 1.39, 7.96, -0.48], [1.07, 1.56, 8.02, -0.5],
-  [meet, 1.36, 7.16, -0.51], [1.58, 1.13, 7.02, -0.6],
+  [0.8, 1.94, 8.34, -0.48], [1.07, 2.29, 8.52, -0.5],
+  [meet, 2.12, 7.66, -0.51], [1.58, 1.72, 7.43, -0.6],
   [2.29, 2.06, 7.29, -0.9], [down, 2.12, 7.31, -0.93],
+]
+// Match the guard's two final strides. Keep the original bite at his
+// collar but leave space on the entry side for the thrown body.
+const jaws: Key[] = [
+  ...apex.hunter.slice(0, 3), [0.81, 2.24, 9.66, -0.46], [1.07, 2.57, 9.68, -0.56],
+  [meet, 2.41, 9.05, -0.59], [1.71, 1.97, 8.54, -0.62], ...apex.hunter.slice(-2),
 ]
 const spikes: Key[] = [
   [-windUp, -0.13, 6.95, 0], [0, 0, 5.37, 0], [0.21, 0.16, 5.4, 0],
   [0.8, 1.75, 6.16, 0.94], [1.07, 2.04, 6.41, 1.13],
-  [meet, 2.09, 6.14, 1.29], [1.56, 1.83, 6.28, 1.57],
-  [2.27, 1.05, 6.55, 1.42], [down, 1.02, 6.58, 1.39],
+  [meet, 2.33, 6.27, 1.29], [1.56, 1.83, 6.3, 1.57],
+  [2.27, 0.54, 7.12, 1.49], [down, 0.46, 7.17, 1.48],
 ]
 const stamp: Key[] = [
   [-windUp, 0, 9.46, 0], [0, 0, 8.18, 0], [0.21, 0.11, 8.01, 0],
   [0.8, 0.74, 7.92, -0.16], [1.07, 0.78, 7.87, -0.18],
   [meet, 0.85, 7.45, -0.16], [1.56, 0.84, 7.24, -0.16],
-  [2.37, 1.38, 7.65, -0.14], [down, 1.42, 7.69, -0.14],
+  [2.37, 0.93, 7.93, -0.14], [down, 0.96, 7.98, -0.14],
 ]
 
 // Left, right, ahead, behind, headroom. Include the complete recovery.
 export const stunTracks = {
-  'animal.triceratops': { keys: horn, man: 'thrown', clearance: [7.3, 5.5, 12.3, 0, 4.1] },
+  'animal.triceratops': { keys: horn, man: 'thrown', clearance: [7.3, 5.6, 12.8, 0, 4.1] },
   'animal.stegosaurus': { keys: spikes, man: 'trampled', clearance: [7.6, 5.5, 11.5, 0, 4.8] },
-  'animal.diplodocus': { keys: stamp, man: 'trampled', clearance: [7.6, 5.6, 22, 0, 8] },
-  'animal.apex': { keys: apex.hunter, man: 'thrown', clearance: [7.3, 7.8, 16.2, 0, 6.4] },
+  'animal.diplodocus': { keys: stamp, man: 'trampled', clearance: [7.6, 6.5, 22, 0, 8] },
+  'animal.apex': { keys: jaws, man: 'thrown', clearance: [7.3, 7.9, 16.4, 0, 6.4] },
 } as const
 export type LargeAnimal = keyof typeof stunTracks
 export const hurtSpeed = {
@@ -83,5 +89,5 @@ export function stageStun(
   else if (rise < 0) place(animal, keys, 0, 'stunHold',
     rest / hold * Math.max(1, Math.round(hold / breathSeconds)) * breathSeconds)
   else place(animal, keys, 0, 'stunRise', Math.min(rise, riseSeconds))
-  return rise >= riseSeconds
+  return seconds >= down + Math.max(0, hold) + riseSeconds
 }

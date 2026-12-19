@@ -164,6 +164,9 @@ export default define('animal.diplodocus', (press) => {
   const stoop = [1.15, 1.08, 0.8, -0.025, -0.59, -1.14, -1.41, -1.4, -1.08, -0.45, -0.1]
   const hook = [0.8, 1.05, 1.06, 0.56, -0.36, -1.14, -1.4, -1.36, -1.04, -0.56, 0]
   const curl = [1.43, 1.68, 1.81, 1.65, 1.22, 0.39, -0.5, -1.2, -1.55, -1.76, -1.75]
+  // The upper neck uncoils as it loses weight. At rest its crest is
+  // below the back, with the muzzle still braced above the paving.
+  const lowArc = [0.15, 0.21, 0.21, 0.04, -0.12, -0.34, -0.34, -0.21, -0.05, 0.13, 0.12]
   const rearHip = -1.95
   return animal(press, {
     stun: 'animal.diplodocus',
@@ -189,10 +192,14 @@ export default define('animal.diplodocus', (press) => {
         // the far side of the man, keeping the muzzle clear of the eye.
         const { folded, inhale, test, up, wave, snap, startle, turn, limp } = stun
         neck.quaternion.copy(trunk.quaternion).invert()
-        const drop = 0.042 + 0.278 * folded + 0.116 * up + 0.052 * startle + 0.061 * inhale + 0.059 * Math.sin(Math.PI * folded)
+        const drop = 0.042 + 0.278 * folded + 0.116 * up + 0.052 * startle + 0.026 * inhale + 0.059 * Math.sin(Math.PI * folded)
+        // Pull the snout back as the shot turns it, before the guard
+        // crosses. His running silhouette must clear the lower jaw.
+        const coil = ease(2.65 * turn)
         const end = crane(neck, i => stoop[i]! + drop +
+          (lowArc[i]! - stoop[i]! - 0.32) * folded +
           (i > 4 ? 0.18 * test - 0.025 * limp + 0.025 * wave : 0),
-        i => hook[i]! * (1 - turn) + curl[i]! * turn - 0.19 * snap + 0.065 * wave)
+        i => hook[i]! * (1 - coil) + curl[i]! * coil + 0.09 * snap + 0.065 * wave)
         head.position.copy(end)
         head.rotation.set(0.03 + 0.12 * up - 0.19 * test - 0.09 * inhale,
           -0.52 * snap - 1.05 * turn + 0.08 * wave, 0.15 * folded)

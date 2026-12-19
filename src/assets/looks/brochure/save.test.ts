@@ -1,30 +1,11 @@
 import { it, expect } from 'vitest'
-import { Box3, PerspectiveCamera, InstancedMesh, Matrix4, Mesh, Object3D, Vector3 } from 'three'
+import { Box3, PerspectiveCamera, Mesh, Vector3 } from 'three'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
+import { bounds } from './measure.ts'
 import { stageSave, saveBeats, saveClearance, saveFlash, windUp, riseSeconds, type SaveClip, type SaveHunter } from './save.ts'
 
 const make = (name: AssetName, i = 0) => getAsset(name, assetSpec(name).size, i, 'breach')
-
-// Three's instanced bounding boxes include the corners of a rotated box.
-// Measure the actual toes, crest and barrel, including the hidden side.
-function bounds(root: Object3D) {
-  const box = new Box3(), m = new Matrix4(), v = new Vector3()
-  root.updateWorldMatrix(true, true)
-  root.traverseVisible(node => {
-    if (!(node instanceof Mesh)) return
-    const points = node.geometry.getAttribute('position')
-    const count = node instanceof InstancedMesh ? node.count : 1
-    for (let i = 0; i < count; i++) {
-      if (node instanceof InstancedMesh) {
-        node.getMatrixAt(i, m)
-        m.premultiply(node.matrixWorld)
-      } else m.copy(node.matrixWorld)
-      for (let j = 0; j < points.count; j++) box.expandByPoint(v.fromBufferAttribute(points, j).applyMatrix4(m))
-    }
-  })
-  return box
-}
 
 const camera = new PerspectiveCamera(52, 1.6, 0.09, 34)
 camera.position.y = 1.65

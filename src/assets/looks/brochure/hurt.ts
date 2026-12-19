@@ -9,7 +9,7 @@ export const hurtVariant = 2
 export function flinchHeld(mount: Object3D, t: number) {
   const lift = ease(t / 0.075) - ease((t - 0.075) / 0.17)
   const check = ease((t - 0.13) / 0.1) - ease((t - 0.23) / (flinchSeconds - 0.23))
-  mount.position.set(-0.048 * lift + 0.014 * check, 0.056 * lift - 0.009 * check, 0.019 * lift)
+  mount.position.set(-0.048 * lift + 0.014 * check, 0.042 * lift - 0.009 * check, 0.019 * lift)
   mount.rotation.set(0.032 * lift, 0.026 * lift, -0.127 * lift + 0.022 * check)
 }
 
@@ -21,14 +21,14 @@ export function smear(mesh: Mesh, part: 'hand' | 'sleeve' | 'rifle', side = 1) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
     let u: number, v: number
     if (part === 'rifle') {
-      u = (z + 0.044) / 0.16
-      v = (y - 0.073 + 0.52 * x) / 0.059
+      u = (z + 0.05) / 0.114
+      v = (y - 0.073 + 0.49 * x) / 0.054
     } else if (part === 'hand') {
       u = (side * x + 0.012 - 0.36 * y) / 0.05
-      v = (y - 0.033 - 0.18 * z) / 0.048
+      v = (y - (side < 0 ? 0.03 : 0.004) - 0.18 * z) / 0.056
     } else {
       u = (side * x + 0.014) / 0.063
-      v = (y - 0.23 + 0.32 * side * x) / 0.057
+      v = (y - 0.251 + 0.47 * side * x) / 0.044
     }
     uv.setXY(i, u, v - 16)
   }
@@ -46,10 +46,12 @@ export const smearGLSL = `
     float swipe=max(abs(v+.12)*8.,abs(u-.28)*1.25);
     float drops=min(length(p-vec2(.68,.54))*6.,length(p-vec2(-.83,-.4))*8.);
     drops=min(drops,length(p-vec2(.3,-.58))*6.6);
-    float stain=min(min(pool,streak),min(swipe,drops));
+    float bead=length(p-vec2(-.95,.54))*7.;
+    float thin=max(abs(u-.14)*11.,abs(v+.42)*1.5);
+    float stain=min(min(pool,streak),min(swipe,min(drops,min(bead,thin))));
     if(stain<1.) {
-      float wet=stain<.74 ? 1. : .58;
-      surface=vec3(.81,.047,.03)*wet*(.62+.35*min(1.4,light))+.17*shine;
+      float wet=stain<.74 ? (.69+.31*step(.25,abs(v+.13))) : .46;
+      surface=vec3(.78,.042,.03)*wet*(.62+.35*min(1.4,light))+.17*shine;
     }
   }
 `

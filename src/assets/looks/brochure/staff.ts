@@ -268,11 +268,11 @@ export function staff(press: Press, kit: Staff) {
       pelvis.updateMatrix()
       body.updateMatrix()
       gunFrame.copy(pelvis.matrix).multiply(body.matrix).invert()
-      target.set(side ? -0.83 : front ? 0.69 : block ? 0.56 : -0.73,
-        0.044 + 0.7 * (1 - release), side ? -0.31 : front ? 0.36 : stand ? 0.14 : block ? -0.27 : 0.22)
+      target.set(side ? 0.19 : front ? -0.77 : block ? 0.56 : -0.73,
+        0.044 + 0.7 * (1 - release), side ? -1.22 : front ? 0.66 : stand ? 0.14 : block ? -0.27 : 0.22)
       rifle.position.lerp(target.applyMatrix4(gunFrame), release)
       inverse.copy(pelvis.quaternion).multiply(body.quaternion).invert()
-      inverse.multiply(groundAim.setFromEuler(angles.set(0, side ? 1.1 : front ? -0.48 : block ? -0.28 : 0.47, PI / 2, 'YXZ')))
+      inverse.multiply(groundAim.setFromEuler(angles.set(0, side ? -0.03 : front ? -0.78 : block ? -0.28 : 0.47, PI / 2, 'YXZ')))
       rifle.quaternion.slerp(inverse, release)
     }
   }

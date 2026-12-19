@@ -32,7 +32,7 @@ export function kneel(species: Grazer, clip: string, seconds: number, period: nu
   const up = ease(r / riseSeconds)
   const folded = drop * (1 - stand)
   const limp = up * (0.5 - 0.5 * Math.cos(tau * (cycle - 0.18))) ** 3
-  const heave = 0.081 * inhale + 0.044 * test
+  const heave = 0.106 * inhale + 0.044 * test
   const swaying = 0.15 * startle - 0.135 * second + 0.16 * Math.sin(PI * drop)
   const gait = (0.031 * wave - 0.075 * limp) * up
   const long = species === 'animal.diplodocus', plates = species === 'animal.stegosaurus'
@@ -54,18 +54,18 @@ export function kneel(species: Grazer, clip: string, seconds: number, period: nu
       // the man's ribs. Keep the fans upright when the short forelegs fold.
       const wind = ease((t - 0.27) / 0.78) - drive
       const sweep = drive - ease((t - 1.49) / 0.84)
-      neck.rotation.set(-0.12 - 0.22 * turn + 0.1 * folded + 0.41 * up - raise,
+      neck.rotation.set(-0.12 - 0.22 * turn + 0.245 * folded + 0.41 * up - raise,
         -0.61 * snap - 0.8 * turn + 0.44 * spent + 0.25 * up, 0)
-      head.rotation.set(0.15 - 0.17 * folded + 0.045 * wave, -0.36 * snap - 0.5 * turn + 0.47 * up, 0.12 * folded)
-      tail.rotation.set(0.19 + 1.11 * wind - 0.33 * sweep - 0.14 * folded + 0.07 * inhale,
+      head.rotation.set(0.15 - 0.11 * folded + 0.045 * wave, -0.36 * snap - 0.5 * turn + 0.47 * up, 0.12 * folded)
+      tail.rotation.set(0.19 + 1.11 * wind - 0.396 * sweep - 0.14 * folded + 0.07 * inhale,
         0.36 * wind + 1.39 * sweep + 0.27 * spent + 0.12 * wave, -0.68 * wind - 0.06 * sweep)
     } else if (!long) {
       // Raise the broken horn on impact. When down, let the chin clear
       // the ground by a hand's width so a breath can lift the whole frill.
       neck.rotation.set(0.18 - 0.23 * startle + 0.06 * thrust - 0.2 * jolt
-        - 0.22 * drop + 0.23 * up - raise + 0.027 * wave, -0.51 * snap - 0.13 * folded, 0)
+        - 0.125 * drop + 0.135 * up - raise + 0.027 * wave, -0.51 * snap - 0.13 * folded, 0)
       head.rotation.set(0.275 + 0.035 * bob - 0.2 * startle + 0.011 * thrust - 0.42 * jolt
-        - 0.25 * drop - 0.11 * up + 0.046 * limp, -0.33 * snap - 0.13 * folded, -0.13 * folded + 0.05 * wave)
+        - 0.188 * drop - 0.048 * up + 0.046 * limp, -0.33 * snap - 0.13 * folded, -0.22 * folded + 0.05 * wave)
       tail.rotation.set(0.29 - 0.24 * drop + 0.09 * inhale, -0.68 * rush + 0.37 * turn - 0.23 * up + 0.12 * wave, 0)
     }
   }
@@ -84,10 +84,10 @@ export function kneel(species: Grazer, clip: string, seconds: number, period: nu
     const stomp = long && front && sign < 0
     return {
       reach: (1 - up) * (height * (0.27 * passing.forward * rush + 0.07 * sign +
-        0.11 * pivot + bend * 0.105 * drop) + (stomp ? 1.52 * thrust : 0)) + up * reach,
+        0.11 * pivot + bend * 0.105 * drop) + (stomp ? 1.63 * thrust : 0)) + up * reach,
       y: height * (0.18 * rush * passing.lift + 0.12 * pivot +
         (stomp ? 0 : 0.13 * brace) + up * walk.lift * (run ? 0.16 : 0.095)) + (stomp ? 1.42 * lift : 0),
-      spread: folded * 0.67 + 0.22 * second + (stomp ? 0.87 * thrust : 0),
+      spread: folded * 0.67 + 0.22 * second + (stomp ? 0.59 * thrust : 0),
     }
   }
   return { pose, foot, folded, inhale, test, stand, up, wave, turn, snap, lift, startle, jolt, limp, pitch }

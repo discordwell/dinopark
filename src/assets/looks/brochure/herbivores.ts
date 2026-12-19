@@ -279,7 +279,7 @@ export function animal(press: Press, spec: Animal) {
     neck.rotation.copy(rest.neck)
     tail.rotation.copy(rest.tail)
     head.rotation.copy(rest.head)
-    const stun = species && extra && Object.hasOwn(extra, clip) ? kneel(species, clip, time, duration) : undefined
+    const stun = species && extra && Object.hasOwn(extra, clip) ? kneel(species, clip, time, clip === 'hurtRun' ? extra.hurtRun : extra.hurtWalk) : undefined
     if (stun) stun.pose(h, trunk, neck, head, tail)
     if (!stun || species === 'animal.diplodocus') spec.pose({
       stun,
