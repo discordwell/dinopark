@@ -357,7 +357,9 @@ export const MOVING_REACH = {
  * Round eighteen (step 2, a far animal aimed at): the gap was 1.5, and at 25 m the ticks lay over the raptor the sight
  * was held on; the open middle now takes a raptor's width at 25 m (sight.test.ts).
  */
-export const SIGHT = { gap: 3, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
+// Look round twenty-six (actors' 13:58Z, a stegosaurus at 30 m under the ticks): over a living animal within `partMetres`
+// the ticks part to either side of it, at most `partMost` print pixels out (sight.ts sightOpening).
+export const SIGHT = { gap: 3, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807', partMetres: 40, partMost: 18 } as const
 
 /**
  * The night's camera rig (src/gfx/rigs/firstPerson.ts) as src/game/fp/eye.ts makes it: the head's bob in metres. Look round

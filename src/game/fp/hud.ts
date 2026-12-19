@@ -31,7 +31,7 @@ import { createRim, hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
-import { sightSvg } from './sight.ts'
+import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
@@ -142,7 +142,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const opening = createOpeningHud(root)
   const marks = createMarks()
   const sockets = createSockets(BREACH_HUD.boardSeconds)
-  const sight = sightSvg()
   let chooseKey = ''
   let lastLine: string | null = null
   let seconds = 0
@@ -194,8 +193,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }).join(''))
       show(el.cross, hud.crosshair)
       // Round sixteen (SIGHT): four ticks round an open middle, paper in a dark rim, in print pixels.
-      const sightPx = Math.round(sight.size * px)
-      set(el.cross, hud.crosshair ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
+      // Look round twenty-six: parted round an animal under it (sightOpening).
+      const open = hud.crosshair ? sightOpening(view.entities, view.camera, fw / Math.max(1, fh)) : null
+      const sight = open ? sightSvg(open.x, open.y) : null
+      const sightPx = sight ? Math.round(sight.size * px) : 0
+      set(el.cross, sight ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       // Look round twenty: as the night begins again the door shows large with the sockets it keeps (sockets.ts `kept`).
