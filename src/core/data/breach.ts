@@ -40,6 +40,12 @@ export const AMMO = {
   stationFlares: 1,
   /** R17: you carry one flare at most. */
   maxFlares: 1,
+  /**
+   * R135 (2) (the coordinator's ruling of 2026-12-18, reversible; not the owner's words): "A shot also hits a raptor where it stood at any moment of the quarter
+   * second before the press, so that a person who put the sight on a crossing animal and pressed is not told they
+   * missed." Set by the feel lane's measure (tools/feel/late.ts).
+   */
+  trailSeconds: 0.25,
   /** [contract J] */
   fireSeconds: 0.3,
   rangeCells: 3,
@@ -58,6 +64,22 @@ export const SHOT_RADIUS: Readonly<Record<SpeciesId | PackSpecies, number>> = {
   diplodocus: 3,
   tyrannosaurus: 2.2,
 }
+
+/**
+ * R135 (1), the feel lane's round two (src/core/breach/shot.ts): a round meets an animal's body from its feet to the
+ * top of it as drawn (its asset's height). While it leaps the body is that share of its height higher: the
+ * raptor's leap clip lifts its hips 0.47 m of its 1.52 m.
+ */
+export const SHOT_BODY = {
+  leapLiftShare: 0.31,
+  /**
+   * R135 (3): the body is taken this much taller than it is drawn. Across, the shot's width already reaches about
+   * 0.3 m past a raptor seen from the front; up, it reached nothing, so the sight held level (the eye is 1.65 m up, a
+   * raptor's back 1.52 m) missed every raptor on level ground by 0.13 m, in the dark. With it a level sight meets a
+   * raptor and the sky half a metre over its back still misses.
+   */
+  overMetres: 0.25,
+} as const
 
 /**
  * R45, R53: "As yourself, you are slower and your vision is blurrier." The screen draws the breach
@@ -97,6 +119,8 @@ export const COMPANION = {
   watchers: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus'],
   responders: ['velociraptor', 'dilophosaurus', 'tyrannosaurus', 'compy', 'gallimimus', 'stegosaurus', 'triceratops', 'diplodocus'],
   fanDegrees: 15,
+  /** Actors' ask (19:52Z, 05 rule 4): a risen pack held at its ground stands this far apart across your line, so its pairs of eyes count true. */
+  fanSpreadMetres: 1.5,
   /** 3.5 (was 1, asked by look 2026-12-17 15:40Z): where a standing player sees the body in the frame. */
   stepInMetres: 3.5,
   /**
@@ -171,6 +195,11 @@ export const PLAYER = {
    * into it is turned along its edge at its full length, so a runner slides round it.
    */
   postMetres: 0.6,
+  /**
+   * The feel lane, round two (step 4): a run stopped against a wall or box within this many metres of its end is turned
+   * along it toward the end, so a runner slides round an outside corner (a relay's case, a fence's end) as round a post.
+   */
+  cornerMetres: 0.6,
   eyeHeight: 1.65,
   useRangeMetres: 3,
   /** Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side. */
@@ -227,29 +256,33 @@ export const ROUTE_LIFE = {
 } as const
 
 /** r77, r93, R19 */
+/**
+ * 05 rules 6 and 7 (step 5): the night's one kind of job. Every job is pulled the same way: hold use within
+ * `PLAYER.relayReachMetres` of its lever, from any side, for `pullSeconds`. The relays' long holds (R19's 45 s,
+ * R95(a)'s lead 10 s, R115's quiet 5 s) are gone with them. R115 kept: letting go keeps what was pulled.
+ */
+export const JOB = {
+  /** 05 rule 6, section 7's table: a job's pull. [guess] */
+  pullSeconds: 3,
+  /** 05 rule 7: the shelter's door opens at K of M jobs, K = M - `leftOver`, in any order (at least one). */
+  leftOver: 2,
+  /** 05 rule 6, section 7's table: a job's red lamps count the packs with a hunter this near its lever, and its horn carries as far. [sim] */
+  earshotMetres: 48,
+  /** 05 rule 6: "the horn calls them, one at a time": a blast calls one pack, the next this many seconds later. [guess] */
+  callGapSeconds: 4,
+  /** 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. [guess] */
+  leadRackAtRounds: 4,
+  /**
+   * Stranger K ("the edge-arrow points through fences and water"): the lead goes by the walkable way, and counts
+   * ground off the night's firm walk this much dearer (over its slowness, r74), so it keeps to the park's paths. [guess]
+   */
+  leadOffWalkCost: 2,
+} as const
+
+/** r93: the contain at the headline's gate. */
 export const HOLDS = {
-  /**
-   * R19, R28: a relay is a stand, progress kept when you let go. R19 said 30 seconds; the lane's tuning set 90,
-   * which made six tenths of a breach holding a key. R28 (coordinator, 2026-12-17) sets 45: long enough
-   * for the woken packs to arrive and force you off it once or twice, not long enough to be the level.
-   */
-  relaySeconds: 45,
-  /**
-   * R95(a) (2026-12-17): "its hold is short, about ten seconds": the lead relay's, the route's first,
-   * seen from where the map is picked up. Later relays keep `relaySeconds`.
-   */
-  leadSeconds: 10,
-  /**
-   * R87 (2026-12-17): "Letting go keeps what was held; it runs down slowly, not at once." Seconds of a
-   * relay's progress lost for each second nobody holds it. (Tried 0.2: a player walking off the
-   * companion clock at a watched relay, hold 2.5 s and step off 4.5, lost half of each hold, and
-   * section 9's relay 0 took 325 s with its detail.) R115 (2026-12-18): "letting go of E to shoot or to
-   * back away keeps the progress made, and the hold finishes when the player comes back to it": none
-   * is lost (was 0.05).
-   */
-  relayFadePerSecond: 0,
-  /** R115: "a hold in which nothing can happen is cut to the few seconds the hand needs" (LevelRelay.quiet). */
-  quietSeconds: 5,
+  /** A job's pull (`JOB.pullSeconds`), under its old name while look's firstPersonView.test names it; it goes when that test reads JOB. */
+  relaySeconds: JOB.pullSeconds,
   containSeconds: 10,
   /** r93: the headline strikes as you come within this many cells of its pen. */
   containStrikeCells: 3,

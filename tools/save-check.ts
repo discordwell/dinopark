@@ -166,6 +166,12 @@ await driveBuild(3600, async (page, url) => {
   check((await phase(page)) === 'letter', 'the letter is up')
   await page.evaluate(() => window.__fb!.read())
   await page.evaluate(() => window.__fb!.step(0))
+  // Stranger I (007, 270): the card the advisor names must not look like a card in hand.
+  const fills = await page.evaluate(() => {
+    const bg = (sel: string) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).backgroundColor : null }
+    return { wanted: bg('.fb-pal .dp-tile.wanted'), plain: bg('.fb-pal .dp-tile:not(.wanted):not(.on)') }
+  })
+  check(fills.wanted !== null && fills.wanted === fills.plain, `the card the advisor names is ringed, not filled like a card in hand (${fills.wanted} beside ${fills.plain})`)
   // No frame between the click and Space (the frame loop is stubbed), so the tile is not redrawn away.
   const tile = page.locator('button[data-action="hold"]').first()
   await tile.click()

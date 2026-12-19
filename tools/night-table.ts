@@ -1,6 +1,6 @@
 // Usage: node tools/night-table.ts [--seeds 1-20] [--jobs 4] [--order-seeds 1-20] [--no-order]
 //                                  [--out table.md] [--json rows.json] [--from rows.json] [--title text]
-//                                  [--against before.json]
+//                                  [--against before.json] [--held 05|published|<switch,...>]
 // 05 section 8's table (docs/design/05-night-core.md), played in the real core: the three reference parks
 // and the three six-round parks of the dumps (follower 1, optimiser 30, careful 60), each on `--seeds`
 // night seeds by the skilled player and the first-timer (tools/night-measure.ts reads every night), and
@@ -10,12 +10,12 @@
 // (05 section 11: each step's check prints these columns before and after). `--jobs` forks that many processes, a park
 // to one process so each is built once. `--json` keeps every night's row; `--from` prints from such a file.
 import { execFileSync, fork } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NIGHT_MEASURE, NIGHT_TARGETS as T } from '../src/core/data/measure.ts'
 import { measureNight, NIGHT_PLAYERS_MEASURED, type NightPlayer, type NightRow } from './night-measure.ts'
-import { isReference, nightOn, orderParks, TABLE_PARKS, type ParkName } from './night-parks.ts'
+import { heldOfArg, isReference, nightOn, orderParks, TABLE_PARKS, type ParkName } from './night-parks.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SYNTHESIS = join(ROOT, 'docs/design/round-3/synthesis')
@@ -38,9 +38,12 @@ interface Job {
 /** A night's row as the table keeps it: the minutes by minute dropped. */
 type Kept = Omit<NightRow, 'perMinute'>
 
+/** 05's held decisions for this run (Addendum 12): as published unless `--held` says otherwise. */
+const held = heldOfArg(process.argv.includes('--held') ? process.argv[process.argv.indexOf('--held') + 1] : undefined)
+
 function play(jobs: readonly Job[]): Kept[] {
   return jobs.map(({ park, nightSeed, player }) => {
-    const { perMinute: _, ...row } = measureNight(park, nightSeed, nightOn(park, nightSeed), player)
+    const { perMinute: _, ...row } = measureNight(park, nightSeed, nightOn(park, nightSeed, held), player)
     return row
   })
 }
@@ -199,6 +202,8 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   const out: string[] = []
   const rows = TABLE_PARKS.flatMap((park) => NIGHT_PLAYERS_MEASURED.map((player) => rowOf(park, player, nights.filter((n) => n.park === park && n.player === player))))
   out.push(`# ${title}`, '')
+  const on = Object.entries(held).filter(([, v]) => v).map(([k]) => k)
+  out.push(`05's held decisions (Addendum 12): ${on.length ? `played 05's way: ${on.join(', ')}` : 'as published (all four held)'}.`, '')
   out.push(`Printed by \`node tools/night-table.ts\` (${nights.length} nights${seconds === null ? '' : `, ${Math.round(seconds / 60)} min`}): each row is a park played on night seeds ${seeds[0]}-${seeds.at(-1)} by one night player; each cell is`)
   out.push(`the real core's number, \`met\` or \`miss\` against 05 section 8's target, then in brackets the simulation's on 05's parks / on today's parks`)
   out.push('(`sim.mjs`, 100 seeds a row). Medians, except first nights lost and nights dry (counts), idle minutes and packs passed (means).', '')
@@ -222,7 +227,7 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   out.push('')
 
   // The order and the gap on five six-round parks a builder.
-  const six = [...new Set(nights.map((n) => n.park).filter((p) => !isReference(p)))]
+  const six = [...new Set(nights.map((n) => n.park).filter((p) => !isReference(p)))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
   if (six.some((p) => !TABLE_PARKS.includes(p as ParkName))) {
     const builders = ['careful', 'follower', 'optimiser'] as const
     const cost = (player: NightPlayer, builder: string): number => mean(six.filter((p) => p.startsWith(`six-${builder}-`)).map((p) => rowOf(p, player, nights.filter((n) => n.park === p && n.player === player)).cost))
@@ -260,7 +265,7 @@ function moved(before: readonly Kept[], after: readonly Kept[]): string {
       const b = cellsOf(rowOf(park, player, after.filter((n) => n.park === park && n.player === player)))
       const cells = TARGETS.filter((t) => t.cell(a) !== t.cell(b)).map((t) => {
         const turn = t.met(a) === t.met(b) ? '' : t.met(b) ? ', **newly met**' : ', **newly missed**'
-        return `${t.head.replace(/ \(.*\)$/, '')} ${t.cell(a)} -> ${t.cell(b)}${turn}`
+        return `${t.head.replace(/ \([^()]*\)/g, '')} ${t.cell(a)} -> ${t.cell(b)}${turn}`
       })
       if (cells.length) out.push(`- ${park} ${playerName(player)}: ${cells.join('; ')}`)
     }
@@ -304,13 +309,18 @@ if (process.send) {
     })))
     nights = parts.flat()
   }
+  /** Writes a file, its folder made first (a git-ignored folder is not on a worker's fresh checkout). */
+  const write = (file: string, text: string): void => {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, text)
+  }
   const json = arg('json', '')
-  if (json) writeFileSync(json, JSON.stringify(nights))
+  if (json) write(json, JSON.stringify(nights))
   const sims = process.argv.includes('--no-sim') ? [] : [sim("05's parks", null), sim("today's parks", '../research/parks-ipo')]
   const against = arg('against', '')
   const text = report(nights, seeds, sims, arg('title', "05 section 8's table in the core"), from ? null : (Date.now() - started) / 1000) +
     (against ? `\n\n${moved(JSON.parse(readFileSync(against, 'utf8')) as Kept[], nights)}` : '')
   const out = arg('out', '')
-  if (out) writeFileSync(out, `${text}\n`)
+  if (out) write(out, `${text}\n`)
   console.log(text)
 }

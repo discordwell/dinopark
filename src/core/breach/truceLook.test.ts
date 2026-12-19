@@ -1,8 +1,7 @@
 /**
- * R89 (2026-12-17): "From the door to the first station the route on the map passes one feeding animal
- * near enough to see whole, in the light of something, that does the same: looks, and lets you pass."
- * A truce pack (`LevelPack.truce`) that sees you looks once (`animalLooks`) and never turns for it; the
- * same pack without the truce warns and comes (R59). What it hears still moves it.
+ * R89 (2026-12-17) as 05 rule 4 leaves it (actors' ask (2) of 19:52Z: "R89's truce packs never rise", against 05's
+ * "every pack rises, the door's pair included"): a truce pack (`LevelPack.truce`) that sees you looks once
+ * (`animalLooks`), and then rises and comes as any pack does; one without the truce does not look first.
  */
 import { describe, expect, test } from 'vitest'
 import type { AnimalTickInput, AnimalTickResult, PlayerState } from '../../contract/breach.ts'
@@ -42,14 +41,14 @@ function stand(level: BreachLevel, seconds: number): AnimalTickResult[] {
   return out
 }
 
-describe('R89: the animal on the way looks, and lets you pass', () => {
-  test('a truce pack that sees you looks once and never turns', () => {
+describe('R89 under 05 rule 4: the animal on the way looks, and rises', () => {
+  test('a truce pack that sees you looks once, then rises: 05 rule 4, every pack', () => {
     const run = stand(raptors(true), 20)
     const looks = run.flatMap((r) => r.events.filter((e) => e.kind === 'animalLooks'))
     expect(looks).toHaveLength(1)
     expect(looks[0]).toMatchObject({ kind: 'animalLooks', seconds: TRUCE.lookSeconds })
-    expect(run.every((r) => r.attention.every((a) => a.state === 'ignoring'))).toBe(true)
-    expect(run.flatMap((r) => r.hits)).toEqual([])
+    expect(run.some((r) => r.attention.some((a) => a.state === 'warning'))).toBe(true)
+    expect(run.some((r) => r.attention.some((a) => a.state === 'hostile'))).toBe(true)
   })
 
   test('the same pack without the truce warns and comes (R59)', () => {

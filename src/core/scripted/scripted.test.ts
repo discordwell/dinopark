@@ -140,8 +140,8 @@ describe("section 9's paper playtest", () => {
     // Unarmed past the pack: nothing notices you on the way to the rifle.
     const armedAt = events.findIndex((e) => e.event.kind === 'refilled')
     expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
-    // R95(d): the dark station says so as it saves; round eleven: naming the relay to throw (the lead, which wakes the first rifle's).
-    expect(events.find((e) => e.event.kind === 'stationDead')?.event).toEqual({ kind: 'stationDead', station: cell(14, 10), relay: relayId(0) })
+    // 05 rule 10 (step 5): the station by the door is lit, not dark: nothing says it is dead.
+    expect(events.some((e) => e.event.kind === 'stationDead')).toBe(false)
     // R89: the pack on the way looks.
     expect(events.some((e) => e.event.kind === 'animalLooks')).toBe(true)
     expect(events.find((e) => e.event.kind === 'headlineCall')?.walkedCells).toBeCloseTo(9, 0)

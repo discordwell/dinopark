@@ -21,6 +21,12 @@ export const PLAN_LOOK = {
   zoomSteps: [12, 18, 27, 40, 60, 90, 135, 200, 273],
   /** Pens are named on the map only while the view is at most this many metres half-height. */
   penNamesWithin: 70,
+  /**
+   * A gate board's face, in its own metres, starts this far below its foot (a broken board tilts down to
+   * -0.84); below it hang only its straps' feet, stretched down to the ground as the board is lifted. The
+   * builder's measure of a board's drawn box leaves them out (round sixteen, the click on a board).
+   */
+  boardFeetBelow: -1,
   /** A label that names or speaks for an animal rides this many CSS pixels above it, so the animal still shows. */
   labelLift: 30,
   /** R39's wrench on a mended fence stands this many metres inside it, so the pointer over it is over the pen. */
@@ -44,6 +50,12 @@ export const PLAN_LOOK = {
    * (with the pointer at the window's middle, or the minus key) shows the whole outline again.
    */
   openingNearer: 1,
+  /**
+   * art/morning2's wide plan: from this half-height in metres out, standing wire fence is drawn as its
+   * far variant, and the rigid day surfaces are joined into one batch (batchWays); both measured by
+   * art on the widest damaged frame (905 draw calls to 287).
+   */
+  farPlan: { fromHalfHeight: 135, wireVariant: 81 },
   /** Seconds the view takes to glide from one framing to the next (the first animal picked, a part built, a new day). */
   reframeSeconds: 1,
   /** A pointer this many CSS pixels from the window's edge pans the view, at `edgePanRate` view heights a second. */

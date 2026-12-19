@@ -11,7 +11,7 @@ import { IDLE_INPUT, type Actor, type BreachState } from '../../contract/breach.
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { FODDER, HUNTER_SIGHT } from '../data/animals.ts'
-import { AMMO } from '../data/breach.ts'
+import { AMMO, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -26,23 +26,23 @@ const park = buildPark(PLANS.THRILL_SEEKER)
 const risk = riskOf(PLANS.THRILL_SEEKER)
 const base = corridorLevel()
 const level: BreachLevel = { ...base, packs: base.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
-/** You stand on the walk at (9, 10), facing east down it; the corridor's relay lights the walk when it is on. */
+/** You stand on the walk at (9, 10), facing east down it; the walk's lamps burn all night (05 step 5), and the dark is the walk with none. */
 const you = corridorPoint(9, 10)
 const EAST = -Math.PI / 2
 
 /** The pack placed `ahead` metres east of you, hunting you, and you lit or not, with nobody of the detail. */
 function act(ahead: number, lit: boolean, edit: (actors: Actor[]) => Actor[] = (a) => a): BreachAct {
   const s = corridorBreachState(level)
+  const lvl: BreachLevel = lit ? level : { ...level, relays: level.relays.map((r) => ({ ...r, lamps: [] })) }
   const actors = edit(spawnActors(level).map((a, k) => ({ ...a, at: { x: you.x + ahead, z: you.z + (k - 1) * 1.5 }, mode: 'stalk' as const, timer: 0 })))
   const breach: BreachState = {
     ...s,
     player: { ...s.player, at: you, yaw: EAST },
     withYou: [],
-    relaysOn: [lit],
     actors,
     attention: actors.map(() => HOSTILE),
   }
-  return { version: 1, seed: seedOf(7), act: 'breach', park, risk, level, breach }
+  return { version: 1, seed: seedOf(7), act: 'breach', park, risk, level: lvl, breach }
 }
 
 /** Stand still facing east until the first hit lands; the tick each actor first stood within its leap of you, and the hit's tick. */
@@ -123,7 +123,9 @@ describe('05 rule 2: one hit, one raptor; the first shot at one that has not see
 
   it('a raptor that is hunting you drops to one hit', () => {
     const start = act(20, false)
-    const next = advanceBreach(start, { ...IDLE_INPUT, fire: true })
+    // R135 (1): the sight down on its body, a raptor's middle 0.76 m up.
+    const player = { ...start.breach.player, pitch: Math.atan2(0.76 - PLAYER.eyeHeight, 20) }
+    const next = advanceBreach({ ...start, breach: { ...start.breach, player } }, { ...IDLE_INPUT, fire: true })
     if (!next.ok) throw new Error('refused')
     expect(next.events.some((e) => e.kind === 'actorDown')).toBe(true)
   })
