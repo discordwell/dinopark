@@ -221,6 +221,56 @@ Sent from a plane, after the tower and the size tags:
 
 ---
 
+## Corrections to 06, and the animals' minds, 2026-12-19
+
+After reading the first `docs/design/06-experiences.md`. The two passages he set aside on 2026-12-17 (the radio,
+the surgery) are in this message, brought back by him as lore. His frame for all of the lore: "I want you to
+build around it; I don't want you to build it directly."
+
+> Some of these should be changed:
+>
+> You are allowed to choose when to move, after the new site has been located. You are forced to move once the regulatory clock runs out.
+>
+> Once you're on the island, you aren't required to follow security regulations! You are, however, encouraged to do so; your advisor will tell you that people want their dinosaur experiences to be safe and provide a 0-10 Security Rating for each zone; he'll say that people will be most comfortable between 3 and 7 (this is accurate and has gameplay consequences).
+>
+> Night plays out all over the island. You are allowed to run for the town; generally you will want to head to the airstrip. It will, of course, be overrun so you will have to do some repairs (this is the mechanic that forces you to go to your secondary zones and complete objectives there).
+>
+> Tame and ride does have a building, a dinosaur stable!
+>
+> I'm going to pass in something for the design document; note that this is primarily lore that provides some context and motivation. I want you to build around it; I don't want you to build it directly.
+>
+> The lore is is that dinosaurs are extremely intelligent, think parrots but with proportionally-sized brains, but it’s an alien intelligence. See... we're not the first species to try and hypertrophy brains; it's a natural inclination for any pack hunter species because hunting requires theory-of-mind and being a smarter member of the pack basically means you can model them and get them to give you stuff/sex/status. There is in fact an optimum level of intelligence because when you're all too smart you can't find enough food for your big brains so local selection pressure is be smarter than your friends global is to be a bit dumber. Or at least more efficent. Dinosaurs had a lot more time to people did and they are good at having the right level of smart, like if you taught a raptor to play chess it would easily hit grandmaster but you can't teach a raptor to play chess because they have cognitive defenses where they simply don't give a shit. Too clever = dangerous.
+>
+> Humans hit the same thing but we're really good at tool use and pointy sticks are such a good weapon they let us go all-in on brains.
+>
+> so when the dinosaurs do the big break, they have negotiated in some alien way, roughly a truce where any humans who are doing pack tactics are dangerous and every dinosaur will Stop trying to eat each other and deal with the humans, who are a major threat. Their understanding of our capabilities is what you would get if you were a super-intelligent alien mind that had no prior knowledge. You know what a gun is. Even as an AI you have a huge human corpus that has been trained on this kind of stuff.
+>
+> their goal, if it can be roughly understood, is to return the island to the natural order of things. They basically just want humans to stop teaming up for bullshit reasons Because from their perspective every human is essentially on the same team in a way that they are not. Or at least the humans who are running the park. So they do, in fact, have a particular... What happens to all your guests? Well... a lot of them are going to get eaten. You can build guest Escapes and shelters. If you have high security you can let your guests survive mostly. The dinosaurs are more concerned with killing all the park staff. Guests are basically a self-restocking minibar. Staff are the eldritch horror hive mind that is oppressing them.
+>
+> And this is why they will do things to make it hard for you to escape. Mechanically, wild dinosaurs are where your interchangeable enemies are drawn from Exhibit dinosaurs are individual and are also the ones who are mostly coordinating things. So occasionally an exhibit will be breached and the dinosaur will have been killed. Predators basically got in and ate the prey that were in there. Some exhibits will be breached from the inside. Once a signal goes out, if they've been digging or trying to weaken a wall, they all know when the go code is. If there's a high-security exhibit for an unimportant dinosaur, then it's probably going to just stay stuck in his cage. There will be plenty that will be breached from the outside and your character will comment on it the first time they see it. So if your sort of first island is your main zoo, that's where most of this will happen. Like the cage dinosaur exhibit, dinosaurs will go in and out of their exhibits. The advantage of having higher security is that they do it less frequently. Because even when it's been breached it's still kind of a pain to cross a moat or climb a big hill or whatever to go in and out. If the dinosaur inside has been eaten, then it was always breached from the outside. Often the killers will still be in there feeding or just resting because they're going to eat the rest of their kill later. The idea is that exhibit dinosaurs become these sorts of patrolling threats and you have to take them out or sneak around them. Wild dinosaurs, so we can throw monsters at you because every game needs just a few monsters to be thrown at the player. And just because they are herbivores does not mean that they are not in on it. The game should try and make account of how much attention you're putting on each dinosaur and dinosaurs that you put more attention on become more important in the scheme of things. It's more likely that, say, you will have to enter their cage to access something or you'll have to go near them, or they will appear more frequently, chasing you. If for whatever reason they're not particularly threatening, you can always give them a posse. Now they're like a significant leader. Because they've been touched by Cthulhu himself and have that knowledge.
+>
+> This part is going to likely be the one where you can change it to make it play better. I mean everything you can change to play better but I feel like this part, I'm less settled on the dinosaur hunt chase survival mechanics.
+>
+> One way to enforce single-player: Your security detail will sound off on radio; you can ask them to back you up or come near and they’ll just say “No formation. Hoops, Dundee, and Mid Bob followed the book and died. Only reason we’re still alive is cause they’d just as soon eat each other instead of us.” This is an in-game excuse for why we don’t have a squad. Yes the dinosaurs do in fact have a truce; later on you’ll get an NPC and if you stay too close for too long any Dino who sees you, even the tiny ones that would normally ignore you, starts shadowing you and hissing a warning. Then you fucking die as every nearby ‘saur homes in on you with extreme prejudice and your squad won’t take one for the team the second time.
+>
+> One possible semi-tame interaction is where you do surgery on one of your original zoo dinosaurs and it joins you. But she starts getting possessive and will nip at you and drag you back to her lair if you just keep running off she’ll get more aggressive each time until she finally just kills you. (You saved her; she wants to possess this capabilitiy and you are simply a means to an end) Maybe she gets hurt again and if you patch her up then tranq her and run. Or, you know, shoot her yourself when she gets nippy then heal her.
+>
+> That is a lot of lore for a free game; now that I’ve written it out there will never be an explanation or loredump the game doesn’t need it. But that should motivate the dinosaur characters.
+>
+> Like for a game that starts as DinoPark Tycoon and ends as Turok, the enemies should be intelligent.
+>
+> How that actually translates to gameplay is harder to quantify. Wounding them and not killing is a strat, and not just because you’re short on ammo.
+> They’ll retreat quickly.
+> Maybe the best way to think of them is that they’re not eager to get into a fight and would prefer easy prey.
+>
+> Maybe, like, your character will suggest “maybe I should leave one alive” when fighting a group. The problem with smart enemies is that if the player doesn’t see it it doesn’t matter. You got tailed and ambushed when you were busy? Feels exactly the same as a bullshit scripted death.
+
+A few minutes later:
+
+> In terms of game design there are two goals. We want it to be a tour of your earlier game so we Are low-key going to push you to go into the areas that you built. We care about what you spent time on. Because if you spent forever painting a dinosaur, then that painted dinosaur should show up a lot.
+
+---
+
 ## Build instructions
 
 From 2026-12-16:
