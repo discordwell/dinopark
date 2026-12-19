@@ -248,7 +248,8 @@ export function inkLayers(
  * paper once filled in the order pulled, then a hollow grey slot for each job it does not need.
  */
 export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: number, y: number, w: number, line: number): void {
-  const slots = jobs.jobs.length
+  // Look round twenty: the sockets the door needs, as the corner's door (sockets.ts), no spare grey slots.
+  const slots = jobs.sockets
   const shapes = jobs.jobs.filter((j) => j.done).slice(0, jobs.sockets).map((j) => j.shape)
   const filled = shapes.length
   const cols = Math.min(SOCKETS.columns, Math.max(1, slots))
@@ -266,7 +267,7 @@ export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: nu
     const cx = left + pad + (i % cols) * cell
     const cy = top + pad + cell * 0.6 + Math.floor(i / cols) * cell
     const inset = cell * 0.12
-    ctx.fillStyle = i >= jobs.sockets ? SOCKETS.spare : i < filled ? SOCKETS.lit : SOCKETS.emptyGlow
+    ctx.fillStyle = i < filled ? SOCKETS.lit : SOCKETS.emptyGlow
     ctx.fillRect(cx + inset, cy + inset, cell - 2 * inset, cell - 2 * inset)
     // Round eighteen (round seventeen's own finding: "the first socket filling reads only if you look for it"): a filled
     // socket carries its job's shape as the corner's does, and the one filled last is ringed red, as the corner rings it.
@@ -276,10 +277,6 @@ export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: nu
       ctx.strokeStyle = SOCKETS.fresh
       ctx.lineWidth = line
       ctx.strokeRect(cx + inset - line, cy + inset - line, cell - 2 * inset + 2 * line, cell - 2 * inset + 2 * line)
-    }
-    if (i >= jobs.sockets) {
-      ctx.fillStyle = SOCKETS.door
-      ctx.fillRect(cx + 2.5 * inset, cy + 2.5 * inset, cell - 5 * inset, cell - 5 * inset)
     }
   }
   ctx.restore()

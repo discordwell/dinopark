@@ -223,12 +223,12 @@ describe('you over the ink', () => {
     return { ctx, fills, strokes }
   }
   // Look round seventeen (stranger K: the map's H "read as a helipad"; what the six open learned at minute 19).
-  it('draws the shelter as the corner\'s door: K sockets, filled in order, and a grey slot for each job it does not need', () => {
+  it('draws the shelter as the corner\'s door: K sockets, filled in order, and no grey slot for a job it does not need', () => {
     const { ctx, fills } = recording()
     const jobs = { sockets: 4, jobs: [true, true, false, false, false, false].map((done) => ({ shape: 'lab' as const, done })) }
     shelterDoor(ctx, jobs, 50, 50, 40, 1)
     const slots = fills.slice(2).map((f) => f.style).filter((c) => c === SOCKETS.lit || c === SOCKETS.emptyGlow || c === SOCKETS.spare)
-    expect(slots).toEqual([SOCKETS.lit, SOCKETS.lit, SOCKETS.emptyGlow, SOCKETS.emptyGlow, SOCKETS.spare, SOCKETS.spare])
+    expect(slots).toEqual([SOCKETS.lit, SOCKETS.lit, SOCKETS.emptyGlow, SOCKETS.emptyGlow])
   })
 
   // Round eighteen (round seventeen's own finding: the map's door at about 10 px sockets, "the first socket filling reads

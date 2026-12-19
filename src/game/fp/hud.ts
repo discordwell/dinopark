@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
+import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, WAKE_LINES } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { hurtSvg } from './hurt.ts'
 import { saveArtOf, saveDown } from './save.ts'
@@ -141,6 +141,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const sockets = createSockets(BREACH_HUD.boardSeconds)
   const sight = sightSvg()
   let chooseKey = ''
+  let lastLine: string | null = null
   let seconds = 0
 
   return {
@@ -181,7 +182,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.cross, hud.crosshair ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
-      const door = sockets.frame(hud.jobs, frameSeconds)
+      // Look round twenty: as the night begins again the door shows large with the sockets it keeps (sockets.ts `kept`).
+      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line)
+      lastLine = line
       show(el.door, door !== null)
       // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
       const doorPx = door ? doorPixels(door, px, root.clientHeight) : px

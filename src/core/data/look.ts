@@ -486,7 +486,7 @@ export const SOCKETS = {
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".
  */
-export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left. The night begins again' } as const
+export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at the station', caught: 'Caught. Back at the exit sign', again: 'Nobody left' } as const
 
 /**
  * Look, round fourteen (stranger J, twice: "back at the bunker door, every relay red, with no word on screen"; the line
@@ -496,7 +496,12 @@ export const WAKE_LINES = { door: 'You wake at the door', station: 'You wake at 
  * of faces up with the man just lost crossed and named (hud.ts). Moving is the eye's ground position changing by more
  * than `stillMetres` from one frame to the next. The tunnel's catch keeps R119's red beat alone.
  */
-export const WAKE_READ = { seconds: 4, movedSeconds: 2, stillMetres: 0.001 } as const
+/**
+ * Look round twenty (stranger O: "NOBODY LEFT. THE NIGHT BEGINS AGAIN" stood 30 s and more while he aimed without walking;
+ * "CAUGHT. BACK AT THE EXIT SIGN" was never on a frame he took): every line, the catch's included, stands at least
+ * `seconds` and goes by `mostSeconds` whether or not the player has walked.
+ */
+export const WAKE_READ = { seconds: 4, movedSeconds: 2, mostSeconds: 7, stillMetres: 0.001 } as const
 
 /** How the breach level is dressed (src/core/view/dressing.ts). Metres unless named otherwise. */
 export const DRESSING = {
