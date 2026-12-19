@@ -377,6 +377,9 @@ export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, b
  *
  * Look round eighteen (the feel lane: the row "covers the rifle and the bottom of the view in every shot frame"): the plate
  * stands in the bottom left corner, `left` and `bottom` print pixels in, clear of the rifle and its muzzle.
+ *
+ * The owner, 2026-12-19 (Addendum 14, "the rifle at the door"; HELD_05.rifleAtDoor): the rifle found at the door holds
+ * AMMO.doorRifle.holds, 12, so the row is one row of `perRow` and never stacks (firstPersonView.test.ts r67/r83).
  */
 export const BRASS = {
   perRow: 12, group: 4, width: 5, height: 13, gap: 1, groupGap: 3, rowGap: 2, pad: 2, plate: 0.72, bottom: 5, left: 5,
