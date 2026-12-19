@@ -1,0 +1,477 @@
+/**
+ * Every word the game coined and every picture that stands for a rule, that a player can be shown in
+ * either half, with the moment that introduces it (Addendum 16 (5); R144 (3)). The owner, 2026-12-19:
+ * "it's easy to overcomplicate text and write a bunch of slop everywhere; it's also easy to invent terms
+ * that are never explained." 06 3a: "No word the game coined is shown before the advisor has said what it
+ * is. Where a plain word exists, the screen uses the plain word."
+ *
+ * The words check (tools/words.test.ts) walks the scripted players through the first half and fails when
+ * a row's words or picture are shown with no introduction, before its introduction, or before its round.
+ * A word is coined when a person who has never seen the game could not say what it means here; a plain
+ * word used plainly is not (docs/design/words.md says how each was judged). `means` is for maintainers and
+ * is never shown. The night's rows are reached by no first-half screen: the check fails if one is.
+ */
+
+/** Which half shows it: the builder by day (the morning after included), or the first-person night. */
+export type Half = 'day' | 'night'
+
+/**
+ * How the check knows it is on screen: a pattern over the strings the screen shows, or the marks the view
+ * names for a picture (`pennant.bowl`, `asset:prop.sign.scene`: src/core/view/shown.ts).
+ */
+export type ShownAs = { readonly words: RegExp } | { readonly picture: readonly string[] }
+
+export interface Coined {
+  readonly id: string
+  /** The word or the picture's name, as words.md lists it. */
+  readonly name: string
+  readonly half: Half
+  readonly shown: ShownAs
+  /** What it means, in one plain sentence. For maintainers; never shown. */
+  readonly means: string
+  /**
+   * The moment that introduces it: the first thing the player does that makes it matter, and what is said
+   * or shown then. `by`: the ids of the strings or pictures that introduce it (src/core/view/shown.ts names
+   * them: `advisor:LACK_FIRST.bowl`, `letter:section.s7`; for the night a keycap or a picture). Null: nothing
+   * introduces it.
+   */
+  readonly introduced: { readonly moment: string; readonly by: readonly string[] } | null
+  /** The round before which it may not appear (0 Seed to 5 IPO, as ROUNDS; NIGHT for the night's rows). */
+  readonly round: number
+  /** The words of it the vocabulary holds (lower case), so a new word on screen is judged (WORDS_JUDGED). */
+  readonly vocabulary?: readonly string[]
+}
+
+/** The night's rows: after the six rounds of the first half. */
+export const NIGHT = 6
+
+export const COINED: readonly Coined[] = [
+  // ---------------------------------------------------------------- the first half: words
+  {
+    id: 'scene',
+    name: 'scene',
+    half: 'day',
+    shown: { words: /\bscenes?\b/i },
+    means: 'Three different species sharing a tag, seen from viewing spots within 3 cells of each other; each of their pens draws a quarter more guests.',
+    // R144: the player is never shown the word; the tower is the thing on screen.
+    introduced: null,
+    round: 4,
+    vocabulary: ['scene'],
+  },
+  {
+    id: 'shared-mark',
+    name: 'a scene’s kind (the Jurassic, the Cretaceous, giants, small ones, hunters, grazers)',
+    half: 'day',
+    shown: { words: /\b(the Jurassic|the Cretaceous|small ones|giants|grazers?)\b|\bhunter or grazer\b/i },
+    means: 'The tag three species share to make a scene: a period, a size or a temper.',
+    introduced: null,
+    round: 4,
+    vocabulary: ['jurassic', 'cretaceous', 'giants', 'ones', 'grazer', 'grazers', 'hunter', 'hunters', 'kinds'],
+  },
+  {
+    id: 'unspoilt',
+    name: 'unspoilt (a view)',
+    half: 'day',
+    shown: { words: /\bunspoilt\b/i },
+    means: 'No works (lanes, keeper yards, stations, the control room) within 2 cells of a pen’s viewing spot: the third star.',
+    introduced: { moment: 'The first pen whose view the works spoil (Series B): the advisor names its crossed eye.', by: ['advisor:LACK_FIRST.eye'] },
+    round: 2,
+    vocabulary: ['unspoilt'],
+  },
+  {
+    id: 'works',
+    name: 'the works',
+    half: 'day',
+    shown: { words: /\bthe works\b/i },
+    means: 'Lanes, keeper yards, stations, armouries and the control room: what guests should not see from a pen’s front.',
+    introduced: { moment: 'The first spoilt view: "guests see the works. Keep lanes and yards two cells off its front."', by: ['advisor:LACK_FIRST.eye'] },
+    round: 2,
+    vocabulary: ['works'],
+  },
+  {
+    id: 'lane',
+    name: 'lane (the keepers’ brown way)',
+    half: 'day',
+    shown: { words: /\blanes?\b/i },
+    means: 'The brown way keepers walk from a keeper yard or the lab to a pen’s back gate; a pen is fed only through one.',
+    introduced: { moment: 'Series A opens and the lab’s lanes are laid to the pens: "Brown lanes are for keepers".', by: ['advisor:LANES_LAID'] },
+    round: 1,
+    vocabulary: ['lane', 'lanes'],
+  },
+  {
+    id: 'columns',
+    name: 'columns (of land)',
+    half: 'day',
+    shown: { words: /\bcolumns?\b/i },
+    means: 'Strips of the site’s grid, west to east, that a near miss or a bridge opens early.',
+    introduced: null,
+    round: 0,
+    vocabulary: ['columns'],
+  },
+  {
+    id: 'float',
+    name: 'the float',
+    half: 'day',
+    shown: { words: /\bfloat\b/i },
+    means: 'The IPO: the park sold as shares, which the underwriters’ round leads to.',
+    introduced: null,
+    round: 5,
+    vocabulary: ['float'],
+  },
+  {
+    id: 'bell',
+    name: 'the bell',
+    half: 'day',
+    shown: { words: /\bthe bell\b/i },
+    means: 'The IPO round’s deadline, when the float is decided.',
+    introduced: null,
+    round: 5,
+    vocabulary: ['bell'],
+  },
+  {
+    id: 'certify',
+    name: 'a certified armoury',
+    half: 'day',
+    shown: { words: /\bcertif(y|ied)\b|\barmoury\b/i },
+    means: 'A station made the armoury by a click on its card, holding the heavy weapons s.11 asks for.',
+    introduced: { moment: 'The tyrannosaur’s round opens with s.11 in the letter; the advisor then says where: "Click a station to certify it."', by: ['letter:section.s11', 'advisor:NEED_LINE.section.s11'] },
+    round: 4,
+    vocabulary: ['armoury', 'certified', 'certify'],
+  },
+  {
+    id: 'act',
+    name: 'the Act (the Dinosaur Parks Act)',
+    half: 'day',
+    shown: { words: /\bthe Act\b|\bParks Act\b/ },
+    means: 'The Ministry’s sections (s.4, s.7, s.9, s.11, s.14); while one is breached no guest counts.',
+    introduced: { moment: 'The licence’s letter, which carries the sections.', by: ['letter:section.s4', 'letter:section.s7', 'letter:section.s14'] },
+    round: 3,
+    vocabulary: ['act'],
+  },
+  {
+    id: 'ice-age',
+    name: 'Mammoth ground (the Ice Age’s parts)',
+    half: 'day',
+    shown: { words: /\bMammoth ground\b|\btheir ground\b|\bmammoths’ ground\b/i },
+    means: 'The Ice Age project’s plot, staked part by part on the last parcel; the mammoths land when it is all staked.',
+    introduced: { moment: 'The project opens in the IPO round: "The Ice Age. Mammoths land in ten days. Mark out their ground."', by: ['advisor:ICE_AGE_LETTER'] },
+    round: 5,
+    vocabulary: ['ground'],
+  },
+  {
+    id: 'mend',
+    name: 'mend, a broken pen, its turn',
+    half: 'day',
+    shown: { words: /\bmend(s|ed)?\b|\bbroken\b/i },
+    means: 'A pen whose animal was out in the night has no stars until a keeper yard mends it at a day’s end, one a day, or the player pays to mend it now.',
+    introduced: { moment: 'The first frame of the morning after: "Morning. Each keeper yard mends one broken pen a day; the hammer counts the days."', by: ['advisor:MORNING_LINE'] },
+    round: 5,
+    vocabulary: ['mend', 'mends', 'mended', 'broken'],
+  },
+  {
+    id: 'tame',
+    name: 'tame',
+    half: 'day',
+    shown: { words: /\btame\b/i },
+    means: '06’s ride: plant-eaters kept some days become tame and carry guests. Not built yet.',
+    introduced: null,
+    round: 4,
+    vocabulary: ['tame'],
+  },
+  {
+    id: 'kept',
+    name: 'Kept (the second star’s name)',
+    half: 'day',
+    shown: { words: /\bKept\b/ },
+    means: '04’s name for the second star: a lane to a keeper yard within the animal’s reach. The screen says "fed".',
+    introduced: { moment: 'A pen earns its second star: "Bramble is fed ★★".', by: ['react:STAR_EARNED'] },
+    round: 1,
+  },
+  {
+    id: 'round-names',
+    name: 'the rounds’ names (Seed, Series A, Series B, The licence, The headline, IPO)',
+    half: 'day',
+    shown: { words: /\bSeries [AB]\b|\bIPO\b|\bThe licence\b|\bThe headline\b/ },
+    means: 'The funding rounds’ names, which the first screen shows for a saved run ("Series A, day 3").',
+    introduced: null,
+    round: 0,
+  },
+
+  // ---------------------------------------------------------------- the first half: pictures
+  {
+    id: 'stars',
+    name: 'the gold stars (on a sign and in the hand)',
+    half: 'day',
+    shown: { picture: ['stars'] },
+    means: 'A pen’s stars: seen (its front joins the path), fed (a keeper yard reaches its back), a clear view (no works by its front).',
+    introduced: { moment: 'A standing pen earns a star: "Bramble is seen ★", "is fed ★★", "’s view is clear ★★★".', by: ['react:STAR_EARNED'] },
+    round: 0,
+  },
+  {
+    id: 'sockets',
+    name: 'the empty star sockets',
+    half: 'day',
+    shown: { picture: ['sockets'] },
+    means: 'The stars a pen has still to earn, of three.',
+    introduced: { moment: 'As the stars: a star earned fills a socket.', by: ['react:STAR_EARNED'] },
+    round: 0,
+  },
+  {
+    id: 'bowl',
+    name: 'the bowl (a sign’s pennant)',
+    half: 'day',
+    shown: { picture: ['pennant.bowl'] },
+    means: 'The pen is hungry: no keeper yard reaches its back gate by lane within the animal’s reach.',
+    introduced: { moment: 'The first hungry pen (Series A): "On Bramble’s sign: hungry. Put a keeper yard beside its lane."', by: ['advisor:LACK_FIRST.bowl'] },
+    round: 1,
+  },
+  {
+    id: 'crossed-eye',
+    name: 'the crossed eye (a sign’s pennant)',
+    half: 'day',
+    shown: { picture: ['pennant.eye'] },
+    means: 'Guests at the pen’s front see the works: it loses its third star.',
+    introduced: { moment: 'The first spoilt view (Series B): "On Bramble’s sign: guests see the works. Keep lanes and yards two cells off its front."', by: ['advisor:LACK_FIRST.eye'] },
+    round: 2,
+  },
+  {
+    id: 'closed-eye',
+    name: 'the closed eye (a sign’s pennant)',
+    half: 'day',
+    shown: { picture: ['pennant.path'] },
+    means: 'No guest path reaches the pen’s front: it has no star.',
+    introduced: { moment: 'The first pen no path reaches: "On Bramble’s sign: no path to its front."', by: ['advisor:LACK_FIRST.path'] },
+    round: 0,
+  },
+  {
+    id: 'scene-banner',
+    name: 'the scene banner',
+    half: 'day',
+    shown: { picture: ['asset:prop.sign.scene'] },
+    means: 'A banner over a viewing spot for each scene its pen stands in.',
+    introduced: null,
+    round: 4,
+  },
+  {
+    id: 'bell-card',
+    name: 'the siren’s card (the bell, the animal, Stun and Lethal)',
+    half: 'day',
+    shown: { picture: ['bell'] },
+    means: 'An animal has broken out of its pen’s back gate; the nearest station’s team goes with stun or lethal rounds, and the walk is billed.',
+    introduced: null,
+    round: 1,
+  },
+  {
+    id: 'red-line',
+    name: 'the hand’s red line and cross',
+    half: 'day',
+    shown: { picture: ['line.red'] },
+    means: 'From the held pen’s viewing spot to the works that would spoil it, or from held works to the front whose third star it would take.',
+    introduced: null,
+    round: 2,
+  },
+  {
+    id: 'gold-line',
+    name: 'the hand’s gold line',
+    half: 'day',
+    shown: { picture: ['line.gold'] },
+    means: 'From a held keeper yard or lane to each pen it would feed: their second star.',
+    introduced: null,
+    round: 1,
+  },
+  {
+    id: 'brown-lane',
+    name: 'the brown lane (drawn)',
+    half: 'day',
+    shown: { picture: ['lane.brown'] },
+    means: 'A keeper lane on the plan.',
+    introduced: { moment: 'Series A opens and the lab’s lanes are drawn being laid, with the advisor’s word.', by: ['advisor:LANES_LAID'] },
+    round: 1,
+  },
+  {
+    id: 'purple-glow',
+    name: 'the purple glow',
+    half: 'day',
+    shown: { picture: ['glow.room'] },
+    means: 'The room the player sits in: the lab, then the control room (the owner’s "which command center you’re occupying").',
+    introduced: null,
+    round: 0,
+  },
+  {
+    id: 'gold-wash',
+    name: 'the gold wash on new land',
+    half: 'day',
+    shown: { picture: ['land.fresh'] },
+    means: 'Columns of the site that became the player’s since the last day ran.',
+    introduced: null,
+    round: 0,
+  },
+  {
+    id: 'reach',
+    name: 'a station’s reach (paths washed blue or red, the ring)',
+    half: 'day',
+    shown: { picture: ['reach.station'] },
+    means: 'Which path cells are within s.7’s 500 m of a station.',
+    introduced: { moment: 'The licence’s letter and the advisor read s.7; the wash shows while a station is held or s.7 is the need.', by: ['letter:section.s7', 'advisor:NEED_LINE.section.s7'] },
+    round: 3,
+  },
+  {
+    id: 'shelter-ring',
+    name: 'the control room’s ring (s.14)',
+    half: 'day',
+    shown: { picture: ['ring.shelter'] },
+    means: 'No shelter inside it: s.14’s 500 m from the control room.',
+    introduced: { moment: 'The licence’s letter and the advisor read s.14.', by: ['letter:section.s14', 'advisor:NEED_LINE.section.s14'] },
+    round: 3,
+  },
+  {
+    id: 'section-stamp',
+    name: 'a section’s stamp (s.4, s.7, s.9, s.11, s.14)',
+    half: 'day',
+    shown: { picture: ['stamp.section'] },
+    means: 'A section of the Act, by its number.',
+    introduced: { moment: 'The licence’s letter: each stamp beside its section’s sentence.', by: ['letter:section.s4', 'letter:section.s7', 'letter:section.s14', 'letter:section.s9', 'letter:section.s11'] },
+    round: 3,
+  },
+  {
+    id: 'plot',
+    name: 'the survey stake',
+    half: 'day',
+    shown: { picture: ['asset:prop.plot'] },
+    means: 'A part of the Ice Age’s ground, staked or to stake.',
+    introduced: { moment: 'The Ice Age opens: its sentence with the stake beside it.', by: ['advisor:ICE_AGE_LETTER'] },
+    round: 5,
+  },
+  {
+    id: 'hammer',
+    name: 'the hammer and its days',
+    half: 'day',
+    shown: { picture: ['hammer', 'hammer.days', 'board.broken'] },
+    means: 'A pen broken in the night, and the day’s ends until a keeper yard mends it.',
+    introduced: { moment: 'The morning after’s first frame: "the hammer counts the days".', by: ['advisor:MORNING_LINE'] },
+    round: 5,
+  },
+  {
+    id: 'wreath',
+    name: 'the wreath and the flag at half mast',
+    half: 'day',
+    shown: { picture: ['wreath'] },
+    means: 'One of the detail was lost at that building in the night.',
+    introduced: { moment: 'The morning after: the name and where they died, on the sign by it.', by: ['plan:lost'] },
+    round: 5,
+  },
+  {
+    id: 'seals-row',
+    name: 'the last card’s row of seals',
+    half: 'day',
+    shown: { picture: ['seals.row'] },
+    means: 'Each round’s party, its seal bright where its ask was met and faded and crossed where it was missed.',
+    introduced: null,
+    round: 5,
+  },
+  {
+    id: 'lit-ground',
+    name: 'the lit ground and the gold spot under a held part',
+    half: 'day',
+    shown: { picture: ['spot.suggested'] },
+    means: 'Pale: where the held part fits. Gold: where the advisor’s click would put it.',
+    introduced: null,
+    round: 0,
+  },
+
+  // ---------------------------------------------------------------- the night (no first-half screen reaches these)
+  {
+    id: 'detail',
+    name: 'YOUR DETAIL n/6 ALIVE and the row of faces',
+    half: 'night',
+    shown: { words: /\bdetail\b/i },
+    means: 'The six security men with the player tonight; a face is crossed when one is lost.',
+    introduced: { moment: 'The opening: the claw takes the first man and his face is crossed (05 rule 3).', by: ['picture:faces'] },
+    round: NIGHT,
+  },
+  {
+    id: 'relay',
+    name: 'a relay (the boxes with a lever)',
+    half: 'night',
+    shown: { words: /\brelays?\b/i },
+    means: 'A box at a viewing spot; held on, it lights its way and opens the way out.',
+    introduced: { moment: 'Reaching the first box: the E keycap on its lever, held.', by: ['keycap:E-hold'] },
+    round: NIGHT,
+  },
+  {
+    id: 'flare',
+    name: 'a flare',
+    half: 'night',
+    shown: { words: /\bflares?\b/i },
+    means: 'Thrown into a pen, it draws the animal home for the contain.',
+    introduced: { moment: 'The contain: the F keycap in the frame.', by: ['keycap:F'] },
+    round: NIGHT,
+  },
+  {
+    id: 'map-lead',
+    name: 'the held map, its arrow and its number',
+    half: 'night',
+    shown: { words: /\bthe map\b/i },
+    means: 'The map in the player’s hands, the way it leads, and a count nobody could name.',
+    introduced: { moment: 'The M keycap while the map has never been raised; the number has none.', by: ['keycap:M'] },
+    round: NIGHT,
+  },
+  {
+    id: 'strongpoint',
+    name: 'the H (the way out)',
+    half: 'night',
+    shown: { words: /\bstrongpoint\b/i },
+    means: 'The staff shelter’s helipad: the way out once the relays are on.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'cull',
+    name: 'the cull',
+    half: 'night',
+    shown: { words: /\bcull(ed)?\b/i },
+    means: 'Men taken at the control room in the opening.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'headline-home',
+    name: '"drew the headline home"',
+    half: 'night',
+    shown: { words: /\bheadline home\b/i },
+    means: 'The ending card’s contain: the tyrannosaur drawn back into its pen.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'nobody-left',
+    name: 'NOBODY LEFT and the restart',
+    half: 'night',
+    shown: { words: /\bNOBODY LEFT\b/ },
+    means: 'Every man is lost: the night starts again from a save, the relays kept.',
+    introduced: null,
+    round: NIGHT,
+  },
+]
+
+/**
+ * Every other word the first half shows today, judged plain (lower case, possessives and numbers off;
+ * names of animals, pens and people are not words). The check fails on a word in neither this list nor a
+ * row's `vocabulary`, naming it: judge it, then add it here or add its row to COINED.
+ */
+export const WORDS_JUDGED: readonly string[] = `
+  a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
+  boss bring brown build building but by can card cells clear click clone comes control could counts darts day
+  days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each eat electric end
+  enough every expect expected fed fence fill for founders from front gallimimus gate gates give giving guests
+  hammer hands heavy held helicopter here hungry i ice idea in investors is it its keep keeper keepers kept
+  kids know lab land lands large late least left less lethal like located m make mammoth mammoths mark met
+  ministry missed moat money more morning move nearer need needed needs next night no not now of off oh on one
+  open operate operated or our ours out pad paid park parks parts path pays pen pens people per personally
+  predator predators public pull put reach reaches recommend regulations require room round run save say scare
+  security see shelter short should side sign site small something staff staked stands station stegosaurus
+  stun ten than that that'll the their them then there they thought three throwing to tomorrow took touches
+  tourist triceratops turn two tyrannosaurus under underwhelmed underwriters up velociraptor velociraptors
+  view wait want was way we we're weapons welfare what will with within work would yard yards yet you you're
+  your yours zero
+`.split(/\s+/).filter((w) => w.length > 0)
