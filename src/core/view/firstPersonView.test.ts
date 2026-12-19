@@ -751,12 +751,13 @@ describe('the truce on screen', () => {
     const b = act.breach
     // You are to its -x; facing 0 walks abreast of you, -pi/2 walks straight away (as the test above reads them).
     const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: { x: b.player.at.x + 20, z: b.player.at.z }, facing: 0, mode: 'wander' as const, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null }
-    const glints = (phase: 'run' | 'keep' | 'rise' | 'in', facing = 0) =>
-      breachView(withBreach({ actors: [{ ...raptor, facing, turned: { phase, since: b.tick } }], attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0 }] }), []).glints
+    const glints = (phase: 'run' | 'keep' | 'rise' | 'in', facing = 0, ago = 0) =>
+      breachView(withBreach({ actors: [{ ...raptor, facing, turned: { phase, since: tickOf((b.tick as number) - ago) } }], attention: [{ state: 'ignoring', seconds: 0, by: null, noticed: 0 }] }), []).glints
     expect(glints('keep')).toEqual([{ key: 'actor:0', kind: 'look' }])
     expect(glints('rise')).toEqual([{ key: 'actor:0', kind: 'marked' }])
     expect(glints('in')).toEqual([{ key: 'actor:0', kind: 'marked' }])
-    expect(glints('run')).toEqual([])
+    // Look round twenty-eight (RUN_EYES): running, its eyes go out once the first of its run is over.
+    expect(glints('run', 0, Math.ceil(RUN_EYES.holdSeconds * TICK_HZ))).toEqual([])
     expect(glints('keep', -Math.PI / 2)).toEqual([])
   })
 
