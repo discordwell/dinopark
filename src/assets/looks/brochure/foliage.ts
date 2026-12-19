@@ -139,7 +139,7 @@ export function cup(m: Cut, width: number, height: number, turn: number, flower?
       m.tri('#155644', toe, foot, fold)
       m.tri(a > 0 ? '#297f50' : '#1d604a', fold, foot, shoulder)
       m.tri(a > 0 ? '#92bd3e' : '#499346', fold, shoulder, tip)
-      m.tri(flower && i%2 ? flower : '#76ae3e', shoulder, tip, p(.14, 1))
+      m.tri(flower && i%2 ? flower : '#76ae3e', shoulder, tip, p(0, 1))
     }
   }
 }

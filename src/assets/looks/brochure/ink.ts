@@ -89,6 +89,7 @@ export const tile = {
   frontage: 62,
   apron: 63,
   rackGlass: 64,
+  counterSign: 65,
   track: 74,
 }
 export interface Press {

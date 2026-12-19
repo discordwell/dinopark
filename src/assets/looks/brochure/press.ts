@@ -1,4 +1,4 @@
-import { faceGLSL, frontageReach } from './frontage.ts'
+import { counterSnap, faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
 import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
@@ -166,6 +166,7 @@ function printShop(night: boolean) {
         }
         st=uv;printUV=uv;
         #ifdef NIGHT
+          if(paint.w==${tile.apron}.) local.y=length(cameraPosition.xz-transform[3].xz);
           if(paint.w==16.) {
             gl_Position=vec4(position.xy,1.,1.);
             vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.);
@@ -175,6 +176,7 @@ function printShop(night: boolean) {
           // z/w increases with range so nearer walls still hide farther ones.
           if(paint.w==${tile.frontage}. || paint.w==${tile.apron}.)
             gl_Position.z=min(gl_Position.z,gl_Position.w-.0075);
+          ${counterSnap}
           // The pad's illuminated fascia crosses the cut on the approach.
           // Keep real XY perspective and let every nearer surface cover it.
           if(paint.w==${tile.runwaySign}.) {
@@ -186,7 +188,7 @@ function printShop(night: boolean) {
           }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
-          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}.) {
+          else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.socket}. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}.) {
             vec2 grid=viewport*${print.snap.perPixel / 2}.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;
           }
@@ -322,18 +324,22 @@ function printShop(night: boolean) {
             if(kind==${tile.apron}) {
               float r=length(local.xz);
               if(r>=1. || distanceToEye>80.) discard;
-              float light=(1.-smoothstep(.25,1.,r))*(1.-smoothstep(42.,80.,distanceToEye));
+              float light=(1.-smoothstep(.25,1.,r))*(1.-smoothstep(42.,80.,distanceToEye))
+                          *smoothstep(18.,34.,local.y);
               vec3 pavingStone=texture2D(paving,world.xz/6.).rgb;
-              outputInk(mix(haze,base*(.5+.46*pavingStone),light),1.,light);
+              vec3 ground=mix(pavingStone*.05,haze,fog*smoothstep(22.,34.,distanceToEye));
+              outputInk(mix(ground,base*(.5+.46*pavingStone),light),1.,light);
               return;
             }
             if(printUV.x>0.) {
-              vec4 face=frontage(printUV,distanceToEye);
+              vec4 face=frontage(printUV,distanceToEye,dot(n,-eye));
               if(face.a<.5) discard;
               base=face.rgb;
             }
             vec2 spot=(gl_FragCoord.xy-.5*viewport)/viewport.y;
             float air=.12*smoothstep(55.,260.,distanceToEye);
+            float near=smoothstep(22.,44.,distanceToEye);
+            base*=mix(.73,1.,near);
             outputInk(mix(mix(base*vignette(spot),haze,air),haze,fade),1.,fade);
             return;
           }
@@ -558,7 +564,10 @@ function printShop(night: boolean) {
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
           if(kind==${tile.lens}) surface=base*(1.+.95*fog);
-          if(kind==${tile.rackGlass}) surface=mix(base,vec3(1.,.74,.32)*1.8,smoothstep(15.,24.,distanceToEye));
+          if(kind==${tile.counterSign}) surface=base*(1.+2.1*fog);
+          if(kind==${tile.security} && printUV.x<0. && printUV.y>.41)
+            surface=mix(surface,vec3(1.,.73,.36)*(1.+2.1*fog),smoothstep(7.,18.,distanceToEye));
+          if(kind==${tile.rackGlass}) surface=mix(base,vec3(1.,.79,.49)*2.8,smoothstep(20.5,24.,distanceToEye));
           if(kind==${tile.socket}) surface=texture2D(sheet,printUV).rgb*(1.+.95*fog);
           float edge=vignette(spot);
           // Let silhouettes cut the bank until the very last metres.

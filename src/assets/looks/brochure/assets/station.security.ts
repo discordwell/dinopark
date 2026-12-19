@@ -460,7 +460,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   lettering(m, certified ? 'ARMOURY' : 'SECURITY', 0, 2.93, 2.554, 4.77, .473)
   m.surface = tile.enamel
   if (staffed) {
-    m.surface = tile.lens
+    m.surface = tile.counterSign
     m.panel('#ffe9af', -1.87, 2.55, 2.45, 1.34, .15)
     // Two strips of amber enamel flank a backlit dispatch shield.
     for (const s of [-1,1]) m.at([0,0,0], s < 0 ? PI : 0, () => {
@@ -473,7 +473,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
     })
     m.surface = tile.enamel
   }
-  if (certified) return armoury(m)
+  if (certified) return armoury(m, staffed)
   m.at([0, 3.78, 0], 0, () => m.box(glass, 0, 0, 0, 6.26, .18, 4.42), 1, 0, .16)
   m.panel(ink, 0, 3.74, -2.165, 6.2, .66)
   for (const s of [-1, 1]) {

@@ -131,11 +131,43 @@ it('keeps the two front panes independent at eye height after a handoff', () => 
   }
 })
 
+it('draws four lit returns and one paved pool even on the last visit, then restores the pickable room', () => {
+  for (const variant of [0, 100, 116, 132, 148, 188]) {
+    const station = specimen('station.security', variant)
+    station.root.position.set(29, 0, -4)
+    station.root.rotation.y = Math.PI / 2
+    const room = station.parts('staffed')[0]!
+    expect(room.frustumCulled).toBe(false)
+    const near = { ...room.geometry.drawRange }
+    const paint = room.geometry.getAttribute('paint')
+    expect(paint.count - near.count).toBe(30)
+    for (let i = near.count; i < paint.count; i++)
+      expect(paint.getW(i)).toBe(i < near.count + 6 ? tile.apron : tile.frontage)
+    const camera = new PerspectiveCamera()
+    function draw(x: number, z: number) {
+      camera.position.copy(station.root.position).add(new Vector3(x, 1.65, z))
+      camera.updateMatrixWorld()
+      Reflect.apply(room.onBeforeRender, room, [null, null, camera])
+      const range = { ...room.geometry.drawRange }
+      Reflect.apply(room.onAfterRender, room, [])
+      expect(room.geometry.drawRange).toEqual(near)
+      return range
+    }
+    expect(draw(250, 0)).toEqual({ start: near.count, count: Infinity })
+    expect(draw(0, -250)).toEqual(draw(40, 0))
+    expect(draw(321, 0).count).toBe(0)
+    expect(draw(20, 0).count).toBe(near.count + 6)
+    expect(draw(7, 0)).toEqual(near)
+    station.dispose()
+  }
+})
+
 it('points both side walls towards local +Z and keeps the sign out of the landing pass', () => {
   const a = specimen('building.strongpoint', 405)
   for (const clip of ['open','closed']) {
     const parts = a.parts(clip)
-    expect(triangles(parts)).toBeLessThanOrEqual(2544)
+    expect(triangles(parts)).toBeLessThanOrEqual(2448)
+    if (process.env.LOOK_COSTS) console.log('six lamps', clip, triangles(parts))
     const wall = parts[0]!
     expect(wall.frustumCulled).toBe(false)
     const p = wall.geometry.getAttribute('position'), ink = wall.geometry.getAttribute('paint')

@@ -178,10 +178,14 @@ function wayIn(m: Cut) {
     for (const x of [-6,-3,0,3,6]) m.panel('#fff3bb', x, 8.14, 9.64, .49, .29)
     m.at([8.32,7.45,8.32], PI/4, () => m.panel('#699c96', 0, 0, 0, 4.62, .32))
     for (const s of [-1, 1]) {
-      m.panel('#344d50', s*4.53, .58, 9.99, 4.16, .52)
+      // Keep the sill behind the board, including both grey spares.
+      m.panel('#344d50', s*4.53, .58, 9.94, 4.16, .52)
       m.panel('#588181', s*6.58, 3.93, 9.99, .27, 6.65)
       m.panel('#7d9a8f', s*5.14, 6.48, 9.99, 2.9, .44)
-      if (front) m.panel('#affff4', s*5.36, 4.23, 9.74, 2.85, .61)
+      if (front) {
+        m.panel('#111f24', s*5.69, 4.23, 9.7, 3.38, .86)
+        m.panel('#affff4', s*5.69, 4.23, 9.74, 2.85, .49)
+      }
       if (front) m.panel('#a6ffed', s*2.48, 2.55, 9.82, .39, 4.16)
     }
     const y = front ? 5.87 : 3.66, size = front ? .85 : 1.42
