@@ -8,15 +8,23 @@ import { nightLine, playNight } from './night.ts'
 import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
 import { ICE_AGE } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
-import { REFERENCE_PARK_NAMES, referencePark } from './referenceParks.ts'
+import { REFERENCE_PARK_NAMES, REFERENCE_PLAYERS, parkAtTheCut, referencePark, savedCut } from './referenceParks.ts'
 import { BAND_05, LATE_PARK } from '../data/frontBack.ts'
 import { bandOf, ownsItsNight, siteOf } from '../frontback/band.ts'
 import { cutOf } from '../frontback/cut.ts'
 
 // Round ten kept the parks as files and a rules change left them unloadable on the live test page twice.
-it('keeps no copy of a reference park for the site to serve: the page builds each from its own rules', () => {
+it('keeps no copy of a reference park for the site to serve: the page lays each from the saved park in its own source', () => {
   expect(existsSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'parks'))).toBe(false)
 })
+
+// 07's build order, step 9: the three test parks saved as data (src/core/data/parks, `node tools/reference-parks-save.ts`).
+// While rounds 4 to 6 still play, each saved park is the one they build today, field by field; a rules change that
+// moves a park shows here, and the tool saves it again.
+it.each(REFERENCE_PARK_NAMES)('saved the test park %s as the park the rounds build today, field by field', (name) => {
+  const { player, seed } = REFERENCE_PLAYERS[name]
+  expect(savedCut(name)).toEqual(parkAtTheCut(seed, player))
+}, 60_000)
 
 describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
   // The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park."

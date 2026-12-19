@@ -1,8 +1,11 @@
 /**
  * The test door's reference parks: their names, the one line the test page says of each, and how
- * each is built. Each is a scripted player's park in the new rules (src/core/frontback), built where it
- * is used (by the test page at load, by the tests and the tools) at the moment this build cuts to the
- * night, so no copy of one can go stale.
+ * each is made. Each is a scripted player's park in the new rules (src/core/frontback) at the moment the
+ * build cuts to the night, saved as data since 07's build order, step 9 (src/core/data/parks, written by
+ * `node tools/reference-parks-save.ts`), so that rounds 4 to 6 can go without taking the night's test parks
+ * with them. The late park and the attention are laid on the saved park where it is used (the test page at
+ * load, the tests and the tools). referenceParks.test.ts checks each saved park against the one the rounds
+ * build today, field by field, while they still can.
  */
 import { ATTENTION, LATE_PARK, REFERENCE_ATTENTION, type AttentionAct } from '../data/frontBack.ts'
 import { freeGrounds, groundSize, layGround } from '../frontback/grounds.ts'
@@ -11,6 +14,9 @@ import { W, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import type { PlayerName } from '../frontback/players.ts'
 import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
+import { COMPACT_AT_THE_CUT } from '../data/parks/compact.ts'
+import { EXPOSED_AT_THE_CUT } from '../data/parks/exposed.ts'
+import { SPRAWLING_AT_THE_CUT } from '../data/parks/sprawling.ts'
 
 // The three parks, picked again each time the cut moves (round thirteen: Series B's verdict, the
 // headline's, then the IPO's own cut inside the Ice Age project): on seeds 1-60 for the optimiser and the
@@ -37,8 +43,13 @@ export const REFERENCE_PLAYERS: Readonly<Record<ReferenceParkName, { readonly pl
   exposed: { player: 'optimiser', seed: 16 },
 }
 
-/** The scripted player's park the moment the cut round's verdict is read (the core's `parkAtRound`). */
+/** The scripted player's park the moment the cut round's verdict is read (the core's `parkAtRound`): rounds 1 to 6 played. */
 export const parkAtTheCut = (seed: number, player: PlayerName): FbPark => parkAtRound(seed, player, CUT_AFTER_ROUND + 1)
+
+const SAVED: Readonly<Record<ReferenceParkName, FbPark>> = { compact: COMPACT_AT_THE_CUT, sprawling: SPRAWLING_AT_THE_CUT, exposed: EXPOSED_AT_THE_CUT }
+
+/** The reference park at the cut as saved (07 step 9): `parkAtTheCut(seed, player)` of its REFERENCE_PLAYERS when it was saved. */
+export const savedCut = (name: ReferenceParkName): FbPark => SAVED[name]
 
 /**
  * 06 section 5 item 1: the park as a late park, owning a night's worth of raptors where they live: each
@@ -78,8 +89,7 @@ export function attended(park: FbPark, name: ReferenceParkName): FbPark {
   return { ...park, attention: { ...park.attention, [pen.id]: now } }
 }
 
-/** The reference park at the cut, as a late park (`latePark`), with its player's attention (`attended`). */
+/** The reference park at the cut as saved (`savedCut`), as a late park (`latePark`), with its player's attention (`attended`). */
 export function referencePark(name: ReferenceParkName): { readonly seed: number; readonly park: FbPark } {
-  const { player, seed } = REFERENCE_PLAYERS[name]
-  return { seed, park: attended(latePark(parkAtTheCut(seed, player)), name) }
+  return { seed: REFERENCE_PLAYERS[name].seed, park: attended(latePark(savedCut(name)), name) }
 }
