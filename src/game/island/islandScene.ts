@@ -261,7 +261,6 @@ export function createIslandScene(stage: Stage): IslandScene {
         shadow?.dispose()
       },
     })
-    changed = true
   }
 
   /** The patches the picture at `v` is made of: the sea and every zone, zoomed out; zoomed in, the zones round the middle. */
@@ -284,12 +283,15 @@ export function createIslandScene(stage: Stage): IslandScene {
     syncedView = v
     const far = v.half > ISLAND_LOOK.farHalf
     const want = new Set<string>([patchIdOf('sea', far)])
+    if (!patches.has(patchIdOf('sea', far))) changed = true
     putPatch(patchIdOf('sea', far), seaPieces(far), far)
     for (const z of look.zones) {
       if (!far && !near(v, z)) continue
       const id = patchIdOf(z.zone, far)
       want.add(id)
+      const was = patches.get(id)?.key
       putPatch(id, zonePieces(z, look, far), far)
+      if (patches.get(id)!.key !== was) changed = true
     }
     // A patch kept for another view whose zone has changed since is dropped, to be made again when wanted.
     for (const p of [...patches.values()]) {
