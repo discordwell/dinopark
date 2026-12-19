@@ -189,9 +189,12 @@ function keepStep(level: BreachLevel, input: AnimalTickInput, a: Actor, members:
   const slot = members.findIndex((m) => m.id === a.id) - (members.length - 1) / 2
   const across = { x: -Math.cos(yaw), z: Math.sin(yaw) }
   const spot = { x: p.at.x - Math.sin(yaw) * metres + across.x * slot * WOUND.fanMetres, z: p.at.z - Math.cos(yaw) * metres + across.z * slot * WOUND.fanMetres }
-  if (distance(a.at, spot) <= 0.25) return { ...a, facing: yawTo(a.at, p.at) }
+  // Its own mode whatever else asked of it (the siren's wake takes sleeping pairs, and a follower is not one).
+  const { searchAt: _s, ...own } = a
+  const kept: Actor = { ...own, mode: 'wander', timer: 0 }
+  if (distance(a.at, spot) <= 0.25) return { ...kept, facing: yawTo(a.at, p.at) }
   const w = walkPointOn(level, a.at, spot, paceOf(a))
-  return w === null ? { ...a, facing: yawTo(a.at, p.at) } : { ...a, ...w }
+  return w === null ? { ...kept, facing: yawTo(a.at, p.at) } : { ...kept, ...w }
 }
 
 /** The world yaw that faces from `a` to `b` (as step.ts's). */
