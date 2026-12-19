@@ -243,9 +243,12 @@ export function stunned(metres: number, kind: AnimalKind = 'triceratops'): Timel
   return { seconds: total + 3, slices, cues: [{ t: 0, cue: { sound: 'animal.fall', at: v3(0, metres), volume: 1, after: GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down } }] }
 }
 
-/** Sound eight, R152: the way out over the shelter `metres` off to your left, from the door's opening, alone. */
+/**
+ * Sound eight, R152: the way out over the shelter `metres` off to your left, from the door's opening, alone. Sound nine:
+ * flying in on the line beyond the shelter from you, the farthest it can start (HELI_FLIGHT.from beyond the pad).
+ */
 function wayOut(metres: number, seconds: number): Timeline {
-  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding', wayOut: { x: -metres, z: 0 } }
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding', wayOut: { pad: { x: -metres, z: 0 }, out: { x: -1, z: 0 } } }
   return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
 }
 

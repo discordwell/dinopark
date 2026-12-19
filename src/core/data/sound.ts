@@ -518,18 +518,15 @@ export const BUMP = {
  */
 /**
  * Sound eight, R152 (night-local-6: "I never saw or heard a helicopter"; look's ask of 07:39Z): the way out heard before
- * any card. From the frame every door relay is on (the view's helicopter on the shelter's deck), a rotor over the shelter
- * (`law`, so it grows as you near), arriving over `arriveSeconds` (look's HELI_FLIGHT.seconds, its flight in): from
- * `farShare` of its level, dull (`lowPassHz[0]`), to whole and bright (`lowPassHz[1]`). The blades' chop is `bladeHz`
- * at `chop` depth over a band of air (`bandHz`, `q`), under it the engine's `rumbleHz`, over it its turbine's whine.
+ * any card. Sound nine: from the frame every door relay is on, a rotor where the screen flies the helicopter in (look's
+ * HELI_FLIGHT, src/game/sound/wayOut.ts), by its own law (`law`) over its whole distance, height counted, so it is heard
+ * coming from far off and growing as it nears. The blades' chop is `bladeHz` at `chop` depth over a band of air
+ * (`bandHz`, `q`), under it the engine's `rumbleHz`, over it its turbine's whine.
  */
 export const WAY_OUT_SOUND = {
-  level: 1.2,
-  law: { nearMetres: 25, power: 0.7 },
+  level: 2.4,
+  law: { nearMetres: 60, power: 0.6 },
   inSeconds: 1.5,
-  arriveSeconds: 40,
-  farShare: 0.35,
-  lowPassHz: [1200, 5000],
   bladeHz: 11,
   chop: 0.9,
   bandHz: 520,
