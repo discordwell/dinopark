@@ -26,6 +26,12 @@ describe('the big one risen from its stun', () => {
     expect(drawn(away(true, home))?.clip).toBe('idle')
   })
 
+  it('stands hurt, not walking in place, while the rules hold it where it is (until)', () => {
+    const held = away(true)
+    const standing = { ...held, breach: { ...held.breach, headline: { ...held.breach.headline, until: (held.breach.tick + 600) as never } } }
+    expect(drawn(standing)?.clip).toBe('idle')
+  })
+
   it('is not drawn away unhurt', () => {
     expect(drawn(away(false))).toBeUndefined()
   })

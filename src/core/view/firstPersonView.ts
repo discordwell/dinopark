@@ -15,7 +15,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WAY, WITNESS, LEAD_AIM } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, LEAD_AIM } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -24,7 +24,8 @@ import { calledRefugeOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from 
 import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
-import { penCentre } from '../breach/animals/spawn.ts'
+import { heldHome, penCentre } from '../breach/animals/spawn.ts'
+import { heldAt } from '../breach/sight.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
@@ -528,16 +529,41 @@ const ATTACKS: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'charge', 'sw
 /** Modes in which a warned animal stands its ground: it stops what it was doing and watches you. */
 const STANDS: ReadonlySet<ActorMode> = new Set(['feeding', 'rest', 'alert'])
 
-function actorEntity(a: Actor, seconds: number, attention: ActorAttention | undefined, player: Vec2, companion: number): EntityView {
+/**
+ * Round twelve, step 4 (R150: one that is hit and lives turns and leaves, and looks hurt as it goes): the rules' 'rest' walks a
+ * large animal home after its blow or its stun (src/core/breach/animals/step.ts, stepLarge and stepHeld), so until it is
+ * home it is drawn walking (hurt when hurt), not gliding in its standing pose.
+ */
+function homeward(level: BreachLevel, a: Actor): boolean {
+  if (a.mode !== 'rest' || a.pen === null) return false
+  const home = heldAt(level, a) ? heldHome(level, a.pen) : penCentre(level, a.pen)
+  // Home is where the rules' walk ends (walkPoint stops on it); more than a tick's walk from it, it is still going.
+  return distance(a.at, home) > LARGE.wanderSpeed / TICK_HZ
+}
+
+/** Round twelve, step 4 (R150, WARY): your rifle is on it: you armed, it within `WARY.aimDegrees` of your aim. */
+function underTheGun(a: Actor, player: BreachState['player'], armed: boolean): boolean {
+  if (!armed) return false
+  const to = { x: a.at.x - player.at.x, z: a.at.z - player.at.z }
+  const gap = Math.hypot(to.x, to.z)
+  const look = forward(player.yaw)
+  return gap > 1e-6 && (look.x * to.x + look.z * to.z) / gap >= Math.cos((WARY.aimDegrees * Math.PI) / 180)
+}
+
+function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number): EntityView {
   const asset = actorAsset(a)
-  let clip = clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
+  let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
   let clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
   const warning = attention?.state === 'warning' && !ATTACKS.has(a.mode)
   // R59: a hunter whose sight clock runs has looked up from its food: head up, watching you, before it warns.
   const looking = attention?.state === 'ignoring' && attention.noticed > 0 && a.mode === 'feeding'
   const warn = clipOf(asset, 'warn')
-  if (warning && warn) {
+  // Round twelve, step 4 (R150, WARY): standing, it would sooner not fight a rifle: no display at the gun, it stands quiet and
+  // half turned away. Shadowing you it keeps its warning (the owner's "shadowing you and hissing a warning", 2026-12-19).
+  const wary = warning && STANDS.has(a.mode) && underTheGun(a, player, armed)
+  if (wary) clip = clipOf(asset, 'idle')
+  else if (warning && warn) {
     // R55, R59, R61: a warned animal shows its warning (art/truce) the whole time it warns, standing or
     // shadowing you, from the moment it began; its feet plant when it stops (src/game/render/entities.ts). No meter says so.
     clip = warn
@@ -553,8 +579,9 @@ function actorEntity(a: Actor, seconds: number, attention: ActorAttention | unde
   if (a.mode === 'charge' && clip === 'run') clipTime = seconds + a.id * 0.37
   // R54, R59: an animal that has noticed you keeps its eyes on you as it shadows you. One feeding
   // with its sight clock at rest keeps the heading it settled to its food with (the rules' own).
-  const toYou = facingToward({ x: player.x - a.at.x, z: player.z - a.at.z })
-  const facing = warning || looking ? toYou : facingOfYaw(a.facing)
+  const toYou = facingToward({ x: player.at.x - a.at.x, z: player.at.z - a.at.z })
+  const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
+  const facing = wary ? toYou + side : warning || looking ? toYou : facingOfYaw(a.facing)
   return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
 }
 
@@ -1274,7 +1301,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   const glints: Glint[] = []
   for (const a of b.actors) {
-    const e = actorEntity(a, seconds, b.attention[a.id], b.player.at, b.companion.seconds)
+    const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds)
     entities.push(e)
     const kind = a.mode === 'dead' ? null : eyeKind(b.attention[a.id])
     if (kind) glints.push(...eyesOf(e, kind, b.player.at))
@@ -1291,7 +1318,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round twelve, step 3: risen from its stun it walks home hurt (the rules' 'away', damaged), and is drawn doing it, not
   // gone the frame it rises; home, it stands there hurt.
   const limping = hl.phase === 'away' && hl.damaged === true && !down && over === null && level.bigOne !== undefined
-  const home = limping && distance(hl.at, penCentre(level, level.bigOne!.pen)) <= REACH.largeMetres
+  // Home, or held where it stands by the rules' rest (`until`), it stands there hurt rather than walking in place.
+  const home = limping && (distance(hl.at, penCentre(level, level.bigOne!.pen)) <= REACH.largeMetres || (hl.until !== undefined && b.tick < hl.until))
   if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
     const asset = SPECIES[level.headline.species].asset
     const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : down ? clipOf(asset, 'stunned', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')

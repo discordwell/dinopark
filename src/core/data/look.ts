@@ -877,6 +877,17 @@ export const HELD_DEPTH = {
 } as const
 
 /**
+ * Round twelve, step 4 (R150; the owner, 2026-12-19: "they're not eager to get into a fight and would prefer easy prey"):
+ * a warned animal with your rifle on it (you armed, it within `aimDegrees` of your aim) does not hold its display at the
+ * gun: standing, it turns `sideDegrees` off you (its eyes still on you, inside EYES.facingDegrees) and stands quiet, ready
+ * to go. Shadowing you, or off the gun, it warns as before. [guess] both numbers, actors' own.
+ */
+export const WARY = {
+  aimDegrees: 10,
+  sideDegrees: 50,
+} as const
+
+/**
  * R55, R59, R61: how a warned animal shows it, with no meter: it plays its `warn` (art/truce) from the
  * moment it warns, standing or shadowing you, and its feet plant when it stops.
  */
