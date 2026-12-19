@@ -15,8 +15,8 @@ export function hide(press: Press, low = false) {
   return m
 }
 
-// A dark orbital patch with a high, off-centre pupil. Only the small catchlight
-// prints white in the dark. The eyes sit to the sides even on the charger.
+// A dark orbital patch with a high, off-centre pupil. Local light can
+// catch it from the side. Browsing never needs the paired eye batch.
 export function eyes(m: Cut, [x, y, z]: V, radius: number, yaw = 1.25) {
   const previous = m.surface
   for (const s of sides) {
@@ -314,8 +314,7 @@ export function animal(press: Press, spec: Animal) {
     })
     if (press.night && (clip === 'idle' || clip === 'eat' || clip === 'warn')) {
       // Lane/actors round four (LIFE): a large one standing shifts its weight, swings its tail and turns
-      // and lifts its head, slower and smaller than a runner; within WATCH's reach the view turns the
-      // neck and head to you over this.
+      // and lifts its head, slower and smaller than a runner. Leave the neck free while browsing.
       const alive = life(time + ((root.userData.lifeSeed as number | undefined) ?? 0), LIFE.largeSlow)
       const k = LIFE.largeShare
       trunk.rotation.z += k * LIFE.shift * alive.shift

@@ -88,10 +88,13 @@ for (const name of pack) {
     eye.y += 1.65
     const yaw = .76
     for (const mirror of [false, true]) for (const t of [-.5, 0, .4, .53, .6]) {
+      const head = a.root.getObjectByName('skull')!
+      head.scale.z = 1.35
       stageSave(guard, a, name, 'saveSide', mark, yaw, t, mirror)
+      expect(head.scale.z).toBe(1)
       expect(clearSaveSide(a, eye, yaw)).toBe(0)
       a.root.position.add(new Vector3(2 * Math.sin(yaw), 0, 2 * Math.cos(yaw)))
-      a.root.getObjectByName('skull')!.rotation.y += mirror ? -.3 : .3
+      head.rotation.y += mirror ? -.3 : .3
       expect(clearSaveSide(a, eye, yaw)).toBeGreaterThan(0)
       expect(nearestSurface(a.root, eye)).toBeGreaterThanOrEqual(2.04999)
       expect(clearSaveSide(a, eye, yaw)).toBeLessThan(1e-6)

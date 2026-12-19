@@ -32,10 +32,7 @@ export default define('animal.gallimimus', (press) => {
       [-0.87, -0.024, 0.163, 0.149],
       [0.08, 0, 0.246, 0.278],
     ],
-    (j, i) => {
-      if (press.night) tail.surface = tile.hide
-      return j === 0 || j === 2 ? bib : j === 1 ? paper : racing(j, i)
-    },
+    (j, i) => (j === 0 || j === 2 ? bib : j === 1 ? paper : racing(j, i)),
     8,
   )
   trunk.endShadow()
@@ -141,7 +138,9 @@ export default define('animal.gallimimus', (press) => {
         neck.rotation.x = 1.53 + .22 * (eat - .85) + .027 * wave
         head.rotation.x = -1.29 + .065 * pulse
         head.rotation.y = .24 * wave
-        tail.rotation.set(.235 + .11 * pulse, -.27 * wave, .24 * wave)
+        // Counter the feeding sweep. Seen end-on, a vertical brush
+        // directly above the beak looks like a second, raised head.
+        tail.rotation.set(.235 + .11 * pulse, .64 * wave, .24 * wave)
         return
       }
       if (press.night && run) {

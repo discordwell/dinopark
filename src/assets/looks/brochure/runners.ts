@@ -516,6 +516,9 @@ export function runner(press: Press, d: Runner) {
     )
     const yaw = -(wheel ? 1.48 : 1.21) * snap * (1 - turn) + (close ? 0.18 : -0.12) * wrestle
     const aim = (sail ? -0.05 : -0.255) + (sail ? 0.1 : 0.19) * turn + 0.15 * bite - 0.27 * limp
+    // Reposing after the actor's world-space skull turn must undo the
+    // scale introduced by decomposing under the longer rig's Z stretch.
+    if (clip === 'saveSide') head.scale.setScalar(1)
     head.position.set(0, ...d.neck)
     head.quaternion.copy(trunk.quaternion).invert()
     head.quaternion.multiply(direction.setFromEuler(look.set(aim, yaw, 0.18 * (snap - turn) + 0.11 * wrestle, 'YXZ')))

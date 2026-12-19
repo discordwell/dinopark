@@ -22,6 +22,7 @@ export function farAnimal(name: string) {
           sky=smoothstep(-.32,.65,normalize(mat3(modelMatrix)*normal).y);
         #endif
         if(kind==${tile.display} || kind==${tile.flushed}) sky=max(sky,1.45);
+        if(uv.y== -1.) sky*=1.95;
         if(uv.y==5.) sky=1.35+sky;
         ${large ? leader : shoulder}
       `)
