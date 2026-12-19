@@ -123,7 +123,8 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     night = form === 'door' ? atTheDoor(act) : act
   } else if (name !== null) {
     if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
-    // Built here by its scripted player from the rules this page was built with: no file to go stale.
+    // The park as saved at its cut (src/core/data/parks, 07 step 9: tools/reference-parks-save.ts --check holds it to
+    // the rounds' play), with its late park and its player's attention laid on it (referencePark).
     const found = referencePark(name)
     if (params.get('morning') === '1') {
       const at = flowAtCut(found.seed, found.park)
