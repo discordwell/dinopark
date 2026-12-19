@@ -60,7 +60,7 @@ import { advice } from '../src/core/frontback/players.ts'
 import { flowMorning } from '../src/core/view/fbFlow.ts'
 import { endNight } from '../src/game/app/testDoor.ts'
 import { READ_THEN_MORNING, TO_THE_MORNING } from '../src/game/app/cards.ts'
-import { decodeFbRun, encodeFbRun } from '../src/game/app/fbSaving.ts'
+import { decodeFbRun, encodeFbRun, ZOO_KEY } from '../src/game/app/fbSaving.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
 import { REGULATION } from '../src/core/data/regulation.ts'
@@ -538,8 +538,14 @@ async function afterTheBell(page: Page): Promise<void> {
     await page.waitForFunction(what, undefined, { timeout: 300_000, polling: 200 })
     return offered.replace(/\s+/g, ' ')
   }
+  // Hand play, round twenty-four: the card in the night said "Saved 41 minutes ago", the zoo's save at the move. The
+  // zoo's save is set an hour back: the card says when the island or the night was saved.
+  await page.evaluate((key) => {
+    const file = JSON.parse(window.localStorage.getItem(key)!) as { savedAt: number }
+    window.localStorage.setItem(key, JSON.stringify({ ...file, savedAt: file.savedAt - 3_600_000 }))
+  }, ZOO_KEY)
   const said = await continueTo(() => window.__dino?.ready === true)
-  check(said.includes(MOVE_WORDS.whereNight), `the Continue card in the night says it is the night: ${JSON.stringify(said)}`)
+  check(said.includes(MOVE_WORDS.whereNight) && said.includes('Saved just now'), `the Continue card in the night says it is the night, saved as the night went: ${JSON.stringify(said)}`)
   check(await page.evaluate(() => window.__dino!.state().game.act === 'breach' && window.__island === undefined), 'a reload in the night opens the night again, not the island')
   // The night's end, as the test door's N ends it; its card's button is the morning's.
   await page.evaluate(() => window.__islandNight!.end())

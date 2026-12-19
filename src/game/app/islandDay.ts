@@ -50,12 +50,12 @@ function islandKeeper(tellNoSave: () => void): (island: Island) => void {
   }
 }
 
-/** The island the save holds, when it opens under these rules; null with none (or one refused: the move again). */
-function savedIsland(): Island | null {
+/** The island the save holds and when, when it opens under these rules; null with none (or one refused: the move again). */
+function savedIsland(): { readonly island: Island; readonly savedAt: number } | null {
   try {
     const text = window.localStorage.getItem(ISLAND_KEY)
     const opened = text === null ? null : decodeIsland(text)
-    return opened?.ok ? opened.island : null
+    return opened?.ok ? opened : null
   } catch {
     return null
   }
@@ -233,9 +233,12 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
   if (found && !found.ok) await firstScreen({ ok: false, reason: 'otherRules' }, Date.now(), () => {})
   else if (found?.ok) {
     const at = flowReplay(found.run)
-    const island = atTheMove(at) ? savedIsland() : null
-    const where = !atTheMove(at) ? whereBuilt(at) : island ? whereOnIsland(island) : six?.lease ? MOVE_WORDS.whereIsland(0) : MOVE_WORDS.whereMove(at.park.pens.length)
-    if (await firstBuilderScreen(where, found.savedAt, Date.now(), () => saving?.clear())) run = found.run
+    const held = atTheMove(at) ? savedIsland() : null
+    const where = !atTheMove(at) ? whereBuilt(at) : held ? whereOnIsland(held.island) : six?.lease ? MOVE_WORDS.whereIsland(0) : MOVE_WORDS.whereMove(at.park.pens.length)
+    // Hand play, round twenty-four: in the night the card said "Saved 41 minutes ago", the zoo's last save at the move.
+    // The run was last saved by whichever of the zoo, the island and the night wrote last.
+    const night = held && nightSaving?.found?.ok ? nightSaving.found.savedAt : 0
+    if (await firstBuilderScreen(where, Math.max(found.savedAt, held?.savedAt ?? 0, night), Date.now(), () => saving?.clear())) run = found.run
   }
   // A new run's zoo is not the one the saved island came from.
   if (!run && saving) {
@@ -247,8 +250,8 @@ export async function playIslandDay(stage: Stage, start: IslandDayStart): Promis
     }
   }
   if (run && atTheMove(flowReplay(run))) {
-    const island = savedIsland()
-    if (island) return toSavedIsland(run.seed, island)
+    const held = savedIsland()
+    if (held) return toSavedIsland(run.seed, held.island)
     if (six?.lease) return toLease(run.seed, six.lease)
     return toMove(flowReplay(run))
   }
