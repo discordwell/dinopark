@@ -90,7 +90,7 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly
  * so the check cannot say whether they are still on the screen. Each is listed in words.md's holes; one a night comes
  * to show fails until it is taken out of this list.
  */
-const NIGHT_UNSEEN: readonly string[] = ['caught', 'headline-home']
+const NIGHT_UNSEEN: readonly string[] = ['caught', 'headline-home', 'nobody-left']
 
 /**
  * The check's holes: a row's words in the screen's word tables (fbWords.ts) or in the screen's own

@@ -143,15 +143,18 @@ export interface Actor {
   /**
    * lane/pack, 2026-12-19 (the second fight, docs/design/round-6/pack.md; 07 rule 18): under `BreachState.fight` 'wound', this
    * animal's pair has turned from you: it runs (`run`), keeps its distance in view and follows (`keep`), rises on easy prey
-   * (`rise`, its warning) and comes in (`in`), each since tick `since`. Absent: whole, or today's fight.
+   * (`rise`, its warning) and comes in (`in`), each since tick `since`. R162 (1): its mate killed, it goes where you see it
+   * and cries (`cry`), then rises and comes whatever the rifle holds (`avenges`). Absent: whole, or today's fight.
    */
   readonly turned?: Turned
 }
 
 /** lane/pack, 2026-12-19: a turned pair's phase (Actor.turned). */
 export interface Turned {
-  readonly phase: 'run' | 'keep' | 'rise' | 'in'
+  readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in'
   readonly since: Tick
+  /** R162 (1): the mate your round killed (its body, for the view to turn the crier's head to); it cries in your frame and comes in whatever the rifle holds. */
+  readonly avenges?: ActorId
 }
 
 /** lane/pack, 2026-12-19: the night's fight. 'wound' is the second fight (07 rule 18), chosen only at the test door; absent is today's. */
@@ -191,6 +194,11 @@ export interface HeadlineState {
   readonly stunned?: true
   /** 05 rule 3, Addendum 15: stunned once, it is damaged: slower after, and one hit fewer turns it home. Absent: whole. */
   readonly damaged?: true
+  /**
+   * Round twenty (actors' 13:58Z (2)): 'away' after three hits turned it, the tick they did, until it is home (at its pen's
+   * centre) or comes again; the view draws it limping meanwhile. Absent otherwise.
+   */
+  readonly turnedAt?: Tick
 }
 
 /**
@@ -288,6 +296,12 @@ export interface Hit {
    * only from this tick. Absent on a hit that was not a man's scene, and in saves from before it.
    */
   readonly downAt?: Tick
+  /**
+   * Round twenty (actors' 13:58Z (1)): on a pack hunter's man's scene, the sequence the scene plays (guardScene.ts
+   * `guardSceneOf`): the rules lay `fell` and the striker's body where it leaves them (`saveDownAt`), following your eye
+   * until GUARD_SCENE.followSeconds after the hit as the scene does. Absent otherwise.
+   */
+  readonly scene?: { readonly clip: 'saveSide' | 'saveAhead' | 'saveShoulder'; readonly mirror: boolean; readonly hunter: 'animal.velociraptor' | 'animal.dilophosaurus' }
 }
 
 /**
@@ -624,6 +638,11 @@ export type BreachEvent =
   | { readonly kind: 'relayAlreadyOn'; readonly relay: RelayId }
   /** R95(d): use pressed inside a lit station, whose rack you emptied coming in (it refills each time you come in, r83). */
   | { readonly kind: 'rackEmpty'; readonly station: SiteCell }
+  /**
+   * Round twenty (R95(d): nothing answers use with nothing): use pressed at a rack that holds rounds with the rifle full.
+   * Nothing is taken and the rack keeps them; it is heard as a refusal.
+   */
+  | { readonly kind: 'rifleFull'; readonly station: SiteCell }
   /** R151: the opening is over and the dead man's rifle is in your hands with `rounds`, the map with it; no key was asked. */
   | { readonly kind: 'armed'; readonly rounds: number }
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
@@ -739,6 +758,17 @@ export interface AnimalTickInput {
   readonly landing?: 'hurts' | 'saves' | 'kills'
   /** Addendum 15: the striker and pack that hurt you, which cannot land another until `until` (BreachState.spell). Absent: none. */
   readonly spell?: BreachState['spell']
+  /**
+   * Round twenty (look's 14:57Z, R139): the posts standing on the night's ground as the view draws them (walk lamps,
+   * station lamps, battery banners: src/core/breach/cover.ts), asked for only when the frame test needs them. An animal
+   * a post covers from your eye is not in your frame. Absent: nothing covers.
+   */
+  readonly cover?: () => readonly Vec2[]
+  /**
+   * Round twenty (actors' 14:38Z): a man's scene is playing (`shielded`): where he is (Hit.fell) and the striker's pack
+   * (null for a large animal or the big one). That pack and any hunter near you give way (SCENE_HOLD). Absent: none.
+   */
+  readonly scene?: { readonly man: Vec2; readonly pack: PackId | null }
 }
 
 export interface AnimalTickResult {
@@ -756,7 +786,9 @@ export interface AnimalTickResult {
  * `packWounded`: a round met it before its leap and it lives, hurt (Actor.damaged). `packRuns`: its pair turns from you and
  * runs, because one was wounded or killed, or it saw that happen near you (`saw`). `packFollows`: it keeps its distance in
  * view and follows (after running, or falling back after coming in). `packRises`: easy prey, the rifle empty or you hurt:
- * the followers that see you rise at once, and come after their warning. Emitted by the breach tick (src/core/acts/breach.ts)
+ * the followers that see you rise at once, and come after their warning. R162 (1): `packCries`, a pair hunter whose mate your
+ * round killed cries where you see it (it has stood a second in your frame), its warning begun; `packComes`: a pair that
+ * rose (on easy prey) or cried (`avenge`) comes in, its warning shown, and the hunt's rules take it. Emitted by the breach tick (src/core/acts/breach.ts)
  * from `packEventsOf(before, after)` (src/core/breach/animals/pack.ts), which names them from the state's changes
  * (Actor.turned, its `since` the tick; Actor.damaged). Only under the second fight.
  */
@@ -765,3 +797,5 @@ export type PackEvent =
   | { readonly kind: 'packRuns'; readonly pack: PackId; readonly at: Vec2; readonly why: 'wounded' | 'killed' | 'saw' }
   | { readonly kind: 'packFollows'; readonly pack: PackId; readonly at: Vec2 }
   | { readonly kind: 'packRises'; readonly pack: PackId; readonly at: Vec2; readonly why: 'empty' | 'hurt' }
+  | { readonly kind: 'packCries'; readonly pack: PackId; readonly actor: ActorId; readonly at: Vec2 }
+  | { readonly kind: 'packComes'; readonly pack: PackId; readonly at: Vec2; readonly why: 'avenge' | 'empty' | 'hurt' }

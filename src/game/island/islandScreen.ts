@@ -13,6 +13,8 @@
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
 import { seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
+import { settingIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { zoneEdge, type Focus } from '../../assets/looks/brochure/island/edge.ts'
 import { buildIcon, type BuildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
@@ -20,9 +22,10 @@ import type { SoundCue, SoundName } from '../../contract/view.ts'
 import { createIslandHearing, islandSceneOf } from '../sound/islandSound.ts'
 import { isHunterKind, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
+import { decodeIsland } from '../../core/island/save.ts'
 import { islandStart } from '../../core/island/start.ts'
 import type { Island, ZooAtTheMove } from '../../core/island/state.ts'
-import { islandClick, islandView, type IslandClick, type IslandView as RulesView, type Offer } from '../../core/island/view.ts'
+import { islandClick, islandView, type IslandClick, type IslandView as RulesView, type KeepView, type Offer, type SignView } from '../../core/island/view.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from '../builder/advisor.ts'
@@ -32,10 +35,11 @@ import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
 import { runClock } from './islandClock.ts'
 import { away, due, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
 import { councilSeal } from './islandPieces.ts'
-import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandLook, type IslandView, type ZoneBuilt } from './islandScene.ts'
+import { createIslandScene, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
 import {
-  ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, ISLAND_LINES, LETTER_SHORT, REFUSAL, builds, guestsAgainstBeds, islandMoney, letterLine, lotName, monthWord, pieceName,
+  ASSISTANT, BUILD_WORD, BUY_AGAIN, CAN_BE_HUNTED, HOVER, HUNTER_LINE, ICE_WORD, ISLAND_LINES, LETTER_SHORT, REFUSAL, builds, guestsAgainstBeds, iceParts, islandMoney, letterLine, lotName,
+  monthWord, pieceName, FEEDS_TITLE, viewWord, MORNING_BAR,
 } from './islandWords.ts'
 
 /** Where the island starts: its seed, what the zoo hands it, and whether the move has already said his line. */
@@ -48,6 +52,16 @@ export interface IslandStart {
   readonly island?: Island
   /** Called after each click the rules take and at each month's end, so the shell can save (core's encodeIsland). */
   readonly onSave?: (island: Island) => void
+  /**
+   * Called once, at the rules' cut (`IslandView.cut` set, by the Ice Age's part N or the last letter's bell), with the
+   * island as it stands: the shell hands it to the night. The screen shows nothing of what follows (round three, step 4).
+   */
+  readonly onCut?: (island: Island) => void
+  /**
+   * The morning after the night (the rules' `IslandView.morning`, after islandMorningAfter): given with `island`, the
+   * screen opens on it, what the night cost shown on the land it happened to, the strip shut while the rules shut it.
+   */
+  readonly morning?: RulesView['morning']
 }
 
 /** What a test or a scripted follower reads and drives (window.__island). */
@@ -74,6 +88,13 @@ export interface IslandHooks {
   timeDraws(): { at: number; ms: number; drew: boolean; buildMs: number }[]
   /** What a frame of the island costs to draw where the view stands (islandScene's cost). */
   cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
+  /**
+   * Checks only (tools/island-screen-check.ts, the scripted players): the island an encoded save holds (core's
+   * encodeIsland) put on the screen as a reload would open it, and a click the screen offers no button for made through
+   * the screen's own click path, as a press would make it. True when the rules took it.
+   */
+  load(text: string, asMorning?: boolean): boolean
+  act(c: Exclude<IslandClick, { do: 'endMonth' }>): boolean
   dispose(): void
 }
 
@@ -81,6 +102,36 @@ const CSS = `
 .il [hidden]{display:none!important}
 .il{position:fixed;inset:0;pointer-events:none;color:#123849;font:15px/1.35 system-ui,sans-serif;z-index:3;--ink:#123849;--stock:#fff5d5;--gold:#ffb928;user-select:none;-webkit-user-select:none}
 .il .tip.pinned{background:var(--gold)}
+.il .letter .rex{width:30px;height:30px;flex:none}
+.il .letter .rex svg{width:100%;height:100%;display:block}
+.il .quest{top:70px;right:22px;display:flex;align-items:center;gap:6px;padding:3px 8px;font:700 14px Arial,sans-serif}
+.il .quest .face{width:34px;height:34px}
+.il .quest .face svg,.il .quest i svg{width:100%;height:100%;display:block}
+.il .quest .rung{display:flex;align-items:center;gap:2px;padding:2px 4px;border-radius:5px;color:rgba(18,56,73,.6)}
+.il .quest .rung i{display:block;width:20px;height:20px}
+.il .quest .rung.now{background:var(--gold);color:var(--ink);outline:2px solid var(--ink)}
+.il .quest .rung.paid{color:#007b4f;text-decoration:line-through}
+.il .dp-advisor .face.hunter{background:#fff5d5;border-radius:50%}
+.il svg.zones polygon.ice{fill:rgba(255,255,255,.28)}
+.il svg.zones polygon.strip.shut{fill:rgba(179,38,30,.35);stroke:#b3261e;stroke-width:3;stroke-dasharray:8 6}
+.il .night{position:absolute;inset:0;pointer-events:none}
+.il .night .lost{position:absolute;transform:translate(-50%,0);display:flex;gap:4px;z-index:3}
+.il .night .lost span{display:flex;align-items:center;gap:2px;padding:1px 6px;background:#fff5d5;border:2px solid #b3261e;border-radius:6px;font:900 16px Arial,sans-serif;color:#b3261e}
+.il .night .lost i{display:block;width:20px;height:20px}
+.il .night .lost i svg{width:100%;height:100%;display:block}
+.il .tip .hd{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:4px}
+.il .tip .hd svg{width:100%;height:100%;display:block}
+.il .zg .band{position:absolute;pointer-events:none}
+.il .zg .band svg,.il .zg .far .sc svg{display:block;width:100%;height:100%}
+.il .zg .parts.preview .part{outline:2px dashed var(--ink);outline-offset:1px;border-radius:3px}
+.il .zg .far{position:absolute;transform:translate(-50%,-100%);display:flex;gap:4px;align-items:center;pointer-events:auto;cursor:pointer;white-space:nowrap;font-family:Arial,sans-serif;font-weight:800;color:var(--ink)}
+.il .zg .far>span{display:flex;align-items:center;gap:2px;background:var(--stock);border:1.5px solid var(--ink);border-radius:5px;padding:1px 4px;line-height:1.1;box-shadow:1px 2px 0 #03263333}
+.il .zg .far i{display:block;width:var(--head);height:var(--head)}
+.il .zg .far i svg{width:100%;height:100%;display:block}
+.il .zg .far i.ar{width:calc(var(--head) * .75);height:calc(var(--head) * .75)}
+.il .zg .far .chip{flex-direction:column;gap:0;padding:0 4px}
+.il .zg .far .chip.in{background:#a1f4c6}
+.il .zg .far i.sc{display:block}
 .il .wheel{position:absolute;right:22px;bottom:84px;width:44px;height:60px;pointer-events:none;opacity:.92}
 .il .wheel svg{width:100%;height:100%;display:block}
 .il svg.zones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -95,7 +146,7 @@ const CSS = `
 .il .zg.sel{transform-origin:0 0;z-index:2}
 .il .zg .part,.il .zg .pin,.il .zg .more,.il .zg .keep,.il .zg .set{position:absolute;pointer-events:auto;cursor:pointer}
 .il .zg .part svg,.il .zg .pin svg,.il .zg .keep svg{display:block;width:100%;height:100%}
-.il .zg .more{padding:0 .25em;background:var(--gold);border:1px solid var(--ink);border-radius:3px;font-weight:800;font-family:Arial,sans-serif;line-height:1.05}
+.il .zg .more{white-space:nowrap;padding:0 .25em;background:var(--gold);border:1px solid var(--ink);border-radius:3px;font-weight:800;font-family:Arial,sans-serif;line-height:1.05}
 .il .zg .keep{width:156px;height:28px}
 .il .zg .keep .kh{position:absolute;top:0;height:28px;background:transparent;border:0;padding:0;cursor:pointer}
 .il .zg .keep .kh:hover{background:rgba(255,185,40,.25);border-radius:6px}
@@ -127,6 +178,7 @@ const CSS = `
 .il .bar-bottom>span{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .il .bar-bottom button{font:700 14px Arial,sans-serif;color:var(--ink);background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;padding:3px 10px 3px 5px;cursor:pointer;display:flex;align-items:center;gap:7px;height:46px;white-space:nowrap}
 .il .bar-bottom button.on{background:var(--gold)}
+.il .bar-bottom .build button.lit{box-shadow:0 0 0 3px var(--gold),0 3px 0 #12384980}
 .il .bar-bottom button.gone{visibility:hidden}
 .il .bar-bottom button.short .pr{color:#b3261e}
 .il .bar-bottom button .pr{font-weight:600;color:rgba(18,56,73,.7)}
@@ -149,13 +201,19 @@ type Held =
   | { readonly kind: 'crate'; readonly crate: number }
   | { readonly kind: 'lot'; readonly animal: PreyKind | HunterKind }
   | { readonly kind: 'piece'; readonly what: Piece }
+  /** The Ice Age's ground, to mark on the high zone clicked next (07 rule 14). */
+  | { readonly kind: 'ice' }
   | null
-/** The pieces this round's build bar offers (not the restaurant, the track or the hunt's ticks: 07's later steps). */
+/** The pieces the build bar offers (the track comes with Tours, never on its own button). */
 type Piece = keyof typeof BUILD_WORD
-/** The animals this round's bar offers: every lot but the T. rex (the investors' ask, a later step). */
-const LOT_SHOWN = (kind: string): boolean => kind !== 'tyrannosaurus'
-/** The letters shown: all three, so a letter missed is followed by the next party's and the top bar is never empty (R163 (4)). */
-const LETTERS_SHOWN: readonly LetterId[] = ['council', 'tourism', 'investors']
+/** Each letter's seal (art's parties): the council's own wax, the Tourist Board's and the investors' (round three, step 3). */
+const SEALS: Readonly<Record<LetterId, { mark: () => string; edge: string }>> = {
+  council: { mark: councilSeal, edge: '#2f8f6b' },
+  tourism: { mark: () => seal('tourism'), edge: '#1f68ab' },
+  investors: { mark: () => seal('investors'), edge: '#8a5a12' },
+}
+/** STAND-IN art for the hunter's face until art draws him (asks/graphics.md): his setting's mark, lit. */
+const HUNTER_FACE = settingIcon('hunt', true)
 
 /** A mouse with its wheel lit, shown once until the wheel is first used (R163 (5): "the wheel is shown once"). */
 const WHEEL = `<svg viewBox="0 0 44 60" aria-hidden="true"><rect x="3" y="3" width="38" height="54" rx="19" fill="#fff5d5" stroke="#123849" stroke-width="3"/><path d="M22 3V24M3 24H41" stroke="#123849" stroke-width="2.5"/><rect x="18" y="9" width="8" height="12" rx="4" fill="#ffb928" stroke="#123849" stroke-width="2"/></svg>`
@@ -163,14 +221,9 @@ const WHEEL = `<svg viewBox="0 0 44 60" aria-hidden="true"><rect x="3" y="3" wid
 const cue = (sound: SoundName, volume = 1, at: { x: number; z: number } | null = null): SoundCue => ({ sound, at: at && { x: at.x, y: 0, z: at.z }, volume })
 const priceOf = (o: Offer): number => (o.ok ? o.priceM : o.refusal.code === 'cash' ? o.refusal.priceM : 0)
 
-/**
- * STAND-IN: what stands built on each zone of ours, read from the island's state until the rules' view carries it
- * (asked of core in asks/core.md, 2026-12-19). The scene draws it; nothing here decides a rule.
- */
-const lookOf = (view: RulesView, island: Island): IslandLook => ({
-  view,
-  built: island.zones.map((z): ZoneBuilt | null => (z.land === 'ours' ? { ...z.buildings, track: z.use.setting !== 'locked' && z.use.track } : null)),
-})
+/** The keep's four buttons as the sign's hit areas name them. */
+type KeepButton = 'minus' | 'plus' | 'suggest' | 'off'
+const keepButton = (k: KeepView, b: KeepButton) => (b === 'minus' ? k.minus : b === 'plus' ? k.plus : b === 'suggest' ? k.suggest : k.off)
 
 export function openIsland(stage: Stage, start: IslandStart, headless = false): IslandHooks {
   const style = document.createElement('style')
@@ -181,8 +234,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   document.body.append(el)
   el.innerHTML = `<div class="edges"></div><div class="focus" hidden></div><svg class="zones"></svg><div class="tags"></div><div class="zgs"></div>` +
     `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}"></div>` +
-    `<div class="panel letter" role="status"></div><div class="panel cash"></div>` +
-    `<div class="bar-bottom"><span class="build" hidden></span><span class="crates"></span><span class="lots"></span></div><div class="tip" hidden></div><div class="wheel" hidden>${WHEEL}</div><div class="fx"></div><div class="held" hidden></div>` +
+    `<div class="panel letter" role="status"></div><div class="panel cash"></div><div class="panel quest" hidden></div>` +
+    `<div class="bar-bottom"><span class="build" hidden></span><span class="crates"></span><span class="lots"></span></div><div class="tip" hidden></div><div class="wheel" hidden>${WHEEL}</div><div class="fx"></div><div class="night"></div><div class="held" hidden></div>` +
     `<div class="dp-advisor"><div class="face" title="${esc(ASSISTANT)}">${advisor.neutral}</div><div class="say" hidden></div></div>`
   const $ = <T extends Element>(s: string): T => el.querySelector(s) as T
   const svg = $<SVGSVGElement>('svg.zones')
@@ -201,6 +254,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const heldEl = $<HTMLDivElement>('.held')
   const say = $<HTMLDivElement>('.dp-advisor .say')
   const wheelEl = $<HTMLDivElement>('.wheel')
+  const questEl = $<HTMLDivElement>('.quest')
+  const nightEl = $<HTMLDivElement>('.night')
+  const faceEl = $<HTMLDivElement>('.dp-advisor .face')
   let overLetter = false
   letterEl.addEventListener('pointerenter', () => {
     overLetter = true
@@ -220,7 +276,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
 
   let island = start.island ?? islandStart(start.seed, start.zoo)
   let board = islandView(island)
-  let look = lookOf(board, island)
   let lines: Lines = noLines
   if (!start.ownerLineSaid && !start.island) lines = due(lines, { id: 'landing', text: ISLAND_LINES.landing })
   let inMonth = 0
@@ -230,11 +285,21 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   let pending: { zone: number; at: { x: number; y: number } } | null = null
   /** The wheel shown once, until the player first uses it (R163 (5)). */
   let wheelShown = !start.island
+  /**
+   * The morning after (step 4): what the night cost, each loss on the zone it happened to, shown until the first month's
+   * end; the strip drawn shut while the rules shut it.
+   */
+  let morning = start.island && start.morning ? start.morning : null
+  let morningLeft = morning && morning.lost.length > 0 ? 1 : 0
   let held: Held = null
+  /** The crate last taken from the bar and where its button stood (its middle, px): the next crate comes to stand there. */
+  let crateTaken: { crate: number; x: number } | null = null
   let hover: number | null = null
   let hoverStrip = false
   /** The switch's setting under the pointer on the selected zone: its preview shows (frame 4). */
   let hoverSet: Setting | null = null
+  /** The keep's button under the pointer on the selected zone: the sign shows the rules' forecast at that keep (step 1 (d)). */
+  let hoverKeep: KeepButton | null = null
   /** The zone a click was refused on, edged red while its ticket shows. */
   let refused: { zone: number; left: number } | null = null
   /** A zone whose pack crashed, flashing a moment (07 section 15). */
@@ -279,6 +344,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const zoomTo = (zone: number | null): void => {
     if (zone === zoomed && pan.x === 0 && pan.z === 0) return
     glide = pictureMs > ISLAND_LOOK.glideMostFrameMs ? null : { from: view, t: 0 }
+    // A cost stands where it was paid on the page: once the view goes back out to the map it would name the wrong
+    // ground (round three's 07c: three costs paid close floating over wild land far off).
+    if (zone === null) for (const f of effects.splice(0)) f.el.remove()
     zoomed = zone
     pan = { x: 0, z: 0 }
   }
@@ -305,10 +373,18 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (ours.some((z) => z.open!.setting === 'hunt')) say1('hunt')
     if (ours.some((z) => z.open!.lastMonth?.crashed)) say1('crash')
     if (ours.some((z) => z.open!.plantLit)) say1('field')
-    if (ours.some((z) => z.open!.chip && z.open!.chip.rating < 3 && (look.built[z.zone]?.stations ?? 0) > 0)) say1('shelters')
+    if (ours.some((z) => z.open!.chip && z.open!.chip.rating < 3 && (z.built?.stations ?? 0) > 0)) say1('shelters')
     if (ours.some((z) => z.open!.chip?.band === 'over')) say1('over7')
     if (v.landing.bedsFull) say1('bedsFull')
     if (v.landing.seatsFull) say1('runway')
+    // Step 10's arrivals, each when the rules first offer it (07 sections 2, 8 and 15).
+    if (v.hunter) {
+      lines = due(lines, { id: 'hunter:own', text: HUNTER_LINE, who: 'hunter' })
+      say1('hunter')
+    }
+    if (v.rexAsked) say1('rex')
+    if (ours.some((z) => z.open!.build.some((p) => p.what === 'restaurant' && p.lit))) say1('restaurant')
+    if (v.ice) say1('ice')
   }
 
   // ---------------------------------------------------------------- what the click does
@@ -345,7 +421,19 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     }
     refused = { zone, left: ISLAND_LOOK.ticketSeconds }
   }
-  const save = (): void => start.onSave?.(island)
+  /** The day is cut and its night not yet played (the rules' cut with no morning): nothing more is done on the island. */
+  const dayOver = (): boolean => board.cut !== null && board.morning === null
+  /** The rules' cut: the screen's last frame stands, its bars put away, and the island is handed over once (step 4). */
+  let cutHanded = false
+  const save = (): void => {
+    start.onSave?.(island)
+    if (dayOver() && !cutHanded) {
+      cutHanded = true
+      held = null
+      select(null)
+      start.onCut?.(island)
+    }
+  }
   const answer = (): void => {
     draw()
     answerFirst = true
@@ -361,7 +449,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     }
     island = out.island
     board = islandView(island)
-    look = lookOf(board, island)
     version++
     started = true
     if (out.priceM > 0 && zone !== null) {
@@ -401,11 +488,15 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       if (click({ do: 'pen', zone, crate: h.crate }) || !board.crates.some((c) => c.crate === h.crate)) held = null
     } else if (h?.kind === 'lot') {
       const lot = board.animals.find((a) => a.kind === h.animal)!
-      // Over land not ours the bar has no drop: the same click, for the rules to refuse with their reason.
-      const loose = lot.drop.find((d) => d.zone === zone)?.loose.click ?? lotClick(h.animal, lot.heads, zone)
+      // Over land not ours the bar has no drop: the same click, for the rules to refuse with their reason. The T. rex is
+      // penned, as 07 has it ("A T. rex from the bar, penned"); every other lot goes loose into the zone's herd or pack.
+      const d = lot.drop.find((x) => x.zone === zone)
+      const loose = (h.animal === 'tyrannosaurus' ? d?.pen.click : d?.loose.click) ?? lotClick(h.animal, lot.heads, zone)
       if (click(loose as Exclude<IslandClick, { do: 'endMonth' }>)) held = null
     } else if (h?.kind === 'piece') {
       if (click(pieceClick(h.what, zone))) held = null
+    } else if (h?.kind === 'ice') {
+      if (click({ do: 'ice', zone })) held = null
     } else if (z.land === 'ours') select(zone)
     else if (z.take.ok && pending?.zone !== zone) {
       // R163 (1): the first click on land that can be bought holds its price where the pointer is; the second buys.
@@ -478,11 +569,16 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** What lies under the pointer: on a move, and again when the map moves under a pointer that stays (a stale tip named the
    *  zone that was there before the view zoomed out, round two's frame 08). */
   let pointerIn = false
-  const hoverOn = (t: Element): void => {
-    hoverStrip = t === stripPoly
-    hover = hoverStrip ? board.landing.zone : zoneOf(t)
+  const hoverOn = (t: Element, moved = true): void => {
+    // A button the view slid under a pointer that stayed shows no tip, its own or its zone's, until the pointer moves:
+    // a tip never stands over a price (the coordinator, 16:23Z: "1 wanted, 40 beds" over Tours's pay after a buy).
+    const slidUnder = !moved && t.closest('button, [data-set], [data-keep]') !== null
+    hoverStrip = !slidUnder && t === stripPoly
+    hover = slidUnder ? null : hoverStrip ? board.landing.zone : zoneOf(t)
     const set = t.closest<HTMLElement>('[data-set]')
     hoverSet = set && hover === selected ? (set.dataset.set as Setting) : null
+    const keep = t.closest<HTMLElement>('[data-keep]')
+    hoverKeep = keep && hover === selected ? (keep.dataset.keep as KeepButton) : null
   }
   el.addEventListener('pointermove', (e) => {
     pointerAt.x = e.clientX
@@ -495,6 +591,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     pointerIn = false
     hover = null
     hoverSet = null
+    hoverKeep = null
     drawHover()
   })
   svg.addEventListener('pointerup', (e) => {
@@ -520,8 +617,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const s = o.switch.find((x) => x.setting === set.dataset.set)!
       if (!s.lit) click({ do: 'set', zone, to: s.setting })
     } else if (keep && o.sign?.keep) {
-      const k = o.sign.keep
-      const b = keep.dataset.keep === 'minus' ? k.minus : keep.dataset.keep === 'plus' ? k.plus : keep.dataset.keep === 'suggest' ? k.suggest : k.off
+      const b = keepButton(o.sign.keep, keep.dataset.keep as KeepButton)
       if (b) click(b.click as Exclude<IslandClick, { do: 'endMonth' }>)
     }
     answer()
@@ -569,6 +665,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (!b) return
     if (b.dataset.crate !== undefined) {
       const crate = Number(b.dataset.crate)
+      const r = b.getBoundingClientRect()
+      crateTaken = { crate, x: r.left + r.width / 2 }
       held = held?.kind === 'crate' && held.crate === crate ? null : { kind: 'crate', crate }
       if (held) {
         play('ui.pick')
@@ -586,6 +684,18 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
         play('ui.pick')
         say1('prey')
       }
+    } else if (b.dataset.ice !== undefined) {
+      if (b.dataset.ice === 'stake') click({ do: 'stake' })
+      else {
+        held = held?.kind === 'ice' ? null : { kind: 'ice' }
+        if (held) {
+          play('ui.pick')
+          selected = null
+          zoomTo(null)
+        }
+      }
+    } else if (b.dataset.tick !== undefined && selected !== null) {
+      click({ do: 'single', zone: selected, species: b.dataset.tick as SpeciesId })
     } else if (b.dataset.piece !== undefined) {
       const what = b.dataset.piece as Piece
       if (selected !== null) {
@@ -611,16 +721,16 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (!out.ok || !out.month) return
     island = out.island
     board = islandView(island)
-    look = lookOf(board, island)
     version++
     const report = out.month
+    morningLeft = 0
     play('park.month', 0.6)
     lines = monthEnd(lines)
     const L = report.letter
     const open = before.letter
     // The month just ended by the number the corner showed through it, the one the letter's "by month N" counts in.
     const ended = report.month
-    if (L && open && LETTERS_SHOWN.includes(open.id)) {
+    if (L && open) {
       if (L.how === 'first' || L.how === 'bridge') {
         // Met: the seal stamped with the zoo's line for it, a moment, then the next letter (the brief, step 3).
         moment = { text: LETTER_SHORT.met(ended, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds }
@@ -632,9 +742,30 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const r = cashEl.getBoundingClientRect()
       effect('drop gain', `+${islandMoney(report.grantM)}`, { x: r.left + r.width / 2, y: r.bottom + 16 }, ISLAND_LOOK.dropSeconds * 1.5, true)
     }
+    // Money earned where it was earned (step 3): a hunt zone's kills over it, the restaurants' takings over theirs, the
+    // hunter's pay for a step under his ladder.
+    const gain = (m: number, p: { x: number; y: number }): void => effect('drop gain', `+${islandMoney(m)}`, p, ISLAND_LOOK.dropSeconds * 1.5, true)
+    for (const z of board.zones) {
+      const kills = z.open?.lastMonth?.killsM ?? 0
+      if (kills > 0) {
+        const p = at(z.zone)
+        gain(kills, { x: p.x + 40, y: p.y - 60 })
+      }
+    }
+    const kitchens = board.zones.filter((z) => z.built?.restaurant)
+    if (report.kitchenM > 0 && kitchens.length) {
+      const p = at(kitchens[0]!.zone)
+      gain(report.kitchenM, { x: p.x, y: p.y - 20 })
+    }
+    if (report.questPaidM > 0) {
+      const r = questEl.getBoundingClientRect()
+      gain(report.questPaidM, { x: r.left + r.width / 2, y: r.bottom + 16 })
+    }
+    if (report.grantM + report.questPaidM + report.kitchenM > 0) play('ui.cash', 0.7)
     // The zone that moved the top bar's guests shows its change over its sign a moment (frame 7: "−12").
     for (const z of board.zones) {
-      const g = z.open?.guestsChange ?? 0
+      // Guests are people: the rules' change can carry a fraction (round three: "+7.680000000000015" over a sign).
+      const g = Math.round(z.open?.guestsChange ?? 0)
       if (g !== 0 && board.guests !== before.guests) {
         const p = at(z.zone)
         effect(g < 0 ? 'drop' : 'drop gain', g < 0 ? `−${-g}` : `+${g}`, { x: p.x - 40, y: p.y - 60 }, ISLAND_LOOK.dropSeconds, true)
@@ -649,7 +780,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // Before the player's first click that does something, the month stands still (R163 (3)); the lines still come.
     if (!started) return passed(s)
     inMonth = runClock(inMonth, s, ISLAND_LOOK.monthSeconds, passed, () => {
-      if (island.cut) return false
+      if (dayOver()) return false
       monthEnds()
       return true
     })
@@ -680,18 +811,59 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const s = board.zones[selected]!.open?.switch.find((x) => x.setting === hoverSet)
     return s && !s.lit ? s : null
   }
+  /**
+   * The keep's hovered button on the selected zone: its click made on a copy through the rules, and the zone's sign read
+   * from the view that comes back, so the forecast at that keep shows before the click (round three, step 1 (d)).
+   */
+  let signSeen: { key: string; sign: SignView | null } = { key: '', sign: null }
+  /** The selected zone's sign after `c`, made on a copy through the rules (cached for this board). */
+  const signAfter = (c: IslandClick, key: string): SignView | null => {
+    if (signSeen.key !== `${version}:${key}`) {
+      const out = islandClick(island, c)
+      signSeen = { key: `${version}:${key}`, sign: out.ok && selected !== null ? islandView(out.island).zones[selected]!.open?.sign ?? null : null }
+    }
+    return signSeen.sign
+  }
+  const keepPreview = (): SignView | null => {
+    const k = selected === null || hoverKeep === null ? null : board.zones[selected]!.open?.sign?.keep
+    const b = k && hoverKeep ? keepButton(k, hoverKeep) : null
+    return b ? signAfter(b.click, `keep:${selected}:${hoverKeep}`) : null
+  }
+  /**
+   * The hovered setting's sign, where it differs from the zone's now: Hunt sets the keep at the suggestion, so its hover
+   * shows the pack cut to it next month before the click (step 1 (d)); null where the setting changes no count.
+   */
+  const settingSign = (): SignView | null => {
+    const p = preview()
+    if (!p || selected === null) return null
+    const after = signAfter({ do: 'set', zone: selected, to: p.setting }, `set:${selected}:${p.setting}`)
+    const now = board.zones[selected]!.open?.sign ?? null
+    const same = (a: SignView['prey'] | SignView['pack'] | undefined, b: SignView['prey'] | SignView['pack'] | undefined) => (a?.next ?? null) === (b?.next ?? null)
+    return after && (!same(after.prey, now?.prey) || !same(after.pack, now?.pack) || (after.keep?.n ?? null) !== (now?.keep?.n ?? null)) ? after : null
+  }
   const drawLetter = (): void => {
     const p = preview()
-    const L = board.letter && LETTERS_SHOWN.includes(board.letter.id) ? board.letter : null
-    const key = moment ? `met:${moment.text}` : L ? `${L.id}:${L.count}:${L.by}:${p?.guests ?? ''}` : ''
+    // The rules' top bar (core sixteen's TopBar): a letter is always open while the day runs, with what it asks next;
+    // after the investors' letter comes the night, which the island's screen never names (its bars are gone by then).
+    const bar = board.bar
+    const L = bar.kind === 'letter' ? bar.letter : null
+    const next = bar.kind === 'letter' ? bar.next : null
+    const key = moment ? `met:${moment.text}` : L ? `${L.id}:${L.count}:${L.by}:${p?.guests ?? ''}:${next}` : JSON.stringify(bar)
     if (key === letterKey) return
     letterKey = key
     letterEl.classList.toggle('met', moment !== null)
     const id = moment?.id ?? L?.id
-    letterEl.hidden = !id
-    if (!id) return
-    const mark = id === 'tourism' ? seal('tourism') : councilSeal()
-    letterEl.style.borderLeftColor = id === 'tourism' ? '#1f68ab' : '#2f8f6b'
+    if (!id) {
+      // After the morning with no letter open, the rules' bar names the goal left: the mammoths' date, then the town.
+      letterEl.hidden = bar.kind !== 'mammoths' && bar.kind !== 'town'
+      letterEl.style.borderLeftColor = ''
+      if (bar.kind === 'mammoths') letterEl.innerHTML = `<span class="seal">${mammothIcon}</span><span>${esc(MORNING_BAR.mammoths(bar.landsAt, bar.parts, bar.of))}</span>`
+      else if (bar.kind === 'town') letterEl.innerHTML = `<span class="seal">${SEALS.council.mark()}</span><span>${esc(MORNING_BAR.town(bar.priceM))}</span>`
+      return
+    }
+    letterEl.hidden = false
+    const mark = SEALS[id].mark()
+    letterEl.style.borderLeftColor = SEALS[id].edge
     if (moment) {
       letterEl.innerHTML = `<span class="seal">${mark}</span><span>${esc(moment.text)}</span>`
       return
@@ -700,7 +872,38 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const line = letterLine(L!.id, p ? p.guests : L!.count, L!.ask, L!.by)
     const n = String(p ? p.guests : L!.count)
     const i = line.indexOf(`: ${n} of`) + 2
-    letterEl.innerHTML = `<span class="seal">${mark}</span><span>${esc(line.slice(0, i))}<b class="${p ? 'preview' : ''}">${n}</b>${esc(line.slice(i + n.length))}</span>`
+    // What the letter asks next, beside it (07 section 8): the mammoths' ground once their letter came, else the T. rex
+    // the investors' guests ask for: its mark, no words (the assistant's line says it once).
+    const ask = next === 'ice' ? mammothIcon : next === 'rex' ? headIcon('tyrannosaurus') : ''
+    letterEl.innerHTML = `<span class="seal">${mark}</span><span>${esc(line.slice(0, i))}<b class="${p ? 'preview' : ''}">${n}</b>${esc(line.slice(i + n.length))}</span>${ask && `<span class="rex">${ask}</span>`}`
+  }
+  let morningKey = ''
+  const drawMorning = (): void => {
+    const key = morningLeft > 0 ? `${polyKey}` : ''
+    if (key === morningKey) return
+    morningKey = key
+    if (!morning || morningLeft <= 0) {
+      nightEl.innerHTML = ''
+      return
+    }
+    const byZone = new Map<number, typeof morning.lost[number][]>()
+    for (const l of morning.lost) byZone.set(l.zone, [...(byZone.get(l.zone) ?? []), l])
+    nightEl.innerHTML = [...byZone].map(([zone, ls]) => {
+      const p = at(zone)
+      return `<div class="lost" style="left:${p.x.toFixed(0)}px;top:${(p.y + 24).toFixed(0)}px">${ls.map((l) => `<span><i>${headIcon(l.species)}</i>−${l.heads}</span>`).join('')}</div>`
+    }).join('')
+  }
+  let questKey = ''
+  /** The hunter's ladder (07 section 8): each animal he wants with what it pays on top of the kill, paid ones ticked, the next one lit. */
+  const drawQuest = (): void => {
+    const h = board.hunter
+    const key = h ? `${h.step}:${h.wants?.species ?? ''}` : ''
+    if (key === questKey) return
+    questKey = key
+    questEl.hidden = !h
+    if (!h) return
+    questEl.innerHTML = `<span class="face">${HUNTER_FACE}</span>` + h.ladder.map((r, i) =>
+      `<span class="rung${r.paid ? ' paid' : ''}${i === h.step ? ' now' : ''}"><i>${headIcon(r.species)}</i>${esc(islandMoney(r.payM))}</span>`).join('')
   }
   let threatKey = ''
   const drawThreat = (): void => {
@@ -720,57 +923,117 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (bar) bar.style.width = `${((inMonth / ISLAND_LOOK.monthSeconds) * 100).toFixed(1)}%`
   }
   /**
-   * The build bar: the selected zone's lit pieces, its field when lit, the runway when the seats are full; with no zone
-   * selected, the resort while the beds are full, priced as on the landing, taken in hand to the zone clicked next.
+   * The build bar. With no zone selected: the resort while the beds are full, priced as on the landing, taken in hand to
+   * the zone clicked next. With a zone of ours selected: first what the rules light now (07 sections 2 and 15: the
+   * security pieces under the band, the resort when the beds are full, the stable on Roam, the restaurant after a cut,
+   * the field, the runway when the seats are full), gold-edged; then, plain, what else the zone can take: each security
+   * piece that would add to its chip, a resort, a field, the runway on the landing (round three: the scripted players
+   * build these unlit, and a stranger with money and nothing lit had nothing to build).
    */
-  const piecesShown = (): { what: Piece; offer: Offer; adds: number }[] => {
+  const piecesShown = (): { what: Piece; offer: Offer; adds: number; lit: boolean }[] => {
     if (selected === null) {
       const resort = board.zones[board.landing.zone]!.open!.build.find((p) => p.what === 'resort')!
-      return resort.lit ? [{ what: 'resort', offer: resort.offer, adds: 0 }] : []
+      return resort.lit ? [{ what: 'resort', offer: resort.offer, adds: 0, lit: true }] : []
     }
-    const o = board.zones[selected]!.open!
-    const out: { what: Piece; offer: Offer; adds: number }[] = []
-    for (const p of o.build) if (p.lit && p.what !== 'restaurant' && p.what !== 'track') out.push({ what: p.what, offer: p.offer, adds: p.adds })
-    if (o.plantLit) out.push({ what: 'field', offer: o.plant, adds: 0 })
-    if (selected === board.landing.zone && board.landing.seatsFull && !board.landing.runway) out.push({ what: 'runway', offer: board.landing.buildRunway, adds: 0 })
-    return out
+    const zone = selected
+    const o = board.zones[zone]!.open!
+    const landing = zone === board.landing.zone
+    const all: { what: Piece; offer: Offer; adds: number; lit: boolean; shown: boolean }[] = [
+      ...o.build.filter((p) => p.what !== 'track').map((p) => ({
+        what: p.what as Piece, offer: p.offer, adds: p.adds, lit: p.lit,
+        shown: p.lit || (p.what === 'resort') || (p.adds > 0 && p.offer.ok !== false) || (p.adds > 0 && !p.offer.ok && p.offer.refusal.code === 'cash') || (p.what === 'restaurant' && board.zones[zone]!.built?.restaurant === true),
+      })),
+      { what: 'field', offer: o.plant, adds: 0, lit: o.plantLit, shown: o.plantLit || o.plant.ok || (!o.plant.ok && o.plant.refusal.code === 'cash') },
+      { what: 'runway', offer: board.landing.buildRunway, adds: 0, lit: board.landing.seatsFull, shown: landing && !board.landing.runway },
+    ]
+    const shown = all.filter((p) => p.shown && !(p.what === 'resort' && !p.offer.ok && p.offer.refusal.code !== 'cash'))
+    return [...shown.filter((p) => p.lit), ...shown.filter((p) => !p.lit)]
+  }
+  /**
+   * In a selected hunt zone, the tick for the animal the hunter wants now, and those ticked already (07 rule 13: "Can be
+   * hunted", on a large animal's card; here on its button with its head and price, as it arrives with his ask).
+   */
+  const ticksShown = (): string[] => {
+    const o = selected === null ? null : board.zones[selected]!.open
+    if (!o || o.setting !== 'hunt') return []
+    const want = board.hunter?.wants?.species
+    return o.tick.filter((t) => t.species === want || o.singles.includes(t.species)).map((t) => {
+      const on = o.singles.includes(t.species)
+      const short = !t.offer.ok && t.offer.refusal.code === 'cash' ? ' short' : ''
+      return `<button class="${on ? 'on' : ''}${short}" data-tick="${t.species}"><span class="ic">${headIcon(t.species)}</span>${esc(CAN_BE_HUNTED)}${on ? '' : ` <span class="pr">${esc(islandMoney(priceOf(t.offer)))}</span>`}</button>`
+    })
+  }
+  /** The Ice Age's ground (07 rule 14): taken in hand to a high zone until marked, then each part staked from the bar. */
+  const iceShown = (): string => {
+    const ice = board.ice
+    // After the morning the ground waits for the mammoths (07 step 11): nothing more to stake.
+    if (!ice || dayOver() || board.morning) return ''
+    if (ice.zone === null) return `<button class="${held?.kind === 'ice' ? 'on' : ''}" data-ice="mark"><span class="ic">${mammothIcon}</span>${esc(ICE_WORD)}</button>`
+    const o = ice.stake.offer
+    const short = !o.ok ? ' short' : ''
+    return `<button class="${short}" data-ice="stake"><span class="ic">${mammothIcon}</span>${esc(ICE_WORD)} ${esc(iceParts(ice.parts, ice.of))}${o.ok ? ` <span class="pr">${esc(islandMoney(o.priceM))}</span>` : ''}</button>`
   }
   let buildKey = ''
   const drawBuild = (): void => {
     const shown = piecesShown()
-    const key = `${selected}:${held?.kind === 'piece' ? held.what : ''}:${version}`
+    const key = `${selected}:${held?.kind ?? ''}:${held?.kind === 'piece' ? held.what : ''}:${version}`
     if (key === buildKey) return
     buildKey = key
-    buildEl.hidden = shown.length === 0
-    buildEl.innerHTML = shown.map((p) => {
+    const extra = dayOver() ? [] : [...ticksShown(), iceShown()].filter((x) => x !== '')
+    buildEl.hidden = dayOver() || (shown.length === 0 && extra.length === 0)
+    buildEl.innerHTML = extra.join('') + shown.map((p) => {
       const price = priceOf(p.offer)
       const on = held?.kind === 'piece' && held.what === p.what ? ' on' : ''
       const short = !p.offer.ok && p.offer.refusal.code === 'cash' ? ' short' : ''
       const icon: BuildIcon = p.what
-      return `<button class="${on}${short}" data-piece="${p.what}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${esc(pieceName(BUILD_WORD[p.what], p.adds))} <span class="pr">${esc(islandMoney(price))}</span></button>`
+      return `<button class="${on}${short}${p.lit ? ' lit' : ''}" data-piece="${p.what}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${esc(pieceName(BUILD_WORD[p.what], p.adds))} <span class="pr">${esc(islandMoney(price))}</span></button>`
     }).join('')
+  }
+  /** What land adds, as a picture and a number: a gallimimus head and the small prey its plants feed (step 1 (b)). */
+  // What a zone adds once ours, as the rules read it (ZoneView.take.adds; R163 (1): "with price and what it adds"): the
+  // small prey its plants feed, the view's draw against plain grass, and a mark each for the coast (a guest escape can
+  // stand), the high land (the mammoths' ground, once asked) and a resort next door. Its cover is not drawn (no mark yet).
+  const addsHtml = (zone: number): string => {
+    const a = board.zones[zone]!.take.adds
+    const mark = (art: string, title: string): string => `<span class="hd" title="${esc(title)}">${art}</span>`
+    return `${mark(headIcon('gallimimus'), FEEDS_TITLE)}${a.feeds} <span class="vw">${esc(viewWord(a.view))}</span>` +
+      (a.guestEscape ? mark(buildIcon('guestEscape', true), BUILD_WORD.guestEscape) : '') +
+      (a.high && board.ice ? mark(mammothIcon, ICE_WORD) : '') +
+      (a.resortNear ? mark(buildIcon('resort'), BUILD_WORD.resort) : '')
   }
   const coastOf = (zone: number | null): boolean => zone !== null && board.zones[zone]!.terrain === 'beach'
   let crateKey = ''
-  const firstCrates = board.crates
   const drawCrates = (): void => {
     const key = `${board.crates.map((c) => c.crate).join(',')}:${held?.kind === 'crate' ? held.crate : ''}`
     if (key === crateKey) return
     crateKey = key
-    // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate keeps its place, empty,
-    // so the next one does not slide under the pointer (stranger V: "the crate bar re-centres under the pointer").
-    const left = new Set(board.crates.map((c) => c.crate))
-    cratesEl.innerHTML = firstCrates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}${left.has(c.crate) ? '' : ' gone'}"${left.has(c.crate) ? '' : ' tabindex="-1"'}><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
-    cratesEl.hidden = board.crates.length === 0
+    // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate leaves the bar, and
+    // the row moves so the next crate stands where the opened one was, under the pointer that goes back for it (stranger
+    // V: "the crate bar re-centres under the pointer"; round three, step 1 (h)).
+    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
+    cratesEl.hidden = board.crates.length === 0 || dayOver()
+    const t = crateTaken
+    if (!t || board.crates.some((c) => c.crate === t.crate) || board.crates.length === 0) return
+    const next = board.crates.find((c) => c.crate > t.crate) ?? board.crates[board.crates.length - 1]!
+    cratesEl.style.transform = ''
+    const b = cratesEl.querySelector(`[data-crate="${next.crate}"]`)!.getBoundingClientRect()
+    const row = cratesEl.getBoundingClientRect()
+    // Kept on the page: the row never slides past either side.
+    const dx = Math.max(-row.left + 8, Math.min(innerWidth - 8 - row.right, t.x - (b.left + b.width / 2)))
+    cratesEl.style.transform = `translateX(${dx.toFixed(0)}px)`
+    crateTaken = { crate: next.crate, x: t.x }
   }
   let lotKey = ''
+  let rexOffered = false
   /** The animal bar (frame 3: "Gallimimus 12 $12M"), there whenever the month runs, so the bar is never empty. */
   const drawLots = (): void => {
-    const lots = board.animals.filter((a) => LOT_SHOWN(a.kind))
-    const key = `${version}:${held?.kind === 'lot' ? held.animal : ''}`
+    // The T. rex arrives on the bar when something first asks for it: the investors' guests, or the hunter (07 section 8).
+    rexOffered ||= board.rexAsked || board.hunter?.wants?.species === 'tyrannosaurus'
+    const lots = board.animals.filter((a) => a.kind !== 'tyrannosaurus' || rexOffered)
+    const key = `${version}:${held?.kind === 'lot' ? held.animal : ''}:${rexOffered}`
     if (key === lotKey) return
     lotKey = key
-    lotsEl.hidden = board.cut !== null
+    lotsEl.hidden = dayOver()
     lotsEl.innerHTML = lots.map((a) => {
       const on = held?.kind === 'lot' && held.animal === a.kind ? ' on' : ''
       const short = a.priceM > board.cashM ? ' short' : ''
@@ -796,7 +1059,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   }
   const viewKey = (): string => `${view.centre.x.toFixed(1)}:${view.centre.z.toFixed(1)}:${view.half.toFixed(2)}:${innerWidth}:${innerHeight}`
   const drawPolys = (): void => {
-    const key = `${viewKey()}:${board.zones.map((z) => z.land[0]).join('')}:${selected}`
+    const key = `${viewKey()}:${board.zones.map((z) => z.land[0]).join('')}:${selected}:${board.ice?.zone ?? board.ice?.asked ?? ''}:${board.morning?.stripShut ?? ''}`
     if (key === polyKey) return
     polyKey = key
     for (const z of board.zones) {
@@ -807,7 +1070,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       // Ours reads as ours at a glance: washed warm, not by its edge alone (the brief, step 3).
       poly.classList.toggle('ours', z.land === 'ours')
       poly.classList.toggle('sel', z.zone === selected)
+      // The high land glows faintly white while the Ice Age's ground waits to be marked (07 section 2, minute 38); the marked zone stays lit.
+      poly.classList.toggle('ice', !!board.ice && (board.ice.zone === null ? board.ice.mark.some((m) => m.zone === z.zone) : board.ice.zone === z.zone))
     }
+    stripPoly!.classList.toggle('shut', board.morning?.stripShut === true)
     const s = landingPlaces(board.zones[board.landing.zone]!).strip
     const sp = [[s.min.x, s.min.z], [s.max.x, s.min.z], [s.max.x, s.max.z], [s.min.x, s.max.z]].map(([x, zz]) => scene.toScreen(x!, zz!))
     stripPoly!.setAttribute('points', sp.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' '))
@@ -816,7 +1082,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     edgesEl.innerHTML = wild.join('') + ours.join('')
     focusKey = 'redraw'
     const under = pointerIn ? document.elementFromPoint(pointerAt.x, pointerAt.y) : null
-    if (under) hoverOn(under)
+    if (under) hoverOn(under, false)
   }
   let focusKey = ''
   /** The hovered zone edged white, the refused one red with its cross, a crashed one flashing (art's focus), over every other edge. */
@@ -836,19 +1102,28 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** Each zone of ours: its pin and sign; the selected one its switch and keep, in front (frame 7). */
   const drawGroups = (): void => {
     const p = preview()
+    const kp = keepPreview()
     const far = zoomed === null
-    const key = `${polyKey}:${selected}:${far ? hover : ''}:${p ? p.setting : ''}:${version}`
+    const key = `${polyKey}:${selected}:${p ? p.setting : ''}:${kp ? hoverKeep : ''}:${version}:${morningLeft > 0}`
     if (key === groupsKey) return
     groupsKey = key
     const html: string[] = []
     for (const z of board.zones) {
       if (!z.open) continue
-      const mode: ZoneMode = z.zone === selected ? 'selected' : far && hover !== z.zone ? 'compact' : 'open'
+      // From far every zone's sign is the map's, read without hovering (step 1 (e)); close, each whole.
+      const mode: ZoneMode = z.zone === selected ? 'selected' : far ? 'compact' : 'open'
       const m = at(z.zone)
-      const pv: Preview | null = mode === 'selected' && p ? { setting: p.setting, rating: p.rating } : null
+      const pv: Preview | null = mode !== 'selected' ? null : p ? { setting: p.setting, rating: p.rating, sign: settingSign() } : kp ? { keep: kp } : null
       const g = zoneGroup(z, m.x, m.y, zoneWidth(z.zone), mode, pv)
       if (mode === 'selected') html.push(g)
       else html.unshift(g)
+    }
+    // The marked ground: the mammoth over its zone with its parts so far (the stakes' count, as built); N never shows.
+    const ice = board.ice
+    if (ice?.zone != null) {
+      const m = at(ice.zone)
+      html.push(`<div class="zg icez" data-zone="${ice.zone}"><div class="pin" style="left:${(m.x - 18).toFixed(1)}px;top:${(m.y - 40).toFixed(1)}px;width:36px;height:36px">${mammothIcon}</div>` +
+        `<div class="more" style="left:${(m.x + 20).toFixed(1)}px;top:${(m.y - 30).toFixed(1)}px;font-size:13px">${esc(iceParts(ice.parts, ice.of))}</div></div>`)
     }
     groupsEl.innerHTML = html.join('')
   }
@@ -858,19 +1133,28 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     drawLetter()
     const z = hover === null ? null : board.zones[hover]!
     const p = preview()
+    const kp = keepPreview()
     const q = pending && board.zones[pending.zone]!
     // A setting's hover says what it raises and the guests who would come against the beds (R161 (3)); the letter's, the
-    // same for the month gone; land held by a first click, its price and how to buy it, where the click was (R163 (1)).
-    const text = q ? `${HOVER.wild(q.terrain, q.priceM)}\n${BUY_AGAIN}` :
-      p ? [builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].filter((x) => x !== null).join('\n') :
-      overLetter ? guestsAgainstBeds(board.wanted, board.beds) :
-      !z ? null : hoverStrip ? HOVER.airstrip : z.land === 'ours' ? HOVER.ours : z.land === 'town' ? HOVER.town : HOVER.wild(z.terrain, z.priceM)
-    tip.hidden = text === null
+    // same for the month gone; land held by a first click, its price, what it adds and how to buy it, where the click was
+    // (R163 (1)); wild land hovered, its price and what it adds; a keep's button, each kind now and next month at that keep.
+    const lines = (...xs: (string | null)[]): string => xs.filter((x) => x !== null).map((x) => `<div>${x}</div>`).join('')
+    const counts = (s: SignView | null): (string | null)[] => (s ? [s.prey, s.pack].map((c) => c && `<span class="hd">${headIcon(c.kind)}</span>${c.n} → ${c.next}`) : [])
+    const mark = held?.kind === 'ice' && z ? board.ice?.mark.find((m) => m.zone === z.zone) : undefined
+    const html = mark ? lines(`<span class="hd">${mammothIcon}</span>${esc(islandMoney(priceOf(mark.offer)))}`) :
+      q ? lines(esc(HOVER.wild(q.terrain, q.priceM)), addsHtml(q.zone), esc(BUY_AGAIN)) :
+      p ? lines(...[builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].map((x) => x && esc(x)), ...counts(settingSign())) :
+      kp ? lines(...counts(kp)) :
+      overLetter ? lines(esc(guestsAgainstBeds(board.wanted, board.beds))) :
+      !z ? null : hoverStrip ? lines(esc(HOVER.airstrip)) : z.land === 'ours' ? lines(esc(HOVER.ours)) : z.land === 'town' ? lines(esc(HOVER.town)) :
+      lines(esc(HOVER.wild(z.terrain, z.priceM)), addsHtml(z.zone))
+    tip.hidden = html === null
     tip.classList.toggle('pinned', q !== null)
-    if (text !== null) {
-      tip.innerText = text
+    if (html !== null) {
+      if (tip.innerHTML !== html) tip.innerHTML = html
       // A setting's tip stands over its button, never over the price it is weighed against (round two, frame 04).
-      const button = p && hoverSet ? groupsEl.querySelector(`[data-set="${hoverSet}"]`)?.getBoundingClientRect() : undefined
+      const button = p && hoverSet ? groupsEl.querySelector(`[data-set="${hoverSet}"]`)?.getBoundingClientRect() :
+        kp && hoverKeep ? groupsEl.querySelector(`[data-keep="${hoverKeep}"]`)?.getBoundingClientRect() : undefined
       const at = pending?.at ?? (button ? { x: button.left - 14, y: button.top } : pointerAt)
       tip.style.left = `${at.x}px`
       tip.style.top = `${at.y}px`
@@ -884,7 +1168,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   }
   const drawHeld = (): void => {
     const h = held
-    const name = h?.kind === 'crate' ? board.crates.find((c) => c.crate === h.crate)?.name ?? '' : h?.kind === 'lot' ? lotsEl.querySelector(`[data-lot="${h.animal}"]`)?.textContent ?? '' : h?.kind === 'piece' ? BUILD_WORD[h.what] : ''
+    const name = h?.kind === 'crate' ? board.crates.find((c) => c.crate === h.crate)?.name ?? '' : h?.kind === 'lot' ? lotsEl.querySelector(`[data-lot="${h.animal}"]`)?.textContent ?? '' :
+      h?.kind === 'piece' ? BUILD_WORD[h.what] : h?.kind === 'ice' ? ICE_WORD : ''
     if (heldEl.textContent !== name) heldEl.textContent = name
   }
   const drawTags = (): void => {
@@ -904,11 +1189,16 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     lineShown = text
     say.hidden = text === null
     say.textContent = text ?? ''
+    const hunter = lines.up?.line.who === 'hunter'
+    faceEl.innerHTML = hunter ? HUNTER_FACE : advisor.neutral
+    faceEl.classList.toggle('hunter', hunter)
     say.classList.toggle('long', (text?.length ?? 0) > 90)
   }
 
   const draw = (): void => {
     drawLetter()
+    drawQuest()
+    drawMorning()
     drawThreat()
     drawCash()
     drawCrates()
@@ -946,7 +1236,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     }
     const t0 = performance.now()
     hookSeconds = 0
-    const drew = scene.frame(look, s, draws !== null)
+    const drew = scene.frame(board, s, draws !== null)
     if (drew) pictureMs = performance.now() - t0
     draws?.push({ at: performance.now(), ms: performance.now() - t0, drew, buildMs: scene.buildMs() })
     const heard = [...cues.splice(0), ...hearing.heard(island)]
@@ -971,6 +1261,31 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     inMonth: () => inMonth,
     timeDraws: () => (draws ??= []),
     cost: (n, without) => scene.cost(n, without),
+    load(text, asMorning = false) {
+      const d = decodeIsland(text)
+      if (!d.ok) return false
+      island = d.island
+      board = islandView(island)
+      morning = asMorning ? board.morning : null
+      morningLeft = morning && morning.lost.length > 0 ? 1 : 0
+      morningKey = '-'
+      crateTaken = null
+      cratesEl.style.transform = ''
+      moment = null
+      version++
+      started = true
+      lines = noLines
+      held = null
+      select(null)
+      zoomTo(null)
+      draw()
+      return true
+    },
+    act(c) {
+      const ok = click(c)
+      answer()
+      return ok
+    },
     dispose() {
       alive = false
       removeEventListener('wheel', onWheel)

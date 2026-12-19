@@ -125,7 +125,10 @@ export function shelterFronts(m: Cut) {
   m.surface = tile.frontage
   for (let i = 0; i < 4; i++) {
     m.at([0,0,0], i * PI / 2, () => {
-      face(m, 9.92, 13.42, 8, 4)
+      // Look round twenty-seven (stranger W, L3 and L6: "I took each one for the start board", "circling the way out"):
+      // past 36 m only the front shows the vault's doorway; the other walls are walls.
+      if (i === 0) face(m, 9.92, 13.42, 8, 4)
+      else m.panel('#1e3d41', 0, 4, 9.92, 13.42, 8)
       m.at([8.315,4,8.315], PI/4, () => m.panel('#1e3d41', 0, 0, 0, 4.64, 8))
     })
     m.at([-6.56,0,-6.56], i * PI/2, () => {

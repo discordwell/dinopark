@@ -202,6 +202,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the same latch from the same place, and then no brass. It was heard from the station's middle, metres off.
     case 'rackEmpty':
       return [cue('rack.empty')]
+    // Edited by gameplay, round twenty (R95(d)): the rifle full at a rack that holds rounds is a refusal.
+    case 'rifleFull':
+      return [cue('ui.refuse', atCell(event.station))]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []
@@ -221,6 +224,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('pack.follow', ground(event.at))]
     case 'packRises':
       return [cue('pack.rise', ground(event.at))]
+    // lane/pack, 2026-12-19 (R162 (1); asked of sound in asks/sound.md): the avenging mate's cry and a pair's coming in.
+    case 'packCries':
+    case 'packComes':
+      return []
     // R151 (gameplay, told sound): the rifle in your hands at the door; nothing of its own is heard yet (sound's to give it one).
     case 'armed':
       return []

@@ -28,7 +28,8 @@ export function spawnActors(level: BreachLevel): Actor[] {
       kind: animal.species,
       at: animal.state === 'held' ? heldHome(level, animal.pen) : penCentre(level, animal.pen),
       facing: 0,
-      mode: animal.state === 'held' ? 'home' : 'wander',
+      // Round twenty (07 rule 17): a den's animal lies dead in its pen, the pair that broke in feeding over it.
+      mode: animal.night === 'den' ? 'dead' : animal.state === 'held' ? 'home' : 'wander',
       timer: 0,
       rounds: role.kind === 'fodder' ? FODDER.roundsToDrop : UNSTOPPABLE,
       pack: null,
