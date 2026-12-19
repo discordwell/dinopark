@@ -132,7 +132,7 @@ export const ASSETS = [
   // The parts table: the guest walk and its viewing points.
   { name: 'platform.viewing', size: [15.9, 7.94, 4.85], pivot: 'base', clips: [], what: 'Viewing platform with a striped canopy: a moment in the builder, a relay site and feeding site in the breach.' },
   // Day only. towerVariant(mark, 3 | 5, shared), in place of platform.viewing.
-  { name: 'platform.tower', size: [15.9, 18, 4.85], pivot: 'base', clips: ['idle'], what: 'An observation gallery with a themed roof badge, a second gallery at five and a reduced coin when shared.' },
+  { name: 'platform.tower', size: [15.9, 18, 4.85], pivot: 'base', clips: ['idle'], what: 'An observation gallery with a themed roof badge, a second gallery at five and a falling earnings mark when shared.' },
   // Day counter 0 carries a haunch, 1 carries browse.
   { name: 'platform.deck', size: [12, 5, 6], pivot: 'base', clips: [], what: 'Feeding deck at the fence: the test-ride stage, and where the crowd was thickest in the breach.' },
   { name: 'tunnel.glass', size: [8, 4, 5], pivot: 'span', clips: [], what: 'Glass tunnel bay through a pen: an inside moment, a fishbowl or a corridor in the breach.' },

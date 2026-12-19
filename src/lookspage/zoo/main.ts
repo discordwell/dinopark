@@ -1,6 +1,10 @@
 import { views, type View } from './views.ts'
 
-declare global { interface Window { zooPrint: { calls: number; triangles: number } } }
+declare global {
+  interface Window {
+    zooPrint: { calls: number; triangles: number }
+  }
+}
 const query = new URLSearchParams(location.search)
 const shot = query.get('shoot') as View | null
 if (shot && Object.hasOwn(views, shot)) {
@@ -13,7 +17,10 @@ if (shot && Object.hasOwn(views, shot)) {
     window.zooPrint = photograph(shot)
   }
 } else {
-  const photos = import.meta.glob<string>('../../../docs/art/looks/brochure/zoo/*.png', { eager: true, import: 'default' })
+  const photos = import.meta.glob<string>('../../../docs/art/looks/brochure/zoo/*.png', {
+    eager: true,
+    import: 'default',
+  })
   document.body.innerHTML = `<header><strong>CALDERA / Zoo</strong>
     <button aria-label="Previous">←</button><select aria-label="Plate"></select><button aria-label="Next">→</button>
     <button>First</button><button>Final</button><button>Pair</button><button>Buy both</button></header><main></main>`
@@ -42,21 +49,30 @@ if (shot && Object.hasOwn(views, shot)) {
     }
     buttons.slice(2).forEach((button, i) => button.setAttribute('aria-pressed', String(i === mode)))
   }
-  list.onchange = () => { if (mode === 3) mode = 1; show() }
+  list.onchange = () => {
+    if (mode === 3) mode = 1
+    show()
+  }
   function turn(direction: number) {
     if (mode === 3) mode = 1
     show(direction)
   }
-  buttons.forEach((button, i) => button.onclick = () => {
-    if (i < 2) return turn(i ? 1 : -1)
-    mode = i - 2
-    show()
-  })
-  document.onkeydown = e => {
+  buttons.forEach(
+    (button, i) =>
+      (button.onclick = () => {
+        if (i < 2) return turn(i ? 1 : -1)
+        mode = i - 2
+        show()
+      }),
+  )
+  document.onkeydown = (e) => {
     if (e.key === 'Escape') main.querySelector('.full')?.classList.remove('full')
     if (e.target === list) return
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') turn(e.key === 'ArrowLeft' ? -1 : 1)
-    if (e.key === 'a' || e.key === 'b') { mode = e.key === 'a' ? 1 : 0; show() }
+    if (e.key === 'a' || e.key === 'b') {
+      mode = e.key === 'a' ? 1 : 0
+      show()
+    }
   }
   show()
 }
