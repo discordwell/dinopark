@@ -114,7 +114,9 @@ await withRenderer(async (render) => {
       const frame = fs.find((f) => f.t >= s.t)!
       const actor = 'actor' in s.e ? s.e.actor : null
       const where = bearing(frame.listener!, s.e.at)
-      const p = played.filter((x) => x.key === want.sound).sort((a, b) => Math.abs(a.t - s.t - want.after) - Math.abs(b.t - s.t - want.after))[0]
+      // The one started nearest the event's time and, among those, nearest where the animal stood (two packs can turn at once).
+      const miss = (x: (typeof played)[number]) => Math.abs(x.t - s.t - want.after) + Math.abs((x.metres ?? 0) - where.metres) / 100 + Math.abs((x.pan ?? 0) - where.pan) / 10
+      const p = played.filter((x) => x.key === want.sound).sort((a, b) => miss(a) - miss(b))[0]
       const late = p ? p.t - s.t - want.after : NaN
       const ok = p !== undefined && Math.abs(late) <= FRAME + 1e-6
       console.log(
@@ -144,6 +146,13 @@ await withRenderer(async (render) => {
         const hurt = list.find((x) => x.damaged)
         const stop = list.find((x) => hurt && x.t > hurt.t && (x.phase === 'dead' || !x.damaged))
         console.log(`  ${who} limp: ${limp.length} steps ${f2(limp[0]!.t)} to ${f2(lastStep.t)} s, the last at ${f1(lastStep.metres ?? 0)} m, loud ${(20 * Math.log10(lastStep.gain ?? 1e-9)).toFixed(1)} dB; phases ${phases}${stop ? `; its state ended ${f2(stop.t)} (${stop.phase})` : ''}`)
+      }
+    }
+    // Coming in ('in'): the hunt's rules have it, so what is heard is the hunt's (its call, its chitter, the coming sound).
+    for (const [id, list] of states) {
+      for (const x of list.filter((y) => y.phase === 'in' && y.t >= w.from && y.t <= w.to)) {
+        const near = played.filter((p) => p.t >= x.t - FRAME && p.t <= x.t + 2 && !p.key.startsWith('step.') && !p.key.startsWith('animal.limp'))
+        console.log(`  ${f2(x.t)} rules: actor ${id} comes in ('in'); heard within 2 s: ${near.map((p) => `${f2(p.t)} ${p.key}${p.metres !== undefined ? ` ${f1(p.metres)} m` : ''}`).join(', ') || 'nothing'}`)
       }
     }
     const rises = played.filter((p) => p.key === 'pack.rise')
