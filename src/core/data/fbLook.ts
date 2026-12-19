@@ -52,4 +52,10 @@ export const FB_VIEW = {
   freshLandOpacity: 0.28,
   /** Cells across the purple ring round the occupied control room (R39): a 2x2 room and a little ground about it. */
   glowCells: 2.7,
+  /**
+   * R137: the lost's sign over a building's half-mast flag is lettered at this share of a gate board's drawn
+   * height (the median board as the view draws them), and never smaller than this many CSS pixels.
+   */
+  lostOfBoard: 0.3,
+  lostMinPixels: 11,
 } as const
