@@ -756,6 +756,11 @@ export interface AnimalTickInput {
    * a post covers from your eye is not in your frame. Absent: nothing covers.
    */
   readonly cover?: () => readonly Vec2[]
+  /**
+   * Round twenty (actors' 14:38Z): a man's scene is playing (`shielded`): where he is (Hit.fell) and the striker's pack
+   * (null for a large animal or the big one). That pack and any hunter near you give way (SCENE_HOLD). Absent: none.
+   */
+  readonly scene?: { readonly man: Vec2; readonly pack: PackId | null }
 }
 
 export interface AnimalTickResult {

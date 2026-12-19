@@ -142,6 +142,18 @@ export const YOU_HURT = {
 } as const
 
 /**
+ * Round twenty (actors' 14:38Z; their frames .audit/r15/frames/save-sprawling-0/038.png: "a second dilophosaurus of the
+ * pack stands warning 1 to 2 m off on your right for the whole of the man's scene, reading as the next hit, not as his
+ * rescue"): while a man's scene plays, the striker's pack and any hunter within `nearMetres` of you stand off: at
+ * `standMetres` or more, out of the middle of your look (`middleDegrees` either side), not striking, facing the man.
+ */
+export const SCENE_HOLD = {
+  nearMetres: 6,
+  standMetres: 4,
+  middleDegrees: 15,
+} as const
+
+/**
  * 05 rule 3 (the owner, 2026-12-19: "if a dinosaur is about to claw you to death or eat you there's a sudden gunshot and
  * the guard runs in. The dinosaur turns and jumps on him instead. Both die"; and "Larger threats are stunned and damaged
  * but not killed."): a man's scene. The places and seconds are the actors lane's (asks/gameplay.md 02:00Z, 02:20Z; its

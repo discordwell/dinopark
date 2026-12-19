@@ -11,7 +11,7 @@ import type { BreachLevel, CellKind } from '../../../contract/level.ts'
 import { BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
-import { COMPANION, HOLDS, JOB, SAVE } from '../../data/breach.ts'
+import { COMPANION, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
 import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
@@ -462,11 +462,35 @@ function busyWith(t: Tick, a: Actor, busy: NonNullable<Actor['busy']>): Actor {
   return { ...free, mode: 'dead', timer: 0 }
 }
 
+/**
+ * Round twenty (actors' 14:38Z, SCENE_HOLD): while a man's scene plays, a hunter of the striker's pack, or one within
+ * SCENE_HOLD.nearMetres of you, stands off: SCENE_HOLD.standMetres out or more, out of the middle of your look, no
+ * crouch or leap, facing the man. When the scene ends it comes on as it was.
+ */
+function givingWay(t: Tick, a: Actor): Actor {
+  const scene = t.input.scene
+  if (scene === undefined || a.busy !== undefined || !HUNTING_MODES.includes(a.mode)) return a
+  const off = distance(a.at, t.player.at)
+  if (a.pack !== scene.pack && off > SCENE_HOLD.nearMetres + EPSILON) return a
+  const bearing = turnFrom(t.player.yaw, yawTo(t.player.at, a.at))
+  const middle = (SCENE_HOLD.middleDegrees * Math.PI) / 180
+  // Out of the middle on its own side (the man's side when it stands on your line).
+  const manSide = Math.sign(turnFrom(t.player.yaw, yawTo(t.player.at, scene.man))) || 1
+  const side = Math.abs(bearing) > EPSILON ? Math.sign(bearing) : -manSide
+  const r = Math.max(off, SCENE_HOLD.standMetres)
+  // Aimed past the middle's edge by what counts as arrived, so it stops outside it.
+  const yaw = t.player.yaw + (Math.abs(bearing) < middle ? side * (middle + ARRIVED / r) : bearing)
+  const spot = { x: t.player.at.x - Math.sin(yaw) * r, z: t.player.at.z - Math.cos(yaw) * r }
+  const standing: Actor = a.mode === 'crouch' || a.mode === 'leap' ? { ...a, mode: 'stalk', timer: 0, shown: 0 } : { ...a, shown: 0 }
+  const moved = distance(a.at, spot) <= ARRIVED ? standing : walkTo(t, standing, spot, speedOf(a.kind))
+  return { ...moved, facing: yawTo(moved.at, scene.man) }
+}
+
 /** R125: what counts as standing in your view is counted only while it hunts you; back at its food it starts again. */
 const HUNTING_MODES: readonly Actor['mode'][] = ['alert', 'stalk', 'crouch', 'leap']
 
 function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
-  let next = fodderStep(t, given, alerted)
+  let next = givingWay(t, fodderStep(t, given, alerted))
   const hunting = HUNTING_MODES.includes(next.mode)
   if (!hunting && next.shown !== undefined) {
     const { shown: _gone, ...rest } = next

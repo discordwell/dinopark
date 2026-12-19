@@ -15,7 +15,7 @@
  * man is still lost (his side's reading). With no man left, the hit on you hurt ends the night: it begins again at the
  * door, whole (R129 (2)).
  */
-import type { Actor, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
+import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { MemberId } from '../../contract/ids.ts'
 import type { GuardScene } from '../../contract/view.ts'
@@ -281,6 +281,17 @@ export function seenDown(b: Pick<BreachState, 'hits' | 'tick'>, member: MemberId
 export function shielded(b: Pick<BreachState, 'hits' | 'tick'>): boolean {
   const last = b.hits.findLast((h) => h.takenBy !== 'player')
   return last !== undefined && b.tick - last.tick < ticks(GUARD_SCENE_LONGEST)
+}
+
+/**
+ * Round twenty (actors' 14:38Z): while a man's scene plays (`shielded`), where he is and the striker's pack, for the
+ * animals to give way (AnimalTickInput.scene).
+ */
+export function sceneOf(b: Pick<BreachState, 'hits' | 'tick' | 'actors'>): { readonly scene?: NonNullable<AnimalTickInput['scene']> } {
+  const last = b.hits.findLast((h) => h.takenBy !== 'player')
+  if (last?.fell === undefined || !shielded(b)) return {}
+  const striker = typeof last.by === 'number' ? b.actors[last.by] : undefined
+  return { scene: { man: last.fell.at, pack: striker?.pack ?? null } }
 }
 
 /** Whether a hit list ends in the player's death. */
