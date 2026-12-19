@@ -43,9 +43,13 @@ export function preyOf(b: Pick<BreachState, 'rounds' | 'armed' | 'hurt' | 'hits'
   return { empty: b.armed && b.rounds === 0, hurt: (WOUND.risesWhileHurt && b.hurt !== undefined) || hitLately }
 }
 
-/** The second fight chosen for a night (the test door's `&fight=wound`): its one field. */
+/**
+ * The second fight chosen for a night (the test door's `&fight=wound`): its field, and R164's racks (each station's
+ * `woundRounds` in place of `rounds`).
+ */
 export function withFight(act: BreachAct, fight: Fight): BreachAct {
-  return { ...act, breach: { ...act.breach, fight } }
+  const stations = act.level.stations.map(({ woundRounds, ...s }) => ({ ...s, rounds: woundRounds ?? s.rounds }))
+  return { ...act, level: { ...act.level, stations }, breach: { ...act.breach, fight } }
 }
 
 /** A raptor or dilophosaurus of a pair: what the second fight wounds and turns. Compies, large animals and the big one keep their rules. */
