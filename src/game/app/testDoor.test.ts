@@ -89,8 +89,8 @@ describe('the test door', () => {
     expect(grounds.length).toBe(found.park.grounds.length)
     expect(park.broken).toEqual([...named, ...grounds].sort((a, b) => a - b))
     expect(gateSigns(park).filter((s) => s.broken).map((s) => s.pen).sort((a, b) => a - b)).toEqual(named)
-    // art/morning2: each broken pen's cut side is boarded up (one prop.repair), and no other (a ground's board is the builder's to draw).
-    expect(fbEntities(park).filter((e) => e.asset === 'prop.repair')).toHaveLength(named.length)
+    // art/morning2: each broken pen's cut side is boarded up (one prop.repair), and each broken ground's one south edge (builder seventeen), no other.
+    expect(fbEntities(park).filter((e) => e.asset === 'prop.repair')).toHaveLength(named.length + grounds.length)
   })
 
   // R133: a morning cut at the bell opens on the last card and then the open park, where no day runs: its broken
