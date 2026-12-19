@@ -184,8 +184,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
       // Round fourteen, step 4 (R150): it wears the coat it was painted by day, in Astra's night paint (setCoat); unpainted, its own.
-      const coat = coats[e.key]
-      setCoat(instance, coat !== undefined && Object.hasOwn(coatInk, coat) ? (coat as Coat) : null)
+      const named = coats[e.key]
+      const coat = named !== undefined && Object.hasOwn(coatInk, named) ? (named as Coat) : null
+      setCoat(instance, coat)
       // LIFE: each animal's own seed for the clips' looking round, so a pack on one clock does not move as one.
       instance.root.userData.lifeSeed ??= seedOf(e.key)
       // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.
@@ -228,7 +229,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       const r = instance.root
       drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
-      shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
+      shapes.place(e, instance, eye, reads(e, looking.has(e.key)), coat)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
@@ -589,7 +590,7 @@ export const farFlash = { value: 0 }
  * Round ten, step 2 (NIGHT_BODY): one that `reads` is drawn, nearer, in the kit's own night stock with NIGHT_BODY defined
  * (the same uniforms), which darkens it and lets it cut the fog and the mist on its way out to the far shape.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean): void } {
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean, coat?: Coat | null): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
   const bodies = new WeakMap<Material, Material>()
@@ -619,7 +620,7 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
     return body
   }
   return {
-    place(e, instance, eye, reads = false) {
+    place(e, instance, eye, reads = false, coat = null) {
       if (e.asset === 'animal.compy') return
       const { root } = instance
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
@@ -649,7 +650,10 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
       if (!material) shape.set(instance, (material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })))
       material.opacity = opacity
       const lit = Math.min(1, Math.max(0, farFlash.value)) * Math.max(0, 1 - metres / FAR_SHAPES.flashByMetres)
-      material.color.set(FAR_SHAPES.colour).lerp(flashColour.set(FAR_SHAPES.flashColour), lit)
+      material.color.set(FAR_SHAPES.colour)
+      // Round fifteen, step 6: a painted one's shape is a dark of its coat's colour (FAR_SHAPES.coatShare).
+      if (coat) material.color.lerp(flashColour.set(coatInk[coat]), FAR_SHAPES.coatShare)
+      material.color.lerp(flashColour.set(FAR_SHAPES.flashColour), lit)
       for (const mesh of meshes(instance)) {
         own.set(mesh, mesh.material)
         mesh.material = material

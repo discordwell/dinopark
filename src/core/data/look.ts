@@ -1155,7 +1155,12 @@ export const EYES = {
  * what it would where it stands. It fades to `farOpacity` at `toMetres`. Compys are too small to count.
  * A lit pool does not change it: there the fog would eat its colours, and a shape crossing the pool reads.
  */
-export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3, flashColour: 0x2c2c26, flashByMetres: 60 } as const
+/*
+ * Lane/actors round fifteen, step 6 (R150; round fourteen: "past 24 m any coat is gone"): a painted animal's far shape is
+ * its flat `colour` taken `coatShare` of the way to its coat's ink (Astra's coatInk), so it stays a dark shape against
+ * the band but a dark of its coat's colour, the one in the herd not like the others. [guess]
+ */
+export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3, flashColour: 0x2c2c26, flashByMetres: 60, coatShare: 0.22 } as const
 
 /**
  * Lane/actors round ten, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the

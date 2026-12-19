@@ -4,13 +4,13 @@
  * warning you is drawn back from the lens while the rules keep its place.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Box3, Vector3, type Material, type Mesh, type MeshBasicMaterial, type ShaderMaterial } from 'three'
+import { Box3, Vector3, type Color, type Material, type Mesh, type MeshBasicMaterial, type ShaderMaterial } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { FALLEN, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
+import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
 import { SAVE } from '../../core/data/breach.ts'
@@ -310,6 +310,26 @@ describe('the night animals', () => {
     const far = rocking(30)
     expect(far.most - near.most).toBeGreaterThan(0.8 * HURT_GAIT.roll)
     expect(far.deepest - near.deepest).toBeLessThan(-0.8 * HURT_GAIT.drop * assetSpec('animal.stegosaurus').size[1])
+  })
+
+  // Round fifteen, step 6 (round fourteen's frames: "past 24 m any coat is gone (far shapes)"): far off, a painted animal is a
+  // dark of its coat's colour, the unpainted ones the flat dark shape.
+  it('draws a painted animal past the far shapes\' start in a dark of its coat, an unpainted one in the flat dark', () => {
+    const actors = createActors()
+    const painted = animal('actor:5', 'animal.stegosaurus', -3, 40, Math.PI, 'idle')
+    const plain = animal('actor:6', 'animal.stegosaurus', 3, 40, Math.PI, 'idle')
+    actors.begin({ ...view([]), entities: [painted, plain], coats: { 'actor:5': 'rust' } }, 3)
+    const colourOf = (a: AssetInstance) => {
+      let c: Color | undefined
+      a.root.traverse((o) => (o as Mesh).isMesh && (c ??= ((o as Mesh).material as MeshBasicMaterial).color))
+      return c!
+    }
+    const a = colourOf(place(actors, painted))
+    const b = colourOf(place(actors, plain))
+    expect(b.getHex()).toBe(FAR_SHAPES.colour)
+    // Redder than the flat dark, and still dark.
+    expect(a.r - a.g).toBeGreaterThan(b.r - b.g + 0.05)
+    expect(Math.max(a.r, a.g, a.b)).toBeLessThan(0.35)
   })
 
   // Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "They'll retreat quickly.").
