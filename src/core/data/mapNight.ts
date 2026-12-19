@@ -182,8 +182,15 @@ export interface MapReader {
   readonly legMetres: number
   /** It holds the map up until the circle's radius is this small... */
   readonly readToMetres: number
-  /** ...or for this long, whichever comes first. */
+  /** ...or for this long, whichever comes first... */
   readonly readMostSeconds: number
+  /**
+   * ...but it does not walk on a circle looser than this: it reads on until it is (a person who sees they could be
+   * anywhere waits). Found by tools/way-nights.ts at R183's numbers: a first-timer's 3 s in the dark took a loosest circle
+   * to 51 m, its 80 m legs grew it back, and it was lost for good on three nights of nine (compact 3, sprawling 3,
+   * exposed 1); the slow player's 10 s cap on one (compact 3).
+   */
+  readonly lostMetres: number
   /** It clicks for the points of interest at its first reading (else it knows only the racks it has seen). */
   readonly clicksPoints: boolean
   /** It reads again when it has walked this many metres of asked travel into something without moving. */
@@ -209,9 +216,9 @@ export interface MapReader {
  * the tightest and walks the shortest legs. Undo: any numbers; they describe players, not the game.
  */
 export const MAP_READERS = {
-  skilled: { legMetres: 45, readToMetres: 3.5, readMostSeconds: 8, clicksPoints: true, stuckMetres: 3, readEverySeconds: 25, knockedWaitSeconds: 2, seesGoalMetres: 15 },
-  firstTimer: { legMetres: 80, readToMetres: 15, readMostSeconds: 3, clicksPoints: false, stuckMetres: 6, readEverySeconds: 45, knockedWaitSeconds: 4, seesGoalMetres: 10 },
-  slow: { legMetres: 30, readToMetres: 3.5, readMostSeconds: 10, clicksPoints: true, stuckMetres: 3, readEverySeconds: 20, knockedWaitSeconds: 2, seesGoalMetres: 15 },
+  skilled: { legMetres: 45, readToMetres: 3.5, readMostSeconds: 8, lostMetres: 20, clicksPoints: true, stuckMetres: 3, readEverySeconds: 25, knockedWaitSeconds: 2, seesGoalMetres: 15 },
+  firstTimer: { legMetres: 80, readToMetres: 15, readMostSeconds: 3, lostMetres: 30, clicksPoints: false, stuckMetres: 6, readEverySeconds: 45, knockedWaitSeconds: 4, seesGoalMetres: 10 },
+  slow: { legMetres: 30, readToMetres: 3.5, readMostSeconds: 10, lostMetres: 25, clicksPoints: true, stuckMetres: 3, readEverySeconds: 20, knockedWaitSeconds: 2, seesGoalMetres: 15 },
 } as const satisfies Readonly<Record<string, MapReader>>
 
 /**
@@ -236,9 +243,10 @@ export const WAY_MEASURE = {
 
 /**
  * [guess] What the map's night's checks over parks run on (src/core/testing/wayParks.ts; Addendum 30, R182 (2), (5)):
- * this many built parks beside the three reference parks (the coordinator's "at least 60"). Undo: any; the instrument's.
+ * `built` built parks beside the three reference parks (the coordinator's "at least 60"); on each built park the check
+ * of vague, never wrong reads `readSeconds` of night (the reference parks, a whole night). Undo: any; the instrument's.
  */
-export const WAY_PARKS = { built: 60 } as const
+export const WAY_PARKS = { built: 60, readSeconds: 60 } as const
 
 
 /**

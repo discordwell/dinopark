@@ -156,7 +156,7 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
     // under the map's night a growl is the warning, and it lets go of the map itself once it has heard it.
     if (b.map?.knocked === true || letsGoOnGrowl(b, reactionSeconds)) return { input: null, mind: { ...mind, readingSince: -1, knockedAt: tick } }
     const long = tick - mind.readingSince >= Math.round(r.readMostSeconds * TICK_HZ)
-    if (up && circle !== null && (circle.radiusMetres <= r.readToMetres + 1e-9 || long)) {
+    if (up && circle !== null && (circle.radiusMetres <= r.readToMetres + 1e-9 || (long && circle.radiusMetres <= r.lostMetres + 1e-9))) {
       const drawn = drawnBearings(level.seed, night.bearings, b.player.at, b.player.yaw)
       const offset = sub(circle.at, b.player.at)
       const yawOff = wrapAngle(drawn.yaw - b.player.yaw)
