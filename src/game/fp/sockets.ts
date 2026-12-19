@@ -5,7 +5,7 @@
  * (SOCKETS), so it reads at 320 x 180.
  */
 import type { JobsView, PlaceShape } from '../../contract/view.ts'
-import { SOCKETS, SOCKET_PAIR } from '../../core/data/look.ts'
+import { SOCKETS, SOCKET_FLY, SOCKET_PAIR } from '../../core/data/look.ts'
 import { PLACE_HEIGHT, PLACE_WIDTH, placeSvg } from '../../assets/firstperson/places.ts'
 
 export interface DoorPicture {
@@ -14,6 +14,11 @@ export interface DoorPicture {
   readonly height: number
   /** Look round seventeen (stranger K's first change): a socket has just filled; the door is shown large (SOCKETS.bigScale). */
   readonly big?: true
+  /**
+   * Look round twenty-two (R152: "a job done is seen to fill a socket"): the job's shape on its way from the middle of the
+   * frame to its socket, `k` of the way (0 to 1, eased), the socket's middle at (`x`, `y`) in the door's own pixels.
+   */
+  readonly flying?: { readonly shape: PlaceShape; readonly k: number; readonly x: number; readonly y: number }
 }
 
 /** The siren's beacon on the door: not yet sounded, lit (rays out), or sounding and between two flashes. */
@@ -71,6 +76,17 @@ export function doorPicture(sockets: number, filled: readonly PlaceShape[], fres
   return { svg: `<svg viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width, height }
 }
 
+/** The middle of socket `i` of a door of `sockets` sockets and `spare` spare slots, in the door's own pixels (doorPicture's layout). */
+export function socketMiddle(sockets: number, i: number, spare = 0): { x: number; y: number } {
+  const { socket: s, gap, columns, frame, header } = SOCKETS
+  const slots = sockets + spare
+  const cols = Math.min(columns, Math.max(1, slots))
+  const row = Math.floor(i / cols)
+  const inRow = Math.min(cols, slots - row * cols)
+  const top = SOCKETS.beaconTall + 5
+  return { x: frame + (i % cols) * (s + gap) + ((cols - inRow) * (s + gap)) / 2 + s / 2, y: top + frame + header + row * (s + gap) + s / 2 }
+}
+
 /**
  * The door as the night stands, its sockets filled in the order the jobs were pulled (the view's JobsView keeps the
  * rules' `pulls` order; a job no longer pulled, as when the night begins again, leaves its socket), the one just filled
@@ -108,9 +124,16 @@ export function createSockets(freshSeconds: number): { frame(jobs: JobsView | un
       count = filled.length
       const full = filled.length >= jobs.sockets
       if (!full) sounded = null
-      else if (sounded === null) sounded = first ? Infinity : 0
+      // Look round twenty-two: it sounds as the last shape lands in its socket (SOCKET_FLY).
+      else if (sounded === null) sounded = first ? Infinity : -SOCKET_FLY.seconds
       // Look round twenty (stranger O: "the two grey squares under the H card" never changed and nothing said what they
       // were): the corner's door shows only the sockets it needs; the spare slots stay on the world's door (art's).
+      // Look round twenty-two: a socket just filled stays empty while its shape flies to it (SOCKET_FLY), then lands.
+      if (fresh !== null && since < SOCKET_FLY.seconds) {
+        const t = since / SOCKET_FLY.seconds
+        const door = doorPicture(jobs.sockets, filled.slice(0, fresh), null, beaconAt(sounded), 0, pulse)
+        return { ...door, big: true, flying: { shape: filled[fresh]!, k: t * t * (3 - 2 * t), ...socketMiddle(jobs.sockets, fresh) } }
+      }
       const door = doorPicture(jobs.sockets, filled, since < freshSeconds ? fresh : null, beaconAt(sounded), 0, pulse)
       return since < freshSeconds ? { ...door, big: true } : door
     },
@@ -119,7 +142,7 @@ export function createSockets(freshSeconds: number): { frame(jobs: JobsView | un
 
 /** The beacon `sounded` seconds after the siren (null: not yet): flashing for SOCKETS.sirenSeconds, then lit. */
 export function beaconAt(sounded: number | null): Beacon {
-  if (sounded === null) return 'unsounded'
+  if (sounded === null || sounded < 0) return 'unsounded'
   if (sounded >= SOCKETS.sirenSeconds) return 'lit'
   return Math.floor(sounded / SOCKETS.blinkSeconds) % 2 === 0 ? 'lit' : 'between'
 }

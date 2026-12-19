@@ -503,6 +503,13 @@ export const SOCKETS = {
 export const SOCKET_PAIR = { from: 0.5, step: 0.55 } as const
 
 /**
+ * Look round twenty-two (R152: "a job done is seen to fill a socket"): the job's shape flies from the frame's middle,
+ * where you stand at the job, to its socket in the corner over `seconds`, eased; `print` print pixels a side as it
+ * leaves, the socket's own size as it lands. The socket fills when it arrives.
+ */
+export const SOCKET_FLY = { seconds: 0.7, print: 26 } as const
+
+/**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".

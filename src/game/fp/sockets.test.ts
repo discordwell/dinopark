@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { JobsView } from '../../contract/view.ts'
-import { SOCKETS, SOCKET_PAIR } from '../../core/data/look.ts'
-import { beaconAt, createPairing, createSockets, doorPicture } from './sockets.ts'
+import { SOCKETS, SOCKET_FLY, SOCKET_PAIR } from '../../core/data/look.ts'
+import { beaconAt, createPairing, createSockets, doorPicture, socketMiddle } from './sockets.ts'
+import { flySvg } from './hud.ts'
 
 const lit = (svg: string) => svg.split(`fill="${SOCKETS.lit}"`).length - 1
 const empty = (svg: string) => svg.split(`fill="${SOCKETS.empty}"`).length - 1
@@ -21,11 +22,14 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     const none = sockets.frame(jobs([false, false, false]), 0.1)!
     expect([lit(none.svg), empty(none.svg)]).toEqual([0, 3])
     expect(none.big).toBeUndefined()
-    const one = sockets.frame(jobs([false, false, true]), 0.1)!
+    expect(lit(sockets.frame(jobs([false, false, true]), 0.1)!.svg)).toBe(0)
+    // Look round twenty-two: it fills as the shape lands (SOCKET_FLY).
+    const one = sockets.frame(jobs([false, false, true]), SOCKET_FLY.seconds)!
     expect(lit(one.svg)).toBe(1)
     expect(one.svg).toContain('#ff1506')
     expect(sockets.frame(jobs([false, false, true]), 3)!.svg).not.toContain('#ff1506')
-    const two = sockets.frame(jobs([true, false, true]), 0.1)!
+    sockets.frame(jobs([true, false, true]), 0.1)
+    const two = sockets.frame(jobs([true, false, true]), SOCKET_FLY.seconds)!
     expect(lit(two.svg)).toBe(2)
     // A night begun again empties them; the door stays, its sockets empty.
     expect(lit(sockets.frame(jobs([false, false, false]), 0.1)!.svg)).toBe(0)
@@ -53,7 +57,9 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     const siren = (svg: string) => svg.includes(`fill="${SOCKETS.siren}"`)
     const sockets = createSockets(3)
     expect(siren(sockets.frame(jobs([true, false]), 0.1)!.svg)).toBe(false)
-    expect(siren(sockets.frame(jobs([true, true]), 0.1)!.svg)).toBe(true)
+    // Look round twenty-two: dark while the last shape flies, sounding as it lands.
+    expect(siren(sockets.frame(jobs([true, true]), 0.1)!.svg)).toBe(false)
+    expect(siren(sockets.frame(jobs([true, true]), SOCKET_FLY.seconds)!.svg)).toBe(true)
     expect(siren(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg)).toBe(false)
     expect(siren(sockets.frame(jobs([true, true]), SOCKETS.sirenSeconds)!.svg)).toBe(true)
     expect(siren(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg)).toBe(true)
@@ -96,7 +102,8 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     const sockets = createSockets(3)
     expect(sockets.frame(jobs([false, false, false, false, false, false], 4), 0.1)!.big).toBeUndefined()
     expect(sockets.frame(jobs([false, false, false, false, false, false], 4), 30)!.big).toBeUndefined()
-    const door = sockets.frame(jobs([true, false, false, false, false, false], 4), 0.1)!
+    expect(sockets.frame(jobs([true, false, false, false, false, false], 4), 0.1)!.big).toBe(true)
+    const door = sockets.frame(jobs([true, false, false, false, false, false], 4), SOCKET_FLY.seconds)!
     expect(door.big).toBe(true)
     expect(lit(door.svg)).toBe(1)
   })
@@ -135,5 +142,29 @@ describe('the jobs and the sockets paired', () => {
     expect(empty(paired.svg)).toBe(empty(plain.svg) - 1)
     expect(paired.svg).toContain(`stroke="${SOCKETS.fresh}"`)
     expect(plain.svg).not.toContain(`stroke="${SOCKETS.fresh}"`)
+  })
+})
+
+// Look round twenty-two (R152: "a job done is seen to fill a socket"): the job's shape flies from the frame's middle to
+// its socket and fills it as it lands.
+describe('a job done flying to its socket', () => {
+  it('keeps the socket empty while the shape is on its way, then fills it', () => {
+    const sockets = createSockets(3)
+    sockets.frame(jobs([false, false, false]), 0.1)
+    const leaving = sockets.frame(jobs([true, false, false]), 0.01)!
+    expect(leaving.flying).toMatchObject({ shape: 'triceratops', ...socketMiddle(3, 0) })
+    expect(lit(leaving.svg)).toBe(0)
+    const half = sockets.frame(jobs([true, false, false]), SOCKET_FLY.seconds / 2)!
+    expect(half.flying!.k).toBeGreaterThan(leaving.flying!.k)
+    const landed = sockets.frame(jobs([true, false, false]), SOCKET_FLY.seconds)!
+    expect(landed.flying).toBeUndefined()
+    expect(lit(landed.svg)).toBe(1)
+  })
+  it('leaves from the frame\'s middle and lands on its socket in the corner', () => {
+    const at = (svg: string) => [Number(/left:(-?\d+)px/.exec(svg)![1]), Number(/top:(-?\d+)px/.exec(svg)![1])]
+    const door = doorPicture(4, [])
+    const m = socketMiddle(4, 1)
+    expect(at(flySvg({ shape: 'lab', k: 0, ...m }, door.width, 8, 4, 1280, 720))).toEqual([640, 360])
+    expect(at(flySvg({ shape: 'lab', k: 1, ...m }, door.width, 8, 4, 1280, 720))).toEqual([Math.round(1280 - 16 - door.width * 8 + m.x * 8), Math.round(16 + m.y * 8)])
   })
 })
