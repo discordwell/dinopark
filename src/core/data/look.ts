@@ -1147,8 +1147,10 @@ export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetre
  * way's bends, which swung it from side to side among the barriers. Ten, not twenty: at twenty the V over the
  * strongpoint's doorway stood across its wall from sprawling's follower (tools/look/follow.ts), which walked into it.
  * Round seventeen: the way itself is the rules' (gameplay's leadOf); the view's own (src/core/view/way.ts) is gone.
+ * Round eighteen (stranger M, exposed 5:05-5:50: "'Left' for 45 s. The target was a SECURITY station 3 m to my left";
+ * "when the arrow's target is within about 15 m, stop swinging the arrow and mark the target itself"): fifteen.
  */
-export const WAY = { nearMetres: 10 } as const
+export const WAY = { nearMetres: 15 } as const
 
 /**
  * Look, round fourteen (stranger J: "I fired ten rounds at three raptors walking at me and hit none ... the muzzle flash
