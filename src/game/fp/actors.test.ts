@@ -230,6 +230,25 @@ describe('the night animals', () => {
     expect(low!.y).toBeLessThan(plain!.y - 0.05)
     expect(Math.abs(low!.pitch - plain!.pitch)).toBeLessThan(0.08)
     expect(Math.abs(tall!.pitch - plain!.pitch)).toBeLessThan(0.08)
+    // Round ten, step 3 (round nine: "two heads overlap in every frame here" at 12 m): warning, the three eye pairs stand
+    // apart in height by 0.15 m (two print pixels at 12 m) and more at every moment of the hiss, and the heads turn apart.
+    const eyes = (stance: number, t: number) => {
+      const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+      made.push(a)
+      a.root.userData.stance = stance
+      a.setPose('warn', t)
+      a.root.updateMatrixWorld(true)
+      const head = a.root.getObjectByName('skull')!
+      return { y: head.getWorldPosition(new Vector3()).y, look: new Vector3(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new (head.quaternion.constructor as new () => typeof head.quaternion)())) }
+    }
+    for (let t = 0; t < 1.8; t += 0.15) {
+      const ys = [0, 1, 2].map((s) => eyes(s, t).y).sort((p, q) => p - q)
+      expect(ys[1]! - ys[0]!).toBeGreaterThan(0.15)
+      expect(ys[2]! - ys[1]!).toBeGreaterThan(0.15)
+    }
+    const [l0, l1, l2] = [0, 1, 2].map((s) => eyes(s, 0.4).look)
+    expect(Math.atan2(l1!.x, l1!.z) - Math.atan2(l0!.x, l0!.z)).toBeGreaterThan(0.15)
+    expect(Math.atan2(l2!.x, l2!.z) - Math.atan2(l0!.x, l0!.z)).toBeLessThan(-0.15)
   })
 
   // Round five, step 2 (stranger H, breach-h finding 15: "a teal figure by a bench (a body? a guard sitting?)").

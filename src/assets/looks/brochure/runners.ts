@@ -590,8 +590,10 @@ export function runner(press: Press, d: Runner) {
     // Round five, step 4 (STANCE): a pack standing or warning does not stand as one; src/game/fp/actors.ts sets
     // `stance` on each one's root: 1 hunched low over its feet, 2 reared tall, the head kept level on you either way.
     const stance = press.night && !d.tiny && (warn || clip === 'idle') ? (root.userData.stance as number | undefined) : undefined
-    if (stance === 1 || stance === 2) {
-      const lean = stance === 1 ? STANCE.low : -STANCE.tall
+    if (stance === 0 || stance === 1 || stance === 2) {
+      // Round ten, step 3: warning, a reared runner leaned further back comes up no higher, so its stances are its own (STANCE.warn).
+      const lean = (warn ? STANCE.warn[stance] : stance === 1 ? STANCE.low : stance === 2 ? -STANCE.tall : 0) ?? 0
+      head.rotation.y += (((STANCE.headDegrees[stance] ?? 0) * PI) / 180)
       trunk.rotation.x += lean
       head.rotation.x -= lean
       tail.rotation.x -= 0.5 * lean

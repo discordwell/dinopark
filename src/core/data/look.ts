@@ -1124,8 +1124,14 @@ export const FALLEN = { releaseVariant: 12, settleSeconds: 1.14 } as const
  * chosen where it is first drawn (its place and its id, so a pack's members differ and the same pack differs by park
  * and place): as the kit draws it; `low`, hunched forward over its feet by that many radians with its head kept level
  * on you; or `tall`, reared back by that many radians, head level. The lit eyes stay where the head is.
+ * Round ten, step 3 (round nine's frames: "two heads overlap in every frame here", three raptors risen at 12 m, 0.42 to
+ * 0.50 m apart across your line): in its warning a raptor is reared near upright, so leaning the tall one further back
+ * raised its eyes 5 cm over the plain one's (1.95 and 2.00 m), one print pixel at 12 m. Warning, each stance leans by
+ * its own `warn` radians (plain, low, tall), so the three pairs stand at about 1.3 to 1.45, 1.7 to 1.85 and 2.0 m, three
+ * pixels and more apart at 12 m; and in a stance of its own, standing or warning, each head turns `headDegrees` off
+ * you, so neighbours do not look one way.
  */
-export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6 } as const
+export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0.35, 0.85, -0.42] as readonly number[], headDegrees: [0, 14, -14] as readonly number[] } as const
 
 /**
  * Lane/actors round five, step 1 (src/game/fp/actors.ts `hitRead`; stranger H: "Targets vanished from the next
