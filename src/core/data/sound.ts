@@ -1008,20 +1008,21 @@ export const DAY_VOICES = {
    * is basically minimal!"): mild and a little silly, never a warning: a toy slide whistle up a small step (`fromHz` to
    * `toHz`, a wobble on it) and a wood block's pip. No siren, no low tone, no minor interval.
    */
-  threat: { level: 0.1, fromHz: 880, toHz: 1175, seconds: 0.32, wobbleHz: 9, wobbleCents: 30, blockAt: 0.34, blockHz: 1800, blockQ: 12 },
+  threat: { level: 0.1, fromHz: 1568, toHz: 2093, seconds: 0.32, wobbleHz: 9, wobbleCents: 30, blockAt: 0.34, blockHz: 1200, blockQ: 12 },
   /** The calendar's month: its page torn off and riffled, and a soft tick. */
   month: { level: 0.4, tearSeconds: 0.18, tearHz: [1800, 4200], riffleAt: 0.15, riffles: 5, riffleEvery: 0.035, riffleHz: 2800, tickAt: 0.4, tickHz: 1400 },
   /**
    * The move's cards (R148, R150), each a short phrase on the verdicts' mallet and reed, none like a verdict: the good news
-   * (up, bright), the bad news (a cartoon's falling shrug, not doom), the clock (a desk timer wound, then its tick-tock),
+   * (up, bright), the bad news (a muted trombone's falling shrug, not doom), the clock (a desk timer wound, then its tick-tock),
    * the lobby (a polite knock and the reed's question), the lease (a pen's scratch, a stamp, a warm chord), the island
    * named (a steel drum's arpeggio up, open and sunny).
    */
   moveCards: {
     level: 0.14,
     /** Its own: a small brass band's ta-da, two chords up, low (a verdict is a mallet, a star a glockenspiel, the island a steel drum). */
-    good: { chords: [[0.1, [293.66, 369.99, 440], 0.18], [0.34, [392, 493.88, 587.33], 0.75]], lowpassHz: 1800, gain: 0.9 },
-    bad: { notes: [[0.15, 493.88], [0.45, 466.16], [0.75, 440], [1.05, 415.3]], noteSeconds: 0.35, reed: 0.7, gain: 1.1 },
+    good: { chords: [[0.1, [293.66, 369.99, 440], 0.11], [0.25, [293.66, 369.99, 440], 0.11], [0.4, [392, 493.88, 587.33], 1.1]], lowpassHz: 1800, gain: 0.9 },
+    /** A muted trombone's wah-wah-wah-waah, falling a semitone a note (`notes`: [at, hz, seconds]), its mute opening and closing (`wahHz`). */
+    bad: { notes: [[0.1, 246.94, 0.28], [0.42, 233.08, 0.28], [0.74, 220, 0.28], [1.06, 207.65, 0.9]], wahHz: [500, 1300], q: 3, vibratoHz: 5, vibratoCents: 25, gain: 0.8 },
     lobby: { notes: [[0.3, 523.25], [0.55, 587.33]], noteSeconds: 0.35, reed: 0.6, gain: 1.1 },
     lease: { notes: [[0.5, 392], [0.5, 493.88], [0.5, 587.33], [0.8, 783.99]], noteSeconds: 0.9, reed: 0.35, gain: 0.8 },
     /** A steel drum's arpeggio up: its partials (`partials`: [ratio, gain, seconds]), each note bent up into place (`bendCents`). */

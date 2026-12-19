@@ -417,6 +417,23 @@ const good: DayVoice = (s) => {
   }
 }
 
+/** Sound eight: the bad news: a muted trombone's wah-wah-wah-waah, falling. Silly, not doom. */
+const bad: DayVoice = (s) => {
+  const v = D.moveCards.bad
+  for (const [at, hz, seconds] of v.notes) {
+    const n = later(s, at)
+    const o = osc(n, 'sawtooth', hz, n.t, seconds)
+    vibrato(n, o, v.vibratoHz, v.vibratoCents, seconds)
+    const wah = filter(s.ctx, 'bandpass', v.wahHz[0], v.q)
+    wah.frequency.setValueAtTime(v.wahHz[0], n.t)
+    wah.frequency.linearRampToValueAtTime(v.wahHz[1], n.t + Math.min(0.12, seconds / 2))
+    wah.frequency.linearRampToValueAtTime(v.wahHz[0], n.t + seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, n.t, v.gain, 0.02, seconds, Math.min(0.1, seconds / 2))
+    o.connect(wah).connect(e).connect(s.out)
+  }
+}
+
 /** Sound eight: the island named: a steel drum's arpeggio up, each note bent up into place. */
 const island: DayVoice = (s) => {
   const v = D.moveCards.island
@@ -490,7 +507,7 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'park.threat': (s) => threat(into(s, D.threat.level)),
   'park.month': (s) => month(into(s, D.month.level)),
   'move.good': (s) => good(into(s, D.moveCards.level)),
-  'move.bad': (s) => moveCard(D.moveCards.bad, null)(into(s, D.moveCards.level)),
+  'move.bad': (s) => bad(into(s, D.moveCards.level)),
   'move.clock': (s) => clock(into(s, D.moveCards.clock.level)),
   'move.lobby': (s) => moveCard(D.moveCards.lobby, knock)(into(s, D.moveCards.level)),
   'move.lease': (s) => moveCard(D.moveCards.lease, scratch)(into(s, D.moveCards.level)),
