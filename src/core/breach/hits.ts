@@ -147,10 +147,3 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
 }
 
 
-/**
- * R91's feeding is gone (05 step 4): nothing is fed by your death, and no tick writes `fed`. Read only while
- * src/game/sound/scene.ts still asks (sound lane, asked 2026-12-18); it goes when that stops.
- */
-export function fedAt(state: BreachState): ReadonlySet<ActorId | 'headline'> {
-  return new Set((state.fed ?? []).filter((f) => f.untilTick > state.tick).flatMap((f) => f.by))
-}

@@ -178,10 +178,6 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'pairLooks':
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
-    case 'fed':
-      // R91: what killed you twice is heard feeding where it is for as long as it eats: the sound
-      // engine hears it from the scene (src/game/sound/feeding.ts), not as a cue (sound lane).
-      return []
     case 'rollCall':
       return [cue('radio.rollCall')]
     // Round four (05 rule 8): the big one's call, by its own law, so its loudness and its chest say how far.

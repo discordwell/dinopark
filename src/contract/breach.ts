@@ -326,16 +326,6 @@ export interface OpeningState {
   readonly keyAt?: number
 }
 
-/**
- * R91's feeding, gone (05 step 4): no rule writes it. Kept only while the sound lane's scene test names
- * `BreachState.fed` (asked 2026-12-18); it goes when that stops.
- */
-export interface FedAnimals {
-  readonly by: readonly (ActorId | 'headline')[]
-  readonly untilTick: Tick
-  readonly near?: Vec2
-}
-
 export interface BreachState extends BreachSnapshot {
   readonly save: { readonly at: SiteCell | 'door'; readonly snapshot: BreachSnapshot }
   readonly hits: readonly Hit[]
@@ -361,8 +351,6 @@ export interface BreachState extends BreachSnapshot {
   readonly cut?: { readonly player: PlayerState; readonly tick: Tick }
   /** R129 (2): the ticks at which a night was lost (a death with nobody left) and begun again. Absent before any. */
   readonly lostNights?: readonly Tick[]
-  /** Never written (05 step 4); see `FedAnimals`. */
-  readonly fed?: readonly FedAnimals[]
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
   readonly longerWindow?: true
   /** R131 (3): the rounds the rifle held when you first took it, the load a night begun again gives it. Absent: never held. */
@@ -531,8 +519,6 @@ export type BreachEvent =
   | { readonly kind: 'pairLooks'; readonly at: Vec2; readonly toward: Vec2; readonly seconds: number }
   /** No longer sent (05 step 4: no saves); kept while the view's sounds and captions name it. */
   | { readonly kind: 'saved'; readonly at: SiteCell }
-  /** No longer sent (05 step 4: R91's feeding is gone); kept while the view's sounds name it. */
-  | { readonly kind: 'fed'; readonly by: readonly (ActorId | 'headline')[]; readonly seconds: number }
   /** `rounds` what the rifle holds now; `taken` (asked by sound, 20:00Z) the rounds taken from this rack (absent only in events made before it). */
   | { readonly kind: 'refilled'; readonly rounds: number; readonly flares: number; readonly taken?: number }
   | { readonly kind: 'holdProgress'; readonly share: number }
