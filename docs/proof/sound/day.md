@@ -57,7 +57,6 @@ Every row was silent on `f4e069f9`, the build stranger I played. "Cue" is what p
 | The cut (300) | silence to noise | The day in full voice cut off the frame the night begins, its echo too; the room comes up from a hush. | (step 4) |
 
 <!-- day table -->
-
 Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, unplaced (as the builder plays it at the middle of the screen), a pen with its animal; each bed for its first 60 s as the builder's park makes it, at 44100 Hz. "deserves" is 1 (a verdict, the round's moment) to 5 (the hand's ticks, the bed) (src/soundpage/day.ts).
 
 | row | tells | raised by | reach in the rules | deserves | length s | peak dBFS | RMS dB | LUFS | max | laptop max | band Hz | centre Hz | attack ms | nearest other (colour + shape dB) | picture |
@@ -79,6 +78,8 @@ Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, 
 | `build.pen:dilophosaurus` | A pen built, and its dilophosaurus in it | a pen placed | the builder | 3 | 1.41 | -11.2 | -25.7 | -21.5 | -20.0 | -23.4 | 125 | 164 | 5 | `build.station` 4.2 + 4.8 | [png](day/build.pen_dilophosaurus.png) |
 | `build.pen:velociraptor` | A pen built, and its velociraptor in it | a pen placed | the builder | 3 | 0.90 | -11.2 | -24.7 | -21.5 | -20.0 | -23.4 | 125 | 167 | 5 | `build.station` 4.0 + 6.3 | [png](day/build.pen_velociraptor.png) |
 | `build.pen:tyrannosaurus` | A pen built, and its tyrannosaurus in it | a pen placed | the builder | 3 | 2.38 | -11.2 | -28.7 | -27.0 | -20.0 | -23.4 | 125 | 163 | 5 | `build.control` 3.1 + 10.4 | [png](day/build.pen_tyrannosaurus.png) |
+| `build.mend:velociraptor` | Mended, and its animal back | a pen leaves park.broken (a day's end, or mend now) | the builder | 3 | 2.81 | -12.6 | -26.0 | -22.8 | -19.8 | -19.9 | 500 | 611 | 1258 | `verdict.last` 5.7 + 8.1 | [png](day/build.mend_velociraptor.png) |
+| `build.mend:triceratops` | Mended, and its animal back | a pen leaves park.broken (a day's end, or mend now) | the builder | 3 | 2.82 | -13.0 | -26.0 | -22.8 | -19.9 | -19.9 | 500 | 611 | 1188 | `verdict.last` 5.7 + 8.1 | [png](day/build.mend_triceratops.png) |
 | `build.yard` | Feed for the keepers | a keeper yard placed | the builder | 3 | 0.90 | -10.6 | -23.0 | -21.3 | -19.6 | -20.8 | 63 | 228 | 301 | `day.lethal` 4.6 + 4.6 | [png](day/build.yard.png) |
 | `build.station` | A post, switched on | a security station placed | the builder | 3 | 0.57 | -15.5 | -23.5 | -23.6 | -21.1 | -29.0 | 125 | 121 | 5 | `build.shelter` 3.1 + 5.1 | [png](day/build.station.png) |
 | `build.control` | The consoles come on | the control room placed | the builder | 3 | 0.60 | -11.8 | -22.0 | -21.4 | -19.6 | -25.3 | 63 | 121 | 185 | `build.pen:dilophosaurus` 3.1 + 6.3 | [png](day/build.control.png) |
@@ -102,6 +103,8 @@ Rendered by `node tools/sound/table.ts day`: each cue alone in the day's space, 
 | `verdict.late` | Not yet: one more day | a round short by a little on its day | the builder | 1 | 1.06 | -11.2 | -20.8 | -18.7 | -17.1 | -17.2 | 500 | 359 | 226 | `day.lethal` 3.5 + 5.9 | [png](day/verdict.late.png) |
 | `verdict.bridge` | Not yet: more days | a round missed, bridged | the builder | 1 | 1.52 | -12.5 | -20.8 | -18.6 | -16.7 | -17.5 | 500 | 279 | 210 | `verdict.met` 7.8 + 3.7 | [png](day/verdict.bridge.png) |
 | `verdict.missed` | Missed, on to the next | a round missed | the builder | 1 | 2.41 | -9.8 | -21.1 | -19.2 | -17.5 | -18.7 | 250 | 239 | 501 | `verdict.metLate` 3.9 + 5.4 | [png](day/verdict.missed.png) |
+| `ui.lost` | One of ours, lost here | R137: a lost one's sign clicked, their card open | the builder | 3 | 3.44 | -12.3 | -22.5 | -20.8 | -19.2 | -23.3 | 125 | 161 | 30 | `verdict.missed` 2.8 + 7.8 | [png](day/ui.lost.png) |
+| `park.mammoths` | The mammoths are here | R138: every part staked and the letter's days up, at a day's end | the builder | 1 | 4.29 | -10.8 | -19.4 | -19.6 | -17.5 | -19.3 | 63 | 121 | 15 | `ui.lost` 7.5 + 3.2 | [png](day/park.mammoths.png) |
 | `verdict.last` | The end of it | the last card | the builder | 1 | 2.84 | -9.2 | -22.1 | -19.5 | -16.6 | -17.3 | 250 | 459 | 877 | `verdict.missed` 6.3 + 4.6 | [png](day/verdict.last.png) |
 | `bed:island` | Before the first pen: wind, sea, birds | the first letter put away | everywhere | 5 | 59.84 | -15.9 | -39.5 | -35.4 | -27.1 | -27.3 | 1000 | 1332 | 13355 |  | [png](day/bed_island.png) |
 | `bed:first-pens` | Two pens, a few guests, the tune begins | the founders' round | everywhere | 5 | 59.84 | -16.6 | -35.2 | -32.4 | -26.6 | -26.7 | 500 | 507 | 14187 |  | [png](day/bed_first-pens.png) |
@@ -127,7 +130,6 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
 
 - none
-
 <!-- /day table -->
 
 ## The bed over ten minutes (step 2)
