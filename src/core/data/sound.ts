@@ -1027,12 +1027,6 @@ export const DAY_VOICES = {
   tower: { level: 0.09, ratchets: 6, ratchetEvery: 0.045, ratchetHz: 2600, bellsAt: 0.35, bellGap: 0.09, bells: [784, 880, 987.77, 1174.66, 1318.5], bellSeconds: 0.7, flagSeconds: 0.4, flagHz: 1100, flagFlapHz: 16 },
   /** A plot of land bought: the deed stamped twice and a coin on the counter, then a bright rising third on a bar. */
   plot: { level: 0.14, stamps: [0, 0.16], stampHz: 140, coinAt: 0.34, coinHz: [3520, 4186], noteAt: 0.5, notes: [659.25, 830.61], noteGap: 0.1, noteSeconds: 0.6 },
-  /**
-   * The threat meter up a step (the owner: "The game will lie to you and give you a threat meter but in reality the threat
-   * is basically minimal!"): mild and a little silly, never a warning: a toy slide whistle up a small step (`fromHz` to
-   * `toHz`, a wobble on it) and a wood block's pip. No siren, no low tone, no minor interval.
-   */
-  threat: { level: 0.1, fromHz: 1568, toHz: 2093, seconds: 0.32, wobbleHz: 9, wobbleCents: 30, blockAt: 0.34, blockHz: 1200, blockQ: 12 },
   /** The calendar's month: its page torn off and riffled, and a soft tick. */
   month: { level: 0.4, tearSeconds: 0.18, tearHz: [1800, 4200], riffleAt: 0.15, riffles: 5, riffleEvery: 0.035, riffleHz: 2800, tickAt: 0.4, tickHz: 1400 },
   /**

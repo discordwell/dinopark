@@ -371,19 +371,6 @@ const plot: DayVoice = (s) => {
   v.notes.forEach((hz, i) => bar(later(s, v.noteAt + i * v.noteGap), hz, [[1, 1, v.noteSeconds], [4, 0.1, v.noteSeconds / 4]], 0.7))
 }
 
-/** Sound eight: the threat meter up a step: a toy slide whistle up a little and a wood block's pip. Mild, a little silly. */
-const threat: DayVoice = (s) => {
-  const v = D.threat
-  const o = osc(s, 'sine', v.fromHz, s.t, v.seconds)
-  o.frequency.setValueAtTime(v.fromHz, s.t)
-  o.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds * 0.9)
-  vibrato(s, o, v.wobbleHz, v.wobbleCents, v.seconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 0.6, 0.04, v.seconds, 0.06)
-  o.connect(e).connect(s.out)
-  tick(later(s, v.blockAt), v.blockHz, 0.03, 0.9, v.blockQ)
-}
-
 /** Sound eight: the calendar's month: a page torn off, riffled, and a tick. */
 const month: DayVoice = (s) => {
   const v = D.month
@@ -473,7 +460,7 @@ const scratch = (s: Strike): void => {
 }
 
 /** The cues this file voices. */
-export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | 'park.plot' | 'park.threat' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
 
 /** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
 export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
@@ -509,7 +496,6 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'verdict.last': (s) => verdictOf(D.verdict.last)(into(s, D.verdict.level)),
   'build.tower': (s) => tower(into(s, D.tower.level)),
   'park.plot': (s) => plot(into(s, D.plot.level)),
-  'park.threat': (s) => threat(into(s, D.threat.level)),
   'park.month': (s) => month(into(s, D.month.level)),
   'move.good': (s) => good(into(s, D.moveCards.level)),
   'move.bad': (s) => bad(into(s, D.moveCards.level)),

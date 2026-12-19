@@ -82,7 +82,6 @@ const cueRows: readonly Row[] = [
   { id: 'build.tower:3', sound: 'build.tower', cue: one('build.tower', 1, 3), tells: 'A themed tower', event: "a pen's platform upgraded (core's FbPen.tower 3)", deserves: 3 },
   { id: 'build.tower:5', sound: 'build.tower', cue: one('build.tower', 1, 5), tells: 'Its second tier', event: 'the tower upgraded again (FbPen.tower 5)', deserves: 3 },
   { id: 'park.plot', sound: 'park.plot', cue: one('park.plot'), tells: 'Land bought', event: 'one of the two plots bought (asked of the builder)', deserves: 3 },
-  { id: 'park.threat', sound: 'park.threat', cue: one('park.threat'), tells: 'The meter went up a bit (it lies)', event: "the threat meter up a step (core's threatOf)", deserves: 4 },
   { id: 'park.month', sound: 'park.month', cue: one('park.month'), tells: 'A month gone', event: "the calendar's month turns (asked of the builder)", deserves: 4 },
   { id: 'move.good', sound: 'move.good', cue: one('move.good'), tells: 'Good news', event: "the move's good news card", deserves: 2, seconds: 3 },
   { id: 'move.bad', sound: 'move.bad', cue: one('move.bad'), tells: 'Bad news (not doom)', event: "the move's bad news card", deserves: 2, seconds: 3 },
