@@ -59,3 +59,15 @@ describe('a keycap is never at an edge, and a held one shows its hold', () => {
     expect(keycapSvg({ keys: ['M'], at: null }, null).svg).not.toContain(`fill="${KEYCAP.track}"`)
   })
 })
+
+// Look round twenty-eight (gameplay's round twenty, Prompt.rack's "+N"): a rack's E carries the rounds it gives beside it.
+describe("a rack's E carries its count", () => {
+  it('draws "+N" beside the key, wider by its plate, in the key\'s light ink', () => {
+    const plain = keycapSvg({ keys: ['E'], at: null })
+    const counted = keycapSvg({ keys: ['E'], at: null, count: 12 })
+    // "+12": three figures, each 6 pixels, on a plate after the key.
+    expect(counted.width - plain.width).toBe(KEYCAP.gap + 3 * 6 + 3)
+    const ink = (svg: string) => (svg.match(/width="1" height="1" fill="#dce4e2"/g) ?? []).length
+    expect(ink(counted.svg)).toBeGreaterThan(ink(plain.svg) + 20)
+  })
+})

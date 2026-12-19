@@ -15,6 +15,21 @@ const GLYPHS: Readonly<Record<Keycap['keys'][number], readonly string[]>> = {
   Shift: ['...#...', '..#.#..', '.#...#.', '###.###', '..#.#..', '..#.#..', '..###..'],
 }
 
+/** Look round twenty-eight (Keycap.count): the "+N" beside a rack's E, in the keys' own pixel hand. */
+const FIGURES: Readonly<Record<string, readonly string[]>> = {
+  '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'],
+  '0': ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'],
+  '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
+  '2': ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],
+  '3': ['####.', '....#', '....#', '.###.', '....#', '....#', '####.'],
+  '4': ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'],
+  '5': ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
+  '6': ['.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.'],
+  '7': ['#####', '....#', '...#.', '..#..', '.#...', '.#...', '.#...'],
+  '8': ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'],
+  '9': ['.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.'],
+}
+
 /**
  * One keycap's picture in print pixels: its keys side by side. Round sixteen (the four strangers: the E keycap was lost
  * on bright ground, its light rim on the lit station's front and the flare's red): each key sits in a dark rim
@@ -48,8 +63,21 @@ export function keycapSvg(cap: Keycap, fill: number | null = null): { svg: strin
     })
     x += w + KEYCAP.gap
   })
+  // Look round twenty-eight (Keycap.count): "+N" after the keys on a plate of the keys' own dark, ringed as they are.
+  let total = width
+  if (cap.count !== undefined) {
+    const text = `+${cap.count}`
+    const plate = text.length * 6 + 3
+    const px = width + KEYCAP.gap
+    parts.push(`<rect x="${px - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${plate + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${px}" y="0" width="${plate}" height="${h}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
+    const gy = Math.floor((h - 1 - 7) / 2)
+    ;[...text].forEach((ch, i) => FIGURES[ch]!.forEach((row, r) => {
+      for (let c = 0; c < row.length; c++) if (row[c] === '#') parts.push(`<rect x="${px + 2 + i * 6 + c}" y="${gy + r}" width="1" height="1" fill="#dce4e2"/>`)
+    }))
+    total = px + plate
+  }
   const r = KEYCAP.rim
-  return { svg: `<svg viewBox="${-r} ${-r} ${width + 2 * r} ${h + 2 * r}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width: width + 2 * r, height: h + 2 * r }
+  return { svg: `<svg viewBox="${-r} ${-r} ${total + 2 * r} ${h + 2 * r}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width: total + 2 * r, height: h + 2 * r }
 }
 
 /**

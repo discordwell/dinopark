@@ -37,6 +37,11 @@ export interface BandPen {
   /** The packs a hunter comes out as. */
   readonly packs: number
   readonly strength: number
+  /**
+   * Round twenty-one (07 rule 17: "breached from outside ... a carcass, raptors feeding"; the owner: "if the player doesn't
+   * see it it doesn't matter"): a den. A job stands at its front and the walk takes it (BAND_05.denJobs). Absent: not one.
+   */
+  readonly den?: true
 }
 
 /** A ground as the band reads it (06 rule 2; cut.ts `CutGround`): open ground the night walks, and who lives on it. */
@@ -86,6 +91,8 @@ export interface BandSite {
   /** The detail the cut culled, and whether one of them was the man in the room. */
   readonly culled: number
   readonly inRoom: boolean
+  /** An island's night (the park carries 07 rule 17's pen states): its walk aims at BAND_05.island's. */
+  readonly island?: true
 }
 
 export interface BandJob {
@@ -249,13 +256,20 @@ export function bandOf(site: BandSite, seed: number): Band {
   stations.forEach((s, i) => add(s.door, `station ${i + 1}`, null))
   if (!pool.length) throw new Error('band: the park has no place for a job')
 
-  // Jobs: the place nearest the door first, then the place farthest from every job chosen (R99).
+  // Round twenty-one (BAND_05.denJobs): a den's place (its front, else its back gate), a job the walk must take.
+  const denPens = B.denJobs ? site.pens.filter((p) => p.den === true) : []
+  const denPlaces = denPens.flatMap((p) => pool.find((c) => c.pen === p.id && c.node === p.front) ?? pool.find((c) => c.pen === p.id) ?? [])
+  const isDen = new Set(denPlaces.map((c) => c.node))
+  // Jobs: the place nearest the door first, then the place farthest from every job chosen (R99). The walk takes the K
+  // nearest in turn, and every den's among them while K allows.
   const tourOf = (jobs: readonly { node: number }[], k: number): { metres: number; cells: number[] } => {
     let at = start
     const cells = [start]
     const left = new Set(jobs.map((j) => j.node))
     for (let i = 0; i <= k; i++) {
-      const to = i < k ? [...left].reduce((a, b) => (seconds(at, a) <= seconds(at, b) ? a : b)) : exit
+      const dens = [...left].filter((n) => isDen.has(n))
+      const from = dens.length > 0 && dens.length >= k - i ? dens : [...left]
+      const to = i < k ? from.reduce((a, b) => (seconds(at, a) <= seconds(at, b) ? a : b)) : exit
       cells.push(...walk(paths(at), to)!.slice(1))
       left.delete(to)
       at = to
@@ -263,9 +277,10 @@ export function bandOf(site: BandSite, seed: number): Band {
     return { metres: (cells.length - 1) * B.cellM, cells }
   }
   const sorted = [...pool].sort((a, b) => seconds(start, a.node) - seconds(start, b.node))
-  const order = [sorted[0]!]
+  const [walkM, jobsMost] = site.island === true ? [B.island.walkM, B.island.jobsMost] : [B.walkM, B.jobs[1]]
+  const order = [...new Set([sorted[0]!, ...denPlaces])].slice(0, jobsMost)
   const farness = (c: { node: number }): number => Math.min(...order.map((j) => seconds(j.node, c.node)), seconds(start, c.node))
-  while (order.length < Math.min(B.jobs[1], pool.length)) {
+  while (order.length < Math.min(jobsMost, pool.length)) {
     const rest = pool.filter((c) => !order.includes(c))
     order.push(rest.reduce((a, b) => (farness(a) >= farness(b) ? a : b)))
   }
@@ -274,7 +289,7 @@ export function bandOf(site: BandSite, seed: number): Band {
     const jobs = order.slice(0, m)
     const k = Math.max(1, m - B.jobsLeft)
     const { metres: tour, cells } = tourOf(jobs, k)
-    const miss = tour < B.walkM[0] ? B.walkM[0] - tour : tour > B.walkM[1] ? tour - B.walkM[1] : 0
+    const miss = tour < walkM[0] ? walkM[0] - tour : tour > walkM[1] ? tour - walkM[1] : 0
     if (!best || miss < best.miss) best = { jobs, k, tour, miss, cells }
     if (miss === 0) break
   }
@@ -459,7 +474,10 @@ export function bandOf(site: BandSite, seed: number): Band {
   const inPlay = packs.filter((p) => !p.held).reduce((s, p) => s + p.size, 0)
   // Round nineteen, step 3 (B.roundsFrom 'fights'): the raptors awake beside the walk the jobs ask, not the park's.
   const fromWalk = (n: number): number => Math.min(...chosen.cells.map((c) => metres(c, n)))
-  const fights = packs.filter((p) => !p.held && fromWalk(p.node) <= B.carryM).reduce((s, p) => s + p.size, 0)
+  // Round twenty-one (one band for every place): no more than the walk meets, a pair each `metresPerFight` of it; the
+  // careful players fought 5 to 6 pairs on every place's 1.6 to 1.8 km walk however many stood beside it.
+  const beside = packs.filter((p) => !p.held && fromWalk(p.node) <= B.carryM).reduce((s, p) => s + p.size, 0)
+  const fights = Math.min(beside, Math.round((B.packMost * chosen.tour) / B.metresPerFight))
   /**
    * Edited by pack, 2026-12-19 (gameplay's yes, 17:09Z). R164 (the coordinator's): the racks are sized by the fight, `roundsPerFight` for today's and
    * `woundRoundsPerFight` for the second (lane/pack, behind the test door), on the same holders by the same rule.
@@ -486,7 +504,9 @@ export function bandOf(site: BandSite, seed: number): Band {
       racks.set(s.node, Math.min(n, left))
       left -= racks.get(s.node)!
     }
-    if (left > 0 && holders.length) racks.set(holders[0]!.node, racks.get(holders[0]!.node)! + left)
+    // What rounding leaves goes to the largest share (an armoury's), the first along on a tie.
+    const most = holders.reduce<BandStation | undefined>((a, b) => (a === undefined || shareOf(b) > shareOf(a) ? b : a), undefined)
+    if (left > 0 && most !== undefined) racks.set(most.node, racks.get(most.node)! + left)
     // No rack gives more than the rifle holds (section 9 item 14): what is over goes on to the next rack
     // along the walk (after the last, the first), then to the stations by the door; past those it is not placed.
     let over = 0

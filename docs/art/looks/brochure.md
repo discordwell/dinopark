@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Island by day](#the-island) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Island at night](#the-island-in-the-dark) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -235,6 +235,123 @@ Far bodies use the guest shirt colour channel on the top and head, leaving a dar
 
 Use one `batchCopies` for still pieces and one for movers, each with a `shadowPass([batch.root])`. Give detached world roots identical keys only for identical geometry and visibility, including all variant values, names and ground clearings, subject to the far paint exceptions above. Walkers use the kit's special `person.guest` key. Keep the sources. After posing, call the moving batch's `update()` followed by its shadow's `update()`. Rebuild on membership, visibility or geometry changes, including the end of a crate opening. Dispose the shadow, batch and sources on replacement. The separate far bodies, instanced rails, simpler exhibits, single-piece coast and one opaque draw per ground keep the map within budget. For dimensions run `ISLAND_MEASURE=1 pnpm vitest run src/assets/looks/brochure/island.test.ts --silent=false`.
 
+### The island in the dark
+
+[First-person proof](../../../look-island-night.html) · [Two passes and costs](brochure/island-night/review.md) · [Night kit](../../../src/assets/looks/brochure/island-night/index.ts) · [Placements and camera](../../../src/lookspage/island-night/photo.ts) · [Checks](../../../src/assets/looks/brochure/island-night.test.ts)
+
+**Keep this entry closed until the island replaces rounds 4–6.** Only the island night should dynamically import `src/assets/looks/brochure/island-night/index.ts`. Call `islandNight(name, options)` for one `AssetInstance`. The contract adds an erased type, `IslandNightPiece`. Adding these names to `ASSETS`, the eager `assets/*.ts` glob, the kit barrel, preload or icon lists would expose them early. Leave the proof at its own unlinked address. The shared drawing functions still default to the zoo helicopter. The production dependency trees for the plain address, viewer and day island have no night entry.
+
+**Place what the player built.** Use the [day survey](#frame-and-survey), same saved zone indices, centres, occupants and headings. Each night name replaces the day name of the same spelling except `cargo` (spilled load), `townRoad` (wild crossing) and the sea along a `ground` edge. The day `crate` leaves when its animal is placed. The game supplies the actual `animal` and `walker` actors from the cut at walking scale. Keep the existing threat meter. The island uses the plane for the destination, HUD, map and final door. The town is always an alternative on foot.
+
+All measurements here are **local X × Y × Z metres**, +X east, +Z south, Y up. Use scale 1 and the returned pose. Boolean flags default to false. Pivots are the day footprint centres at grade unless specified, with +Z the front. Sizes are visible spans including overhangs. Map-sized doors and vehicles shrink to walking scale so a hand can reach a handle. Keep the saved anchors and rotate all local places with the root. For yaw θ and offset [x,y,z] add [x cos θ + z sin θ, y, z cos θ − x sin θ] to the root's position. The level owns collision, ground heights and triggers. A box around a whole mesh would block the door, underwing walk, workbench and gate.
+
+#### From control to the aircraft
+
+| Name | Metres | Placement in the landing zone |
+|---|---|---|
+| `airstrip` | 254×0.60×34 | Midpoint (0,−78), along X. Walk the blue surface at Y 0.095. Cold edge studs every 10 m lead down the strip |
+| `runway` | 342×0.60×47 | Upgrade in place. Use the longer paving and pass `runway: true` to the plane |
+| `control` | 11.84×15.54×9.62 | Tower centre (116,−23). Aim its +Z door toward the plane with yaw `atan2(-166,-55)`. Start outside the bar at local [0,0,5.6], facing out |
+| `plane` | 33.50×11.25×31.59 whole, 33.50×14.15×38.75 down including skid | Main gear centre [−50,0.12,−78], yaw π/2. Nose +Z. Tail reaches Z −16.75. The upgraded jet spans 44.06 across X in both poses |
+
+Give the player the rifle, six rounds and map at control with the [door handoff](#the-way-out-and-the-rifle-at-the-door). Leave a view down to the plane. Stage one busy feeding pair clear of the door and the other landing pairs around the aircraft as available. The [night](../../design/07-island.md#11-the-night-on-the-island) supplies all of them.
+
+* Set `plane` to `whole` for the lit, undamaged reference. It shows all K units fitted. `wrecked` folds the nose gear, drags the nose down and opens the port cargo doors at [−2.58,4.70,−3.50]. `overrun` (default) adds two dark egg beds at (−9,10) and (9,16) and feeding remains at (−6.3,14) and (6.3,18). Keep the latter places free for the pack. The cargo bay is scenery.
+* Use `sockets: K` (default 4, normally 3–6, also 2 for rule 16's short route) and `filled: N` (default 0, integer 0…K). Rebuild on a pull and restore from the same completed job order. At K the gear lifts the nose, the cargo doors close, the cabin lights up and the boarding bar clears. An overrun plane keeps the remains, giving a repaired span of 33.50×11.26×36.40 or 44.06 wide. No second installation action.
+* Use the first K local centres from `planeSockets(K)` in this order. All face +Z. Leave at least 2 m forward of each housing to walk up. Empty red faces sit 0.28 m behind the centre, full amber ones 0.08 m ahead. The local lamp is 0.51 m above and 0.76 m forward. Only the first N are full.
+
+| Socket | Mount | [X,Y,Z] |
+|---|---|---|
+| 1 | Port main gear | [−2.45,1.22,1.44] |
+| 2 | Starboard main gear | [2.45,1.22,1.44] |
+| 3 | Port nose brace | [−2.98,1.22,12.54] |
+| 4 | Starboard nose brace | [2.98,1.22,12.54] |
+| 5 | Port engine strut | [−6.72,1.22,1.05] |
+| 6 | Starboard engine strut | [6.72,1.22,1.05] |
+
+**Boarding.** Enter from −X through the forward port door at X −2.58, Z 5.40. Use it as the final shelter threshold. The open stairs are 2.28 wide. While down use 9 treads and sill Y 1.81 with the red barrier at X −3.01. Once ready use 14 and Y 2.86. Step i, from 0 at the top through count−1, has centre X = −2.98 − 0.34i and surface Y = sill × (count−i)/count. A matching continuous ramp clears the rails. Let the player walk through the lit opening before ending. If staging a departure from the whole plane use the same threshold in reverse.
+
+**Signs.** The aircraft carries its own board at Y 14.60 down or 11.80 up, facing the eye, visible from 310 m to 23 m from its foot. At the wing the actual units take over. Exclude the `destination` mesh from bounds and picking because its vertices are print pixels. Use `planePicture(K,N,freshIndex)` in the HUD, (28 + 14K) × 22 print pixels. Pass the existing zero-based fresh index or null. Use `planeInk(ctx,cx,cy,24)` on paper at the aircraft, allowing 30 × 24 with halo. Draw `relayInk(ctx,cx,cy,16,done)` at the M real jobs. Keep the same signal from mast to map to gear. At K remove spare ink, sound the siren once and lead to the boarding stairs. Guide to a reachable side of a job, rack or door, including after restore. The [walk test](../../play/breach-s/README.md) lost people at blind corners and behind cabinets.
+
+#### A pen from the walk
+
+Use `pen` at the enclosure centre. Pass the day `species` (default `gallimimus`). The four wire runs, species floor, portraits, gate at G = `gateOf(species)` and platform at G + [18,0,5], yaw π, come with it. The +Z walk is outside. Leave 11 m clear beyond the gate, including the trail. Width and depth below include the walk for `held` and `den`. Add 0.52 m to depth for `out`. A job lifts the minimum height to 9.92.
+
+| Side | X × Z | Species and Y | G |
+|---|---|---|---|
+| 72 | 72.30×82.15 | `gallimimus` 8.53, `velociraptor` 8.06, `dilophosaurus` 10.47 | [0,0,36] |
+| 96 | 96.30×106.15 | `triceratops` 7.92, `stegosaurus` 11.88 | [−4,0,48] |
+| 120 | 120.30×130.15 | `tyrannosaurus` 11.88, `diplodocus` 11.06 | [0,0,60] |
+
+Drive `pen` from [rule 17 and the exhibit animals](../../design/07-island.md#12-the-animals-at-night), also for animals at a stable. Assign the leaders first. Use separate moving kit actors with the player's markings and identity. The photographs stage the resident or pack independently.
+
+* `held` (default) has shut bars, paired latch lights and a warm pacing lane inside. Use for a held resident at rating 7 or more. Pace across −Z inside the gate. The photographs put the three sample residents at G + (−0.32,−1.68), (−1.04,−2.31) and (−3.14,−4.12) in X,Z with yaw 1.53.
+* On a held gate choose instantaneous `setPose('in',0)` or `setPose('out',0)` at passage, then `closed` when the tail clears. These are constant poses of length 1. Hinges sit at G ± 2.64 along X and swing 1.47 radians toward travel, leaving at least 1.95 each side of centre. The tallest span has a raised header. Move the actual animal across G along −Z for entry or +Z for exit. Gate and job clips are independent.
+* `out` as a **variant** is a lasting break from inside. The leaves buckle toward +Z, ochre spoil piles outside and three-toed tracks run out to Z +10.52. Keep the opening passable for a returning non-leader. Leave it empty while the resident ranges.
+* `den` is the inward break at a less-tended prey pen with a nearby pack. Bent ends face −Z and a drag leads to ribs at G + [0.06,0.03,−2.27]. Place the busy pair inside, for example at G + (−1.41,−1.23) eating and (+1.27,−1.24) resting. Leave a way past. Let the game handle the first sighting once.
+
+#### Where a part comes from
+
+Use rule 16 to pick zones and the actual building in each. Give only a selected piece `job: 'ready'` or `job: 'taken'`. Omit `job` elsewhere, including on unused alternatives after the siren. The structures still stand. The following sizes include a ready job. A is the ground anchor of the mast, grip and part, exported as `workPoints[name]` except for the gate. All face +Z.
+
+| Name | Metres | A | What to look for |
+|---|---|---|---|
+| `shed` | 19.74×11.13×16.59 | [0,0,7.90] | Tours garage. Wheels and drawers on a bench, wreck at (−5.41,7.84) included |
+| `fuel` | 14.31×9.92×12.41 | [0,0,5.50] | Hunt tanks. Hoses lead to a metered pump. Height 8.49 without a job |
+| `stable` | 27.72×11.34×16.59 | [0,0,7.90] | Crossed doors. A rack between saddles. Place the pen separately |
+| `cargo` | 17.73×10.03×17.82 | [0,0,4.60] | Wild fallback. Base at foot of rise, broken pallet uphill, open crate downhill along +Z. Height 4.71 without a job |
+| `resort` | 38.63×23.53×27.84 | [−5.50,0,2.25] | Power box on the pool wall. Pool centre (0,7.20), four overturned chairs. `full: true` adds the day flags, bands and sunshades, depth 28.13 |
+| `pen` | As above | G + [−5.71,0,1.36] | Left of the most-tended gate, clear of the broken leaves and the animal |
+
+1. Keep the front walk open. The kit already fits `marker.relay` at A, panel Y 5.22 and pilot Y 9.76, two fixed bolt faces at A + [0,1.43,±0.422] and a lamp at A + [0,2.35,1.24]. Adding another cabinet, lamp or stacked mark would obscure the work.
+2. With `ready`, start at `dead`, time 0. While holding E set `hold` to s = clamp(elapsed seconds / 3, 0, 1). Reapply the current fraction on restore and return to `dead` on reset. The gold unit centres at A + [0,1.34,0.13]. The front of `job-grip` is A + [0,1.82−s,0.519]. Put `prop.keycap` 0 at A + [0,1.716−s,0.54] with the same yaw while usable. Move it only once. Accept the hold from reachable sides and keep its prompt on the handle, away from the distant pilot.
+3. At completion remove E, rebuild with `taken` (fixed `on`), advance the aircraft count and paper together. The handle stays down, the gold unit leaves the bench and the amber bolt shows which place has been used. Reapply a held gate's pose when changing the job state.
+
+#### Finding shelter and the next turn
+
+| Name | Metres | Pivot, variant and use |
+|---|---|---|
+| `station` | 6.85×5.01×5.12 | Service pad centre. Lit cross, warm entry. Keep local X −1.87 clear through Z 1.86. Safe inside. Place any waiting man separately |
+| `armoury` | 6.85×5.47×5.23 | Same pad and entry. Three rounds on the fascia mark the heavy weapon |
+| `guestShelter` | 15.84×9.36×16.02 | Dome centre. Six faces behind glass, shut bar [0,1.52,7.62]. No player refuge. Test occupancy and the observers at the door for the full shelter event |
+| `guestEscape` | 10.12×3.68×13.57 | Empty jeep bay centred on the pad. Turn +Z toward the edge. `boat: true` gives a bare cradle and moorings, including water 24×3.68×30.17 to Z 23.39 |
+| `jeep` | 2.59×2.09×4.48 | Wheelbase centre, `prop.jeep` in `wreck` for vehicles left along the track. Keep escape stands vacant |
+| `lodge` | 12.88×20.26×10.73 | Hunt lookout, base between legs. Send the player to `fuel` for the repair |
+| `restaurant` | 18.50×15.17×16.32 | Dining terrace centre. Keep its cutlery sign and dark tables |
+| `track` | 243.42×6.38×162.42 | Zone origin. 8 m tyre-marked Tours loop, white route lamps at 6.07, spacing ≤14 m. Keep a retained track on a setting change |
+| `roam` | 305.89×1.55×139.83 | Zone origin. Branching 4.90 m guest paths. Low warm lamps at 1.24, spacing ≤10 m |
+| `locked` | 307×1.55×156 | Zone origin. Two straight 4.90 m walks by pens with the same low lamps |
+| `fence` | 320×4.11×0.53 | Along X about its midpoint, e.g. (0,105). Gold caps and ten rails |
+| `moat` | 320×0.41×22 | Along X, e.g. (0,82). Low stone lips. On a short edge turn both spans π/2 and multiply local X by 200/320 |
+| `field` | 85×2.54×56 | Row centre. `grown: true` raises the heads to a span of 3.19. Use the planted rectangle for slow cover |
+
+For both racks pass integer `rounds` 0–16 (default 0). The lit `staffed` room remains after pickup. The window is centred at [0.85,1.89,2.016]. The wrappers use `station.security` variant 100 + rounds, or for the armoury `shelf` equal to `gun` (default, gun and shell), `shell` (next shell) or `empty` (bare hooks) at 124, 148 or 172 + rounds respectively. Update the shelf independently. Use the existing service pad pickup and set rounds to zero when taken. A guest door and an empty escape stand give no supplies. Keep feeding pairs at the resort.
+
+Use the exported `routes[name]`, an array of polylines of local [X,Z] pairs, in order. Use their tangents for vehicle yaw `atan2(dx,dz)`. The track surface is Y 0.028, paths and road 0.054, secondary branches 0.078. They already include their lamps. Clear the width of both verges at crossings. Let the zone rating and actual borders govern pack movement.
+
+#### The town, the sea and the five lands
+
+* Place `townRoad` at zone centre. Its 360×1.21×8.82 span runs along X from −180 to +180 with a 7.40 m carriageway, 9 m dash pitch and verge reflectors. Join at the end centres on the wild route. For a north–south crossing turn π/2 and scale local X by 240/360. Keep the road dark so the first warm windows belong to the town.
+* Place one `town` at the saved town centre, grade, no yaw needed. The 392×101×4 card has a skirt down to −34 and tower up to 67. It turns about Y and grows by distance/1310 beyond 1310 m so lit windows survive the 180-row print at 2.5 km. It costs **128 triangles, one call, zero lamps**. Keep it through the run, with ordinary depth testing behind the near cover. End at the actual town gate with the followers on the edge of the light. The level supplies the gate trigger and close surroundings. The card is distant scenery and carries no job.
+* Tile `ground` at the 360×240 zone centre, Y 0, with `zone` the row-major day index (default 0). Keep the footprint fixed. Measured spans for wild zone 19 include foliage overhang. Pass `terrain` as below. `coast` defaults to false. Use `north`, `east`, `south` or `west` for the facing shore, or true for south. A shallow 8 m shelf goes into 48 m of sea beyond that edge, replacing the day sea inside the 34 m view.
+* Pass `clear` as an array of local [centre X, centre Z, width, depth] rectangles, empty by default. Reserve buildings, exhibit, work approaches, eye spawn and the full widths of the routes before growing the land. Each reservation rejects plant or stone centres by an additional 2.4 m on all sides. Allow another 3 m at high rocks to clear their widest shoulders. The 15×10 independently culled 24 m plots use stable seeds so clearing a path leaves the rest intact. Stream only ground within reach of the view, including adjacent edges. Use the actual obstacles for movement and sight.
+
+| Terrain | Wild span in metres | Eye-level cue |
+|---|---|---|
+| `grass` (default) | 362.09×9.42×240.73 | Low tufts, scattered palms and open sight |
+| `forest` | 367.98×13.25×248.53 | Forked trunks with flared roots under joined crowns |
+| `scrub` | 364.90×2.14×244.94 | Dry fans around low ochre shelves |
+| `beach` | 362.09×12.96×290.14 with south shore | Pale sand, palms and moving water |
+| `high` | 364.29×10.14×243.53 | Cool rock faces with pale caps and deep gaps |
+
+#### Submitting the night
+
+Keep the [breach camera](#using-the-look-in-a-scene), 1.65 m eye, 52° vertical, 0.09–34 m, one atmosphere and the ordinary night print. Place and pose each instance, then call `worldLights(a.root)` once for the whole piece. Recollect after pose changes. Include other actors and effects when selecting the nearest **16** spills. The long runs offer many candidates, e.g. 53 on the track, with only five selected in its print. No new Three lights or textures.
+
+Keep near mesh and plot culling by bounds, including large pens. Keep distinct roots, retained draw hooks and unbatched distant meshes for signs, windows, aircraft and route lights. Their shader uses the kit uniforms, depth beyond 32 m, horizon, vignette and RGB555. A blanket 34 m root test hides the way out. Keep the plane and station through 320 m, route lenses through 200 m and workshop walls through 91 m, allowing their extents. Keep the job marker's own reach. Dispose each instance on replacement. Cloning a bare mesh would lose the posed mast, selected doors or distance switch.
+
+[Measured frames](brochure/island-night/final/costs.csv) include the night print. The overrun strip costs **2,532 triangles / 9 calls / 6 lamps** at 150 m, **4,330 / 8 / 12** at 40 m and **4,330 / 8 / 16** at a socket. The built Tours view costs **13,478 / 35 / 14**. These are camera samples without player hands or HUD. Recheck with the moving cast and held items. For dimensions run `ISLAND_MEASURE=1 pnpm vitest run src/assets/looks/brochure/island-night.test.ts --silent=false`.
+
 ### The way out and the rifle at the door
 
 [Live proof](../../../look-wayout.html) · [Both prints, review and costs](brochure/wayout/review.md) · [Public helpers](../../../src/assets/looks/brochure/index.ts) · [Tests](../../../src/assets/looks/brochure/wayout.test.ts)
@@ -256,6 +373,37 @@ Use one `batchCopies` for still pieces and one for movers, each with a `shadowPa
 **Level.** `parkBanners(seed, ownedSpeciesIds)` gives an order-independent, seeded permutation of the park's distinct species variants. Cycle it along the opening walk on `prop.lamp` and `prop.flags`. The hall accepts one of those variants too. For an empty collection the deal is empty and the ordinary park mascot remains the fallback. Use `penPlateVariant(species)` on `gate.pen` and `fence.broken` even when a pen is loose. Keep the old transforms. The cloth and square plate sample the same [portrait](../../../src/assets/looks/brochure/wildlife.ts). Values 200–205 are gallimimus, stegosaurus, triceratops, diplodocus, dilophosaurus and velociraptor. 206 reuses Pip for an owned tyrannosaurus so a seventh species never has to wear another animal.
 
 **Actors.** Use `stageStun` with `animal.velociraptor` only for the large threat. Ordinary pack saves keep `stageSave`. The extra track is `raptorStun`, separate from the four core keys in `stunTracks`. Copy its clearance [7.3, 3.4, 7, 0, 2.9] and final [right .63, ahead 5.84, yaw −1.45] to the simulation. Swap sides and negate yaw when mirrored. Use the same shot clock as the apex with `thrown` and `stunFall` for 3.15 s from −.50, shots at 0 and .80, collar contact at 1.36 and rest at 2.65. Fit `stunHold` (2.50 s) to the stun duration, then `stunRise` (3.80 s). Hand back at `hurtWalk` (1.053 s, .90 m/s) or `hurtRun` (.6006 s, 4.20 m/s). For mirrored triceratops use the helper's new throw and stain at 3.81 right, 7.96 ahead. This clears the rear sight inside the old swept box. The animal's own final mark is unchanged.
+
+### Night bodies
+
+[Compare the prints](../../../look-night-bodies.html) · [Two passes and remaining problems](brochure/night-bodies/review.md) · [Placement and clocks](../../../src/lookspage/night-bodies/photo.ts) · [Bank checks](../../../src/assets/looks/brochure/bank.test.ts) · [Pose checks](../../../src/assets/looks/brochure/night-bodies.test.ts)
+
+#### Look lane · water
+
+Use **`prop.rail.bank`** at grade on the dry side of every exposed blocking `water:` box. Timber gives the eye a continuous stop and a deliberate break at each crossing. Existing banks already have plants the player can walk through. The pale bevel, iron strap and dark kick plank repeat in either direction. By day the same cut takes plain cream and sea paint, with no warning colour or separate submission.
+
+1. Use the water pieces from [railCaps.ts](../../../src/core/view/railCaps.ts). Keep its wet-neighbour test and collinear joins. Put each centreline **0.40 m outward** along the dry normal from the box face. Keep the water collider unchanged. In `7a1df32e`, `SITE_EDGE.gap` is .05 m. Adding half the .40 m depth of `fence.light` gives the old .25 m offset. Set the **water** offset to .40 m at source, or move those runs .15 m farther out if the normal is available. Leave the site perimeter alone.
+2. Intersect the two offset lines of a real box corner and trim or extend both to the same point. Preserve open spans at bridges and fords. Omit the corresponding water caps from `createRailCap` (currently the runs carrying `posts`) and suppress coincident `bankRail:` dressing. Keep the other caps. Never infer a crossing from the painted shoreline.
+3. For joined endpoints A and B let `u = (B − A) / length` in XZ. Use variant **0**, span pivot, +X along the run, yaw `atan2(-u.z, u.x)`. Place centres at A + u times 1, 3, 5 … m. Each 2 m bay ends on half of a .12 m square post. Two halves close the joint, with no intermediate copy. Top 1.14 m, posts 1.16 m. For a fractional end, keep the interior spacing and split the length adjustment between the outer bays. To preserve post width, shift each end of a custom bay of length L by `sign(x) * (L - 2) / 2` in local X, since only the planks span the middle. Give each custom length its own batch key.
+4. Add variant **1** once at each open endpoint and variant **2** once at each shared right angle. These are square sleeves on the joint itself, 1.20 m high. Use unit scale, no further span expansion. Allow .16 m each side for the widest end cap when laying out a clear opening. Batch by variant with `batchCopies`. Keep normal distance culling and the 34 m camera plane. Only `tile.bankRail` reduces the veil over the last silhouette, including fragments of a submitted bay beyond the radial fog edge.
+
+#### Actors lane · fixed roots
+
+Use scale 1 and +Z forward. Call `setPose` with absolute elapsed seconds. Frames below start at zero at 30 Hz. Hold position **and heading** through each beat. Let the poses take priority over automatic head turns, pose blends and generic hit reactions. Keep the usual coat, call `farShapes().place` with `reads = true` after posing the pack, and clear the root fields when reassigning an actor.
+
+| Pose | Time and playback | Beat and handoff |
+|---|---|---|
+| `knockdown` on both pack hunters | 14/30 s (.467), once | Nonfatal impact 0, recoil 1, on the side by 3, foot kicks 5, pushes up 11–13, exact `limp(0)` at 14. Keep the last pose until travel starts. |
+| `feint` on the velociraptor | 15/30 s (.500), once | From `warn(CLAW_WAIT.warnSeconds)`, reach 6, teeth meet **7**, part after 10, exact `warn(0)` at 15. |
+| `watch` with `root.userData.watchYaw` on both | Existing 4.8 / 5.6 s loop, raptor / dilophosaurus | Bearing follows the parameter immediately. In the prints the head turns over frames 0–9, holds through 16 and returns by 25 on the continuing watch clock. Ease back to zero before clearing. Use the existing `watch(0)` to `rise(0)` join for a warning. |
+
+**Wound.** In `wounded` select `knockdown` on the far pack wound in place of `struck`. The old reaction and its `limpRun` join remain available for close hits. Choose `woundSide` as in [the second fight](#the-second-fight), retain it through the limp and let death interrupt. Face the shot throughout the fall. Skip the old frame-10 turn out. Keep any hit flash brief (at most .12 s, including at distance) so the flank and kick remain visible. The prints omit flash to test the body alone. The planned .47 s `WOUND.staggerSeconds` covers this pose. That field is absent on this branch. Until it lands, hold the drawn root at the impact point as in the existing fallback. Then resume the rules' travel, turning onto the retreat and starting the limp at phase zero. Keep the phase when the gait switches to `limpRun`.
+
+**Opening.** In `waiting` use the existing 1.30 s of `warn`, then .50 s of `feint` in place of the coil. Repeat that pair every 1.80 s only while held at bay. The opening has no stance override. Stop the pair immediately on release. The jaw closes 1.04 m short of the level eye at 2.5 m and has no damage event.
+
+**Look.** Supply a finite signed angle in radians before posing `watch`. From root to target use world XZ delta `dx,dz` and root yaw `r`. Set `watchYaw = atan2(dx*cos(r) - dz*sin(r), dx*sin(r) + dz*cos(r))`, positive toward local +X. The rig compensates for the longer hunter's unequal axes and limits the turn to ±2.62 rad (150°). Pick one shoulder if the target crosses directly astern. Keep `packFocus` and `woundSide` as appropriate. Zero locks straight ahead, deleting the field restores normal search. Bypass `headOn` during the override. Use only the result of `watcherGaze` after posing, even when it returns null. The pins go out on the turn away.
+
+**Cost against `7a1df32e`.** A 200 m straight is 100 × 52 plus two × 48 = **5,296 triangles, two batched draws** before culling. The old isolated cap with 101 posts cost 1,224 triangles in one merged draw, a difference of 4,072 triangles and one draw for that run. Each corner adds 48 triangles and shares a third key. The optional day stencil takes 604 triangles on the straight. No new maps, lamps or animation tracks. Both rigs retain seven draws, 2,189 / 2,243 night triangles and 2,224 / 2,278 by day. The shared rig changes in `living.ts`, `night-bodies.ts`, `runners.ts` and `second-fight.ts` add **4,839 bytes of source, 1,573 compressed**. Including the bank asset, `ink.ts`, `press.ts` and the contract gives **7,939 bytes, 2,748 compressed** in all. Concatenate in path order and compare Python `gzip.compress` at level 9, mtime 0.
 
 ### A raptor's warning
 
@@ -1499,6 +1647,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.left` | 410 | 420 | 1/1 | 12 |
 | `prop.parasol` | 324 | 324 | 1/1 | 12 |
 | `prop.radio` | 158 | 171 | 1/1 | 12 |
+| `prop.rail.bank` | 52 | 52 | 1/1 | 6 |
 | `prop.repair` 0–5 | 550 | 550 | 1/1 | 6 |
 | `prop.rifle` | 200 | 200 | 1/1 | 0 |
 | `prop.sign.exhibit` | 218 | 208 | 1/1 | 6 |
@@ -1535,6 +1684,8 @@ The strongpoint row includes the six-lamp maximum measured separately with varia
 The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 24,224 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the tiered trees (68 triangles and 22 projected).
 
 ## Photographs
+
+[The island in the dark](brochure/island-night/review.md) uses [look-island-night.html](../../../look-island-night.html). Step with the arrows or select a view. B compares the first print with the live revision. Run `node src/lookspage/island-night/shots.ts test` for a fresh sequential set.
 
 [The leased island by day](brochure/island/review.md) uses [look-island.html](../../../look-island.html). Choose Pair for a first and final print, Both maps for the whole survey or Live for the moving pieces. Run `node src/lookspage/island/shots.ts test` for a fresh sequential set.
 
