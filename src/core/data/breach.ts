@@ -304,8 +304,21 @@ export const JOB = {
   earshotMetres: 48,
   /** 05 rule 6: "the horn calls them, one at a time": a blast calls one pack, the next this many seconds later. [guess] */
   callGapSeconds: 4,
-  /** 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. [guess] */
-  leadRackAtRounds: 4,
+  /**
+   * 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. Round sixteen
+   * (stranger P: "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the
+   * job"; at 4, with racks giving 2 or 3, the first-timer was led from rack to rack for 3 to 11 minutes a night):
+   * only once the rifle is dry. Mine, reversible; undo: 4. [guess]
+   */
+  leadRackAtRounds: 0,
+  /**
+   * Round sixteen (stranger P: "the arrow flips left, right, behind at a barrier and fence for four minutes"): the
+   * lead keeps the rack it named, and the turn of the way it aimed at, until the other is shorter by this many metres
+   * of the way. [guess]
+   */
+  leadHoldMetres: 12,
+  /** Round sixteen: a held turn of the way is reached, and the lead aims afresh, this near it. [guess] */
+  leadReachedMetres: 3,
   /**
    * Stranger K ("the edge-arrow points through fences and water"): the lead goes by the walkable way, and counts
    * ground off the night's firm walk this much dearer (over its slowness, r74), so it keeps to the park's paths. [guess]

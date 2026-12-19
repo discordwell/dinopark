@@ -3,6 +3,7 @@
  * the rifle and flares, stations, relays, the detail as lives, reloads, the strongpoint and the
  * ending. The animals and the headline come from `stepAnimals` (unit `breach-animals`).
  */
+import { leadOf, leadPlaceOf } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInput, Flare, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
@@ -250,6 +251,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     if (held === 'contained') return end(act, b, 'contain', events)
     b = held
   }
+
+  // ---- round sixteen: the lead holds the place it names and the way it chose round an obstacle (leadOf)
+  const lead = leadOf(level, b)
+  if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
 
   return { ok: true, state: { ...act, breach: b }, events }
 }

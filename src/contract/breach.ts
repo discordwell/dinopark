@@ -408,6 +408,13 @@ export interface BreachState extends BreachSnapshot {
    */
   readonly pulls?: readonly { readonly job: RelayId; readonly packs: number }[]
   /**
+   * Round sixteen (stranger P: "the arrow flips left, right, behind at a barrier and fence for four minutes"): the
+   * lead's place (`leadPlaceOf`) and the point of the way it last aimed at, held while the way past it is no more
+   * than `JOB.leadHoldMetres` longer than the best way, so the lead does not flip between two ways round an obstacle.
+   * Absent: no lead yet.
+   */
+  readonly leadHeld?: { readonly place: string; readonly via: Vec2 }
+  /**
    * 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."; two states and no bar, his side's reading):
    * you are hurt since tick `at`, by `by`: the next hit that lands brings a man's scene, or with no man left ends the
    * night. Mended in a lit station, or after YOU_HURT.mendQuietSeconds with nothing landing. Absent: well.
