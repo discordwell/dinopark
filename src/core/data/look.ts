@@ -773,7 +773,8 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * no higher than `edgeY` of the half-frame. Behind you (stranger C: "it did not move when I turned 400 px, so for the
  * next 8 min I took it for decoration") the arrow beats `behindHz` times a second, down to `behindDim` of full between
  * beats. Round fourteen: the arrow (marks.ts arrowPixels) is a filled head `headPixels` long and `headHalf` either side at
- * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels.
+ * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels (round twenty-two: larger, as
+ * the one lead in its one place).
  */
 /**
  * Round seventeen (stranger K, s-273: "its chevron hardly grows in 28 s of sprinting"): the V over the lead's place has
@@ -792,7 +793,7 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * next point moves (your own turning turns it at once). For the last stretch it goes to over the place at `glide` print
  * pixels a second, still pointing the way, and is the V there. A frame more than `gapSeconds` after the last starts it afresh where it belongs.
  */
-export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.6, swingDegrees: 60, glide: 400, gapSeconds: 0.5 } as const
+export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5 } as const
 
 /**
  * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four
@@ -807,7 +808,7 @@ export const LEAD_RACK = { gap: 2 } as const
  */
 export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
 
-export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
+export const LEAD_POINTER = { headPixels: 10, headHalf: 7, shaftPixels: 10, shaftHalf: 2, pixels: 2, step: 2, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees
