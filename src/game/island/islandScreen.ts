@@ -983,7 +983,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** The Ice Age's ground (07 rule 14): taken in hand to a high zone until marked, then each part staked from the bar. */
   const iceShown = (): string => {
     const ice = board.ice
-    if (!ice || dayOver()) return ''
+    // After the morning the ground waits for the mammoths (07 step 11): nothing more to stake.
+    if (!ice || dayOver() || board.morning) return ''
     if (ice.zone === null) return `<button class="${held?.kind === 'ice' ? 'on' : ''}" data-ice="mark"><span class="ic">${mammothIcon}</span>${esc(ICE_WORD)}</button>`
     const o = ice.stake.offer
     const short = !o.ok ? ' short' : ''
@@ -1278,6 +1279,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       morningKey = '-'
       crateTaken = null
       cratesEl.style.transform = ''
+      moment = null
       look = lookOf(board, island)
       version++
       started = true

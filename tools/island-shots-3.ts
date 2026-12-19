@@ -163,16 +163,6 @@ await driveBuild(60 * 15, async (page, url) => {
   await clockOn(page, 2)
   await away()
   await shot('1g-coats')
-  // 8. The Tourist Board's date: months run until it is met (the seal) or passed (the bridge's line).
-  for (let m = 0; m < 12; m++) {
-    await clockOn(page, ISLAND_LOOK.monthSeconds - (await page.evaluate(() => window.__island!.inMonth())))
-    const line = await page.evaluate(() => window.__island!.line() ?? '')
-    if (/Done/.test(await letterNow()) || /more months|Missed/.test(line)) {
-      await shot('1a-tourist-board-date')
-      break
-    }
-  }
-
   // Step 4: the morning after, both ways. The follower's island at the cut, its night laid (core's islandNight), a night
   // that took two of a pack and one penned animal, then the rules' morning after the plane and after the town.
   const g = islandGameAtTheCut(1, 'follower')
