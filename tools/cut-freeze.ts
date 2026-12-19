@@ -6,6 +6,8 @@
 // made (nightOf), the night's app made (createApp), its first step (the screen and its scene), and its first frame
 // drawn (two animation frames after). The machine's load is printed beside each run. --profile adds a CPU profile
 // of the whole stop (built unminified, so the functions keep their names) and prints the heaviest functions.
+// Each run also times one builder frame before the click: drawn and read back (one pixel, so the GPU finishes it),
+// and the same with the whole picture taken as a JPEG, as the builder's dispose takes it for the cards (snapshot.ts).
 // DRIVE_NO_BUILD=1 serves the dist/ already built.
 import { loadavg } from 'node:os'
 import { build } from 'vite'
@@ -53,6 +55,19 @@ await driveBuild(3600, async (page, url) => {
       await page.click('.fb-pal button[data-action="stake"]')
       await settle()
       const at = await page.evaluate((c) => window.__fb!.screenAt(c), cell)
+      const frame = await page.evaluate(async () => {
+        const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]!
+        const gl = canvas.getContext('webgl2')!
+        const next = () => new Promise((done) => requestAnimationFrame(done))
+        await next()
+        let t = performance.now()
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+        const drawn = performance.now() - t
+        await next()
+        t = performance.now()
+        canvas.toDataURL('image/jpeg', 0.75)
+        return { drawn: drawn / 1000, picture: (performance.now() - t) / 1000, size: `${canvas.width}x${canvas.height}` }
+      })
       const cdp = profile ? await page.context().newCDPSession(page) : null
       if (cdp) {
         await cdp.send('Profiler.enable')
@@ -68,7 +83,7 @@ await driveBuild(3600, async (page, url) => {
       const wall = (Date.now() - clicked) / 1000
       const marks = await page.evaluate(() => Object.fromEntries(performance.getEntriesByType('mark').map((m) => [m.name, m.startTime])))
       const s = (a: string, b: string | number) => (((typeof b === 'number' ? b : marks[b]!) - marks[a]!) / 1000).toFixed(2)
-      console.log(`${name} run ${run + 1} (${at ? 'click' : 'act'}, load ${load}): click to first night frame ${wall.toFixed(2)} s wall; from the mark: builder off ${s('cut', 'cut:builder-gone')}, level ${s('cut:builder-gone', 'cut:level')}, app ${s('cut:level', 'night:app')}, first step ${s('night:app', 'cut:mounted')}, first frame ${s('cut:mounted', drawn)}, all ${s('cut', drawn)} s`)
+      console.log(`${name} run ${run + 1} (${at ? 'click' : 'act'}, load ${load}): click to first night frame ${wall.toFixed(2)} s wall; from the mark: builder off ${s('cut', 'cut:builder-gone')}, level ${s('cut:builder-gone', 'cut:level')}, app ${s('cut:level', 'night:app')}, first step ${s('night:app', 'cut:mounted')}, first frame ${s('cut:mounted', drawn)}, all ${s('cut', drawn)} s; before it, one builder frame (${frame.size}) drawn ${frame.drawn.toFixed(2)} s, drawn with its picture ${frame.picture.toFixed(2)} s`)
       if (cdp) {
         const { profile: p } = await cdp.send('Profiler.stop') as unknown as { profile: { nodes: Frame[]; samples: number[]; timeDeltas: number[] } }
         const byId = new Map(p.nodes.map((n) => [n.id, n]))
