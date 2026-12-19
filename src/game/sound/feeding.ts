@@ -25,6 +25,8 @@ export interface HeldStart {
   readonly at?: number
   /** Sound twelve: how far off, metres, when placed. */
   readonly metres?: number
+  /** Sound twelve: whose (HeardAnimal.key), for a step or a chuckle. */
+  readonly who?: string
 }
 
 type Act = keyof typeof FEED.weights

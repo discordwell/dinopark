@@ -38,6 +38,7 @@ export type Played = {
   readonly pan?: number
   readonly ahead?: number
   readonly metres?: number
+  readonly who?: string
 }[]
 
 function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start: number): { step: (t: number) => void; engine: Engine; played: Played } {
@@ -46,7 +47,7 @@ function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start:
   let next = 0
   const step = (t: number): void => {
     const { scene, listener } = sliceAt(timeline, t)
-    for (const h of engine.update(scene, listener, start + t)) played.push({ t: h.at === undefined ? t : h.at - start, key: h.key, gain: h.gain, pan: h.pan, ...(h.metres === undefined ? {} : { metres: h.metres }) })
+    for (const h of engine.update(scene, listener, start + t)) played.push({ t: h.at === undefined ? t : h.at - start, key: h.key, gain: h.gain, pan: h.pan, ...(h.metres === undefined ? {} : { metres: h.metres }), ...(h.who === undefined ? {} : { who: h.who }) })
     while (next < timeline.cues.length && timeline.cues[next]!.t < t + SLICE) {
       const { t: at, cue } = timeline.cues[next]!
       const then = sliceAt(timeline, at)
