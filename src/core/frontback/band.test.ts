@@ -4,6 +4,8 @@ import { bandOf, ownsItsNight, siteOf } from './band.ts'
 import { cutOf } from './cut.ts'
 import { freeGrounds, groundSize, layGround } from './grounds.ts'
 import { playGame } from './play.ts'
+import { generateWithBand } from '../../level/generate.ts'
+import { doorNight } from '../../../tools/night-lead.ts'
 
 const cheb = (a: number, b: number): number => Math.max(Math.abs((a % 30) - (b % 30)), Math.abs(Math.floor(a / 30) - Math.floor(b / 30)))
 
@@ -189,5 +191,28 @@ describe('05 rule 12, the band, over the park at the cut', () => {
       else spread++
     }
     expect(spread).toBeGreaterThan(0)
+  })
+})
+
+// R172 (1) (the owner's, 2026-12-19: "the band's unit is the fight"; the thin island's first fight came at a median
+// 1004 s and "the night is mostly walking"): a place that owns its night and holds few hunters walks no farther than its
+// pairs fill, a pair each `metresPerFight`, down to `walkFloorM`; a place with hunters to spare keeps its walk.
+describe('R172 (1): the walk as long as its fights', () => {
+  const bandAt = (place: 'thin' | 'rich' | 'compact') => {
+    const act = doorNight(place, 1)
+    return generateWithBand(act.park, act.risk, act.seed)
+  }
+  it('the thin island (9 hunters) walks about as far as its pairs fill, no shorter than the floor; the islands with more walk longer', () => {
+    const thin = bandAt('thin')
+    const hunters = thin.band.packs.reduce((n, p) => n + p.size, 0)
+    expect(hunters).toBeLessThanOrEqual(10)
+    // Its pairs fill 1350 m; the jobs' walk comes within a leg of that (it was 2040 m on the island walk).
+    expect(thin.band.tourM).toBeLessThanOrEqual(Math.max(BAND_05.walkFloorM, (hunters / BAND_05.packMost) * BAND_05.metresPerFight) + 200)
+    expect(thin.band.tourM).toBeGreaterThanOrEqual(BAND_05.walkFloorM)
+    expect(bandAt('rich').band.tourM).toBeGreaterThan(thin.band.tourM)
+  })
+  it('a test park the band adds to keeps the walk it asks', () => {
+    const compact = bandAt('compact').band
+    expect(compact.tourM).toBeGreaterThanOrEqual(BAND_05.walkM[0] - 2 * BAND_05.cellM)
   })
 })
