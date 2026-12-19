@@ -196,7 +196,8 @@ try {
   const follow = async (run: Run, address: string, first = false): Promise<void> => {
     await page.goto(new URL('test/', base).href)
     if (first) await shot(page, run, 'test-page', 'The test page at /test/, which nothing in the game links to')
-    await page.locator(`a[href="../?${address}"]`).click()
+    // The row of the page's table; a note above it may link the same address again.
+    await page.locator(`td a[href="../?${address}"]`).click()
     // The night's app, or the builder (app/fbGame.ts) when the address opens it.
     await page.waitForFunction(() => window.__dino?.ready === true || window.__fb !== undefined, undefined, { timeout: 0, polling: 100 })
     if (await page.evaluate(() => window.__dino?.ready === true)) await step(page, 0)

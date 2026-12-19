@@ -19,7 +19,7 @@ import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/
 import { parkAtRound } from '../../core/frontback/play.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import type { IslandHooks } from '../island/islandScreen.ts'
+import type { IslandHooks, IslandStart } from '../island/islandScreen.ts'
 import type { Island } from '../../core/island/state.ts'
 import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
@@ -41,6 +41,8 @@ export interface MoveStart {
   readonly onIsland?: (island: IslandHooks) => void
   /** The island's screen's own save call (IslandStart.onSave): after each click the rules take and each month's end. */
   readonly onSave?: (island: Island) => void
+  /** The island's cut (IslandStart.onCut, the island lane's): the night over it (round twenty-three, the island day). */
+  readonly onCut?: (island: Island) => void
 }
 
 const CSS = `
@@ -266,7 +268,8 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const [{ openIsland }, { zooFromMove }] = await Promise.all([import('../island/islandScreen.ts'), import('../island/islandStart.ts')])
     if (island) return
     dispose()
-    island = openIsland(stage, { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts'), onSave: start.onSave }, start.headless ?? false)
+    const opened = { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts'), onSave: start.onSave, onCut: start.onCut }
+    island = openIsland(stage, opened as IslandStart, start.headless ?? false)
     start.onIsland?.(island)
   }
 

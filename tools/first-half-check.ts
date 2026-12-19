@@ -38,6 +38,10 @@ import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, atTheMove, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { zooAtTheMove } from '../src/core/island/zoo.ts'
+import { decodeIsland, encodeIsland } from '../src/core/island/save.ts'
+import type { Island } from '../src/core/island/state.ts'
+import { ISLAND_KEY, ISLAND_NIGHT_KEY } from '../src/game/app/saving.ts'
+import { islandCutNight, islandMorningOf } from '../src/game/app/islandNightOf.ts'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
 import { landingOf, zooLeft } from '../src/game/move/moveView.ts'
@@ -421,8 +425,51 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   check(await page.evaluate(() => window.__move === undefined), 'a reload on the island opens the island, not the move again')
   check((await held()) === before, `a reload on the island opens the island as it stood (month ${month}, its zones, cash and crates)`)
   await shot(page, 'i-reloaded')
+  await afterTheBell(page)
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
   log('all checks passed')
+}
+
+/**
+ * Round twenty-three (step 3): the island day past the bell, behind the switch: the night over the island and the
+ * morning after on it, each joint saved and opened again by a reload. Two joints are staged, as the test door's are:
+ * the cut is written into the island the save holds (the island lane's IslandStart.onCut is not on main yet), and the
+ * night's end is the morning written as the night would leave it (islandNightOf.ts, the test door's N's endNight).
+ */
+async function afterTheBell(page: Page): Promise<void> {
+  const text = await page.evaluate((k) => window.localStorage.getItem(k), ISLAND_KEY)
+  const opened = text === null ? null : decodeIsland(text)
+  if (!opened?.ok) return check(false, `the island is saved under ${ISLAND_KEY} (${opened ? opened.refusal : 'nothing saved'})`)
+  const cut: Island = { ...opened.island, cut: { month: opened.island.month, by: 'bell' } }
+  const continueTo = async (what: () => boolean): Promise<string> => {
+    await page.reload()
+    await page.waitForFunction(() => document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
+    const offered = await page.locator('.card.first').innerText()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.waitForFunction(what, undefined, { timeout: 300_000, polling: 200 })
+    return offered.replace(/\s+/g, ' ')
+  }
+  // The cut: the island at its bell opens on the night over it (the night's module fetched only now).
+  await page.evaluate(([k, v]) => window.localStorage.setItem(k!, v!), [ISLAND_KEY, encodeIsland(cut, Date.now())])
+  const said = await continueTo(() => window.__dino?.ready === true)
+  const night = await page.evaluate(() => ({ act: window.__dino!.state().game.act }))
+  const islandGone = await page.evaluate(() => window.__island === undefined)
+  check(night.act === 'breach' && islandGone, `the island cut at its bell opens the night over it (${night.act}; the Continue card: ${JSON.stringify(said)})`)
+  await page.evaluate(() => window.__dino!.step(2))
+  await shot(page, 'n-night')
+  // A reload in the night opens the night again, saved as the page went.
+  await continueTo(() => window.__dino?.ready === true)
+  check(await page.evaluate(() => window.__dino!.state().game.act === 'breach' && window.__island === undefined), 'a reload in the night opens the night again, not the island')
+  // The morning: the island the night leaves, on the island's screen.
+  const { night: block, act } = islandCutNight(cut)
+  const after = islandMorningOf(cut, block, act.level, endNight(act, block.park).card)
+  await page.evaluate(([k, v, n]) => { window.localStorage.setItem(k!, v!); window.localStorage.removeItem(n!) }, [ISLAND_KEY, encodeIsland(after.island, Date.now()), ISLAND_NIGHT_KEY])
+  await continueTo(() => window.__island !== undefined)
+  const morning = await page.evaluate(() => window.__island!.state().morning)
+  const noNight = await page.evaluate(() => window.__dino === undefined)
+  check(morning !== null && morning.ending === after.island.morning!.ending && noNight, `a reload on the morning opens the island on its morning after (${JSON.stringify(morning)})`)
+  await page.evaluate(() => window.__island!.seconds(0.5))
+  await shot(page, 'i-morning')
 }
 
 await driveBuild(3600, async (page, url) => {
