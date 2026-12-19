@@ -22,8 +22,8 @@ export const TWENTY_ISLANDS: readonly { readonly seed: number; readonly player: 
  * one whose raptors stand behind fences.
  */
 export const REFERENCE_ISLANDS = {
-  thin: "The neglecter's island on seed 10, cut in month 15: $108M, five zones built, 11 wild raptors in two packs and the zoo's six in a pen; the least money of the twenty.",
-  rich: "The follower's island on seed 7, cut in month 14: $121M, five zones built of seven taken, 29 wild raptors in three packs among four herds, eight pens; the most raptors of the twenty.",
+  thin: "The neglecter's island on seed 10, cut in month 15: $120M, five zones built, 11 wild raptors in two packs and the zoo's six in a pen; the least money of the twenty but the first-timers' (core sixteen's lights cut seed 5's first-timer at month 14 with $76M).",
+  rich: "The follower's island on seed 7, cut in month 14: $133M, five zones built of seven taken, 29 wild raptors in three packs among four herds, eight pens; the most raptors of the twenty but the first-timers' (core sixteen's lights let seed 11's first-timer breed 30, where it had 18).",
   fenced: "The careful player's island on seed 3, cut in month 15: its eight pens, the zoo's raptors among them, inside the landing zone's fence, its pack of 11 in a fenced tours zone rated 7; five of its pens hold at night.",
 } as const
 

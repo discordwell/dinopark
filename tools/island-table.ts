@@ -1,13 +1,14 @@
-// Usage: node tools/island-table.ts [--seeds 1-20] [--herd] [--zoo research|live] [--07]
+// Usage: node tools/island-table.ts [--seeds 1-20] [--herd] [--zoo research|live] [--07] [--without]
 // 07's build order, step 1's check: the island's rules (src/core/island) printing 07 section 6's three herd cases and
 // the sweep of starts, exiting 1 unless they are what 07 prints; then (unless --herd) the scripted players of 07
 // section 20 over the seeds, each of section 20's rows the rules can make beside 07's numbers, a row marked ">10%"
-// where any of its numbers differs from 07's by more than a tenth.
+// where any of its numbers differs from 07's by more than a tenth, ">20%" by more than a fifth (07 step 10's check).
 // --zoo research (the default) lands each player with the zoo sim.mjs landed it with (docs/design/round-5/research/parks,
 // the zoo at the end of round 3 at 1669aef4); --zoo live plays today's zoo (parkAtRound(seed, player, 3)) to the move.
 // The rules play sim.mjs's reading where 07's old words and sim.mjs differed (R158, data/island.ts ISLAND_READINGS);
 // --07 plays 07's old words instead (READINGS_07, R158's undo).
 import { readFileSync } from 'node:fs'
+import { LIGHTS_NOTE } from './islandLightsUndo.ts'
 import { HUNTER, ISLAND_READINGS, LETTERS, PREY, READINGS_07, TERRAIN, type IslandTerrain } from '../src/core/data/island.ts'
 import { ISLAND_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
 import { cutReading } from '../src/core/island/cut.ts'
@@ -200,22 +201,26 @@ const theirs = (label: string): string | null => {
   return cols.length >= 2 ? cols.slice(1).join('  ') : null
 }
 const nums = (s: string): number[] => (s.match(/-?\d+(\.\d+)?/g) ?? []).map(Number)
-const differs = (a: string, b: string): boolean => {
+const differs = (a: string, b: string, share = 0.1): boolean => {
   const x = nums(a), y0 = nums(b)
   // A row the rules make only in part (its first numbers, as the row's target says) compares those.
   const y = x.length < y0.length && a.split(' | ').length === b.split(' | ').length ? b.split(' | ').flatMap((cell, i) => nums(cell).slice(0, nums(a.split(' | ')[i]!).length)) : y0
   if (x.length !== y.length) return true
-  return x.some((v, i) => Math.abs(v - y[i]!) > 0.1 * Math.max(Math.abs(v), Math.abs(y[i]!)) + 1e-9)
+  return x.some((v, i) => Math.abs(v - y[i]!) > share * Math.max(Math.abs(v), Math.abs(y[i]!)) + 1e-9)
 }
 console.log()
-console.log(`07 section 20, the scripted players on seeds ${s0}-${s1} (${ZOO} zoo; ${READINGS === READINGS_07 ? "07's old readings (--07)" : "sim.mjs's readings (R158)"}; ${(ms / 1000).toFixed(1)} s). Columns: ${ISLAND_PLAYERS.join(' | ')}. Each row: the rules here, then 07's.`)
+console.log(`07 section 20, the scripted players on seeds ${s0}-${s1} (${ZOO} zoo; ${READINGS === READINGS_07 ? "07's old readings (--07)" : "sim.mjs's readings (R158)"}; ${LIGHTS_NOTE}; ${(ms / 1000).toFixed(1)} s). Columns: ${ISLAND_PLAYERS.join(' | ')}. Each row: the rules here, then 07's.`)
 let off = 0
+const fifth: string[] = []
 for (const [label, target, mine] of rows) {
   if (!target && !mine) { console.log(`  ${label}`); continue }
   const t = theirs(label)
-  const flag = t === null ? '' : differs(mine, t) ? '  >10%' : ''
+  const flag = t === null ? '' : differs(mine, t, 0.2) ? '  >20%' : differs(mine, t) ? '  >10%' : ''
   if (flag) off++
+  if (flag === '  >20%') fifth.push(label)
   console.log(`  ${label}  [${target}]${flag}\n      here: ${mine}\n      07:   ${t ?? '(no row in 07)'}`)
 }
 console.log(`rows off by more than a tenth: ${off}`)
+// 07 step 10's check (core sixteen, step 3): every median within a fifth of section 20's rows.
+console.log(`rows off by more than a fifth: ${fifth.length}${fifth.length ? `: ${fifth.join('; ')}` : ''}`)
 process.exit(herdOk ? 0 : 1)
