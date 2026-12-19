@@ -75,7 +75,7 @@ export type SoundName =
   | 'park.star' | 'park.starLost' | 'park.gasp' | 'day.stun' | 'day.lethal'
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
   | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
-  | 'rifle.shot' | 'rifle.dry' | 'rifle.reload' | 'flare.throw' | 'flare.burn'
+  | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
   | 'job.horn' | 'job.done' | 'relay.breaker' | 'relay.already' | 'door.open' | 'door.barred' | 'station.save' | 'station.dead' | 'rack.empty' | 'rack.take'
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch'

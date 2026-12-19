@@ -1229,25 +1229,6 @@ const reload: Voice = (s) => {
   slide.connect(filter(s.ctx, 'bandpass', v.slideHz, 2)).connect(se).connect(s.out)
 }
 
-const flareThrow: Voice = (s) => {
-  const v = VOICES.flareThrow
-  const w = noise(s, s.t, v.seconds)
-  const bp = filter(s.ctx, 'bandpass', v.fromHz, 1.5)
-  bp.frequency.exponentialRampToValueAtTime(v.toHz, s.t + v.seconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 1.2, v.seconds * 0.4, v.seconds, v.seconds * 0.5)
-  w.connect(bp).connect(e).connect(s.out)
-}
-
-const flareBurn: Voice = (s) => {
-  const v = VOICES.flareBurn
-  const h = noise(s, s.t, v.seconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 0.5, 0.1, v.seconds, 0.6)
-  h.connect(filter(s.ctx, 'highpass', v.hissHz)).connect(e).connect(s.out)
-  for (let i = 0; i < v.pops; i++) tick(later(s, s.rng() * v.seconds), v.popHz * (0.5 + s.rng()), 0.01, 0.5 + s.rng() * 0.5, 2)
-}
-
 const save: Voice = (s) => {
   const v = VOICES.save
   for (const at of v.bolts) tick(later(s, at), v.boltHz, 0.03, 1.2, 4)
@@ -1452,8 +1433,6 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'rifle.shot': (s) => shot(into(s, VOICES.shot.level), null),
   'rifle.dry': (s) => dry(into(s, VOICES.dry.level), null),
   'rifle.reload': (s) => reload(into(s, VOICES.reload.level), null),
-  'flare.throw': (s) => flareThrow(into(s, VOICES.flareThrow.level), null),
-  'flare.burn': (s) => flareBurn(into(s, VOICES.flareBurn.level), null),
   'job.horn': (s) => jobHorn(into(s, VOICES.jobHorn.level), null),
   'job.done': (s) => jobDone(into(s, VOICES.jobDone.level), null),
   'big.call': bigCall,

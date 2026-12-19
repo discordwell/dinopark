@@ -115,8 +115,6 @@ const cueRows: readonly Row[] = [
   { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty', event: 'dryFire', reach: 'at your hand', deserves: 3 },
   { id: 'rifle.reload', sound: 'rifle.reload', cue: mine('rifle.reload'), tells: 'Rounds into the rifle', event: 'refilled (armed), reloaded (armed)', reach: 'at your hand', deserves: 4 },
   { id: 'rack.take:6', sound: 'rack.take', cue: { ...mine('rack.take'), count: 6 }, tells: 'Six rounds into the rifle', event: 'refilled (05: with the rounds taken)', reach: 'at your hand', deserves: 4 },
-  { id: 'flare.throw', sound: 'flare.throw', cue: mine('flare.throw'), tells: 'You threw a flare', event: 'flareThrown', reach: `lands ${AMMO.flareThrowMetres} m ahead`, deserves: 4 },
-  { id: 'flare.burn@0.7', sound: 'flare.burn', cue: ahead('flare.burn', 0.7), seconds: 5, tells: 'Your flare burns over there', event: 'flareThrown', reach: `wakes a pack ${metresOf(TRUCE.noise.flare.cells)} m off (TRUCE.noise.flare)`, deserves: 4 },
   { id: 'step.walk', sound: 'step.walk', cue: mine('step.walk', 0.4), tells: 'You are walking', event: 'footstep (walk)', reach: 'no animal hears a walk', deserves: 5 },
   { id: 'step.sprint', sound: 'step.sprint', cue: mine('step.sprint', 0.4), tells: 'You are running, and heard', event: 'footstep (sprint)', reach: `wakes a pack ${metresOf(TRUCE.noise.sprint.cells)} m off (TRUCE.noise.sprint)`, deserves: 4 },
   { id: 'step.bump', sound: 'step.bump', cue: mine('step.bump'), tells: 'Something is in the way', event: 'blocked (solid, walking)', reach: 'at your feet', deserves: 4 },
@@ -299,13 +297,6 @@ const heldRows: readonly NightSound[] = [
   },
 ]
 
-/** A pack a flare draws, warning as it goes: it calls, and does not warn you (round four). */
-function luredLadder(): Timeline {
-  const t = ladder('found')
-  const raptor = beast(0, -AHEAD, 'velociraptor', { key: 'actor:0', voice: 0.5, stirred: 'lured' })
-  return { ...t, slices: [{ t: 0, scene: { kind: 'quiet', space: 'night', animals: [raptor] }, listener: EAR }] }
-}
-
 /** The siren at the last socket from the shelter, and 2 s in the big one's call 10 s off: is the call heard through it? */
 function sirenAndCall(kind: AnimalKind, call: boolean, siren: boolean): Timeline {
   const big = NIGHT_PROOF.bigSeconds[0] * BIG_CALL.metresPerSecond
@@ -334,7 +325,6 @@ const together: readonly NightSound[] = [
     id: `margin:${warns ? 'hiss' : 'bed'}-${NIGHT_PROOF.marginMetres}m`, sound: 'mask', tells: warns ? 'A pack that has seen you, over the night' : 'The night with that pack silent', event: 'attention (warning)', reach: SIGHT, deserves: 2, metres: NIGHT_PROOF.marginMetres,
     make: () => overTheFloor(NIGHT_PROOF.marginMetres, warns),
   })),
-  { id: 'animal.hiss:lured', sound: 'held', tells: 'A flare draws them: they call as they go to it', event: 'attention (warning) after a flare (r82)', reach: `a flare draws them ${metresOf(TRUCE.noise.flare.cells)} m off`, deserves: 4, metres: AHEAD, make: luredLadder },
   ...(['siren+call', 'siren-alone', 'call-alone'] as const).map((what): NightSound => ({
     id: `mask:${what}:triceratops`, sound: 'mask', tells: 'The big one calling through the siren', event: '05: lastSocket and the big one at the shelter', reach: 'the siren at the shelter, the call 10 s off', deserves: 1, metres: NIGHT_PROOF.sirenMetres,
     make: () => sirenAndCall('triceratops', what !== 'siren-alone', what !== 'call-alone'),

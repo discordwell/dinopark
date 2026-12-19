@@ -285,7 +285,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     const bend = new ConstantSourceNode(ctx, { offset: (who.voice - 0.5) * 2 * PACK_VOICE.cents })
     bend.start(s.t)
     bend.stop(s.t + 4)
-    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred && who.stirred !== 'lured' ? { stir: who.stirred } : {}) }
+    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}) }
   }
   // Your breath while you sprint: effort builds with sprinting and eases after.
   let sprintSince = -Infinity
@@ -537,11 +537,6 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // Sound seven: your hurt breath steps aside for any animal that sounds near you (HURT.duck).
       if (BREATH_ASIDE.has(cue.sound) && heard.metres <= HURT_DUCK_METRES) hurting?.duck(at)
       if (cue.sound === 'big.call') duck('siren', VOICES.siren.duck, at)
-      if (cue.sound === 'animal.hiss' && who?.stirred === 'lured') {
-        // Round four: a pack a flare draws goes to the light, not at you: no warning, its call as it goes.
-        callOf(into(s, PACK_VOICE.lured), who.kind)
-        return { ...heard, as: 'lured' }
-      }
       if (cue.sound === 'animal.hiss') {
         const kind = who?.kind ?? null
         // A pack roused by a loud act opens with its alarm, the first time it is heard (PACK_VOICE.alarm).
