@@ -326,6 +326,15 @@ function wellInFrame(p: AnimalTickInput['player'], at: Vec2): boolean {
   return Math.abs(turnFrom(p.yaw, yawTo(p.at, at))) <= ((NIGHT_PRINT.fovDegrees / 2 - FODDER.frameMarginDegrees) * Math.PI) / 180
 }
 
+/**
+ * R169 (2): whether you could see an animal at `at` turn: inside the frame's half of `NIGHT_PRINT.fovDegrees` (R139's
+ * frame), within the night's sight (`NIGHT_PRINT.far`: nothing shows beyond the fog), and nothing standing between.
+ */
+export function seenTurning(level: BreachLevel, p: Pick<AnimalTickInput['player'], 'at' | 'yaw'>, at: Vec2): boolean {
+  if (distance(at, p.at) > NIGHT_PRINT.far) return false
+  return Math.abs(turnFrom(p.yaw, yawTo(p.at, at))) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 && lineOfSight(levelColliders(level), at, p.at)
+}
+
 /** The world yaw that faces from `a` to `b` (as step.ts's). */
 function yawTo(a: Vec2, b: Vec2): number {
   const dx = b.x - a.x
