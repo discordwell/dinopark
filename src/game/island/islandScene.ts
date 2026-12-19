@@ -111,8 +111,15 @@ export function createIslandScene(stage: Stage): IslandScene {
   const back = new Vector3().subVectors(probe.position, new Vector3(1, 0, 1)).setLength(8000)
 
   let half = 1
+  /** The picture is drawn again only when something in it changed: on w2's software GL a frame of art's island costs a third of a second. */
+  let dirty = true
+  let placedKey = ''
   const place = (v: IslandView): void => {
     const aspect = innerWidth / innerHeight
+    const key = `${v.centre.x},${v.centre.z},${v.half},${innerWidth},${innerHeight}`
+    if (key === placedKey) return
+    placedKey = key
+    dirty = true
     half = v.half
     camera.left = -v.half * aspect
     camera.right = v.half * aspect
@@ -215,6 +222,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     batch = b
     shadow = sh
     root.add(b.root, sh.mesh)
+    dirty = true
   }
 
   // The crates by the plane, each art's hinged crate, its animal's name on the plate when close (as art says).
@@ -226,6 +234,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     const key = `${far}:${f.crates.map((c) => c.index).join(',')}`
     if (key === crateKey) return
     crateKey = key
+    dirty = true
     for (const a of crateAssets.splice(0)) {
       crates.remove(a.root)
       a.dispose()
@@ -259,6 +268,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       opening.push({ asset: a, t: 0 })
     }
     seenPens = true
+    if (opening.length > 0) dirty = true
     for (let i = opening.length - 1; i >= 0; i--) {
       const o = opening[i]!
       o.t += seconds
@@ -271,6 +281,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   }
 
   let clock = 0
+  let still = 0
   return {
     look: place,
     frame(f, seconds) {
@@ -290,6 +301,11 @@ export function createIslandScene(stage: Stage): IslandScene {
       }
       syncCrates(f, far)
       syncOpening(f, seconds)
+      still += seconds
+      const sea = ISLAND_LOOK.seaRedrawSeconds
+      if (!dirty && !(sea > 0 && still >= sea)) return
+      dirty = false
+      still = 0
       stock.setLights({ sun: [...ISLAND_LOOK.sun], time: clock })
       stage.render()
     },
@@ -314,6 +330,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       }
       const ms = (performance.now() - t0) / n
       for (const o of hidden) o.visible = true
+      dirty = true
       return { ms, triangles: stage.renderer.info.render.triangles, calls: stage.renderer.info.render.calls }
     },
     dispose() {

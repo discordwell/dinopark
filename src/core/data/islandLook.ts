@@ -40,6 +40,12 @@ export const ISLAND_LOOK = {
   closeReach: 2,
   /** The sun as art/island photographed the island (brochure.md, The island: "builder stock with sun [-0.49, 0.55, 0.71]"). */
   sun: [-0.49, 0.55, 0.71] as readonly [number, number, number],
+  /**
+   * The island is drawn again only when it changes (the view, a piece, a crate opening). Art's sea moves with the clock:
+   * it is drawn again for its waves this often, in seconds, or never at 0. 0: on w2's software GL a frame of the whole
+   * island costs about 300 ms (tools/island-cost.ts), so a moving sea would hold the page near three frames a second.
+   */
+  seaRedrawSeconds: 0,
   /** The sea behind the island's own coast (art's photographs' background). */
   sea: '#20b9cc',
   /**
