@@ -1,10 +1,14 @@
-// Usage: node tools/actors/framed.ts [--parks compact,sprawling,exposed] [--players backTurner,firstTimer,frightened] [--minutes 15] [--each 3] [--sides rules,near,far] [--verbose]
+// Usage: node tools/actors/framed.ts [--parks compact,sprawling,exposed] [--players backTurner,firstTimer,frightened] [--minutes 15] [--each 3] [--sides rules,near,far] [--states dir] [--verbose]
 // Round thirteen, step 2 (R154; the owner's "the guard runs in. The dinosaur turns and jumps on him instead. Both die"): the
 // share of each man's scene in which he and the animal are on the print, 12 rows or more and clear of the hands and the HUD,
 // and whether his fall is seen, on the scripted players' own saves over the three parks, with the look still from the hit
 // and turned 30 degrees either way after his shot (framed-run.ts says how). --sides: whose side he comes from: the rules'
 // event's (`rules`), the side of your look the striker stood on (`near`), or the other (`far`).
+// --states <dir>: also writes, for each save that lands with nobody at the keys, its state 1.5 s before (framed-<park>-<n>.json),
+// for tools/actors/scene-frames.ts to draw on the page.
 // Target (the brief): his fall seen in every save, and he is on the print two thirds of the scene or more.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createServer } from 'vite'
 import { root } from '../drive.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
@@ -21,6 +25,7 @@ const minutes = Number(flag('--minutes') ?? 15)
 const each = Number(flag('--each') ?? 3)
 const sides = (flag('--sides')?.split(',') ?? ['rules', 'near']) as ('rules' | 'near' | 'far')[]
 const verbose = args.includes('--verbose')
+const statesDir = flag('--states')
 const TARGET = 2 / 3
 
 const server = await createServer({ root, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom' })
@@ -30,6 +35,15 @@ try {
   for (const park of parks) {
     const found = run.findSaves(park, players, minutes, each)
     console.log(`${park}: ${found.length} saves (${found.map((f) => `${f.profile} ${(f.before.breach.tick / 20).toFixed(0)} s ${f.asset.slice(7)} at ${f.bearing.toFixed(0)} deg ${f.metres.toFixed(1)} m, rules' side ${f.save.from}`).join('; ')})`)
+    if (statesDir) {
+      mkdirSync(statesDir, { recursive: true })
+      found.forEach((f, n) => {
+        const lands = run.idleSave(f)
+        if (lands === null) return console.log(`  ${park} ${n}: with nobody at the keys the save does not land; no state written`)
+        writeFileSync(join(statesDir, `framed-${park}-${n}.json`), JSON.stringify(f.earlier))
+        console.log(`  ${join(statesDir, `framed-${park}-${n}.json`)}: the save lands ${lands.toFixed(2)} s in`)
+      })
+    }
     for (const f of found) for (const side of sides) for (const look of ['still', 'left', 'right'] as const) {
       const r = run.play(f, side, look)
       if (!r) continue

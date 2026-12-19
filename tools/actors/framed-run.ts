@@ -39,6 +39,8 @@ const SEEN_ROWS = 12
 const SEEN_PIXELS = 12
 /** His fall: the last this many seconds before he is down. */
 const FALL_SECONDS = 0.5
+/** A state this long before the save is kept, for the page to play it from (framed.ts --states). */
+const EARLIER_SECONDS = 1.5
 /** The startled player's turn: this long after his shot, this far, at this rate (a quick flick of the mouse). */
 const TURN = { afterShot: 0.2, degrees: 30, perSecond: 300 }
 /**
@@ -57,12 +59,24 @@ const WINDOWS = [
 ]
 
 type Saves = Extract<BreachEvent, { kind: 'guardSaves' }>
-export interface Found { park: string; profile: string; before: BreachAct; input: FirstPersonInput; save: Saves; asset: string; bearing: number; metres: number }
+export interface Found { park: string; profile: string; before: BreachAct; earlier: BreachAct; input: FirstPersonInput; save: Saves; asset: string; bearing: number; metres: number }
 export type Look = 'still' | 'left' | 'right'
 export type Side = 'rules' | 'near' | 'far'
 export interface Row {
   park: string; profile: string; at: number; asset: string; bearing: number; metres: number; side: Side; from: string; scene: string; look: Look
   seconds: number; lies: { u: number; v: number; pixels: number } | null; man: Record<string, number>; animal: Record<string, number>; fall: Record<string, boolean>; jump: number
+}
+
+/** Seconds until `found`'s save lands when its earlier state is played with nobody at the keys (the page's frames), or null. */
+export function idleSave(found: Found): number | null {
+  let state: GameState = found.earlier
+  for (let tick = 1; tick <= 3 * EARLIER_SECONDS * TICK_HZ && state.act === 'breach'; tick++) {
+    const r = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
+    if (!r.ok) return null
+    if (r.events.some((e) => e.kind === 'guardSaves')) return tick / TICK_HZ
+    state = r.state
+  }
+  return null
 }
 
 const deg = (r: number): number => (r * 180) / Math.PI
@@ -76,9 +90,12 @@ export function findSaves(park: ReferenceParkName, profiles: readonly BreachProf
     let state: GameState = start
     let mind: BotMind = FRESH_MIND
     let n = 0
+    const back: BreachAct[] = []
     for (let tick = 0; state.act === 'breach' && tick < minutes * 60 * TICK_HZ && n < each; tick++) {
       const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
       mind = step.mind
+      if (state.act === 'breach') back.push(state)
+      if (back.length > EARLIER_SECONDS * TICK_HZ) back.shift()
       const next = advanceGame(state, { act: 'breach', input: step.input })
       if (!next.ok) throw new Error(JSON.stringify(next.refusal))
       const save = next.events.find((e): e is Saves => e.kind === 'guardSaves')
@@ -90,7 +107,7 @@ export function findSaves(park: ReferenceParkName, profiles: readonly BreachProf
         if (asset !== null) {
           const dx = hit.at.x - b.player.at.x
           const dz = hit.at.z - b.player.at.z
-          out.push({ park, profile, before: state, input: step.input, save, asset, bearing: deg(wrap(Math.atan2(-dx, -dz) - b.player.yaw)), metres: Math.hypot(dx, dz) })
+          out.push({ park, profile, before: state, earlier: back[0]!, input: step.input, save, asset, bearing: deg(wrap(Math.atan2(-dx, -dz) - b.player.yaw)), metres: Math.hypot(dx, dz) })
           n++
         }
       }
