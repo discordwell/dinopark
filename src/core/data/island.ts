@@ -280,4 +280,25 @@ export const ISLAND_NIGHT = {
   posse: 2,
   /** The night's zone, at 24 m a cell. [built] */
   zoneM: { w: 360, h: 240 },
+  /** Zones across and down the night's site (07 step 2: "2 by 2 zones of 360 by 240 m, the 720 by 480 m site"). [owner] */
+  across: 2,
+  down: 2,
 } as const
+
+/**
+ * A zone's land as the night's cells (core round twelve, step 4): grass, scrub and beach are open ground, forest is
+ * forest, and high ground is open with one ridge across its middle row (today's site draws its ridges as lines). [guess]
+ */
+export const NIGHT_GROUND: Readonly<Record<IslandTerrain, { readonly ground: 'open' | 'forest'; readonly ridgeRow: boolean }>> = {
+  grass: { ground: 'open', ridgeRow: false },
+  scrub: { ground: 'open', ridgeRow: false },
+  beach: { ground: 'open', ridgeRow: false },
+  forest: { ground: 'forest', ridgeRow: false },
+  high: { ground: 'open', ridgeRow: true },
+}
+
+/**
+ * A herd's or a pack's ground on the night's site: a ground of OPEN_GROUND.cellsPerHead a head where the zone has room,
+ * else shrunk by this share a try, down to one cell a head; the heads stay the island's. [guess]
+ */
+export const NIGHT_GROUND_FIT = { shrink: 0.8, leastCellsPerHead: 1 } as const
