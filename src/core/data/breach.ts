@@ -402,6 +402,12 @@ export const JOB = {
   /** Round twenty-two: metres between the points tried past a turn the way makes within `leadNearestMetres`. */
   leadPastStepMetres: 0.25,
   /**
+   * Round twenty-two (the hitch): the work a rules tick spends ahead of time on the fields the lead will ask for, in nav
+   * cells weighed or settled (a field on one site is about 0.67 million of them; this machine does about 9 a microsecond,
+   * so about 2 ms a tick). [measured, round twenty-two]
+   */
+  warmUnitsPerTick: 20_000,
+  /**
    * R157 (2) (stranger S, docs/play/breach-s: "red barriers and pillars I couldn't see the ends of"): the lead's way keeps
    * to ground a person can see is open. Off the park's paths and gates, ground narrower than `metres` (the clear width
    * between what blocks either side) costs `cost` times as much to the lead, so its way goes by the path or round by a

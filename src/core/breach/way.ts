@@ -93,10 +93,15 @@ interface FieldWork {
 
 const fieldWork = new WeakMap<BreachLevel, Map<string, FieldWork>>()
 
+/** Round twenty-two: the cells' weights, which every field with no animal to avoid shares, by offWalkCost and narrow. */
+const weightMemo = new WeakMap<BreachLevel, Map<string, Float32Array>>()
+
 function beginField(level: BreachLevel, goal: Vec2, offWalkCost: number, avoid: ReadonlySet<SiteCell>, narrow: Narrow | undefined): FieldWork {
   const nav = levelNav(level)
   const n = nav.cols * nav.rows
-  return { nav, dist: new Float32Array(n).fill(Infinity), weight: new Float32Array(n).fill(1), offWalkCost, avoid, narrow, goal, phase: 'weigh', next: 0, heap: null }
+  const weighed = avoid.size === 0 ? weightMemo.get(level)?.get(fieldKey({ x: 0, z: 0 }, offWalkCost, [], narrow)) : undefined
+  const weight = weighed ?? new Float32Array(n).fill(1)
+  return { nav, dist: new Float32Array(n).fill(Infinity), weight, offWalkCost, avoid, narrow, goal, phase: 'weigh', next: weighed === undefined ? 0 : n, heap: null }
 }
 
 /** Up to `units` of a field's work (a cell weighed or a cell settled each); returns the units not spent. */
@@ -119,6 +124,11 @@ function stepField(level: BreachLevel, w: FieldWork, units: number): number {
     left -= end - w.next
     w.next = end
     if (end < n) return 0
+    if (avoid.size === 0) {
+      const byKey = weightMemo.get(level) ?? new Map<string, Float32Array>()
+      weightMemo.set(level, byKey)
+      byKey.set(fieldKey({ x: 0, z: 0 }, offWalkCost, [], narrow), weight)
+    }
     const start = goalCell(nav, w.goal)
     if (start < 0) {
       w.phase = 'done'

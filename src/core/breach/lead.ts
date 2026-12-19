@@ -19,7 +19,7 @@ import { doorOpen, doorRelaysOf, rackAt } from './power.ts'
 import { openingPoint } from './opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { levelNav } from '../../level/geometry.ts'
-import { clearLine, costFrom, fieldTo, navCellCentre, nextPoint, wayCells } from './way.ts'
+import { clearLine, costFrom, fieldTo, navCellCentre, nextPoint, warmField, wayCells } from './way.ts'
 
 export interface Lead {
   /** The map at the door (and the rifle with it) until it is taken; then a job to pull, a rack to draw (only with the rifle dry), or the shelter's open door. */
@@ -49,6 +49,27 @@ type Place = Omit<Lead, 'toward' | 'lamps' | 'marks'>
 
 /** R157 (2): the lead's walking-cost field to a place: the walkable way, off squeezes while the way is shown in the world. */
 const leadField = (level: BreachLevel, at: Vec2): Float32Array => fieldTo(level, at, JOB.leadOffWalkCost, [], LEAD_WORLD ? JOB.leadNarrow : undefined)
+
+/**
+ * Round twenty-two (the hitch: the first tick a place was led to built its field whole, 70 to 130 ms on one site): each
+ * tick, opening included, `JOB.warmUnitsPerTick` of the work of the fields the lead will ask for, in the order it asks:
+ * the map's, the jobs' in the night's order, home, then the racks'. The lead reads the same fields, so nothing it does
+ * changes; it only finds them made.
+ */
+export function warmLead(level: BreachLevel): void {
+  let units: number = JOB.warmUnitsPerTick
+  const m = level.cellWorldMetres
+  const places = [
+    openingPoint(level, OPENING_PLAN.map),
+    ...doorRelaysOf(level).flatMap((id) => level.relays.find((r) => r.id === id)?.box ?? []),
+    stairFootOf(level),
+    ...level.stations.filter((s) => s.cell !== level.strongpoint && s.rounds > 0).map((s) => cellCentreWorld(s.cell, m)),
+  ]
+  for (const at of places) {
+    units = warmField(level, at, JOB.leadOffWalkCost, LEAD_WORLD ? JOB.leadNarrow : undefined, units)
+    if (units <= 0) return
+  }
+}
 
 const lampCellsMemo = new WeakMap<BreachLevel, ReadonlySet<SiteCell>>()
 

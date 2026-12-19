@@ -3,7 +3,7 @@
  * the rifle, stations, relays, the detail as lives, reloads, the strongpoint and the
  * ending. The animals and the headline come from `stepAnimals` (unit `breach-animals`).
  */
-import { leadOf, leadPlaceOf } from '../breach/lead.ts'
+import { leadOf, leadPlaceOf, warmLead } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInput, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
@@ -37,6 +37,8 @@ const HOLD_EPSILON = 1e-9
 export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance {
   const { level } = act
   if (act.breach.phase === 'ended') return toEnding(act, [])
+  // Round twenty-two (the hitch): a little of the lead's fields each tick, before it asks for them (lead.ts warmLead).
+  warmLead(level)
   const events: GameEvent[] = []
   let b: BreachState = { ...act.breach, tick: tickOf(act.breach.tick + 1) }
 
