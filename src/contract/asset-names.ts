@@ -177,6 +177,7 @@ export const ASSETS = [
   { name: 'relay.box', size: [1.4, 2.2, 0.9], pivot: 'base', clips: ['dead', 'on', 'hold'], what: 'A power relay at a viewing point; restored in the breach to open the strongpoint door.' },
   { name: 'prop.keycap', size: [.76,.208,.026], pivot: 'base', clips: [], what: 'Lit key on an object within reach in the breach. 0 E, 1 M, 2 Shift, 3 W.' },
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
+  { name: 'prop.waypost', size: [1.8, 2.65, 1.08], pivot: 'base', clips: ['dead', 'on'], what: 'Low chevron post on the lit way at night. Face +Z toward the approach, travel toward −Z.' },
 
   // Props.
   { name: 'prop.flowerbed', size: [5, 1.3, 1.8], pivot: 'base', clips: [], what: 'A raised ribbon of marigolds and scarlet flowers on the walk.' },

@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
 import { chromium } from 'playwright'
-import { day } from './views.ts'
+import { day, night } from './views.ts'
 
 const [pass = 'test', ...only] = process.argv.slice(2)
 if (!['test', 'first', 'final', 'control'].includes(pass)) throw Error('Use test, control, first or final')
@@ -16,9 +16,9 @@ try {
     page.on('pageerror', error => { console.error(error); process.exitCode = 1 })
     page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text()) })
     const url = server.resolvedUrls!.local[0] + 'look-gate-signs.html'
-    for (const view of day) {
+    for (const view of [...day, ...night]) {
       if (only.length && !only.includes(view)) continue
-      await page.goto(url + '?shoot=' + view)
+      await page.goto(url + '?shoot=' + view + (pass === 'control' ? '&lamp' : ''))
       const png = await page.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL().split(',')[1]!)
       const path = dir + '/' + view + '-' + pass + '.png'
       await writeFile(path, Buffer.from(png, 'base64'))
