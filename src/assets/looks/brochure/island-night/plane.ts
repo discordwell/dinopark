@@ -90,12 +90,12 @@ function airframe(m:Cut, down:boolean, jet:boolean) {
     m.quad(red,body(1.1,1.78,13.7*s),body(.45,2.47,tip),body(-3,2.47,tip),body(-2.76,1.78,13.7*s))
     m.quad(paper,body(-9.8,1.55,0),body(-12,1.65,s*6.7),body(-14.7,1.65,s*6.7),body(-14,1.55,0))
     const x=s*6.72
-    loft(m,[[-1,y(-1),.6,.6,x],[2.9,y(2.9),1.39,1.39,x],[5,y(5),1.29,1.29,x],
-      [5.21,y(5.21),1.06,1.06,x]],j=>j===2?ink:red,12)
+    loft(m,[[-3.2,y(-3.2),.6,.6,x],[.7,y(.7),1.39,1.39,x],[2.5,y(2.5),1.29,1.29,x],
+      [2.71,y(2.71),1.06,1.06,x]],j=>j===2?ink:red,12)
     m.surface=tile.navigation
     m.box(s<0?'#ff4028':'#70ffaf',tip,6.45,.33,.5,.31,.5)
     m.surface=tile.aircraft
-    m.at(body(5.5,0,x),0,()=>{
+    m.at(body(3,0,x),0,()=>{
       if(!jet)for(let i=0;i<3;i++){
         m.at([0,0,0],0,()=>{
           m.box('#172433',0,1.02,0,.31,1.94,.1)
@@ -151,13 +151,14 @@ function door(m:Cut, down:boolean, ready:boolean) {
   }
   m.beam(paper,[-2.52,6.08,-3.5],[-4.97,6.98,-3.5],.22,4)
   m.beam(blue,[-2.44,3,-3.5],[-3.73,1.44,-3.5],.23,4)
+  for(const z of [-4.7,-3.8])m.box(gold,-2.55,3.96,z,.049,1.69,.16)
   m.box('#c98341',-1.93,3.96,-4.24,1.21,1.61,1.4)
 }
 
 export function planeSockets(k:number):V[] {
   if(!Number.isInteger(k)||k<2||k>6)throw RangeError('Expected 2–6 sockets')
   return [[-2.45,1.22,1.44],[2.45,1.22,1.44],[-2.98,1.22,12.54],
-    [2.98,1.22,12.54],[-6.72,1.22,3.13],[6.72,1.22,3.13]].slice(0,k) as V[]
+    [2.98,1.22,12.54],[-6.72,1.22,1.05],[6.72,1.22,1.05]].slice(0,k) as V[]
 }
 export function plane(state:PlaneState,k:number,filled:number,jet:boolean) {
   const set=new SetPiece(), shell=cut(), m=cut()
@@ -179,6 +180,8 @@ export function plane(state:PlaneState,k:number,filled:number,jet:boolean) {
   m.at([0,.48,down?10.13:11.5],0,()=>m.post(ink,0,0,0,.48,.43,.48,10),1,PI/2)
   positions.forEach(([x,y,z],i)=>{
     const on=i<done
+    shell.surface=tile.aircraft
+    shell.box(sea,x,y,z-.75,1.48,1.26,.41)
     shell.surface=tile.socket
     const u=.361, f=z+(on?.08:-.28)
     shell.quad(on?'#0001ff':'#0000ff',[x-u,y-u,f],[x+u,y-u,f],[x+u,y+u,f],[x-u,y+u,f],[0,0,1024,1024])
@@ -196,6 +199,7 @@ export function plane(state:PlaneState,k:number,filled:number,jet:boolean) {
     set.lights.push([x,y+.51,z+.76,on?2.5:-2])
   })
   if(down){
+    set.lights.push([-4,3.68,-3.51,5,undefined,'sodium'])
     for(const s of [-1,1]){
       m.beam(ink,[.34*s,.02,9],[s,.026,19],.17,.04)
       for(let j=0;j<7;j++)m.tri('#231824',[1*s,.036,14+j],[1.51*s,.035,14+j],[s*.9,.035,16+j])
