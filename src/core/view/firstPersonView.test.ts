@@ -772,7 +772,7 @@ describe('the truce on screen', () => {
   })
 
   test("R57: a walk lamp is lit when the relay the rules give its cell is on, and dark before", () => {
-    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('flare:') && !l.key.startsWith('handlamp:'))
+    const lit = (on: boolean) => breachView(withBreach({ relaysOn: [on] }), []).lamps.filter((l) => !l.key.startsWith('lamp:station') && !l.key.startsWith('lamp:opening') && !l.key.startsWith('handlamp:'))
     expect(lit(false).length).toBeGreaterThan(0)
     expect(lit(false).every((l) => !l.on)).toBe(true)
     expect(lit(true).every((l) => l.on)).toBe(true)
@@ -841,6 +841,18 @@ describe('dark stations', () => {
     expect(keyed(after, `station:${st.cell}`)?.clip).toBe('staffed')
     expect(after.lamps.some((l) => l.key === `lamp:station:${st.cell}`)).toBe(true)
     expect(keyed(after, `station:${st.cell}:ammo`)?.clip).toBe('open')
+  })
+
+  // Regression (stranger Q, finding 8: "rack.empty sounded twice and showed nothing"): an emptied rack's
+  // locker drew open beside you and shut from afar, the same as a full one.
+  test('look round twenty-three: the locker stands open while its rack holds rounds, from any distance, and shut once emptied', () => {
+    const st = level.stations.find((s) => s.cell !== level.strongpoint && s.rounds > 0)!
+    const centre = { x: (st.cell % 30 + 0.5) * level.cellWorldMetres, z: (Math.floor(st.cell / 30) + 0.5) * level.cellWorldMetres }
+    const at = (metres: number) => ({ ...act.breach.player, at: { x: centre.x, z: centre.z + metres } })
+    for (const metres of [0, 30]) {
+      expect(keyed(breachView(withBreach({ player: at(metres), racksTaken: [] }), []), `station:${st.cell}:ammo`)?.clip).toBe('open')
+      expect(keyed(breachView(withBreach({ player: at(metres), racksTaken: [st.cell] }), []), `station:${st.cell}:ammo`)?.clip).toBe('closed')
+    }
   })
 
   // Regression (2026-12-17, replaying the careful park): the man's plan ringed a station waiting for a dead

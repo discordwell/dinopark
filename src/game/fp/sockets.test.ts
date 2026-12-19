@@ -164,4 +164,17 @@ describe('a job done flying to its socket', () => {
     expect(at(flySvg({ k: 0, ...m }, door.width, 8, 4, 1280, 720))).toEqual([640, 360])
     expect(at(flySvg({ k: 1, ...m }, door.width, 8, 4, 1280, 720))).toEqual([Math.round(1280 - 16 - door.width * 8 + m.x * 8), Math.round(16 + m.y * 8)])
   })
+
+  // Look round twenty-three (the coordinator: "the job's lamp fills as E is held"): the next lamp fills from its foot.
+  it('fills the next lamp from its foot as the job is pulled, and not before or once the sign is full', () => {
+    const half = createSockets(3).frame(jobs([true, false, false, false]), 0.1, false, null, 0.5)!.svg
+    const crop = half.match(/<svg x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/)
+    expect(crop).not.toBeNull()
+    const [x, y, , h] = crop!.slice(1).map(Number) as [number, number, number, number]
+    expect(x).toBe(SOCKETS.lamp.x + SOCKETS.lamp.step)
+    expect(h).toBeCloseTo(SOCKETS.lamp.size / 2)
+    expect(y + h).toBeCloseTo(SOCKETS.lamp.y + SOCKETS.lamp.size)
+    expect(createSockets(3).frame(jobs([true, false, false, false]), 0.1, false, null, null)!.svg).not.toMatch(/<svg x=/)
+    expect(doorPicture(4, 4, null, null, 0.5).svg).not.toMatch(/<svg x=/)
+  })
 })

@@ -41,12 +41,11 @@ export interface NightLight {
 }
 
 /**
- * R102 (docs/art/looks/brochure.md "Night light R102"): what else a frame tells the light. `held`: the
- * lights in your hand (the carried flare's tip), kept after the brief lights and ahead of every other
- * candidate; `interior`: the opening's room and tunnel, which keep their paper print.
+ * R102 (docs/art/looks/brochure.md "Night light R102"): what else a frame tells the light. `interior`: the
+ * opening's room and tunnel, which keep their paper print (R153, 2026-12-19: `held`, the carried flare's tip, went
+ * with the flares).
  */
 export interface NightFrame {
-  readonly held?: readonly Light[]
   readonly interior?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
@@ -152,7 +151,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { held = [], interior = false, flash = 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, flash = 0 } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
@@ -161,7 +160,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
-      lights.push(...held, ...near)
+      lights.push(...near)
       lights.length = Math.min(lights.length, lampSlots)
       shop.setLights({ ...P.lighting, ...flashLight(interior ? 0 : flash), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
     },

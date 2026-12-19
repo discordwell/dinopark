@@ -25,9 +25,9 @@
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import type { DoorPicture } from './sockets.ts'
-import { brassRow } from './brass.ts'
+import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
-import { hurtSvg } from './hurt.ts'
+import { createRim, hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
@@ -66,8 +66,6 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .ammo{position:absolute;display:flex;align-items:flex-end;gap:10px}
 /* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
-.fp-hud .flares{display:flex;gap:4px}
-.fp-hud .flares i{display:block;width:6px;height:6px;background:var(--red);transform:rotate(45deg);box-shadow:0 0 0 1px #000}
 .fp-hud .cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .fp-hud .cross svg{display:block}
 /* Round nine: 96 x 3 px went unseen by both strangers through the test door, who let go of E thinking the hold broken. */
@@ -118,7 +116,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
     <div class="fly" hidden></div>
-    <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
+    <div class="ammo"><div class="rounds"></div></div>
     <div class="cross"></div>
     <div class="keys"></div>
     <div class="hold" hidden><i></i></div>
@@ -126,7 +124,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'),
     corner: q('.corner'), door: q('.door'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -153,6 +151,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   let brassAgo = Infinity
   // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
   const scenes = new Map<string, GuardScene>()
+  const hurtRim = createRim()
+  const brassFill = createBrassFill()
 
   return {
     draw(view, frameSeconds, red = 0, line = null, woke = false, pulse = null) {
@@ -178,8 +178,12 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         if (el.near.style.background !== glow) el.near.style.background = glow
       }
       // Round nineteen (05 rule 3): hurt, the frame rimmed in blood until the rules mend you; still once dry (hurt.ts).
-      show(el.hurt, view.hurt !== undefined)
-      set(el.hurt, view.hurt ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(view.hurt.seconds, HURT_EDGE.wetSeconds)) : '')
+      // Look round twenty-three (createRim): heard hurt is seen hurt, kept through a man's scene and leaving as you mend.
+      const kept = view.intercept === undefined ? undefined : scenes.get(view.intercept.member)
+      const rim = hurtRim(view, frameSeconds, kept !== undefined && view.intercept !== undefined && view.intercept.seconds < guardDown(kept))
+      show(el.hurt, rim !== null)
+      set(el.hurt, rim ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(rim.seconds, HURT_EDGE.wetSeconds)) : '')
+      if (rim && el.hurt.style.opacity !== rim.opacity.toFixed(2)) el.hurt.style.opacity = rim.opacity.toFixed(2)
       // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
       set(el.strikes, strikes.filter((m) => m.lit).map((m) => {
         const pic = strikeSvg(m.slashes)
@@ -195,7 +199,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       // Look round twenty: as the night begins again the door shows large with the sockets it keeps (sockets.ts `kept`).
-      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line, pulse)
+      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line, pulse, hud.hold)
       lastLine = line
       show(el.door, door !== null)
       // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
@@ -221,7 +225,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         const [x, y] = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
-      const { brass } = ammoOf(hud, now.dry)
+      // Look round twenty-three: a rack's rounds come into the row one by one (BRASS.fillSeconds).
+      const { brass } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds) }, now.dry)
       show(el.ammo, brass !== null)
       // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
       brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
@@ -282,12 +287,12 @@ export function flySvg(flying: NonNullable<DoorPicture['flying']>, doorWidth: nu
 const DOOR_INSET = 16
 
 /**
- * Screen pixels to a print pixel of the shelter's door: the print's own (`px`), or while a socket has just filled
+ * Screen pixels to a print pixel of the shelter's door: SOCKETS.corner of the print's own (`px`), or while a socket has just filled
  * (`big`) SOCKETS.bigScale times that, but never taller than SOCKETS.bigHeight of the frame (`frameHeight`) nor wider
  * than SOCKETS.bigWidth of it (`frameWidth`), and never smaller than the print's own.
  */
 export function doorPixels(door: { readonly width: number; readonly height: number; readonly big?: boolean }, px: number, frameHeight: number, frameWidth: number): number {
-  return door.big ? Math.max(px, Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height, (frameWidth * SOCKETS.bigWidth) / door.width)) : px
+  return door.big ? Math.max(px, Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height, (frameWidth * SOCKETS.bigWidth) / door.width)) : px * SOCKETS.corner
 }
 
 /**
