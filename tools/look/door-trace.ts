@@ -45,7 +45,7 @@ if (cdp) {
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 })
   await cdp.send('Profiler.start')
 }
-await browser.startTracing(page, { categories: ['toplevel', 'gpu', 'viz', 'cc', 'blink', 'v8', 'devtools.timeline', 'disabled-by-default-devtools.timeline'] })
+await browser.startTracing(page, { categories: ['toplevel', 'gpu', 'viz', 'cc', 'blink', 'v8', 'devtools.timeline', 'disabled-by-default-devtools.timeline', ...flag('--more', '').split(',').filter(Boolean)] })
 const frames = await page.evaluate(async (seconds) => new Promise<number>((done) => {
   let n = 0
   const start = performance.now()
