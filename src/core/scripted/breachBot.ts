@@ -575,7 +575,9 @@ export function nextBreachStep(
   const search = searchedNear(b)
   // R115: armed, a hold is a stand: the horn it sounded calls the pack to it, and it holds and fights there.
   const standing = search !== null && b.rounds > 0 && goal !== null && goal.why === 'relay' && distance(search, goal.at) < 1 && (relayInReach(level, b)?.cell === goal.cell || atBox(level, b, goal.cell, goal.at))
-  if (search !== null && !standing) {
+  // 05 rule 11: after the siren the packs it woke wait beside the way home; every profile takes the way (found in
+  // round fourteen: follower seed 3's day-5 cut sat out their five minutes in a station by the shelter).
+  if (search !== null && !standing && !doorOpen(level, b.relaysOn)) {
     if (b.player.inside !== null) return out(IDLE_INPUT)
     const refuge = nearestRefuge(level, b, stations, p, false)
     if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
