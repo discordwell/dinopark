@@ -12,6 +12,7 @@ import { AMMO, JOB } from '../data/breach.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { doorOpen, doorRelaysOf, rackAt } from './power.ts'
+import { levelNav } from '../../level/geometry.ts'
 import { costFrom, fieldTo, nextPoint } from './way.ts'
 
 export interface Lead {
@@ -52,5 +53,5 @@ export function leadOf(level: BreachLevel, b: Pick<BreachState, 'phase' | 'playe
   const low = b.rounds <= JOB.leadRackAtRounds && b.rounds < AMMO.doorRifle.holds
   const to = doorOpen(level, b.relaysOn) ? nearest([home]) : ((low ? nearest(racks) : null) ?? nearest(jobs) ?? nearest([home]))
   if (to === null) return null
-  return { ...to.place, toward: nextPoint(level, to.field, b.player.at, to.place.at) }
+  return { ...to.place, toward: nextPoint(level, to.field, b.player.at, to.place.at, Math.round(JOB.leadAimMetres / levelNav(level).cellSize)) }
 }

@@ -1,15 +1,16 @@
 # Words and pictures nothing explains
 
-Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 35 first-half rows (15 words, 20 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. Today 21 first-half rows fail: 8 words, 13 pictures. 10 pass. 4 never appear in a walk.
+Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half rows (16 words, 20 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 19 first-half rows fail: 6 words, 13 pictures. 13 pass. 4 never appear in a walk. 251 other words are judged plain.
 
 **How I judged.** A word is coined when a stranger could not say what it means here. A picture counts when it stands for a rule. Left out: *keeper yard* (plain, and its line says what it does), *front* (a pen's front, used plainly; the Turn picture shows it), *Stun / Lethal* (plain; the siren's card is counted instead). Every other word on screen is judged plain in `WORDS_JUDGED`, so a new word fails until someone judges it.
 
 ## Fails, worst first
 
-1. **scene, its banner, its kinds** (the headline: letter, note, advisor's "a scene of the Cretaceous", banner). Nothing says what a scene is. Stranger I lost 25 min. N never built one; it saw a "GENTLE 3/3" banner only after the night. The banner says GENTLE where the letter says "grazer". *Mend:* drop the word (R144). Say the owner's line as written at the first pen placed near another. The banner becomes the tower. Name the kind plainly: "three meat-eaters".
+1. **scene's banner and its kinds** (the headline: letter, note, banner). The word "scene" is on no screen now (round eighteen); the banner still stands with nothing to introduce it, and the kinds (GENTLE where the letter says "grazer") too. *Mend:* the banner becomes the tower; name the kind plainly: "three meat-eaters".
    The marks (Addendum 17), judged where they show: *hunter* plain; *grazer* half (say "plant-eaters"); *colossal* plain; *large* half (the cut-off is the game's); *Jurassic* and *Cretaceous* no, because no screen gives an animal's period.
+   **the themed viewing tower** (the Tourist Board's letter, round 4; the advisor's need line). Its introduction is the owner's line, said at the first pen placed near another; the line waits for the core's tower rule (TOWER_LINE_ON), so today the tower is named before it.
 2. **the hand's red line and cross** (Series B). Never labelled. Stranger I saw seven on one frame (094) and lost about 15 min. N read them as "lane crosses" until Rook lost a star. *Mend, first red line:* "Red line: those works would spoil the view."
-3. **unspoilt, the crossed eye** (Series B). The letter says "unspoilt" first. The eye hangs under the owner's raptor line before "guests see the works". Stranger G read the eye as "unfed". N met the eye's rule only after lifting the pen, and saw the investors stamp MET with three views spoilt. *Mend:* letter "Keep the keepers' works out of guests' sight."; name the eye before the raptor line.
+3. **the crossed eye** (Series B). "unspoilt" is mended (round eighteen: the letter says "Keep the keepers' works out of guests' sight."; the eye is named before the raptor line). The eye itself still hangs on a sign before its line on some walks.
 4. **the siren's card** (Series A, first breakout). A bell, a name, Stun, Lethal. G and I never learned what happened or why. *Mend:* "Bramble's out. Stun puts it back. Hungry ones get out more."
 5. **gold stars, empty sockets** (Seed, the first hand). "Is fed ★★" comes only in Series A. A new pen never earns its first star later. I: "not sure what the 1 star means". *Mend, first pen:* "Seen ★. Fed and a clear view earn the other two."
 6. **columns, the gold wash** (a near miss, Series B on). "2 more columns are ours for the day". Stranger I never found them. *Mend:* "the land washed gold is ours today".
@@ -18,13 +19,23 @@ Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 35 first-half 
 9. **the last card's row of seals** (IPO). Met or missed only shows on hover. L read them as "stages/patrons". *Mend:* "met" or "missed" under each.
 10. **the bell** (IPO: "turn to mend comes after the bell"; the first screen's "After the bell."). *Mend:* "after day 12".
 11. **the float** (IPO letter, last card). *Mend:* "Fill the park before the share sale." and "The shares are sold."
-12. **lane, the brown lane, in Seed.** The lab's one lane cell is drawn, and its ticket reads LANE HERE a round before "Brown lanes are for keepers". *Mend:* lay it in Series A, or ticket it TAKEN.
-13. **the gold line** (Series A, a yard in hand). I read it right. *Mend:* the bowl's line ends "the gold line shows whom it feeds."
+12. **the brown lane, drawn in Seed.** The word is mended (round eighteen: the ticket reads TAKEN); the lab's one lane cell is still drawn a round before "Brown lanes are for keepers".
+13. **the gold line** (Series A, a yard in hand). Introduced now: the bowl's line ends "the gold line shows whom it feeds." It is drawn under a held yard before that line comes. *Mend:* say the line at the first yard in hand.
 14. **the lit ground and the gold square** (Seed). G never learned the two tints. *Mend:* the need's line: "the gold square is a good spot."
 
 ## Pass
 
 The works, a certified armoury, the Act, Mammoth ground, the bowl, a station's reach, the control room's ring, the section stamps, the stake and the wreath. Each one's advisor line or letter comes at the moment it first matters. Not shown in any walk: *tame* (not built), *Kept* (the screen says "fed"), the closed eye (no walk leaves a pen unseen) and the round names (first screen only: see holes).
+
+## Round seventeen's words (judged 2026-12-19)
+
+All plain. None needs a row.
+
+- **LEAVES NO ROOM**: the red ticket on an Ice Age part that would wall in the next one (R142). The words are plain, but it never says room for what. *Better:* "NO ROOM FOR THE NEXT".
+- **"No room for more: N mammoths come."**: the strip once the project closes short. Plain, but "come" where every other line says "land".
+- **The open park's first line** ("The park is yours. Mark out N more parts of the mammoths' ground and they land.") and **its run button** ("Run the day 10 of 14", counting to LANDS DAY, with "N parts of their ground to mark" under it): plain. The Ice Age's sentence introduces "their ground" first. No walk shows the first line or the parts left: see holes.
+- **The mammoths' gate sign**: "Mammoths" with a pen's stars, sockets and pennant, rows already introduced by the IPO.
+- **THE RAPTOR SAFARI, THE HUNTING GROUND** (core's open grounds, test parks only): plain names. The bare number on each board is the animals on the ground. A stranger could read it as a score. If grounds reach a player's park, say "12 raptors".
 
 ## The night's rows (no first-half screen shows them; checked)
 
@@ -34,9 +45,16 @@ The works, a certified armoury, the Act, Mammoth ground, the bowl, a station's r
 
 ## Holes: text the check cannot see
 
-- The advisor's choice among lines lives in `fbScreen.ts` draw, which needs the DOM. The eye copies its order. `fbScreen`'s own words ("BY DAY", "of") are copied the same way.
+- The advisor's choice among lines lives in `fbScreen.ts` draw, which needs the DOM. The eye copies its order. `fbScreen`'s own words ("BY DAY", "of") are copied the same way, and so are the verdict stamp's under-line (`under` in drawLetter) and the open park's first line (`openFirst`). A copy drifts when the screen changes its condition: round seventeen's near miss did (MET_LATE came to take `beat.nearMiss`). Typecheck caught that drift, and a check now fails on any NaN or undefined shown.
 - The first screen of a saved run (`main.ts`: "Series A, day 3 … After the bell.").
 - Words painted in the art: the gate's CALDERA, LAB, SECURITY, STAFF ONLY, the banner's "3/3".
 - Hover-only titles and aria labels. The eye reads tile and seal titles only.
 - The plan's pictures come from the core's values, not from `fbScene`'s entities (they need Vite).
-- Strings no walk reaches: "none count until the park meets the Act", the closed eye's lines, "is seen ★", "Mark out N more parts", the mammoths' card, a certified station's card, and refusals no scripted click meets (TOO CLOSE, NOT YET, JOIN A STAKE, 8 LETTERS MAX). The check also reads only the tickets at the click's own turn.
+- Strings no walk reaches: "none count until the park meets the Act", the closed eye's lines, the open park's "Mark out N more parts" and "N parts of their ground to mark" (every scripted player stakes or closes the ground before the bell), the mammoths' card, a certified station's card, and refusals no scripted click meets (TOO CLOSE, NOT YET, JOIN A STAKE, 8 LETTERS MAX). The check also reads only the tickets at the click's own turn.
+- The test door's parks are read in one frame each, the builder's opening one, so a ground's broken board and its hammer are not read.
+
+## For a lane that adds text
+
+1. Put the words in a word table (`fbWords.ts`, `advisor.ts`). Have the eye (`src/core/view/shown.ts`) say them where the screen draws them. The check sees only what the eye says.
+2. Run `npx vitest run tools/words.test.ts`. Each failure says in one line what to do and in which file. A plain word goes in `WORDS_JUDGED`. A coined one gets a row in `COINED`, with the id of the line that introduces it.
+3. In the same commit, update this list and its counts. When a row's failure is mended, take it out of `KNOWN_UNEXPLAINED`.

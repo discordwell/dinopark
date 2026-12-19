@@ -80,9 +80,12 @@ describe('a death and a life spent (round three)', () => {
     expect(sounds({ kind: 'hit', hit: { takenBy: 'player', died: true } })).toEqual(['player.die'])
     expect(sounds({ kind: 'reloaded', at: 'door', armed: false })).toEqual(['player.wake'])
     expect(sounds({ kind: 'reloaded', at: 'door', armed: true })).toEqual(['player.wake', 'rifle.reload'])
-    expect(sounds({ kind: 'hit', hit: { takenBy: 2, died: true } })).toEqual(['member.hit', 'member.die'])
-    expect(sounds({ kind: 'hit', hit: { takenBy: 2, died: false } })).toEqual(['member.hit'])
     expect(sounds({ kind: 'containFailed', at: { x: 0, z: 0 } })).toEqual(['contain.failed'])
+    // Sound seven (05 rule 3): a man paying for you is his scene, heard on its clock, never his hit alone.
+    expect(sounds({ kind: 'hit', hit: { takenBy: 2, died: true } })).toEqual([])
+    const scene = soundsFor([{ kind: 'guardSaves', member: 2, by: 0, at: { x: 0, z: -3 }, from: 'right', shotFrom: { x: 8, z: 0 }, clear: { left: 9, right: 9, ahead: 9, behind: 9 }, downInSeconds: 2.2, sceneSeconds: 3.25 }] as unknown as GameEvent[]).map((c) => c.sound)
+    expect(scene).toEqual(expect.arrayContaining(['member.rifle', 'member.hit', 'member.die']))
+    expect(scene).not.toContain('player.die')
   })
 
   it('hears the strike as its roar, without a sting nothing on screen explains (proof, the fifth night)', () => {

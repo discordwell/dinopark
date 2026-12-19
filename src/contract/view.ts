@@ -81,6 +81,12 @@ export type SoundName =
   | 'step.walk' | 'step.sprint' | 'step.crouch'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
+  // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending; a man's scene (his rifle, his
+  // boots, the animal turning on him); a large animal stunned (its fall and its rise; its breathing is the scene's).
+  | 'player.hurt' | 'player.mend.station' | 'player.mend.quiet' | 'member.rifle' | 'member.boot' | 'animal.turn' | 'animal.fall' | 'animal.rise'
+  // Sound seven (stranger M, breach-m finding 7: "Running into the lake or a barrier runs in place with no bump or sound"):
+  // a step that goes nowhere.
+  | 'step.bump'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -167,6 +173,11 @@ export interface Keycap {
    * the entities (on the lever's lit face, sliding with the handle), so the screen draws no keycap of its own for it.
    */
   readonly onObject?: true
+  /**
+   * Look round twenty: the thing can be used but E does not work from here yet (within KEYCAP_NEAR.metres beyond its
+   * reach): the screen draws an empty cap where it stands, no key on it.
+   */
+  readonly near?: true
 }
 
 /**
@@ -277,9 +288,9 @@ export interface HudView {
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
   /**
-   * R139 (look round eighteen): each hit on its way whose striker gave its tell out of the frame: where the striker
-   * stood as it told, and the seconds until the hit lands. The HUD marks it at that edge of the screen. Unwired until
-   * gameplay raises the tell's event (asks/gameplay.md, 01:25Z); absent: none.
+   * R139 (look round eighteen): each hit on its way whose striker gave its tell (the rules' `tell`, kept as its
+   * `toldAt` until the hit): where the striker stands now, and the seconds until the hit may land. The HUD marks it at
+   * that edge of the screen while the striker is out of the frame (look round twenty). Absent: none.
    */
   readonly strikeTells?: readonly { readonly at: { readonly x: number; readonly z: number }; readonly inSeconds: number }[]
   readonly crosshair: boolean
@@ -320,6 +331,24 @@ export interface OpeningView {
    */
   readonly bite?: { readonly large: SpeciesId; readonly mark: Vec3; readonly facing: number; readonly seconds: number }
 }
+
+/**
+ * 05 rule 3, R140, R141: which of Astra's man's scenes plays (src/core/guardScene.ts). A pack hunter's: one of her three
+ * sequences against the raptor or dilophosaurus; a large animal's (and the big one's): its blow and its stun, the animal
+ * lying `holdSeconds` before its rise (the raptor big one, stunned, has no stun of Astra's: it plays the pack's scene and is the
+ * rules' again at `risesAt`). `mirror`: he comes from your right. `fits`: the ground the rules measured holds it.
+ */
+export type GuardScene =
+  | {
+      readonly kind: 'pack'
+      readonly hunter: 'animal.velociraptor' | 'animal.dilophosaurus'
+      readonly clip: 'saveSide' | 'saveShoulder' | 'saveAhead'
+      readonly mirror: boolean
+      readonly fits: boolean
+      /** A raptor big one the rules stun rather than kill: seconds from the hit at which they stand it up and it is theirs again. Absent: it dies with him. */
+      readonly risesAt?: number
+    }
+  | { readonly kind: 'stun'; readonly species: 'animal.triceratops' | 'animal.stegosaurus' | 'animal.diplodocus' | 'animal.apex'; readonly mirror: boolean; readonly fits: boolean; readonly holdSeconds: number }
 
 export interface FirstPersonView {
   readonly camera: CameraView
@@ -364,6 +393,12 @@ export interface FirstPersonView {
    * `seconds`: how far into R123's scene (WITNESS), which a later hit inside it never restarts.
    */
   readonly intercept?: { readonly member: string; readonly by: string | null; readonly seconds: number }
+  /**
+   * 05 rule 3, R140 (lane/actors round eleven): in the frame the rules' `guardSaves` arrives, the man's scene it began, as
+   * src/core/guardScene.ts chooses Astra's sequence for the event's side and ground: the screen plays it from this frame on.
+   * Absent in every other frame, and on a page opened after it (no scene is drawn then; he lies where the rules laid him).
+   */
+  readonly guardSave?: { readonly member: string; readonly by: string; readonly scene: GuardScene }
   /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the

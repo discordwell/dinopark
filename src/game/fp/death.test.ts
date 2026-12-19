@@ -71,7 +71,7 @@ describe('R80: you see what kills you', () => {
     expect(lines.map((f) => [f.red > 0, f.line])).toEqual([[false, null], [false, null], [true, WAKE_LINES.station]])
     // Standing still, the line stays past the red beat and past four seconds.
     const still = (n: number) => Array.from({ length: n }, () => beat.frame(restart, 0.25))
-    expect(still(24).every((f) => f.line === WAKE_LINES.station && f.woke)).toBe(true)
+    expect(still(12).every((f) => f.line === WAKE_LINES.station && f.woke)).toBe(true)
     // Moving: two seconds of it end the line (four have passed).
     const walk = (n: number, from: number) => Array.from({ length: n }, (_, i) => beat.frame({ ...restart, camera: { ...restart.camera, at: { ...restart.camera.at, x: from + 0.3 * (i + 1) } } }, 0.25))
     const walking = walk(8, 0)
@@ -88,6 +88,16 @@ describe('R80: you see what kills you', () => {
     expect(shown * 0.25).toBeCloseTo(WAKE_READ.seconds, 5)
     expect(wakeLine('You died. Back outside the bunker door.')).toBe(WAKE_LINES.door)
     for (const line of Object.values(WAKE_LINES)) expect(line.split(' ').length).toBeLessThanOrEqual(6)
+  })
+
+  // Look round twenty (stranger O: "NOBODY LEFT. THE NIGHT BEGINS AGAIN" stood 30 s and more while he aimed and did not walk).
+  it('a line goes by WAKE_READ.mostSeconds though the player never walks', () => {
+    const beat = createDeathBeat()
+    beat.frame(before, 0)
+    beat.frame({ ...restart, again: true as const }, 0)
+    let shown = 0
+    for (let i = 0; i < 200; i++) if (beat.frame({ ...restart, again: true as const }, i === 0 ? WAKE.holdSeconds : 0.25).line !== null) shown++
+    expect(shown * 0.25).toBeCloseTo(WAKE_READ.mostSeconds, 5)
   })
 
   // Round fourteen (stranger J: "the game reset itself"): a night begun again says so, not "you wake at the door".

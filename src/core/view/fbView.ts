@@ -3,15 +3,16 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, STARS, type PartyId, type SectionId } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
-import { H, TURNS, W, buildingById, cellOf, maxXOf, penById, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { STAR_ROUND } from '../frontback/rules.ts'
+import { TOWER_LINE_ON } from '../data/advisor.ts'
+import { STAR_ROUND, breachesOf, largePens, uncoveredPath } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { LETTER, LOST_LINE, NEED_LINE, PART_NAME, animalName } from './fbWords.ts'
 
@@ -138,7 +139,21 @@ const SHOWN_BUILDINGS: readonly string[] = ['yard', 'station', 'control', 'shelt
 export const SECTION_PART: Readonly<Record<SectionId, 'control' | 'station' | 'shelter' | null>> = { s4: 'control', s7: 'station', s9: null, s11: null, s14: 'shelter' }
 
 /** The moments the owner's three advisor lines are about (R118 (5)); the words stay in src/core/data/advisor.ts. */
-export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'
+export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed' | 'tower'
+
+/**
+ * The owner's `tower` moment (R144): "the first time you place another pen nearby", read here as a pen just
+ * placed whose front stands within STARS.sceneCells of another pen's front (where the guests' platforms
+ * share their sights). The core's own moment replaces this when it lands (its round ten, step 3); until
+ * then TOWER_LINE_ON keeps it from being said.
+ */
+export function towerMoment(park: FbPark, before: FbPark | null): boolean {
+  if (before === null || park.pens.length <= before.pens.length) return false
+  const old = new Set(before.pens.map((p) => p.id))
+  const fronts = (pens: readonly FbPen[]) => pens.map((p) => penEnds(p).front).filter((c) => c >= 0)
+  const others = fronts(park.pens.filter((p) => old.has(p.id)))
+  return fronts(park.pens.filter((p) => !old.has(p.id))).some((f) => others.some((o) => Math.max(Math.abs(xOf(f) - xOf(o)), Math.abs(yOf(f) - yOf(o))) <= STARS.sceneCells))
+}
 
 /**
  * The owner's moment a change of the park brings, the latest first: the first tyrannosaurus put in its pen
@@ -151,7 +166,9 @@ export type OwnerMoment = 'clone' | 'expect' | 'underwhelmed'
  */
 export function ownerMoment(park: FbPark, before: FbPark | null): OwnerMoment | null {
   const rex = (p: FbPark) => p.pens.some((x) => x.species === 'tyrannosaurus')
-  if (rex(park)) return before !== null && !rex(before) ? 'underwhelmed' : null
+  if (rex(park) && before !== null && !rex(before)) return 'underwhelmed'
+  if (TOWER_LINE_ON && towerMoment(park, before)) return 'tower'
+  if (rex(park)) return null
   const hunters = (p: FbPark) => palette(p).some((e) => e.ready && e.part.type === 'pen' && FB_SPECIES[e.part.species].tags.includes('hunter'))
   if (hunters(park)) return before !== null && !hunters(before) ? 'expect' : null
   if (park.round === 0 && park.pens.length === 0) return 'clone'
@@ -184,6 +201,8 @@ export function cornerAt(cell: number, side: number): number {
 export function heldCorner(park: FbPark, held: Held, cell: number, turn: Turn): number {
   const corner = cornerAt(cell, sideOfHeld(park, held))
   if (held.kind === 'stake') return nearestOf(iceAge(park).corners, corner) ?? corner
+  // Off our land the ghost stays under the pointer and says so (stranger N: it "snaps back to its old spot with no label").
+  if (xOf(cell) > maxXOf(park)) return corner
   const fits = fitCorners(park, held, turn)
   if (fits.includes(corner)) return corner
   const near = nearestOf(fits, corner)
@@ -316,6 +335,66 @@ export function sirenTimes(sirens: readonly Siren[]): { readonly siren: Siren; r
   return sirens.map((siren, i) => ({ siren, at: (i + 1) / (sirens.length + 1) }))
 }
 
+/**
+ * R146 (2): what shuts the park, at the place. The first section in force the park breaches, the cells it
+ * is about (s.7: the path no station reaches; s.9: the pens of large predators behind wire; s.11: the
+ * stations, where an armoury is certified; s.14: the shelter too near the control room; s.4 and a missing
+ * shelter have no place yet), and the pen it is said by: the one nearest those cells.
+ */
+export interface Shut {
+  readonly section: SectionId
+  readonly cells: readonly number[]
+  readonly pen: number | null
+}
+
+export function shutOf(park: FbPark): Shut | null {
+  const section = breachesOf(park)[0]
+  if (section === undefined) return null
+  const squares = (corner: number, side: number): readonly number[] => squareCells(corner, side) ?? []
+  const cells: readonly number[] =
+    section === 's7' ? uncoveredPath(park)
+    : section === 's9' ? largePens(park).filter((p) => p.fence === 'wire').flatMap((p) => squares(p.corner, sideOf(p.species)))
+    : section === 's11' ? buildingsOf(park, 'station').flatMap((b) => squares(b.corner, BUILDING_SIDE))
+    : section === 's14' ? buildingsOf(park, 'shelter').flatMap((b) => squares(b.corner, BUILDING_SIDE))
+    : []
+  let pen: number | null = null, best = Infinity
+  for (const p of park.pens) for (const c of squares(p.corner, sideOf(p.species))) for (const d of cells) {
+    const gap = Math.hypot(xOf(c) - xOf(d), yOf(c) - yOf(d))
+    if (gap < best) { best = gap; pen = p.id }
+  }
+  return { section, cells, pen }
+}
+
+const reaching = new WeakMap<FbPark, Map<string, readonly number[]>>()
+/**
+ * R146 (2): with a station in hand, the corners where it fits and would reach some of the path no station
+ * reaches now: the land that would take it, before a spot is valid (stranger N found the reach "by accident
+ * ... ~6 min after the letter"). Empty when the park is not shut by s.7, or when no such corner is ours.
+ */
+export function stationSpots(park: FbPark, held: Held, turn: Turn): readonly number[] {
+  if (held.kind === 'stake') return []
+  const kind = held.kind === 'part' ? (held.part.type === 'building' ? held.part.kind : null) : buildingById(park, held.id)?.kind ?? null
+  if (kind !== 'station') return []
+  let byKey = reaching.get(park)
+  if (!byKey) reaching.set(park, (byKey = new Map()))
+  const key = `${JSON.stringify(held)}:${turn}`
+  let out = byKey.get(key)
+  if (!out) {
+    const open = uncoveredPath(park)
+    const found: number[] = []
+    if (open.length > 0) {
+      for (const corner of fitCorners(park, held, turn)) {
+        const after = act(park, heldAction(held, corner, turn))
+        if (!after.ok) continue
+        const still = new Set(uncoveredPath(after.park))
+        if (open.some((c) => !still.has(c))) found.push(corner)
+      }
+    }
+    byKey.set(key, (out = found))
+  }
+  return out
+}
+
 /** The round the keeper yards and lanes come in: Series A (04 5). */
 export const lanesShown = (park: FbPark): boolean => park.round >= STAR_ROUND.kept
 
@@ -334,3 +413,10 @@ export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): num
   const shuts = before.breaches.length === 0 && pr.reading.breaches.length > 0
   return Math.round(shuts ? pr.reading.counted - before.counted : pr.guestsDelta)
 }
+
+/**
+ * R138: the open park's first line is the project's until a part is marked or a day runs: `at` is the open park's
+ * day and parts staked when the screen first drew it. One function for the screen and the words lane's eye.
+ */
+export const openFirst = (park: FbPark, at: { readonly day: number; readonly staked: number } | null): boolean =>
+  at !== null && at.day === park.day && at.staked === park.plots.length

@@ -187,9 +187,12 @@ export const VOICES = {
   /**
    * R55, R59: the warning the owner wrote, breath through the teeth. A hiss rises for most of its
    * length with a reptile's rattle in its throat and is cut off, not faded: the sound to fear. The
-   * band sits higher the smaller the animal (`bandHz` at size 1, `smallHz` more at size 0).
+   * band sits higher the smaller the animal (`bandHz` at size 1, `smallHz` more at size 0). Sound seven: 3 dB under
+   * round six's 0.27 (2 dB left the found hiss 3.2 LU over player.die), so the night's most repeated sound (4542 in six
+   * bot nights) is no longer over a man dying, and a pack 24 m off still warns about 11 LU over the night
+   * (docs/proof/sound/night.md, margin rows).
    */
-  hiss: { level: 0.27, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
+  hiss: { level: 0.19, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
   /**
@@ -300,13 +303,6 @@ export const VOICES = {
    * in the radio's band, no voice in it) until it clicks off. Round four: the shout was his cry too, and a
    * person could take one for the other (docs/proof/sound/night.md).
    */
-  /**
-   * Round six (actors' round nine, step 5): an animal a man took down (actorDown by 'member') dies to his shot,
-   * as yours die to yours: his rifle where it fell (he stands within its leap), a little under yours, and its
-   * death `dieAfterSeconds` after. Without it the published rules' kill 2 s after a hit he lived came from
-   * nothing, where you may not be looking.
-   */
-  memberShot: { volume: 0.8, dieAfterSeconds: 0.12 },
   memberDie: { level: 0.3, seconds: 0.9, breathHz: [520, 1100], breathQ: 3, carrierAt: 0.5, carrierSeconds: 1.8, carrierHz: 1700, carrierQ: 1.2, carrier: 0.18, clickHz: 2500 },
   /**
    * Round four, R108, R123: a man of the detail steps in front of you, in view: his boots skidding in
@@ -359,6 +355,142 @@ export const VOICES = {
   strike: { level: 0.54, seconds: 2.2, hz: [55, 58.3, 82.4, 87.3], swellSeconds: 0.25, hitHz: 40 },
   /** The ending card. */
   ending: { level: 0.37, seconds: 3, hz: [196, 294, 392], decay: 2.2 },
+} as const
+
+/**
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."; his side's reading: two states
+ * and no bar, well and hurt). What a stranger with eyes half on the dark must say by ear: "I am hurt".
+ */
+export const HURT = {
+  /**
+   * The blow, at you (gameplay's `hurt`): claws raked across you (`rake`, a band falling from `rakeHz[0]` to
+   * `rakeHz[1]` through three tines), your body knocked (`thud`), a gasp dragged in (`gasp`) and a groan through
+   * the teeth (`groan`). No bone, no ring, no world dropping away: those are your death's (VOICES.playerDie).
+   */
+  blow: {
+    level: 0.4,
+    rakeHz: [3600, 1100], rakeSeconds: 0.17, rakeQ: 1.6, tinesHz: 38, rake: 1.3,
+    thudHz: 68, thudSeconds: 0.24, thud: 1.1,
+    gaspAt: 0.14, gaspSeconds: 0.24, gaspHz: [800, 1500], gaspQ: 2.4, gasp: 1,
+    groanAt: 0.42, groanSeconds: 0.5, groanHz: 128, groanFormants: [520, 980], groanQ: 5, groan: 1.6,
+  },
+  /**
+   * Your breath while hurt, at you, for as long as you are (the scene's `hurt`): ragged, each cycle a little
+   * different (`cycle` seconds, `inShare` of it in), the out-breath catching now and then on a voiced hitch
+   * (`hitch`). It sits low and dark (`formants`, everything above `lowpassHz` cut, `lowpasses` deep) so the night's hisses
+   * (VOICES.hiss 3.4 kHz), a pack's chitter (2.6 kHz clicks) and claws on the ground (3.8 kHz) stay clear of it,
+   * and between breaths there is a rest (`restSeconds`) for feet to be heard in. It starts `startSeconds`
+   * after the blow, under it, and comes up over `inSeconds`.
+   */
+  breath: {
+    level: 0.22, startSeconds: 0.9, inSeconds: 1.2,
+    cycle: [1.15, 1.6], inShare: 0.42, restSeconds: [0.15, 0.45],
+    formants: [300, 620, 950], formantQ: 2.4, lowpassHz: 1000, lowpasses: 2, inLift: 1.12,
+    hitch: { chance: 0.35, hz: 118, seconds: 0.11, formants: [400, 750], q: 5, gain: 0.9 },
+  },
+  /** The breath steps aside whenever an animal near you warns, calls, tells, chitters or charges: your ears are for them now. */
+  duck: { to: 0.2, downSeconds: 0.03, holdSeconds: 1.4, backSeconds: 1 },
+  /** How near an animal's sound must be for the breath to step aside: a pack hunter's sight lit, and more. */
+  duckMetres: 40,
+  /**
+   * Toward a quiet mend (YOU_HURT.mendQuietSeconds) the breath eases over its last `seconds`: each cycle up to
+   * `slower` times as long and `softer` times as loud, still there, so it ends where it was going.
+   */
+  ease: { seconds: 14, slower: 1.6, softer: 0.7 },
+  /**
+   * Mended (gameplay's `mended`). In a lit station, at once (`station`): one breath dragged deep and let go
+   * steady, under the station's lamp hum swelling (`humHz`, its hum of safety, VOICES.save). After the quiet
+   * stretch (`quiet`, and after a man's scene): the eased breath ends in one long breath in, held, and a slow
+   * easy one out. Both begin with a breath in, as nothing dying does (VOICES.memberDie is a breath out).
+   */
+  station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900 },
+  /** The animal that hurt you calls from where it struck, as it springs back (YOU_HURT.recoilMetres) to come again. */
+  callVolume: 0.9,
+  quiet: { level: 0.45, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7 },
+} as const
+
+/**
+ * Sound seven, 05 rule 3 (the owner, 2026-12-19: "there's a sudden gunshot and the guard runs in. The dinosaur turns
+ * and jumps on him instead. Both die"; and "Larger threats are stunned and damaged but not killed."): a man's scene by
+ * ear, on Astra's clock (docs/art/looks/brochure.md, "The guard who saves you" and the large animals' after it; actors'
+ * src/assets/looks/brochure/save.ts `saveBeats`, `windUp`): every beat in seconds from his first shot, which comes
+ * `windUp` after the hit (gameplay's `guardSaves`). "Sound the shot offscreen at the guard's muzzle, then the moving
+ * boots, the listed second shot where applicable, contact at the meeting and the fall."
+ */
+export const SAVE_SOUND = {
+  windUp: 0.5,
+  /**
+   * The pack hunters' three scenes (`enters`: his head in the frame; `again`: his second shot, or none; `leap`: it
+   * leaps on him; `meet`: contact; `down`: both down). Which one plays is actors' (save.ts saveArtOf): until the rules
+   * choose by the ground, the man's roster place, `order[member % 3]`.
+   */
+  pack: {
+    saveSide: { enters: 0.25, again: 0.53, leap: 0.68, meet: 1.06, down: 2.25 },
+    saveShoulder: { enters: 0.28, again: null, leap: 0.61, meet: 0.92, down: 2.1 },
+    saveAhead: { enters: 0.28, again: 1.02, leap: 1.23, meet: 1.62, down: 2.85 },
+  },
+  order: ['saveSide', 'saveShoulder', 'saveAhead'],
+  /** The four large animals' one clock (stun.ts `stunBeats`): `lands`, the man thrown or trampled to the ground; `down`, the animal down. */
+  large: { enters: 0.33, again: 0.8, leap: 1.03, meet: 1.36, lands: 2.0, down: 2.65 },
+  /** His boots coming in, `steps` of them from his shot to the leap, along his run from where he fired. */
+  steps: 4,
+  /**
+   * His rifle: not yours. Yours is at your ear, a deep body and the park's long echo after it; his is a carbine from
+   * where he stands, sharp and higher (`crackHz`, `bodyHz` up, the body short), its barrel ringing (`ring`), the park
+   * barely answering (short `echoes`, a short `roll`) so the scene after it is heard, and he works its lever after each
+   * shot (`lever`: two clacks, `at` seconds after), which yours never does: a rifle that is not yours, from a side.
+   */
+  rifle: {
+    level: 0.62, volume: 1,
+    crackSeconds: 0.012, crackHz: 5200, bodyHz: 150, toHz: 70, bodySeconds: 0.16, body: 0.55, boomHz: 900,
+    echoes: [[0.14, 0.22, 2400], [0.33, 0.1, 1200]], rollSeconds: 0.8, rollHz: 300, roll: 0.15,
+    lever: { at: 0.24, clacks: [0, 0.1], hz: [1850, 1250], q: 6, seconds: 0.035, gain: 1.6 },
+    ring: { hz: 2950, q: 30, seconds: 0.35, gain: 0.5 },
+  },
+  /** One boot coming in fast on the night's ground: a heel's thud and the gravel, and his kit rattling on him. */
+  boot: { level: 0.42, thudHz: 95, thudSeconds: 0.08, thud: 1, gritHz: 1800, gritQ: 1.4, gritSeconds: 0.07, grit: 0.8, kitHz: 2900, kit: 0.3 },
+  /**
+   * The animal turning from you onto him (its body turns from his shot, .16 s on): its feet wheeling under it
+   * (`feet`, seconds after) and its own angry call bent up as it goes (`cents`), from where it stands: not its call
+   * at you (animal.call), which keeps its pitch.
+   */
+  turn: { volume: 1.2, cents: [0, 500], seconds: 0.5, feet: [0, 0.12, 0.22], foot: 0.9 },
+  turnAt: 0.16,
+  /** You are well again as both are down: your breath (HURT.quiet) this long after. */
+  wellAfter: 0.35,
+} as const
+
+/**
+ * Sound seven (stranger M, docs/play/breach-m finding 7: "Running into the lake or a barrier runs in place with no bump
+ * or sound"; 30 s lost): a step that goes nowhere, at your feet: the boot stopped short and scuffing (`scuff`), your
+ * body knocking against what is there (`knock`), your kit jolted on you (`kit`). Not a footstep, which only walking makes.
+ */
+export const BUMP = {
+  /** Sound seven: 0.35 put it 6.9 LU over a man dying (the night table); a bump is at your feet, not news. */
+  level: 0.15,
+  scuff: { hz: 1500, q: 1.1, seconds: 0.12, gain: 1 },
+  knock: { at: 0.03, hz: 130, toHz: 70, seconds: 0.14, gain: 1 },
+  kit: { at: 0.05, hz: [2700, 3400], gain: 0.5 },
+} as const
+
+/**
+ * Sound seven, 05 rule 3, Addendum 15: a large animal a man's shot has stunned, by ear, where it lies (its scene's
+ * `stunned` seconds, the rules' timer). It falls (`fall`, at the scene's `down`), breathes slow and deep while it is
+ * down (`breath`, Astra's 2.5 s breaths), and in its last `stir.seconds` before the rise stirs: the breaths
+ * quicken and grow, it snorts and drags a foot, so a player with their back to it hears the time running out.
+ * Then it rises over `rise.seconds` (SAVE.riseSeconds, Astra's stunRise): groaning up through its own voice, feet
+ * planted one then the other, its call as it stands. Its own law (`law`): the breathing carries as far as a
+ * cue's near reach, the stir and the rise farther.
+ */
+export const STUN_SOUND = {
+  law: { nearMetres: 6, power: 1 },
+  inSeconds: 0.4,
+  /** Its first breath down comes this long after its fall. */
+  afterFallSeconds: 0.9,
+  fall: { level: 1, thud: 1.6, knees: [0, 0.32], shakeSeconds: 0.9, shakeHz: 160, shake: 0.9, groanAt: 0.5, outAt: 0.9, outSeconds: 1.4, out: 1.2 },
+  breath: { level: 0.55, cycleSeconds: 2.5, inShare: 0.4, formants: [180, 420], q: 2, rumbleHz: 42, rumble: 0.5 },
+  stir: { seconds: 7, fastest: 0.5, louder: 2.2, snorts: 3, snortHz: 900, snortQ: 2, snort: 1.4, drag: 0.8 },
+  rise: { seconds: 3.8, level: 1.3, groans: [0, 1.5], groanSeconds: 1.2, groanCents: [-300, 200], feet: [1.1, 2.4, 3.2], foot: 1.8, shakeAt: 2.8, shake: 1.2, callAt: 3.3, call: 0.6 },
 } as const
 
 /**
@@ -694,6 +826,11 @@ export const NIGHT_PROOF = {
   marginMetres: 24,
   marginAfterSeconds: 12,
   farAnimals: [[-70, -60, 'velociraptor'], [90, -20, 'stegosaurus'], [-40, 100, 'triceratops'], [120, 80, 'tyrannosaurus']],
+  /** Sound seven: the man's shot this far to your left; the two go down this far ahead; a stunned animal this far behind you; the hurt breath heard this long. */
+  manMetres: 9,
+  saveAheadMetres: 3.5,
+  stunBehindMetres: [8, 25],
+  hurtSeconds: 20,
   /**
    * Two rows a person could take for each other: their third-octave profiles (dB under their loudest
    * third, floored at `floorDb`) differ by less than `bandDb` on average, and their loudness every 20 ms
@@ -842,7 +979,7 @@ export const DAY_VOICES = {
  * day's guests arrive over its first `arriveShare`. The tune's layers by the round and the pens. The
  * view is read from the screen every `viewSeconds`, on a lattice of every `viewStride` cell. The river is
  * heard from its `waterPoints` cells nearest the view. The morning after begins quiet: the bed rises over
- * `morningRiseSeconds`, no tune and no crowd until the player has done something.
+ * `morningRiseSeconds` from `morningFloor`, the birds first, no tune and no crowd until the player has done something.
  */
 export const FB_SOUND = {
   perWalker: 10,
@@ -853,6 +990,20 @@ export const FB_SOUND = {
   viewStride: 2,
   waterPoints: 4,
   morningRiseSeconds: 6,
+  /**
+   * Sound seven: the morning's bed starts at this share of its level (not silence: round six's morning tape opened on
+   * 5 s at -67 to -70 LUFS, which a player takes for a hang) and its birds sing `dawnChorus` times as often while
+   * the morning is untouched, the first of them at once.
+   */
+  morningFloor: 0.35,
+  dawnChorus: 3,
+  /**
+   * Sound seven: round six's 5 s at -67 to -70 LUFS sat on the night's ending card, after its sting. The bed the night
+   * ended in plays on under the card at `cardShare` of its level, reached with a time constant of `cardFadeSeconds` / 3,
+   * with no animal in it, so the insects come back; the morning takes over from it.
+   */
+  cardShare: 0.45,
+  cardFadeSeconds: 4,
   /** The hand's ticks (hand.ok, hand.no) at most this often. */
   handSeconds: 0.12,
   /** The advisor's bloop at most this often. */
@@ -860,6 +1011,13 @@ export const FB_SOUND = {
   /** A cue by day in a close view is heard up to this much louder (scene.ts onScreen), never more. */
   cueMost: 1.2,
 } as const
+
+/**
+ * Sound seven, step 5: what the morning's first seconds must not be (tools/sound/dawn.ts, src/soundpage/dawn.test.ts):
+ * over its first `seconds`, never `quietSeconds` running with every 400 ms under `floorLufs` (round six's tape held
+ * -67 to -70 LUFS for about 5 s, which a player takes for a hang).
+ */
+export const DAWN = { seconds: 8, floorLufs: -50, quietSeconds: 1.5 } as const
 
 /** Round five: the day's bed's new parts (beds.ts): the river where it runs, the turnstiles as a day's guests come in, hammers where a pen mends. */
 export const DAY_BED_PARK = {
