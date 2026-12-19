@@ -38,6 +38,20 @@ describe('sound eleven: a limp heard on the drawn cycle', () => {
     for (let i = 0; i < gaps.length; i++) expect(gaps[i]!).toBeCloseTo(feet[i]!.weak ? 0.35 * 0.36 : 0.65 * 0.36, 3)
   })
 
+  // Sound eleven's finding: past LIMP_GAIT.metres.small the run "stops at once instead of fading out".
+  it('a wounded raptor running away fades out over its last metres of hearing, and is not cut off at full step', () => {
+    const feet = walk('velociraptor', 5.25, 6)
+    const metres = (f: Foot) => Math.hypot(f.animal.at.x, f.animal.at.z)
+    const near = feet.filter((f) => metres(f) < LIMP_GAIT.metres.small - LIMP_GAIT.fadeMetres.small)
+    expect(near.length).toBeGreaterThan(0)
+    for (const f of near) expect(f.fade).toBe(1)
+    const fading = feet.filter((f) => metres(f) >= LIMP_GAIT.metres.small - LIMP_GAIT.fadeMetres.small)
+    expect(fading.length).toBeGreaterThan(4)
+    for (let i = 1; i < fading.length; i++) expect(fading[i]!.fade).toBeLessThanOrEqual(fading[i - 1]!.fade)
+    expect(fading.at(-1)!.fade).toBeLessThan(0.25)
+    expect(feet.every((f) => metres(f) < LIMP_GAIT.metres.small)).toBe(true)
+  })
+
   it('a cycle scales with the pace heard, and an animal standing still makes none', () => {
     expect(limpCycleOf('triceratops', 0.75)).toBeCloseTo(2 * 1.144, 6)
     expect(walk('triceratops', 0, 4)).toEqual([])
