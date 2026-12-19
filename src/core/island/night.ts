@@ -25,7 +25,7 @@ import { freeGrounds, groundSize, layGround } from '../frontback/grounds.ts'
 import { parkStateOf } from '../frontback/night.ts'
 import { H, KIND, N, TURNS, W, cellOf, doorOf, endsOf, newFbPark, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { penId } from '../ids.ts'
-import { cutReading, type Exhibit, type PenNight } from './cut.ts'
+import { cutReading, nightPairs, type Exhibit, type PenNight } from './cut.ts'
 import type { Island, OurZone, ZoneIndex } from './state.ts'
 import { isOurs, zoneIndexOf } from './zones.ts'
 
@@ -250,7 +250,7 @@ export function islandNight(island: Island): IslandNight {
   const leader = reading.leaders[0] ?? null
   const leaderPen = leader && leader.pen !== null ? (penOf.get(`${leader.zone}:${leader.pen}`) ?? null) : null
   // Edited by gameplay, round twenty (07 step 4): the night takes each pen's rule-17 state as cut.ts reads it.
-  const state: ParkState = { ...parkStateOf(park), leader: leaderPen === null ? null : penId(leaderPen), penNights: pens.map((p) => ({ pen: penId(p.id), state: p.state })), patrollers: reading.leaders.slice(1).flatMap((l) => { const id = l.pen === null ? undefined : penOf.get(`${l.zone}:${l.pen}`); return id === undefined ? [] : [penId(id)] }) }
+  const state: ParkState = { ...parkStateOf(park), leader: leaderPen === null ? null : penId(leaderPen), penNights: pens.map((p) => ({ pen: penId(p.id), state: p.state })), overrunPairs: nightPairs(island).first.plane, patrollers: reading.leaders.slice(1).flatMap((l) => { const id = l.pen === null ? undefined : penOf.get(`${l.zone}:${l.pen}`); return id === undefined ? [] : [penId(id)] }) }
   return { block: w, zones, park, state, placed, left, leader, leaderPen, pens }
 }
 

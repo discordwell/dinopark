@@ -302,6 +302,13 @@ export const GROUND = {
 } as const
 
 /**
+ * Round twenty (07 section 11: the airstrip overrun): the first zone's pairs that wait round the plane stand where the
+ * door's pair would on the way back from the shelter (DOOR.pair), each this many cells of the walk further out than the
+ * one before. [guess]
+ */
+export const PLANE_NIGHT = { walkCellsApart: 2 } as const
+
+/**
  * R30: the door is not a killing floor. No pack begins within `clearCells` of the door (straight line,
  * cell centre to cell centre, as R22 measures), and at the opening and on every restart there none
  * hunts you until you leave the door's cell or `graceSeconds` pass.

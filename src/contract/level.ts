@@ -192,6 +192,13 @@ export interface BreachLevel {
    * the night has none.
    */
   readonly bigOne?: { readonly pen: PenId; readonly species: SpeciesId }
+  /**
+   * Round twenty (07 section 11, build step 4): on an island's night the way out is the plane at the airstrip's far end,
+   * the shelter (`strongpoint`) its door: `sockets` its missing parts (K, the jobs the door opens at, 05's sockets),
+   * `at` where it stands, and `overrun` the first zone's pairs that wait round it, the night's last fights. Absent: the
+   * zoo's night (the helicopter's pad).
+   */
+  readonly plane?: { readonly at: Vec2; readonly sockets: number; readonly overrun: readonly PackId[] }
   readonly animals: readonly LevelAnimal[]
   /** r70: every walkable cell within 5 cells of a loose large animal's pen. */
   readonly territories: readonly { readonly pen: PenId; readonly cells: readonly SiteCell[] }[]

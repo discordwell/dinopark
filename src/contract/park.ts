@@ -168,6 +168,12 @@ export interface ParkState {
    * leaders after the first whose pens the night placed. Absent: none patrol.
    */
   readonly patrollers?: readonly PenId[]
+  /**
+   * Round twenty, gameplay (07 section 11: "the plane at the strip's far end, wrecked, with the rest of the first zone's
+   * pairs round it: the airstrip overrun"): an island's first-zone pairs that wait round the plane (cut.ts nightPairs'
+   * `first.plane`). Absent: no plane (the zoo's night).
+   */
+  readonly overrunPairs?: number
 }
 
 /** An open ground at the cut (core's `CutGround`, what the night reads of it). */

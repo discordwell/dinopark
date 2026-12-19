@@ -5,12 +5,12 @@
  * member rolls) is resolved here from `createRng(seed).fork(label)`.
  */
 import type { PenFacts } from '../contract/builder.ts'
-import type { MemberId, PenId, Seed, SiteCell } from '../contract/ids.ts'
+import type { MemberId, PackId, PenId, Seed, SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, Cause, CellKind, Held05, LevelAnimal, LevelDraws, LevelPack, LevelRelay, TourWaypoint } from '../contract/level.ts'
 import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId } from '../contract/park.ts'
 import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, LARGE, LEADER_PATROL } from '../core/data/animals.ts'
-import { AMMO, DETAIL_BREACH, DOOR, JOB } from '../core/data/breach.ts'
+import { AMMO, DETAIL_BREACH, DOOR, JOB, PLANE_NIGHT } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { BAND, ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
@@ -694,6 +694,23 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     if (nearest === undefined) continue
     packs[packs.indexOf(nearest)] = { ...nearest, cell: cellOfWorld(centre, m) as SiteCell, at: centre, den: den.pen, truce: true }
   }
+  // Round twenty (07 section 11): on an island's night the first zone's other pairs wait round the plane (the shelter at
+  // the strip's far end), the island's own raptors nearest it moved there, each where the door's pair would stand on
+  // the way back from it.
+  const overrun: PackId[] = []
+  if (park.overrunPairs !== undefined) {
+    const home = cellCentreWorld(strongpoint, m)
+    const back = [...walked].reverse().map((c) => cellCentreWorld(c, m))
+    const near = (p: LevelPack): number => Math.hypot(cellCentreWorld(p.cell, m).x - home.x, cellCentreWorld(p.cell, m).z - home.z)
+    for (let i = 0; i < park.overrunPairs; i++) {
+      const free = packs.filter((p) => p.species === 'velociraptor' && p.den === undefined && !overrun.includes(p.id) && p.cause.kind !== 'headline' && !(pair !== null && p.cell === pair.cell && p.at === pair.at))
+      const take = free.sort((a, b) => near(a) - near(b) || a.id - b.id)[0]
+      const spot = take === undefined ? null : doorPair(back.slice(i * PLANE_NIGHT.walkCellsApart), colliders, grid, restart, m)
+      if (take === undefined || spot === null) break
+      packs[packs.indexOf(take)] = { ...take, cell: spot.cell, at: spot.at }
+      overrun.push(take.id)
+    }
+  }
   // 05 rule 10: every station is lit and nobody's power is waited for; the detail is with you (R116), the roll call says who.
   const stations = nightPark.stations.map((cell) => ({ cell, waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b), dark: false }))
   // 05 rule 12: rounds follow the raptors, on racks away from the door (R121: a rack gives once).
@@ -717,6 +734,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     lab: park.lab,
     headline: { pen: headline.pen, species: headline.species, alpha, strength: headlineSpec.strength },
     ...bigOneOf(band, animals, park),
+    ...(park.overrunPairs === undefined ? {} : { plane: { at: cellCentreWorld(strongpoint, m), sockets: Math.max(1, doorRelays.length - JOB.leftOver), overrun } }),
     animals: beating,
     territories: ranged,
     tunnels: site.tunnels,
