@@ -54,6 +54,9 @@ await driveBuild(6 * 3600, async (page, url) => {
     await writeFile(join(served, `${name}.json`), text)
     await page.goto(url(`index.html?headless=1&seed=1&state=coat-states/${name}.json`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+    // Round eighteen: a state carrying `_coats` (tools/actors/leader-stage.ts) has those animals painted.
+    const coats = (JSON.parse(text) as { _coats?: Record<string, string> })._coats ?? null
+    await page.evaluate((c) => void ((globalThis as { __fpCoats?: Record<string, string> }).__fpCoats = c ?? undefined), coats)
     const png: string[] = []
     for (const bare of [null, 'mask'] as const) {
       await page.evaluate((b) => {
