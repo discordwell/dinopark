@@ -5,7 +5,7 @@
  */
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
-import { act, type Action } from '../../core/frontback/actions.ts'
+import { act, type Action, type PlaceableBuilding } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
@@ -15,9 +15,13 @@ import { FB_IDLE, cornerAt, fbFrame, heldAction, shownGain, sideOfHeld, viewsSpo
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
+import { ESC_PUTS_DOWN } from '../../core/view/fbWords.ts'
 import { createBuilderSound } from '../sound/builderSound.ts'
 
 export type { FbRun } from '../../core/view/fbFlow.ts'
+
+/** The buildings the Act asks one of: once built they leave the hand (stranger R). */
+const ONE_OFF: ReadonlySet<PlaceableBuilding> = new Set(['control', 'shelter'])
 
 export interface FbGame {
   /** The run as it stands, for a save. */
@@ -160,10 +164,16 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       }
       const action = heldAction(held, drawn.corner, turn)
       if (!doAct(action)) return
-      if (action.type === 'move' || action.type === 'pen' || action.type === 'stake') held = null
-      // A building stays in hand for the next, with no ghost over the one just built until the pointer
-      // leaves its cell (round seventeen: "BUILDING HERE" stood over the station just placed).
-      else builtUnder = cell
+      // A one-off building (the control room, the shelter: the Act asks for one) leaves the hand once built;
+      // stranger R's next click on a sign placed a second ghost or was refused ("PEN HERE").
+      if (action.type === 'move' || action.type === 'pen' || action.type === 'stake' || (action.type === 'building' && ONE_OFF.has(action.kind))) held = null
+      // A yard or a station stays in hand for the next, with no ghost over the one just built until the pointer
+      // leaves its cell (round seventeen: "BUILDING HERE" stood over the station just placed). The first time,
+      // once its own line has had its time, the advisor says Esc puts it down (stranger R: Esc was never taught).
+      else {
+        builtUnder = cell
+        if (escAt === null) escAt = clock + FB_VIEW.reactSeconds
+      }
     },
     hold(tile) {
       inspecting = null
@@ -260,6 +270,9 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let shown: Ghost | null = null
   /** Seconds watched, for the days the move's zoo runs (options.watch). */
   let watched = 0
+  /** The page's clock, and when the advisor says Esc (after the first building left in hand); -1 once said. */
+  let clock = 0
+  let escAt: number | null = null
   let lastHand: ReturnType<FbHooks['hand']> = { hover: null, corner: null, drawn: null, ok: null, refusal: null, turn, spoils: 0, gain: null }
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
@@ -293,7 +306,12 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   let last = performance.now()
   /** The clock moves `seconds` on: the flow, then the screen, by the same step (the page's frames and the hooks' step alike). */
   const advance = (seconds: number): void => {
+    clock += seconds
     take(flowTick(flow, seconds))
+    if (escAt !== null && escAt >= 0 && clock >= escAt) {
+      escAt = -1
+      if (held && flow.beat.kind === 'build') screen.react(ESC_PUTS_DOWN, FB_VIEW.reactSeconds)
+    }
     draw(seconds)
   }
   const loop = (now: number): void => {
