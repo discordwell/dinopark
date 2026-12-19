@@ -27,7 +27,12 @@ export const LAWN_SHEEN = { strength: 0.4, grazing: 2.5, from: 3, by: 10 } as co
  * their pools reach one to the next; every other path lamp is dark, whatever its relay. Where the way leaves the lit
  * paths (Lead.marks) a lamp post stands for the night `aside` metres to the right of the way, lit as they are.
  */
-export const WAY_LAMPS = { power: 16, aside: 1.6 } as const
+// Look round twenty-eight, step 1 (tools/look/way-gaps.ts: a walker that goes by the frame alone had nothing of the way in
+// its frame for 21 s on exposed's walk to the shelter and 14 s on compact's, where the lit path ran on past cells without a
+// lamp; a lamp past NIGHT_PRINT.far is a white point like every lit station's): where the way runs on more than `fill`
+// metres past the pool of its last burning lamp (`pool` metres round its foot), path or not, a lamp stands for the night
+// there too, as at a mark.
+export const WAY_LAMPS = { power: 16, aside: 1.6, fill: 22, pool: 8 } as const
 
 export const NIGHT_PRINT = {
   /** The frame is drawn this many rows high, its width following the window, and scaled up with hard pixels. The look keeps 180 (320 x 180); the panel's other candidate was 270. */

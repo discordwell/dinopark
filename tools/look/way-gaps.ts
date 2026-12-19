@@ -4,7 +4,9 @@
 // the world). From the map taken at the door, the lit-way walker of tools/look/way-seen.ts walks each test park job to
 // job and on to the shelter's stair, facing the way it walks (the frame: level, NIGHT_PRINT.fovDegrees high at 16:9).
 // Five times a second it asks what in that frame, drawn in the world, says where to go:
-//   lamp   a lamp of the lit way burning (FirstPersonView.lamps, `way`), its head within FAR_LIGHTS.reach (its point)
+//   lamp   a lamp of the lit way burning (FirstPersonView.lamps, `way`), its head within --lamp-reach metres (default
+//          NIGHT_PRINT.far, 34: nearer, its post and its pool on the ground are drawn and it is told from the rest; past
+//          it, out to FAR_LIGHTS.reach, it is a white point like every lit station's lamp, which says nothing of the way)
 //   light  the next job's light (JOB_LIGHT.height up) or the way out's (WAY_LIGHT.height), at any distance
 //   sign   the next job's own sign on its mast, in plain sight within JOB_LIGHT.nearMetres (its light is off then)
 // each inside the frame and not hidden: what the frame draws (scenery within NIGHT_PRINT.drawMetres of the eye, each
@@ -13,7 +15,7 @@
 // `--over` seconds or more is printed with where it began, how long it lasted and what hid the way's next lamp and the
 // light (out of the frame left or right, behind, past reach, or the piece across the line). Prints per park and leg
 // (map->job, job->job, job->stair) the seconds walked, the stretches, the longest, and the seconds over ten.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as T from 'three'
 import type { FirstPersonInput } from '../../src/contract/breach.ts'
@@ -51,6 +53,10 @@ const jsonOut = args.includes('--json') ? flag('--json', 'way-gaps.json') : null
 const saveDir = args.includes('--save') ? flag('--save', '.audit/way-gaps') : null
 if (saveDir !== null) mkdirSync(saveDir, { recursive: true })
 const SIGHT = 40
+/** --way: the lit-way walker of way-seen.ts (it knows the rules' way); without it the walker goes only by the frame. */
+const byWay = args.includes('--way')
+const PASSED = 5
+const lampReach = Number(flag('--lamp-reach', String(NIGHT_PRINT.far)))
 const SAMPLE = TICK_HZ / 5
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
 const yawOf = (from: { x: number; z: number }, to: { x: number; z: number }): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))
@@ -68,8 +74,12 @@ interface Piece {
   readonly reach: number
 }
 
-/** Pieces that do not stand across a line of sight: the ground, wire bays one sees through, lamp posts (thin), the guests' low rail. */
-const SEE_THROUGH = /^(ground\.|tile\.|fence\.wire|fence\.light|prop\.lamp|prop\.spoor|prop\.debris|decal\.|marker\.)/
+/**
+ * Pieces that do not stand across a line of sight: the ground, wire bays one sees through, lamp posts (thin), the guests' low
+ * rail, and plants (their box is the crown's reach; the frames of the first run, .audit/r28/gf-before, show the lamps and
+ * job lights through palms the box hid them behind).
+ */
+const SEE_THROUGH = /^(ground\.|tile\.|plant\.|fence\.wire|fence\.light|prop\.lamp|prop\.spoor|prop\.debris|decal\.|marker\.)/
 
 export function piecesOf(scenery: readonly EntityView[]): Piece[] {
   return scenery.flatMap((e) => {
@@ -155,9 +165,9 @@ export interface Leg {
   readonly seen: number
 }
 
-type Sample = { cue: string | null; lamp: string; light: string }
+type Sample = { cue: string | null; lamp: string; light: string; target: { key: string; x: number; z: number } | null; all?: Record<string, string> }
 
-function sampleOf(act: BreachAct, pieces: readonly Piece[]): Sample {
+function sampleOf(act: BreachAct, pieces: readonly Piece[], every = false, passed: ReadonlySet<string> = new Set()): Sample {
   const b = act.breach
   const eye = { x: b.player.at.x, y: PLAYER.eyeHeight, z: b.player.at.z }
   const view = breachView(act, [])
@@ -171,18 +181,26 @@ function sampleOf(act: BreachAct, pieces: readonly Piece[]): Sample {
     return piece === null ? 'seen' : `${piece.name} ${Math.round(metres)} m`
   }
   // The way's lamps from here, nearest first (Lead.lamps' order is the view's: each lamp's key is lamp:<cell>).
-  const lamps = view.lamps.filter((l) => l.way === true && l.on).map((l) => ({ x: l.at.x, y: top, z: l.at.z }))
+  const lamps = view.lamps.filter((l) => l.way === true && l.on).map((l) => ({ key: l.key, x: l.at.x, y: top, z: l.at.z }))
   lamps.sort((p, q) => Math.hypot(p.x - eye.x, p.z - eye.z) - Math.hypot(q.x - eye.x, q.z - eye.z))
-  const lampSays = lamps.map((p) => say(p, FAR_LIGHTS.reach))
+  const lampSays = lamps.map((p) => say(p, lampReach))
   const lights = (view.jobLights ?? []).filter((j) => j.state === 'next' || j.state === 'way')
   const lightSays = lights.map((j) => (j.near === true ? 'near' : say({ x: j.at.x, y: j.state === 'way' ? WAY_LIGHT.height : JOB_LIGHT.height, z: j.at.z }, Infinity)))
   // In plain sight near, the job's sign on its mast (marker.relay) is its mark: its sign stands about two thirds up.
   const signSays = lights.filter((j) => j.near === true).map((j) => say({ x: j.at.x, y: assetSpec('marker.relay').size[1] * 0.66, z: j.at.z }, JOB_LIGHT.nearMetres))
   const cue = lampSays.includes('seen') ? 'lamp' : lightSays.includes('seen') ? 'light' : signSays.includes('seen') ? 'sign' : null
+  // What a person who goes by the frame walks to: the nearest lamp of the way seen and not yet walked past, else the light
+  // seen (its foot), else the sign seen; none, and the arrow is all there is.
+  const lamp = lamps.find((p, i) => lampSays[i] === 'seen' && !passed.has(p.key))
+  const near = lights.filter((j) => j.near === true)
+  const light = lights.find((_, i) => lightSays[i] === 'seen')
+  const sign = near.find((_, i) => signSays[i] === 'seen')
+  const target = lamp ?? (light ? { key: 'light', ...light.at } : sign ? { key: 'sign', ...sign.at } : null)
   // The way's next lamp: the lamp at the walker's next lit point of the way (litWayOf's order), past half a cell.
   const next = litWayOf(act.level, b).find((p) => Math.hypot(p.x - eye.x, p.z - eye.z) > 0.5 * act.level.cellWorldMetres)
   const at = next === undefined ? -1 : lamps.reduce((best, p, i) => (best < 0 || Math.hypot(p.x - next.x, p.z - next.z) < Math.hypot(lamps[best]!.x - next.x, lamps[best]!.z - next.z) ? i : best), -1)
-  return { cue, lamp: at < 0 ? 'none on the way' : lampSays[at]!, light: lightSays[0] ?? 'none' }
+  const all = every ? Object.fromEntries([...view.lamps.filter((l) => l.on).map((l) => [`${l.key}${l.way ? ' way' : ''} (${Math.round(l.at.x)}, ${Math.round(l.at.z)})`, say({ x: l.at.x, y: top, z: l.at.z }, FAR_LIGHTS.reach)]), ...lights.map((j, i) => [`light ${j.state} (${Math.round(j.at.x)}, ${Math.round(j.at.z)})`, lightSays[i]!])]) : undefined
+  return { cue, lamp: at < 0 ? 'none on the way' : lampSays[at]!, light: lightSays[0] ?? 'none', target: target === null ? null : { key: target.key, x: target.x, z: target.z }, ...(all ? { all } : {}) }
 }
 
 function walk(park: ReferenceParkName): { legs: Leg[]; gaps: Gap[]; end: string } {
@@ -208,6 +226,9 @@ function walk(park: ReferenceParkName): { legs: Leg[]; gaps: Gap[]; end: string 
   let hand = 0
   let read: number | null = null
   let walked = 0
+  // The frame's walker: what it walks to, and the lamps it has walked past.
+  let target: Sample['target'] = null
+  const passed = new Set<string>()
   const close = (tick: number): void => {
     if (open !== null && (tick - open.from) / TICK_HZ >= over) {
       const from = Math.round(open.from / TICK_HZ - legFrom / TICK_HZ)
@@ -227,7 +248,8 @@ function walk(park: ReferenceParkName): { legs: Leg[]; gaps: Gap[]; end: string 
     else {
       const eye = b.player.at
       if (walked++ % SAMPLE === 0) {
-        const seen = sampleOf(act, pieces)
+        const seen = sampleOf(act, pieces, false, passed)
+        target = seen.target
         if (seen.cue !== null) {
           legSeen += SAMPLE
           close(b.tick)
@@ -236,7 +258,12 @@ function walk(park: ReferenceParkName): { legs: Leg[]; gaps: Gap[]; end: string 
           if ((b.tick - open.from) % TICK_HZ === 0) within.push(act)
         }
       }
-      const aim = aimOf(level, b, eye)
+      // A lamp is walked past once you stand within PASSED metres of its foot.
+      if (target !== null && target.key.startsWith('lamp:') && Math.hypot(target.x - eye.x, target.z - eye.z) < PASSED) {
+        passed.add(target.key)
+        target = null
+      }
+      const aim = byWay ? aimOf(level, b, eye) : (target ?? leadOf(level, b)?.toward ?? eye)
       const most = (LEAD_ONE.swingDegrees * Math.PI) / 180 / TICK_HZ
       const shown = yawOf(eye, aim)
       read = read === null ? shown : read + Math.max(-most, Math.min(most, wrap(shown - read)))
@@ -275,6 +302,14 @@ function walk(park: ReferenceParkName): { legs: Leg[]; gaps: Gap[]; end: string 
   return { legs, gaps, end: s.act === 'breach' ? s.breach.phase : s.act }
 }
 
+// --at <night.json>: what the frame of one saved night shows of the way, each lamp and light with what hides it.
+const atFile = args.includes('--at') ? flag('--at', '') : null
+if (atFile !== null) {
+  const act = JSON.parse(readFileSync(atFile, 'utf8')) as BreachAct
+  const pieces = piecesOf(breachScenery(act.level, act.park).entities)
+  console.log(JSON.stringify(sampleOf(act, pieces, true), null, 1))
+  process.exit(0)
+}
 const all: Record<string, ReturnType<typeof walk>> = {}
 for (const park of parks) {
   const run = walk(park)

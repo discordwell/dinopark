@@ -28,18 +28,18 @@ import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
-import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
+import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
-import { leadOf, litWayOf } from '../breach/lead.ts'
+import { leadOf, litWayOf, type Lead } from '../breach/lead.ts'
 import { mindedNow, seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
 import { railCaps } from './railCaps.ts'
-import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
+import { clearLine, fieldTo, navCellCentre, nextPoint, wayCells } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
@@ -334,6 +334,54 @@ function litWayLamps(level: BreachLevel, b: BreachState, lamps: LampView[]): voi
     const at = v3(mk.x - (dz / d) * WAY_LAMPS.aside, top, mk.z + (dx / d) * WAY_LAMPS.aside)
     lamps.push({ key: `lamp:way:${Math.round(mk.x)},${Math.round(mk.z)}`, at, colour: LOOK.lampColour, on: true, lead: lead.lamps!.length + i, way: true })
   })
+  const burning = lamps.filter((l) => l.way === true).map((l) => l.at)
+  wayFill(level, lead, b.player.at, burning).forEach((f, i) => lamps.push({ key: `lamp:way:${Math.round(f.x)},${Math.round(f.z)}`, at: v3(f.x, top, f.z), colour: LOOK.lampColour, on: true, lead: lead.lamps!.length + marks.length + i, way: true }))
+}
+
+/**
+ * Look round twenty-eight (WAY_LAMPS.fill): along the lead's way (the rules' walk to its place, the field's descent from where
+ * you stand), the points where it has run dark: more than WAY_LAMPS.fill metres from a burning lamp of the way (`burning`,
+ * its path lamps and marks), counted back from where the dark ends, WAY_LAMPS.aside to the way's right (fillAlong).
+ */
+export function wayFill(level: BreachLevel, lead: Pick<Lead, 'at' | 'lamps'>, from: Vec2, burning: readonly Vec2[]): Vec2[] {
+  if (!lead.lamps) return []
+  const field = fieldTo(level, lead.at, JOB.leadOffWalkCost, [], JOB.leadNarrow)
+  const points = wayCells(level, field, from).map((k) => navCellCentre(level, k))
+  return fillAlong(points, (p) => burning.some((l) => Math.hypot(l.x - p.x, l.z - p.z) <= WAY_LAMPS.pool))
+}
+
+/**
+ * WAY_LAMPS.fill along `points`: each dark run between two lit points (or from the first point, or to the last) gets a point
+ * every `fill` metres counted back from its far end, none within half of `fill` of the lit point it starts from; each set
+ * WAY_LAMPS.aside to the way's right. Counted from the far end, a run's points stand where they stood as you walk it.
+ */
+export function fillAlong(points: readonly Vec2[], lit: (p: Vec2) => boolean): Vec2[] {
+  const out: Vec2[] = []
+  // Metres along the way to each point.
+  const along: number[] = []
+  points.forEach((p, i) => along.push(i === 0 ? 0 : along[i - 1]! + distance(points[i - 1]!, p)))
+  const ends = points.flatMap((p, i) => (lit(p) ? [i] : []))
+  const runs: [number, number, boolean][] = []
+  let from = 0
+  let fromLit = false
+  for (const i of [...ends, points.length - 1]) {
+    if (i > from) runs.push([from, i, fromLit])
+    from = i
+    fromLit = true
+  }
+  for (const [a, z, litStart] of runs) {
+    let k = z
+    for (let back = WAY_LAMPS.fill; along[z]! - back > along[a]! + (litStart ? WAY_LAMPS.fill / 2 : 0); back += WAY_LAMPS.fill) {
+      while (k > a && along[z]! - along[k]! < back) k--
+      const p = points[k]!
+      const ahead = points[Math.min(k + 1, points.length - 1)]!
+      const behind = points[Math.max(k - 1, 0)]!
+      const [dx, dz] = [ahead.x - behind.x, ahead.z - behind.z]
+      const d = Math.hypot(dx, dz) || 1
+      out.push({ x: p.x - (dz / d) * WAY_LAMPS.aside, z: p.z + (dx / d) * WAY_LAMPS.aside })
+    }
+  }
+  return out
 }
 
 /**
