@@ -272,10 +272,10 @@ function mendedSounds(before: FbPark, after: FbPark): SoundCue[] {
     .map((p, i) => ({ ...cue('build.mend', penMiddle(p)), ...(i > 0 ? { after: i * DAY_VOICES.mendGapSeconds } : {}) }))
 }
 
-/** R138 (2), round six: the mammoths landed between `before` and `after`, in the middle of their ground. */
-function landedSounds(before: FbPark, after: FbPark): SoundCue[] {
-  const herd = after.herd
-  if (before.herd || !herd || herd.cells.length === 0) return []
+/** R138 (2), round six: the mammoths, landed, in the middle of their ground. */
+function landedSounds(park: FbPark): SoundCue[] {
+  const herd = park.herd
+  if (!herd || herd.cells.length === 0) return []
   const x = herd.cells.reduce((n, c) => n + xOf(c), 0) / herd.cells.length
   const z = herd.cells.reduce((n, c) => n + yOf(c), 0) / herd.cells.length
   return [cue('park.mammoths', { x: (x + 0.5) * CELL_WORLD_METRES, y: 0, z: (z + 0.5) * CELL_WORLD_METRES })]
@@ -324,13 +324,13 @@ export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
     cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
   }
   if (b.kind === 'day' && a.kind !== 'day') cues.push(cue('ui.cash', null, 0.8), ...starSounds(before.park, after.park), ...mendedSounds(before.park, after.park))
-  // R138 (2): the mammoths land at a day's end; heard on whatever step brings them, once.
-  cues.push(...landedSounds(before.park, after.park))
+  // R138 (2): the mammoths land at a day's end; heard with their card (the 'landed' beat), on their ground.
+  if (a.kind === 'landed' && b.kind !== 'landed') cues.push(...landedSounds(after.park))
   // The cards: a verdict's phrase, a new letter, the last card; a card put away.
   if (a.kind === 'verdict' && b.kind !== 'verdict') cues.push(cue(a.stamp === 'met' && a.late ? 'verdict.metLate' : VERDICT[a.stamp]))
   if (a.kind === 'letter' && b.kind !== 'letter') cues.push(cue('ui.letter'))
   if (a.kind === 'last' && b.kind !== 'last') cues.push(cue('verdict.last'))
-  if (a.kind === 'build' && (b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last')) cues.push(cue('ui.card'))
+  if (a.kind === 'build' && (b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last' || b.kind === 'landed')) cues.push(cue('ui.card'))
   return cues
 }
 

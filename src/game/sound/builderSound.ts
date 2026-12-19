@@ -97,7 +97,7 @@ export function createBuilderSound(headless: boolean): BuilderSound | null {
       const scene = fbSceneOf({
         park: parkOnScreen(flow),
         dayShare: b.kind === 'day' ? b.t : b.kind === 'closing' ? 1 : null,
-        card: b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last',
+        card: b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last' || b.kind === 'landed',
         morning: flow.steps.at(-1)?.kind === 'night',
         framed,
       })
