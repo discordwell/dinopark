@@ -47,6 +47,12 @@ export const IDLE_INPUT: FirstPersonInput = {
 
 export type Stance = 'walk' | 'sprint' | 'crouch'
 
+/**
+ * What stops a walker at night, by kind (look's ask of 2026-12-19 14:25Z; `blockerKindOf` in src/level/geometry.ts reads it
+ * from a collider's id). Round twenty-one (sound's 17:39Z ask): `blocked` carries it, so a shut pen gate rattles.
+ */
+export type BlockerKind = 'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase'
+
 export interface PlayerState {
   readonly at: Vec2
   readonly yaw: number
@@ -377,6 +383,8 @@ export interface OpeningState {
   readonly raptorFramed?: number
   /** The feel lane (OPENING.stillSeconds): when you first pressed a key this try (a look is not a key), seconds since the cut. */
   readonly keyAt?: number
+  /** Round twenty-one (OPENING.lookHoldSeconds): when you first turned the view after the grab this try, seconds since the cut. */
+  readonly lookedAt?: number
 }
 
 export interface BreachState extends BreachSnapshot {
@@ -664,6 +672,12 @@ export type BreachEvent =
    */
   | { readonly kind: 'bigOneCalls'; readonly from: Vec2 }
   /**
+   * Round twenty-one (the quiet wait: a dry player who waits out the big one at the shelter's door waits about 50 s with
+   * nothing saying why it works): the big one has given up where it was called (its search at a horn, or its wait at the
+   * shelter's door after the siren) and goes home, from `from` toward `home` (its pen's middle). Once a giving up.
+   */
+  | { readonly kind: 'bigOneLeaves'; readonly from: Vec2; readonly home: Vec2 }
+  /**
    * R139 (2026-12-19): no hit comes with nothing before it. A striker that has not stood in your frame for a second
    * lately tells where it is (sound places it at `at`, look marks that edge of the screen) at least
    * STRIKE_WARNING.tellSeconds before its hit may land. The oracle's name and shape (asks/gameplay.md 00:28Z), with
@@ -711,9 +725,10 @@ export type BreachEvent =
   /**
    * Sound's ask (2026-12-19T03:40Z; stranger M ran in place at the lake's edge "with no bump or sound"): the input asked to
    * move and the player made less than half the step, `against` the water's edge or anything solid; at most once per
-   * PLAYER.strideMetres of asked travel.
+   * PLAYER.strideMetres of asked travel. Round twenty-one (sound's 17:39Z): `blocker`, the kind of the nearest thing that
+   * stopped it (absent when none has a kind).
    */
-  | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid' }
+  | { readonly kind: 'blocked'; readonly stance: Stance; readonly against: 'water' | 'solid'; readonly blocker?: BlockerKind }
   | { readonly kind: 'ended'; readonly ending: 'contain' | 'escape' }
   /**
    * R97: the contain has failed: you died on the contain walk, with nobody of the detail left to take the

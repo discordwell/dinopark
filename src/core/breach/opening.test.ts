@@ -12,7 +12,7 @@ import { STRIKE_WARNING } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY, seedOf } from '../ids.ts'
 import { distance, forward } from '../geom/vec2.ts'
-import { GRAB_AT, mapReadyAt, openingPoint, planPoint, RAPTOR_AT } from './opening.ts'
+import { GRAB_AT, mapReadyAt, openingPoint, planPoint, RAPTOR_AT, raptorAt } from './opening.ts'
 import { startBreach } from './start.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -273,6 +273,21 @@ describe('Round ten, stranger G: a calm first second in the dark before anything
     const late = standStill(20, 30)
     expect(late.caughtAt).toBeGreaterThanOrEqual(20 + OPENING.stillSeconds - 0.05)
     expect(late.caughtAt).toBeLessThan(20 + OPENING.stillSeconds + 1)
+  })
+  // Round twenty-one (actors' 17:25Z ask; stranger W on sprawling turned the view for 17 s pressing no key, and the
+  // raptor stood at their face, never biting, for as long as they looked): a look holds it a while, not for ever.
+  test('one who only looks round is held OPENING.lookHoldSeconds after the drop, then caught; one who touches nothing is not', () => {
+    let act = fresh()
+    let caughtAt: number | null = null
+    for (let i = 0; i < 40 * TICK_HZ && caughtAt === null; i++) {
+      const before = act.breach.opening!
+      act = step(act, { ...IDLE_INPUT, yawDelta: 0.01 }).act
+      if (act.breach.opening!.deaths > 0) caughtAt = before.sinceCut
+    }
+    expect(caughtAt).not.toBeNull()
+    expect(caughtAt).toBeGreaterThanOrEqual(raptorAt(0) + OPENING.lookHoldSeconds - 0.05)
+    expect(caughtAt).toBeLessThan(raptorAt(0) + OPENING.lookHoldSeconds + 3)
+    expect(standStill(null, 40).caughtAt).toBeNull()
   })
   test('a turn of the head is not a move; one who stood four seconds then runs has it at their heels and makes the door', () => {
     let act = fresh()
