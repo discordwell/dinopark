@@ -26,8 +26,9 @@ await driveBuild(60 * 15, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mkdir(out, { recursive: true })
   const shot = async (name: string): Promise<void> => {
+    // A picture of the island can take a second on w2: wait for the frames to draw what the hooks ran.
     await clockOn(page, 0.05)
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(1500)
     await writeFile(join(out, `${name}.jpg`), await page.screenshot({ type: 'jpeg', quality: 86 }))
     const read = await page.evaluate(() => ({
       letter: document.querySelector('.il .letter')?.textContent?.trim() ?? '',
