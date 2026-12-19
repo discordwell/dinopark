@@ -9,7 +9,9 @@ import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
 import { ICE_AGE } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { REFERENCE_PARK_NAMES, REFERENCE_PLAYERS, parkAtTheCut, referencePark, savedCut } from './referenceParks.ts'
-import { BAND_05, LATE_PARK } from '../data/frontBack.ts'
+import { BAND_05, LATE_PARK, REFERENCE_ATTENTION } from '../data/frontBack.ts'
+import { nightOf } from '../frontback/night.ts'
+import { seedOf } from '../ids.ts'
 import { bandOf, ownsItsNight, siteOf } from '../frontback/band.ts'
 import { cutOf } from '../frontback/cut.ts'
 
@@ -87,4 +89,13 @@ describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
     }
     expect(playNight(door, 'skilled').ending).not.toBeNull()
   }, 300_000)
+})
+
+// The actors' ask (12:13Z, R150 "that painted dinosaur should show up a lot"): the coat painted by day reaches the night.
+it.each(REFERENCE_PARK_NAMES)('carries the coat its cared-for animal was painted by day to the night of %s', (name) => {
+  const { seed, park } = referencePark(name)
+  const { species, coat } = REFERENCE_ATTENTION[name]
+  const level = nightOf(park, seedOf(seed)).act.level
+  const painted = level.animals.filter((a) => a.coat !== undefined)
+  expect(painted.map((a) => [a.species, a.coat])).toEqual([[species, coat]])
 })

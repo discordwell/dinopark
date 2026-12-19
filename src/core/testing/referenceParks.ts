@@ -76,17 +76,17 @@ export function latePark(park: FbPark): FbPark {
 }
 
 /**
- * R150: the park with REFERENCE_ATTENTION's counts added to its first pen of the named species, so its night has a
- * leader the player cared for (attention.ts `leaderOf`).
+ * R150: the park with REFERENCE_ATTENTION's counts added to its first pen of the named species, and that pen painted
+ * its coat, so its night has a leader the player cared for (attention.ts `leaderOf`) and a painted animal to see.
  */
 export function attended(park: FbPark, name: ReferenceParkName): FbPark {
-  const { species, acts } = REFERENCE_ATTENTION[name]
+  const { species, acts, coat } = REFERENCE_ATTENTION[name]
   const pen = park.pens.find((p) => p.species === species)
   if (!pen) throw new Error(`attended: no ${species} in ${name}`)
   const was = park.attention[pen.id] ?? { named: 0, painted: 0, moved: 0, looked: 0, tower: 0 }
   const now = { ...was }
   for (const k of Object.keys(ATTENTION) as AttentionAct[]) now[k] += acts[k] ?? 0
-  return { ...park, attention: { ...park.attention, [pen.id]: now } }
+  return { ...park, pens: park.pens.map((p) => (p.id === pen.id ? { ...p, coat } : p)), attention: { ...park.attention, [pen.id]: now } }
 }
 
 /** The reference park at the cut as saved (`savedCut`), as a late park (`latePark`), with its player's attention (`attended`). */
