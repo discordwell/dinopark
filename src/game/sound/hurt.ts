@@ -1,8 +1,8 @@
 /**
  * Unit `shell`. Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): your breath while
  * you are hurt, for as long as you are (the scene's `hurt`). It is the one sound that says the next hit kills, so it
- * never stops while the state lasts; it sits low and dark under the night and steps aside whenever an animal sounds
- * (`duck`), and it eases toward the quiet mend. When the state ends it stops; the mend (or a man's scene) says the rest.
+ * never stops while the state lasts; it sits low and dark under the night and steps aside for the night's other sounds
+ * (`aside`, NIGHT_ORDER), and it eases toward the quiet mend. When the state ends it stops; the mend (or a man's scene) says the rest.
  * Sound eleven: and your heart under it, racing from the blow and slowing toward the mend (heartPaceOf).
  */
 import { HURT } from '../../core/data/sound.ts'
@@ -14,8 +14,8 @@ import { breathe, heartbeat } from './voices.ts'
 export interface Hurting {
   /** `seconds` you have been hurt, or undefined when you are well. */
   update(seconds: number | undefined, now: number, until: number): HeldStart[]
-  /** An animal near you sounds from `at`: the breath steps aside for it. */
-  duck(at: number): void
+  /** The gain the breath and the heart step aside through (sound thirteen: as NIGHT_ORDER says), or null when not hurt. */
+  aside(): AudioParam | null
   /** Stopped at once (the night left). */
   stop(now: number): HeldStart[]
 }
@@ -99,15 +99,8 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
       }
       return started
     },
-    duck(at) {
-      if (!on) return
-      const D = HURT.duck
-      const g = on.aside.gain
-      g.cancelScheduledValues(at)
-      g.setValueAtTime(g.value, at)
-      g.linearRampToValueAtTime(D.to, at + D.downSeconds)
-      g.setValueAtTime(D.to, at + D.downSeconds + D.holdSeconds)
-      g.linearRampToValueAtTime(1, at + D.downSeconds + D.holdSeconds + D.backSeconds)
+    aside() {
+      return on?.aside.gain ?? null
     },
     stop(now) {
       const was = on !== null
