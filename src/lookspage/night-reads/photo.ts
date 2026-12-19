@@ -51,7 +51,13 @@ function strip(v: View) {
   const ctx = page.getContext('2d')!
   camera.position.set(0, 1.65, d)
   camera.lookAt(0, v.study === 'herd' ? 1.95 : animal === 'apex' ? 3.6 : small || v.study === 'hit' ? 1.06 : 1.65, 0)
-  if (save) camera.rotation.set(-.18, 0, 0)
+  if (save) camera.rotation.set(-.095, 0, 0)
+  // At arm’s length under the big jaw look up, holding a fixed view
+  // throughout the gesture. Never alter the range, FOV or eye height.
+  if (v.study === 'gesture' && animal === 'apex' && d === 6) {
+    const across = v.action === 'circleCall' ? (v.left ? 1 : -1) : v.action === 'walk' ? 1 : 0
+    camera.rotation.set(across ? .49 : .77, -.53 * across, 0, 'YXZ')
+  }
   for (let i = 0; i < count; i++) {
     const eyes: Gaze[] = []
     let t = 0

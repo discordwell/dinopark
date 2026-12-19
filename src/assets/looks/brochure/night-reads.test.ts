@@ -1,5 +1,5 @@
 import { nearestSurface } from './save-distance.ts'
-import { stageSave } from './save.ts'
+import { clearSaveSide, stageSave } from './save.ts'
 import { backAwayMetres } from './night-reads.ts'
 import { expect, it } from 'vitest'
 import { InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
@@ -75,8 +75,26 @@ for (const name of pack) {
         z = Math.min(z, mark.z - bounds(a.root).max.z)
         if (d < gap) { gap = d; worst = i }
       }
-      console.log(name, gap, worst / 120, z)
-      expect(gap, String(worst / 120)).toBeGreaterThanOrEqual(2)
+      expect(gap, String(worst / 120)).toBeGreaterThan(2.2)
+      expect(z).toBeGreaterThan(2.05)
+    }
+    a.dispose()
+    guard.dispose()
+  })
+
+  it(name + ' restores clearance after the actor blends in from the strike mark', () => {
+    const a = make(name), guard = make('person.detail', 12)
+    const mark = new Vector3(-2, 1, 5), eye = mark.clone()
+    eye.y += 1.65
+    const yaw = .76
+    for (const mirror of [false, true]) for (const t of [-.5, 0, .4, .53, .6]) {
+      stageSave(guard, a, name, 'saveSide', mark, yaw, t, mirror)
+      expect(clearSaveSide(a, eye, yaw)).toBe(0)
+      a.root.position.add(new Vector3(2 * Math.sin(yaw), 0, 2 * Math.cos(yaw)))
+      a.root.getObjectByName('skull')!.rotation.y += mirror ? -.3 : .3
+      expect(clearSaveSide(a, eye, yaw)).toBeGreaterThan(0)
+      expect(nearestSurface(a.root, eye)).toBeGreaterThanOrEqual(2.04999)
+      expect(clearSaveSide(a, eye, yaw)).toBeLessThan(1e-6)
     }
     a.dispose()
     guard.dispose()

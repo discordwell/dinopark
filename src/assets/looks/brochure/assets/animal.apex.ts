@@ -307,7 +307,14 @@ function tyrant(press: Press) {
     foot.shadowShape((c) => c.box(ink, 0, -0.52, 0.49, 0.74, 0.42, 1.24))
     return [thigh, calf, foot]
   }
-  const legs = twins(press, root, legParts())
+  const poseLegs = twins(press, root, legParts())
+  function legs(solve: Parameters<typeof poseLegs>[0]) {
+    poseLegs((s, chain) => {
+      chain[0]!.rotation.set(0, 0, 0, 'XYZ')
+      chain[2]!.rotation.set(0, 0, 0, 'XYZ')
+      solve(s, chain)
+    })
+  }
   const lengths: Record<string, number> = {
     idle: 4,
     walk: 1.72,
@@ -420,14 +427,14 @@ function tyrant(press: Press) {
     const note = turn ? c.voice : circle ? .5 + .5 * Math.cos(tau * u) : 0
     const lift = turn ? c.lift : 0
     const height = turn ? 3.19 + .13 * lift : circle ? 3.21 + .07 * Math.cos(2 * tau * u) : 2.93 + .052 * wave
-    const pitch = turn ? .21 - .36 * lift - .04 * c.breath : circle ? .22 : -.08
+    const pitch = turn ? .25 - .28 * lift - .078 * c.breath : circle ? .22 : -.08
     const twist = turn ? .34 * c.lead : circle ? .47 * side : 0
     rig.position.y = 0
     rig.rotation.set(0, turn ? c.pivot : 0, 0)
     trunk.rotation.set(pitch, twist, 0, 'YXZ')
     trunk.position.set(0, 3.26, 0).applyQuaternion(trunk.quaternion).negate()
     trunk.position.y += height
-    tail.rotation.set(-pitch - .17, turn ? -.76 * lift : circle ? -.7 * side + .15 * wave : .78 + .09 * wave, 0)
+    tail.rotation.set(-pitch - .17, turn ? -1.08 * lift : circle ? -.7 * side + .15 * wave : 1.14 + .1 * wave, 0)
     head.position.z = 2.78
     head.rotation.set(.32 - pitch - .24 * note, turn ? .66 * c.lead : circle ? 1.1 * side : 0, 0, 'YXZ')
     jaw.rotation.x = turn ? .24 + .88 * note + .08 * c.breath : circle ? .32 + .65 * note : .05
@@ -435,11 +442,25 @@ function tyrant(press: Press) {
     legs((s, chain) => {
       const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
       const foot = step(u + (s > 0 ? .5 : 0), .55)
-      const plant = ease((c.f - (s > 0 ? 6 : 0)) / 6)
-      const up = turn ? Math.sin(PI * plant) * Math.abs(c.delta / PI) : circle ? foot.lift : 0
+      // Four short plants, with the supporting foot left on its old
+      // bearing until the other foot is down. Undo the rig's X scale.
+      const first = ease((c.f - (s > 0 ? 3 : 0)) / 3)
+      const second = ease((c.f - (s > 0 ? 9 : 6)) / 3)
+      const mid = s > 0 ? .65 : .35
+      const offset = turn ? c.delta * (mid * first + (1 - mid) * second - 1) - c.pivot : 0
+      const up = turn ? (Math.sin(PI * first) + Math.sin(PI * second)) * Math.abs(c.delta / PI) : circle ? foot.lift : 0
       const reach = circle ? .66 * foot.forward : s * .44
       hip.position.set(s * .87, height, 0)
-      knee(hip, joint, ankle, 1.48, 1.05, reach, height - .75 - .37 * up, .14 * up, .72, -.78)
+      const x = hip.position.x * rig.scale.x
+      const dx = (x * Math.cos(offset) + reach * Math.sin(offset) - x) / rig.scale.x
+      const dz = reach * Math.cos(offset) - x * Math.sin(offset)
+      const drop = height - .75 - .37 * up
+      knee(hip, joint, ankle, 1.48, 1.05, dz, Math.hypot(drop, dx), .14 * up, .72, -.78)
+      if (turn) {
+        hip.rotation.set(hip.rotation.x, 0, Math.atan2(dx, drop), 'ZXY')
+        ankle.quaternion.multiplyQuaternions(hip.quaternion, joint.quaternion).invert()
+          .multiply(new T.Quaternion().setFromEuler(new T.Euler(.14 * up, offset, 0, 'YXZ')))
+      }
     })
   }
 

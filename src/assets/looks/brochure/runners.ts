@@ -511,7 +511,7 @@ export function runner(press: Press, d: Runner) {
     trunk.rotation.set(pitch, (close ? 0.21 : -0.21) * fall, 0)
     tail.rotation.set(
       -pitch + 0.21 * coil - 0.24 * hook + 0.05 * fall,
-      -0.18 * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook
+      (sail && clip === 'saveSide' ? -.79 : -.18) * (1 - turn) + 0.66 * Math.sin(PI * turn) - 0.3 * hook
         + 0.14 * Math.sin(tau * stride) * sprint + (sail ? (close ? -0.85 : 0.59) : (close ? -0.57 : 0.75)) * limp, 0,
     )
     const yaw = -(wheel ? 1.48 : 1.21) * snap * (1 - turn) + (close ? 0.18 : -0.12) * wrestle
@@ -522,7 +522,7 @@ export function runner(press: Press, d: Runner) {
     head.rotation.y += (close ? 0.43 : -0.43) * fall
     jaw.rotation.x = 0.58 + 0.45 * rear - 0.51 * snap + 0.42 * spring - 0.89 * bite + 0.26 * limp
     // The pack save has 2.1 m of headroom. Lay the tips back for the bite.
-    const collar = clip === 'saveSide' ? .31 * (1 - snap) : 1
+    const collar = clip === 'saveSide' ? .23 * (1 - snap) : 1
     display(t < meet + 0.1, d.sickle ? .33 : collar)
     flap(0.36 + 0.69 * rear - 0.7 * turn + 0.6 * hook - 1.02 * fall, 0.18 * Math.sin(PI * turn), false)
     legs((s, chain) => {
