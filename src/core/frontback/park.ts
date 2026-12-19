@@ -6,7 +6,7 @@
  * are part of that value: nothing outside this folder writes to them.
  */
 import type { SpeciesId, Terrain } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, ROUNDS, START, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import { BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -34,7 +34,14 @@ export interface FbPen {
   readonly name: string
   /** The player gave the name (a rename); absent for the name the game gave, and in saves from before it. */
   readonly named?: true
+  /** R148: its viewing platform (the front) is a themed tower of the first tier (3) or the second (5); absent: a plain platform. It moves with the pen and goes when the pen is sold. */
+  readonly tower?: 3 | 5
+  /** R150: the coat the player painted it (act 'paint'; the screen's to draw); absent: as it came. */
+  readonly coat?: string
 }
+
+/** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */
+export type Attention = Readonly<Record<AttentionAct, number>>
 
 export interface FbBuilding {
   readonly id: number
@@ -196,6 +203,20 @@ export interface FbPark {
   readonly letter: number | null
   /** R138 (2): the mammoths once they have landed; null before. */
   readonly herd: FbHerd | null
+  /**
+   * R148, the moment for the owner's tower line ("the first time you place another pen nearby"): the build day on
+   * which the player first placed a pen, in a round with towers (TOWER.round on), whose platform lies within
+   * TOWER.view[0] of another pen's, so the two share sights; null before. Set once and never cleared: the screen
+   * says the line when it turns from null.
+   */
+  readonly nearSpot: number | null
+  /** R148: how many of LAND.plots the player has bought, in order (the first is bought before the second). */
+  readonly bought: number
+  /**
+   * R150: attention by day, per exhibit animal by its pen's id: what the player did with it and how often, written by
+   * the acts (rename, paint, move, tower, look). A record only: no rule of the day reads it; sold animals keep their row.
+   */
+  readonly attention: Readonly<Record<number, Attention>>
   /** 06 rule 2: the park's open grounds and what lives on them (the test parks' only, core round nine). */
   readonly grounds: readonly FbGround[]
   /** R138 (1): the best day so far; null before the first day runs. */
@@ -268,11 +289,29 @@ export function ringOf(corner: number, side: number): number[] {
   return out
 }
 
-/** What the parcel's edge depends on: the round, and a bridge or a day late. */
-export type ParcelOf = Pick<FbPark, 'round' | 'bridged' | 'late'>
-/** The last open column: the round's parcel, and during a bridge or a day late (R127 (1)) the bridge's strip beyond it (BRIDGE.columns). */
-export const maxXOf = (park: ParcelOf): number =>
-  Math.min(W - 1, (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX + (park.bridged || park.late ? BRIDGE.columns : 0))
+/** What the parcel's edge depends on: the round, the plots bought (R148), and a bridge or a day late. */
+export type ParcelOf = Pick<FbPark, 'round' | 'bridged' | 'late' | 'bought'>
+/**
+ * The last open column: the round's parcel and the plots bought beside it (R148, LAND), and during a bridge or a
+ * day late (R127 (1)) the bridge's strip beyond that (BRIDGE.columns).
+ */
+export const maxXOf = (park: ParcelOf): number => {
+  let owned = (ROUNDS[park.round] ?? ROUNDS[ROUNDS.length - 1]!).maxX
+  for (let i = 0; i < park.bought; i++) owned += LAND.plots[i]!.columns
+  return Math.min(W - 1, owned + (park.bridged || park.late ? BRIDGE.columns : 0))
+}
+
+/**
+ * R148: the plot for sale now, or null: none left, its round not come, or the zoo over. `plot` is its index in
+ * LAND.plots; it runs the site's full depth from column `x` (the first beyond the land owned, bridge aside),
+ * `columns` wide (the last ones cut at the site's edge).
+ */
+export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly plot: number; readonly priceM: number; readonly x: number; readonly columns: number } | null {
+  const plot = LAND.plots[park.bought]
+  if (!plot || park.round < plot.round || park.round >= LAND.offeredUntil) return null
+  const x = maxXOf({ round: park.round, bought: park.bought, bridged: false, late: false }) + 1
+  return { plot: park.bought, priceM: plot.priceM, x, columns: Math.min(plot.columns, W - x) }
+}
 export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
 
 export const isPath = (k: number): boolean => k === KIND.path || k === KIND.under
@@ -382,6 +421,9 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     project: false,
     letter: null,
     herd: null,
+    nearSpot: null,
+    bought: 0,
+    attention: {},
     grounds: [],
     best: null,
     plots: [],

@@ -10,7 +10,7 @@ import { mendedReading } from './hand.ts'
 import { TURNS, W, newFbPark, xOf, type FbPark } from './park.ts'
 import { nightAhead, pickUpCuts } from './iceAge.ts'
 import { morningAfter, type NightReport } from './morning.ts'
-import { PLAYER, PLAYERS, fitsAnywhere, newMemo, sensibleClick, unlockedSpecies, type PlayerName } from './players.ts'
+import { PLAYER, PLAYERS, TOUCH, fitsAnywhere, newMemo, sensibleClick, unlockedSpecies, type PlayerName } from './players.ts'
 
 /** Clicks one build phase may take before the day is opened anyway. */
 const MAX_CLICKS_PER_PHASE = 40
@@ -62,6 +62,8 @@ export interface PlayOptions {
    * Without it the game stops at the cut and the log's park is the park then, the night ahead.
    */
   readonly night?: (park: FbPark) => NightReport
+  /** Hears each day as it runs: the park the day ran on (the build phase's end) and what the day did. */
+  readonly onDay?: (park: FbPark, report: DayReport) => void
 }
 
 /** One game; the scripted players never slip unless `options.slipShare` says so. */
@@ -71,7 +73,7 @@ export function playGame(
   onClick?: (park: FbPark, action: Action, after: FbPark) => void,
   options: PlayOptions = {},
 ): GameLog {
-  const { stopAtRound, slipShare = 0, night } = options
+  const { stopAtRound, slipShare = 0, night, onDay } = options
   const roll = seeded(seed * 7919 + PLAYERS.indexOf(player) * 104729 + 1)
   let park = newFbPark(seed)
   const memo = newMemo()
@@ -107,7 +109,16 @@ export function playGame(
       if (!out.ok) { refused++; break }
       onClick?.(park, action, out.park)
       clicks.push(action.type)
+      const before = park
       park = out.park
+      // R150: what he does with his animals beyond the rules; not a click of the phase's count.
+      for (const touch of TOUCH[player](before, action, park)) {
+        const done = act(park, touch)
+        if (!done.ok) continue
+        onClick?.(park, touch, done.park)
+        clicks.push(touch.type)
+        park = done.park
+      }
       if (nightAhead(park) && !morning()) break
     }
     if (nightAhead(park)) break
@@ -120,6 +131,7 @@ export function playGame(
     const poor = stuck && !noFit
     phases.push({ round: park.round, day: park.day + 1, clicks: n, idle, stuck, noFit, poor, counted: r.counted, demand: ROUNDS[park.round]!.guests })
     const ran = runDay(park)
+    onDay?.(park, ran.report)
     days.push(ran.report)
     park = ran.park
   }

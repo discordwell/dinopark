@@ -19,13 +19,6 @@ export const OWNER_LINES = {
   tower: 'Hey, so adding a bunch of viewing platforms with the same sights is... well, we\'re not exactly overcrowded here, and nobody\'s going to climb all those stairs for a slightly better angle of diplodicus butt. But if we could get one with a preem view like, say, three or more dinosuars with a shared characteristic, it\'ll make sense to upgrade it to a themed dinosaur viewing tower.',
 } as const
 
-/**
- * The `tower` line speaks of an upgrade the player chooses and of a spot that repeats another's sights adding
- * little: two rules the core lane is building (its round ten, step 2), with the moment (its step 3). Until they
- * land the line stays switched off, as the `expect` line waited for its diplodocus (R50).
- */
-export const TOWER_LINE_ON = false
-
 /** The species the `expect` line names: the line stays switched off until the park has it (R50). */
 export const EXPECT_NEEDS_SPECIES = 'diplodocus'
 

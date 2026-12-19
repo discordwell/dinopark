@@ -8,16 +8,16 @@ The night is read by its own eye (`tools/nightEye.ts`): the scripted first-timer
 
 ## Fails, worst first
 
-1. **scene's banner and its kinds** (the headline: letter, note, banner). The word "scene" is on no screen now (round eighteen); the banner still stands with nothing to introduce it, and the kinds (GENTLE where the letter says "grazer") too. *Mend:* the banner becomes the tower; name the kind plainly: "three meat-eaters".
+1. **the marks** (the advisor's tower line, the letter's note). The word "scene" is on no screen (round eighteen), and its banner is gone (round nineteen): the tower stands in its pen's platform's place with its mark's badge on the roof, introduced by the advisor's line naming the mark ("guests see three hunters"; row `tower-badge`, passing).
    The marks (Addendum 17), judged where they show: *hunter* plain; *grazer* half (say "plant-eaters"); *colossal* plain; *large* half (the cut-off is the game's); *Jurassic* and *Cretaceous* no, because no screen gives an animal's period.
-   **the themed viewing tower** (the Tourist Board's letter, round 4; the advisor's need line). Its introduction is the owner's line, said at the first pen placed near another; the line waits for the core's tower rule (TOWER_LINE_ON), so today the tower is named before it.
+   **the themed viewing tower** (the advisor's need line, the pen's card, the Tourist Board's letter). Its introduction is the owner's line, said at the first pen placed near another where towers are open (the core's park.nearSpot, round nineteen); on walks whose player never places one near another, the letter or the advisor's tower line names the tower first.
 2. **the hand's red line and cross** (Series B). Never labelled. Stranger I saw seven on one frame (094) and lost about 15 min. N read them as "lane crosses" until Rook lost a star. *Mend, first red line:* "Red line: those works would spoil the view."
-3. **the crossed eye** (Series B). "unspoilt" is mended (round eighteen: the letter says "Keep the keepers' works out of guests' sight."; the eye is named before the raptor line). The eye itself still hangs on a sign before its line on some walks.
+3. **the crossed eye** (Series B). Mended (round nineteen): a lack's first line now stands before the owner's raptor or tower line that comes with it, on the screen and in the eye, and a line kept off the screen by another is named at the next part instead of being dropped.
 4. **the siren's card** (Series A, first breakout). A bell, a name, Stun, Lethal. G and I never learned what happened or why. *Mend:* "Bramble's out. Stun puts it back. Hungry ones get out more."
 5. **gold stars, empty sockets** (Seed, the first hand). "Is fed ★★" comes only in Series A. A new pen never earns its first star later. I: "not sure what the 1 star means". *Mend, first pen:* "Seen ★. Fed and a clear view earn the other two."
 6. **columns, the gold wash** (a near miss, Series B on). "2 more columns are ours for the day". Stranger I never found them. *Mend:* "the land washed gold is ours today".
 7. **the purple glow** (from Seed). G never learned it. I took it for the lab's land. Any line about who sits there risks the surprise. *Mend:* ask the owner. Otherwise say nothing until the control room stands.
-8. **mend, broken, the hammer** (a cut at the bell). The morning goes straight to the last card, so its line never comes. Boards, hammers and "Mended:" go unexplained. *Mend (builder):* say the morning's line on the open park's first frame too.
+8. **mend, broken, the hammer** (a cut at the bell). The morning goes straight to the last card, so its line never comes. Boards, hammers and "Mended:" go unexplained. *Mend (builder):* say the morning's line on the open park's first frame too. (Core round eleven: on the nine walks as R148's towers left them, no walk meets them before their line, so `mend` and `hammer` are out of the known list; the hole is still there on a cut at the bell.)
 9. **the last card's row of seals** (IPO). Met or missed only shows on hover. L read them as "stages/patrons". *Mend:* "met" or "missed" under each.
 10. **the bell** (IPO: "turn to mend comes after the bell"; the first screen's "After the bell."). *Mend:* "after day 12".
 11. **the float** (IPO letter, last card). *Mend:* "Fill the park before the share sale." and "The shares are sold."
@@ -37,6 +37,8 @@ All plain. None needs a row.
 - **"No room for more: N mammoths come."**: the strip once the project closes short. Plain, but "come" where every other line says "land".
 - **The open park's first line** ("The park is yours. Mark out N more parts of the mammoths' ground and they land.") and **its run button** ("Run the day 10 of 14", counting to LANDS DAY, with "N parts of their ground to mark" under it): plain. The Ice Age's sentence introduces "their ground" first. No walk shows the first line or the parts left: see holes.
 - **The mammoths' gate sign**: "Mammoths" with a pen's stars, sockets and pennant, rows already introduced by the IPO.
+- **came, none, count, until, meets** (core round eleven: the day's line "Day 8: 1374 guests came; none count until the park meets the Act."): plain.
+- **upgrade** (core round eleven, the advisor's tower line "Upgrade it to a themed tower."): in the tower row's vocabulary.
 - **THE RAPTOR SAFARI, THE HUNTING GROUND** (core's open grounds, test parks only): plain names. The bare number on each board is the animals on the ground. A stranger could read it as a score. If grounds reach a player's park, say "12 raptors".
 
 ## The night (round three: five accounts)
@@ -156,3 +158,12 @@ Players reading sounds through `tools/proof/hand.ts` see the cue names the page 
 2. Run `npx vitest run tools/words.test.ts`. Each failure says in one line what to do and in which file. A plain word goes in `WORDS_JUDGED`. A coined one gets a row in `COINED`, with the id of the line that introduces it.
 3. In the same commit, update this list and its counts. When a row's failure is mended, take it out of `KNOWN_UNEXPLAINED`.
 4. For the night: a new thing drawn (an asset, a part of the screen's face) is named by `tools/nightEye.ts`. A plain one goes in `PICTURES_JUDGED`; one that stands for a rule gets a night row, and, if nothing on the night's screen introduces it, a line in `KNOWN_UNEXPLAINED` with its lane.
+
+## Round nineteen's words (judged 2026-12-19)
+
+- **The tower's badge** (`tower-badge`, art/zoo): a picture row, introduced by the advisor's tower line or the owner's. Passes on all nine walks.
+- **The owner's tower line**, said at last: every word of it judged plain as he wrote it, his spellings too ("diplodicus", "dinosuars", "preem").
+- **The tower row** on a pen's card ("Sees Fig, Juno and Otto: three hunters.", "Themed tower", "Upgrade again"): *kind* and *become* judged plain (the advisor's "three of a kind").
+- **The threat meter** (R148): the dial's name *Threat* and the advisor's line on its first move ("Threat needle moved. Hunters and big ones push it; keepers calm it."): *threat*, *needle*, *moved*, *push*, *calm*, *big* judged plain. The dial is named on its face, so no picture row.
+- **Mammoth ground and the staked plot** (core round eleven's row 15): mended. While nothing is staked, the project's palette tile waits for its sentence ("The Ice Age. Mammoths land in ten days. Mark out their ground."), on the screen and in the eye. `ice-age` and `plot` pass and are off the known list.
+- **The land for sale** (R148): art/zoo's hay field and SALE board on the map, its price over the board, and the advisor's first-offer line ("The land next door is for sale. Click its sign to buy it."). *Sale* and *buy* judged plain; the board is its own explanation, so no picture row. A refused click puts the cash ticket on the board ("NEED $6.0M"), the words the hand already uses.

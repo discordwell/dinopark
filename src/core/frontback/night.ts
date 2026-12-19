@@ -25,6 +25,7 @@
  *   its animals reach the night only through the band (`siteOf`), once gameplay's night reads it.
  */
 import type { BreachLevel, BuildAct, EndingCard, GameState } from '../../contract/game.ts'
+import type { Cause } from '../../contract/level.ts'
 import type { Seed, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, PenState, Terrain, ViewState } from '../../contract/park.ts'
 import { ROSTER } from '../data/risk.ts'
@@ -33,6 +34,7 @@ import { memberId, penId, viewId } from '../ids.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
+import { leaderOf } from './attention.ts'
 import { groundsAtCut } from './grounds.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
@@ -150,6 +152,7 @@ function dryWays(park: FbPark): Terrain[] {
 
 /** The FbPark as the old core's ParkState, before the cut supplies anything. */
 export function parkStateOf(park: FbPark): ParkState {
+  const leader = leaderOf(park)
   const vc = buildingsOf(park, 'visitorCenter')[0]!
   const lab = buildingsOf(park, 'lab')[0]!
   const controls = buildingsOf(park, 'control')
@@ -195,6 +198,9 @@ export function parkStateOf(park: FbPark): ParkState {
     operations: null,
     ipo: null,
     nextId,
+    leader: leader === null ? null : penId(leader),
+    // 06 rule 2: the park's open grounds as the cut gives them, for the night to walk and the band to read (gameplay's ask, 04:40Z).
+    grounds: groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells.map(cell), front: cell(g.front), back: g.back >= 0 ? cell(g.back) : null, head: g.head, hunter: g.hunter, out: g.out === 'out' })),
   }
 }
 
@@ -213,7 +219,8 @@ export function nightOf(park: FbPark, seed: Seed): Cut {
  * holds its animal all night (05 section 5); each ground whose animals are out; and the detail the ending card says died or were culled,
  * each at the station they waited in (the level's stations stand on a cell of their building's
  * footprint: a man 05's rule 3 cuts off waits at his, so he is named there), or -1 when they were
- * with the player or died in the cull, whom the morning names at the control room (R130).
+ * with the player or died in the cull, whom the morning names at the control room (R130); and each ground's dead
+ * and each pen's (the card's `killed`, by the packs' homes); the morning takes a ground's from its head.
  */
 export function nightReportOf(park: FbPark, level: BreachLevel, card: EndingCard): NightReport {
   const moat = new Set(park.pens.filter((p) => p.fence === 'moat').map((p) => p.id))
@@ -228,5 +235,12 @@ export function nightReportOf(park: FbPark, level: BreachLevel, card: EndingCard
       const station = level.stations.find((s) => s.waiting.includes(f.member))
       return { name: f.name, building: station ? buildingAt(station.cell) : -1 }
     })
-  return { ending: card.ending, broken, fallen }
+  // The dead by their home, a ground or a pen (gameplay's EndingCard.killed): a ground's are taken from its head.
+  const dead = new Map<number, number>()
+  const homeOf = (c: Cause): number | null => (c.kind === 'ground' ? c.ground : c.kind === 'fence' || c.kind === 'stun' ? (c.pen as number) : null)
+  for (const k of card.killed ?? []) {
+    const home = homeOf(k.cause)
+    if (home !== null) dead.set(home, (dead.get(home) ?? 0) + k.count)
+  }
+  return { ending: card.ending, broken, fallen, dead: [...dead].map(([home, count]) => ({ home, count })) }
 }

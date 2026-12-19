@@ -73,7 +73,7 @@ describe("the day's plan", () => {
   it("draws no hedge along the island: of the verge, only the gate's two aprons", () => {
     for (const { plan } of parks) {
       expect(plan.park.filter((e) => e.asset === 'ground.verge')).toHaveLength(2)
-      expect(plan.island.filter((e) => e.asset === 'ground.coast')).toHaveLength(1)
+      expect(plan.island.filter((e) => e.asset === 'ground.suburb')).toHaveLength(1)
     }
   })
 

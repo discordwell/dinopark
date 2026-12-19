@@ -1,0 +1,18 @@
+change taken back alone                               floor f/o/c  follower r4/5/6  optimiser r4/5/6  careful r4/5/6  pens r4 met  no land f/o/c  bell cuts f/o/c  breed wins f/o/c  fol reach  ft lost
+the synthesis as written                              20/20/20     80/80/80         80/95/90          85/45/15        0            0/0/0          3/3/5            13/12/12          28         14.0
+seat C: 2.5 raptors a cell of length, no fixed stock  20/20/20     65/80/80         80/85/85          65/30/10        0            0/0/0          3/3/4            12/14/10          33         15.5
+seat C: the hunt takes at the day's end, not at dawn  19/18/17     80/80/80         80/95/90          85/45/15        0            0/0/0          2/3/5            14/13/12          28         14.0
+seat C: a party takes nothing under 22 (keep 22)      20/20/20     80/80/80         80/95/90          85/45/15        0            0/0/0          2/3/5            4/1/12            28         14.6
+seat C: the hatchery at $10M                          20/20/20     80/75/80         80/95/90          85/45/15        0            0/0/0          2/3/5            7/2/10            28         14.0
+the hatchery lays 2 a day                             20/20/20     80/80/80         80/95/90          85/45/15        0            0/0/0          2/3/4            17/16/15          28         13.3
+seat C: own bid 0.5% an egg                           20/20/20     80/80/80         80/95/85          85/50/15        0            0/0/0          2/3/4            10/11/12          28         13.3
+the far gate not a night job                          14/13/9      80/80/80         80/95/90          85/45/15        0            0/0/0          3/3/5            13/12/12          24         8.2
+seat C: a safari loses the moat kind                  20/20/20     80/80/80         80/95/90          85/45/15        0            0/0/0          3/3/4            13/12/12          28         14.0
+night judge: tame animals out at night                20/20/20     80/80/80         80/95/90          85/45/15        0            0/0/0          3/3/5            13/12/12          28         14.0
+today's 30 columns, parcels to 23/25/29               18/20/19     15/50/45         30/55/75          20/10/15        0            11/10/10       10/7/9           10/11/11          28         14.0
+seat C: 40 columns, parcels to 29/33/39               20/20/20     80/85/80         80/95/85          65/40/10        0            0/0/0          0/0/2            14/13/15          28         14.0
+round 4 opens to column 26, not 27                    20/20/20     65/75/75         65/85/95          70/55/20        0            3/2/2          4/2/4            12/11/16          28         13.3
+round 4's grant as today ($40M)                       20/20/20     65/75/80         70/90/85          60/35/15        0            0/0/0          2/3/6            13/10/13          28         14.6
+today's asks (1100/1330/1500)                         20/20/20     95/100/100       100/100/100       100/100/100     0            0/0/0          2/2/8            11/12/1           28         12.2
+the optimiser drags long, not to the gap              20/20/20     80/80/80         80/95/90          85/45/15        0            0/0/0          3/3/5            13/12/12          28         14.0
+seat C: careful waits $6M more, lodge first           20/20/20     80/80/80         80/95/90          85/50/10        0            0/0/0          3/3/3            13/12/15          28         14.0

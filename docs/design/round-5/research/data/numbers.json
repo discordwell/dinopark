@@ -1,0 +1,141 @@
+{
+ "schema": "dinopark-round5-numbers/1",
+ "source": {"commit":"1669aef4","rulesEdition":3,"file":"src/core/data/frontBack.ts unless a block names another","measuredOn":"follower, optimiser, careful on seeds 1 to 20, to the cut, at 1669aef4"},
+ "howToRead": "Each block names its constant in `const`; a value's constant is that name followed by its key (species.rows.velociraptor.priceM is FB_SPECIES.velociraptor.priceM). `label` is the source's own tag: [04] written in 04, [draft X] from a round-2 draft's sim, [tuned] by the core lane's sweeps, [guess] measured by nobody, [R1xx] a ruling. `derived` says how this file computed a value from constants. `measured` values come from the scripted games this file was written with (source.measuredOn). Money is $M; guests are guests a day; a day is one build phase and one run day. Rounds are 1 to 6 (the code counts from 0).",
+ "site": {"const":"FB_SITE, BUILDING_SIDE, BAND_05.cellM","label":"[04]","width":30,"height":20,"cells":600,"cellPaperMetres":50,"nightCellMetres":24,"buildingSide":2,"meaning":"the zoo's whole site, 30 by 20 cells, 1.5 km by 1 km on paper; buildings are 2 by 2 with one door; a pen is a square of its species' side"},
+ "parcels": {
+  "const": "ROUNDS[i].maxX",
+  "label": "[guess]",
+  "rows": [
+   {"round":1,"name":"Seed","columns":[0,13],"cells":280,"priceM":0},
+   {"round":2,"name":"Series A","columns":[14,16],"cells":60,"priceM":0},
+   {"round":3,"name":"Series B","columns":[17,19],"cells":60,"priceM":0},
+   {"round":4,"name":"The licence","columns":[20,21],"cells":40,"priceM":0},
+   {"round":5,"name":"The headline","columns":[22,23],"cells":40,"priceM":0},
+   {"round":6,"name":"IPO","columns":[24,29],"cells":120,"priceM":0}
+  ],
+  "meaning": "a parcel is whole columns, all 20 rows, and opens with its round at no price. Nothing on this branch buys land: the zoo's \"two nearby plots\" (06 section 3) are being built elsewhere. Rounds 1 to 3 (the zoo) own columns 0 to 19, 400 cells."
+ },
+ "rounds": {
+  "const": "ROUNDS",
+  "label": "grantM [draft E, tuned]; guests, days [tuned]",
+  "rows": [
+   {"round":1,"name":"Seed","party":"The lab's founders","adds":"Pens and the path: Seen","ask":100,"days":2,"grantM":25},
+   {"round":2,"name":"Series A","party":"The Animal Welfare Board","adds":"Keeper yards and lanes: Kept","ask":440,"days":2,"grantM":35},
+   {"round":3,"name":"Series B","party":"The investors","adds":"Guests' sight: Unspoilt. The first hunters","ask":1040,"days":2,"grantM":35},
+   {"round":4,"name":"The licence","party":"The Ministry","adds":"The Dinosaur Parks Act","ask":1100,"days":3,"grantM":40},
+   {"round":5,"name":"The headline","party":"The Tourist Board","adds":"Scenes. The tyrannosaur","ask":1330,"days":2,"grantM":45},
+   {"round":6,"name":"IPO","party":"The underwriters","adds":"The largest parcel","ask":1500,"days":3,"grantM":45}
+  ],
+  "deadline": "derived (day.ts): the deadline is the day the round opens + `days`; the ask is checked at every day's end and the round is decided the first day it is met or at the deadline (round 6 only at its deadline, the bell)"
+ },
+ "bridge": {"const":"BRIDGE","label":"[draft E]; columns [guess]","days":2,"loanM":10,"nextGrantShare":0.8,"secondMissGrantShare":0.5,"columns":2,"meaning":"a missed deadline gives `days` more days, a $10M loan, the next grant at 0.8 (0.5 after a second miss) and `columns` of the next parcel early"},
+ "nearMiss": {"const":"NEAR_MISS","label":"[guess] (R127 (1))","share":0.1,"feeM":3,"meaning":"short of the ask by under `share` of it on the deadline, with the Act met: one more day with the bridge's early columns, then met for `feeM` whatever is counted; short by more, the bridge"},
+ "species": {
+  "const": "FB_SPECIES",
+  "label": "side, reach [04]; priceM, crowd, menace [draft D]; tags [guess]; marks R145",
+  "derived": "sellM = priceM x MOVE.sellShare; guestsByStars = crowd x STAR_SHARE[stars]; headsPerPen from cut.ts (a pack animal's packs x FODDER.packSize, else 1); guestsPerHeadByStars = guestsByStars / headsPerPen; priceMPerHead = priceM / headsPerPen; night from src/core/data/species.ts SPECIES.<id>.breach",
+  "marks": "marks.large and marks.colossal are R145's (the owner, 2026-12-19: \"Large and Colossal (which also gets Large) is how we do size tags\"; his side's sorting, \"his to correct\"). The code on this branch still carries the old tags in codeTags (small, large; no colossal), and the builder's scenes read those. actLargePredator is the Act's s.9 and s.11 mark (FB_SPECIES.<id>.large): the tyrannosaur alone.",
+  "perPen": "By day the builder sells, draws and keeps a pen as one animal: price, crowd and reach are per pen. Heads are the night's count only. Nothing in the code buys, breeds or loses an animal by the head.",
+  "rows": {
+   "gallimimus": {"priceM":6,"sellM":3,"crowd":120,"guestsByStars":[0,48,84,120],"headsPerPen":1,"guestsPerHeadByStars":[0,48,84,120],"priceMPerHead":6,"marks":{"hunter":false,"grazer":true,"large":false,"colossal":false},"codeTags":["cretaceous","small","grazer"],"actLargePredator":false,"side":3,"cells":9,"reachLaneSteps":14,"menace":0.01,"round":1,"upkeepMPerDay":0,"night":{"strength":1,"packs":0,"getsOutOnTie":false}},
+   "stegosaurus": {"priceM":8,"sellM":4,"crowd":150,"guestsByStars":[0,60,105,150],"headsPerPen":1,"guestsPerHeadByStars":[0,60,105,150],"priceMPerHead":8,"marks":{"hunter":false,"grazer":true,"large":true,"colossal":false},"codeTags":["jurassic","large","grazer"],"actLargePredator":false,"side":4,"cells":16,"reachLaneSteps":14,"menace":0.01,"round":1,"upkeepMPerDay":0,"night":{"strength":2,"packs":0,"getsOutOnTie":false}},
+   "triceratops": {"priceM":10,"sellM":5,"crowd":170,"guestsByStars":[0,68,119,170],"headsPerPen":1,"guestsPerHeadByStars":[0,68,119,170],"priceMPerHead":10,"marks":{"hunter":false,"grazer":true,"large":true,"colossal":false},"codeTags":["cretaceous","large","grazer"],"actLargePredator":false,"side":4,"cells":16,"reachLaneSteps":14,"menace":0.015,"round":1,"upkeepMPerDay":0,"night":{"strength":2,"packs":0,"getsOutOnTie":false}},
+   "diplodocus": {"priceM":16,"sellM":8,"crowd":280,"guestsByStars":[0,112,196,280],"headsPerPen":1,"guestsPerHeadByStars":[0,112,196,280],"priceMPerHead":16,"marks":{"hunter":false,"grazer":true,"large":true,"colossal":true},"codeTags":["jurassic","large","grazer"],"actLargePredator":false,"side":5,"cells":25,"reachLaneSteps":14,"menace":0.005,"round":2,"upkeepMPerDay":0,"night":{"strength":1,"packs":0,"getsOutOnTie":false}},
+   "dilophosaurus": {"priceM":10,"sellM":5,"crowd":190,"guestsByStars":[0,76,133,190],"headsPerPen":3,"guestsPerHeadByStars":[0,25.3,44.3,63.3],"priceMPerHead":3.33,"marks":{"hunter":true,"grazer":false,"large":false,"colossal":false},"codeTags":["jurassic","small","hunter"],"actLargePredator":false,"side":3,"cells":9,"reachLaneSteps":10,"menace":0.04,"round":3,"upkeepMPerDay":0,"night":{"strength":1,"packs":1,"getsOutOnTie":false}},
+   "velociraptor": {"priceM":14,"sellM":7,"crowd":240,"guestsByStars":[0,96,168,240],"headsPerPen":6,"guestsPerHeadByStars":[0,16,28,40],"priceMPerHead":2.33,"marks":{"hunter":true,"grazer":false,"large":false,"colossal":false},"codeTags":["cretaceous","small","hunter"],"actLargePredator":false,"side":3,"cells":9,"reachLaneSteps":10,"menace":0.06,"round":3,"upkeepMPerDay":0,"night":{"strength":2,"packs":2,"getsOutOnTie":true}},
+   "tyrannosaurus": {"priceM":30,"sellM":15,"crowd":420,"guestsByStars":[0,168,294,420],"headsPerPen":1,"guestsPerHeadByStars":[0,168,294,420],"priceMPerHead":30,"marks":{"hunter":true,"grazer":false,"large":true,"colossal":true},"codeTags":["cretaceous","large","hunter"],"actLargePredator":true,"side":5,"cells":25,"reachLaneSteps":6,"menace":0.05,"round":5,"upkeepMPerDay":0,"night":{"strength":3,"packs":0,"getsOutOnTie":false}}
+  },
+  "mammoth": {"const":"MAMMOTHS","label":"[guess, core round eight]","crowd":500,"reach":14,"animals":7,"marks":{"hunter":false,"grazer":true,"large":true,"colossal":false},"meaning":"not for sale: the Ice Age's herd, one pen on the staked ground once every part is staked and the letter's ICE_AGE.landDays are up; it draws crowd x STAR_SHARE[stars] x parts staked / 7, never breaks out, no novelty, fence or scene"}
+ },
+ "stars": {
+  "starShare": {"const":"STAR_SHARE","label":"[04]","value":[0,0.4,0.7,1],"meaning":"share of `crowd` at 0, 1, 2, 3 stars: seen (front on the path joined to the visitor center), kept (back within the species' reach in lane steps of a yard or the lab), unspoilt (no works within STARS.unspoiltCells of the front)"},
+  "inForce": {"const":"STAR_ROUND (rules.ts)","seen":1,"kept":2,"unspoilt":3,"scenes":5,"meaning":"the round each star and scenes come into force: in round 1 a seen pen has 1 star at most (0.4 of its crowd), in round 2 two (0.7), from round 3 three"},
+  "novelty": {"const":"NOVELTY","label":"[04]","value":[1,0.5,0.25],"meaning":"first, second, third-and-later pen of a species, in the order placed"},
+  "scenes": {"const":"SCENE_SPECIES, SCENE_BONUS, STARS.sceneCells","label":"[04]","species":3,"bonus":0.25,"cells":3,"meaning":"from round 5: three species sharing a code tag, their fronts within 3 cells of each other: each of the three pens draws a quarter more. The owner's tower rules of R148 are not built on this branch"},
+  "unspoiltCells": {"const":"STARS.unspoiltCells","value":2},
+  "guestsOfPen": "derived (rules.ts readPark): crowd x STAR_SHARE[stars] x NOVELTY[nth] x FB_FENCE[fence].view x (1 + SCENE_BONUS x scenes it stands in), rounded; the park's guests a day are the sum; counted toward the ask only while no Act section in force is breached"
+ },
+ "upkeep": {"const":"FB_BUILDING.<kind>.upkeepM, ARMOURY.upkeepM","animalsMPerDay":0,"buildingsMPerDay":{"visitorCenter":0,"lab":0,"yard":0.4,"station":0.4,"control":0,"shelter":0},"armouryMPerDay":0.4,"meaning":"a day costs the sum of the buildings' upkeep, plus breakout bills; animals, pens and ways cost nothing a day"},
+ "penCost": {
+  "derived": "a pen costs its animal (FB_SPECIES.<id>.priceM) + its fence (FB_FENCE.<fence>.priceM) + the path to its front and, from round 2, the lane to its back, laid cell by cell at LAY; the fenced square costs nothing. Sold: half the animal (MOVE.sellShare). Moved: MOVE.priceM + the ways laid again. A fence changed: the difference, never below 0.",
+  "bySide": {
+   "3": {"cells":9,"species":{"gallimimus":6,"dilophosaurus":10,"velociraptor":14},"fenceM":{"wire":0,"electric":3,"moat":6},"measuredWaysM":{"median":1.2,"min":0,"max":12.6,"n":513}},
+   "4": {"cells":16,"species":{"stegosaurus":8,"triceratops":10},"fenceM":{"wire":0,"electric":3,"moat":6},"measuredWaysM":{"median":1.2,"min":0,"max":9.7,"n":212}},
+   "5": {"cells":25,"species":{"diplodocus":16,"tyrannosaurus":30},"fenceM":{"wire":0,"electric":3,"moat":6},"measuredWaysM":{"median":2.7,"min":0,"max":9,"n":104}}
+  },
+  "measuredWaysM": "bySide.<side>.measuredWaysM: what the scripted players paid for the path and lane each new pen laid, every pen bought in the games of source.measuredOn up to the cut (median, range, count)",
+  "lay": {"const":"LAY","label":"[draft E]","path":{"open":0.2,"forest":0.4,"water":1},"lane":{"open":0.1,"forest":0.2,"water":1},"underpass":1,"meaning":"$M a cell of way entered, by ground; a cell on the other network costs `underpass`; ridge takes no way"},
+  "fences": {
+   "const": "FB_FENCE",
+   "label": "[draft E]",
+   "rows": {"wire":{"priceM":0,"risk":1,"view":1},"electric":{"priceM":3,"risk":0.5,"view":1},"moat":{"priceM":6,"risk":0.25,"view":0.9}},
+   "meaning": "risk multiplies the breakout chance by day; view multiplies the pen's guests"
+  }
+ },
+ "buildings": {
+  "const": "FB_BUILDING",
+  "rows": {
+   "visitorCenter": {"priceM":0,"upkeepM":0,"works":false,"round":1,"measuredWaysM":null},
+   "lab": {"priceM":0,"upkeepM":0,"works":true,"round":1,"measuredWaysM":null},
+   "yard": {"priceM":6,"upkeepM":0.4,"works":true,"round":2,"measuredWaysM":{"median":0,"min":0,"max":2.7,"n":174}},
+   "station": {"priceM":8,"upkeepM":0.4,"works":true,"round":4,"measuredWaysM":{"median":0.3,"min":0,"max":9,"n":253}},
+   "control": {"priceM":4,"upkeepM":0,"works":true,"round":4,"measuredWaysM":{"median":0,"min":0,"max":5,"n":60}},
+   "shelter": {"priceM":6,"upkeepM":0,"works":false,"round":4,"measuredWaysM":{"median":0.7,"min":0,"max":3.3,"n":60}}
+  },
+  "meaning": "priceM on placing, upkeepM every day; works spoil a front within STARS.unspoiltCells; each joins the lane at its door (laid at LAY.lane); round is the round first offered. measuredWaysM: the lane the scripted players paid for, per building placed"
+ },
+ "keeperYard": {"const":"FB_BUILDING.yard, FB_SPECIES.<id>.reach","label":"price, upkeep [draft E]; reach [04]","priceM":6,"upkeepMPerDay":0.4,"round":2,"reachLaneSteps":{"gallimimus":14,"stegosaurus":14,"triceratops":14,"diplodocus":14,"dilophosaurus":10,"velociraptor":10,"tyrannosaurus":6},"mammothReachLaneSteps":14,"mendsPerDay":1,"meaning":"a pen is kept (its second star) when its back gate is within its species' reach in lane steps of a yard's door or the lab's (the lab is the first yard, free). An unkept pen breaks out STARS.unkeptRisk times as often. Each yard mends one broken pen it feeds a day (R136)"},
+ "station": {"const":"FB_BUILDING.station, ACT.radiusCells, REGULATION.sentence","label":"price, upkeep [draft E]; cover [04]","priceM":8,"upkeepMPerDay":0.4,"round":4,"coverCells":10,"coverMetres":500,"sentence":"Regulations require a security station located within 500m of all public areas.","shortWalkSteps":20,"meaning":"s.7 from round 4: every guest-path cell within coverCells, in a straight line from the station's centre, of a station. By day a station's team answers a breakout, billed by the steps it walks (day.bill). shortWalkSteps: the Ice Age's security (a station within that many path and lane steps of every path cell)"},
+ "armoury": {"const":"ARMOURY","label":"[draft E]","certifyM":8,"weaponM":1,"upkeepM":0.4,"weaponsPerLargePredator":3,"round":5,"meaning":"a station certified as an armoury: certifyM once, weaponM a weapon, upkeepM a day more; s.11: weaponsPerLargePredator per Act large predator, held in armouries; a large predator's breakout is answered only from an armoury"},
+ "act": {
+  "const": "SECTIONS, ACT.radiusCells",
+  "radiusCells": 10,
+  "sections": {"s4":{"round":4,"text":"A park open to the public is operated from a control room on the site."},"s7":{"round":4,"text":"Regulations require a security station located within 500m of all public areas."},"s9":{"round":5,"text":"A large predator is kept behind an electric fence or a moat."},"s11":{"round":5,"text":"Three heavy weapons per large predator, held in a certified armoury."},"s14":{"round":4,"text":"One staff shelter with a helicopter pad, no nearer than 500 m to the control room."}},
+  "meaning": "from round 4; while any section in force is breached the park counts 0 guests toward the ask (the gate still takes money)"
+ },
+ "day": {
+  "const": "DAY, FB_VIEW.daySeconds, FB_VIEW.dayEndSeconds (src/core/data/fbLook.ts)",
+  "label": "ticketM [draft D]; bills [draft E]; controlWatch [04]; lethalReplaceShare [tuned]; stunStepShare [guess]; seconds [the builder lane's screen]",
+  "ticketM": 0.012,
+  "billBaseM": 1,
+  "billPerStepM": 0.15,
+  "billMaxM": 6,
+  "unreachableSteps": 40,
+  "controlWatchCells": 5,
+  "controlWatchRisk": 0.5,
+  "stunStepShare": 1.5,
+  "lethalReplaceShare": 0.075,
+  "firstSirenRound": 1,
+  "takings": "derived: guests a day (all, breached or not) x ticketM; at 1000 guests, $12M a day",
+  "upkeep": "derived: upkeep.buildingsMPerDay summed, + ARMOURY.upkeepM per armoury",
+  "breakoutChance": "derived (day.ts): menace x FB_FENCE.<fence>.risk x (STARS.unkeptRisk if unkept, from round 2) x (controlWatchRisk if a control room is within controlWatchCells), per pen per day; the dice are the map seed's, the day's and the pen's",
+  "bill": "derived: min(billMaxM, billBaseM + billPerStepM x steps x (stunStepShare if stun)) + (priceM x lethalReplaceShare if lethal); steps from the nearest station (an armoury for a large predator), the lab before any station, unreachableSteps if none",
+  "secondsOnScreen": {"runs":6,"line":3.5,"meaning":"a day runs FB_VIEW.daySeconds on screen while the guests walk, then its line stays FB_VIEW.dayEndSeconds; a siren stops the clock for an answer. The build phase before it has no clock: a day of play is as long as the player builds. Minutes come only from the strangers (README)"}
+ },
+ "move": {"const":"MOVE","label":"[04]","priceM":1,"sellShare":0.5},
+ "mend": {"const":"MEND","label":"[tuned]","share":0.18,"meaning":"after a night, a broken pen mends free at a day's end in its yard's turn, or now for share x (animal + fence)"},
+ "iceAge": {"const":"ICE_AGE","label":"parts, stakeM, shortWalkSteps [guess]; wait, armouries, landDays [04]; oneZone, morningDays [R128]","round":6,"opensAtPens":6,"parts":[3,3,3,3,3,3,3],"partCells":63,"stakeM":0.5,"wait":3,"armouries":2,"shortWalkSteps":20,"oneZone":true,"lastParcelOnly":false,"landDays":10,"morningDays":2,"meaning":"opens in round 6 once the park has `opensAtPens` pens (\"Mammoths land in ten days\"); asks for parts.length plots of side 3 (63 cells), each after the first sharing an edge with one staked, each for stakeM; the screen shows parts asked and staked, never N"},
+ "cut": {"const":"ICE_AGE.wait, iceAge.ts securityOf, pickUpCuts, day.ts runDay","trigger":"the click that would stake the Nth part of the Ice Age is the cut, the part staked; N = ICE_AGE.wait (3) + one for each security done well as the park stands: a station within ICE_AGE.shortWalkSteps (20) path and lane steps of every path cell; ICE_AGE.armouries (2) armouries; every hunter behind a moat (a park with no hunter counts); every pen kept. N is 3 to 7. A park not cut by then is cut by the first part lifted (pen, building, move or stake) on round 6's last day, and failing that at the bell (the end of round 6's last day). Nothing counts down","byIsland":"06 section 5 item 10 (his side's, a guess): the click that would allocate the Ice Age zone; later for a park with good security"},
+ "ground": {
+  "const": "OPEN_GROUND, GROUND_NAMES, LATE_PARK, grounds.ts",
+  "label": "[guess, core round nine]",
+  "cellsPerHead": 1.5,
+  "fence": "electric",
+  "names": {"safari":"the Raptor Safari","hunt":"the hunting ground","herd":"the mammoths"},
+  "lateParkGrounds": [{"use":"safari","species":"velociraptor","head":12},{"use":"hunt","species":"velociraptor","head":10}],
+  "priceM": null,
+  "cost": "none set: no click lays a ground and nothing prices one. layGround (the test parks only) charges only the path laid to its gate at LAY; no animal price, no fence price, no upkeep, no guests by day. A ground of `head` animals takes ceil(head x cellsPerHead) cells of free open or forest ground in the open parcels",
+  "herd": "today: no breeding, no births, deaths or food. A ground's head count is fixed when laid. The only herd is the mammoths (species.mammoth): MAMMOTHS.animals (7) on the 63 staked cells, one a part if the project closes short (R142 (2)); a ground holding hunters owns its night (band.ts ownsItsNight): the band then adds no raptor",
+  "atNight": "electric: out; read as a pen's animals; the band places a ground's hunters two to a pack spread over it"
+ },
+ "night": {
+  "const": "FODDER.packSize, BAND_05, FENCES[tier].ties, PEN_FACTS.hungryStrength",
+  "packSize": 3,
+  "headsOfPen": "derived (cut.ts): a raptor pen holds 2 packs x 3 = 6, a dilophosaurus pen 1 x 3 = 3, any other pen 1",
+  "whoIsOut": {"wireTies":1,"hungryStrength":1,"meaning":"a moat holds; electric is open; behind wire an animal stronger than wireTies gets out, one as strong ties (out if getsOutOnTie, else the night's seed decides), an unfed animal is hungryStrength stronger; a pen broken and not mended is out"},
+  "ownRaptors05": "derived (band.ts, 05 rule 12): the park's own loose hunters, each loose pen's packs at BAND_05.packMost (2) each by its back gate (a raptor pen 4, a dilophosaurus pen 2, the headline's pen one pack less), a ground's hunters two to a pack; on a park with no ground of hunters the band still adds 05's raptors (temporary, the owner's sentence of 2026-12-19)",
+  "band05": {"walkM":[1500,2100],"metresPerRaptor":40,"pull":0.3,"packMost":2,"roundsPerRaptor":1.6,"minRounds":14,"rifleStart":6,"rifleHolds":12}
+ },
+ "scriptedPlayers": {"const":"FB_PLAYERS, players.ts PLAYERS","label":"[guess]","players":["follower","optimiser","careful"],"optimiserMinRatio":4,"carefulMinRatio":4,"carefulReserveM":4,"landM":0.5,"peopleSlipShare":0.1,"keepZoneParts":7,"keepZoneFrom":0,"meaning":"how the scripted players judge a click; not rules. players.ts also exports thriftyFollower (R136 (3)), the follower who never pays for a mend: identical to the follower until a night has broken a pen, so identical in every park of this dump"}
+}
