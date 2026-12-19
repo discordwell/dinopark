@@ -369,7 +369,9 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   await page.reload()
   await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined || document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
   if (await page.locator('.card.first').count()) await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 120_000, polling: 200 })
+  await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined, undefined, { timeout: 120_000, polling: 200 })
+  // Until the island's screen takes a saved island (asks/island.md, 12:59Z: IslandStart.island), a reload opens the move.
+  check(await page.evaluate(() => window.__move === undefined), 'a reload on the island opens the island, not the move again')
   const again = await page.evaluate(() => window.__island!.state().month)
   check(again === month, `a reload on the island opens the island (month ${again}, was ${month})`)
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
