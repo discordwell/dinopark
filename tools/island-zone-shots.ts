@@ -62,6 +62,9 @@ await driveBuild(60 * 15, async (page, url) => {
   const near = layout.zones.filter((z) => z.land === 'wild' && touching(z, L)).sort((a, b) => a.priceM - b.priceM)
   const far = layout.zones.find((z) => z.land === 'wild' && Math.abs(z.x - L.x) + Math.abs(z.y - L.y) >= 3)!
 
+  // The first picture (R163 (5)): at the landing, the hotel, the plane and the crates by name; the wheel shown once.
+  await away()
+  await shot('00-first-picture')
   // Before section 21: the crates into the first zone, and months run until the Tourist Board's letter is open.
   await clockOn(page, 13)
   for (;;) {
@@ -98,9 +101,11 @@ await driveBuild(60 * 15, async (page, url) => {
   await shot('01c-the-town')
   await clockOn(page, ISLAND_LOOK.ticketSeconds)
 
-  // 2. Taking it: one click; the switch beside it, inside its own diamond.
+  // 2. Taking it: the first click holds the land with its price (R163 (1)); the second buys, and the switch opens beside
+  // it, inside its own diamond.
   await clickZone(pick.zone)
-  await shot('02a-taken-answered')
+  await shot('02a-land-held')
+  await clickZone(pick.zone)
   await settle()
   await away()
   await shot('02-taking-it')
@@ -142,6 +147,7 @@ await driveBuild(60 * 15, async (page, url) => {
 
   // 7. Two zones: a second taken beside the first, stocked, set to Roam; then the island zoomed out.
   const second = layout.zones.filter((z) => z.land === 'wild' && z.zone !== pick.zone && (touching(z, L) || touching(z, pick))).sort((a, b) => a.priceM - b.priceM)[0]!
+  await clickZone(second.zone)
   await clickZone(second.zone)
   await settle()
   await page.click('.il .lots [data-lot="triceratops"]')
