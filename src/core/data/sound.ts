@@ -403,7 +403,7 @@ export const HURT = {
   station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900 },
   /** The animal that hurt you calls from where it struck, as it springs back (YOU_HURT.recoilMetres) to come again. */
   callVolume: 0.9,
-  quiet: { level: 0.3, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7 },
+  quiet: { level: 0.45, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7 },
 } as const
 
 /**
@@ -474,7 +474,7 @@ export const STUN_SOUND = {
   fall: { level: 1, thud: 1.6, knees: [0, 0.32], shakeSeconds: 0.9, shakeHz: 160, shake: 0.9, groanAt: 0.5, outAt: 0.9, outSeconds: 1.4, out: 1.2 },
   breath: { level: 0.55, cycleSeconds: 2.5, inShare: 0.4, formants: [180, 420], q: 2, rumbleHz: 42, rumble: 0.5 },
   stir: { seconds: 7, fastest: 0.5, louder: 2.2, snorts: 3, snortHz: 900, snortQ: 2, snort: 1.4, drag: 0.8 },
-  rise: { seconds: 3.8, level: 1.8, groans: [0, 1.5], groanSeconds: 1.2, groanCents: [-300, 200], feet: [1.1, 2.4, 3.2], foot: 1.8, shakeAt: 2.8, shake: 1.2, callAt: 3.3, call: 0.6 },
+  rise: { seconds: 3.8, level: 1.3, groans: [0, 1.5], groanSeconds: 1.2, groanCents: [-300, 200], feet: [1.1, 2.4, 3.2], foot: 1.8, shakeAt: 2.8, shake: 1.2, callAt: 3.3, call: 0.6 },
 } as const
 
 /**
