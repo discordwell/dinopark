@@ -13,7 +13,7 @@ import type { SpeciesId } from '../../contract/park.ts'
  * The island rules' edition: bump it when a rule's code (not a number here) changes what a saved island plays, so a
  * save made under the old rules is refused (src/core/island/save.ts; the stamp also covers every table here).
  */
-export const ISLAND_RULES_EDITION = 2
+export const ISLAND_RULES_EDITION = 3
 
 /** The plant-eaters a zone's herd can be, and the meat-eaters its pack can be (07 rule 4: one herd and one pack a zone). */
 export type PreyKind = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus'
@@ -74,6 +74,17 @@ export const TERRAIN: Readonly<Record<IslandTerrain, { readonly feeds: number; r
 
 /** 07 rule 3: a field. [guess] (his "introduce certain plants": one kind of field) */
 export const FIELD = { priceM: 2, feeds: 16, most: 2, months: 2 } as const
+
+/**
+ * Core sixteen, step 2: what the build bar and the top bar light so that a month with something worth doing says so
+ * (the coordinator rules on each; one not taken comes out here). [mine: measured, tools/island-idle.ts and
+ * tools/island-first-hour.ts --idle]
+ *   fieldWhilePreyDoubles: the field is lit on a zone whose herd waits for its first raptors (a herd, no pack, not
+ *     locked): the month the prey double in has something to plant. Undo: false (lit only after a crash or a falling herd).
+ *   stallFlatMonths: the letter's count is stalled (the assistant's next idea, 07 section 7) when it has not risen
+ *     over this many month's ends, short of the ask, with beds and seats to spare. Undo: 3 (sim.mjs's three months).
+ */
+export const ISLAND_LIGHTS = { fieldWhilePreyDoubles: true, stallFlatMonths: 2 } as const
 
 /**
  * The kinds on the island (07 rules 6, 8, 13 and section 6). draw: sightseers a month a head; eggM: the price a head
@@ -142,9 +153,12 @@ export const ANIMAL_BAR: readonly { readonly kind: PreyKind | HunterKind; readon
 /** The animals a hunt zone's card can tick "Can be hunted" one at a time (07 rule 13, section 8: the hunter's singles, and the large plant-eaters). [owner] "can toggle individual dinos on/off" */
 export const SINGLE_KINDS: readonly SpeciesId[] = ['dilophosaurus', 'stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus']
 
-/** The sign (07 section 6): heads in rows, at most `rows` rows of `perRow`, then "+N". [guess: perRow; rows 07's] */
+/**
+ * The sign (07 section 6): heads in rows, at most `rows` rows of `perRow`, then "+N". [rows 07's; perRow art's: its sign
+ * draws heads in sixes (core sixteen, the island lane's ask; it was 12, a guess nothing else read)]
+ */
 export const SIGN = {
-  perRow: 12,
+  perRow: 6,
   rows: 4,
   /**
    * R161: how far the sign's "too soon" looks, in months: the pack is projected with the keep at the suggestion from its
@@ -303,6 +317,20 @@ export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
  * meat-eaters loose divided by `ratingStep`, rounded, at most `moreMost` more. [built: ICE_AGE.wait, parts, stakeM; guess]
  */
 export const ISLAND_ICE = { afterLetter: 3, safariHeads: 6, safariMonths: 3, parts: 7, partsAMonth: 3, wait: 3, ratingStep: 2.5, moreMost: 4, stakeM: 0.5 } as const
+
+/**
+ * 07 step 11 (core sixteen): after the morning the Ice Age's parts are staked on to the seventh, and the mammoths land
+ * on its zone at the end of the month `landMonths` after the letter ("Mammoths land in six months", 07 section 2), once
+ * every part is staked; the zone is then ours, locked, and they draw as a pen of `heads` does, a head drawing `draw`.
+ * [landMonths 07's line; heads built: MAMMOTHS.animals; draw guess, a diplodocus's]
+ */
+export const ISLAND_MAMMOTHS = { landMonths: 6, heads: 7, draw: 6 } as const
+
+/**
+ * 07 section 9, the morning as built (R136): a pen broken in the night draws nothing (its stars are none) until it is
+ * mended, at the end of the `months`-th month after the morning (the island has no keeper's turn of a day). [guess]
+ */
+export const ISLAND_MEND = { months: 1 } as const
 
 /**
  * 07 rule 1: what stands when the player lands: the first zone ours, the airstrip, the control room and a resort, paid
