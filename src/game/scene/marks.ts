@@ -9,7 +9,8 @@
  * each mark whole or not at all by the scene's depth at its lens (the 1.6 m pull). The reference is
  * Astra's proof renderer, src/lookspage/night/signs.ts. A light with no fifth field (spill) has no mark. */
 import * as T from 'three'
-import { wayOutPicture, type Light } from '../../assets/looks/brochure/index.ts'
+import type { Light } from '../../assets/looks/brochure/index.ts'
+import { wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
 import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
