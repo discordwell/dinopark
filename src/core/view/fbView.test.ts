@@ -5,12 +5,12 @@ import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN, FITS_CASH } from './fbWords.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, screenAdvice, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -127,6 +127,24 @@ describe('the morning after', () => {
 // scene is; the round was missed. Stranger R (round nineteen): the Tourist Board's letter named a tower in a round
 // that did not open it, and nothing on screen showed one. The letter of the round that opens towers says what makes
 // one and where it is made; no other letter names a tower.
+// Stranger Y (whole-y, 042): after the last keeper yard the cash paid for, the tool stayed in hand, grey, and the advisor
+// said "No room for a keeper yard on our land. Click a pen to move it."
+describe('a tool the cash no longer pays for', () => {
+  it('leaves the hand once placed, and while held is said as money, not as land', () => {
+    const park = playFollower(1, (f) => f.park.round === 1 && f.beat.kind === 'build').park
+    const yard = { type: 'building', kind: 'yard' } as const
+    const held = { kind: 'part', part: yard } as const
+    const action = { ...yard, corner: 0, turn: 'south' } as const
+    const rich = { ...park, cashM: 100 }, poor = { ...park, cashM: heldPriceM(park, held) - 0.2 }
+    expect(heldPriceM(park, held)).toBeGreaterThan(0)
+    expect(keptInHand(rich, held, action)).toBe(true)
+    expect(keptInHand(poor, held, action)).toBe(false)
+    expect(heldPaid(poor, held)).toBe(false)
+    expect(FITS_CASH('Keeper yard', heldPriceM(park, held), poor.cashM)).not.toMatch(/room|land/)
+    for (const kind of ['control', 'shelter'] as const) expect(keptInHand(rich, { kind: 'part', part: { type: 'building', kind } }, { type: 'building', kind, corner: 0, turn: 'south' })).toBe(false)
+  })
+})
+
 describe('the letter that opens the towers', () => {
   it('is the round towers open in, and says what makes one and where it is made', () => {
     const party = ROUNDS[TOWER.round]!.partyId

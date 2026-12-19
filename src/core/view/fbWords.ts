@@ -206,6 +206,8 @@ export const SIREN_FIRST = (penName: string, fed: boolean): string => `${penName
 export const ESC_PUTS_DOWN = 'Still in hand for the next. Esc puts it down.'
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
+/** Round twenty-three, stranger Y (042): the held part is more than the cash, said as money, not as land. */
+export const FITS_CASH = (partName: string, priceM: number, cashM: number): string => `A ${partName.toLowerCase()} costs $${priceM.toFixed(1)}M, and we have $${cashM.toFixed(1)}M.`
 /** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
 export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press R.`
 

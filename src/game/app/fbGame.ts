@@ -5,13 +5,13 @@
  */
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
-import { act, type Action, type PlaceableBuilding } from '../../core/frontback/actions.ts'
+import { act, type Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, heldAction, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -19,9 +19,6 @@ import { ESC_PUTS_DOWN } from '../../core/view/fbWords.ts'
 import { createBuilderSound } from '../sound/builderSound.ts'
 
 export type { FbRun } from '../../core/view/fbFlow.ts'
-
-/** The buildings the Act asks one of: once built they leave the hand (stranger R). */
-const ONE_OFF: ReadonlySet<PlaceableBuilding> = new Set(['control', 'shelter'])
 
 export interface FbGame {
   /** The run as it stands, for a save. */
@@ -172,9 +169,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       }
       const action = heldAction(held, drawn.corner, turn)
       if (!doAct(action)) return
-      // A one-off building (the control room, the shelter: the Act asks for one) leaves the hand once built;
-      // stranger R's next click on a sign placed a second ghost or was refused ("PEN HERE").
-      if (action.type === 'move' || action.type === 'pen' || action.type === 'stake' || (action.type === 'building' && ONE_OFF.has(action.kind))) held = null
+      if (!keptInHand(flow.park, held, action)) held = null
       // A yard or a station stays in hand for the next, with no ghost over the one just built until the pointer
       // leaves its cell (round seventeen: "BUILDING HERE" stood over the station just placed). The first time,
       // once its own line has had its time, the advisor says Esc puts it down (stranger R: Esc was never taught).

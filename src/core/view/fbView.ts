@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
@@ -89,6 +89,32 @@ export interface StakeTile {
   readonly first: boolean
   /** No next part fits beside the staked ground: the tile is shut and the advisor says why. */
   readonly noRoom: boolean
+}
+
+/**
+ * Round twenty-three, stranger Y (whole-y, 042): what a held thing costs to place, and whether the cash pays it. A
+ * part from the palette its tile's price; a lifted pen the move's; the Ice Age's part its stake. The keeper-yard tool
+ * stayed in hand once the money ran out, and the advisor blamed the land ("No room for a keeper yard on our land").
+ */
+export function heldPriceM(park: FbPark, held: Held): number {
+  if (held.kind === 'moving') return MOVE.priceM
+  if (held.kind === 'stake') return ICE_AGE.stakeM
+  const id = partId(held.part)
+  return palette(park).find((e) => e.id === id)?.priceM ?? 0
+}
+export const heldPaid = (park: FbPark, held: Held): boolean => heldPriceM(park, held) <= park.cashM + 1e-9
+
+/** The buildings the Act asks one of: once built they leave the hand (stranger R). */
+const ONE_OFF: ReadonlySet<string> = new Set(['control', 'shelter'])
+/**
+ * Whether what is in hand stays there after `action` placed it (`park` is the park after it): a keeper yard or a
+ * station stays for the next; a pen, a move, the Ice Age's part and a one-off building (the control room, the shelter)
+ * leave the hand (stranger R's next click on a sign placed a second ghost); and (round twenty-three, stranger Y, 042)
+ * so does a yard or a station the cash no longer pays for.
+ */
+export function keptInHand(park: FbPark, held: Held, action: Action): boolean {
+  if (action.type !== 'building' || ONE_OFF.has(action.kind)) return false
+  return heldPaid(park, held)
 }
 
 /** The click a held thing makes at `corner`. */
