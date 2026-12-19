@@ -52,6 +52,13 @@ export const AMMO = {
 export const HELI_BOARD = { seconds: 4 } as const
 
 /**
+ * Round twenty (stranger W lost 391 s circling the way out, which was up a stair the pointer never reached; look's 16:45Z
+ * ask): the lead home ends at the foot of the shelter's flight, this many metres in from the shelter's middle toward its
+ * door (building.strongpoint.ts stair(): the first tread at 7.01 m, the door's face at 9.8 m). Undo: lead to the middle.
+ */
+export const SHELTER_STAIR = { footMetres: 7.6 } as const
+
+/**
  * Round nineteen (the coordinator after stranger T: "a station handed back four rounds each time T walked past it, five
  * times, with nothing seen or heard"): a rack gives its rounds when you ask at it (use), once, and not as you walk in. You
  * ask within PLAYER.useRangeMetres of its locker, which stands `besideMetres` out from the station's left side (look's

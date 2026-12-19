@@ -19,11 +19,11 @@ import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { levelNav } from '../../level/geometry.ts'
 import { openingPoint } from './opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
-import { leadOf, leadPlaceOf } from './lead.ts'
+import { leadOf, leadPlaceOf, stairFootOf } from './lead.ts'
 import { doorRelaysOf } from './power.ts'
 import type { RelayId } from '../../contract/ids.ts'
 import { clearLine, clearWidths, costFrom, fieldTo, navCellCentre, nextPoint, wayCells } from './way.ts'
-import { LEAD_WORLD } from '../data/breach.ts'
+import { LEAD_WORLD, SHELTER_STAIR } from '../data/breach.ts'
 
 const nights = REFERENCE_PARK_NAMES.map((name) => {
   const act = cutAt(buildReferencePark(name)).act
@@ -52,7 +52,14 @@ describe('05 rule 6: what the lead points to', () => {
       // The door open: home.
       const home = leadOf(level, { ...b, relaysOn: b.relaysOn.map(() => true) })
       expect(home?.kind, name).toBe('home')
-      expect(home?.at, name).toEqual(cellCentreWorld(level.strongpoint, level.cellWorldMetres))
+      // Round twenty (stranger W: 391 s circling the way out, up a stair the pointer never reached): home is the foot of the
+      // shelter's flight, inside its open door, between the shelter's middle and its step (the walk below reaches it).
+      const foot = stairFootOf(level)
+      expect(home?.at, name).toEqual(foot)
+      const sp = cellCentreWorld(level.strongpoint, level.cellWorldMetres)
+      const step = cellCentreWorld(level.strongpointStep, level.cellWorldMetres)
+      expect(distance(foot, sp) + distance(foot, step), name).toBeCloseTo(distance(sp, step), 6)
+      expect(distance(foot, sp), name).toBeCloseTo(SHELTER_STAIR.footMetres, 6)
     })
   }
 })
