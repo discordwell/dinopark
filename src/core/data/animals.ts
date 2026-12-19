@@ -253,13 +253,13 @@ export const RELAY_SEARCH = {
  * Round twenty-one (cut.seed4, the big one wedged between a gate's leaf, a trunk and a relay's case): when something
  * stands between an animal and where it walks, it finds its way over the level's nav cells in the square
  * `localMetres` round its next goal (the goal itself, or the next site cell's middle on a longer way), looking
- * `lookaheadCells` down it for the farthest point it can walk straight to. A goal inside something solid is walked to
- * the nearest open cell within `goalSearchCells`. The newest `memoMax` fields are kept a level.
+ * `lookaheadCells` down it for the farthest point it can walk straight to. A goal it cannot get to (inside something
+ * solid, or behind a fence with no way round in the square) is walked to the nearest point of the square it can get to.
+ * The newest `memoMax` fields are kept a level.
  */
 export const ANIMAL_WAY = {
   localMetres: 40,
   lookaheadCells: 6,
-  goalSearchCells: 4,
   memoMax: 64,
 } as const
 
