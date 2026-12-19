@@ -103,13 +103,17 @@ export const FAR_LIGHTS = {
    * size. A dead relay blinks, unlike anything else in the park, so it is the light a player looks for.
    */
   kinds: {
-    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false },
-    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false },
-    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false },
-    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false },
+    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false, sky: false },
+    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false, sky: false },
+    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false, sky: false },
+    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false, sky: false },
     // R54, R59: an animal's eyes on you (FirstPersonView.glints): one frame pixel each at any distance, and they do not fade near the eye as a lamp's point gives way to its lamp.
-    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true },
-    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true },
+    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true, sky: false },
+    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true, sky: false },
+    // Look round twenty-three (HELI_LIGHTS): the helicopter's running lights while it flies in, shown at any distance
+    // (`sky`: past `reach`, at full value), where the kit's heliFar gives none and its hull is past the frame's far plane.
+    heliRed: { red: true, pulse: false, blinkHz: 1, bigger: 1, eye: false, sky: true },
+    heliWhite: { red: false, pulse: false, blinkHz: 0.7, bigger: 1, eye: false, sky: true },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],
@@ -329,6 +333,12 @@ export const MOVING_REACH = {
 export const SIGHT = { gap: 3, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
 
 /**
+ * The night's camera rig (src/gfx/rigs/firstPerson.ts) as src/game/fp/eye.ts makes it: the head's bob in metres. Look round
+ * twenty-three (stranger Q's finding 10): 0, so the camera stands where the round leaves from; it was the rig's 0.035.
+ */
+export const EYE_RIG = { bob: 0 } as const
+
+/**
  * Round sixteen (strangers local-1, -2 and -4: "Regulations requ... a security stati... located within 5... of all public
  * are...", "cut off by its frame"): the regulation sentence on its sign. `measure`: the share of the paper's width the
  * longest line takes (it was 0.95, the line's last letters against the frame, eaten from an angle). `nightWeight`: the
@@ -395,6 +405,13 @@ export const HURT_EDGE = {
   layers: [{ share: 1, colour: '#b0130b' }, { share: 0.85, colour: '#760a05' }, { share: 0.32, colour: '#330302' }],
   wet: '#e0241a',
   wetSeconds: 1.2,
+  /**
+   * Look round twenty-three (stranger Q's finding 12: "twice I heard player.hurt with no red frame"; the rules hurt you and
+   * mend you in one tick in a lit station, and a man's save can follow a tick after the hurt): the rim stands at least
+   * `leastSeconds` from the hurt, through a man's scene until he is down, and then leaves over `leaveSeconds`, fading.
+   */
+  leastSeconds: 0.7,
+  leaveSeconds: 0.8,
 } as const
 
 /**
@@ -425,6 +442,12 @@ export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, b
 export const BRASS = {
   perRow: 12, group: 4, width: 5, height: 13, gap: 1, groupGap: 3, rowGap: 2, pad: 2, plate: 0.72, bottom: 5, left: 5,
   dry: '#ff1506', case: '#091217',
+  /**
+   * Look round twenty-three (stranger Q's finding 8: "the cross kiosk mended me and gave rounds as I ran past, and nothing on
+   * screen had said it would"): rounds taken at a rack come into the row one at a time, `fillSeconds` apart; a shot spends
+   * its round at once.
+   */
+  fillSeconds: 0.14,
 } as const
 
 /**
@@ -458,13 +481,6 @@ export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { 
  */
 export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1, track: '#5d6a67', fill: '#6f8f86' } as const
 
-
-/**
- * Look round twenty-one (stranger P, sprawling 247: the flare in the left hand and nothing saying F throws it): a key
- * `byHand` stands at `u`, `v` of the frame (from its top left), over the raised flare's head in the left hand.
- */
-export const KEYCAP_HAND = { u: 0.27, v: 0.4 } as const
-
 /**
  * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
  * 48 m) of its box, counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot) until
@@ -489,6 +505,14 @@ export const SOCKETS = {
    * frame: .audit/r22/fr5/pullA-0.50.png): nor wider than `bigWidth` of it.
    */
   bigScale: 2.5, bigHeight: 0.46, bigWidth: 0.4,
+  /**
+   * Look round twenty-three (the coordinator: "the corner sign is a third of the frame's width: make it as small as still
+   * reads its lamps at 1280x800 and at a phone's landscape"): at rest in the corner the sign is drawn at `corner` print
+   * pixels to its own pixel, 50 print pixels wide for four lamps (17% of 1280x800's width, 13% of 844x390's), each lamp
+   * 7.2 print pixels: 32 screen pixels at 1280x800 and 16 at 844x390, where amber and red and the bolt still read; at 0.5
+   * the bolt went at 844x390 (.audit/r23/sign). Shown large it keeps bigScale of a print pixel.
+   */
+  corner: 0.6,
 } as const
 
 /**
@@ -529,8 +553,27 @@ export const AGAIN_FILL = { from: 0.8, step: 0.45 } as const
  * pulled (src/game/fp/flight.ts): from `from` metres out and `up` metres higher, over `seconds`, slowing as it comes,
  * its far clip until `near` metres from the pad (the kit's proof begins 49 m ahead); it lands at `pad` (shelter
  * metres x, z; the kit's [1.55, 8.01, -1.20], its deck height the view's), facing `yaw` past the shelter.
+ * Look round twenty-three: the line in starts `aside` radians (25 degrees) off the look you had at the last pull, on the
+ * side away from the pad, inside the frame's half width at 4:3 (33 degrees) and wider, so it crosses your view to the pad.
  */
-export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.55, -1.2], yaw: Math.PI / 2 } as const
+export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.55, -1.2], yaw: Math.PI / 2, aside: (25 * Math.PI) / 180 } as const
+
+/**
+ * Look round twenty-three (the coordinator: "the helicopter comes from where the player can see it"): its hull is past
+ * NIGHT_PRINT.far for most of the flight in, and the kit's heliFar has no lights to mark, so the screen draws its running
+ * lights as far points (FAR_LIGHTS.kinds heliRed and heliWhite) while it is farther than `beyond` metres from the eye: a
+ * red under the hull and a white strobe on its tail, in the helicopter's own metres (+z its nose).
+ */
+export const HELI_LIGHTS = { beyond: 30, red: [0, 0.6, 1.2], white: [0.33, 2.6, -5.8] } as const
+
+/**
+ * Look round twenty-three (the coordinator: "art gave no number; choose its near width so it reads from 40 m and does
+ * not fill the frame from 10 m"): the way-out board on the shelter's front (building.strongpoint.ts) is at most
+ * `nearWidth` metres wide. From 10 m it was 10.2 m, 62% of a 1280x800 frame's width (.audit/r23/board/board-0-10.png);
+ * at 6 m it is 111 print pixels, 38%. Past 36 m the kit draws its far board at its least size, 84 print pixels for four
+ * lamps (29%), whatever this width, so it reads from 40 m as before.
+ */
+export const WAY_OUT_BOARD = { nearWidth: 6 } as const
 
 export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } as const
 

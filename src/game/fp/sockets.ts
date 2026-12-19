@@ -7,7 +7,7 @@
  */
 import type { JobsView } from '../../contract/view.ts'
 import { SHELTER_SOCKETS, SOCKETS, SOCKET_FLY, SOCKET_PAIR } from '../../core/data/look.ts'
-import { wayOutPicture } from '../../assets/looks/brochure/index.ts'
+import { wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
 
 export interface DoorPicture {
   readonly svg: string
@@ -36,17 +36,28 @@ export function lampSvg(on: boolean): { svg: string; width: number; height: numb
 }
 
 /**
- * The sign with `sockets` lamps, the first `filled` lit; `fresh`: the lamp just lit, picked out (the kit's); `pulse`: an
- * unlit lamp ringed in SOCKETS.fresh while its job pulses on the map (SOCKET_PAIR).
+ * Look round twenty-three (the coordinator: "the job's lamp fills as E is held"): lamp `i` lit from its foot up to
+ * `share` of its height, the kit's lit lamp cropped (a nested svg over the unlit one).
  */
-export function doorPicture(sockets: number, filled: number, fresh: number | null = null, pulse: number | null = null): DoorPicture {
+function filling(i: number, share: number): string {
+  const h = LAMP.size * Math.min(1, share)
+  const top = LAMP.y + LAMP.size - h
+  return wayOutPicture(1, 1).svg.replace(/^<svg [^>]*>/, `<svg x="${LAMP.x + i * LAMP.step}" y="${top}" width="${LAMP.size}" height="${h}" viewBox="${LAMP.x} ${top} ${LAMP.size} ${h}">`)
+}
+
+/**
+ * The sign with `sockets` lamps, the first `filled` lit; `fresh`: the lamp just lit, picked out (the kit's); `pulse`: an
+ * unlit lamp ringed in SOCKETS.fresh while its job pulses on the map (SOCKET_PAIR); `pulling`: the share of the job being
+ * pulled, which fills the next lamp from its foot as E is held.
+ */
+export function doorPicture(sockets: number, filled: number, fresh: number | null = null, pulse: number | null = null, pulling: number | null = null): DoorPicture {
   const k = Math.min(SHELTER_SOCKETS.most, Math.max(1, sockets))
   const pic = wayOutPicture(k, Math.min(filled, k), fresh)
-  if (pulse === null || pulse >= k) return pic
-  const at = lampMiddle(pulse)
-  const [x, y, side] = [at.x - LAMP.size / 2 - SOCKETS.ring, at.y - LAMP.size / 2 - SOCKETS.ring, LAMP.size + 2 * SOCKETS.ring]
-  const ring = `<rect x="${x}" y="${y}" width="${side}" height="${side}" fill="none" stroke="${SOCKETS.fresh}" stroke-width="1"/>`
-  return { ...pic, svg: pic.svg.replace(/<\/svg>$/, `${ring}</svg>`) }
+  const fill = pulling !== null && pulling > 0 && filled < k ? filling(filled, pulling) : ''
+  if ((pulse === null || pulse >= k) && fill === '') return pic
+  const at = pulse === null || pulse >= k ? null : lampMiddle(pulse)
+  const ring = at === null ? '' : `<rect x="${at.x - LAMP.size / 2 - SOCKETS.ring}" y="${at.y - LAMP.size / 2 - SOCKETS.ring}" width="${LAMP.size + 2 * SOCKETS.ring}" height="${LAMP.size + 2 * SOCKETS.ring}" fill="none" stroke="${SOCKETS.fresh}" stroke-width="1"/>`
+  return { ...pic, svg: pic.svg.replace(/<\/svg>$/, `${fill}${ring}</svg>`) }
 }
 
 /**
@@ -56,12 +67,12 @@ export function doorPicture(sockets: number, filled: number, fresh: number | nul
  * begun again, so the sign shows large for `freshSeconds` with the lamps it keeps lit. Look round twenty-two
  * (SOCKET_FLY): a lamp just lit flies from the frame's middle and lights its place as it lands.
  */
-export function createSockets(freshSeconds: number): { frame(jobs: JobsView | undefined, frameSeconds: number, kept?: boolean, pulse?: number | null): DoorPicture | null } {
+export function createSockets(freshSeconds: number): { frame(jobs: JobsView | undefined, frameSeconds: number, kept?: boolean, pulse?: number | null, pulling?: number | null): DoorPicture | null } {
   let count: number | null = null
   let fresh: number | null = null
   let since = Infinity
   return {
-    frame(jobs, frameSeconds, kept = false, pulse = null) {
+    frame(jobs, frameSeconds, kept = false, pulse = null, pulling = null) {
       since += frameSeconds
       if (kept) {
         since = 0
@@ -80,7 +91,7 @@ export function createSockets(freshSeconds: number): { frame(jobs: JobsView | un
         const t = since / SOCKET_FLY.seconds
         return { ...doorPicture(jobs.sockets, fresh, null, pulse), big: true, flying: { k: t * t * (3 - 2 * t), ...lampMiddle(fresh) } }
       }
-      const door = doorPicture(jobs.sockets, filled, since < freshSeconds ? fresh : null, pulse)
+      const door = doorPicture(jobs.sockets, filled, since < freshSeconds ? fresh : null, pulse, pulling)
       return since < freshSeconds ? { ...door, big: true } : door
     },
   }

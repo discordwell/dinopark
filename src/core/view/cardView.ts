@@ -2,6 +2,7 @@
 import type { DemoDayAct, EndingAct, EndingCard, IpoAct } from '../../contract/game.ts'
 import type { Cause } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
+import type { MemberId } from '../../contract/ids.ts'
 import type { CardView } from '../../contract/view.ts'
 import { FUNDING } from '../data/economy.ts'
 import { SPECIES } from '../data/species.ts'
@@ -76,7 +77,7 @@ function endingCard({ card, park }: EndingAct): CardView {
     ending: card.ending,
     title: card.ending === 'contain' ? 'Contained' : 'Escaped',
     lines,
-    deaths: deathLines(card, park),
+    ...deathLines(card, park),
     score: card.sold ? `You keep ${card.sharePercent}%: the park was sold.` : `You keep ${card.sharePercent}% of the company.`,
   }
 }
@@ -94,19 +95,22 @@ function nightCard({ card }: EndingAct, lost: readonly string[]): CardView {
   // the notes' word: stranger L "do not know what the cull is", and never found the two it named on the map).
   const unseen = unseenDead(card)
   const named = lost.filter((line) => !unseen.some((name) => line.startsWith(`${name} `)))
-  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: [...named, ...unseenLine(lost.length - named.length)], score: null }
+  const counted = unseenLine(lost.length - named.length)
+  const faces = [...named.map((line) => card.fates.find((f) => line.startsWith(`${f.name} `))?.member ?? null), ...counted.map(() => null)]
+  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: [...named, ...counted], faces, score: null }
 }
 
-function deathLines(card: EndingCard, park: ParkState): string[] {
+function deathLines(card: EndingCard, park: ParkState): { deaths: string[]; faces: (MemberId | null)[] } {
   const unseen = unseenDead(card)
   const named = card.fates.flatMap((f) => {
     if (unseen.includes(f.name)) return []
-    if (f.fate === 'culled') return [`${f.name} died in the cull.`]
+    if (f.fate === 'culled') return [{ line: `${f.name} died in the cull.`, member: f.member }]
     if (f.fate !== 'died') return []
     const hit = card.hits.find((h) => h.died && h.takenBy === f.member)
-    return [hit ? `${f.name} died: ${causeText(hit.cause, park)}.` : `${f.name} died.`]
+    return [{ line: hit ? `${f.name} died: ${causeText(hit.cause, park)}.` : `${f.name} died.`, member: f.member }]
   })
-  return [...named, ...unseenLine(unseen.length)]
+  const counted = unseenLine(unseen.length)
+  return { deaths: [...named.map((n) => n.line), ...counted], faces: [...named.map((n) => n.member), ...counted.map(() => null)] }
 }
 
 /**

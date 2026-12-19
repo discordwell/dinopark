@@ -3,6 +3,7 @@
  * while you are hurt (HURT_EDGE), drawn in the print's pixels on all four edges, still: the next hit kills. Astra's hurt
  * hands (art/stun) carry the rest; the breath is the sound lane's.
  */
+import type { FirstPersonView } from '../../contract/view.ts'
 import { HURT_EDGE } from '../../core/data/look.ts'
 
 type Edge = 'top' | 'right' | 'bottom' | 'left'
@@ -45,4 +46,42 @@ export function hurtSvg(columns: number, rows: number, seconds: number): string 
     return EDGES.map((edge) => `<polygon fill="${colour}" points="${band(edge, layer.share, columns, rows)}"/>`).join('')
   })
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${columns} ${rows}" preserveAspectRatio="none" shape-rendering="crispEdges">${polys.join('')}</svg>`
+}
+
+/** The rim this frame: `seconds` after the hurt (the lip's drying), at `opacity`. */
+export interface RimFrame {
+  readonly seconds: number
+  readonly opacity: number
+}
+
+/**
+ * Look round twenty-three (stranger Q's finding 12): a hurt is never heard without the rim. The rim stands while the rules
+ * keep you hurt; a hurt heard this frame with no hurt kept (mended at once in a lit station, or a man's save on its heels)
+ * still raises it; and once the rules have mended you it stays HURT_EDGE.leastSeconds from the hurt and while `held` (a man's
+ * scene for you, until he is down), then leaves over HURT_EDGE.leaveSeconds: the mend is seen as the rim leaving.
+ */
+export function createRim(): (view: Pick<FirstPersonView, 'hurt' | 'sounds'>, frameSeconds: number, held: boolean) => RimFrame | null {
+  let age: number | null = null
+  let leaving = 0
+  return (view, frameSeconds, held) => {
+    if (view.hurt) {
+      age = view.hurt.seconds
+      leaving = 0
+      return { seconds: age, opacity: 1 }
+    }
+    if (view.sounds.some((s) => s.sound === 'player.hurt')) {
+      age = 0
+      leaving = 0
+      return { seconds: 0, opacity: 1 }
+    }
+    if (age === null) return null
+    age += frameSeconds
+    if (held || age < HURT_EDGE.leastSeconds) return { seconds: age, opacity: 1 }
+    leaving += frameSeconds
+    if (leaving >= HURT_EDGE.leaveSeconds) {
+      age = null
+      return null
+    }
+    return { seconds: age, opacity: 1 - leaving / HURT_EDGE.leaveSeconds }
+  }
 }

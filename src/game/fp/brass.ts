@@ -61,3 +61,25 @@ function strokes(draw: (ctx: CanvasRenderingContext2D) => void): { x: number; y:
   draw(ctx as unknown as CanvasRenderingContext2D)
   return out
 }
+
+/**
+ * Look round twenty-three (BRASS.fillSeconds): the rounds the row shows, counting up to the rifle's one place at a time
+ * after a rack, down at once after a shot. The first frame shows what the rifle holds.
+ */
+export function createBrassFill(): (rounds: number, frameSeconds: number) => number {
+  let shown: number | null = null
+  let wait = 0
+  return (rounds, frameSeconds) => {
+    if (shown === null || rounds <= shown) {
+      shown = rounds
+      wait = BRASS.fillSeconds
+      return shown
+    }
+    wait -= frameSeconds
+    while (wait <= 0 && shown < rounds) {
+      shown += 1
+      wait += BRASS.fillSeconds
+    }
+    return shown
+  }
+}
