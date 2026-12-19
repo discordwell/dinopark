@@ -78,3 +78,18 @@ on main carry it through their ticks untouched. The breath is the sound lane's.
   (`src/assets/looks/brochure/jobs.ts`), and the corner, the map and the world door must agree.
 - **The larger door inset covering the east of the island.** The map's door is now 1.4 of a job's shape wide (it was
   2.2). The corner's door, which shows large after each fill, is where a filling is seen.
+
+## Step 3: the man's shot
+
+- His face in the row now stays lit from the shot until he is down in Astra's scene. Before, it went dark at the
+  shot, two seconds before he fell. `inScene` (hud.ts) reads `view.intercept` and actors' `saveArtOf` and `saveDown`.
+  A man the art has no scene for goes dark as the rules spend him (`hud.test.ts`). In
+  `3-save-ahead-face-lit-until-down-0.03-0.6-1.5-2.4-3.1-3.4s.jpg` (`saveAhead` from the right on exposed, staged
+  with actors' `tools/actors/save-stage.ts` and stepped at 30 frames a second), the sixth face is lit through 3.1 s
+  and dark and outlined at 3.4 s. On main the rules' scene ends at 3.25 s (`WITNESS`), which is 0.1 s before
+  `saveAhead`'s down, so for that clip the face goes out at 3.25 s.
+- Nothing of the player's own fires in his scene. The shake is only for a hit you take (`camera.hitSecondsAgo`). The
+  hurt rim and the flinch come only from your own hurt. The hands stay at the ready.
+- Not done: the shot's flash from his side (`saveFlash`). His instance lives in actors.ts. I asked actors for a
+  `shots()` accessor (asks/actors.md), and the flash light it feeds is ready (`flashLight`, night.ts). Not done
+  either: wiring to gameplay's `guardSaves`, which is not on main.
