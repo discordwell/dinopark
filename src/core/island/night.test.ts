@@ -2,7 +2,7 @@
  * Core round twelve, step 4: an island at the cut as today's night takes it (night.ts). On the twenty islands every
  * animal the night places is one the island owns; on the three reference islands both scripted night players reach an
  * ending. What the generator cannot take yet stands below as skipped tests that fail today, each naming its ask in
- * asks/gameplay.md (2026-12-19T11:00Z from core, round twelve); run them with ISLAND_GAPS=1.
+ * asks/gameplay.md (2026-12-19T10:38Z from core, round twelve); run them with ISLAND_GAPS=1.
  */
 import { describe, expect, it } from 'vitest'
 import type { BuildAct } from '../../contract/game.ts'
@@ -128,7 +128,7 @@ describe('an island at the cut as the night', () => {
   }, 300_000)
 })
 
-describe("what the night cannot take yet (asks/gameplay.md, 2026-12-19T11:00Z from core, round twelve)", () => {
+describe("what the night cannot take yet (asks/gameplay.md, 2026-12-19T10:38Z from core, round twelve)", () => {
   gap('(1) the island\'s leader is the night\'s big one: ParkState.leader is not read (the headline is the most menacing pen seen)', () => {
     for (const seed of SEEDS) {
       const { night, cut } = at(seed)
