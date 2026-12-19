@@ -474,6 +474,8 @@ export function towardCell(act: BreachAct, cell: SiteCell, why: 'relay' | 'stati
   const guard = why === 'relay' && b.rounds > 0 ? guardOf(level, b, cell) : null
   if (guard) return shoot(act, guard, skill)
   if (why === 'relay' && atBox(level, b, cell, at)) return holdUse(b, at)
+  // Round nineteen (RACK): at the station's rack, it asks for the rounds.
+  if (why === 'station' && rackInReach(level, b) === cell && rackAt(level, b, cell) > 0 && b.rounds < AMMO.doorRifle.holds) return b.useHeld ? IDLE_INPUT : { ...IDLE_INPUT, use: true }
   const striking = b.headline.phase === 'striking' && b.player.inside === null
   return walkTo(level, b, { at, why: why === 'cell' ? 'gate' : why, cell }, striking, p)
 }
@@ -559,7 +561,9 @@ export function nextBreachStep(
   // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
   const rack = rackInReach(level, b)
   const inRack = rack === null ? 0 : rackAt(level, b, rack)
-  if (!reacting && inRack > 0 && (b.rounds + inRack <= AMMO.doorRifle.holds || b.rounds <= BOT.rackTakeAtMost)) return out(b.useHeld ? IDLE_INPUT : { ...IDLE_INPUT, use: true })
+  // Inside the station it came for them (or to mend): it takes whatever the rifle has room for.
+  const room = AMMO.doorRifle.holds - b.rounds
+  if (!reacting && inRack > 0 && room > 0 && (inRack <= room || b.rounds <= BOT.rackTakeAtMost || b.player.inside === rack)) return out(b.useHeld ? IDLE_INPUT : { ...IDLE_INPUT, use: true })
   // R154: the back-turner walks the lead and looks only where it walks.
   if (!p.facesAnimals) return out(walkTheLead(act, p))
   // Round sixteen (R139 as the owner's: the big one lands nothing it has not been seen a second for): it lost you at a
