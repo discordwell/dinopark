@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, RED_WASH, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, RED_WASH, SOUND_MARKS, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
@@ -34,6 +34,7 @@ import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
 import { foldedMapSvg } from './foldedMap.ts'
 import { lessonHtml } from './lesson.ts'
+import { createSoundMarks, soundMarkSvg, soundMarksOn } from './soundMarks.ts'
 import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
@@ -64,6 +65,9 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Look round twenty-nine (08 section 2.1): under the map's night, the folded map and its key where the door stood (foldedMap.ts). */
 .fp-hud .fold{position:absolute;top:16px;right:16px}
 .fp-hud .fold svg{display:block}
+/* Look round twenty-nine (R182 (3)): the setting's sound marks at the frame's edge (soundMarks.ts); off by default. */
+.fp-hud .heard{position:absolute;inset:0}
+.fp-hud .heard svg{position:absolute;display:block}
 /* Look round twenty-nine (08 section 2.5): the lesson, once, in the top third over the raised map, his words as he wrote them (lesson.ts). */
 .fp-hud .lesson{position:absolute;left:50%;top:3vh;transform:translateX(-50%);width:min(760px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
 .fp-hud .lesson p{margin:0 0 6px}
@@ -126,6 +130,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
     <div class="strikes"></div>
+    <div class="heard"></div>
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
     <div class="fold" hidden></div>
@@ -140,7 +145,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'),
-    corner: q('.corner'), door: q('.door'), fold: q('.fold'), lesson: q('.lesson'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), fold: q('.fold'), heard: q('.heard'), lesson: q('.lesson'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -166,6 +171,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
   const scenes = new Map<string, GuardScene>()
   const hurtRim = createRim()
+  const heardMarks = createSoundMarks()
   const brassFill = createBrassFill()
 
   return {
@@ -231,6 +237,15 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const fold = view.way?.prompt === true ? foldedMapSvg() : null
       show(el.fold, fold !== null)
       set(el.fold, fold ? fold.svg.replace('<svg ', `<svg width="${Math.round(fold.width * px)}" height="${Math.round(fold.height * px)}" `) : '')
+      // Look round twenty-nine (R182 (3)): with the setting on, each animal's sound a pale mark at the edge on its side.
+      const heard = heardMarks(view, frameSeconds, fw / Math.max(1, fh))
+      set(el.heard, soundMarksOn() ? heard.map((m) => {
+        const size = Math.round(m.size * px)
+        const inset = SOUND_MARKS.inset * px
+        const r = (m.turn * Math.PI) / 180
+        const [x, y] = [m.x * fw - Math.sin(r) * inset, m.y * fh + Math.cos(r) * inset]
+        return soundMarkSvg(m.size).replace('<svg ', `<svg width="${size}" height="${size}" style="left:${Math.round(x - size / 2)}px;top:${Math.round(y - size / 2)}px;transform:rotate(${Math.round(m.turn)}deg)" `)
+      }).join('') : '')
       // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson).
       const lesson = hud.map?.way?.lesson === true
       show(el.lesson, lesson)

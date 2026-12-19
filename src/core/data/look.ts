@@ -509,6 +509,14 @@ export const FOLDED_MAP = { panels: 3, panel: [6, 15], lean: 2, gap: 3, paper: '
  */
 export const RED_WASH = { today: true } as const
 
+/**
+ * Look round twenty-nine (R182 (3)): the setting, off by default, that marks each animal's sound at the frame's edge on its
+ * side (src/game/fp/soundMarks.ts): a mark stays `holdSeconds`, `least` print pixels at `farMetres` and beyond, `most`
+ * close by, `inset` print pixels in from the border, in the paper's `ink` on a dark `rim`; never red. [mine] Undo: the
+ * box never shown (the setting stays off).
+ */
+export const SOUND_MARKS = { holdSeconds: 1.2, least: 6, most: 12, farMetres: 40, inset: 9, ink: '#dce4e2', rim: '#050808' } as const
+
 export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, lessonDrawing: 9 } as const
 
 /**
