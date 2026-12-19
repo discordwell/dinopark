@@ -174,6 +174,25 @@ And a few minutes later:
 
 ---
 
+## How the game teaches, 2026-12-19
+
+Told that an agent playtester lost a third of its time not knowing what "a scene" was, and that I had proposed
+deleting scenes for it:
+
+> That is a problem with your explanation!
+>
+> This is actually a general design thing I've noticed with hyperdraft as well; sometimes AI agents don't quite know when to provide context/tutorials; it's easy to overcomplicate text and write a bunch of slop everywhere; it's also easy to invent terms that are never explained.
+>
+> the agent was dumb but it did find a genuine pain point!
+>
+> tutorials should only be as intrusive as necessary. A guided experience where you play the game normally with fewer mechanics and more are added in is good. like maybe the first time you place another pen nearby you'll get an in game chat where the dude says "Hey, so adding a bunch of viewing platforms with the same sights is... well, we're not exactly overcrowded here, and nobody's going to climb all those stairs for a slightly better angle of diplodicus butt. But if we could get one with a preem view like, say, three or more dinosuars with a shared characteristic, it'll make sense to upgrade it to a themed dinosaur viewing tower."
+
+On the shared characteristics a tower counts (the build had "small" and "large" as size tags):
+
+> Size isn't a tag for small or medium. Large and Colossal (which also gets Large) is how we do size tags; much like humans when it comes to dinosaurs size does matter but only when it's big; some people just like to see the charismatic mega-mega-fauna!
+
+---
+
 ## Build instructions
 
 From 2026-12-16:
