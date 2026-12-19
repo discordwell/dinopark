@@ -478,6 +478,22 @@ export const HURT_EDGE = {
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
 /**
+ * Look round twenty-nine (08 sections 2.3 to 2.5, R174): the character's pencil on the held map under the map's night
+ * (src/game/fp/pencil.ts), in pixels of the final paper (MAP_FACE.sheet). The ring is never under `nib` pixels in radius
+ * (a 3 m circle is a pixel on the whole park; a blot reads as a pin, an open ring as "about here"); the fan reaches
+ * `fanReach` pixels past the ring. Strokes `line` wide in `graphite` on a `halo` of the paper `haloWidth` each side;
+ * `hatches` strokes across the fan at `hatchAlpha`. A place's ring is `placeSize` across, `ringSquash` as tall as wide,
+ * its end running `ringOverrun` turns; a mark goes down over `drawSeconds`. [mine, to be replaced by art/checkpoint's
+ * marks once accepted]. Undo: none (the map's night draws its bearings with these).
+ */
+export const PENCIL = {
+  nib: 3, fanReach: 14, ringPoints: 48, arcPoints: 24,
+  line: 1.2, graphite: '#2b2a33', halo: '#f4e9c8', haloWidth: 0.8,
+  hatches: 4, hatchAlpha: 0.55, hatchWidth: 0.8,
+  placeSize: 11, placeLine: 1.3, ringSquash: 0.8, ringOverrun: 1.08, drawSeconds: 0.8,
+} as const
+
+/**
  * Look round twenty-nine (08 section 2.1; the owner, 2026-12-19: "It should indicate that you need to look at the map."):
  * under the map's night the one prompt is a small picture of the folded map and its key (src/game/fp/foldedMap.ts), in
  * the top right corner where today's sign stood, while an objective is new (WayView.prompt). In print pixels: `panels`
@@ -493,7 +509,7 @@ export const FOLDED_MAP = { panels: 3, panel: [6, 15], lean: 2, gap: 3, paper: '
  */
 export const RED_WASH = { today: true } as const
 
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3 } as const
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, lessonDrawing: 9 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight

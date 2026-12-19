@@ -33,6 +33,7 @@ import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
 import { foldedMapSvg } from './foldedMap.ts'
+import { lessonHtml } from './lesson.ts'
 import { sightOpening, sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
@@ -63,6 +64,13 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Look round twenty-nine (08 section 2.1): under the map's night, the folded map and its key where the door stood (foldedMap.ts). */
 .fp-hud .fold{position:absolute;top:16px;right:16px}
 .fp-hud .fold svg{display:block}
+/* Look round twenty-nine (08 section 2.5): the lesson, once, in the top third over the raised map, his words as he wrote them (lesson.ts). */
+.fp-hud .lesson{position:absolute;left:50%;top:3vh;transform:translateX(-50%);width:min(760px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
+.fp-hud .lesson p{margin:0 0 6px}
+.fp-hud .lesson .margin{display:flex;justify-content:center;gap:28px}
+.fp-hud .lesson .margin span{display:flex;align-items:center;gap:8px}
+.fp-hud .lesson .margin b{font-weight:400;font-style:italic}
+.fp-hud .lesson svg{display:block}
 .fp-hud .fly{position:absolute;left:0;top:0}
 .fp-hud .fly svg{display:block;position:absolute;transform:translate(-50%,-50%)}
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
@@ -121,6 +129,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
     <div class="fold" hidden></div>
+    <div class="lesson" hidden></div>
     <div class="fly" hidden></div>
     <div class="ammo"><div class="rounds"></div></div>
     <div class="cross"></div>
@@ -131,7 +140,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'),
-    corner: q('.corner'), door: q('.door'), fold: q('.fold'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), fold: q('.fold'), lesson: q('.lesson'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -222,6 +231,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const fold = view.way?.prompt === true ? foldedMapSvg() : null
       show(el.fold, fold !== null)
       set(el.fold, fold ? fold.svg.replace('<svg ', `<svg width="${Math.round(fold.width * px)}" height="${Math.round(fold.height * px)}" `) : '')
+      // Look round twenty-nine (08 section 2.5): the lesson, on the raise the rules name (MapNightView.lesson).
+      const lesson = hud.map?.way?.lesson === true
+      show(el.lesson, lesson)
+      set(el.lesson, lesson ? lessonHtml(Math.round(BREACH_HUD.lessonDrawing * px)) : '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
