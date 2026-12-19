@@ -101,6 +101,11 @@ export const BREACH_PROFILES = {
      * only once this many seconds, and between looks knows only those it saw at the last (0: every tick).
      */
     lookSeconds: 0,
+    /**
+     * lane/pack, 2026-12-19 (the second fight, docs/design/round-6/pack.md): with turned pairs following it, it goes for rounds
+     * before the rifle holds fewer than this, so the followers never see it empty (0: it does not think of them).
+     */
+    keepsForFollowers: 2,
   },
   firstTimer: {
     reactionSeconds: 1.2,
@@ -123,6 +128,7 @@ export const BREACH_PROFILES = {
     seesBehind: false,
     settleSeconds: 0.8,
     lookSeconds: 0,
+    keepsForFollowers: 0,
   },
   /**
    * Round eight (the two strangers of 2026-12-18 and the coordinator's 06:59Z ask): a first-timer who
@@ -152,6 +158,7 @@ export const BREACH_PROFILES = {
     seesBehind: true,
     settleSeconds: 0,
     lookSeconds: 0,
+    keepsForFollowers: 0,
   },
   /**
    * Round eleven (R129 (5), the coordinator's measure from stranger H): the screen player, frightened. It
@@ -178,6 +185,7 @@ export const BREACH_PROFILES = {
     seesBehind: true,
     settleSeconds: 0,
     lookSeconds: 0,
+    keepsForFollowers: 0,
   },
   /**
    * Round eighteen, step 3 (stranger S, a person on the build before R154: hurt five times and five men lost in sixteen
@@ -205,6 +213,7 @@ export const BREACH_PROFILES = {
     seesBehind: false,
     settleSeconds: 0.8,
     lookSeconds: 3,
+    keepsForFollowers: 0,
   },
   /**
    * R154 (round seventeen's measure): a player who never turns to face an animal. It walks the lead (the screen's next
@@ -233,6 +242,7 @@ export const BREACH_PROFILES = {
     seesBehind: true,
     settleSeconds: 0,
     lookSeconds: 0,
+    keepsForFollowers: 0,
   },
 } as const
 

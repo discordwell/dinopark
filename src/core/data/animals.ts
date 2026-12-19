@@ -287,3 +287,30 @@ export const SMALL = {
   scatterSeconds: 4,
 } as const
 
+
+/**
+ * lane/pack, 2026-12-19: the second fight (docs/design/round-6/pack.md; 07 rule 18 and section 12; the owner's "Wounding them
+ * and not killing is a strat, and not just because you're short on ammo.", "They'll retreat quickly.", "they're not eager to
+ * get into a fight and would prefer easy prey"). Chosen only at the test door (BreachState.fight). Every number a [guess].
+ * A round that meets a raptor or dilophosaurus pair's animal before its leap wounds it (Actor.damaged); in the leap, or on
+ * one already wounded, it kills. Either way its pair runs `runSeconds`, and with it every pair awake to you within
+ * `witnessMetres` (`witnessesTurn`); then each keeps `keepMetres` from you (the wounded `keepHurtMetres`), `keepDegrees`
+ * off your look (inside the frame's half of `NIGHT_PRINT.fovDegrees`), `fanMetres` apart, and walks with you, the wounded at
+ * `hurtPace` of its speed. On easy prey (the rifle empty, or you hurt, or hit within `hitSeconds`) every follower with you
+ * in its line of sight within `riseMetres` rises: R81's warning for `TRUCE.warnBeforeAttackSeconds`, then it comes as a
+ * whole pair comes (R154, R139). Undo: the fight not chosen.
+ */
+export const WOUND = {
+  runSeconds: 3,
+  keepMetres: 16,
+  keepHurtMetres: 24,
+  keepDegrees: 20,
+  fanMetres: 2.5,
+  hurtPace: 0.6,
+  riseMetres: 48,
+  hitSeconds: 1,
+  /** Easy prey while you are hurt, until you mend (true), or only in the `hitSeconds` after a hit (false: 07 rule 18's "when the player is hit"). */
+  risesWhileHurt: false,
+  witnessesTurn: true,
+  witnessMetres: 48,
+} as const
