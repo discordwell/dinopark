@@ -22,7 +22,7 @@ import { coatInk } from '../../assets/looks/brochure/coats.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { SoundScene } from '../sound/scene.ts'
-import { isHunterKind, SIGHTSEERS, TERRAIN, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
+import { ISLAND_BRIDGE, isHunterKind, SIGHTSEERS, TERRAIN, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { decodeIsland } from '../../core/island/save.ts'
 import { islandStart } from '../../core/island/start.ts'
@@ -183,6 +183,7 @@ const CSS = `
 .il .letter b{font-variant-numeric:tabular-nums}
 .il .letter b.preview{outline:2px dashed var(--ink);outline-offset:1px;border-radius:3px}
 .il .letter.met .seal{animation:il-stamp .5s cubic-bezier(.3,1.6,.5,1) both}
+.il .letter.short{border-color:#b3261e;box-shadow:0 0 0 3px #b3261e55}
 @keyframes il-stamp{0%{transform:scale(3) rotate(-20deg);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
 .il .threat{position:absolute;top:12px;left:22px;width:150px;height:56px;pointer-events:auto}
 .il .threat svg{display:block;width:100%;height:100%}
@@ -352,7 +353,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** A zone whose pack crashed, flashing a moment (07 section 15). */
   let flash: { zone: number; left: number } | null = null
   /** A letter met: the seal stamped and its line held this long before the next letter shows (the brief: "a moment"). */
-  let moment: { text: string; id: LetterId; left: number } | null = null
+  let moment: { text: string; id: LetterId; left: number; how: 'met' | 'bridged' | 'missed' } | null = null
   /** The newest pen and how long its name stays up while zoomed out. */
   let newPen: { key: string; left: number } | null = null
   const effects: { el: HTMLElement; left: number; total: number; rise: boolean; x: number; y: number }[] = []
@@ -825,10 +826,16 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (L && open) {
       if (L.how === 'first' || L.how === 'bridge') {
         // Met: the seal stamped with the zoo's line for it, a moment, then the next letter (the brief, step 3).
-        moment = { text: LETTER_SHORT.met(ended, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds }
+        moment = { text: LETTER_SHORT.met(ended, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds, how: 'met' }
         play(L.how === 'first' ? 'verdict.met' : 'verdict.metLate')
-      } else if (L.how === 'bridged') lines = due(lines, { id: `bridge:${L.id}`, text: LETTER_SHORT.bridge(ended, report.filled, open.ask) })
-      else if (L.how === 'missed') lines = due(lines, { id: `missed:${L.id}`, text: LETTER_SHORT.missed(ended, report.filled, open.ask) })
+      } else if (L.how === 'bridged') {
+        // A bridge and a miss are moments on the letter too, as a meet is, not a line beside it (round four, the move's
+        // stranger: "a silent banner swap"); the bridge's money rises into the cash, so it reads as paid in, not owed.
+        moment = { text: LETTER_SHORT.bridge(ended, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds, how: 'bridged' }
+        const r = cashEl.getBoundingClientRect()
+        effect('drop gain', `+${islandMoney(ISLAND_BRIDGE.loanM)}`, { x: r.left + r.width / 2, y: r.bottom + 16 }, ISLAND_LOOK.dropSeconds * 1.5, true)
+        play('ui.cash', 0.7)
+      } else if (L.how === 'missed') moment = { text: LETTER_SHORT.missed(ended, report.filled, open.ask), id: open.id, left: ISLAND_LOOK.metSeconds, how: 'missed' }
     }
     if (report.grantM > 0) {
       const r = cashEl.getBoundingClientRect()
@@ -947,7 +954,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const key = moment ? `met:${moment.text}` : L ? `${L.id}:${L.count}:${L.by}:${p?.guests ?? ''}:${next}:${board.landing.bedsFull}:${board.landing.seatsFull}` : JSON.stringify(bar)
     if (key === letterKey) return
     letterKey = key
-    letterEl.classList.toggle('met', moment !== null)
+    letterEl.classList.toggle('met', moment?.how === 'met')
+    letterEl.classList.toggle('short', moment !== null && moment.how !== 'met')
     const id = moment?.id ?? L?.id
     if (!id) {
       // After the morning with no letter open, the rules' bar names the goal left: the mammoths' date, then the town.
