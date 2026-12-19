@@ -8,7 +8,7 @@
  *           half of the unfed die (rounded up); the young count as grown the next month;
  *   last:   a pack above its keep is cut to it (month.ts, rule 8).
  */
-import { FIELD, HUNTER, KEEP, PREY, TERRAIN } from '../data/island.ts'
+import { FIELD, HUNTER, KEEP, PREY, SIGN, TERRAIN } from '../data/island.ts'
 import type { Field, Island, OurZone } from './state.ts'
 
 /** A field feeds at the end of the month FIELD.months after the month it was planted in. */
@@ -100,4 +100,27 @@ export function redOf(z: OurZone, month: number): number {
   const at = Math.min(P, Math.floor(C / 2))
   const breeds = canEat ? Math.floor(PREY[z.herd!.kind].b * at * (1 - at / C)) : 0
   return Math.min(z.pack.n, Math.max(0, Math.ceil((Math.ceil(spec.n * z.pack.n) - breeds) / spec.n)))
+}
+
+/**
+ * Too soon (R161): in how many months a raptor of this pack first starves if nobody touches the zone but for the keep,
+ * set at the sign's suggestion at the first red head as the assistant teaches (a keep already set stays), counted from
+ * this month's end (0: it starves at this month's end); null if none starves within SIGN.ahead months, with no pack, or
+ * in a locked zone. It is the pack's appetite at its keep against the herd's growth, played by the herd's own step.
+ */
+export function starvesIn(z: OurZone, month: number): number | null {
+  if (!z.pack || z.use.setting === 'locked') return null
+  let herd = z.herd
+  let pack: OurZone['pack'] = z.pack
+  let keep = keepOf(z)
+  for (let m = 0; m < SIGN.ahead && pack; m++) {
+    const at = { ...z, herd, pack }
+    if (keep === null && redOf(at, month + m) > 0) keep = suggestedKeep(at, month + m)
+    const n = herdStep(at, month + m)
+    if (n.starved > 0) return m
+    herd = herd && n.prey > 0 ? { kind: herd.kind, n: n.prey } : null
+    const h = keep !== null ? Math.min(n.hunters, keep) : n.hunters
+    pack = h > 0 ? { kind: pack.kind, n: h } : null
+  }
+  return null
 }

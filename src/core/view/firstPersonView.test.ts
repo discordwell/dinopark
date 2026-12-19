@@ -139,15 +139,16 @@ describe('the breach HUD', () => {
   })
 
   // R116: every living member is with you from the door; nobody is listed as waiting anywhere, even in a save from before.
-  test('r62 to r65, R116: the detail lists every member as with you, injured or culled, then dead', () => {
+  test('r62 to r65, R116, R160: the detail lists every member the cull left as with you or injured, then dead', () => {
     const rows = (a: BreachAct) => breachView(a, []).hud.detail.map((d) => `${d.name}:${d.state}`)
-    expect(rows(withBreach({ withYou: [memberId(0), memberId(2)] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:culled', 'Abara:culled', 'Lindqvist:culled'])
+    // R160: the cull is shown as fewer men, not crossed faces.
+    expect(rows(withBreach({ withYou: [memberId(0), memberId(2)] }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou'])
     // 05 rule 3 over R116 (look round seventeen): a man the cut cut off waits at his station (the corridor's Dana) and
     // waits in the row; nobody else does.
     expect(rows(act).filter((r) => r.endsWith(':waiting'))).toEqual(['Dana:waiting'])
     // Round ten, found in the frames of the tunnel: in the opening the members not yet with you (the rules' waiting,
     // emptied at the door) drew as dead, YOUR DETAIL 0/6 ALIVE at the claw.
-    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening(level) }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou', 'Marsh:withYou', 'Abara:withYou', 'Lindqvist:withYou'])
+    expect(rows(withBreach({ withYou: [], waiting: [{ station: level.stations[0]!.cell, members: [memberId(0), memberId(2)] }], opening: startOpening(level) }))).toEqual(['Okafor:withYou', 'Reyes:injured', 'Dana:withYou'])
     expect(rows(withBreach({ withYou: [], dead: [memberId(0)] }))[0]).toBe('Okafor:dead')
   })
 
@@ -352,9 +353,12 @@ describe('the breach world', () => {
     const tick = tickOf(90)
     const hit = { tick, cause: { kind: 'scatter' as const }, takenBy: memberId(1), died: true, by: actorId(0) }
     const state = withBreach({ tick, hits: [hit], actors: [raptor] })
-    const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25 }
+    const save = { kind: 'guardSaves' as const, member: memberId(1), by: actorId(0), at: at(12, 10), from: 'right' as const, shotFrom: at(16, 10), clear: { left: 20, right: 20, ahead: 20, behind: 20 }, downInSeconds: 2.2, sceneSeconds: 3.25, striker: { at: at(11, 9), bearingDegrees: -10 } }
     const v = breachView(state, [save])
-    expect(v.guardSave).toMatchObject({ member: 'member:1', by: 'actor:0', scene: { kind: 'pack', hunter: 'animal.velociraptor', mirror: true } })
+    // Round fifteen: where the rules say the striker stood, for a scene whose animal was not drawn the frame before.
+    expect(v.guardSave?.striker).toEqual({ x: save.striker.at.x, y: 0, z: save.striker.at.z })
+    // Round fifteen: a pack hunter's from your left where it is open (guardScene.ts PACK_SIDES), whatever the rules heard.
+    expect(v.guardSave).toMatchObject({ member: 'member:1', by: 'actor:0', scene: { kind: 'pack', hunter: 'animal.velociraptor', mirror: false } })
     // Only in that frame: the screen keeps the scene from it.
     expect(breachView(state, []).guardSave).toBeUndefined()
     const hurt = breachView(withBreach({ tick, actors: [raptor], hurt: { at: tick, by: actorId(0) } }), [{ kind: 'hurt', by: actorId(0), at: at(12, 10) }])

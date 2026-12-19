@@ -100,3 +100,39 @@ export function cutReading(island: Island): CutReading {
   const k = Math.min(m, m >= 5 ? 3 : Math.max(2, m - 1))
   return { leaders, posse, pens: penStates, wildRaptors, penRaptors, built: built.map(zoneIndexOf), repairs: { zones: offered, wild, k, must } }
 }
+
+/** One zone's raptors at night, two to a pair (rule 17). */
+export interface ZonePairs {
+  readonly zone: ZoneIndex
+  /** Its open pack's velociraptors two to a pair, and each of its pens of velociraptors that is out, likewise. */
+  readonly pairs: number
+  /** Rated homeAt or more: its pairs stay in it, and this many of them wait near its repair. */
+  readonly home: boolean
+  readonly nearRepair: number
+  /** Pairs that range out of the zone, onto the legs between repairs (none when home). */
+  readonly roaming: number
+}
+
+export interface NightPairs {
+  /** Every zone of ours with a pair, in the island's order. */
+  readonly zones: readonly ZonePairs[]
+  /** The first zone (where the player wakes): one pair by the door, the rest round the plane (the airstrip overrun). */
+  readonly first: { readonly zone: ZoneIndex; readonly pairs: number; readonly door: number; readonly plane: number }
+}
+
+/** The island's pairs at the cut (07 rule 17 as sim.mjs reads it: velociraptors only, an odd one a pair of its own). */
+export function nightPairs(island: Island): NightPairs {
+  const pens = cutReading(island).pens
+  const pairsOf = (z: OurZone): number =>
+    Math.ceil((z.use.setting !== 'locked' && z.pack?.kind === 'velociraptor' ? z.pack.n : 0) / 2) +
+    pens.filter((p) => p.exhibit.zone === zoneIndexOf(z) && p.state === 'out' && p.exhibit.species === 'velociraptor')
+      .reduce((s, p) => s + Math.ceil(z.pens[p.exhibit.pen!]!.heads / 2), 0)
+  const zones = oursOf(island).map((z): ZonePairs => {
+    const pairs = pairsOf(z)
+    const home = ratingOf(island, z) >= ISLAND_NIGHT.homeAt
+    return { zone: zoneIndexOf(z), pairs, home, nearRepair: home ? Math.round(pairs * ISLAND_NIGHT.homeNearRepair) : 0, roaming: home ? 0 : pairs }
+  }).filter((z) => z.pairs > 0)
+  const firstPairs = zones.find((z) => z.zone === island.landing)?.pairs ?? 0
+  const door = Math.min(firstPairs, ISLAND_NIGHT.atTheDoor)
+  return { zones, first: { zone: island.landing, pairs: firstPairs, door, plane: firstPairs - door } }
+}
