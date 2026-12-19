@@ -57,7 +57,8 @@ export const TAKEN_BY: Readonly<Record<Kind, string>> = {
 }
 
 /** A scene's name in the advisor's words, by the tag its three species share (04 3.6). */
-export const SCENE_NAME: Readonly<Record<Tag, string>> = { hunter: 'hunters', grazer: 'grazers', large: 'large ones', small: 'small ones', jurassic: 'Jurassic ones', cretaceous: 'Cretaceous ones' }
+/** R145 (the owner, 2026-12-19): "large" and "colossal" are the two size words; no mark says small. */
+export const SCENE_NAME: Readonly<Record<Tag, string>> = { hunter: 'hunters', grazer: 'grazers', large: 'large ones', colossal: 'colossal ones', jurassic: 'Jurassic ones', cretaceous: 'Cretaceous ones' }
 
 /**
  * The ticket for a part of the Ice Age staked apart from the parts already staked (R128 (1): the zone is

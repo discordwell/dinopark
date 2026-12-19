@@ -22,6 +22,7 @@ import { reading } from '../src/core/frontback/hand.ts'
 import type { NightReport } from '../src/core/frontback/morning.ts'
 import { nightOf } from '../src/core/frontback/night.ts'
 import type { FbPark } from '../src/core/frontback/park.ts'
+import type { Tag } from '../src/core/data/frontBack.ts'
 import type { Seed } from '../src/contract/ids.ts'
 
 interface Summary {
@@ -77,6 +78,10 @@ interface Summary {
   headlineScene: boolean
   /** The advisor named a scene in the headline round (the follower). */
   sceneNamed: boolean
+  /** The marks of the scenes standing after the headline's last click, and its pens and three-star pens then. */
+  headlineTags: Tag[]
+  headlinePens: number
+  headlineThree: number
 }
 
 const arg = (name: string, fallback: string): string => {
@@ -122,6 +127,7 @@ function summarise(seed: number, player: PlayerName): Summary {
   const firstDeadline = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.firstDeadline ?? false)
   const met = ROUNDS.map((_, i) => g.park.record.find((r) => r.round === i)?.met ?? false)
   const r = reading(g.park)
+  const h = headline === null ? null : reading(headline)
   return {
     seed, player, firstDeadline, met,
     missed: firstDeadline.filter((x) => !x).length,
@@ -160,8 +166,11 @@ function summarise(seed: number, player: PlayerName): Summary {
     ipoEnd: ((x) => (!x ? 'none' : x.firstDeadline ? 'bell' : x.met && x.late ? 'late' : x.met ? 'bridged' : 'missed'))(g.park.record.find((x) => x.round === ROUNDS.length - 1)),
     cutThree: g.cut ? reading(g.cut).pens.filter((p) => p.stars === 3).length : 0,
     cutPensRead: g.cut ? g.cut.pens.length : 0,
-    headlineScene: headline !== null && reading(headline).pens.some((p) => p.scenes.length > 0),
+    headlineScene: h !== null && h.pens.some((p) => p.scenes.length > 0),
     sceneNamed,
+    headlineTags: h ? [...new Set(h.pens.flatMap((p) => p.scenes))] : [],
+    headlinePens: h ? h.pens.length : 0,
+    headlineThree: h ? h.pens.filter((p) => p.stars === 3).length : 0,
   }
 }
 
@@ -235,6 +244,8 @@ if (process.argv.includes('--worker')) {
   row('  parts at a cut by part: 3/4/5/6/7 (games)', (xs) => dist(xs.filter((x) => x.cutBy === 'part'), (x) => x.cutParts, [3, 4, 5, 6, 7]))
   row('pens standing at the cut (mean, min-max)', (xs) => { const c = xs.filter((x) => x.cutBy).map((x) => x.cutPens); return `${mean(c).toFixed(1)} (${Math.min(...c)}-${Math.max(...c)})` })
   row('a scene standing after the headline / named by the advisor', (xs) => `${share(xs, (x) => x.headlineScene)} / ${share(xs, (x) => x.sceneNamed)}`)
+  for (const tag of [...new Set(all.flatMap((x) => x.headlineTags))].sort()) row(`  a scene of ${tag} after the headline`, (xs) => share(xs, (x) => x.headlineTags.includes(tag)))
+  row('pens at three stars after the headline', (xs) => `${pct(xs.reduce((n, x) => n + x.headlineThree, 0), xs.reduce((n, x) => n + x.headlinePens, 0))} of ${mean(xs.map((x) => x.headlinePens)).toFixed(1)}`)
   row('IPO ends: by its bell / a day late / bridged / missed', (xs) => (['bell', 'late', 'bridged', 'missed'] as const).map((e) => share(xs, (x) => x.ipoEnd === e)).join(' / '))
   row('pens at three stars, at the cut / at the end', (xs) => `${pct(xs.reduce((n, x) => n + x.cutThree, 0), xs.reduce((n, x) => n + x.cutPensRead, 0))} / ${pct(xs.reduce((n, x) => n + x.threeStar, 0), xs.reduce((n, x) => n + x.pens, 0))}`)
   row('pens broken in the night / still broken at the end', (xs) => `${mean(xs.map((x) => x.broken)).toFixed(1)} / ${mean(xs.map((x) => x.brokenAtEnd)).toFixed(1)}`)
