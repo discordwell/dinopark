@@ -20,6 +20,9 @@ baseline meets 52 of 120, the verb 47 as published and 56 05's way.
   left (12 on four rows 05's way; 15 to 24 published, target 4) and skilled decision minutes (50 to 77%, target 70: one row).
 - **R139:** 173 hits published (149 the headline's, 142 of them with under 1 s in the frame of the 3 before) and 344
   05's way (168 headline, 162 bare; 176 a pack's, 105 bare, a median 0.67 s in the frame). No tell existed at 530a6048.
+- **A caution on decision minutes:** at 530a6048 a risen pack could settle and rise again every tick (gameplay fixed it at
+  473cbeb9). The decision column counts each rise as a moment, so the skilled rows' decision minutes here are raised by it
+  (one compact night: 402 of 405 eyes moments were one pack's flicker). After the fix they read 21 to 30% (`after-band.md`).
 - **What gameplay's next steps should move.** The band (step 8, rule 12) puts a raptor beside every 30 to 45 s of the walk
   and racks as raptors: it should take idle minutes and the quiet stretch toward target and skilled rounds left to 4.
   The big one (step 7) ends the strike by cells walked, where 142 of the 153 bare hits published come from. Both have
