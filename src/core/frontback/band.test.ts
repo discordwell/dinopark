@@ -199,7 +199,7 @@ describe('05 rule 12, the band, over the park at the cut', () => {
 // pairs fill, a pair each `metresPerFight`, down to `walkFloorM`; a place with hunters to spare keeps its walk.
 describe('R172 (1): the walk as long as its fights', () => {
   const bandAt = (place: 'thin' | 'rich' | 'compact') => {
-    const act = doorNight(place, 1)
+    const act = doorNight(place as Parameters<typeof doorNight>[0], 1)
     return generateWithBand(act.park, act.risk, act.seed)
   }
   it('the thin island (9 hunters) walks about as far as its pairs fill, no shorter than the floor; the islands with more walk longer', () => {
