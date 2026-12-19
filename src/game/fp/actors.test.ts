@@ -13,7 +13,7 @@ import { AMMO } from '../../core/data/breach.ts'
 import { FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, NOTICE, RISE, TURNED_READ, WITNESS } from '../../core/data/look.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { riseAdvance, saveBeats, windUp } from '../../assets/looks/brochure/index.ts'
-import { SAVE } from '../../core/data/breach.ts'
+import { SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { guardSceneOf } from '../../core/guardScene.ts'
 import { memberId } from '../../core/ids.ts'
 import { stunBeats } from '../../assets/looks/brochure/stun.ts'
@@ -770,8 +770,8 @@ describe('the night animals', () => {
     const during = offLine(1)
     const half = Math.atan2(assetSpec('animal.velociraptor').size[2] / 2, during.gap)
     expect(during.other).toBeGreaterThanOrEqual((GIVE_WAY.degrees * Math.PI) / 180 + half - 1e-6)
-    // Round sixteen: it stands back along its line, to GIVE_WAY.standOffMetres but never past him (3.5 m here).
-    expect(during.gap).toBeCloseTo(3.5)
+    // Round eighteen: it stands back along its line as far as the rules hold it (SCENE_HOLD.standMetres).
+    expect(during.gap).toBeCloseTo(SCENE_HOLD.standMetres)
     // The one on him is the scene's (save.ts), leaping on the line from you to him: never stepped aside.
     expect(Math.abs(Math.atan2(during.on.x, -during.on.z))).toBeLessThan(0.05)
     // Back where the rules stand it once his scene is over.
@@ -795,14 +795,13 @@ describe('the night animals', () => {
       const toHim = Math.atan2(man.at.x - p.x, man.at.z - p.z)
       return { gap: Math.hypot(p.x, p.z), right: Math.atan2(p.x, -p.z), offHim: Math.abs(Math.atan2(Math.sin(a.root.rotation.y - toHim), Math.cos(a.root.rotation.y - toHim))), eyes: actors.pairs().length }
     }
-    // Drawn eased back from your eye (approachFace), short of where he stands back to.
+    // Drawn eased back from your eye (approachFace).
     const before = drawn(null)
-    expect(before.gap).toBeLessThan(GIVE_WAY.standOffMetres)
     expect(before.eyes).toBe(1)
     const during = drawn(1)
     const half = Math.atan2(Math.max(...assetSpec('animal.dilophosaurus').size.filter((_, i) => i !== 1)) / 2, during.gap)
-    expect(during.gap).toBeCloseTo(GIVE_WAY.standOffMetres)
-    expect(during.right).toBeGreaterThanOrEqual((GIVE_WAY.middleDegrees * Math.PI) / 180 + half - 1e-6)
+    expect(during.gap).toBeCloseTo(Math.max(before.gap, SCENE_HOLD.standMetres))
+    expect(during.right).toBeGreaterThanOrEqual((SCENE_HOLD.middleDegrees * Math.PI) / 180 + half - 1e-6)
     expect(during.offHim).toBeLessThan(0.05)
     expect(during.eyes).toBe(0)
     // Back where the rules stand it, eyes on you, once his scene is over.

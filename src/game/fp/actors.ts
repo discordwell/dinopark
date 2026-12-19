@@ -18,7 +18,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
 import { LARGE } from '../../core/data/animals.ts'
-import { AMMO, SAVE } from '../../core/data/breach.ts'
+import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
@@ -627,8 +627,8 @@ export function wayShare(seconds: number): number {
  * by `share` of the way. It keeps its pose and its eyes; only where it is drawn changes, and only for the scene.
  * Round sixteen, step 4 (round fifteen's frames: in sprawling's saveAhead a second dilophosaurus "stands in your face on the
  * right for the whole scene", which reads as the next hit and not as a rescue): given your look (`lookYaw`), any such animal
- * nearer than him also stands back to `standOffMetres` along its line from the eye, leaves the middle of the frame
- * (`middleDegrees` either side of the look, past its half width) to the side away from him, and turns its body to him.
+ * nearer than him also stands back to SCENE_HOLD.standMetres along its line from the eye, leaves the middle of the frame
+ * (SCENE_HOLD.middleDegrees either side of the look, past its half width) on its own side, and turns its body to him.
  * Returns whether it is drawn turned to him (half the way or more), so its eyes are off you.
  */
 export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: Vec3, share: number, lookYaw: number | null = null): boolean {
@@ -650,8 +650,11 @@ export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: 
     ;[ax, az] = [ax * c - az * sn, ax * sn + az * c]
   }
   const offFrom = (x: number, z: number): number => Math.atan2(x * az - z * ax, x * ax + z * az)
+  // Round eighteen (gameplay's SCENE_HOLD, round twenty): the rules now stand the striker's pack and any hunter near you off
+  // through the scene, SCENE_HOLD.standMetres out or more and out of the middle of your look on its own side; this is only
+  // the ease into where they hold it, so it goes as far and to the same side.
   if (lookYaw !== null) {
-    const back = Math.max(gap, Math.min(toMan, GIVE_WAY.standOffMetres))
+    const back = Math.max(gap, SCENE_HOLD.standMetres)
     const k = (gap + (back - gap) * share) / gap
     ax *= k
     az *= k
@@ -664,10 +667,11 @@ export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: 
     const lx = -Math.sin(lookYaw)
     const lz = -Math.cos(lookYaw)
     const fromLook = offFrom(lx, lz)
-    const middle = (GIVE_WAY.middleDegrees * Math.PI) / 180 + halfAt(drawnGap)
-    // The side of the look the man is not on.
-    const away = Math.atan2(lx * mz - lz * mx, lx * mx + lz * mz) < 0 ? 1 : -1
-    if (Math.abs(fromLook) < middle) swing((away * middle - fromLook) * share)
+    const middle = (SCENE_HOLD.middleDegrees * Math.PI) / 180 + halfAt(drawnGap)
+    // Its own side of the look; on the look's line, the side the man is not on.
+    const manSide = Math.atan2(lx * mz - lz * mx, lx * mx + lz * mz) < 0 ? -1 : 1
+    const side = Math.abs(fromLook) > 1e-6 ? Math.sign(fromLook) : -manSide
+    if (Math.abs(fromLook) < middle) swing((side * middle - fromLook) * share)
   }
   root.position.x = eye.x + ax
   root.position.z = eye.z + az

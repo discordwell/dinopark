@@ -43,4 +43,13 @@ describe('the big one risen from its stun', () => {
     expect(drawn(turned)?.clip).toBe('walk')
     expect(drawn(away(false, home))?.clip).toBe('idle')
   })
+  // Round eighteen (gameplay's HeadlineState.turnedAt, round twenty; actors' 13:58Z (2)): turned by three hits, it goes home
+  // limping from the tick they turned it until it is home, then stands.
+  it('limps home from the tick three hits turned it, and stands once home', () => {
+    const turned = away(false)
+    const limping = { ...turned, breach: { ...turned.breach, headline: { ...turned.breach.headline, turnedAt: turned.breach.tick } } }
+    expect(drawn(limping)?.clip).toBe('limp')
+    const resting = { ...limping, breach: { ...limping.breach, headline: { ...limping.breach.headline, until: (limping.breach.tick + 600) as never } } }
+    expect(drawn(resting)?.clip).toBe('idle')
+  })
 })

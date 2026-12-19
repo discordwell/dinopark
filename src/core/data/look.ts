@@ -1525,10 +1525,10 @@ export const RISE = { riseSeconds: 0.3, settleSeconds: 0.8, turnDegreesPerSecond
  */
 /*
  * Round sixteen, step 4 (a second dilophosaurus "stands in your face on the right for the whole scene"): any other animal
- * nearer than him also stands back to `standOffMetres` (never past him; one warning at 1.5 m is drawn eased back to 4.3 m
- * already, approachFace), leaves `middleDegrees` either side of your look to the side he is not on, and turns to him. [guess]
+ * nearer than him also stands back and leaves the middle of your look, and turns to him. Round eighteen: as far and to the
+ * side the rules hold it (SCENE_HOLD in src/core/data/breach.ts, gameplay round twenty); this eases it there. [guess]
  */
-export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45, standOffMetres: 6, middleDegrees: 15 } as const
+export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45 } as const
 
 /**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's
