@@ -253,7 +253,7 @@ if (import.meta.main) {
   }
   if ((!match && struck === 'now') || match === 'cues') console.log(markdown(rows, half).split('### ').slice(1).map((s) => `### ${s}`).join('\n'))
   // Sound nine: the rows matched, each against the others and against the measured table's rows (its .json), nearest first.
-  else {
+  else if (match) {
     const table = (JSON.parse(readFileSync(join(root, `docs/proof/sound/${half}.json`), 'utf8')) as Row[]).filter((r) => !rows.some((m) => m.id === r.id))
     for (const r of rows) {
       const n = nearest([...rows, ...table], r)
