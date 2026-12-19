@@ -108,10 +108,12 @@ export function createMarks(print: NightPrint): Marks {
       varying vec4 at;
       varying vec3 light;
       void main() {
-        vec2 uv = at.w > .5 ? gl_FragCoord.xy / size : at.xy;
+        vec2 uv = at.w > .5 && at.w < 1.5 ? gl_FragCoord.xy / size : at.xy;
         float d = texture2D(depth, uv).r;
         float scene = ${(P.near * P.far).toFixed(4)} / (${P.far.toFixed(4)} - d * ${(P.far - P.near).toFixed(4)});
-        if (d < 1. && scene < at.z) discard;
+        // A job's light (lens w 2) is hidden only by what stands nearer than the far plane's last metres: not by the far
+        // forms drawn there (the shelter's board at its least size, the backdrop), larger than what they stand for.
+        if (d < 1. && scene < at.z && (at.w < 1.5 || scene < ${(P.far - JOB_LIGHT.farFormMetres).toFixed(4)})) discard;
         const float bayer[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
         ivec2 p = ivec2(gl_FragCoord.xy) % 4;
         float threshold = (bayer[p.x + 4 * p.y] + .5) / 16.;
@@ -205,7 +207,7 @@ export function createMarks(print: NightPrint): Marks {
         const left = Math.round(u * w - picture.width / 2)
         const top = Math.round(v * h + picture.height / 2)
         if (!inFrame(left, top - picture.height, picture.width, picture.height)) continue
-        for (const p of picture.pixels) rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
+        for (const p of picture.pixels) rect(left + p.x, top - p.y - p.h, p.w, p.h, [value * p.c[0], value * p.c[1], value * p.c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 2])
         count(`job:${light.state}`)
       }
       if (lead) {

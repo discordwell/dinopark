@@ -592,9 +592,11 @@ export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } 
  * (art/wayout's bezel and bolt, JOB_LAMP_INK) `pixels` print pixels square at any distance, drawn over the print like the
  * helicopter's lights and hidden only by what the frame draws in front of its middle, so it shows past the 34 m far
  * plane. The next job's pulses between `next` of full at `hz`; the others not done burn at `todo`; a pulled job's is
- * amber at `done`, as its socket; with the shelter's door open the jobs left go dark.
+ * amber at `done`, as its socket; with the shelter's door open the jobs left go dark. What the frame draws within
+ * `farFormMetres` of its far plane does not hide it (look round twenty-four, frames .audit/r24/jl3: from 153 m in compact
+ * the shelter's board, drawn there at its least size, hid the light across five headings; at the door the backdrop hid it).
  */
-export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4 } as const
+export const JOB_LIGHT = { height: 12, pixels: 12, hz: 1, next: [0.5, 1], todo: 0.38, done: 0.4, farFormMetres: 1.5 } as const
 
 /**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
