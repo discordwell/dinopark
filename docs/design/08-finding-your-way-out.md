@@ -3,10 +3,10 @@
 Written 2026-12-19 by the owner's side, from two messages of his sent about 21:00Z. His words are whole in
 [`../owner-notes.md`](../owner-notes.md) under "The map, the air, and the coward's way out" and "Zone control and the
 keeper tunnels". Where this document quotes him the quote is exact. Everything marked **[mine]** is a gap I filled and
-is his to overturn; section 12 lists them.
+is his to overturn; section 13 lists them.
 
 This document changes parts of 05 (the night), 06 and 07 (the island). Section 11 says which. It is a design to build
-from in two steps: section 10 says what can be built on today's night at once and what needs a design round first.
+from in two steps: section 12 says what can be built on today's night at once and what needs a design round first.
 
 ## 1. What changes, in one table
 
@@ -43,7 +43,7 @@ with its key, shown when an objective is new or has changed, and gone the moment
 - While it is up the weapon is lowered and cannot fire, and the player walks but cannot run **[mine]**. This is what
   makes looking a risk. Lowering the map is instant.
 - Warnings still work with the map up: every sound, and the red wash at the screen's edge on the side an animal is
-  coming from **[mine]**. A player caught reading the map must have been warned (section 9).
+  coming from **[mine]**. A player caught reading the map must have been warned (section 10).
 
 ### 2.3 The circle and the fan
 
@@ -297,7 +297,7 @@ know it and they can and will wait for the right moment."
 
 - The radio call is his, and it is the one use of the radio in this document. It happens at the airfield, where the
   radio is **[mine: the place]**. It is one exchange. The larger radio passage in his notes stays unbuilt until he asks.
-- In a storm, rain covers quiet sounds. Section 9's rule still holds, so in a storm the warning before an unseen
+- In a storm, rain covers quiet sounds. Section 10's rule still holds, so in a storm the warning before an unseen
   attack is given by picture as well as sound **[mine]**.
 - Whether flying animals attack a player on foot, and how, is for the design round. My start **[mine]**: they do not
   kill; they circle over a player in the open, and animals on the ground read the circle. Cover overhead breaks it.
