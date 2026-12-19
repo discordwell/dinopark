@@ -24,7 +24,7 @@ import { GUARD_SCENE, WITNESS } from '../data/look.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, stunDownAt } from '../guardScene.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { tickOf } from '../ids.ts'
@@ -100,15 +100,27 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
 /**
  * 05 rule 3, Addendum 15: hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing (a
  * hit landing on you hurt is a man's scene or the night's end, so nothing has landed since `hurt.at`). `inLitStation`:
- * you stand in a station that is lit.
+ * you stand in a station that is lit. Round nineteen (YOU_HURT.mendQuietFromMinded): `minded`, an animal minds you this
+ * tick; the quiet counts from the last such tick.
  */
-export function mend(b: BreachState, inLitStation: boolean): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
+export function mend(b: BreachState, inLitStation: boolean, minded = false): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
   if (b.hurt === undefined) return { state: b, events: [] }
-  const why = inLitStation ? 'station' : b.tick - b.hurt.at >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
-  if (why === null) return { state: b, events: [] }
+  const hurt = minded && YOU_HURT.mendQuietFromMinded ? { ...b.hurt, mindedAt: b.tick } : b.hurt
+  const quietFrom = hurt.mindedAt ?? hurt.at
+  const why = inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
+  if (why === null) return { state: hurt === b.hurt ? b : { ...b, hurt }, events: [] }
   const { hurt: _mended, ...well } = b
   return { state: well, events: [{ kind: 'mended', why }] }
 }
+
+/** Round nineteen (YOU_HURT.mendQuietFromMinded): an animal minds you, coming at you or awake to you; or the big one calls or strikes. */
+export function mindedNow(b: Pick<BreachState, 'actors' | 'attention' | 'headline'>): boolean {
+  if (b.headline.phase === 'called' || b.headline.phase === 'striking') return true
+  return b.actors.some((a) => a.mode !== 'dead' && (MINDING.includes(a.mode) || (b.attention[a.id] !== undefined && b.attention[a.id]!.state !== 'ignoring')))
+}
+
+/** The modes of an animal coming at you (animals/step.ts ATTACKING). */
+const MINDING: readonly Actor['mode'][] = ['stalk', 'crouch', 'leap', 'alert', 'charge', 'swing']
 
 /** The spell a hurting hit leaves, while it lasts (AnimalTickInput.spell). */
 export const spellNow = (b: Pick<BreachState, 'spell' | 'tick'>): BreachState['spell'] =>
@@ -221,9 +233,20 @@ function fellAt(level: BreachLevel, b: BreachState, by: Vec2, large: boolean, fr
   const gap = distance(you, by)
   const dir = !large && gap > 0 ? scale(sub(by, you), 1 / gap) : forward(b.player.yaw)
   const step = large ? add(scale(dir, SAVE.large.ahead), scale(rightOf(dir), (from === 'right' ? 1 : -1) * SAVE.large.aside)) : scale(dir, Math.min(SAVE.stepInMetres, gap))
-  const at = moveCircle(levelColliders(level), you, step, PLAYER.radius).position
+  const at = moveCircle(levelColliders(level), you, inTheFrame(step, b.player.yaw), PLAYER.radius).position
   const back = sub(you, at)
   return { at, yaw: Math.atan2(-back.x, -back.z) }
+}
+
+/** R160: a step from you turned in toward your look (`yaw`) until it is at most SAVE.fallInFrameDegrees off it. */
+function inTheFrame(step: Vec2, yaw: number): Vec2 {
+  const ahead = forward(yaw)
+  const off = Math.atan2(dot(step, rightOf(ahead)), dot(step, ahead))
+  const most = (SAVE.fallInFrameDegrees * Math.PI) / 180
+  if (Math.abs(off) <= most) return step
+  const turn = Math.sign(off) * most
+  const len = Math.hypot(step.x, step.z)
+  return add(scale(ahead, Math.cos(turn) * len), scale(rightOf(ahead), Math.sin(turn) * len))
 }
 
 /** Round sixteen: whether a man lost to you is down yet, seen dead (`Hit.downAt`); a man lost before it is. */

@@ -1,4 +1,4 @@
-/** What a station gives as you enter it. 05 rule 10: every station is lit. 05 rule 3: no station saves. R39: a closed command center gives nothing. */
+/** What a station gives as you enter it and ask at its rack (round nineteen, RACK). 05 rule 10: every station is lit. 05 rule 3: no station saves. R39: a closed command center gives nothing. */
 import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -23,7 +23,10 @@ function enter(level: BreachLevel) {
   const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: b }
   const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
   if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
-  return { breach: next.state.breach, events: next.events }
+  // Round nineteen (RACK): inside, use asks the rack.
+  const asked = advanceBreach(next.state, { ...IDLE_INPUT, use: true })
+  if (!asked.ok || asked.state.act !== 'breach') throw new Error('left the breach')
+  return { breach: asked.state.breach, events: [...next.events, ...asked.events] }
 }
 
 describe('05 rule 10: every station is lit (R60\'s dark stations and R74\'s power chain are gone)', () => {
@@ -69,7 +72,8 @@ describe('R39: a command center you did not sit in', () => {
     }
     const { breach, events } = enter(centered)
     expect(breach.player.inside).toBe(cell(10, 10))
-    expect(events.map((e) => e.kind)).toEqual(['stationDead'])
+    // Entering says it is dead; use inside (round nineteen's ask at the rack) is answered the same.
+    expect(events.map((e) => e.kind)).toEqual(['stationDead', 'stationDead'])
     expect([breach.armed, breach.rounds, breach.withYou.length]).toEqual([false, 0, 0])
   })
 })

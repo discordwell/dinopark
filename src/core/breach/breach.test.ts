@@ -8,7 +8,7 @@ import { describe, expect } from 'vitest'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER } from '../data/breach.ts'
+import { AMMO, FOUNDER_SHARE, HOLDS, PLAYER, SAVE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { memberId, penId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -132,6 +132,20 @@ describe('the detail as lives (r84 to r87)', () => {
     expect(dana.state.dead).toEqual([memberId(0), memberId(2)])
   })
 
+  // R160 (a man dies only in the frame): a large animal's man fell 4.2 m ahead and 3.2 m aside, 37 degrees off your look,
+  // outside the frame's 26 (slow player, compact seeds 6 and 10); a pack hunter's from behind you fell behind you.
+  test('a man falls inside your frame, whatever struck and from wherever', () => {
+    const hurt: BreachState = { ...withOkafor(), hurt: { at: withOkafor().tick, by: 'headline' } }
+    const you = hurt.player
+    const behind = { ...fodder, at: { x: you.at.x - Math.sin(you.yaw + Math.PI) * 2, z: you.at.z - Math.cos(you.yaw + Math.PI) * 2 } }
+    for (const blow of [large, behind]) {
+      const fell = resolveHits(later(hurt, 5), level, [blow]).state.hits.at(-1)!.fell!.at
+      const [dx, dz] = [fell.x - you.at.x, fell.z - you.at.z]
+      const off = Math.atan2(Math.cos(you.yaw) * dx - Math.sin(you.yaw) * dz, -Math.sin(you.yaw) * dx - Math.cos(you.yaw) * dz)
+      expect(Math.abs((off * 180) / Math.PI)).toBeLessThanOrEqual(SAVE.fallInFrameDegrees + 1e-6)
+    }
+  })
+
   test('05 rule 3, R129 (2): alone and hurt, a hit lands on you and the night begins again at the door, whole', () => {
     const alone: BreachState = { ...withOkafor(), withYou: [], dead: [memberId(0)], rounds: 1, hurt: { at: withOkafor().tick, by: 'headline' } }
     const hit = resolveHits(alone, level, [{ by: 'headline', at: { x: 0, z: 0 }, cause: { kind: 'headline' }, large: true }])
@@ -147,8 +161,11 @@ describe('the detail as lives (r84 to r87)', () => {
 
 describe('stations, relays and the ending', () => {
   // 05 rule 3: Dana, cut off by the cut at the station, waits there and joins you as you come in; nothing saves.
-  withAnimals('entering the station tops the rifle up and a man the cut cut off there joins you (r83, 05 rule 3)', () => {
-    const end = play(startAct(), faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
+  withAnimals('use in the station tops the rifle up (round nineteen, RACK) and a man the cut cut off there joins you (r83, 05 rule 3)', () => {
+    const walked = play(startAct(), faceEast, (a) => a.breach.player.inside !== null, 60 * TICK_HZ)
+    if (walked.act !== 'breach') throw new Error(`left the breach for ${walked.act}`)
+    expect(walked.breach.rounds).toBe(AMMO.doorRifle.rounds)
+    const end = play(walked, () => ({ ...IDLE_INPUT, use: true }), () => false, 1)
     if (end.act !== 'breach') throw new Error(`left the breach for ${end.act}`)
     expect(end.breach.player.inside).toBe(cell(10, 10))
     expect(end.breach.save.at).toBe('door')

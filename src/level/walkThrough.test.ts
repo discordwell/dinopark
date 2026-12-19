@@ -43,12 +43,16 @@ const fullParks = (): Night[] =>
     return s.act === 'breach' ? [{ name: `${persona} ${seed}`, park: s.park, risk: s.risk, level: s.level }] : []
   })
 
-/** 05 rule 12: the rounds follow the raptors in play (at least BAND_05.roundsPerRaptor each, the rifle's included). */
+/**
+ * 05 rule 12, round nineteen (BAND_05.roundsFrom 'fights'): the rounds follow the fights along the walk, the rifle's
+ * included: at least the rifle's, at most BAND_05.roundsPerFight a raptor in the night, on BAND_05.racksMost racks.
+ */
 function checkRounds(n: Night): void {
   const { level } = n
   const raptors = level.packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count, 0)
   const racks = level.stations.reduce((sum, st) => sum + st.rounds, 0) + level.start.rounds
-  expect(racks, n.name).toBeGreaterThanOrEqual(Math.floor(raptors * BAND_05.roundsPerRaptor) - 1)
+  expect(racks, n.name).toBeGreaterThanOrEqual(BAND_05.rifleStart)
+  expect(racks, n.name).toBeLessThanOrEqual(Math.max(BAND_05.rifleStart, Math.round(raptors * BAND_05.roundsPerFight)) + 1)
 }
 
 function checkWalk(n: Night): void {

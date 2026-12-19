@@ -329,8 +329,16 @@ export function buildGeometry(park: PublicPark, grid: readonly CellKind[], cellW
       for (const { n, e } of sides(c)) {
         if (n !== null && inside.has(n)) continue
         if (isGlass(n)) continue
-        if (c === gate.inside && n === gate.outside) wallWithGap(`fence:${pen.id}:gate`, e, W.gateWidth, W.fenceThickness, false)
-        else wall(`fence:${pen.id}:${c}:${n ?? 'edge'}`, e[0], e[1], W.fenceThickness, false)
+        // Round nineteen (stranger U, generate.ts `crossOk`): the gate is shut at night where it is drawn shut, so its
+        // span collides with the fence either side of it (`gate:<pen>:shut`).
+        if (c === gate.inside && n === gate.outside) {
+          wallWithGap(`fence:${pen.id}:gate`, e, W.gateWidth, W.fenceThickness, false)
+          const mid = { x: (e[0].x + e[1].x) / 2, z: (e[0].z + e[1].z) / 2 }
+          const len = Math.hypot(e[1].x - e[0].x, e[1].z - e[0].z)
+          const u = { x: (e[1].x - e[0].x) / len, z: (e[1].z - e[0].z) / len }
+          const h = W.gateWidth / 2
+          wall(`gate:${pen.id}:shut`, { x: mid.x - u.x * h, z: mid.z - u.z * h }, { x: mid.x + u.x * h, z: mid.z + u.z * h }, W.fenceThickness, false)
+        } else wall(`fence:${pen.id}:${c}:${n ?? 'edge'}`, e[0], e[1], W.fenceThickness, false)
       }
     }
   }
@@ -462,3 +470,35 @@ export function levelNav(level: BreachLevel): NavGrid {
 /** The world point at the centre of a site cell of this level. */
 export const cellCentre = (level: BreachLevel, cell: SiteCell): { readonly x: number; readonly z: number } =>
   cellCentreWorld(cell, level.cellWorldMetres)
+
+/**
+ * What stops a walker at night, by kind (look's ask of 2026-12-19 14:25Z, stranger U: "fences at night are invisible
+ * walls"): each collider that blocks movement, read from its id as buildGeometry and pads.ts write it. `reads`: how a
+ * person should take it, a `line` met along its length (a rail, a fence, a gate, glass, the site's edge, water's edge)
+ * or a `solid` thing (a building, its walls, a vehicle or crate, a platform's legs, a trunk, a relay's case). The first
+ * pattern that matches is the kind; a collider none matches is null (none today: walls.test checks every one).
+ */
+export type BlockerKind = 'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase'
+export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKind; readonly reads: 'line' | 'solid' }[] = [
+  { id: /^site:/, kind: 'siteEdge', reads: 'line' },
+  { id: /^water:/, kind: 'water', reads: 'line' },
+  // A held pen's gate, shut at night: its span in the fence (the posts stand at its two ends).
+  { id: /^gate:\d+:shut$/, kind: 'penGate', reads: 'line' },
+  // An open gate's piers and leaves (a pen whose animal is out).
+  { id: /^gate:\d+:[ab]:/, kind: 'openGate', reads: 'line' },
+  { id: /^fence:\d+:/, kind: 'penFence', reads: 'line' },
+  // A ground's fence either side of one of its gates (`groundFence:<ground>:gate:<outside cell>:a|b`): the gap between is the way in.
+  { id: /^groundFence:\d+:gate:/, kind: 'groundGate', reads: 'line' },
+  { id: /^groundFence:/, kind: 'groundFence', reads: 'line' },
+  { id: /^glass:/, kind: 'glass', reads: 'line' },
+  { id: /^prop\.(jeep|crate):/, kind: 'cover', reads: 'solid' },
+  { id: /^view:\d+:(leg|stairs):/, kind: 'platform', reads: 'solid' },
+  { id: /^trunk:/, kind: 'trunk', reads: 'solid' },
+  { id: /^relay:\d+:case:/, kind: 'relayCase', reads: 'solid' },
+  { id: /^(visitorCenter|lab|bunker|strongpoint|center:\d+)[:]/, kind: 'building', reads: 'solid' },
+]
+
+export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {
+  if (!collider.blocksMove) return null
+  return BLOCKERS.find((b) => b.id.test(collider.id)) ?? null
+}

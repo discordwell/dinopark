@@ -34,6 +34,10 @@ import { createLead } from '../src/game/scene/lead.ts'
 import { levelNav } from '../src/level/geometry.ts'
 import { playNight } from './night-measure.ts'
 import { buildReferencePark } from './test-door/parks.ts'
+import { islandNight } from '../src/core/island/night.ts'
+import { newRisk } from '../src/core/park/newPark.ts'
+import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../src/core/testing/islands.ts'
+import type { BuildAct } from '../src/contract/game.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => {
@@ -54,9 +58,21 @@ const animals = args.includes('--animals')
 // lead stood on the other side of the view (past 10 degrees) from the glance before, `sides5` those within 5 s of the last.
 const glance = args.includes('--glance')
 
-/** The test door's park cut at a night seed (the page's own park seed when `seed` is 0). */
+const islandBuilds = new Map<string, BuildAct>()
+/** A reference island at its cut as the test door's ?islandcut= builds it (round nineteen: islands in the night's tables). */
+function islandBuild(name: ReferenceIslandName): BuildAct {
+  let b = islandBuilds.get(name)
+  if (!b) {
+    const game = referenceIsland(name)
+    b = { version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' }
+    islandBuilds.set(name, b)
+  }
+  return b
+}
+
+/** The test door's park (or reference island: thin, rich, fenced) cut at a night seed (the page's own park seed when `seed` is 0). */
 export function doorNight(name: ReferenceParkName, seed: number): BreachAct {
-  const build = buildReferencePark(name)
+  const build = (REFERENCE_ISLAND_NAMES as readonly string[]).includes(name) ? islandBuild(name as unknown as ReferenceIslandName) : buildReferencePark(name)
   return cutAt(seed === 0 ? build : { ...build, seed: seed as Seed }).act
 }
 

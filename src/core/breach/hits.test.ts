@@ -239,6 +239,21 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(stepAnimals(level, { ...input, actors: [{ ...down, timer: 0.01 }] }).actors[0]).toMatchObject({ mode: 'rest', timer: LARGE.restWalkCells })
   })
 
+  // Round nineteen, step 4 (stranger T: "the blood ring mends in about 55 s. Being hurt cost me nothing lasting"): the
+  // quiet that mends counts from the last tick an animal minded you, so a hurt carried through a fight is still there
+  // at the next.
+  it('hurt mends only after YOU_HURT.mendQuietSeconds with no animal minding you', () => {
+    const base = corridorBreachState(level)
+    let b: BreachState = { ...base, tick: tickOf(0), hurt: { at: tickOf(0), by: actorId(0) } }
+    // Minded for the whole quiet minute: still hurt at its end.
+    for (let t = 0; t <= ticks(YOU_HURT.mendQuietSeconds); t += 10) b = mend({ ...b, tick: tickOf(t) }, false, true).state
+    expect(b.hurt).toBeDefined()
+    const last = b.tick
+    // Quiet, nearly the minute: hurt; the whole minute: mended.
+    expect(mend({ ...b, tick: tickOf(last + ticks(YOU_HURT.mendQuietSeconds) - 1) }, false).state.hurt).toBeDefined()
+    expect(mend({ ...b, tick: tickOf(last + ticks(YOU_HURT.mendQuietSeconds)) }, false)).toMatchObject({ events: [{ kind: 'mended', why: 'quiet' }] })
+  })
+
   it('hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing', () => {
     const base = corridorBreachState(level)
     const hurt: BreachState = { ...base, tick: tickOf(100), hurt: { at: tickOf(100), by: actorId(0) } }

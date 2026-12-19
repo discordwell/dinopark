@@ -21,6 +21,8 @@ import type { GameState } from '../src/contract/game.ts'
 import { advanceGame } from '../src/core/game.ts'
 import { IDLE_INPUT, type FirstPersonInput } from '../src/contract/breach.ts'
 import { nextOpeningInput } from '../src/core/scripted/breachBot.ts'
+import { NIGHT_PRINT } from '../src/core/data/look.ts'
+import { cutOff } from '../src/core/breach/ending.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => {
@@ -45,6 +47,12 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: BreachP
   const hits: { kind: string; seen: boolean; t: number }[] = []
   const catches: { seen: boolean; t: number }[] = []
   const menGaps: number[] = []
+  // R160: each man's fall, in the night's frame (NIGHT_PRINT.fovDegrees across) at the hit and again when he is down.
+  const falls: { at: Vec2; downAt: number; atHit: boolean; atDown: boolean | null }[] = []
+  const inFrame = (eye: Vec2, yaw: number, at: Vec2): boolean => {
+    const [dx, dz] = [at.x - eye.x, at.z - eye.z]
+    return Math.abs(Math.atan2(Math.cos(yaw) * dx - Math.sin(yaw) * dz, -Math.sin(yaw) * dx - Math.cos(yaw) * dz)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
+  }
   let hurtAt: number | null = null
   const { final, ticks } = playNight(start, player, (t) => {
     if (t.before.act !== 'breach') return
@@ -57,6 +65,7 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: BreachP
     if (past.length > TICK_HZ) past.shift()
     const seen = (key: string): boolean => past.length >= TICK_HZ && past.every((p) => p.at.has(key) && inView(p.eye, p.yaw, p.at.get(key)!))
     const sec = b.tick / TICK_HZ
+    for (const f of falls) if (f.atDown === null && (b.tick as number) >= f.downAt) f.atDown = inFrame(b.player.at, b.player.yaw, f.at)
     for (const e of t.events) {
       if (e.kind === 'hurt') {
         hits.push({ kind: 'hurt', seen: seen(e.by === 'headline' ? 'headline' : `a${e.by}`), t: sec })
@@ -65,6 +74,7 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: BreachP
       if (e.kind === 'hit') {
         hits.push({ kind: e.hit.takenBy === 'player' ? 'death' : 'man', seen: e.hit.by === undefined ? false : seen(e.hit.by === 'headline' ? 'headline' : `a${e.hit.by}`), t: sec })
         if (e.hit.takenBy !== 'player' && hurtAt !== null) menGaps.push(Math.round((sec - hurtAt) * 10) / 10)
+        if (e.hit.takenBy !== 'player' && e.hit.fell) falls.push({ at: e.hit.fell.at, downAt: (e.hit.downAt as number | undefined) ?? (b.tick as number), atHit: inFrame(b.player.at, b.player.yaw, e.hit.fell.at), atDown: null })
       }
     }
     if (t.after.act === 'breach' && b.opening !== null && t.after.breach.opening !== null && t.after.breach.opening.deaths > b.opening.deaths) catches.push({ seen: seen('opening'), t: sec })
@@ -77,6 +87,11 @@ export function strikesOf(park: ReferenceParkName, seed: number, player: BreachP
     deaths: count(hits.filter((h) => h.kind === 'death')),
     catches: count(catches),
     menGaps,
+    // R160: men's falls in the frame at the hit / when down (of the men lost in the night); the claw's man; the cut's.
+    falls: { n: falls.length, atHit: falls.filter((f) => f.atHit).length, atDown: falls.filter((f) => f.atDown === true).length },
+    grabSeen: final.act === 'breach' ? final.breach.grabSeen : start.breach.grabSeen,
+    cut: final.act === 'ending' ? final.card.fates.filter((f) => f.fate === 'culled' && f.shown === false).length : null,
+    cardNamed: final.act === 'ending' ? final.card.fates.filter((f) => (f.fate === 'died' || f.fate === 'culled') && f.shown !== false).length : null,
     ending: final.act === 'ending' ? final.card.ending : 'none',
     // The band's men lost (night-measure's menLost, Addendum 14's column): the card's dead, the opening's and the cut's included.
     cardDead: final.act === 'ending' ? final.card.fates.filter((f) => f.fate === 'died').length : null,
