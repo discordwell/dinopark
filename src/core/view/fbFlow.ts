@@ -102,6 +102,15 @@ const roundOf = (park: FbPark) => ROUNDS[Math.min(park.round, ROUNDS.length - 1)
 
 export const flowStart = (seed: number): Flow => ({ seed, park: newFbPark(seed), beat: { kind: 'letter' }, steps: [], said: null })
 
+/**
+ * The zoo, the move, the island (07 step 10, behind the test page's switch in main.ts): the move begins where the
+ * licence's round would, its letter never read. The rounds before it are the zoo; the island replaces the rest.
+ */
+export const MOVE_AT_ROUND = ROUNDS.findIndex((r) => r.partyId === 'ministry')
+
+/** True when the run stands at the licence's letter, unread: on the island day the page takes the zoo to the move. */
+export const atTheMove = (f: Flow): boolean => f.beat.kind === 'letter' && f.park.round === MOVE_AT_ROUND
+
 /** A flow on a park built elsewhere (the test door's reference parks), in its build; never saved. */
 export const flowAt = (seed: number, park: FbPark): Flow => ({ seed, park, beat: { kind: 'build' }, steps: [], said: null })
 

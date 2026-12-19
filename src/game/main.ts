@@ -10,6 +10,8 @@
 // `?move=1` opens the move on a finished zoo (move/moveScreen.ts, listed at public/test/), loaded only then; its last
 // click opens the island's first screen.
 // `?island=1` opens the island's first screen at the landing (island/islandScreen.ts, listed at public/test/), loaded only then.
+// `?day=island` plays the zoo, the move and the island as one game (app/islandDay.ts, listed at public/test/): 07 step 10's
+// switch below, on for that page only.
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { worthKeeping } from '../core/save.ts'
@@ -33,6 +35,13 @@ const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
 const plain = !headless && params.get('state') === null && params.get('fixture') === null
 const testing = params.has('park') || params.has('attack') || params.has('islandcut')
+/**
+ * 07 step 10's switch: the island replaces rounds 4 to 6. Off, the plain address plays the six rounds as live and the
+ * test page's "The zoo, the move, the island" (`?day=island`) plays the day after; on, every plain page does. This
+ * line is the only place it is read: step 10 flips it here.
+ */
+const ISLAND_REPLACES_ROUNDS_4_TO_6 = false
+const islandDay = (ISLAND_REPLACES_ROUNDS_4_TO_6 || params.get('day') === 'island') && !testing
 // A person's new run gets a site of its own, so "Play again" is not the same map. Scripted pages
 // (`?headless=1`, `?state=`, `?fixture=`) stay on seed 1 unless `?seed=N` says otherwise. The range
 // is the seeds the scripted players and the placement tests cover.
@@ -168,6 +177,10 @@ try {
     const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
     const islandSeed = Number(params.get('seed') ?? 1)
     ;(window as unknown as { __island?: unknown }).__island = openIsland(stage, { seed: islandSeed, zoo: landingZoo(islandSeed) }, headless)
+  } else if (islandDay && params.get('state') === null && params.get('fixture') === null) {
+    // The zoo, the move, the island (07 step 10), loaded only with the switch on: nothing of it is on the plain address.
+    const { playIslandDay } = await import('./app/islandDay.ts')
+    await playIslandDay(stage, { seed, headless, save: plain, tellNoSave })
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))

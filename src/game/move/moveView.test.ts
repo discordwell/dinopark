@@ -7,6 +7,9 @@ import { MOVE_HEAD, MOVE_NOTE } from './moveWords.ts'
 import { MOVE_ROUND, zooLeft } from './moveScreen.ts'
 import { zooAtTheMove } from '../../core/island/zoo.ts'
 import { zooFromMove } from '../island/islandStart.ts'
+import { playFollower } from '../../core/testing/fbPlay.ts'
+import { atTheMove, flowReplay, MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
+import { ROUNDS } from '../../core/data/frontBack.ts'
 
 const step = (s: MoveState, i: MoveInput): { state: MoveState; heard: readonly MoveLineId[] } => {
   const out = stepMove(s, i)
@@ -95,5 +98,16 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     }
     expect(heard).toContain('noDice')
     expect(shownLines(['noDice', 'lease']).chat.map((c) => c.print)).toEqual(['confirmed', 'lease'])
+  })
+
+  it("on the island day, starts where the licence's letter would open, on the zoo the player played (its run replays to it)", () => {
+    expect(ROUNDS[MOVE_AT_ROUND]!.partyId).toBe('ministry')
+    for (const seed of [1, 2]) {
+      const at = playFollower(seed, atTheMove)
+      expect(atTheMove(at)).toBe(true)
+      expect(at.steps.at(-1)).toEqual({ kind: 'read' })
+      expect(atTheMove(flowReplay({ seed, steps: at.steps }))).toBe(true)
+      expect(at.park.round).toBe(parkAtRound(seed, 'follower', MOVE_ROUND).round)
+    }
   })
 })

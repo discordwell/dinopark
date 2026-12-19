@@ -17,13 +17,14 @@ import type { FbPark } from '../../core/frontback/park.ts'
 import { zooAtTheMove } from '../../core/island/zoo.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import type { IslandHooks } from '../island/islandScreen.ts'
+import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
 import { esc, money } from '../builder/panels.ts'
 import { movePanel, shownLines, type ChatPrint, type MoveCard, type MoveChat } from './moveView.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
 
 /** The zoo the move starts on: the park at Series B's end, the last round of the zoo (core's entry). */
-export const MOVE_ROUND = 3
+export const MOVE_ROUND = MOVE_AT_ROUND
 
 /**
  * The zoo as the move takes it: the park at Series B's end less round 4's grant, which the island's rounds replace
