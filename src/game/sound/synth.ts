@@ -81,6 +81,12 @@ export const envelope = (ctx: BaseAudioContext): GainNode => new GainNode(ctx, {
 /**
  * An envelope on a gain: up to `peak` in `attack`, then down exponentially to silence by `seconds`
  * after `t` (a struck or plucked shape). A `hold` keeps the peak first.
+ *
+ * Sound eleven: an `attack` under MIX.declick does not fall. Its fall is set from `t + attack`, inside the rise (which
+ * lasts the declick), so the rise ends after it and the peak holds until the source stops: a burst as long as its source.
+ * Most of the night's and the day's struck sounds were made and measured on that hold; mending it moved 42 of the night
+ * table's 93 rows by a decibel or more through a laptop (the rifle 7.4 dB quieter, the breaker 9.9), so it waits for a
+ * person's ears. A struck sound that must fall uses an attack of MIX.declick or more.
  */
 export function strike(param: AudioParam, t: number, peak: number, attack: number, seconds: number, hold = 0): void {
   param.setValueAtTime(0, t)

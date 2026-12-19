@@ -11,7 +11,7 @@
 import { Group, type Object3D } from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
-import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
+import { coatInk, gateSign, handPreview, type Coat, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
 import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { salePieces } from '../../assets/looks/brochure/parcels.ts'
@@ -21,20 +21,21 @@ import { parkOpen } from '../../core/frontback/morning.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
-import { cream, path, svg } from '../../assets/looks/brochure/ui/print.ts'
-import { COAT_COLOUR, FB_VIEW } from '../../core/data/fbLook.ts'
+import { cream } from '../../assets/looks/brochure/ui/print.ts'
+import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Answer, NearMiss, Siren } from '../../core/frontback/day.ts'
 import type { Stamp } from '../../core/view/fbFlow.ts'
-import { H, W, buildingById, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { H, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
+import { edgeMark } from './edgeMark.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
-import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SHUT_TICKET, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -42,7 +43,6 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { createTopDownScene, type CellMark } from './topDownScene.ts'
-import type { CoatShown } from './coats.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -182,13 +182,14 @@ const CSS = `
 .fb-letter .says{left:27px;top:75px;font-size:18px}
 /* The landing's line is longer than the card (the seventeenth play: "other." stood off its right edge): it wraps in two. */
 .fb-letter .says.wrap{width:300px;white-space:normal;font-size:16px;line-height:1.1;top:70px}
-.fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding-right:4px}
+/* The note's paper covers the sheet's two ruled lines from where they start (x 23): from 27 it left their ends
+   showing, a stray "=" before "The night took" (stranger U, round twenty-one). */
+.fb-letter .note{left:23px;top:98px;font:600 13px Arial,sans-serif;color:#45616a;background:${cream};padding:0 4px}
 /* A note longer than the room left of the date (the investors' towers) is printed on the letter itself, under its
-   number: the sheet is taller (round twenty: the slip under the card read as a sticker beside its button). */
+   number: the sheet is taller (round twenty: the slip under the card read as a sticker beside its button). Round
+   twenty-one: art's tall sheet, the whole card; the note under its rule, as brochure.md places it. */
 .fb-letter.tall{height:${FB_VIEW.tallLetterPixels}px}
-.fb-letter.tall>svg.top{height:144px;bottom:auto}
-.fb-letter.tall>svg.foot{top:144px;bottom:0;height:auto}
-.fb-letter .note.long{top:156px;width:300px;white-space:normal;line-height:1.3;font-size:13px;color:#123849;background:none}
+.fb-letter .note.long{left:27px;top:174px;width:300px;white-space:normal;font:700 13px/16px Arial,sans-serif;color:#123849;background:none;padding:0}
 .fb-letter .note.why{display:flex;align-items:center;gap:4px;top:95px;font-size:12px;color:#b3261e}
 .fb-letter .note.why svg{width:24px;height:18px;flex:none}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
@@ -261,6 +262,12 @@ const CSS = `
 /* R136: the days until a broken pen's turn to mend, on its board's hammer. */
 .fb-days{position:absolute;min-width:1.3em;height:1.3em;padding:0 .2em;border:2px solid #123849;border-radius:1em;background:#ffb928;color:#123849;font:900 12px Arial,sans-serif;line-height:1.3em;text-align:center;pointer-events:none;transform:translate(-30%,-45%);font-variant-numeric:tabular-nums}
 .fb-days[hidden]{display:none}
+/* Round twenty-one: a spot that opens a tower, off screen: the tower's mark at the window's edge, its point towards it. */
+.fb-brush{position:absolute;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
+.fb-brush svg{display:block;overflow:visible}
+.fb-tower-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
+.fb-tower-edge[hidden]{display:none}
+.fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
 .fb-card button.mend{display:flex;align-items:center;gap:4px}
 .fb-card button.mend.wanted{background:#fffaea;box-shadow:inset 0 0 0 3px var(--gold)}
 .fb-lost svg{height:1.6em;width:1.6em;flex:none}
@@ -284,6 +291,13 @@ const LACK_SVG: Readonly<Record<'path' | 'bowl' | 'eye', string>> = {
 }
 
 /** The broken board's hammer, for the pen's card (art/morning2's board carries the same on the plan). */
+/** Round twenty-one: a coat's name as core keeps it is one of art's six tins (brochure.md, "Coats and letters"). */
+const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
+/** The brush that paints a coat: a wooden handle, a tin ferrule, bristles wet with the coat's ink, tip at the bottom middle. */
+const brushSvg = (ink: string): string => {
+  const h = FB_VIEW.brushPixels
+  return `<svg viewBox="0 0 18 44" width="${(h * 18 / 44).toFixed(0)}" height="${h}" aria-hidden="true"><rect x="6" y="1" width="6" height="22" rx="3" fill="#a55635" stroke="#123849" stroke-width="1.8"/><rect x="4.5" y="22" width="9" height="7" fill="#d9dcd2" stroke="#123849" stroke-width="1.8"/><path d="M4.5 29h9l1.5 8c0 4-4 6-6 6s-6-2-6-6z" fill="${ink}" stroke="#123849" stroke-width="1.8" stroke-linejoin="round"/></svg>`
+}
 const HAMMER_SVG = `<svg class="broken" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="#ffb928" stroke="#123849" stroke-width="2"/><path d="M9 22l9-9" stroke="#123849" stroke-width="3.5" stroke-linecap="round"/><path d="M14 8l6-2 5 5-2 6z" fill="#123849"/></svg>`
 /** The black loop of the wreath's ribbon (art/morning2's half-mast cloth), for the lost's sign and card. */
 const RIBBON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M9 12l-5 9M15 12l5 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`
@@ -345,16 +359,6 @@ function heldName(park: FbPark, held: Held): string {
 }
 
 
-/**
- * Round twenty: a letter whose note is printed on it (the investors' towers) on a taller sheet: art's stationery cut
- * above its fold, and a plain foot that carries the paper and the fold down. A stand-in until art draws a tall sheet
- * (asks/art.md, 2026-12-19).
- */
-const tallSheet = (party: Parameters<typeof stationery>[0]): string => {
-  const h = FB_VIEW.tallLetterPixels - 144
-  return stationery(party).replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" class="top" ') +
-    svg(352, h, path('#e3bc78', `M0 0H352V${h}H0Z`) + path(cream, `M0 0H352V${h - 22}L334 ${h - 4}H0Z`) + path('#f6dda7', `M334 ${h - 4}V${h - 22}H352Z`), 'foot')
-}
 export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement }, on: FbHandlers): FbScreen {
   const { overlay } = host
   const unmount = mountOverlay(overlay)
@@ -365,6 +369,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // core round ten, a board under the palette took its tile's click and named Rook.
   const onLand = Object.assign(document.createElement('div'), { className: 'fb-marks' })
   overlay.append(onLand)
+  /** Round twenty-one: the mark at the window's edge that points to a tower spot off screen. */
+  const towerEdge = Object.assign(document.createElement('div'), { className: 'fb-tower-edge', hidden: true })
+  onLand.append(towerEdge)
+  let towerEdgeKey = ''
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell))
   const advisor = createAdvisor(overlay)
 
@@ -568,6 +576,35 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     return false
   }
+  /**
+   * Round twenty-one: when none of the held pen's tower spots is on screen clear of the panels, the nearest one's mark
+   * stands at the window's edge, its point towards it (round twenty's seed 7: all three were off screen).
+   */
+  const drawTowerEdge = (spots: readonly { corner: number; tag: keyof typeof TOWER_MARK_COLOUR }[], side: number): void => {
+    const margin = FB_VIEW.towerEdgePixels
+    const middles = spots.map((t) => {
+      const c = cellCentre(cellOf(Math.min(W - 1, xOf(t.corner) + (side >> 1)), Math.min(H - 1, yOf(t.corner) + (side >> 1))))
+      return { tag: t.tag, at: scene.toScreen(c.x, c.z) }
+    })
+    const seen = middles.some(({ at }) => at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0))
+    const cx = innerWidth / 2, cy = innerHeight / 2
+    const far = seen ? null : middles.filter((m) => m.at !== null).reduce<(typeof middles)[number] | null>((a, b) => (a && Math.hypot(a.at!.x - cx, a.at!.y - cy) <= Math.hypot(b.at!.x - cx, b.at!.y - cy) ? a : b), null)
+    if (!far?.at) {
+      towerEdge.hidden = true
+      return
+    }
+    const at = edgeMark({ width: innerWidth, height: innerHeight }, far.at, margin, (p) => covered(p.x, p.y, margin / 2))
+    const dx = far.at.x - cx, dy = far.at.y - cy
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI
+    const key = `${far.tag}:${Math.round(angle)}`
+    if (key !== towerEdgeKey) {
+      towerEdgeKey = key
+      towerEdge.innerHTML = `<svg viewBox="-15 -15 30 30" aria-hidden="true"><path d="M13 -5L22 0L13 5Z" fill="#123849" transform="rotate(${angle.toFixed(0)})"/><circle r="12" fill="${TOWER_MARK_COLOUR[far.tag]}" stroke="#123849" stroke-width="2.5"/><path d="M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z" fill="#123849"/></svg>`
+    }
+    towerEdge.style.left = `${at.x.toFixed(0)}px`
+    towerEdge.style.top = `${at.y.toFixed(0)}px`
+    towerEdge.hidden = false
+  }
   const handObject = (park: FbPark, h: HandFrame | null, mpp: number): Object3D | null => {
     // A part of the Ice Age where it fits wants no ticket: it brings no guests, and the hand must not say
     // what the click would bring (core: never show from the preview that a click is the cut).
@@ -620,13 +657,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // what makes one; this is where a player holding a pen finds it).
       const opens = towersOpened(park, pr)[0]
       if (opens !== undefined) advisor.react(TOWER_OPENS(opens === park.nextId ? null : penById(park, opens)?.name ?? null), FB_VIEW.reactSeconds)
-      if (gain.shuts) {
+      if (gain.ticket) {
         const where = shutOf(after)?.cells ?? []
         const near = (c: number) => Math.hypot(xOf(c) - xOf(spotCell), yOf(c) - yOf(spotCell))
         // On the unguarded place nearest the ghost, but clear of the ghost's own ticket.
         const byNear = [...where].sort((a, b) => near(a) - near(b))
         const at = byNear.find((c) => near(c) >= FB_VIEW.shutTicketCells && clear(c)) ?? byNear.find(clear) ?? where[0]
-        if (at !== undefined) shut = { spot: { ...cellCentre(at), y: 2.83 }, reason: SHUT_TICKET[gain.shuts] }
+        if (at !== undefined) shut = { spot: { ...cellCentre(at), y: 2.83 }, reason: gain.ticket }
       }
       placement = {
         spot,
@@ -723,7 +760,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const note = p.kind === 'letter' ? LETTER_NOTE[party] ?? null : null
     const long = note !== null && note.length > FB_VIEW.letterNoteChars
     letter.el.classList.toggle('tall', long)
-    letter.set(`${long ? tallSheet(party) : stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${note ? `<div class="note${long ? ' long' : ''}">${esc(note)}</div>` : ''}${missing}` +
+    letter.set(`${stationery(party, long ? 'tall' : false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${note ? `<div class="note${long ? ' long' : ''}">${esc(note)}</div>` : ''}${missing}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))
@@ -879,13 +916,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const towerRow = tc.sees || tc.offer
       ? `<div class="row tower">${tc.sees ? `<span class="sees">${esc(tc.sees)}</span>` : ''}${tc.offer ? `<button class="${towerWanted ? 'wanted' : ''}" data-action="tower" data-id="${pen.id}" ${tc.offer.affordable ? '' : 'disabled'}>${esc(tc.offer.label)} ${money(tc.offer.priceM)}</button>` : ''}</div>`
       : ''
-    const coats = `<div class="row coats">${FB_PLAYERS.coats.filter((c) => COAT_COLOUR[c]).map((c) => `<button class="coat${pen.coat === c ? ' on' : ''}" data-action="paint" data-id="${pen.id}" data-coat="${c}" style="background:${COAT_COLOUR[c]}" aria-label="${c}" ${pen.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
+    const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${pen.coat === c ? ' on' : ''}" data-action="paint" data-id="${pen.id}" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${pen.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
     const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}:${towerRow}:${pen.coat}`
     const sell = `<div class="row"><button data-action="sell" data-id="${pen.id}" class="${sellSure === pen.id ? 'sure' : ''}" style="margin-left:auto">${esc(sellSure === pen.id ? BUTTON.sellSure : BUTTON.sell)} +${money(FB_SPECIES[pen.species].priceM * MOVE.sellShare)}</button></div>`
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
       card.el.dataset.sure = sure
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${towerRow}${coats}${sell}`)
+        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${broken && days !== null ? `<div class="row tower"><span class="sees">${esc(MENDS_IN(days))}</span></div>` : ''}${towerRow}${coats}${sell}`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')
@@ -1107,18 +1144,53 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** Seconds the screen has been drawn for: `draw` is given each frame's step, not the time. */
   let clock = 0
   /** R150: each pen's coat as last seen, and when the brush started on it (the clock), for the paint to take a moment. */
-  const coatSeen = new Map<number, { coat: string | undefined; over: string | null; from: number }>()
-  const coatsShown = (park: FbPark): Map<string, CoatShown> => {
-    const out = new Map<string, CoatShown>()
+  const coatSeen = new Map<number, { coat: Coat | null; over: Coat | null; from: number }>()
+  /** Round twenty-one: the brushes at work, by pen, drawn on the page over the animal (drawBrushes). */
+  const brushes = new Map<number, HTMLElement>()
+  /** The coat each animal wears, by its entity key: the old one until the brush is halfway, then the new. */
+  const coatsShown = (park: FbPark): Map<string, Coat> => {
+    const out = new Map<string, Coat>()
     for (const p of park.pens) {
+      const coat = p.coat !== undefined && isCoat(p.coat) ? p.coat : null
       const was = coatSeen.get(p.id)
-      if (!was) coatSeen.set(p.id, { coat: p.coat, over: null, from: -Infinity })
-      else if (was.coat !== p.coat) coatSeen.set(p.id, { coat: p.coat, over: was.coat ? COAT_COLOUR[was.coat] ?? null : null, from: clock })
+      if (!was) coatSeen.set(p.id, { coat, over: null, from: -Infinity })
+      else if (was.coat !== coat) coatSeen.set(p.id, { coat, over: was.coat, from: clock })
       const now = coatSeen.get(p.id)!
-      const colour = p.coat ? COAT_COLOUR[p.coat] : undefined
-      if (colour) out.set(`pen:${p.id}:animal`, { colour, over: now.over, done: Math.min(1, (clock - now.from) / FB_VIEW.paintSeconds) })
+      const worn = (clock - now.from) / FB_VIEW.paintSeconds < 0.5 ? now.over : now.coat
+      if (worn) out.set(`pen:${p.id}:animal`, worn)
     }
     return out
+  }
+  /**
+   * Round twenty-one: a brush in the new coat's ink sweeps across each animal being painted, sized on the page so it
+   * is seen at the day's ordinary zoom; the coat goes on halfway (coatsShown).
+   */
+  const drawBrushes = (entities: readonly EntityView[]): void => {
+    for (const [id, seen] of coatSeen) {
+      const t = (clock - seen.from) / FB_VIEW.paintSeconds
+      const coat = t >= 0 && t < 1 ? seen.coat : null
+      const animal = coat ? entities.find((e) => e.key === `pen:${id}:animal`) : undefined
+      const at = animal ? scene.toScreen(animal.at.x, animal.at.z, animal.at.y) : null
+      let el = brushes.get(id)
+      if (!at || !coat) {
+        el?.remove()
+        brushes.delete(id)
+        continue
+      }
+      if (!el) {
+        el = Object.assign(document.createElement('div'), { className: 'fb-brush' })
+        el.innerHTML = brushSvg(coatInk[coat])
+        onLand.append(el)
+        brushes.set(id, el)
+      }
+      const h = FB_VIEW.brushPixels, sweep = FB_VIEW.brushSweepPixels
+      // Two strokes, left to right and back, the bristles at the animal's middle.
+      const x = at.x + sweep * Math.cos(Math.PI * 2 * t + Math.PI)
+      el.style.left = `${(x - h * 0.2).toFixed(0)}px`
+      el.style.top = `${(at.y - h).toFixed(0)}px`
+      el.style.transform = `rotate(${(18 * Math.sin(Math.PI * 2 * t)).toFixed(0)}deg)`
+      el.style.transformOrigin = `${(h * 0.2).toFixed(0)}px ${h}px`
+    }
   }
   let lineShown = ''
   let phaseShown = ''
@@ -1351,6 +1423,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       for (const c of fitsNow(m)) marks.push({ cell: c as never, colour: '#fff8e0', opacity: FB_VIEW.fitsOpacity })
       // One good spot for the part the advisor names, while it is in hand.
       if (m.phase.kind === 'build') for (const c of f.suggested) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.35 })
+      // Round twenty-one: with a pen in hand, the ground where placing it lets a platform become a tower, in the tower's
+      // own mark (round twenty: "nothing on the map lights the spots that open a tower"); off screen, its mark at the edge.
+      const towerAt = m.phase.kind === 'build' && m.held !== null ? towerSpots(m.park, m.held, m.turn) : []
+      const towerSide = hand?.side ?? 2
+      for (const t of towerAt) for (const c of squareCells(t.corner, towerSide) ?? []) marks.push({ cell: c as never, colour: TOWER_MARK_COLOUR[t.tag], opacity: FB_VIEW.towerSpotOpacity })
+      drawTowerEdge(towerAt, towerSide)
       // The pen the advisor's need is about: its back gate's cell when it is hungry, its front when its view is spoilt.
       if (m.phase.kind === 'build' && f.needPen !== null) {
         const pen = penById(m.park, f.needPen)
@@ -1405,6 +1483,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       drawNames(m, drawn)
       drawLost(m)
       drawSale(m)
+      drawBrushes(drawn)
       scene.frame(seconds, {
         entities: drawn,
         coats: coatsShown(m.park),

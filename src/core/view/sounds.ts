@@ -81,8 +81,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'dayEnded':
       return [cue('ui.cash', null, 0.8)]
     // the breach
+    // Sound eleven: a round in the big one, which the rifle does not stop (05 rule 8), lands where the round ended, and it cries.
     case 'shot':
-      return [cue('rifle.shot', ground(event.from))]
+      return [cue('rifle.shot', ground(event.from)), ...(event.bigOne ? [cue('animal.flinch', ground(event.to))] : [])]
     case 'dryFire':
       return [cue('rifle.dry')]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down
@@ -106,9 +107,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // out of reach: sound nine hears it settle and turn away where it stands (VOICES.settle), the end of its warning.
     case 'backedOff':
       return [cue('animal.settle', ground(event.at))]
-    // Gameplay, round eighteen (2026-12-19), for exhaustiveness: a large animal struck; sound's cry on `shot` with a hit plays it.
+    // Gameplay, round eighteen (2026-12-19): a round struck a large animal, which the rifle does not stop. Sound eleven: the
+    // round going in and one cry of pain where it stands, on the drawn flinch's beats (FLINCH), not the cry of a hit that wounds.
     case 'flinch':
-      return []
+      return [cue('animal.flinch', ground(event.at))]
     // Round three (sound lane): your death is one sound, the same every time; a member of the detail taking the
     // blow for you (R108, R116) is theirs: their body hit, their cry cut short, their radio dead, so you hear someone paid.
     // Sound seven (05 rule 3): a man taking the hit is his scene's, heard on its clock (`guardSaves`).
@@ -163,6 +165,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.at === hearing?.barredStep ? [] : [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
     // Round eleven (R121, R122): rounds from a rack are heard going into the rifle, the first rifle as well. Round four
     // (05 rule 10): one click and ping a round, then the bolt. Round six: as many as were taken (`taken`), not the rifle's load.
+    // Sound eleven (stranger T: "Stations refill silently"): the locker opened first, and the rounds slow enough to count.
     case 'refilled':
       return [{ ...cue('rack.take'), count: event.taken ?? event.rounds }]
     case 'holdProgress':
@@ -275,7 +278,8 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     }
     // Sound eight, R150 (the owner: "Wounding them and not killing is a strat"): a round that hits and does not drop the
     // animal is heard in its cry where it stands, so a hit that wounds is not heard as a miss.
-    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => d.kind === 'actorDown' && d.actor === e.hit)) {
+    // Sound eleven: a large animal struck is heard in its flinch (that event's), not twice.
+    if (e.kind === 'shot' && e.hit !== null && !events.some((d) => (d.kind === 'actorDown' || d.kind === 'flinch') && d.actor === e.hit)) {
       const at = hearing?.actorAt(e.hit)
       return [...cuesOf(e, hearing), cue('animal.hurt', at ? ground(at) : null)]
     }

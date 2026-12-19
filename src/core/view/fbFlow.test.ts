@@ -9,7 +9,7 @@ import { fbFrame, FB_IDLE } from './fbView.ts'
 import { BRIDGE, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
 import { FIRST_STAR } from './fbWords.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
-import { iceAge } from '../frontback/view.ts'
+import { iceAge, mendOrder } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 import { MET_LATE, nearMissNeeds } from './fbWords.ts'
@@ -251,6 +251,21 @@ describe('the morning after (round fourteen)', () => {
     const name = (id: number) => morning.park.pens.find((p) => p.id === id)!.name
     expect(ran.said?.text).toContain(`Mended: ${mended.map(name).join(', ')}.`)
     for (const id of ran.park.broken) expect(ran.said?.text.split('Mended:')[1] ?? '').not.toContain(name(id))
+  })
+
+  // Round twenty-one, stranger U (docs/play/first-half-u, frame 359): mending a pen now said "Cinder is fed ★★" on
+  // one pen and "view is clear" on another, the star words, as if a need were met. A pen mended is said mended.
+  it('says a pen mended now is mended, with its stars, not that it is fed or its view is clear', () => {
+    let cut = playFollower(2, (g) => g.beat.kind === 'build' && g.park.project)
+    for (let i = 0; i < ICE_AGE.parts.length && cut.beat.kind === 'build'; i++) cut = flowAct(cut, stakeClick(cut.park)!)!
+    const morning = flowMorning(cut, nightOn(cut))!
+    const rich = { ...morning, park: { ...morning.park, cashM: 1000 } }
+    const row = mendOrder(rich.park).find((r) => r.need === null)
+    expect(row).toBeDefined()
+    const mended = flowAct(rich, { type: 'mend', id: row!.pen })!
+    const pen = mended.park.pens.find((p) => p.id === row!.pen)!
+    expect(mended.said?.text).toMatch(new RegExp(`^${pen.name} is mended ★+$`))
+    expect(mended.said?.text).not.toMatch(/fed|view|seen/)
   })
 
   // R138 (2): after the last card the Ice Age goes on: its parts staked as before the cut, and when all are

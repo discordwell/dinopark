@@ -3,12 +3,13 @@
  * you are hurt, for as long as you are (the scene's `hurt`). It is the one sound that says the next hit kills, so it
  * never stops while the state lasts; it sits low and dark under the night and steps aside whenever an animal sounds
  * (`duck`), and it eases toward the quiet mend. When the state ends it stops; the mend (or a man's scene) says the rest.
+ * Sound eleven: and your heart under it, racing from the blow and slowing toward the mend (heartPaceOf).
  */
 import { HURT } from '../../core/data/sound.ts'
 import { YOU_HURT } from '../../core/data/breach.ts'
 import type { HeldStart } from './feeding.ts'
 import { between, filter, gain, formantVoice, swell, type Strike } from './synth.ts'
-import { breathe } from './voices.ts'
+import { breathe, heartbeat } from './voices.ts'
 
 export interface Hurting {
   /** `seconds` you have been hurt, or undefined when you are well. */
@@ -22,14 +23,28 @@ export interface Hurting {
 /** How far into the quiet stretch's last `HURT.ease.seconds` you are, 0 to 1. */
 export const easeOf = (seconds: number): number => Math.max(0, Math.min(1, (seconds - (YOU_HURT.mendQuietSeconds - HURT.ease.seconds)) / HURT.ease.seconds))
 
+/**
+ * Sound eleven: your heart's pace `seconds` after the blow, beats a minute (HURT.heart.bpm): racing at the blow, settled
+ * after `settleSeconds`, and slowing toward the mend's pace over the quiet stretch's ease.
+ */
+export function heartPaceOf(seconds: number): number {
+  const B = HURT.heart.bpm
+  const settled = Math.min(1, Math.max(0, seconds) / HURT.heart.settleSeconds)
+  return B.blow + (B.steady - B.blow) * settled + (B.mended - B.steady) * easeOf(seconds)
+}
+
 export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => number): Hurting {
-  let on: { fade: GainNode; aside: GainNode; next: number; inward: boolean } | null = null
+  let on: { fade: GainNode; aside: GainNode; next: number; inward: boolean; beat: number; heart: GainNode } | null = null
   const B = HURT.breath
+  const H = HURT.heart
   const end = (now: number): void => {
     if (!on) return
     on.fade.gain.cancelScheduledValues(now)
     on.fade.gain.setValueAtTime(on.fade.gain.value, now)
     on.fade.gain.linearRampToValueAtTime(0, now + 0.12)
+    on.heart.gain.cancelScheduledValues(now)
+    on.heart.gain.setValueAtTime(on.heart.gain.value, now)
+    on.heart.gain.linearRampToValueAtTime(0, now + 0.12)
     on = null
   }
   return {
@@ -50,10 +65,21 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
         let dark: AudioNode = fade
         for (let i = 0; i < B.lowpasses; i++) dark = dark.connect(filter(ctx, 'lowpass', B.lowpassHz, 0.6))
         dark.connect(aside).connect(into)
-        on = { fade, aside, next: start, inward: true }
+        // Sound eleven: the heart, under the same fade and stepping aside with the breath, from just after the blow.
+        const heart = gain(ctx, 0)
+        heart.gain.setValueAtTime(0, now)
+        heart.gain.setValueAtTime(H.level, now + Math.max(0, H.startSeconds - seconds))
+        heart.connect(aside)
+        on = { fade, aside, next: start, inward: true, beat: now + Math.max(0, H.startSeconds - seconds), heart }
         started.push({ key: 'player.hurt:breath', gain: B.level, pan: 0 })
       }
       const ease = easeOf(seconds)
+      on.beat = Math.max(on.beat, now)
+      while (on.beat < until) {
+        const pace = heartPaceOf(seconds + (on.beat - now))
+        heartbeat({ ctx, out: on.heart, t: on.beat, rng }, H.beat * (1 - (1 - HURT.ease.softer) * easeOf(seconds + (on.beat - now))))
+        on.beat += 60 / pace
+      }
       on.next = Math.max(on.next, now)
       while (on.next < until) {
         const cycle = between(rng, B.cycle) * (1 + (HURT.ease.slower - 1) * ease)

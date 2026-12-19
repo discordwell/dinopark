@@ -50,6 +50,14 @@ describe('the plain address', () => {
     expect(main).toMatch(/params\.has\('move'\)\) \{\s*\/\/[^\n]*\n\s*const \{ openMove \} = await import\('\.\/move\/moveScreen\.ts'\)/)
   })
 
+  it('opens the zoo, the move and the island only by its dynamic import, behind 07 step 10\'s switch, which is off', () => {
+    const main = readFileSync(join(root, 'src/game/main.ts'), 'utf8')
+    expect(graph.has('src/game/app/islandDay.ts')).toBe(false)
+    expect(main).toMatch(/^const ISLAND_REPLACES_ROUNDS_4_TO_6 = false$/m)
+    expect(main.match(/ISLAND_REPLACES_ROUNDS_4_TO_6/g)).toHaveLength(2)
+    expect(main).toMatch(/islandDay && [^\n]*\) \{\s*\/\/[^\n]*\n\s*const \{ playIslandDay \} = await import\('\.\/app\/islandDay\.ts'\)/)
+  })
+
   it("carries none of the move's words in what the plain page loads", () => {
     const words = /Tuvalu|DinoTopia|lobbyist|regulatory clock|island is not built|top-rated dinosaur park/i
     expect([...graph].filter((f) => words.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
@@ -57,6 +65,6 @@ describe('the plain address', () => {
 
   it('links nothing of the move from the page', () => {
     const page = readFileSync(join(root, 'index.html'), 'utf8')
-    expect(page).not.toMatch(/move=|\bmove\.ts\b|lobby|Tuvalu|DinoTopia|regulat/i)
+    expect(page).not.toMatch(/move=|day=|\bmove\.ts\b|islandDay|lobby|Tuvalu|DinoTopia|regulat/i)
   })
 })
