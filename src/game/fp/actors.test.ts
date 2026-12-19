@@ -688,12 +688,45 @@ describe('the night animals', () => {
     const during = offLine(1)
     const half = Math.atan2(assetSpec('animal.velociraptor').size[2] / 2, during.gap)
     expect(during.other).toBeGreaterThanOrEqual((GIVE_WAY.degrees * Math.PI) / 180 + half - 1e-6)
-    // At the gap it is drawn at without him (it has given ground from the eye), stepping to no other.
-    expect(during.gap).toBeCloseTo(none.gap)
+    // Round sixteen: it stands back along its line, to GIVE_WAY.standOffMetres but never past him (3.5 m here).
+    expect(during.gap).toBeCloseTo(3.5)
     // The one on him is the scene's (save.ts), leaping on the line from you to him: never stepped aside.
     expect(Math.abs(Math.atan2(during.on.x, -during.on.z))).toBeLessThan(0.05)
     // Back where the rules stand it once his scene is over.
     expect(offLine(WITNESS.holdUntilSeconds + WITNESS.outSeconds).other).toBeLessThan(0.1)
+  })
+
+  // Round fifteen's frames (.audit/r15/frames/save-sprawling-0/038.png, lane/actors): in sprawling's saveAhead a second
+  // dilophosaurus "stands in your face on the right for the whole scene", which reads as the next hit and not as a rescue.
+  it('stands any other animal of the scene back from you, out of the middle of your look, turned to the man, its eyes off you', () => {
+    const actors = createActors()
+    // You at the origin looking along -Z; he falls 9 m off, 20 degrees to your left; the other warns 1.5 m off, just right of the middle.
+    const man = animal('member:2', 'person.detail', -3.1, -8.5, 0, 'death')
+    const at = { x: 0.3, z: -1.47 }
+    const other = animal('actor:3', 'animal.dilophosaurus', at.x, at.z, Math.atan2(-at.x, -at.z), 'warn')
+    const on = animal('actor:7', 'animal.dilophosaurus', -3.4, -9.4, 0, 'attack')
+    const drawn = (seconds: number | null) => {
+      const v = { ...view([{ key: 'actor:3', kind: 'marked' }]), entities: [man, other, on], ...(seconds === null ? {} : { intercept: { member: 'member:2', by: 'actor:7', seconds } }) }
+      actors.begin(v, seconds ?? 0)
+      const a = place(actors, other)
+      const p = a.root.position
+      const toHim = Math.atan2(man.at.x - p.x, man.at.z - p.z)
+      return { gap: Math.hypot(p.x, p.z), right: Math.atan2(p.x, -p.z), offHim: Math.abs(Math.atan2(Math.sin(a.root.rotation.y - toHim), Math.cos(a.root.rotation.y - toHim))), eyes: actors.pairs().length }
+    }
+    // Drawn eased back from your eye (approachFace), short of where he stands back to.
+    const before = drawn(null)
+    expect(before.gap).toBeLessThan(GIVE_WAY.standOffMetres)
+    expect(before.eyes).toBe(1)
+    const during = drawn(1)
+    const half = Math.atan2(Math.max(...assetSpec('animal.dilophosaurus').size.filter((_, i) => i !== 1)) / 2, during.gap)
+    expect(during.gap).toBeCloseTo(GIVE_WAY.standOffMetres)
+    expect(during.right).toBeGreaterThanOrEqual((GIVE_WAY.middleDegrees * Math.PI) / 180 + half - 1e-6)
+    expect(during.offHim).toBeLessThan(0.05)
+    expect(during.eyes).toBe(0)
+    // Back where the rules stand it, eyes on you, once his scene is over.
+    const after = drawn(WITNESS.holdUntilSeconds + WITNESS.outSeconds)
+    expect(after.gap).toBeCloseTo(before.gap)
+    expect(after.eyes).toBe(1)
   })
 
   // 05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor with him." He was found already

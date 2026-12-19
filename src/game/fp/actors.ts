@@ -198,6 +198,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
+      /** Round sixteen, step 4: drawn turned to the man of a scene (giveWay), its eyes off you. */
+      let turnedToHim = false
       const facing = facesYou(e, you)
       turns.place(e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
@@ -214,7 +216,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         fallen.delete(e.key)
         if (facing && e.clip !== null && TOWARD_YOU.has(e.clip)) approachFace(instance, e.asset, gap)
         else giveGround(e, instance, eye)
-        if (way && e.key !== way.by && !e.key.startsWith('opening:')) giveWay(e, instance, eye, way.man, way.share)
+        if (way && e.key !== way.by && !e.key.startsWith('opening:')) turnedToHim = giveWay(e, instance, eye, way.man, way.share, camera?.yaw ?? null)
       }
       watchYou(e, instance, you)
       hits.place(e, instance, now)
@@ -234,7 +236,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
       // The eyes on you go out as it turns to him, and a dead or stunned one has none.
-      const tone = on ? null : eyeTone(e, looking.get(e.key), facing, gap)
+      const tone = on || turnedToHim ? null : eyeTone(e, looking.get(e.key), facing, gap)
       if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
@@ -522,28 +524,56 @@ export function wayShare(seconds: number): number {
  * eye and him (nearer than he is, and within `degrees` of the line to him past its own half width as seen from the eye)
  * steps aside: it is swung round the eye, at the gap it stands at, to the near side of the line until it clears it,
  * by `share` of the way. It keeps its pose and its eyes; only where it is drawn changes, and only for the scene.
+ * Round sixteen, step 4 (round fifteen's frames: in sprawling's saveAhead a second dilophosaurus "stands in your face on the
+ * right for the whole scene", which reads as the next hit and not as a rescue): given your look (`lookYaw`), any such animal
+ * nearer than him also stands back to `standOffMetres` along its line from the eye, leaves the middle of the frame
+ * (`middleDegrees` either side of the look, past its half width) to the side away from him, and turns its body to him.
+ * Returns whether it is drawn turned to him (half the way or more), so its eyes are off you.
  */
-export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: Vec3, share: number): void {
-  if (share <= 0) return
+export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: Vec3, share: number, lookYaw: number | null = null): boolean {
+  if (share <= 0) return false
   const root = instance.root
-  const ax = root.position.x - eye.x
-  const az = root.position.z - eye.z
+  let ax = root.position.x - eye.x
+  let az = root.position.z - eye.z
   const mx = man.x - eye.x
   const mz = man.z - eye.z
   const gap = Math.hypot(ax, az)
   const toMan = Math.hypot(mx, mz)
-  if (gap < 1e-6 || toMan < 1e-6 || gap > toMan + GIVE_WAY.beyondMetres) return
-  const off = Math.atan2(mx * az - mz * ax, mx * ax + mz * az)
+  if (gap < 1e-6 || toMan < 1e-6 || gap > toMan + GIVE_WAY.beyondMetres) return false
   const [w, , l] = assetSpec(e.asset).size
-  const half = Math.atan2((Math.max(w, l) * e.scale) / 2, gap)
-  const clear = (GIVE_WAY.degrees * Math.PI) / 180 + half
-  if (Math.abs(off) >= clear) return
-  const turn = ((off < 0 ? -clear : clear) - off) * share
-  const c = Math.cos(turn)
-  const sn = Math.sin(turn)
-  // A turn by `turn` about the eye, the same sense as `off` (from the line to him toward the animal).
-  root.position.x = eye.x + ax * c - az * sn
-  root.position.z = eye.z + ax * sn + az * c
+  const halfAt = (metres: number): number => Math.atan2((Math.max(w, l) * e.scale) / 2, metres)
+  /** Swings the drawn place about the eye by `turn` (the same sense as atan2's cross over dot). */
+  const swing = (turn: number): void => {
+    const c = Math.cos(turn)
+    const sn = Math.sin(turn)
+    ;[ax, az] = [ax * c - az * sn, ax * sn + az * c]
+  }
+  const offFrom = (x: number, z: number): number => Math.atan2(x * az - z * ax, x * ax + z * az)
+  if (lookYaw !== null) {
+    const back = Math.max(gap, Math.min(toMan, GIVE_WAY.standOffMetres))
+    const k = (gap + (back - gap) * share) / gap
+    ax *= k
+    az *= k
+  }
+  const drawnGap = Math.hypot(ax, az)
+  const off = offFrom(mx, mz)
+  const clear = (GIVE_WAY.degrees * Math.PI) / 180 + halfAt(drawnGap)
+  if (Math.abs(off) < clear) swing(((off < 0 ? -clear : clear) - off) * share)
+  if (lookYaw !== null) {
+    const lx = -Math.sin(lookYaw)
+    const lz = -Math.cos(lookYaw)
+    const fromLook = offFrom(lx, lz)
+    const middle = (GIVE_WAY.middleDegrees * Math.PI) / 180 + halfAt(drawnGap)
+    // The side of the look the man is not on.
+    const away = Math.atan2(lx * mz - lz * mx, lx * mx + lz * mz) < 0 ? 1 : -1
+    if (Math.abs(fromLook) < middle) swing((away * middle - fromLook) * share)
+  }
+  root.position.x = eye.x + ax
+  root.position.z = eye.z + az
+  if (lookYaw === null) return false
+  const toHim = Math.atan2(man.x - root.position.x, man.z - root.position.z)
+  root.rotation.y += wrap(toHim - root.rotation.y) * share
+  return share >= 0.5
 }
 
 /**
