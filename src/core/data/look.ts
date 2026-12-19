@@ -333,10 +333,12 @@ export const NIGHT_LIGHTS = {
   /**
    * Look round twenty-eight (actors' 17:25Z; stranger W at sprawling's claw, f256 to f261: "nothing draws you round to the
    * EXIT behind you"): in the dome, from `after` seconds past the grab until you are in the tunnel, the EXIT's red spills
-   * from behind you over the floor and the console ahead, from between the dome's two lamps `up` metres high, beating
-   * between `low` and full at `hz`.
+   * from behind you over the floor and the console ahead, from `behind` metres back from the eye toward the dome's two
+   * lamps (the tunnel's side) and `up` metres high, beating between `low` and full at `hz`. Within the room's lamp reach
+   * (the look's interior lamp.reach, 9 m): from between the dome's lamps, 5 m behind the eye, at -9 it moved 0.6% of
+   * the frame by 8 grey levels and at -30 2% (tools/look/claw-frames.ts, png-diff.ts), the console being 8.8 m off.
    */
-  exitSpill: { power: -9, up: 2.6, after: 0.6, hz: 1.4, low: 0.25 },
+  exitSpill: { power: -16, behind: 1.5, up: 2.6, after: 0.6, hz: 1.4, low: 0.25 },
 } as const
 
 /**
@@ -1622,8 +1624,15 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * whole one of a following pair standing in its watch looks over its shoulder at its hurt mate (within `withinMetres`) for
  * `forSeconds` of every `everySeconds`, eased over `easeSeconds` [guess].
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
+ * `leave` (round nineteen, R167 (1): "The player sees it go: the pair stands in the frame, turns, and its eyes go out";
+ * lane/pack's `gone` turns the rules' facing from you in one tick): one that has given you up and goes comes round from you
+ * over `turnSeconds`, eased, the way its walk home leans; its head stays on you (as far as `neckDegrees` off its body's
+ * line) until `headFromSeconds`, then comes round after the body over `headSeconds`, so its eyes (watcherGaze, the head's
+ * own) go out as the head turns away, last. Standing (`quit`) and going it carries the watcher's eyes only where its head
+ * is on you [guess].
  */
 export const TURNED_READ = {
+  leave: { turnSeconds: 0.9, headFromSeconds: 0.45, headSeconds: 0.6, neckDegrees: 100 },
   mate: { withinMetres: 20, everySeconds: 3.5, forSeconds: 1.4, easeSeconds: 0.3 },
   hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10 },
   lookBack: { degrees: 120 },
