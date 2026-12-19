@@ -158,3 +158,37 @@ export const LESSON = {
   /** [guess] The line stays while that first raise lasts, at most this long. Undo: any number. */
   mostSeconds: 12,
 } as const
+/** How a scripted player reads the map under the map's night (src/core/scripted/mapReader.ts). [guess] all, this lane's. */
+export interface MapReader {
+  /** It reads again after walking this many metres since the last reading. */
+  readonly legMetres: number
+  /** It holds the map up until the circle's radius is this small... */
+  readonly readToMetres: number
+  /** ...or for this long, whichever comes first. */
+  readonly readMostSeconds: number
+  /** It clicks for the points of interest at its first reading (else it knows only the racks it has seen). */
+  readonly clicksPoints: boolean
+  /** It reads again when it has walked this many metres of asked travel into something without moving. */
+  readonly stuckMetres: number
+  /** Within this many metres of its goal, with nothing walled between, it sees the goal and walks to it by eye. */
+  readonly seesGoalMetres: number
+}
+
+/**
+ * [guess] The three map readers of tools/way-nights.ts: the skilled player reads to the standing tightest and walks short
+ * legs; the first-timer gives the map three seconds, takes what it shows and walks long legs; the slow player reads to
+ * the tightest and walks the shortest legs. Undo: any numbers; they describe players, not the game.
+ */
+export const MAP_READERS = {
+  skilled: { legMetres: 45, readToMetres: 3.5, readMostSeconds: 8, clicksPoints: true, stuckMetres: 3, seesGoalMetres: 15 },
+  firstTimer: { legMetres: 80, readToMetres: 15, readMostSeconds: 3, clicksPoints: false, stuckMetres: 6, seesGoalMetres: 10 },
+  slow: { legMetres: 30, readToMetres: 3.5, readMostSeconds: 10, clicksPoints: true, stuckMetres: 3, seesGoalMetres: 15 },
+} as const satisfies Readonly<Record<string, MapReader>>
+
+/**
+ * [guess] What tools/way-nights.ts measures by (R182 (4)): a hurt taken within `backToFenceMetres` of a wall, fence or
+ * building's side counts as with the back to a fence, else in the open; the circle counts as at its loosest when it is
+ * within `loosestShare` of BEARINGS.loosest.circleMetres; the seeds each park and profile plays. Undo: any; they are the
+ * instrument's, not the game's.
+ */
+export const WAY_MEASURE = { backToFenceMetres: 2, loosestShare: 0.9, seeds: [1, 2, 3] } as const
