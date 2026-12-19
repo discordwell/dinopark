@@ -31,7 +31,7 @@ import { createNightPrint } from '../scene/print.ts'
 import { createLampWave } from '../scene/wave.ts'
 import { createLead } from '../scene/lead.ts'
 import { heldRelays } from '../scene/relayHold.ts'
-import { deckLamps, doorLamps } from '../scene/door.ts'
+import { doorLamps } from '../scene/door.ts'
 import { createRefusalBlink } from '../scene/blink.ts'
 import { exhibitsAtNight, exhibitsOnPaper } from '../scene/exhibits.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
@@ -257,7 +257,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         })
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
-        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), deckLamps: deckLamps(view.entities), lead: lead(view), hud: hud.corner() })
+        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: lead(view), hud: hud.corner() })
         points?.set(flarePoints(view.lamps), time)
         eyes?.set(actors.pairs())
       }

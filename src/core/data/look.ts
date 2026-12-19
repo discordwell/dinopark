@@ -148,6 +148,13 @@ export const SHELTER_SOCKETS = {
   base: 11,
   most: 6,
   shapes: ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus', 'station', 'lab', 'yard'],
+  /**
+   * Round eighteen (art/night-far b7b9e3ef: "Its fallback to old lamp bits loses a lever or compy"): a board with a
+   * lever or a compy pulled numbers `shapes` then `extra` from 1, in `extraBase`, plus `extraBias`.
+   */
+  extra: ['lever', 'compy'],
+  extraBase: 13,
+  extraBias: 4_000_000,
 } as const
 
 /**
@@ -305,7 +312,8 @@ export const MOVING_REACH = {
   'prop.lamp': { on: 220, dead: 70 },
   'relay.box': 90,
   'station.ammo': 60,
-  'station.security': 60,
+  // Round eighteen (art/night-far b7b9e3ef): its lit walls carry the window past the fog, so it is drawn out to 320 m.
+  'station.security': 320,
   'fence.electric': 130,
 } as const
 
@@ -726,11 +734,12 @@ export const MAN_ROUTE = {
  * strongpoint's searchlight, which was read as a station and as the way out); round twelve (stranger H: "red
  * diamonds over relays", read as animals' marks): nor a dead relay's diamond on its beacon's mast top, 11 m over
  * the box, red where red is what hurts you. The lead's V stands over the relay to wake; the beacon's own lamps
- * still light round it.
+ * still light round it. Round eighteen (art/night-far b7b9e3ef, "suppress `staffed`"): nor a staffed station's
+ * window: the kit's lit walls carry it past the fog (MOVING_REACH's station.security).
  */
 export const ONE_LEAD = {
   colour: [0.94, 1, 0.97],
-  unmarked: ['live', 'fault', 'holding', 'command', 'visitor', 'rescue'],
+  unmarked: ['live', 'fault', 'holding', 'command', 'visitor', 'rescue', 'staffed'],
 } as const
 
 /**
@@ -797,23 +806,6 @@ export const DOOR_LAMPS = {
   /** Where Astra's first lens sits on `building.strongpoint` (local metres, +Z out of the door), and the step to the next. */
   lens: [3.02, 2.08, 9.97],
   pitch: 0.64,
-} as const
-
-/**
- * Round eight, "the strongpoint is a black wall from every side but its door": the flight deck's edge
- * lamps (a helipad's edge lights), steady at its four corners and the middle of each side (round eleven:
- * white, as red is for what can hurt you), so the building is found and its size read from any approach: `corner` metres
- * out from its middle at `height`, one frame pixel from `reach` in and two within `nearMetres`, fading
- * out inside `doorMetres` where the door's bar and lamps are what you read.
- */
-export const DECK_LAMPS = {
-  corner: 9.75,
-  height: 10.2,
-  reach: 150,
-  full: 120,
-  nearMetres: 90,
-  doorMetres: 16,
-  value: 1,
 } as const
 
 /**

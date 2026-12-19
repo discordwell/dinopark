@@ -76,8 +76,8 @@ describe('the one lead', () => {
   // used hangs nothing in the air, and the lead's chevron is one colour, not red.
   it('draws no mark for a relay, the command center, the visitor center or the searchlight, and keeps the rest', () => {
     // Round twelve (stranger H, "red diamonds over relays", read as animals): nor a dead relay's beacon on its mast top.
-    for (const kind of ['live', 'fault', 'holding', 'command', 'visitor', 'rescue'] as const) expect(markShowsAtNight(kind)).toBe(false)
-    for (const kind of ['walk', 'fence', 'staffed', 'shelter'] as const) expect(markShowsAtNight(kind)).toBe(true)
+    for (const kind of ['live', 'fault', 'holding', 'command', 'visitor', 'rescue', 'staffed'] as const) expect(markShowsAtNight(kind)).toBe(false)
+    for (const kind of ['walk', 'fence', 'shelter'] as const) expect(markShowsAtNight(kind)).toBe(true)
     expect(ONE_LEAD.colour[0]).toBeLessThan(1.5 * ONE_LEAD.colour[1])
   })
 })
