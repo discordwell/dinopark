@@ -436,13 +436,15 @@ export const DAY_BED = {
  * Round six (stranger K: "animal.feed plays through the quiet stretches and did not read as an animal"): now
  * and then the eater's own call, low and short (`voice`, at `voice.level` of its call), so the eating is an
  * animal's; and heard no farther than `metres`, 05's 48 m (eyes show, earshot), so it is near enough to place.
+ * `level` 1.6 to 1.1: a draw of chews 3 dB louder than round four's put its loudest 400 ms 5.2 LU over a man
+ * dying (docs/proof/sound/night.md of 2c050175, -19.7 at 34 m); it deserves less, being always there.
  */
 export const FEED = {
   nearMetres: 5,
   power: 1.25,
   metres: 48,
   voices: 3,
-  level: 1.6,
+  level: 1.1,
   inSeconds: 0.5,
   cutSeconds: 0.03,
   weights: { tear: 3, chew: 4, bone: 1, shift: 1, breath: 1.2, pause: 2.4, voice: 0.9 },
