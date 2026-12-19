@@ -7,7 +7,8 @@
 // start in during the rest after it (ANIMAL_UNSEEN.restSeconds). Nights: the scripted players' on the six test places
 // (`--places`, `--who`, `--seeds`) and the gate's batch nights (`--batch`: follower, optimiser and careful at the cut,
 // skilled, as tools/night-hitch.ts plays them). One JSON line a night with `--rows`; the table at the end. `--check` exits 1
-// on a bite without its growl the full time before it, or with another animal starting in during the rest before it.
+// on a bite without its growl the full time before it, another animal starting in during the rest after a bite, or a growl
+// followed by no attack of its striker (nor its death, nor the player in a refuge) within ten seconds.
 import type { BreachAct, GameEvent } from '../src/contract/game.ts'
 import type { BreachState } from '../src/contract/breach.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
@@ -55,6 +56,8 @@ export interface NightBites {
   readonly bites: readonly Bite[]
   /** Growls followed within LOOK_BACK by no attack of that striker (its leap, swing, charge, strike or bite), nor its death, nor the player in a refuge. */
   readonly emptyGrowls: number
+  /** Each empty growl: its striker and second. */
+  readonly empties: readonly string[]
   readonly growls: number
   /** Starts in during a rest: a growl, leap, windup, charge or roar from another animal within the rest after a bite. */
   readonly restBreaks: number
@@ -105,7 +108,7 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
   const attacks = new Map<string, number>()
   const frames = new Map<string, { t: number; in: boolean; near: boolean }[]>()
   const pending: { key: string; t: number }[] = []
-  let emptyGrowls = 0
+  const empties: string[] = []
   let growlCount = 0
   let restBreaks = 0
   let lastBite: { t: number; by: string } | null = null
@@ -213,14 +216,14 @@ export function nightBites(start: BreachAct, place: string, who: BreachProfile, 
     while (pending.length > 0 && t - pending[0]!.t > LOOK_BACK) {
       const p = pending.shift()!
       const a = attacks.get(p.key)
-      if (a === undefined || a < p.t) emptyGrowls++
+      if (a === undefined || a < p.t) empties.push(`${p.key}@${Math.round(p.t * 10) / 10}`)
     }
   })
   for (const p of pending) {
     const a = attacks.get(p.key)
-    if (a === undefined || a < p.t) emptyGrowls++
+    if (a === undefined || a < p.t) empties.push(`${p.key}@${Math.round(p.t * 10) / 10}`)
   }
-  return { place, who, seed, bites, emptyGrowls, growls: growlCount, restBreaks, minutes: Math.round(ticks / TICK_HZ / 6) / 10, men, lost, fights: fights.map((m) => Math.round(m * 10) / 10), ending: final.act === 'ending' ? final.card.ending : final.act }
+  return { place, who, seed, bites, emptyGrowls: empties.length, empties, growls: growlCount, restBreaks, minutes: Math.round(ticks / TICK_HZ / 6) / 10, men, lost, fights: fights.map((m) => Math.round(m * 10) / 10), ending: final.act === 'ending' ? final.card.ending : final.act }
 }
 
 /** A bite the rules of 08 section 10.1 refuse: no growl the full time before it, or in the rest after another's. */
@@ -282,9 +285,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(line('all', all))
   const bad = all.flatMap((n) => n.bites.filter(unfair).map((x) => `${n.place}/${n.who}/${n.seed} ${x.kind} by ${x.by} at ${x.t} s: growl ${x.growl ?? 'none'} of ${x.needed} s${x.inRest !== null ? `, ${x.inRest} s into the rest` : ''}`))
   const breaks = all.reduce((s, n) => s + n.restBreaks, 0)
+  const empty = all.flatMap((n) => n.empties.map((e) => `${n.place}/${n.who}/${n.seed} growl with nothing after it: ${e}`))
   if (args.includes('--check')) {
-    for (const b of bad) console.error(b)
-    console.error(bad.length === 0 && breaks === 0 ? 'check: every bite growled the full time before it, none in a rest' : `check: ${bad.length} bites unfair, ${breaks} starts in a rest`)
-    if (bad.length > 0 || breaks > 0) process.exitCode = 1
+    for (const b of [...bad, ...empty]) console.error(b)
+    console.error(bad.length === 0 && breaks === 0 && empty.length === 0 ? 'check: every bite growled the full time before it, none in a rest, no growl without its attack' : `check: ${bad.length} bites unfair, ${breaks} starts in a rest, ${empty.length} empty growls`)
+    if (bad.length > 0 || breaks > 0 || empty.length > 0) process.exitCode = 1
   }
 }

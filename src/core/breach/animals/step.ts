@@ -63,8 +63,13 @@ interface Tick {
   readonly playerSpeed: number
   /** R182 (1): the growl's rule (not `ANIMAL_UNSEEN.walksIntoView`): every bite after its growl, from where the animal stands. */
   readonly growls: boolean
-  /** R182 (1), rule 7: within `ANIMAL_UNSEEN.restSeconds` of the last bite, or in what you cannot break off: nothing starts in or lands. */
+  /**
+   * R182 (1), rule 7: within `ANIMAL_UNSEEN.restSeconds` of the last bite, while a man's scene plays (`shielded`), or in what
+   * you cannot break off: nothing starts in or lands.
+   */
   readonly resting: boolean
+  /** R182 (1), rule 6: the one that began its strike this tick (stepped in id order), so no other begins beside it. */
+  readonly began: { id: ActorId | null }
 }
 
 /** R43: the truce's resting state. */
@@ -92,7 +97,8 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     strikers: strikersOf(input),
     playerSpeed: input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS,
     growls: !ANIMAL_UNSEEN.walksIntoView,
-    resting: input.helpless === true || (input.lastBite !== undefined && (input.tick as number) - (input.lastBite as number) < Math.round(ANIMAL_UNSEEN.restSeconds * TICK_HZ)),
+    began: { id: null },
+    resting: input.helpless === true || input.shielded === true || (input.lastBite !== undefined && (input.tick as number) - (input.lastBite as number) < Math.round(ANIMAL_UNSEEN.restSeconds * TICK_HZ)),
   }
   const alerted = packsAlerted(t)
   for (const pack of alerted) t.events.push({ kind: 'packAlerted', pack })
@@ -653,6 +659,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
  * in your view or out of it, and crouches at least until its leap lands the growl's seconds after (`tellLeft`).
  */
 function crouched(t: Tick, a: Actor): Actor {
+  if (t.growls) t.began.id = a.id
   const telling = tellIfUnseen(t, a.id, a)
   const flight = Math.max(0, distance(a.at, t.player.at) - REACH.fodderMetres) / FODDER.leapSpeed
   const timer = telling.toldAt === undefined ? crouchFor(t, a) : Math.max(crouchFor(t, a), tellLeft(t, telling) - flight)
@@ -661,6 +668,7 @@ function crouched(t: Tick, a: Actor): Actor {
 
 /** R182 (1), rule 6: another animal is in its strike now (crouched, in the air, winding up, or charging after its growl). */
 function committedElse(t: Tick, a: Actor): boolean {
+  if (t.began.id !== null && t.began.id !== a.id) return true
   return t.input.actors.some((x) => x.id !== a.id && x.mode !== 'dead' && x.busy === undefined && (x.mode === 'crouch' || x.mode === 'leap' || ((x.mode === 'swing' || x.mode === 'alert' || x.mode === 'charge') && x.toldAt !== undefined)))
 }
 
