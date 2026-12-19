@@ -112,6 +112,18 @@ describe("the island's day by ear (sound fourteen)", () => {
     expect(names(penned, idle)).toEqual(['island.coin'])
   })
 
+  it('hears animals starved where they starved (stranger Z: "My dilophosaurs died silently")', () => {
+    let island = play(islandStart(2, ZOO), { do: 'take', zone: GRASS }, { do: 'set', zone: GRASS, to: 'tours' }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 2 }, { do: 'pack', zone: GRASS, kind: 'velociraptor', n: 20 })
+    let lost: ReturnType<typeof islandSoundsFor> = []
+    for (let i = 0; i < 6 && !lost.length; i++) {
+      const next = play(island, { do: 'endMonth' })
+      if (next.history.at(-1)!.zones.some((z) => z.starved > 0)) lost = islandSoundsFor(island, next).filter((c) => c.sound === 'park.starLost')
+      island = next
+    }
+    expect(lost).toHaveLength(1)
+    expect(lost[0]!.at).toMatchObject({ x: middle(island, GRASS).x, z: middle(island, GRASS).z })
+  })
+
   it('hears a letter missed (and the bridge before it) where only a letter met was heard', () => {
     let island = islandStart(2, { ...ZOO, crates: [] })
     const heard: string[] = []

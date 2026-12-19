@@ -563,6 +563,7 @@ function setting(to: 'locked' | 'tours' | 'roam' | 'hunt'): DayVoice {
     if (to === 'locked') {
       const l = v.locked
       tick(later(s, l.at), l.hz, l.seconds, 0.7, 6)
+      bar(later(s, l.at), l.clankHz, l.clankPartials, l.clank)
       thump(later(s, l.at), l.thudHz, l.thudHz * 0.7, l.seconds * 2, 0.6)
     } else if (to === 'tours') {
       // A jeep's horn: two reeds a third apart, twice.

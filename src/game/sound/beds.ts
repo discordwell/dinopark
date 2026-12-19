@@ -9,6 +9,7 @@ import type { Vec2 } from '../../core/geom/vec2.ts'
 import { herdsHeard, onScreen, pensHeard, type SoundScene } from './scene.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
 import { callOf, chimeOf } from './voices.ts'
+import type { HeldStart } from './feeding.ts'
 
 /** How a bed reaches the engine: `place` gives the node to play into for a sound at `at` (null: everywhere) at `volume`; `reverb` is the space's reverb. */
 export interface Hearing {
@@ -545,8 +546,10 @@ export function createRoomBed(ctx: BaseAudioContext, out: AudioNode, rng: () => 
  * off with its steel band, tropical birds; the penned animals calling now and then, the herds and the guests only while the
  * view is close on them. Each part into its own gain, for the sounds page's `solo`.
  */
-export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number): Bed {
+export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hearing, rng: () => number, at: number): Bed & { drain(): HeldStart[] } {
   const bus = bedBus(ctx, out, at)
+  /** What the bed started that a person would hear as a thing (a pen's call, a herd, the town's band, a laugh), for op=heard. */
+  let started: HeldStart[] = []
   const s: Strike = { ctx, out: bus.level, t: at, rng }
   const B = ISLAND_BED
   const { parts, solo } = partsOf(ctx, bus.level, ['sea', 'palms', 'town', 'birds', 'pens', 'herds', 'guests'] as const)
@@ -737,6 +740,7 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
       townLevel.gain.setTargetAtTime(T.least + (1 - T.least) * Math.min(1, T.nearMetres / Math.max(1, metres)), now, MIX.bedRise)
       townPan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, dx / Math.max(1, scene.span))), now, MIX.bedRise)
       if (nextBand < until) {
+        started.push({ key: 'bed.band', gain: townLevel.gain.value, pan: townPan.pan.value, at: nextBand })
         band(nextBand)
         nextBand += between(rng, T.band.everySeconds)
       }
@@ -751,6 +755,7 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
       crowd.gain.setTargetAtTime(G.murmur * Math.sqrt(share), now, MIX.bedRise)
       if (share > 0) {
         while (nextLaugh < until) {
+          started.push({ key: 'bed.guests', gain: share, pan: 0, at: nextLaugh })
           const L = DAY_BED.laugh
           const pan = new StereoPannerNode(ctx, { pan: rng() * 1.6 - 0.8 })
           const level = gain(ctx, L.gain * (0.4 + rng() * 0.6))
@@ -778,6 +783,7 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
           g.connect(air).connect(p).connect(parts.pens)
           air.connect(gain(ctx, P.wet)).connect(hearing.reverb)
           callOf({ ctx, out: g, t: nextCall, rng }, chosen.a.kind)
+          started.push({ key: `bed.pen:${chosen.a.kind}`, gain: chosen.gain, pan: chosen.pan, at: nextCall })
         }
         nextCall += between(rng, P.everySeconds) / Math.min(P.callsMost, Math.max(1, pens.length * P.callsPerPen))
       }
@@ -786,6 +792,7 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
         const herds = herdsHeard(scene)
         const chosen = herds.length ? pick(rng, herds) : null
         if (chosen) {
+          started.push({ key: `bed.herd:${chosen.a.kind}`, gain: chosen.gain, pan: chosen.pan, at: nextHerd })
           const p = new StereoPannerNode(ctx, { pan: chosen.pan * 0.8 })
           const g = gain(ctx, H.gain * chosen.gain)
           g.connect(p).connect(parts.herds)
@@ -807,5 +814,10 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
       }
     },
     stop: bus.stop,
+    drain() {
+      const out = started
+      started = []
+      return out
+    },
   }
 }

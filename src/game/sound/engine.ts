@@ -256,6 +256,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let lastNight: Extract<SoundScene, { kind: 'night' }> | null = null
   let tune: Tune | null = null
   let day: Bed | null = null
+  /** Sound fourteen: the island's bed while it is the day's, for what it starts (op=heard). */
+  let island: ReturnType<typeof createIslandBed> | null = null
   let night: Bed | null = null
   let room: Bed | null = null
   let feeding: Feeding | null = null
@@ -328,6 +330,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     day?.stop(now, true)
     tune = null
     day = null
+    island = null
     if (mode === 'day' || mode === 'island') {
       // The park's own echo goes with it: a cut, not a tail.
       returns.day.gain.cancelScheduledValues(now)
@@ -407,7 +410,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             night?.stop(now, false)
             room?.stop(now, false)
             ;[tune, night, room] = [null, null, null]
-            day = createIslandBed(ctx, buses.day, hearing, rng, now)
+            island = day = createIslandBed(ctx, buses.day, hearing, rng, now)
             space('day', now)
             returns.day.gain.cancelScheduledValues(now)
             returns.day.gain.setValueAtTime(SPACES.day.gain, now)
@@ -416,6 +419,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             mode = 'island'
           }
           day?.update(scene, now, until)
+          started.push(...(island?.drain() ?? []))
           break
         // Round five: the frame the night begins, the day stops as a thing cut off (the dome's first second is the room's).
         case 'hold':

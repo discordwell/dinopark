@@ -150,7 +150,7 @@ const islandRows: readonly DaySound[] = [
   { id: 'bed:island-herd', sound: 'bed', tells: 'Close on a herd: its calls and feet', event: 'the island zoomed in on a zone with a herd', reach: 'everywhere', deserves: 5, metres: 0, make: () => islandBed(HERD_ZONE, 640, 0.35, {}, BED_SECONDS) },
   { id: 'bed:island-town', sound: 'bed', tells: 'Close by the town: its murmur and its band', event: 'the island zoomed in by the town', reach: 'everywhere', deserves: 5, metres: 0, make: () => islandBed({ x: 2340, z: 720 }, 640, 0.6, {}, BED_SECONDS) },
   ...(['sea', 'palms', 'town', 'birds', 'pens', 'herds', 'guests'] as const).map((part): DaySound => ({
-    id: `bed:island-${part}`, sound: 'bed', tells: `The island's ${part}`, event: 'the island by day', reach: 'everywhere', deserves: 5, metres: 0,
+    id: `bed:island:${part}`, sound: 'bed', tells: `The island's ${part}`, event: 'the island by day', reach: 'everywhere', deserves: 5, metres: 0,
     make: () => islandBed(part === 'herds' ? HERD_ZONE : LANDING, part === 'herds' || part === 'guests' || part === 'pens' ? 640 : 3500, part === 'sea' ? 1 : 0.6, { solo: part }, BED_SECONDS),
   })),
 ]

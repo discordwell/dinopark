@@ -6,8 +6,8 @@
  *   animal penned or loose where it stands, the guests in each zone's resorts.
  * - `islandSoundsFor`: what changed since the last frame that the page's own clicks do not already say (the screen plays a
  *   coin for money out, the deed for land, a crate opened, a resort): the island arrived at, a building going up, a setting
- *   switched, animals let loose, a stake driven; and at a month's end the takings (or the bills), young born, guests up, a
- *   letter missed or bridged.
+ *   switched, animals let loose, a stake driven; and at a month's end the takings (or the bills), young born, animals
+ *   starved, guests up, a letter missed or bridged.
  */
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import { isHunterKind } from '../../core/data/island.ts'
@@ -112,6 +112,9 @@ export function islandSoundsFor(before: Island | null, after: Island): SoundCue[
   else if (month.netM < 0) heard.push(placed('island.coin', null, next()))
   const born = [...month.zones].sort((a, b) => b.born - a.born)[0]
   if (born && born.born > 0) heard.push(placed('island.young', middleOf(after.zones[born.zone]!), next()))
+  // Stranger Z (docs/play/move-z: "My dilophosaurs died silently"): animals starved in a zone, the air let out where they were.
+  const starved = [...month.zones].sort((a, b) => b.starved - a.starved)[0]
+  if (starved && starved.starved > 0) heard.push(placed('park.starLost', middleOf(after.zones[starved.zone]!), next()))
   if (last && month.filled > last.filled) {
     const resort = after.zones.findIndex((z) => ours(z) && z.buildings.resorts > 0)
     heard.push(placed('park.crowd', resort >= 0 ? middleOf(after.zones[resort]!) : null, next()))
