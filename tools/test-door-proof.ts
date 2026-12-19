@@ -19,7 +19,7 @@ import { cellX, cellY } from '../src/core/ids.ts'
 import { advice } from '../src/core/frontback/players.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { referencePark } from '../src/core/testing/referenceParks.ts'
-import { placeByClick } from './fb-drive.ts'
+import { paintByClick, placeByClick } from './fb-drive.ts'
 import { fitCorners, shownPalette } from '../src/core/view/fbView.ts'
 import { TURNS, type FbPark } from '../src/core/frontback/park.ts'
 import { placing } from '../src/core/frontback/view.ts'
@@ -227,14 +227,20 @@ try {
     check((await page.evaluate(() => window.__fb!.phase())) === 'build', 'the park opens in the builder, in its build at the IPO')
     await shot(page, run, 'builder', 'As the address opens: the compact park in the builder, at the IPO')
     // The advisor's part, or (round twenty-three) where he names none, as on the saved compact park ('open': the park
-    // does what is asked), the cheapest pen the palette shows that fits somewhere, as a player would try one.
+    // does what is asked), the cheapest pen the palette shows that fits somewhere, as a player would try one; and where
+    // nothing on the palette fits (the saved compact park at the IPO is full: no part fits, no pen turns), a coat
+    // painted on its first pen's animal by its card's swatch, a change the night shows.
     const saved = referencePark('compact').park
     const named = advice(saved).click
     const click = named && (named.type === 'pen' || named.type === 'building') ? named : fittingPen(saved)
-    if (click === null) throw new Error(`neither the advisor's part nor any pen on the palette fits on the compact park (${JSON.stringify(named)})`)
-    log(`  ${named === click ? "the advisor's part" : 'no part named by the advisor: the cheapest pen that fits'}: ${click.type === 'pen' ? click.species : click.kind}`)
-    log(`  clicked ${await placeByClick(page, click)}`)
-    await shot(page, run, 'placed', "The advisor's next part placed by its tile and a click")
+    if (click) {
+      log(`  ${named === click ? "the advisor's part" : 'no part named by the advisor: the cheapest pen that fits'}: ${click.type === 'pen' ? click.species : click.kind}`)
+      log(`  clicked ${await placeByClick(page, click)}`)
+      await shot(page, run, 'placed', "The advisor's next part placed by its tile and a click")
+    } else {
+      log(`  nothing on the palette fits (the advisor names ${JSON.stringify(named)}): ${await paintByClick(page, saved.pens[0]!.id)}`)
+      await shot(page, run, 'placed', 'Nothing on the palette fits the full park: its first animal painted from its card')
+    }
     const pens = (await page.evaluate(() => window.__fb!.park().pens.length)) as number
     // A browser with a window grants the mouse a moment after it is asked: so here, for this one key
     // (stranger B, round seven: B took the mouse, and the opening ran unseen with no word on screen).

@@ -11,6 +11,9 @@ import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
 import { seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { calendar, lobbyIcon, movePicture } from '../../assets/looks/brochure/ui/move.ts'
 import { MOVE_CLOCK } from '../../core/data/theMove.ts'
+import { cellOf, penById, sideOf, xOf, yOf } from '../../core/frontback/park.ts'
+import { gateSigns } from '../../core/frontback/view.ts'
+import { animalName } from '../../core/view/fbWords.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
@@ -78,6 +81,17 @@ const CSS = `
 .mv .paid .pin{width:120px}
 .mv .went>svg{opacity:.55;animation:mv-go .6s ease-in both}
 .mv .went i{font-style:normal;font-weight:800}
+/* Round twenty-three, stranger Y: the year's bar (who asks, and what winning it is), what each button does, a pen's answer. */
+.mv .top{align-items:flex-start}
+.mv .bar{display:flex;gap:10px;align-items:flex-start;background:#fff8e0;border:2px solid #123849;border-radius:8px;padding:8px 12px;box-shadow:2px 3px 0 #03263355;max-width:min(420px,calc(100% - 32px))}
+.mv .bar .seal{width:42px;flex:none}
+.mv .bar .seal svg{width:100%;height:auto;display:block}
+.mv .bar strong{display:block;font:700 16px Georgia,serif}
+.mv .bar span{display:block}
+.mv .bar b{display:block;margin-top:2px}
+.mv .act{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.mv .does{background:#fff8e0dd;border-radius:6px;padding:1px 6px;font-size:13px;font-weight:600;max-width:220px;text-align:right}
+.mv .pensaid{position:fixed;transform:translate(-50%,calc(-100% - 14px));background:#fff5d5;border:2px solid #123849;border-radius:12px;padding:6px 10px;font-weight:700;max-width:260px;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 /* Round twenty-three: the beat after the lease line, before the resorts card (FB_VIEW.chatBeforeCardSeconds): Tuvalu's seal
    pressed onto the lease's print, and a plane's shadow crossing the zoo. */
 .mv .stamping{position:relative;display:block;width:160px;max-width:100%;margin-top:6px}
@@ -115,6 +129,8 @@ export interface MoveHooks {
   park(): FbPark
   /** The island's screen, once the last click opened it. */
   island(): IslandHooks | null
+  /** Where a site cell's middle is on the page (the zoo behind), for a check's real click on a pen. */
+  screenAt(cell: number): { x: number; y: number } | null
 }
 
 /**
@@ -168,11 +184,15 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const lobby = p.lobby
       ? `<button data-act="lobby" class="${ticket ? 'no' : ''}">${lobbyIcon}<span>${esc(ticket ?? `${T.lobby} ${money(p.lobby.priceM)}`)}</span></button>`
       : p.paid && !p.over ? `<div class="paid">${front.chat.some((c) => c.id === 'noDice') ? confirmed(p.month, false) : movePicture('lobby')}<span>${esc(T.lobbyPaid)}</span></div>` : ''
+    // Stranger Y (whole-y, 110): the bar says who asks and what the year is for, as every round's letter does.
+    const bar = `<div class="bar"><span class="seal">${seal('ministry')}</span><div><strong>${esc(T.closureFrom)}</strong><span>${esc(T.closureSays)}</span><b>${esc(p.move ? T.closureGoalFound : T.closureGoal)}</b></div></div>`
+    const does = (text: string) => `<small class="does">${esc(text)}</small>`
     const top = p.over ? '' : `<div class="top">
       <div class="clock" role="img" aria-label="${esc(T.monthsLeft(p.monthsLeft))}">${calendar(p.month)}<b>${esc(T.monthsLeft(p.monthsLeft))}</b></div>
-      <div class="side"><div class="cash">${money(p.cashM)}</div>${lobby}
+      ${bar}
+      <div class="side"><div class="cash">${money(p.cashM)}</div>${p.lobby ? `<div class="act">${lobby}${does(T.lobbyDoes)}</div>` : lobby}
         ${p.move && front.queue.length === 0 ? `<button data-act="move">${esc(T.move)}</button>` : ''}
-        ${front.queue.length === 0 ? `<button data-act="month" class="ghost">${esc(T.nextMonth)}</button>` : ''}</div></div>`
+        ${front.queue.length === 0 ? `<div class="act"><button data-act="month" class="ghost">${esc(T.nextMonth)}</button>${p.monthM === null ? '' : does(T.monthDoes(p.monthM))}</div>` : ''}</div></div>`
     // The beat before a card that follows a chat line: the lease is stamped while it lasts, and a plane's shadow crosses.
     const beat = front.beatS > 0 ? front.beatS : 0
     const picture = (c: (typeof front.chat)[number], last: boolean): string =>
@@ -187,12 +207,36 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
           <table class="sum"><tr><td>${esc(T.sum.carried(p.over.cashM))}</td><td>${esc(T.sum.carriedIs)}</td></tr><tr><td>${esc(T.sum.landing(landed!.priceM))}</td><td>${esc(T.sum.landingIs)}</td></tr><tr class="is"><td>${esc(T.sum.left(landed!.leftM))}</td><td>${esc(T.sum.leftIs)}</td></tr></table>
           <button class="go" data-act="island">${esc(T.toIsland)}</button></div>`
       : card ? `<div class="card" role="dialog"><div class="print">${movePicture(card.print, p.month)}</div><p>${card.head ? `<b class="head">${esc(card.head)}</b>` : ''}${esc(card.text)}</p><button class="go" data-act="read">${esc(T.goOn)}</button></div>` : ''
-    el.innerHTML = top + lines + shown
+    const penCard = penSaid ? `<div class="pensaid" style="left:${penSaid.x.toFixed(0)}px;top:${penSaid.y.toFixed(0)}px">${esc(penSaid.text)}</div>` : ''
+    el.innerHTML = top + lines + shown + (p.over || card ? '' : penCard)
+  }
+  /** Stranger Y: a pen clicked during the year answers that it is still the player's, by its sign. */
+  let penSaid: { readonly text: string; readonly x: number; readonly y: number; until: number } | null = null
+  const penAt = (x: number, y: number): { readonly text: string; readonly x: number; readonly y: number } | null => {
+    const park = behind.park()
+    let best: { text: string; x: number; y: number; d: number } | null = null
+    for (const sign of gateSigns(park)) {
+      const pen = penById(park, sign.pen)
+      if (!pen) continue
+      const side = sideOf(pen.species)
+      const at = behind.hooks.screenAt(cellOf(xOf(pen.corner) + (side >> 1), yOf(pen.corner) + (side >> 1)))
+      if (!at) continue
+      const d = Math.hypot(at.x - x, at.y - y)
+      if (d <= FB_VIEW.movePenPickPixels && (!best || d < best.d)) best = { text: T.penGoes(sign.name, animalName(sign.species).toLowerCase()), x: at.x, y: at.y, d }
+    }
+    return best
   }
 
   el.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('button') : null
     const what = b?.getAttribute('data-act')
+    // A click on the zoo, not on the move's own cards and buttons: the pen there answers.
+    if (!b && e.target instanceof Element && !e.target.closest('.card, .chat, .top')) {
+      const at = penAt(e.clientX, e.clientY)
+      penSaid = at ? { ...at, until: FB_VIEW.reactSeconds } : null
+      draw()
+      return
+    }
     if (what === 'read') {
       front = putAway(front)
       draw()
@@ -227,6 +271,10 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   }
 
   const seconds = (s: number) => {
+    if (penSaid && (penSaid.until -= s) <= 0) {
+      penSaid = null
+      draw()
+    }
     if (ticket !== null && (ticketFor -= s) <= 0) {
       ticket = null
       draw()
@@ -250,5 +298,5 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   }
   requestAnimationFrame(tick)
   draw()
-  return { state: () => state, input, seconds, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => front.chat.map((c) => c.id), park: () => behind.park(), island: () => island }
+  return { state: () => state, input, seconds, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => front.chat.map((c) => c.id), park: () => behind.park(), island: () => island, screenAt: (cell) => behind.hooks.screenAt(cell) }
 }

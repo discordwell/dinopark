@@ -43,6 +43,8 @@ export const FB_VIEW = {
    * framed in the room beside it, so the lease's bubble stands over no pen's sign. [builder's guess]
    */
   moveChatRoomPixels: 392,
+  /** Round twenty-three (stranger Y): a click this near a pen's middle, on the move's screen, is a click on the pen. [builder's guess] */
+  movePenPickPixels: 70,
   /** How strongly the cells a held part fits on are lit (the advisor's one spot is 0.35). */
   fitsOpacity: 0.35,
   /** Metres outside its back gate a broken-out animal is drawn while its siren sounds. */

@@ -307,6 +307,20 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
       // A card said after a chat line waits FB_VIEW.chatBeforeCardSeconds: the page's clock is this check's.
       if ((await card.count()) === 0 && (await page.evaluate(() => window.__move!.cards())) > 0) {
         await shot(page, 'm-said-first')
+        // Round twenty-three: the beat is seen to pass (the lease's seal pressed, a plane's shadow), and the lease's
+        // bubble stands over no pen's sign (round twenty-two's m-said-first: it covered Hazel's).
+        const beat = await page.evaluate(() => {
+          const chat = document.querySelector('.mv .chat')?.getBoundingClientRect()
+          const over = [...document.querySelectorAll<HTMLElement>('button[data-action="name"]')].filter((b) => {
+            const r = b.getBoundingClientRect()
+            return b.offsetParent !== null && chat && r.right > chat.left && r.left < chat.right && r.bottom > chat.top && r.top < chat.bottom
+          }).map((b) => b.textContent)
+          return { press: document.querySelector('.mv .stamping .press') !== null, shadow: document.querySelector('.mv .shadow') !== null, over }
+        })
+        if (await page.evaluate(() => window.__move!.chat().at(-1) === 'lease')) {
+          check(beat.press && beat.shadow, `the beat after the lease line moves: the seal pressed on its print (${beat.press}), a plane's shadow (${beat.shadow})`)
+          check(beat.over.length === 0, `the lease's bubble covers no pen's sign (${JSON.stringify(beat.over)})`)
+        }
         await step(page, FB_VIEW.chatBeforeCardSeconds)
       }
       if ((await card.count()) === 0) return
@@ -319,6 +333,20 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   await readCards('the news')
   check((await page.locator('.mv .chat').innerText()).length > 0, 'the cards read, the assistant speaks in the chat')
   await shot(page, 'm-clock')
+  {
+    // Stranger Y (whole-y, 110): the year's bar says who asks and what winning it is; each button says what it does
+    // before the click; a pen clicked answers that it is still the player's.
+    const top = await page.locator('.mv .top').innerText()
+    const earned = await page.evaluate(() => window.__move!.state())
+    check([MOVE_WORDS.closureFrom, MOVE_WORDS.closureSays, MOVE_WORDS.closureGoal, MOVE_WORDS.lobbyDoes].every((w) => top.includes(w)) && /The zoo (earns|costs) \$[\d.]+M a month\./.test(top), `the closure year's bar says its goal and what each button does: ${JSON.stringify(top.replace(/\s+/g, ' '))}`)
+    const pen = run.park.pens[0]!
+    const at = await page.evaluate((c) => window.__move!.screenAt(c), cellOf(xOf(pen.corner) + (sideOf(pen.species) >> 1), yOf(pen.corner) + (sideOf(pen.species) >> 1)))
+    if (at) await page.mouse.click(at.x, at.y)
+    await step(page, 0.1)
+    const said = await page.locator('.mv .pensaid').allInnerTexts()
+    check(at !== null && said.length === 1 && said[0]!.startsWith(`${pen.name}, the `), `a pen clicked in the closure year answers (${JSON.stringify(said)}, month ${earned.month})`)
+    await shot(page, 'm-pen-answers')
+  }
   for (let i = 0; i < 12 && (await page.locator('button[data-act="move"]').count()) === 0; i++) {
     await page.locator('button[data-act="month"]').click()
     await readCards(`month ${i + 1}`)

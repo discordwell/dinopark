@@ -179,6 +179,20 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(cardUp(f)?.id).toBe('resorts')
   })
 
+  // Stranger Y (whole-y, 110): "Next month" said nothing of what a month does; it now says what the zoo earns.
+  it('says before the click what the next month adds to the cash, the sum the month then adds', () => {
+    let s = moveStart(zooLeft(parkAtRound(4, 'follower', MOVE_ROUND)))
+    while (!s.moved) {
+      const said = movePanel(s).monthM
+      const next = stepMove(s, { type: 'month' })
+      if (!next.ok) break
+      expect(said).not.toBeNull()
+      expect(next.state.park.cashM - s.park.cashM).toBeCloseTo(said!, 9)
+      s = next.state
+    }
+    expect(movePanel(s).monthM).toBeNull()
+  })
+
   // Round twenty-two: the last card said "Moved in month 7 with $101.8M" and the island opened at $66.8M, nothing said.
   it('says on the last card what the landing costs and what is left, the cash the island opens with', () => {
     for (const seed of [1, 4, 7]) {

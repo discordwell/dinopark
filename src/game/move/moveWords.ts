@@ -24,6 +24,18 @@ export const MOVE_NOTE = {
 } as const
 
 export const MOVE_WORDS = {
+  /**
+   * Round twenty-three, stranger Y (whole-y, frames/110): the closure year "took every tool away": no letter, no goal,
+   * two buttons nothing explained and pens that no longer answered. The bar says who asks and what winning the year is;
+   * each button says what it does before the click; a pen clicked says it is still the player's. The builder's words.
+   */
+  closureFrom: 'The Ministry',
+  closureSays: 'The park must shut down within a year.',
+  closureGoal: 'Keep the zoo earning while your assistant finds it a new home.',
+  closureGoalFound: 'Move when you are ready, before the clock runs out.',
+  lobbyDoes: 'They fight the closure for you.',
+  monthDoes: (earnedM: number): string => (earnedM >= 0 ? `The zoo earns $${earnedM.toFixed(1)}M a month.` : `The zoo costs $${(-earnedM).toFixed(1)}M a month.`),
+  penGoes: (name: string, animal: string): string => `${name}, the ${animal}, is still yours: it goes where the zoo goes.`,
   goOn: 'Go on',
   nextMonth: 'Next month',
   lobby: 'Lobbyists',
