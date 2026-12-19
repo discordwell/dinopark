@@ -27,7 +27,8 @@ import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, FOLDED_MAP, RED_WASH, SOUND
 import type { DoorPicture } from './sockets.ts'
 import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
-import { createRim, hurtSvg } from './hurt.ts'
+import { createRim } from './hurt.ts'
+import { createBlood } from '../../assets/looks/brochure/index.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
@@ -101,7 +102,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
 /* Round nineteen (05 rule 3): hurt, the frame rimmed in blood in the print's pixels (hurt.ts). */
 .fp-hud .hurt{position:absolute;inset:0}
-.fp-hud .hurt svg{display:block;width:100%;height:100%}
+/* Look round twenty-nine (R181 (1), art/blood): the artist's blood on a canvas of the print's own pixels. */
+.fp-hud .hurt canvas{display:block;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 /* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
 .fp-hud .wake{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 64px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:20px;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:4px 12px;border-radius:2px}
 /* Look round twenty-one: the shelter's door stands in the corner once the opening is over, its sockets empty. Look round
@@ -172,6 +174,18 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
   const scenes = new Map<string, GuardScene>()
   const hurtRim = createRim()
+  // Look round twenty-nine (art/blood's packet): one canvas kept between hits, rebuilt on a change of the print's size only.
+  let bloodNow: { columns: number; rows: number; drawing: ReturnType<typeof createBlood>; pixels: ImageData; ctx: CanvasRenderingContext2D } | null = null
+  const bloodOf = (columns: number, rows: number) => {
+    if (bloodNow && bloodNow.columns === columns && bloodNow.rows === rows) return bloodNow
+    const canvas = document.createElement('canvas')
+    canvas.width = columns
+    canvas.height = rows
+    el.hurt.replaceChildren(canvas)
+    const drawing = createBlood(columns, rows)
+    bloodNow = { columns, rows, drawing, pixels: new ImageData(drawing.rgba, columns, rows), ctx: canvas.getContext('2d')! }
+    return bloodNow
+  }
   const heardMarks = createSoundMarks()
   const brassFill = createBrassFill()
 
@@ -205,8 +219,13 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const kept = view.intercept === undefined ? undefined : scenes.get(view.intercept.member)
       const rim = hurtRim(view, frameSeconds, kept !== undefined && view.intercept !== undefined && view.intercept.seconds < guardDown(kept))
       show(el.hurt, rim !== null)
-      set(el.hurt, rim ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(rim.seconds, HURT_EDGE.wetSeconds)) : '')
-      if (rim && el.hurt.style.opacity !== rim.opacity.toFixed(2)) el.hurt.style.opacity = rim.opacity.toFixed(2)
+      // Look round twenty-nine (R181 (1)): the artist's blood (art/blood createBlood), rebuilt only when the print's size changes.
+      if (rim) {
+        const columns = Math.max(1, Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)))
+        const blood = bloodOf(columns, NIGHT_PRINT.rows)
+        if (blood.drawing.step({ seconds: rim.seconds, reducedMotion: reducedMotion(), ...(rim.mend === undefined ? {} : { mend: rim.mend }) })) blood.ctx.putImageData(blood.pixels, 0, 0)
+        if (el.hurt.style.opacity !== rim.opacity.toFixed(2)) el.hurt.style.opacity = rim.opacity.toFixed(2)
+      }
       // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
       set(el.strikes, strikes.filter((m) => m.lit).map((m) => {
         const pic = strikeSvg(m.slashes)
@@ -581,4 +600,9 @@ export function strikeSvg(slashes: number): { svg: string; width: number; height
     parts.push(`<path d="${d}" fill="${M.red}" stroke="#000" stroke-width="${M.rim}" paint-order="stroke"/>`)
   }
   return { svg: `<svg viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width, height }
+}
+
+/** Whether the player asked for reduced motion (art/blood: the blood then holds still, and its mend fades in place). */
+function reducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }

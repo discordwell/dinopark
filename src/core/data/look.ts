@@ -435,34 +435,16 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
 export const STRIKE_MARK = { slashes: 3, length: 17, width: 3, apart: 6, lean: 5, bow: 0.8, stagger: 3, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
 
 /**
- * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
- * screen's edge and on your hands, your breath heard"): while you are hurt the frame is rimmed in blood, in the print's
- * own pixels (hurt.ts), so "the next one kills" reads in one glance and is never the haze of an animal that has seen you
- * (soft, bright, one side, pulsing) nor R139's strike mark (hard slashes, one side, blinking): all four edges, still,
- * darkest at the border and dark red inward. The rim is `base` print pixels deep, `ripple` more or less along it (two
- * waves `waves` print pixels long), `corner` more in each corner fading over `cornerReach`, and `drips` hanging from the
- * top edge (share of the width, print pixels long), stepped `step` pixels. Its `layers` are drawn outermost first, each
- * `share` of the depth, opaque: a bright lip on the inside, blood, and dark at the border; for `wetSeconds` after the hit
- * the lip is `wet`, drying to its own colour.
+ * Look round nineteen (05 rule 3): while you are hurt the frame is bloodied; look round twenty-nine (R181 (1)): with the
+ * artist's blood (art/blood, src/game/fp/hurt.ts), drawn on a canvas of the print's own pixels.
  */
 export const HURT_EDGE = {
-  base: 7,
-  ripple: 3,
-  waves: [23, 9],
-  corner: 34,
-  cornerReach: 64,
-  drips: [[0.18, 16], [0.23, 8], [0.71, 20], [0.86, 10]],
-  step: 2,
-  layers: [{ share: 1, colour: '#b0130b' }, { share: 0.85, colour: '#760a05' }, { share: 0.32, colour: '#330302' }],
-  wet: '#e0241a',
-  wetSeconds: 1.2,
   /**
    * Look round twenty-three (stranger Q's finding 12: "twice I heard player.hurt with no red frame"; the rules hurt you and
-   * mend you in one tick in a lit station, and a man's save can follow a tick after the hurt): the rim stands at least
-   * `leastSeconds` from the hurt, through a man's scene until he is down, and then leaves over `leaveSeconds`, fading.
+   * mend you in one tick in a lit station, and a man's save can follow a tick after the hurt): the blood stands at least
+   * `leastSeconds` from the hurt, through a man's scene until he is down, and then withdraws over the kit's bloodMend.
    */
   leastSeconds: 0.7,
-  leaveSeconds: 0.8,
   /**
    * Look round twenty-six (actors' round fifteen: "The hurt-player red border frames every man's scene, so the scene's own
    * colours compete with it"): through a man's scene for you, after its first `leastSeconds`, the rim stands at this opacity.
