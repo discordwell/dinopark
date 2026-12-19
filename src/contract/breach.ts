@@ -622,6 +622,12 @@ export type BreachEvent =
       readonly downInSeconds: number
       readonly sceneSeconds: number
       readonly stunSeconds?: number
+      /**
+       * Round eighteen (stranger S: "Each death landed as bookkeeping, not loss"; R154: a hit lands only from a striker
+       * that stood in your frame its last second): where the striker stands as the scene begins, world metres, and
+       * its bearing off your look, degrees (negative left, inside the frame's half-width): the scene starts at it. Always set by the rules; optional only for hand-made events in tests and pages.
+       */
+      readonly striker?: { readonly at: Vec2; readonly bearingDegrees: number }
     }
   | { readonly kind: 'strikeStart'; readonly from: Vec2 }
   /** 05 rule 8: `turned`, three hits turned the big one home; `member`, a man stepped in and his shot stunned it; `hurt`, its hit hurt you and it goes home. */
