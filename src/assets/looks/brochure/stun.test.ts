@@ -24,12 +24,15 @@ for (const name of Object.keys(stunTracks) as LargeAnimal[]) {
     const gun = guard.root.getObjectByName('detail rifle')!
     const cap = guard.root.getObjectByName('head')!
     const end = down + breathSeconds + riseSeconds
+    let entry = Infinity
     // One full breath then recovery, measured at 40 Hz on the actual
     // vertices. All other breaths have exactly the same swept volume.
     for (let i = -20; i <= Math.ceil(end * 40); i++) {
       at(i / 40)
+      if (Math.abs(cap.getWorldPosition(new Vector3()).project(camera).x) < 1) entry = Math.min(entry, i / 40)
       area.union(bounds(animal.root)).union(bounds(guard.root)).union(bounds(stain.root))
     }
+    expect(entry).toBe(man === 'thrown' ? 0.325 : 0.35)
     const [left, right, ahead, behind, height] = clearance
     expect(-area.min.x).toBeLessThan(left)
     expect(area.max.x).toBeLessThan(right)

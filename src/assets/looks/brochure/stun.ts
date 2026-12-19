@@ -3,8 +3,9 @@ import type { Vec3 } from '../../../contract/view.ts'
 import { clamp } from './motion.ts'
 import { apex, riseSeconds, saveBeats, stageAt, windUp, type Key } from './save.ts'
 
-export const stunBeats = saveBeats.saveApex
-const { meet, down } = stunBeats
+// Only these cues are common. The final plant and drive depend on the blow.
+const { meet, down, again } = saveBeats.saveApex
+export const stunBeats = { meet, down, again } as const
 export const breathSeconds = 2.5
 export function stunLengths(walk: number, run: number) {
   return { stunFall: windUp + down, stunHold: breathSeconds, stunRise: riseSeconds,
