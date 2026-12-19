@@ -152,6 +152,8 @@ export function createIslandScene(stage: Stage): IslandScene {
   const back = new Vector3().subVectors(probe.position, new Vector3(1, 0, 1)).setLength(8000)
 
   let half = 1
+  /** The camera moved since the last frame drawn: a glide is under way, drawn without its shadows (see frame). */
+  let moved = false
   /** The picture is drawn again only when something in it changed: on w2's software GL a frame of art's island costs a third of a second. */
   let dirty = true
   let placedKey = ''
@@ -161,6 +163,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     if (key === placedKey) return
     placedKey = key
     dirty = true
+    moved = true
     half = v.half
     camera.left = -v.half * aspect
     camera.right = v.half * aspect
@@ -423,6 +426,14 @@ export function createIslandScene(stage: Stage): IslandScene {
       syncCrates(look.view, far)
       syncOpening(look.view, seconds)
       built = performance.now() - b0
+      // While the view glides its frames are drawn without art's shadows, the costliest fill on w2 at the sizes between
+      // the map and the zone; the frame after the glide draws them again.
+      const glide = moved
+      moved = false
+      if (shadow && shadow.mesh.visible === glide) {
+        shadow.mesh.visible = !glide
+        dirty = true
+      }
       still += seconds
       const sea = ISLAND_LOOK.seaRedrawSeconds
       if (!dirty && !(sea > 0 && still >= sea)) return false
