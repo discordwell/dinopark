@@ -10,7 +10,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
-import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
+import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
@@ -237,6 +237,17 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
 const small = (a: Actor): boolean => (SMALL.kinds as readonly string[]).includes(a.kind)
 
 const packCell = (level: BreachLevel, actor: Actor): SiteCell | null => (actor.pack === null ? null : (level.packs.find((p) => p.id === actor.pack)?.cell ?? null))
+
+/**
+ * 05 rules 6 and 12: a pack guards a job when it is in the job's earshot, as its red lamp says (packsInEarshot):
+ * the band's guard feeds beside the way, not on the job's cell. (Found in round fourteen: twist-aware seed 1's
+ * cut on day 2 left the skilled player backing off its lab job's guard and coming back for 55 minutes,
+ * as it took a pack off the job's cell for no guard of it.)
+ */
+const guardsJob = (level: BreachLevel, actor: Actor, cell: SiteCell): boolean => {
+  const job = level.relays.find((r) => r.cell === cell)
+  return actor.pack !== null && job !== undefined && distance(actor.at, job.box) <= JOB.earshotMetres + 1e-9
+}
 
 /**
  * Rounds still needed to clear the packs feeding at a cell (r81), and (R54) every other pack a shot
@@ -591,7 +602,7 @@ export function nextBreachStep(
   // 1's skilled player backed off a pack watching relay (15,14) from the next cell, came back when
   // the warning ran down, and did so for 100 minutes).
   const warner = sneaking ? warnedBy(b) : null
-  const atRelay = goal.why === 'relay' && b.rounds > 0 && warner !== null && (packCell(level, warner) === goal.cell || distance(b.player.at, goal.at) <= BOT.standAtRelayMetres)
+  const atRelay = goal.why === 'relay' && b.rounds > 0 && warner !== null && (guardsJob(level, warner, goal.cell) || distance(b.player.at, goal.at) <= BOT.standAtRelayMetres)
   if (warner && !atRelay) return out(backOff(level, b, warner.at))
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
@@ -712,7 +723,7 @@ function guardOf(level: BreachLevel, b: BreachState, relay: SiteCell): Actor | n
   let best: { actor: Actor; d: number } | null = null
   for (const actor of b.actors) {
     // R72: small ones scatter from the noise and come back to their food: there is nothing to clear.
-    if (actor.mode !== 'feeding' || actor.rounds <= 0 || small(actor) || packCell(level, actor) !== relay) continue
+    if (actor.mode !== 'feeding' || actor.rounds <= 0 || small(actor) || !guardsJob(level, actor, relay)) continue
     const d = distance(b.player.at, actor.at)
     if (d > reach || !lineOfSight(colliders, b.player.at, actor.at)) continue
     if (best === null || d < best.d) best = { actor, d }
