@@ -852,6 +852,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       el.style.left = `${top.x}px`
       el.style.top = `${top.y}px`
       el.style.fontSize = `${Math.max(FB_VIEW.lostMinPixels, boardHeight * FB_VIEW.lostOfBoard)}px`
+      // Never over a panel (the seventeenth play: three names across the top strip's line).
+      el.hidden = covered(top.x, top.y - el.offsetHeight / 2, el.offsetWidth / 2)
     })
     // Core round nine's open grounds (the test parks'): one board at each gate, its name and head, the hammer while broken.
     const grounds = shown ? m.park.grounds : []
