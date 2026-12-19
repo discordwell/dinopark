@@ -21,6 +21,7 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
+import { createRailCap, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
@@ -109,7 +110,32 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     if (!masks.has(o)) masks.set(o, o.layers.mask)
     o.layers.mask = shown ? masks.get(o)! : 0
   }
-  ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number, number, number, number, number])[], far: number) => {
+  // Look round twenty-six, step 1: every mesh whose owner's name `owners` matches and whose box comes within `r` metres of
+  // (x, z) taken out by its layers, so a frame can be drawn without what stops you there (tools/look/rails.ts); null puts
+  // them back. Returns how many it took out; play never calls it.
+  const hiddenNear = new Map<T.Object3D, number>()
+  ;(window as unknown as { __fpHideNear?: unknown }).__fpHideNear = (near: { x: number; z: number; r: number; owners: string } | null): number => {
+    for (const [o, mask] of hiddenNear) o.layers.mask = mask
+    hiddenNear.clear()
+    if (!near) return 0
+    const owners = new RegExp(near.owners)
+    const box = new T.Box3()
+    const at = new T.Vector3(near.x, 0, near.z)
+    scene.updateMatrixWorld(true)
+    scene.traverse((o) => {
+      if (!(o as T.Mesh).isMesh) return
+      let owner: T.Object3D | null = o
+      while (owner && !/^[a-z]+\.|^patch:|@/.test(owner.name)) owner = owner.parent
+      if (!owner || !owners.test(owner.name)) return
+      box.setFromObject(o)
+      at.y = Math.min(Math.max(0, box.min.y), box.max.y)
+      if (box.distanceToPoint(at) > near.r) return
+      hiddenNear.set(o, o.layers.mask)
+      o.layers.mask = 0
+    })
+    return hiddenNear.size
+  }
+  ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number] | readonly [number, number, number, number, number, number])[], far: number, animals = false) => {
     const caster = new T.Raycaster()
     caster.far = far
     root.updateMatrixWorld(true)
@@ -117,9 +143,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       while (o && !/^[a-z]+\.|^patch:|@/.test(o.name)) o = o.parent
       return o ? o.name.replace(/@.*/, '') : 'other'
     }
-    return rays.map(([x, y, z, dx, dy, dz]) => {
-      caster.set(new T.Vector3(x, y, z), new T.Vector3(dx, dy, dz).normalize())
-      const hit = caster.intersectObject(root, true).find((h) => (h.object as T.Mesh).isMesh && !owner(h.object).startsWith('animal.'))
+    // A ray is an origin and a direction, or a point of the frame (-1 to 1 each way) through the drawn camera.
+    return rays.map((r) => {
+      if (r.length === 2) caster.setFromCamera(new T.Vector2(r[0], r[1]), camera)
+      else caster.set(new T.Vector3(r[0], r[1], r[2]), new T.Vector3(r[3], r[4], r[5]).normalize())
+      const hit = caster.intersectObject(root, true).find((h) => (h.object as T.Mesh).isMesh && (animals || !owner(h.object).startsWith('animal.')))
       return hit ? [hit.distance, owner(hit.object)] : null
     })
   }
@@ -144,6 +172,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   if (kerb && night) {
     night.apply(kerb, 'kerb')
     sceneryGroup.add(kerb)
+  }
+  // Look round twenty-six (stranger U: "Fences at night are invisible walls"): the pale caps along what stops the walk.
+  const railCap = night ? createRailCap(scenery.railCaps ?? []) : null
+  if (railCap && night) {
+    night.apply(railCap, RAIL_CAP_NAME)
+    sceneryGroup.add(railCap)
   }
   // R79: each relay's lead from its box to the first lamp it powers.
   const cables = night ? createCables(scenery.cables ?? []) : null
@@ -263,7 +297,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // A look tool (tools/look/shot-share.ts) may draw the frame without your hands, rifle and muzzle flash, to count
       // what of an animal they cover; play never sets it.
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
-      const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds, view.camera)
+      const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds, view.camera, view.boarding !== undefined)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       eyeGroup.visible = !unheld
       actors.begin(view, time)
@@ -292,7 +326,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         // Look round twenty-two: while the map is up its own chevron is the lead; the arrow stands over nothing of it.
         const led = lead(view)
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
-        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [] })
+        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
         points?.set(heliPoints(entities, camera.position), time)
         eyes?.set(actors.pairs())
       }
@@ -313,6 +347,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         kerb.removeFromParent()
         kerb.geometry.dispose()
         ;(kerb.material as T.Material).dispose()
+      }
+      if (railCap) {
+        railCap.removeFromParent()
+        railCap.geometry.dispose()
+        ;(railCap.material as T.Material).dispose()
       }
       if (cables) {
         cables.removeFromParent()

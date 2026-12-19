@@ -12,6 +12,7 @@
  * radians off your look, on the far side of the pad's bearing, so on its way it crosses your view toward the pad; it
  * flies nose first along that line and swings to its landing heading over the near part. The escape's takeoff stands
  * on that pad with that heading, not on the deck's middle.
+ * Look round twenty-seven: from the first frame you board it waits on the pad, however far in it was.
  */
 import type { CameraView, EntityView } from '../../contract/view.ts'
 import { HELI_FLIGHT } from '../../core/data/look.ts'
@@ -63,11 +64,11 @@ export function heliAt(pad: Point, out: { readonly x: number; readonly z: number
   return { at: { x: pad.x + out.x * back, y: pad.y + HELI_FLIGHT.up * left, z: pad.z + out.z * back }, k, off: Math.hypot(back, HELI_FLIGHT.up * left) }
 }
 
-export function createFlight(): (entities: readonly EntityView[], frameSeconds: number, eye: Eye) => readonly EntityView[] {
+export function createFlight(): (entities: readonly EntityView[], frameSeconds: number, eye: Eye, boarding?: boolean) => readonly EntityView[] {
   let since: number | null = null
   let first = true
   let out: { x: number; z: number } | null = null
-  return (entities, frameSeconds, eye) => {
+  return (entities, frameSeconds, eye, boarding = false) => {
     const heli = entities.find((e) => e.asset === 'vehicle.helicopter')
     const wasFirst = first
     first = false
@@ -85,6 +86,8 @@ export function createFlight(): (entities: readonly EntityView[], frameSeconds: 
       since = wasFirst ? Infinity : 0
       out = approachFrom(pad, eye)
     } else since += frameSeconds
+    // Look round twenty-seven (BOARDING): boarding, it is on the pad, waiting. The eye is in the stairway as it lands.
+    if (boarding) since = Infinity
     const step = out ?? { x: -Math.sin(landed), z: -Math.cos(landed) }
     const { at, k, off } = heliAt(pad, step, since)
     const far = off > HELI_FLIGHT.near

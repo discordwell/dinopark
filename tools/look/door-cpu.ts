@@ -4,7 +4,9 @@
 // after the click, one part taken out at a time by the look tools' switches), but instead of frames a second it reads
 // the processor time the browser's own processes spent (Linux /proc: user and system ticks of every process under this
 // one, by Chromium's --type: the page's renderer, the GPU process that draws in software, the rest) and divides it by
-// the frames drawn in that time. Time spent waiting for a processor does not count, so another job on the machine slows
+// the frames drawn in that time. Look r27 step 7: two more parts ask whether the window's own pixels bound the frame,
+// not the 320 x 180 print: 'half window' (the page at 640 x 400, the print unchanged) and 'no canvas' (the print
+// still drawn, its canvas hidden so the window composites none of it). Time spent waiting for a processor does not count, so another job on the machine slows
 // the frames but leaves the count. Parts in turn, --rounds times; prints each part's median ms a frame per process.
 import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -59,7 +61,7 @@ function spent(): Map<string, number> {
   return out
 }
 
-const PARTS = ['whole', 'no marks', 'no hands', 'no animals', 'no rain', 'no HUD'] as const
+const PARTS = ['whole', 'no marks', 'no hands', 'no animals', 'no rain', 'no HUD', 'half window', 'no canvas'] as const
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 for (const park of parks) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
@@ -72,6 +74,7 @@ for (const park of parks) {
   const got = new Map<string, Map<string, number[]>>(PARTS.map((p) => [p, new Map()]))
   for (let r = 0; r < rounds; r++) {
     for (const part of PARTS) {
+      await page.setViewportSize(part === 'half window' ? { width: 640, height: 400 } : { width: 1280, height: 800 })
       await page.evaluate(async (part) => {
         const w = window as unknown as Record<string, unknown>
         w.__fpBare = part === 'no animals' ? 'animals' : undefined
@@ -80,6 +83,7 @@ for (const park of parks) {
         w.__fpNoRain = part === 'no rain'
         const hud = document.querySelector<HTMLElement>('.fp-hud')
         if (hud) hud.style.display = part === 'no HUD' ? 'none' : ''
+        for (const c of document.querySelectorAll<HTMLCanvasElement>('canvas')) if (c.style.imageRendering === 'pixelated') c.style.visibility = part === 'no canvas' ? 'hidden' : ''
         // A second to settle the switch (a shader compiled for it).
         await new Promise((r) => setTimeout(r, 1000))
       }, part)
