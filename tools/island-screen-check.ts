@@ -68,7 +68,7 @@ const clickZone = async (page: Page, zone: number): Promise<void> => {
   await page.mouse.move(p.x, p.y)
   await page.mouse.click(p.x, p.y)
 }
-const crateNames = (page: Page) => page.$$eval('.il .crates button', (bs) => new Set(bs.map((b) => (b.textContent ?? '').trim().toLowerCase())))
+const crateNames = async (page: Page) => new Set(await page.$$eval('.il .crates button', (bs) => bs.map((b) => (b.textContent ?? '').trim().toLowerCase())))
 
 /** The screen's island and the rules' copy of it, moved by the same clicks: what the screen shows is read against the copy. */
 class Mirror {
