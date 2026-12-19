@@ -16,7 +16,7 @@ import { packId, tickOf } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { IGNORING, stepAnimals } from './step.ts'
 import { spawnActors, startHeadline } from './spawn.ts'
-import { stepPackAnimals, type Prey } from './pack.ts'
+import { preyOf, stepPackAnimals, type Prey } from './pack.ts'
 
 const EAST = -Math.PI / 2
 const NOT_EASY: Prey = { empty: false, hurt: false }
@@ -190,5 +190,17 @@ describe('a turned pair', () => {
     expect(phases).toContain('rise')
     expect(phases).not.toContain('in')
     expect(phases[phases.length - 1]).toBe('keep')
+  })
+})
+
+describe('easy prey', () => {
+  // Measured (docs/design/round-6/pack-table.md): with the whole hurt as easy prey a slow player's one hurt brought every
+  // follower in again and again until it mended, 17 to 37 rises a night and 4 nights in 10 lost; 07's "when the player is hit".
+  it('is the rifle empty, or the moment just after a hit, not the whole of a hurt', () => {
+    const b = corridorBreachState()
+    const hit = { tick: tickOf(100), cause: { kind: 'headline' as const }, takenBy: 'player' as const, died: false }
+    expect(preyOf({ ...b, rounds: 0 })).toEqual({ empty: true, hurt: false })
+    expect(preyOf({ ...b, tick: tickOf(110), hits: [hit], hurt: { at: tickOf(100), by: 0 as ActorId } }).hurt).toBe(true)
+    expect(preyOf({ ...b, tick: tickOf(100 + 5 * TICK_HZ), hits: [hit], hurt: { at: tickOf(100), by: 0 as ActorId } }).hurt).toBe(false)
   })
 })

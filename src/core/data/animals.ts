@@ -303,7 +303,7 @@ export const WOUND = {
   riseMetres: 48,
   hitSeconds: 1,
   /** Easy prey while you are hurt, until you mend (true), or only in the `hitSeconds` after a hit (false: 07 rule 18's "when the player is hit"). */
-  risesWhileHurt: true,
+  risesWhileHurt: false,
   witnessesTurn: true,
   witnessMetres: 48,
 } as const
