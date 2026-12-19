@@ -450,23 +450,15 @@ export const COINED: readonly Coined[] = [
     vocabulary: ['nobody'],
   },
   {
-    id: 'strongpoint',
-    name: 'the strongpoint (the ending card’s word for the way out)',
-    half: 'night',
-    shown: { words: /\bstrongpoint\b/i },
-    means: 'The staff shelter, where the helicopter takes you out once the door’s sockets are full.',
-    introduced: null,
-    round: NIGHT,
-    vocabulary: ['strongpoint', 'reached', 'escaped'],
-  },
-  {
     id: 'helicopter',
     name: 'the helicopter',
     half: 'night',
     shown: { picture: ['asset:vehicle.helicopter'] },
-    means: 'What takes you out at the shelter; the card names it, the night never shows it taking you.',
+    means: 'What takes you out at the shelter; you are seen boarding it (HELI_BOARD), and the card names its pad.',
     introduced: null,
     round: NIGHT,
+    // Gameplay round nineteen: the card's words, from the strongpoint's row, which left the screen with the word.
+    vocabulary: ['reached', 'escaped'],
   },
   {
     id: 'headline-home',
