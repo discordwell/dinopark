@@ -1283,3 +1283,8 @@ function siteNeighbours(c: number): number[] {
 function reaches(t: Tick, at: Vec2): boolean {
   return !t.safe && distance(at, t.player.at) <= REACH.largeMetres + EPSILON
 }
+
+/** lane/pack, 2026-12-19: one tick's walk as the animals walk, for the second fight's followers (pack.ts). */
+export function walkPointOn(level: BreachLevel, from: Vec2, to: Vec2, speed: number): { at: Vec2; facing: number } | null {
+  return walkPoint({ level } as Tick, from, to, speed)
+}

@@ -10,7 +10,8 @@ import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInp
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/game.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { bigOneHears, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
+import { bigOneHears, sirenWakes } from '../breach/animals/step.ts'
+import { preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { landingNow, mend, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
@@ -136,7 +137,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const lit = litAt(level, player.at)
 
   // ---- the animals and the headline (unit breach-animals)
-  const animals = stepAnimals(level, {
+  // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
+  const animals = stepPackAnimals(level, {
     tick: b.tick,
     player,
     from: before.at,
@@ -155,7 +157,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),
     ...(spellNow(b) === undefined ? {} : { spell: spellNow(b) }),
-  })
+  }, b.fight, preyOf(b))
   // For sound (asked by look): each loud act, and each actor whose attention turned this tick.
   for (const noise of noises) events.push({ kind: 'noise', noise })
   // R81: an animal near you that begins to warn knocks the map down.
