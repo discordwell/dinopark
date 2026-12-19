@@ -92,7 +92,14 @@ export interface Ring {
 /** The map's night's own state, beside the rest of BreachState. Present exactly when `BreachState.way` is 'map'. */
 export interface MapNight {
   readonly bearings: Bearings
+  /** The gun in your hands; `BreachState.rounds` are its rounds. */
   readonly gun: Gun
+  /**
+   * R179 (1): "a rack's rounds are the rifle's, not the pistol's": once a rack has given the rifle, the pistol is
+   * holstered with what it held (and the rifle, when the pistol is drawn because the rifle ran dry). A press of fire with
+   * the gun in hand dry draws the other, if it holds any. Absent: one gun, the pistol.
+   */
+  readonly holstered?: { readonly gun: Gun; readonly rounds: number }
   readonly rings: readonly Ring[]
   /** Found on coming in sight of each (MAP_LIE.findMetres, nothing walled between): the tick. Absent: not yet. */
   readonly wrecksFound?: Tick
@@ -144,8 +151,11 @@ export interface MapNightView {
   readonly fan: { readonly x: number; readonly y: number; readonly yaw: number; readonly halfAngle: number }
   /** The pencil rings at site cell centres, oldest first; `crossed` a cross through it; `since` seconds since drawn or crossed. */
   readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number }[]
-  /** 08 section 2.4: the points of interest (racks with rounds, at their station's cell middle) while shown; null while hidden. */
-  readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number }[] | null
+  /**
+   * 08 section 2.4, R179 (3): the points of interest while shown, null while hidden: every weapon station (a station with a
+   * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
+   */
+  readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise. */
   readonly lesson: boolean
 }
@@ -179,6 +189,8 @@ export interface WayView {
   readonly lowered: boolean
   /** The gun in your hands (actors draw it; the HUD's brass row counts its rounds, of PISTOL.holds or the rifle's). */
   readonly gun: Gun
+  /** R179 (1): the other gun, holstered, and its rounds. Absent: none. */
+  readonly holstered?: { readonly gun: Gun; readonly rounds: number }
   /** The checkpoint's scene while it plays; null after. */
   readonly scene: CheckpointView | null
 }
@@ -217,7 +229,12 @@ export type WayEvent =
   | { readonly kind: 'lockdown'; readonly at: 'airstrip' | 'town' }
   /** The last job is pulled: the town's gate starts to open, far off at `at`. */
   | { readonly kind: 'gateOpens'; readonly at: Vec2 }
-  /** 08 section 3.3 (the owner, 23:10Z: "you have to find a rifle at a weapon station"): you took the rifle at a station's rack. */
+  /**
+   * 08 section 3.3, R179 (the owner, 23:10Z: "you have to find a rifle at a weapon station"): the rack gave the rifle with
+   * `rounds` (the rack's, not the pistol's); the pistol is holstered with what it held.
+   */
   | { readonly kind: 'rifleTaken'; readonly rounds: number }
+  /** R179 (1): the gun in hand was dry and a press drew the other (`gun`), holding `rounds`; at a rack, the rifle drawn to take its rounds. */
+  | { readonly kind: 'drawn'; readonly gun: Gun; readonly rounds: number }
   /** The click with the map up: points of interest shown or hidden. */
   | { readonly kind: 'points'; readonly shown: boolean }

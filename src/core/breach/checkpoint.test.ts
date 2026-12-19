@@ -121,20 +121,23 @@ describe('08 section 2.5: the lesson', () => {
   })
 })
 
-describe('08 section 3.3: the rifle at a weapon station', () => {
-  it('a station\'s rack gives the pistol\'s holder the rifle, loaded with both counts', () => {
+describe('08 section 3.3, R179: the rifle at a weapon station', () => {
+  it("a station's rack gives the pistol's holder the rifle with the rack's rounds; the pistol is holstered with its own", () => {
     const out = outOfTheTunnel(true).act
     const station = out.level.stations.find((s) => s.rounds > 0)!
     const rack = station.rounds
-    // At the rack's locker, asking.
-    const at = { ...out, breach: { ...out.breach, player: { ...out.breach.player, at: rackPoint(out.level, station.cell), inside: null } } }
-    const asked = step(at, { ...IDLE_INPUT, use: true })
-    const taken = asked.events.find((e) => e.kind === 'rifleTaken')
-    expect(taken).toEqual({ kind: 'rifleTaken', rounds: Math.min(AMMO.doorRifle.holds, PISTOL.rounds + rack) })
-    expect(asked.act.breach.mapNight?.gun).toBe('rifle')
+    const atRack = { ...out, breach: { ...out.breach, rounds: 5, player: { ...out.breach.player, at: rackPoint(out.level, station.cell), inside: null } } }
+    const asked = step(atRack, { ...IDLE_INPUT, use: true })
+    expect(asked.events.find((e) => e.kind === 'rifleTaken')).toEqual({ kind: 'rifleTaken', rounds: Math.min(AMMO.doorRifle.holds, rack) })
+    expect([asked.act.breach.mapNight?.gun, asked.act.breach.rounds, asked.act.breach.mapNight?.holstered]).toEqual(['rifle', Math.min(AMMO.doorRifle.holds, rack), { gun: 'pistol', rounds: 5 }])
     expect(breachView(asked.act, []).hud.roundsMax).toBe(AMMO.doorRifle.holds)
-    // A night lost and begun again: the door's pistol again (R131 (3)).
+    // The rifle dry, a press draws the pistol and does not fire; the next fires.
+    const dry = { ...asked.act, breach: { ...asked.act.breach, rounds: 0 } }
+    const drew = step(step(dry, IDLE_INPUT).act, { ...IDLE_INPUT, fire: true })
+    expect(drew.events.filter((e) => e.kind === 'drawn' || e.kind === 'shot' || e.kind === 'dryFire')).toEqual([{ kind: 'drawn', gun: 'pistol', rounds: 5 }])
+    expect([drew.act.breach.mapNight?.gun, drew.act.breach.rounds, drew.act.breach.mapNight?.holstered]).toEqual(['pistol', 5, { gun: 'rifle', rounds: 0 }])
+    // A night lost and begun again: the door's pistol again, nothing holstered (R131 (3)).
     const again = nightLost(asked.act.breach, asked.act.level)
-    expect([again.mapNight?.gun, again.rounds]).toEqual(['pistol', PISTOL.rounds])
+    expect([again.mapNight?.gun, again.rounds, again.mapNight?.holstered]).toEqual(['pistol', PISTOL.rounds, undefined])
   })
 })

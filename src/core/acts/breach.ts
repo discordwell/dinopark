@@ -20,7 +20,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
-import { armUnderMap, heldMapInput, mapUpNow, outAtTheGate, rackGun, stepMapNight } from '../breach/mapNight.ts'
+import { armUnderMap, drawOther, heldMapInput, mapUpNow, outAtTheGate, rifleAtRack, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -103,7 +103,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
       shotBigOne = shot.bigOne
       events.push({ kind: 'shot', from: player.at, to: shot.to, hit: shot.hit, ...(shot.bigOne ? { bigOne: true as const } : {}), ...(b.mapNight === undefined ? {} : { gun: b.mapNight.gun }) })
     } else {
-      events.push({ kind: 'dryFire' })
+      // lane/way (R179 (1)): under the map's night a dry gun's press draws the holstered one, if it holds rounds.
+      const other = drawOther({ ...b, player, rounds }, events)
+      if (other === null) events.push({ kind: 'dryFire' })
+      else {
+        b = other
+        rounds = other.rounds
+      }
     }
   }
 
@@ -326,16 +332,19 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
 function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   const rack = rackAt(level, b, station)
   if (rack === 0) return events.push({ kind: 'rackEmpty', station }), b
-  // lane/way (08 section 3.3): under the map's night a rack gives the pistol's holder the station's rifle (rackGun).
-  const gun = rackGun(b)
-  const taken = Math.min(rack, gun.holds - b.rounds)
+  // lane/way (R179 (1)): under the map's night a rack's rounds are the rifle's: the hands draw it first (rifleAtRack).
+  const firstRifle = b.mapNight !== undefined && b.mapNight.gun === 'pistol' && b.mapNight.holstered === undefined
+  const drawn: GameEvent[] = []
+  const rifle = rifleAtRack(b, drawn)
+  const at = rifle === null ? b : rifle.state
+  const taken = Math.min(rack, rifle === null ? AMMO.doorRifle.holds - b.rounds : rifle.room)
   if (taken === 0) return events.push({ kind: 'rifleFull', station }), b
+  events.push(...drawn)
   const left = rack - taken
   const racksLeft = [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])]
-  const swapped = b.mapNight !== undefined && gun.gun !== undefined && gun.gun !== b.mapNight.gun ? { mapNight: { ...b.mapNight, gun: gun.gun } } : {}
-  const next: BreachState = { ...b, ...swapped, armed: true, rounds: b.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
+  const next: BreachState = { ...at, armed: true, rounds: at.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
   events.push({ kind: 'refilled', rounds: next.rounds, taken })
-  if (swapped.mapNight !== undefined) events.push({ kind: 'rifleTaken', rounds: next.rounds })
+  if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
   return next
 }
 

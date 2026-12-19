@@ -610,7 +610,8 @@ export type BreachEvent =
    */
   | { readonly kind: 'flinch'; readonly actor: ActorId; readonly at: Vec2; readonly from: Vec2 }
   /** R80: `at` is where the animal stood as it landed, so the view can turn you to it. */
-  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number } }
+  /** `mapUp` (lane/way, R182 (6)): under the map's night, set when the map was up as it landed. */
+  | { readonly kind: 'hit'; readonly hit: Hit; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly you: { readonly at: Vec2; readonly yaw: number }; readonly mapUp?: true }
   | { readonly kind: 'memberJoined'; readonly member: MemberId; readonly station: SiteCell }
   /** R51, R64: the opening's moments, for sound: the claw through the dome, the member taken, the raptor in, the door shut on it, the bite outside. */
   | { readonly kind: 'clawTear'; readonly at: Vec2 }
@@ -695,7 +696,8 @@ export type BreachEvent =
    */
   | { readonly kind: 'tell'; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly inSeconds: number }
   /** 05 rule 3, Addendum 15: a hit landed on you while you were well: you are hurt (BreachState.hurt). `at`: where it struck from. No man is spent. */
-  | { readonly kind: 'hurt'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
+  /** `mapUp` (lane/way, R182 (6)): under the map's night, set when the map was up as it landed. */
+  | { readonly kind: 'hurt'; readonly by: ActorId | 'headline'; readonly at: Vec2; readonly mapUp?: true }
   /** 05 rule 3, Addendum 15: you are well again: in a lit station ('station'), or after YOU_HURT.mendQuietSeconds with nothing landing ('quiet'). */
   | { readonly kind: 'mended'; readonly why: 'station' | 'quiet' }
   /**

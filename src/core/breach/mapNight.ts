@@ -16,6 +16,7 @@ import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts
 import { cellCentreWorld } from '../ids.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { wrapAngle } from './player.ts'
+import { litAt } from './sight.ts'
 import { buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, socketsDone, socketsOf } from './power.ts'
@@ -108,6 +109,8 @@ export interface BearingsTick {
   readonly struck: boolean
   /** A named thing is within BEARINGS.signMetres. */
   readonly nearSign: boolean
+  /** R182 (4): you stand under a working lamp (`litAt`); in the dark they close at BEARINGS.darkRate. Absent: lit. */
+  readonly lit?: boolean
 }
 
 const STANDING_METRES = 1e-6
@@ -115,7 +118,7 @@ const circleRate = (BEARINGS.loosest.circleMetres - BEARINGS.tightestStanding.ci
 const fanRate = (BEARINGS.loosest.fanDegrees - BEARINGS.tightestStanding.fanDegrees) / BEARINGS.tightenSeconds
 
 /**
- * One tick of the bearings. With the map down they loosen: the circle by BEARINGS.circleGrowsMetres for each
+ * One tick of the bearings (R182 (4): in the dark they close at BEARINGS.darkRate). With the map down they loosen: the circle by BEARINGS.circleGrowsMetres for each
  * BEARINGS.metresWalked walked, the fan by BEARINGS.fanGrowsDegrees for each quarter turn, at BEARINGS.shakenRate times
  * that on a run or for BEARINGS.shakenSeconds after a hit or a grab, never past the loosest. With it up they tighten, from
  * the loosest to the standing tightest in BEARINGS.tightenSeconds, and no tighter than the walking tightest while you
@@ -129,8 +132,9 @@ export function stepBearings(was: Bearings, t: BearingsTick, dt: number): Bearin
   if (t.up) {
     const floor = moving ? BEARINGS.tightestWalking : BEARINGS.tightestStanding
     if (t.nearSign) return { ...kept, circleMetres: floor.circleMetres, fanDegrees: floor.fanDegrees, grewAt: was.grewAt }
-    const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * dt)
-    const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * dt)
+    const light = t.lit === false ? BEARINGS.darkRate : 1
+    const circleMetres = Math.max(floor.circleMetres, was.circleMetres - circleRate * light * dt)
+    const fanDegrees = Math.max(floor.fanDegrees, was.fanDegrees - fanRate * light * dt)
     return { ...kept, circleMetres, fanDegrees, grewAt: was.grewAt }
   }
   const rate = t.running || shaken ? BEARINGS.shakenRate : 1
@@ -199,7 +203,12 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     running: b.player.stance === 'sprint',
     struck,
     nearSign: b.player.underground === null && signNear(way, b.player.at) !== null,
+    lit: b.player.underground !== null || b.player.inside !== null || litAt(level, b.player.at),
   }, TICK_SECONDS)
+  // R182 (6): each hurt is kept with whether the map was up as it landed.
+  if (wasUp) events.forEach((e, i) => {
+    if (e.kind === 'hit' || e.kind === 'hurt') events[i] = { ...e, mapUp: true }
+  })
   if (up && !wasUp) events.push({ kind: 'mapUp' })
   if (!up && wasUp) events.push({ kind: 'mapDown' })
   const pointsShown = clicked ? night.pointsShown !== true : night.pointsShown === true
@@ -323,18 +332,33 @@ export function armUnderMap(level: BreachLevel, b: BreachState, events: GameEven
 export const gunHolds = (b: Pick<BreachState, 'mapNight'>): number => (b.mapNight?.gun === 'pistol' ? PISTOL.holds : AMMO.doorRifle.holds)
 
 /**
- * 08 section 3.3, the owner's 23:10Z ("you have to find a rifle at a weapon station"): what a rack gives under the map's
- * night. Holding the pistol, the station's rifle, loaded with the pistol's rounds and the rack's (PISTOL.rackGivesRifle);
- * holding the rifle, as today. Returns the gun after and what it holds.
+ * 08 section 3.3, R179 (1) ("a rack's rounds are the rifle's, not the pistol's"): a weapon station's rack under the map's
+ * night. Holding the pistol, the hands draw the rifle (the station's, or your own holstered one) and the pistol is
+ * holstered with what it held; the rack's rounds go into the rifle, as many as it has room for. Holding the rifle, as
+ * today. Returns the state with the rifle in hand (before the rack's rounds) and the room in it, or null on today's night.
  */
-export function rackGun(b: Pick<BreachState, 'mapNight'>): { readonly gun: Gun | undefined; readonly holds: number } {
-  if (b.mapNight === undefined) return { gun: undefined, holds: AMMO.doorRifle.holds }
-  if (b.mapNight.gun === 'pistol' && PISTOL.rackGivesRifle) return { gun: 'rifle', holds: AMMO.doorRifle.holds }
-  return { gun: b.mapNight.gun, holds: gunHolds(b) }
+export function rifleAtRack(b: BreachState, events: GameEvent[]): { readonly state: BreachState; readonly room: number } | null {
+  const night = b.mapNight
+  if (night === undefined) return null
+  if (night.gun === 'rifle' || !PISTOL.rackGivesRifle) return { state: b, room: gunHolds(b) - b.rounds }
+  const rifle = night.holstered?.gun === 'rifle' ? night.holstered.rounds : null
+  if (rifle !== null) events.push({ kind: 'drawn', gun: 'rifle', rounds: rifle })
+  const state: BreachState = { ...b, rounds: rifle ?? 0, mapNight: { ...night, gun: 'rifle', holstered: { gun: 'pistol', rounds: b.rounds } } }
+  return { state, room: AMMO.doorRifle.holds - (rifle ?? 0) }
+}
+
+/** R179 (1): a press of fire with the gun in hand dry draws the holstered one if it holds rounds (the press does not fire). Null: nothing to draw. */
+export function drawOther(b: BreachState, events: GameEvent[]): BreachState | null {
+  const night = b.mapNight
+  const other = night?.holstered
+  if (night === undefined || other === undefined || other.rounds === 0 || b.rounds > 0) return null
+  events.push({ kind: 'drawn', gun: other.gun, rounds: other.rounds })
+  return { ...b, rounds: other.rounds, mapNight: { ...night, gun: other.gun, holstered: { gun: night.gun, rounds: b.rounds } } }
 }
 
 /** R129 (2), R131 (3) under the map's night: the night begun again at the door has the door's gun, the pistol, and tight bearings; the rings stay as drawn. */
 export function mapNightAtTheDoor(night: MapNight, tick: Tick): MapNight {
   const { circleMetres, fanDegrees } = BEARINGS.tightestStanding
-  return { ...night, gun: 'pistol', bearings: { circleMetres, fanDegrees, grewAt: tick } }
+  const { holstered: _gone, ...rest } = night
+  return { ...rest, gun: 'pistol', bearings: { circleMetres, fanDegrees, grewAt: tick } }
 }
