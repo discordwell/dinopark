@@ -99,9 +99,33 @@ map's margin carries two small drawings with two words each, "about here" by a c
 **[mine]**. No other text. At the checkpoint the circle is tight, because the character knows where the tunnel comes
 out; the player first sees it loose after their first walk.
 
-Research on how other games do held maps, and how they were received, is in
-[`../research/maps-and-bearings.md`](../research/maps-and-bearings.md) when its run finishes. The numbers above are to
-be checked against it before a design round fixes them.
+### 2.6 What other games show
+
+[`../research/maps-and-bearings.md`](../research/maps-and-bearings.md) reads twenty games with held or markerless maps,
+each claim checked against its page. What it changes here:
+
+- **Nobody has shipped this.** No game was found whose position circle tightens, or whose facing steadies, while the
+  player looks. The nearest are a submarine game whose plotted position decays unless an officer works the chart, and
+  one where a passer-by marks your place only while the map stays open. So the numbers in 2.3 have no precedent and are
+  settled by a prototype and by play, not by argument.
+- **Vague, never wrong.** The circle always contains the true place and the fan the true facing. Players forgive a map
+  that is unsure and read one that is wrong as a bug. This was already 2.3's rule; it now has a source.
+- **Wreckage must look like wreckage.** Wherever the night differs from the map (a flattened fence, a blocked path), the
+  ground shows plainly that the night did it, or players blame the map. No shipped game was found whose map shows a
+  place as it was before a disaster, so this too is new.
+- **Landmarks carry the whole mechanic.** From any point on a main path, at least one lit thing that is drawn on the
+  map is in view; every objective and every weapon station stands beside something tall that shows on both the map
+  and the skyline. In this game the player placed those things by day, so the builder must see to it: towers, gate
+  signs and lamps come with what is built, as paths do **[mine: that the builder guarantees it]**.
+- **Light decides where reading is quick.** In one game a held map is dark and hard to read in shade. Here: the circle
+  tightens at half speed in the dark and at full speed under a working lamp **[from the research, inferred there]**.
+  A lamp is then a place to read and a place to be seen.
+- **Reading in the open should get you caught; reading with your back to a wall should not.** The time to tighten is
+  tuned so that a pair can reach a player who reads in the open and a player against a fence usually finishes. The
+  check is a record of where players are hurt with the map up.
+- **Being lost must stay short.** Players of these games accept the effort when the world gives them things to check
+  against. No source measures how long is too long; the playtests in section 12 ask whether it was frightening or
+  tiresome.
 
 ## 3. The checkpoint
 
@@ -129,8 +153,10 @@ His: "as you exit your character walks by the guard checkpoint ... they pick up 
 
 - The night starts with a pistol and few rounds: 7 **[mine]**. His earlier ruling stands: "giving you the rifle early
   and keeping a low ammo count" becomes a pistol at once and a low count.
-- A rifle is something found: at guard posts, and beside a guard who died saving the player **[mine; he has not said
-  what becomes of the rifle]**.
+- The rifle, his at 23:10Z: "I think that you have to find a rifle at a weapon station. You get a pistol along with a
+  map because there's a little guard post outside and in the cutscene you pick both of them up." A weapon station is
+  a thing the player built by day; it shows on the map as a point of interest when asked for. Which built thing it is
+  (04's armoury, a guard station) is for the coordinator **[mine]**.
 - Tranquilliser darts are in every zone's room, as many as can be carried (section 5.4).
 
 ## 4. The first objective, and what is true
@@ -336,7 +362,8 @@ already cleared, and a little on the night's clock **[mine: the weighting, from 
 - A fix is one held action with a part found within sight of the jeep **[mine]**.
 - This makes the map's first reading a plan. The far zone is cheapest to reach now and worst to reach last. The near
   zone can wait, but its jeeps will not.
-- The control rooms underground do not decay. They are "actually secure", and the player must always be able to finish.
+- The control rooms underground never fall. His, at 23:10Z: "the underground keeper access rooms are never broken
+  into." So the night can always be finished.
 
 ## 6. The air
 
@@ -454,9 +481,13 @@ is still first person and still dangerous. It is short.
 | How the player got out | What follows |
 |---|---|
 | Out, without the all-clear | His: "the option to continue playing your current park or to sell out and start a new one". |
-| Out by the all-clear, guests in the park | His ending scene: some accuse the player; most think it "an unfortunate accident"; "Plenty of commentators note that these sorts of multi-system failures seem to be uncommonly frequent when dinosaurs are involved, but for some that's simply part of the allure of these prehistoric titans." Then "your investors force you to sell and you go on to have a successful career heading PR & crisis response at United Healthcare." No option to continue. |
-| Out by the all-clear, no guests in the park | The scene without the forced sale; the player may continue **[mine: my reading of "Unless your park is empty of guests for whatever reason"; question 3]**. |
+| Out by the all-clear, and a guest died | His ending scene: some accuse the player; most think it "an unfortunate accident"; "Plenty of commentators note that these sorts of multi-system failures seem to be uncommonly frequent when dinosaurs are involved, but for some that's simply part of the allure of these prehistoric titans." Then "your investors force you to sell and you go on to have a successful career heading PR & crisis response at United Healthcare." No option to continue. |
+| Out by the all-clear, and every guest lived, or there were none | His, at 23:25Z: "you get to continue playing ... the same screen as though you had survived and you'll get an achievement. It'll say, 'The failure of the evacuation alarm was concerning, but your other security measures were successful.'" |
 | Dead | As 05 has it. |
+
+What decides between the two all-clear endings is whether any guest died, not whether the button was pressed. He
+expects the second to be rare: "if you're just weird like that, if you build a super janked foreknowledge park". His
+"You could even get, 'Well okay.'" is kept as a possible line for that screen; where it goes is his to say.
 
 ## 9. What the player finds on the way
 
@@ -501,19 +532,53 @@ So there are two sounds to build, each placed where the animal is: prowling, whi
 which side; and the growl, which always comes before an attack and never without one **[mine: "never without one"; a
 growl that sometimes means nothing teaches the player to ignore it]**. The red wash at the screen's edge goes.
 
-For a player who cannot hear, a setting, off by default, draws each sound as a small mark on the side it came from
-**[mine]**. Agent playtesters cannot hear either: the play tool's list of sounds gives each sound's side and nearness,
-and that list is their ears.
+### 10.1 What other games do, and what follows
 
-The research run on how survival horror and action games handle this is writing
-[`../research/fair-attacks.md`](../research/fair-attacks.md). When it is in, this section gets its numbers and the
-standing-in-view behaviour is kept, changed or dropped on the evidence.
+[`../research/fair-attacks.md`](../research/fair-attacks.md) reads how some thirty games handle this, 54 claims
+checked against their pages. On his example: no developer source explains why Helldivers 2's enemies seem to wait
+behind the player. What is documented there is the opposite fault, enemies that detect a nearby player "no matter if
+they can see you", and the research holds it up as the case to avoid.
+
+The research's rules, which agree with his and say how:
+
+1. **An animal knows only what its own eyes and ears told it.** Walls and cover block both. When it loses the player
+   it searches from the last place it sensed them. The game may steer it toward an area and never to the spot. This is
+   06's "what the player did not show them, they do not know", now with sources, and it is what makes hiding possible.
+2. **Turn and call, then chase.** An animal does not chase or bite until it has turned to the player and called. After
+   that, while the player has not broken its sight, it may run them down and bite from behind. That is his earned
+   death, exactly.
+3. **Nothing appears, or is moved, where the player can see.** An animal lying in wait sits ahead on the player's way
+   and gives a glimpse before it strikes.
+4. **Every animal sound comes from that animal, and none is played for effect.** An animal close enough to bite sounds
+   different from one farther off.
+5. **Unseen takes longer.** From its growl to its bite, an animal outside the view takes longer than one in view, so
+   the warning always lands first. Starting numbers **[mine]**: 2 seconds unseen, 1 second in view. No source gives a
+   figure for an attack from out of view.
+6. **One at a time, the one in view first.** When both of a pair are in reach, one bites. The other waits where the
+   player can see it, or circles wide and calls. It never waits silently at the player's back. This is the cure for
+   what he laughed at.
+7. **No bite during an action the player cannot break off** (turning a hatch's wheel is the exception that the player
+   chooses knowingly **[mine]**), and after a bite lands no other animal starts in for a set rest.
+
+**What changes in today's night.** The animal that closed unseen no longer walks round to stand a second in view. It
+growls from where it is, behind or beside, and takes the longer time. The player who turns has a shot; the player who
+runs in the open has earned what follows.
+
+**Where the research and he differ.** The research's eighth rule, from two sets of accessibility guidelines, is that
+every warning also shows on the screen with its direction. He ruled the other way at 22:15Z: "Let's not have a danger
+glow". His ruling stands. The guidelines' point is met by a setting, off by default, that draws each sound as a small
+mark on the side it came from **[mine]**. Agent playtesters cannot hear either: the play tool's list of sounds gives
+each sound's side and nearness, and that list is their ears.
+
+**Not settled by any source:** how long the rest after a bite should be for two hunters and one player; whether the
+one-at-a-time rule should lift in the open, as one series did on purpose so that open fights are lost; how a game
+teaches its warning sounds. Play settles these.
 
 **Red means blood.** He asked what the "danger glow" was: a red wash at one edge of the screen, on the side an unseen
 animal was coming from. The night used red for two more things, a plain red rim when the player was hurt and the red
-light of a flare, and two of three agent playtesters mixed them up. With the wash gone and flares deleted (at 10:39Z
-today, the decision he was shown on the 18th with nothing said against it), red on the screen means the player is
-hurt, and it is drawn to say so. His: "Red rim should look like blood when you're hurt. It should be like Call of
+light of a flare, and two of three agent playtesters mixed them up. Flares were deleted at 10:39Z today; at 23:00Z he said "Flares are
+fine, by the way", so they come back. With the wash gone, red at the edges of the screen means the player is hurt, and
+it is drawn to say so; a flare's red is a light in the world, on the ground or in the hand. His: "Red rim should look like blood when you're hurt. It should be like Call of
 Duty, sort of little blood, like bloodshot eyes, all around the screen. Maybe like a heartbeat sound ... You can make
 it very clear that it's a health indicator." How that series and others draw and sound it is being written up in
 [`../research/hurt-without-a-bar.md`](../research/hurt-without-a-bar.md); the hurt screen is built from that.
@@ -525,7 +590,7 @@ it very clear that it's a health indicator." How that series and others draw and
 | 05, the night | The arrow and everything built to make it readable; the job count on the corner; the helicopter ending | Section 2; the gate to town |
 | 05 | The rifle at the door, the dead guard who holds it, the map at your feet | Section 3 |
 | 05 | Lit stations as the safe place; jobs as hold-E sites of several kinds | Each zone's control room and its detector (section 5) |
-| 05 | An unseen animal always walks into view before it strikes | Section 10, once the research is in |
+| 05 | An unseen animal always walks into view before it strikes | It growls from where it is and takes longer to bite (section 10.1) |
 | 05 | The red wash at the screen's edge for an unseen animal; the plain red rim when hurt | Prowling and a growl, heard with a direction; blood at the screen's edges with a heartbeat (section 10) |
 | 04, the builder | The keeper lane and keeper yard as separate ideas | The control room and its tunnels (5.1) |
 | 04 | Nothing before the break hints at a person | One hint: the chair between two screens (7.1) |
@@ -578,10 +643,12 @@ without text; and that a cold player sees the chair move and does not conclude t
 Questions only he can answer (the first, where the player finally gets out, he answered at 22:45Z: the town;
 section 4):
 
-2. **What becomes of the rifle?** I made it something found at guard posts and beside a guard who died for the player.
-3. **The all-clear with no guests in the park.** I read his sentence as: no forced sale, and the player may continue.
+2. **What becomes of the rifle?** Answered at 23:10Z: found at a weapon station (section 3.3).
+3. **The all-clear with no guests in the park.** Answered at 23:25Z (section 8.4): if every guest lived, the player
+   continues, with an achievement and his line.
 4. **"United Healthcare"** is a real company named in a public game. Kept as he wrote it unless he says otherwise.
-5. **Flares.** Deleted since 10:39Z. His line that flares glow red reads as if he expects them in the game.
+5. **Flares.** Answered at 23:00Z: "Flares are fine, by the way", and at 23:10Z: "Flares are totally fine." Read as: they belong in the game. They come back,
+   red, and are taught in play; with the edge wash gone there is nothing left to mistake their light for.
 
 Decisions of mine he may overturn, in the order they appear: no lit trail (2.1); weapon down and no running with the
 map up (2.2); north always up, and the true place off-centre in the circle (2.3); the numbers in 2.3; a named thing
@@ -590,9 +657,9 @@ person (3.2); 7 rounds (3.3); the character's words are drafted for him (4); the
 second pen (5.1); the keeper lane becomes the tunnel (5.1); zone control is not the command center (5.1); the front
 door never opens (5.3); the room mends the player and replaces lit stations (5.4); how darts work (5.4); windows in
 the hatches (5.5); where jeeps stand, how far the engine carries, what a treat is for, how a mount behaves (5.6); a
-zone's state is fixed on entry, by order first and the clock second, and the table's contents (5.7); the rooms
-underground do not decay (5.7); the radio at the airfield (6.2); the growl carries through rain (6.2); flying animals circle and do not kill (6.2); what shows between
+zone's state is fixed on entry, by order first and the clock second, and the table's contents (5.7); the radio at the airfield (6.2); the growl carries through rain (6.2); flying animals circle and do not kill (6.2); what shows between
 the screens (7.1); the response screen's fixed points (7.2); the break waits for a storm (8.1); the barrier shuts by
-itself (8.2); 20 seconds (8.2); what the all-clear does (8.3); the ending with no guests (8.4); which kind of ruined
+itself (8.2); 20 seconds (8.2); what the all-clear does (8.3); which kind of ruined
 resort the player meets (9); the three-part rule (10); a growl never comes without an attack (10); the setting that
-draws sounds (10); what an agent playtester is told (12).
+draws sounds (10); 2 seconds and 1 second from growl to bite (10.1); the builder guarantees landmarks (2.6); what an
+agent playtester is told (12).

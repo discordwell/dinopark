@@ -19,7 +19,11 @@ import { cellX, cellY } from '../src/core/ids.ts'
 import { advice } from '../src/core/frontback/players.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { referencePark } from '../src/core/testing/referenceParks.ts'
-import { placeByClick } from './fb-drive.ts'
+import { paintByClick, placeByClick } from './fb-drive.ts'
+import { fitCorners, shownPalette } from '../src/core/view/fbView.ts'
+import { TURNS, type FbPark } from '../src/core/frontback/park.ts'
+import { placing } from '../src/core/frontback/view.ts'
+import type { Action } from '../src/core/frontback/actions.ts'
 import { nextBreachInput, nextOpeningInput } from '../src/core/scripted/breachBot.ts'
 import { nextFollowerInput } from '../src/core/scripted/followerBot.ts'
 import { aim, keyboard, pickTool, turn } from './proof/input.ts'
@@ -192,7 +196,8 @@ try {
   const follow = async (run: Run, address: string, first = false): Promise<void> => {
     await page.goto(new URL('test/', base).href)
     if (first) await shot(page, run, 'test-page', 'The test page at /test/, which nothing in the game links to')
-    await page.locator(`a[href="../?${address}"]`).click()
+    // The row of the page's table; a note above it may link the same address again.
+    await page.locator(`td a[href="../?${address}"]`).click()
     // The night's app, or the builder (app/fbGame.ts) when the address opens it.
     await page.waitForFunction(() => window.__dino?.ready === true || window.__fb !== undefined, undefined, { timeout: 0, polling: 100 })
     if (await page.evaluate(() => window.__dino?.ready === true)) await step(page, 0)
@@ -222,10 +227,21 @@ try {
     await follow(run, 'park=compact')
     check((await page.evaluate(() => window.__fb!.phase())) === 'build', 'the park opens in the builder, in its build at the IPO')
     await shot(page, run, 'builder', 'As the address opens: the compact park in the builder, at the IPO')
-    const click = advice(referencePark('compact').park).click
-    if (click === null || (click.type !== 'pen' && click.type !== 'building')) throw new Error(`the advisor names no part to place on the compact park (${JSON.stringify(click)})`)
-    log(`  clicked ${await placeByClick(page, click)}`)
-    await shot(page, run, 'placed', "The advisor's next part placed by its tile and a click")
+    // The advisor's part, or (round twenty-three) where he names none, as on the saved compact park ('open': the park
+    // does what is asked), the cheapest pen the palette shows that fits somewhere, as a player would try one; and where
+    // nothing on the palette fits (the saved compact park at the IPO is full: no part fits, no pen turns), a coat
+    // painted on its first pen's animal by its card's swatch, a change the night shows.
+    const saved = referencePark('compact').park
+    const named = advice(saved).click
+    const click = named && (named.type === 'pen' || named.type === 'building') ? named : fittingPen(saved)
+    if (click) {
+      log(`  ${named === click ? "the advisor's part" : 'no part named by the advisor: the cheapest pen that fits'}: ${click.type === 'pen' ? click.species : click.kind}`)
+      log(`  clicked ${await placeByClick(page, click)}`)
+      await shot(page, run, 'placed', "The advisor's next part placed by its tile and a click")
+    } else {
+      log(`  nothing on the palette fits (the advisor names ${JSON.stringify(named)}): ${await paintByClick(page, saved.pens[0]!.id)}`)
+      await shot(page, run, 'placed', 'Nothing on the palette fits the full park: its first animal painted from its card')
+    }
     const pens = (await page.evaluate(() => window.__fb!.park().pens.length)) as number
     // A browser with a window grants the mouse a moment after it is asked: so here, for this one key
     // (stranger B, round seven: B took the mouse, and the opening ran unseen with no word on screen).
@@ -246,7 +262,9 @@ try {
     await page.waitForTimeout(600)
     await step(page, 2)
     const g = await game(page)
-    const paused = await page.evaluate(() => document.body.innerText.includes('Paused. Click the view to go on.'))
+    // The night's one box says to click the view (look round twenty-five, app/hooks.ts signSays: "to look around" until the
+    // view has first held the mouse, "Paused ... to go on" after; hooks.ts does not load under node).
+    const paused = await page.evaluate(() => /Click the view to (look around|go on)\./.test(document.body.innerText))
     check(g.act === 'breach' && g.park.pens.length === pens && g.breach.opening?.beat === 'dome', `B cuts to the attack on the park as changed (${pens} animals)`)
     check(g.act === 'breach' && g.breach.opening?.sinceCut === 0 && paused, `B opens the attack paused until a click, saying so, as the links do (${g.act === 'breach' ? g.breach.opening?.sinceCut : g.act} s since the cut)`)
     await page.evaluate(() => {
@@ -322,3 +340,15 @@ const readme = [
 ].join('\n')
 writeFileSync(join(out, 'README.md'), readme)
 log(`all checks passed; ${runs.reduce((n, r) => n + r.frames.length, 0)} frames in ${out}`)
+
+/** The cheapest pen the palette shows that the cash pays for and that fits somewhere, at its first corner; null when none does. */
+function fittingPen(park: FbPark): Extract<Action, { type: 'pen' }> | null {
+  const pens = shownPalette(park, advice(park).need).filter((t) => t.part.type === 'pen' && t.affordable).sort((a, b) => a.priceM - b.priceM)
+  for (const t of pens) {
+    for (const turn of TURNS) {
+      const corner = fitCorners(park, { kind: 'part', part: t.part }, turn)[0]
+      if (corner !== undefined) return placing(t.part, corner, turn) as Extract<Action, { type: 'pen' }>
+    }
+  }
+  return null
+}

@@ -343,6 +343,30 @@ Sent about 22:45Z, in answer to the question "Once the helicopters are gone, whe
 >
 > Then your player character will comment that, sort of, there is a way out to the town but the gates are completely locked down as an emergency measure (that the town insisted on when the park was being built). In order to do that you're going to have to get to the sensors that are holding the lockdown and jimmy with them.
 
+## Flares, 2026-12-19
+
+Sent about 23:00Z, after being told that flares were deleted at 10:39Z and asked whether he wanted them back.
+
+> Flares are fine, by the way
+
+Read by his side as: flares belong in the game. (Earlier the same evening: "Flares do, in fact, glow red.")
+
+## The rooms hold, flares, the rifle, 2026-12-19
+
+Sent about 23:10Z, in answer to three open points.
+
+> Yeah the underground keeper access rooms are never broken into. Flares are totally fine. rifle: I think that you have to find a rifle at a weapon station. You get a pistol along with a map because there's a little guard post outside and in the cutscene you pick both of them up.
+
+## The all-clear when every guest lives, 2026-12-19
+
+Sent about 23:25Z, in answer to the question whether signalling the all-clear with no guests in the park still forces the sale. Whole and as written.
+
+> All clear with no guests in the park. You're in practice, probably going to have guests, but if you really prepare then you just don't get that ending. You could even get, "Well okay."
+>
+> If all the guests are able to survive, even with the all clear, if you're just weird like that, if you build a super janked foreknowledge park, you get to continue playing. It'll basically say it'll be the same screen as though you had survived and you'll get an achievement. It'll say, "The failure of the evacuation alarm was concerning, but your other security measures were successful.
+
+A minute later, as dictated: "No, for sale. It's like a one-line that is different from the main good ending." Read by his side as "No forced sale": the screen is the main good ending with that one line different.
+
 ## Build instructions
 
 From 2026-12-16:

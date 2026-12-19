@@ -24,17 +24,43 @@ export const MOVE_NOTE = {
 } as const
 
 export const MOVE_WORDS = {
+  /**
+   * Round twenty-three, stranger Y (whole-y, frames/110): the closure year "took every tool away": no letter, no goal,
+   * two buttons nothing explained and pens that no longer answered. The bar says who asks and what winning the year is;
+   * each button says what it does before the click; a pen clicked says it is still the player's. The builder's words.
+   */
+  closureFrom: 'The Ministry',
+  closureSays: 'The park must shut down within a year.',
+  closureGoal: 'Keep the zoo earning while your assistant finds it a new home.',
+  closureGoalFound: 'Move when you are ready, before the clock runs out.',
+  lobbyDoes: 'They fight the closure for you.',
+  monthDoes: (earnedM: number): string => (earnedM >= 0 ? `The zoo earns $${earnedM.toFixed(1)}M a month.` : `The zoo costs $${(-earnedM).toFixed(1)}M a month.`),
+  penGoes: (name: string, animal: string): string => `${name}, the ${animal}, is still yours: it goes where the zoo goes.`,
   goOn: 'Go on',
   nextMonth: 'Next month',
   lobby: 'Lobbyists',
   lobbyPaid: 'Lobbyists paid',
   move: 'Move to the island',
+  // Round twenty-three (stranger Z): the landing's price was first seen after the click; it stands under the button.
+  moveDoes: (priceM: number, leftM: number): string => `The landing costs $${priceM.toFixed(1)}M, leaving $${leftM.toFixed(1)}M.`,
   assistant: 'Your assistant',
   monthsLeft: (n: number): string => `${n} ${n === 1 ? 'month' : 'months'} left`,
   endForced: 'The clock ran out, and the park moved.',
-  endCarried: (cashM: number, animals: number, month: number): string => `Moved in month ${month} with $${cashM.toFixed(1)}M and ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
-  /** The last card's second line: what the landing costs and what is left (round twenty-two; the builder's words). */
-  landing: (priceM: number, leftM: number): string => `The landing costs $${priceM.toFixed(1)}M (the first land, the airstrip, the control room and a resort), leaving $${leftM.toFixed(1)}M.`,
+  // Round twenty-three (stranger Z): `month` is the clock's own count from 0; the card says the calendar's leaf (month + 1),
+  // where it said 5 under a calendar lit at 6.
+  endMoved: (animals: number, month: number): string => `Moved in month ${month + 1} with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
+  /**
+   * The last card's sum, done as a sum is (round twenty-three; round twenty-two's two sentences read as a block at
+   * 960 px): what the zoo carried, the landing taken off it, and what the island starts with. The builder's words.
+   */
+  sum: {
+    carried: (cashM: number): string => `$${cashM.toFixed(1)}M`,
+    carriedIs: 'carried from the zoo',
+    landing: (priceM: number): string => `− $${priceM.toFixed(1)}M`,
+    landingIs: 'the landing: the first land, the airstrip, the control room and a resort',
+    left: (leftM: number): string => `= $${leftM.toFixed(1)}M`,
+    leftIs: 'to start the island with',
+  },
   toIsland: 'To the island',
   /** The first screen's Continue card for a run saved at the move (the island day). */
   /** The same card for a run saved on the island (round twenty-two: a reload opens the island). */

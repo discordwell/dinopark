@@ -29,6 +29,7 @@ import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
 import { createRim, hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
+import { VOICES } from '../../core/data/sound.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
 import { sightOpening, sightSvg } from './sight.ts'
@@ -218,7 +219,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.faces, hud.detail.length > 0)
       // R160: a man already lost on the screen's first frame was never seen to fall: he is not in the row.
       const seen = detail.filter((d) => !now.unseen.has(d.member as number))
-      set(el.faces, facesRow(now.held.size > 0 ? seen.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : seen, now.changed))
+      set(el.faces, facesRow(now.held.size > 0 ? seen.map((d) => (now.held.has(d.member as number) ? ({ ...d, state: now.held.get(d.member as number) } as typeof d) : d)) : seen, now.calling.size > 0 ? new Set([...now.changed, ...now.calling]) : now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).flatMap((cap) => {
@@ -347,6 +348,13 @@ export interface MarksNow {
    * here. The row leaves them out.
    */
   readonly unseen: ReadonlySet<number>
+  /**
+   * Look round twenty-eight (sound's 17:12Z: stranger W heard the roll call "and never learned what they were"): the faces
+   * lit by the roll call now. Each man with you, in the row's order, while his radio keys his answer (VOICES.rollCall:
+   * from `firstAnswer` + his place * `answerGap` after the call, for `key.gap`); where some do not answer, the faces that
+   * stay dark while the channel is left open after them (`open`, from the second call's `after`).
+   */
+  readonly calling: ReadonlySet<number>
 }
 
 /**
@@ -368,9 +376,18 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
   let back: [number, string][] = []
   let backAgo = Infinity
   let unseen: ReadonlySet<number> = new Set()
+  // Look round twenty-eight: seconds since the roll call was heard, and when its silence's call came after it (null: all answered).
+  let rollAgo = Infinity
+  let silenceAt: number | null = null
   return {
     frame(view, frameSeconds, woke = false) {
       backAgo += frameSeconds
+      rollAgo += frameSeconds
+      const calls = view.sounds.filter((s) => s.sound === 'radio.rollCall')
+      if (calls.length > 0) {
+        rollAgo = 0
+        silenceAt = calls.find((s) => s.count === 0)?.after ?? null
+      }
       const hud = view.hud
       dryLeft -= frameSeconds
       outlineLeft -= frameSeconds
@@ -406,7 +423,13 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
         again = false
       }
       const held = new Map(back.filter((_, i) => backAgo < AGAIN_FILL.from + i * AGAIN_FILL.step))
-      return { dry: dryLeft > 0, changed, again, held, unseen }
+      const R = VOICES.rollCall
+      const row = hud.detail.filter((d) => !unseen.has(d.member as number))
+      const answering = row.filter((d) => d.state === 'withYou').filter((_, i) => rollAgo >= R.firstAnswer + i * R.answerGap && rollAgo < R.firstAnswer + i * R.answerGap + R.key.gap)
+      const open = silenceAt !== null && rollAgo >= silenceAt + R.open.at && rollAgo < silenceAt + R.open.at + R.open.seconds
+      const silent = open ? row.filter((d) => lost(d.state)) : []
+      const calling = new Set([...answering, ...silent].map((d) => d.member as number))
+      return { dry: dryLeft > 0, changed, again, held, unseen, calling }
     },
   }
 }
