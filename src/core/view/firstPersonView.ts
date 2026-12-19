@@ -987,6 +987,11 @@ function mapOf(act: BreachAct): MapView | null {
   if (b.map === null) return null
   const m = level.cellWorldMetres
   const at = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
+  // lane/way (08 section 2.4: "The map is of the park in a pristine state"; R179: points of interest off until asked):
+  // under the map's night the paper shows the park as built and nothing the night did: no territories, packs, ink,
+  // loose pens, wake or refuge; the jobs, the stations and the airstrip come only as `way`'s rings and points.
+  // Found by a hand-played night at a6f2f738: the paper showed every job and station from the first raise.
+  if (level.way !== undefined) return pristineMapOf(act)
   const markers: MapMarker[] = []
   for (const t of level.territories) for (const c of t.cells) markers.push({ kind: 'territory', ...at(c), label: '' })
   for (const t of level.tunnels) markers.push({ kind: 'tunnel', ...at(t.hatch), label: t.open ? 'Hatch' : 'Hatch (shut)' })
@@ -1006,33 +1011,52 @@ function mapOf(act: BreachAct): MapView | null {
   // R116: a station hands out nobody, so its mark carries no names.
   for (const s of level.stations) markers.push({ kind: 'station', ...at(s.cell), label: '' })
   markers.push({ kind: 'strongpoint', ...at(level.strongpoint), label: 'Strongpoint' })
-  // lane/way (08 section 2.3): under the map's night the paper does not know where you are: no 'player' mark, only the circle.
-  if (level.way === undefined) markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
+  markers.push({ kind: 'player', x: b.player.at.x / m, y: b.player.at.z / m, label: 'You' })
   const pens = park.pens.map((pen) => {
     const animal = level.animals.find((a) => a.pen === pen.id)
     return { x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), loose: animal !== undefined && animal.state !== 'held' }
   })
   const { circle, notes, raisedSeconds } = b.map
-  // lane/way (src/contract/way.ts, MapNightView): under the map's night, the fan's middle for the facing, no route, no
-  // leads, no shelter's sockets and no called refuge; the fan, the rings and the points of interest in `way`.
-  const night = mapNightViewOf(act)
-  const refuge = night === undefined ? calledRefugeOf(act) : null
+  const refuge = calledRefugeOf(act)
   return {
     ground: mapGround(level, park),
     pens,
     markers,
-    facing: night === undefined ? b.player.yaw : fanYawOf(act),
+    facing: b.player.yaw,
     raisedSeconds,
     circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
     notes: notes.map((n) => ({ kind: n.kind, ...at(n.at) })),
-    route: night !== undefined ? [] : routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
+    route: routeOf(level, park).map((stop) => ({ ...stop, done: stopDone(level, b, stop) })),
     wake: b.save.at === 'door' || b.save.at === level.strongpoint ? null : at(b.save.at),
     supplied: (level.supplied ?? []).map((s) => at(s.cell)),
-    leads: night !== undefined ? [] : leadsOf(act),
+    leads: leadsOf(act),
     ...(refuge === null ? {} : { refuge: at(refuge) }),
     // Look round seventeen (stranger K: the map's H "read as a helipad"): the shelter is its door with its sockets, as in the corner.
-    ...(night === undefined && doorRelaysOf(level).length > 0 ? { shelter: { ...at(level.strongpoint), jobs: jobsOf(act) } } : {}),
-    ...(night === undefined ? {} : { way: night }),
+    ...(doorRelaysOf(level).length > 0 ? { shelter: { ...at(level.strongpoint), jobs: jobsOf(act) } } : {}),
+  }
+}
+
+/** lane/way: the map's night's paper (mapOf): the park as built, its hatches, the bearings' circle and fan, and `way`. */
+function pristineMapOf(act: BreachAct): MapView | null {
+  const { breach: b, level, park } = act
+  const night = mapNightViewOf(act)
+  if (b.map === null || night === undefined) return null
+  const m = level.cellWorldMetres
+  const at = (cell: SiteCell) => ({ x: cellX(cell) + 0.5, y: cellY(cell) + 0.5 })
+  const { circle, raisedSeconds } = b.map
+  return {
+    ground: mapGround(level, park),
+    pens: park.pens.map((pen) => ({ x: cellX(pen.corner), y: cellY(pen.corner), side: penSide(pen), loose: false })),
+    markers: level.tunnels.map((t) => ({ kind: 'tunnel' as const, ...at(t.hatch), label: 'Hatch' })),
+    facing: fanYawOf(act),
+    raisedSeconds,
+    circle: circle && { x: circle.at.x / m, y: circle.at.z / m, radius: circle.radiusMetres / m },
+    notes: [],
+    route: [],
+    wake: null,
+    supplied: [],
+    leads: [],
+    way: night,
   }
 }
 

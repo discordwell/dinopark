@@ -139,4 +139,18 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
       expect(s.breach.boarding).toBeUndefined()
     }
   })
+
+  // Found by a hand-played night (a6f2f738, compact): the paper showed every job's and station's mark from the first raise.
+  it('the paper is the park as built: no job, station, pack or ink of the night, before the moment or after', () => {
+    const up = play(start, 2 * TICK_HZ, { ...IDLE_INPUT, map: true }).act
+    const broken = { ...up, breach: { ...up.breach, map: { ...up.breach.map!, notes: [{ kind: 'fenceDown' as const, at: start.level.strongpoint, tick: up.breach.tick }] } } }
+    for (const act of [up, broken]) {
+      const map = breachView(act, []).hud.map!
+      expect(map.markers.every((k) => k.kind === 'tunnel')).toBe(true)
+      expect(map.notes).toEqual([])
+      expect(map.pens.every((p) => !p.loose)).toBe(true)
+      expect([map.wake, map.refuge, map.shelter]).toEqual([null, undefined, undefined])
+      expect(map.way?.rings.map((r) => r.kind)).toEqual(['airstrip', 'town'])
+    }
+  })
 })
