@@ -24,6 +24,14 @@ export const ISLAND_LOOK = {
    * pens walk in small steps a few times a second rather than every frame.
    */
   walkStepSeconds: 0.5,
+  /**
+   * The most of the page's time the walkers' pictures may take: a step waits until the last picture's cost is this share
+   * of the time since the one before (round four, the coordinator's 19:04Z: a played island fell from 60 to 7 frames a
+   * second by month 21, each walkers' step a whole picture of the island, 0.5 to 1.3 s on w2; tools/island-fps.ts
+   * --played). Month 0's island has no walkers and is never drawn again; a tenth keeps month 20 within a fifth of it with
+   * room for w2's noise (a fifth measured 53.5 to 59 frames a second in 4 s windows, and would sit at 48 on average).
+   */
+  walkDrawShare: 0.1,
   /** CSS pixels a press travels before it is a drag that moves the map, and no click (R163 (2)). */
   dragPixels: 6,
   /** Seconds the view takes to glide in to a zone and back out. */
@@ -152,6 +160,8 @@ export const ISLAND_LOOK = {
    * its scale, at a size read without hovering. A zone drawn narrower than `leastZonePx` shows its pin alone.
    */
   farSign: { leastZonePx: 110, headPx: 15, fontPx: 13, lift: 34 },
-  /** The threat meter's needle until the core reads one for the island (asks/core.md, 2026-12-19): low, as nothing is loose. */
-  threatStandIn: 0.12,
+  /** A pen's stars at the zoo are 0 to 3 (R150): the most a tag or a crate draws, hollow past its own (round four, step 3). */
+  starsMost: 3,
+  /** A broken pen's mark from farther stands this many px under its zone's middle, below the night's losses (round four, step 3). */
+  mendBelow: 78,
 } as const

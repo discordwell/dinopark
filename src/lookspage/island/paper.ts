@@ -5,10 +5,9 @@ import {
   type Setting,
   type BuildIcon,
 } from '../../assets/looks/brochure/island/icons.ts'
-import { seal, wax } from '../../assets/looks/brochure/ui/letters.ts'
+import { seal, councilSeal } from '../../assets/looks/brochure/ui/letters.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { headIcon, keep, rating, sign, type Count } from '../../assets/looks/brochure/island/sign.ts'
-import { gold, line, path, cream } from '../../assets/looks/brochure/ui/print.ts'
 import { type Terrain } from '../../assets/looks/brochure/island/land.ts'
 
 const css = document.createElement('style')
@@ -47,15 +46,9 @@ export const title = (x: number, y: number, word: string, large = false) =>
   put(x - 230, y - 16, 460, 32, `<h${large ? 1 : 2}>${word}</h${large ? 1 : 2}>`)
 export const label = (x: number, y: number, word: string) =>
   put(x - 120, y - 10, 240, 20, `<div class="tag">${word}</div>`)
-const council = wax(
-  '#067d7a',
-  path(gold, 'M18 49 26 41 36 44 45 40 63 49Z') +
-    path(cream, 'M34 42V31L21 33 27 25 21 18 35 21 40 14 44 22 58 21 51 27 57 35 40 31V42Z') +
-    line(cream, 3, 'M19 55H61M28 61H52'),
-)
 export function header(first: boolean) {
   const [party, mark, demand] = first
-    ? ['Island council', council, '<b>0</b> of 30 guests in beds a month by month 4']
+    ? ['Island council', councilSeal(), '<b>0</b> of 30 guests in beds a month by month 4']
     : ['The investors', seal('investors'), '<b>117</b> of 200 guests in beds a month by month 20']
   put(305, 12, 670, 56, `<div class="letter">${square(42, mark!)}<strong>${party}</strong> ${demand}</div>`)
   put(
