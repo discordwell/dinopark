@@ -32,6 +32,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
+import { edgeMark } from './edgeMark.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
 import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
@@ -592,22 +593,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       towerEdge.hidden = true
       return
     }
-    // Where the line from the window's middle to the spot leaves the window, `margin` in from its edge.
+    const at = edgeMark({ width: innerWidth, height: innerHeight }, far.at, margin, (p) => covered(p.x, p.y, margin / 2))
     const dx = far.at.x - cx, dy = far.at.y - cy
-    let k = Math.min((cx - margin) / Math.max(Math.abs(dx), 1e-6), (cy - margin) / Math.max(Math.abs(dy), 1e-6), 1)
-    // A spot on screen but under a panel: the mark stands at the panel's edge, towards it (round twenty-one's measure,
-    // seed 7: the mark stood at the spot itself, under the investors' strip, and nothing showed).
-    const half = margin / 2
-    while (k > 0 && covered(cx + dx * k, cy + dy * k, half)) k -= 0.02
-    k = Math.max(0, k)
     const angle = (Math.atan2(dy, dx) * 180) / Math.PI
     const key = `${far.tag}:${Math.round(angle)}`
     if (key !== towerEdgeKey) {
       towerEdgeKey = key
       towerEdge.innerHTML = `<svg viewBox="-15 -15 30 30" aria-hidden="true"><path d="M13 -5L22 0L13 5Z" fill="#123849" transform="rotate(${angle.toFixed(0)})"/><circle r="12" fill="${TOWER_MARK_COLOUR[far.tag]}" stroke="#123849" stroke-width="2.5"/><path d="M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z" fill="#123849"/></svg>`
     }
-    towerEdge.style.left = `${(cx + dx * k).toFixed(0)}px`
-    towerEdge.style.top = `${(cy + dy * k).toFixed(0)}px`
+    towerEdge.style.left = `${at.x.toFixed(0)}px`
+    towerEdge.style.top = `${at.y.toFixed(0)}px`
     towerEdge.hidden = false
   }
   const handObject = (park: FbPark, h: HandFrame | null, mpp: number): Object3D | null => {
