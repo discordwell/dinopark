@@ -35,8 +35,9 @@
   </header>
   <main></main>
   <nav aria-label="Playback">
+    <small id="action"></small>
     <output></output>
-    <input type="range" step=".001" min="-.5" aria-label="Seconds from the shot">
+    <input type="range" step=".001" min="-.5" aria-label="Study time in seconds">
     <button id="near">3 m</button>
     <button id="far">20 m</button>
   </nav>
@@ -45,9 +46,10 @@
     <button id="pass" aria-pressed="false">First pass</button>
     <a id="full">Full size</a>
   </section>
+  <p><small id="caption"></small></p>
   <img id="strip" alt="Twelve frames through the same eye">
   <img id="rest" alt="Head at three metres and a dead raptor at twenty metres">
-  <footer><small>Choose a frame to inspect it. Space plays or pauses. Step with ← and →. The clock reads zero at the first shot. Silent study at 1.65 m eye height.</small></footer>
+  <footer><small>Choose a frame to inspect the current animation. Tap a distance again to return to the approach. Space plays or pauses. Step with ← and →. In a rescue the clock reads zero at the first shot. Silent study at 1.65 m eye height.</small></footer>
   <script type="module" src="/src/lookspage/stun/main.ts"></script>
 </body>
 </html>

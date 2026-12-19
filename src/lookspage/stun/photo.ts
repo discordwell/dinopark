@@ -6,7 +6,7 @@ import { NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { createHeldOverWorld } from '../../game/fp/held.ts'
 import { createMarks, tagged } from '../../game/scene/marks.ts'
-import { frames, down, again, stand, hold, handFrames, actions, type View } from './views.ts'
+import { frames, again, stand, hold, handFrames, actions, type View } from './views.ts'
 
 const renderer = new T.WebGLRenderer({ preserveDrawingBuffer: true })
 const print = createNightPrint(renderer)
@@ -32,7 +32,7 @@ function put(name: AssetName, x = 0, d = 0, pose = '', variant = 0, yaw = 0, y =
 put('ground.park', 0, 0, '', 0, 0, -0.02)
 for (const d of [-24, 0, 24]) put('ground.path', 0, d, '', 5)
 put('prop.lamp', -5.4, 5.8, 'on')
-put('prop.lamp', 6.3, 7, 'on')
+put('prop.lamp', 6.8, 6.2, 'on')
 put('prop.lamp', -5.4, 20, 'dead')
 put('gate.pen', 1, 24, 'open', 107)
 for (const s of [-1, 1]) {
@@ -62,13 +62,17 @@ const guards = {
   'animal.diplodocus': put('person.detail', 0, 0, '', 15),
   'animal.apex': put('person.detail', 0, 0, '', 17),
 }
-const flash = put('fx.muzzle')
+const flash = getAsset('fx.muzzle', assetSpec('fx.muzzle').size, 0, 'breach')
+scene.add(flash.root)
 const stain = put('prop.fall')
 const raptor = put('animal.velociraptor', 0, 5, 'death', 0, -1.32)
 raptor.setPose('death', raptor.clipLength('death'))
 const actors = [...Object.values(guards), ...Object.values(animals), stain, raptor, flash]
 const mark = new T.Vector3()
 export const canvas = renderer.domElement
+// Measure once at the same inhalation as the plate. Keep a stationary
+// eye while playing the other half of the breath or the rise.
+const anchors = new Map<View, T.Vector3>()
 
 export function draw(view: View, seconds: number, distance = 0, previous = seconds - 0.0001) {
   for (const a of actors) a.root.visible = false
@@ -98,6 +102,11 @@ export function draw(view: View, seconds: number, distance = 0, previous = secon
   } else {
     const man = guards[view], animal = animals[view]
     man.root.visible = animal.root.visible = true
+    if (distance && !anchors.has(view)) {
+      stageStun(man, animal, view, mark, 0, hold)
+      const head = animal.root.getObjectByName(view === 'animal.apex' ? 'skull' : 'head')!
+      anchors.set(view, head.getWorldPosition(new T.Vector3()))
+    }
     const walking = stageStun(man, animal, view, mark, 0, seconds, false, stain)
     if (walking) {
       const elapsed = seconds - stand
@@ -110,11 +119,10 @@ export function draw(view: View, seconds: number, distance = 0, previous = secon
     if (distance) {
       // Measure from the head pivot at grade. Leave the camera level in
       // azimuth. At three metres bring the head into the centre of the lens.
-      const head = animal.root.getObjectByName(view === 'animal.apex' ? 'skull' : 'head')!
-      head.getWorldPosition(camera.position)
+      camera.position.copy(anchors.get(view)!)
       camera.position.y = 1.65
       camera.position.z += distance
-      camera.rotation.x = distance === 3 ? -0.18 : -0.055
+      camera.rotation.x = distance === 3 ? (view === 'animal.diplodocus' ? 0.025 : -0.11) : -0.055
     }
   }
   const time = 8 + (view === 'hands' ? at : seconds)
