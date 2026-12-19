@@ -1,23 +1,28 @@
-// sim.mjs: seat A's island (06 with numbers), played month by month from the landing to the cut.
-//   node sim.mjs            the round's table, three herds, a first-timer's island, the settings' matrix
+// sim.mjs: seat A's island (06 with numbers, amended to the owner's corrections), played month by month from the move
+// to the cut, then the night over the whole island.
+//   node sim.mjs            the round's table, three herds, a first-timer's island, the settings' and security matrices
 //   node sim.mjs --seeds 40 more seeds (default 20)
+//   node sim.mjs --moves    each player made to move at each month from the lease to the clock's end
+//   node sim.mjs --show follower 3   one game, month by month
 // Stand-alone: Node's own modules, the research's parks and numbers (../../research/data, ../../research/parks) and the
-// night's estimate (../../research/night/proxy.mjs). Nothing from src/. Every number below carries a label:
-// [06] a number 06 wrote, [built] numbers.json (the game as built), [research] a research file, [guess] mine, [sim] set by
-// this simulation against a target (design.md section 17, "What the simulation made me change").
+// night's two estimates (../../research/night/proxy.mjs for 05's targets, island.mjs for the tour, the fights and the
+// town). Nothing from src/. Every number below carries a label: [his] the owner's words, [06] a number 06 wrote,
+// [built] numbers.json (the game as built), [research] a research file, [guess] mine, [sim] set by this simulation
+// against a target (design.md section 20, "What the simulation made me change").
 import { readFileSync } from 'node:fs'
 const here = (p) => new URL(p, import.meta.url)
 const R5 = '../../research/'
 const NUMBERS = JSON.parse(readFileSync(here(`${R5}data/numbers.json`), 'utf8'))
 const { nightOf } = await import(here(`${R5}night/proxy.mjs`).href)
+const { tourOf, fightOf, townOf } = await import(here(`${R5}night/island.mjs`).href)
 const SHOW = process.argv.includes('--show') ? [process.argv[process.argv.indexOf('--show') + 1], Number(process.argv[process.argv.indexOf('--show') + 2])] : null
 const SEEDS = Number(process.argv[process.argv.indexOf('--seeds') + 1]) || 20
 
 // ------------------------------------------------------------------------------------------------ the rules as numbers
 const RULE = {
   island: { w: 8, h: 6 }, // [06] 8 by 6 zones
-  zoneCells: [15, 10], // [sim] a quarter of the 30 x 20 site, so a 2 x 2 block is the night's 600-cell site
-  nightCells: 600, // [built] SITE 30 x 20, the only size the level generator takes
+  zoneCells: [15, 10], // [sim] a quarter of the 30 x 20 site: 360 by 240 m at night, legs short enough to walk
+  nightCells: 600, // [built] SITE 30 x 20, the only size the level generator takes today
   takeM: 4, perPersonM: 1.5, // [guess] wild to ours; each person bought out
   people: [400, 30, 10, 3, 0], // [guess] by zones from the town (0 = the town's own zone, 4 and on = none)
   // terrain: plants feed (small prey), cover (prey out of reach), view (sightseers' share), [guess]
@@ -30,10 +35,20 @@ const RULE = {
   },
   plant: { priceM: 2, feeds: 16, most: 2, months: 2 }, // [guess] a field of plants
   setM: 1, // [guess] changing a zone's setting
-  build: { airstrip: 15, runway: 20, resort: 12, control: 4, shelter: 6, station: 8, armoury: 11, track: 3, restaurant: 6, pen: 1, fence: 4 }, // [guess]; station [built] 8, control [built] 4, shelter [built] 6
-  upkeep: { zone: 0.3, airstrip: 1, resort: 0.6, station: 0.4, armoury: 0.4, track: 0.2, restaurant: 0.3, pen: 0.1 }, // [guess]; station [built] 0.4 a day read as a month
+  build: { airstrip: 15, runway: 20, resort: 12, control: 4, station: 8, armoury: 11, track: 3, restaurant: 6, pen: 1, fence: 4, moat: 10, stable: 10, gshelter: 3, escape: 6 }, // [guess]; station [built] 8, control [built] 4
+  upkeep: { zone: 0.3, airstrip: 1, resort: 0.6, station: 0.4, armoury: 0.4, track: 0.2, restaurant: 0.3, pen: 0.1, stable: 0.4, gshelter: 0.1, escape: 0.2 }, // [guess]; station [built] 0.4 a day read as a month
   beds: 40, airstripSeats: 150, runwaySeats: 400, // [guess]
-  roomM: 0.2, fee: { tours: 0.3, roam: 0.1, ride: 0.2, locked: 0.03, gate: 0.3 }, // [guess] per guest a month; [sim] ride 0.1 -> 0.2, gate 0.03 -> 0.3 (each setting best somewhere)
+  roomM: 0.2, fee: { tours: 0.3, roam: 0.1, ride: 0.25, locked: 0.03, gate: 0.3 }, // [guess] per guest a month; [sim] ride 0.1 -> 0.2 -> 0.25 (the stable's upkeep), gate 0.03 -> 0.3 (each setting best somewhere); ride needs a stable [his]
+  // The security rating, 0 to 10 a zone [his: "a 0-10 Security Rating for each zone"]. Base by setting, less for what
+  // runs loose, plus what is built in the zone (an armoury also counts in the zones touching it) [guess, sim].
+  security: {
+    base: { locked: 4, tours: 2, roam: 1, hunt: 1 }, pack: -2, bigPack: -1, rex: -2,
+    station: [3, 1], fence: 2, moat: 3, armoury: 1, gshelter: 1, escape: 1, control: 1,
+    // sightseers who come, by rating [his: "most comfortable between 3 and 7 (this is accurate and has gameplay
+    // consequences)"; the curve is a guess]: few under 3, all from 4 to 6, fewer above 7 where walls and guns fill the view
+    comfort: [0.35, 0.55, 0.8, 0.95, 1, 1, 1, 0.95, 0.8, 0.7, 0.6],
+    incidentM: 1, // [guess] $M a month a point under 3, in a zone with hunters loose
+  },
   gateZones: 2, // [guess] pens within 2 zones of the town also draw the town's day visitors, who need no bed
   countMost: 12, // [guess] guests count at most a dozen of each kind in a zone
   seedPrey: 12, // [sim] the assistant's first herd: a dozen gallimimus, raptors when they have doubled
@@ -57,15 +72,30 @@ const RULE = {
   huntMost: 6, // [guess] hunters a month a hunt zone, the hunter's friends add 2 a step
   quest: [['velociraptor', 8], ['dilophosaurus', 12], ['triceratops', 20], ['tyrannosaurus', 50]], // [guess] his ladder, $M on top of the kill
   hunterComes: 3, // [guess] months after open land opens with no tours zone
+  // The council's date counts from the landing (an airstrip takes time); the Tourist Board's and the underwriters' count
+  // from the day the lease is found. A player who moves at once has the first draft's 4, 12 and 20 months from the
+  // landing; one who waits at the zoo spends the later two there [sim]
   letters: [
-    { party: 'The island council', ask: 30, by: 4, adds: 'zones, the airstrip, beds' },
-    { party: 'The Tourist Board', ask: 95, by: 12, adds: 'open land: settings and herds' },
-    { party: 'The underwriters', ask: 200, by: 20, adds: 'the tyrannosaur, the Ice Age' },
-  ], // [sim] asks and dates (follower meets each first time 60 to 80% of seeds, 04 section 9); Tourist Board 100 -> 95
+    { party: 'The island council', ask: 30, byLease: 4, fromLanding: true, adds: 'zones, the airstrip, beds' },
+    { party: 'The Tourist Board', ask: 95, byLease: 12, adds: 'open land: settings and herds' },
+    { party: 'The underwriters', ask: 200, byLease: 20, adds: 'the tyrannosaur, the Ice Age' },
+  ], // [sim] asks (follower meets each first time 60 to 80% of seeds, 04 section 9); Tourist Board 100 -> 95
   bridge: { months: 2, loanM: 10 }, // [built] BRIDGE, days read as months
   ice: { wait: 3, parts: 7, safariMonths: 3, partsAMonth: 3, afterLetter: 3 }, // [built] ICE_AGE.wait, parts; [06] the floor's gate
-  move: { months: 7, lobbyMonths: 4, lobbyM: 10 }, // [06] the lease at month 7, or 4 for a player who paid; [guess] lobby price
-  night: { walkM: 1800, fromWalkM: 12, depthM: 24 }, // [built] R99's middle; R149: the park's own raptors along the way
+  // [his] the lease at month 7 (1 + 6), 3 months sooner for a player who paid lobbyists; "You are forced to move once the
+  // regulatory clock runs out": month 12. [guess] the lobbyists' price
+  move: { lease: 7, lobbyLease: 4, forced: 12, lobbyM: 10 },
+  night: {
+    zoneM: [360, 240], // [sim] a 15 by 10 cell zone at the night's 24 m a cell [built]
+    repairsMost: 6, // [06] K of M stands; [guess] M at most 6 (05's 5 to 7), K = M - 2 (05 rule 7)
+    nearJob: 0.5, // [guess] share of a repair zone's pairs within reach of its repair (05 rule 12's pull 0.3 to 0.5)
+    leaders: 3, // [guess] the top of the day's count: one leads, two patrol
+    heldAt: 7, // [guess] an exhibit in a zone rated 7 or more, and not among the leaders, holds
+    townMorningM: 5, // [guess] $M to mend each repair left undone, and a month with no flights, after a run for the town
+    townGuard: 0.5, // [sim] the share of the island's free pairs that stand on the way to the town once the player heads for it
+    turnRoundsPerRaptor: 0.6, // [sim] rule 12's rounds a raptor when a hit turns the pack (1.6 under one hit, one raptor)
+    fromWalkM: 12, depthM: 24, // [built] R149: the park's own raptors along the way
+  },
 }
 const K = RULE.kinds
 const HUNTERS = Object.keys(K).filter((k) => K[k].hunter)
@@ -111,25 +141,33 @@ function makeIsland(seed) {
 // ------------------------------------------------------------------------------------------------ a game
 function newZone(z) {
   return { ...z, owned: false, setting: 'locked', herd: { kind: null, n: 0 }, pack: { kind: null, n: 0 }, pens: [], fields: [], resorts: 0,
-    track: false, stations: 0, stationServes: [], armoury: false, restaurant: false, airstrip: false, control: false, shelter: false,
-    fence: false, keepPack: null, keepHerd: null, huntable: { herd: false, pack: true }, singles: [], ice: false, toursSince: null, guests: 0, why: [] }
+    track: false, stations: 0, armoury: false, restaurant: false, airstrip: false, control: false, gshelter: false, escape: false,
+    fence: false, moat: false, stable: false, keepPack: null, keepHerd: null, singles: [], ice: false, toursSince: null, guests: 0,
+    rating: 0, att: 0, ratingMonths: [] }
 }
 
-function newGame(player, seed) {
+/** The month of the clock the player moves on: the lease (7, or 4 with lobbyists) at the soonest, 12 at the latest [his]. */
+function leaseOf(player, seed) { return player === 'firstTimer' && seed % 2 === 1 ? RULE.move.lobbyLease : RULE.move.lease } // [research] a first-timer clicks what is offered (day.md s.6 item 2)
+function newGame(player, seed, moveAt = null) {
   const isle = makeIsland(seed)
   const parkName = player === 'firstTimer' || player === 'neglect' ? `follower-${seed}` : `${player}-${seed}`
   const park = parkOf(parkName)
   const e3 = park.end3
-  const lobby = player === 'firstTimer' && seed % 2 === 1 // [research] a first-timer clicks what is offered (day.md s.6 item 2)
-  const moveMonths = lobby ? RULE.move.lobbyMonths : RULE.move.months
+  const lease = leaseOf(player, seed)
+  const lobby = lease === RULE.move.lobbyLease
+  // when each moves [guess]: the careful player waits for the clock's last month; the optimiser is handed its best month
+  // by play() (it tries each); everyone else goes as soon as the lease is found
+  const moveMonths = moveAt ?? (player === 'careful' ? RULE.move.forced : lease)
   const zooNet = e3.takingsM - e3.upkeepM // [built] the zoo's run, a day's takings read as a month of the clock [guess]
   const cash = e3.cashM + moveMonths * zooNet - (lobby ? RULE.move.lobbyM : 0)
-  const crates = Object.entries(e3.animals.bySpecies).map(([kind, x]) => ({ kind, heads: x.heads, pens: x.pens }))
+  // the zoo's animals travel as crates, one a pen, each with its name and what the zoo's days put on it: time on a pen
+  // went to its stars, view and place [research: island.md s.3], read here as 2 a star [guess]
+  const crates = e3.pens.map((p) => ({ kind: p.species, heads: p.heads, name: p.name, att: 2 * p.stars }))
   const starShare = median(e3.pens.map((p) => NUMBERS.stars.starShare.value[p.stars]))
   const zones = isle.zones.map(newZone)
   return {
     player, seed, isle, zones, park: parkName, cash, arrivalCash: cash, moveMonths, crates, starShare,
-    month: 0, letter: 0, letterOpen: 0, letterBy: RULE.letters[0].by, met: [], bridged: 0, runway: false,
+    month: 0, letter: 0, letterOpen: 0, letterBy: RULE.letters[0].byLease, lease, met: [], bridged: 0, runway: false,
     quest: { comes: null, step: 0, paid: 0 }, ice: { letter: null, parts: 0, N: null }, cut: null,
     income: { tours: 0, roam: 0, locked: 0, hunt: 0, kitchen: 0, sales: 0, quest: 0 }, settingMonths: { locked: 0, tours: 0, roam: 0, hunt: 0 },
     log: [], clicks: 0, monthClicks: [], learned: new Set(), lostMin: 0, crashes: 0, bedsHistory: [], cashHistory: [], zonesTaken: [],
@@ -140,12 +178,28 @@ function newGame(player, seed) {
 const zoneAt = (g, x, y) => g.zones[y * RULE.island.w + x]
 const owned = (g) => g.zones.filter((z) => z.owned)
 const control = (g) => g.zones.find((z) => z.control)
-const watched = (g, z) => { const c = control(g); return c ? cheb(c, z) <= 1 : false }
 const touchesOwned = (g, z) => g.zones.some((o) => o.owned && cheb(o, z) === 1) || (z.x === g.isle.landing.x && z.y === g.isle.landing.y)
-const eggPrice = (g, kind) => K[kind].egg * (1 + RULE.eggRise) ** g.month
+const eggPrice = (g, kind) => K[kind].egg * (1 + RULE.eggRise) ** (g.month + g.moveMonths) // the calendar, from the order to shut
 const plantsOf = (z) => RULE.terrain[z.terrain].feeds + sum(z.fields.filter((f) => f.ready), () => RULE.plant.feeds)
 const capOf = (z) => (z.herd.kind ? Math.floor(plantsOf(z) / K[z.herd.kind].weight) : 0)
 const hasHunters = (z) => (z.pack.n > 0 && z.setting !== 'locked')
+const isCoast = (z) => z.terrain === 'beach' || z.x === 0 || z.y === 0 || z.x === RULE.island.w - 1 || z.y === RULE.island.h - 1
+/** The zone's security rating, 0 to 10 (design.md rule 10): the setting's base, less what runs loose, plus what is built. */
+function ratingOf(g, z) {
+  const S = RULE.security
+  let r = S.base[z.setting]
+  if (hasHunters(z)) r += S.pack + (z.pack.n > 12 ? S.bigPack : 0)
+  if (z.pens.some((p) => p.kind === 'tyrannosaurus') || z.pack.kind === 'tyrannosaurus') r += S.rex
+  r += (z.stations >= 1 ? S.station[0] : 0) + (z.stations >= 2 ? S.station[1] : 0)
+  if (z.fence) r += S.fence
+  if (z.moat) r += S.moat
+  if (g.zones.some((o) => o.owned && o.armoury && cheb(o, z) <= 1)) r += S.armoury
+  if (z.gshelter) r += S.gshelter
+  if (z.escape) r += S.escape
+  if (z.control) r += S.control
+  return clampN(r, 0, 10)
+}
+const clampN = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
 const say = (g, text) => g.log.push({ month: g.month, text })
 
 /** One click's worth of change. Returns false (and changes nothing) when it cannot be paid or is not allowed. */
@@ -158,17 +212,20 @@ function act(g, a) {
     case 'airstrip': z.airstrip = true; break
     case 'runway': g.runway = true; break
     case 'control': z.control = true; break
-    case 'shelter': z.shelter = true; break
     case 'resort': z.resorts++; break
     case 'track': z.track = true; break
-    case 'station': z.stations++; if (a.serves) z.stationServes.push(a.serves); break
+    case 'station': z.stations++; break
     case 'armoury': z.armoury = true; break
     case 'restaurant': z.restaurant = true; break
     case 'fence': z.fence = true; break
+    case 'moat': z.moat = true; break
+    case 'stable': z.stable = true; break
+    case 'gshelter': z.gshelter = true; break
+    case 'escape': z.escape = true; break
     case 'plant': z.fields.push({ from: g.month, ready: false }); break
     case 'set': z.setting = a.to; if (a.to === 'tours' && z.toursSince === null) z.toursSince = g.month; break
-    case 'pen': { const c = g.crates.find((x) => x.kind === a.kind && x.heads > 0); const heads = a.heads ?? Math.min(c.heads, K[a.kind].hunter && a.kind !== 'tyrannosaurus' ? (a.kind === 'velociraptor' ? 6 : 3) : 1); c.heads -= heads; z.pens.push({ kind: a.kind, heads }); break }
-    case 'buyPen': z.pens.push({ kind: a.kind, heads: a.heads }); break
+    case 'pen': { const c = g.crates.find((x) => x.kind === a.kind && x.heads > 0); z.pens.push({ kind: c.kind, heads: c.heads, name: c.name, att: c.att + 1 }); c.heads = 0; break }
+    case 'buyPen': z.pens.push({ kind: a.kind, heads: a.heads, name: a.kind === 'tyrannosaurus' ? 'the T. rex' : a.kind, att: 1 }); break
     case 'herd': { if (a.fromCrate) { const c = g.crates.find((x) => x.kind === a.kind); c.heads -= a.n } z.herd = { kind: a.kind, n: z.herd.n + a.n }; break }
     case 'pack': {
       if (a.fromZone) { a.fromZone.pack.n -= a.n }
@@ -186,6 +243,10 @@ function act(g, a) {
   g.cash -= price
   g.clicks++
   g.thisMonth.push(a)
+  // the day's count of attention [06 7a item 2, his "We care about what you spent time on"], kept where no screen shows
+  // it: a click on a zone is a point to that zone; a click on a pen's animal is a point to the animal too
+  if (z && a.do !== 'stake' && a.do !== 'ice') z.att++
+  if (a.do === 'armoury') { const rex = z.pens.find((p) => p.kind === 'tyrannosaurus') ?? owned(g).flatMap((o) => o.pens).find((p) => p.kind === 'tyrannosaurus'); if (rex) rex.att++ }
   return true
 }
 
@@ -196,8 +257,9 @@ function priceOf(g, a) {
     case 'airstrip': return z.owned && !g.zones.some((x) => x.airstrip) ? B.airstrip : null
     case 'runway': return g.zones.some((x) => x.airstrip) && !g.runway ? B.runway : null
     case 'control': return z.owned && !control(g) ? B.control : null
-    case 'shelter': return z.owned && !g.zones.some((x) => x.shelter) ? B.shelter : null
-    case 'resort': case 'station': case 'restaurant': case 'fence': return z.owned ? B[a.do] : null
+    case 'resort': case 'station': case 'restaurant': return z.owned ? B[a.do] : null
+    case 'fence': case 'moat': case 'stable': case 'gshelter': return z.owned && !z[a.do] ? B[a.do] : null
+    case 'escape': return z.owned && !z.escape && isCoast(z) ? B.escape : null
     case 'armoury': return z.owned && !z.armoury ? B.armoury : null
     case 'track': return z.owned && !z.track ? B.track : null
     case 'plant': return z.owned && z.fields.length < RULE.plant.most ? RULE.plant.priceM : null
@@ -247,26 +309,18 @@ export function forecast(z) {
 }
 
 function drawOf(g, z) {
-  // sightseers a month this zone sends to the beds, and hunters (people) who come to shoot
+  // sightseers a month this zone sends to the beds, by its animals, its land and its security rating; hunters (people)
+  // come to shoot and are counted by the hunt itself
   const V = RULE.terrain[z.terrain].view * RULE.farDraw[z.d], M = RULE.countMost
-  let see = 0, hunters = 0, gate = 0
+  let see = 0, gate = 0
   const pens = RULE.farDraw[z.d] * sum(z.pens, (p) => K[p.kind].draw * p.heads * g.starShare * RULE.penView)
   if (z.setting === 'tours' && z.track) see = V * (K[z.herd.kind ?? 'gallimimus'].draw * Math.min(M, z.herd.n) * (z.herd.kind ? 1 : 0) + (z.pack.kind ? K[z.pack.kind].draw * Math.min(M, z.pack.n) : 0))
   if (z.setting === 'roam') see = V * ((z.herd.kind ? K[z.herd.kind].draw * Math.min(M, z.herd.n) : 0) + (z.pack.kind ? 0.5 * K[z.pack.kind].draw * Math.min(M, z.pack.n) : 0))
-  if (z.setting === 'hunt') hunters = 0 // decided by the hunt itself (removals)
-  let total = see + pens
+  const comfort = RULE.security.comfort[ratingOf(g, z)]
+  let total = (see + pens) * comfort
   if (z.resorts > 0 && z.pens.length >= 3) total *= RULE.zooBonus
-  if (cheb(z, g.isle.town) <= RULE.gateZones) gate = pens
-  return { see: total, pens, gate }
-}
-
-function breached(g, z) {
-  const why = []
-  if (hasHunters(z) && !watched(g, z)) why.push('s.4')
-  if (hasHunters(z) && (z.setting === 'tours' || z.setting === 'hunt') && !(z.stations > 0 || g.zones.some((o) => o.stationServes.some((s) => s.x === z.x && s.y === z.y)))) why.push('s.7')
-  const rex = z.pens.some((p) => p.kind === 'tyrannosaurus') || z.pack.kind === 'tyrannosaurus'
-  if (rex && !g.zones.some((o) => o.armoury && watched(g, o))) why.push('s.11')
-  return why
+  if (cheb(z, g.isle.town) <= RULE.gateZones) gate = pens * comfort
+  return { see: total, pens: pens * comfort, gate }
 }
 
 function runMonth(g) {
@@ -284,7 +338,7 @@ function runMonth(g) {
     z.herd.n = n.prey; z.pack.n = n.hunters
     if (before >= 8 && z.pack.n <= before / 2) z.crashed = (z.crashed ?? 0) + 1
   }
-  const huntZones = open.filter((z) => z.setting === 'hunt' && !breached(g, z).length)
+  const huntZones = open.filter((z) => z.setting === 'hunt')
   const most = RULE.huntMost + 2 * g.quest.step
   for (const z of [...open.filter((x) => x.setting !== 'hunt'), ...huntZones]) {
     if (z.setting === 'hunt') {
@@ -299,7 +353,7 @@ function runMonth(g) {
       let over = x.n - keep
       x.n = keep
       if (what === 'pack') for (const h of huntZones) {
-        if (h === z || !watched(g, h) || (h.pack.kind && h.pack.kind !== x.kind)) continue
+        if (h === z || (h.pack.kind && h.pack.kind !== x.kind)) continue
         const room = Math.max(0, (h.keepPack ?? 0) + most - h.pack.n)
         const move = Math.min(room, over)
         if (move) { h.pack = { kind: x.kind, n: h.pack.n + move }; over -= move }
@@ -313,25 +367,29 @@ function runMonth(g) {
   // the hunter's own shot: the single animal he asked for, in a hunt zone
   if (g.quest.comes !== null) {
     const want = RULE.quest[g.quest.step]
-    const z = want && owned(g).find((x) => x.setting === 'hunt' && x.singles.includes(want[0]) && !breached(g, x).length)
+    const z = want && owned(g).find((x) => x.setting === 'hunt' && x.singles.includes(want[0]))
     if (z) { z.singles.splice(z.singles.indexOf(want[0]), 1); huntIncome += K[want[0]].kill; huntersCame++; g.cash += want[1]; g.income.quest += want[1]; g.quest.step++; say(g, `the hunter's ${want[0]}: +$${want[1]}M`) }
   }
   g.income.hunt += huntIncome
-  // 3. guests: sightseers from zones near a resort and in compliance; hunters book first
+  // 3. guests: sightseers from zones near a resort, as many as the zone's rating makes comfortable; hunters book first
   const strip = g.zones.some((z) => z.airstrip)
   const beds = sum(owned(g), (z) => z.resorts) * RULE.beds
   const seats = strip ? (g.runway ? RULE.runwaySeats : RULE.airstripSeats) : 0
   const cap = Math.min(beds, seats)
   let wanted = 0, gate = 0
   const byZone = []
+  let incidents = 0
   for (const z of owned(g)) {
-    z.why = breached(g, z)
+    z.rating = ratingOf(g, z)
     const near = owned(g).some((o) => o.resorts > 0 && cheb(o, z) <= 1)
     const d = drawOf(g, z)
     z.guests = 0
-    if (z.why.length || !near) continue
+    // under 3 with hunters loose, guests get hurt: each point under costs [guess]; a guest shelter halves it
+    if (z.rating < 3 && hasHunters(z)) incidents += (3 - z.rating) * RULE.security.incidentM * (z.gshelter ? 0.5 : 1)
+    if (!near) continue
     byZone.push([z, d.see]); wanted += d.see; gate += d.gate
   }
+  g.incidents = (g.incidents ?? 0) + incidents
   g.wanted = wanted + huntersCame
   const hunterBeds = Math.min(huntersCame, cap)
   const share = wanted > 0 ? Math.min(1, (cap - hunterBeds) / wanted) : 0
@@ -342,7 +400,7 @@ function runMonth(g) {
     filled += n
     const pens = drawOf(g, z).pens * share
     const open = n - pens * (z.resorts > 0 && z.pens.length >= 3 ? RULE.zooBonus : 1)
-    const feeOpen = z.setting === 'tours' ? RULE.fee.tours : z.setting === 'roam' ? RULE.fee.roam + (z.herd.kind && K[z.herd.kind].size === 'large' && z.herd.n >= 4 ? RULE.fee.ride : 0) : 0
+    const feeOpen = z.setting === 'tours' ? RULE.fee.tours : z.setting === 'roam' ? RULE.fee.roam + (z.stable && z.herd.kind && K[z.herd.kind].size === 'large' && z.herd.n >= 4 ? RULE.fee.ride : 0) : 0
     const m = n * RULE.roomM + Math.max(0, open) * feeOpen + (n - Math.max(0, open)) * RULE.fee.locked
     const by = z.setting === 'locked' ? 'locked' : Math.max(0, open) >= n / 2 ? z.setting : 'locked'
     g.income[by === 'hunt' ? 'locked' : by] += m
@@ -351,20 +409,26 @@ function runMonth(g) {
   money += gate * RULE.fee.gate
   g.income.locked += gate * RULE.fee.gate
   const upkeep = sum(owned(g), (z) => RULE.upkeep.zone + (z.airstrip ? RULE.upkeep.airstrip : 0) + z.resorts * RULE.upkeep.resort + z.stations * RULE.upkeep.station +
-    (z.armoury ? RULE.upkeep.armoury : 0) + (z.track ? RULE.upkeep.track : 0) + (z.restaurant ? RULE.upkeep.restaurant : 0) + sum(z.pens, () => RULE.upkeep.pen) + z.singles.length * RULE.upkeep.pen)
+    (z.armoury ? RULE.upkeep.armoury : 0) + (z.track ? RULE.upkeep.track : 0) + (z.restaurant ? RULE.upkeep.restaurant : 0) + sum(z.pens, () => RULE.upkeep.pen) + z.singles.length * RULE.upkeep.pen +
+    (z.stable ? RULE.upkeep.stable : 0) + (z.gshelter ? RULE.upkeep.gshelter : 0) + (z.escape ? RULE.upkeep.escape : 0)) + incidents
   const sales = sum(removed.sold, ([k, n]) => n * eggPrice(g, k) * RULE.sellShare)
   const kitchen = sum(removed.kitchen, ([k, n]) => n * (K[k].size === 'large' || k === 'tyrannosaurus' ? RULE.kitchen.large : RULE.kitchen.small))
   g.cash += money + huntIncome + sales + kitchen - upkeep
   g.netHistory = g.netHistory ?? []; g.netHistory.push(money + huntIncome + sales + kitchen - upkeep)
-  for (const z of owned(g)) if (z.herd.n || z.pack.n || z.pens.length) g.settingMonths[z.setting]++
+  for (const z of owned(g)) if (z.herd.n || z.pack.n || z.pens.length) { g.settingMonths[z.setting]++; z.ratingMonths.push([z.rating, z.guests, z.setting]) }
+  // attention, by view: the month's eyes rest on the zone the player clicked most in it, or on the last one clicked
+  g.thisMonth = g.thisMonth ?? []
+  const busiest = best(owned(g), (z) => g.thisMonth.filter((a) => a.z === z).length + (z === g.lastClicked ? 0.5 : 0))
+  if (busiest) busiest.att++
+  if (g.thisMonth.length) g.lastClicked = g.thisMonth[g.thisMonth.length - 1].z
   g.filled = Math.round(filled)
   g.bedsHistory.push(g.filled)
   g.cashHistory.push(g.cash)
   // 4. the letter
   const L = RULE.letters[g.letter]
-  if (L && g.filled >= L.ask) { g.met.push({ letter: g.letter, month: g.month, how: g.month <= L.by ? 'first' : 'bridge' }); say(g, `${L.party}: met, ${g.filled} of ${L.ask}`); openLetter(g, g.letter + 1) }
+  if (L && g.filled >= L.ask) { g.met.push({ letter: g.letter, month: g.month, how: g.month <= byOf(g, g.letter) ? 'first' : 'bridge' }); say(g, `${L.party}: met, ${g.filled} of ${L.ask}`); openLetter(g, g.letter + 1) }
   else if (L && g.month >= g.letterBy) {
-    if (g.letterBy === L.by) { g.letterBy += RULE.bridge.months; g.cash += RULE.bridge.loanM; g.bridged++; say(g, `${L.party}: short, ${g.filled} of ${L.ask}; two more months`) }
+    if (g.letterBy === byOf(g, g.letter)) { g.letterBy += RULE.bridge.months; g.cash += RULE.bridge.loanM; g.bridged++; say(g, `${L.party}: short, ${g.filled} of ${L.ask}; two more months`) }
     else { g.met.push({ letter: g.letter, month: g.month, how: 'missed' }); say(g, `${L.party}: missed, ${g.filled} of ${L.ask}`); openLetter(g, g.letter + 1) }
   }
   // 5. the hunter: with open land open and no tours zone a few months on, he comes
@@ -381,15 +445,13 @@ function questKill(g, z, n) {
   const want = RULE.quest[g.quest.step]
   if (want && z.pack.kind === want[0] && n > 0) { g.cash += want[1]; g.income.quest += want[1]; g.quest.step++; say(g, `the hunter's ${want[0]}: +$${want[1]}M`) }
 }
-function openLetter(g, i) { g.letter = i; g.letterOpenAt[i] = g.month + 1; if (RULE.letters[i]) g.letterBy = RULE.letters[i].by }
+function openLetter(g, i) { g.letter = i; g.letterOpenAt[i] = g.month + 1; if (RULE.letters[i]) g.letterBy = Math.max(byOf(g, i), g.month + 1) }
+/** A letter's date in months from the landing: months from the lease, less those the player spent at the zoo after it. */
+function byOf(g, i) { return RULE.letters[i].byLease + (RULE.letters[i].fromLanding ? 0 : g.lease - g.moveMonths) }
+/** 04 section 8's wait read from the ratings: a part more for each 2.5 points of the hunters' zones' median rating. */
 function securityOf(g) {
   const hz = owned(g).filter(hasHunters)
-  let s = 0
-  if (hz.length && hz.every((z) => z.stations > 0)) s++ // a station inside every hunters' zone: a short walk
-  if (sum(owned(g), (z) => (z.armoury ? 1 : 0)) >= 2) s++
-  s++ // every pen kept: the island's pens are fed by keepers as they are built [guess]
-  if (hz.length && hz.every((z) => z.fence)) s++
-  return s
+  return hz.length ? Math.min(4, Math.round(median(hz.map((z) => ratingOf(g, z))) / 2.5)) : 0
 }
 
 // ------------------------------------------------------------------------------------------------ the players
@@ -399,14 +461,33 @@ function wildTouching(g, filter = () => true) { return g.zones.filter((z) => !z.
 function first(g) { return zoneAt(g, g.isle.landing.x, g.isle.landing.y) }
 /** A zone for large plant-eaters to roam: the most guests for its price, any distance from the hunters. */
 function roamZone(g) { return best(wildTouching(g, (z) => ['grass', 'beach', 'upland'].includes(z.terrain)), (z) => (RULE.terrain[z.terrain].view * RULE.farDraw[z.d] * 36 * 0.42 * 12) / (z.priceM + 45)) }
-/** The safari's zone: the cheapest open land in the watch, or (a picky player) the most guests for the money. */
+/** The safari's zone: the cheapest open land, or (a picky player) the most guests for the money. */
 function safariZone(g, style) {
-  if (!style.picky) return cheapestFor(g, ['grass', 'scrub', 'forest'], true)
-  return best(wildTouching(g, (z) => ['grass', 'scrub', 'forest'].includes(z.terrain) && watched(g, z)), (z) => (RULE.terrain[z.terrain].feeds * RULE.terrain[z.terrain].view * RULE.farDraw[z.d]) / (z.priceM + 30))
+  if (!style.picky) return cheapestFor(g, ['grass', 'scrub', 'forest'])
+  return best(wildTouching(g, (z) => ['grass', 'scrub', 'forest'].includes(z.terrain)), (z) => (RULE.terrain[z.terrain].feeds * RULE.terrain[z.terrain].view * RULE.farDraw[z.d]) / (z.priceM + 30))
 }
-function cheapestFor(g, terrains, inWatch) {
-  const xs = wildTouching(g, (z) => terrains.includes(z.terrain) && (!inWatch || watched(g, z)))
+function cheapestFor(g, terrains) {
+  const xs = wildTouching(g, (z) => terrains.includes(z.terrain))
   return best(xs, (z) => -z.priceM * 10 - terrains.indexOf(z.terrain))
+}
+/** What each player builds to raise a zone's rating, in order, and the rating it aims at (design.md rule 10). */
+const SECURE = {
+  follower: { aim: 3, list: ['station', 'fence', 'gshelter'] }, // the assistant's line names a station
+  optimiser: { aim: 3, list: ['fence', 'gshelter', 'station'] }, // the cheapest point first
+  careful: { aim: 7, list: ['station', 'fence', 'gshelter', 'escape', 'station', 'moat'] },
+  neglect: { aim: 3, list: ['station', 'fence', 'gshelter'] },
+  firstTimer: { aim: 3, list: ['station'] }, // does what the last line said, and no more
+}
+function secure(g, z, out) {
+  const s = SECURE[g.player], r = ratingOf(g, z)
+  if (r >= s.aim) return
+  for (const what of s.list) {
+    if (what === 'station' ? z.stations >= 2 : z[what]) continue
+    if (what === 'escape' && !isCoast(z)) continue
+    const gain = what === 'station' ? RULE.security.station[Math.min(1, z.stations)] : RULE.security[what]
+    if (r + gain > 7) continue // the advisor's 3 to 7: nobody builds past it on purpose
+    out.push({ do: what, z }); return
+  }
 }
 
 /** The assistant's next need: what the follower does, one at a time (the order of design.md "How it is taught"). */
@@ -429,11 +510,13 @@ function needs(g, style) {
   if (!sum(o, (z) => z.resorts)) out.push({ do: 'resort', z: F })
   for (const c of g.crates.filter((x) => x.heads > 0)) out.push({ do: 'pen', z: F, kind: c.kind })
   beds(g, out)
-  if (g.letter < 1) return out
+  // a letter that stalls short (three months without a guest more) gets the assistant's next idea: open some land
+  const h = g.bedsHistory, stalled = h.length >= 3 && h[h.length - 1] <= h[h.length - 3] && g.filled < (RULE.letters[g.letter]?.ask ?? 0)
+  if (g.letter < 1 && !stalled) return out
   // the Tourist Board's letter: open land, the safari: prey first, then raptors, then the station
   const safari = o.find((z) => z.setting === 'tours')
   if (!safari && g.quest.comes === null) {
-    const z = o.find((x) => x !== F && x.setting === 'locked' && !x.pens.length && watched(g, x)) ?? safariZone(g, style)
+    const z = o.find((x) => x !== F && x.setting === 'locked' && !x.pens.length) ?? safariZone(g, style)
     if (z) out.push(...(z.owned ? [] : [{ do: 'take', z }]), { do: 'set', z, to: 'tours' }, { do: 'track', z })
   }
   if (safari) stockOpen(g, safari, out, style, 2 * RULE.seedPrey)
@@ -441,15 +524,12 @@ function needs(g, style) {
   const selling = safari && safari.keepPack !== null && safari.pack.n >= safari.keepPack
   if (g.quest.comes !== null || selling || g.letter >= 2) {
     let hz = o.find((z) => z.setting === 'hunt')
-    if (!hz) { const z = cheapestFor(g, ['forest', 'scrub', 'grass'], true) ?? o.find((x) => x !== F && x.setting === 'locked' && watched(g, x)); if (z) out.push(...(z.owned ? [] : [{ do: 'take', z }]), { do: 'set', z, to: 'hunt' }, { do: 'keep', z, what: 'pack', n: style.keep - 4 }) }
+    if (!hz) { const z = cheapestFor(g, ['forest', 'scrub', 'grass']) ?? o.find((x) => x !== F && x.setting === 'locked' && !x.pens.length); if (z) out.push(...(z.owned ? [] : [{ do: 'take', z }]), { do: 'set', z, to: 'hunt' }, { do: 'keep', z, what: 'pack', n: style.keep - 4 }) }
     else {
       if (hz.keepPack === null && style.reads) out.push({ do: 'keep', z: hz, what: 'pack', n: style.keep - 4 })
       stockOpen(g, hz, out, style, 20)
       const want = RULE.quest[g.quest.step]?.[0]
-      if (g.quest.comes !== null && want && want !== 'velociraptor' && !hz.singles?.some((x) => x === want)) {
-        if (want === 'tyrannosaurus' && !o.some((x) => x.armoury)) out.push({ do: 'armoury', z: control(g) })
-        out.push({ do: 'single', z: hz, kind: want })
-      }
+      if (g.quest.comes !== null && want && want !== 'velociraptor' && !hz.singles?.some((x) => x === want)) out.push({ do: 'single', z: hz, kind: want })
     }
   }
   // the beds stand empty: guests want more to see; a second safari in the watch, then large plant-eaters to roam
@@ -460,7 +540,13 @@ function needs(g, style) {
     else if (!o.some((z) => z.setting === 'roam')) { const z = roamZone(g); if (z) out.push({ do: 'take', z }, { do: 'set', z, to: 'roam' }, { do: 'herd', z, kind: 'triceratops', n: 6 }) }
   }
   for (const z of o.filter((x) => x.setting === 'tours' && x !== safari)) stockOpen(g, z, out, style, 2 * RULE.seedPrey)
-  for (const z of o.filter((x) => x.setting === 'roam')) { if (!z.herd.kind) out.push({ do: 'herd', z, kind: 'triceratops', n: 6 }); if (!o.some((x) => x.resorts > 0 && cheb(x, z) <= 1)) out.push({ do: 'resort', z }) }
+  for (const z of o.filter((x) => x.setting === 'roam')) {
+    if (!z.herd.kind) out.push({ do: 'herd', z, kind: 'triceratops', n: 6 })
+    if (!o.some((x) => x.resorts > 0 && cheb(x, z) <= 1)) out.push({ do: 'resort', z })
+    if (!z.stable && z.herd.kind && K[z.herd.kind].size === 'large' && z.herd.n >= 4) out.push({ do: 'stable', z }) // [his] the stable
+  }
+  // the rating: every zone with animals in it, toward the player's aim (the advisor's line at the first zone under 3)
+  for (const z of o.filter((x) => x.herd.n || x.pack.n || x.pens.length)) secure(g, z, out)
   // money to spare: the next zone toward the town, where guests like it better, as plant-eaters to roam beside a resort
   const moreSafari = style.picky && o.filter((z) => z.setting === 'tours').length < 3 && safariZone(g, style)
   if (g.letter >= 2 && g.cash > style.spare && !moreSafari) {
@@ -468,7 +554,7 @@ function needs(g, style) {
     if (z && z.d < Math.min(...o.map((x) => x.d))) out.push({ do: 'take', z }, { do: 'set', z, to: 'roam' }, { do: 'herd', z, kind: 'triceratops', n: 6 }, { do: 'resort', z })
   }
   // the underwriters' letter: the tyrannosaur for the drive
-  if (g.letter >= 2 && g.quest.comes === null && safari && !o.some((z) => z.pens.some((p) => p.kind === 'tyrannosaurus'))) out.push({ do: 'armoury', z: control(g) }, { do: 'buyPen', z: safari, kind: 'tyrannosaurus', heads: 1 })
+  if (g.letter >= 2 && g.quest.comes === null && safari && !o.some((z) => z.pens.some((p) => p.kind === 'tyrannosaurus'))) out.push({ do: 'buyPen', z: safari, kind: 'tyrannosaurus', heads: 1 })
   return out
 }
 /** A zone's open land stocked in the order the assistant says it: plants' prey, then (prey first) the pack, the station, beds. */
@@ -476,12 +562,11 @@ function stockOpen(g, z, out, style, preyBefore) {
   if (z.setting === 'tours' && !z.track) out.push({ do: 'track', z })
   if (!z.herd.kind) out.push({ do: 'herd', z, kind: 'gallimimus', n: RULE.seedPrey })
   if (z.herd.kind === 'gallimimus' && !z.pack.kind && z.fields.length < RULE.plant.most && style.reads && z.setting === 'tours') out.push({ do: 'plant', z }, { do: 'plant', z })
-  if (z.herd.kind === 'gallimimus' && !z.pack.kind && (style.preyFirst === false || z.herd.n >= preyBefore) && !(z.stations > 0) && z.setting === 'tours') out.push({ do: 'station', z })
   if (z.herd.kind === 'gallimimus' && !z.pack.kind && (style.preyFirst === false || z.herd.n >= preyBefore) && z.setting === 'tours') {
     const from = owned(g).find((x) => x !== z && x.pack.kind === 'velociraptor' && x.keepPack !== null && x.pack.n >= x.keepPack)
     out.push(from ? { do: 'pack', z, kind: 'velociraptor', n: Math.min(6, from.pack.n - 6), fromZone: from } : { do: 'pack', z, kind: 'velociraptor', n: 6 })
   }
-  if ((z.pack.n || z.setting === 'hunt') && !(z.stations > 0) && !g.zones.some((o) => o.stationServes.some((s) => s.x === z.x && s.y === z.y))) out.push({ do: 'station', z })
+  if (z.pack.n) secure(g, z, out)
   if (!owned(g).some((x) => x.resorts > 0 && cheb(x, z) <= 1)) out.push({ do: 'resort', z })
 }
 /** More beds when the beds are full, the runway when the seats are. */
@@ -554,24 +639,24 @@ function optimiserExtras(g, list) {
   for (const z of tours.slice(1)) stockOpen(g, z, out, STYLE.optimiser, 2 * RULE.seedPrey)
   // (a picky player's money goes to safaris first, up to three; the spare-money roam zone waits until then)
   if (g.letter >= 1) for (const z of o.filter((x) => x.setting !== 'locked')) if (!z.restaurant && z.herd.n > 40 && !o.some((x) => x.restaurant)) out.push({ do: 'restaurant', z })
-  // the cheap station: one serves two zones from the border they share
-  return out.map((a) => {
-    if (a.do !== 'station') return a
-    const other = o.find((x) => x !== a.z && x.stations > 0 && Math.abs(x.x - a.z.x) + Math.abs(x.y - a.z.y) === 1 && x.stationServes.length === 0)
-    if (other) { other.stationServes.push({ x: a.z.x, y: a.z.y }); return null }
-    return a
-  }).filter(Boolean)
+  return out
 }
 function carefulExtras(g, list) {
   const o = owned(g), out = [...list]
-  for (const z of o.filter(hasHunters)) if (!z.fence) out.push({ do: 'fence', z })
   if (g.letter >= 2 && sum(o, (z) => (z.armoury ? 1 : 0)) < 2) out.push({ do: 'armoury', z: o.filter((z) => !z.armoury)[0] })
   return out
 }
 
 // ------------------------------------------------------------------------------------------------ one game, landing to the cut
-function play(player, seed) {
-  const g = newGame(player, seed)
+function play(player, seed, moveAt = null) {
+  if (player === 'optimiser' && moveAt === null) {
+    // the optimiser tries every month from the lease to the clock's end and moves on the one that leaves it most money:
+    // what it holds at the cut and six months of what it then earns [guess: what "optimises money" means here]
+    const tries = []
+    for (let m = RULE.move.lease; m <= RULE.move.forced; m++) tries.push(play(player, seed, m))
+    return best(tries, (r) => r.g.cash + 6 * r.earning)
+  }
+  const g = newGame(player, seed, moveAt)
   g.letterOpenAt = [0, Infinity, Infinity]
   for (g.month = 0; g.month < 40 && !g.cut; g.month++) {
     g.thisMonth = []
@@ -585,8 +670,8 @@ function play(player, seed) {
     g.monthClicks.push(g.thisMonth.length)
     if (g.cut) break
     runMonth(g)
-    if (SHOW && SHOW[0] === player && SHOW[1] === seed) console.log(`m${g.month} L${g.letter} $${r1(g.cash)} beds ${g.filled}/${sum(owned(g), (z) => z.resorts) * RULE.beds} | ${g.thisMonth.map((a) => a.do + (a.to ? ':' + a.to : '') + (a.kind ? ':' + a.kind : '')).join(' ')} | ${owned(g).filter((z) => z.herd.n || z.pack.n || z.pens.length).map((z) => `${z.setting[0]}${z.x}${z.y}:${z.herd.n}/${z.pack.n}${z.keepPack !== null ? 'k' + z.keepPack : ''}${z.why.length ? '!' + z.why.join(',') : ''}`).join(' ')}`)
-    if (g.letter >= RULE.letters.length || (g.letter === 2 && g.month >= g.letterBy + (g.letterBy === RULE.letters[2].by ? RULE.bridge.months : 0))) {
+    if (SHOW && SHOW[0] === player && SHOW[1] === seed) console.log(`m${g.month} L${g.letter} $${r1(g.cash)} beds ${g.filled}/${sum(owned(g), (z) => z.resorts) * RULE.beds} | ${g.thisMonth.map((a) => a.do + (a.to ? ':' + a.to : '') + (a.kind ? ':' + a.kind : '')).join(' ')} | ${owned(g).filter((z) => z.herd.n || z.pack.n || z.pens.length).map((z) => `${z.setting[0]}${z.x}${z.y}:${z.herd.n}/${z.pack.n}${z.keepPack !== null ? 'k' + z.keepPack : ''} s${z.rating}`).join(' ')}`)
+    if (g.letter >= RULE.letters.length || (g.letter === 2 && g.month >= g.letterBy + (g.letterBy === byOf(g, 2) ? RULE.bridge.months : 0))) {
       if (!g.cut) g.cut = { month: g.month, by: 'bell', N: g.ice.N }
     }
   }
@@ -605,28 +690,135 @@ function learn(g, a) {
 
 function finish(g) {
   const o = owned(g)
-  const c = control(g)
-  // the night's piece: the 2 x 2 block of zones holding the control room's zone with the most raptors
-  let piece = null
-  if (c) for (const dx of [-1, 0]) for (const dy of [-1, 0]) {
-    const x0 = c.x + dx, y0 = c.y + dy
-    if (x0 < 0 || y0 < 0 || x0 + 1 >= RULE.island.w || y0 + 1 >= RULE.island.h) continue
-    const zs = [zoneAt(g, x0, y0), zoneAt(g, x0 + 1, y0), zoneAt(g, x0, y0 + 1), zoneAt(g, x0 + 1, y0 + 1)]
-    const raptors = sum(zs, raptorsIn)
-    if (!piece || raptors > piece.raptors) piece = { zs, raptors }
+  const N = RULE.night
+  const F = first(g)
+  const ctrl = control(g) ?? F // where the player wakes: the control room's door, the rifle and six rounds [05 rule 1]
+  const strip = g.zones.find((z) => z.airstrip) ?? F // the way out, wrecked [his]
+  const at = (z) => ({ x: z.x * N.zoneM[0] + N.zoneM[0] / 2, y: z.y * N.zoneM[1] + N.zoneM[1] / 2 })
+  const zname = (z) => `${'abcdefgh'[z.x]}${z.y + 1}`
+  const built = o.filter((z) => z.herd.n || z.pack.n || z.pens.length || z.resorts || z.stations || z.airstrip || z.control || z.stable)
+  // 1. The exhibits [his: "Exhibit dinosaurs are individual"]: every pen, ranked by the day's count. The top leads, the next
+  //    two patrol; a leader is always out. Then each pen's state (design.md "The animals at night").
+  const pens = o.flatMap((z) => z.pens.map((p) => ({ ...p, z })))
+  pens.sort((a, b) => b.att - a.att || K[b.kind].draw - K[a.kind].draw)
+  const leaders = pens.slice(0, N.leaders)
+  const packNear = (z) => o.some((x) => cheb(x, z) <= 1 && x.setting !== 'locked' && x.pack.kind === 'velociraptor' && x.pack.n >= 2)
+  pens.forEach((p, i) => {
+    if (leaders.includes(p)) p.state = 'out' // the most-tended lead and patrol: always out
+    else if (ratingOf(g, p.z) >= N.heldAt) p.state = 'held' // "a high-security exhibit for an unimportant dinosaur" [his]
+    else if (!K[p.kind].hunter && i >= pens.length / 2 && packNear(p.z)) p.state = 'den' // the least-tended prey, a pack near: eaten
+    else p.state = 'out' // breached from inside: it goes in and out of its pen
+  })
+  const leader = leaders[0] ?? null
+  const posse = leader && !K[leader.kind].hunter ? 2 : 0 // "you can always give them a posse" [his]: a pair from the wild
+  // 2. The wild [his: "your interchangeable enemies"]: the open zones' packs, two to a pack at night [05 rule 12]
+  const wildRaptors = sum(o.filter((z) => z.setting !== 'locked' && z.pack.kind === 'velociraptor'), (z) => z.pack.n)
+  const exhibitRaptors = sum(pens.filter((p) => p.kind === 'velociraptor'), (p) => p.heads)
+  // a den's killers are feeding, so busy and passed [06 7a item 6]: they are seen and not fought
+  const pairsIn = (z) => Math.ceil(((z.setting !== 'locked' && z.pack.kind === 'velociraptor') ? z.pack.n : 0) / 2) +
+    sum(pens.filter((p) => p.z === z && p.state === 'out' && p.kind === 'velociraptor'), (p) => Math.ceil(p.heads / 2))
+  // 3. The repairs: one in each of the M zones the day counted most (M at most 6), the leader's always among them, at its
+  //    pen; K = M - 2 from five zones up [05 rule 7], M - 1 below. If the skilled route is still under 15 minutes, a
+  //    second repair goes to the next zone by the day's count, and one more is needed, until it is not [05 rule 12: "until
+  //    the walk is long enough"; sim]
+  const ranked = [...built].sort((a, b) => b.att - a.att)
+  const attAll = sum(built, (z) => z.att)
+  const offered = ranked.slice(0, N.repairsMost)
+  if (leader && !offered.includes(leader.z)) offered[offered.length - 1] = leader.z
+  let Kn = offered.length >= 5 ? offered.length - 2 : Math.max(1, offered.length - 1)
+  const ground = { firm: 0, meadow: 0, forest: 0 }
+  for (const z of built) ground[z.track || z.terrain === 'beach' ? 'firm' : z.terrain === 'forest' ? 'forest' : 'meadow']++
+  const area = built.length * (N.zoneM[0] * N.zoneM[1]) / 1e6
+  const allPairs = sum(built, pairsIn)
+  const factsOf = () => ({
+    name: `${g.player}-${g.seed}`, zones: [...new Set([...built, ctrl, strip])].map((z) => ({ name: zname(z), ...at(z), track: z.track })),
+    start: zname(ctrl), end: zname(strip), repairs: { k: Kn, zones: offered.map(zname) }, legGround: ground, pace: 'walk', vehicle: null,
+    packsPerKm: (allPairs * (1 - N.nearJob) / Math.max(area, 0.01)) * 0.096,
+  })
+  let facts = factsOf(), added = 0
+  for (let tour = tourOf(facts); tour.sk.min.total < 15 && Kn < 5; tour = tourOf(facts)) {
+    offered.push(ranked[added % ranked.length]); added++; Kn++
+    facts = factsOf()
   }
-  const islandRaptors = sum(o, raptorsIn)
-  const inWatch = sum(o.filter((z) => watched(g, z)), raptorsIn)
-  const raptors = inWatch // the watch's raptors all come along the way (R149); the level is the piece
-  const stations = piece ? sum(piece.zs, (z) => z.stations) : 0
-  const armouries = piece ? sum(piece.zs, (z) => (z.armoury ? 1 : 0)) : 0
-  const W = RULE.night.walkM
+  // and the other way: over 25 minutes for the skilled route, one repair fewer is needed, down to two [sim]
+  for (let tour = tourOf(facts); tour.sk.min.total > 25 && Kn > 2; tour = tourOf(facts)) { Kn--; facts = factsOf() }
+  const tour = tourOf(facts)
+  // 4. The fights on each player's route, in order: the door's pair [05 rule 1] if the zone where the player wakes holds
+  //    any; then at each repair, the station's rack first (a lit refuge, 05 rule 10), then that zone's pairs within reach
+  //    of the repair; a leg's packs between repairs; the leader's posse from the second repair [05 rule 8]. Rule 12's
+  //    rounds follow the raptors met, spread over the racks, none over 12; the cut supplies racks to an island with no
+  //    station. A repeat repair in a zone already visited meets nothing new.
+  const byName = new Map(built.concat([ctrl, strip]).map((z) => [zname(z), z]))
+  const stationed = built.some((z) => z.stations > 0)
+  const fightFor = (w, perRaptor, least) => {
+    const packs = [], rackAt = []
+    const route = tour[w].route.slice(1, -1)
+    const onLegs = Math.round(tour[w].packsMetOnLegs)
+    const seen = new Set()
+    if (pairsIn(ctrl) > 0) packs.push(2)
+    route.forEach((name, i) => {
+      const z = byName.get(name)
+      if (!stationed || z.stations > 0) rackAt.push(packs.length - 1)
+      if (!seen.has(z)) { const n = Math.round(pairsIn(z) * N.nearJob) - (z === ctrl && pairsIn(ctrl) > 0 ? 1 : 0); for (let j = 0; j < n; j++) packs.push(2) }
+      seen.add(z)
+      if (i === 1 && posse) packs.push(2)
+      if (i < onLegs) packs.push(2)
+    })
+    for (let i = route.length; i < onLegs; i++) packs.push(2)
+    let left = Math.max(least, Math.round(perRaptor * sum(packs))) - CODE_RIFLE
+    let rifle = CODE_RIFLE
+    const racks = []
+    rackAt.forEach((a, i) => {
+      const r = Math.max(0, Math.min(12, Math.round(left / (rackAt.length - i)))); left -= r
+      if (a < 0) rifle = Math.min(12, rifle + r); else racks.push({ after: a, rounds: r })
+    })
+    return { packs, racks, rifle }
+  }
+  const fights = {}
+  // kill: 05 rule 2 with rule 12's rounds; turn: 06 7a item 4 with the same rounds; turnFew: item 4 with the racks at
+  // 0.6 a raptor [sim: 0.8 left the first-timer 2.4 to 3.1 rounds and 0.1 to 0.3 men; 0.6 brings it to 05's targets]
+  for (const [rule, per, least, as] of [['kill', 1.6, 14, 'kill'], ['turn', 1.6, 14, 'turn'], ['turnFew', RULE.night.turnRoundsPerRaptor, 7, 'turn']]) {
+    fights[rule] = {}
+    for (const w of ['sk', 'ft']) { const ff = fightFor(w, per, least); fights[rule][w] = { ...fightOf(ff, as)[w], packs: ff.packs.length, rounds: ff.rifle + sum(ff.racks, (r) => r.rounds) } }
+  }
+  // 5. 05's targets by the shared proxy, on the skilled route's walk and the raptors in reach of it
+  const walkM = tour.sk.legsKm * 1000 + Kn * 240
+  const inReach = sum(fightFor('sk', 1.6, 14).packs)
+  const repairStations = [...new Set(offered)].reduce((s, z) => s + z.stations + (z.armoury ? 1 : 0), 0)
   const st = []
-  for (let i = 0; i < stations + armouries; i++) { const along = ((i + 1) * W) / (stations + armouries + 1); st.push({ fromDoorM: Math.max(100, along * 0.8), fromWalkM: 24, alongM: along, armoury: i >= stations }) }
-  const large = piece ? piece.zs.filter((z) => z.herd.kind && K[z.herd.kind].size === 'large' && z.setting !== 'locked').map((z) => ({ zone: `${z.x},${z.y}`, setting: z.setting, species: z.herd.kind, head: z.herd.n, large: true, fromWalkM: 30 })) : []
-  const facts = { name: `${g.player}-${g.seed}`, walkM: W, stations: st, herds: large,
-    packs: raptors ? [{ zone: 'piece', setting: 'tours', raptors, ground: 'open', fromDoorM: 100, alongM: 100, fromWalkM: RULE.night.fromWalkM, depthM: RULE.night.depthM, frontageM: W - 200 }] : [] }
-  const night = nightOf(facts)
+  for (let i = 0; i < repairStations; i++) { const along = ((i + 1) * walkM) / (repairStations + 1); st.push({ fromDoorM: Math.max(100, along * 0.8), fromWalkM: 24, alongM: along, armoury: false }) }
+  const large = [...new Set(offered)].filter((z) => z.herd.kind && K[z.herd.kind].size === 'large' && z.setting !== 'locked').map((z) => ({ zone: zname(z), setting: z.setting, species: z.herd.kind, head: z.herd.n, large: true, fromWalkM: 30 }))
+  const night = nightOf({ name: facts.name, walkM, stations: st, herds: large,
+    packs: inReach ? [{ zone: 'route', setting: 'tours', raptors: inReach, ground: 'open', fromDoorM: 100, alongM: 100, fromWalkM: N.fromWalkM, depthM: N.depthM, frontageM: Math.max(200, walkM - 200) }] : [] })
+  // 6. The run for the town [his: "You are allowed to run for the town"]: straight from the door, the packs a square
+  //    kilometre of the zones it crosses (an open zone's pairs range one zone out at half), no rack, no repair. The morning
+  //    after finds the airstrip as the player left it: a month with no flights, and each repair to pay for.
+  const town = g.zones.find((z) => z.town)
+  const a = at(ctrl), b = at(town)
+  const dens = [], tground = { firm: 0, meadow: 0, forest: 0 }
+  for (let i = 0; i <= 40; i++) {
+    const x = a.x + ((b.x - a.x) * i) / 40, y = a.y + ((b.y - a.y) * i) / 40
+    const z = zoneAt(g, Math.min(RULE.island.w - 1, Math.floor(x / N.zoneM[0])), Math.min(RULE.island.h - 1, Math.floor(y / N.zoneM[1])))
+    const own = z.owned ? pairsIn(z) : 0
+    const near = Math.max(0, ...g.zones.filter((n) => n.owned && cheb(n, z) === 1).map(pairsIn)) / 2
+    dens.push(Math.max(own, near) / (N.zoneM[0] * N.zoneM[1] / 1e6))
+    tground[z.track || z.terrain === 'beach' || z.town ? 'firm' : z.terrain === 'forest' ? 'forest' : 'meadow']++
+  }
+  // they make it hard to escape [his]: half the island's free pairs come to stand on the town road, seen on its ridges
+  const townM = Math.hypot(b.x - a.x, b.y - a.y) * 1.15
+  const guard = (N.townGuard * allPairs) / ((townM / 1000) * 0.096)
+  const townRun = townOf({ metres: Math.hypot(b.x - a.x, b.y - a.y), packsPerKm2: sum(dens) / dens.length + guard, ground: tground, rule: 'turn' })
+  const earning = g.netHistory?.length ? g.netHistory[g.netHistory.length - 1] : 0
+  const townMorningM = earning + N.townMorningM * Kn
+  // 7. Guests at night [his: "If you have high security you can let your guests survive mostly"]
+  const guestsIn = o.filter((z) => z.guests > 0)
+  const alive = (z) => Math.min(0.95, 0.08 * ratingOf(g, z) + 0.25 * (z.gshelter ? 1 : 0) + 0.25 * (z.escape ? 1 : 0))
+  const guestsAlive = sum(guestsIn, (z) => z.guests) ? sum(guestsIn, (z) => z.guests * alive(z)) / sum(guestsIn, (z) => z.guests) : 1
+  // 8. The night's level: the built zones, the wild ring round them and the strip to the town, in today's 600-cell sites
+  const level = new Set()
+  for (const z of built) for (const n of g.zones) if (cheb(n, z) <= 1) level.add(n)
+  for (let i = 0; i <= 40; i++) level.add(zoneAt(g, Math.min(RULE.island.w - 1, Math.floor((a.x + ((b.x - a.x) * i) / 40) / N.zoneM[0])), Math.min(RULE.island.h - 1, Math.floor((a.y + ((b.y - a.y) * i) / 40) / N.zoneM[1]))))
+  const levelSites = (level.size * RULE.zoneCells[0] * RULE.zoneCells[1]) / RULE.nightCells
   // minutes for the first-timer's clock
   let min = TIME.zooMin + g.moveMonths * TIME.moveMonthMin
   const timeline = []
@@ -643,14 +835,23 @@ function finish(g) {
   let run = 0
   for (const t of timeline) { if (t.clicks === 0 && !t.news.length) run++; else { if (run >= 3) sags.push([t.m - run, run]); run = 0 } }
   if (run >= 3) sags.push([timeline.length - run, run])
-  const income = Object.values(g.income).reduce((a, b) => a + b, 0)
+  const income = Object.values(g.income).reduce((x, y) => x + y, 0)
   return {
-    g, player: g.player, seed: g.seed, cut: g.cut, raptors, islandRaptors, inWatch, pieceRaptors: piece ? piece.raptors : 0, night, minutes: r1(min), timeline, sags,
-    met: g.met, income, toursShare: g.income.tours / income, incomeBy: g.income, settingMonths: g.settingMonths, zonesTaken: g.zonesTaken,
-    arrival: g.arrivalCash, cashAt: (m) => g.cashHistory[Math.min(m, g.cashHistory.length - 1)], crashes: sum(o, (z) => z.crashed ?? 0),
-    pieceZones: piece ? piece.zs.map((z) => `${z.setting}:${raptorsIn(z)}`) : [],
+    g, player: g.player, seed: g.seed, cut: g.cut, raptors: wildRaptors + exhibitRaptors, wildRaptors, exhibitRaptors, night, minutes: r1(min), timeline, sags,
+    met: g.met, income, incomeBy: g.income, settingMonths: g.settingMonths, zonesTaken: g.zonesTaken, earning,
+    arrival: g.arrivalCash, moveAt: g.moveMonths, crashes: sum(o, (z) => z.crashed ?? 0),
+    ratings: built.filter((z) => z.guests > 0 || z.herd.n || z.pack.n).map((z) => ratingOf(g, z)),
+    ratingMonths: o.flatMap((z) => z.ratingMonths),
+    leader: leader ? { kind: leader.kind, name: leader.name, zoo: !!g.crates.find((c) => c.name === leader.name), posse: posse > 0, setting: leader.z.setting } : null,
+    patrol: leaders.slice(1).map((p) => p.kind),
+    states: { held: pens.filter((p) => p.state === 'held').length, den: pens.filter((p) => p.state === 'den').length, out: pens.filter((p) => p.state === 'out').length },
+    tour, offered: offered.map((z) => ({ name: zname(z), setting: z === ctrl ? 'zoo' : z.setting, share: attAll ? z.att / attAll : 0 })),
+    offeredShare: attAll ? sum([...new Set(offered)], (z) => z.att) / attAll : 0, built: built.length, K: Kn, M: offered.length, added,
+    routeShare: attAll ? sum([...new Set(tour.sk.route.slice(1, -1))].map((n) => byName.get(n)), (z) => z.att) / attAll : 0,
+    fights, inReach, townRun, townMorningM, guestsAlive, levelSites, incidents: g.incidents ?? 0,
   }
 }
+const CODE_RIFLE = 6 // [built] rounds at the door (05 rule 1, amended)
 function raptorsIn(z) { return (z.pack.kind === 'velociraptor' ? z.pack.n : 0) + sum(z.pens.filter((p) => p.kind === 'velociraptor'), (p) => p.heads) }
 
 // ------------------------------------------------------------------------------------------------ three herds by hand
@@ -668,66 +869,99 @@ function herdCase(name, months, script) {
 }
 
 // ------------------------------------------------------------------------------------------------ the settings' matrix
-// Steady months, one zone, by the same rules: what each setting makes a month on each kind of land, after upkeep.
-function steady(terrain, setting, stock, months = 24) {
-  const g = newGame('optimiser', 1)
+// Steady months, one zone, by the same rules: what each setting makes a month on each kind of land, after upkeep. The
+// zone gets the follower's security (a station, then a fence, then a shelter, until it rates 3) unless `builds` is given.
+function steady(terrain, setting, stock, months = 24, builds = null) {
+  const g = newGame('optimiser', 1, RULE.move.lease)
   const z = stock.d ? g.zones.find((x) => x.d === stock.d && x.x < g.isle.town.x) : g.zones[0]
-  Object.assign(z, { terrain, owned: true, resorts: stock.resorts ?? 3, setting, track: setting === 'tours', stations: setting === 'tours' || setting === 'hunt' ? 1 : 0, control: true })
-  g.zones[1].airstrip = true; g.runway = true; g.letter = 1; g.letterBy = 99; g.letterOpenAt = [0, 0, 99]
+  Object.assign(z, { terrain, owned: true, resorts: stock.resorts ?? 3, setting, track: setting === 'tours', stations: 0, control: false })
   g.zones.forEach((x) => { if (x !== z) x.owned = false })
+  g.runway = true; g.letter = 1; g.letterBy = 99; g.letterOpenAt = [0, 0, 99]
   zoneAt(g, 1, 0).airstrip = true
-  for (const x of [z]) x.why = []
   if (stock.herd) z.herd = { kind: stock.herd, n: stock.herdN }
   if (stock.pack) { z.pack = { kind: stock.pack, n: stock.packN }; z.keepPack = stock.keep ?? null }
-  if (stock.pens) z.pens = stock.pens.map(([kind, heads]) => ({ kind, heads }))
+  if (stock.pens) z.pens = stock.pens.map(([kind, heads]) => ({ kind, heads, att: 0 }))
+  if (setting === 'roam' && stock.herd && K[stock.herd].size === 'large') z.stable = true
   z.fields = [{ from: -9, ready: true }, { from: -9, ready: true }]
-  const cash0 = g.cash
+  let built = 0
+  const add = (what) => { if (what === 'station') z.stations++; else z[what] = true; built += RULE.build[what] }
+  if (builds) builds.forEach(add)
+  else for (const what of ['station', 'fence', 'gshelter']) if (ratingOf(g, z) < 3) add(what)
   g.cash = 1e6
-  let money = 0
-  for (g.month = 0; g.month < months; g.month++) { const c = g.cash; runMonth(g); if (g.month >= months - 12) money += g.cash - c }
-  const owner = owned(g)
-  void cash0; void owner
-  return money / 12 - RULE.upkeep.airstrip
+  let money = 0, guests = 0
+  for (g.month = 0; g.month < months; g.month++) { const c = g.cash; runMonth(g); if (g.month >= months - 12) { money += g.cash - c; guests += z.guests } }
+  // the airstrip's upkeep is the island's, not the zone's; what the security cost to build is spread over two years
+  return { money: money / 12 - RULE.upkeep.airstrip, net: money / 12 - RULE.upkeep.airstrip - built / 24, guests: guests / 12, rating: ratingOf(g, z) }
 }
 
 // ------------------------------------------------------------------------------------------------ run everything
 const PLAYERS = ['follower', 'optimiser', 'careful', 'neglect', 'firstTimer']
+if (process.argv.includes('--moves')) {
+  // each player made to move at each month from the lease to the clock's end: money at the landing, letters met first time
+  for (const p of ['follower', 'optimiser', 'careful']) for (let m = RULE.move.lease; m <= RULE.move.forced; m++) {
+    const rs = Array.from({ length: SEEDS }, (_, i) => play(p, i + 1, m))
+    console.log(`${p.padEnd(9)} moves at ${String(m).padStart(2)}: lands with $${Math.round(median(rs.map((r) => r.arrival)))}M, letters first time ${[0, 1].map((i) => rs.filter((r) => r.met.find((x) => x.letter === i)?.how === 'first').length).join('-')}, earns $${Math.round(median(rs.map((r) => r.earning)))}M a month at the cut, holds $${Math.round(median(rs.map((r) => r.g.cash)))}M`)
+  }
+  process.exit(0)
+}
 const games = {}
 for (const p of PLAYERS) games[p] = Array.from({ length: SEEDS }, (_, i) => play(p, i + 1))
 
 const out = []
 const line = (s = '') => out.push(s)
 const share = (xs, f) => `${xs.filter(f).length}/${xs.length}`
+const med = (xs, f, d = 1) => { const v = median(xs.map(f)); return d === 0 ? Math.round(v) : r1(v) }
+const span = (xs, f) => { const v = xs.map(f); return `${r1(median(v))} [${r1(pct(v, 0.1))}-${r1(pct(v, 0.9))}]` }
+const mode = (xs) => { const c = new Map(); xs.forEach((x) => c.set(x, (c.get(x) ?? 0) + 1)); return [...c.entries()].sort((a, b) => b[1] - a[1])[0] }
 
-line(`Seat A's island, ${SEEDS} seeds a player. Months from the landing; the cut by the Ice Age zone's Nth part or at the last letter's bell.`)
+line(`Seat A's island, ${SEEDS} seeds a player. Months from the landing; the cut by the Ice Age zone's Nth part or at the last letter's bell; then the night over the whole island.`)
 line()
 line('1. THE TABLE (each row: what the round must show, its target, then follower / optimiser / careful / neglect / first-timer)')
 const rows = []
 const col = (f) => PLAYERS.map((p) => f(games[p], p))
+const sep = (f, j = ' / ') => col(f).join(j)
 rows.push(['herd: prey first, then raptors, held by the sign', 'pack 10-12 from month 8, prey never under 20', herdVerdict()])
 rows.push(['herd: raptors first', 'pack under half its start in 2 months', herdRaptorsFirst()])
 rows.push(['herd: a pack left alone', 'peak 2x the held pack, then 6 or fewer within 12 months', herdAlone()])
-rows.push(['land: first two zones far from town (4+ zones off)', '18/20 or more', col((xs) => share(xs, (r) => r.zonesTaken.slice(0, 2).every((z) => z.d >= 4))).join(' / ')])
-rows.push(['land: arrival $M; earned a month at months 3, 6, 12, median $M', 'rises from the cheap land', col((xs) => `${Math.round(median(xs.map((r) => r.arrival)))}; ${[3, 6, 12].map((m) => Math.round(median(xs.map((r) => r.g.netHistory[Math.min(m, r.g.netHistory.length - 1)])))).join(', ')}`).join(' / ')])
-rows.push(['land: nearest zone to town owned at the cut, median zones off', 'nearer than the first two', col((xs) => median(xs.map((r) => Math.min(...r.zonesTaken.filter((z) => !z.ice).map((z) => z.d))))).join(' / ')])
-rows.push(['settings: zone-months locked/tours/roam/hunt, %', 'each 5% or more for the optimiser', col((xs) => { const t = { locked: 0, tours: 0, roam: 0, hunt: 0 }; xs.forEach((r) => Object.keys(t).forEach((k) => (t[k] += r.settingMonths[k]))); const s = sum(Object.values(t)); return Object.values(t).map((v) => Math.round((100 * v) / s)).join('/') }).join(' ; ')])
-rows.push(['income by source, median %: tours/roam/locked/hunt/kitchen/sales/quest', 'tours largest, 35-70%', col((xs) => Object.keys(xs[0].incomeBy).map((k) => Math.round(100 * median(xs.map((r) => r.incomeBy[k] / r.income)))).join('/')).join(' ; ')])
-const firstTime = (r, i) => r.met.find((m) => m.letter === i)?.how === 'first' || (i === 2 && !r.met.some((m) => m.letter === 2) && r.g.letter === 2 && r.cut.by === 'part' && r.cut.month <= RULE.letters[2].by)
-rows.push(['letters met first time (council/Tourist Board/underwriters*), of seeds', 'follower 60-80% each (04 s.9)', col((xs) => [0, 1, 2].map((i) => xs.filter((r) => firstTime(r, i)).length).join('-')).join(' / ')])
-rows.push(['cut: month, median [range]', 'months 12-24', col((xs) => `${median(xs.map((r) => r.cut.month))} [${Math.min(...xs.map((r) => r.cut.month))}-${Math.max(...xs.map((r) => r.cut.month))}]`).join(' / ')])
-rows.push(['cut: by part / by bell', 'by part on 15/20 or more', col((xs) => `${xs.filter((r) => r.cut.by === 'part').length}/${xs.filter((r) => r.cut.by === 'bell').length}`).join(' / ')])
-rows.push(['raptors at night (the control room\'s ring), median [10th-90th]', '20-34 (need.md: 10-17 pairs)', col((xs) => `${median(xs.map((r) => r.raptors))} [${pct(xs.map((r) => r.raptors), 0.1)}-${pct(xs.map((r) => r.raptors), 0.9)}]`).join(' / ')])
-rows.push(['parks with 20-34 raptors at night', '18/20 (neglect: say what happens)', col((xs) => share(xs, (r) => r.raptors >= 20 && r.raptors <= 34)).join(' / ')])
-rows.push(['raptors on the island / in the 2x2 piece walked, median', 'report', col((xs) => `${median(xs.map((r) => r.islandRaptors))}/${median(xs.map((r) => r.pieceRaptors))}`).join(' / ')])
-rows.push(['night: first-timer first nights lost of 100, median', '20 or fewer', col((xs) => Math.round(median(xs.map((r) => r.night.firstTimer.lostOf100)))).join(' / ')])
-rows.push(['night: skilled first nights lost of 100, median', '5 or fewer', col((xs) => Math.round(median(xs.map((r) => r.night.skilled.lostOf100)))).join(' / ')])
-rows.push(['night: men lost, first-timer / skilled, median', 'ft 1-2, sk 0-1 (05 s.8 amended)', col((xs) => `${r1(median(xs.map((r) => r.night.firstTimer.men)))}/${r1(median(xs.map((r) => r.night.skilled.men)))}`).join(' / ')])
-rows.push(['night: proxy targets met, median of judged', '6 of 9 (research islands: 5-6)', col((xs) => `${median(xs.map((r) => r.night.met))}/${xs[0].night.judged}`).join(' / ')])
-rows.push(['length: first-timer minutes to the cut (zoo 24 + move + island)', '60-100', col((xs) => `${median(xs.map((r) => r.minutes))} [${Math.min(...xs.map((r) => r.minutes))}-${Math.max(...xs.map((r) => r.minutes))}]`).join(' / ')])
-rows.push(['sag: island stretches of 3+ months with no click, of seeds', 'none longer than 3 months', col((xs) => `${xs.filter((r) => r.sags.length).length} (longest ${Math.max(0, ...xs.flatMap((r) => r.sags.map((s) => s[1])))})`).join(' / ')])
+rows.push(['move: month of the clock moved on; money at the landing $M, median', 'a choice from the lease (4 or 7) to 12', sep((xs) => `${mode(xs.map((r) => r.moveAt))[0]}; ${med(xs, (r) => r.arrival, 0)}`)])
+rows.push(['land: first two zones far from town (4+ zones off)', '18/20 or more', sep((xs) => share(xs, (r) => r.zonesTaken.slice(0, 2).every((z) => z.d >= 4)))])
+rows.push(['land: earned a month at months 3, 6, 12, median $M', 'rises from the cheap land', sep((xs) => [3, 6, 12].map((m) => Math.round(median(xs.map((r) => r.g.netHistory[Math.min(m, r.g.netHistory.length - 1)])))).join(', '))])
+rows.push(['land: nearest zone to town owned at the cut, median zones off', 'nearer than the first two', sep((xs) => median(xs.map((r) => Math.min(...r.zonesTaken.filter((z) => !z.ice).map((z) => z.d)))))])
+rows.push(['settings: zone-months locked/tours/roam/hunt, %', 'each 5% or more for the optimiser', sep((xs) => { const t = { locked: 0, tours: 0, roam: 0, hunt: 0 }; xs.forEach((r) => Object.keys(t).forEach((k) => (t[k] += r.settingMonths[k]))); const s = sum(Object.values(t)); return Object.values(t).map((v) => Math.round((100 * v) / s)).join('/') }, ' ; ')])
+rows.push(['income, median %: tours/roam/locked/hunt/kitchen/sales/quest', 'tours largest, 35-70%', sep((xs) => Object.keys(xs[0].incomeBy).map((k) => Math.round(100 * median(xs.map((r) => r.incomeBy[k] / r.income)))).join('/'), ' ; ')])
+const SAFARI = { herd: 'gallimimus', herdN: 50, pack: 'velociraptor', packN: 10, keep: 12 }
+const LADDER = [[], ['gshelter'], ['fence'], ['station'], ['station', 'gshelter'], ['station', 'fence'], ['station', 'fence', 'gshelter'], ['station', 'fence', 'gshelter', 'escape'],
+  ['station', 'station', 'fence', 'gshelter', 'escape'], ['station', 'fence', 'moat', 'gshelter'], ['station', 'station', 'fence', 'moat', 'gshelter', 'escape']]
+rows.push(['security: rating of zones with animals at the cut, median [10th-90th]', 'the player\'s aim: 3 (7 careful)', sep((xs) => { const v = xs.flatMap((r) => r.ratings); return `${median(v)} [${pct(v, 0.1)}-${pct(v, 0.9)}]` })])
+const sec = LADDER.map((b) => ({ b, ...steady('grass', 'tours', SAFARI, 24, b) }))
+const topG = Math.max(...sec.map((x) => x.guests)), topN = Math.max(...sec.map((x) => x.net))
+const within = (f, top) => { const r = sec.filter((x) => f(x) >= 0.98 * top).map((x) => x.rating); return `${Math.min(...r)}-${Math.max(...r)}` }
+rows.push(['security: one safari, ratings with the most guests; the most $ less security', 'inside 3-7 (section 3b)', `guests ${within((x) => x.guests, topG)}; money ${within((x) => x.net, topN)}; under 3: ${Math.round(100 * sec[0].guests / topG)}% of the guests`])
+const firstTime = (r, i) => r.met.find((m) => m.letter === i)?.how === 'first' || (i === 2 && !r.met.some((m) => m.letter === 2) && r.g.letter === 2 && r.cut.by === 'part' && r.cut.month <= byOf(r.g, 2))
+rows.push(['letters met first time (council/Tourist Board/underwriters*), of seeds', 'follower 60-80% each (04 s.9)', sep((xs) => [0, 1, 2].map((i) => xs.filter((r) => firstTime(r, i)).length).join('-'))])
+rows.push(['cut: month from the landing, median [range]; by part/bell', 'months 12-24; by part 15/20+', sep((xs) => `${median(xs.map((r) => r.cut.month))} [${Math.min(...xs.map((r) => r.cut.month))}-${Math.max(...xs.map((r) => r.cut.month))}] ${xs.filter((r) => r.cut.by === 'part').length}/${xs.filter((r) => r.cut.by === 'bell').length}`)])
+rows.push(['animals at the cut: raptors wild + exhibit, median', '20-34 on the island', sep((xs) => `${med(xs, (r) => r.wildRaptors, 0)}+${med(xs, (r) => r.exhibitRaptors, 0)}`)])
+rows.push(['parks with 20-34 raptors', '18/20 (neglect: say what happens)', sep((xs) => share(xs, (r) => r.raptors >= 20 && r.raptors <= 34))])
+rows.push(['leaders: commonest leader (seeds); a zoo animal; with a posse; commonest two who patrol', 'the most-tended animals lead', sep((xs) => { const m = mode(xs.map((r) => r.leader?.kind ?? '-')); return `${m[0].slice(0, 5)} ${m[1]}; ${xs.filter((r) => r.leader?.zoo).length}; ${xs.filter((r) => r.leader?.posse).length}; ${mode(xs.map((r) => r.patrol.map((k) => k.slice(0, 5)).join('+')))[0]}` })])
+rows.push(['exhibits at night: held / den / out, median', 'all three seen', sep((xs) => `${med(xs, (r) => r.states.held, 0)}/${med(xs, (r) => r.states.den, 0)}/${med(xs, (r) => r.states.out, 0)}`)])
+rows.push(['tour: zones built; K of M; % of the day\'s attention in the zones the skilled route repairs', 'M the most-tended zones', sep((xs) => `${med(xs, (r) => r.built, 0)}; ${med(xs, (r) => r.K, 0)} of ${med(xs, (r) => r.M, 0)}; ${Math.round(100 * median(xs.map((r) => r.routeShare)))}`)])
+rows.push(['tour: settings of the skilled route\'s repairs, commonest', 'follows the time spent', sep((xs) => mode(xs.map((r) => r.tour.sk.route.slice(1, -1).map((n) => r.offered.find((o) => o.name === n)?.setting?.[0] ?? '?').join(''))).join(':'))])
+rows.push(['night minutes, skilled, median [10th-90th]', '15-25', sep((xs) => span(xs, (r) => r.tour.sk.min.total))])
+rows.push(['night minutes, first-timer, median [10th-90th]', '15-25', sep((xs) => span(xs, (r) => r.tour.ft.min.total))])
+rows.push(['night: pairs met by the first-timer; rounds on the night, rule 12 / at 0.6 a raptor', 'report', sep((xs) => `${med(xs, (r) => r.fights.kill.ft.packs, 0)}; ${med(xs, (r) => r.fights.kill.ft.rounds, 0)}/${med(xs, (r) => r.fights.turnFew.ft.rounds, 0)}`)])
+for (const [rule, name] of [['kill', '05 one hit one raptor'], ['turn', '7a item 4: a hit turns the pack'], ['turnFew', 'turn, racks at 0.6 a raptor']]) {
+  rows.push([`fight, ${name}: ft shots/left/men/lost [90th]; sk shots/left/men`, 'ft 0-3 left, 1-2 men, 20 lost; sk 4 or fewer left, 0-1', sep((xs) => `${med(xs, (r) => r.fights[rule].ft.shots, 0)}/${med(xs, (r) => r.fights[rule].ft.roundsLeft)}/${med(xs, (r) => r.fights[rule].ft.men)}/${med(xs, (r) => r.fights[rule].ft.lostOf100, 0)} [${Math.round(pct(xs.map((r) => r.fights[rule].ft.lostOf100), 0.9))}]; ${med(xs, (r) => r.fights[rule].sk.shots, 0)}/${med(xs, (r) => r.fights[rule].sk.roundsLeft)}/${med(xs, (r) => r.fights[rule].sk.men)}`)])
+}
+rows.push(['proxy (05\'s targets on the route): ft lost of 100 / sk lost; ft men; met', 'ft 20 or fewer, sk 5; ft 1-2', sep((xs) => `${med(xs, (r) => r.night.firstTimer.lostOf100, 0)}/${med(xs, (r) => r.night.skilled.lostOf100, 0)}; ${med(xs, (r) => r.night.firstTimer.men)}; ${median(xs.map((r) => r.night.met))}/${xs[0].night.judged}`)])
+rows.push(['town (turn, 6 rounds, the road guarded): km; ft min/men/lost; sk men/lost', 'longer or deadlier than the tour', sep((xs) => `${med(xs, (r) => r.townRun.metres / 1000)}; ${med(xs, (r) => r.townRun.ft.min)}/${med(xs, (r) => r.townRun.ft.men)}/${med(xs, (r) => r.townRun.ft.lostOf100, 0)}; ${med(xs, (r) => r.townRun.sk.men)}/${med(xs, (r) => r.townRun.sk.lostOf100, 0)}`)])
+rows.push(['town: what the morning costs, $M (a month unflown + repairs)', 'more than a month\'s takings', sep((xs) => med(xs, (r) => r.townMorningM, 0))])
+rows.push(['guests alive at night, median %', 'most where security is high', sep((xs) => Math.round(100 * median(xs.map((r) => r.guestsAlive))))])
+rows.push(['night level, in today\'s 600-cell sites, median', 'report (the generator)', sep((xs) => med(xs, (r) => r.levelSites))])
+rows.push(['length: first-timer minutes to the cut (zoo 24 + move + island)', '60-100', sep((xs) => `${med(xs, (r) => r.minutes)} [${Math.min(...xs.map((r) => r.minutes))}-${Math.max(...xs.map((r) => r.minutes))}]`)])
+rows.push(['sag: island stretches of 3+ months with no click, of seeds', 'none longer than 3 months', sep((xs) => `${xs.filter((r) => r.sags.length).length} (longest ${Math.max(0, ...xs.flatMap((r) => r.sags.map((s) => s[1])))})`)])
 const w0 = Math.max(...rows.map((r) => r[0].length)), w1 = Math.max(...rows.map((r) => r[1].length))
 for (const r of rows) line(`  ${r[0].padEnd(w0)}  ${r[1].padEnd(w1)}  ${r[2]}`)
-line('  * the underwriters: met, or still open when the Ice Age cut came (the cut ends the half inside this letter)')
+line('  * the underwriters: met, or still open when the Ice Age cut came. Route letters: z the main zoo, t tours, r roam, h hunt, l locked.')
 
 function herdVerdict() {
   const c = herdCase('held', 24, heldScript)
@@ -748,48 +982,52 @@ function aloneScript(z, m) { if (m === 0) { z.herd = { kind: 'gallimimus', n: 10
 line()
 line('2. THREE HERDS on planted grass (plants feed 112 gallimimus, cover 4), prey/raptors at the start of each month')
 for (const c of [herdCase('prey first, held at 12', 24, heldScript), herdCase('raptors first (prey at month 2)', 24, raptorsFirstScript), herdCase('prey first, pack left alone', 24, aloneScript)]) {
-  line(`  ${c.name.padEnd(32)} ${c.row.filter((_, i) => i <= 12 || i % 3 === 0).map((s, i) => s).join(' ')}`)
+  line(`  ${c.name.padEnd(32)} ${c.row.filter((_, i) => i <= 12 || i % 3 === 0).join(' ')}`)
 }
 line(`  ${''.padEnd(32)} (months 0-12, then 15, 18, 21, 24)`)
 
 line()
-line('3. EACH SETTING ON EACH LAND: steady $M a month for one zone, its upkeep and three resorts paid (one by the town) (best marked *)')
+line('3a. EACH SETTING ON EACH LAND: steady $M a month for one zone rated 3 or more, its upkeep and three resorts paid (one by the town) (best *)')
 const situ = [
   ['grass, raptors + gallimimus', 'grass', { herd: 'gallimimus', herdN: 50, pack: 'velociraptor', packN: 10, keep: 12 }],
   ['forest, raptors + gallimimus', 'forest', { herd: 'gallimimus', herdN: 30, pack: 'velociraptor', packN: 6, keep: 6 }],
   ['scrub, raptors + gallimimus', 'scrub', { herd: 'gallimimus', herdN: 20, pack: 'velociraptor', packN: 4, keep: 4 }],
-  ['grass outside the watch, triceratops', 'grass', { herd: 'triceratops', herdN: 16 }],
+  ['grass, triceratops and a stable', 'grass', { herd: 'triceratops', herdN: 16 }],
   ['two zones from the town, the zoo\'s pens', 'beach', { d: 2, resorts: 1, pens: [['diplodocus', 1], ['triceratops', 1], ['stegosaurus', 1], ['gallimimus', 1], ['velociraptor', 6]] }],
 ]
 const SETS = ['locked', 'tours', 'roam', 'hunt']
 for (const [name, terrain, stock] of situ) {
   const vals = SETS.map((s) => {
-    if (s === 'locked' && !stock.pens) return steady(terrain, 'locked', { pens: [[stock.herd, Math.min(stock.herdN, 4)], ...(stock.pack ? [[stock.pack, 6]] : [])] })
-    if (s !== 'locked' && stock.pens) return steady(terrain, s, { d: stock.d, resorts: stock.resorts, herd: 'triceratops', herdN: 4, pens: [] })
-    if (s === 'roam' && stock.pack) return null // s.4 lets hunters roam only in the watch; roam with raptors draws half
-    return steady(terrain, s, stock)
+    if (s === 'locked' && !stock.pens) return steady(terrain, 'locked', { pens: [[stock.herd, Math.min(stock.herdN, 4)], ...(stock.pack ? [[stock.pack, 6]] : [])] }).money
+    if (s !== 'locked' && stock.pens) return steady(terrain, s, { d: stock.d, resorts: stock.resorts, herd: 'triceratops', herdN: 4, pens: [] }).money
+    return steady(terrain, s, stock).money
   })
-  const top = Math.max(...vals.filter((v) => v !== null))
-  line(`  ${name.padEnd(38)} ${SETS.map((s, i) => `${s} ${vals[i] === null ? '  -  ' : (vals[i] === top ? '*' : ' ') + r1(vals[i]).toFixed(1).padStart(5)}`).join('   ')}`)
+  const top = Math.max(...vals)
+  line(`  ${name.padEnd(38)} ${SETS.map((s, i) => `${s} ${(vals[i] === top ? '*' : ' ') + r1(vals[i]).toFixed(1).padStart(5)}`).join('   ')}`)
 }
+line()
+line('3b. THE SECURITY RATING on a grass raptor safari (pack held at 12): what is built, the rating, guests a month, $M a month, $M less the build spread over 24 months')
+for (const x of sec) line(`  ${String(x.rating).padStart(2)}  ${(x.b.join(' + ') || 'nothing').padEnd(46)} guests ${(x.guests === topG ? '*' : ' ') + r1(x.guests).toFixed(1).padStart(5)}   $M ${r1(x.money).toFixed(1).padStart(5)}   less build ${(x.net === topN ? '*' : ' ') + r1(x.net).toFixed(1).padStart(5)}`)
 
 line()
 const ft = games.firstTimer.find((r) => r.seed === 2) ?? games.firstTimer[0]
-line(`4. A FIRST-TIMER'S ISLAND (seed ${ft.seed}): ${ft.minutes} minutes to the cut, the zoo's 24 and the move's ${r1(ft.g.moveMonths * TIME.moveMonthMin)} included`)
+line(`4. A FIRST-TIMER'S ISLAND (seed ${ft.seed}): moved at clock month ${ft.moveAt}; ${ft.minutes} minutes to the cut, the zoo's 24 and the move's ${r1(ft.g.moveMonths * TIME.moveMonthMin)} included`)
 const events = new Map()
 for (const t of ft.timeline) if (t.news.length) events.set(t.m, `new: ${t.news.join(', ')}`)
 for (const e of ft.g.log) events.set(e.month, `${events.has(e.month) ? events.get(e.month) + '; ' : ''}${e.text}`)
 for (const t of ft.timeline) {
-  const z = owned(ft.g)
   if (!events.has(t.m) && t.m % 4 !== 0 && t.m !== ft.cut.month) continue
   line(`  month ${String(t.m).padStart(2)}  min ${String(t.min).padStart(5)}  clicks ${t.clicks}  beds ${String(ft.g.bedsHistory[t.m] ?? '-').padStart(3)}  ${events.get(t.m) ?? ''}`)
 }
-line(`  the cut: month ${ft.cut.month} by ${ft.cut.by} (N ${ft.cut.N ?? '-'}); raptors in the night piece ${ft.raptors} (${ft.pieceZones.join(' ')})`)
+line(`  the cut: month ${ft.cut.month} by ${ft.cut.by} (N ${ft.cut.N ?? '-'}); raptors ${ft.wildRaptors} wild + ${ft.exhibitRaptors} penned; leader ${ft.leader?.name} the ${ft.leader?.kind}${ft.leader?.posse ? ' with a posse' : ''}`)
+line(`  the night: repairs offered ${ft.offered.map((o) => `${o.name} ${o.setting} ${Math.round(100 * o.share)}%`).join(', ')}; first-timer's route ${ft.tour.ft.route.join(' > ')}, ${r1(ft.tour.ft.min.total)} min`)
 line(`  sags (3+ months with no click): ${ft.sags.map(([m, n]) => `months ${m}-${m + n - 1}`).join(', ') || 'none'}`)
 
 line()
-line('5. THE NIGHT PIECE: zone and cell counts the generator must take')
-const readings = [['06 read as the seed parcel (14 x 20), zone + 8 around', 14 * 20 * 9], ['06 read as the zoo site (30 x 20), zone + 8 around', 600 * 9], ['06 read as the seed parcel, zone + 1 toward the strip', 14 * 20 * 2], ['seat A: 15 x 10 zones, a 2 x 2 block', 15 * 10 * 4]]
-for (const [name, cells] of readings) line(`  ${name.padEnd(56)} ${String(cells).padStart(5)} cells, ${r1(cells / RULE.nightCells)} x today's site`)
+line('5. THE TOUR ON SEED 1, per player: the repairs offered (zone, setting, share of the day\'s attention), the skilled route, minutes')
+for (const p of PLAYERS) {
+  const r = games[p][0]
+  line(`  ${p.padEnd(10)} ${r.offered.map((o) => `${o.name} ${o.setting} ${Math.round(100 * o.share)}%`).join(', ')}; ${r.tour.sk.route.join('>')} ${r1(r.tour.sk.min.total)} min; leader ${r.leader?.name} (${r.leader?.kind})`)
+}
 
 console.log(out.join('\n'))
