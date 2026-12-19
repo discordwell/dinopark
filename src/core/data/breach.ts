@@ -235,11 +235,28 @@ export const PLAYER = {
    * along it toward the end, so a runner slides round an outside corner (a relay's case, a fence's end) as round a post.
    */
   cornerMetres: 0.6,
+  /**
+   * Round sixteen, Addendum 21 (f): a step stopped by a wall's or a box's face that leans along it by more than this
+   * from straight at it is turned along the face at its full length (player.ts slideAlong). Mine, reversible: undo by
+   * deleting it and the slide (a step then keeps only the share along the face, as moveCircle gives).
+   */
+  slideLeanDegrees: 15,
   eyeHeight: 1.65,
   useRangeMetres: 3,
-  /** Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side. */
-  relayReachMetres: 2.5,
+  /**
+   * Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side.
+   * Round sixteen, Addendum 21 (e) ("Holding E from one step away does nothing"): a person stops where the job's cap
+   * shows, 2.8 to 3.2 m off the box (look's measure), and presses E there or a stride further out; 4 m answers both
+   * (3.2 + `strideMetres`). Mine, reversible: undo 2.5.
+   */
+  relayReachMetres: 4,
   sprintRecoverPerSecond: 1,
+  /**
+   * Round sixteen, Addendum 21 (f): a run spent to empty starts again once this much sprint time has come back, Shift
+   * held or not (6 s of run, then 3 s of walk and 3 s of run in turn). Mine, reversible: undo by deleting it and
+   * recovering only with Shift let go (player.ts stride).
+   */
+  sprintResumeSeconds: 3,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
   /** [contract J] World metres between footstep sounds. */
@@ -305,8 +322,21 @@ export const JOB = {
   earshotMetres: 48,
   /** 05 rule 6: "the horn calls them, one at a time": a blast calls one pack, the next this many seconds later. [guess] */
   callGapSeconds: 4,
-  /** 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. [guess] */
-  leadRackAtRounds: 4,
+  /**
+   * 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. Round sixteen
+   * (stranger P: "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the
+   * job"; at 4, with racks giving 2 or 3, the first-timer was led from rack to rack for 3 to 11 minutes a night):
+   * only once the rifle is dry. Mine, reversible; undo: 4. [guess]
+   */
+  leadRackAtRounds: 0,
+  /**
+   * Round sixteen (stranger P: "the arrow flips left, right, behind at a barrier and fence for four minutes"): the
+   * lead keeps the rack it named, and the turn of the way it aimed at, until the other is shorter by this many metres
+   * of the way. [guess]
+   */
+  leadHoldMetres: 12,
+  /** Round sixteen: a held turn of the way is reached, and the lead aims afresh, this near it. [guess] */
+  leadReachedMetres: 3,
   /**
    * Stranger K ("the edge-arrow points through fences and water"): the lead goes by the walkable way, and counts
    * ground off the night's firm walk this much dearer (over its slowness, r74), so it keeps to the park's paths. [guess]
