@@ -68,7 +68,9 @@ function expectWarnedFirst(results: readonly AnimalTickResult[]): void {
   }
 }
 
-const near = (p: { x: number; z: number }, metres: number): PlayerState => ({ ...player, at: { x: p.x, z: p.z - metres } })
+// Round sixteen (R139 as the owner's: a hit lands only after its striker has stood a second in your frame): you stand
+// facing it, so its hit can land and the warning before it be checked.
+const near = (p: { x: number; z: number }, metres: number): PlayerState => ({ ...player, at: { x: p.x, z: p.z - metres }, yaw: Math.PI })
 const packAt = (lvl: BreachLevel) => cellCentreWorld(lvl.packs[0]!.cell, m)
 const packOf = (species: PackSpecies): BreachLevel => ({ ...corridor, packs: corridor.packs.map((p) => ({ ...p, species })) })
 

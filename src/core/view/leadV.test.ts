@@ -12,6 +12,8 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { breachView } from './firstPersonView.ts'
+import { doorRelaysOf } from '../breach/power.ts'
+import { relayId } from '../ids.ts'
 
 function mapInHand(): BreachAct {
   let act = atTheDoor(cutAt(buildReferencePark('compact')).act)
@@ -27,7 +29,12 @@ function mapInHand(): BreachAct {
 describe('the V over a job a straight walk away', () => {
   const act = mapInHand()
   const leadAt = (x: number, z: number): LeadPlace => {
-    const b = { ...act.breach, player: { ...act.breach.player, at: { x, z } } }
+    // Gameplay, round sixteen: the lead takes the jobs in the night's order (doorRelaysOf), so job 1 is the lead once
+    // the job before it in that order is pulled.
+    const order = doorRelaysOf(act.level)
+    const before = order[(order.indexOf(relayId(1)) + order.length - 1) % order.length]!
+    const relaysOn = act.breach.relaysOn.map((on, i) => on || i === before)
+    const b = { ...act.breach, relaysOn, pulls: [{ job: before, packs: 0 }], player: { ...act.breach.player, at: { x, z } } }
     const lead = breachView({ ...act, breach: b }, []).hud.map?.leads?.[0]
     if (!lead) throw new Error('no lead')
     return lead
