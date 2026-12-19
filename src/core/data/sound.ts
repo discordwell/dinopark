@@ -466,10 +466,19 @@ export const HURT = {
    * stretch (`quiet`, and after a man's scene): the eased breath ends in one long breath in, held, and a slow
    * easy one out. Both begin with a breath in, as nothing dying does (VOICES.memberDie is a breath out).
    */
-  station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900 },
+  station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900, beat: [0.62, 0.7] },
   /** The animal that hurt you calls from where it struck, as it springs back (YOU_HURT.recoilMetres) to come again. */
   callVolume: 0.9,
-  quiet: { level: 0.45, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7 },
+  quiet: { level: 0.45, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7, beats: [[1.3, 0.8], [2.35, 0.5]] },
+  /**
+   * Sound eleven (the brief: "a heartbeat that has a cause this time"; stranger T heard step.bump as one with none): your
+   * heart while you are hurt, under the breath, a lub and a softer dub (`dubAfter` on, `dub` of it), each a thump falling
+   * from `hz` to `toHz` with its body at `bodyHz` so a laptop plays it. It starts with the blow (`startSeconds` after it),
+   * racing at `bpm.blow`, settles over `settleSeconds` to `bpm.steady`, and over the quiet stretch's ease
+   * (HURT.ease) slows toward `bpm.mended` and softens; the quiet mend's out-breath carries its last two beats
+   * (HURT.quiet.beats: [seconds, gain]) at that pace, and then it is gone; a lit station's mend has one (HURT.station.beat).
+   */
+  heart: { level: 0.3, startSeconds: 0.35, bpm: { blow: 132, steady: 104, mended: 66 }, settleSeconds: 8, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9 },
 } as const
 
 /**

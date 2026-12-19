@@ -1147,6 +1147,24 @@ export function breathe(s: Strike, inward: boolean, seconds: number, peak: numbe
   mouth.connect(env).connect(s.out)
 }
 
+/** Sound eleven: one beat of your heart (HURT.heart), `peak` of its loudest: the lub, and the softer dub after it. */
+export function heartbeat(s: Strike, peak: number): void {
+  const v = HURT.heart
+  for (const [at, g] of [[0, 1], [v.dubAfter, v.dub]] as const) {
+    const t = s.t + at
+    const th = osc(s, 'sine', v.hz, t, v.seconds)
+    th.frequency.setValueAtTime(v.hz, t)
+    th.frequency.exponentialRampToValueAtTime(v.toHz, t + v.seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, peak * g, SHARP * 2, v.seconds)
+    th.connect(e).connect(s.out)
+    const n = noise(s, t, v.seconds)
+    const b = envelope(s.ctx)
+    strike(b.gain, t, peak * g * v.body, SHARP * 2, v.seconds * 0.6)
+    n.connect(filter(s.ctx, 'bandpass', v.bodyHz, v.bodyQ)).connect(b).connect(s.out)
+  }
+}
+
 /** Sound seven, mended in a lit station, at once: one breath dragged deep and let go steady, under the lamp's hum. */
 const mendStation: Voice = (s) => {
   const v = HURT.station
@@ -1156,6 +1174,8 @@ const mendStation: Voice = (s) => {
   swell(hum.gain, s.t, v.hum, v.humSeconds * 0.4, v.humSeconds, v.humSeconds * 0.5)
   hum.connect(filter(s.ctx, 'lowpass', v.humLowpassHz)).connect(s.out)
   v.humHz.forEach((hz, i) => osc(s, i === 0 ? 'sine' : 'triangle', hz, s.t, v.humSeconds).connect(gain(s.ctx, 1 / (i + 1))).connect(hum))
+  // Sound eleven: the heart that raced while you were hurt, one beat under the lamp, and then not heard.
+  heartbeat(into(later(s, v.beat[0]), HURT.heart.level / v.level), v.beat[1])
 }
 
 /** Sound seven, mended after the quiet stretch (or a man's scene): one long breath in, held, and a slow easy one out. */
@@ -1163,6 +1183,8 @@ const mendQuiet: Voice = (s) => {
   const v = HURT.quiet
   breathe(s, true, v.inSeconds, v.breath, v.formants, v.q)
   breathe(later(s, v.outAt), false, v.outSeconds, v.breath * v.fallShare, v.formants, v.q)
+  // Sound eleven: the heart's last two beats, slow, under the breath out: then it is gone, and that is the mend.
+  for (const [at, g] of v.beats) heartbeat(into(later(s, at), HURT.heart.level / v.level), g)
 }
 
 /**
