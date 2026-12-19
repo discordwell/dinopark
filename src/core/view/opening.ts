@@ -15,7 +15,7 @@ import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { cutsOf } from './cuts.ts'
-import { BITE_STAGE, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE } from '../data/look.ts'
+import { BITE_STAGE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -247,6 +247,17 @@ function doorEye(level: BreachLevel, o: OpeningState, camera: CameraView): Pick<
   return { at: { x: lerp(camera.at.x, out.x, t), y: camera.at.y, z: lerp(camera.at.z, out.z, t) }, yaw: camera.yaw + Math.PI * t }
 }
 
+/**
+ * Lane/actors round seventeen, step 2 (CLAW_WAIT; stranger W, f256): the raptor held at bay waits as one about to: its
+ * warning, then the tell's coil to the edge of its spring (the windup's seconds left, as the breach sends them), and again.
+ */
+function waiting(r: SceneAnimal): EntityView {
+  const p = r.clipSeconds % (CLAW_WAIT.warnSeconds + CLAW_WAIT.coilSeconds)
+  if (p < CLAW_WAIT.warnSeconds) return { ...sceneAnimal('opening:raptor', r, 0, 'warn'), clipTime: p }
+  const sunk = (p - CLAW_WAIT.warnSeconds) / CLAW_WAIT.coilSeconds
+  return { ...sceneAnimal('opening:raptor', r, 0, 'attack'), clipTime: TELL.seconds * (1 - sunk) }
+}
+
 function sceneAnimal(key: string, a: SceneAnimal, y = 0, clip: ClipName = a.clip, scale = 1): EntityView {
   return entity(key, sceneAsset(a.kind), on(a.at, y), { facing: facingOfYaw(a.facing), clip, clipTime: a.clipSeconds, scale })
 }
@@ -284,7 +295,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   if (r && o.doorShut < 1) {
     const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre
     const y = dropping ? SET.tearHeight * (1 - r.clipSeconds / SET.dropSeconds) : 0
-    out.push(sceneAnimal('opening:raptor', r, y, dropping ? 'leap' : r.clip))
+    out.push(dropping ? sceneAnimal('opening:raptor', r, y, 'leap') : r.clip === 'idle' ? waiting(r) : sceneAnimal('opening:raptor', r, y, r.clip))
   }
   const pair = stagedPair(level, o)
   if (pair) {

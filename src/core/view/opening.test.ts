@@ -13,7 +13,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT } from '../data/look.ts'
+import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT, TELL } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
@@ -119,6 +119,21 @@ describe('R41 the opening, beat by beat on screen', () => {
     const gaps = times.slice(1).map((t, i) => t - times[i]!)
     for (const gap of gaps) expect(gap).toBeGreaterThan(1.4)
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(0.5)
+  })
+
+  test('lane/actors round seventeen (CLAW_WAIT; stranger W f256, "stands at your face and never bites or moves"): held at bay, the raptor is never idle', () => {
+    // Standing still, only turning the head: the rules hold it OPENING.stillHoldMetres off; it waits warning and coiling.
+    const stood = play((a) => ({ ...IDLE_INPUT, yawDelta: a.breach.tick % 60 < 30 ? 0.01 : -0.01 }), 60 * 12)
+    const held = stood.filter((s) => s.act.breach.opening?.raptor?.clip === 'idle')
+    expect(held.length).toBeGreaterThan(30 * 3)
+    // Landed (dropping through the tear it leaps).
+    const drawn = held.map((s) => keyed(s.view, 'opening:raptor')!).filter((e) => e.clip !== 'leap')
+    expect(drawn.some((e) => e.clip === 'idle')).toBe(false)
+    expect(new Set(drawn.map((e) => e.clip))).toEqual(new Set(['warn', 'attack']))
+    // Its coil is the tell's (its windup's last TELL.seconds), sunk near to the spring and up again.
+    const coils = drawn.filter((e) => e.clip === 'attack').map((e) => e.clipTime)
+    expect(Math.max(...coils)).toBeLessThanOrEqual(TELL.seconds)
+    expect(Math.min(...coils)).toBeLessThan(0.1)
   })
 
   test('5, the door: one instruction and a bar while use is held; it swings shut', () => {

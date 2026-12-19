@@ -1400,6 +1400,15 @@ export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as cons
 export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tail: 0.75, lash: 0.4, lashHz: 2.4 } as const
 
 /**
+ * Lane/actors round seventeen, step 2 (stranger W, sprawling's claw opening, f256: it "stands at your face and never bites or
+ * moves"): the raptor the rules hold at bay in the opening (stood still, OPENING.stillHoldMetres off) does not stand idle; it
+ * waits as one about to: its warning, rearing with its eyes on you, for `warnSeconds`, then the tell's coil sinking to the
+ * edge of its spring (TELL) over `coilSeconds`, and up into its warning again, round and round until the rules let it come.
+ * Undo: `warnSeconds` 0 and `coilSeconds` 0 (it stands idle).
+ */
+export const CLAW_WAIT = { warnSeconds: 1.3, coilSeconds: 1.1 } as const
+
+/**
  * Lane/actors round four, step 3 (R123: "the animal that struck is busy with him: time to shoot it, or run"): a
  * raptor or dilophosaur eating within `metres` of a fallen member mantles over him, its wings and crest spread
  * `spread` and flushed in its warning's colours, its tail raised `tail` radians, so it reads as feeding and as
