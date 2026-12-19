@@ -29,7 +29,7 @@ function shield(m: Cut) {
     const [s, c] = arc(i, count)
     const chip = m.night && i % count === 21 && radius > 0.85
     const r = radius * (chip ? 0.73 : 1)
-    return [1.08 * s * r, 0.36 + 1.065 * c * r, depth - 0.59 * c * r - 0.15 * Math.abs(s)]
+    return [(m.night ? 1.06 : 1.08) * s * r, 0.36 + (m.night ? 1.31 : 1.065) * c * r, depth - 0.59 * c * r - 0.15 * Math.abs(s)]
   }
   for (let i = 0; i < count; i++) {
     const rim = (j: number) => ring(j, j % 2 ? 1.014 : 0.934, -0.24)
@@ -129,7 +129,7 @@ function face(m: Cut) {
         [0.64, 0.54, 0.246, 0.235, s * 0.545],
         [1.05, 0.69, 0.173, 0.174, s * 0.689],
         [1.54, 0.931, 0.127, 0.136, s * 0.863],
-        snapped ? [1.723, 1.019, 0.082, 0.076, s * 0.896] : [1.99, 1.313, 0.014, 0.017, s * 0.993],
+        snapped ? [1.723, 1.019, 0.082, 0.076, s * 0.896] : [1.99, m.night ? 1.6 : 1.313, 0.014, 0.017, s * 0.993],
       ],
       (j) => (j === 0 ? '#ce995f' : j === 1 ? cream : paper),
       8,

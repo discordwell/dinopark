@@ -248,13 +248,13 @@ export default define('animal.diplodocus', (press) => {
         )
         return
       }
-      if (press.night && clip === 'eat') {
+      if (press.night && eat > 0) {
         // With the deck behind it, feed from ground level. Preserve
         // the same arc length as the lowered warning, including the turn.
         const end = crane(
           neck,
-          (i) => stoop[i]! + 0.097 + 0.041 * wave,
-          (i) => hook[i]!,
+          (i) => stoop[i]! + .097 + .041 * wave + .34 * (1 - eat),
+          (i) => hook[i]! * .95,
         )
         head.position.copy(end)
         head.rotation.set(0.12 - 0.095 * wave, -0.1 * end.x, -0.03 * wave)

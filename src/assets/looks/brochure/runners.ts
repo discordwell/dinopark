@@ -537,6 +537,7 @@ export function runner(press: Press, d: Runner) {
     restOnFloor(balance)
   }
   const direction = new T.Quaternion()
+  const tailBase = new T.Vector3(), tailAim = new T.Quaternion()
   if (!d.tiny) Object.assign(lengths, packLengths)
   if (d.sickle) Object.assign(lengths, stunLengths(.78, run))
   function alpha(clip: string, seconds: number) {
@@ -684,6 +685,15 @@ export function runner(press: Press, d: Runner) {
       head.quaternion.multiply(direction.setFromEuler(look.set(...p.skull, 'YXZ')))
     } else head.rotation.set(...blend(p.skull, end?.skull))
     tail.rotation.set(...blend(p.tail, end?.tail))
+    // The tail trails across the ground even as the chest bucks.
+    // Solve from the moving socket to a point a hand above grade.
+    const drag = p.drag ?? end?.drag
+    if (drag !== undefined) {
+      const y = tailBase.copy(tail.position).applyQuaternion(trunk.quaternion).y + trunk.position.y
+      const pitch = -.16 - Math.asin(clamp((y - .125) / 1.12))
+      direction.copy(trunk.quaternion).invert().multiply(tailAim.setFromEuler(look.set(pitch, drag, 0, 'YXZ')))
+      tail.quaternion.slerp(direction, p.drag === undefined ? k : 1)
+    }
     jaw.rotation.x = mix(p.gap, end?.gap ?? 0)
     display(!!p.show, mix(p.show ?? 0, end?.show ?? 0))
     const bracing = !!end?.show

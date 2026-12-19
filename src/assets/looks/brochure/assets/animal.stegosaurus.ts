@@ -28,6 +28,13 @@ function plate(m: Cut, z: number, y: number, size: number, side: number, broken 
     [0, 0.61, 0.37],
     [0, 0, 0.17],
   ]
+  if (m.night) {
+    // Leave sky between the five broadest leaf tips.
+    edge[1] = [0, .48, -.31]
+    edge[2] = [0, .87, -.15]
+    edge[3] = [0, 1.16, .062]
+    edge[4] = [0, .47, .26]
+  }
   if (broken && m.night) edge[3] = [0, 0.62, 0.045]
   m.at(
     [side * 0.176, y, z],
@@ -45,7 +52,7 @@ function plate(m: Cut, z: number, y: number, size: number, side: number, broken 
       }
     },
     size,
-    -side * 0.23,
+    -side * (m.night ? .47 : .23),
     -0.17,
   )
 }

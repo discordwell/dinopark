@@ -629,6 +629,14 @@ function printShop(night: boolean) {
             vec3 farInk=mix(${farColour},base,${f(far.coatShare)});
             outInk=max(outInk,farInk*shade*carried);
           }
+          #ifdef NIGHT_BODY
+          if(coat==${tile.pelt} && printUV.y>0. && kind!=${tile.pin}) {
+            float sky=max(0.,n.y);
+            if(kind==${tile.display} || flush) sky=max(sky,.75);
+            if(kind==${tile.tooth}) sky=1.55;
+            outInk=max(outInk,vec3(.14,.17,.18)*sky*smoothstep(8.,15.,distanceToEye));
+          }
+          #endif
           // A wet shoulder catches the same amber sky as the eye.
           if(animal && flush && printUV.y>2.5)
             outInk=max(outInk,vec3(.71,.16,.055)*smoothstep(6.,14.,distanceToEye));

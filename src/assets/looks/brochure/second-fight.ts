@@ -19,6 +19,7 @@ interface Foot {
 export interface PackPose {
   pivot?: number
   roll?: number
+  drag?: number
   centre: V
   chest: V
   skull: V
@@ -145,12 +146,13 @@ export function limp(d: Runner, u: number, fast: boolean, duration: number, side
   const y = d.hip - .127 - .117 * buckle + .068 * hitch
   const pitch = .51 + .082 * buckle - .11 * hitch + (fast ? .025 : 0)
   return {
-    centre: [side * (.055 * buckle - .107 * hitch), y, -.102],
-    chest: [pitch, side * .105 * sway, side * (.183 * hitch - .236 * buckle)],
+    centre: [side * (.185 * buckle - .246 * hitch), y, -.102],
+    chest: [pitch, side * .157 * sway, side * (.31 * hitch - .39 * buckle)],
     skull: [-pitch - .09 + .065 * buckle, -side * .095 * sway, -side * (.39 + .23 * hitch)],
     gap: .31 + .09 * hitch,
-    tail: [-pitch - .86 + .09 * buckle, -side * (.18 + .31 * hitch), side * .14 * sway],
-    spread: .31 + .53 * buckle, beat: side * .51 * hitch,
+    drag: -side * (.72 + .53 * hitch),
+    tail: [-pitch - .86 + .09 * buckle, -side * (.51 + .51 * hitch), side * .14 * sway],
+    spread: .31 + .53 * buckle, beat: side * (.62 * hitch + .24 * buckle),
     foot(s) {
       const { weak, reach, lift } = limpFoot(u, -side * s, stride, fast)
       return { reach, lift: (weak ? .301 : .17) * lift, pitch: (weak ? .57 : .18) * lift, out: weak ? .085 * lift : 0 }

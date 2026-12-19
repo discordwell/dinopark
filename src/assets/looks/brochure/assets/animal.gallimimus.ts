@@ -131,6 +131,15 @@ export default define('animal.gallimimus', (press) => {
         (0.41 + 0.19 * wave) * (1 - alert) * (1 - dash) - 0.46 * hit,
         0.1 * wave + 0.17 * alert,
       )
+      if (press.night && eat > 0) {
+        // Peck with the beak, lifting the tail like a feeding bird.
+        trunk.rotation.x = .35 + .02 * pulse
+        neck.rotation.x = 1.53 + .22 * (eat - .85) + .027 * wave
+        head.rotation.x = -1.29 + .065 * pulse
+        head.rotation.y = .24 * wave
+        tail.rotation.set(.12, -.12 * wave, 0)
+        return
+      }
       if (press.night && run) {
         // One look over the shoulder when the flock breaks away.
         const turn = 1 - Math.min(1, Math.max(0, (time - 0.45) / 0.36))

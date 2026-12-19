@@ -255,7 +255,12 @@ export function animal(press: Press, spec: Animal) {
       wave = Math.sin(phase),
       pulse = Math.sin(phase * 2)
     const alert = clip === 'roar' ? 0.87 - 0.13 * Math.cos(phase) : 0
-    const eat = clip === 'eat' ? ease(Math.min(cycle, 1 - cycle) * 4) : 0
+    // A browsing herd works one patch at a time. Walk lifts the snout
+    // just enough for the next plant. Keep the threat and fall clocks free.
+    const browsing = press.night && (clip === 'idle' || clip === 'walk' || clip === 'eat')
+    const eat = browsing
+      ? (clip === 'eat' ? .96 : clip === 'idle' ? .88 : .71) + .04 * pulse
+      : clip === 'eat' ? ease(Math.min(cycle, 1 - cycle) * 4) : 0
     // Push off after loading the hindquarters, then accelerate all
     // the way to contact. An eased landing reads as a careful step.
     const hit = stamping
@@ -320,6 +325,16 @@ export function animal(press: Press, spec: Animal) {
         neck.rotation.y += 0.6 * k * LIFE.glance * alive.look
         head.rotation.y += 0.4 * k * LIFE.glance * alive.look
         neck.rotation.x -= 0.25 * k * LIFE.glance * Math.abs(alive.look)
+      }
+    }
+    if (browsing) {
+      const shift = clip === 'walk' ? .34 * wave : wave
+      trunk.position.x += .052 * h * shift
+      trunk.rotation.z += .046 * shift
+      // Sweep across the shoots, with no prolonged eye contact.
+      if (species !== 'animal.diplodocus') {
+        neck.rotation.y += .15 * shift
+        head.rotation.y += .24 * shift
       }
     }
     if (species && clip === 'flinch') recoilHerd(species, time, h, trunk, neck, head, tail)
