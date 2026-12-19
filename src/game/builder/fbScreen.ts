@@ -35,7 +35,7 @@ import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { edgeMark } from './edgeMark.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, sectionsOpening, fitsKept, lostLines, openFirst, ownerMoment, saleSign, towerCard, towersOpened, towerSpots, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, MENDS_IN, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LAND_FIRST, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_PLAYERS, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -267,6 +267,7 @@ const CSS = `
 .fb-brush svg{display:block;overflow:visible}
 .fb-tower-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
 .fb-tower-edge[hidden]{display:none}
+.fb-tower-move{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
 .fb-card button.mend{display:flex;align-items:center;gap:4px}
 .fb-card button.mend.wanted{background:#fffaea;box-shadow:inset 0 0 0 3px var(--gold)}
@@ -372,6 +373,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   /** Round twenty-one: the mark at the window's edge that points to a tower spot off screen. */
   const towerEdge = Object.assign(document.createElement('div'), { className: 'fb-tower-edge', hidden: true })
   onLand.append(towerEdge)
+  // Round twenty-three: the move the advisor names for a tower, an arrow from the pen to where it opens one.
+  const towerMoveArrow = Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), { id: 'fb-tower-move' })
+  towerMoveArrow.setAttribute('class', 'fb-tower-move')
+  towerMoveArrow.setAttribute('aria-hidden', 'true')
+  onLand.append(towerMoveArrow)
   let towerEdgeKey = ''
   const scene = createTopDownScene(host, { width: W, height: H, cellWorldMetres: M }, (cell) => on.pick(cell))
   const advisor = createAdvisor(overlay)
@@ -605,6 +611,56 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     towerEdge.style.top = `${at.y.toFixed(0)}px`
     towerEdge.hidden = false
   }
+  let towerMoveKey = ''
+  /**
+   * Round twenty-three: the move the advisor names for a tower, drawn over the plan: the pen's square where it stands,
+   * dashed gold (lifted); its square where the move puts it, in the tower's mark, with an arrow from one to the other
+   * (a turning arrow when it is turned where it stands); a ring on each platform it completes, the tower's sign on the one
+   * that becomes the tower.
+   */
+  const drawTowerMove = (tm: FbFrame['towerMove']): void => {
+    const pt = (x: number, z: number) => scene.toScreen(x, z)
+    const square = (c: { x: number; y: number }, side: number) => [pt(c.x * M, c.y * M), pt((c.x + side) * M, c.y * M), pt((c.x + side) * M, (c.y + side) * M), pt(c.x * M, (c.y + side) * M)]
+    const from = tm ? square(tm.square.from, tm.square.side) : [], to = tm ? square(tm.square.to, tm.square.side) : []
+    const ring = (cell: number) => pt(cellCentre(cell).x, cellCentre(cell).z)
+    const rings = tm ? [tm.tower, ...tm.seen].map(ring) : []
+    const all = [...from, ...to, ...rings]
+    const key = tm && all.every((p) => p !== null) ? `${all.map((p) => `${p!.x | 0},${p!.y | 0}`).join(' ')}:${tm.tag}` : ''
+    if (key === towerMoveKey) return
+    towerMoveKey = key
+    if (!tm || key === '') {
+      towerMoveArrow.innerHTML = ''
+      return
+    }
+    const ink = TOWER_MARK_COLOUR[tm.tag]
+    const poly = (ps: typeof from) => ps.map((p) => `${p!.x.toFixed(0)},${p!.y.toFixed(0)}`).join(' ')
+    const mid = (ps: typeof from) => ({ x: ps.reduce((a, p) => a + p!.x, 0) / ps.length, y: ps.reduce((a, p) => a + p!.y, 0) / ps.length })
+    const a = mid(from), b = mid(to)
+    let arrow: string
+    if (tm.turnOnly) {
+      // A turning arrow round the pen's middle, three quarters of a circle.
+      const r = Math.max(18, Math.min(60, Math.hypot(from[1]!.x - from[0]!.x, from[1]!.y - from[0]!.y) * 0.3))
+      const s0 = { x: a.x + r, y: a.y }, s1 = { x: a.x, y: a.y - r }
+      arrow = `<path d="M${s0.x.toFixed(0)} ${s0.y.toFixed(0)}A${r.toFixed(0)} ${(r * 0.6).toFixed(0)} 0 1 1 ${s1.x.toFixed(0)} ${(a.y - r * 0.6).toFixed(0)}" fill="none" stroke="#123849" stroke-width="7" stroke-linecap="round"/>` +
+        `<path d="M${s0.x.toFixed(0)} ${s0.y.toFixed(0)}A${r.toFixed(0)} ${(r * 0.6).toFixed(0)} 0 1 1 ${s1.x.toFixed(0)} ${(a.y - r * 0.6).toFixed(0)}" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>` +
+        `<path d="M0 -10L16 0L0 10Z" fill="${ink}" stroke="#123849" stroke-width="2.5" transform="translate(${s1.x.toFixed(0)} ${(a.y - r * 0.6).toFixed(0)})"/>`
+    } else {
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, end = { x: b.x - ux * 14, y: b.y - uy * 14 }
+      const angle = (Math.atan2(uy, ux) * 180) / Math.PI
+      const line = `M${a.x.toFixed(0)} ${a.y.toFixed(0)}L${end.x.toFixed(0)} ${end.y.toFixed(0)}`
+      arrow = `<path d="${line}" stroke="#123849" stroke-width="7" stroke-linecap="round"/><path d="${line}" stroke="${ink}" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>` +
+        `<path d="M0 -11L18 0L0 11Z" fill="${ink}" stroke="#123849" stroke-width="2.5" transform="translate(${end.x.toFixed(0)} ${end.y.toFixed(0)}) rotate(${angle.toFixed(0)})"/>`
+    }
+    const [t, ...seen] = rings
+    towerMoveArrow.innerHTML =
+      `<polygon points="${poly(from)}" fill="#ffb92833" stroke="#ffb928" stroke-width="3" stroke-dasharray="8 6"/>` +
+      (tm.turnOnly ? '' : `<polygon points="${poly(to)}" fill="${ink}33" stroke="${ink}" stroke-width="3"/>`) +
+      arrow +
+      seen.map((p) => `<ellipse cx="${p!.x.toFixed(0)}" cy="${p!.y.toFixed(0)}" rx="13" ry="8" fill="none" stroke="#123849" stroke-width="6"/><ellipse cx="${p!.x.toFixed(0)}" cy="${p!.y.toFixed(0)}" rx="13" ry="8" fill="none" stroke="${ink}" stroke-width="3"/>`).join('') +
+      `<ellipse cx="${t!.x.toFixed(0)}" cy="${t!.y.toFixed(0)}" rx="13" ry="8" fill="${ink}" stroke="#123849" stroke-width="3"/>` +
+      `<g transform="translate(${t!.x.toFixed(0)} ${(t!.y - 24).toFixed(0)})"><circle r="12" fill="${ink}" stroke="#123849" stroke-width="2.5"/><path d="M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z" fill="#123849"/></g>`
+  }
   const handObject = (park: FbPark, h: HandFrame | null, mpp: number): Object3D | null => {
     // A part of the Ice Age where it fits wants no ticket: it brings no guests, and the hand must not say
     // what the click would bring (core: never show from the preview that a click is the cut).
@@ -757,7 +813,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     letter.el.classList.toggle('act', sections.length > 0)
     const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
     const go = `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`
-    const note = p.kind === 'letter' ? LETTER_NOTE[party] ?? null : null
+    const note = p.kind === 'letter' ? m.frame.letter.note : null
     const long = note !== null && note.length > FB_VIEW.letterNoteChars
     letter.el.classList.toggle('tall', long)
     letter.set(`${stationery(party, long ? 'tall' : false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${note ? `<div class="note${long ? ' long' : ''}">${esc(note)}</div>` : ''}${missing}` +
@@ -1429,6 +1485,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const towerSide = hand?.side ?? 2
       for (const t of towerAt) for (const c of squareCells(t.corner, towerSide) ?? []) marks.push({ cell: c as never, colour: TOWER_MARK_COLOUR[t.tag], opacity: FB_VIEW.towerSpotOpacity })
       drawTowerEdge(towerAt, towerSide)
+      // Round twenty-three: a move the advisor names for a tower, in pictures: the pen lifted where it stands, its ground
+      // where the move puts it, and the platform that becomes the tower with the two it already sees, in the tower's mark.
+      const tm = m.phase.kind === 'build' ? f.towerMove : null
+      drawTowerMove(tm)
       // The pen the advisor's need is about: its back gate's cell when it is hungry, its front when its view is spoilt.
       if (m.phase.kind === 'build' && f.needPen !== null) {
         const pen = penById(m.park, f.needPen)

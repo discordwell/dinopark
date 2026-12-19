@@ -91,6 +91,13 @@ const speciesName = (s: SpeciesId): string => SPECIES[s].name
  * (stranger R, Marrow: "Put a keeper yard beside its lane" could not be followed; every yard ghost said +0).
  */
 export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no yard spot reaches it. Click ${name} to move it.`
+/**
+ * Round twenty-three: no new pen opens a themed tower, and moving one of the park's own does (7 parks of 20 at the
+ * investors' letter, round twenty-two); the advisor names the pen to move and the scene it completes.
+ */
+export const TOWER_MOVE = (name: string, tag: Tag): string => `Move ${name} by the ${SCENE_NAME[tag]}: three of a kind, and a platform there can become a themed tower. Click ${name} to move it.`
+/** The same where the move is a turn where it stands: its platform to the side that sees the other two. */
+export const TOWER_TURN = (name: string, tag: Tag): string => `Turn ${name} to face the ${SCENE_NAME[tag]}: three of a kind, and a platform there can become a themed tower. Click ${name} to move it.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 

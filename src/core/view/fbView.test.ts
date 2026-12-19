@@ -5,12 +5,12 @@ import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, TOWER_MOVE } from './fbWords.ts'
 import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
-import { iceAge, placing } from '../frontback/view.ts'
+import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, screenAdvice, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -186,6 +186,39 @@ describe('the letter that opens the towers', () => {
       }
     }
     expect(named).toBe(4)
+  })
+  // Round twenty-two (.audit/r22/towerDay.ts): at the letter, on 7 parks of 20 only moving a pen of the park's own opens a
+  // tower, and the advisor named none of it; on 5 none can be made, and the letter still said "Click a platform to see."
+  it("names a pen to move where only a move opens a tower, with its picture, and asks for no tower where none can be made", () => {
+    let moves = 0
+    for (const seed of [2, 4, 5]) {
+      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      const f = fbFrame(park, FB_IDLE)
+      expect(f.letter.note).toBe(LETTER_NOTE.investors)
+      if (f.towerMove === null) continue
+      moves++
+      const name = gateSigns(park).find((x) => x.pen === f.needPen)!.name
+      expect(f.line).toBe(TOWER_MOVE(name, f.towerMove.tag))
+      // No palette tile is lit: the pen is the park's own.
+      expect(f.palette.some((t) => t.hinted)).toBe(false)
+      const pen = penById(park, f.needPen!)!
+      expect(f.towerMove.from).toEqual(squareCells(pen.corner, sideOf(pen.species)))
+      expect(f.towerMove.seen.length).toBeGreaterThan(0)
+      // Following it: the pen lifted, the advisor's ground is lit, and the move there lets a platform be a tower.
+      const held = fbFrame(park, { ...FB_IDLE, held: { kind: 'moving', id: pen.id } })
+      expect(held.suggested).toEqual(f.towerMove.to)
+      const click = screenAdvice(park).click
+      expect(click?.type).toBe('move')
+      const pr = preview(park, click!)
+      expect(pr.ok && towersOpened(park, pr).length).toBeGreaterThan(0)
+    }
+    expect(moves).toBe(3)
+    for (const seed of [1, 3]) {
+      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      expect(towerWay(park)).toBeNull()
+      expect(fbFrame(park, FB_IDLE).letter.note).toBeNull()
+      expect(letterNote(park, 'investors')).toBeNull()
+    }
   })
   // Round twenty-one, measured on the page (.audit/r21/towerSeen.ts): on seeds 7, 11 and 12 of 20 the pen the advisor
   // wants opens a tower only turned, and taken in hand as the last pen was turned (south) it marked no spot at all.

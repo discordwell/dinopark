@@ -11,7 +11,7 @@ import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/par
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, heldAction, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -222,6 +222,9 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       held = { kind: 'moving', id }
       const placed = flow.park.pens.find((p) => p.id === id) ?? flow.park.buildings.find((b) => b.id === id)
       if (placed) turn = placed.turn
+      // Round twenty-three: the pen the advisor says to move for a tower comes turned as he says.
+      const named = flow.beat.kind === 'build' ? screenAdvice(flow.park).click : null
+      if (named?.type === 'move' && named.id === id) turn = named.turn
     },
     sell(id) {
       inspecting = null
