@@ -408,8 +408,8 @@ export function createIslandScene(stage: Stage): IslandScene {
     }
   }
   /** While nothing else is to do, one zone's close patch is made ahead of a zoom, and drawn once so the card holds it. */
-  const warmTarget = new WebGLRenderTarget(1, 1)
-  // Drawn as the picture is, so the programs it makes are the picture's own.
+  // Drawn as the picture is, in a target of the same kind, so the programs and the pipelines it makes are the picture's own.
+  const warmTarget = new WebGLRenderTarget(1, 1, { samples: 4, depthBuffer: true, stencilBuffer: true })
   warmTarget.texture.colorSpace = SRGBColorSpace
   ;(warmTarget as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true
   const ahead = (look: IslandLook): boolean => {
