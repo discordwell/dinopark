@@ -25,6 +25,7 @@ import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
 import { esc, money } from '../builder/panels.ts'
+import type { PenSign } from '../builder/fbScreen.ts'
 import { cardUp, frontOf, hear, landingOf, movePanel, pass, putAway, zooLeft, type ChatPrint, type MoveFront } from './moveView.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
 
@@ -139,6 +140,8 @@ export interface MoveHooks {
   island(): IslandHooks | null
   /** Where a site cell's middle is on the page (the zoo behind), for a check's real click on a pen. */
   screenAt(cell: number): { x: number; y: number } | null
+  /** Round twenty-four: each pen's gate board on the zoo behind as last drawn (checks: nothing of the move covers one). */
+  signs(): readonly PenSign[]
 }
 
 /**
@@ -227,10 +230,10 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   }
   /** Stranger Y: a pen clicked during the year answers that it is still the player's, by its sign. */
   let penSaid: { readonly text: string; readonly pen: number; until: number } | null = null
-  /** A pen's sign as the zoo behind draws it now (its name's button), or null where none shows. */
+  /** A pen's sign as the zoo behind drew it last (its gate board), or null where none shows. */
   const signOf = (pen: number): DOMRect | null => {
-    const b = document.querySelector<HTMLElement>(`button[data-action="name"][data-pen="${pen}"]`)
-    return b && !b.hidden && b.offsetParent !== null ? b.getBoundingClientRect() : null
+    const b = behind.hooks.signs().find((s) => s.pen === pen)
+    return b ? new DOMRect(b.left, b.top, b.width, b.height) : null
   }
   /**
    * Round twenty-four (round twenty-three's m-pen-answers: Rex's answer stood mid-screen, Rex at the right edge): the
@@ -348,5 +351,5 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     behind.hooks.step(s)
     seconds(s)
   }
-  return { state: () => state, input, seconds: checked, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => front.chat.map((c) => c.id), park: () => behind.park(), island: () => island, screenAt: (cell) => behind.hooks.screenAt(cell) }
+  return { state: () => state, input, seconds: checked, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => front.chat.map((c) => c.id), park: () => behind.park(), island: () => island, screenAt: (cell) => behind.hooks.screenAt(cell), signs: () => behind.hooks.signs() }
 }

@@ -115,6 +115,8 @@ export interface FbScreen {
   hover(): number | null
   /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
   screenAt(cell: number): { x: number; y: number } | null
+  /** Round twenty-four: each pen's gate board as the last frame drew it, in CSS pixels (the move's answers stand by them). */
+  signs(): readonly PenSign[]
   /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
   lostOpen(): boolean
   /** The advisor says `text` for a few seconds (a star earned). */
@@ -360,6 +362,15 @@ function heldName(park: FbPark, held: Held): string {
   return b ? (PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind) : ''
 }
 
+
+/** A pen's gate board as drawn, in CSS pixels. */
+export interface PenSign {
+  readonly pen: number
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+}
 
 /** The room a page over the watched zoo keeps, in CSS pixels: its left column, and its top (the move's bar and captions). */
 export interface WatchRoom {
@@ -1019,6 +1030,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
   // should let them do that"): one click opens its card with the name ready to type over.
   const names: HTMLButtonElement[] = []
+  /** The gate boards the last frame placed, for signs(). */
+  let lastBoards: readonly EntityView[] = []
   const daysChips: HTMLElement[] = []
   const drawNames = (m: FbModel, entities: readonly EntityView[]) => {
     const on = m.phase.kind === 'build' && m.held === null
@@ -1575,6 +1588,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
       drawNames(m, drawn)
+      lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate')
       drawLost(m)
       drawSale(m)
       drawBrushes(drawn)
@@ -1606,6 +1620,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     screenAt(cell) {
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null
+    },
+    signs() {
+      const drawnBoards = scene.boards().filter((d) => d.asset === 'prop.sign.gate')
+      return lastBoards.flatMap((e) => {
+        const d = drawnBoards.find((b) => Math.abs(b.x - e.at.x) < 0.5 && Math.abs(b.z - e.at.z) < 0.5)
+        return d ? [{ pen: Number(e.key.split(':')[1]), left: d.left, top: d.top, width: d.width, height: d.height }] : []
+      })
     },
     lostOpen: () => !lostCard.el.hidden,
     react(text, secs) {

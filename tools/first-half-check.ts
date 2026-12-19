@@ -356,7 +356,8 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     // The page's pen may have been renamed by the clicks above (Rex), so its kind is what is checked.
     const pen = run.park.pens[0]!
     await step(page, 1)
-    const sign = await page.evaluate((id) => { const b = document.querySelector<HTMLElement>(`button[data-action="name"][data-pen="${id}"]`); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, pen.id)
+    const board = await page.evaluate((id) => window.__move!.signs().find((b) => b.pen === id) ?? null, pen.id)
+    const sign = board ? { x: board.left + board.width / 2, y: board.top + board.height / 2 } : null
     const at = sign ?? (await page.evaluate((c) => window.__move!.screenAt(c), cellOf(xOf(pen.corner) + (sideOf(pen.species) >> 1), yOf(pen.corner) + (sideOf(pen.species) >> 1))))
     if (at) await page.mouse.click(at.x, at.y)
     await step(page, 0.1)
@@ -471,23 +472,20 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
  */
 async function signsClear(page: Page, where: string): Promise<void> {
   const seen = await page.evaluate(() => {
-    const box = (e: Element) => e.getBoundingClientRect()
-    const meets = (a: DOMRect, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
-    const huds = [...document.querySelectorAll('.mv .top .bar, .mv .top .clock, .mv .top .cash, .mv .top .act button, .mv .top .does, .mv .top .paid, .mv .chat .say')].map(box)
-    const signs = [...document.querySelectorAll<HTMLElement>('button[data-action="name"]')].filter((b) => !b.hidden && b.offsetParent !== null)
-    const over = signs.filter((b) => huds.some((h) => meets(box(b), h))).map((b) => b.title || b.getAttribute('aria-label') || '?')
+    const meets = (a: { left: number; top: number; right: number; bottom: number }, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
+    const huds = [...document.querySelectorAll('.mv .top .bar, .mv .top .clock, .mv .top .cash, .mv .top .act button, .mv .top .does, .mv .top .paid, .mv .chat .say')].map((e) => e.getBoundingClientRect())
+    const signs = window.__move!.signs().map((b) => ({ pen: b.pen, left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height }))
+    const over = signs.filter((b) => huds.some((h) => meets(b, h))).map((b) => b.pen)
     const said = document.querySelector<HTMLElement>('.mv .pensaid')
-    const own = said ? signs.find((b) => b.dataset.pen === said.dataset.pen) : undefined
+    const own = said ? signs.find((b) => String(b.pen) === said.dataset.pen) : undefined
     let by: number | null = null
     if (said && own) {
-      const s = box(said), o = box(own)
-      const x = Math.max(0, s.left - o.right, o.left - s.right)
-      const y = Math.max(0, s.top - o.bottom, o.top - s.bottom)
-      by = Math.round(Math.hypot(x, y))
+      const r = said.getBoundingClientRect()
+      by = Math.round(Math.hypot(Math.max(0, r.left - own.right, own.left - r.right), Math.max(0, r.top - own.bottom, own.top - r.bottom)))
     }
     return { over, said: said !== null, by, signs: signs.length }
   })
-  check(seen.over.length === 0, `${where}: no caption, button or chat line stands over a pen's sign (${seen.signs} signs; over: ${JSON.stringify(seen.over)})`)
+  check(seen.signs > 0 && seen.over.length === 0, `${where}: no caption, button or chat line stands over a pen's sign (${seen.signs} signs; pens covered: ${JSON.stringify(seen.over)})`)
   if (seen.said) check(seen.by !== null && seen.by <= FB_VIEW.movePenSaidGapPixels + 2, `${where}: the pen's answer stands by its own sign (${seen.by} px from it)`)
 }
 
