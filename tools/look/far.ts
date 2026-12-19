@@ -18,9 +18,10 @@ import { assetSpec } from '../../src/contract/asset-names.ts'
 import { AMMO, PLAYER } from '../../src/core/data/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { raycast } from '../../src/core/geom/ray.ts'
-import { cellOfWorld } from '../../src/core/ids.ts'
+import { cellOfWorld, tickOf } from '../../src/core/ids.ts'
 import { litAt } from '../../src/core/breach/sight.ts'
 import { breachScenery } from '../../src/core/view/firstPersonView.ts'
+import { SET } from '../../src/core/view/opening.ts'
 import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { levelColliders } from '../../src/level/geometry.ts'
 import { driveBuild, root } from '../drive.ts'
@@ -108,8 +109,8 @@ await driveBuild(60 * 60, async (page, url) => {
               player: { ...base.breach.player, at: stand.at, yaw: stand.yaw, pitch, cooldown: shot !== 'still' ? Math.round(AMMO.fireSeconds * TICK_HZ) : 0 },
               actors: metres === 0 ? [] : [{ ...raptor, at, facing: stand.yaw + Math.PI, mode: 'stalk', timer: 0 }],
               attention: metres === 0 ? [] : [IGNORING],
-              // The map down (a state loads with it up, and the rifle is put away while it is).
-              map: base.breach.map === null ? null : { ...base.breach.map, raisedSeconds: 0 },
+              // Past the door's map beat (the map up in both hands, the rifle put away, SET.mapRaisedSeconds).
+              tick: tickOf(base.breach.tick + (SET.mapRaisedSeconds + 1) * TICK_HZ),
             },
           }
           const name = `${park}-${light}-${metres === 0 ? 'empty' : `${metres}m`}-${shot}`
