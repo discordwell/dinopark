@@ -260,8 +260,14 @@ const guardsJob = (level: BreachLevel, actor: Actor, cell: SiteCell): boolean =>
 function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
   const at = cellCentreWorld(cell, level.cellWorldMetres)
   const heard = (TRUCE.noise.shot.cells + BOT.openFireCells) * level.cellWorldMetres
+  // By where each pack feeds, not where it stands this tick (round fifteen, R149's sprawling night 4: a raptor stalking
+  // the first-timer stepped in and out of earshot of its job, so it turned for rounds and back each warning, 46 minutes).
+  const home = (a: Actor): Vec2 => {
+    const pack = level.packs.find((p) => p.id === a.pack)
+    return pack === undefined ? a.at : (pack.at ?? cellCentreWorld(pack.cell, level.cellWorldMetres))
+  }
   return b.actors
-    .filter((a) => a.mode !== 'dead' && a.rounds > 0 && a.pack !== null && !small(a) && (packCell(level, a) === cell || distance(a.at, at) <= heard))
+    .filter((a) => a.mode !== 'dead' && a.rounds > 0 && a.pack !== null && !small(a) && (packCell(level, a) === cell || distance(home(a), at) <= heard))
     .reduce((sum, a) => sum + a.rounds, 0)
 }
 
@@ -635,7 +641,10 @@ export function nextBreachStep(
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
   const want = Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill))))
   const coming = hostileNear(level, b) || b.actors.some((a) => comes(b, a))
-  if ((b.rounds === 0 && coming) || b.rounds < want) {
+  // Not with the shelter open and the night's end its goal: home is the nearer refuge, and a rack away from it only led
+  // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
+  // dry, ran from one raptor toward a rack, turned home when it gave up, and met it again, for six hours).
+  if (!home && ((b.rounds === 0 && coming) || b.rounds < want)) {
     const station = nearestRefuge(level, b, lockers, p, false)
     if (station && b.player.inside !== station.cell) return out(walkTo(level, b, station, coming && !p.sprintOnlyInStrike, p, ...sneakRound(station)))
   }
@@ -647,8 +656,8 @@ export function nextBreachStep(
   const guard = goal.why === 'relay' && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths ? guardOf(level, b, goal.cell) : null
   if (guard) return out(shoot(act, guard, skill, p))
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
-  // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65).
-  return out(walkTo(level, b, goal, false, p, ...sneakRound(goal)))
+  // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
+  return out(walkTo(level, b, goal, home && coming && !p.sprintOnlyInStrike, p, ...sneakRound(goal)))
 }
 
 /** Round eight: the screen-only player's goal for the walk, or null while it stands looking round or at the map. */
