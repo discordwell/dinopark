@@ -15,7 +15,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WAY, WITNESS, LEAD_AIM } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -23,7 +23,8 @@ import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark, relayInReach, stationState } from '../breach/power.ts'
-import { forward, type Vec2 } from '../geom/vec2.ts'
+import { distance, forward, type Vec2 } from '../geom/vec2.ts'
+import { penCentre } from '../breach/animals/spawn.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
@@ -31,9 +32,11 @@ import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
+import { relayBoxGap } from '../../level/pads.ts'
+import { groundFences } from './groundFence.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
-import { guardSceneOf } from '../guardScene.ts'
+import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
@@ -159,8 +162,10 @@ function penEntities(pen: PenState, gate: Door, state: 'held' | 'loose', m: numb
       // art/doors: not the bay across the open gate, which hid it (the stranger's frame 08, a lone post with a hanging red arm).
       for (let i = 0; i < side; i++) {
         if (edge === gateEdge && Math.abs(from + (i + 0.5) * m - gateAlong) < gateWidth / 2) continue
-        // Reading the night: the broken bay carries its pen's number as the gate does (variants 101 to 199).
-        out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing, variant: PEN_GATE.nightVariant + penNumber(pen.id) }))
+        // Look round twenty-one (stranger P: "circling the same broken '18' post four times with the arrow pointing at it";
+        // the numbered broken posts "draw the arrow and the eye and take no E; I lost more time at them than anywhere"):
+        // the pen's number stays on its open gate and its ground; its broken bays carry none (GROUND_BREAK.variant).
+        out.push(entity(`pen:${pen.id}:broken:${edge}:${i}`, 'fence.broken', point(alongX, from + (i + 0.5) * m, fixed), { facing, variant: GROUND_BREAK.variant }))
       }
       continue
     }
@@ -376,7 +381,11 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     if (p.behaviour !== 'feeding') continue
     const c = centreOf(p.cell, m)
     out.push(entity(`carcass:${p.id}`, 'prop.carcass', v3(c.x + LOOK.carcassOffset, 0, c.z), { facing: p.id * 1.3 }))
-    if (p.cause.kind === 'feeding' && p.cause.site !== 'crowd') {
+    // Round twelve (stranger P: "a guard kneeling at a post ... never moved or spoke; I could not tell guards from scenery"):
+    // only a pack the level set feeding at the lab's hatchery or an incident (its compys, level/generate.ts) lies by a keeper.
+    // The raptors 05's band stands along the way carry the lab's cause too (generate.ts causeOf, "temporary"), which put a
+    // crumpled keeper in tan beside every one of them, 19 to 25 a night on the test parks.
+    if (p.cause.kind === 'feeding' && p.cause.site !== 'crowd' && p.species === 'compy') {
       out.push(entity(`keeper:${p.id}`, 'person.keeper', v3(c.x + LOOK.carcassOffset + 2, 0, c.z + 1), { facing: p.id * 2.1, clip: 'death', clipTime: 60 }))
     }
   }
@@ -385,6 +394,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
     out.push(...penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))
   }
+
+  // Look round twenty-one (R149): an open ground's fence, broken open where its packs came out (groundFence.ts).
+  out.push(...groundFences(level, park))
 
   out.push(...viewEntities(park, m, () => true))
   out.push(...siteEdge(level, park))
@@ -502,7 +514,6 @@ const MODE_CLIPS: Readonly<Record<ActorMode, readonly ClipName[]>> = {
 /** Modes whose clip plays once from the mode's start, so the clip time is the mode's timer. Others loop on the tick. */
 const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge', 'swing'])
 
-const actorAsset = (a: Actor): AssetName => (a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset)
 
 /**
  * Seconds since this warning began, from the rules' clocks: its sight clock past the warning mark,
@@ -671,7 +682,8 @@ function hitSecondsAgo(b: BreachState): number | null {
  * and a member who lived ended it, so a burst showed each man for one frame (strangers C and D).
  */
 function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number } | null {
-  const length = WITNESS.holdUntilSeconds + WITNESS.outSeconds
+  // Round twelve, step 3: as long as the longest scene (both down, and WITNESS.outSeconds), the rules' clock too.
+  const length = GUARD_SCENE_LONGEST
   let scene: Hit | null = null
   for (const hit of tonight(b)) {
     if (hit.takenBy === 'player' || !hit.died || hit.tick > b.tick) continue
@@ -891,8 +903,13 @@ function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const rules = leadOf(level, b)
   if (rules === null) return []
   const eye = b.player.at
-  const lead = { ...rules, toward: aimAlong(level, rules.at, eye, rules.toward) }
-  const clear = Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6 || Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres
+  const lead = rules
+  // Look round twenty-one (stranger P asks for the V "from twenty metres"; at 20.5 and 22.7 m from compact's jobs it never
+  // showed): the rules' straight walk ends at the last open nav cell before a lever, a step or three off the box itself,
+  // so it never equalled the place. The place is a straight walk away when that walk ends within the lever's reach.
+  const job = lead.kind === 'job' ? level.relays.find((r) => r.id === lead.job) : undefined
+  const walked = job ? relayBoxGap(job, lead.toward) <= PLAYER.relayReachMetres : Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6
+  const clear = walked || Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres
   if (lead.kind === 'job') {
     const here = relayInReach(level, b)?.id === lead.job
     return [{ kind: 'relay', why: 'route', at: lead.at, here, toward: lead.toward, clear, ...(lead.job === undefined ? {} : { relay: lead.job }) }]
@@ -907,24 +924,6 @@ function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const door = { x: sp.x + dir.x * half, z: sp.z + dir.z * half }
   const here = b.player.inside === level.strongpoint || Math.hypot(eye.x - door.x, eye.z - door.z) <= PLAYER.useRangeMetres
   return [{ kind: 'goal', why: 'route', at: door, here, toward: clear ? door : lead.toward, clear }]
-}
-
-/**
- * Look round twenty (LEAD_AIM): the farthest point of the rules' way to `place` that is a straight walk from `from`, at
- * most LEAD_AIM.metres off, following the rules' own turns (nextPoint over the lead's field) on from `first`.
- */
-export function aimAlong(level: BreachLevel, place: Vec2, from: Vec2, first: Vec2): Vec2 {
-  const field = fieldTo(level, place, JOB.leadOffWalkCost)
-  const nav = levelNav(level)
-  let aim = first
-  for (let i = 0; i < LEAD_AIM.steps; i++) {
-    if (Math.hypot(aim.x - place.x, aim.z - place.z) < 1e-6) break
-    const next = nextPoint(level, field, aim, place)
-    if (Math.hypot(next.x - aim.x, next.z - aim.z) < 1e-6) break
-    if (Math.hypot(next.x - from.x, next.z - from.z) > LEAD_AIM.metres || !clearLine(nav, from, next)) break
-    aim = next
-  }
-  return aim
 }
 
 const warmed = new WeakMap<BreachLevel, number>()
@@ -1283,9 +1282,13 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Edited by the actors lane, 2026-12-19 (round eleven; Addendum 15): stunned by a man's shot, it lies where it met him
   // through its stun and rise (the man's scene poses it there, src/game/fp/save.ts), not only for his scene's seconds.
   const down = hl.stunned === true && over === null
-  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down) {
+  // Round twelve, step 3: risen from its stun it walks home hurt (the rules' 'away', damaged), and is drawn doing it, not
+  // gone the frame it rises; home, it stands there hurt.
+  const limping = hl.phase === 'away' && hl.damaged === true && !down && over === null && level.bigOne !== undefined
+  const home = limping && distance(hl.at, penCentre(level, level.bigOne!.pen)) <= REACH.largeMetres
+  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
     const asset = SPECIES[level.headline.species].asset
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : down ? clipOf(asset, 'stunned', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : down ? clipOf(asset, 'stunned', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : clipOf(asset, hl.damaged === true ? 'hurtWalk' : 'walk', 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
     const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : seconds, scale: level.headline.alpha ? LOOK.alphaScale : 1 })
     entities.push(e)
@@ -1432,6 +1435,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const raised = b.map !== null && b.map.raisedSeconds > 0 ? b.map.raisedSeconds : null
   // R123: while a life is spent for you nothing in your hands stands between you and him: the map hangs as when knocked.
   const scene = sceneOf(b)
+  // Look round twenty-one: the flare is up in the left hand (carried, the hands at the ready, nothing held), for F's cap.
+  let flareUp = false
   if (raised !== null && scene === null) {
     // R42, R56: the map up in both hands; the rifle and the flare are put away while it is.
     entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
@@ -1447,6 +1452,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
     entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, { carried: b.flares > 0, thrownAgo }, ready ? 0 : HANDS.drop))
+    flareUp = ready && b.flares > 0 && b.holding === null && thrownAgo === null
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
@@ -1513,7 +1519,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       const share = Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r))
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
-    keycaps: keycapsOf(act),
+    keycaps: keycapsOf(act, flareUp),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...hurt,

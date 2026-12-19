@@ -182,6 +182,8 @@ export interface Keycap {
    * reach): the screen draws an empty cap where it stands, no key on it.
    */
   readonly near?: true
+  /** Look round twenty-one: the key stands by the left hand, by what it throws (F by the raised flare, KEYCAP_HAND). */
+  readonly byHand?: true
 }
 
 /**

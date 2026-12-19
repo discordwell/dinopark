@@ -462,6 +462,12 @@ export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0
 export const KEYCAP_NEAR = { metres: 1.6, plate: 0.45 } as const
 
 /**
+ * Look round twenty-one (stranger P, sprawling 247: the flare in the left hand and nothing saying F throws it): a key
+ * `byHand` stands at `u`, `v` of the frame (from its top left), over the raised flare's head in the left hand.
+ */
+export const KEYCAP_HAND = { u: 0.27, v: 0.4 } as const
+
+/**
  * Round fifteen (05 sections 3 and 7.6): a pack is in a job's earshot with a living animal within `earshotMetres` (05's
  * 48 m) of its box, counted in the view from where the packs stand (src/core/view/jobs.ts packsInEarshot) until
  * gameplay's rule gives its own count. Round sixteen: the count lights the kit's lever's lenses (LEVER); the red
@@ -609,28 +615,16 @@ export const MAP_FACE = {
    * its strokes are `noteLine` pixels of the face, about two pixels of the night's print as the map is held.
    */
   noteCells: 1.1,
-  /** Round eleven: a refuge the night supplied (MapView.supplied), a hut in blue ink this many blue-ink notes across. */
-  suppliedCells: 0.9,
   noteMin: 8,
   noteLine: 6,
+
   /**
-   * The fourth night (R95): at a glance the notes and the plan were one knot of ink. The notes are his
-   * jottings, `noteThin` of the plan's stroke and `noteAlpha` of its ink, drawn first; the plan's route
-   * is `routeLine` of a note's stroke, on a paper halo `routeHalo` stroke widths wide each side, so it
-   * reads over red roofs and over the notes.
+   * A job's stroke is `routeLine` of a note's stroke, on a paper halo `routeHalo` stroke widths wide each side, so it reads over red roofs.
    */
-  noteThin: 0.45,
-  noteAlpha: 0.6,
   routeLine: 1,
   routeHalo: 0.5,
-  /** R79: the plan's rings, in note sizes: round a staffed station, and the strongpoint's two, this far apart. */
-  stationRing: 1.2,
-  goalRing: 1.5,
-  /** Round eleven: the strongpoint's H inside its inner ring, this share of the ring's radius tall. */
-  goalH: 1.1,
   /** Round eleven: a done errand crossed out, the X's arms reaching this share of its ring's radius from its centre. */
   crossOut: 1.4,
-  ringGap: 0.45,
   /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
   pulseSeconds: 1.2,
   /** R126 (b): the line inked from a dead station asked at to the relay that wakes it, dashes and gaps this many notes long. */
@@ -638,15 +632,6 @@ export const MAP_FACE = {
   pulseGrow: 2.5,
   /** R88: the blot at the relay the man's route throws first, its radius in notes: the strongest mark on the paper, twice the route's width and more (it was 0.45, lost among roofs and then in the route's own line). */
   relayMark: 1.3,
-  /**
-   * Round eight: where the man's line bends round a pack, three claw strokes `clawCells` notes tall at the pack;
-   * a relay on and a station woken get a tick `tickCells` notes wide, `tickGap` notes off the mark.
-   */
-  clawCells: 1.6,
-  /** The claw strokes' width, a share of the route's, so three read apart at the whole map's size. */
-  clawLine: 0.45,
-  tickCells: 1,
-  tickGap: 0.3,
   /** Round fifteen (05 section 2): a job is inked as its place's shape (src/assets/firstperson/places.ts), `shapeCells` notes wide, no number. */
   shapeCells: 2.6,
   /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
@@ -674,13 +659,6 @@ export const MAP_FACE = {
   refugeCells: 4.5,
   refugeRays: 8,
   refugeReach: 1,
-  /**
-   * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
-   * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim
-   * pointing out of the circle the way the stop lies, `rimArrow` of the mark's size long.
-   */
-  rimShare: 0.6,
-  rimArrow: 1.6,
   circleShare: 0.3,
   circleGrowSeconds: 0.35,
   /**
@@ -818,6 +796,19 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * of the rifle lowered or up (firePose.test.ts).
  */
 export const LEAD_GROUND = { aheadDegrees: 34, fromMetres: 5, toMetres: 8.5, shaftHalf: 0.17, headHalf: 0.55, headMetres: 1.5, aside: -0.9, lift: 0.04, pull: 0.8 } as const
+
+/**
+ * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four
+ * or fewer): the V or the arrow to a rack carries the brass row's live round `gap` print pixels beside it.
+ */
+export const LEAD_RACK = { gap: 2 } as const
+
+/**
+ * Look round twenty-one (R149, src/core/view/groundFence.ts): where a ground's packs came out its fence is the broken
+ * bay unnumbered (`fence.broken` variant `variant`), and from the break's middle bay the drag of what left it leads out
+ * (`prop.spoor` variant `spoor`, the kit's raptor drag) `spoorOut` metres beyond the fence line.
+ */
+export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
 
 export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 
@@ -1052,6 +1043,11 @@ export const GUARD_SCENE = {
     saveApex: { plant: 0.94, leap: 1.07, meet: 1.36, down: 2.65, again: 0.8 },
   },
   riseSeconds: 3.8,
+  /**
+   * His side's guess (Addendum 15), moved here from the rules' SAVE in round twelve so the rules, the ear and the screen read
+   * one clock: a large animal or the big one his shot stuns lies down this long from the hit, then rises in `riseSeconds`. [guess]
+   */
+  stunSeconds: 20,
   clearance: {
     'animal.velociraptor': { saveSide: [6.1, 2.7, 5.9, 0], saveShoulder: [2.6, 2.6, 5.5, 3], saveAhead: [8.9, 2.5, 8.2, 0] },
     'animal.dilophosaurus': { saveSide: [6.1, 5.9, 8, 0], saveShoulder: [2.6, 5.1, 8, 3], saveAhead: [8.9, 5.5, 8.2, 0] },
@@ -1069,6 +1065,25 @@ export const GUARD_SCENE = {
     'animal.diplodocus': [0.96, 7.98, -0.14],
     'animal.apex': [3.32, 9.28, -0.4],
   },
+  /**
+   * Lane/actors round twelve (stranger P: "only once did I see the guard arrive before he died"): where each scene stands
+   * in your frame. `lean`: degrees the whole scene is turned about your eye toward the side he comes from (`left`, `right`),
+   * so his run starts inside the frame's edge rather than outside it, and both fall left of your rifle (held on the right,
+   * it hides the ground right of the middle); `ahead`: metres it stands further from your eye than Astra's mark (the animal
+   * on you a step further off, the bodies above your hands). Measured by tools/actors/arrive.ts: his chest in the frame half
+   * a second or more before the animal turns to him. `stun` for all four large animals.
+   */
+  frame: {
+    saveSide: { lean: { left: 15, right: 19 }, ahead: 1 },
+    saveAhead: { lean: { left: 10, right: 19 }, ahead: 1 },
+    saveShoulder: { lean: { left: 10, right: 10 }, ahead: 1 },
+    stun: { lean: { left: 8, right: 24 }, ahead: 2 },
+  },
+  /**
+   * Seconds from the hit the scene keeps to where you stand and look, before it stays where it is on the ground: the animal
+   * on you turns and runs with you as you turn or run, until his first shot, so he comes in where you look then.
+   */
+  followSeconds: 0.5,
 } as const
 
 /**
@@ -1259,17 +1274,6 @@ export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetre
  * "when the arrow's target is within about 15 m, stop swinging the arrow and mark the target itself"): fifteen.
  */
 export const WAY = { nearMetres: 15 } as const
-
-/**
- * Look round twenty (stranger O: "the white pointer swings from ahead to behind after every run, so I circle"): the
- * rules' lead offers the way's next turn, at most four nav cells (four metres) ahead, so a few seconds' run passes it and
- * the arrow points back. The arrow aims along the same way (the rules' field and nextPoint, followed on) at the farthest
- * of its points that is a straight walk from you, up to `metres` away, taking at most `steps` of the rules' turns.
- * Measured with tools/look/follow.ts --glance 5 --sprint (look, turn, run five seconds blind) on the three test parks:
- * the lead behind the way just run at 39, 54 and 40 glances, and the night's end at 758, 815 and 802 s; with the aim
- * 25 nav cells on, 4, 5 and 5, and 501, 526 and 619 s, as a walker who follows every tick (514, 521, 614 s).
- */
-export const LEAD_AIM = { metres: 25, steps: 8 } as const
 
 /**
  * Look, round fourteen (stranger J: "I fired ten rounds at three raptors walking at me and hit none ... the muzzle flash

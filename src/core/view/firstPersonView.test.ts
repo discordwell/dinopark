@@ -3,6 +3,7 @@
  * on the hand-built corridor level. Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
+import { GUARD_SCENE_LONGEST } from '../guardScene.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
@@ -200,6 +201,18 @@ describe('the breach HUD', () => {
     expect(helpLine(away, IDLE_UI)).toBe('')
   })
 
+  // Look round twenty-one, stranger P (sprawling 247): "a red tube with a drawn face appears in my left hand after the first
+  // rack and rises by itself near animals; nothing says what it is or that F throws it". While it is up, F stands by it.
+  test('F\'s cap stands by the left hand while the flare is up, and not while it hangs low or none is carried', () => {
+    const crossing = withBreach({ phase: 'crossing', flares: 1, attention: [], relaysOn: act.breach.relaysOn.map(() => false), player: { ...act.breach.player, at: at(2, 2), walkedMetres: 40 } })
+    const f = (a: BreachAct) => breachView(a, []).keycaps?.find((k) => k.keys.includes('F'))
+    expect(f(crossing)).toBeUndefined()
+    // An animal that has seen you raises the hands, and the flare with them.
+    const near = withBreach({ ...crossing.breach, attention: [{ state: 'warning', seconds: 2, by: 'sight' }] as unknown as BreachAct['breach']['attention'] })
+    expect(f(near)).toMatchObject({ keys: ['F'], at: null, byHand: true })
+    expect(f(withBreach({ ...near.breach, flares: 0 }))).toBeUndefined()
+  })
+
   // Regression (2026-12-17, the first stranger's night): HOLD M FOR THE MAP was the only line on screen all night.
   // And (round four's replay) it came back mid-night while timed: now it reads the rules' heldOnce.
   test('the map\'s words show for a short while to a player who has never raised the map, and never once it has been', () => {
@@ -352,9 +365,9 @@ describe('the breach world', () => {
     const hit = (s: number, member: number, died: boolean) => ({ tick: tickOf(s * 30), cause: { kind: 'headline' as const }, takenBy: memberId(member), died, by: actorId(member), ...(died ? { fell: { at: { x: p.at.x + member, z: p.at.z - 3 }, yaw: 0 } } : {}) })
     const hits = [hit(10, 1, true), hit(10.1, 2, true), hit(10.3, 3, false)]
     const at = (s: number) => breachView(withBreach({ tick: tickOf(Math.round(s * 30)), hits, withYou: [], party: [], dead: [memberId(1), memberId(2)] }), []).intercept
-    for (const s of [10.1, 10.3, 11, 10 + WITNESS.holdUntilSeconds]) expect(at(s)).toMatchObject({ member: 'member:1', by: 'actor:1', seconds: expect.closeTo(s - 10, 5) })
-    // Member 1's scene ends with the eye's turn back; member 2's, whose hit came inside it, is not played late.
-    expect(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1)).toBeUndefined()
+    for (const s of [10.1, 10.3, 11, 10 + GUARD_SCENE_LONGEST - 0.1]) expect(at(s)).toMatchObject({ member: 'member:1', by: 'actor:1', seconds: expect.closeTo(s - 10, 5) })
+    // Member 1's scene ends with the longest scene's clock (round twelve: the rules' too); member 2's, whose hit came inside it, is not played late.
+    expect(at(10 + GUARD_SCENE_LONGEST + 0.1)).toBeUndefined()
   })
 
   // Found on the built page (sprawling, screen player, 732 s): the headline's strike ends the tick a member
@@ -368,7 +381,7 @@ describe('the breach world', () => {
     expect(drawn).toMatchObject({ at: { x: expect.closeTo(p.at.x), z: expect.closeTo(p.at.z + 2.5) }, clip: 'attack' })
     // Facing him (+Z from it).
     expect(Math.cos(drawn!.facing)).toBeCloseTo(1)
-    expect(keyed(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1), 'headline')).toBeUndefined()
+    expect(keyed(at(10 + GUARD_SCENE_LONGEST + 0.1), 'headline')).toBeUndefined()
   })
 
   // lane/actors round one, found playing: the guard who died for you vanished 1.6 s after, at the end of the
@@ -789,15 +802,16 @@ describe('the command center after the opening', () => {
 })
 
 describe("the pen's number", () => {
-  test("the number the builder painted on a pen by day is its gate's and its ground's at night", () => {
+  test("the number the builder painted on a pen by day is its gate's and its ground's at night, not its broken bays'", () => {
     const s = breachScenery(level, park)
     for (const pen of park.pens) {
       expect(s.entities.find((e) => e.key === `pen:${pen.id}:ground`)?.variant).toBe(penNumber(pen.id))
       // art/doors: the night gate carries the same number on its posts.
       const gate = s.entities.find((e) => e.key === `pen:${pen.id}:gate`)
       if (gate) expect(gate.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
-      // Reading the night: a loose pen's broken bays carry the same number as its gate.
-      for (const bay of s.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:broken:`))) expect(bay.variant).toBe(PEN_GATE.nightVariant + penNumber(pen.id))
+      // Look round twenty-one (stranger P, compact 139: the arrow and the eye drawn four times to a broken "18" post that
+      // takes no E): a loose pen's broken bays carry no number; its open gate and its ground keep it.
+      for (const bay of s.entities.filter((e) => e.key.startsWith(`pen:${pen.id}:broken:`))) expect(bay.variant ?? 0).toBeLessThan(PEN_GATE.nightVariant)
     }
   })
 })

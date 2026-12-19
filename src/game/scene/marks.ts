@@ -11,8 +11,9 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
+import { rifleRound } from '../../assets/looks/brochure/brass.ts'
 import { PLAYER } from '../../core/data/breach.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROUND, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROUND, LEAD_GROWS, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -205,9 +206,17 @@ export function createMarks(print: NightPrint): Marks {
         // Round eighteen (LEAD_GROUND): on the way, a walk straight ahead is an arrow lying on the ground ahead, not
         // one at the top's middle pointing up.
         const ground = over ? null : groundArrow(camera as T.PerspectiveCamera, aim, w, h)
+        // The round lies at its arrow's depth: on top beside the edge arrow and the V, on the ground by the ground arrow's head.
+        const roundBeside = (x: number, y: number, ux: number, depth: number): void => {
+          count('rackRound')
+          for (const p of rackRound(x, y, ux)) rect(p.left, p.bottom, p.w, p.h, p.c, [0.5, 0.5, depth, 1])
+        }
         if (ground) {
           count('groundArrow')
           for (const [x, y, metres] of ground) rect(x, y, 1, 1, c, [0.5, 0.5, metres - LEAD_GROUND.pull, 1])
+          // On the ground the round stands by the arrow's head, the pixel farthest out.
+          const head = ground.reduce((a, b) => (b[2] > a[2] ? b : a))
+          if (lead.kind === 'staffed') roundBeside(head[0], head[1], 1, head[2] - LEAD_GROUND.pull)
         } else {
           let at: ReturnType<typeof edgePointer>
           if (over) at = edgePointer(projected.x, projected.y)
@@ -223,6 +232,9 @@ export function createMarks(print: NightPrint): Marks {
           // next 8 min I took it for decoration").
           const value = at.behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
           const tint = [value * c[0], value * c[1], value * c[2]] as const
+          // Look round twenty-one (gameplay's Lead.kind 'rack', 05 rule 6): the lead to a rack carries a live round of
+          // the brass row beside it, the picture of what it leads to.
+          if (lead.kind === 'staffed') roundBeside(px, py, at.ux, -1e6)
           if (over)
             for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)))) {
               const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
@@ -241,6 +253,36 @@ export function createMarks(print: NightPrint): Marks {
       material.dispose()
     },
   }
+}
+
+/**
+ * The brass row's live round (the kit's rifleRound) as print pixels from its top left, colours as 0-1 floats: recorded
+ * once from its canvas fills, so the lead's round is the brass row's own picture.
+ */
+const ROUND = (() => {
+  const pixels: { x: number; y: number; w: number; h: number; c: [number, number, number] }[] = []
+  let fill = '#000000'
+  const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+  const ctx = {
+    save() {},
+    restore() {},
+    set fillStyle(v: string) { fill = v },
+    get fillStyle() { return fill },
+    fillRect(x: number, y: number, w: number, h: number) { pixels.push({ x, y, w, h, c: rgb(fill) }) },
+  } as unknown as CanvasRenderingContext2D
+  rifleRound(ctx, 0, 0, true)
+  return { pixels, width: Math.max(...pixels.map((p) => p.x + p.w)), height: Math.max(...pixels.map((p) => p.y + p.h)) }
+})()
+
+/**
+ * Look round twenty-one (LEAD_RACK): the brass row's live round beside the lead's mark at (`x`, `y`, print pixels, from
+ * the bottom left), `gap` across on the side away from where the mark points (`ux`), as rectangles (left, bottom).
+ */
+export function rackRound(x: number, y: number, ux: number): { left: number; bottom: number; w: number; h: number; c: readonly [number, number, number] }[] {
+  const side = ux > 0 ? -1 : 1
+  const left = Math.round(x + side * LEAD_RACK.gap - (side < 0 ? ROUND.width : 0))
+  const top = Math.round(y + ROUND.height / 2)
+  return ROUND.pixels.map((p) => ({ left: left + p.x, bottom: top - p.y - p.h, w: p.w, h: p.h, c: p.c }))
 }
 
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
