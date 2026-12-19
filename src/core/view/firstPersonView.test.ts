@@ -337,6 +337,18 @@ describe('the breach world', () => {
     expect(breachView(withBreach({ tick: tickOf(100), actors: [crier] }), []).turned).toEqual({ 'actor:4': { phase: 'rise', seconds: 0, hurt: false, mourns: 'actor:5' } })
   })
 
+  // Lane/actors round nineteen (R167 (1); lane/pack's 18:32Z "its attention at rest ... today's 'look' glints show"): one that has
+  // given you up stands with its eyes on you pale, not red as one coming in; turned to go, it has none even facing you.
+  test('gives a pair that has given you up pale eyes standing and none once it goes', () => {
+    const p = act.breach.player
+    // The rules' yaw toward you from 6 m east (as pack.ts yawTo).
+    const facingYou = Math.atan2(6, 0)
+    const raptor = (id: number, phase: 'quit' | 'gone'): Actor => ({ id: actorId(id), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z }, facing: facingYou, mode: 'wander', timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, turned: { phase, since: tickOf(100) } })
+    const glints = (phase: 'quit' | 'gone') => breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, phase)] }), []).glints
+    expect(glints('quit')).toEqual([{ key: 'actor:1', kind: 'look' }])
+    expect(glints('gone')).toEqual([])
+  })
+
   // Look round twenty (R139, gameplay's `tell`): a striker that has told is in the HUD's strike tells, where it stands, with
   // the seconds its hit must still wait; one that has not told, or is dead, is not.
   test('r139: the view carries each striker that has told until its hit, where it stands now', () => {
