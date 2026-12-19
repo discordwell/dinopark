@@ -136,9 +136,11 @@ export const ISLAND_LOOK = {
    * runners and 42–50 m between large animals"): where each group stands, local metres, how far a month moves it, and the
    * most of a kind drawn (the sign carries the count).
    */
-  herd: { prey: [-40, -10], pack: [70, 40], drift: 60, perRow: 6, gapSmall: 26, gapLarge: 46, most: 24 } as {
+  herd: { prey: [-40, -10], pack: [70, 40], drift: 60, perRow: 6, gapSmall: 26, gapLarge: 46, most: 24, tries: 36, edge: 12, clearance: 6 } as {
     readonly prey: readonly [number, number]; readonly pack: readonly [number, number]
     readonly drift: number; readonly perRow: number; readonly gapSmall: number; readonly gapLarge: number; readonly most: number
+    /** Round three (step 1 (f)): places tried past the herd's own while some fall on a building; metres kept in from the zone's edge and round each building. */
+    readonly tries: number; readonly edge: number; readonly clearance: number
   },
   /**
    * The chip's band (round three, step 1 (c)): a short scale under each zone's chip, 0 to 10 with the rules' comfortable

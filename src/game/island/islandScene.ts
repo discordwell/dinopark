@@ -13,7 +13,7 @@
  * end 4 to 5 s, against 0.6 to 1.2 s drawn frame by frame).
  */
 import { Color, Group, Vector3, type Object3D, type OrthographicCamera } from 'three'
-import { batchCopies, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, coatInk, lookStock, setCoat, shadowPass, type Coat } from '../../assets/looks/brochure/index.ts'
 import { islandPiece, penSide, zoneCentre, type IslandPiece, type IslandVariant, type Reserve } from '../../assets/looks/brochure/island/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -32,6 +32,8 @@ export const ZONE_D = ISLAND_MAP.zoneCells.h * M
 export const ISLAND_BOUNDS: Bounds = { min: { x: 0, z: 0 }, max: { x: ISLAND_MAP.w * ZONE_W, z: ISLAND_MAP.h * ZONE_D } }
 
 export const zoneBounds = (zx: number, zy: number): Bounds => ({ min: { x: zx * ZONE_W, z: zy * ZONE_D }, max: { x: (zx + 1) * ZONE_W, z: (zy + 1) * ZONE_D } })
+/** Half a zone, metres: local places run from minus to plus this. */
+const ZONE_HALF = { x: ZONE_W / 2, z: ZONE_D / 2 }
 /** A point of a zone, in local metres from its middle, as world metres (art's placements are all local). */
 export const inZone = (zx: number, zy: number, x: number, z: number): Vec2 => {
   const c = zoneCentre(zx, zy)
@@ -113,6 +115,19 @@ export function penPlace(zone: { readonly x: number; readonly y: number }, landi
   return inZone(zone.x, zone.y, x, z)
 }
 
+/** The track's ground (art's track, 300 by 165 m at the zone's middle): the herd may cross it. */
+const TRACK_CLEAR: Reserve = [0, 0, 300, 165]
+
+/**
+ * A loose head may stand here: inside its zone (local metres, `ISLAND_LOOK.herd.edge` in from the edge) and outside
+ * everything that stands on it. Exported for the regression test of round two's frame 07.
+ */
+export function herdFree(x: number, z: number, solid: readonly Reserve[]): boolean {
+  const H = ISLAND_LOOK.herd
+  if (Math.abs(x) > ZONE_HALF.x - H.edge || Math.abs(z) > ZONE_HALF.z - H.edge) return false
+  return solid.every(([cx, cz, w, d]) => Math.abs(x - cx) > w / 2 + H.clearance || Math.abs(z - cz) > d / 2 + H.clearance)
+}
+
 /** A small seeded random (mulberry32): the same herd scatter for the same zone and month. */
 const rng = (seed: number) => {
   let a = seed >>> 0
@@ -179,7 +194,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   })
 
   /** An animal that walks: a pen's, round a small loop in its pen. */
-  interface Mover { readonly key: string; readonly species: SpeciesId; readonly far: boolean; readonly x: number; readonly z: number; readonly r: number; readonly scale: number; readonly phase: number }
+  interface Mover { readonly key: string; readonly species: SpeciesId; readonly coat: Coat | null; readonly far: boolean; readonly x: number; readonly z: number; readonly r: number; readonly scale: number; readonly phase: number }
   let movers: Mover[] = []
   /** What the island holds, as pieces: everything but the crates, which open, so are drawn on their own, and the movers. */
   const piecesOf = (look: IslandLook, far: boolean, near: (z: ZoneView) => boolean): Placed[] => {
@@ -221,11 +236,13 @@ export function createIslandScene(stage: Stage): IslandScene {
         clear.push([x, zz + 4 * s, n + 3 * s + ISLAND_LOOK.penClearMargin, n + 12 * s + ISLAND_LOOK.penClearMargin])
         local('pen', { species: p.species, terrain: z.terrain }, x, zz, 0.32, 0, s)
         // The pen's animal walks its pen (R163 (6): "the animals in their pens at the least"): a mover, not a still piece.
-        movers.push({ key: `${z.zone}:${i}:${p.species}:${far}`, species: p.species, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s, phase: i * 1.7 + z.zone })
+        // It wears the coat the zoo painted it (R150; art's setCoat, as the builder's zoo wears it): its own when unpainted.
+        const coat = p.coat && Object.hasOwn(coatInk, p.coat) ? (p.coat as Coat) : null
+        movers.push({ key: `${z.zone}:${i}:${p.species}:${coat}:${far}`, species: p.species, coat, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s, phase: i * 1.7 + z.zone })
       })
       const built = look.built[z.zone]
       if (z.open && built && !landing) openPieces(z, built, v.month, local, clear)
-      else if (z.open && built && landing) herdPieces(z, v.month, local)
+      else if (z.open && built && landing) herdPieces(z, v.month, local, [...clear])
       local('ground', { terrain: z.terrain, zone: z.zone, clear }, 0, 0, 0)
     }
     return out
@@ -241,7 +258,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       local(name, variant, spot[0], spot[1], undefined, spot[2] ?? 0)
     }
     if (o.setting === 'tours' || b.track) {
-      clear.push([0, 0, 300, 165])
+      clear.push(TRACK_CLEAR)
       local('track', {}, 0, 0)
     }
     if (o.setting === 'locked') local('locked', {}, 0, 0)
@@ -259,18 +276,22 @@ export function createIslandScene(stage: Stage): IslandScene {
     if (b.restaurant) at('restaurant', O.restaurant, {}, 50, 44)
     if (b.moat) local('moat', {}, O.moat[0], O.moat[1])
     if (b.fence) local('fence', {}, O.fence[0], O.fence[1])
+    // What stands on the zone, so the herd keeps out of it (round two, frame 07: a roaming herd walked through a resort);
+    // taken before the fields, which the herd may graze.
+    const solid = clear.filter((c) => c !== TRACK_CLEAR)
     o.fields.forEach((f, i) => at('field', O.fields[i]!, { grown: f.ripe }, 85, 57))
-    herdPieces(z, month, local)
+    herdPieces(z, month, local, solid)
   }
 
   /**
    * The herd and the pack loose on their zone, scattered as art says ("break the columns every six, stagger the next row,
    * vary heading"), a few dozen at most (the sign carries the count); they are scattered afresh each month.
    */
-  const herdPieces = (z: ZoneView, month: number, local: Local): void => {
+  const herdPieces = (z: ZoneView, month: number, local: Local, solid: readonly Reserve[]): void => {
     const sign = z.open?.sign
     if (!sign) return
     const H = ISLAND_LOOK.herd
+    const free = (x: number, zz: number): boolean => herdFree(x, zz, solid)
     const groups: { kind: PreyKind | HunterKind; n: number; at: readonly [number, number] }[] = []
     if (sign.prey) groups.push({ kind: sign.prey.kind, n: sign.prey.n, at: H.prey })
     if (sign.pack) groups.push({ kind: sign.pack.kind, n: sign.pack.n, at: H.pack })
@@ -281,12 +302,17 @@ export function createIslandScene(stage: Stage): IslandScene {
       const ox = g.at[0] + (r() - 0.5) * H.drift
       const oz = g.at[1] + (r() - 0.5) * H.drift
       const n = Math.min(g.n, H.most)
-      for (let i = 0; i < n; i++) {
+      // Each head takes the next place of the herd's rows that is clear of what stands there, rows going on past the
+      // first `n` places while some fall on a building; a head with no clear place in `H.tries` is not drawn (the sign counts it).
+      for (let i = 0, put = 0; put < n && i < n + H.tries; i++) {
         const col = i % H.perRow
         const row = Math.floor(i / H.perRow)
         const x = ox + (col - (H.perRow - 1) / 2) * gap + (row % 2) * gap * 0.5 + (r() - 0.5) * gap * 0.4
         const zz = oz + row * gap * 0.8 + (r() - 0.5) * gap * 0.3
-        local('animal', { species: g.kind }, x, zz, 0.1, r() * Math.PI * 2)
+        const turn = r() * Math.PI * 2
+        if (!free(x, zz)) continue
+        local('animal', { species: g.kind }, x, zz, 0.1, turn)
+        put++
       }
     })
   }
@@ -357,6 +383,7 @@ export function createIslandScene(stage: Stage): IslandScene {
     for (const m of movers) {
       if (moving.has(m.key)) continue
       const a = islandPiece('animal', { species: m.species, far: m.far })
+      setCoat(a, m.coat)
       if (m.scale !== 1) a.root.scale.multiplyScalar(m.scale)
       moving.set(m.key, a)
     }
@@ -365,7 +392,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       moverBatch.dispose()
     }
     place1()
-    moverBatch = movers.length ? batchCopies(movers.map((m) => ({ key: `animal:${m.species}:${m.far}`, asset: moving.get(m.key)! }))) : null
+    moverBatch = movers.length ? batchCopies(movers.map((m) => ({ key: `animal:${m.species}:${m.coat}:${m.far}`, asset: moving.get(m.key)! }))) : null
     if (moverBatch) root.add(moverBatch.root)
     dirty = true
   }
