@@ -18,6 +18,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NOTICE, RISE, STANCE, STEP_IN, WATCH, WITNESS } from '../../core/data/look.ts'
+import { eyeTone, facesYou } from './eyes.ts'
 import { fallShare } from './witness.ts'
 
 type Species = keyof typeof EYES.assets
@@ -137,9 +138,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.
       if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
       // The gap from where the rules stand it: travel, hits and collision keep that place.
-      const to = { x: you.x - e.at.x, z: you.z - e.at.z }
-      const gap = Math.hypot(to.x, to.z)
-      const facing = gap < 1e-6 || (Math.sin(e.facing) * to.x + Math.cos(e.facing) * to.z) / gap >= Math.cos((EYES.facingDegrees * Math.PI) / 180)
+      const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
+      const facing = facesYou(e, you)
       turns.place(e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
       rises.place(e, instance, now)
@@ -172,23 +172,6 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
-const STILL: ReadonlySet<string> = new Set(EYES.still)
-const DRESSING: ReadonlySet<string> = new Set(EYES.dressing)
-
-/**
- * Round seven (05 rule 4; stranger J: "teal when watching and orange when coming"): what an animal's eyes show you,
- * from what the rules make of you (`kind`, the view's glint) and its clip. The player counts the pairs against the brass,
- * so a pair is drawn only for what a round can drop or what will charge, facing you, within EYES.showMetres: a raptor
- * asleep or feeding shows a dim pair (`still`); risen and warning, or looking up, teal (`look`); coming, amber.
- * Compies and gallimimus are dressing (05 section 10) and show none.
- */
-export function eyeTone(e: EntityView, kind: Glint['kind'] | undefined, facing: boolean, gap: number): 'still' | 'look' | 'coming' | null {
-  if (!facing || gap > EYES.showMetres || e.clip === 'death' || DRESSING.has(e.asset)) return null
-  if (kind === 'marked') return e.clip === 'warn' ? 'look' : 'coming'
-  if (kind === 'look') return 'look'
-  return STILL.has(e.asset) ? 'still' : null
-}
-
 /** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
 const seedOf = (key: string): number => {
   let h = 2166136261
@@ -204,12 +187,13 @@ const seedOf = (key: string): number => {
  * Round five, step 2 (art/morning, "First person"; stranger H: "a teal figure by a bench (a body? a guard sitting?)"):
  * a member who died taking a hit for you is drawn as the prone release cut (person.detail variant 12 + his roster
  * index) from his death's first sample, and once his fall has settled (the scene's fall played out, or his death clip,
- * FALLEN.settleSeconds) his mark on the ground and his dropped rifle lie with him for the rest of the night.
+ * FALLEN.settleSeconds) his mark on the ground and his dropped rifle lie with him for the rest of the night. Round nine:
+ * so does a man the cut took outside the door (`cut:`, opening.ts cutBodies).
  */
 export function fallen(entities: readonly EntityView[], intercept: FirstPersonView['intercept']): EntityView[] {
   const out: EntityView[] = []
   for (const e of entities) {
-    if (e.asset !== 'person.detail' || e.clip !== 'death' || !e.key.startsWith('member:')) {
+    if (e.asset !== 'person.detail' || e.clip !== 'death' || !(e.key.startsWith('member:') || e.key.startsWith('cut:'))) {
       out.push(e)
       continue
     }
