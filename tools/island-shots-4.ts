@@ -36,6 +36,10 @@ const doing = (part: string): boolean => only.length === 0 || only.includes(part
 
 /** A scripted player's island from its landing, month by month, until `want` holds of the view (or the cut). */
 function islandWhen(player: IslandPlayer, s: number, want: (v: IslandView, i: Island) => boolean): Island | null {
+  return islandBefore(player, s, want)?.at ?? null
+}
+/** The same, with the island as it stood just before that month's end (its clicks made), so the screen can end the month itself. */
+function islandBefore(player: IslandPlayer, s: number, want: (v: IslandView, i: Island) => boolean): { at: Island; before: Island } | null {
   const g = islandGameAtTheCut(s, player)
   let isl = g.landed
   while (!isl.cut && isl.month < PLAYER_RULES.monthsMost) {
@@ -49,8 +53,9 @@ function islandWhen(player: IslandPlayer, s: number, want: (v: IslandView, i: Is
       isl = r.island
     }
     if (isl.cut) break
+    const before = isl
     isl = endMonth(isl).island
-    if (want(islandView(isl), isl)) return isl
+    if (want(islandView(isl), isl)) return { at: isl, before }
   }
   return null
 }
@@ -277,10 +282,19 @@ await driveBuild(60 * 20, async (page, url) => {
       await shot('2-rex-lit', rex.who)
     }
     // The restaurant arriving: the month after a pack was cut to its keep, lit on the bar with its line, then built and paying.
-    const kitchen = findIsland((v) => v.zones.some((z) => (z.open?.build ?? []).some((p) => p.what === 'restaurant' && p.lit)))
+    // Loaded the month before, so the screen ends the month that lights it and the assistant says its line then.
+    const lit = (v: IslandView) => v.zones.some((z) => (z.open?.build ?? []).some((p) => p.what === 'restaurant' && p.lit))
+    const kitchen = (() => {
+      for (let s = 1; s <= 6; s++) for (const p of ISLAND_PLAYERS) {
+        const r = islandBefore(p, s, lit)
+        if (r) return { ...r, who: `${p} seed ${s} month ${r.at.month + 1}` }
+      }
+      return null
+    })()
     if (kitchen) {
-      await load(kitchen.island)
-      const v = islandView(kitchen.island)
+      await load(kitchen.before)
+      await month()
+      const v = islandView(kitchen.at)
       const z = v.zones.find((x) => (x.open?.build ?? []).some((p) => p.what === 'restaurant' && p.lit))!
       await select(z.zone)
       await away()

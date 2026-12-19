@@ -35,7 +35,7 @@ import { esc } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
 import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
 import { runClock } from './islandClock.ts'
-import { away, due, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
+import { away, due, heard, linesAfter, monthEnd, noLines, type Line, type Lines } from './islandLines.ts'
 import { councilSeal } from './islandPieces.ts'
 import { createIslandScene, inZone, landingPlaces, penPlace, zoneBounds, type IslandView } from './islandScene.ts'
 import { zoneGroup, type Preview, type ZoneMode } from './islandSigns.ts'
@@ -434,6 +434,16 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (ours.some((z) => z.open!.build.some((p) => p.what === 'restaurant' && p.lit))) say1('restaurant')
     if (v.ice) say1('ice')
   }
+
+  /** An island opened from a save has said what its board makes due, and the lines of the clicks that made it. */
+  const heardSoFar = (): void => {
+    linesOf(board)
+    if (board.zones.some((z) => z.land === 'ours' && z.zone !== board.landing.zone)) say1('zone')
+    if (board.crates.length === 0) say1('crates')
+    if (board.zones.some((z) => z.open?.sign?.prey)) say1('prey')
+    lines = heard(lines)
+  }
+  if (start.island) heardSoFar()
 
   // ---------------------------------------------------------------- what the click does
 
@@ -1370,6 +1380,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       version++
       started = true
       lines = noLines
+      heardSoFar()
       held = null
       select(null)
       zoomTo(null)
