@@ -1,6 +1,6 @@
 # Caldera Reserve · Wish you were here
 
-[Game handoff](#what-the-game-must-supply) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
+[Game handoff](#what-the-game-must-supply) · [Checkpoint](#the-checkpoint-and-the-fixed-map) · [Night bodies](#night-bodies) · [Island by day](#the-island) · [Scene](#using-the-look-in-a-scene) · [Fixtures](#fixtures) · [Controls](#night-controls) · [Placement](#grid-and-placement) · [Authoring](#making-another-asset) · [Costs](#measured-limits) · [Proof](#photographs)
 
 [The cut](brochure/pair.png) · [Map](brochure/builder.png) · [Entrance](brochure/builder-near.png) · [Field](brochure/builder-far.png) · [Park](brochure/builder-park.png) · [Gate](brochure/breach-gate.png) · [Hall](brochure/breach-center.png) · [Walk](brochure/breach-path.png)
 
@@ -16,6 +16,71 @@ The 52 walkers in the close park wear twelve outfits across four combinations of
 Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat. At night let a lamp pull the same ochre bars and chipped teeth out of the dark. Give the warning mouth a flush of signal red so a change of state reads across the pack. Keep the body's bulk behind the hanging leaf. The lit brow, quiet jaw texture, uneven teeth and one eye pin carry the threat. A red cap barely catches light at the right edge of the walk, about 24 m away. The dropped maps turn, fold and overlap at different sizes.
 
 ## What the game must supply
+
+### The checkpoint and the fixed map
+
+[Both prints and review](brochure/checkpoint/review.md) · [Proof page](../../../look-checkpoint.html) · [Frame costs](brochure/checkpoint/costs.csv) · [Kit exports](../../../src/assets/looks/brochure/index.ts) · [Posed examples](../../../src/lookspage/checkpoint/photo.ts)
+
+Use this section for **R173–175, `way=map`**. Keep the live night on its current assets and timing. The new night starts with automatic issue. Leave out the old door rifle, loose pickups, objective lights, floating targets, route, arrow, job counter and incoming helicopter. Keep the world running, including sound and the directional hurt or animal warning, while the player reads. The four new asset names and the three added clip names are in [the catalogue](../../../src/contract/asset-names.ts).
+
+#### Placement and ownership
+
+Metres, width × height × depth, scale 1, Y up. All world pivots are base centres. Rotate the offsets, eye path and heading together with the parent. Attach eye pivots at identity under the camera, looking along −Z, with no extra drop, arming lift or map offset. Use the normal held depth pass there. World props use ordinary depth.
+
+| Asset | Size | Where to put it |
+|---|---|---|
+| `fp.pistol` | .08 × .23 × .35 | Eye. 0 normally. Use 1 from the last shot until replenished to keep the slide open. |
+| `fp.hands` | .80 × .40 × 1.15 | Eye. 4 pistol, 6 hurt pistol. Match gun clip and time. The free left hand can still work a lever. For a hit apply `flinchHeld` to their **common parent**. |
+| `fp.map` | .56 × .40 × .70 | Eye. Use **1** throughout this night. The two grips are part of the sheet. Fit the live material to `face` even on the wall. |
+| `station.checkpoint` | 4.8 × 4.6 × 3.1 | Fixed, no clip. Place automatically at each tunnel door's base centre + [4, 0, 1.5], aligned with its +Z exit. The offset keeps the doorway usable. Leave the counter approach clear. Include the shield roof on paper. |
+| `vehicle.helicopter-wreck` | 14 × 5.6 × 14 each | Fixed, night only, includes the pad and fallen tail. Nose +Z. On a level apron facing the arriving player along +Z, place 0 rolled at [−7.5, 0, 0] yaw +1.09 and 1 nose down at [7.5, 0, 0] yaw −1.19 radians. Reserve 29 × 14 m for the pair. |
+| `gate.containment` | 24 × 8 × 4 | Centre across the road with +Z into the park. Join the perimeter at local X ±12. At the south exit rotate by π. The proof puts the pedestrian `gate.site` 59.5 m inboard. Keep a clear through road. |
+
+The guard lamp, lettering and badge make a single landmark even when the counter disappears. Take the one `staffed` fixture [0, 2.68, 1.24, 4] via `worldLights` once. Keep the normal nearest 16 including brief events. The wrecks share the [original fuselage sections](../../../src/assets/looks/brochure/airframe.ts). Put their opposite lists, torn booms and grounded blades broadside to the approach. No flight hooks, flame, rescue lights or marks on the day picture. Keep a clear **day** view of the airfield and road on the held map.
+
+The barrier has two static clips, `closed` and `open`, 1 s each, no loop. Select and hold frame 0, including on restore. Default closed on foot. Block the full width up to the perimeter until the all-clear. Change collision and pose together. Each leaf withdraws 5.5 m and leaves 10.5 m across by 6.3 m high through the centre. The one park-side glass goes from a wide amber bar to a small turquoise square. Amber repeats the caution bands, turquoise reads as clear, and the change in shape survives poor colour vision. Red stays with danger. No extra pool. Use open by day and on the pristine paper. Rebuild the day stencil when the state changes. Use variant 0 for both structures up close and at night, **81** in the builder at half-height ≥135 m and for the small printed park.
+
+#### One eye through both pickups
+
+The counter contains a shelf and cradle and a bare pinboard. Before the scene, parent **just** the pistol at `takePistol(0)` and the unmarked map at `takeMap(0)` to the booth. Set their roots respectively to `checkpointEye('takePistol', 0)` = [.26, .845, 1.38] and `checkpointEye('takeMap', 0)` = [−.34, 1.65, 1.45]. No separate prop copies. Walk out, turn back towards the counter and crouch to that first eye, local yaw and pitch zero. Ease the player's camera into place before starting the clock. Keep the same camera. Apply the kit's `checkpointEye(clip, seconds)` to that eye throughout. It backs off the shelf and rises only once the gun clears. The second eye equals the first clip's end.
+
+Use absolute seconds, clamp one-shots, zero-based frames at 30 Hz below. Reparent at the start of each clip with the held root reset to identity. Apply the map material before pressing the held group. The actions seek both ways. Save the two grants and scene time so a restore never grants the same item twice.
+
+| Clip | Seconds and repeat | Beat and handoff |
+|---|---|---|
+| `takePistol` | 1.50 once | Pistol and hands together. Leave the paper on the wall. The fingers close at **15** (.50 s, `pistolGrip`), issue seven rounds. The hand draws back by 25. At **45** both match `idle(0)`. |
+| `takeMap` | 1.50 once | Run hands, pistol and paper together. The pistol starts at idle, drops from .23 to .53 s, frames 7–16. Left thumb takes the fold at **18** (.60 s, `paperGrip`), grant map. Right hand joins at 1.05 s, between 31 and 32. Show the two rings and tight bearing from 1.18 s. Frame **45** hands off to map `idle(.50)`, pistol and its hand down. Show the owner's R175 lesson once. |
+| Pistol `idle`, `walk`, `run` | 3.40, 1.08, .66 loop | Carry starts at frame 0 and returns there every cycle. Use elapsed gait time. No discrete event. |
+| `aim` | 1.70 held | Raised on frame 0. Hold until discharge or release to carry. |
+| `fire` | .37 once | Spend a round at **0**. Explicitly draw time zero for exactly one displayed frame, then seek positive elapsed time. Flash and eye spill are built in. Skip `fx.muzzle` and duplicate brief light. The slide is 66 mm back, runs forward from .055 to .135 s, and the gun settles to aim by .32 s. Variant 1 keeps the slide back. Hand off to `aim` or `empty` after .37 s. |
+| `empty` | 1 held | Frame 0 rolls the open chamber into view. Keep until replenished or lowered. Return to 0 variant and ordinary carry on refill. |
+| `lower` | .30 once | Both pistol and hand, from idle to clear at **9**. On subsequent opens start paper immediately and play `lower(clamp(t − .10, 0, .30))` in parallel. Retire the pair after .40 s. |
+| Paper `idle` | 3, no loop | Lift 0–.50 s then hold at frame **15**. The left thumb leads until the right hand is free. On close remove paper and resume the weapon immediately. |
+
+While raised, hide brass, disable fire and running, allow walking. Use `brassPlaces(7)` and `pistolRound(ctx, x, y, i < rounds)` at each integer top left on the ordinary plate when down. Four short brass rounds then three, hollow cases for spent seats, 5 × 13 print pixels each. On new or changed objectives only, draw `foldedMap(ctx, width − 42, 5)` at native print size. This is a 37 × 20 leaflet and M key. Clear on opening. No count, bearing or destination in the prompt.
+
+#### Pencil on the day picture
+
+Use `parkPicture` with the builder's fixed projection. Omit night damage, bodies, animals and loose equipment. Preserve the unlit sRGB face, rounded crop edges, 512 × 325 layout and unsmoothed copy to the 192 × 122 nearest-filtered sheet. On each dirty redraw copy clean paper first, then draw directly on **that sheet** before upload. Keep the crop fixed as the player turns. Use the same crop for placement and ink. Given source origin `sx,sy` and size `cw,ch` in picture pixels, use a function of **world metres** as in the [proof](../../../src/lookspage/checkpoint/photo.ts).
+
+```ts
+const at: Projection = (x, z) => {
+  const {u, v} = picture.toPicture(x, z)
+  return [
+    (12 + (u * 976 - sx) * 488 / cw) * 192 / 512,
+    (12 + (v * 602 - sy) * 301 / ch) * 122 / 325,
+  ]
+}
+pencilPlace(ctx, ...at(placeX, placeZ), done ? 'done' : 'go')
+if (showRacks) pencilPlace(ctx, ...at(rackX, rackZ), 'ammo', 21)
+pencilBearing(ctx, at, { x, z, yaw, radius, halfAngle })
+```
+
+`go` and `done` use a 16 px nominal mark centred on the place. Leave 10 px to a fold, 11 for the paired cartridges. Start with two rings around the airfield and the road gate. At either reveal, ring all jobs at once and cross each off individually. Show actual racks only on request. Check overlaps on dense parks at layout time. The symbols carry no route or sorting.
+
+Supply **estimates** in XZ and radians (zero along −Z, forward = [−sin yaw, −cos yaw]). The game's seed and last growth event determine where truth falls inside both estimates. Never recalculate the error per frame. `radius` is ground metres, `halfAngle` degrees on either side. The 08 starting pairs are 60/90, 12/30 walking, 3/8 standing. The game owns interpolation, five-second settling, sign fixes and subsequent drift. The kit projects every point of the circle and both edges of the sector through `at`. The hatched fan extends another 26 sheet pixels of ground at horizontal scale. A pale edge and blue lead separate it from graphite places. A minimum nib keeps an opening visible below 3.25 px projected vertical radius. At that size read the estimate qualitatively. The true distances and angles remain available in [bearingLines](../../../src/assets/looks/brochure/pencil.ts).
+
+**Cost.** The matching rifle frame uses 6,453 triangles in 24 calls. The pistol at rest uses 5,398 in 22, firing 5,422 in 23. The held map uses 4,435 in 20 on that same walk. Gun alone 626 in two, flash adds 24 in one. One pistol hand up to 809 in two. The two paper grips share the border draw, so paper remains 472 in two. Pencil, prompt and brass add no WebGL calls or texture storage. The desk adds one steady spill and the shot one transient. At 135 m and beyond the two structures together add at most 310 triangles including stencil, two opaque calls into existing patches. See [component counts](#measured-limits) and [the full ledger](brochure/checkpoint/costs.csv).
 
 ### The zoo and the move
 
@@ -1423,6 +1488,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fp.heavy` | 0 | 710 | 0/1 | 0 |
 | `fp.heavy` during reload | 0 | 806 | 0/2 | 0 |
 | `fp.map` | 622 | 472 | 2/2 | 0 |
+| `fp.pistol` firing | 650 | 650 | 3/3 | 0 |
 | `fp.rifle` | 872 | 872 | 2/2 | 0 |
 | `fx.blood` | 56 | 56 | 1/1 | 0 |
 | `fx.dust` | 528 | 528 | 2/2 | 0 |
@@ -1431,6 +1497,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `fx.spark` | 88 | 88 | 1/1 | 0 |
 | `fx.stun` | 56 | 24 | 1/1 | 0 |
 | `fx.tracer` | 36 | 36 | 1/1 | 0 |
+| `gate.containment` | 976 | 976 | 1/1 | 48 |
+| `gate.containment` 81 closed / open | 176 / 112 | 976 | 1/1 | 48 / 36 |
 | `gate.keeper` | 1060 | 1067 | 2/2 | 42 |
 | `gate.pen` | 538 | 568 | 3/3 | 524 |
 | `gate.site` | 1154 | 1727 | 1/1 | 100 |
@@ -1499,6 +1567,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.wreath` | 769 | 769 | 1/1 | 26 |
 | `relay.box` | 336 | 270 | 2/2 | 14 |
 | `station.ammo` | 914 | 914 | 1/1 | 12 |
+| `station.checkpoint` | 676 | 784 | 1/1 | 24 |
+| `station.checkpoint` 81 | 74 | 784 | 1/1 | 12 |
 | `station.security` | 1234 | 849 | 1/1 | 24 |
 | `station.security` certified | 1132 | 945 | 1/1 | 24 |
 | `tunnel.glass` | 518 | 506 | 1/1 | 36 |
@@ -1506,6 +1576,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `tunnel.keeper.hatch` | 1096 | 1096 | 3/3 | 18 |
 | `vehicle.car` | 616 | 642 | 1/1 | 24 |
 | `vehicle.helicopter` | 1536 | 1458 | 3/3 | 88 |
+| `vehicle.helicopter-wreck` 0 or 1 | 0 | 1456 | 0/1 | 0 |
 | `vehicle.shuttle` | 912 | 936 | 1/1 | 12 |
 
 The [landing survey](brochure/mammoth/review.md) at 1280 × 800 and 273 m half-height draws **411,596 triangles in 290 calls** for nine pens and seven stakes, then **418,944 in 306** for ten pens with six adults and a calf. Both frames include guests, the moving and still stencils, distant wire and joined ways. The new surfaces, gate profile and animals add no textures.
