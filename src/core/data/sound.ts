@@ -580,7 +580,8 @@ export const WAY_OUT_SOUND = {
 export const COMING_SOUND = {
   leadSeconds: 2,
   law: { nearMetres: 4, power: 1 },
-  level: 0.75,
+  /** Sound ten: 0.75 until the proof's warning ladders measured all their warnings and the pack's found hiss stood 4.9 LU over it at 6 m. */
+  level: 1.1,
   startShare: 0.3,
   inSeconds: 0.08,
   outSeconds: 0.15,
@@ -971,10 +972,9 @@ export const NIGHT_PROOF = {
   wayOutSeconds: 15,
   /**
    * Sound nine, step 3: a striker heard coming, rows of [kind, metres ahead]: a raptor at the opening's reach and at a
-   * pack's crouch, a triceratops's charge from farther; its second in your frame, then `comingHoldSeconds` held before it strikes.
+   * pack's crouch, a triceratops's charge from farther; sound ten: rising over COMING_SOUND.leadSeconds to its strike.
    */
   coming: [['velociraptor', 2], ['velociraptor', 6], ['triceratops', 12]],
-  comingHoldSeconds: 0.3,
   hurtSeconds: 20,
   /**
    * Two rows a person could take for each other: their third-octave profiles (dB under their loudest
@@ -1039,11 +1039,12 @@ export const DAY_VOICES = {
   },
   /**
    * R137, round six: one of the lost's cards opened from their sign: a low bell tolled once, long, quiet;
-   * not a click (which every other card opens with) and nothing that rises. Sound ten: a fourth higher than round
-   * six's 174.61 Hz (F3), because at F3 a person could take it for the night's relay.hold (colour 2.3 dB, shape 2.7 dB
-   * apart, tools/sound/day-night.ts).
+   * not a click (which every other card opens with) and nothing that rises. Sound ten: a smaller bell, a fifth over
+   * round six's 174.61 Hz (F3) and dying in about half the time, because round six's could be taken for the night's
+   * relay.hold (colour 2.3 dB, shape 2.7 dB apart, tools/sound/day-night.ts). A fourth higher alone left them 2.7 and
+   * 2.7 apart; an octave higher came near verdict.metLate (3.9 and 3.5).
    */
-  lost: { level: 0.2, hz: 233.08, partials: [[0.5, 0.55, 3.4], [1, 1, 2.8], [1.19, 0.4, 1.9], [1.56, 0.28, 1.5], [2, 0.3, 1.2], [2.66, 0.15, 0.8], [4.2, 0.3, 0.5], [5.4, 0.18, 0.35]], peak: 0.6 },
+  lost: { level: 0.2, hz: 261.63, partials: [[0.5, 0.55, 1.8], [1, 1, 1.5], [1.19, 0.4, 1], [1.56, 0.28, 0.8], [2, 0.3, 0.6], [2.66, 0.15, 0.4], [4.2, 0.3, 0.25], [5.4, 0.18, 0.18]], peak: 0.6 },
   /**
    * R138 (2), round six: the mammoths land on the Ice Age's ground at a day's end. Heavy feet coming in,
    * four, each lower than a pen set down; then the trumpet, rising and breaking, and a second one farther
