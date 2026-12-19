@@ -31,13 +31,16 @@ const [park = 'sprawling', seedArg = '1', player = 'firstTimer'] = args.filter((
 const FRAME = 1 / TICK_HZ
 const start = withFight(doorNight(park as ReferenceParkName, Number(seedArg)), 'wound')
 
-type PackKind = 'packWounded' | 'packRuns' | 'packFollows' | 'packRises'
+type PackKind = 'packWounded' | 'packRuns' | 'packFollows' | 'packRises' | 'packCries' | 'packComes'
 /** What each event should start, and how long after it by design (the drawn beat). */
 const EXPECT: Record<PackKind, { readonly sound: string; readonly after: number }> = {
   packWounded: { sound: 'pack.wound', after: PACK_HEARD.woundCryAfter },
   packRuns: { sound: 'pack.flee', after: 0 },
   packFollows: { sound: 'pack.follow', after: 0 },
   packRises: { sound: 'pack.rise', after: 0 },
+  packCries: { sound: 'pack.cry', after: PACK_HEARD.cryAfter },
+  // The hunt's from then: its call as it turns hostile.
+  packComes: { sound: 'animal.call', after: 0 },
 }
 const isPack = (e: GameEvent): e is Extract<GameEvent, { kind: PackKind }> => e.kind in EXPECT
 
@@ -156,6 +159,7 @@ await withRenderer(async (render) => {
         console.log(`  ${f2(x.t)} rules: actor ${id} comes in ('in'); heard within 2 s: ${near.map((p) => `${f2(p.t)} ${p.key}${p.metres !== undefined ? ` ${f1(p.metres)} m` : ''}`).join(', ') || 'nothing'}`)
       }
     }
+    for (const c of played.filter((p) => p.key === 'pack.cry')) console.log(`  pack.cry ${f2(c.t)}; heard from 1 s before to 3 s after: ${played.filter((p) => p.t >= c.t - 1 && p.t <= c.t + 3 && !p.key.startsWith('step.') && !p.key.startsWith('animal.limp') && p.key !== 'pack.cry').map((p) => `${f2(p.t)} ${p.key}${p.metres !== undefined ? ` ${f1(p.metres)} m` : ''}`).join(', ') || 'nothing'}`)
     // Sound thirteen (NIGHT_ORDER): a follower's chuckle or feet sharing the air with a sound the followers give way to.
     // One planned after that sound began is not heard (the followers' gain is down, follow.ts waits it out); one already
     // sounding is cut as it begins.

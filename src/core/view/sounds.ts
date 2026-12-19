@@ -202,9 +202,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // the same latch from the same place, and then no brass. It was heard from the station's middle, metres off.
     case 'rackEmpty':
       return [cue('rack.empty')]
-    // Edited by gameplay, round twenty (R95(d)): the rifle full at a rack that holds rounds is a refusal.
+    // Gameplay, round twenty (R95(d)): the rifle full at a rack that holds rounds. Sound fourteen: its own, not the general
+    // refusal: the locker, a round pushed against the full magazine, the locker shut; at your hand, as rack.take and rack.empty.
     case 'rifleFull':
-      return [cue('ui.refuse', atCell(event.station))]
+      return [cue('rack.full')]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []
@@ -225,7 +226,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'packRises':
       return [cue('pack.rise', ground(event.at))]
     // lane/pack, 2026-12-19 (R162 (1); asked of sound in asks/sound.md): the avenging mate's cry and a pair's coming in.
+    // Sound twelve: the mate's keen where it stands, as it rears from the body (PACK_HEARD.cryAfter, actors 15:18Z). A pair
+    // coming in is the hunt's from then: its call as it turns hostile (`attention`) is the coming, so nothing more here.
     case 'packCries':
+      return [{ ...cue('pack.cry', ground(event.at)), after: PACK_HEARD.cryAfter }]
     case 'packComes':
     // lane/pack, 2026-12-19 (R167 (1)): a pair giving you up is seen go (it stands, turns, its eyes go out); nothing heard yet.
     case 'packGivesUp':
@@ -248,9 +252,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'bigOneCalls':
       return [cue('big.call', ground(event.from))]
     // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; asked of sound in asks/sound.md): the big
-    // one gives up and goes home. Sound's to voice; silent until then.
+    // one gives up and goes home. Sound fourteen: it lets you be where it stood, as a large animal backing off does (a huff,
+    // a long breath out, a heavy foot set down as it turns away, VOICES.settle); then its walk home is the scene's (homeward).
     case 'bigOneLeaves':
-      return []
+      return [cue('animal.settle', ground(event.from))]
     // R139 (sound seven): a striker you have not had in your frame tells you it is close, from where it is: a snort,
     // a foot scraped, the first of a growl (VOICES.near).
     case 'tell':
@@ -277,8 +282,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Sound eight (gameplay's `blocked`, its answer to sound's ask of 03:40Z; stranger M ran in place at the lake's edge
     // "with no bump or sound"): a step that went nowhere, at your feet, against the water a wade and against anything
     // solid a bump, as hard as you went at it.
+    // Sound fourteen (blocked.blocker, gameplay a4fe7249): a held pen's shut gate, the one wall that looks like a way
+    // through (R-nineteen), rattles on its latch and chain (BUMP.gate); its fence and everything else solid stay a bump.
     case 'blocked':
-      return [cue(event.against === 'water' ? 'step.bump.water' : 'step.bump', null, BUMP.stance[event.stance])]
+      return [cue(event.against === 'water' ? 'step.bump.water' : event.blocker === 'penGate' ? 'step.bump.gate' : 'step.bump', null, BUMP.stance[event.stance])]
     case 'ended':
       return [cue('sting.ending')]
     case 'containFailed':
@@ -292,7 +299,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
 export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing | null = null): SoundCue[] {
   // R80: as you die you hear yourself die, not the leaper the reload spends (its actorDown).
   const youDied = events.some((e) => e.kind === 'hit' && e.hit.takenBy === 'player')
-  const rose = events.some((e) => e.kind === 'packRises')
+  // Sound twelve: the warning by sight that comes with a rise answers it after its clicks; with the mate's cry, after the
+  // cry and its turn to you (actors 15:18Z: the call 0.7 to 1.8 s, then 0.35 s turning, then its warning).
+  const answer = events.some((e) => e.kind === 'packCries') ? PACK_HEARD.cryHissAfter : events.some((e) => e.kind === 'packRises') ? PACK_RISE.seconds : null
   return events.flatMap((e) => {
     if (youDied && e.kind === 'actorDown') return []
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
@@ -310,7 +319,7 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     }
     // Sound twelve (lane/pack 15:12Z: "the rifle emptied with two followers in view brought animal.hiss twice at once (the
     // rise)"): the followers' warning by sight comes with their rise, and answers it once its clicks have quickened.
-    if (e.kind === 'attention' && e.state === 'warning' && e.by === 'sight' && rose) return cuesOf(e, hearing).map((c) => ({ ...c, after: PACK_RISE.seconds }))
+    if (e.kind === 'attention' && e.state === 'warning' && e.by === 'sight' && answer !== null) return cuesOf(e, hearing).map((c) => ({ ...c, after: answer }))
     return cuesOf(e, hearing)
   })
 }
@@ -482,7 +491,12 @@ export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
     const answer = a.answers.get(b.waiting.pen)
     cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
   }
-  if (b.kind === 'day' && a.kind !== 'day') cues.push(cue('ui.cash', null, 0.8), ...starSounds(before.park, after.park), ...mendedSounds(before.park, after.park))
+  // Sound fourteen (stranger Y, whole-y: "ui.cash plays at a day's end with no money change I could follow"): the till
+  // only when the day's end brought money in; money gone out (a stun's cost over the takings) is the coin counted off.
+  if (b.kind === 'day' && a.kind !== 'day') {
+    const net = after.park.cashM - before.park.cashM
+    cues.push(...(net > 0 ? [cue('ui.cash', null, 0.8)] : net < 0 ? [cue('island.coin', null, 0.8)] : []), ...starSounds(before.park, after.park), ...mendedSounds(before.park, after.park))
+  }
   // R138 (2): the mammoths land at a day's end; heard with their card (the 'landed' beat), on their ground.
   if (a.kind === 'landed' && b.kind !== 'landed') cues.push(...landedSounds(after.park))
   // The cards: a verdict's phrase, a new letter, the last card; a card put away.

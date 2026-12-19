@@ -161,6 +161,12 @@ export const FOOTFALLS = {
 export const LIMP = { hind: 0.45, dragAt: 0.16, dragSeconds: 0.4, dragHz: 700, drag: 0.9 } as const
 
 /**
+ * Sound fourteen (gameplay's bigOneLeaves, round twenty-one): the big one is heard walking home until it is within
+ * `homeMetres` of its pen's middle (its walk's goal), then it is home and the scene lets it go.
+ */
+export const HOMEWARD = { homeMetres: 3 } as const
+
+/**
  * Sound eleven (the brief: "a player with their back to it hears an uneven walk going away"): a hurt animal's footfalls on
  * the drawn limp's cycle, actors' beats (asks/sound.md, 2026-12-19 12:13Z, art/answers "Wounded retreat"; the lengths are
  * the asset's clip lengths, copied here until actors put them in core's data). Each cycle the weak hind foot lands at its
@@ -299,10 +305,11 @@ export const STRUCK_MEANT: {
 /**
  * Sound twelve, the second fight's events heard (src/core/view/sounds.ts), on the drawn beats (actors 15:18Z, lane/actors
  * 94c55e99 TURNED_READ; copied until it reaches main): a wounded pack hunter flashes `woundCryAfter` and its cry lands on the
- * buckle; the mate's keen starts `cryAfter` after packCries (actors 16:42Z: the call frame of Astra's mourn). The hiss of a rise's warning
- * answers the rise once its clicks have quickened (PACK_RISE.seconds).
+ * buckle; the mate's keen starts `cryAfter` after packCries (actors 16:42Z: the call frame of Astra's mourn, fightFrames.cry,
+ * frame 25), and its warning's hiss `cryHissAfter`, as the mourn ends turned on you. The hiss of a rise's warning answers the
+ * rise once its clicks have quickened (PACK_RISE.seconds).
  */
-export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83 } as const
+export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83, cryHissAfter: 2.13 } as const
 
 /**
  * Sound thirteen, a far wound (lane/pack 16:39Z: "nothing that tells a wound from a miss or that the pair ran" at 60 m;
@@ -365,7 +372,7 @@ export const NIGHT_ORDER = {
   },
   /** Every other cue of the night (your own steps, a step that goes nowhere and the followers' own chuckles apart). */
   rest: { before: 0, seconds: 1, gives: ['hurt'] },
-  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'pack.follow', 'player.hurt'],
+  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'pack.follow', 'player.hurt'],
 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
@@ -497,6 +504,13 @@ export const VOICES = {
    * so it is the same locker) and at once the bare box knocked hollow, once, over by 0.4 s: no brass, no bolt, no swing.
    */
   rack: { level: 1, latch: 1.1, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.28, hollow: 1.4, hollowAt: 0.1 },
+  /**
+   * Sound fourteen (gameplay's `rifleFull`, R95(d): use at a rack that holds rounds with the rifle full): the locker opened
+   * (rackTake's), one round lifted and ringing (`ringAt`), pushed twice against the full magazine and stopping dead
+   * (`pushes`, a tight metal tock with no click into place), and the locker shut on it (`shutAt`). Not the general refusal:
+   * the rounds are there, the rifle has no room.
+   */
+  rackFull: { level: 0.75, ringAt: 0.42, ringHz: 3900, ring: 0.11, round: 0.12, pushes: [0.62, 0.78], pushHz: 1800, pushQ: 6, pushSeconds: 0.03, push: 1.6, stopHz: 260, stopSeconds: 0.06, stop: 0.9, shutAt: 1.05, shutHz: 2100, shut: 1.4, thudHz: 180, thud: 0.8 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /**
@@ -738,6 +752,18 @@ export const BUMP = {
     level: 0.2,
     slap: { hz: 1100, toHz: 500, q: 1.4, seconds: 0.16, gain: 1 },
     drops: { count: 6, at: 0.08, spread: 0.35, hz: [700, 1600], rise: 1.8, seconds: 0.04, q: 9, gain: 0.5 },
+  },
+  /**
+   * Sound fourteen (gameplay's `blocked.blocker`, a4fe7249; a held pen's shut gate, R-nineteen's one wall that looks like
+   * a way through): your body against it as a bump (`knock`, `body`, `kit`, the bump's own), then the gate itself: its mesh
+   * shivering in its frame (`mesh`, a bright band beaten at `rateHz`), the latch knocking in its keeper (`latch`, a dull
+   * ringing iron, lower than the strongpoint's bar, `door.barred`), and the chain on it clinking (`chain`).
+   */
+  gate: {
+    level: 0.09,
+    mesh: { at: 0.03, hz: 3200, q: 2.5, seconds: 0.45, rateHz: 24, gain: 4 },
+    latch: { at: [0.05, 0.17], hz: 720, q: 11, seconds: 0.2, gain: 5 },
+    chain: { at: [0.09, 0.14, 0.23, 0.33], hz: [3100, 2600, 3500, 2800], gain: 1 },
   },
   /** By how you went at it (the event's stance): a crouch barely, a sprint harder. */
   stance: { crouch: 0.45, walk: 1, sprint: 1.7 },
@@ -1465,4 +1491,80 @@ export const DAY_BED_PARK = {
   /** The far calls come this much more often as there are more pens, up to `most` times. */
   callsPerPen: 0.35,
   callsMost: 2.5,
+} as const
+
+/**
+ * Sound fourteen: the island's day by ear (the owner's "Zoo, then island", 2026-12-19: the first half a "happy fun place to
+ * live in"; 07 sections 2 and 15). Its own bed, not the zoo's (beds.ts createIslandBed): the sea all round, louder as the
+ * view comes to the coast and never under `sea.nearest` of it; wind in the palms, its fronds clattering in a gust; the
+ * town far off where it stands (a murmur and, now and then, a steel band's phrase drifting over, the island's own drum),
+ * fainter as the view is farther from it; tropical birds (a dove's coo, a trill, a parrot now and then). The penned
+ * animals call now and then from their pens, more from those in view (`pens`); a meat-eater's pen only while it is in
+ * view, so no far roar reads as a threat. A herd or pack loose in a zone is heard only while the view is close on it
+ * (`herds.closeSpanMetres`): its calls and its feet, more often the more of them there are. Guests in a zone's resorts
+ * murmur and laugh while the view is close on it. Nothing in it is minor or waits: the night is not hinted at.
+ * The view (islandSound.ts) is the island screen's camera: its middle, and `view.aspect` times twice its half height across.
+ */
+export const ISLAND_BED = {
+  view: { fullSpanMetres: 900, most: 2.2, inViewWeight: 4, aspect: 1.6 },
+  sea: { gain: 0.27, least: 0.4, nearest: 0.35, everySeconds: [7, 12], boomHz: 150, boom: 0.5, boomSeconds: 1.2, washHz: [360, 1250], q: 0.7, foam: 0.35, foamHz: 5200, pans: [-0.55, 0.55] },
+  palms: { gain: 0.055, lowHz: 2600, highHz: 6500, q: 0.8, gustSeconds: [3, 8], least: 0.25, clatter: { perGust: [2, 7], hz: 1600, q: 3, seconds: 0.025, gain: 0.5, spreadSeconds: 1.2 } },
+  wind: { gain: 0.054, lowHz: 260, highHz: 700, gustSeconds: [5, 12], least: 0.4 },
+  town: {
+    nearMetres: 700,
+    least: 0.18,
+    murmur: { gain: 0.05, mouths: 4, formants: [480, 1000, 2100], formantQ: 2, syllableHz: [2, 4.5], lowpassHz: 1100 },
+    /** The steel band in the town: a phrase of `notes` (G major's pentatonic) every `everySeconds`, over its own low drum. */
+    band: { everySeconds: [14, 26], notes: [392, 440, 493.88, 587.33, 659.25, 783.99, 880], phrase: [5, 9], gapSeconds: [0.16, 0.26], gain: 0.08, bassHz: [98, 146.83, 196], bass: 0.8, bassSeconds: 0.4, steps: [-2, -1, 1, 1, 2], lowpassHz: 1900, wet: 0.7 },
+  },
+  birds: {
+    everySeconds: [2.5, 6],
+    dove: { weight: 3, gain: 0.07, hz: 560, coos: [[0, 0.26], [0.36, 0.5], [0.95, 0.3]], formants: [600, 1100], q: 6 },
+    trill: { weight: 4, gain: 0.034, hz: [3200, 4800], rateHz: [18, 28], seconds: [0.35, 0.8] },
+    parrot: { weight: 1, gain: 0.045, hz: [700, 1000], seconds: 0.22, squawks: [1, 2], formants: [1500, 2900], q: 4 },
+  },
+  pens: { everySeconds: [9, 22], gain: 0.11, lowpassHz: 2600, wet: 0.5, callsPerPen: 0.3, callsMost: 2.5 },
+  herds: { closeSpanMetres: 1100, everySeconds: [3, 8], perHead: 0.08, most: 3, gain: 0.2, callShare: 0.6, feet: { steps: [5, 12], everySeconds: 0.09, hz: 260, seconds: 0.06, gain: 0.35 } },
+  guests: { closeSpanMetres: 1100, perResort: 40, murmur: 0.15, laughsPerSecond: 0.1 },
+} as const
+
+/**
+ * Sound fourteen: what the island's day does, heard (islandSound.ts reads each from the rules' state between two frames;
+ * 07 sections 2 and 21). The page's own clicks stay the screen's (a coin for money out, the deed, a crate opened, a resort).
+ * `afterClick`: a thing done is heard this long after the click's coin. A month's end: the page turned (the screen's
+ * park.month), then each thing the month brought, `monthGapSeconds` apart: the takings, the young born, guests up, a letter
+ * missed or bridged. A month that brought nothing is the page alone and its takings.
+ */
+export const ISLAND_SOUND = {
+  afterClick: 0.3,
+  monthGapSeconds: 0.75,
+  /** The takings: a coin for every `perCoinM` of the month's net, at least one and at most `most`. */
+  takings: { perCoinM: 5, most: 6 },
+} as const
+
+/**
+ * Sound fourteen, the island's own voices (dayVoices.ts), each the island's steel drum or its sea where it can be, never minor:
+ * - arrive: the island's button. The sea swelling in, the drum's arpeggio up (move.island's, higher) and a chord, a gull.
+ * - takings: money coming in at a month's end, the mirror of island.coin (money out, four coins counted off, falling):
+ *   coins poured onto the pile, each higher (`coins` of them, by the cue's count), then the till's bell.
+ * - young: young born in a zone: three peeps, rising, then a drum note.
+ * - build: a building going up (not a resort, which has its own): hammer blows, a saw's two strokes, the drum's two notes.
+ * - set: a setting switched, the sign flipped (`clack`) and the setting's own: locked a gate's latch, tours a jeep's
+ *   two-tone horn, roam a cowbell twice, hunt a hunting horn's fifth.
+ * - loose: animals let into a zone: the crate's gate, a run of feet, their call (voices.ts).
+ */
+export const ISLAND_VOICES = {
+  arrive: { level: 0.16, washSeconds: 2.4, washHz: [300, 1400], wash: 0.5, drumAt: 0.5, notes: [392, 493.88, 587.33, 783.99, 987.77, 1174.66], chordAt: 1.15, chord: [587.33, 783.99, 987.77, 1567.98], chordGain: 0.6, gullAt: 1.9 },
+  takings: { level: 0.12, fromHz: 2640, step: 1.12, gapSeconds: 0.065, partials: [[1, 1, 0.14], [2.41, 0.35, 0.06]], peak: 0.55, pileHz: 1900, bellAfter: 0.12, bellHz: 2349.3, bellPartials: [[1, 1, 0.7], [2.76, 0.35, 0.25], [5.4, 0.15, 0.1]], bell: 0.5 },
+  young: { level: 0.24, peeps: [[0, 2300, 2900], [0.13, 2500, 3200], [0.29, 2700, 3500]], peepSeconds: 0.08, drumAt: 0.48, drumHz: 783.99 },
+  build: { level: 0.2, blows: [0, 0.17, 0.34], blowHz: 980, blowSeconds: 0.05, sawAt: 0.55, saws: 2, sawSeconds: 0.2, sawHz: 3200, drumAt: 1.05, drumNotes: [587.33, 783.99] },
+  set: {
+    level: 0.16,
+    clack: { hz: 1300, seconds: 0.04, peak: 0.8 },
+    locked: { at: 0.14, hz: 2400, thudHz: 180, seconds: 0.08, clankHz: 1250, clank: 0.8, clankPartials: [[1, 1, 0.25], [2.4, 0.5, 0.12], [3.9, 0.3, 0.06]] },
+    tours: { at: 0.14, notes: [[0, 523.25], [0.2, 523.25]], seconds: 0.13, partner: 1.26, lowpassHz: 2600, gain: 0.5 },
+    roam: { at: 0.14, hits: [0, 0.3], hz: 587.33, partials: [[1, 1, 0.35], [1.5, 0.6, 0.25], [2.2, 0.4, 0.15]], peak: 0.7 },
+    hunt: { at: 0.14, notes: [[0, 392, 0.22], [0.26, 587.33, 0.5]], lowpassHz: 1800, gain: 1.2 },
+  },
+  loose: { level: 0.4, gateHz: 420, gateSeconds: 0.25, stepsAt: 0.3, steps: 9, stepGap: 0.07, stepHz: 260, callAt: 0.7, call: 0.7 },
 } as const
