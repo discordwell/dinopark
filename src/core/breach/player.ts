@@ -10,6 +10,7 @@ import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle } from '../geom/move.ts'
 import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 
 /** One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. */
@@ -84,8 +85,72 @@ function walkAboveGround(level: BreachLevel, from: Vec2, delta: Vec2, use: boole
     const tunnel = level.tunnels.find((t) => t.open && (t.hatch === cell || t.labDoor === cell))
     if (tunnel) return { at: from, underground: tunnel.pen }
   }
-  const { position } = moveCircle(levelColliders(level), from, roundPosts(level, from, delta), PLAYER.radius)
-  return { at: clampToBounds(level, position), underground: null }
+  const set = levelColliders(level)
+  const step = roundPosts(level, from, delta)
+  const { position } = moveCircle(set, from, step, PLAYER.radius)
+  // The feel lane, round two (step 4): stopped near a wall's end, the step turns along the wall toward it.
+  const turned = roundCorner(set, from, step, position)
+  const round = turned === null ? position : moveCircle(set, from, turned, PLAYER.radius).position
+  return { at: clampToBounds(level, distance(from, round) > distance(from, position) ? round : position), underground: null }
+}
+
+/**
+ * The feel lane, round two (step 4; round one left "a runner pushed past a post can still stop dead against the corner
+ * of a box made of walls (a relay case)"): a step stopped short (it made less than half its length) by a wall or a box
+ * whose end, along its face the way the step leans (the nearer end for a step straight at it), is within
+ * PLAYER.cornerMetres, and past which the wall's line is free (a corner, not the joint with a fence's next span), is
+ * turned along that face toward the end at its full length, so a runner held into an outside corner slides round it
+ * as round a post. At an inside corner the turned step meets the other wall and stops there:
+ * the caller keeps whichever step went farther.
+ */
+function roundCorner(set: ReturnType<typeof levelColliders>, from: Vec2, step: Vec2, reached: Vec2): Vec2 | null {
+  const metres = length(step)
+  if (metres === 0 || dot(sub(reached, from), step) / metres >= metres / 2) return null
+  const ahead = add(reached, scale(step, 0.05 / metres))
+  const r = PLAYER.radius
+  const near = collidersIn(set, { min: { x: ahead.x - r, z: ahead.z - r }, max: { x: ahead.x + r, z: ahead.z + r } }, (c) => c.blocksMove && c.shape.kind !== 'circle')
+  let best: { a: Vec2; b: Vec2; half: number; gap: number } | null = null
+  for (const { shape } of near) {
+    const faces: [Vec2, Vec2, number][] =
+      shape.kind === 'wall'
+        ? [[shape.a, shape.b, shape.thickness / 2]]
+        : shape.kind === 'box'
+          ? [
+              [shape.min, { x: shape.max.x, z: shape.min.z }, 0],
+              [{ x: shape.max.x, z: shape.min.z }, shape.max, 0],
+              [shape.max, { x: shape.min.x, z: shape.max.z }, 0],
+              [{ x: shape.min.x, z: shape.max.z }, shape.min, 0],
+            ]
+          : []
+    for (const [a, b, half] of faces) {
+      const gap = distance(ahead, closestOn(a, b, ahead)) - half
+      if (gap < r && (best === null || gap < best.gap)) best = { a, b, half, gap }
+    }
+  }
+  if (best === null) return null
+  const axis = sub(best.b, best.a)
+  const span = length(axis)
+  if (span === 0) return null
+  const u = scale(axis, 1 / span)
+  const t = dot(sub(reached, best.a), u)
+  const lean = dot(step, u)
+  const toB = Math.abs(lean) > 0.1 * metres ? lean > 0 : span - t < t
+  const left = Math.max(0, toB ? span - t : t)
+  if (left > PLAYER.cornerMetres) return null
+  // An end is a corner only where the wall's line goes on free past it: not a joint with the next span of a fence.
+  const end = toB ? best.b : best.a
+  const past = add(end, scale(u, (toB ? 1 : -1) * (r + best.half + 0.05)))
+  const there = collidersIn(set, { min: { x: past.x - r, z: past.z - r }, max: { x: past.x + r, z: past.z + r } }, (c) => c.blocksMove)
+  if (there.some((c) => signedDistance(c.shape, past).distance < r)) return null
+  return scale(u, toB ? metres : -metres)
+}
+
+/** The point of segment a-b nearest `p`. */
+function closestOn(a: Vec2, b: Vec2, p: Vec2): Vec2 {
+  const ab = sub(b, a)
+  const l2 = dot(ab, ab)
+  if (l2 === 0) return a
+  return add(a, scale(ab, Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2))))
 }
 
 /**
