@@ -13,7 +13,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { openingPoint, planPoint } from '../breach/opening.ts'
 import { startBreach } from '../breach/start.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
-import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT } from '../data/look.ts'
+import { BITE_STAGE, DOOR_WHEEL, HANDS, KEYCAP_AT, TELL } from '../data/look.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { dot, forward, normalize, sub } from '../geom/vec2.ts'
 import { seedOf } from '../ids.ts'
@@ -119,6 +119,21 @@ describe('R41 the opening, beat by beat on screen', () => {
     const gaps = times.slice(1).map((t, i) => t - times[i]!)
     for (const gap of gaps) expect(gap).toBeGreaterThan(1.4)
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(0.5)
+  })
+
+  test('lane/actors round seventeen (CLAW_WAIT; stranger W f256, "stands at your face and never bites or moves"): held at bay, the raptor is never idle', () => {
+    // Standing still, only turning the head: the rules hold it OPENING.stillHoldMetres off; it waits warning and coiling.
+    const stood = play((a) => ({ ...IDLE_INPUT, yawDelta: a.breach.tick % 60 < 30 ? 0.01 : -0.01 }), 60 * 12)
+    const held = stood.filter((s) => s.act.breach.opening?.raptor?.clip === 'idle')
+    expect(held.length).toBeGreaterThan(30 * 3)
+    // Landed (dropping through the tear it leaps).
+    const drawn = held.map((s) => keyed(s.view, 'opening:raptor')!).filter((e) => e.clip !== 'leap')
+    expect(drawn.some((e) => e.clip === 'idle')).toBe(false)
+    expect(new Set(drawn.map((e) => e.clip))).toEqual(new Set(['warn', 'attack']))
+    // Its coil is the tell's (its windup's last TELL.seconds), sunk near to the spring and up again.
+    const coils = drawn.filter((e) => e.clip === 'attack').map((e) => e.clipTime)
+    expect(Math.max(...coils)).toBeLessThanOrEqual(TELL.seconds)
+    expect(Math.min(...coils)).toBeLessThan(0.1)
   })
 
   test('5, the door: one instruction and a bar while use is held; it swings shut', () => {
@@ -230,30 +245,18 @@ describe('R41 the opening, beat by beat on screen', () => {
   })
 })
 
-describe('lane/actors round nine, step 4: the men the cut takes have bodies', () => {
-  // The coordinator: "the opening's men are crossed in the row with no body in the park". A man the row crosses at the
-  // outside beat lies by the big one's kill from the turn on, and lies there all night; the claw's man is carried off.
-  test('each man crossed outside lies by the kill from the outside beat on; the claw\'s man has none', () => {
-    const cuts = level.detail.cuts ?? []
-    const outside = cuts.filter((c) => c.beat === 'outside').map((c) => `cut:${c.member}`)
-    expect(outside.length).toBeGreaterThan(0)
-    const bodies = (v: FirstPersonView) => v.entities.filter((e) => e.asset === 'person.detail' && e.clip === 'death')
+describe('R160, lane/actors round seventeen: no body lies in the night of a man the row does not hold', () => {
+  // Stranger W (docs/play/breach-w, f281): "in front of me lies a guard in a purple uniform in a pool of blood ... No portrait
+  // was X'd": a man the cut took (round nine's bodies by the kill) whose face R160 keeps out of the row. The cull is fewer
+  // men, never a death shown: every man drawn lying is one whose face the row holds.
+  test('every man drawn dead, from the cut to the map, is one the row holds', () => {
+    expect((level.detail.cuts ?? []).some((c) => c.beat === 'outside')).toBe(true)
     expect(run.at(-1)!.act.breach.opening).toBeNull()
-    for (const [i, s] of run.entries()) {
-      const beat = s.act.breach.opening?.beat ?? (i === 0 ? 'cut' : 'after')
-      const shown = bodies(s.view).map((e) => e.key)
-      expect([beat, ...shown.sort()]).toEqual([beat, ...(beat === 'outside' || beat === 'map' || beat === 'after' ? [...outside].sort() : [])])
+    for (const s of run) {
+      const row = new Set(s.view.hud.detail.map((d) => `member:${d.member}`))
+      const unheld = s.view.entities.filter((e) => e.asset === 'person.detail' && e.clip === 'death' && !row.has(e.key)).map((e) => e.key)
+      expect([s.act.breach.opening?.beat ?? 'after', ...unheld]).toEqual([s.act.breach.opening?.beat ?? 'after'])
     }
-    const bite = at((s) => s.view.opening?.bite !== undefined).view.opening!.bite!
-    for (const e of bodies(run.at(-1)!.view)) {
-      expect(e.asset).toBe('person.detail')
-      // Beside the kill, under its lamp's pool, not on the mark where the big one stands.
-      const metres = Math.hypot(e.at.x - bite.mark.x, e.at.z - bite.mark.z)
-      expect(metres).toBeGreaterThan(1.5)
-      expect(metres).toBeLessThan(6)
-    }
-    const grabbed = cuts.find((c) => c.beat === 'grab')
-    if (grabbed) expect(bodies(run.at(-1)!.view).some((e) => e.variant === grabbed.member)).toBe(false)
   })
 })
 

@@ -15,7 +15,7 @@ import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { cutsOf } from './cuts.ts'
-import { BITE_STAGE, CUT_BODIES, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE } from '../data/look.ts'
+import { BITE_STAGE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -247,6 +247,17 @@ function doorEye(level: BreachLevel, o: OpeningState, camera: CameraView): Pick<
   return { at: { x: lerp(camera.at.x, out.x, t), y: camera.at.y, z: lerp(camera.at.z, out.z, t) }, yaw: camera.yaw + Math.PI * t }
 }
 
+/**
+ * Lane/actors round seventeen, step 2 (CLAW_WAIT; stranger W, f256): the raptor held at bay waits as one about to: its
+ * warning, then the tell's coil to the edge of its spring (the windup's seconds left, as the breach sends them), and again.
+ */
+function waiting(r: SceneAnimal): EntityView {
+  const p = r.clipSeconds % (CLAW_WAIT.warnSeconds + CLAW_WAIT.coilSeconds)
+  if (p < CLAW_WAIT.warnSeconds) return { ...sceneAnimal('opening:raptor', r, 0, 'warn'), clipTime: p }
+  const sunk = (p - CLAW_WAIT.warnSeconds) / CLAW_WAIT.coilSeconds
+  return { ...sceneAnimal('opening:raptor', r, 0, 'attack'), clipTime: TELL.seconds * (1 - sunk) }
+}
+
 function sceneAnimal(key: string, a: SceneAnimal, y = 0, clip: ClipName = a.clip, scale = 1): EntityView {
   return entity(key, sceneAsset(a.kind), on(a.at, y), { facing: facingOfYaw(a.facing), clip, clipTime: a.clipSeconds, scale })
 }
@@ -262,7 +273,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   // The door: open until use is held at it, swung shut by how far, then shaking for a while as the raptor hits it.
   const slam = o?.raptor?.clip === 'attack' && o.doorShut >= 1 ? o.raptor.clipSeconds : 0
   out.push(entity('opening:door', 'opening.door', at(level, { u: 0, v: 0 }), { facing, clip: o === null || o.doorShut > 0 ? 'closed' : 'open', clipTime: o === null ? DOOR_AT_REST : o.doorShut >= 1 ? 1 + slam : o.doorShut }))
-  if (o === null) return [...out, ...cutBodies(level)]
+  if (o === null) return out
 
   const hole = openingPoint(level, OPENING_PLAN.hole)
   const standing = openingPoint(level, memberPlan())
@@ -284,7 +295,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   if (r && o.doorShut < 1) {
     const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre
     const y = dropping ? SET.tearHeight * (1 - r.clipSeconds / SET.dropSeconds) : 0
-    out.push(sceneAnimal('opening:raptor', r, y, dropping ? 'leap' : r.clip))
+    out.push(dropping ? sceneAnimal('opening:raptor', r, y, 'leap') : r.clip === 'idle' ? waiting(r) : sceneAnimal('opening:raptor', r, y, r.clip))
   }
   const pair = stagedPair(level, o)
   if (pair) {
@@ -292,32 +303,8 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
     out.push(sceneAnimal('opening:large', { ...pair.large, facing: 0 }), sceneAnimal('opening:small', { ...pair.small, facing: 0 }))
     out.push(bitePost(pair.bite))
   }
-  if (o.beat === 'outside' || o.beat === 'map') out.push(...cutBodies(level))
   if (!held) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
   return out
-}
-
-/**
- * Lane/actors round nine, step 4 (CUT_BODIES): the men the cut takes outside the door, each lying by the big one's kill
- * as a member who died for you lies (a settled death, which the screen draws as his release cut with his mark and rifle,
- * src/game/fp/actors.ts `fallen`), facing back toward the door he did not reach. Keyed `cut:` (not `member:`): he is
- * none of the night's, never with you and never a scene's.
- */
-export function cutBodies(level: BreachLevel): EntityView[] {
-  const out = forward(level.opening.outward)
-  const mark = add(openingPoint(level, OPENING_PLAN.outside), scale(out, level.opening.pair.small === 'compy' ? BITE_STAGE.compyMarkMetres : BITE_STAGE.markMetres))
-  // Facing back in to the door from the mark, as the bite is staged: `f` toward the door, `r` across it. The kit stands the
-  // large one at +r from the mark, its head over the kill and its body beyond (stageBite), so the men lie at -r, the lamp
-  // post's side, nearer the door, the next one nearer still.
-  const facing = facingToward(scale(out, -1))
-  const f = { x: Math.sin(facing), z: Math.cos(facing) }
-  const r = { x: Math.cos(facing), z: -Math.sin(facing) }
-  return cutsOf(level)
-    .filter((c) => c.beat === 'outside')
-    .map((c, k) => {
-      const p = add(add(mark, scale(r, -CUT_BODIES.acrossMetres)), scale(f, CUT_BODIES.backMetres + k * CUT_BODIES.spreadMetres))
-      return entity(`cut:${c.member}`, 'person.detail', on(p), { facing, clip: 'death', clipTime: FALLEN.settleSeconds, variant: c.member })
-    })
 }
 
 function sceneLamps(level: BreachLevel): LampView[] {
