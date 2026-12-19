@@ -1,4 +1,4 @@
-// Usage: node tools/island-table.ts [--seeds 1-20] [--herd] [--zoo research|live] [--07]
+// Usage: node tools/island-table.ts [--seeds 1-20] [--herd] [--zoo research|live] [--07] [--without]
 // 07's build order, step 1's check: the island's rules (src/core/island) printing 07 section 6's three herd cases and
 // the sweep of starts, exiting 1 unless they are what 07 prints; then (unless --herd) the scripted players of 07
 // section 20 over the seeds, each of section 20's rows the rules can make beside 07's numbers, a row marked ">10%"
@@ -8,6 +8,7 @@
 // The rules play sim.mjs's reading where 07's old words and sim.mjs differed (R158, data/island.ts ISLAND_READINGS);
 // --07 plays 07's old words instead (READINGS_07, R158's undo).
 import { readFileSync } from 'node:fs'
+import { LIGHTS_NOTE } from './islandLightsUndo.ts'
 import { HUNTER, ISLAND_READINGS, LETTERS, PREY, READINGS_07, TERRAIN, type IslandTerrain } from '../src/core/data/island.ts'
 import { ISLAND_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
 import { cutReading } from '../src/core/island/cut.ts'
@@ -208,7 +209,7 @@ const differs = (a: string, b: string): boolean => {
   return x.some((v, i) => Math.abs(v - y[i]!) > 0.1 * Math.max(Math.abs(v), Math.abs(y[i]!)) + 1e-9)
 }
 console.log()
-console.log(`07 section 20, the scripted players on seeds ${s0}-${s1} (${ZOO} zoo; ${READINGS === READINGS_07 ? "07's old readings (--07)" : "sim.mjs's readings (R158)"}; ${(ms / 1000).toFixed(1)} s). Columns: ${ISLAND_PLAYERS.join(' | ')}. Each row: the rules here, then 07's.`)
+console.log(`07 section 20, the scripted players on seeds ${s0}-${s1} (${ZOO} zoo; ${READINGS === READINGS_07 ? "07's old readings (--07)" : "sim.mjs's readings (R158)"}; ${LIGHTS_NOTE}; ${(ms / 1000).toFixed(1)} s). Columns: ${ISLAND_PLAYERS.join(' | ')}. Each row: the rules here, then 07's.`)
 let off = 0
 for (const [label, target, mine] of rows) {
   if (!target && !mine) { console.log(`  ${label}`); continue }

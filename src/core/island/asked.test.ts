@@ -3,7 +3,7 @@
  * 15:35Z). Each answer is read through `islandView`, `islandNight` or the morning, as its asker reads it.
  */
 import { describe, expect, it } from 'vitest'
-import { LETTERS, SIGN, TERRAIN } from '../data/island.ts'
+import { ISLAND_LIGHTS, LETTERS, SIGN, TERRAIN } from '../data/island.ts'
 import { islandGameAtTheCut, referenceIsland } from '../testing/islands.ts'
 import { islandNight } from './night.ts'
 import { islandStart } from './start.ts'
@@ -121,4 +121,34 @@ describe('what the screen and the night asked (core sixteen, step 1)', () => {
     expect(grounds.some((x) => x.species === 'dilophosaurus')).toBe(true)
     expect(islandNight(dilo).state.grounds!.filter((x) => !x.hunter).every((x) => x.species === undefined)).toBe(true)
   }, 60_000)
+})
+
+describe('the lights for the idle months (core sixteen, step 2: ISLAND_LIGHTS)', () => {
+  it("lights the field on a safari whose prey wait for their first raptors, and not once they are in or on a roam zone's large herd", () => {
+    expect(ISLAND_LIGHTS.fieldWhilePreyDoubles).toBe(true)
+    const start = islandStart(2, RICH)
+    const zone = firstTakeable(start, 'grass')
+    const safari = play(start, { do: 'take', zone }, { do: 'set', zone, to: 'tours' }, { do: 'herd', zone, kind: 'gallimimus', n: 12 })
+    expect(islandView(safari).zones[zone]!.open!.plantLit).toBe(true)
+    expect(islandView(play(safari, { do: 'pack', zone, kind: 'velociraptor', n: 6 })).zones[zone]!.open!.plantLit).toBe(false)
+    expect(islandView(play(safari, { do: 'plant', zone }, { do: 'plant', zone })).zones[zone]!.open!.plantLit).toBe(false)
+    const roam = play(start, { do: 'take', zone }, { do: 'set', zone, to: 'roam' }, { do: 'herd', zone, kind: 'triceratops', n: 4 })
+    expect(islandView(roam).zones[zone]!.open!.plantLit).toBe(false)
+  })
+
+  it('says a letter is stalled when its count has not risen over the last two month ends, short, with beds and seats to spare', () => {
+    expect(ISLAND_LIGHTS.stallFlatMonths).toBe(2)
+    const start = islandStart(2, RICH)
+    const zone = firstTakeable(start, 'grass')
+    let island = play(start, { do: 'take', zone }, { do: 'set', zone, to: 'tours' }, { do: 'herd', zone, kind: 'gallimimus', n: 12 }, { do: 'build', zone, what: 'resort' }, { do: 'build', zone, what: 'resort' })
+    expect(islandView(island).letter!.stalled).toBe(false)
+    const seen: boolean[] = []
+    for (let m = 0; m < 4 && !island.cut; m++) { island = play(island, { do: 'endMonth' }); seen.push(islandView(island).letter!.stalled) }
+    // Twelve gallimimus with no pack: a guest or two more while they breed, then flat; it says so the month it is flat.
+    const h = island.history.map((x) => x.filled)
+    for (let m = 1; m < seen.length; m++) expect(seen[m], `month ${m}: ${h.join(',')}`).toBe(h[m]! <= h[m - 1]! && h[m]! < LETTERS[island.letters.open]!.ask)
+    // With the beds full it is not stalled: a resort, not more to see, is what the count needs.
+    const full = { ...island, zones: island.zones.map((z) => (z.land === 'ours' ? { ...z, buildings: { ...z.buildings, resorts: 0 } } : z)) }
+    expect(islandView(full).letter!.stalled).toBe(false)
+  })
 })

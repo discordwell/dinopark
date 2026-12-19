@@ -15,14 +15,14 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_BAR, BEDS, FEES, FIELD, HUNT, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_MAP, KEEP, LETTERS, PREY, SECURITY, SETTINGS, SIGN, SINGLE_KINDS, TERRAIN,
+  ANIMAL_BAR, BEDS, FEES, FIELD, HUNT, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_MAP, KEEP, LETTERS, PREY, SECURITY, SETTINGS, SIGN, SINGLE_KINDS, TERRAIN, ISLAND_LIGHTS,
   isHunterKind, killOfKind, type HunterKind, type IslandTerrain, type LetterId, type PreyKind, type Setting,
 } from '../data/island.ts'
 import { cutReading } from './cut.ts'
 import { farDrawOf } from './guests.ts'
 import { islandAct, onCoast, priceOfAct } from './acts.ts'
 import { fieldRipe, forecast, keepOf, redOf, signMonth, starvesIn, suggestedKeep } from './herd.ts'
-import { letterDate, endMonth } from './month.ts'
+import { letterDate, letterStalled, endMonth } from './month.ts'
 import { ratingOf, ratingParts, type RatingPart } from './rating.ts'
 import type { Island, IslandAct, IslandCut, IslandMorning, IslandRefusal, LetterOutcome, MonthReport, OurZone, Zone, ZoneBuildings, ZoneIndex, ZoneMonth } from './state.ts'
 import { islandThreat } from './threat.ts'
@@ -142,7 +142,7 @@ export interface OpenView {
   readonly fields: readonly FieldView[]
   /** The click `{ do: 'plant', zone }`: a field's price, or why not ('most' at two). */
   readonly plant: Offer
-  /** The build bar lights the field: after the zone's crash, or when its prey arrow has pointed down two months running. */
+  /** The build bar lights the field: after the zone's crash, when its prey arrow has pointed down two months running, or (ISLAND_LIGHTS) while a safari's prey wait for their first raptors. */
   readonly plantLit: boolean
   /** Null until the end of the first month the zone held animals. */
   readonly chip: ChipView | null
@@ -260,6 +260,8 @@ export interface LetterView {
   readonly by: number
   /** The bridge has been taken for this letter: its date moved by `ISLAND_BRIDGE.months`, `ISLAND_BRIDGE.loanM` paid in. */
   readonly bridged: boolean
+  /** The count is stalled short with beds and seats to spare (month.ts letterStalled): the assistant's next idea is due (07 section 7). */
+  readonly stalled: boolean
 }
 
 /**
@@ -473,13 +475,15 @@ function openOf(island: Island, z: OurZone, zone: ZoneIndex, base: Next | null, 
   const keepShown = z.use.setting === 'hunt' || keepOf(z) !== null || history.some((h) => { const x = mine(h); return !!x && (x.red > 0 || x.setting === 'hunt') }) || redOf(z, m) > 0
   const preyDown = !!z.herd && forecast(z, m).prey < 0 && !!lastMonth && !!before && lastMonth.prey < before.prey
   const large = z.herd ? PREY[z.herd.kind].large : false
+  // Core sixteen: a safari's small prey waiting for its first raptors (the prey doubling, 07 section 2).
+  const waitsForRaptors = !!z.herd && !large && !z.pack && z.use.setting === 'tours'
   return {
     setting: z.use.setting,
     switch: SETTINGS.map(switchOf),
     sign: signOf(island, z, zone, keepShown),
     fields: z.fields.map((f) => ({ planted: f.planted, ripe: fieldRipe(f, island.month), feedsFrom: f.planted + FIELD.months })),
     plant: offerOf(island, { do: 'plant', zone }),
-    plantLit: z.fields.length < FIELD.most && (z.crashes > 0 || preyDown),
+    plantLit: z.fields.length < FIELD.most && (z.crashes > 0 || preyDown || (ISLAND_LIGHTS.fieldWhilePreyDoubles && waitsForRaptors)),
     chip,
     build,
     riding: z.use.setting === 'roam' && z.buildings.stable && large && (z.herd?.n ?? 0) >= FEES.rideHeads,
@@ -534,7 +538,7 @@ export function islandView(island: Island): IslandView {
     }
   })
   const L = LETTERS[island.letters.open]
-  const letter: LetterView | null = L ? { id: L.id, ask: L.ask, count: last?.filled ?? 0, by: island.letters.by, bridged: island.letters.bridged } : null
+  const letter: LetterView | null = L ? { id: L.id, ask: L.ask, count: last?.filled ?? 0, by: island.letters.by, bridged: island.letters.bridged, stalled: letterStalled(island) } : null
   const rexAsked = L?.id === 'investors' && island.quest.comes === null && !island.zones.some((z) => isOurs(z) && (z.pens.some((p) => p.species === 'tyrannosaurus') || z.pack?.kind === 'tyrannosaurus'))
   return {
     month: island.month,

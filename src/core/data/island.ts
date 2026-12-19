@@ -76,6 +76,17 @@ export const TERRAIN: Readonly<Record<IslandTerrain, { readonly feeds: number; r
 export const FIELD = { priceM: 2, feeds: 16, most: 2, months: 2 } as const
 
 /**
+ * Core sixteen, step 2: what the build bar and the top bar light so that a month with something worth doing says so
+ * (the coordinator rules on each; one not taken comes out here). [mine: measured, tools/island-idle.ts and
+ * tools/island-first-hour.ts --idle]
+ *   fieldWhilePreyDoubles: the field is lit on a zone whose herd waits for its first raptors (a herd, no pack, not
+ *     locked): the month the prey double in has something to plant. Undo: false (lit only after a crash or a falling herd).
+ *   stallFlatMonths: the letter's count is stalled (the assistant's next idea, 07 section 7) when it has not risen
+ *     over this many month's ends, short of the ask, with beds and seats to spare. Undo: 3 (sim.mjs's three months).
+ */
+export const ISLAND_LIGHTS = { fieldWhilePreyDoubles: true, stallFlatMonths: 2 } as const
+
+/**
  * The kinds on the island (07 rules 6, 8, 13 and section 6). draw: sightseers a month a head; eggM: the price a head
  * ("Egg prices stay as listed", rule 8); b: births a head a month; weight: small heads of plants a head eats; eats: the
  * size of prey a meat-eater eats, n a month a head; young: young a fed head a month; killM: a hunter's kill pays.

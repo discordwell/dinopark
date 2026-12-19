@@ -1,4 +1,4 @@
-// Usage: node tools/island-first-hour.ts [--seeds 2,3] [--minutes 46] [--md]
+// Usage: node tools/island-first-hour.ts [--seeds 2,3] [--minutes 46] [--md] [--idle] [--without]
 // 07 section 2, "The first hour as built (R161)": a person who does what each of the assistant's lines says, through the
 // screen's own values and clicks (islandView, islandClick), at a person's pace: the month ends when they end it, after
 // the last thing a line asked for that the money pays. The lines and what each asks are section 2's, in its order; each
@@ -6,18 +6,23 @@
 // end, each click, each new kind of click, and the minutes lost where a rule bites before it is read. On the
 // first-timer's zoo (the follower's, lobbied on odd seeds). Rows: island minute, month, what the hand does, the top bar
 // after the month's end (money, guests in beds of those who would come and the beds, the open letter). A month with no
-// click but the month's end is marked "nothing to do".
+// click but the month's end is marked "nothing to do". --idle (core sixteen, step 2) adds to it what a sensible player
+// could buy or set that month to raise guests or pay (tools/islandIdle.ts), or "idle" where nothing would, and the money
+// held at each letter's outcome and at the cut.
+import { LIGHTS_NOTE } from './islandLightsUndo.ts'
 import { FIRST_HOUR_PACE as PACE } from '../src/core/data/islandPlayers.ts'
 import { zooOf } from '../src/core/island/play.ts'
 import { islandStart } from '../src/core/island/start.ts'
 import type { Island } from '../src/core/island/state.ts'
 import { islandClick, islandView, type Button, type IslandClick, type IslandView, type ZoneView } from '../src/core/island/view.ts'
 import { zooSourceLive } from '../src/core/island/zoo.ts'
+import { raiser } from './islandIdle.ts'
 
 const arg = (name: string, d: string): string => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1]! : d }
 const SEEDS = arg('--seeds', '2,3').split(',').map(Number)
 const MINUTES = Number(arg('--minutes', '46'))
 const MD = process.argv.includes('--md')
+const IDLE = process.argv.includes('--idle')
 
 type Line = 'crates' | 'zone' | 'tours' | 'prey' | 'chip' | 'beds' | 'raptors' | 'keep' | 'stable' | 'hunt' | 'trex' | 'field' | 'runway' | 'stall' | 'ice'
 /** What each line asks, in section 2's words, short. */
@@ -50,7 +55,9 @@ function firstHour(seed: number): string[] {
   let wantSafari = false
   const rows: string[] = []
   let crashSeen = false
+  const cashAt: string[] = []
   while (!island.cut && minute < MINUTES) {
+    const raise = IDLE ? raiser(island) : null
     const hand: string[] = []
     const lines: Line[] = []
     let clicks = 0
@@ -74,11 +81,9 @@ function firstHour(seed: number): string[] {
     if (v().crates.length) { say('crates'); for (const c of v().crates) click({ do: 'pen', zone: v().landing.zone, crate: c.crate }, `${c.name} the ${c.species} penned`) }
     // The council met: the first zone, Tours, a dozen gallimimus.
     const councilMet = v().decided.some((d) => d.id === 'council' && d.how !== 'missed')
-    // A letter that stalls three months short: the assistant's next idea (07 section 7).
-    const h = island.history
+    // A letter stalled short with beds to spare: the assistant's next idea (07 section 7; the rules' LetterView.stalled).
     const L0 = v().letter
-    const stalled = !!L0 && h.length >= 3 && h[h.length - 1]!.filled <= h[h.length - 3]!.filled && h[h.length - 1]!.filled < L0.ask
-    if (stalled && !v().landing.bedsFull && !v().landing.seatsFull && safaris.length < 3 && safaris.every((z) => !!zoneOf(z)!.open!.sign?.pack)) { say('stall'); wantSafari = true }
+    if (L0?.stalled && safaris.length < 3 && safaris.every((z) => !!zoneOf(z)!.open!.sign?.pack)) { say('stall'); wantSafari = true }
     if ((councilMet && safaris.length === 0) || wantSafari) {
       say('zone')
       // The safari's land: grass, else scrub or forest (a dozen prey cannot double on beach or high land).
@@ -185,17 +190,19 @@ function firstHour(seed: number): string[] {
     const after = islandView(island)
     const L = after.letter
     const bar = `$${after.cashM.toFixed(1)}M; ${after.guests} in beds of ${after.wanted.toFixed(0)} wanting, ${after.beds} beds; ${L ? `${L.id} ${L.count} of ${L.ask} by month ${L.by}` : 'no letter'}${rep.grantM ? `; the ${rep.letter && 'id' in rep.letter ? rep.letter.id : ''}'s grant +$${rep.grantM}M` : ''}`
-    const did = hand.length ? hand.join('; ') : '**nothing to do**: ends the month'
+    if (IDLE && rep.letter && rep.letter.how !== 'bridged') cashAt.push(`${rep.letter.id} ${rep.letter.how} at month ${rep.month}: $${island.cashM.toFixed(0)}M`)
+    const did = hand.length ? hand.join('; ') : `**nothing to do**: ends the month${IDLE ? (raise ? ` (would raise guests or pay: ${raise})` : ' (idle: nothing would raise guests or pay)') : ''}`
     const said2 = lines.map((l) => SAYS[l]).join(' ')
     rows.push(MD ? `| ${minute.toFixed(1)} | ${rep.month} | ${did} | ${said2} | ${bar} |` : [minute.toFixed(1), rep.month, did, said2, bar].join('\t'))
     minute += PACE.monthMin + clicks * PACE.clickMin + news * PACE.newKindMin + lost
   }
   rows.push(`${MD ? '' : '  '}${island.cut ? `The cut by the ${island.cut.by} at month ${island.cut.month}` : `Month ${island.month}`}, island minute ${minute.toFixed(1)}`)
+  if (IDLE) rows.push(`${MD ? '' : '  '}Money: ${[...cashAt, `at the cut $${island.cashM.toFixed(0)}M`].join('; ')}`)
   return rows
 }
 
 for (const seed of SEEDS) {
-  console.log(`\nseed ${seed} (the first-timer's zoo${seed % 2 ? ', lobbied' : ''})`)
+  console.log(`\nseed ${seed} (the first-timer's zoo${seed % 2 ? ', lobbied' : ''}; ${LIGHTS_NOTE})`)
   if (MD) console.log('| Island min | Month | What the hand does | The line | The top bar at the month\'s end |\n|---|---|---|---|---|')
   for (const r of firstHour(seed)) console.log(r)
 }
