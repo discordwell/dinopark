@@ -142,9 +142,12 @@ export const ANIMAL_BAR: readonly { readonly kind: PreyKind | HunterKind; readon
 /** The animals a hunt zone's card can tick "Can be hunted" one at a time (07 rule 13, section 8: the hunter's singles, and the large plant-eaters). [owner] "can toggle individual dinos on/off" */
 export const SINGLE_KINDS: readonly SpeciesId[] = ['dilophosaurus', 'stegosaurus', 'triceratops', 'diplodocus', 'tyrannosaurus']
 
-/** The sign (07 section 6): heads in rows, at most `rows` rows of `perRow`, then "+N". [guess: perRow; rows 07's] */
+/**
+ * The sign (07 section 6): heads in rows, at most `rows` rows of `perRow`, then "+N". [rows 07's; perRow art's: its sign
+ * draws heads in sixes (core sixteen, the island lane's ask; it was 12, a guess nothing else read)]
+ */
 export const SIGN = {
-  perRow: 12,
+  perRow: 6,
   rows: 4,
   /**
    * R161: how far the sign's "too soon" looks, in months: the pack is projected with the keep at the suggestion from its

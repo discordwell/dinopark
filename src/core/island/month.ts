@@ -223,6 +223,8 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   d.clicks = []
   if (d.ice.asked !== null) d.ice.stakedThisMonth = 0
   const filledN = Math.round(filled)
+  // Whole guests, as the beds count them (core sixteen: the screen showed 39.501).
+  const wantedN = Math.round(wanted + shooters)
   // What the sign shows when the next month opens (herd.ts signMonth for month + 1).
   const signAt = d.readings.signFields === 'sim' ? month : month + 1
   const zones: ZoneMonth[] = rows.map((row) => {
@@ -233,7 +235,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
       takingsM: row.takingsM, prey: z.herd?.n ?? 0, hunters: z.pack?.n ?? 0, red: redOf(z, signAt),
     }
   })
-  d.history.push({ filled: filledN, wanted: wanted + shooters, netM, kitchenM, zones })
+  d.history.push({ filled: filledN, wanted: wantedN, netM, kitchenM, zones })
   // 6. The letter (rule 9): met when the count reaches the ask; short at its date, the bridge once; then missed.
   let letter: MonthReport['letter'] = null
   const openLetter = (i: number): void => {
@@ -286,5 +288,5 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   const bell = bellRung(d as unknown as Island)
   if (bell && d.cut === null) d.cut = { month, by: 'bell' }
   else d.month = month + 1
-  return { island: frozen(d), report: { month, zones, filled: filledN, wanted: wanted + shooters, netM, letter, grantM, hunterCame, questPaidM: questM, served: zones.reduce((s, z) => s + z.served, 0), kitchenM, iceAsked, firstRed } }
+  return { island: frozen(d), report: { month, zones, filled: filledN, wanted: wantedN, netM, letter, grantM, hunterCame, questPaidM: questM, served: zones.reduce((s, z) => s + z.served, 0), kitchenM, iceAsked, firstRed } }
 }

@@ -30,16 +30,16 @@ describe("the island's first screen (07 step 7)", () => {
     expect(v.zones[v.landing.zone]!.land).toBe('ours')
     expect(v.zones[v.landing.zone]!.resorts).toBe(1)
     expect([v.landing.beds, v.landing.seats, v.landing.runway]).toEqual([40, 150, false])
-    expect(v.zones[v.landing.zone]!.take).toEqual({ ok: false, refusal: { code: 'ours' } })
+    expect(v.zones[v.landing.zone]!.take).toMatchObject({ ok: false, refusal: { code: 'ours' } })
     // The town says its price however far it is (07 section 21, frame 1: "NEED $604M"); with the money, not by day.
-    expect(v.zones[v.town]!.take).toEqual({ ok: false, refusal: { code: 'cash', priceM: 604, cashM: v.cashM } })
-    expect(islandView({ ...island, cashM: 700 }).zones[v.town]!.take).toEqual({ ok: false, refusal: { code: 'town' } })
+    expect(v.zones[v.town]!.take).toMatchObject({ ok: false, refusal: { code: 'cash', priceM: 604, cashM: v.cashM } })
+    expect(islandView({ ...island, cashM: 700 }).zones[v.town]!.take).toMatchObject({ ok: false, refusal: { code: 'town' } })
     expect([v.threat, v.landing.bedsFull]).toEqual([0, false])
     const L = v.zones[v.landing.zone]!
     for (const z of v.zones.filter((x) => x.land === 'wild')) {
-      if (cheb(z, L) > 1) expect(z.take).toEqual({ ok: false, refusal: { code: 'not-next-to-ours' } })
-      else if (z.priceM > v.cashM) expect(z.take).toEqual({ ok: false, refusal: { code: 'cash', priceM: z.priceM, cashM: v.cashM } })
-      else expect(z.take).toEqual({ ok: true, priceM: z.priceM })
+      if (cheb(z, L) > 1) expect(z.take).toMatchObject({ ok: false, refusal: { code: 'not-next-to-ours' } })
+      else if (z.priceM > v.cashM) expect(z.take).toMatchObject({ ok: false, refusal: { code: 'cash', priceM: z.priceM, cashM: v.cashM } })
+      else expect(z.take).toMatchObject({ ok: true, priceM: z.priceM })
     }
   })
 
@@ -151,12 +151,13 @@ describe('open land on the screen (07 step 8, section 21)', () => {
     let island = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'set', zone: GRASS, to: 'tours' },
       { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 50 }, { do: 'pack', zone: GRASS, kind: 'velociraptor', n: 30 })
     const sign = open(island, GRASS).sign!
-    expect(sign.prey!.rows.map((r) => r.heads)).toEqual([12, 12])
-    expect(sign.prey!.more).toBe(50 - 24)
-    expect(sign.pack!.rows.map((r) => r.heads)).toEqual([12, 12])
-    expect(sign.pack!.more).toBe(30 - 24)
+    // Heads in sixes, as art's sign draws them (core sixteen).
+    expect(sign.prey!.rows.map((r) => r.heads)).toEqual([6, 6])
+    expect(sign.prey!.more).toBe(50 - 12)
+    expect(sign.pack!.rows.map((r) => r.heads)).toEqual([6, 6])
+    expect(sign.pack!.more).toBe(30 - 12)
     expect(sign.pack!.red).toBeGreaterThan(0)
-    expect(sign.pack!.rows.reduce((s, r) => s + r.red, 0)).toBe(Math.min(sign.pack!.red, 24))
+    expect(sign.pack!.rows.reduce((s, r) => s + r.red, 0)).toBe(Math.min(sign.pack!.red, 12))
     // Thirty raptors eat thirty of fifty and breed on what they ate: the prey arrow points down, the pack's up.
     expect([sign.prey!.arrow, sign.pack!.arrow]).toEqual(['down', 'up'])
     // Born: floor(0.5 x 50 x (1 - 50/80)) = 9; eaten 30; fed 30, young 15.

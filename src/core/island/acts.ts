@@ -13,7 +13,8 @@ export function setPriceM(island: Island, z: OurZone, to: Setting): number {
   return SET_M + (to === 'tours' && !track ? BUILD.track.priceM : 0) + (to !== 'locked' && !resortNear(island, z) ? BUILD.resort.priceM : 0)
 }
 
-const onCoast = (z: OurZone): boolean => z.terrain === 'beach' || z.x === 0 || z.y === 0 || z.x === ISLAND_MAP.w - 1 || z.y === ISLAND_MAP.h - 1
+/** A zone on the island's rim or of beach: where sim.mjs's reading lets a guest escape stand (R158). */
+export const onCoast = (z: Pick<OurZone, 'terrain' | 'x' | 'y'>): boolean => z.terrain === 'beach' || z.x === 0 || z.y === 0 || z.x === ISLAND_MAP.w - 1 || z.y === ISLAND_MAP.h - 1
 
 type Priced = { readonly ok: true; readonly priceM: number } | { readonly ok: false; readonly refusal: IslandRefusal }
 const no: Priced = { ok: false, refusal: { code: 'not-allowed' } }
