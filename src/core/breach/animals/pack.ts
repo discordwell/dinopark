@@ -34,7 +34,7 @@ export interface Prey {
 export function preyOf(b: Pick<BreachState, 'rounds' | 'armed' | 'hurt' | 'hits' | 'tick'>): Prey {
   const last = b.hits[b.hits.length - 1]
   const hitLately = last !== undefined && (b.tick as number) - (last.tick as number) <= Math.round(WOUND.hitSeconds * TICK_HZ)
-  return { empty: b.armed && b.rounds === 0, hurt: b.hurt !== undefined || hitLately }
+  return { empty: b.armed && b.rounds === 0, hurt: (WOUND.risesWhileHurt && b.hurt !== undefined) || hitLately }
 }
 
 /** The second fight chosen for a night (the test door's `&fight=wound`): its one field. */
