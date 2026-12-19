@@ -480,9 +480,12 @@ export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
  * the walk the rules give before the pistol's grip (CHECKPOINT.pistolAt less the kit's pistolGrip) and, while that walk
  * is shorter, from the clip's own reach before its grip (never past it, so the hand meets the gun on its grip frame).
  * `returnSeconds`: from the scene's last eye to the rules' eye once control is back, where the rules leave you elsewhere.
- * [mine] Undo: approachSeconds 0 and returnSeconds 0 (the eye jumps to the counter and back).
+ * `standOff`: metres in front of the counter the approach curves out to, so the eye never passes through the booth.
+ * `mapIdleFrom`: the kit's hand-over, "Frame 45 hands off to map idle(.50)": the held paper's idle clock as the scene
+ * ends, so the map in the hands goes on up rather than dropping out of the frame to lift again.
+ * [mine] Undo: approachSeconds 0 and returnSeconds 0 (the eye jumps to the counter and back); mapIdleFrom 0.
  */
-export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8 } as const
+export const CHECKPOINT_EYE = { approachSeconds: 0.5, returnSeconds: 0.8, standOff: 1.8, mapIdleFrom: 0.5 } as const
 
 /**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):

@@ -345,7 +345,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // Look round twenty-two (R152): the first time the map is up, its jobs pulse one by one with the door's sockets.
       const raisedMap = view.entities.find((e) => e.key === 'held:map' && e.at.y === MAP_FACE.lift)
       const pair = pairing(raisedMap ? raisedMap.clipTime : null, view.hud.jobs)
-      if (view.hud.map && view.entities.some((e) => e.key === 'held:map')) mapFace.draw(view.hud.map, pair)
+      if (view.hud.map && (view.entities.some((e) => e.key === 'held:map') || shelf.some((e) => e.asset === 'fp.map'))) mapFace.draw(view.hud.map, pair)
       hud.draw(view, frameSeconds, dying.red, dying.line, dying.woke, pair?.socket ?? null)
       heard.push(...live.sounds.map((s) => ({ ...s, time })))
       for (const m of live.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })

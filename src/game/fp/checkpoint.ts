@@ -33,6 +33,14 @@ function inWorld(way: WayView, p: readonly [number, number, number]): { x: numbe
   return { x: way.checkpoint.at.x + p[0] * cos + p[2] * sin, y: p[1], z: way.checkpoint.at.z - p[0] * sin + p[2] * cos }
 }
 
+/** A world point in the booth's frame (metres along its +X and its +Z from its base centre). */
+function inBooth(way: WayView, p: { readonly x: number; readonly z: number }): { x: number; z: number } {
+  const turn = turnOf(way.checkpoint.facing)
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  const [dx, dz] = [p.x - way.checkpoint.at.x, p.z - way.checkpoint.at.z]
+  return { x: dx * cos - dz * sin, z: dx * sin + dz * cos }
+}
+
 /** The eye `c` seconds into the clips: at the booth's counter, looking into it (local yaw and pitch zero). */
 export function counterEye(way: WayView, c: number): Pick<CameraView, 'at' | 'yaw' | 'pitch'> {
   const { clip, t } = sceneClip(c)
@@ -81,13 +89,22 @@ export function inTheHands(c: number): EntityView[] {
 /**
  * The eye through the scene: from `from` (where the scene found it) to the counter's first eye over the approach, then
  * the kit's eye on the clips. The approach is the walk the rules give before the grip, or CHECKPOINT_EYE.approachSeconds
- * of the clip's reach while that walk is shorter, never past the grip.
+ * of the clip's reach while that walk is shorter, never past the grip. It does not go through the booth: it curves out in
+ * front of the counter (CHECKPOINT_EYE.standOff metres before it, in line with where you stood) and comes in to the
+ * crouch from there, turning to the counter as it goes and stooping on its last part.
  */
 export function sceneEye(way: WayView, scene: CheckpointView, from: CameraView): CameraView {
   const walk = Math.max(0, scene.pistolAt - pistolGrip)
   const approach = Math.max(walk, Math.min(CHECKPOINT_EYE.approachSeconds, walk + pistolGrip))
   const c = clipSeconds(scene)
-  return between(from, counterEye(way, c), approach <= 0 ? 1 : smooth(scene.seconds / approach))
+  const to = counterEye(way, c)
+  const k = approach <= 0 ? 1 : smooth(scene.seconds / approach)
+  if (k >= 1) return { ...from, ...to }
+  const [p0, p2] = [inBooth(way, from.at), checkpointEye('takePistol', 0)]
+  const p1 = { x: p0.x, z: Math.max(p0.z, p2[2]) + CHECKPOINT_EYE.standOff }
+  const u = 1 - k
+  const local: [number, number, number] = [u * u * p0.x + 2 * u * k * p1.x + k * k * p2[0], lerp(from.at.y, to.at.y, smooth((k - 0.5) * 2)), u * u * p0.z + 2 * u * k * p1.z + k * k * p2[2]]
+  return { ...from, at: inWorld(way, local), yaw: turnToward(from.yaw, to.yaw, k), pitch: lerp(from.pitch, to.pitch, k) }
 }
 
 /** The frame with the checkpoint's scene staged, and the booth's items to stand in the world (eye assets placed there). */

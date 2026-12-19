@@ -15,7 +15,7 @@ import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { cutsOf } from './cuts.ts'
-import { BITE_STAGE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
+import { BITE_STAGE, CHECKPOINT_EYE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -381,7 +381,9 @@ const staged = (o: OpeningState | null): boolean => o !== null && ((o.beat === '
 function heldParts(base: readonly EntityView[], o: OpeningState | null, raisedFor: number | null, way: boolean): EntityView[] {
   // Look round twenty-nine (art/checkpoint): under the map's night the map held up out of the door is the night sheet
   // where the view holds it raised (MAP_FACE.way), its grips its own, the pistol and its hand put down while it is up.
-  if (way && raisedFor !== null) return [...base.filter((e) => !e.key.startsWith('held:')), entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raisedFor, variant: MAP_FACE.way.variant })]
+  // Actors round twenty: there the checkpoint's scene hands it over already up (art/checkpoint: takeMap's last frame is
+  // the paper's idle at CHECKPOINT_EYE.mapIdleFrom), so its clock runs on from there and it does not drop to lift again.
+  if (way && raisedFor !== null) return [...base.filter((e) => !e.key.startsWith('held:')), entity('held:map', 'fp.map', v3(0, MAP_FACE.way.lift, MAP_FACE.way.toward), { clip: 'idle', clipTime: raisedFor + CHECKPOINT_EYE.mapIdleFrom, variant: MAP_FACE.way.variant })]
   const kept = base.filter((e) => e.key !== 'held:rifle' && (raisedFor === null || e.key !== 'held:map'))
   return kept.flatMap((e) => {
     if (e.key !== 'held:hands') return [e]
