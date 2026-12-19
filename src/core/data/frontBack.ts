@@ -28,8 +28,7 @@ export const FB_SITE = { width: 30, height: 20, cellPaperMetres: 50 } as const
  * see the charismatic mega-mega-fauna!" (R145). So there is no small mark, and a colossal animal carries
  * large as well.
  */
-export const TAGS = ['jurassic', 'cretaceous', 'large', 'colossal', 'hunter', 'grazer'] as const
-export type Tag = (typeof TAGS)[number]
+export type Tag = 'jurassic' | 'cretaceous' | 'large' | 'colossal' | 'hunter' | 'grazer'
 
 export interface FbSpecies {
   /** Side of the square pen, 3 to 5 (04 3.1). [04] */
@@ -77,29 +76,15 @@ export const FB_FENCE: Readonly<Record<FenceKind, { priceM: number; risk: number
 export const STAR_SHARE = [0, 0.4, 0.7, 1] as const
 /** 04 3.7: 100, 50 or 25 percent for the first, second and later pen of a species. [04] */
 export const NOVELTY = [1, 0.5, 0.25] as const
-/** 04 3.4: a scene is this many species sharing a tag in a tower's view (R144; rules.ts scenesOf). [04] */
+/** 04 3.4: a scene is this many species sharing a tag, their spots within STARS.sceneCells of each other (rules.ts scenesOf looks for the two mates). [04] */
 export const SCENE_SPECIES = 3
-/** 04 3.7: a quarter more for each scene the pen is in, once a mark however many towers see it (R144). [04] */
+/** 04 3.7: a quarter more for each scene the pen is in. [04] */
 export const SCENE_BONUS = 0.25
-
-/**
- * R144, the themed viewing tower. The owner, 2026-12-19, as the advisor's line: "Hey, so adding a bunch of
- * viewing platforms with the same sights is... well, we're not exactly overcrowded here, and nobody's going
- * to climb all those stairs for a slightly better angle of diplodicus butt. But if we could get one with a
- * preem view like, say, three or more dinosuars with a shared characteristic, it'll make sense to upgrade it
- * to a themed dinosaur viewing tower." A pen's front is its viewing platform; the player upgrades one to a
- * tower. Its view is every seen pen whose front lies within STARS.sceneCells of it; each mark SCENE_SPECIES
- * species there share is a scene. A tower over a view with none earns nothing and costs its price.
- */
-export const TOWER = {
-  /** $M to upgrade a platform to a tower. [guess] */
-  priceM: 6,
-} as const
 
 export const STARS = {
   /** 04 3.5: no works within 2 cells of the viewing spot. [04] */
   unspoiltCells: 2,
-  /** 04 3.6, R144: a viewing spot's sights, and a tower's view, are the pens whose fronts lie within 3 cells of it. [04] */
+  /** 04 3.6: the three viewing spots of a scene lie within 3 cells of each other. [04] */
   sceneCells: 3,
   /** 04 3.4: an unkept animal breaks out twice as often. [04] */
   unkeptRisk: 2,
@@ -220,7 +205,7 @@ export const ROUNDS: readonly FbRound[] = [
   { name: 'Series A', partyId: 'welfare', party: 'The Animal Welfare Board', adds: 'Keeper yards and lanes: Kept', grantM: 35, guests: 440, days: 2, maxX: 16 },
   { name: 'Series B', partyId: 'investors', party: 'The investors', adds: "Guests' sight: Unspoilt. The first hunters", grantM: 35, guests: 1040, days: 2, maxX: 19 },
   { name: 'The licence', partyId: 'ministry', party: 'The Ministry', adds: 'The Dinosaur Parks Act', grantM: 40, guests: 1100, days: 3, maxX: 21 },
-  { name: 'The headline', partyId: 'tourism', party: 'The Tourist Board', adds: 'Viewing towers. The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
+  { name: 'The headline', partyId: 'tourism', party: 'The Tourist Board', adds: 'Scenes. The tyrannosaur', grantM: 45, guests: 1330, days: 2, maxX: 23 },
   // IPO 1680 -> 1500 (round four, R128 (1)): the Ice Age's one zone is kept on the largest parcel, about 63 cells the round's pens had (core-account.md).
   { name: 'IPO', partyId: 'underwriters', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1500, days: 3, maxX: 29 },
 ]

@@ -34,8 +34,6 @@ export interface FbPen {
   readonly name: string
   /** The player gave the name (a rename); absent for the name the game gave, and in saves from before it. */
   readonly named?: true
-  /** R144: its viewing spot (the front) is upgraded to a themed viewing tower; absent: a plain platform. It moves with the pen and goes when the pen is sold. */
-  readonly tower?: true
 }
 
 export interface FbBuilding {
@@ -198,13 +196,6 @@ export interface FbPark {
   readonly letter: number | null
   /** R138 (2): the mammoths once they have landed; null before. */
   readonly herd: FbHerd | null
-  /**
-   * R144, the moment for the advisor's line on towers: the build day on which the player first placed a pen,
-   * in a round with towers, whose viewing spot neighbours another pen's (fronts within STARS.sceneCells, so
-   * they share sights); null before. It is set once and never cleared: the flow says the line when it
-   * turns from null.
-   */
-  readonly nearSpot: number | null
   /** 06 rule 2: the park's open grounds and what lives on them (the test parks' only, core round nine). */
   readonly grounds: readonly FbGround[]
   /** R138 (1): the best day so far; null before the first day runs. */
@@ -388,7 +379,6 @@ export function newFbPark(mapSeed: number, site?: readonly Terrain[]): FbPark {
     project: false,
     letter: null,
     herd: null,
-    nearSpot: null,
     grounds: [],
     best: null,
     plots: [],

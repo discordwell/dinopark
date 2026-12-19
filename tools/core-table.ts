@@ -22,9 +22,7 @@ import { reading } from '../src/core/frontback/hand.ts'
 import type { NightReport } from '../src/core/frontback/morning.ts'
 import { nightOf } from '../src/core/frontback/night.ts'
 import type { FbPark } from '../src/core/frontback/park.ts'
-import { SCENE_SPECIES, STARS, TAGS, type Tag } from '../src/core/data/frontBack.ts'
-import { cheb, penEnds } from '../src/core/frontback/park.ts'
-import { sceneCount } from '../src/core/frontback/rules.ts'
+import type { Tag } from '../src/core/data/frontBack.ts'
 import type { Seed } from '../src/contract/ids.ts'
 
 interface Summary {
@@ -84,16 +82,6 @@ interface Summary {
   headlineTags: Tag[]
   headlinePens: number
   headlineThree: number
-  /** R144: towers after the headline and at the end; each tower's themes at the end (none: a poor view). */
-  towersHeadline: number
-  towers: number
-  towerThemes: Tag[][]
-  /** R144: viewing spots after the headline whose sights another spot sees all of (a repeat). */
-  repeats: number
-  /** R144: the round of the day the moment for the advisor's line came (park.nearSpot), or -1. */
-  nearRound: number
-  /** Cash once each round's last day has run. */
-  cashEnd: number[]
 }
 
 const arg = (name: string, fallback: string): string => {
@@ -125,13 +113,6 @@ const NIGHTS: Record<string, (park: FbPark) => NightReport> = {
 }
 const night = NIGHTS[nightArg]!
 if (!(nightArg in NIGHTS)) throw new Error(`--night is all, none or level, not ${nightArg}`)
-
-/** R144: viewing spots whose sights (the species seen within STARS.sceneCells) another spot sees all of. */
-function repeatsOf(park: FbPark): number {
-  const fronts = park.pens.map((p) => penEnds(p).front)
-  const sights = fronts.map((f) => new Set(park.pens.filter((_, j) => fronts[j]! >= 0 && cheb(fronts[j]!, f) <= STARS.sceneCells).map((p) => p.species)))
-  return sights.filter((s, i) => sights.some((o, j) => j !== i && [...s].every((x) => o.has(x)))).length
-}
 
 function summarise(seed: number, player: PlayerName): Summary {
   let headline: FbPark | null = null
@@ -188,12 +169,6 @@ function summarise(seed: number, player: PlayerName): Summary {
     headlineScene: h !== null && h.pens.some((p) => p.scenes.length > 0),
     sceneNamed,
     headlineTags: h ? [...new Set(h.pens.flatMap((p) => p.scenes))] : [],
-    towersHeadline: headline ? (headline as FbPark).pens.filter((p) => p.tower).length : 0,
-    towers: g.park.pens.filter((p) => p.tower).length,
-    towerThemes: g.park.pens.filter((p) => p.tower).map((p) => TAGS.filter((t) => sceneCount(g.park, penEnds(p).front, t) >= SCENE_SPECIES)),
-    repeats: headline ? repeatsOf(headline) : 0,
-    nearRound: g.park.nearSpot ? g.phases.find((p) => p.day === g.park.nearSpot)?.round ?? -1 : -1,
-    cashEnd: ROUNDS.map((_, i) => g.phases.filter((p) => p.round === i).at(-1)?.cashAfterM ?? NaN),
     headlinePens: h ? h.pens.length : 0,
     headlineThree: h ? h.pens.filter((p) => p.stars === 3).length : 0,
   }
@@ -271,13 +246,6 @@ if (process.argv.includes('--worker')) {
   row('a scene standing after the headline / named by the advisor', (xs) => `${share(xs, (x) => x.headlineScene)} / ${share(xs, (x) => x.sceneNamed)}`)
   for (const tag of [...new Set(all.flatMap((x) => x.headlineTags))].sort()) row(`  a scene of ${tag} after the headline`, (xs) => share(xs, (x) => x.headlineTags.includes(tag)))
   row('pens at three stars after the headline', (xs) => `${pct(xs.reduce((n, x) => n + x.headlineThree, 0), xs.reduce((n, x) => n + x.headlinePens, 0))} of ${mean(xs.map((x) => x.headlinePens)).toFixed(1)}`)
-  row('R144: towers after the headline / at the end (mean)', (xs) => `${mean(xs.map((x) => x.towersHeadline)).toFixed(2)} / ${mean(xs.map((x) => x.towers)).toFixed(2)}`)
-  row('  games with a tower at the end', (xs) => share(xs, (x) => x.towers > 0))
-  row('  towers over a poor view (no theme) at the end', (xs) => `${xs.reduce((n, x) => n + x.towerThemes.filter((t) => !t.length).length, 0)} of ${xs.reduce((n, x) => n + x.towers, 0)}`)
-  for (const tag of TAGS) row(`  towers themed ${tag}`, (xs) => String(xs.reduce((n, x) => n + x.towerThemes.filter((t) => t.includes(tag)).length, 0)))
-  row('R144: spots repeating another\'s sights, after the headline (mean)', (xs) => mean(xs.map((x) => x.repeats)).toFixed(2))
-  row('R144: the line\'s moment in round 4 / 5 / never', (xs) => `${share(xs, (x) => x.nearRound === 4)} / ${share(xs, (x) => x.nearRound === 5)} / ${share(xs, (x) => x.nearRound < 0)}`)
-  ROUNDS.forEach((r, i) => row(`cash once ${r.name}'s last day ran (median $M)`, (xs) => { const v = xs.map((x) => x.cashEnd[i]!).filter((c) => !Number.isNaN(c)).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)]!.toFixed(1) : 'n/a' }))
   row('IPO ends: by its bell / a day late / bridged / missed', (xs) => (['bell', 'late', 'bridged', 'missed'] as const).map((e) => share(xs, (x) => x.ipoEnd === e)).join(' / '))
   row('pens at three stars, at the cut / at the end', (xs) => `${pct(xs.reduce((n, x) => n + x.cutThree, 0), xs.reduce((n, x) => n + x.cutPensRead, 0))} / ${pct(xs.reduce((n, x) => n + x.threeStar, 0), xs.reduce((n, x) => n + x.pens, 0))}`)
   row('pens broken in the night / still broken at the end', (xs) => `${mean(xs.map((x) => x.broken)).toFixed(1)} / ${mean(xs.map((x) => x.brokenAtEnd)).toFixed(1)}`)

@@ -4,11 +4,11 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_GROUND, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX, STARS, TOWER,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_GROUND, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
-  KIND, cheb, draftOf, endsOf, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
+  KIND, draftOf, endsOf, inParcel, isLane, isSolid, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
 import { attackOn, nextPart, nightAhead, onProjectGround, pickUpCuts, projectOf, touchesZone, waitOf } from './iceAge.ts'
@@ -34,8 +34,6 @@ export type Action =
   | { readonly type: 'pickUp' }
   /** R136 (2): a broken pen mended now, for MEND.share of what its animal and fence cost (rules.ts mendPriceM). */
   | { readonly type: 'mend'; readonly id: number }
-  /** R144: the pen's viewing platform upgraded to a themed viewing tower, for TOWER.priceM. */
-  | { readonly type: 'tower'; readonly id: number }
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
@@ -254,11 +252,6 @@ export function act(park: FbPark, action: Action): Outcome {
       const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park) }
       const stood = standPen(draft, park, pen, -1)
       if ('code' in stood) return refuse(stood)
-      // R144: the first pen whose viewing spot shares sights with another's, where towers are in force.
-      if (!park.nearSpot && park.round >= STAR_ROUND.scenes) {
-        const front = penEnds(pen).front
-        if (park.pens.some((p) => { const f = penEnds(p).front; return f >= 0 && cheb(f, front) <= STARS.sceneCells })) draft.nearSpot = park.day + 1
-      }
       draft.pens.push(pen)
       draft.nextId++
       return finish(draft, sp.priceM + FB_FENCE[action.fence].priceM + stood.priceM, stood.laid)
@@ -363,15 +356,6 @@ export function act(park: FbPark, action: Action): Outcome {
       const draft = draftOf(park)
       draft.broken = park.broken.filter((id) => id !== action.id)
       return finish(draft, mendPriceM(pen), NONE)
-    }
-    case 'tower': {
-      if (park.round < STAR_ROUND.scenes) return refuse({ code: 'not-yet', round: STAR_ROUND.scenes })
-      const pen = park.pens.find((p) => p.id === action.id)
-      if (!pen) return refuse({ code: 'unknown', id: action.id })
-      if (pen.tower) return refuse({ code: 'same' })
-      const draft = draftOf(park)
-      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, tower: true } : p))
-      return finish(draft, TOWER.priceM, NONE)
     }
     case 'pickUp': {
       if (!pickUpCuts(park)) return { ok: true, park, priceM: 0, laid: NONE }

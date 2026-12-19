@@ -37,7 +37,6 @@ const word = (park: FbPark, n: Need): string => {
     case 'mend': return `mend ${pen(n.pen)}`
     case 'eye': return `eye ${pen(n.pen)}`
     case 'animal': return `animal ${n.species}`
-    case 'tower': return `tower ${pen(n.pen)} ${n.tag}`
     case 'no-room': return `no-room ${n.species}${n.sell !== null ? ` sell ${pen(n.sell)}` : ''}`
     case 'save': return `save ${n.species}`
     case 'open': return 'open'

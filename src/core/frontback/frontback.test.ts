@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
-import { BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SCENE_BONUS, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { act, type Action, type Refusal } from './actions.ts'
 import { runDay, sirensOf, type Siren } from './day.ts'
@@ -126,72 +126,22 @@ describe('guests a day (04 3.7)', () => {
     expect(g).toEqual([one, one / 2, one / 4].map(Math.round))
   })
 
-  // Three grazers' fronts round one patch of path near (6,9).
-  const grazers = (p: FbPark): FbPark => {
+  it('a scene: three species sharing a tag, spots within 3 cells, a quarter more each', () => {
+    let p = park(4)
+    // Three grazers' fronts round one patch of path near (6,9).
     p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' })
     p = ok(p, { type: 'pen', species: 'stegosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
-    return ok(p, { type: 'pen', species: 'triceratops', corner: cellOf(5, 3), turn: 'south', fence: 'wire' })
-  }
-
-  it('a scene: three species sharing a tag in a tower\'s view, a quarter more each (R144)', () => {
-    const p = grazers(park(4))
-    // Counted for nobody until the player upgrades a platform there.
-    expect(readPark(p).pens.map((r) => r.scenes)).toEqual([[], [], []])
-    const t = ok(p, { type: 'tower', id: p.pens[0]!.id })
-    expect(t.cashM).toBeCloseTo(p.cashM - TOWER.priceM)
-    for (const pen of readPark(t).pens) expect(pen.scenes).toContain('grazer')
-    const g = (q: FbPark): number[] => readPark(q).pens.map((r) => r.guests)
-    expect(g(t)).toEqual(g(p).map((x, i) => Math.round(x * (1 + SCENE_BONUS * readPark(t).pens[i]!.scenes.length))))
-  })
-
-  it('R144: a second tower over the same sights adds nothing, and a tower over a poor view earns nothing for its price', () => {
-    const p = grazers(park(4))
-    const one = ok(p, { type: 'tower', id: p.pens[0]!.id })
-    const two = ok(one, { type: 'tower', id: p.pens[1]!.id })
-    expect(readPark(two).guests).toBe(readPark(one).guests)
-    expect(two.cashM).toBeCloseTo(one.cashM - TOWER.priceM)
-    // Two grazers seen from the spot: no theme.
-    const poor = ok(park(4), { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' })
-    const poor2 = ok(poor, { type: 'pen', species: 'stegosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
-    const towered = ok(poor2, { type: 'tower', id: poor2.pens[0]!.id })
-    expect(readPark(towered).guests).toBe(readPark(poor2).guests)
-    expect(towered.cashM).toBeCloseTo(poor2.cashM - TOWER.priceM)
-  })
-
-  it('R144: the tower comes with the headline, once a platform, and goes with its pen', () => {
-    const early = grazers(park(3))
-    expect(act(early, { type: 'tower', id: early.pens[0]!.id })).toMatchObject({ ok: false, refusal: { code: 'not-yet', round: 4 } })
-    const p = grazers(park(4))
-    const t = ok(p, { type: 'tower', id: p.pens[0]!.id })
-    expect(act(t, { type: 'tower', id: p.pens[0]!.id })).toMatchObject({ ok: false, refusal: { code: 'same' } })
-    const sold = ok(t, { type: 'sell', id: p.pens[0]!.id })
-    expect(readPark(sold).pens.every((r) => r.scenes.length === 0)).toBe(true)
-  })
-
-  it('R144: the moment for the advisor\'s line is the first pen placed, in the tower\'s round, whose spot shares sights with another', () => {
-    // Before the round: no moment, however near.
-    expect(grazers(park(3)).nearSpot).toBeNull()
-    let p = park(4, flat())
-    p = { ...p, day: 6 }
-    p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' })
-    expect(p.nearSpot).toBeNull()
-    // A pen far off shares no sights.
-    p = ok(p, { type: 'pen', species: 'triceratops', corner: cellOf(20, 13), turn: 'south', fence: 'wire' })
-    expect(p.nearSpot).toBeNull()
-    p = ok(p, { type: 'pen', species: 'stegosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
-    expect(p.nearSpot).toBe(7)
-    // Set once: a later day leaves it.
-    p = ok({ ...p, day: 8 }, { type: 'pen', species: 'gallimimus', corner: cellOf(16, 3), turn: 'south', fence: 'wire' })
-    expect(p.nearSpot).toBe(7)
+    p = ok(p, { type: 'pen', species: 'triceratops', corner: cellOf(5, 3), turn: 'south', fence: 'wire' })
+    const r = readPark(p)
+    for (const pen of r.pens) expect(pen.scenes).toContain('grazer')
   })
 
   it('R145: size is a mark only when it is big, so three small animals make no scene, and a colossal one is large too', () => {
     let p = park(4)
-    // The three small animals' fronts round the same patch of path as the grazers' above, a tower over them.
+    // The three small animals' fronts round the same patch of path as the grazers' above.
     p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' })
     p = ok(p, { type: 'pen', species: 'dilophosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
     p = ok(p, { type: 'pen', species: 'velociraptor', corner: cellOf(5, 3), turn: 'south', fence: 'wire' })
-    p = ok(p, { type: 'tower', id: p.pens[0]!.id })
     expect(readPark(p).pens.map((r) => r.scenes)).toEqual([[], [], []])
     for (const sp of Object.values(FB_SPECIES)) if (sp.tags.includes('colossal')) expect(sp.tags).toContain('large')
   })
@@ -493,8 +443,6 @@ describe('the headline and the advisor agree (core rule 31)', () => {
     const scene = (need.need as { scene: { tag: string; have: number; need: number } }).scene
     expect(scene.have).toBeGreaterThanOrEqual(scene.need)
     const after = preview(p, need.click!)
-    // R144: the scene stands once a tower over the new pen's spot shows it.
-    const towered = after.ok ? preview(after.after, { type: 'tower', id: p.nextId }) : after
-    expect(towered.ok && towered.reading.pens.find((r) => r.pen.id === p.nextId)!.scenes).toContain(scene.tag)
+    expect(after.ok && after.reading.pens.find((r) => r.pen.id === p.nextId)!.scenes).toContain(scene.tag)
   })
 })

@@ -30,8 +30,6 @@ export interface PhaseLog {
   readonly noFit: boolean
   /** Of the stuck: something fits, but no animal on offer is within the cash. */
   readonly poor: boolean
-  /** The cash once the day has run (its takings, upkeep and bills, and a round's grant if it was met). */
-  readonly cashAfterM: number
   /** Guests counted at the day's end, and the round's demand. */
   readonly counted: number
   readonly demand: number
@@ -120,8 +118,8 @@ export function playGame(
     const stuck = idle && sensibleClick(park) === null
     const noFit = stuck && !unlockedSpecies(park).some((s) => fitsAnywhere(park, s, false))
     const poor = stuck && !noFit
+    phases.push({ round: park.round, day: park.day + 1, clicks: n, idle, stuck, noFit, poor, counted: r.counted, demand: ROUNDS[park.round]!.guests })
     const ran = runDay(park)
-    phases.push({ round: park.round, day: park.day + 1, clicks: n, idle, stuck, noFit, poor, cashAfterM: ran.park.cashM, counted: r.counted, demand: ROUNDS[park.round]!.guests })
     days.push(ran.report)
     park = ran.park
   }
