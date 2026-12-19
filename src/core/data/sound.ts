@@ -1003,6 +1003,13 @@ export const FB_SOUND = {
   cueMost: 1.2,
 } as const
 
+/**
+ * Sound seven, step 5: what the morning's first seconds must not be (tools/sound/dawn.ts, src/soundpage/dawn.test.ts):
+ * over its first `seconds`, never `quietSeconds` running with every 400 ms under `floorLufs` (round six's tape held
+ * -67 to -70 LUFS for about 5 s, which a player takes for a hang).
+ */
+export const DAWN = { seconds: 8, floorLufs: -50, quietSeconds: 1.5 } as const
+
 /** Round five: the day's bed's new parts (beds.ts): the river where it runs, the turnstiles as a day's guests come in, hammers where a pen mends. */
 export const DAY_BED_PARK = {
   river: { gain: 0.12, lowHz: 600, highHz: 2400, q: 1.2, bubbles: 7, bubbleHz: [700, 1900], bubbleSeconds: 0.04 },
