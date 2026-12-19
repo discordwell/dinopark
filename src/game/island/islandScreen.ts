@@ -120,9 +120,8 @@ const CSS = `
 .il .cash .mo{font:700 16px Arial,sans-serif;display:flex;flex-direction:column;gap:4px;min-width:62px}
 .il .cash .bar{height:6px;border-radius:3px;background:rgba(18,56,73,.15);overflow:hidden}
 .il .cash .bar i{display:block;height:100%;background:var(--gold)}
-.il .bar-bottom{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;width:max-content;max-width:calc(100% - 32px);flex-wrap:wrap;justify-content:center;align-items:flex-end}
+.il .bar-bottom{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:auto;width:max-content;max-width:calc(100% - 32px);align-items:center}
 .il .bar-bottom>span{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.il .bar-bottom>span+span:not([hidden]){padding-left:10px;border-left:2px solid rgba(18,56,73,.35)}
 .il .bar-bottom button{font:700 14px Arial,sans-serif;color:var(--ink);background:var(--stock);border:2px solid var(--ink);border-radius:8px;box-shadow:0 3px 0 #12384980;padding:3px 10px 3px 5px;cursor:pointer;display:flex;align-items:center;gap:7px;height:46px;white-space:nowrap}
 .il .bar-bottom button.on{background:var(--gold)}
 .il .bar-bottom button.short .pr{color:#b3261e}
@@ -137,7 +136,8 @@ const CSS = `
 .il .held{position:absolute;pointer-events:none;transform:translate(10px,10px);padding:2px 8px;border:2px dashed var(--ink);border-radius:6px;background:rgba(255,245,213,.92);font:700 13px system-ui,sans-serif;white-space:nowrap;z-index:5}
 ${ADVISOR_CSS}
 .il .dp-advisor .say{cursor:pointer}
-.il .dp-advisor{bottom:74px}
+.il .dp-advisor{left:22px;top:84px;bottom:auto;transform:none;align-items:flex-start;max-width:min(560px,calc(100% - 44px))}
+.il .dp-advisor .say::before{bottom:auto;top:14px}
 `
 
 /** What the hand holds: a crate, a lot from the animal bar, or a piece of the bar, for the next zone clicked. */
@@ -175,7 +175,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   el.innerHTML = `<div class="edges"></div><div class="focus" hidden></div><svg class="zones"></svg><div class="tags"></div><div class="zgs"></div>` +
     `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}"></div>` +
     `<div class="panel letter" role="status"></div><div class="panel cash"></div>` +
-    `<div class="bar-bottom"><span class="crates"></span><span class="lots"></span><span class="build" hidden></span></div><div class="tip" hidden></div><div class="fx"></div><div class="held" hidden></div>` +
+    `<div class="bar-bottom"><span class="build" hidden></span><span class="crates"></span><span class="lots"></span></div><div class="tip" hidden></div><div class="fx"></div><div class="held" hidden></div>` +
     `<div class="dp-advisor"><div class="face" title="${esc(ASSISTANT)}">${advisor.neutral}</div><div class="say" hidden></div></div>`
   const $ = <T extends Element>(s: string): T => el.querySelector(s) as T
   const svg = $<SVGSVGElement>('svg.zones')
