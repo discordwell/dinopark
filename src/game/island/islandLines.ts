@@ -6,7 +6,8 @@
  */
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 
-export interface Line { readonly id: string; readonly text: string }
+/** A line due: said by the assistant, or by the hunter the month he comes (07 section 8). */
+export interface Line { readonly id: string; readonly text: string; readonly who?: 'hunter' }
 
 export interface Lines {
   readonly said: readonly string[]

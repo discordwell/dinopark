@@ -62,3 +62,148 @@ Per bot over the three parks (30 nights each): today / wound (both at 47a5506f) 
 8. The spiral (the reading not taken): with the whole hurt as easy prey, one hurt brought everything in view in again and again (17 to 37 rises a night, 135 on one night), and the slow player lost 4 nights in 10 on compact and on sprawling. Frightening, but not fair, and not what 07 wrote.
 9. Kills no longer count as 05 counts them (its target of 3 for a first-timer and 6 for the skilled is met by neither bot under wound); wounds would have to stand in for them, or the target change.
 10. What I would try next, in order: fewer rounds on the racks under this fight (so the empty rifle comes); followers nearer or with eyes (so they are seen); and a wounded one that does not come again, with its mate that does, so a kill in the leap is the choice the owner's "a strat" asks for.
+
+
+# R162 measured: restraint against finishing (lane/pack, round seven)
+
+R162 (docs/design/03-rulings-from-the-owner.md) built into the second fight: (1) a kill ends its pair's caution: the mate comes round into your frame, stands a second, cries (`packCries`), shows R81's warning and comes (`packComes`), whatever the rifle holds (`WOUND.mateAvenges`); hit before its leap it is wounded and follows alone. (2) A follower may rise only if it stood in your frame within 25 m (R139's own frame test, step.ts `framedAfter`) or its pair made a sound, in the last 5 s (`WOUND.seenSeconds`, `seenMetres`). Two bots beside the three: `finisher`, the first-timer that puts a second round in every animal it has wounded while it limps away or follows; `holder`, the first-timer that never shoots a wounded one unless it leaps (BREACH_PROFILES[...].wounded).
+
+Base: these nights need pairs, and main's door nights have almost none (compact seed 1: 26 single raptors, 2 pairs; `node .audit/p2/dbg/packs.ts`). Gameplay's round nineteen (lane/gameplay 5a2feda0: the pacing two to a pair; a rack gives when asked, once) makes every pack a pair, so every number below is lane/pack merged with lane/gameplay 5a2feda0 in a scratch tree (view files on gameplay's side), not main. Commands, on dinopark-w4, 30 nights a row (compact, sprawling, exposed x seeds 1-10):
+
+    node tools/pack-fight.ts --fights wound --who firstTimer,holder --check
+    node tools/pack-fight.ts --fights wound --who finisher --check
+    node tools/pack-fight.ts --fights wound --who slow,skilled --check
+    node tools/pack-fight.ts --fights today --who firstTimer,slow,skilled     (today's fight, unchanged by this round)
+    node tools/pack-table.ts <the rows>
+
+New columns: `kills (leap / 2nd round)`: pack hunters dropped by your rounds, and of them those in the leap and those already wounded; `mate cried`: avenging mates that cried; `mate came / landed`: those that came in, and the hits they landed on you or a man; `followers came in (empty / hit)`: pairs that rose and came on the empty rifle, or the second after a hit; `landed by turned`: every hit a turned pair landed. `--check` passed on all 150 wound nights: every rise on easy prey, every landing after its warning and a second in the frame.
+
+The final reading (lane/pack 211745a5 rules; today's rows from the first run, whose fight this round does not touch):
+
+| fight | bot | park | nights | hurts | men | deaths | fired | dry | lowest (median; at 0) | kills (leap / 2nd round) | wounds | minutes | ended | mate cried | mate came / landed | followers came in (empty / hit) | landed by turned |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| wound | firstTimer | all | 30 | 0.70 | 0.33 | 0.10 | 10.67 | 0.07 | 5; 3 | 0.27 (0.20 / 0.07) | 4.83 | 15.04 | 30 | 0.07 | 0.03 / 0.00 | 0.37 / 0.00 | 0.73 |
+| wound | holder | all | 30 | 0.70 | 0.33 | 0.10 | 10.67 | 0.07 | 5; 3 | 0.27 (0.20 / 0.07) | 4.83 | 15.04 | 30 | 0.07 | 0.03 / 0.00 | 0.37 / 0.00 | 0.73 |
+| wound | finisher | all | 30 | 5.23 | 3.80 | 0.60 | 27.37 | 0.57 | 0; 29 | 6.97 (0.30 / 6.63) | 7.93 | 23.67 | 28 | 3.87 | 3.27 / 1.67 | 6.50 / 0.00 | 6.60 |
+| wound | slow | all | 30 | 1.30 | 0.37 | 0.07 | 9.73 | 0.00 | 5; 2 | 0.43 (0.33 / 0.00) | 4.87 | 14.42 | 30 | 0.00 | 0.00 / 0.00 | 0.17 / 0.00 | 0.40 |
+| wound | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 4.37 | 0.00 | 5; 1 | 0.33 (0.00 / 0.33) | 3.73 | 15.10 | 29 | 0.23 | 0.17 / 0.00 | 2.93 / 0.00 | 0.00 |
+| today | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 7.50 | 0.00 | 4; 0 | 7.20 (0.00 / 0.00) | 0.00 | 13.65 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | firstTimer | all | 30 | 2.17 | 1.10 | 0.07 | 17.57 | 0.60 | 0; 18 | 9.53 (0.43 / 0.00) | 0.00 | 14.62 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | all | 30 | 2.97 | 1.30 | 0.03 | 16.13 | 0.33 | 0; 16 | 9.03 (0.63 / 0.00) | 0.00 | 14.81 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+
+240 nights; check failures: 0
+
+Per park: `node tools/pack-table.ts` over the same rows (lane/pack .audit/p2/rowsE). Two finisher nights (compact 9, sprawling 10) and one skilled night (sprawling 4) ran to the 60-minute cap: each player stood empty at a station door with no rack left, and a follower rose and came about every 40 s without landing. Seconds from a kill to its mate's cry: finisher median 2.9 (116 cries, the longest 457 s, a mate that never had the player in view); first-timer 25.5 (2 cries). Corrected in round three (below): the longest is now 22.8 s, bounded by a hunt's 30 s.
+
+The leap, ruled from the numbers. Same commands at 96a41c98's parent with `WOUND.avengesLeap` true (R162 (1) as written) and false:
+
+| bot | leap avenged? | hurts | men | mate came / landed | kills in the leap |
+|---|---|---|---|---|---|
+| firstTimer | yes | 0.87 | 0.37 | 0.27 / 0.10 | 0.20 |
+| firstTimer | no | 0.80 | 0.33 | 0.10 / 0.00 | 0.17 |
+| slow | yes | 1.33 | 0.43 | 0.47 / 0.13 | 0.50 |
+| slow | no | 1.17 | 0.43 | 0.00 / 0.00 | 0.40 |
+| skilled | yes / no | 0 / 0 | 0 / 0 | 0.10 / 0 both | 0 |
+
+A first-timer and a slow player kill in the leap 0.2 to 0.5 times a night, never by choice: the animal is on them. Avenged, that brought the mate on them 0.27 and 0.47 times a night, for 0.07 and 0.16 more hurts, and it was the only kill they made. **Ruled: a kill in the leap is not avenged** (`WOUND.avengesLeap` false, dated in src/core/data/animals.ts; undo true): the mate comes only after a kill you chose, so what a kill costs reads as yours. The coordinator's first thought, and the numbers agree.
+
+## Is restraint better than finishing? Ten lines
+
+1. Yes, by a wide margin. Over 30 nights the finisher is hurt 5.23 times a night against the holder's 0.70 (7.5 times as often), loses 3.80 men against 0.33, loses 0.60 nights against 0.10, fires 27.4 rounds against 10.7, and takes 23.7 minutes against 15.0; 29 of its 30 nights stand at 0 rounds (holder 3), and 2 of 30 never end.
+2. The mate is a quarter of that cost: mates came 3.27 times a night and landed 1.67. The rest is the audience: finishing spends the rifle (a first-timer's second round at a follower 16 to 24 m off misses half the time), and on the empty rifle the followers came in 6.50 times a night and landed the rest of its 6.60.
+3. The holder is the first-timer, shot for shot, on all 30 nights: a wounded pair turns away and nothing in the first-timer's rules aims at a turned animal, so it already plays restraint. "Fire once and hold" is what any player does who shoots only what comes at them.
+4. Does a player have a reason to kill? By these numbers, no. A kill costs a mate and the rounds to make it; it buys nothing (a wounded animal comes back only on easy prey, and only when seen). 05's kill target (3 a night for a first-timer) is now met only by the finisher; wounds (4.8 a night) would have to stand for it.
+5. The leap is the one kill nobody chooses, and it is no longer punished (the table above).
+6. Against today's fight the second is kinder to the first-timer: hurts 0.70 against 2.17, men 0.33 against 1.10, at the same 15 minutes. It is harsher only to the player who finishes.
+7. The followers came in 0.37 times a night for the first-timer (median 0), 0.17 for the slow player, and only on stranded nights for the skilled one: under twice a night, so step 4's proposal (asks/gameplay.md and asks/coordinator.md): BAND_05.roundsPerFight 1.2 to 0.75 for the second fight only, measured below.
+8. By the seen rule every rise counted here came from a follower in the frame or heard in the last 5 s (I did not measure the fight without the rule). Through the hand the followers' eyes read at the frame's edge as two pairs of points (pack-frames/r162-hand-015.jpg).
+9. What the bots overstate: they aim in a tick. Through the hand a follower stepped back to 20 degrees off the look as the player turned to it and could not be aimed at; fixed (`WOUND.keepSlackMetres` 3: one already in the frame stands), but a person will still finish less often than the finisher, so line 1 is the most finishing can cost.
+10. What could still be wrong: a stranded player at a station's door with a follower outside is a night that does not end (3 of 150 here, and 1 of 30 under today's fight at 0.75 rounds a fight); the bots stand there, a person would walk on or be caught. That is the stranded player's, not the fight's, but the second fight makes it louder.
+
+## Step 4: the racks and the empty rifle
+
+Gameplay's round nineteen (a rack gives when asked, once) is not on main yet; measured on lane/gameplay 5a2feda0 as above. Under the second fight the first-timer stood at 0 rounds on 3 nights of 30 and the followers came in 0.37 a night: the racks are sized for today's fight, in which the first-timer fires 17.6 rounds a night, and the second costs 10.7. The one number proposed: `BAND_05.roundsPerFight` 1.2 to 0.75 (1.2 x 10.7 / 17.6), for the second fight only. Measured with it (same commands at the rules before 96a41c98, roundsPerFight 0.75):
+
+| wound | firstTimer | all | 30 | 1.93 | 1.30 | 0.33 | 11.33 | 0.20 | 2; 12 | 0.17 (0.13 / 0.03) | 5.37 | 18.23 | 29 | 0.13 | 0.13 / 0.07 | 12.37 / 0.00 | 3.07 |
+| wound | slow | all | 30 | 1.60 | 0.47 | 0.13 | 9.50 | 0.07 | 2.5; 4 | 0.43 (0.40 / 0.00) | 5.10 | 16.38 | 30 | 0.33 | 0.33 / 0.10 | 0.40 / 0.00 | 0.83 |
+| today | firstTimer | all | 30 | 3.27 | 2.10 | 0.37 | 15.70 | 1.07 | 0; 26 | 8.87 (0.40 / 0.00) | 0.00 | 18.99 | 29 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | all | 30 | 3.47 | 2.10 | 0.27 | 14.27 | 0.67 | 0; 25 | 8.40 (0.47 / 0.00) | 0.00 | 17.10 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+
+At 0.75 the first-timer under the second fight stands at 0 rounds on 12 nights of 30, the followers come in 2.48 times a night (over the 29 nights that ended; 12 of 30 have two or more) and it is hurt 1.93 times a night, about today's 2.17 at 1.2; today's fight at 0.75 is too hard (hurts 3.27, men 2.10, 26 of 30 nights at 0). So 0.75 only if the second fight becomes the night's fight.
+
+## Step 5: through the real address
+
+Played `?park=sprawling&attack=door&fight=wound` on dinopark-w4 through the hand (lane/pack with gameplay's pairs, 6.7 frames a second), twice, about 10 minutes of night. Seen: a round on a raptor about 60 m off (r162-hand-011: only a faint hurt and a small square over the rifle); the pair as two specks (012); then the two followers at the frame's left edge, black with teal eye points (015), stepping back to the edge as I turned (019; fixed since, above); the rifle emptied on purpose with both in view, then the rise (heard as two hisses), the riser coming in the frame (022), a man taken (024) and the strike (025). Not seen: a kill and its mate's cry. Each call to the hand let 5 to 50 s of night run, a pause can be left only by a click that fires, and a pair of dilophosaurs took the men's lives before a second round could be put in the one I hit. The cry is drawn by actors (art/second-fight, accepted at 15:50Z) and staged there.
+
+
+# Round three: R164 built, the table again on main (lane/pack, round eight)
+
+R164 (03, the coordinator's): the racks are sized by the fight, `BAND_05.roundsPerFight` 1.2 for today's and `woundRoundsPerFight` 0.75 for the second, placed by one rule on the same holders (`bandOf`, gameplay's yes at 17:09Z), each station keeping `woundRounds` beside `rounds` and `withFight` laying them in. Today's racks did not move: every station's rounds on 30 door nights (three parks x seeds 1-10, `doorNight`) are what they were at 2cbcb2f6, and the test door's are pinned in `src/core/breach/animals/packRacks.test.ts`; the second fight's are fewer on every night (compact 1: 24 rounds in the night, the rifle's 6 included, against 15; sprawling 1 24 against 15; exposed 1 22 against 14).
+
+Three changes to the second fight since round two's table, each with its test in `pack.test.ts`: a crier or follower stands only well inside the frame (R154's 4 degrees inside its edge: one that stopped at the edge as it came in fell out at the player's next step); a mate that has not stood in your frame within a hunt's anger (`HUNTER_SIGHT.hostileForSeconds`, 30 s) lets go and follows (a mate left behind round buildings cried 244 s after its kill in the first run of this table); the wounded one stands buckled `WOUND.staggerSeconds` (0.47 s, actors' ask) before it runs.
+
+Measured on `main` 3ee30f96 (gameplay's round nineteen) merged into lane/pack, the same commands as round two, on dinopark-w4, 30 nights a row (compact, sprawling, exposed x seeds 1-10): wound rows at 5c2611ca, today's rows at e0de9327 (the same rules for today's fight; nothing since touches it):
+
+    node tools/pack-fight.ts --fights wound --who <bot> --check      (firstTimer, slow, skilled, finisher, holder)
+    node tools/pack-fight.ts --fights today --who <bot> --check
+    node tools/pack-table.ts <the rows>
+
+`--check` passed on all 300 nights. The holder and the first-timer are the same night shot for shot under both fights again, and under today's fight the finisher and holder are the first-timer (they differ only in what they do with a wounded animal), so those rows are left out:
+
+| fight | bot | park | nights | hurts | men | deaths | fired | dry | lowest (median; at 0) | kills (leap / 2nd round) | wounds | minutes | ended | mate cried | mate came / landed | followers came in (empty / hit) | landed by turned |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today | firstTimer | all | 30 | 2.00 | 1.10 | 0.03 | 16.97 | 0.43 | 0; 18 | 9.03 (0.53 / 0.00) | 0.00 | 15.44 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 7.80 | 0.00 | 4; 0 | 7.50 (0.00 / 0.00) | 0.00 | 13.93 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | all | 30 | 2.70 | 1.17 | 0.00 | 15.50 | 0.37 | 0; 18 | 8.77 (0.33 / 0.00) | 0.00 | 14.71 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| wound | finisher | all | 30 | 5.77 | 4.33 | 0.77 | 21.97 | 0.63 | 0; 30 | 5.47 (0.13 / 5.33) | 6.93 | 26.72 | 28 | 3.17 | 2.30 / 1.17 | 10.90 / 0.00 | 7.13 |
+| wound | firstTimer | all | 30 | 1.33 | 0.90 | 0.23 | 10.40 | 0.13 | 3; 9 | 0.17 (0.07 / 0.10) | 5.17 | 17.14 | 30 | 0.00 | 0.00 / 0.00 | 1.90 / 0.00 | 1.93 |
+| wound | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 4.30 | 0.00 | 5; 1 | 0.20 (0.00 / 0.20) | 3.80 | 17.45 | 29 | 0.17 | 0.17 / 0.00 | 4.20 / 0.00 | 0.00 |
+| wound | slow | all | 30 | 1.23 | 0.33 | 0.10 | 9.27 | 0.03 | 4; 3 | 0.37 (0.27 / 0.03) | 4.67 | 15.62 | 30 | 0.03 | 0.03 / 0.03 | 0.43 / 0.00 | 0.67 |
+
+Per park (the same rows):
+
+| fight | bot | park | nights | hurts | men | deaths | fired | dry | lowest (median; at 0) | kills (leap / 2nd round) | wounds | minutes | ended | mate cried | mate came / landed | followers came in (empty / hit) | landed by turned |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today | firstTimer | compact | 10 | 2.00 | 1.20 | 0.00 | 16.90 | 0.70 | 0; 8 | 9.00 (0.40 / 0.00) | 0.00 | 14.23 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | firstTimer | sprawling | 10 | 2.50 | 1.40 | 0.10 | 18.00 | 0.50 | 0; 6 | 10.10 (0.70 / 0.00) | 0.00 | 19.51 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | firstTimer | exposed | 10 | 1.50 | 0.70 | 0.00 | 16.00 | 0.10 | 1; 4 | 8.00 (0.50 / 0.00) | 0.00 | 12.57 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | skilled | compact | 10 | 0.00 | 0.00 | 0.00 | 7.30 | 0.00 | 5; 0 | 6.40 (0.00 / 0.00) | 0.00 | 14.99 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | skilled | sprawling | 10 | 0.00 | 0.00 | 0.00 | 9.30 | 0.00 | 4; 0 | 9.30 (0.00 / 0.00) | 0.00 | 14.26 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | skilled | exposed | 10 | 0.00 | 0.00 | 0.00 | 6.80 | 0.00 | 5.5; 0 | 6.80 (0.00 / 0.00) | 0.00 | 12.55 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | compact | 10 | 3.30 | 1.80 | 0.00 | 17.00 | 0.70 | 0; 9 | 8.30 (0.50 / 0.00) | 0.00 | 15.35 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | sprawling | 10 | 2.60 | 0.80 | 0.00 | 16.00 | 0.20 | 0.5; 5 | 10.10 (0.30 / 0.00) | 0.00 | 16.36 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | exposed | 10 | 2.20 | 0.90 | 0.00 | 13.50 | 0.20 | 3; 4 | 7.90 (0.20 / 0.00) | 0.00 | 12.42 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| wound | finisher | compact | 10 | 5.20 | 3.60 | 0.80 | 20.20 | 0.80 | 0; 10 | 5.20 (0.00 / 5.20) | 6.50 | 29.74 | 8 | 3.00 | 2.00 / 0.70 | 22.20 / 0.00 | 5.70 |
+| wound | finisher | sprawling | 10 | 6.60 | 5.10 | 0.80 | 22.90 | 0.60 | 0; 10 | 5.90 (0.20 / 5.70) | 7.70 | 31.06 | 10 | 3.70 | 2.80 / 2.10 | 7.10 / 0.00 | 8.50 |
+| wound | finisher | exposed | 10 | 5.50 | 4.30 | 0.70 | 22.80 | 0.50 | 0; 10 | 5.30 (0.20 / 5.10) | 6.60 | 19.37 | 10 | 2.80 | 2.10 / 0.70 | 3.40 / 0.00 | 7.20 |
+| wound | firstTimer | compact | 10 | 2.10 | 1.50 | 0.40 | 13.30 | 0.30 | 0; 6 | 0.40 (0.10 / 0.30) | 5.10 | 17.49 | 10 | 0.00 | 0.00 / 0.00 | 3.20 / 0.00 | 2.90 |
+| wound | firstTimer | sprawling | 10 | 1.00 | 0.80 | 0.20 | 9.90 | 0.00 | 4.5; 2 | 0.00 (0.00 / 0.00) | 5.90 | 19.86 | 10 | 0.00 | 0.00 / 0.00 | 1.30 / 0.00 | 2.00 |
+| wound | firstTimer | exposed | 10 | 0.90 | 0.40 | 0.10 | 8.00 | 0.10 | 6; 1 | 0.10 (0.10 / 0.00) | 4.50 | 14.07 | 10 | 0.00 | 0.00 / 0.00 | 1.20 / 0.00 | 0.90 |
+| wound | skilled | compact | 10 | 0.00 | 0.00 | 0.00 | 4.30 | 0.00 | 5; 0 | 0.20 (0.00 / 0.20) | 3.20 | 15.65 | 10 | 0.20 | 0.20 / 0.00 | 0.00 / 0.00 | 0.00 |
+| wound | skilled | sprawling | 10 | 0.00 | 0.00 | 0.00 | 5.10 | 0.00 | 5; 1 | 0.30 (0.00 / 0.30) | 4.80 | 20.40 | 9 | 0.30 | 0.30 / 0.00 | 12.60 / 0.00 | 0.00 |
+| wound | skilled | exposed | 10 | 0.00 | 0.00 | 0.00 | 3.50 | 0.00 | 6; 0 | 0.10 (0.00 / 0.10) | 3.40 | 16.31 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| wound | slow | compact | 10 | 2.10 | 0.90 | 0.30 | 10.30 | 0.10 | 2; 3 | 0.60 (0.40 / 0.00) | 4.50 | 14.93 | 10 | 0.00 | 0.00 / 0.00 | 1.30 / 0.00 | 1.90 |
+| wound | slow | sprawling | 10 | 0.80 | 0.10 | 0.00 | 9.70 | 0.00 | 4; 0 | 0.50 (0.40 / 0.10) | 4.90 | 18.18 | 10 | 0.10 | 0.10 / 0.10 | 0.00 / 0.00 | 0.10 |
+| wound | slow | exposed | 10 | 0.80 | 0.00 | 0.00 | 7.80 | 0.00 | 6; 0 | 0.00 (0.00 / 0.00) | 4.60 | 13.76 | 10 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+
+## Which of round two's lines moved
+
+Against round two's final reading above (the racks at 1.2 for both fights, on a scratch tree with gameplay's 5a2feda0) and its 0.75 reading (step 4's table):
+
+- **First-timer, second fight**: hurts 0.70 to 1.33 (+0.63), men 0.33 to 0.90 (+0.57), nights lost 0.10 to 0.23, fired 10.67 to 10.40, nights at 0 rounds 3 to 9 of 30, followers came in 0.37 to 1.90 a night, landed by turned 0.73 to 1.93, minutes 15.0 to 17.1. Against round two's 0.75 reading it is kinder: hurts 1.93 to 1.33, men 1.30 to 0.90, nights lost 0.33 to 0.23, at 0 rounds 12 to 9 nights; I read the difference as main itself (gameplay's round nineteen as it reached main, with 4e8026c4: a relay beside a station no longer answers before its rack) and the three changes above, not measured apart.
+- **Slow player, second fight**: hurts 1.30 to 1.23, men 0.37 to 0.33, nights lost 0.07 to 0.10, at 0 rounds 2 to 3: barely moved. It reaches the racks and uses few rounds (9.3 a night).
+- **Skilled, second fight**: untouched (never hurt, 4.3 rounds a night); followers came in 2.93 to 4.20 a night, all on the one stranded night (sprawling 8, below).
+- **Finisher, second fight**: hurts 5.23 to 5.77, men 3.80 to 4.33, nights lost 0.60 to 0.77, fired 27.4 to 22.0 (fewer rounds to fire), all 30 nights at 0 (was 29). Seconds from a kill to its mate's cry: median 2.9 to 3.1, the longest 457 to 22.8 (95 cries).
+- **Today's fight** (its racks unchanged): first-timer hurts 2.17 to 2.00, men 1.10 to 1.10, fired 17.6 to 17.0; slow 2.97 to 2.70, men 1.30 to 1.17; skilled 7.5 to 7.8 rounds. These moved only with main.
+
+The first-timer now stands against the owner's one or two men for a first night at 0.90 under the second fight and 1.10 under today's, and is hurt 1.33 against 2.00: the second fight, with its own racks, is no longer much kinder than today's to someone who does not finish, and it is not harsher.
+
+## Nights lost under the second fight: dying, because stranded
+
+`pack-fight.ts` now writes each night lost (`lost`: what killed, the rifle, the rounds left on every rack, how long the rifle had stood empty). The first-timer lost 7 nights in 30 under the second fight (0.23 a night; round two's 0.75 reading had 0.33): all 7 with the rifle empty and **no rack left with a round on it anywhere in the night**, all 7 to a follower that rose and came, after 18 to 98 s empty (98, 98, 20, 36, 48, 33, 18). So the first-timer is stranded first and dies of it; none of its nights lost came with rounds in the rifle or on a rack. The slow player's 3 came with rounds still on racks (2, 3 and 6) it had not reached: empty, not stranded. Under today's fight the first-timer lost 1 night in 30, stranded the same way (empty 373 s, no rack). The finisher lost 23, 15 of them stranded.
+
+One night of 120 among the careful bots, and 2 of 30 for the finisher, ran to the 60-minute cap stranded (skilled sprawling 8; finisher compact 3 and 9): the rifle empty, no rack left, three jobs done, the player at a station's door; a pair rises and comes each time it steps out, and it steps back in. The bot never walks for the exit; a person would have to run for it with followers in tow, which the second fight makes the whole of the night's end. It is the stranded player's, and now the racks' (0.75): it is the case the strangers' nights will show.
+
+## What the bots cannot say
+
+How often a person's round meets (the bots hit 0.51 of their shots as first-timers, 0.93 as skilled), and how many turned pairs come back to a person who walks on: the first-timer's followers came in 57 times over 182 runs (0.31 a run, counting a pair each time it came), the slow player's 13 over 173 (0.08). That is the strangers' to answer (docs/design/round-6/pack-strangers.md, tools/pack-played.ts).

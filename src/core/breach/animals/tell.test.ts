@@ -19,10 +19,10 @@ const raptors: BreachLevel = { ...base, packs: base.packs.map((p) => ({ ...p, sp
 const at = corridorPoint(9, 10)
 
 /** One raptor east of you, 4 m off crouched to leap or 6 m off stalking; you face `yaw`. Returns each tick's result. */
-function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed?: Framed): AnimalTickResult[] {
+function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed?: Framed, cover?: AnimalTickInput['cover']): AnimalTickResult[] {
   const you = { ...corridorBreachState(raptors).player, at, yaw }
   const actors = spawnActors(raptors).map((x, k) => ({ ...x, at: { x: at.x + (crouched ? 4 : 6) + k * 40, z: at.z }, mode: crouched ? ('crouch' as const) : ('stalk' as const), timer: crouched ? 0.1 : 0, ...(k === 0 && framed ? { framed } : {}) }))
-  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false }
+  let i: AnimalTickInput = { tick: tickOf(0), player: you, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(raptors), walkedCells: 0, doorGrace: false, lit: false, ...(cover ? { cover } : {}) }
   const out: AnimalTickResult[] = []
   for (let t = from; t < from + seconds * TICK_HZ; t++) {
     const r = stepAnimals(raptors, { ...i, tick: tickOf(t) })
@@ -77,10 +77,41 @@ describe('R139: a warning before every hit', () => {
     expect(hitSeen(rs, Math.PI / 2)).toBe(true)
   })
 
+  // Round twenty (look's 14:57Z; stranger U's hurt #1, a dilophosaur half behind a lamp post and no glow): a post between
+  // your eye and the animal hides it, so it is not in your frame and its frame clock does not run; one a metre aside of
+  // the line is seen.
+  it('a raptor a lamp post hides from you is not in your frame', () => {
+    const hidden = night(-Math.PI / 2, 0.2, false, 0, undefined, () => [{ x: at.x + 0.5, z: at.z }])
+    expect(hidden.every((r) => r.actors[0]!.framed === undefined)).toBe(true)
+    const aside = night(-Math.PI / 2, 0.2, false, 0, undefined, () => [{ x: at.x + 0.5, z: at.z + 1 }])
+    expect(aside.at(-1)!.actors[0]!.framed?.seconds).toBeGreaterThan(0.1)
+    // Behind you, or past the animal, a post hides nothing.
+    const behind = night(-Math.PI / 2, 0.2, false, 0, undefined, () => [{ x: at.x - 0.5, z: at.z }, { x: at.x + 9, z: at.z }])
+    expect(behind.at(-1)!.actors[0]!.framed?.seconds).toBeGreaterThan(0.1)
+  })
+
   it('a raptor stalking in front of you gives no tell; you saw it come', () => {
     const rs = night(-Math.PI / 2, 8, false)
     expect(rs.some((r) => r.hits.length > 0)).toBe(true)
     // R154: the rest of its pack come by the edge of your frame and may tell as they cut in; this one gave none.
     expect(rs.some((r) => r.events.some((e) => e.kind === 'tell' && e.by === 0))).toBe(false)
+  })
+})
+
+// Round twenty (stranger W, docs/play/breach-w n612: "a guard died for a raptor my shot killed in the same instant"): a
+// man steps in only for a hit that lands, and a raptor your round drops lands none in the tick it drops. W's sounds put
+// the man's scene first and the round after it (W's round reached a raptor the man had already killed).
+describe('no hit, and so no man stepping in, from a raptor your round drops', () => {
+  it('the tick its hit would land, a round that drops it lands nothing', () => {
+    const yaw = -Math.PI / 2
+    const rs = night(yaw, 12, true)
+    const hit = firstTick(rs, (r) => r.hits.length > 0)
+    const by = rs[hit]?.hits[0]?.by
+    if (hit < 1 || typeof by !== 'number') throw new Error('no hit to stop')
+    const was = rs[hit - 1]!
+    const you = { ...corridorBreachState(raptors).player, at, yaw }
+    const shot = stepAnimals(raptors, { tick: tickOf(hit), player: you, shotFrom: at, shotHit: by, noises: [], actors: was.actors, attention: was.attention, headline: was.headline, walkedCells: 0, doorGrace: false, lit: false })
+    expect(shot.hits).toEqual([])
+    expect(shot.actors[by]?.mode).toBe('dead')
   })
 })

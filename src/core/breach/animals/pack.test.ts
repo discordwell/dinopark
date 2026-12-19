@@ -4,19 +4,19 @@
  * second in the frame. Today's fight is untouched when the night has not chosen it.
  */
 import { describe, expect, it } from 'vitest'
-import type { Actor, ActorAttention, AnimalTickInput, PlayerState } from '../../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickInput, BreachState, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../../testing/levels.ts'
 import { cell } from '../../../testing/parks.ts'
-import { STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
+import { HUNTER_SIGHT, STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { packId, tickOf } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { IGNORING, stepAnimals } from './step.ts'
 import { spawnActors, startHeadline } from './spawn.ts'
-import { preyOf, stepPackAnimals, type Prey } from './pack.ts'
+import { packEventsOf, preyOf, stepPackAnimals, type Prey } from './pack.ts'
 
 const EAST = -Math.PI / 2
 const NOT_EASY: Prey = { empty: false, hurt: false }
@@ -92,13 +92,30 @@ describe('a hit', () => {
     expect(distance(later.actors[0]!.at, p.at)).toBeGreaterThan(distance(hit.at, p.at))
   })
 
-  it('in the leap kills, and its mate runs', () => {
+  // Actors' ask (16:42Z): the drawing held the wounded one buckled while the rules ran it, and it slid 2 m to catch up.
+  it('the wounded one stands buckled where the round met it for WOUND.staggerSeconds, its mate running at once; then it runs', () => {
+    const level = pairsLevel()
+    const { actors, attention, p } = hunting(level)
+    const r = stepPackAnimals(level, inputOf(level, actors, attention, p, 1, actors[0]!.id), 'wound', NOT_EASY)
+    const struck = r.actors[0]!.at
+    const mateFrom = actors[1]!.at
+    const still: number[] = []
+    play(level, { actors: [...r.actors], attention: [...r.attention] }, 2, () => p, () => NOT_EASY, (s, t) => {
+      if (distance(s.actors[0]!.at, struck) < 1e-9) still.push(t)
+    }, 2)
+    expect(distance(r.actors[1]!.at, mateFrom)).toBeGreaterThan(0)
+    const stood = still.length / TICK_HZ
+    expect(stood).toBeGreaterThanOrEqual(WOUND.staggerSeconds - TICK_SECONDS)
+    expect(stood).toBeLessThanOrEqual(WOUND.staggerSeconds + TICK_SECONDS)
+  })
+
+  it('in the leap kills, and its mate cries and comes (R162 (1)), or runs where the leap is not avenged', () => {
     const level = pairsLevel()
     const { actors, attention, p } = hunting(level)
     const leaping = actors.map((a, k) => (k === 0 ? { ...a, mode: 'leap' as const, timer: 0.5, facing: Math.PI / 2 } : a))
     const r = stepPackAnimals(level, inputOf(level, leaping, attention, p, 1, actors[0]!.id), 'wound', NOT_EASY)
     expect(r.actors[0]!.mode).toBe('dead')
-    expect(r.actors[1]!.turned?.phase).toBe('run')
+    expect(r.actors[1]!.turned?.phase).toBe(WOUND.mateAvenges && WOUND.avengesLeap ? 'cry' : 'run')
     expect(r.events).toContainEqual({ kind: 'actorDown', actor: actors[0]!.id, by: 'you' })
   })
 
@@ -146,7 +163,19 @@ describe('a turned pair', () => {
     expect(hits).toBe(0)
     // In the frame (half its field), at its distance, the wounded farther.
     for (const k of kept) expect(k.off).toBeLessThanOrEqual(NIGHT_PRINT.fovDegrees / 2)
-    for (const k of kept) expect(Math.abs(k.gap - (k.hurt ? WOUND.keepHurtMetres : WOUND.keepMetres))).toBeLessThan(WOUND.fanMetres + 1)
+    for (const k of kept) expect(Math.abs(k.gap - (k.hurt ? WOUND.keepHurtMetres : WOUND.keepMetres))).toBeLessThan(WOUND.keepSlackMetres + WOUND.fanMetres)
+  })
+
+  // Found in the browser (R162's round): each follower stepped back to 20 degrees off the look as the player turned to it.
+  it('stands while you turn your sight onto it, so a round can be put on it', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const target = kept.actors[1]!
+    const toward = Math.atan2(-(target.at.x - p.at.x), -(target.at.z - p.at.z))
+    const turnTicks = Math.round(0.3 * TICK_HZ)
+    const look = (t: number): PlayerState => player(p.at, p.yaw + (Math.atan2(Math.sin(toward - p.yaw), Math.cos(toward - p.yaw)) * Math.min(1, (t - t0) / turnTicks)))
+    const after = play(level, kept, 1, look, () => NOT_EASY, undefined, t0)
+    expect(offLookDegrees(look(t0 + TICK_HZ), after.actors[1]!.at)).toBeLessThan(3)
   })
 
   it('rises on easy prey with its warning, comes after it, and strikes only after a second in your frame', () => {
@@ -190,6 +219,192 @@ describe('a turned pair', () => {
     expect(phases).toContain('rise')
     expect(phases).not.toContain('in')
     expect(phases[phases.length - 1]).toBe('keep')
+  })
+})
+
+/** Wounded at tick 1 and left to run and follow a still player for 15 s; the state then. */
+function following(level: BreachLevel) {
+  const { actors, attention, p } = hunting(level)
+  const r = stepPackAnimals(level, inputOf(level, actors, attention, p, 1, actors[0]!.id), 'wound', NOT_EASY)
+  return { kept: play(level, { actors: [...r.actors], attention: [...r.attention] }, 15, () => p, () => NOT_EASY, undefined, 2), p, t0: 15 * TICK_HZ + 2 }
+}
+
+const inFrameOf = (me: PlayerState, at: Vec2): boolean => offLookDegrees(me, at) <= NIGHT_PRINT.fovDegrees / 2
+
+describe('a kill costs (R162 (1))', () => {
+  it('a second round on the wounded one as it follows kills it; its mate does not run but cries in your frame and comes, the rifle full', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const [hurt, mate] = [kept.actors[0]!, kept.actors[1]!]
+    expect(hurt.damaged).toBe(true)
+    const shot = stepPackAnimals(level, inputOf(level, kept.actors, kept.attention, p, t0, hurt.id), 'wound', NOT_EASY)
+    expect(shot.actors[0]!.mode).toBe('dead')
+    expect(shot.actors[1]!.turned).toMatchObject({ phase: 'cry', avenges: hurt.id })
+    expect(shot.actors[1]!.mode).not.toBe('flee')
+    let cried: number | null = null
+    let cameIn: number | null = null
+    let inFrameFor = 0
+    const hits: number[] = []
+    play(level, { actors: [...shot.actors], attention: [...shot.attention] }, 20, () => p, () => NOT_EASY, (r, t, me) => {
+      const a = r.actors[mate.id]!
+      if (cried === null && a.turned?.phase === 'rise') {
+        cried = t
+        // It cried where you see it, having stood a second there.
+        expect(inFrameOf(me, a.at)).toBe(true)
+        expect(inFrameFor / TICK_HZ).toBeGreaterThanOrEqual(STRIKE_WARNING.framedSeconds - TICK_SECONDS)
+      }
+      inFrameFor = inFrameOf(me, a.at) ? inFrameFor + 1 : 0
+      if (cameIn === null && a.turned?.phase === 'in') cameIn = t
+      for (const h of r.hits) if (h.by === mate.id) hits.push(t)
+    }, t0 + 1)
+    expect(cried).not.toBeNull()
+    expect(cameIn).not.toBeNull()
+    expect((cameIn! - cried!) / TICK_HZ).toBeGreaterThanOrEqual(TRUCE.warnBeforeAttackSeconds - TICK_SECONDS)
+    // Whatever the rifle holds, it came, and it lands on a player who only stood.
+    expect(hits.length).toBeGreaterThan(0)
+    expect(hits[0]!).toBeGreaterThan(cameIn!)
+  })
+
+  it('it cries only once it has stood a second in your frame: behind you, it comes round first', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const shot = stepPackAnimals(level, inputOf(level, kept.actors, kept.attention, p, t0, kept.actors[0]!.id), 'wound', NOT_EASY)
+    // The player turns its back on the mate.
+    const away = player(p.at, EAST + Math.PI)
+    expect(inFrameOf(away, shot.actors[1]!.at)).toBe(false)
+    let cried: number | null = null
+    play(level, { actors: [...shot.actors], attention: [...shot.attention] }, 20, () => away, () => NOT_EASY, (r, t, me) => {
+      const a = r.actors[1]!
+      if (cried === null && a.turned?.phase === 'rise') {
+        cried = t
+        expect(inFrameOf(me, a.at)).toBe(true)
+      }
+    }, t0 + 1)
+    expect(cried).not.toBeNull()
+    expect((cried! - t0) / TICK_HZ).toBeGreaterThan(STRIKE_WARNING.framedSeconds)
+  })
+
+  // Found in R162's table (the finisher's cry waited up to 457 s, then 33 s on exposed 9): a mate that came into the frame
+  // at its edge stood there, the walking player left it behind out of the frame, and it came back to the edge, never a
+  // second in. It stands only well inside the frame (R154's margin), so it comes round as a follower does and cries.
+  it('it cries within seconds of the kill while you walk on, not stood at the frame\'s edge', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const shot = stepPackAnimals(level, inputOf(level, kept.actors, kept.attention, p, t0, kept.actors[0]!.id), 'wound', NOT_EASY)
+    // The player turns its back on the mate and walks away west, looking west, at a walk (3 m/s).
+    const walk = (t: number): PlayerState => player({ x: p.at.x - (t - t0) * TICK_SECONDS * 3, z: p.at.z }, EAST + Math.PI)
+    let cried: number | null = null
+    play(level, { actors: [...shot.actors], attention: [...shot.attention] }, 30, walk, () => NOT_EASY, (r, t, me) => {
+      const a = r.actors[1]!
+      if (cried === null && a.turned?.phase === 'rise') {
+        cried = t
+        expect(inFrameOf(me, a.at)).toBe(true)
+      }
+    }, t0 + 1)
+    // Before: it never cried in the 30 s. Now 8.5 s: half a circle round you at a raptor's pace less your walk, and a second.
+    expect(cried).not.toBeNull()
+    expect((cried! - t0) / TICK_HZ).toBeLessThan(10)
+  })
+
+  // Found in R164's table (finisher, exposed 1): a mate left behind round buildings cried 244 s after the kill, far from it.
+  it('a mate that has not stood in your frame within a hunt\'s anger (HUNTER_SIGHT.hostileForSeconds) lets go and follows', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const shot = stepPackAnimals(level, inputOf(level, kept.actors, kept.attention, p, t0, kept.actors[0]!.id), 'wound', NOT_EASY)
+    // In a station the frame never counts (R139), so it never cries.
+    const inside = { ...p, inside: cell(10, 10) }
+    const phases: string[] = []
+    play(level, { actors: [...shot.actors], attention: [...shot.attention] }, HUNTER_SIGHT.hostileForSeconds + 2, () => inside, () => NOT_EASY, (r) => phases.push(r.actors[1]!.turned?.phase ?? ''), t0 + 1)
+    expect(phases.slice(0, Math.round((HUNTER_SIGHT.hostileForSeconds - 1) * TICK_HZ)).every((x) => x === 'cry')).toBe(true)
+    expect(phases.at(-1)).toBe('keep')
+  })
+
+  it('the mate hit before its leap is wounded like any other and follows alone', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const shot = stepPackAnimals(level, inputOf(level, kept.actors, kept.attention, p, t0, kept.actors[0]!.id), 'wound', NOT_EASY)
+    const cry = play(level, { actors: [...shot.actors], attention: [...shot.attention] }, 1.5, () => p, () => NOT_EASY, undefined, t0 + 1)
+    const t1 = t0 + 1 + Math.round(1.5 * TICK_HZ)
+    const r = stepPackAnimals(level, inputOf(level, cry.actors, cry.attention, p, t1, cry.actors[1]!.id), 'wound', NOT_EASY)
+    expect(r.actors[1]!).toMatchObject({ damaged: true, mode: 'flee', turned: { phase: 'run' } })
+    expect(r.actors[1]!.turned?.avenges).toBeUndefined()
+    const later = play(level, { actors: [...r.actors], attention: [...r.attention] }, 10, () => p, () => NOT_EASY, undefined, t1 + 1)
+    expect(later.actors[1]!.turned?.phase).toBe('keep')
+  })
+
+  it('names the cry and the coming as events, from the state', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const b = (actors: readonly Actor[], tick: number): BreachState => ({ ...corridorBreachState(), fight: 'wound', actors, tick: tickOf(tick), armed: true, rounds: 4 })
+    let states: { before: BreachState; after: BreachState }[] = []
+    let actors = kept.actors
+    let attention = kept.attention
+    for (let t = t0; t < t0 + 15 * TICK_HZ; t++) {
+      const r = stepPackAnimals(level, inputOf(level, actors, attention, p, t, t === t0 ? actors[0]!.id : null), 'wound', NOT_EASY)
+      states = [...states, { before: b(actors, t), after: b(r.actors, t + 1) }]
+      actors = [...r.actors]
+      attention = [...r.attention]
+    }
+    const events = states.flatMap(({ before, after }) => packEventsOf(before, after))
+    expect(events.filter((e) => e.kind === 'packCries')).toEqual([expect.objectContaining({ kind: 'packCries', pack: packId(0), actor: kept.actors[1]!.id })])
+    expect(events.filter((e) => e.kind === 'packComes')).toEqual([expect.objectContaining({ kind: 'packComes', pack: packId(0), why: 'avenge' })])
+    expect(events.some((e) => e.kind === 'packRuns')).toBe(false)
+  })
+})
+
+describe('a watcher has teeth only where it was seen or heard (R162 (2))', () => {
+  /** A follower pair keeping still 16 m behind the player, never framed, its follow begun long ago. */
+  function unseen(level: BreachLevel) {
+    const { kept, p, t0 } = following(level)
+    const behind = (k: number): Vec2 => ({ x: p.at.x - WOUND.keepMetres, z: p.at.z + (k - 0.5) * WOUND.fanMetres })
+    const actors = kept.actors.map((a, k) => (a.pack === packId(0) ? (({ framed: _f, ...rest }) => ({ ...rest, at: behind(k), turned: { phase: 'keep' as const, since: tickOf(0) } }))(a) : a))
+    return { start: { actors, attention: kept.attention }, p, t0 }
+  }
+
+  it('on the empty rifle, one not seen lately does not rise where it stands; it comes into your frame and rises from there', () => {
+    const level = pairsLevel()
+    const { start, p, t0 } = unseen(level)
+    let rose: number | null = null
+    play(level, start, 20, () => p, () => EMPTY, (r, t, me) => {
+      const a = r.actors[0]!
+      if (rose === null && a.turned?.phase === 'rise') {
+        rose = t
+        expect(inFrameOf(me, a.at)).toBe(true)
+      }
+    }, t0)
+    expect(rose).not.toBeNull()
+    expect(rose!).toBeGreaterThan(t0)
+  })
+
+  it('one seen a moment ago, or heard, rises at once', () => {
+    const level = pairsLevel()
+    const { start, p, t0 } = unseen(level)
+    const seenAgo = start.actors.map((a) => (a.pack === packId(0) ? { ...a, framed: { seconds: 1, at: tickOf(t0 - 2 * TICK_HZ) } } : a))
+    const r = stepPackAnimals(level, inputOf(level, seenAgo, start.attention, p, t0), 'wound', EMPTY)
+    expect(r.actors[0]!.turned?.phase).toBe('rise')
+    const heard = start.actors.map((a) => (a.pack === packId(0) ? { ...a, turned: { phase: 'keep' as const, since: tickOf(t0 - 2 * TICK_HZ) } } : a))
+    expect(stepPackAnimals(level, inputOf(level, heard, start.attention, p, t0), 'wound', EMPTY).actors[0]!.turned?.phase).toBe('rise')
+    const longAgo = start.actors.map((a) => (a.pack === packId(0) ? { ...a, framed: { seconds: 1, at: tickOf(t0 - Math.round((WOUND.seenSeconds + 1) * TICK_HZ)) } } : a))
+    expect(stepPackAnimals(level, inputOf(level, longAgo, start.attention, p, t0), 'wound', EMPTY).actors[0]!.turned?.phase).toBe('keep')
+  })
+})
+
+describe('a pair that has risen', () => {
+  // Found in R162's table (skilled, sprawling 4): a player on a station's threshold, inside one tick and out the next, made
+  // the risen pair settle and rise again every tick (a packRises and a packFollows each tick) for 50 minutes.
+  it('holds its warning while you step in and out of a station, and comes after it once', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const threshold = (t: number): PlayerState => ({ ...p, inside: t % 2 === 0 ? null : cell(12, 14) })
+    let cameIn = false
+    const sinces = new Set<number>()
+    play(level, kept, 6, threshold, () => EMPTY, (r) => {
+      const a = r.actors[0]!
+      if (a.turned?.phase === 'rise') sinces.add(a.turned.since as number)
+      if (a.turned?.phase === 'in') cameIn = true
+    }, t0)
+    expect(sinces.size).toBe(1)
+    expect(cameIn).toBe(true)
   })
 })
 

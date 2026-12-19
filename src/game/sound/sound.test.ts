@@ -61,6 +61,13 @@ describe('use answered (R95(d), round three)', () => {
     for (const a of answers.slice(0, 3)) expect(a.some((s) => s.startsWith('door.'))).toBe(false)
   })
 
+  // Regression (stranger W, n758: "rack.empty at the SECURITY booth, nothing on screen"): the empty rack was heard from the
+  // station's middle, metres from the locker your hand was at, while the rack that gives is heard at you.
+  it('hears an empty rack where a rack that gives is heard, at your hand', () => {
+    const at = (e: object) => soundsFor([e] as unknown as GameEvent[], { actorAt: () => null, packAt: () => null, armed: true })[0]!.at
+    expect(at({ kind: 'rackEmpty', station: 40 })).toEqual(at({ kind: 'refilled', rounds: 12, taken: 6 }))
+  })
+
   it('turns the lead relay on with the breaker, never the horn or a door (R101), and sounds the horn as a hold begins (R115)', () => {
     const hearing = { actorAt: () => null, packAt: () => null, armed: true, relayAt: () => ({ x: 3, z: 3 }) }
     const lead = soundsFor([{ kind: 'relayOn', relay: 0, horn: false }] as unknown as GameEvent[], hearing)

@@ -12,7 +12,7 @@
 import type { BreachState } from '../../contract/breach.ts'
 import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { AMMO, JOB, LEAD_WORLD } from '../data/breach.ts'
+import { AMMO, JOB, LEAD_WORLD, SHELTER_STAIR } from '../data/breach.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { doorOpen, doorRelaysOf, rackAt } from './power.ts'
@@ -157,7 +157,7 @@ export function leadOf(level: BreachLevel, b: Seen): Lead | null {
     const kept = ways.find((w) => leadPlaceOf(w.place) === held)
     return kept !== undefined && best !== null && kept.cost <= best.cost + JOB.leadHoldMetres ? kept : best
   }
-  const home: Place = { kind: 'home', at: cellCentreWorld(level.strongpoint, m) }
+  const home: Place = { kind: 'home', at: stairFootOf(level) }
   const dry = b.rounds <= JOB.leadRackAtRounds && b.rounds < AMMO.doorRifle.holds
   const racks: Place[] = level.stations
     .filter((s) => s.cell !== level.strongpoint && rackAt(level, b, s.cell) > 0)
@@ -165,6 +165,19 @@ export function leadOf(level: BreachLevel, b: Seen): Lead | null {
   const to = doorOpen(level, b.relaysOn) ? reach(home) : ((dry ? nearest(racks) : null) ?? nextJob(level, b, reach) ?? reach(home))
   if (to === null) return null
   return withLamps(level, { ...to.place, toward: heldWay(level, b, to.place, to.field) }, to.field, b.player.at)
+}
+
+/**
+ * Round twenty (look's 16:45Z name): where a walker must go to be taken out, the foot of the shelter's flight, inside its
+ * open door: `SHELTER_STAIR.footMetres` from the shelter's middle toward the step its walls leave open.
+ */
+export function stairFootOf(level: BreachLevel): Vec2 {
+  const m = level.cellWorldMetres
+  const sp = cellCentreWorld(level.strongpoint, m)
+  const step = cellCentreWorld(level.strongpointStep, m)
+  const d = distance(sp, step)
+  if (d === 0) return sp
+  return { x: sp.x + ((step.x - sp.x) / d) * SHELTER_STAIR.footMetres, z: sp.z + ((step.z - sp.z) / d) * SHELTER_STAIR.footMetres }
 }
 
 /** The night's order: the jobs in `doorRelaysOf`'s order, round from the one after the last pulled; the first the way reaches. */

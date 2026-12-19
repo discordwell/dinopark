@@ -34,12 +34,16 @@
 //                                                         holds keys together, letting go early when a sound
 //                                                         matching `stop` starts: walking on until you hear one
 //                                                         (checked by node tools/proof/hand.check.ts)
+//   curl 'localhost:47811/?op=played&name=night1'         writes outDir/played-night1.json: the night as the page's own state
+//                                                         showed it since the page loaded, a row a few ticks (lane/pack,
+//                                                         2026-12-19); node tools/pack-played.ts <that file> reads it
 import { createServer } from 'node:http'
-import { appendFileSync, mkdirSync, readdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { TICK_SECONDS } from '../../src/core/data/scale.ts'
 import type {} from '../../src/contract/hooks.ts'
+import { playedScript } from '../pack-played.ts'
 
 const [url, outArg = '.audit/hand', portArg = '47811'] = process.argv.slice(2)
 if (!url) throw new Error('usage: node tools/proof/hand.ts <url> [outDir] [port]')
@@ -61,6 +65,7 @@ const browser = await chromium.launch({ channel, args: ['--use-angle=swiftshader
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 page.setDefaultTimeout(600_000)
 await page.addInitScript(listen)
+await page.addInitScript({ content: playedScript() })
 page.on('pageerror', (error) => log(`PAGE ERROR ${error.message}`))
 page.on('console', (message) => {
   if (message.type() === 'error' || message.type() === 'warning') log(`console ${message.type()} ${message.text()}`)
@@ -153,6 +158,11 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
         .join('\n')
     }
     case 'text': return page.evaluate(() => document.body.innerText)
+    case 'played': {
+      const file = join(out, `played${q.get('name') ? `-${q.get('name')}` : ''}.json`)
+      writeFileSync(file, await page.evaluate(() => JSON.stringify((window as unknown as { __played: unknown }).__played)))
+      return file
+    }
     case 'pause':
       // The page pauses on pointerlockchange when the canvas does not hold the pointer (src/game/app/hooks.ts).
       await page.evaluate(() => { document.exitPointerLock(); document.dispatchEvent(new Event('pointerlockchange')) })

@@ -139,6 +139,9 @@ export const signVertex = `
     gl_Position.z=min(gl_Position.z,gl_Position.w-.008);
     printUV.x+=3.;
     ink.w=${tile.wayOut}.;
+    // Look round twenty-seven: only from before the front; from behind or
+    // the side a far board stood on a wall with no door.
+    if(dot(cameraPosition-transform[3].xyz,(transform*vec4(0.,0.,1.,0.)).xyz)<0.) gl_Position=vec4(0.,0.,2.,1.);
   }
 `
 export const signFragment = `

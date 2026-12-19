@@ -59,10 +59,14 @@ const sprinting = args.includes('--sprint')
 // --states dir: the night as it stands the first time each place shows its V and its edge arrow, for tools/look/walk.ts.
 const statesDir = flag('--states')
 
-/** The night just outside the door with the map taken; `cut` is the new-rules night (follower seed 1 at the builder's cut). */
+/**
+ * The night just outside the door with the map taken; `cut` is the new-rules night (follower seed 1 at the builder's cut),
+ * `cut<n>` the same with follower seed n (look round twenty-six: a second park the scripted first-timer builds).
+ */
 export async function start(name: string): Promise<BreachAct> {
-  if (name !== 'cut') return outside(name)
-  let s: GameState = atTheDoor(nightOf(parkAtRound(1, 'follower', 2), 1 as Seed).act)
+  if (!/^cut\d*$/.test(name)) return outside(name)
+  const seed = Number(name.slice(3) || 1)
+  let s: GameState = atTheDoor(nightOf(parkAtRound(seed, 'follower', 2), seed as Seed).act)
   for (let i = 0; s.act === 'breach' && s.breach.opening !== null && i < 600; i++) {
     const next = advanceGame(s, { act: 'breach', input: nextOpeningInput(s) })
     if (!next.ok) throw new Error('cut: opening refused')
@@ -89,7 +93,11 @@ export interface Followed {
   readonly behind: number
 }
 
-export async function follow(name: string): Promise<Followed> {
+/**
+ * Look round twenty-six (tools/look/rails.ts): `onTick` sees the night before each tick's input; with `straight` the walker
+ * walks at the place itself whatever stands between, as a person who sees its light over the rails does.
+ */
+export async function follow(name: string, { onTick, straight = false }: { onTick?: (act: BreachAct) => void; straight?: boolean } = {}): Promise<Followed> {
   let s: GameState = await start(name)
   const m = (s as BreachAct).level.cellWorldMetres
   const lead = createLead(m)
@@ -122,6 +130,7 @@ export async function follow(name: string): Promise<Followed> {
     const act = animals ? s : ({ ...s, breach: { ...s.breach, actors: [] } } as BreachAct)
     const b = act.breach
     if (b.phase === 'ended') break
+    onTick?.(act)
     const view = breachView(act, events)
     const l = lead(view)
     let input: FirstPersonInput = { ...IDLE_INPUT, pitchDelta: -b.player.pitch }
@@ -142,7 +151,7 @@ export async function follow(name: string): Promise<Followed> {
         input = l.kind === 'staffed' ? { ...input, moveZ: 1, yawDelta: turnTo(b.player.yaw, eye, l) } : { ...input, use: true, moveZ: l.kind === 'rescue' ? 1 : 0, yawDelta: l.kind === 'rescue' ? turnTo(b.player.yaw, eye, l) : 0 }
       } else {
         // What the frame shows: the V when the place is a straight walk away and in the frame, else the arrow on the border.
-        const aim = l.clear ? l : l.toward
+        const aim = l.clear || straight ? l : l.toward
         const bearing = bearingOf(b.player.yaw, eye, aim)
         const fov = (view.camera.fovDegrees * Math.PI) / 180
         const half = Math.atan(Math.tan(fov / 2) * (16 / 9))

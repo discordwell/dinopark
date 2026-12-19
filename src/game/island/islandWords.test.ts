@@ -6,6 +6,9 @@
 import { describe, expect, it } from 'vitest'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../../core/data/words.ts'
 import { ANIMAL_BAR, SETTINGS } from '../../core/data/island.ts'
+import { CAN_BE_HUNTED, FEEDS_TITLE, MORNING_BAR, HUNTER_LINE, ICE_WORD, iceParts, viewWord } from './islandWords.ts'
+import { islandGameAtTheCut } from '../../core/testing/islands.ts'
+import { islandView } from '../../core/island/view.ts'
 import { ASSISTANT, BUILD_WORD, BUY_AGAIN, HOVER, guestsAgainstBeds, ISLAND_LINES, LAND_WORD, LETTER_SHORT, REFUSAL, SETTING_WORD, builds, islandMoney, letterLine, lotName, monthWord, pieceName, switchPay, switchPrice } from './islandWords.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 
@@ -33,6 +36,8 @@ const SHOWN = [
   ...ANIMAL_BAR.map((a) => `${lotName(a.kind, a.heads)} ${islandMoney(12)}`),
   // Art's own words in its prints: the chip's and the keep's (src/assets/looks/brochure/island/sign.ts).
   'Security 4', 'Keep off',
+  // Round three, step 10's arrivals.
+  HUNTER_LINE, `${CAN_BE_HUNTED} ${islandMoney(5)}`, FEEDS_TITLE, viewWord(1.25), MORNING_BAR.mammoths(9, 3, 7), MORNING_BAR.town(120), `${ICE_WORD} ${iceParts(2, 7)} ${islandMoney(0.5)}`,
 ]
 
 describe("the island screen's words", () => {
@@ -51,13 +56,25 @@ describe("the island screen's words", () => {
   })
 
   it("say the letter in 07's thirteen words and the money as 07 prints it", () => {
-    expect(letterLine('council', 0, 30, 4)).toBe('Island council: 0 of 30 guests in beds a month by month 4')
+    expect(letterLine('council', 0, 30, 3)).toBe('Island council: 0 of 30 guests in beds a month by month 4')
     expect(letterLine('council', 0, 30, 4).split(' ')).toHaveLength(13)
     expect([islandMoney(4), islandMoney(604), islandMoney(52.34), islandMoney(-4)]).toEqual(['$4M', '$604M', '$52.3M', '−$4M'])
     expect(HOVER.wild('grass', 4)).toBe('Grass $4M')
   })
 
-  it('count guests whole: the rules wanted 39.501 and the hover showed it so (round two, frame 04)', () => {
-    expect(guestsAgainstBeds(39.501, 40)).toBe('40 wanted, 40 beds')
+  it("count months as a person does: the landing's month is Month 1, and the letter's date, the corner and the met line agree (round two: 'Month 0')", () => {
+    expect(monthWord(0)).toBe('Month 1')
+    // The rules' last month for a letter due at index 4 is the one the corner calls Month 5.
+    expect(letterLine('council', 0, 30, 4)).toMatch(/by month 5$/)
+    expect(LETTER_SHORT.met(4, 31, 30)).toBe('Month 5: 31 of 30. Done.')
+    expect(LETTER_SHORT.missed(4, 22, 30).startsWith(`${monthWord(4)}:`)).toBe(true)
+  })
+
+  it("count guests whole as the rules give them, at every month's end and every setting's hover (round two, frame 04: 39.501 wanted)", () => {
+    const g = islandGameAtTheCut(1, 'follower')
+    const v = islandView(g.island)
+    const said = [guestsAgainstBeds(v.wanted, v.beds), ...v.zones.flatMap((z) => z.open?.switch.map((s) => guestsAgainstBeds(s.wanted, s.beds)) ?? [])]
+    expect(said.length).toBeGreaterThan(1)
+    for (const s of said) expect(s).toMatch(/^\d+ wanted, \d+ beds$/)
   })
 })

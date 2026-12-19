@@ -1,4 +1,4 @@
-// Usage: node tools/pack-fight.ts [--fights today,wound] [--who firstTimer,slow,skilled] [--parks compact,sprawling,exposed] [--seeds 1-10] [--check]
+// Usage: node tools/pack-fight.ts [--fights today,wound] [--who firstTimer,slow,skilled,finisher,holder] [--parks compact,sprawling,exposed] [--seeds 1-10] [--check]
 // lane/pack, 2026-12-19: the two fights side by side (docs/design/round-6/pack.md). One JSON row a night, played from the door
 // by a scripted player: hurts, men lost, deaths, rounds fired and the lowest the rifle held, kills and wounds, minutes, whether
 // the night ended, and under the second fight how often the followers rose and came in and what brought them.
@@ -10,8 +10,11 @@ import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { STRIKE_WARNING, TRUCE } from '../src/core/data/animals.ts'
 import { withFight } from '../src/core/breach/animals/pack.ts'
+import { rackAt } from '../src/core/breach/power.ts'
+import type { GameState } from '../src/contract/game.ts'
 import { playNight } from './night-measure.ts'
 import { doorNight } from './night-lead.ts'
+import { rowsOf, type Played } from './pack-played.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => {
@@ -24,16 +27,31 @@ const parks = flag('--parks', 'compact,sprawling,exposed').split(',') as Referen
 const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
 const check = args.includes('--check')
 
-export function packNight(park: ReferenceParkName, seed: number, who: BreachProfile, fight: 'today' | Fight) {
+export function packNight(park: ReferenceParkName, seed: number, who: BreachProfile, fight: 'today' | Fight, states?: GameState[]) {
   const door = doorNight(park, seed)
   const start = fight === 'today' ? door : withFight(door, fight)
   let hurts = 0
   let men = 0
   let deaths = 0
   let fired = 0
+  let hits = 0
+  let emptyTicks = 0
+  // Each night lost: what killed (a turned pair coming in, a mate avenging, or today's hunt), the rifle, the racks left
+  // with rounds on them, and how long the rifle had stood empty ('stranded': empty, and no rack left anywhere).
+  const lost: { t: number; by: string; rounds: number; racksLeft: number; emptyFor: number; stranded: boolean }[] = []
+  let emptySince: number | null = null
   let dry = 0
   let lowest = Infinity
   let kills = 0
+  // R162: kills in the leap, and kills of one already wounded (a second round); the mates that cried and came; what they landed.
+  let leapKills = 0
+  let finishKills = 0
+  let cries = 0
+  // Seconds from the kill to its mate's cry (R162 (1): it first comes round into the frame and stands there a second).
+  const cryAfter: number[] = []
+  const killedAt = new Map<number, number>()
+  let avengerLanded = 0
+  const comes: Record<string, number> = { avenge: 0, empty: 0, hurt: 0 }
   let wounds = 0
   let runs = 0
   const rises: Record<string, number> = { empty: 0, hurt: 0 }
@@ -45,22 +63,39 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   const { final, ticks } = playNight(start, who, (t) => {
     if (t.before.act !== 'breach') return
     const b = t.before.breach
+    states?.push(t.after)
     if (b.opening === null) lowest = Math.min(lowest, b.rounds)
+    if (b.opening === null && b.armed && b.rounds === 0) emptyTicks++
+    emptySince = b.armed && b.rounds === 0 ? (emptySince ?? (b.tick as number)) : null
     const sec = (b.tick as number) / TICK_HZ
     for (const e of t.events) {
       if (e.kind === 'shot') fired++
+      if (e.kind === 'shot' && e.hit !== null) hits++
       if (e.kind === 'dryFire') dry++
       if (e.kind === 'actorDown' && e.by !== 'member') {
         const a = b.actors[e.actor]
-        if (a !== undefined && a.pack !== null) kills++
+        if (a !== undefined && a.pack !== null) {
+          kills++
+          killedAt.set(a.pack as number, b.tick as number)
+          if (a.mode === 'leap') leapKills++
+          else if (a.damaged === true) finishKills++
+        }
       }
       if (e.kind === 'hurt') hurts++
       if (e.kind === 'hit') (e.hit.takenBy === 'player' ? deaths++ : men++)
+      if (e.kind === 'hit' && e.hit.takenBy === 'player') {
+        const a = e.by === 'headline' ? undefined : b.actors[e.by]
+        const by = e.by === 'headline' ? 'headline' : a?.turned?.avenges !== undefined ? 'avenger' : a?.turned !== undefined ? 'follower' : (a?.kind ?? '?')
+        const racksLeft = t.before.level.stations.reduce((n, st) => n + rackAt(t.before.level, b, st.cell), 0)
+        const emptyFor = emptySince === null ? 0 : Math.round(((b.tick as number) - emptySince) / TICK_HZ)
+        lost.push({ t: Math.round(sec), by, rounds: b.rounds, racksLeft, emptyFor, stranded: b.rounds === 0 && racksLeft === 0 })
+      }
       if ((e.kind === 'hurt' || e.kind === 'hit') && e.by !== 'headline') {
         const by = e.kind === 'hurt' ? e.by : e.hit.by
         const a = by === undefined || by === 'headline' ? undefined : b.actors[by]
         if (a?.turned !== undefined) {
           landedByTurned++
+          if (a.turned.avenges !== undefined) avengerLanded++
           const at = rose.get(a.id)
           const warned = at !== undefined && ((b.tick as number) - at) / TICK_HZ >= TRUCE.warnBeforeAttackSeconds - 1 / TICK_HZ
           const framed = a.framed !== undefined && a.framed.seconds >= STRIKE_WARNING.framedSeconds - 1e-9
@@ -73,6 +108,13 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     for (const e of t.events) {
       if (e.kind === 'packWounded') wounds++
       if (e.kind === 'packRuns') runs++
+      if (e.kind === 'packComes') comes[e.why] = (comes[e.why] ?? 0) + 1
+      if (e.kind === 'packCries') {
+        cries++
+        const k = killedAt.get(e.pack as number)
+        if (k !== undefined) cryAfter.push(Math.round(((after.tick as number) - k) / TICK_HZ * 10) / 10)
+        for (const a of after.actors) if (a.pack === e.pack && a.turned?.phase === 'rise') rose.set(a.id, after.tick as number)
+      }
       if (e.kind === 'packRises') {
         rises[e.why] = (rises[e.why] ?? 0) + 1
         const easy = (after.armed && after.rounds === 0) || after.hurt !== undefined || after.hits.some((h) => (after.tick as number) - (h.tick as number) <= TICK_HZ)
@@ -80,16 +122,25 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
         for (const a of after.actors) if (a.pack === e.pack && a.turned?.phase === 'rise') rose.set(a.id, after.tick as number)
       }
     }
-    for (const a of after.actors) if (a.turned?.phase === 'in' && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
+    for (const a of after.actors) if (a.turned?.phase === 'in' && a.turned.avenges === undefined && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
   })
   return {
     fight, park, seed, who,
-    hurts, men, deaths, fired, dry, lowest: lowest === Infinity ? null : lowest, kills, wounds, runs, rises, cameIn, landedByTurned,
+    hurts, men, deaths, fired, hits, emptySeconds: Math.round(emptyTicks / TICK_HZ), dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, cries, cryAfter, landedByTurned, avengerLanded,
     minutes: Math.round(ticks / TICK_HZ / 6) / 10,
     ended: final.act === 'ending' ? final.card.ending : 'none',
     lostNights: final.act === 'breach' ? (final.breach.lostNights?.length ?? 0) : null,
+    lost,
     bad,
   }
+}
+
+/** A night as tools/pack-played.ts reads it (a row a tick) beside this file's own counts of it. */
+export function botPlayed(park: ReferenceParkName, seed: number, who: BreachProfile, fight: 'today' | Fight): { played: Played; fought: ReturnType<typeof packNight>; states: GameState[] } {
+  const start = doorNight(park, seed)
+  const states: GameState[] = [fight === 'today' ? start : withFight(start, fight)]
+  const fought = packNight(park, seed, who, fight, states)
+  return { played: { fight, level: start.level, rows: rowsOf(states) }, fought, states }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
