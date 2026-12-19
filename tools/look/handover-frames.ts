@@ -2,7 +2,8 @@
 // Look round twenty-five, step 1: frames of the lead near its place, from the built game, at each state that
 // tools/look/handover.ts --states saved (the walk 20, 10 and 5 m from each job and the shelter): `<state>.png` as the
 // walker faced, and `<state>-turned.png` turned --turn degrees to the right, so the place is out of the frame. Prints
-// the marks' count of what the lead drew in each (window.__fpMarks: 'arrow', 'chevron' for the V, 'edge').
+// the marks' count of what the lead drew in each (window.__fpMarks: 'arrow', 'chevron' for the V, 'edge'). --turn 0
+// takes each state once, as it is (any saved night: tools/look/states-dir of a first frame or a save).
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
@@ -24,7 +25,7 @@ for (const f of (await readdir(abs(statesArg))).filter((f) => f.endsWith('.json'
   const act = JSON.parse(await readFile(join(abs(statesArg), f), 'utf8')) as BreachAct
   const name = f.replace(/\.json$/, '')
   states.push([name, act])
-  states.push([`${name}-turned`, { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: act.breach.player.yaw - turn } } }])
+  if (turn !== 0) states.push([`${name}-turned`, { ...act, breach: { ...act.breach, player: { ...act.breach.player, yaw: act.breach.player.yaw - turn } } }])
 }
 await driveBuild(3600, async (page, url) => {
   const served = join(root, 'dist', 'look-states')

@@ -83,6 +83,18 @@ describe('the HUD says where and only what was lost', () => {
     expect(marks.frame(view([row(0, 'dead'), row(1, 'withYou')]), BREACH_HUD.detailSeconds).changed.size).toBe(0)
   })
 
+  // Look round twenty-five (R160; stranger T at the door: "Six faces, two red-crossed" on the first frame): a man
+  // already lost when the screen first draws was never seen to fall here, and is not in the row; one who falls after crosses.
+  it('leaves out of the row the men already lost on its first frame, and crosses one who falls after', () => {
+    const marks = createMarks()
+    const first = marks.frame(view([row(0, 'dead'), row(1, 'withYou'), row(2, 'withYou')]), 0.1)
+    expect([...first.unseen]).toEqual([0])
+    expect(first.changed.size).toBe(0)
+    const later = marks.frame(view([row(0, 'dead'), row(1, 'dead'), row(2, 'withYou')]), 0.1)
+    expect([...later.unseen]).toEqual([0])
+    expect([...later.changed]).toEqual([1])
+  })
+
   // Round fifteen (05 rule 3, the brief: "a face going dark in view at the moment a man steps in"): round ten kept his
   // living face while the eye was on his fall, so the count lied for WITNESS's two seconds.
   it('his face goes dark at once though his fall is in view', () => {
