@@ -1,7 +1,7 @@
 import { Cut, arc, define, flat, instance, invisiblePivot, random, tile, type V } from '../kit.ts'
 
-const snow = '#fffdf2', shadow = '#b8dee4', lichen = '#aec982'
-const turf = '#dddc8c', wheat = '#ffe191'
+const snow = '#fffdf2', shadow = '#aed5e3', lichen = '#95c292'
+const turf = '#cddd9c', wheat = '#f5db8c'
 
 // Flatten the banks to the drawing plane. The 54 mm from ground
 // to shadow is shared with the tracks and flower stems.
@@ -17,11 +17,17 @@ function drift(m: Cut, x: number, z: number, w: number, d: number, slope: number
 // Two shelves of blue ice with a white lip. No live water shader here.
 // A trapped air line breaks at the edge of a long reflection.
 function pool(m: Cut) {
+  drift(m, -11, -17, 19, 12, -0.27, 0.011)
+  drift(m, 16, 17, 14, 10, 0.04, 0.011)
   m.at([0, 0, 0], -0.31, () => {
-    for (const [i, c] of [shadow, snow, '#4296bb', '#65d7ea', '#93e8f1'].entries()) {
+    for (const [i, c] of [shadow, snow, '#438bb7', '#61c7e2', '#95e6f5'].entries()) {
       const k = [1, 0.94, 0.86, 0.81, 0.68][i]!
       m.disc(c, 0, 0.021 + 0.004 * i, -0.3 * i, 28 * k, 19 * k, 26, 0.17)
     }
+    // Broad panes beneath the scratches. Their diagonals carry the
+    // colour of the high blue rim back across the centre of the ice.
+    m.tri('#76d3ea', [-16, 0.039, -5], [16, 0.039, 4], [-9, 0.039, 6])
+    m.tri('#b6f1ff', [-13, 0.039, -6], [15, 0.039, 2], [9, 0.039, -6])
     for (const [x, z, w] of [[-8, 4, 10], [-6, 6, 5], [8, -7, 8], [10, -9, 3]] as const) {
       m.quad('#d9fff9', [x - w, 0.041, z], [x - w + 4, 0.041, z + 1.6],
         [x + w, 0.041, z + 1.6], [x + w - 4, 0.041, z])
@@ -32,7 +38,7 @@ function pool(m: Cut) {
       m.tri(snow, v(6, -1), v(7, -0.4), v(11, 3))
       m.tri(snow, v(9, 1), v(9, 1.6), v(16, 0))
     }
-    for (const [x, z] of [[-10, -6], [8, 2], [13, -4]] as const)
+    for (const [x, z] of [[-4, -4], [4, 5], [14, -2]] as const)
       for (let i = 0; i < 4; i++) {
         const [s, c] = arc(i, 4)
         m.tri('#ffffff', [x + s * 2, 0.049, z + c * 2], [x - 0.55 * c, 0.049, z + 0.55 * s],
@@ -80,7 +86,9 @@ export default define('ground.steppe', (press, variant) => {
   const ice = variant === 8, bank = variant === 6 || variant === 7
   const edge = variant === 9 || variant === 10
   m.surface = tile.paddock
-  flat(m, turf, 0, 0, 0, 72, 72)
+  // A shared vertex at every cell corner keeps offset stakes watertight.
+  if (edge) flat(m, turf, 0, 0, 0, 72, 72)
+  else for (const x of [-24, 0, 24]) for (const z of [-24, 0, 24]) flat(m, turf, x, 0, z, 24, 24)
   for (let i = 0; i < (edge ? 1 : 6); i++) {
     const x = (r() - 0.5) * 40, z = (r() - 0.5) * 41
     m.at([x, 0.004 + 0.001 * i, z], -0.12 + r() * 0.37, () => {
@@ -96,16 +104,27 @@ export default define('ground.steppe', (press, variant) => {
   else {
     // Wind-scoured snow in broad strokes. Keep the ends off the edges
     // so the same tile also works at a notch or a one-cell offset.
-    const s = variant % 2 ? -1 : 1
-    drift(m, -7, -16, 22, 12, s * 0.22, 0.011)
-    drift(m, 16, -8 + r() * 15, 14, 10, s * 0.39, 0.02)
-    drift(m, r() * 12 - 4, 19, 20, 9, -s * 0.23, 0.029)
-    drift(m, -22, r() * 17, 10, 5, s * 0.38, 0.038)
+    // Each bank has a different lee side. Several lobes on one bank
+    // and a long gap on the next leave the herd a sweep of open grass.
+    const drifts = [
+      [[-7, -19, 22, 11, -0.21], [11, -12, 18, 11, -0.35], [21, 4, 11, 6, 0.28], [-18, 22, 14, 8, 0.16]],
+      [[6, 9, 24, 18, 0.24], [-17, -7, 15, 10, 0.46], [17, -17, 13, 6, 0.34]],
+      [[-18, -4, 13, 22, 0.14], [-9, 14, 21, 13, -0.32], [19, -20, 12, 8, 0.33]],
+      [[0, -16, 27, 10, 0.26], [18, -7, 12, 12, 0.43], [-19, 13, 12, 14, 0.05], [-9, 19, 21, 8, 0.14]],
+      [[-13, -14, 18, 12, 0.35], [6, -14, 21, 16, 0.08], [9, 20, 20, 9, -0.2]],
+      [[-13, -20, 17, 9, 0.25], [4, 6, 20, 12, -0.14], [20, 16, 12, 9, 0.35]],
+      [[-12, -16, 18, 15, -0.07], [1, -12, 22, 12, -0.16], [14, 5, 16, 8, 0.24], [-15, 24, 16, 6, 0.12]],
+      [[-11, -14, 21, 16, -0.03], [-12, 6, 18, 16, -0.03], [17, 17, 14, 9, 0.29]],
+    ] as const
+    for (const [i, d] of (drifts[variant] ?? drifts[0]).entries()) {
+      const [x, z, w, depth, slope] = d
+      drift(m, x, z, w, depth, slope, 0.011 + 0.009 * i)
+    }
     if (bank) crags(m)
   }
-  for (let i = 0; i < (bank ? 19 : 36); i++) {
+  for (let i = 0; i < (bank ? 17 : 31); i++) {
     const x = (r() - 0.5) * 62, z = (r() - 0.5) * 62
-    if (ice && Math.hypot(x / 31, z / 24) < 1) continue
+    if (ice && Math.hypot(x / 32, z / 25) < 1) continue
     const k = 0.66 + r() * 0.62
     m.at([x, 0, z], 0.08 + 0.44 * r(), () => grass(m, i % 4 === 0), [k, 1, k])
   }

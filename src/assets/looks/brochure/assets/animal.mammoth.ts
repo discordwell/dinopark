@@ -6,7 +6,7 @@ import {
 import { refresh } from '../batches.ts'
 import { distant, distantResident } from '../distant.ts'
 
-const adult = { hem: '#492338', shade: '#742e2b', wool: '#ac4827', sun: '#da702c', curl: '#f69237' }
+const adult = { hem: '#562535', shade: '#883627', wool: '#ac4827', sun: '#ca6025', curl: '#f6973e' }
 const ginger = { hem: '#7f3029', shade: '#b74a22', wool: '#e46a25', sun: '#ff9e36', curl: '#ffbc4e' }
 type Coat = typeof adult
 
@@ -16,21 +16,23 @@ function tusk(m: Cut, side: number, far: boolean) {
   m.surface = tile.tooth
   const path = [
     [0.35, -0.32, 0.47, 0.23], [0.54, -0.72, 0.71, 0.203], [0.73, -0.96, 1.08, 0.18],
-    [0.88, -1.02, 1.47, 0.15], [0.94, -0.95, 1.84, 0.136], [0.92, -0.72, 2.14, 0.114],
-    [0.79, -0.38, 2.31, 0.092], [0.59, -0.04, 2.32, 0.064], [0.36, 0.24, 2.18, 0.008],
+    [0.88, -1.02, 1.47, 0.15], [0.94, -0.95, 1.84, 0.158], [0.92, -0.72, 2.14, 0.138],
+    [0.79, -0.38, 2.31, 0.117], [0.59, -0.04, 2.32, 0.083], [0.36, 0.35, 2.1, 0.013],
   ] as const
   const n = far ? 5 : 9
   const loops = path.map(([x, y, z, r], i) => {
     const a = path[i - 1] ?? path[i]!, b = path[i + 1] ?? path[i]!
     const angle = Math.atan2(b[1] - a[1], b[2] - a[2])
-    const w = r * (far ? 1.46 : 1)
+    const w = r * (far ? 1.59 : 1)
     return ring(n, (s, c) => [side * x + s * w, y + c * w * Math.cos(angle), z - c * w * Math.sin(angle)])
   })
   for (let j = 1; j < loops.length; j++) {
     const a = loops[j - 1]!, b = loops[j]!
     for (let i = 0; i < n; i++) {
       const k = (i + 1) % n
-      const color = j === 1 ? '#d99b59' : j === 2 ? '#ffe4a4' : paper
+      const outside = Math.cos((i + 0.5) * tau / n)
+      const color = outside < -0.55 ? (far ? '#944528' : '#c78949') :
+        outside < 0 ? '#ffd784' : j === 1 ? '#ffe2a1' : paper
       m.quad(color, a[i]!, b[i]!, b[k]!, a[k]!)
     }
   }
@@ -38,9 +40,9 @@ function tusk(m: Cut, side: number, far: boolean) {
 
 function face(m: Cut, p: Coat, calf: boolean, far: boolean) {
   const n = far ? 8 : 12
-  m.lathe((i, j) => j < 2 ? p.shade : j >= 4 ? p.sun : i === 0 || i === n - 1 ? p.wool : p.shade, [
+  m.lathe((i, j) => j < 2 ? p.shade : j >= 4 ? p.sun : j === 3 || i === 0 || i === n - 1 ? p.wool : p.shade, [
     [-0.79, 0.28, 0.33, 0, 0.08], [-0.51, 0.61, 0.63], [0, 0.78, 0.79],
-    [0.46, 0.74, 0.73, 0, -0.05], [0.88, 0.5, 0.51, 0, -0.09], [1.03, 0.21, 0.24, 0, -0.07],
+    [0.46, 0.74, 0.73, 0, -0.05], [0.91, 0.56, 0.55, 0, -0.09], [1.16, 0.23, 0.25, 0, -0.09],
   ], n)
   m.endShadow()
   for (const s of sides) {
@@ -56,20 +58,22 @@ function face(m: Cut, p: Coat, calf: boolean, far: boolean) {
         [0.13, 0.095, 0.26, s * 0.96, -0.26],
         [0.39, 0.04, 0.21, s * 0.81, -0.2],
       ], 6)
-      m.beam(p.sun, [s * 0.675, 0.23, 0.315], [s * 0.405, 0.33, 0.68], 0.12)
+      const arch: V = [s * 0.59, 0.35, 0.53]
+      m.tri(p.sun, [s * 0.76, 0.21, 0.29], arch, [s * 0.47, 0.28, 0.71])
     }
     if (!calf) tusk(m, s, far)
     m.surface = tile.hide
   }
   if (!far) {
-    eyes(m, [0.584, 0.071, 0.53], calf ? 0.175 : 0.134, 0.88)
+    eyes(m, [0.597, 0.051, 0.55], calf ? 0.177 : 0.141, 0.88)
     // A swept fringe from the crown to the bridge of the trunk.
     for (let i = -2; i <= 2; i++) {
       const x = 0.19 * i, z = 0.81 - 0.045 * i * i
       m.lathe((_, j) => j === 0 ? p.wool : i % 2 ? p.sun : p.curl, [
-        [0.31 + 0.086 * Math.abs(i), 0.018, 0.021, x - 0.08, z],
-        [0.67, 0.155, 0.144, x, z - 0.23],
-        [0.97 - 0.035 * i * i, 0.097, 0.08, x * 0.76 + 0.08, 0.18],
+        [0.25 + 0.12 * Math.abs(i), 0.018, 0.021, x - 0.08, z],
+        [0.68, 0.18, 0.16, x, z - 0.22],
+        [1.03 - 0.031 * i * i, 0.16, 0.185, x * 0.78 + 0.04, 0.23],
+        [1.17 - 0.034 * i * i, 0.046, 0.09, x * 0.64 + 0.1, -0.11],
       ], 5)
     }
   }
@@ -80,8 +84,8 @@ function face(m: Cut, p: Coat, calf: boolean, far: boolean) {
 function coat(m: Cut, p: Coat, far: boolean) {
   const n = far ? 8 : 12
   loft(m, [
-    [-2.76, 1.69, 0.36, 0.52], [-2.47, 1.75, 0.72, 0.9], [-2.03, 1.84, 0.9, 1.02],
-    [-1.27, 1.92, 1, 1.1], [-0.61, 1.99, 1.04, 1.16], [-0.13, 2.05, 0.97, 1.15],
+    [-2.76, 1.57, 0.36, 0.46], [-2.47, 1.68, 0.72, 0.82], [-2.03, 1.74, 0.9, 0.98],
+    [-1.27, 1.86, 1, 1.06], [-0.61, 1.99, 1.04, 1.16], [-0.13, 2.05, 0.97, 1.15],
     [0.29, 2.06, 0.86, 0.97], [0.65, 2.1, 0.65, 0.78],
   ], (_, i) => {
     const h = Math.min(i, n - 1 - i)
@@ -89,29 +93,32 @@ function coat(m: Cut, p: Coat, far: boolean) {
   }, n)
   m.endShadow()
   for (const s of sides) {
+    // Sweep the strands back from the shoulder in groups. Adjacent
+    // folds meet at the root and share an uneven but continuous hem.
+    const width = (z: number) => 1.045 - 0.12 * (z + 1) ** 2
+    const h = [1.1, 0.85, 0.92, 0.83, 0.76, 0.92, 0.84, 0.95, 1.15]
+    const root = (z: number): V => [s * width(z) * 0.68, 2.83 + z * 0.26, z]
+    const hem = (z: number, i: number): V => [s * (width(z) - 0.032), h[i]!, z - 0.21]
     for (let j = 0; j < 8; j++) {
-      const z = -2.34 + 0.368 * j
-      const w = 1.03 - 0.105 * (z + 1) ** 2
-      const a: V = [s * w * 0.85, 2.32, z - 0.22]
-      const b: V = [s * w * 0.86, 2.33, z + 0.23]
-      const fold: V = [s * (w + 0.073), 1.58, z - 0.04]
-      const tip: V = [s * (w - 0.06), 0.55 + 0.15 * (j % 3), z - 0.21]
-      const left: V = [s * (w - 0.12), 1.12, z - 0.32]
-      const right: V = [s * (w - 0.13), 1.05, z + 0.13]
+      const z = -2.45 + 0.36 * j, w = width(z + 0.18)
+      const a = root(z), b = root(z + 0.36), left = hem(z, j), right = hem(z + 0.36, j + 1)
+      const fold: V = [s * (w + 0.061), 1.7 + 0.15 * Math.sin(2 * j), z + 0.11]
+      const tip: V = [s * (w + 0.014), h[j]! - (j % 3 === 0 ? 0.26 : 0.13), z - 0.09]
       m.tri(p.wool, a, b, fold)
       m.tri(p.shade, a, left, fold)
-      m.tri(j % 3 === 2 ? p.wool : p.shade, fold, right, b)
-      m.tri(p.hem, left, tip, fold)
+      m.tri(j % 3 ? p.wool : p.shade, fold, right, b)
+      m.tri(p.shade, left, tip, fold)
       m.tri(p.shade, tip, right, fold)
       if (far) continue
-      const top: V = [s * w * 0.65, 2.69 + z * 0.12, z + 0.13]
-      const point: V = [s * (w + 0.09), 1.32 + (j % 2) * 0.22, z - 0.23]
-      const ridge: V = [s * (w + 0.076), 2.13, z + 0.065]
-      for (const k of sides) {
-        const edge: V = [s * (w + 0.02), 1.94, z + k * 0.23]
-        m.tri(k > 0 ? p.sun : p.wool, top, ridge, edge)
-        m.tri(k > 0 ? p.wool : p.shade, ridge, point, edge)
-      }
+      const ridge: V = [s * (w + 0.078), 2.09 + 0.15 * z, z + 0.14]
+      const point: V = [s * (w + 0.08), 1.42 + 0.2 * Math.sin(j * 3.7), z + 0.01]
+      const top: V = [s * (w * 0.5), 3.03 + 0.22 * z, z + 0.26]
+      const edge: V = [s * (w + 0.048), 2.14 + 0.15 * z, z + 0.34]
+      m.tri(p.wool, a, ridge, point)
+      m.tri(j % 3 === 0 ? p.sun : p.wool, top, edge, ridge)
+      m.tri(p.wool, ridge, edge, point)
+      m.tri(p.sun, top, a, ridge)
+      if (j % 3 === 1) m.tri(p.curl, top, [s * w * 0.86, 2.58 + 0.22 * z, z + 0.24], ridge)
     }
   }
 }
@@ -134,16 +141,16 @@ function nose(press: Press, p: Coat, far: boolean) {
   const v = new T.Vector3(), angles = new T.Euler()
   mesh.name = 'trunk'
   mesh.position.set(0, 0.035, 0.56)
-  function curl(wave: number, feed: number, lift: number) {
+  function curl(wave: number, feed: number, lift: number, reach: number) {
     v.set(0, 0, 0)
     for (let i = 0; i <= count; i++) {
       const f = i / count
-      const arc = 0.54 * (1 - f) ** 3 - 0.12 * f + (2.73 + wave * 0.81) * f ** 4
+      const arc = 0.54 * (1 - f) ** 3 + (2.46 + wave * 0.68) * f ** 4 + reach * Math.sin(Math.PI * f)
       const down = 0.31 * (1 - f) + f ** 7
       const back = 0.52 - 5.52 * f ** 1.6
       const angle = arc + (down - arc) * feed + (back - arc) * lift
       const joint = joints[i]!
-      joint.makeRotationFromEuler(angles.set(Math.PI / 2 - angle, 0, wave * f * 0.18, 'ZXY')).setPosition(v)
+      joint.makeRotationFromEuler(angles.set(Math.PI / 2 - angle, 0, wave * f * 0.13, 'ZXY')).setPosition(v)
       v.set(0, 0, length).applyMatrix4(joint)
     }
     for (let i = 0; i < pos.count; i++) {
@@ -239,7 +246,7 @@ export default define('animal.mammoth', (press, variant) => {
   const stride = legs(press, rig, p, far)
   function pose(clip: string, seconds: number) {
     const walk = clip === 'walk'
-    const cycle = seconds / lengths[clip as keyof typeof lengths]
+    const cycle = seconds / (walk ? lengths.walk : clip === 'eat' ? lengths.eat : lengths.idle)
     const phase = tau * cycle, wave = Math.sin(phase)
     const feed = clip === 'eat' ? Math.max(0, wave) ** 2 : 0
     const lift = clip === 'eat' ? Math.min(0, wave) ** 2 : 0
@@ -247,9 +254,11 @@ export default define('animal.mammoth', (press, variant) => {
     body.position.y = bob
     body.rotation.z = (walk ? 0.027 : 0.012) * wave
     head.position.set(0, 2.49, 0.795)
-    head.rotation.set(0.044 * wave + 0.102 * feed - 0.113 * lift, 0.123 * wave, -0.039 * wave)
+    head.rotation.set(0.044 * wave + 0.102 * feed - 0.113 * lift - (calf && clip === 'idle' ? 0.21 * wave : 0), 0.123 * wave, -0.039 * wave)
     tail.rotation.set(0.12 * wave, 0, 0.4 * Math.sin(phase + 0.25))
-    trunk.curl(wave, feed, lift)
+    // An occasional greeting. The calf raises its whole trunk.
+    const reach = clip === 'idle' ? Math.max(0, wave) ** 2 * (calf ? 1.93 : 0.74) : 0
+    trunk.curl(wave, feed, lift, reach)
     stride(walk, cycle, bob)
   }
   pose('idle', 0)

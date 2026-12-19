@@ -26,7 +26,7 @@ function survey() {
   return park
 }
 
-const centre = { x: 24.7 * cell, z: 9.48 * cell }
+const centre = { x: 24.5 * cell, z: 8.8 * cell }
 const pen = 'pen:29:'
 const sign = pen + 'sign'
 
@@ -76,7 +76,7 @@ function enclosure(park: FbPark, half: number) {
   // Staged connection to the existing walk. Its crossing uses the
   // existing keeper underpass. Both gates face their actual outside cell.
   for (const [i, j, variant] of [[22, 11, 3], [23, 11, 12], [23, 12, 5], [23, 13, 5],
-    [23, 14, 5], [23, 15, 5], [23, 16, 9]] as const) {
+    [23, 14, 5], [23, 15, 5]] as const) {
     pieces.push(piece('approach:' + j + ':' + i, 'ground.path', 0, 0,
       { at: { x: (i + 0.5) * cell, y: 0.04, z: (j + 0.5) * cell }, variant }))
   }
@@ -92,12 +92,12 @@ function herd(half: number) {
     z: centre.z + (down - across) * d.scale * Math.SQRT1_2,
   })
   const marks = [
-    [at(-1.63, -0.58), 2.16, 'idle', 0.45],
-    [at(2.9, 0.83), -0.4, 'idle', 1.48],
-    [{ x: 22.42 * cell, z: 7.69 * cell }, 2.18, 'walk', 1.3],
-    [{ x: 28.45 * cell, z: 5.96 * cell }, -0.52, 'idle', 2.86],
-    [{ x: 28.24 * cell, z: 8.7 * cell }, -0.65, 'eat', 1.12],
-    [{ x: 28.64 * cell, z: 11.58 * cell }, 2.01, 'walk', 3.2],
+    [at(-1.72, -0.6), 1.94, 'idle', 0.31],
+    [at(2.67, 1.98), -0.56, 'idle', 0.93],
+    [{ x: 22.42 * cell, z: 7.69 * cell }, 1.69, 'walk', 1.3],
+    [{ x: 28.45 * cell, z: 5.66 * cell }, -0.38, 'idle', 2.86],
+    [{ x: 28.24 * cell, z: 8.87 * cell }, -0.28, 'eat', 1.12],
+    [{ x: 28.64 * cell, z: 11.58 * cell }, 2.14, 'walk', 3.2],
   ] as const
   return marks.map(([p, facing, clip, seconds], i) => {
     const { scale, variant, walkRate } = mammothDisplay(half, i === 1)
@@ -131,7 +131,8 @@ export function expose(view: View) {
     if (step === 8 && e.asset === 'fence.wire') return [{ ...e, key: e.key + ':far', variant: 81 }]
     if (!before) {
       const i = e.at.x / cell - 0.5, j = e.at.z / cell - 0.5
-      if (e.asset === 'ground.path' && i === 22 && j === 16) return [{ ...e, variant: (e.variant ?? 0) | 2 }]
+      if (e.asset === 'ground.path' && i === 23 && j === 16) return [{ ...e, variant: (e.variant ?? 0) | 1 }]
+      if (e.key.startsWith('walk:' + cellOf(23, 16) + ':')) return []
       if (e.asset === 'ground.service-road' && i === 20 && j === 7) return [lanePiece(e.at, 14, 'builder')]
       if (e.asset === 'ground.service-road' && i === 23 && j === 13) return [{ ...e, variant: 53 }]
       if (e.asset === 'fence.service' && (i === 23 && Math.abs(j - 13) < 0.5)) return []
@@ -140,10 +141,11 @@ export function expose(view: View) {
   })
   if (!before) entities.push(...enclosure(p, halfHeight(step)), ...herd(halfHeight(step)))
   const meadow = fbMeadow(p)
+  const walks = new Set(entities.filter(e => e.asset === 'ground.path')
+    .map(e => cellOf(e.at.x / cell - 0.5, e.at.z / cell - 0.5)))
   const frame = {
     entities, dressed: true, marks: [], pens: fbPenPlans(p), opening: fbOpening(p), guests: fbGuests(p, 6),
-    meadow: { ...meadow, clear: meadow.clear.filter(c => before || !entities.some(e =>
-      e.asset === 'ground.path' && e.at.x / cell - 0.5 + W * (e.at.z / cell - 0.5) === c)) },
+    meadow: { ...meadow, clear: meadow.clear.filter(c => !walks.has(c)) },
     commandCenters: [{ ...room, corner: room.corner as never, occupied: true, watchMetres: 0 }],
   }
   const stage = createStage()
@@ -185,8 +187,8 @@ export function expose(view: View) {
     }
     stage.renderer.domElement.replaceWith(sheet)
   } else if (step === 8) shoot()
-  else if (step === 5) shoot(25.5 * cell, 8.2 * cell)
+  else if (step === 5) shoot(25.76 * cell, 8.3 * cell)
   else if (view === 'ice') shoot(25.5 * cell, 6.5 * cell)
-  else shoot(centre.x - 5.5, centre.z - 5.5)
+  else shoot(centre.x - 5.3, centre.z - 5.3)
   return { calls, triangles }
 }

@@ -3,6 +3,10 @@ import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
 import { shadowPass } from './index.ts'
+import { mammothDisplay, steppePieces } from './mammoth.ts'
+import { gateSign, readGate, signName } from './signs.ts'
+import { mammothIcon } from './ui/mammoth.ts'
+import { icons } from './ui/icons.ts'
 
 const make = (asset: AssetName, variant: number, night = false) =>
   getAsset(asset, assetSpec(asset).size, variant, night ? 'breach' : 'builder')
@@ -31,7 +35,7 @@ for (const variant of [0, 1, 81, 82]) {
     expect(draw.calls).toBe(far ? 1 : 7)
     expect(draw.faces).toBeLessThanOrEqual(far ? 900 : 2500)
     expect(draw.stencil).toBeLessThanOrEqual(far ? 128 : 1400)
-    expect(size.y).toBeCloseTo(variant === 1 || variant === 82 ? 2.06 : 3.52, 1)
+    expect(size.y).toBeCloseTo(variant === 1 || variant === 82 ? 2.15 : 3.65, 1)
     for (const clip of animal.clips) {
       const sample = (t: number) => {
         animal.setPose(clip, t * animal.clipLength(clip))
@@ -68,8 +72,6 @@ it('holds the planted rear foot fixed during contact', () => {
   animal.dispose()
 })
 
-import { mammothDisplay, steppePieces } from './mammoth.ts'
-
 it('tiles the seven offset stakes or any full 9 × 3–9 survey without spilling over the fence', () => {
   const costs = Array.from({ length: 11 }, (_, variant) => {
     const a = make('ground.steppe', variant)
@@ -105,10 +107,6 @@ it('tiles the seven offset stakes or any full 9 × 3–9 survey without spilling
     expect(mammothDisplay(273, calf, 10).scale * (calf ? 2.3 : 3.7)).toBeLessThanOrEqual(9.35)
   }
 })
-
-import { gateSign, readGate, signName } from './signs.ts'
-import { mammothIcon } from './ui/mammoth.ts'
-import { icons } from './ui/icons.ts'
 
 it('keeps the new profile on its own day board and off the hand', () => {
   expect(Object.values(icons)).not.toContain(mammothIcon)
