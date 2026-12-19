@@ -6,6 +6,7 @@
 import type { SoundCue } from '../../contract/view.ts'
 import type { Heard, Listener } from './engine.ts'
 import { createEngine, type Engine } from './engine.ts'
+import { createFlightClock } from './wayOut.ts'
 import type { SoundScene } from './scene.ts'
 
 export { placeCue, type Listener } from './engine.ts'
@@ -65,8 +66,12 @@ export function createSoundPlayer(muted = false): SoundPlayer {
   }
   const log = (cue: SoundCue, heard: Heard, placed: boolean): void => heardLog(heard.as ? `${cue.sound}:${heard.as}` : cue.sound, heard, placed)
 
+  // Sound eleven: the helicopter's flight by the screen's clock, kept from the first frame whether the sound runs yet or not.
+  const flown = createFlightClock()
   return {
-    play(cues, listener, scene) {
+    play(cues, listener, given) {
+      const wayOut = given.kind === 'night' ? flown(given.wayOut, performance.now() / 1000) : undefined
+      const scene = given.kind === 'night' && wayOut ? { ...given, wayOut } : given
       if (gone || page?.context.state !== 'running') return
       const { context, engine } = page
       const now = context.currentTime

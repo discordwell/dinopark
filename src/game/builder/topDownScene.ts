@@ -7,7 +7,7 @@
  */
 import { labelsShown } from './groundLabels.ts'
 import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Light, type Material, type Object3D } from 'three'
-import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, shadowPass, spaceSigns, stationReach } from '../../assets/looks/brochure/index.ts'
+import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
@@ -30,7 +30,6 @@ import { dayPlanner } from './dayPlan.ts'
 import { dressPens, onDecks } from './dayPens.ts'
 import { WALK_LIFE_INSTANCED } from './walkLife.ts'
 import { hallOf } from './wayIn.ts'
-import { paintCoat, type CoatShown } from './coats.ts'
 
 export interface CellMark {
   readonly cell: SiteCell
@@ -101,8 +100,8 @@ export interface PlanFrame {
    * seconds behind the pointer on a software GPU (stranger N, 139, 175 to 177).
    */
   readonly ghost?: readonly EntityView[]
-  /** R150, round twenty: the painted coats, by the animal's entity key (coats.ts). */
-  readonly coats?: ReadonlyMap<string, CoatShown>
+  /** R150, round twenty: the painted coats, by the animal's entity key; round twenty-one: worn through art's setCoat. */
+  readonly coats?: ReadonlyMap<string, Coat>
 }
 
 export interface TopDownScene {
@@ -186,9 +185,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const islandRoot = new Group()
   root.add(islandRoot)
   const island = createEntityLayer(islandRoot, { shareStill: true, instanced: ISLAND_INSTANCED, patchMetres: PLAN_LOOK.meadowPatchMetres })
-  // R150: an animal's painted coat is laid on it as it is placed (coats.ts).
-  let coats: ReadonlyMap<string, CoatShown> = new Map()
-  const movers = createEntityLayer(movingRoot, { placed: (e, instance) => paintCoat(instance.root, coats.get(e.key) ?? null) })
+  // R150: an animal's painted coat is put on it as it is placed, before any batch (art's setCoat, brochure.md).
+  let coats: ReadonlyMap<string, Coat> = new Map()
+  const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(e.key) ?? null) })
   // The part in hand: its own layer, casting no shadow, so moving it lays nothing else again.
   const ghostRoot = new Group()
   root.add(ghostRoot)

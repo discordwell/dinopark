@@ -1229,6 +1229,8 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   doorBarred: true, stationDead: true, relayAlreadyOn: true, rackEmpty: true, armed: true, rollCall: true, headlineCall: true,
   bigOneCalls: true, tell: true, hurt: true, mended: true, guardSaves: true, strikeStart: true, strikeEnd: true,
   footstep: true, ended: true, containFailed: true, blocked: true,
+  // lane/pack, 2026-12-19 (actors' yes 13:36Z): the second fight's four.
+  packWounded: true, packRuns: true, packFollows: true, packRises: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
 

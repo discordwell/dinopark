@@ -140,7 +140,22 @@ export interface Actor {
    * LARGE.plantMetres; at that it stands planted, facing you. Absent: not noticing you.
    */
   readonly planted?: number
+  /**
+   * lane/pack, 2026-12-19 (the second fight, docs/design/round-6/pack.md; 07 rule 18): under `BreachState.fight` 'wound', this
+   * animal's pair has turned from you: it runs (`run`), keeps its distance in view and follows (`keep`), rises on easy prey
+   * (`rise`, its warning) and comes in (`in`), each since tick `since`. Absent: whole, or today's fight.
+   */
+  readonly turned?: Turned
 }
+
+/** lane/pack, 2026-12-19: a turned pair's phase (Actor.turned). */
+export interface Turned {
+  readonly phase: 'run' | 'keep' | 'rise' | 'in'
+  readonly since: Tick
+}
+
+/** lane/pack, 2026-12-19: the night's fight. 'wound' is the second fight (07 rule 18), chosen only at the test door; absent is today's. */
+export type Fight = 'wound'
 
 export type HeadlinePhase = 'away' | 'called' | 'striking' | 'contain'
 
@@ -440,6 +455,8 @@ export interface BreachState extends BreachSnapshot {
    * tick `until` (YOU_HURT.spellSeconds), so the hurt is seen before anything else comes. Absent: no spell.
    */
   readonly spell?: { readonly by: ActorId | 'headline'; readonly pack: PackId | null; readonly until: Tick }
+  /** lane/pack, 2026-12-19: the night's fight, read in one place (src/core/breach/animals/pack.ts). Absent: today's, one hit one raptor. */
+  readonly fight?: Fight
 }
 
 /**
@@ -674,6 +691,8 @@ export type BreachEvent =
    * the night ends in escape. Its finish is `ended` with `ending: 'contain'`.
    */
   | { readonly kind: 'containFailed'; readonly at: Vec2 }
+  /** lane/pack, 2026-12-19: the second fight's four (PackEvent, at the end of this file), asked as BreachEvents by sound 13:18Z. */
+  | PackEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
 
@@ -730,3 +749,19 @@ export interface AnimalTickResult {
   readonly hits: readonly { readonly by: ActorId | 'headline'; readonly at: Vec2; readonly cause: Cause; readonly large: boolean }[]
   readonly events: readonly BreachEvent[]
 }
+
+/**
+ * lane/pack, 2026-12-19 (the second fight, docs/design/round-6/pack.md): what a turned pair does, for the view and the sound
+ * to hang on.
+ * `packWounded`: a round met it before its leap and it lives, hurt (Actor.damaged). `packRuns`: its pair turns from you and
+ * runs, because one was wounded or killed, or it saw that happen near you (`saw`). `packFollows`: it keeps its distance in
+ * view and follows (after running, or falling back after coming in). `packRises`: easy prey, the rifle empty or you hurt:
+ * the followers that see you rise at once, and come after their warning. Emitted by the breach tick (src/core/acts/breach.ts)
+ * from `packEventsOf(before, after)` (src/core/breach/animals/pack.ts), which names them from the state's changes
+ * (Actor.turned, its `since` the tick; Actor.damaged). Only under the second fight.
+ */
+export type PackEvent =
+  | { readonly kind: 'packWounded'; readonly actor: ActorId; readonly at: Vec2 }
+  | { readonly kind: 'packRuns'; readonly pack: PackId; readonly at: Vec2; readonly why: 'wounded' | 'killed' | 'saw' }
+  | { readonly kind: 'packFollows'; readonly pack: PackId; readonly at: Vec2 }
+  | { readonly kind: 'packRises'; readonly pack: PackId; readonly at: Vec2; readonly why: 'empty' | 'hurt' }

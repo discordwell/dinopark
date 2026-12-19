@@ -28,6 +28,16 @@ describe('the test door', () => {
     expect(cut.park).toBeUndefined()
     expect(cut.morning).toBeUndefined()
   })
+  // lane/pack, 2026-12-19: `&fight=wound` sets the second fight on every night the door makes, and nothing else does.
+  it('sets the second fight on the nights it opens with &fight=wound, and only then', () => {
+    expect(door('park=compact&attack=door&fight=wound').night?.breach.fight).toBe('wound')
+    expect(door('park=compact&attack=1&fight=wound').night?.breach.fight).toBe('wound')
+    expect(door('islandcut=thin&attack=door&fight=wound').night?.breach.fight).toBe('wound')
+    expect(door('park=compact&attack=door').night?.breach.fight).toBeUndefined()
+    const b = door('park=compact&fight=wound')
+    expect(b.cut(b.park!.park, b.park!.seed, true).breach.fight).toBe('wound')
+  })
+
   // The coordinator on 80d13720: ?park=compact, one more part staked, no cut. The test page promises the
   // next part is the cut on a park that is not over; on one over at its bell, B is the way.
   it.each(REFERENCE_PARK_NAMES)('opens %s in the builder where the next part staked is the cut, or B is the only way', (name) => {

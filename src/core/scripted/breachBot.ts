@@ -668,7 +668,9 @@ export function nextBreachStep(
 
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
-  const want = Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill))))
+  // lane/pack, 2026-12-19: under the second fight, a player who watches its followers keeps rounds in the rifle for them.
+  const followed = b.fight === 'wound' && b.actors.some((a) => a.mode !== 'dead' && a.turned !== undefined)
+  const want = Math.max(Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill)))), followed ? p.keepsForFollowers : 0)
   const coming = hostileNear(level, b, knows) || b.actors.some((a) => comes(b, a) && knows(a))
   // Not with the shelter open and the night's end its goal: home is the nearer refuge, and a rack away from it only led
   // the pack that came after it there and back (round fifteen, the pull at 0.5: the thrill-seeker's seed 59 first-timer,
