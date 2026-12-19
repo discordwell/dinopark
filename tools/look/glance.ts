@@ -1,4 +1,4 @@
-// Usage: node tools/look/glance.ts [compact|sprawling|exposed]... [--every 1] [--minutes 12] [--hands .audit/r22/hands.json] [--animals]
+// Usage: node tools/look/glance.ts [compact|sprawling|exposed]... [--every 1] [--minutes 12] [--hands .audit/r22/hands.json] [--animals] [--dead 10]
 // Look round twenty-two (three players at full speed, docs/play/night-local-5 to -7: "It kept switching sides. When I
 // turned toward it, it moved away."; "The floor arrow sitting right under the rifle and the flare, so 'straight on'
 // looked like 'no arrow'."). From just outside the door with the map taken (follow.ts start), a walker that sees only
@@ -34,7 +34,7 @@ const minutes = Number(flag('--minutes') ?? 12)
 const animals = args.includes('--animals')
 const handsFile = flag('--hands') ?? '.audit/r22/hands.json'
 const [W, H] = [320, 180]
-const DEAD_DEGREES = 10
+const DEAD_DEGREES = Number(flag('--dead') ?? 10)
 
 const hands: { rows: string[] } = JSON.parse(readFileSync(handsFile, 'utf8'))
 const covered = (x: number, y: number): boolean => hands.rows[H - 1 - y]?.[x] === '#'
@@ -111,7 +111,10 @@ export async function glance(name: string): Promise<Glanced> {
         const read = readOf(mark!)
         if (Math.abs(read) > (DEAD_DEGREES * Math.PI) / 180) {
           const now = Math.sign(read)
-          if (side !== 0 && now !== side) swapTimes.push(t)
+          if (side !== 0 && now !== side) {
+            swapTimes.push(t)
+            if (process.env.SWAPS) console.log(`  swap t=${(t / TICK_HZ).toFixed(1)} ${mark!.form} at ${mark!.x.toFixed(0)},${mark!.y.toFixed(0)} reads ${((read * 180) / Math.PI).toFixed(0)} place ${l.kind}@${l.x.toFixed(0)},${l.z.toFixed(0)} clear ${l.clear}`)
+          }
           side = now
         }
         if (t >= nextGlance) {
@@ -150,6 +153,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const name of names.length ? names : ['compact', 'sprawling', 'exposed']) {
     const g = await glance(name)
     const forms = Object.entries(g.forms).map(([f, n]) => `${f} ${(n / TICK_HZ).toFixed(0)} s`).join(', ')
-    console.log(`${g.name} every ${every} s: swaps within 5 s ${g.swaps5} (of ${g.swaps}), no mark ${g.none.toFixed(1)} s, under the hands ${g.under.toFixed(1)} s, of ${g.led.toFixed(0)} s led; jobs at ${g.jobsAt.join(', ')} s, ${g.ended ? 'ended' : 'not ended'} at ${g.seconds.toFixed(0)} s; ${forms}`)
+    console.log(`${g.name} every ${every} s, sides past ${DEAD_DEGREES} degrees: swaps within 5 s ${g.swaps5} (of ${g.swaps}), no mark ${g.none.toFixed(1)} s, under the hands ${g.under.toFixed(1)} s, of ${g.led.toFixed(0)} s led; jobs at ${g.jobsAt.join(', ')} s, ${g.ended ? 'ended' : 'not ended'} at ${g.seconds.toFixed(0)} s; ${forms}`)
   }
 }

@@ -769,13 +769,10 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
  * vanishes between switches for minutes; keep a marker for the next switch on screen at any distance".
  * R126 (a): the lead (lead.ts) is one chevron of `arm` squares of `pixels` frame pixels a side, `step` apart:
- * in the frame `above` (device coordinates) over the point `height` metres above its place, pointing down;
- * off the frame on the frame's edge inset to `edgeX` and `edgeY` of the half-frame, aimed at that point.
- * Behind you (stranger C: "it did not move when I turned 400 px, so for the next 8 min I took it for
- * decoration") it beats `behindHz` times a second, down to `behindDim` of full between beats. Round twelve: behind
- * you it runs down its side of the frame, keeping that side within `behindKeep` radians of straight behind, and the
- * border keeps `hudGap` (device coordinates) clear of the HUD's corner of faces and job dots. Round fourteen: at the
- * edge it is an arrow, not the V (marks.ts arrowPixels): a filled head `headPixels` long and `headHalf` either side at
+ * in the frame `above` (device coordinates) over the point `height` metres above its place, pointing down,
+ * no higher than `edgeY` of the half-frame. Behind you (stranger C: "it did not move when I turned 400 px, so for the
+ * next 8 min I took it for decoration") the arrow beats `behindHz` times a second, down to `behindDim` of full between
+ * beats. Round fourteen: the arrow (marks.ts arrowPixels) is a filled head `headPixels` long and `headHalf` either side at
  * its back, then a shaft `shaftPixels` long and `shaftHalf` either side, in print pixels.
  */
 /**
@@ -785,17 +782,17 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
 export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 160 } as const
 
 /**
- * Look round eighteen (round seventeen's own finding: after the last socket in compact the lead home was an arrow at the
- * top's middle, its walk's next turn 2.3 m ahead, which "can read as 'look up' rather than 'go forward'"): while the
- * walk's next point lies within `aheadDegrees` of where you face (and the V is not over the place), the lead is an
- * arrow lying on the ground ahead of you, from `fromMetres` to `toMetres` out along the walk, `lift` over your feet:
- * a shaft `shaftHalf` either side, a head `headMetres` long and `headHalf` either side. It is hidden by what stands
- * nearer than its ground less `pull` metres. Looked at from too high or low to hold it whole, the border's compass.
- * First drawn on the walk's own line from 4.5 m, it lay under the rifle's muzzle, which on the long walk hangs low
- * across the frame's middle (round eighteen's frames); it lies `aside` metres to the walk's left (negative: left), clear
- * of the rifle lowered or up (firePose.test.ts).
+ * Look round twenty-two (three players at full speed, docs/play/night-local-5 to -7: "The guiding arrow takes three
+ * forms."; "The floor arrow sitting right under the rifle and the flare, so 'straight on' looked like 'no arrow'."; "It
+ * kept switching sides. When I turned toward it, it moved away."): the lead is one arrow standing at (`x`, `y`) in the
+ * frame's device coordinates (the top's middle, clear of the faces, the shelter's door, the rifle, the hands and the brass
+ * row), turning there to the way: up straight on, down behind. It is flattened to `squash` of its height, as if it lay on
+ * the ground, so up reads as "on" and not "look up" (round seventeen's finding with the arrow at the top's middle). The
+ * way it aims turns at most `swingDegrees` a second in the world, so it cannot swap sides inside a second as the walk's
+ * next point moves (your own turning turns it at once). For the last stretch it goes to over the place at `glide` print
+ * pixels a second, still pointing the way, and is the V there. A frame more than `gapSeconds` after the last starts it afresh where it belongs.
  */
-export const LEAD_GROUND = { aheadDegrees: 34, fromMetres: 5, toMetres: 8.5, shaftHalf: 0.17, headHalf: 0.55, headMetres: 1.5, aside: -0.9, lift: 0.04, pull: 0.8 } as const
+export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.6, swingDegrees: 60, glide: 400, gapSeconds: 0.5 } as const
 
 /**
  * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four
@@ -810,7 +807,7 @@ export const LEAD_RACK = { gap: 2 } as const
  */
 export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
 
-export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
+export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25 } as const
 
 /**
  * R90, R95: the strongpoint's door lamps as marks over the print, so a stranger on the walk sees

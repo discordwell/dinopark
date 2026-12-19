@@ -31,7 +31,6 @@ import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
-import type { HudCorners } from '../scene/marks.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -98,8 +97,6 @@ export interface Hud {
    * is read (WAKE_READ); `woke`: a plain waking's line stands, so the row of faces stays up with the man just lost.
    */
   draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null, woke?: boolean): void
-  /** Round twelve: the bottom right of the top-left corner's faces and job dots in the frame's device coordinates, which the lead's arrow keeps clear of. */
-  corner(): HudCorners | null
   dispose(): void
 }
 
@@ -232,19 +229,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       if (el.holdBar.style.width !== width) el.holdBar.style.width = width
 
       drawChoose(hud)
-    },
-    corner() {
-      const frame = root.getBoundingClientRect()
-      const faces = el.corner.getBoundingClientRect()
-      const door = el.door.getBoundingClientRect()
-      if (frame.width === 0 || frame.height === 0 || (faces.width === 0 && door.width === 0)) return null
-      const x = (px: number) => (2 * (px - frame.left)) / frame.width - 1
-      const y = (px: number) => 1 - (2 * (px - frame.top)) / frame.height
-      // The two top corners kept clear alike (the faces' at the left, the door's at the right), the wider and the lower of them.
-      const cuts = [...(faces.width > 0 ? [{ x: x(faces.right), y: y(faces.bottom) }] : []), ...(door.width > 0 ? [{ x: -x(door.left), y: y(door.bottom) }] : [])]
-      // Round eighteen: the brass row's plate in the bottom left, while it is up.
-      const ammo = el.ammo.hidden ? null : el.ammo.getBoundingClientRect()
-      return { x: Math.max(...cuts.map((c) => c.x)), y: Math.min(...cuts.map((c) => c.y)), ...(ammo && ammo.width > 0 ? { low: { x: x(ammo.right), y: y(ammo.top) } } : {}) }
     },
     dispose() {
       root.remove()
