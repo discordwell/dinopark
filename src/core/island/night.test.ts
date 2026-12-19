@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { BuildAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { BAND_05 } from '../data/frontBack.ts'
-import { ISLAND_NIGHT, isHunterKind } from '../data/island.ts'
+import { ISLAND_MAP, ISLAND_NIGHT, isHunterKind } from '../data/island.ts'
 import { SPECIES } from '../data/species.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
@@ -98,8 +98,10 @@ describe('an island at the cut as the night', () => {
         pensLeft.set(key, pensLeft.get(key)! - 1)
         expect(night.park.pens.find((p) => p.id === a.id)?.species).toBe(a.species)
       } else {
+        // Its kind, and its heads with any the zone had no room for (left 'no-room') the island's.
         const own = a.from === 'herd' ? z.herd : z.pack
-        expect([own?.kind, own?.n]).toEqual([a.species, a.heads])
+        const short = night.left.filter((l) => l.zone === a.zone && l.from === a.from && l.why === 'no-room').reduce((s, l) => s + l.heads, 0)
+        expect([own?.kind, own?.n]).toEqual([a.species, a.heads + short])
         const g = night.park.grounds.find((x) => x.id === a.id)!
         expect([g.species, g.head]).toEqual([a.species, a.heads])
         // In its own zone.
@@ -114,10 +116,16 @@ describe('an island at the cut as the night', () => {
     if (seed !== NO_PACK_NEAR) expect(unowned(cut)).toEqual([])
   }, 60_000)
 
-  it('leaves out only what lives outside the block, and herds the zone had no room left for', () => {
+  it('leaves out only what lives outside the block, and what no zone of ours in it had room for; never seats a pen on land not ours', () => {
     for (const seed of SEEDS) {
-      const { night } = at(seed)
-      for (const l of night.left) expect(l.why === 'outside' ? !night.zones.includes(l.zone) : l.from === 'herd', `${seed}: ${JSON.stringify(l)}`).toBe(true)
+      const { island, night } = at(seed)
+      for (const l of night.left) expect(night.zones.includes(l.zone), `${seed}: ${JSON.stringify(l)}`).toBe(l.why === 'no-room')
+      // Every pen stands on a zone of ours (core round thirteen: before, a pen with no room stood on wild land).
+      for (const p of night.park.pens) {
+        const x = night.block.x + Math.floor((p.corner % (ZONE_CELLS.w * ISLAND_NIGHT.across)) / ZONE_CELLS.w)
+        const y = night.block.y + Math.floor(Math.floor(p.corner / (ZONE_CELLS.w * ISLAND_NIGHT.across)) / ZONE_CELLS.h)
+        expect(island.zones[y * ISLAND_MAP.w + x]!.land, `${seed}: pen ${p.id}`).toBe('ours')
+      }
     }
   }, 120_000)
 
@@ -181,6 +189,14 @@ describe("what the night cannot take yet (asks/gameplay.md, 2026-12-19T10:38Z fr
       const { island, cut } = at(seed)
       if (cutReading(island).posse === 0) continue
       expect(cut.act.level.packs.some((p) => (p.cause.kind as string) === 'posse'), `island ${seed}`).toBe(true)
+    }
+  }, 120_000)
+
+  gap("(8) the open zones' packs come two to a pair (07 rule 17): band.ts paces one raptor a stretch of the walk and grows them to pairs only up to the amount, so on an island's night 206 of 210 ground packs are one (core round thirteen)", () => {
+    for (const seed of SEEDS) {
+      const { cut } = at(seed)
+      const ground = cut.act.level.packs.filter((p) => p.cause.kind === 'ground')
+      expect(ground.filter((p) => p.count === 1).length, `island ${seed}`).toBeLessThanOrEqual(1)
     }
   }, 120_000)
 

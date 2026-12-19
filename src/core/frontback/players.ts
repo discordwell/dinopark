@@ -13,7 +13,7 @@ import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE,
 import { act, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { mendedReading, preview, reading, spotOf, type SceneProgress } from './hand.ts'
 import {
-  H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
+  H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
 import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
@@ -246,6 +246,13 @@ function adviceFor(park: FbPark, pays: boolean): Omit<Advice, 'project'> {
     if (p.lack !== 'bowl') continue
     const click = feedPen(park, p.pen.id, 'follower') ?? movePen(park, p.pen.id, 2, 'follower')
     if (click) return { need: { kind: 'bowl', pen: p.pen.id }, click }
+  }
+  // Core round thirteen: the plot on offer, named once, in the first round the parcel stands two thirds full and the
+  // cash pays for it, with the animal its land then takes (landPlan) where one adds guests.
+  const named = landNamed(park)
+  if (named) {
+    const land = landPlan(park)
+    return land ? { need: { kind: 'land', plot: land.plot }, click: land.buy, then: land.place } : { need: { kind: 'land', plot: named.plot }, click: { type: 'land' } }
   }
   // R128 (3): no new animal while a pen mends by itself; what the park still needs shows once it has.
   const mending = ADVISOR.countsMending && reading(park).pens.some((p) => p.broken && p.seen && p.kept)

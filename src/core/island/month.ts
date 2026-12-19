@@ -206,7 +206,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   if (d.clicks.length) d.lastClicked = d.clicks[d.clicks.length - 1]!
   d.clicks = []
   const filledN = Math.round(filled)
-  d.history.push({ filled: filledN, wanted: wanted + shooters, netM })
+  d.history.push({ filled: filledN, wanted: wanted + shooters, netM, sent: rows.filter((r) => r.guests > 0).map((r) => ({ zone: zoneIndexOf(r.z), guests: r.guests })) })
   // 6. The letter (rule 9): met when the count reaches the ask; short at its date, the bridge once; then missed.
   let letter: MonthReport['letter'] = null
   const openLetter = (i: number): void => {
