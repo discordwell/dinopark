@@ -2,7 +2,7 @@
 // Round ten, R140 (the guard who saves you; src/game/fp/save.ts): writes, per state, the moment the raptor on you would
 // have killed and a man died for you instead, once per sequence (from the left, the right and behind: a man with you whose
 // roster place gives it, save.ts saveFromOf): the player turned to the bearing with the most open ground (no sight-blocking
-// collider within 7 m ahead or on either side of the spot 3.5 m ahead, COMPANION.stepInMetres), a raptor of the night
+// collider at all within 7 m ahead or on either side of the spot 3.5 m ahead, COMPANION.stepInMetres), a raptor of the night
 // dead on that line 1.2 m ahead (the rules lay a striker dead where it landed), the man dead with his Hit (fell 3.5 m
 // ahead, facing you, `by` the raptor) on this tick. tools/actors/rise-frames.ts --script stand:3.3 --fps 24 draws it.
 // --kind <large kind> (Addendum 15): a large animal of the night on you instead, alive, its length beyond its head.
@@ -26,7 +26,8 @@ for (const file of files) {
   const b = state.breach
   const colliders = levelColliders(state.level)
   const p = b.player.at
-  const open = (from: { x: number; z: number }, dir: { x: number; z: number }, metres: number) => raycast(colliders, from, dir, metres, (c) => c.blocksSight) === null
+  // Any collider, not only those that block sight: the bodies lie on open ground, none of them inside a low wall or rail.
+  const open = (from: { x: number; z: number }, dir: { x: number; z: number }, metres: number) => raycast(colliders, from, dir, metres, () => true) === null
   // Yaw 0 looks along -Z; ahead is (−sin, −cos), right (cos, −sin).
   let yaw: number | null = null
   for (let i = 0; i < 72 && yaw === null; i++) {
