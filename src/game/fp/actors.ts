@@ -17,9 +17,10 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
+import { PACKS } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { placeOf, playSave, shotsOf, type Save } from './save.ts'
+import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -56,6 +57,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   const turns = noticeYou()
   const rises = riseAndSettle()
   const hits = hitRead()
+  const gaits = gait()
   let now = 0
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
@@ -74,6 +76,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   /** While a member's scene runs: where he is, the animal on him, and how far the others have stepped out of the way (GIVE_WAY). */
   let way: { man: Vec3; by: string | null; share: number } | null = null
   const animals = new Map<string, AssetInstance>()
+  /** Round thirteen (R154): where each animal was drawn at the end of this frame and the frame before, for a scene to begin from. */
+  let drawn = new Map<string, Struck>()
+  let drawnBefore = new Map<string, Struck>()
   /** Where the fallen members lie, this frame's and last frame's (the entity layer may place him after his animal). */
   let men: Vec3[] = []
   let menBefore: Vec3[] = []
@@ -125,6 +130,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       hits.begin(view, seconds)
       animals.clear()
+      drawnBefore = drawn
+      drawn = new Map()
       menBefore = men
       men = []
       dome = null
@@ -173,6 +180,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       instance.root.userData.lifeSeed ??= seedOf(e.key)
       // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.
       if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
+      // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
+      e = gaits.place(e, instance, now)
+      if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
       const facing = facesYou(e, you)
@@ -197,9 +207,13 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // The animal of a scene is the scene's until a large one has risen from its stun (Addendum 15) and is its own again.
       const on = [...saves.values()].findLast((x) => x.by === e.key && !x.free)
       if (on) {
+        // R154: it struck from where it stood in your frame; the scene begins there (GUARD_SCENE.struck).
+        if (on.animal === undefined) on.struck = drawnBefore.get(e.key) ?? null
         on.animal = instance
         playSave(on, sceneSeconds(on))
       }
+      const r = instance.root
+      drawn.set(e.key, { x: r.position.x, y: r.position.y, z: r.position.z, yaw: r.rotation.y })
       shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
@@ -599,11 +613,12 @@ const easeOut = (t: number): number => 1 - (1 - t) * (1 - t)
 
 /**
  * Round five, step 1 (HIT_READ; stranger H: "a raptor lit red right in front of me was gone in the next frame,
- * with no hit mark and no die sound"): a round that lands is seen to land. The rules say a round hit by the
- * blood they put at the ray's end (with the shot's muzzle under the same key) and lay a killed animal down at
- * once (its death clip held at its end); the drawing finds the animal the blood is on, flashes it, staggers it in
- * the kit's stunned clip rocked back along the shot, and plays a kill's fall on the screen's clock, so it goes
+ * with no hit mark and no die sound"): a round that lands is seen to land. The rules lay a killed animal down at
+ * once (its death clip held at its end); the drawing flashes the animal the view says a round hit (`struck`), staggers
+ * it in the kit's stunned clip rocked back along the shot, and plays a kill's fall on the screen's clock, so it goes
  * down along the shot where it was standing rather than being lying flat under the hands in the next frame.
+ * Round thirteen (stranger S: a triceratops shot "showed nothing"): a large animal, the big one too, flinches for a
+ * moment, and every animal hit and still standing turns its head to you.
  */
 export function hitRead(): {
   begin(view: FirstPersonView, now: number): void
@@ -617,30 +632,17 @@ export function hitRead(): {
   const flashed = new WeakMap<AssetInstance, { mesh: Mesh; was: Material | Material[] }[]>()
   const material = new MeshBasicMaterial({ color: HIT_READ.colour, fog: false })
   let eye: Vec3 = { x: 0, y: 0, z: 0 }
-  /** Where each animal stood in the frame before: the round landed between the two frames (round six: at 4 frames a second a
-   * raptor coming on is two metres from where the round met it by the next frame, and the flash went to nobody). */
-  let before = new Map<string, Vec3>()
   return {
     begin(view, now) {
       eye = view.camera.at
-      const keys = new Set(view.entities.map((e) => e.key))
-      const animals = view.entities.filter((e) => isAnimal(e.asset) && e.key.startsWith('actor:'))
-      for (const blood of view.entities) {
-        if (blood.asset !== 'fx.blood' || !blood.key.endsWith(':blood') || !keys.has(blood.key.replace(/:blood$/, ':muzzle'))) continue
-        let best: EntityView | undefined
-        let gap: number = HIT_READ.matchMetres
-        for (const a of animals) {
-          const was = before.get(a.key) ?? a.at
-          const d = Math.min(Math.hypot(a.at.x - blood.at.x, a.at.z - blood.at.z), Math.hypot(was.x - blood.at.x, was.z - blood.at.z))
-          if (d <= gap) [best, gap] = [a, d]
-        }
-        if (!best) continue
-        const dx = best.at.x - view.camera.at.x
-        const dz = best.at.z - view.camera.at.z
+      for (const key of view.struck ?? []) {
+        const a = view.entities.find((e) => e.key === key)
+        if (!a) continue
+        const dx = a.at.x - view.camera.at.x
+        const dz = a.at.z - view.camera.at.z
         const d = Math.hypot(dx, dz) || 1
-        struck.set(best.key, { at: now, x: dx / d, z: dz / d, drawn: false })
+        struck.set(key, { at: now, x: dx / d, z: dz / d, drawn: false })
       }
-      before = new Map(animals.map((a) => [a.key, a.at]))
     },
     place(e, instance, now) {
       const { root } = instance
@@ -650,13 +652,18 @@ export function hitRead(): {
       if (e.clip !== 'death') {
         standing.set(e.key, now)
         falls.delete(e.key)
-        const length = instance.clipLength('stunned')
         const into = hit ? now - hit.at : Infinity
-        if (!hit || length === 0 || into >= length * HIT_READ.flinchShare) return
-        instance.setPose('stunned', into)
-        const push = HIT_READ.knockMetres * Math.sin((Math.PI * into) / (length * HIT_READ.flinchShare))
-        root.position.x += hit.x * push
-        root.position.z += hit.z * push
+        if (!hit || into >= HIT_READ.lookSeconds) return
+        const large = HIT_READ.large.includes(e.asset)
+        const length = instance.clipLength('stunned')
+        const flinch = large ? HIT_READ.largeFlinchSeconds : length * HIT_READ.flinchShare
+        if (length > 0 && into < flinch) {
+          instance.setPose('stunned', into)
+          const push = (large ? HIT_READ.largeKnockMetres : HIT_READ.knockMetres) * Math.sin((Math.PI * into) / flinch)
+          root.position.x += hit.x * push
+          root.position.z += hit.z * push
+        }
+        lookBack(e, instance, eye, into)
         return
       }
       let fall = falls.get(e.key)
@@ -693,6 +700,60 @@ export function hitRead(): {
         mesh.material = material
       })
       flashed.set(instance, swapped)
+    },
+  }
+}
+
+/**
+ * Round thirteen (HIT_READ.lookSeconds): `into` seconds after a round hit it, an animal turns its head to you (at `eye`),
+ * neck and head as WATCH shares the turn, or its skull alone, over the pose its clip gave it.
+ */
+function lookBack(e: EntityView, instance: AssetInstance, eye: Vec3, into: number): void {
+  const head = instance.root.getObjectByName('head') ?? instance.root.getObjectByName('skull')
+  if (!head) return
+  const neck = instance.root.getObjectByName('neck')
+  const share = smooth(Math.min(1, into / HIT_READ.lookInSeconds, (HIT_READ.lookSeconds - into) / HIT_READ.lookOutSeconds))
+  const to = { x: eye.x - e.at.x, z: eye.z - e.at.z }
+  // Its front is +Z turned by its facing; the turn about Y that brings +Z onto you, in its own frame.
+  const across = to.x * Math.cos(e.facing) - to.z * Math.sin(e.facing)
+  const along = to.x * Math.sin(e.facing) + to.z * Math.cos(e.facing)
+  const most = (WATCH.maxDegrees * Math.PI) / 180
+  const turn = Math.min(most, Math.max(-most, Math.atan2(across, along)))
+  // From the turn its pose (or WATCH) gave it, toward you by `share`.
+  if (neck) {
+    neck.rotation.y += (turn * WATCH.neckShare - neck.rotation.y) * share
+    head.rotation.y += (turn * (1 - WATCH.neckShare) - head.rotation.y) * share
+  } else head.rotation.y += turn * share
+}
+
+/**
+ * Round thirteen, step 4 (GAIT; R154: a pack's others hold at the frame's edge while one shows itself): the night's walk is
+ * the stalk's, its cadence set for the pack's full pace (runners.ts), so drawn by the clock a raptor that waited stood
+ * treading on the spot, and one slowed to a trot slid. A pack hunter the view draws walking (`walk`) steps by the ground
+ * it covers, at its kind's pace (PACKS.speedWorld) a cycle as drawn, and once it has not moved for GAIT.stillSeconds stands
+ * in its idle (so it comes round to you, NOTICE, and looks about, LIFE). Returns the entity as drawn.
+ */
+export function gait(): { place(e: EntityView, instance: AssetInstance, now: number): EntityView } {
+  const walked = new Map<string, { x: number; z: number; clip: number; still: number | null }>()
+  return {
+    place(e, instance, now) {
+      const pace = GAIT.assets.includes(e.asset) ? PACKS[e.asset.slice('animal.'.length) as keyof typeof PACKS].speedWorld : 0
+      if (e.clip !== 'walk' || pace === 0) {
+        walked.delete(e.key)
+        return e
+      }
+      const was = walked.get(e.key)
+      const moved = was ? Math.hypot(e.at.x - was.x, e.at.z - was.z) : 0
+      const still = moved > 1e-4 || !was ? null : (was.still ?? now)
+      const clip = (was?.clip ?? e.clipTime) + moved / pace
+      walked.set(e.key, { x: e.at.x, z: e.at.z, clip, still })
+      if (still !== null && now - still >= GAIT.stillSeconds) {
+        const idle = { ...e, clip: 'idle' as const, clipTime: now }
+        instance.setPose('idle', now)
+        return idle
+      }
+      instance.setPose('walk', clip)
+      return { ...e, clipTime: clip }
     },
   }
 }
