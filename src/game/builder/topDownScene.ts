@@ -14,7 +14,7 @@ import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { createIsoCamera, halfHeight, isoScreenAt, openingIso, SCREEN_RIGHT, SCREEN_UP, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -464,35 +464,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const { right, step, halfWide } = PLAN_LOOK.firstFrame
       to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
     } else {
-      // art/morning2: the park fitted and centred in the room the palette leaves, not under it.
-      // Round twenty-four: and below the room a page over it keeps at the top (the move's bar and captions).
-      const covered = Math.min(room, rect.width / 2)
-      const high = Math.min(top, rect.height / 2)
-      const clear = Math.max(1, rect.height - high)
-      const fit = openingIso(ground, (rect.width - covered) / clear, { x: W / 2, z: D / 2 })
-      // The fit is for a picture the clear room's height: the window's own view is taller by the room kept above it.
-      const base = whole ? Math.min(PLAN_LOOK.zoomSteps.length - 1, fit.step + PLAN_LOOK.openingNearer) : fit.step
-      const step = high > 0 ? stepFor(halfHeight(base) * (rect.height / clear)) : base
-      const aside = (covered * halfHeight(step)) / Math.max(1, rect.height)
-      // The image moves down half the room kept above: the target moves up the ground, foreshortened by the pitch.
-      const up = (high * halfHeight(step)) / Math.max(1, rect.height) / Math.sin((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180)
-      const centred = { x: fit.target.x - SCREEN_RIGHT.x * aside + SCREEN_UP.x * up, z: fit.target.z - SCREEN_RIGHT.z * aside + SCREEN_UP.z * up }
-      // A park wider than the farthest step can fit stands from the room's left and top edges, not centred under the page.
-      const sin = Math.sin((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180)
-      const perMetre = rect.height / (2 * halfHeight(step))
-      const corners = 'min' in ground ? [ground.min, { x: ground.max.x, z: ground.min.z }, ground.max, { x: ground.min.x, z: ground.max.z }] : ground
-      let left = Infinity
-      let topmost = Infinity
-      for (const c of corners) {
-        const dx = c.x - centred.x
-        const dz = c.z - centred.z
-        left = Math.min(left, rect.width / 2 + (dx * SCREEN_RIGHT.x + dz * SCREEN_RIGHT.z) * perMetre)
-        topmost = Math.min(topmost, rect.height / 2 - (dx * SCREEN_UP.x + dz * SCREEN_UP.z) * sin * perMetre)
-      }
-      const right = Math.max(0, covered - left) / perMetre
-      const down = Math.max(0, high - topmost) / perMetre / sin
-      to = { target: { x: centred.x - SCREEN_RIGHT.x * right + SCREEN_UP.x * down, z: centred.z - SCREEN_RIGHT.z * right + SCREEN_UP.z * down }, step }
+      // art/morning2: the park fitted and centred in the room the palette leaves, not under it; round twenty-four,
+      // and below the room a page over it keeps at the top (the move's bar and captions).
+      to = roomIso(ground, rect.width, rect.height, { left: room, top }, whole, { x: W / 2, z: D / 2 })
     }
+    pointer.reach(to.target)
     // From one framing to the next, a glide: the player sees where the view went.
     if (framed === null) place(to)
     else glideTo(to, PLAN_LOOK.reframeSeconds)
