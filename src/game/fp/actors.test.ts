@@ -692,6 +692,15 @@ describe('the night animals', () => {
     expect(going.root.position.z).toBeCloseTo(-11)
     expect(Math.abs(Math.atan2(Math.sin(going.root.rotation.y - Math.PI), Math.cos(going.root.rotation.y - Math.PI)))).toBeLessThan(1e-6)
     expect(going.root.userData.woundSide).toBe(-1)
+    // Round seventeen (TURNED_READ.hurt.far): met 18 m off, where its stagger is a few print pixels, the flash lasts longer.
+    const far = (z: number) => ({ ...animal('actor:5', 'animal.velociraptor', 0, z, Math.PI, 'limpRun'), clipTime: 0 })
+    const farHurt = { 'actor:5': { phase: 'run' as const, seconds: 0, hurt: true } }
+    actors.begin({ ...view([]), entities: [far(-18)], struck: ['actor:5'], turned: farHurt }, 10)
+    expect(flashed(place(actors, far(-18)))).toBe(true)
+    actors.begin({ ...view([]), entities: [far(-18.2)], turned: farHurt }, 10 + H.far.flashSeconds - 0.03)
+    expect(flashed(place(actors, far(-18.2)))).toBe(true)
+    actors.begin({ ...view([]), entities: [far(-18.4)], turned: farHurt }, 10 + H.far.flashSeconds + 0.03)
+    expect(flashed(place(actors, far(-18.4)))).toBe(false)
     // Whole again (a reload back past its wound), the rig is told so.
     actors.begin({ ...view([]), entities: [at(-11)] }, 5)
     expect(place(actors, { ...at(-11), clip: 'run' }).root.userData.woundSide).toBeUndefined()

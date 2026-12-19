@@ -880,7 +880,7 @@ export function hitRead(): {
       const recoils = instance.clips.includes('flinch')
       // Round sixteen: a pack hunter a round wounds flashes as short, so its stagger is seen in its own colours (TURNED_READ.hurt).
       const hurt = hurtPack(e)
-      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? TURNED_READ.hurt.flashSeconds : AMMO.fireSeconds + HIT_READ.flashSeconds
+      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? hurtFlash(hit ? Math.hypot(hit.from.x - eye.x, hit.from.z - eye.z) : 0) : AMMO.fireSeconds + HIT_READ.flashSeconds
       if (!hit || (hit.drawn && into >= lasts)) return
       if (recoils || hurt || into >= AMMO.fireSeconds) hit.drawn = true
       const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
@@ -893,6 +893,12 @@ export function hitRead(): {
       flashed.set(instance, swapped)
     },
   }
+}
+
+/** Round seventeen, step 3 (TURNED_READ.hurt.far): a wounded pack hunter's flash, longer the farther the round met it. */
+function hurtFlash(metres: number): number {
+  const { flashSeconds, far } = TURNED_READ.hurt
+  return flashSeconds + (far.flashSeconds - flashSeconds) * clamp01((metres - far.fromMetres) / (far.fullMetres - far.fromMetres))
 }
 
 /** Round sixteen: a pack hunter a round has met and left living, hurt (the second fight's wound): drawn limping. */

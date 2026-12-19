@@ -1501,12 +1501,15 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * drawn (FirstPersonView.turned, src/game/fp/actors.ts), in Astra's art/second-fight clips (docs/art/looks/brochure.md, "The
  * second fight"). `hurt` (pack's cold read: "nothing says it was hurt rather than missed"): a round that wounds one flashes it
  * `flashSeconds` only, over the start of her `struck`, played where the round met it; it turns out toward its run from
- * `turnOutSeconds` (her frame 10) and catches up with where the rules have it running over `catchSeconds` [guess].
+ * `turnOutSeconds` (her frame 10) and catches up with where the rules have it running over `catchSeconds` [guess]. Round
+ * seventeen, step 3 (round sixteen's own frames: at 15 m the stagger is "a dark smear inside the sight's ticks" and a
+ * stranger may still say missed): farther off, where her stagger is a few print pixels, the flash is what reads, and lasts
+ * longer: from `far.fromMetres` it grows to `far.flashSeconds` at `far.fullMetres` [guess].
  * `lookBack`: the whole one of a running pair turns its head back to you, up to `degrees` off its body's line [guess].
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  */
 export const TURNED_READ = {
-  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, catchSeconds: 0.6 },
+  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, catchSeconds: 0.6, far: { flashSeconds: 0.3, fromMetres: 10, fullMetres: 18 } },
   lookBack: { degrees: 75 },
   rise: { inSeconds: 0.5 },
 } as const
