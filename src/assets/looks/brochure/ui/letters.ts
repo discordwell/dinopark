@@ -62,7 +62,10 @@ function device(party: Party, color: string) {
 }
 
 export function seal(party: Party) {
-  const color = stock[party]
+  return wax(stock[party], device(party, stock[party]))
+}
+
+export function wax(color: string, mark: string) {
   const rim = Array.from({ length: 32 }, (_, i) => {
     const a = (i * Math.PI) / 16,
       r = i % 2 ? 35 : 39
@@ -73,7 +76,7 @@ export function seal(party: Party) {
     80,
     path(color, 'M' + rim.join(' ') + 'Z', 1.5, color) +
       dot('none', 40, 40, 32, 2, cream) +
-      device(party, color),
+      mark,
   )
 }
 

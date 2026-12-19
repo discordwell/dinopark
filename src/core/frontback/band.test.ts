@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BAND_05 } from '../data/frontBack.ts'
 import { bandOf, ownsItsNight, siteOf } from './band.ts'
 import { cutOf } from './cut.ts'
-import { freeGround, groundSize, layGround } from './grounds.ts'
+import { freeGrounds, groundSize, layGround } from './grounds.ts'
 import { playGame } from './play.ts'
 
 const cheb = (a: number, b: number): number => Math.max(Math.abs((a % 30) - (b % 30)), Math.abs(Math.floor(a / 30) - Math.floor(b / 30)))
@@ -37,7 +37,7 @@ describe('05 rule 12, the band, over the park at the cut', () => {
   describe('on a park that keeps hunters on open ground', () => {
     const late = (seed: number, player: 'follower' | 'careful' | 'optimiser', head: number) => {
       const park = playGame(seed, player).park
-      return cutOf(layGround(park, { use: 'safari', species: 'velociraptor', head, cells: freeGround(park, groundSize(head))! }))
+      return cutOf(layGround(park, { use: 'safari', species: 'velociraptor', head, cells: freeGrounds(park, groundSize(head))[0]! }))
     }
 
     it("places only the park's own: its loose pens' packs and its grounds', two to a pack, the door's pair the pack nearest the door", () => {
