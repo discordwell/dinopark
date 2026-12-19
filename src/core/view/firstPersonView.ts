@@ -25,6 +25,7 @@ import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { keycapsOf } from './keycaps.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
+import { gunHolds } from '../breach/mapNight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
@@ -1720,7 +1721,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // R53: no rifle and no count of rounds until the first station gives it.
     rounds: b.armed ? b.rounds : 0,
     // Look round seventeen (gameplay twelve's 21:00Z (6)): what the rifle holds is the rules' (12 with 05's rifle at the door, decision 8).
-    roundsMax: b.armed ? AMMO.doorRifle.holds : 0,
+    // lane/way (08 section 3.3): under the map's night, what the gun in your hands holds (the pistol's, until a rack's rifle).
+    roundsMax: b.armed ? gunHolds(b) : 0,
     detail: detailRows(act),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both

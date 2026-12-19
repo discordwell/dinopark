@@ -307,7 +307,8 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
     out.push(sceneAnimal('opening:large', { ...pair.large, facing: 0 }), sceneAnimal('opening:small', { ...pair.small, facing: 0 }))
     out.push(bitePost(pair.bite))
   }
-  if (!held) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
+  // lane/way (R175 (1)): under the map's night no map lies at your feet; it hangs at the checkpoint (FirstPersonView.way).
+  if (!held && level.way === undefined) out.push(entity('opening:map', 'opening.map', at(level, OPENING_PLAN.map), { facing: facing + 0.4 }))
   return out
 }
 

@@ -8,8 +8,9 @@ import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { Bearings, MapNight, Way, WayLevel } from '../../contract/way.ts'
-import { BEARINGS, CHECKPOINT, MAP_LIE } from '../data/mapNight.ts'
+import type { Bearings, Gun, MapNight, Way, WayLevel } from '../../contract/way.ts'
+import { BEARINGS, CHECKPOINT, MAP_LIE, PISTOL } from '../data/mapNight.ts'
+import { AMMO } from '../data/breach.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
 import { add, distance, forward, right, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -76,7 +77,8 @@ export function startMapNight(tick: Tick): MapNight {
  */
 export function withWay(act: BreachAct, way: Way | undefined): BreachAct {
   if (way === undefined) return act
-  const level: BreachLevel = { ...act.level, way: wayLevelOf(act) }
+  // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
+  const level: BreachLevel = { ...act.level, way: wayLevelOf(act), start: { ...act.level.start, rounds: PISTOL.rounds } }
   const breach: BreachState = { ...act.breach, way, mapNight: startMapNight(act.breach.tick) }
   return { ...act, level, breach }
 }
@@ -213,4 +215,45 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
   const drawn = drawnBearings(level.seed, bearings, b.player.at, b.player.yaw)
   const circle = up ? { at: drawn.centre, radiusMetres: drawn.radiusMetres } : null
   return { ...b, mapNight: next, map: { ...b.map, circle } }
+}
+
+// ---------------------------------------------------------------- the checkpoint and the pistol (08 section 3)
+
+/** The two rings at the checkpoint (R175 (3), R178 (1)): the airstrip and the town, drawn at `tick`. */
+const startRings = (way: WayLevel, tick: Tick): MapNight['rings'] => [
+  { kind: 'airstrip', cell: way.airstrip.cell, crossed: false, since: tick },
+  { kind: 'town', cell: way.town.cell, crossed: false, since: tick },
+]
+
+/**
+ * R175 (1), (3): the checkpoint's scene is over: the pistol (level.start's rounds, PISTOL.rounds under this night) and the
+ * map are in your hands and control is back; the bearings are tight, for the character knows where the tunnel comes out;
+ * the two rings are drawn, and are new. Today's night: as it was.
+ */
+export function armUnderMap(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
+  const night = b.mapNight
+  if (night === undefined || level.way === undefined) return b
+  events.push({ kind: 'checkpoint', beat: 'ends' }, { kind: 'rings', why: 'start' })
+  const { circleMetres, fanDegrees } = BEARINGS.tightestStanding
+  return { ...b, mapNight: { ...night, gun: 'pistol', bearings: { circleMetres, fanDegrees, grewAt: b.tick }, rings: startRings(level.way, b.tick), newAt: b.tick, armedAt: b.tick } }
+}
+
+/** The rounds the gun in your hands holds: the pistol's under the map's night until a rack gives the rifle; else the rifle's. */
+export const gunHolds = (b: Pick<BreachState, 'mapNight'>): number => (b.mapNight?.gun === 'pistol' ? PISTOL.holds : AMMO.doorRifle.holds)
+
+/**
+ * 08 section 3.3, the owner's 23:10Z ("you have to find a rifle at a weapon station"): what a rack gives under the map's
+ * night. Holding the pistol, the station's rifle, loaded with the pistol's rounds and the rack's (PISTOL.rackGivesRifle);
+ * holding the rifle, as today. Returns the gun after and what it holds.
+ */
+export function rackGun(b: Pick<BreachState, 'mapNight'>): { readonly gun: Gun | undefined; readonly holds: number } {
+  if (b.mapNight === undefined) return { gun: undefined, holds: AMMO.doorRifle.holds }
+  if (b.mapNight.gun === 'pistol' && PISTOL.rackGivesRifle) return { gun: 'rifle', holds: AMMO.doorRifle.holds }
+  return { gun: b.mapNight.gun, holds: gunHolds(b) }
+}
+
+/** R129 (2), R131 (3) under the map's night: the night begun again at the door has the door's gun, the pistol, and tight bearings; the rings stay as drawn. */
+export function mapNightAtTheDoor(night: MapNight, tick: Tick): MapNight {
+  const { circleMetres, fanDegrees } = BEARINGS.tightestStanding
+  return { ...night, gun: 'pistol', bearings: { circleMetres, fanDegrees, grewAt: tick } }
 }

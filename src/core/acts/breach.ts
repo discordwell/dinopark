@@ -20,7 +20,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
-import { heldMapInput, mapUpNow, stepMapNight } from '../breach/mapNight.ts'
+import { armUnderMap, heldMapInput, mapUpNow, rackGun, stepMapNight } from '../breach/mapNight.ts'
 import { litAt } from '../breach/sight.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -323,12 +323,16 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
 function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   const rack = rackAt(level, b, station)
   if (rack === 0) return events.push({ kind: 'rackEmpty', station }), b
-  const taken = Math.min(rack, AMMO.doorRifle.holds - b.rounds)
+  // lane/way (08 section 3.3): under the map's night a rack gives the pistol's holder the station's rifle (rackGun).
+  const gun = rackGun(b)
+  const taken = Math.min(rack, gun.holds - b.rounds)
   if (taken === 0) return events.push({ kind: 'rifleFull', station }), b
   const left = rack - taken
   const racksLeft = [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])]
-  const next: BreachState = { ...b, armed: true, rounds: b.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
+  const swapped = b.mapNight !== undefined && gun.gun !== undefined && gun.gun !== b.mapNight.gun ? { mapNight: { ...b.mapNight, gun: gun.gun } } : {}
+  const next: BreachState = { ...b, ...swapped, armed: true, rounds: b.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
   events.push({ kind: 'refilled', rounds: next.rounds, taken })
+  if (swapped.mapNight !== undefined) events.push({ kind: 'rifleTaken', rounds: next.rounds })
   return next
 }
 
@@ -365,7 +369,9 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
     ...detailAtDoor(level, b.waiting),
   }
   // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
-  return { ...sneak, save: { at: 'door', snapshot: snapshotOf(sneak) }, cut: { player, tick: b.tick } }
+  // lane/way (R175 (1), (3)): under the map's night the pistol and the map came at the checkpoint, and the two rings are drawn.
+  const armedSneak = armUnderMap(level, sneak, events)
+  return { ...armedSneak, save: { at: 'door', snapshot: snapshotOf(armedSneak) }, cut: { player, tick: b.tick } }
 }
 
 /**
