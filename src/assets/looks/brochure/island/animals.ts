@@ -3,9 +3,11 @@ import { getAsset } from '../../../registry.ts'
 import { assetSpec, type AssetName } from '../../../../contract/asset-names.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
 import { FB_SPECIES } from '../../../../core/data/frontBack.ts'
+import { coatInk, flatCoat, type Coat } from '../coats.ts'
+import { natural } from './portraits.ts'
 import { exhibitPieces } from '../exhibits.ts'
 import { penDisplay } from '../day-pen.ts'
-import { Cut, gold, ink, instance, loft, paper, PI, red, sea, tile } from '../ink.ts'
+import { Cut, ink, instance, loft, paper, PI, red, sea, tile } from '../ink.ts'
 import { flat } from '../terrain.ts'
 import { patch, type Terrain } from './land.ts'
 
@@ -19,7 +21,7 @@ export function resident(species: SpeciesId) {
   return a
 }
 
-// At 0.4 px/m, hold the outline of a racing stripe, a crest or a frill.
+// Give the hide the sky-facing facets. The tail and belly hold a dark edge even on lime grass.
 // The moving origin is at the feet. Walks have separate footfalls.
 export function mark(m: Cut, species: SpeciesId) {
   const runner = species === 'gallimimus',
@@ -27,40 +29,36 @@ export function mark(m: Cut, species: SpeciesId) {
   const bull = species === 'triceratops',
     long = species === 'diplodocus',
     rex = species === 'tyrannosaurus'
-  const w = runner || hunter ? 3 : 5.2
-  const c = runner
-    ? '#ff8c0b'
-    : hunter
-      ? '#0b59e2'
-      : rex
-        ? '#d97238'
-        : bull
-          ? '#18dfcf'
-          : long
-            ? '#6498ee'
-            : '#ec9a34'
-  const head = runner ? 10 : long ? 15 : hunter ? 5 : 7
+  const w = runner || hunter ? 6 : 7.5
+  const c = natural[species]
+  const head = runner ? 12 : long ? 17 : hunter ? 7 : 9
   const neck = long ? 15 : 7
   loft(
     m,
     [
-      [-(long ? 17 : 10), 5, 0.2, 0.3],
-      [-4, 5, w * 0.8, 2],
-      [1, 5, w, w],
-      [4, 5, w * 0.65, 2],
+      [-(long ? 19 : 13), 6, 0.7, 0.7],
+      [-5, 6, w * 0.86, 4],
+      [1, 6, w, 5.8],
+      [5, 6, w * 0.75, 3],
       [neck, head, w * 0.42, 1.6],
       [neck + 3, head, w * 0.55, 1.5],
     ],
-    (_, i) => (i === 0 || i === 5 ? ink : c),
+    (row, i) => {
+      const underside = row === 0 || (i !== 0 && i !== 5)
+      m.surface = underside ? tile.enamel : tile.skin
+      return underside ? ink : c
+    },
     6,
   )
-  m.box(c, 0, head, neck + 1, w * 1.5, runner ? 4 : 5, 5)
+  m.surface = tile.skin
+  m.box(c, 0, head, neck + 1, w * 1.5, runner ? 6 : 7, 7)
+  if (bull) m.box(c, 0, 7, 5, 12, 8, 2)
+  m.surface = tile.enamel
   if (bull) {
-    m.box(sea, 0, 7, 5, 12, 8, 2)
     m.box(red, 0, 11, 5, 11, 2, 2)
     for (const s of [-1, 1]) m.beam(paper, [s * 2, 9, 5], [s * 3, 11, 11], 1.8)
   }
-  if (species === 'stegosaurus') for (let i = -2; i < 3; i++) m.post(red, 0, 10, i * 2, 2.2, 6, 0.5, 4)
+  if (species === 'stegosaurus') for (let i = -2; i < 3; i++) m.post(red, 0, 11, i * 2, 1.8, 5, 0.5, 4)
   m.shadowShape((p) => p.disc(ink, 0, 3, 0, w, 7, 6))
   const body = m.finish(),
     root = new Group()
@@ -72,16 +70,17 @@ export function mark(m: Cut, species: SpeciesId) {
     root.add(foot)
     return foot
   })
-  return instance(root, { idle: 1, walk: 1 }, (clip, t) => {
+  const a = instance(root, { idle: 1, walk: 1 }, (clip, t) => {
     const step = clip === 'walk' ? Math.sin(t * 2 * PI) : 0
     body.position.y = Math.abs(step) * 0.56
     feet.forEach((f, i) => f.position.set(0, 4, (i ? 1 : -1) * step * 2))
   })
+  return flatCoat(a, body, c)
 }
 
 export const penSide = (species: SpeciesId) => FB_SPECIES[species].side * 24
 const paddock = { grass: '#bce958', forest: '#6ebd62', scrub: '#e8b459', beach: '#ffdf99', high: '#bbdbb7' }
-export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boolean) {
+export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boolean, coat: Coat | null) {
   const root = new Group(),
     span = penSide(species),
     half = span / 2,
@@ -141,11 +140,26 @@ export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boo
   if (terrain === 'forest' || terrain === 'high') {
     for (const x of [-half + 9, half - 9]) m.at([x, 0, -3], x, () => patch(m, terrain, 3, far), 0.54)
   }
-  if (far) {
-    // Print the canopy in broad stripes at 0.4 px/m.
+  if (far && !coat) {
     for (let i = -2; i <= 2; i++) m.box(i % 2 ? paper : red, gateX + 18 + i * 5, 10, half + 5, 5, 1.5, 9)
   }
+  if (far && coat) {
+    // Keep the front canopy. Raise the swatch above the back rail,
+    // facing the fixed camera, so a passing resident stays in view.
+    for (let i = -1; i <= 1; i++) m.box(i ? red : paper, gateX + 18 + i * 8, 10, half + 5, 8, 1.5, 9)
+    m.at([-half * 0.53, 36, -half * 0.53], PI / 4, () => {
+      m.panel(ink, 0, 0, 0, 76, 51)
+      m.tri(ink, [-15, -24, 0], [0, -39, 0], [15, -24, 0])
+      m.surface = tile.skin
+      m.panel(coatInk[coat], 4, 0, 1, 52, 34)
+      m.surface = tile.enamel
+      // Repeat the light glint on the painted head.
+      m.quad(paper, [-34, 0, 2], [-24, -15, 2], [-14, 0, 2], [-24, 15, 2])
+    })
+  }
   m.shadowShape((p) => p.disc(ink, 0, 7, -half + 10, half * 0.84, 7, 8))
-  root.add(m.finish())
+  const dress = m.finish()
+  root.add(dress)
+  if (far && coat) dress.userData.skin = parseInt(coatInk[coat].slice(1), 16)
   return instance(root)
 }
