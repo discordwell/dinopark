@@ -60,6 +60,11 @@ export interface HeardAnimal {
    * is heard now and then where it stands (follow.ts), never as coming.
    */
   readonly following?: true
+  /**
+   * Sound thirteen, a far wound (PACK_WOUND.flight): running from you, its pair turned by your round (`Actor.turned.phase`
+   * 'run'): its feet heard far, even, or on its limp when it is the one hurt (gait.ts).
+   */
+  readonly fleeing?: true
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -329,6 +334,8 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     ...(a.damaged ? { limping: true as const } : {}),
     // Sound twelve, the second fight (lane/pack 13:19Z): it follows exactly while its pair keeps its distance.
     ...(a.turned?.phase === 'keep' ? { following: true as const } : {}),
+    // Sound thirteen: and runs from you, the pair your round turned.
+    ...(a.turned?.phase === 'run' ? { fleeing: true as const } : {}),
   }
 }
 

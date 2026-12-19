@@ -5,7 +5,7 @@
  */
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
-import { BIG_CALL, FB_SOUND, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PLACE, SPACES, STRUCK_MEANT, VOICES } from '../../core/data/sound.ts'
+import { BIG_CALL, FB_SOUND, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, SPACES, STRUCK_MEANT, VOICES } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
@@ -40,7 +40,14 @@ export interface Heard {
   readonly as?: string
 }
 
-export function hearCue(cue: SoundCue, listener: Listener | null): Heard {
+/** How a sound falls away with distance: whole within `nearMetres`, then as (near / metres) ** `power`. */
+export interface Law {
+  readonly nearMetres: number
+  readonly power: number
+}
+
+/** Volume, side and distance of a placed cue for a listener; `given`: a law of the caller's own (sound thirteen: a flight's feet). */
+export function hearCue(cue: SoundCue, listener: Listener | null, given?: Law): Heard {
   if (!cue.at || !listener) return { gain: cue.volume, pan: 0, ahead: 1, metres: 0 }
   const dx = cue.at.x - listener.x
   const dz = cue.at.z - listener.z
@@ -50,7 +57,8 @@ export function hearCue(cue: SoundCue, listener: Listener | null): Heard {
   const front = forward(listener.yaw)
   // Round four: the big one's call keeps its own law, so its loudness says how far (BIG_CALL); round six: the
   // siren its own, heard across the park from the shelter (VOICES.siren.law).
-  const law = cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' ? VOICES.siren.law : { nearMetres: PLACE.nearMetres, power: 1 }
+  // Sound thirteen: a far wound and its pair's flight, theirs (PACK_WOUND).
+  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : { nearMetres: PLACE.nearMetres, power: 1 })
   return {
     gain: cue.volume * Math.min(1, (law.nearMetres / metres) ** law.power),
     pan: (dx * side.x + dz * side.z) / metres,
@@ -210,8 +218,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
 
   let listener: Listener | null = null
   /** The node a sound at `at` plays into, carrying its volume, distance, side and the space's share of it. */
-  function place(cue: SoundCue, into: AudioNode = cues): { readonly node: AudioNode; readonly heard: Heard } {
-    const heard = hearCue(cue, listener)
+  function place(cue: SoundCue, into: AudioNode = cues, law?: Law): { readonly node: AudioNode; readonly heard: Heard } {
+    const heard = hearCue(cue, listener, law)
     const input = gain(ctx, heard.gain)
     const wet = cue.at && listener ? PLACE.wetNear + (PLACE.wetFar - PLACE.wetNear) * Math.min(1, heard.metres / PLACE.wetMetres) : PLACE.wetUnplaced
     // The space holds up with distance as the voice falls away: the reverb falls as the square root of the voice.
@@ -476,10 +484,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           }
           // Sound eleven: a hurt animal's limp, on the drawn cycle, where it goes (gait.ts).
           gait ??= createGait()
-          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping) : [], scene.player, now, until)) {
-            const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume: f.fade * (KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small) }, cues)
+          // Sound thirteen: and the pair your round turned, running from you, heard far (PACK_WOUND.flight).
+          for (const f of gait.update(!scene.solo || scene.solo === 'feeding' ? scene.animals.filter((a) => a.limping || a.fleeing) : [], scene.player, now, until)) {
+            const volume = f.fade * (f.fleeing ? PACK_WOUND.flight.volume : KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small)
+            const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume }, cues, f.fleeing ? PACK_WOUND.flight.law : undefined)
             limpStepOf({ ...animalStrike({ ctx, out: node, t: f.t, rng }, f.animal), limp: false }, f.animal.kind, f.weak, f.cycle)
-            started.push({ key: f.weak ? 'animal.limp:weak' : 'animal.limp', gain: heard.gain, pan: heard.pan, at: f.t, metres: heard.metres, ...(f.animal.key ? { who: f.animal.key } : {}) })
+            started.push({ key: f.even ? 'animal.flee:step' : f.weak ? 'animal.limp:weak' : 'animal.limp', gain: heard.gain, pan: heard.pan, at: f.t, metres: heard.metres, ...(f.animal.key ? { who: f.animal.key } : {}) })
           }
           // Sound eleven, the second fight: each follower's chuckle where it keeps its distance (follow.ts).
           follow ??= createFollow()

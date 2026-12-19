@@ -303,6 +303,22 @@ export const STRUCK_MEANT: {
 export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.83 } as const
 
 /**
+ * Sound thirteen, a far wound (lane/pack 16:39Z: "nothing that tells a wound from a miss or that the pair ran" at 60 m;
+ * sound twelve: there the hurt cry was 15 dB under its 10 m level and pack.flee one short squeal). Not louder: different.
+ * `pack.wound` is the hunter's own hurt cry (PAIN, as animal.hurt) and then `yelps` (at seconds after it starts) high and
+ * narrow, rising from `fromHz` to `peakHz` and falling to `toHz` over `yelpSeconds`, where the night's floor and wind have
+ * little (2 to 3 kHz), so they stand out of the night far off without being louder near; heard by its own `law` (a cry of
+ * pain carries, as the big one's call does: BIG_CALL), not a cue's 1/r. `flight`: the pair turning to run (packRuns,
+ * Actor.turned.phase 'run'), each runner's feet heard to `metres` by the same law, the wounded one's on its limp (gait.ts),
+ * its mate's even, so a person far off hears two going, one lame.
+ */
+export const PACK_WOUND = {
+  law: { nearMetres: 10, power: 0.7 },
+  yelps: [0.3, 0.47, 0.62], yelpSeconds: 0.1, fromHz: 1750, peakHz: 2650, toHz: 1500, q: 7, yelp: 1.6,
+  flight: { metres: 80, fadeMetres: 16, volume: 1.8, law: { nearMetres: 10, power: 0.7 } },
+} as const
+
+/**
  * Sound thirteen, the night's order (the brief: "one meaning at a time"; sound twelve's findings: a follower's chuckle
  * landed on a rise and inside a mate's cry, and the hurt heart and breath sat under everything): who holds the air, and
  * who gives way to it. A holder holds from `before` seconds ahead of its start to `seconds` after. Who gives way (`gives`):
@@ -328,7 +344,8 @@ export const NIGHT_ORDER = {
     'pack.cry': { before: 0.4, seconds: 3.2, gives: ['followers', 'horn', 'hurt'] },
     // The followers' clicks quickening (PACK_RISE.seconds 0.9), then the warning that answers them.
     'pack.rise': { before: 0.4, seconds: 1.9, gives: ['followers', 'horn', 'hurt'] },
-    // A wounded hunter's cry, on its buckle; its pair turning to run.
+    // A wounded hunter's cry, on its buckle (and its yelps after it, PACK_WOUND); its pair turning to run.
+    'pack.wound': { before: 0.2, seconds: 1.2, gives: ['followers', 'horn', 'hurt'] },
     'animal.hurt': { before: 0.2, seconds: 1.2, gives: ['followers', 'horn', 'hurt'] },
     'pack.flee': { before: 0.2, seconds: 0.8, gives: ['followers', 'hurt'] },
     // The warning, the call and the tell (a raptor crouched): "fire on the tell" (stranger W), and the run in your frame.

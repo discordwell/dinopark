@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -612,6 +612,24 @@ const hurt: Voice = (s, kind) => {
   cut.gain.linearRampToValueAtTime(0, s.t + h.seconds)
   callOf(bent({ ...s, out: cut }, h.fromCents, h.toCents, h.seconds), k, ANGRY)
   footfallOf(into(later(s, PAIN_SHAPE.flinchSeconds), PAIN_SHAPE.flinch), k)
+}
+
+/** Sound thirteen, a far wound (PACK_WOUND): the hunter's hurt cry, then its yelps, high and narrow, that carry. */
+const wound: Voice = (s, kind) => {
+  const v = PACK_WOUND
+  const k = kind ?? 'velociraptor'
+  hurt(s, k)
+  const low = 1.45 - sizeOf(k)
+  for (const at of v.yelps) {
+    const t = s.t + at
+    const o = osc(s, 'triangle', v.fromHz * low, t, v.yelpSeconds)
+    o.frequency.setValueAtTime(v.fromHz * low, t)
+    o.frequency.linearRampToValueAtTime(v.peakHz * low, t + v.yelpSeconds * 0.35)
+    o.frequency.exponentialRampToValueAtTime(v.toHz * low, t + v.yelpSeconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t, v.yelp, 0.006, v.yelpSeconds, v.yelpSeconds * 0.4)
+    o.connect(filter(s.ctx, 'bandpass', v.peakHz * low * 0.85, v.q / 3)).connect(e).connect(s.out)
+  }
 }
 
 /**
@@ -1685,6 +1703,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'pack.follow': (s, kind) => followOf(into(s, PACK_FOLLOW.level), kind),
   'pack.rise': (s, kind) => rise(into(s, PACK_RISE.level), kind),
   'pack.flee': (s, kind) => flee(into(s, PACK_FLEE.level), kind),
+  'pack.wound': (s, kind) => wound(into(s, VOICES.hurt.level), kind),
   'pack.cry': (s, kind) => cry(into(s, PACK_CRY.level), kind),
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),

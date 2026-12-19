@@ -212,8 +212,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // where it buckles, on the drawn beat after its flash (PACK_HEARD); its pair turning to run is heard going where it
     // turned (PACK_FLEE); settling at its distance, one chuckle (the scene's follower clock takes turns with it: follow.ts);
     // rising on easy prey, its clicks quickening into the chitter where it stands (PACK_RISE), the hiss after them.
+    // Sound thirteen (a far wound): its own cry, the hurt one with yelps after it that carry (PACK_WOUND).
     case 'packWounded':
-      return [{ ...cue('animal.hurt', ground(event.at)), after: PACK_HEARD.woundCryAfter }]
+      return [{ ...cue('pack.wound', ground(event.at)), after: PACK_HEARD.woundCryAfter }]
     case 'packRuns':
       return [cue('pack.flee', ground(event.at))]
     case 'packFollows':
