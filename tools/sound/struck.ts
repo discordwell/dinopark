@@ -22,7 +22,9 @@ const makeup: Record<string, number> = {}
 await withRenderer(async (render) => {
   for (const [sound, r] of [...byCue].sort(([a], [b]) => a.localeCompare(b))) {
     const spec = r.half === 'night' ? { night: r.id } : { day: r.id }
-    const [now, meant] = await Promise.all((['now', 'meant'] as const).map(async (struck) => readingOf((await render({ ...spec, sampleRate: RATE, seed: 1, struck })).floats, RATE)))
+    // One after the other: the switch is the page's, so two renders at once would hear one way.
+    const now = readingOf((await render({ ...spec, sampleRate: RATE, seed: 1, struck: 'now' })).floats, RATE)
+    const meant = readingOf((await render({ ...spec, sampleRate: RATE, seed: 1, struck: 'meant' })).floats, RATE)
     const had = STRUCK_MEANT.makeupDb[sound] ?? 0
     const off = now!.laptop - meant!.laptop
     const want = Math.abs(had + off) < 1 ? 0 : Math.round((had + off) * 2) / 2

@@ -283,7 +283,9 @@ export const STRUCK_MEANT: {
   /** The eight the switch replays, one after another: the cue, its count, metres ahead (0: at your hand) and its volume as the game sends it, then a gap. */
   readonly eight: readonly { readonly sound: string; readonly count?: number; readonly metres: number; readonly volume: number; readonly gapSeconds: number }[]
 } = {
-  makeupDb: {},
+  // tools/sound/struck.ts, two passes (sound twelve). The rifle and the man's rifle stop at the make-up that takes their
+  // peak to full scale (7.5, 8): more only pushes them into the limiter (as meant they stay 5.6 and 4 dB under now's).
+  makeupDb: { 'animal.charge': 5, 'animal.fall': 7, 'animal.rise': 4.5, 'animal.step': 9.5, 'build.armoury': 4.5, 'build.mend': 6.5, 'build.path': 8, 'build.pen': 9, 'build.resort': 9, 'build.stake': 9, 'build.tower': 7.5, 'build.yard': 9, 'day.lethal': 7, 'day.stun': 5.5, 'door.barred': 9.5, 'door.open': 6.5, 'hand.ok': 9, 'island.coin': 9.5, 'job.done': 6, 'member.boot': 2.5, 'member.rifle': 8, 'move.clock': 9, 'move.island': 9, 'move.lease': 5, 'move.lobby': 4.5, 'move.seal': 8, 'pack.chitter': 4.5, 'park.chime': 7.5, 'park.plot': 7.5, 'park.star': 6.5, 'player.die': 8, 'rack.take': 4, 'relay.already': 4, 'relay.breaker': 10, 'rifle.dry': 9.5, 'rifle.reload': 3.5, 'rifle.shot': 7.5, 'station.dead': 3, 'step.bump': 7.5, 'step.bump.water': 9, 'step.crouch': 9, 'step.sprint': 1.5, 'step.walk': 5, 'ui.card': 6.5, 'ui.cash': 7.5, 'ui.click': 7, 'ui.lost': 5, 'ui.pick': 7, 'ui.place': 7.5, 'ui.refuse': 9.5, 'ui.turn': 8, 'verdict.bridge': 5.5, 'verdict.last': 6, 'verdict.late': 5.5, 'verdict.met': 7.5, 'verdict.metLate': 4.5, 'verdict.missed': 5.5 },
   eight: [
     { sound: 'rifle.shot', metres: 0, volume: 1, gapSeconds: 1.8 },
     { sound: 'door.open', metres: 0, volume: 1, gapSeconds: 1.6 },

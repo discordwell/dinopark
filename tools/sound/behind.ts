@@ -18,11 +18,12 @@ const RATE = 44100
 const f = (x: number, d = 1) => x.toFixed(d)
 const m = NIGHT_PROOF.followers[0]![2]
 await withRenderer(async (render) => {
-  const [ahead, behind] = await Promise.all(['ahead', 'behind'].map(async (side) => readingOf((await render({ night: `pack.follow@${m}m:${side}`, sampleRate: RATE, seed: 1 })).floats, RATE)))
-  for (const [name, r] of [['ahead', ahead!], ['behind', behind!]] as const) console.log(`one follower ${m} m ${name.padEnd(6)}: laptop ${f(r.laptop)}, loudest ${f(r.max)} LUFS, colour centre ${Math.round(r.centreHz)} Hz`)
+  const ahead = readingOf((await render({ night: `pack.follow@${m}m:ahead`, sampleRate: RATE, seed: 1 })).floats, RATE)
+  const behind = readingOf((await render({ night: `pack.follow@${m}m:behind`, sampleRate: RATE, seed: 1 })).floats, RATE)
+  for (const [name, r] of [['ahead', ahead], ['behind', behind]] as const) console.log(`one follower ${m} m ${name.padEnd(6)}: laptop ${f(r.laptop)}, loudest ${f(r.max)} LUFS, colour centre ${Math.round(r.centreHz)} Hz`)
   const C = NIGHT_PROOF.confuse
-  const band = bandDistance(ahead!, behind!)
-  const shape = shapeDistance(ahead!, behind!)
+  const band = bandDistance(ahead, behind)
+  const shape = shapeDistance(ahead, behind)
   console.log(`ahead against behind: colour ${f(band)} + shape ${f(shape)}${band < C.bandDb && shape < C.shapeDb ? '  CONFUSABLE' : ` (told apart: colour >= ${C.bandDb} or shape >= ${C.shapeDb})`}`)
 
   // The run, from 3 m behind you a little to the right, until it is well past hearing.
