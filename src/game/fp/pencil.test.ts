@@ -59,6 +59,19 @@ function outOfTheTunnel(park: 'compact' | 'sprawling' | 'exposed'): BreachAct {
   return act
 }
 
+/**
+ * The act as the bot decides from it: the way's own map reader (src/core/scripted/mapReader.ts) stands and reads with the
+ * map up until the circle is tight, so the walk here (map down fifteen seconds in twenty) takes today's bot, which walks
+ * knowing where it is; the rules still run the map's night.
+ */
+const plain = new WeakMap<BreachAct['level'], BreachAct['level']>()
+const knowing = (act: BreachAct): BreachAct => {
+  // One level object per level: the bot keeps its fields per level object.
+  const level = plain.get(act.level) ?? { ...act.level, way: undefined }
+  plain.set(act.level, level)
+  return { ...act, level, breach: { ...act.breach, mapNight: undefined } }
+}
+
 describe('the pencil is vague and never wrong', () => {
   for (const park of ['compact', 'sprawling', 'exposed'] as const) {
     it(`${park}: on a walk of three minutes, the map up five seconds in every twenty, the ring holds you and the fan your facing`, () => {
@@ -69,7 +82,7 @@ describe('the pencil is vague and never wrong', () => {
       let tightest = Infinity
       for (let tick = 0; tick < 180 * 30; tick++) {
         const up = tick % 600 >= 450
-        const input = { ...(act.breach.ending ? IDLE_INPUT : nextBreachInput(act, 1)), map: up }
+        const input = { ...(act.breach.ending ? IDLE_INPUT : nextBreachInput(knowing(act), 1)), map: up }
         const next = advanceBreach(act, input)
         if (!next.ok || next.state.act !== 'breach') break
         act = next.state

@@ -460,6 +460,13 @@ export const HURT_EDGE = {
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
 /**
+ * Look round twenty-nine (art/checkpoint, "Placement and ownership"): the map's night's pistol in the hands. `hands`: fp.hands'
+ * variant holding it (hurt, HURT_HELD.variant on from it: 6); `slideBack`: fp.pistol's variant with the slide held back,
+ * from the last shot until refilled (0 otherwise).
+ */
+export const PISTOL_HELD = { hands: 4, slideBack: 1 } as const
+
+/**
  * Look round twenty-nine (08 sections 2.3 and 2.4; art/checkpoint's pencil marks, src/assets/looks/brochure/pencil.ts):
  * on the final paper (MAP_FACE.sheet, its pixels) the circle is drawn no smaller than `leastPixels` in radius (the
  * coordinator, accepting the art: "the tightest circle is thinner than a pencil stroke at whole-park scale: give it a
@@ -833,10 +840,12 @@ export const MAP_FACE = {
   lift: 0.1,
   /**
    * Look round twenty-nine (08 section 2.2: "The map fills the lower two thirds of the view. The top third still shows the
-   * world"): under the map's night the raised map is lifted `lift` and held `back` metres farther from the eye, the hands
-   * with it, so its face spans 33.4% to 99.5% of the frame's height (heldMap.test.ts). Undo: lift 0.1, back 0 (today's).
+   * world"): under the map's night the raised map is art/checkpoint's night sheet (fp.map variant 1, its two grips part of
+   * the sheet, no fp.hands), at the eye lifted `lift` and brought `toward` metres nearer than the art's own pose, so its
+   * face spans 33.3% to 99.2% of the frame's height at 16:9 (heldMap.test.ts). Undo: lift 0, toward 0 (the art's pose:
+   * 40.8% to 96.5%).
    */
-  way: { lift: 0.059, back: 0.032 },
+  way: { variant: 1, lift: 0.027, toward: 0.085 },
   pixels: [512, 325],
   /**
    * R102: the face is drawn at `pixels` and copied once, with no smoothing, to this coarser sheet, the

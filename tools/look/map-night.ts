@@ -15,6 +15,17 @@ import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
 import { driveBuild, root } from '../drive.ts'
 
+/**
+ * The act as the bot decides from it: today's bot, which walks knowing where it is (the way lane's map reader stands
+ * and reads with the map up); one level object per level, as the bot keeps its fields per level object.
+ */
+const plain = new WeakMap<BreachAct['level'], BreachAct['level']>()
+function knowing(act: BreachAct): BreachAct {
+  const level = plain.get(act.level) ?? { ...act.level, way: undefined }
+  plain.set(act.level, level)
+  return { ...act, level, breach: { ...act.breach, mapNight: undefined } }
+}
+
 const args = process.argv.slice(2)
 const opt = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 const today = args.includes('--today')
@@ -48,7 +59,7 @@ function walked(act: BreachAct, metres: number): BreachAct {
   const from = act.breach.player.walkedMetres
   for (let t = 0; act.breach.player.walkedMetres - from < metres; t++) {
     if (t > 300 * 30) throw new Error('walked too long')
-    const next = advanceGame(act, { act: 'breach', input: { ...nextBreachInput(act, 1), map: false } })
+    const next = advanceGame(act, { act: 'breach', input: { ...nextBreachInput(knowing(act), 1), map: false } })
     if (!next.ok || next.state.act !== 'breach') throw new Error('the night ended on the walk')
     act = next.state
   }

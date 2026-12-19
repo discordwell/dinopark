@@ -293,7 +293,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       // Look round twenty-three: a rack's rounds come into the row one by one (BRASS.fillSeconds).
-      const { brass } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds) }, now.dry)
+      const { brass } = ammoOf({ ...hud, rounds: brassFill(hud.rounds, frameSeconds) }, now.dry, view.way?.gun)
       show(el.ammo, brass !== null)
       // Look round twenty-two (R151): it rises into its corner with the rifle (held.ts armRise), from below the frame.
       brassAgo = brassWas === false && brass !== null ? 0 : brassAgo + frameSeconds
@@ -498,9 +498,9 @@ export function createMarks(): { frame(view: FirstPersonView, frameSeconds: numb
  * empty places red). Edited by gameplay, R153 (2026-12-19): the flares beside it went with the flares. Round sixteen (the four strangers at a real frame rate: "the 24-round
  * brass plate covering the bottom of the held map"): both are down while the map is up, as the rifle is.
  */
-export function ammoOf(hud: HudView, dry: boolean): { brass: ReturnType<typeof brassRow> } {
+export function ammoOf(hud: HudView, dry: boolean, gun: 'rifle' | 'pistol' = 'rifle'): { brass: ReturnType<typeof brassRow> } {
   if ((hud.map?.raisedSeconds ?? 0) > 0) return { brass: null }
-  return { brass: brassRow(hud.rounds, hud.roundsMax, dry) }
+  return { brass: brassRow(hud.rounds, hud.roundsMax, dry, gun) }
 }
 
 /**

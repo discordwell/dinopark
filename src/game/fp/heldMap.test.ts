@@ -28,7 +28,7 @@ function faceShare(map: NonNullable<BreachAct['breach']['map']>, aspect: number,
 function faceSpan(map: NonNullable<BreachAct['breach']['map']>, aspect: number, from: BreachAct = act): [number, number] {
   const held = breachView({ ...from, breach: { ...from.breach, map } }, []).entities.find((e) => e.key === 'held:map')
   expect(held).toBeDefined()
-  const a = getAsset('fp.map', assetSpec('fp.map').size, 0, 'breach')
+  const a = getAsset('fp.map', assetSpec('fp.map').size, held!.variant ?? 0, 'breach')
   // Mounted on the eye, the kit's display stand comes off (equipment.ts).
   new T.Group().add(a.root)
   a.root.position.set(held!.at.x, held!.at.y, held!.at.z)

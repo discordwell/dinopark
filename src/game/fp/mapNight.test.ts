@@ -119,3 +119,33 @@ describe("the map night's own places stand where the level puts them", () => {
     })
   }
 })
+
+describe("the map night's pistol in the hands (art/checkpoint)", () => {
+  it('the pistol and its hands play one clip; dry its slide stays back; hurt the hands are the hurt pistol hands; the map up is the night sheet alone', () => {
+    let map = outOfTheTunnel('compact', 'map')
+    const held = (act: BreachAct) => breachView(act, []).entities.filter((e) => e.key.startsWith('held:')).map((e) => [e.asset, e.clip, e.variant ?? 0])
+    // Out of the door the map is held up a while (the opening's tail): the night sheet alone.
+    expect(held(map)).toEqual([['fp.map', 'idle', 1]])
+    for (let i = 0; breachView(map, []).entities.some((e) => e.key === 'held:map'); i++) {
+      if (i > 600) throw new Error('the map stayed up')
+      map = step(map, IDLE_INPUT)
+    }
+    const armed = { ...map, breach: { ...map.breach, armed: true, rounds: 7 } }
+    expect(breachView(armed, []).way?.gun).toBe('pistol')
+    const carry = held(armed)
+    expect(carry.map(([asset, , variant]) => [asset, variant])).toEqual([['fp.hands', 4], ['fp.pistol', 0]])
+    expect(carry[0]![1]).toBe(carry[1]![1])
+    const dry = { ...armed, breach: { ...armed.breach, rounds: 0 } }
+    expect(held(dry)).toEqual([['fp.hands', 'empty', 4], ['fp.pistol', 'empty', 1]])
+    const up = step(step(armed, { ...IDLE_INPUT, map: true }), { ...IDLE_INPUT, map: true })
+    expect(held(up)).toEqual([['fp.map', 'idle', 1]])
+    // Today's night as it was: out of the door its map in the hands; then the rifle.
+    let today = outOfTheTunnel('compact', undefined)
+    expect(held(today).map(([asset, , variant]) => [asset, variant])).toEqual([['fp.hands', 0], ['fp.map', 0]])
+    for (let i = 0; breachView(today, []).entities.some((e) => e.key === 'held:map'); i++) {
+      if (i > 600) throw new Error('the map stayed up')
+      today = step(today, IDLE_INPUT)
+    }
+    expect(held({ ...today, breach: { ...today.breach, armed: true } }).map(([asset, , variant]) => [asset, variant])).toEqual([['fp.hands', 0], ['fp.rifle', 0]])
+  })
+})
