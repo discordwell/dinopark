@@ -21,6 +21,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `animal.near:triceratops` | Back off, or it charges | windup (charge); sound eight, R150: a snort and a stamp, not a roar | within 6 m of it (TRUCE.blunderMetres) | 2 | 2.31 | -9.7 | -28.7 | -23.5 | -20.0 | -21.0 | 63 | 458 | 366 | `animal.coming:triceratops@12m` 6.5 + 4.6 | [png](night/animal.near_triceratops.png) |
 | `animal.hurt:velociraptor` | I hit it and it lives | shot with hit and no actorDown (sound eight, R150) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.26 | -9.3 | -30.9 | -27.0 | -23.2 | -23.3 | 1000 | 854 | 5 | `animal.call:velociraptor` 4.4 + 1.3 | [png](night/animal.hurt_velociraptor.png) |
 | `animal.hurt:triceratops` | I hit it and it lives | shot with hit and no actorDown (sound eight, R150) | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.41 | -11.0 | -31.6 | -27.5 | -24.8 | -25.4 | 500 | 286 | 331 | `animal.step:triceratops:limp` 3.4 + 5.3 | [png](night/animal.hurt_triceratops.png) |
+| `animal.settle:stegosaurus` | It lets you be | backedOff (sound nine) | a swing or stamp wound up that found you out of reach | 3 | 2.64 | -14.2 | -32.6 | -29.6 | -26.1 | -28.0 | 500 | 268 | 1303 | `relay.breaker` 2.7 + 7.0 | [png](night/animal.settle_stegosaurus.png) |
 | `animal.charge:triceratops` | It is running at you | charge | within 6 m of it | 2 | 2.28 | -7.7 | -26.5 | -23.5 | -19.1 | -20.9 | 250 | 184 | 962 | `animal.fall:triceratops` 2.1 + 6.7 | [png](night/animal.charge_triceratops.png) |
 | `animal.die:velociraptor` | That one is dead now | actorDown | a shot reaches 72 m (AMMO.rangeCells) | 3 | 1.49 | -3.9 | -27.0 | -23.1 | -19.8 | -19.8 | 1000 | 716 | 236 | `animal.hurt:velociraptor` 2.4 + 6.1 | [png](night/animal.die_velociraptor.png) |
 | `animal.step:triceratops` | Something heavy walks there | the view, each footfall | the view | 4 | 1.36 | -9.8 | -26.3 | -24.2 | -20.0 | -21.7 | 250 | 171 | 5 | `player.hurt` 4.0 + 6.4 | [png](night/animal.step_triceratops.png) |
@@ -103,7 +104,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 
 - none
 
-### Louder than they deserve (37)
+### Louder than they deserve (38)
 
 A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
 
@@ -112,9 +113,10 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `pack.chitter@20m` is 6.0 LU over `animal.hiss:found` (and 0 more)
 - `animal.hurt:velociraptor` is 8.4 LU over `animal.hiss:found` (and 0 more)
 - `animal.hurt:triceratops` is 6.8 LU over `animal.hiss:found` (and 0 more)
+- `animal.settle:stegosaurus` is 5.5 LU over `animal.hiss:found` (and 0 more)
 - `animal.die:velociraptor` is 11.8 LU over `animal.hiss:found` (and 2 more)
-- `animal.step:triceratops` is 11.5 LU over `animal.hiss:found` (and 7 more)
-- `animal.step:triceratops:limp` is 10.6 LU over `animal.hiss:found` (and 3 more)
+- `animal.step:triceratops` is 11.5 LU over `animal.hiss:found` (and 8 more)
+- `animal.step:triceratops:limp` is 10.6 LU over `animal.hiss:found` (and 4 more)
 - `job.done` is 9.3 LU over `animal.hiss:found` (and 0 more)
 - `relay.breaker` is 9.5 LU over `animal.hiss:found` (and 0 more)
 - `relay.already` is 6.7 LU over `animal.hiss:found` (and 0 more)
@@ -140,7 +142,7 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `sting.ending` is 11.6 LU over `animal.hiss:found` (and 2 more)
 - `stun:triceratops@8m` is 3.5 LU over `animal.coming:velociraptor@6m` (and 0 more)
 - `animal.hiss:roused` is 4.1 LU over `animal.coming:velociraptor@6m` (and 1 more)
-- `animal.feed:velociraptor` is 8.6 LU over `animal.hiss:found` (and 0 more)
+- `animal.feed:velociraptor` is 8.6 LU over `animal.hiss:found` (and 1 more)
 - `relay.hold` is 7.2 LU over `animal.hiss:found` (and 0 more)
 - `job:letGo` is 8.3 LU over `animal.hiss:found` (and 0 more)
 - `job:0` is 10.9 LU over `animal.hiss:found` (and 1 more)
