@@ -27,7 +27,7 @@ import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NI
 import type { DoorPicture } from './sockets.ts'
 import { brassRow } from './brass.ts'
 import { armRise } from './held.ts'
-import { hurtSvg } from './hurt.ts'
+import { createRim, hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
@@ -153,6 +153,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   let brassAgo = Infinity
   // Each man's scene as the rules' `guardSaves` began it: the view hands it only in that frame (actors keep it so too).
   const scenes = new Map<string, GuardScene>()
+  const hurtRim = createRim()
 
   return {
     draw(view, frameSeconds, red = 0, line = null, woke = false, pulse = null) {
@@ -178,8 +179,12 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         if (el.near.style.background !== glow) el.near.style.background = glow
       }
       // Round nineteen (05 rule 3): hurt, the frame rimmed in blood until the rules mend you; still once dry (hurt.ts).
-      show(el.hurt, view.hurt !== undefined)
-      set(el.hurt, view.hurt ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(view.hurt.seconds, HURT_EDGE.wetSeconds)) : '')
+      // Look round twenty-three (createRim): heard hurt is seen hurt, kept through a man's scene and leaving as you mend.
+      const kept = view.intercept === undefined ? undefined : scenes.get(view.intercept.member)
+      const rim = hurtRim(view, frameSeconds, kept !== undefined && view.intercept !== undefined && view.intercept.seconds < guardDown(kept))
+      show(el.hurt, rim !== null)
+      set(el.hurt, rim ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(rim.seconds, HURT_EDGE.wetSeconds)) : '')
+      if (rim && el.hurt.style.opacity !== rim.opacity.toFixed(2)) el.hurt.style.opacity = rim.opacity.toFixed(2)
       // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
       set(el.strikes, strikes.filter((m) => m.lit).map((m) => {
         const pic = strikeSvg(m.slashes)

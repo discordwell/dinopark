@@ -405,6 +405,13 @@ export const HURT_EDGE = {
   layers: [{ share: 1, colour: '#b0130b' }, { share: 0.85, colour: '#760a05' }, { share: 0.32, colour: '#330302' }],
   wet: '#e0241a',
   wetSeconds: 1.2,
+  /**
+   * Look round twenty-three (stranger Q's finding 12: "twice I heard player.hurt with no red frame"; the rules hurt you and
+   * mend you in one tick in a lit station, and a man's save can follow a tick after the hurt): the rim stands at least
+   * `leastSeconds` from the hurt, through a man's scene until he is down, and then leaves over `leaveSeconds`, fading.
+   */
+  leastSeconds: 0.7,
+  leaveSeconds: 0.8,
 } as const
 
 /**
