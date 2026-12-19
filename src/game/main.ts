@@ -270,7 +270,7 @@ try {
       door.armNight(() => {
         const g = nightApp?.app.hooks.state().game
         if (g?.act === 'breach') nightApp!.app.replace(testDoor.endNight(g, cut?.park))
-      }, show)
+      }, show, cut?.beat.kind === 'end')
     }
 
     const builderFound = builderSaving?.found

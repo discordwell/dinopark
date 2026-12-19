@@ -52,8 +52,8 @@ export interface TestDoor {
   cut(park: FbPark, seed: number, door: boolean): BreachAct
   /** Arms B (Shift+B: at the door) on the builder, and shows what the door did. `cut` is called with `door`. */
   arm(cut: (door: boolean) => void, show: (text: string | null) => void, inNight: boolean): void
-  /** Arms N in a night: `end` is called once, to end it (endNight). */
-  armNight(end: () => void, show: (text: string | null) => void): void
+  /** Arms N in a night: `end` is called once, to end it (endNight). `morning`: a morning after follows its card. */
+  armNight(end: () => void, show: (text: string | null) => void, morning: boolean): void
 }
 
 /**
@@ -76,6 +76,8 @@ export function endNight(act: BreachAct, park?: FbPark): EndingAct {
 
 const ARMED = 'Test door: B starts the attack on this park (Shift+B: at the door).'
 const NIGHT_ARMED = 'Test door: N ends the night here, escaped by the helicopter, and its card leads to the morning.'
+/** Round twenty-one: a night with no morning after it (an island's, or one opened by B before the cut). */
+const NIGHT_ARMED_NO_MORNING = 'Test door: N ends the night here, escaped by the helicopter. Its card loads the page again: this night has no morning.'
 /** How long a test door line stays up. */
 const NOTE_MS = 12_000
 
@@ -183,8 +185,8 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
       }
       window.addEventListener('keydown', onKey)
     },
-    armNight(end, show) {
-      show(NIGHT_ARMED)
+    armNight(end, show, morning) {
+      show(morning ? NIGHT_ARMED : NIGHT_ARMED_NO_MORNING)
       setTimeout(() => show(null), NOTE_MS)
       const onKey = (e: KeyboardEvent): void => {
         if (e.code !== 'KeyN' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
