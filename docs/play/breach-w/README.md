@@ -147,3 +147,46 @@ A cold stranger's night on `main` at `aa0cd31c`, played from `/test/` on dinopar
 16. In the tunnel you can be caught while facing a blank wall, with nothing seen; "CAUGHT. BACK AT THE EXIT SIGN" is the only telling (f266, f268).
 17. The STAFF door with its wheel and E box, and the raptor in its window, is the best beat of the two parks (f279, f280).
 18. Frame rate: 6.1 fps in the first second of sprawling's scene and 9.0 in exposed at n640; mostly 12 to 20.
+
+## Against breach-t (written after the verdict, its commit and the asks)
+
+Breach-t played this morning's build: sprawling at the door and compact from the cut. I played exposed at the door and sprawling from the cut, on `aa0cd31c`.
+
+**Their findings**
+1. The test page's words go unexplained (relay, station, the cut): **met**. "Station" and "control room" appear on the page and on the ending card, but never in the night.
+2. The first-frame box was never seen: **met the opposite**. I saw "Click the view to look around." on both first frames (f002, f254), and it left on the first click.
+3. The map took itself: **met**, in both parks (n18, n156).
+4. An unseen bite: **not met in exposed**, where all 5 hurts came from something seen. **Met in kind** in sprawling's tunnel, where I was caught with nothing seen (f266, f268).
+5. The guard who saves you, half read: **met the opposite twice**. Both seen saves read clearly, from run-in to body to X (f015, f017, f084). I **met something worse** once: an X with no guard drawn at all (f139).
+6. E at the first relay failed with no feedback: **met**. It failed 4 times at relay 1 and once at sprawling's relay; only the box face worked.
+7. Stations refill silently: **met**. `rack.take:5` twice with no rack seen, and `rack.empty` once at a SECURITY booth.
+8. Rounds never ran short: **met**. My lowest was 3 in exposed and 2 in sprawling, never empty, and I never held fire because of the count.
+9. The blood ring mends in about 55 s: **met in kind**, not timed. The red frame faded within one or two calls each time (`player.mend.quiet`), and no hurt cost me anything lasting.
+10. Warning poses make the rifle fair: **met, half**. One round on the call killed every time, but the sidestep after a call beat my turn 3 times out of 3 at 13 to 17 fps.
+11. The sky arrow hides behind world objects: **not met**. My pointer was never hidden, but it swung and went grey.
+12. The arrow swings about 90 degrees per few metres near the target: **met**, for 391 s at the heli building and 109 s before relay 3.
+13. More badges on the map than in the corner: **met**. Exposed had 4 against 3, sprawling 5 against 4.
+14. The lit relay shows a loudspeaker: **met**. I saw it (f299) and never learned what it meant.
+15. Lighting the last relay is the best beat: **met**. Exposed's third relay brought `way.out`, a siren and the swelling corner (f190). I heard no pack answer.
+16. A helicopter sign with arrows both ways: **not met**. I met signposts with blank arrows and a painted "-> heli".
+17. The strongpoint is never shown: **met**, exactly. I ran at the stairs of a teal building, the card came, and no helicopter was ever on screen (f249, f250).
+18. The ending card claims deaths I did not see: **met**. It named five dead; I saw two die and one X with no man.
+19. The morning is a different game: **met**, as far as the first card: "The float is done. The park is yours to build on." I went no further.
+20. Compact's W box over a raptor's mouth: **met the opposite**. In sprawling the W box hung at the EXIT door behind me. But nothing turned me to it, and in the tunnel it led into a wall where I was caught.
+21. The catch message is clear: **met**. I woke in the control room at the exit sign, as it said.
+22. The door beat works: **met**, and it is my best moment too (f279, f280).
+23. Compact: three men die unseen before you are outside: **met the opposite** in sprawling. No portrait crossed before I got out, though a guard I never had lay dead at the door.
+24. `step.bump` while still and paused: **met**, in both parks.
+25. fps: **met**. Mine ran 6.1 to 24.1, under fifteen at sprawling's first second (6.1) and at exposed n50, n205, n640 and n883.
+
+**Their five changes**
+1. Let a player find the next relay and the strongpoint: **met**. L was 68% of exposed, with 391 s after the last relay. It is my changes 1 and 5.
+2. Make E at a relay always answer: **met**. It is my change 2.
+3. Tell the player each time a man falls out of view: **met**. Exposed's third man was lost unseen, and the card said "one more died out of view".
+4. Make rounds and mending matter: **met, half**. I came closer to short (3 and 2 rounds), but I never held fire for the count, and both racks gave unseen.
+5. Turn the player toward the way out in the opening: **met**. The claw stared for 17 s, and I found the EXIT only by turning round myself. It is my change 4.
+
+**Three of my findings they did not have**
+1. **A man lost with no man drawn.** In exposed, the third portrait crossed at the instant my own shot killed the raptor, and no guard ran in or fell anywhere on screen (f138, f139). Their red-cap was at least on the crosshair.
+2. **Caught facing a blank wall.** In sprawling's tunnel, the "up-arrow W" sign led into a grey wall in the torch circle, and the catch came after one second of `animal.coming` with nothing seen (f266, f268). Their catch was seen.
+3. **Water stops you with no warning.** In exposed, a relay's roundel hung beyond a river, and the bank stopped me three times (`step.bump.water`) with nothing on screen to say water blocks (n470-519).
