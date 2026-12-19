@@ -192,6 +192,13 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // own voice for it (its 01:10Z proposal) replaces this silence.
     case 'tell':
       return []
+    // Edited by the gameplay lane, 2026-12-19 (05 rule 3, Addendum 15; told sound in asks/sound.md): the hit of your own,
+    // its mending and a man's scene, sent silent here; sound's own voices for them replace this silence (the scene's
+    // shot and fall ride its 'hit' event as before).
+    case 'hurt':
+    case 'mended':
+    case 'guardSaves':
+      return []
     // Round three: the strike is its roar from where it comes; the sting that came with it came with nothing to
     // see (proof, the fifth night) and is gone (sound lane).
     case 'strikeStart':
