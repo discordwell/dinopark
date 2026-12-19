@@ -47,14 +47,12 @@ export const ISLAND_LOOK = {
    */
   seaRedrawSeconds: 0,
   /**
-   * How the kept picture is mended (islandScene.ts). A new view is drawn in this many strips, one a frame, zoomed out and
-   * zoomed in; a change redraws the screen's rectangle round its world box, padded by `padPx`, the box grown by
-   * `shadowReach` of its height on every side for its shadow (art's sun throws a shadow about 0.8 of a thing's height);
-   * a clearing that came or went is grown by `clearingMargin` metres and stands `treeTop` metres high (the trees it
-   * cleared); a crate opening has `openingRoom` metres round it for its lid. After `quietFrames` frames with nothing to
-   * draw, one zone's pieces are made ahead of a zoom each frame.
+   * Art's stencil shadows zoomed in: false leaves them out of the close cut. On w2's software GL they were 530 of a 779 ms
+   * close frame (round one) and 265 of 364 ms at rest (tools/island-cost.ts); zoomed out they cost about 5 ms and stay.
    */
-  redraw: { stripsFar: 1, stripsClose: 1, padPx: 2, shadowReach: 0.8, clearingMargin: 12, treeTop: 40, openingRoom: 10, quietFrames: 10 },
+  closeShadows: false,
+  /** After this many frames with nothing to draw, one zone's pieces in the other cut are made each frame ahead of a zoom. */
+  quietFrames: 10,
   /** A crate opening into its pen is drawn at this share of art's crate. */
   openingScale: 1,
   /** The sea behind the island's own coast (art's photographs' background). */
