@@ -1,6 +1,8 @@
 # Words and pictures nothing explains
 
-Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half rows (16 words, 20 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 19 first-half rows fail: 6 words, 13 pictures. 13 pass. 4 never appear in a walk. 251 other words are judged plain.
+Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half rows (16 words, 20 pictures) and 34 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 19 first-half rows fail: 6 words, 13 pictures. 13 pass. 4 never appear in a walk. 251 other words are judged plain.
+
+The night is read by its own eye (`tools/nightEye.ts`): the scripted first-timer plays each test door park's night to its ending (`?park=<name>&attack=1`), and the eye reads a frame every half second of night and every tick something happens, then the ending card. A word or picture on the night's screen that no row claims and nobody has judged fails: words against `WORDS_JUDGED`, pictures against `PICTURES_JUDGED` (48 judged plain: the animals, the plants, the hands, a shot, the map's packs, which the map does not draw). Of the 34 night rows, 12 are introduced, 18 are not and 4 should leave the screen; the 22 are in `KNOWN_UNEXPLAINED` with their lanes (look 15, gameplay 6, actors 1), and the check fails when one is mended or leaves the screen and is still listed, and when a row nothing introduces is not listed.
 
 **How I judged.** A word is coined when a stranger could not say what it means here. A picture counts when it stands for a rule. Left out: *keeper yard* (plain, and its line says what it does), *front* (a pen's front, used plainly; the Turn picture shows it), *Stun / Lethal* (plain; the siren's card is counted instead). Every other word on screen is judged plain in `WORDS_JUDGED`, so a new word fails until someone judges it.
 
@@ -138,8 +140,18 @@ Players reading sounds through `tools/proof/hand.ts` see the cue names the page 
 - Strings no walk reaches: "none count until the park meets the Act", the closed eye's lines, the open park's "Mark out N more parts" and "N parts of their ground to mark" (every scripted player stakes or closes the ground before the bell), the mammoths' card, a certified station's card, and refusals no scripted click meets (TOO CLOSE, NOT YET, JOIN A STAKE, 8 LETTERS MAX). The check also reads only the tickets at the click's own turn.
 - The test door's parks are read in one frame each, the builder's opening one, so a ground's broken board and its hammer are not read.
 
+### The night's holes
+
+- What `src/game/fp/hud.ts` decides from what it drew before: the outlined face (row 13), the door's beacon (row 19), which of its three forms the arrow takes and the V (rows 21, 22). The eye names the part (`lead`), not the form.
+- Words painted in the art: CALDERA, SECURITY, STAFF, KEEP OUT, FEED, BREACH, the pen numbers. The eye names the thing they are painted on (`asset:prop.sign.exhibit`, `asset:bunker.console`).
+- A part of an asset: the red lamps on the pens' posts (row 32) are `asset:fence.light`, judged plain as a fence.
+- The pause sign ("Paused. Click the view to go on.", "Click the view to look around.") and its look speed slider (`src/game/app/hooks.ts`, `lookSpeed.ts`), the card's "To the morning" button (`src/game/app/cards.ts`), and the test door's own line.
+- The night's rows the scripted nights never reach (`NIGHT_UNSEEN`): the tunnel's catch (`caught`), a night lost (`nobody-left`), the contain's card (`headline-home`). The first-timer dies on none of the three parks, so the waking lines are never read either.
+- Sounds are not read (rows 47 to 52).
+
 ## For a lane that adds text
 
 1. Put the words in a word table (`fbWords.ts`, `advisor.ts`). Have the eye (`src/core/view/shown.ts`) say them where the screen draws them. The check sees only what the eye says.
 2. Run `npx vitest run tools/words.test.ts`. Each failure says in one line what to do and in which file. A plain word goes in `WORDS_JUDGED`. A coined one gets a row in `COINED`, with the id of the line that introduces it.
 3. In the same commit, update this list and its counts. When a row's failure is mended, take it out of `KNOWN_UNEXPLAINED`.
+4. For the night: a new thing drawn (an asset, a part of the screen's face) is named by `tools/nightEye.ts`. A plain one goes in `PICTURES_JUDGED`; one that stands for a rule gets a night row, and, if nothing on the night's screen introduces it, a line in `KNOWN_UNEXPLAINED` with its lane.
