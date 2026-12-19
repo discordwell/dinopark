@@ -458,12 +458,6 @@ export const DOOR_WHEEL = { onLeaf: { x: -0.676, y: 1.181, z: 0.098 }, hinge: { 
  */
 export const KEYCAP = { key: 11, shift: 19, gap: 2, above: 40, edge: 6, plate: 0.85, rim: 1, track: '#5d6a67', fill: '#6f8f86' } as const
 
-/**
- * Look round twenty (stranger O: "E does nothing one step from the relay, and nothing says why"; eleven presses for
- * nothing): a lever, the map and the contain's gate show from `metres` beyond their reach (about two steps) that they can
- * be used, as an empty keycap, its face `plate` dark and no key on it; the key itself only where E works (keycaps.ts).
- */
-export const KEYCAP_NEAR = { metres: 1.6, plate: 0.45 } as const
 
 /**
  * Look round twenty-one (stranger P, sprawling 247: the flare in the left hand and nothing saying F throws it): a key

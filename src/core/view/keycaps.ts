@@ -10,7 +10,7 @@ import type { Keycap } from '../../contract/view.ts'
 import { relayInReach } from '../breach/power.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { PLAYER } from '../data/breach.ts'
-import { BREACH_HUD, KEYCAP_AT, KEYCAP_NEAR } from '../data/look.ts'
+import { BREACH_HUD, KEYCAP_AT } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { openingKeycaps } from './opening.ts'
@@ -37,11 +37,6 @@ function keysOf(act: BreachAct): Keycap[] {
       const relay = held ?? relayInReach(level, b)
       // Round sixteen: the lever's E is the kit's keycap on its face (firstPersonView.ts leverKey).
       if (relay) return [{ keys: ['E'], at: { x: relay.box.x, y: KEYCAP_AT.lever, z: relay.box.z }, hold: true, onObject: true }]
-      // Look round twenty (KEYCAP_NEAR): two steps short of a lever not yet pulled, the empty cap on it.
-      const near = level.relays
-        .filter((r) => b.relaysOn[r.id] !== true && relayBoxGap(r, b.player.at) <= PLAYER.relayReachMetres + KEYCAP_NEAR.metres)
-        .sort((x, y) => relayBoxGap(x, b.player.at) - relayBoxGap(y, b.player.at))[0]
-      if (near) return [{ keys: ['E'], at: { x: near.box.x, y: KEYCAP_AT.lever, z: near.box.z }, hold: true, near: true }]
       const since = b.tick / TICK_HZ - BREACH_HUD.mapHintSeconds
       if (b.map !== null && b.map.heldOnce !== true && since >= 0 && since < BREACH_HUD.mapHintShowSeconds) return [{ keys: ['M'], at: null, hold: true }]
       return []
@@ -51,7 +46,6 @@ function keysOf(act: BreachAct): Keycap[] {
       const c = { x: (cellX(gate) + 0.5) * m, z: (cellY(gate) + 0.5) * m }
       const gap = Math.hypot(c.x - b.player.at.x, c.z - b.player.at.z)
       if (gap <= PLAYER.useRangeMetres) return [{ keys: ['E'], at: { x: c.x, y: KEYCAP_AT.gate, z: c.z }, hold: true }]
-      if (gap <= PLAYER.useRangeMetres + KEYCAP_NEAR.metres && !b.holding) return [{ keys: ['E'], at: { x: c.x, y: KEYCAP_AT.gate, z: c.z }, hold: true, near: true }]
       return b.holding ? [] : [{ keys: ['F'], at: null }]
     }
     case 'atStrongpoint':
@@ -62,5 +56,5 @@ function keysOf(act: BreachAct): Keycap[] {
 
 /** The keycaps as a reader says them ("Hold E", "Press E", "Hold Shift W"), for tests and the word count; '' for none. */
 export function keycapLine(act: BreachAct): string {
-  return keycapsOf(act).filter((k) => k.near !== true).map((k) => `${k.hold ? 'Hold' : 'Press'} ${k.keys.join(' ')}`).join(' ')
+  return keycapsOf(act).map((k) => `${k.hold ? 'Hold' : 'Press'} ${k.keys.join(' ')}`).join(' ')
 }

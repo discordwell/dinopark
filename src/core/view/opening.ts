@@ -15,7 +15,7 @@ import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView
 import { GRAB_AT, mapReadyAt, mapTakeable, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
 import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { cutsOf } from './cuts.ts'
-import { BITE_STAGE, CUT_BODIES, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, KEYCAP_NEAR, MAP_FACE } from '../data/look.ts'
+import { BITE_STAGE, CUT_BODIES, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -484,8 +484,7 @@ export function openingKeycaps(act: BreachAct): Keycap[] {
     case 'map':
       if (biting(o)) return []
       if (mapTakeable(level, o, b.player.at)) return [{ keys: ['E'], at: at(level, OPENING_PLAN.map, KEYCAP_AT.map) }]
-      // Look round twenty (KEYCAP_NEAR): two steps short of the map, the empty cap over it.
-      return distance(b.player.at, openingPoint(level, OPENING_PLAN.map)) <= OPENING.mapReachMetres + KEYCAP_NEAR.metres ? [{ keys: ['E'], at: at(level, OPENING_PLAN.map, KEYCAP_AT.map), near: true }] : []
+      return []
   }
 }
 

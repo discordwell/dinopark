@@ -6,7 +6,7 @@
  * W prompt pinned at the right edge read as 'turn right'": a key is never at an edge).
  */
 import type { CameraView, Keycap } from '../../contract/view.ts'
-import { KEYCAP, KEYCAP_HAND, KEYCAP_NEAR, SIGHT } from '../../core/data/look.ts'
+import { KEYCAP, KEYCAP_HAND, SIGHT } from '../../core/data/look.ts'
 
 const GLYPHS: Readonly<Record<Keycap['keys'][number], readonly string[]>> = {
   E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
@@ -34,17 +34,13 @@ export function keycapSvg(cap: Keycap, fill: number | null = null): { svg: strin
   let x = 0
   cap.keys.forEach((k, i) => {
     const w = widths[i]!
-    parts.push(`<rect x="${x - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${w + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${cap.near ? KEYCAP_NEAR.plate : KEYCAP.plate})"/>`)
-    if (cap.hold && fill !== null && !cap.near) {
+    parts.push(`<rect x="${x - KEYCAP.rim}" y="${-KEYCAP.rim}" width="${w + 2 * KEYCAP.rim}" height="${h + 2 * KEYCAP.rim}" fill="${SIGHT.rimInk}"/>`, `<rect x="${x}" y="0" width="${w}" height="${h}" fill="#dce4e2"/>`, `<rect x="${x + 1}" y="1" width="${w - 2}" height="${h - 3}" fill="rgba(6,10,10,${KEYCAP.plate})"/>`)
+    if (cap.hold && fill !== null) {
       const inner = h - 3
       const lit = Math.round(inner * Math.min(1, Math.max(0, fill)))
       parts.push(`<rect x="${x + 1}" y="${h - 3}" width="${w - 2}" height="1" fill="${KEYCAP.track}"/>`)
       if (lit > 0) parts.push(`<rect x="${x + 1}" y="${1 + inner - lit}" width="${w - 2}" height="${lit}" fill="${KEYCAP.fill}"/>`)
     }
-    x += w + KEYCAP.gap
-    // Look round twenty (KEYCAP_NEAR): not yet in reach, the cap is empty.
-    if (cap.near) return
-    x -= w + KEYCAP.gap
     const glyph = GLYPHS[k]
     const gx = x + Math.floor((w - glyph[0]!.length) / 2)
     const gy = Math.floor((h - 1 - glyph.length) / 2)
@@ -79,13 +75,13 @@ export function onFrame(camera: CameraView, p: { readonly x: number; readonly y:
  * Where a keycap stands in a `w` by `h` frame (page pixels, its middle), `halfW` and `halfH` kept clear of the frame's
  * sides: on its thing when that is in the frame; else, and with no thing, in the middle `above` over the frame's foot (by
  * the left hand for one `byHand`); never at an edge (look round twenty-two, local-6: "The W prompt pinned at the right
- * edge read as 'turn right'"). Null for an empty cap (KEYCAP_NEAR) whose thing is out of the frame: there it says nothing.
+ * edge read as 'turn right'").
  */
-export function keycapAt(cap: Keycap, camera: CameraView, w: number, h: number, halfW: number, halfH: number, above: number): [number, number] | null {
+export function keycapAt(cap: Keycap, camera: CameraView, w: number, h: number, halfW: number, halfH: number, above: number): [number, number] {
   const rest: [number, number] = cap.byHand ? [KEYCAP_HAND.u * w, KEYCAP_HAND.v * h] : [w / 2, h - above]
   if (!cap.at) return rest
   const f = onFrame(camera, cap.at, w / Math.max(1, h))
   const seen = f.ahead && f.u >= 0 && f.u <= 1 && f.v >= 0 && f.v <= 1
-  if (!seen) return cap.near ? null : rest
+  if (!seen) return rest
   return [Math.min(w - halfW, Math.max(halfW, f.u * w)), Math.min(h - halfH, Math.max(halfH, f.v * h))]
 }

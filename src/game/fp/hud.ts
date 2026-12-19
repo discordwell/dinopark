@@ -219,9 +219,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         const h = root.clientHeight
         const edge = KEYCAP.edge * px
         const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
-        const place = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
-        if (place === null) return ''
-        const [x, y] = place
+        const [x, y] = keycapAt(cap, view.camera, w, h, halfW, halfH, KEYCAP.above * px)
         return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
       }).join(''))
       const { brass, flares } = ammoOf(hud, now.dry)
