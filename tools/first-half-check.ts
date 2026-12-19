@@ -363,7 +363,8 @@ await driveBuild(3600, async (page, url) => {
           // R118 (5): the owner's "Underwhelmed?" a beat after the first large predator arrives.
           underwhelmed = true
           await step(page, FB_VIEW.ownerBeatSeconds + 0.2)
-          check((await read(page, `${label}: the first large predator`)).includes(OWNER_LINES.underwhelmed), `${label}: a beat after the ${a.species} arrives the advisor says the owner's "Underwhelmed?"`)
+          const said = await page.evaluate(() => document.querySelector('.dp-advisor')?.textContent ?? '')
+          check((await read(page, `${label}: the first large predator`)).includes(OWNER_LINES.underwhelmed), `${label}: a beat after the ${a.species} arrives the advisor says the owner's "Underwhelmed?" (it says ${JSON.stringify(said)})`)
           await shot(page, `${label}-underwhelmed`)
         }
         if (round === 0 && a.type === 'pen' && !renamed) {

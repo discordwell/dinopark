@@ -31,7 +31,7 @@ function staticGraph(entry: string): Set<string> {
 }
 
 /** The move's modules: none may be reached by the plain page's static imports. */
-const MOVE_MODULES = [/^src\/game\/move\//, /^src\/assets\/looks\/brochure\/ui\/move\.ts$/, /^src\/core\/frontback\/move\b/, /^src\/core\/data\/move\b/]
+const MOVE_MODULES = [/^src\/game\/move\//, /^src\/assets\/looks\/brochure\/ui\/move\.ts$/, /^src\/core\/frontback\/move\b/, /^src\/core\/data\/move\b/, /^src\/core\/data\/theMove\b/]
 
 describe('the plain address', () => {
   const graph = staticGraph('src/game/main.ts')
@@ -43,6 +43,16 @@ describe('the plain address', () => {
 
   it('reaches none of the move: its screen, its script or its pictures', () => {
     expect([...graph].filter((f) => MOVE_MODULES.some((re) => re.test(f)))).toEqual([])
+  })
+
+  it('opens the move only by its dynamic import, behind ?move=', () => {
+    const main = readFileSync(join(root, 'src/game/main.ts'), 'utf8')
+    expect(main).toMatch(/params\.has\('move'\)\) \{\s*\/\/[^\n]*\n\s*const \{ openMove \} = await import\('\.\/move\/moveScreen\.ts'\)/)
+  })
+
+  it("carries none of the move's words in what the plain page loads", () => {
+    const words = /Tuvalu|DinoTopia|lobbyist|regulatory clock|island is not built|top-rated dinosaur park/i
+    expect([...graph].filter((f) => words.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
   })
 
   it('links nothing of the move from the page', () => {

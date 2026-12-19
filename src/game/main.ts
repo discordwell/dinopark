@@ -7,6 +7,7 @@
 // morning after in the builder, and saves each in localStorage and offers to continue it (app/fbSaving.ts,
 // app/saving.ts).
 // `?park=` and `?attack=` open the test door (app/testDoor.ts, listed at public/test/): only then is it loaded.
+// `?move=1` opens the move on a finished zoo (move/moveScreen.ts, listed at public/test/), loaded only then.
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { worthKeeping } from '../core/save.ts'
@@ -152,7 +153,11 @@ function playNight(start: GameState, saving: Saving | undefined, cutByClick = fa
 
 say(null)
 try {
-  if (params.get('state') !== null || params.get('fixture') !== null) {
+  if (params.has('move')) {
+    // The move (R148 step 4, R150), from the test page only: loaded here and nowhere else (plainAddress.test.ts).
+    const { openMove } = await import('./move/moveScreen.ts')
+    ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, Number(params.get('seed') ?? 1))
+  } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
     if (start) playNight(start, undefined)
