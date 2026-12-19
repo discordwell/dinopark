@@ -95,7 +95,7 @@ Close behind: hold the clock until the first crate is down (month 1 arrived befo
 - **Tab then Enter mutes the sound with no other sign.** The speaker icon changes, nothing else does.
 - **The bottom bar re-centres after each crate is placed**, so the next crate slides under the pointer and I had to look every time.
 - **Two squares bought in one sweep gave one purchase sound** (one `park.plot` at 14:12:23).
-- The scientist's first line has a typo, "unfortuantely", and starts in lower case: "now that you have a remote space…".
+- The scientist's first line has a typo, "unfortuantely", and starts in lower case: "now that you have a remote space…". (Added after reading the design: these are the owner's own words with his spelling, kept on purpose. Leave them as they are.)
 
 ## Every word, number, icon and colour I met, and what I took it to mean
 
@@ -141,3 +141,25 @@ Nothing ever explained these:
 10. What "on to the next" means.
 11. That the wheel zooms and that drag buys.
 12. Why the council and the tourist board matter, and what happens if I miss their goals beyond the $10M extension.
+
+## After the verdict: what I played against 07 §1–4 and "Zoo, then island"
+
+I wrote everything above before reading anything in the repository. I then read `docs/design/07-island.md` sections 1 to 4 and the owner's passage "Zoo, then island" in `docs/owner-notes.md`.
+
+### Where the screen matches
+
+- **The first picture is 07 §2's minute 0, word for word.** It shows a bright island zoomed out. The town's roofs are at the east edge. In the west, one square has a solid edge, with the airstrip, the control room and a resort on it. The top bar holds money, "Month 0", the threat meter and "Island council: 0 of 30 guests in beds a month by month 4". The scientist's first line is the owner's, with his spelling. It begins with "now" and contains "unfortuantely". I flagged both as typos; they are his and should stay.
+- **The first crate is 07 §2's minute 0.3.** "This one's ours. Drop the crates here." The crate opens into a pen with the animal's name, though the name only shows once zoomed in.
+- **Land works as rule 2, §4 and the owner say.** "Each square's a zone. Far from town it's dirt cheap." Far land costs $4M; the town's neighbours $49M; the town $604M. Prices in between were $8.5M and $19M, which is $4M plus $1.5M for each person bought out. Only a square touching mine can be taken. The landing is in the west and the town in the east: the owner's "3/4 of the way across the island from the one town". As §4 says, a grass zone touched my first square. Hover shows the price; a click takes the square, its edge turns solid and "−$4M" rises. All of this I understood from the screen alone, within the first five minutes.
+- **The letters follow rule 9 and §2.** Meeting the council's 30 brought the Tourist Board's "100 … by month 12". Missing it at month 12 gave "two more months and $10M once", exactly as written.
+- **The threat meter.** The owner says that in the zoo stage "the game will lie to you and give you a threat meter". I found it unexplained. That may be intended, but 07 §1–4 says nothing about what it should show on the island.
+
+### Where it does not
+
+- **The switch, the track, the resort, the animal bar and the build bar are all missing.** 07 §2 puts the switch (Locked, Tours, Roam, Hunt, each with its price and pay) beside the first zone I buy, at minute 5.3. Tours "builds a track". The resort is raised by rule 4 when none stands next door. The animal bar ("Gallimimus 12 $12M") comes at minute 8.7. The build bar with prices, and "Beds are full! A resort sleeps 40 more.", come at minute 11. None of these exist on the screen I played. I could only pen the nine crates and buy land. This is the whole of my 17 minutes lost: the design's next step is all there, and the screen stops before it. The owner's island is "dedicate land … breed freely … plants … huntable zones … safari … hospitality facilities". The screen has the land and the first resort, and none of the rest.
+- **Why guests stopped at 31.** By rule 6, guests come from pens; by rule 7, the starting resort sleeps 40. So 31 was the draw of nine pens, not a bed limit. With no new animals and no way to set a zone to tours, nothing could raise it. The screen gives no hint of either the draw or the beds.
+- **After a missed letter, no letter follows.** 07 §2 and rule 9 say the next letter shows when one is met. They do not say what follows a letter missed after its bridge. On screen, "Missed; on to the next." was followed by an empty top bar for 6 minutes. If "the next" is the investors' 200 by month 20, it never appeared.
+- **The pace.** 07 §2's first-timer drops a crate at 0.3 island minutes and meets the council at month 2 with 34. My month 1 began 62 s after landing, before my first click. I met the council at month 4 with 26, then 31. 07's "one new thing at a time" held for the lines. The clock did not wait for me to read them.
+- **The view.** 07 §2 says "zoomed out", and that is where everything happens. The resort, the plane and the pens that make the first square read as a resort are visible only when zoomed in. Nothing taught me the wheel. 07 §15 (how it is taught) is outside the sections I read, so I can't say whether it covers this.
+- **Crates "sit by the plane, each with its zoo name".** At the default zoom I saw a row of brown boxes with no names. The names were on the bottom bar.
+- **Not in the design at all:** a drag that ends over a square buys it; a double-click selects the banner's words; and nothing on the island moves.
