@@ -374,6 +374,8 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     return { fits: c.top >= 0 && c.bottom <= innerHeight && g.bottom <= c.bottom, card: [Math.round(c.top), Math.round(c.bottom)], go: Math.round(g.bottom), h: innerHeight }
   })
   check(box.fits, `the last card and its button stand inside the window (${JSON.stringify(box)})`)
+  // Its three rows come in one after another on the page's own clock (CSS); the frame is the sum done.
+  await page.waitForTimeout(2200)
   await shot(page, 'm-last')
   // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)
   await page.evaluate(() => void (window.requestAnimationFrame = (window as unknown as { __frames: typeof requestAnimationFrame }).__frames))
