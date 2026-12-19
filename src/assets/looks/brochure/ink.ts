@@ -86,6 +86,10 @@ export const tile = {
   garden: 59,
   lens: 60, // backlit glass, with its own dark mask
   socket: 61,
+  frontage: 62,
+  apron: 63,
+  rackGlass: 64,
+  counterSign: 65,
   track: 74,
 }
 export interface Press {

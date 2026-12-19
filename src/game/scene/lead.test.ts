@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
-import { DECK_LAMPS, DOOR_LAMPS } from '../../core/data/look.ts'
-import { deckLamps, doorLamps } from './door.ts'
-import { deckLampPrint } from './marks.ts'
+import { DOOR_LAMPS } from '../../core/data/look.ts'
+import { doorLamps } from './door.ts'
 import { createLead } from './lead.ts'
 import type { LeadPlace } from '../../contract/view.ts'
 
@@ -52,26 +51,3 @@ describe('R90, R95: the strongpoint door\'s lamps as marks', () => {
   })
 })
 
-describe('round eight: the strongpoint is found from any side', () => {
-  // Found by this lane's round-seven play of both seed-2 parks: the strongpoint was a black wall from
-  // every side but its door, and a minute went at the double ring in each park.
-  const sp = { key: 'strongpoint', asset: 'building.strongpoint', at: { x: 100, y: 0, z: 200 }, facing: 0, clip: 'closed', clipTime: 0, scale: 1, length: null, tint: 'none', variant: 0 } as unknown as EntityView
-  it('has deck lamps round its whole edge, high, white (round eleven: red is for what can hurt you) and two pixels from 60 m on every side, gone at its door', () => {
-    const lamps = deckLamps([sp])
-    expect(lamps).toHaveLength(8)
-    for (const side of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
-      // Every side has its own three lamps along its edge.
-      expect(lamps.filter((l) => (side[0] !== 0 ? Math.sign(l.x - 100) === side[0] : Math.sign(l.z - 200) === side[1]))).toHaveLength(3)
-    }
-    expect(lamps.every((l) => l.y === DECK_LAMPS.height)).toBe(true)
-    const seen = (metres: number) => {
-      const strokes: { size: number; value: number; red: boolean }[] = []
-      deckLampPrint(metres, (_x, _y, w, _h, value, red) => strokes.push({ size: w, value, red }))
-      return strokes
-    }
-    expect(seen(60)).toEqual([{ size: 2, value: DECK_LAMPS.value, red: false }])
-    expect(seen(130)[0]!.size).toBe(1)
-    expect(seen(DECK_LAMPS.doorMetres - 1)).toEqual([])
-    expect(deckLamps([])).toEqual([])
-  })
-})

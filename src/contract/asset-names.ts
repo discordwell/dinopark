@@ -142,7 +142,8 @@ export const ASSETS = [
   { name: 'bunker.interior', size: [14, 4, 14], pivot: 'base', clips: ['idle', 'breached'], what: 'The bunker room with the forward command console, where the breach starts.' },
   { name: 'bunker.console', size: [3, 1.6, 1.2], pivot: 'base', clips: ['idle', 'dead'], what: 'The command console desk inside the bunker.' },
   // Breach variant = 64 × relay count (1–6) + live bits, bit 0 at the left. Open forces all white.
-  // Breach socketVariant([shape, …, null]) replaces the circuit plate for 1–6 jobs.
+  // Breach socketVariant([shape, …, null]) draws 1–6 sockets and two grey spares.
+  // Base 11 + 1024 as before. With lever or compy (11, 12), use base 13 + 4_000_000.
   { name: 'building.strongpoint', size: [20, 16, 20], pivot: 'base', clips: ['closed', 'open'], what: 'The strongpoint vault and helipad: the goal of the breach and the ending.' },
 
   // The opening scene's set (R41, R51), in the plan of src/core/data/opening.ts: fronts face out through the door.

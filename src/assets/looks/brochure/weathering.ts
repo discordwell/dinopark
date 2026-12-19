@@ -44,20 +44,46 @@ export function paving(c: Pen) {
   }
 }
 
-export function meadow(c: Pen) {
-  c.fillStyle='#78984b'
-  c.fillRect(0,0,128,128)
-  cut(c,'#a3ad58','M0 14l25 2 18 7 30-9 32 3 23-3v33l-24 5-42 1-9-12-23-3-30 9Z')
-  cut(c,'#567d42','M0 84l12-8 29-1 17 15 31 4 24-10 15 0v25l-26 3-16-4-24 8-19-4-19-12-24 9Z')
-  cut(c,'#c3ad6d','M21 54l17-17 21 3 5-4 23 0 11 8-6 21-19 5-25 9-8-9-16-4Z')
-  cut(c,'#e6c782','M30 56l19-10 18 2 12-8 9 8-11 13-26 4-6-5Z')
-  for (const [x,y] of [[10,20],[18,63],[58,90],[117,66],[65,30],[110,14],[92,103],[25,110],[47,12],[12,98],[103,57]] as const) {
-    c.save()
-    c.translate(x,y)
-    cut(c,'#3a5a39','M-7 2l7-2 7 1-4 2-6 2ZM0 0l-5-5 4 2 1-5 2 6 4-2-4 5Z')
-    cut(c,'#bed468','M0 1l2-6 1 5 5-2-6 4Z')
-    c.restore()
+// Integer cuts in the original 128-unit plate. Scan at texel centres and
+// write bottom row first for DataTexture. The field survey owns alpha.
+export function meadow() {
+  const pixels = new Uint8Array(128 * 128 * 4)
+  function patch(rgb: number, points: number[], dx = 0, dy = 0) {
+    const hits: number[] = []
+    const ys = points.filter((_, i) => i % 2)
+    const last = Math.min(128, dy + Math.max(...ys))
+    for (let row = Math.max(0, dy + Math.min(...ys)); row < last; row++) {
+      const y = row + .5 - dy
+      hits.length = 0
+      for (let i = 0, j = points.length - 2; i < points.length; j = i, i += 2) {
+        const a = points[i + 1]!, b = points[j + 1]!
+        if ((a > y) === (b > y)) continue
+        hits.push(dx + points[i]! + (points[j]! - points[i]!) * (y - a) / (b - a))
+      }
+      hits.sort((a, b) => a - b)
+      for (let i = 0; i < hits.length; i += 2) {
+        const right = Math.min(128, hits[i + 1]! - .5)
+        for (let x = Math.max(0, Math.ceil(hits[i]! - .5)); x < right; x++) {
+          const p = 4 * ((127 - row) * 128 + x)
+          pixels[p] = rgb >> 16
+          pixels[p + 1] = rgb >> 8
+          pixels[p + 2] = rgb
+          pixels[p + 3] = 255
+        }
+      }
+    }
   }
+  patch(0x78984b, [0,0, 128,0, 128,128, 0,128])
+  patch(0xa3ad58, [0,14, 25,16, 43,23, 73,14, 105,17, 128,14, 128,47, 104,52, 62,53, 53,41, 30,38, 0,47])
+  patch(0x567d42, [0,84, 12,76, 41,75, 58,90, 89,94, 113,84, 128,84, 128,109, 102,112, 86,108, 62,116, 43,112, 24,100, 0,109])
+  patch(0xc3ad6d, [21,54, 38,37, 59,40, 64,36, 87,36, 98,44, 92,65, 73,70, 48,79, 40,70, 24,66])
+  patch(0xe6c782, [30,56, 49,46, 67,48, 79,40, 88,48, 77,61, 51,65, 45,60])
+  for (const [x,y] of [[10,20],[18,63],[58,90],[117,66],[65,30],[110,14],[92,103],[25,110],[47,12],[12,98],[103,57]] as const) {
+    patch(0x3a5a39, [-7,2, 0,0, 7,1, 3,3, -3,5], x, y)
+    patch(0x3a5a39, [0,0, -5,-5, -1,-3, 0,-8, 2,-2, 6,-4, 2,1], x, y)
+    patch(0xbed468, [0,1, 2,-5, 3,0, 8,-2, 2,2], x, y)
+  }
+  return pixels
 }
 
 // Pack runoff, the Security stencil and a slipping hand into the RGB
