@@ -5,16 +5,17 @@
  */
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
-import type { Action } from '../../core/frontback/actions.ts'
+import { act, type Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
-import { actOn, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, groundOf, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
+import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
 import { FB_IDLE, cornerAt, fbFrame, heldAction, sideOfHeld, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
+import { createBuilderSound } from '../sound/builderSound.ts'
 
 export type { FbRun } from '../../core/view/fbFlow.ts'
 
@@ -87,7 +88,10 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   }
   const doAct = (action: Action): boolean => {
     const next = flowAct(flow, action)
-    if (!next) return false
+    if (!next) {
+      sound?.refused()
+      return false
+    }
     take(next)
     return true
   }
@@ -96,7 +100,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
    * open, it is the cut). Sent only where the core says it does something, so a save holds no idle steps.
    */
   const lift = (): boolean => {
-    const out = actOn(flow.park, { type: 'pickUp' })
+    const out = act(flow.park, { type: 'pickUp' })
     if (!out.ok || out.park === flow.park) return false
     doAct({ type: 'pickUp' })
     return flow.beat.kind === 'end'
@@ -105,6 +109,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   const overlay = document.createElement('div')
   overlay.className = 'overlay'
   document.body.append(overlay)
+  // Round five (sound lane): the builder heard, every frame, through the page's one engine.
+  const sound = createBuilderSound(options.headless ?? false)
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
       if (flow.beat.kind !== 'build') return
@@ -179,7 +185,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       case 'last':
         return { kind: beat.kind }
       case 'day':
-        return beat.waiting ? { kind: 'siren', siren: beat.waiting } : { kind: 'day', t: beat.t }
+        return beat.waiting ? { kind: 'siren', siren: beat.waiting, t: beat.t } : { kind: 'day', t: beat.t }
       case 'closing':
         return { kind: 'day', t: 1 }
       case 'verdict': {
@@ -192,13 +198,13 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   const draw = (seconds: number): void => {
     const building = flow.beat.kind === 'build'
     const hover = screen.hover()
-    // An open park is drawn and handled as the rules take its clicks (fbFlow's actOn).
-    const park = groundOf(parkOnScreen(flow))
+    const park = parkOnScreen(flow)
     const frame = fbFrame(park, { held: building ? held : null, turn, hover })
     lastHand = { hover, corner: frame.hand?.corner ?? null, ok: frame.hand ? frame.hand.preview.ok : null, refusal: frame.hand && !frame.hand.preview.ok ? JSON.stringify(frame.hand.preview.refusal) : null, turn, spoils: frame.hand?.preview.ok ? frame.hand.preview.spoiledBy.length + frame.hand.preview.spoils.length : 0 }
     const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
+    sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt })
     stage.render()
   }
 
@@ -223,7 +229,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     seed: () => flow.seed,
     park: () => flow.park,
     place(id, cell, t) {
-      const tile = fbFrame(groundOf(flow.park), FB_IDLE).palette.find((p) => p.id === id)
+      const tile = fbFrame(flow.park, FB_IDLE).palette.find((p) => p.id === id)
       if (!tile) return false
       const part: Held = { kind: 'part', part: tile.part }
       return doAct(placing(tile.part, cornerAt(cell, sideOfHeld(flow.park, part)), t))
@@ -252,6 +258,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     hooks,
     dispose() {
       cancelAnimationFrame(raf)
+      sound?.dispose()
       screen.dispose()
       overlay.remove()
     },

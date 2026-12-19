@@ -12,21 +12,20 @@ import type { Object3D } from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
 import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
-import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { glyph, icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { dater, guestsMark, seal, stationery } from '../../assets/looks/brochure/ui/letters.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
 import type { Answer, Siren } from '../../core/frontback/day.ts'
 import type { Stamp } from '../../core/view/fbFlow.ts'
-import { enterCost } from '../../core/frontback/ways.ts'
 import { H, W, buildingById, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import type { GateSign } from '../../core/frontback/view.ts'
 import type { Lack } from '../../core/frontback/rules.ts'
-import { brokenWash, buildingEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
-import { fitsOf, ownerMoment, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FORECAST, LACK_FIRST, LACK_LABEL, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity, sceneBanners } from './fbScene.ts'
+import { fitsOf, fitsTurned as fitsTurnedOf, ownerMoment, shownGain, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile } from '../../core/view/fbView.ts'
+import { ARMOURY_WORD, BUTTON, BY_DAY, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MET_LATE, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, PART_NAME, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -43,7 +42,8 @@ export type FbPhase =
   /** `open`: after the bell, the night behind it: no party asks and no day runs (round fourteen). */
   | { readonly kind: 'build'; readonly open?: boolean }
   | { readonly kind: 'day'; readonly t: number }
-  | { readonly kind: 'siren'; readonly siren: Siren }
+  /** `t`: the share of the day run when the siren stopped it (the strip's count stands there). */
+  | { readonly kind: 'siren'; readonly siren: Siren; readonly t: number }
   | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: Stamp; readonly late: boolean; readonly counted: number; readonly demand: number; readonly byDay: number }
   | { readonly kind: 'end' }
   /** The last card, after the bell on a park whose night is behind it. */
@@ -122,6 +122,10 @@ const CSS = `
 .fb-pal .dp-tile .ic{width:36px;height:36px}
 .fb-pal .dp-tile .pr{font-variant-numeric:tabular-nums;color:var(--dim);font-weight:600}
 .fb-pal .dp-tile.on{background:var(--gold);border-color:var(--ink)}
+/* Stranger I (007, 270): the advisor's card was filled gold like a card in hand, and a click on the land did
+   nothing. The card he names is ringed and pulses; only a card in hand is filled. */
+.fb-pal .dp-tile.wanted{background:#fffaea;box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
+@keyframes fb-want{50%{box-shadow:inset 0 0 0 3px var(--gold),0 0 0 4px rgba(255,185,40,.55)}}
 .fb-pal .turn{display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;font-size:15px}
 .fb-pal .turn .pic{display:inline-flex;width:52px;height:52px;flex:none;align-items:center;justify-content:center}
 .fb-pal .turn svg{width:50px;height:50px}
@@ -141,6 +145,7 @@ const CSS = `
 .fb-letter .seal svg{width:100%;height:100%;display:block}
 .fb-letter strong{left:82px;top:22px;font:700 21px Georgia,serif}
 .fb-letter .says{left:27px;top:75px;font-size:18px}
+.fb-letter .note{left:27px;top:98px;font:600 13px Arial,sans-serif;color:#45616a}
 .fb-letter .guests{left:27px;top:114px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
 .fb-letter .guests em{font:600 15px Arial,sans-serif;color:#45616a;font-style:normal}
 .fb-letter .guests span{font-size:60%;color:#45616a;font-weight:600}
@@ -150,7 +155,10 @@ const CSS = `
 .fb-letter .date b{position:absolute;left:0;right:0;top:6px;text-align:center;color:#fff5d5;font-size:10px;letter-spacing:.06em}
 .fb-letter .date span{position:absolute;left:0;right:0;top:24px;text-align:center;font:800 28px Georgia,serif}
 .fb-letter button.go{left:auto;right:-6px;bottom:-34px;font-size:14px;padding:4px 14px}
-.fb-letter .stamp{left:200px;top:100px;padding:2px 10px;border:4px solid currentColor;border-radius:6px;font:900 30px Georgia,serif;letter-spacing:.08em;transform:rotate(-12deg);opacity:.86}
+/* Right of the guests line, not over it (stranger I, 126, 298: A DAY LATE covered the ask's number): on a
+   verdict the line is set smaller, so the count and the ask end before the stamp. */
+.fb-letter:has(.stamp) .guests{font-size:24px}
+.fb-letter .stamp{left:232px;top:96px;padding:2px 10px;border:4px solid currentColor;border-radius:6px;font:900 30px Georgia,serif;letter-spacing:.08em;transform:rotate(-12deg);opacity:.86}
 .fb-letter .stamp.met{color:#148363}
 .fb-letter .stamp.missed{color:#ed4034}
 .fb-letter .stamp.bridge{color:#c86a00;font-size:24px}
@@ -210,10 +218,8 @@ const sectionStamp = (id: SectionId): string =>
   `<svg viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="4" fill="#fff5d5" stroke="#b3261e" stroke-width="3" transform="rotate(-6 20 15)"/><text x="20" y="21" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="15" fill="#b3261e" transform="rotate(-6 20 15)">s.${id.slice(1)}</text></svg>`
 
 /** The palette id of the part in hand (the game keeps it in the frame's hand, or in its own ui when the pointer is off the site). */
-/** The project's tile: a survey square, pegged at its corners, with the cord between (art's prop.plot from above). */
-const PLOT_SVG = '<svg class="ic" viewBox="0 0 36 36" aria-hidden="true"><rect x="6" y="6" width="24" height="24" fill="#e8f4f7" stroke="#123849" stroke-width="2" stroke-dasharray="4 3"/>' +
-  '<g fill="#ffb928" stroke="#123849" stroke-width="1.5"><circle cx="6" cy="6" r="3"/><circle cx="30" cy="6" r="3"/><circle cx="6" cy="30" r="3"/><circle cx="30" cy="30" r="3"/></g>' +
-  '<path d="M12 24c2-8 9-11 13-9" fill="none" stroke="#71372c" stroke-width="3" stroke-linecap="round"/></svg>'
+/** The project's tile and the advisor's picture for it: art/morning2's survey stake, chalk line and earth. */
+const PLOT_SVG = icons.plot
 
 const heldId = (held: FbModel['held']): string | null => {
   const h = held
@@ -413,7 +419,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     else {
       const after = pr.after
       // Each route's price is the core's own: what laying each of its cells costs.
-      const priceOf = (cells: readonly number[], mode: 'path' | 'lane') => cells.reduce((n, c) => n + enterCost(park, mode, c), 0)
+      const priceOf = (cells: readonly number[], mode: 'path' | 'lane') => routePriceM(park, mode, cells, h.held.kind === 'moving' ? h.held.id : null)
       const path = routeOf(pr.laid.path, after.pathParent, 0.2)
       const lane = routeOf(pr.laid.lane, after.laneParent, 0.2)
       const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p.species) / 2) * M, z: (yOf(p.corner) + sideOf(p.species) / 2) * M, y: 3 }))
@@ -424,7 +430,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       placement = {
         spot,
         stars: (pr.stars ?? undefined) as Stars,
-        guests: Math.round(pr.guestsDelta),
+        guests: shownGain(park, pr),
         seen: fed,
         spoils,
         ...(path ? { path: { cells: path, price: money(priceOf(pr.laid.path, 'path')) } } : {}),
@@ -445,7 +451,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const L = LETTER[f.party]
     // While the build goes on the number is what the next day will bring (stranger G's frames: 128 / 100
     // read as already met); while a day runs it counts up as the guests come in.
-    const counted = phase.kind === 'day' ? Math.round(f.bar.counted * Math.min(1, phase.t)) : f.bar.counted
+    // A siren stops the count where the day stood (stranger I, 039 to 041: 504 under the siren, then 277 after the stun).
+    const counted = phase.kind === 'day' || phase.kind === 'siren' ? Math.round(f.bar.counted * Math.min(1, phase.t)) : f.bar.counted
     const forecast = phase.kind === 'build'
     const key = `${f.party}:${f.bar.guests}:${counted}:${f.bar.demand}:${f.bar.deadline}:${forecast}`
     if (key === stripKey) return
@@ -479,7 +486,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     letter.el.classList.toggle('act', sections.length > 0)
     const act = sections.map((id) => `<div class="sec">${sectionStamp(id)}<span>${esc(SECTIONS[id].text)}</span></div>`).join('')
     const go = `<button class="go" data-action="${p.kind === 'verdict' ? 'verdict' : 'close'}">${esc(BUTTON.letter)} &#9656;</button>`
-    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
+    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${p.kind === 'letter' && LETTER_NOTE[party] ? `<div class="note">${esc(LETTER_NOTE[party]!)}</div>` : ''}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))
@@ -617,8 +624,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     names.forEach((el, i) => {
       const e = boards[i]
       const at = e ? scene.toScreen(e.at.x, e.at.z, e.at.y + (signSize[1] * e.scale) / 2) : null
-      const w = (signSize[0] * (e?.scale ?? 1)) / mpp, h = (signSize[1] * (e?.scale ?? 1)) / mpp
-      el.hidden = !e || !at || w < FB_VIEW.nameMinPixels
+      // A sign too small to aim at still takes a click, on a button the least size one can aim at (stranger I,
+      // 118, 119: two clicks on Sorrel's sign did nothing at a wide zoom, the button hidden there).
+      const w = Math.max(FB_VIEW.nameMinPixels, (signSize[0] * (e?.scale ?? 1)) / mpp), h = Math.max(FB_VIEW.nameMinPixels, (signSize[1] * (e?.scale ?? 1)) / mpp)
+      el.hidden = !e || !at
       if (el.hidden || !e || !at) return
       const pen = e.key.split(':')[1]!
       if (el.dataset.pen !== pen) {
@@ -639,6 +648,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   // The ground the held part fits on, worked out once per park, part and turn.
   let fits: { key: string; park: FbPark | null; cells: readonly number[] } = { key: '', park: null, cells: [] }
+  /** Whether the held part fits somewhere turned another way, worked out once per park and part. */
+  let turned: { key: string; park: FbPark | null; fits: boolean } = { key: '', park: null, fits: false }
+  const fitsTurned = (m: FbModel): boolean => {
+    if (m.phase.kind !== 'build' || m.held === null) return false
+    const key = `${heldId(m.held)}:${m.turn}`
+    if (turned.park !== m.park || turned.key !== key) turned = { key, park: m.park, fits: fitsTurnedOf(m.park, m.held, m.turn) }
+    return turned.fits
+  }
   const fitsNow = (m: FbModel): readonly number[] => {
     if (m.phase.kind !== 'build' || m.held === null) return []
     const key = `${heldId(m.held)}:${m.turn}`
@@ -650,6 +667,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let lineShown = ''
   let phaseShown = ''
   let lastHeld: string | null = null
+  /** The parcel's east edge at the last frame, and the columns that became ours since the last day ran. */
+  let lastParcel: number | null = null
+  let freshColumns: { from: number; to: number } | null = null
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
   let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark } | null = null
@@ -717,11 +737,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
         if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park }
       }
-      const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0 ? FITS_NOWHERE(heldName(m.park, m.held)) : null
-      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : ''
-      // R128 (3): a broken pen no keeper reaches is his first need on the morning after, said as a broken pen.
+      // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
+      // for a tyrannosaurus" stood while a spot fitted, turned).
+      const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
+        ? (fitsTurned(m) ? FITS_TURNED(heldName(m.park, m.held)) : FITS_NOWHERE(heldName(m.park, m.held)))
+        : null
+      const needPic = f.need.kind === 'bowl' || f.need.kind === 'eye' || f.need.kind === 'path' ? LACK_SVG[f.need.kind] : f.need.kind === 'section' ? sectionStamp(f.need.section) : ''
+      // R128 (3): a broken pen no keeper or no guest reaches is his first need on the morning after, said as a broken pen.
       const need = f.need
-      const mending = need.kind === 'bowl' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined
+      const mending = need.kind === 'bowl' || need.kind === 'path' ? f.signs.find((x) => x.pen === need.pen && x.broken) : undefined
       const said: { text: string; pic: string } = m.phase.kind !== 'build' || m.phase.open ? { text: '', pic: '' }
         // The first frame of the morning after: the night's one line, while a pen is broken.
         : m.morning && m.park.broken.length > 0 ? { text: MORNING_LINE, pic: '' }
@@ -730,7 +754,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : intro ? { text: LACK_FIRST[intro.lack](intro.name), pic: LACK_SVG[intro.lack] }
         // 04 8.1: the project's sentence while nothing is staked, then the advisor's need again.
         : f.stake?.first && m.held === null ? { text: ICE_AGE_LETTER, pic: PLOT_SVG }
-        : mending ? { text: MEND_BOWL(mending.name), pic: needPic }
+        : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
       if (said.text + said.pic !== lineShown) {
         lineShown = said.text + said.pic
@@ -738,15 +762,22 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       advisor.frame(seconds)
 
-      // A part taken in hand whose good spot (the advisor's) is off the view: the view glides to it, so a
-      // first-timer is never left holding a pen over the trees round the gate (round twelve's frames).
+      // A part taken in hand that fits nowhere in view: the view glides to the advisor's good spot, so a
+      // first-timer is never left holding a pen over the trees round the gate (round twelve's frames). Only
+      // then: stranger I lost his place each time a card was picked (029, 055, 092, 128, 179, 211), the view
+      // leaving ground where the part fitted for the advisor's one spot.
       const heldNow = m.phase.kind === 'build' ? heldId(m.held) : null
       if (heldNow !== null && heldNow !== lastHeld && f.suggested.length > 0) {
-        const xs = f.suggested.map((c) => cellCentre(c))
-        const mid = { x: xs.reduce((a, c) => a + c.x, 0) / xs.length, z: xs.reduce((a, c) => a + c.z, 0) / xs.length }
-        const at = scene.toScreen(mid.x, mid.z)
         const margin = FB_VIEW.spotMarginPixels
-        if (!at || at.x < margin || at.y < margin || at.x > innerWidth - margin || at.y > innerHeight - margin) scene.glide(mid.x, mid.z, Infinity, FB_VIEW.glideSeconds)
+        const inView = (c: number): boolean => {
+          const w = cellCentre(c)
+          const at = scene.toScreen(w.x, w.z)
+          return at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin
+        }
+        if (!fitsNow(m).some(inView)) {
+          const xs = f.suggested.map((c) => cellCentre(c))
+          scene.glide(xs.reduce((a, c) => a + c.x, 0) / xs.length, xs.reduce((a, c) => a + c.z, 0) / xs.length, Infinity, FB_VIEW.glideSeconds)
+        }
       }
       lastHeld = heldNow
       const hand = m.phase.kind === 'build' ? f.hand : null
@@ -756,6 +787,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
       for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
+      // Columns that just became ours (a near miss's day, a new round) are washed gold until the next day runs:
+      // stranger I (298) never found the "2 more columns" the advisor named.
+      if (lastParcel !== null && f.parcelMaxX > lastParcel) freshColumns = { from: lastParcel + 1, to: f.parcelMaxX }
+      if (m.phase.kind === 'day') freshColumns = null
+      lastParcel = f.parcelMaxX
+      if (freshColumns) for (let x = freshColumns.from; x <= freshColumns.to; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
       for (const c of fitsNow(m)) marks.push({ cell: c as never, colour: '#fff8e0', opacity: FB_VIEW.fitsOpacity })
       // One good spot for the part the advisor names, while it is in hand.
@@ -768,8 +805,6 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
           if (end >= 0) marks.push({ cell: end as never, colour: '#ffb928', opacity: 0.55 })
         }
       }
-      // Round fifteen: a pen broken in the night is washed red until it mends, so the morning reads at a glance.
-      for (const w of brokenWash(m.park)) marks.push({ ...w, cell: w.cell as never })
       if (hand) for (const c of squareCells(hand.corner, hand.side) ?? []) marks.push({ cell: c as never, colour: hand.preview.ok ? '#7bd389' : '#ed4034', opacity: 0.3 })
       if (m.phase.kind === 'siren') {
         const pen = penById(m.park, m.phase.siren.pen)
@@ -799,6 +834,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         pens: fbPenPlans(m.park),
         marks,
         opening: fbOpening(m.park),
+        // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.
+        paletteRight: pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right - overlay.getBoundingClientRect().left),
+        whole: m.morning,
         meadow: fbMeadow(m.park),
         dressed: true,
         pointing: hand === null && m.phase.kind === 'build' && m.held !== null,

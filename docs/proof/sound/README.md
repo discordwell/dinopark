@@ -2,6 +2,10 @@
 
 Every sound in Dinopark is made in WebAudio while it plays: there are no audio files and no samples. This page lists each sound with the meter readings of its render, as it is and through a laptop's speakers, and one sentence that says what a listener hears. A person with ears can check that sentence against the render.
 
+## The first half, sound by sound (round five)
+
+The builder of 04 was silent until round five: [day.md](day.md) says why, lists every moment a stranger met with what it now sounds like, and measures every row of `src/soundpage/day.ts` the same way as the night's (`node tools/sound/table.ts day`; the page's section "Every sound of the first half, measured"). It also measures the cut on three scripted players (`tools/sound/fb-record.ts`, `cut-table.ts`) and on the built page (`tools/sound/fb-heard.ts`).
+
 ## The night's core, sound by sound (round four)
 
 `docs/design/05-night-core.md` lets sound carry counts and distance with almost no words. Each sound has a row in `src/soundpage/night.ts`, which records what it tells, the event that raises it, how far the rules reach, and how loud it deserves to be (1: your life or a man's, a shot, the big one near; 5: your feet, a horn that calls nothing, the floor). Run `node tools/sound/table.ts` to render every row offline in the night's space. A placed sound is rendered 10 m ahead, a held sound from its scene, and a bed for 40 s. The tool writes [night.md](night.md) (the table), `night.json` (the same rows for the page), a spectrogram per row in `night/`, and a wav per row in `.audit/s4/table/`. The page `test/sounds.html` sits behind the test door and nothing in the game links to it. Its section "Every sound of the night, measured" lists every row with a button, its line of the table and its picture.
