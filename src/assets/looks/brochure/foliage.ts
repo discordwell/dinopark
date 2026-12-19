@@ -124,3 +124,22 @@ export function shrub(m: Cut, x: number, y: number, z: number, r: number, h: num
     )
   }
 }
+
+// Overlapping folded leaves planted right to the ground. A round crown
+// with upright tips, even when there is only a silhouette behind a flare.
+export function cup(m: Cut, width: number, height: number, turn: number, flower?: string) {
+  for (let i = 0; i < 7; i++) {
+    const [s, c] = arc(i + turn, 7)
+    const p = (r: number, y: number, u = 0): V =>
+      [(r*s + u*c)*width, y*height, (r*c - u*s)*width]
+    const high = .65 + .17*Math.cos(i*4)
+    const toe = p(.68, 0), fold = p(.98, .34), tip = p(.69, high)
+    for (const a of [-1,1]) {
+      const foot = p(.69, 0, a*.43), shoulder = p(.73, .45, a*.43)
+      m.tri('#155644', toe, foot, fold)
+      m.tri(a > 0 ? '#297f50' : '#1d604a', fold, foot, shoulder)
+      m.tri(a > 0 ? '#92bd3e' : '#499346', fold, shoulder, tip)
+      m.tri(flower && i%2 ? flower : '#76ae3e', shoulder, tip, p(0, 1))
+    }
+  }
+}

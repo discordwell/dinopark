@@ -5,7 +5,7 @@
  * architect's tests in breach.test.ts run the real animals once that unit lands.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { IDLE_INPUT, type Actor, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
+import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type AnimalTickResult, type BreachState, type FirstPersonInput, type HeadlineState } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AMMO, COMPANION, FOUNDER_SHARE, HOLDS, PLAYER, WAKE } from '../data/breach.ts'
@@ -24,13 +24,16 @@ const animals = vi.hoisted(() => ({
 
 vi.mock('./animals/spawn.ts', () => ({
   spawnActors: (): Actor[] => [],
-  startHeadline: (level: BreachLevel) => ({ strikeIndex: 0, walkedCells: 0, phase: 'away', at: level.spawn.at, facing: 0, unseenFor: 0 }),
+  startHeadline: (level: BreachLevel) => ({ phase: 'away', at: level.spawn.at, facing: 0, unseenFor: 0, lure: null }),
 }))
 vi.mock('./animals/step.ts', () => ({
   stepAnimals: (_level: BreachLevel, input: AnimalTickInput): AnimalTickResult => {
     animals.inputs.push(input)
     return { actors: input.actors, attention: input.attention, headline: input.headline, activeFlares: input.activeFlares, hits: animals.queued.shift() ?? [], events: [] }
   },
+  // 05 rules 8 and 11: the big one's hearing and the siren's waking are breach-animals' too: nothing heard here.
+  bigOneHears: (_level: BreachLevel, headline: HeadlineState) => ({ headline, events: [] }),
+  sirenWakes: (_level: BreachLevel, actors: readonly Actor[], attention: readonly ActorAttention[]) => ({ actors, attention }),
 }))
 
 const { advanceBreach } = await import('../acts/breach.ts')
@@ -139,7 +142,7 @@ describe('stations (r83)', () => {
     const b = breachOf(state).breach
     expect(b.player.inside).toBe(cell(10, 10))
     expect(b.save.at).toBe('door')
-    expect(b.rounds).toBe(AMMO.stationRounds)
+    expect(b.rounds).toBe(AMMO.doorRifle.holds)
     expect(b.flares).toBe(AMMO.stationFlares)
     expect(b.withYou).toEqual([memberId(2)])
     expect(b.waiting).toEqual([{ station: cell(10, 10), members: [] }])

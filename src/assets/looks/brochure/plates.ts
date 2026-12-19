@@ -1,3 +1,4 @@
+import { printFronts } from './frontage.ts'
 import { printSockets } from './jobs.ts'
 import * as T from 'three'
 import { enamel, meadow, paving } from './weathering.ts'
@@ -146,7 +147,10 @@ export function plates(night: boolean) {
         draw(w, h)
         c.restore()
       }
-      if (night) printSockets(c)
+      if (night) {
+        printFronts(c)
+        printSockets(c)
+      }
       panel(badge, 'transparent', () => dino(c))
       panel(title, red, () => {
         c.fillStyle = orange
@@ -218,6 +222,12 @@ export function plates(night: boolean) {
 
 // Wall run-off, tide marks, crazing and overlapping scales. Four separate 128px plates.
 export function wear(which: 'wall' | 'skin' | 'grass' | 'path', night: boolean) {
+  if (which === 'grass' && night) {
+    const t = new T.DataTexture(meadow(), 128, 128)
+    t.wrapS = t.wrapT = T.RepeatWrapping
+    t.needsUpdate = true
+    return t
+  }
   const n = night ? 128 : 256,
     rng = random(327)
   return texture(
@@ -226,7 +236,6 @@ export function wear(which: 'wall' | 'skin' | 'grass' | 'path', night: boolean) 
       c.scale(n / 128, n / 128)
       if (night && which === 'wall') return enamel(c)
       if (night && which === 'path') return paving(c)
-      if (night && which === 'grass') return meadow(c)
       const wall = which === 'wall'
       c.fillStyle =
         which === 'grass' ? '#addb5b' : which === 'path' ? '#ffdfa2' : wall ? '#d4d4d4' : '#a3a3a3'

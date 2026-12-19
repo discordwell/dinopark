@@ -179,6 +179,7 @@ export default define('animal.stegosaurus', (press) => {
   }
   eyes(head, [0.366, 0.048, 0.27], 0.103)
   return animal(press, {
+    stun: 'animal.stegosaurus',
     trunk,
     neck,
     head,

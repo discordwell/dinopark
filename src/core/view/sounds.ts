@@ -27,11 +27,6 @@ export interface BreachHearing {
   /** R87: where a relay's box stands, so its horn is heard from there. */
   readonly relayAt?: (id: RelayId) => Vec2 | null
   /**
-   * Round sixteen (look): the packs a job's horn at `at` would call, as its lever's lenses show. Round six (sound):
-   * no longer read, since the rules sound the horn one blast a pack; look's view still passes it (asks/look.md).
-   */
-  readonly hornCalls?: (at: Vec2) => number
-  /**
    * Round fourteen (stranger J: "I heard station.save each time I passed a spot by the H, and never saw a station
    * there"): the strongpoint while its door is barred. A save on its step (R90) opens no door and is no station.
    */
@@ -185,15 +180,18 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'pairLooks':
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
-    case 'fed':
-      // R91: what killed you twice is heard feeding where it is for as long as it eats: the sound
-      // engine hears it from the scene (src/game/sound/feeding.ts), not as a cue (sound lane).
-      return []
     case 'rollCall':
       return [cue('radio.rollCall')]
     // Round four (05 rule 8): the big one's call, by its own law, so its loudness and its chest say how far.
     case 'headlineCall':
+    // Edited by the gameplay lane, 2026-12-19 (05 step 7, told sound in asks/sound.md): the rules now say the big
+    // one's call as `bigOneCalls`, the event sound asked for at 20:00Z; `headlineCall` is no longer sent.
+    case 'bigOneCalls':
       return [cue('big.call', ground(event.from))]
+    // Edited by the gameplay lane, 2026-12-19 (R139, told sound in asks/sound.md): the striker's tell, sent; sound's
+    // own voice for it (its 01:10Z proposal) replaces this silence.
+    case 'tell':
+      return []
     // Round three: the strike is its roar from where it comes; the sting that came with it came with nothing to
     // see (proof, the fifth night) and is gone (sound lane).
     case 'strikeStart':

@@ -10,8 +10,9 @@ const black = '#091217'
 export function brassRack(m: Cut, rounds: number, group: number) {
   m.surface = tile.leaflet
   m.box(ink, 0.85, 1.89, 1.53, 3.51, 1.43, 0.28)
-  m.surface = tile.lens
+  m.surface = tile.rackGlass
   m.panel(black, 0.85, 1.89, 1.676, 3.5, 1.4)
+  m.surface = tile.lens
   if (group) topShelf(m, group)
   const pitch = group ? 0.425 : 0.65
   for (let row = 0; row < 2; row++) {
