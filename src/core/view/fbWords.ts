@@ -200,7 +200,7 @@ export const OPEN_STRIP = {
   partsLeft: 'PARTS LEFT',
   landsDay: 'LANDS DAY',
   /** Every part staked, and no next part fits beside the ground (core, round eight: exposed after the bell). */
-  noRoom: 'No room beside their ground: free a cell next to it.',
+  noRoom: 'No room beside their ground.',
   landedTitle: 'Your park',
   landedSays: 'The mammoths are in.',
   best: 'BEST DAY',
