@@ -394,6 +394,14 @@ export const JOB = {
    */
   leadAimMetres: 25,
   /**
+   * Round twenty-two (look's 16:59Z, stranger W f173: "the pointer flips as you near a turn"): the lead never aims
+   * nearer you than this, a person's stride, while the way goes on past it; a point a metre off swings the arrow
+   * through tens of degrees at each step. [look's measure: about 1.5]
+   */
+  leadNearestMetres: 1.5,
+  /** Round twenty-two: metres between the points tried past a turn the way makes within `leadNearestMetres`. */
+  leadPastStepMetres: 0.25,
+  /**
    * R157 (2) (stranger S, docs/play/breach-s: "red barriers and pillars I couldn't see the ends of"): the lead's way keeps
    * to ground a person can see is open. Off the park's paths and gates, ground narrower than `metres` (the clear width
    * between what blocks either side) costs `cost` times as much to the lead, so its way goes by the path or round by a

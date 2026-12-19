@@ -13,7 +13,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { AMMO, JOB, LEAD_WORLD, SHELTER_STAIR } from '../data/breach.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, lerp, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { doorOpen, doorRelaysOf, rackAt } from './power.ts'
 import { openingPoint } from './opening.ts'
@@ -140,7 +140,7 @@ export function leadOf(level: BreachLevel, b: Seen): Lead | null {
   if (b.opening?.beat === 'map') {
     const at = openingPoint(level, OPENING_PLAN.map)
     const field = leadField(level, at)
-    return withLamps(level, { kind: 'map', at, toward: nextPoint(level, field, b.player.at, at, Math.round(JOB.leadAimMetres / levelNav(level).cellSize)) }, field, b.player.at)
+    return withLamps(level, { kind: 'map', at, toward: leadToward(level, field, b.player.at, at) }, field, b.player.at)
   }
   if (b.phase !== 'crossing' && b.phase !== 'atStrongpoint') return null
   const m = level.cellWorldMetres
@@ -196,13 +196,37 @@ function nextJob<T>(level: BreachLevel, b: Seen, reach: (place: Place) => T | nu
 }
 
 /**
+ * The farthest point of the way to `goal` a straight walk from `from` reaches, up to `JOB.leadAimMetres`. Round
+ * twenty-two (look's 16:59Z): where that is a turn within `JOB.leadNearestMetres`, it slides on past the turn along the
+ * way's next stretch, as far as you can still walk straight to it: the arrow comes round the corner with you.
+ */
+function leadToward(level: BreachLevel, field: Float32Array, from: Vec2, goal: Vec2): Vec2 {
+  const nav = levelNav(level)
+  const ahead = Math.round(JOB.leadAimMetres / nav.cellSize)
+  const turn = nextPoint(level, field, from, goal, ahead)
+  if (distance(from, turn) >= JOB.leadNearestMetres || distance(turn, goal) === 0) return turn
+  const past = nextPoint(level, field, turn, goal, ahead)
+  const length = distance(turn, past)
+  // Pressed against a wall, your own cell is solid and the turn is the open cell beside you: the way goes on from there.
+  // (clearLine counts every cell but the first, so the line back from the turn tells whether yours is open.)
+  const eye = clearLine(nav, turn, from) ? from : turn
+  let toward = turn
+  for (let s = JOB.leadPastStepMetres; s <= length; s += JOB.leadPastStepMetres) {
+    const p = lerp(turn, past, s / length)
+    if (!clearLine(nav, eye, p)) break
+    toward = p
+  }
+  return toward
+}
+
+/**
  * The way's next turn from where you stand; or the turn aimed at last (`leadHeld.via`) while it is still a straight
  * walk away, still ahead on the way and not yet reached, and the way through it is no more than `leadHoldMetres` longer
  * than the best.
  */
 function heldWay(level: BreachLevel, b: Seen, place: Place, field: Float32Array): Vec2 {
   const nav = levelNav(level)
-  const fresh = nextPoint(level, field, b.player.at, place.at, Math.round(JOB.leadAimMetres / nav.cellSize))
+  const fresh = leadToward(level, field, b.player.at, place.at)
   const held = b.leadHeld
   if (held === undefined || held.place !== leadPlaceOf(place)) return fresh
   const to = distance(b.player.at, held.via)
