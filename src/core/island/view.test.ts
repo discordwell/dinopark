@@ -4,7 +4,7 @@
  * through those alone (src/core/testing/islandScreen.ts).
  */
 import { describe, expect, it } from 'vitest'
-import { ISLAND_BRIDGE, LETTERS } from '../data/island.ts'
+import { ISLAND_BRIDGE, ISLAND_EGGS, LETTERS } from '../data/island.ts'
 import { followOnScreen } from '../testing/islandScreen.ts'
 import { cheb } from './map.ts'
 import { islandStart } from './start.ts'
@@ -136,7 +136,9 @@ describe('open land on the screen (07 step 8, section 21)', () => {
   it('stocks from the animal bar by the lot, loose or penned, one herd and one pack a zone', () => {
     const island = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 })
     const v = islandView(island)
-    expect(v.animals.map((a) => [a.kind, a.heads, a.priceM]).slice(0, 1)).toEqual([['gallimimus', 12, 12]])
+    // Core seventeen (ISLAND_EGGS): the next dozen costs more with a dozen of its kind already loose; the bar shows it.
+    expect(v.animals.map((a) => [a.kind, a.heads, a.priceM]).slice(0, 1)).toEqual([['gallimimus', 12, 12 * (1 + 12 / ISLAND_EGGS.perList)]])
+    expect(islandView(islandStart(2, RICH)).animals[0]!.priceM).toBe(12)
     expect(v.animals.find((a) => a.kind === 'velociraptor')!.priceM).toBe(12)
     const steg = v.animals.find((a) => a.kind === 'stegosaurus')!
     expect(steg.drop.map((d) => d.zone)).toEqual([GRASS, v.landing.zone])
@@ -208,7 +210,7 @@ describe('open land on the screen (07 step 8, section 21)', () => {
     island = play(island, { do: 'set', zone: GRASS, to: 'hunt' })
     const tick = open(island, GRASS).tick
     expect(tick.map((t) => t.species)).toContain('tyrannosaurus')
-    expect(tick.find((t) => t.species === 'triceratops')!.offer).toEqual({ ok: true, priceM: 5 })
+    expect(tick.find((t) => t.species === 'triceratops')!.offer).toEqual({ ok: true, priceM: 5 * (1 + 4 / ISLAND_EGGS.perList) })
     island = play(island, { do: 'single', zone: GRASS, species: 'triceratops' })
     expect(open(island, GRASS).singles).toEqual(['triceratops'])
   })

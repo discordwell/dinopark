@@ -883,13 +883,13 @@ Its table, as printed:
   most $M a month by land, each row its own stock                            each of four best somewhere             grass safari: tours 28.7; forest: hunt 8.3; scrub: tours 5.8; grass, triceratops: roam 11.9; by the town, the zoo's pens: locked 17.4
   same animals on 5 lands x 6 distances: best                                each of four best somewhere             locked 6, tours 20, roam 0, hunt 4 of 30
   income %: tours/roam/locked/hunt/kitchen/sales/quest                       tours largest, 35-70%                   56/2/23/11/0/4/0 | 44/9/25/21/0/2/0 | 52/0/27/18/0/3/0 | 63/14/23/0/0/0/0 | 60/0/30/0/0/0/0 | 0/39/20/28/0/0/13
-  rating of zones with animals at the cut [10th-90th]                        the aim: 3 (careful 7) (core seventeen)  3..4 [1..3-5] | 4 [3-5] | 5..6 [1..2-7..8] | 4 [4-5] | 4 [1-5] | 4 [3-5]
+  rating of zones with animals at the cut [10th-90th]                        the aim: 3 (careful 7) (core seventeen)  4 [1..3-5] | 4 [3-5] | 5..6 [1..2-7..8] | 4 [4-5] | 4 [1..2-5] | 4 [3-5]
   one safari: ratings with most guests; most $ less build                    inside 3-7                              guests 4-6; money 4-6; at 0: 35% of the guests
-  letters met by the date: council-Board-investors (open at the cut counts)  follower 12-16 of 20 each (core seventeen)  19..20-11..18-20 | 19..20-16..19-20 | 20-0-20 | 19..20-18..20-13..17 | 17..20-14..18-20 | 20-0-20
+  letters met by the date: council-Board-investors (open at the cut counts)  follower 12-16 of 20 each (core seventeen)  19..20-11..18-20 | 19..20-16..19-20 | 20-0-20 | 19..20-19..20-13..19 | 17..20-14..18-20 | 20-0-20
   hunter: seeds he came; his steps paid                                      the no-safari player meets him (core seventeen)  0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 20; 4
-  cut: month [range]; by part/bell                                           months 12-24; by part (core seventeen)  15..16.5 [13..14-19] 18..20/0..2 | 13 [12-14..16] 20/0 | 15 [15-15] 20/0 | 13..14.5 [12-22] 13..17/3..7 | 15..16 [13..14-19] 20/0 | 19 [19-19] 20/0
+  cut: month [range]; by part/bell                                           months 12-24; by part (core seventeen)  15..17 [13..14-19..20] 19..20/0..1 | 13 [12-14..16] 20/0 | 15 [15-15] 20/0 | 13..15 [12-22] 13..17/3..7 | 15..16 [13..14-19] 20/0 | 19 [19-19] 20/0
   -- the night as a tour
-  zones built; K of M; seeds a part fewer; % attention route/wake            repairs where the time went (core seventeen)  5..6; 3/4..5; 9; 59/20 | 5; 3/4; 4; 63/20 | 4; 2/3; 1; 63/22 | 5; 3/4; 8; 49/25 | 4..5; 2..3/3..4; 3; 57/24 | 6; 3/5; 17; 51/19
+  zones built; K of M; seeds a part fewer; % attention route/wake            repairs where the time went (core seventeen)  5; 3/4; 9; 59/20 | 5; 3/4; 4; 63/20 | 4; 2/3; 1; 63/22 | 5; 3/4; 8; 49/25 | 4; 2/3; 3; 57/24 | 6; 3/5; 17; 51/19
   leader's zone on both routes (forced by rule 16); top zone on sk route     20/20; most                             20/20; 20/20 | 20/20; 19/20 | 20/20; 19/20 | 20/20; 18/20 | 20/20; 17/20 | 20/20; 20/20
   settings of the sk route's repairs, commonest                              follows the time spent                  th:5 | thr:5 | th:9 | tth:4 | th:7 | hr:16
   night minutes, skilled [10th-90th]                                         15-25                                   20.4 [15.3-23.6] | 20.9 [18.2-24.2] | 18 [14.2-22.4] | 21.1 [17.9-24.7] | 17 [14.5-22.8] | 18.4 [15.6-23.9]
@@ -898,9 +898,9 @@ Its table, as printed:
   pairs in reach of the sk route: before > after the pull [10th-90th]        10-17 (need.md)                         12 > 12 [11-13] | 10 > 11 [11-12] | 7 > 7 [5-8] | 9 > 9 [9-11] | 9 > 10 [8-12] | 6 > 7 [7-10]
   -- the animals at the cut
   raptors wild + penned                                                      20-34 (core seventeen)                  23..25+6 | 18+6 | 17+6 | 11..13+6 | 22..23+6 | 8+6
-  seeds with 20-34 raptors                                                   18/20 (neglect: say) (core seventeen)   11..18/20 | 19..20/20 | 14..19/20 | 1..4/20 | 16..20/20 | 1..2/20
+  seeds with 20-34 raptors                                                   18/20 (neglect: say) (core seventeen)   11..18/20 | 19..20/20 | 14..19/20 | 2..6/20 | 16..19/20 | 1..2/20
   leader: commonest (seeds); a zoo animal; an eldest                         the most-tended lead (core seventeen)   veloc 20; 3..20; 0..17 | veloc 19..20; 20; 0 | veloc 20; 19..20; 0..1 | veloc 14..20; 15..20; 0..5 | veloc 15..20; 6..20; 0..14 | veloc 16..20; 0..1; 19..20
-  pens at night held/den/out                                                 all three seen (core seventeen)         0/2..3/5..6 | 0/2/6 | 3..4/0/2..3 | 0/2/6..7 | 0/2..3/5..6 | 0/2/5
+  pens at night held/den/out                                                 all three seen (core seventeen)         0/2..3/6..7 | 0/2/6 | 3..4/0/2..3 | 0/2/6..7 | 0/2..3/5..6 | 0/2/5
   -- the two fights: ft rounds left/men/lost of 100; sk rounds left/men
   05: one hit one raptor, racks 1.6 a raptor                                 ft 0-3 left, 1-2 men, 20; sk 4-, 0-1    0/3.1/24; 6.4/0 | 0/3.5/29; 6.4/0 | 2.1/0.3/0; 8.3/0 | 0.8/0.4/1; 8.3/0 | 0/1.8/9; 6.9/0 | 0/0.4/1; 10.1/0
   rule 18: a wound turns the pack, racks 1.6                                 same                                    2.7/2.4/15; 8.2/0 | 2.7/2.5/16; 8.2/0 | 5.6/0.5/1; 9.4/0 | 5.1/1.2/4; 9.3/0 | 4.6/1.8/9; 8.5/0 | 5.3/0.6/1; 10.4/0
@@ -918,7 +918,7 @@ Its table, as printed:
   the morning after: strip shut, $M                                          more than a month                       142 | 152 | 107 | 93 | 62 | 106
   -- the day's length
   first-timer's minutes to the cut [range]                                   60-100                                  72 [67-77] | 78 [72-79] | 73 [71-75] | 70 [64-75] | 70 [62-74] | 72 [71-73]
-  seeds with 3+ months and no click (longest)                                none over 3 (core seventeen)            0 (0) | 0 (0) | 0 (0) | 0..4 (0..3) | 0..1 (0..4) | 0..3 (0..3)
+  seeds with 3+ months and no click (longest)                                none over 3 (core seventeen)            0 (0) | 0 (0) | 0 (0) | 0..4 (0..4) | 0..1 (0..4) | 0..3 (0..3)
   night level in today's 600-cell sites                                      report                                  6.3 | 5.3 | 5.5 | 5.9 | 5.4 | 7
   Route letters: t tours, r roam, h hunt, l locked. The sk minutes are the shortest round holding the leader's zone.
   A follower who paints a zoo plant-eater every month: it leads on 20 of 20 seeds (diplodocus on 20), with a posse on 20.
@@ -989,13 +989,15 @@ money and share rows stay the simulation's, read within a fifth. The simulation 
 - seeds with 3+ months and no click: 0 (0) | 0 (0) | 0 (0) | 3 (4) | 0 (0) | 1 (3).
 The simulation's figures that fall outside the rules' ranges are where its forecast and the rules as built part: the
 first-timer's cut (17.5 against 15 to 16) and raptors (16 against 22 to 23, core sixteen's lights), the first-timer's
-packs starved (20 of 20 against 17 to 19), the no-safari player's K of M (2/5 against 3/5), the neglecter's longest
-stretch with no click (4 months against 0 to 3). The leader's and the rating's ranges are wide because today's zoo and the research's land different
+packs starved (20 of 20 against 17 to 19), the no-safari player's K of M (2/5 against 3/5). The leader's and the rating's ranges are wide because today's zoo and the research's land different
 pens: the follower's zoo animal leads on 3 to 20 seeds of 20.
-Riding (ISLAND_RIDING, core seventeen step 2: Roam raises the stable with it, riders draw half as much again) moved two
-rows, measured again over the five sets: the follower's cut by part/bell 20/0 became 18..20/0..2 (on two seeds of the
-research zoo the bell came before the last part, the stable's price spent) and its month 15..17 became 15..16.5; the
-neglecter's commonest leader 15..20 became 14..20. Undo ISLAND_RIDING and the two rows go back.
+Two mends of core seventeen moved these rows, and the ranges above are measured again with both (the five sets
+again). Riding (ISLAND_RIDING, step 2: Roam raises the stable with it, riders draw half as much again): the follower's
+cut by part/bell 20/0 became 18..20/0..2 (on two seeds of the research zoo the bell came before the last part, the
+stable's price spent), the neglecter's commonest leader 15..20 became 14..20. Dearer eggs (ISLAND_EGGS, step 3: a head
+costs more the more of its kind the island keeps loose): the follower's cut 19..20/0..1 in months 15..17, the
+neglecter's seeds with 20 to 34 raptors 1..3 became 2..6 and its longest stretch with no click 0..3 months 0..4, the
+follower's pens out at night 5..6 became 6..7. Undo either and its rows go back.
 
 **What the simulation made me change.**
 - The Tourist Board's ask rose from A's 95 to 100: with the landing standing and the switch raising the resort, beds

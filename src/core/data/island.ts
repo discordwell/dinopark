@@ -150,10 +150,13 @@ export const ISLAND_RIDING = { raisesStable: true, draw: 1.5 } as const
  * the only dinosaur park around! You may find yourself wanting to start a breeding operation". A head bought costs its
  * list price (PREY, HUNTER eggM) times 1 + the heads of its kind held loose over `perList`: a first dozen gallimimus
  * $12M, the next lot with 24 of them on the island $24M. What sells above a keep sells at the list price's share
- * (KEEP.sellShare), as before. The animal bar shows the price now. [mine: measured, tools/island-money.ts; perList guess]
+ * (KEEP.sellShare), as before. The animal bar shows the price now. Measured (node tools/island-money.ts, with and
+ * --undo): the money held at the cut, median of 20, follower $269M -> $161M, no-safari $444M -> $310M, and on every
+ * player more still worth buying than the money pays for; the council's grant unmoved (its first safari buys at list).
+ * [mine: measured, tools/island-money.ts; perList guess]
  * Undo: { rises: false } (eggs at their list price whatever is held).
  */
-export const ISLAND_EGGS = { rises: false, perList: 24 } as const
+export const ISLAND_EGGS = { rises: true, perList: 24 } as const
 
 /** A zone of ours, a month. [guess] */
 export const ZONE_UPKEEP_M = 0.3
