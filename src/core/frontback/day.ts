@@ -5,7 +5,7 @@
 import { ARMOURY, BRIDGE, BUILDING_SIDE, DAY, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, NEAR_MISS, ROUNDS, STARS } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng } from '../rng.ts'
-import { buildingsOf, doorOf, draftOf, sideOf, squareGap, type FbBuilding, type FbPark, type FbPen } from './park.ts'
+import { buildingsOf, doorOf, draftOf, maxXOf, sideOf, squareGap, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { attackOn, land, landsOn, nightAhead, projectOf } from './iceAge.ts'
 import { parkOpen } from './morning.ts'
 import { layLanesForStandingPens } from './actions.ts'
@@ -64,6 +64,20 @@ export interface DayReport {
   readonly mended: readonly number[]
   /** R138 (2): the mammoths landed at this day's end. */
   readonly landed: boolean
+  /**
+   * R127 (1) as its two stamps say it: on the deadline that runs a day late, and on the day late's end
+   * when the round is met for the fee; null on every other day. A near miss passes by rule, short or not.
+   */
+  readonly nearMiss: NearMiss | null
+}
+
+/** A near miss, in the numbers a stamp can say: what was counted against what was asked, the fee, and the columns the day late opens. */
+export interface NearMiss {
+  readonly counted: number
+  readonly demand: number
+  readonly feeM: number
+  /** Columns of the next parcel the day late opens: BRIDGE.columns, or fewer where the parcel already reaches the site's edge (none in the IPO). */
+  readonly columns: number
 }
 
 /** The chance a pen breaks out today (04 3.4, 3.10, 6 s.4). */
@@ -159,9 +173,10 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   if (!park.best || reading.guests > park.best.guests) draft.best = { day, guests: reading.guests }
   // R138 (2): every part staked and the letter's days up, the mammoths land at this day's end.
   const landed = landsOn(park) === day
+  let nearMiss: NearMiss | null = null
   const end = (next: FbPark, verdict: DayReport['verdict'], late: boolean): { park: FbPark; report: DayReport } => ({
     park: landed ? land(next, day) : next,
-    report: { day, guests: reading.guests, counted: reading.counted, takingsM, upkeepM, breakouts, verdict, late, mended, landed },
+    report: { day, guests: reading.guests, counted: reading.counted, takingsM, upkeepM, breakouts, verdict, late, mended, landed, nearMiss },
   })
   // R138 (1): after the last card the day runs with no number to meet and no verdict.
   if (park.over) return end(draft, 'running', false)
@@ -172,6 +187,10 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   let verdict: DayReport['verdict'] = 'running'
   let late = false
   let next: FbPark = draft
+  const missed = (): NearMiss => ({
+    counted: reading.counted, demand: target.guests, feeM: NEAR_MISS.feeM,
+    columns: maxXOf({ ...park, late: true }) - maxXOf({ ...park, late: false, bridged: false }),
+  })
   const record = (firstDeadline: boolean, ok: boolean): void => {
     draft.record.push({ round: park.round, firstDeadline, met: ok, bridged: park.bridged, late: park.late, day, guests: reading.counted })
   }
@@ -189,6 +208,7 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
     if (day < park.deadline) verdict = 'running'
     else if (met || nearly) {
       verdict = 'met'
+      nearMiss = missed()
       draft.cashM -= NEAR_MISS.feeM
       record(false, true)
       next = openNextRound(draft, park.grantShare)
@@ -202,6 +222,7 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
     } else if (nearly) {
       // One more day, with the bridge's early columns open (R127 (1)); the verdict waits for its end.
       late = true
+      nearMiss = missed()
       draft.late = true
       draft.deadline = day + 1
     } else bridge()

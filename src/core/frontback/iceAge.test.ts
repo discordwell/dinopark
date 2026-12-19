@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ADVISOR, DAY, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, STAR_SHARE } from '../data/frontBack.ts'
+import { ADVISOR, DAY, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NEAR_MISS, STAR_SHARE } from '../data/frontBack.ts'
+import { referencePark } from '../testing/referenceParks.ts'
 import { act, stakeCorners, type Action } from './actions.ts'
 import { cutOf } from './cut.ts'
 import { runDay } from './day.ts'
@@ -8,7 +9,7 @@ import { morningAfter, parkOpen } from './morning.ts'
 import { KIND, W, doorOf, isLane, occupiedRoom, penEnds, squareCells, xOf, type FbPark } from './park.ts'
 import { stepsFrom } from './ways.ts'
 import { parkAtRound, playGame } from './play.ts'
-import { PLAYER, advice, advise, mendClick, newMemo, stakeClick, thriftyFollower, zonePlan } from './players.ts'
+import { PLAYER, advice, advise, mendClick, newMemo, sensibleClick, stakeClick, thriftyFollower, zonePlan } from './players.ts'
 import { mendedReading, preview } from './hand.ts'
 import { iceAge, mendOrder, palette } from './view.ts'
 import { readPark } from './rules.ts'
@@ -380,6 +381,23 @@ describe('the morning after (04 8.5)', () => {
     expect(q.best!.guests).toBeGreaterThan(ran.report.guests)
     // No day runs at a bell no night has followed.
     expect(() => runDay(p)).toThrow()
+  })
+
+  it("says what a near miss passed on and opened, on sprawling's morning as stranger L met it (1484 of 1500, \"2 more columns are ours\" that were not)", () => {
+    const { park: cut } = referencePark('sprawling')
+    // Every pen mended, as the morning was before R136: the stranger's day 8 and day 9.
+    let p: FbPark = { ...morningAfter(cut, { ending: 'contain', broken: [], fallen: [] }), cashM: 0.8 }
+    let r = runDay(p)
+    while (!r.report.late) { p = r.park; r = runDay(p) }
+    expect(r.report.nearMiss).toEqual({ counted: 1484, demand: 1500, feeM: NEAR_MISS.feeM, columns: 0 })
+    // "Every new pen I tried showed fewer guests": not stuck by the rules (04 9). The land by Sprout takes
+    // pens that gain; only those whose lane passes Sprout's viewing spot lose, and the hand names Sprout.
+    const click = sensibleClick(r.park)!
+    const shown = preview(r.park, click)
+    expect(shown.ok && shown.guestsDelta).toBeGreaterThan(0)
+    expect(shown.ok && shown.priceM).toBeLessThanOrEqual(r.park.cashM)
+    const met = runDay(r.park)
+    expect(met.report).toMatchObject({ verdict: 'met', nearMiss: { counted: 1484, demand: 1500, feeM: NEAR_MISS.feeM } })
   })
 
   it('goes on with the Ice Age after the night, with no second cut, and lands the mammoths when every part is staked and ten days have passed since the letter (R138 (2))', () => {
