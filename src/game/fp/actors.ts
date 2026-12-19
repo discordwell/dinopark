@@ -76,7 +76,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   const clocks = new WeakMap<Save, number>()
   let firing: Save[] = []
   /** Seconds since the hit that began `save`: the rules' scene clock while it runs, then the frame clock. */
-  const sceneSeconds = (save: Save): number => (intercept?.member === save.member ? intercept.seconds : now - save.start)
+  // Round twenty (R160, FirstPersonView.falls): a man whose fall you have not seen is drawn where the view's clock holds him.
+  const sceneSeconds = (save: Save): number => falls[save.member] ?? (intercept?.member === save.member ? intercept.seconds : now - save.start)
+  let falls: NonNullable<FirstPersonView['falls']> = {}
   /** While a member's scene runs: where he is, the animal on him, and how far the others have stepped out of the way (GIVE_WAY). */
   let way: { man: Vec3; by: string | null; share: number } | null = null
   const animals = new Map<string, AssetInstance>()
@@ -123,6 +125,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       large = null
       posted = false
       intercept = view.intercept
+      falls = view.falls ?? {}
       camera = view.camera
       // R140: his scene begins with the rules' event, as it chose it (the view's `guardSave`); a staging tool may hand one
       // to a staged night (tools/actors/save-stage.ts); play never sets it.

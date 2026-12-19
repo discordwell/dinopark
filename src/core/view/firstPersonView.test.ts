@@ -389,6 +389,26 @@ describe('the breach world', () => {
     expect(breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'crouch', 85)], hits: [save] }), []).hud.strikeTells).toEqual([])
   })
 
+  // Actors round twenty (R160, gameplay's Hit.seenAt; night-local-9: "I never saw it happen. I only saw the red X"): a man
+  // whose body has not stood in your frame since he went down is held where the animal meets him, and goes down from there
+  // once seen; one seen as he went down plays as it came.
+  test('r160: a man\'s fall not yet seen is held at the meeting, and plays on from there once seen', () => {
+    const scene = { clip: 'saveSide' as const, mirror: false, hunter: 'animal.velociraptor' as const }
+    const pack = { kind: 'pack' as const, fits: true, ...scene }
+    const down = 100 + Math.round(guardDown(pack) * TICK_HZ)
+    const hit = (seenAt?: number) => ({ tick: tickOf(100), cause: { kind: 'scatter' as const }, takenBy: memberId(0), died: true, by: actorId(0), fell: { at: act.breach.player.at, yaw: 0 }, downAt: tickOf(down), scene, ...(seenAt === undefined ? {} : { seenAt: tickOf(seenAt) }) })
+    const falls = (tick: number, seenAt?: number) => breachView(withBreach({ tick: tickOf(tick), hits: [hit(seenAt)] }), []).falls
+    // Before he is down the scene plays on its own clock.
+    expect(falls(down - 1)).toBeUndefined()
+    // Down and not seen: held where the animal meets him, however long.
+    expect(falls(down + 5 * TICK_HZ)).toEqual({ 'member:0': GUARD_SCENE.windUp + GUARD_SCENE.beats.saveSide.meet })
+    // Seen a second after he went down, half a second ago: going down from the meeting.
+    expect(falls(down + 45, down + 30)!['member:0']).toBeCloseTo(GUARD_SCENE.windUp + GUARD_SCENE.beats.saveSide.meet + 0.5, 6)
+    // Seen as he went down, and long after it has played: as it came.
+    expect(falls(down + 10, down)).toBeUndefined()
+    expect(falls(down + 30 * TICK_HZ, down + 30)).toBeUndefined()
+  })
+
   // Actors round twenty (R182 (1): it turns to you and growls from where it is, then bites): crouched on its growl, a
   // hunter is drawn calling (its warning) until its last GROWL_BODY.coilSeconds, which play the tell's whole coil.
   test('r182: a hunter crouched on its growl calls until its coil, and the coil is the tell\'s whole', () => {
