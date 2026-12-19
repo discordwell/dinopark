@@ -38,6 +38,15 @@ export const ISLAND_MAP = {
   highColumns: [3, 5],
   /** A rim zone turns to beach this often. [guess] */
   rimBeach: 0.3,
+  /**
+   * The land by zones from the town: from `from` zones out, each kind up to its share of a draw (in order); the last
+   * kind takes the rest. [guess: sim.mjs's island]
+   */
+  terrainByDistance: [
+    { from: 5, kinds: [['scrub', 0.45], ['forest', 0.85], ['grass', 1]] },
+    { from: 3, kinds: [['grass', 0.5], ['forest', 0.78], ['scrub', 1]] },
+    { from: 0, kinds: [['grass', 0.5], ['forest', 0.7], ['beach', 1]] },
+  ] as readonly { readonly from: number; readonly kinds: readonly (readonly [IslandTerrain, number])[] }[],
 } as const
 
 /** 07 rule 2: what taking a zone costs. [guess] */
@@ -129,6 +138,26 @@ export const SIGHTSEERS = {
   /** Pens within this many zones of the town also draw day visitors, who need no bed. [guess] */
   gateZones: 2,
 } as const
+
+/**
+ * Where 07's words and sim.mjs's code read a rule differently (asks/coordinator.md, core round twelve). The rules play
+ * 07's reading; sim.mjs's is kept, one switch a rule, so tools/island-table.ts can show that the rules reproduce 07's
+ * printed numbers under it, and so that taking the sim's reading is one change.
+ *   pens:        07 rule 6, "A penned animal draws 0.75 of the same loose": the land's view and the far-draw both apply,
+ *                and nothing else. sim.mjs: the far-draw only, times the zoo's median star share.
+ *   guestEscape: 07 section 11, "a boat or a jeep stand at the zone's edge": any zone. sim.mjs: coast zones only.
+ *   stakeView:   07 rule 15, "the month's most-looked-at zone gets a unit": staking the Ice Age's zone looks at it.
+ *                sim.mjs: a stake made in the month the zone is marked counts as a click on the landing's zone.
+ */
+export interface IslandReadings {
+  readonly pens: '07' | 'sim'
+  readonly guestEscape: '07' | 'sim'
+  readonly stakeView: '07' | 'sim'
+}
+export const READINGS_07: IslandReadings = { pens: '07', guestEscape: '07', stakeView: '07' }
+export const READINGS_SIM: IslandReadings = { pens: 'sim', guestEscape: 'sim', stakeView: 'sim' }
+/** The zoo's star share by stars (built: STAR_SHARE), for sim.mjs's reading of pens only. */
+export const ZOO_STAR_SHARE = [0, 0.4, 0.7, 1] as const
 
 /** 07 rule 7: what a guest pays a month. [guess; ride 0.25 and gate 0.3 sim] */
 export const FEES = {

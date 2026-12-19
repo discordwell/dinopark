@@ -9,7 +9,7 @@
  * stations; only a hunt zone holds animals ticked "Can be hunted"; a herd or a pack of none is no herd or pack.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import type { HunterKind, IslandTerrain, LetterId, PreyKind, Setting } from '../data/island.ts'
+import type { HunterKind, IslandReadings, IslandTerrain, LetterId, PreyKind, Setting } from '../data/island.ts'
 
 /** A zone's place on the 8 by 6 grid: index = y * ISLAND_MAP.w + x. */
 export type ZoneIndex = number
@@ -105,6 +105,8 @@ export interface Crate {
   readonly name: string
   /** The zoo's count for it (rule 15): its pen's stars and what the player did with it at the zoo. */
   readonly attention: number
+  /** Its pen's stars at the zoo, 0 to 3. */
+  readonly stars: number
 }
 
 /** What a letter came to: met by its date, met in the bridge's two months, or missed. */
@@ -157,6 +159,8 @@ export interface ZooAtTheMove {
 
 export interface Island {
   readonly seed: number
+  /** Which reading of a rule 07 and sim.mjs read differently the rules play by (data/island.ts READINGS_07). */
+  readonly readings: IslandReadings
   /** Months since the landing: 0 is the month the player lands in. */
   readonly month: number
   readonly cashM: number
@@ -221,6 +225,9 @@ export type IslandRefusal =
 /** What happened in one zone at the month's end (07 section 6), for the sign's arrows and the tables. */
 export interface ZoneMonth {
   readonly zone: ZoneIndex
+  readonly setting: Setting
+  /** It holds animals: a herd, a pack or a pen. */
+  readonly holds: boolean
   readonly born: number
   readonly hungry: number
   readonly eaten: number
@@ -249,4 +256,6 @@ export interface MonthReport {
   readonly hunterCame: boolean
   readonly questPaidM: number
   readonly iceAsked: boolean
+  /** The first red head showed at this month's end. */
+  readonly firstRed: boolean
 }
