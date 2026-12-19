@@ -507,13 +507,11 @@ describe('the truce on screen', () => {
     expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
-    // Lane/actors round eight (R132 (2), night-local-4: "The game cut to each as they died, with no hands on screen. I took
-    // each cut for my own death"): a member taking a hit for you comes up in front of your hands, which hang
-    // low, in the frame, even with an animal near; until then they sank out of the frame for his scene. A shot raises them.
+    // The owner, 2026-12-19 (Addendum 14, the guard who saves you): a member taking a hit for you plays with your hands in
+    // the frame at the ready, the animal near; they no longer hang low for his scene (lane/actors round eight, R132 (2)).
     const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
     const near = { ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }], hits: [hit] }
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBeCloseTo(-HANDS.drop)
-    expect(-HANDS.drop).toBeGreaterThan(-HANDS.stagedDrop)
+    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...near, tick: tickOf(90), player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...near, tick: tickOf(900) }), []))).toBe(0)
   })

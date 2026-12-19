@@ -11,15 +11,15 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { MeshBasicMaterial, Quaternion, type Material, type Mesh, type Object3D } from 'three'
+import { Color, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
 import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NOTICE, RISE, STANCE, STEP_IN, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
-import { fallShare } from './witness.ts'
+import { playSave, saveArtOf, type Save } from './save.ts'
 
 type Species = keyof typeof EYES.assets
 
@@ -59,8 +59,10 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let posted = false
   let intercept: FirstPersonView['intercept']
   let camera: FirstPersonView['camera'] | null = null
-  /** Where the member of the scene set off from: beside where you stood when his scene began. */
-  let setOff: { member: string; at: Vec3 } | null = null
+  /** R140: each man who saved you this night, by his key, his scene fixed from where you stood when it began (save.ts). */
+  const saves = new Map<string, Save>()
+  /** Seconds since the hit that began `save`: the rules' scene clock while it runs, then the frame clock. */
+  const sceneSeconds = (save: Save): number => (intercept?.member === save.member ? intercept.seconds : now - save.start)
   /** While a member's scene runs: where he is, the animal on him, and how far the others have stepped out of the way (GIVE_WAY). */
   let way: { man: Vec3; by: string | null; share: number } | null = null
   const animals = new Map<string, AssetInstance>()
@@ -91,8 +93,15 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       posted = false
       intercept = view.intercept
       camera = view.camera
-      if (!intercept) setOff = null
       const man = intercept && view.entities.find((x) => x.key === intercept!.member)
+      const by = intercept && view.entities.find((x) => x.key === intercept!.by)
+      const art = man && by ? saveArtOf(man.key, by.asset) : null
+      if (intercept && man && by && art && !saves.has(man.key)) {
+        const mark = { x: view.camera.at.x, y: man.at.y, z: view.camera.at.z }
+        saves.set(man.key, { member: man.key, by: by.key, ...art, mark, yaw: view.camera.yaw, start: seconds - intercept.seconds })
+      }
+      // A reload back past his death, or a new night: his scene is undone.
+      for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)
       way = intercept && man ? { man: man.at, by: intercept.by, share: wayShare(intercept.seconds) } : null
       hits.begin(view, seconds)
       animals.clear()
@@ -125,11 +134,18 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // art/night-life: the leaper is held at the guard's shoulder for the kit's first 0.81 s of his
       // fall, then lies where the rules put it. R123: his fall is played across the scene (WITNESS.fall).
       if (e.asset === 'person.detail' && e.clip === 'death') men.push(e.at)
-      if (intercept && e.key === intercept.member && e.clip === 'death' && camera) {
-        const by = intercept.by === null ? undefined : animals.get(intercept.by)
-        if (setOff?.member !== e.key) setOff = { member: e.key, at: besideYou(camera, e.at) }
-        stepIn(instance, e, intercept.seconds, setOff.at, by?.clips.includes('leap') ? by : undefined)
+      const save = saves.get(e.key)
+      if (save && e.clip === 'death') {
+        save.guard = instance
+        playSave(save, sceneSeconds(save))
       }
+      // His mark grows under him in the art's scene, which drops his rifle inside his own clip.
+      const marked = saves.get(e.key.slice(0, e.key.lastIndexOf(':')))
+      if (marked && e.key.endsWith(':fall')) {
+        marked.stain = instance
+        playSave(marked, sceneSeconds(marked))
+      }
+      if (marked && e.key.endsWith(':rifle')) instance.root.visible = false
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
@@ -158,11 +174,18 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       watchYou(e, instance, you)
       hits.place(e, instance, now)
-      shapes.place(e, instance, eye)
+      // The animal of a scene is the scene's until a large one has risen from its stun (Addendum 15) and is its own again.
+      const on = [...saves.values()].findLast((x) => x.by === e.key && !x.free)
+      if (on) {
+        on.animal = instance
+        playSave(on, sceneSeconds(on))
+      }
+      shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
-      const tone = eyeTone(e, looking.get(e.key), facing, gap)
+      // The eyes on you go out as it turns to him, and a dead or stunned one has none.
+      const tone = on ? null : eyeTone(e, looking.get(e.key), facing, gap)
       if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
@@ -199,44 +222,11 @@ export function fallen(entities: readonly EntityView[], intercept: FirstPersonVi
     }
     const body = { ...e, variant: FALLEN.releaseVariant + ((((e.variant ?? 0) % 6) + 6) % 6) }
     out.push(body)
-    const settled = intercept?.member === e.key ? fallShare(intercept.seconds) >= 1 : e.clipTime >= FALLEN.settleSeconds
+    // The man of a drawn scene has his from its start: it grows his mark under him and hides the rifle, his clip's own (Actors.placed, save.ts).
+    const settled = (intercept?.member === e.key && intercept.by !== null) || e.clipTime >= FALLEN.settleSeconds
     if (settled) out.push(...fallenPieces(body))
   }
   return out
-}
-
-/** STEP_IN: the spot beside the eye, on the side the member's place is on and a little behind, where he sets off from. */
-export function besideYou(camera: FirstPersonView['camera'], to: Vec3): Vec3 {
-  const ahead = { x: -Math.sin(camera.yaw), z: -Math.cos(camera.yaw) }
-  const right = { x: Math.cos(camera.yaw), z: -Math.sin(camera.yaw) }
-  const side = (to.x - camera.at.x) * right.x + (to.z - camera.at.z) * right.z < 0 ? -1 : 1
-  return {
-    x: camera.at.x + right.x * side * STEP_IN.sideMetres - ahead.x * STEP_IN.backMetres,
-    y: to.y,
-    z: camera.at.z + right.z * side * STEP_IN.sideMetres - ahead.z * STEP_IN.backMetres,
-  }
-}
-
-/**
- * Round seven, step 3 (STEP_IN; 05 rule 3: "a man steps in, in view, and dies taking the raptor with him"): the member of
- * the scene runs in from `from` (beside you) to the rules' place over STEP_IN.runSeconds, facing where he runs, while the
- * leaper is still in the air; then he turns to you, takes it on the shoulder (the kit's stageHit) and goes down over the
- * rest of the scene, so his fall still ends at WITNESS.holdUntilSeconds (fallShare's keys, played on the time left).
- */
-export function stepIn(instance: AssetInstance, e: EntityView, seconds: number, from: Vec3, leaper?: AssetInstance): void {
-  const run = STEP_IN.runSeconds
-  if (seconds < run) {
-    const k = smooth(seconds / run)
-    const at = { x: from.x + (e.at.x - from.x) * k, y: e.at.y, z: from.z + (e.at.z - from.z) * k }
-    stageHit(instance, at, e.facing, 0, leaper)
-    const dx = e.at.x - from.x
-    const dz = e.at.z - from.z
-    if (Math.hypot(dx, dz) > 1e-6) instance.root.rotation.y = Math.atan2(dx, dz)
-    if (instance.clips.includes('run')) instance.setPose('run', seconds)
-    return
-  }
-  const stretched = ((seconds - run) * WITNESS.holdUntilSeconds) / (WITNESS.holdUntilSeconds - run)
-  stageHit(instance, e.at, e.facing, fallShare(stretched) * instance.clipLength('death'), leaper)
 }
 
 /** STANCE: 0 as drawn, 1 low, 2 tall: the place's own turn of the three, then one on per id, so neighbours in a pack differ. */
@@ -489,34 +479,74 @@ export function watchYou(e: EntityView, instance: AssetInstance, you: { x: numbe
   head.rotation.y = turn * (1 - WATCH.neckShare)
 }
 
+const BODY_ASSETS: ReadonlySet<string> = new Set(NIGHT_BODY.assets)
+const BODY_CLIPS: ReadonlySet<string | null> = new Set(NIGHT_BODY.clips)
+
+/** NIGHT_BODY: a hunter risen (its clip, or the rules say it looks at you) or on the move, whose body is drawn to read. One asleep or feeding stays hidden. */
+export const reads = (e: EntityView, looking: boolean): boolean => BODY_ASSETS.has(e.asset) && e.clip !== 'death' && e.clip !== 'eat' && (looking || BODY_CLIPS.has(e.clip))
+
+/**
+ * Lane/actors round ten, for look's muzzle flash (MUZZLE_FLASH, lane/look 8754671c): the flash's share this frame, 0 the
+ * night's own, 1 the shot's instant. Look sets it from `NightFrame.flash` each frame; a far shape takes it toward
+ * FAR_SHAPES.flashColour, less with distance and none from `flashByMetres` (the flash's own reach), as a near body takes
+ * the eye's light in the stock.
+ */
+export const farFlash = { value: 0 }
+
 /**
  * R102, lane/actors round two (FAR_SHAPES): an animal past the fog's first metres is a flat dark shape
  * against the fog's lit band, and one past `depthMetres` is scaled about the eye to stand there on its
  * own line of sight, so it covers in the frame just what it would where it stands and the far plane
  * no longer swallows it. Its own materials come back when it comes in.
+ * Round ten, step 2 (NIGHT_BODY): one that `reads` is drawn, nearer, in the kit's own night stock with NIGHT_BODY defined
+ * (the same uniforms), which darkens it and lets it cut the fog and the mist on its way out to the far shape.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3): void } {
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
+  const bodies = new WeakMap<Material, Material>()
   const meshes = (instance: AssetInstance): Mesh[] => {
     const out: Mesh[] = []
     instance.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
     return out
   }
+  const restore = (instance: AssetInstance): void => {
+    for (const mesh of meshes(instance)) {
+      const was = own.get(mesh)
+      if (was === undefined) continue
+      mesh.material = was
+      own.delete(mesh)
+    }
+  }
+  /** The kit's night stock with NIGHT_BODY defined, its uniforms shared, so the frame's lamps and clock reach it; other materials as they are. */
+  const bodyOf = (material: Material): Material => {
+    if (!(material instanceof ShaderMaterial) || !material.defines?.NIGHT) return material
+    let body = bodies.get(material)
+    if (!body) {
+      const copy = material.clone()
+      copy.uniforms = material.uniforms
+      copy.defines = { ...material.defines, NIGHT_BODY: 1 }
+      bodies.set(material, (body = copy))
+    }
+    return body
+  }
   return {
-    place(e, instance, eye) {
+    place(e, instance, eye, reads = false) {
       if (e.asset === 'animal.compy') return
       const { root } = instance
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
       // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
       // stands out of the band, and the more so crossing a lit pool.
       const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres
+      restore(instance)
       if (!far) {
+        if (!reads || metres <= NIGHT_BODY.fromMetres) return
         for (const mesh of meshes(instance)) {
-          const was = own.get(mesh)
-          if (was === undefined) continue
-          mesh.material = was
-          own.delete(mesh)
+          if (Array.isArray(mesh.material)) continue
+          const body = bodyOf(mesh.material)
+          if (body === mesh.material) continue
+          own.set(mesh, mesh.material)
+          mesh.material = body
         }
         return
       }
@@ -525,20 +555,22 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
         root.position.set(eye.x + (root.position.x - eye.x) * k, eye.y + (root.position.y - eye.y) * k, eye.z + (root.position.z - eye.z) * k)
         root.scale.multiplyScalar(k)
       }
-      let material = shape.get(instance)
-      if (!material) {
-        material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })
-        shape.set(instance, material)
-      }
       const past = Math.min(1, Math.max(0, (metres - FAR_SHAPES.depthMetres) / (FAR_SHAPES.toMetres - FAR_SHAPES.depthMetres)))
-      material.opacity = 1 - (1 - FAR_SHAPES.farOpacity) * past
+      const opacity = 1 - (1 - FAR_SHAPES.farOpacity) * past
+      let material = shape.get(instance)
+      if (!material) shape.set(instance, (material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })))
+      material.opacity = opacity
+      const lit = Math.min(1, Math.max(0, farFlash.value)) * Math.max(0, 1 - metres / FAR_SHAPES.flashByMetres)
+      material.color.set(FAR_SHAPES.colour).lerp(flashColour.set(FAR_SHAPES.flashColour), lit)
       for (const mesh of meshes(instance)) {
-        if (!own.has(mesh)) own.set(mesh, mesh.material)
+        own.set(mesh, mesh.material)
         mesh.material = material
       }
     },
   }
 }
+
+const flashColour = new Color()
 
 const MASK = new MeshBasicMaterial({ color: 0xff00ff, fog: false })
 

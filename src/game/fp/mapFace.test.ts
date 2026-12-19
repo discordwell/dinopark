@@ -237,13 +237,17 @@ describe('jobs\' shapes step aside on the paper', () => {
 // dark-blue claw where it should be): the red fill was drawn under the man's plan, whose rings and blots covered it.
 describe('you over the ink', () => {
   /** A 2D context that keeps each fill's colour and alpha in the order drawn, and does nothing else. */
+  // Node has no Path2D; the kit's job shapes make one each (jobInk). The recording draws nothing.
+  ;(globalThis as { Path2D?: unknown }).Path2D ??= class {}
   const recording = () => {
     const fills: { style: unknown; alpha: number }[] = []
+    const strokes: { style: unknown; rect: number[] }[] = []
     const state: Record<string | symbol, unknown> = { globalAlpha: 1, fillStyle: '#000' }
     const stack: Record<string | symbol, unknown>[] = []
     const ctx = new Proxy(state, {
       get: (t, k) => {
         if (k === 'fill' || k === 'fillRect') return () => fills.push({ style: t.fillStyle, alpha: t.globalAlpha as number })
+        if (k === 'strokeRect') return (...rect: number[]) => strokes.push({ style: t.strokeStyle, rect })
         if (k === 'save') return () => stack.push({ ...t })
         if (k === 'restore') return () => Object.assign(t, stack.pop())
         if (k === 'measureText') return () => ({ width: 10 })
@@ -252,15 +256,30 @@ describe('you over the ink', () => {
       },
       set: (t, k, v) => ((t[k] = v), true),
     }) as unknown as CanvasRenderingContext2D
-    return { ctx, fills }
+    return { ctx, fills, strokes }
   }
   // Look round seventeen (stranger K: the map's H "read as a helipad"; what the six open learned at minute 19).
   it('draws the shelter as the corner\'s door: K sockets, filled in order, and a grey slot for each job it does not need', () => {
     const { ctx, fills } = recording()
     const jobs = { sockets: 4, jobs: [true, true, false, false, false, false].map((done) => ({ shape: 'lab' as const, done })) }
     shelterDoor(ctx, jobs, 50, 50, 40, 1)
-    const slots = fills.slice(2).map((f) => f.style).filter((c) => c !== SOCKETS.door)
+    const slots = fills.slice(2).map((f) => f.style).filter((c) => c === SOCKETS.lit || c === SOCKETS.emptyGlow || c === SOCKETS.spare)
     expect(slots).toEqual([SOCKETS.lit, SOCKETS.lit, SOCKETS.emptyGlow, SOCKETS.emptyGlow, SOCKETS.spare, SOCKETS.spare])
+  })
+
+  // Round eighteen (round seventeen's own finding: the map's door at about 10 px sockets, "the first socket filling reads
+  // only if you look for it"): a filled socket carries its job's shape, and the one filled last is ringed red.
+  it('fills a socket with its job\'s shape and rings the one filled last, as the corner does', () => {
+    const { ctx, fills, strokes } = recording()
+    const jobs = { sockets: 4, jobs: [{ shape: 'lab' as const, done: true }, { shape: 'lab' as const, done: false }] }
+    shelterDoor(ctx, jobs, 50, 50, 40, 1)
+    const lit = fills.findIndex((f) => f.style === SOCKETS.lit)
+    // The shape's ink right after the lit socket, before the next socket.
+    expect(fills[lit + 1]?.style).not.toBe(SOCKETS.emptyGlow)
+    expect(strokes.map((r) => r.style)).toEqual([SOCKETS.fresh])
+    const none = recording()
+    shelterDoor(none.ctx, { ...jobs, jobs: jobs.jobs.map((j) => ({ ...j, done: false })) }, 50, 50, 40, 1)
+    expect(none.strokes).toEqual([])
   })
 
   // Look round seventeen (step 3's frame of compact after the first pull: the circle's rim cut the shelter's door in half).

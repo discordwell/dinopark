@@ -27,11 +27,6 @@ export interface BreachHearing {
   /** R87: where a relay's box stands, so its horn is heard from there. */
   readonly relayAt?: (id: RelayId) => Vec2 | null
   /**
-   * Round sixteen (look): the packs a job's horn at `at` would call, as its lever's lenses show. Round six (sound):
-   * no longer read, since the rules sound the horn one blast a pack; look's view still passes it (asks/look.md).
-   */
-  readonly hornCalls?: (at: Vec2) => number
-  /**
    * Round fourteen (stranger J: "I heard station.save each time I passed a spot by the H, and never saw a station
    * there"): the strongpoint while its door is barred. A save on its step (R90) opens no door and is no station.
    */

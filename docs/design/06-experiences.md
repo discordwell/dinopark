@@ -57,9 +57,18 @@ comes after pens.
 4. **One number still.** Each party asks for guests a day. Nothing here adds a meter. The stars of
    04 apply to a ground: seen (its gate or track joins the path), kept (a keeper yard in reach),
    unspoilt (no works by its viewing side).
-5. **Scenes are deleted** to make room (04 section 3 item 6). The one stranger who played all six
-   rounds lost a third of their time not knowing what a scene was. The tyrannosaur stays as round
-   5's arrival.
+5. **Scenes stay, as a thing the player can point at: the themed viewing tower.** An earlier
+   version of this document deleted scenes because an agent playtester never learned what one was.
+   The owner: "That is a problem with your explanation!" In his words the mechanic is a viewing
+   platform with "a preem view like, say, three or more dinosuars with a shared characteristic",
+   which "it'll make sense to upgrade ... to a themed dinosaur viewing tower". The word "scene" is
+   not shown to the player. A tower may stand over a ground as well as over pens (for the round
+   to try).
+   **Size counts only when it is big.** The owner: "Size isn't a tag for small or medium. Large
+   and Colossal (which also gets Large) is how we do size tags". So there is no "small" tag. My
+   sorting of today's animals, his to correct: large are the stegosaurus and triceratops (and the
+   mammoth); colossal, and so also large, are the diplodocus and the tyrannosaur; the gallimimus,
+   dilophosaurus and velociraptor carry no size.
 6. **Fourth to first, as flavour.** The owner: "at some point the game should mention that you're
    now the top dinosuar-based attraction in the world; the others have either closed because of
    accidents or fallen behind because they were too boring. you've gone from fourth to first!",
@@ -68,6 +77,26 @@ comes after pens.
    letter says the player is first. No rank is kept on screen.
 7. **The site grows.** Open ground for packs does not fit on 30 by 20 cells with what is already
    there. Later parcels are larger (size for the round to set).
+
+## 3a. How the game teaches
+
+The owner, 2026-12-19 ("How the game teaches" in the owner's notes): "tutorials should only be as
+intrusive as necessary. A guided experience where you play the game normally with fewer mechanics
+and more are added in is good." And of games built by agents: "it's easy to overcomplicate text and
+write a bunch of slop everywhere; it's also easy to invent terms that are never explained."
+
+1. A mechanic is taught at the moment the player first does the thing that makes it matter, by the
+   advisor, in a chat line in his voice. The player can ignore the line and carry on.
+2. His example is the pattern, and is used as written for the tower, at the first pen placed near
+   another: "Hey, so adding a bunch of viewing platforms with the same sights is... well, we're
+   not exactly overcrowded here, and nobody's going to climb all those stairs for a slightly
+   better angle of diplodicus butt. But if we could get one with a preem view like, say, three or
+   more dinosuars with a shared characteristic, it'll make sense to upgrade it to a themed
+   dinosaur viewing tower."
+3. No word the game coined is shown before the advisor has said what it is. Where a plain word
+   exists, the screen uses the plain word.
+4. A round still adds one mechanic, as 04 has it. Nothing is explained before its round.
+5. No panel of instructions, and no card that must be read before play goes on.
 
 ## 4. What each part is at night
 
@@ -111,7 +140,9 @@ follower's park falls short, the rounds are wrong, not the night.
 
 1. **Rounds 1 to 3 stay a zoo** and the experiences are rounds 4 to 6, one each.
 2. **The ride and the hunt arrive together** as one idea: guests get in with the animals.
-3. **Scenes go.**
+3. **Where the tower is taught** once rounds 4 to 6 are experiences: with the tyrannosaur in
+   round 5 as today, or earlier, at the first second viewing spot placed near another, as his
+   example has it. I lean to his.
 4. **Tame animals are harmless at night.** That makes taming the careful player's reward.
 5. **The lodge's racks are the night's rounds**, and the lodge may be certified as the armoury.
 6. **Rivals are a letter, an egg price and a pen that draws less.** No rival park is simulated.

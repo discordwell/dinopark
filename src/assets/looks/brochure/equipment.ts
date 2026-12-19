@@ -1,4 +1,5 @@
 import { Box3, Group, type Object3D, Vector3 } from 'three'
+import { flinchHeld, flinchSeconds } from './hurt.ts'
 import { Cut, instance, tile, PI } from './ink.ts'
 
 // The catalogue displays loose equipment on the floor. Installing it on the
@@ -8,12 +9,19 @@ export function equipment(
   part: Object3D,
   lengths: Record<string, number>,
   pose: (clip: string, t: number) => void,
+  flinch = false,
 ) {
   const root = new Group(),
     stand = new Group()
   root.add(stand)
-  stand.add(part)
-  const model = instance(root, lengths, pose)
+  const mount = flinch ? new Group() : stand
+  if (flinch) stand.add(mount)
+  mount.add(part)
+  const model = flinch ? instance(root, { ...lengths, flinch: flinchSeconds }, (clip, t) => {
+    const hit = clip === 'flinch'
+    pose(hit ? 'idle' : clip, hit ? 0 : t)
+    flinchHeld(mount, hit ? t : 0)
+  }) : instance(root, lengths, pose)
   pose('idle', 0)
   stand.quaternion.copy(part.quaternion).invert()
   const box = new Box3().setFromObject(root, true)
