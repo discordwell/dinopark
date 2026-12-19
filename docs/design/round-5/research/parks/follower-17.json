@@ -1,0 +1,162 @@
+{
+ "schema": "dinopark-round5-park/1",
+ "name": "follower-17",
+ "source": {"player":"follower","seed":17,"mapSeed":17,"commit":"1669aef4","rulesEdition":3,"end3":"parkAtRound(17, 'follower', 3), read under round 3's rules, cash less round 4's grant: the park as round 3 (Series B) was decided","cut":"playGame(17, 'follower').cut: the park at the click that brought the night, the night ahead"},
+ "game": {
+  "rounds": [
+   {"round":1,"name":"Seed","ask":100,"outcome":"first","openedDay":0,"metDay":1,"reachedDay":1,"days":1,"counted":128,"clicks":2,"buildPhases":1,"stuckPhases":0},
+   {"round":2,"name":"Series A","ask":440,"outcome":"first","openedDay":1,"metDay":2,"reachedDay":2,"days":1,"counted":504,"clicks":3,"buildPhases":1,"stuckPhases":0},
+   {"round":3,"name":"Series B","ask":1040,"outcome":"first","openedDay":2,"metDay":4,"reachedDay":4,"days":2,"counted":1071,"clicks":5,"buildPhases":2,"stuckPhases":0},
+   {"round":4,"name":"The licence","ask":1100,"outcome":"first","openedDay":4,"metDay":5,"reachedDay":5,"days":1,"counted":1211,"clicks":6,"buildPhases":1,"stuckPhases":0},
+   {"round":5,"name":"The headline","ask":1330,"outcome":"first","openedDay":5,"metDay":6,"reachedDay":6,"days":1,"counted":1379,"clicks":3,"buildPhases":1,"stuckPhases":0},
+   {"round":6,"name":"IPO","ask":1500,"outcome":null,"openedDay":6,"metDay":null,"reachedDay":7,"days":null,"counted":null,"clicks":9,"buildPhases":1,"stuckPhases":0}
+  ],
+  "cut": {"by":"part","round":6,"day":8,"parts":4,"wait":4,"security":["kept"],"pens":10,"ending":null},
+  "refusedClicks": 0,
+  "breakoutsToCut": 1
+ },
+ "end3": {
+  "round": 3,
+  "roundName": "Series B",
+  "party": "The investors",
+  "ask": 1040,
+  "day": 4,
+  "cashM": 13.6,
+  "guests": 1071,
+  "counted": 1071,
+  "breaches": [],
+  "takingsM": 12.85,
+  "upkeepM": 0.8,
+  "animals": {
+   "all": 20,
+   "hunters": 15,
+   "raptors": 12,
+   "dilophosaurs": 3,
+   "plantEaters": 5,
+   "large": 4,
+   "colossal": 1,
+   "pens": 8,
+   "hunterPens": 3,
+   "raptorPens": 2,
+   "huntersOutAtNight": 12,
+   "raptorsOutAtNight": 12,
+   "night05": null,
+   "bySpecies": {"triceratops":{"pens":1,"grounds":0,"heads":1,"guests":119},"stegosaurus":{"pens":2,"grounds":0,"heads":2,"guests":158},"diplodocus":{"pens":1,"grounds":0,"heads":1,"guests":196},"gallimimus":{"pens":1,"grounds":0,"heads":1,"guests":84},"velociraptor":{"pens":2,"grounds":0,"heads":12,"guests":324},"dilophosaurus":{"pens":1,"grounds":0,"heads":3,"guests":190}}
+  },
+  "land": {
+   "openTo": 19,
+   "usable": 175,
+   "largestSquare": {"side":7,"x":13,"y":13},
+   "largestRect": {"w":6,"h":12,"x":14,"y":8,"area":72},
+   "parcels": [
+    {"round":1,"columns":[0,13],"cells":280,"owned":"all","terrain":{"open":264,"forest":0,"ridge":0,"water":16},"free":{"open":85,"forest":0},"usable":85,"plots":0,"largestSquare":3},
+    {"round":2,"columns":[14,16],"cells":60,"owned":"all","terrain":{"open":52,"forest":4,"ridge":0,"water":4},"free":{"open":37,"forest":4},"usable":41,"plots":0,"largestSquare":3},
+    {"round":3,"columns":[17,19],"cells":60,"owned":"all","terrain":{"open":39,"forest":18,"ridge":0,"water":3},"free":{"open":31,"forest":18},"usable":49,"plots":0,"largestSquare":3},
+    {"round":4,"columns":[20,21],"cells":40,"owned":"none","terrain":{"open":29,"forest":7,"ridge":1,"water":3},"free":{"open":29,"forest":7},"usable":36,"plots":0,"largestSquare":2},
+    {"round":5,"columns":[22,23],"cells":40,"owned":"none","terrain":{"open":30,"forest":5,"ridge":2,"water":3},"free":{"open":30,"forest":5},"usable":35,"plots":0,"largestSquare":2},
+    {"round":6,"columns":[24,29],"cells":120,"owned":"none","terrain":{"open":95,"forest":9,"ridge":9,"water":7},"free":{"open":95,"forest":9},"usable":104,"plots":0,"largestSquare":6}
+   ]
+  },
+  "ways": {"path":32,"lane":47,"underpasses":2,"bridges":0},
+  "pens": [
+   {"id":2,"name":"Bramble","species":"triceratops","heads":1,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":4,"cells":16,"x":3,"y":13,"turn":"south","parcel":1,"fence":"wire","guests":119,"nth":1,"lack":"eye","scenes":[],"hunter":false,"raptor":false,"outAtNight":"out","keeperSteps":0,"front":[5,17],"back":[5,12]},
+   {"id":3,"name":"Juniper","species":"stegosaurus","heads":1,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":4,"cells":16,"x":8,"y":13,"turn":"west","parcel":1,"fence":"wire","guests":105,"nth":1,"lack":"eye","scenes":[],"hunter":false,"raptor":false,"outAtNight":"out","keeperSteps":6,"front":[7,15],"back":[12,15]},
+   {"id":5,"name":"Tansy","species":"diplodocus","heads":1,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":5,"cells":25,"x":8,"y":7,"turn":"west","parcel":1,"fence":"wire","guests":196,"nth":1,"lack":"eye","scenes":[],"hunter":false,"raptor":false,"outAtNight":"tie","keeperSteps":6,"front":[7,9],"back":[13,9]},
+   {"id":6,"name":"Rook","species":"gallimimus","heads":1,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":3,"cells":9,"x":4,"y":7,"turn":"east","parcel":1,"fence":"wire","guests":84,"nth":1,"lack":"eye","scenes":[],"hunter":false,"raptor":false,"outAtNight":"tie","keeperSteps":6,"front":[7,8],"back":[3,8]},
+   {"id":7,"name":"Sorrel","species":"velociraptor","heads":6,"stars":3,"seen":true,"kept":true,"unspoilt":true,"side":3,"cells":9,"x":4,"y":3,"turn":"east","parcel":1,"fence":"wire","guests":240,"nth":1,"lack":null,"scenes":[],"hunter":true,"raptor":true,"outAtNight":"out","keeperSteps":10,"front":[7,4],"back":[3,4]},
+   {"id":8,"name":"Fennel","species":"dilophosaurus","heads":3,"stars":3,"seen":true,"kept":true,"unspoilt":true,"side":3,"cells":9,"x":8,"y":3,"turn":"west","parcel":1,"fence":"wire","guests":190,"nth":1,"lack":null,"scenes":[],"hunter":true,"raptor":false,"outAtNight":"tie","keeperSteps":1,"front":[7,4],"back":[11,4]},
+   {"id":10,"name":"Hazel","species":"velociraptor","heads":6,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":3,"cells":9,"x":0,"y":9,"turn":"south","parcel":1,"fence":"wire","guests":84,"nth":2,"lack":"eye","scenes":[],"hunter":true,"raptor":true,"outAtNight":"out","keeperSteps":8,"front":[1,12],"back":[1,8]},
+   {"id":11,"name":"Quill","species":"stegosaurus","heads":1,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":4,"cells":16,"x":14,"y":3,"turn":"west","parcel":2,"fence":"wire","guests":53,"nth":2,"lack":"eye","scenes":[],"hunter":false,"raptor":false,"outAtNight":"out","keeperSteps":11,"front":[13,5],"back":[18,5]}
+  ],
+  "grounds": [],
+  "buildings": [
+   {"id":0,"kind":"visitorCenter","x":4,"y":18,"turn":"north","parcel":1,"doorOn":"path","cells":[544,545,574,575]},
+   {"id":1,"kind":"lab","x":7,"y":18,"turn":"north","parcel":1,"doorOn":"lane","cells":[547,548,577,578]},
+   {"id":4,"kind":"yard","x":4,"y":10,"turn":"south","parcel":1,"doorOn":"lane","feeds":[2,3,5,6,7,10],"cells":[304,305,334,335]},
+   {"id":9,"kind":"yard","x":11,"y":2,"turn":"south","parcel":1,"doorOn":"lane","feeds":[3,5,8,11],"cells":[71,72,101,102]}
+  ],
+  "round4GrantM": 40,
+  "cashWithRound4GrantM": 53.6
+ },
+ "cut": {
+  "round": 6,
+  "roundName": "IPO",
+  "party": "The underwriters",
+  "ask": 1500,
+  "day": 7,
+  "cashM": 48.9,
+  "guests": 1689,
+  "counted": 1689,
+  "breaches": [],
+  "takingsM": 20.27,
+  "upkeepM": 3.2,
+  "animals": {
+   "all": 22,
+   "hunters": 16,
+   "raptors": 12,
+   "dilophosaurs": 3,
+   "plantEaters": 6,
+   "large": 6,
+   "colossal": 3,
+   "pens": 10,
+   "hunterPens": 4,
+   "raptorPens": 2,
+   "huntersOutAtNight": 13,
+   "raptorsOutAtNight": 12,
+   "night05": {"own":8,"middle":32,"served":15,"tourM":1296},
+   "bySpecies": {"triceratops":{"pens":1,"grounds":0,"heads":1,"guests":119},"stegosaurus":{"pens":2,"grounds":0,"heads":2,"guests":180},"diplodocus":{"pens":2,"grounds":0,"heads":2,"guests":336},"gallimimus":{"pens":1,"grounds":0,"heads":1,"guests":120},"velociraptor":{"pens":2,"grounds":0,"heads":12,"guests":324},"dilophosaurus":{"pens":1,"grounds":0,"heads":3,"guests":190},"tyrannosaurus":{"pens":1,"grounds":0,"heads":1,"guests":420}}
+  },
+  "land": {
+   "openTo": 29,
+   "usable": 169,
+   "largestSquare": {"side":3,"x":21,"y":3},
+   "largestRect": {"w":30,"h":1,"x":0,"y":0,"area":30},
+   "parcels": [
+    {"round":1,"columns":[0,13],"cells":280,"owned":"all","terrain":{"open":264,"forest":0,"ridge":0,"water":16},"free":{"open":66,"forest":0},"usable":66,"plots":0,"largestSquare":3},
+    {"round":2,"columns":[14,16],"cells":60,"owned":"all","terrain":{"open":52,"forest":4,"ridge":0,"water":4},"free":{"open":7,"forest":0},"usable":7,"plots":0,"largestSquare":1},
+    {"round":3,"columns":[17,19],"cells":60,"owned":"all","terrain":{"open":39,"forest":18,"ridge":0,"water":3},"free":{"open":18,"forest":6},"usable":24,"plots":0,"largestSquare":2},
+    {"round":4,"columns":[20,21],"cells":40,"owned":"all","terrain":{"open":29,"forest":7,"ridge":1,"water":3},"free":{"open":11,"forest":3},"usable":14,"plots":0,"largestSquare":2},
+    {"round":5,"columns":[22,23],"cells":40,"owned":"all","terrain":{"open":30,"forest":5,"ridge":2,"water":3},"free":{"open":16,"forest":3},"usable":19,"plots":0,"largestSquare":2},
+    {"round":6,"columns":[24,29],"cells":120,"owned":"all","terrain":{"open":95,"forest":9,"ridge":9,"water":7},"free":{"open":36,"forest":3},"usable":39,"plots":36,"largestSquare":3}
+   ]
+  },
+  "ways": {"path":70,"lane":84,"underpasses":9,"bridges":1},
+  "pens": [
+   {"id":2,"name":"Bramble","species":"triceratops","heads":1,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":4,"cells":16,"x":3,"y":13,"turn":"south","parcel":1,"fence":"wire","guests":119,"nth":1,"lack":"eye","scenes":[],"hunter":false,"raptor":false,"outAtNight":"out","keeperSteps":0,"front":[5,17],"back":[5,12]},
+   {"id":3,"name":"Juniper","species":"stegosaurus","heads":1,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":4,"cells":16,"x":8,"y":13,"turn":"west","parcel":1,"fence":"wire","guests":105,"nth":1,"lack":"eye","scenes":[],"hunter":false,"raptor":false,"outAtNight":"out","keeperSteps":6,"front":[7,15],"back":[12,15]},
+   {"id":5,"name":"Tansy","species":"diplodocus","heads":1,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":5,"cells":25,"x":8,"y":7,"turn":"west","parcel":1,"fence":"wire","guests":196,"nth":1,"lack":"eye","scenes":[],"hunter":false,"raptor":false,"outAtNight":"tie","keeperSteps":6,"front":[7,9],"back":[13,9]},
+   {"id":6,"name":"Rook","species":"gallimimus","heads":1,"stars":3,"seen":true,"kept":true,"unspoilt":true,"side":3,"cells":9,"x":25,"y":12,"turn":"east","parcel":6,"fence":"wire","guests":120,"nth":1,"lack":null,"scenes":[],"hunter":false,"raptor":false,"outAtNight":"tie","keeperSteps":14,"front":[28,13],"back":[24,13]},
+   {"id":7,"name":"Sorrel","species":"velociraptor","heads":6,"stars":3,"seen":true,"kept":true,"unspoilt":true,"side":3,"cells":9,"x":4,"y":3,"turn":"east","parcel":1,"fence":"wire","guests":240,"nth":1,"lack":null,"scenes":[],"hunter":true,"raptor":true,"outAtNight":"out","keeperSteps":10,"front":[7,4],"back":[3,4]},
+   {"id":8,"name":"Fennel","species":"dilophosaurus","heads":3,"stars":3,"seen":true,"kept":true,"unspoilt":true,"side":3,"cells":9,"x":8,"y":3,"turn":"west","parcel":1,"fence":"wire","guests":190,"nth":1,"lack":null,"scenes":[],"hunter":true,"raptor":false,"outAtNight":"tie","keeperSteps":1,"front":[7,4],"back":[11,4]},
+   {"id":10,"name":"Hazel","species":"velociraptor","heads":6,"stars":2,"seen":true,"kept":true,"unspoilt":false,"side":3,"cells":9,"x":0,"y":9,"turn":"south","parcel":1,"fence":"wire","guests":84,"nth":2,"lack":"eye","scenes":[],"hunter":true,"raptor":true,"outAtNight":"out","keeperSteps":8,"front":[1,12],"back":[1,8]},
+   {"id":11,"name":"Quill","species":"stegosaurus","heads":1,"stars":3,"seen":true,"kept":true,"unspoilt":true,"side":4,"cells":16,"x":14,"y":3,"turn":"north","parcel":2,"fence":"wire","guests":75,"nth":2,"lack":null,"scenes":[],"hunter":false,"raptor":false,"outAtNight":"out","keeperSteps":4,"front":[16,2],"back":[16,7]},
+   {"id":16,"name":"Tumble","species":"diplodocus","heads":1,"stars":3,"seen":true,"kept":true,"unspoilt":true,"side":5,"cells":25,"x":13,"y":13,"turn":"east","parcel":1,"fence":"wire","guests":140,"nth":2,"lack":null,"scenes":[],"hunter":false,"raptor":false,"outAtNight":"tie","keeperSteps":6,"front":[18,15],"back":[12,15]},
+   {"id":17,"name":"Marrow","species":"tyrannosaurus","heads":1,"stars":3,"seen":true,"kept":true,"unspoilt":true,"side":5,"cells":25,"x":19,"y":9,"turn":"south","parcel":3,"fence":"electric","guests":420,"nth":1,"lack":null,"scenes":[],"hunter":true,"raptor":false,"outAtNight":"out","keeperSteps":6,"front":[21,14],"back":[21,8]}
+  ],
+  "grounds": [],
+  "buildings": [
+   {"id":0,"kind":"visitorCenter","x":4,"y":18,"turn":"north","parcel":1,"doorOn":"path","cells":[544,545,574,575]},
+   {"id":1,"kind":"lab","x":7,"y":18,"turn":"north","parcel":1,"doorOn":"both","cells":[547,548,577,578]},
+   {"id":4,"kind":"yard","x":4,"y":10,"turn":"south","parcel":1,"doorOn":"lane","feeds":[2,3,5,7,10,16],"cells":[304,305,334,335]},
+   {"id":9,"kind":"yard","x":11,"y":2,"turn":"south","parcel":1,"doorOn":"lane","feeds":[3,5,8,11,16],"cells":[71,72,101,102]},
+   {"id":12,"kind":"control","x":9,"y":18,"turn":"north","parcel":1,"doorOn":"both","cells":[549,550,579,580]},
+   {"id":13,"kind":"station","x":2,"y":18,"turn":"west","parcel":1,"doorOn":"lane","armoury":true,"weapons":3,"cells":[542,543,572,573]},
+   {"id":14,"kind":"station","x":14,"y":8,"turn":"north","parcel":2,"doorOn":"lane","armoury":false,"weapons":0,"cells":[254,255,284,285]},
+   {"id":15,"kind":"shelter","x":15,"y":10,"turn":"west","parcel":2,"doorOn":"lane","cells":[315,316,345,346]},
+   {"id":18,"kind":"station","x":16,"y":8,"turn":"north","parcel":2,"doorOn":"lane","armoury":false,"weapons":0,"cells":[256,257,286,287]},
+   {"id":19,"kind":"yard","x":19,"y":4,"turn":"west","parcel":3,"doorOn":"lane","feeds":[5,6,11,17],"cells":[139,140,169,170]},
+   {"id":23,"kind":"station","x":24,"y":17,"turn":"south","parcel":6,"doorOn":"lane","armoury":false,"weapons":0,"cells":[534,535,564,565]}
+  ],
+  "iceAge": {
+   "letterDay": 7,
+   "partsAsked": 7,
+   "staked": 4,
+   "plots": [
+    {"part":1,"x":27,"y":2,"side":3,"day":7},
+    {"part":2,"x":27,"y":5,"side":3,"day":7},
+    {"part":3,"x":24,"y":3,"side":3,"day":7},
+    {"part":4,"x":26,"y":8,"side":3,"day":8}
+   ]
+  }
+ }
+}
