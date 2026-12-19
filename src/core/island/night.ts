@@ -8,8 +8,8 @@
  * - The landing's zone holds the visitor center and the lab (the airstrip), the control room (the room the night
  *   starts from) and the staff shelter (the strongpoint, the way out).
  * - Each pen of a zone in the window stands in its zone, or in the nearest of ours in the window with room, then the
- *   nearest wild zone in the window: its fence
- *   is a moat where rule 17 holds it and wire where it is out or a den (asks/gameplay.md: the night has no den).
+ *   nearest wild zone in the window. Its fence is a moat where rule 17 holds it and wire where it is out or a den
+ *   (asks/gameplay.md: the night has no den).
  * - Each zone's herd and pack is a ground in its zone with the island's heads, a moat round a locked zone's and
  *   electric (out) round an open zone's; each station a station.
  * - The leader is the island's (rule 17): a pen's animal; a herd's or a pack's eldest cannot lead yet (asks/gameplay.md).
