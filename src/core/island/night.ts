@@ -39,7 +39,11 @@ export interface NightAnimal {
   readonly from: 'pen' | 'herd' | 'pack'
 }
 /** An animal of the island's on the night's site: the pen's or the ground's id there. */
-export interface PlacedAnimal extends NightAnimal { readonly id: number }
+export interface PlacedAnimal extends NightAnimal {
+  readonly id: number
+  /** A pen's place in its zone's pens (the island's own pen, for the morning to match its dead and its break). */
+  readonly pen?: number
+}
 /** One the night does not carry: its zone is outside the block, or the zone had no room left. */
 export interface LeftAnimal extends NightAnimal { readonly why: 'outside' | 'no-room' }
 
@@ -190,7 +194,7 @@ export function islandNight(island: Island): IslandNight {
     const named = pen.fromZoo ? act(next, { type: 'rename', id, name: pen.name }) : null
     park = named?.ok ? named.park : next
     penOf.set(`${exhibit.zone}:${exhibit.pen}`, id)
-    placed.push({ zone: exhibit.zone, species: pen.species, heads: pen.heads, from: 'pen', id })
+    placed.push({ zone: exhibit.zone, species: pen.species, heads: pen.heads, from: 'pen', id, pen: exhibit.pen! })
     return true
   }
   // A herd or a pack as a ground in its zone: the island's heads, on the most room the zone has left.

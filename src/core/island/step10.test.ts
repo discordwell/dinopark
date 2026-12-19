@@ -161,7 +161,7 @@ describe('the cut at the bell, and the morning after on the island (07 section 9
     const pack = night.placed.find((p) => p.from === 'pack')!
     const before = (g.island.zones[pack.zone] as { pack: { n: number } }).pack.n
     const report = { ending: 'escape' as const, broken: [], dead: [{ home: pack.id, count: 2 }], fallen: [{ name: 'Ruiz', building: -1 }] }
-    const town = islandMorningAfter(g.island, night, report, 'town')
+    const town = islandMorningAfter(g.island, night, { ...report, way: 'town' })
     expect(town.morning).toEqual({ ending: 'town', stripOpens: g.island.month + ISLAND_NIGHT.townShutMonths, fallen: ['Ruiz'], lost: [{ zone: pack.zone, from: 'pack', species: pack.species, heads: 2 }] })
     expect((town.zones[pack.zone] as { pack: { n: number } }).pack.n).toBe(before - 2)
     const v = islandView(town)
@@ -175,8 +175,8 @@ describe('the cut at the bell, and the morning after on the island (07 section 9
     expect(filled[2]).toBeGreaterThan(0)
     expect(islandView(isl).morning!.stripShut).toBe(false)
     // The plane: mended, the strip open; the morning comes once.
-    const plane = islandMorningAfter(g.island, night, { ...report, ending: 'contain' }, 'plane')
+    const plane = islandMorningAfter(g.island, night, { ...report, ending: 'contain' })
     expect(endOf(plane).month!.filled).toBeGreaterThan(0)
-    expect(() => islandMorningAfter(plane, night, report, 'plane')).toThrow()
+    expect(() => islandMorningAfter(plane, night, report)).toThrow()
   }, 60_000)
 })

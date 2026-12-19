@@ -1,15 +1,14 @@
 /**
- * A scripted island from the landing to the cut (07 section 20): a player's clicks month by month through the rules,
- * then the month's end, until the Ice Age's Nth part or the last letter's bell.
+ * A scripted island from the landing to the cut (07 section 20): a player's clicks month by month through the screen's
+ * own clicks (islandClick, 07 step 10's check), then the month's end, until the Ice Age's Nth part or the last letter's bell.
  */
 import { PLAYER_RULES, ISLAND_STYLE, type IslandPlayer } from '../data/islandPlayers.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { ISLAND_READINGS, type IslandReadings } from '../data/island.ts'
-import { islandAct } from './acts.ts'
-import { endMonth } from './month.ts'
 import { planMonth } from './players.ts'
 import { islandStart } from './start.ts'
 import type { Island, IslandAct, MonthReport, ZooAtTheMove } from './state.ts'
+import { islandClick } from './view.ts'
 
 /** What the zoo hands the island when the player moves in a given month of the clock, with the lobbyists paid or not. */
 export type ZooSource = (movedMonth: number, lobbied: boolean) => ZooAtTheMove
@@ -50,7 +49,7 @@ function playFrom(player: IslandPlayer, seed: number, zoo: ZooAtTheMove, reading
     const made: IslandAct[] = []
     for (const a of planMonth(player, island)) {
       if (island.cut) break
-      const r = islandAct(island, a)
+      const r = islandClick(island, a)
       if (!r.ok) {
         if (waits && r.refusal.code === 'cash') break
         continue
@@ -60,9 +59,11 @@ function playFrom(player: IslandPlayer, seed: number, zoo: ZooAtTheMove, reading
     }
     clicks.push(made)
     if (island.cut) break
-    const end = endMonth(island)
+    // 07 step 10's check (core sixteen): every click, the month's end too, is the screen's own (islandClick).
+    const end = islandClick(island, { do: 'endMonth' })
+    if (!end.ok) throw new Error(`playIsland: the month's end refused (${end.refusal.code})`)
     island = end.island
-    months.push(end.report)
+    months.push(end.month!)
   }
   if (!island.cut) island = { ...island, cut: { month: island.month, by: 'bell' } }
   return { player, seed, zoo, island, landed, months, clicks }
