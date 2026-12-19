@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -342,9 +342,12 @@ export function tellOf(s: Strike, kind: AnimalKind | null): void {
 const chitter: Voice = (s, kind) => {
   const v = VOICES.chitter
   const size = sizeOf(kind ?? 'velociraptor')
-  const up = 1.6 - size
+  // Sound eight: nearer, faster and higher (CHITTER_CLOSE; the engine says how near).
+  const c = s.near ?? 1
+  const C = CHITTER_CLOSE
+  const up = (1.6 - size) * 2 ** ((C.cents[0] + (C.cents[1] - C.cents[0]) * c) / 1200)
   for (let a = 0; a < v.voices; a++) {
-    const rate = between(s.rng, v.clicksPerSecond) * (kind === 'compy' ? 1.4 : 1)
+    const rate = between(s.rng, v.clicksPerSecond) * (kind === 'compy' ? 1.4 : 1) * (C.rate[0] + (C.rate[1] - C.rate[0]) * c)
     const start = s.t + s.rng() * 0.12
     const n = Math.floor(rate * v.seconds * (0.7 + s.rng() * 0.3))
     const hz = v.clickHz * up * (0.85 + s.rng() * 0.3)

@@ -689,6 +689,14 @@ export const PACK_VOICE = {
  */
 export const HISS_REST = { seconds: 20, matchMetres: 1.5 } as const
 
+/**
+ * Sound eight (stranger N, night-local-6: the chitter "about once a second" from start to finish): how near a chitter is
+ * says how often and how high (src/game/sound/rests.ts). Closeness runs from 0 at `farMetres` to 1 within `nearMetres`; a
+ * chitter from the same animal rests `restSeconds` times (1 - closeness) after the last, its clicks come `rate` times as
+ * fast and it is pitched `cents` (far to near).
+ */
+export const CHITTER_CLOSE = { nearMetres: 3, farMetres: 24, restSeconds: 3.2, rate: [0.7, 1.6], cents: [-300, 400] } as const
+
 export const HOLD = {
   level: 0.55,
   fromHz: 55,

@@ -10,6 +10,7 @@ import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, type HeldStart } from './feeding.ts'
 import { createHold, type Hold } from './hold.ts'
+import { closenessOf, createChitterRest, createHissRest, keyAt } from './rests.ts'
 import { createHurt, type Hurting } from './hurt.ts'
 import { createStun, type Stun } from './stun.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
@@ -263,6 +264,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
   let hissing: Sounding[] = []
+  // Sound eight: one animal's hiss rests, and a chitter rests the less the nearer it is (rests.ts).
+  const hissRest = createHissRest()
+  const chitterRest = createChitterRest()
   /** R80, R119: when your last death was heard; what you wake to is heard at its red beat (WAKE.holdSeconds on). */
   let diedAt = -Infinity
   /** Round three: each roused pack (by its voice) and when it was last heard, so its alarm is its first warning only. */
@@ -487,9 +491,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const key = repeatKey(cue)
       const heardAt = now + (cue.after ?? 0)
       if (Math.abs(heardAt - (lastStarted.get(key) ?? -Infinity)) < MIX.repeatSeconds) return null
+      if (cue.sound === 'pack.chitter' && !chitterRest.admits(cue.at ? keyAt(scene, cue.at) : null, hearCue(cue, heardBy ?? listener).metres, now)) return null
       if (cue.sound === 'animal.hiss') {
         const metres = hearCue(cue, heardBy ?? listener).metres
         if (!admitHiss(hissing, metres, now)) return null
+        if (cue.at && !hissRest.admits(scene, cue.at, now)) return null
         hissing = [...hissing.filter((h) => h.until > now), { metres, until: now + VOICES.hiss.seconds + MIX.hissVoices.restSeconds }]
       }
       lastStarted.set(key, heardAt)
@@ -519,7 +525,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         aside.connect(node)
         stepsAside[group] = [...stepsAside[group].slice(-3), aside]
       }
-      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who), ...(count !== undefined ? { count } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}) }
+      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who), ...(count !== undefined ? { count } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}), ...(cue.sound === 'pack.chitter' ? { near: closenessOf(heard.metres) } : {}) }
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint' || cue.sound === 'step.crouch')
       if (cue.sound === 'animal.hiss' || cue.sound === 'animal.call' || cue.sound === 'pack.chitter' || cue.sound === 'big.call') duckHorn(at)
       // Sound seven: your hurt breath steps aside for any animal that sounds near you (HURT.duck).
