@@ -56,7 +56,11 @@ const examples: [IslandPiece, IslandVariant?][] = [
   ['walker'],
 ]
 for (const kind of species) {
-  examples.push(['pen', { species: kind, terrain: 'forest' }], ['animal', { species: kind }])
+  examples.push(
+    ['pen', { species: kind, terrain: 'forest' }],
+    ['pen', { species: kind, terrain: 'forest', coat: 'sand' }],
+    ['animal', { species: kind }],
+  )
 }
 for (const terrain of terrains) examples.push(['ground', { terrain, zone: 19 }])
 

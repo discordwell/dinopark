@@ -3,6 +3,8 @@
 import type { IslandPiece } from '../../../../contract/asset-names.ts'
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
+import { setCoat } from '../coats.ts'
+import { islandCoat } from './portraits.ts'
 import { Cut, instance, PI } from '../ink.ts'
 import { lookStock } from '../press.ts'
 import { coastline, turf, type Reserve, type Terrain } from './land.ts'
@@ -26,6 +28,9 @@ export { zoneCentre, terrains, type Terrain, type Reserve } from './land.ts'
 export { zoneEdge, type Edge, type Focus } from './edge.ts'
 export { settingIcon, settings, settingPin, buildIcon, type Setting, type BuildIcon } from './icons.ts'
 export { sign, headIcon, keep, rating, type SignPart, type Count } from './sign.ts'
+export { animalHead, islandCoat } from './portraits.ts'
+export { hunterFace, rexWish } from './visitors.ts'
+export { ridingIcon, wheelZoom, landIcon, type LandMark } from './marks.ts'
 export { penSide } from './animals.ts'
 export { tourRoute, walkRoute } from './facilities.ts'
 
@@ -35,6 +40,7 @@ export type IslandVariant = {
   zone?: number
   clear?: readonly Reserve[]
   species?: SpeciesId
+  coat?: string | null
   name?: string
   full?: boolean
   runway?: boolean
@@ -70,7 +76,7 @@ export function islandPiece(name: IslandPiece, variant: IslandVariant = {}): Ass
       resort(m, !!variant.full, far)
       break
     case 'pen':
-      return enclosure(m, terrain, species, far)
+      return enclosure(m, terrain, species, far, islandCoat(variant.coat))
     case 'locked':
     case 'track':
     case 'roam':
@@ -126,9 +132,9 @@ export function islandPiece(name: IslandPiece, variant: IslandVariant = {}): Ass
       restaurant(m)
       break
     case 'animal': {
-      if (!far) return resident(species)
-      const a = mark(m, species)
-      a.setPose('idle', 0)
+      const a = far ? mark(m, species) : resident(species)
+      if (far) a.setPose('idle', 0)
+      if (variant.coat) setCoat(a, islandCoat(variant.coat))
       return a
     }
     case 'walker': {
