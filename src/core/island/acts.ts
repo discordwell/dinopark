@@ -1,0 +1,164 @@
+/**
+ * One click on the island (07 sections 2, 5 and 21): what it costs and what it changes. Every button shows its price
+ * before the click (07 section 21), so `priceOfAct` is what the screen reads and `islandAct` what the click does.
+ */
+import { BUILD, FIELD, ISLAND_ICE, ISLAND_MAP, SET_M, eggOfKind, type Setting } from '../data/island.ts'
+import type { Island, IslandAct, IslandRefusal, OurZone, ZoneUse } from './state.ts'
+import { draftOf, frozen, isOurs, resortNear, touchesOurs, type Draft } from './zones.ts'
+
+/** Rule 4: a change of setting costs $1M, and raises the track for tours and a resort where none stands in reach. */
+export function setPriceM(island: Island, z: OurZone, to: Setting): number {
+  const track = z.use.setting !== 'locked' && z.use.track
+  return SET_M + (to === 'tours' && !track ? BUILD.track.priceM : 0) + (to !== 'locked' && !resortNear(island, z) ? BUILD.resort.priceM : 0)
+}
+
+const onCoast = (z: OurZone): boolean => z.terrain === 'beach' || z.x === 0 || z.y === 0 || z.x === ISLAND_MAP.w - 1 || z.y === ISLAND_MAP.h - 1
+
+type Priced = { readonly ok: true; readonly priceM: number } | { readonly ok: false; readonly refusal: IslandRefusal }
+const no: Priced = { ok: false, refusal: { code: 'not-allowed' } }
+const price = (priceM: number): Priced => ({ ok: true, priceM })
+
+/** What the act would cost now, or why it cannot be done (cash aside). */
+export function priceOfAct(island: Island, a: IslandAct): Priced {
+  if (island.cut) return no
+  if (a.do === 'runway') return island.runway ? no : price(BUILD.runway.priceM)
+  if (a.do === 'stake') return island.ice.asked !== null && island.ice.zone !== null ? price(ISLAND_ICE.stakeM) : no
+  const z = island.zones[a.zone]
+  if (!z) return no
+  if (a.do === 'take') {
+    if (z.land !== 'wild') return no
+    return touchesOurs(island, z) ? price(z.priceM) : { ok: false, refusal: { code: 'not-next-to-ours' } }
+  }
+  if (a.do === 'ice') return island.ice.asked !== null && island.ice.zone === null && z.land === 'wild' ? price(z.priceM) : no
+  if (!isOurs(z)) return { ok: false, refusal: { code: 'not-ours' } }
+  const b = z.buildings
+  switch (a.do) {
+    case 'set':
+      return z.use.setting === a.to ? no : price(setPriceM(island, z, a.to))
+    case 'build':
+      switch (a.what) {
+        case 'resort': return price(BUILD.resort.priceM)
+        case 'station': return b.stations < 2 ? price(BUILD.station.priceM) : no
+        case 'track': return z.use.setting !== 'locked' && !z.use.track ? price(BUILD.track.priceM) : no
+        // 07 section 5: "The stable ... in a roam zone".
+        case 'stable': return z.use.setting === 'roam' && !b.stable ? price(BUILD.stable.priceM) : no
+        // 07 section 11: an escape is "a boat or a jeep stand at the zone's edge", in any zone; sim.mjs's on the coast only.
+        case 'guestEscape': return b.guestEscape || (island.readings.guestEscape === 'sim' && !onCoast(z)) ? no : price(BUILD.guestEscape.priceM)
+        default: return b[a.what] ? no : price(BUILD[a.what].priceM)
+      }
+    case 'plant': return z.fields.length < FIELD.most ? price(FIELD.priceM) : no
+    case 'pen': return (island.crates[a.crate]?.heads ?? 0) > 0 ? price(BUILD.pen.priceM) : no
+    case 'buyPen': return a.heads > 0 ? price(BUILD.pen.priceM + a.heads * eggOfKind(a.species)) : no
+    case 'herd': return a.n > 0 && (!z.herd || z.herd.kind === a.kind) ? price(a.n * eggOfKind(a.kind)) : no
+    case 'pack': {
+      if (a.n <= 0 || (z.pack && z.pack.kind !== a.kind)) return no
+      if (a.from === undefined) return price(a.n * eggOfKind(a.kind))
+      const from = island.zones[a.from]
+      return from && isOurs(from) && a.from !== a.zone && from.pack?.kind === a.kind && from.pack.n >= a.n ? price(0) : no
+    }
+    case 'keep': return z.use.setting === 'locked' || (a.n !== null && a.n < 0) ? no : price(0)
+    case 'single': {
+      if (z.use.setting !== 'hunt') return no
+      const owned = island.crates.some((c) => c.species === a.species && c.heads > 0) || island.zones.some((o) => isOurs(o) && o.pens.some((p) => p.species === a.species && p.heads > 0))
+      return price(owned ? 0 : eggOfKind(a.species))
+    }
+    case 'paint': return z.pens[a.pen] ? price(0) : no
+  }
+}
+
+function setUse(use: ZoneUse, to: Setting): Draft<ZoneUse> {
+  const track = use.setting !== 'locked' && use.track
+  const keep = use.setting !== 'locked' ? use.keep : null
+  switch (to) {
+    case 'locked': return { setting: 'locked' }
+    case 'tours': return { setting: 'tours', track: true, keep }
+    case 'roam': return { setting: 'roam', track, keep }
+    case 'hunt': return { setting: 'hunt', track, keep, singles: use.setting === 'hunt' ? [...use.singles] : [] }
+  }
+}
+
+export type ActOutcome = { readonly ok: true; readonly island: Island; readonly priceM: number } | { readonly ok: false; readonly refusal: IslandRefusal }
+
+/** Make one click: refused (and nothing changed) when it is not allowed or cannot be paid. */
+export function islandAct(island: Island, a: IslandAct): ActOutcome {
+  const p = priceOfAct(island, a)
+  if (!p.ok) return p
+  if (p.priceM > island.cashM) return { ok: false, refusal: { code: 'cash', priceM: p.priceM, cashM: island.cashM } }
+  const d = draftOf(island)
+  const where = a.do === 'runway' ? d.landing : a.do === 'stake' ? d.ice.asked !== null ? d.ice.zone! : d.landing : a.zone
+  const zd = d.zones[where]!
+  const z = isOurs(zd) ? zd : null
+  switch (a.do) {
+    case 'take': {
+      const w = d.zones[a.zone]!
+      d.zones[a.zone] = {
+        x: w.x, y: w.y, terrain: w.terrain, fromTown: w.fromTown, people: w.people, priceM: w.priceM, land: 'ours',
+        use: { setting: 'locked' }, herd: null, pack: null, pens: [], fields: [],
+        buildings: { resorts: 0, stations: 0, fence: false, moat: false, armoury: false, restaurant: false, stable: false, guestShelter: false, guestEscape: false },
+        attention: { zone: 0, herd: 0, pack: 0 }, toursSince: null, peak: 0, crashes: 0,
+      }
+      break
+    }
+    case 'runway': d.runway = true; break
+    case 'set': {
+      // The switch raises what the setting needs (rule 4): the track for tours, a resort where none stands in reach.
+      if (a.to !== 'locked' && !resortNear(island, island.zones[a.zone]!)) z!.buildings.resorts++
+      z!.use = setUse((island.zones[a.zone] as OurZone).use, a.to)
+      if (a.to === 'tours' && z!.toursSince === null) z!.toursSince = d.month
+      break
+    }
+    case 'build': {
+      const b = z!.buildings
+      if (a.what === 'resort') b.resorts++
+      else if (a.what === 'station') b.stations = (b.stations + 1) as 1 | 2
+      else if (a.what === 'track') { if (z!.use.setting !== 'locked') z!.use.track = true }
+      else b[a.what] = true
+      break
+    }
+    case 'plant': z!.fields.push({ planted: d.month }); break
+    case 'pen': {
+      const c = d.crates[a.crate]!
+      z!.pens.push({ species: c.species, heads: c.heads, name: c.name, attention: c.attention + 1, fromZoo: true })
+      c.heads = 0
+      break
+    }
+    case 'buyPen': z!.pens.push({ species: a.species, heads: a.heads, name: a.species, attention: 1, fromZoo: false }); break
+    case 'herd': z!.herd = { kind: a.kind, n: (z!.herd?.n ?? 0) + a.n }; break
+    case 'pack': {
+      if (a.from !== undefined) {
+        const from = d.zones[a.from] as Draft<OurZone>
+        const left = from.pack!.n - a.n
+        from.pack = left > 0 ? { kind: a.kind, n: left } : null
+        from.peak = left
+      }
+      z!.pack = { kind: a.kind, n: (z!.pack?.n ?? 0) + a.n }
+      break
+    }
+    case 'keep': if (z!.use.setting !== 'locked') z!.use.keep = a.n; break
+    case 'single': {
+      const crate = d.crates.find((c) => c.species === a.species && c.heads > 0)
+      const pen = d.zones.flatMap((o) => (isOurs(o) ? o.pens : [])).find((p) => p.species === a.species && p.heads > 0)
+      if (crate) crate.heads--
+      else if (pen) pen.heads--
+      if (z!.use.setting === 'hunt') z!.use.singles.push(a.species)
+      break
+    }
+    case 'paint': z!.pens[a.pen]!.attention++; break
+    case 'ice': if (d.ice.asked !== null) { d.ice.zone = a.zone; d.ice.parts++ } break
+    case 'stake': if (d.ice.asked !== null) d.ice.parts++; break
+  }
+  for (const o of d.zones) if (isOurs(o)) o.pens = o.pens.filter((pn) => pn.heads > 0)
+  d.cashM -= p.priceM
+  // sim.mjs's reading: a stake in the month its zone is marked is a click on the landing's zone (its zone read before it was marked).
+  d.clicks.push(a.do === 'stake' && island.readings.stakeView === 'sim' && d.clicks.includes(where) ? d.landing : where)
+  // Rule 15: an act in a zone is a unit to it; an act on an animal (stocking, its keep, its stable) a unit to it too.
+  const at = d.zones[where]!
+  if (isOurs(at) && a.do !== 'stake' && a.do !== 'ice') {
+    at.attention.zone++
+    if (a.do === 'herd' || (a.do === 'build' && a.what === 'stable')) at.attention.herd++
+    if (a.do === 'pack' || a.do === 'keep') at.attention.pack++
+  }
+  // Rule 14: the click on the Ice Age's Nth part is the cut.
+  if ((a.do === 'stake' || a.do === 'ice') && d.ice.asked !== null && d.ice.parts >= d.ice.n) d.cut = { month: d.month, by: 'part' }
+  return { ok: true, island: frozen(d), priceM: p.priceM }
+}
