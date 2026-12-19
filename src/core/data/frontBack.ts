@@ -576,7 +576,15 @@ export const BAND_05 = {
    * `roundsFrom` 'raptors' (roundsPerRaptor, minRounds, a rack at every station past rackFromDoorCells).
    */
   roundsFrom: 'fights' as 'fights' | 'raptors',
-  roundsPerFight: 1.2,
+  roundsPerFight: 1.7,
+  /**
+   * Round twenty-one, step 2 (one band for every place; the coordinator: the count must be what the walk meets): the walk
+   * meets a pair of raptors about every this many metres, so the fights counted are no more than `packMost` raptors for
+   * each. Measured on the round's start (6 places x 10 seeds, slow and firstTimer): 5.2 to 6.0 pairs fought on walks of
+   * 1.6 to 1.8 km on every place but thin, against 17 to 19 raptors counted beside the test parks' walks and 11 to 12 the
+   * islands'. `roundsPerFight` went from 1.2 to 1.7 with it (rounds per fight met). [tuned] Undo: Infinity and 1.2.
+   */
+  metresPerFight: 300,
   racksMost: 4,
   rifleStart: 6,
   /** The rifle holds this many, and no rack gives more (05 section 9 item 14). [guess], from A */

@@ -468,7 +468,10 @@ export function bandOf(site: BandSite, seed: number): Band {
   const inPlay = packs.filter((p) => !p.held).reduce((s, p) => s + p.size, 0)
   // Round nineteen, step 3 (B.roundsFrom 'fights'): the raptors awake beside the walk the jobs ask, not the park's.
   const fromWalk = (n: number): number => Math.min(...chosen.cells.map((c) => metres(c, n)))
-  const fights = packs.filter((p) => !p.held && fromWalk(p.node) <= B.carryM).reduce((s, p) => s + p.size, 0)
+  // Round twenty-one (one band for every place): no more than the walk meets, a pair each `metresPerFight` of it; the
+  // careful players fought 5 to 6 pairs on every place's 1.6 to 1.8 km walk however many stood beside it.
+  const beside = packs.filter((p) => !p.held && fromWalk(p.node) <= B.carryM).reduce((s, p) => s + p.size, 0)
+  const fights = Math.min(beside, Math.round((B.packMost * chosen.tour) / B.metresPerFight))
   const total = B.roundsFrom === 'fights' ? Math.max(B.rifleStart, Math.round(B.roundsPerFight * fights)) : Math.max(B.minRounds, Math.round(B.roundsPerRaptor * inPlay))
   const racked = stations.filter((s) => cheb(s.node, start) >= B.rackFromDoorCells)
   const shareOf = (s: BandStation): number => (s.armoury ? B.armouryShares : 1)
