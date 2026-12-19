@@ -1508,15 +1508,16 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * lifted `lift` of its height, its tail held out (`tailShare` of the rear taken off the tail), and steps `stepMetres` toward
  * you into the open, over `inSeconds`; coming in, the step goes back over the same.
  * `cry` (R162 (1)): one whose mate your round killed stands over the body turned to it, nose `mournHeadDown` down, while the
- * rules bring it into your frame; rising, it first cries `seconds` turned to the body, head up `headUpRadians`, jaw open
- * `jawRadians`, then turns to you over `turnSeconds` and rises as any other.
+ * rules bring it into your frame; rising, it first turns to the body (over `turnSeconds`), its nose down to it until
+ * `nuzzleSeconds`, then cries, reared, head thrown up `headUpRadians`, jaw open `jawRadians`, until `seconds`; then it turns
+ * to you over `turnSeconds` and rises as any other.
  */
 export const TURNED_READ = {
   hurt: { flashSeconds: 0.12, staggerSeconds: 0.6, downSeconds: 0.12, upSeconds: 0.25, roll: 0.45, drop: 0.22, pitch: 0.3, knockMetres: 0.6, twistRadians: 0.5, catchSeconds: 0.6 },
   lookBack: { degrees: 75 },
   keep: { hurtDrop: 0.1, hurtHeadDown: 0.3 },
   rise: { rearRadians: 0.4, lift: 0.12, tailShare: 0.8, stepMetres: 1.2, inSeconds: 0.5 },
-  cry: { mournHeadDown: 0.5, seconds: 1.4, headUpRadians: 0.8, jawRadians: 0.5, turnSeconds: 0.4 },
+  cry: { mournHeadDown: 0.5, seconds: 1.8, nuzzleSeconds: 0.7, headUpRadians: 0.9, jawRadians: 0.6, turnSeconds: 0.35 },
 } as const
 
 export const HIT_READ = {

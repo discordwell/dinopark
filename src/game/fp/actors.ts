@@ -496,12 +496,14 @@ export function turnedPose(e: EntityView, instance: AssetInstance, you: { x: num
   if (turn.phase !== 'rise') return
   let t = turn.seconds
   if (toMate !== null) {
-    // The cry: turned to the body, head up and jaw open, then back round to you.
-    const up = smooth(clamp01(t / C.turnSeconds)) * (1 - smooth(clamp01((t - C.seconds) / C.turnSeconds)))
-    root.rotation.y = toYou + wrap(toMate - toYou) * up
-    if (skull) skull.rotation.x -= C.headUpRadians * up
+    // The cry: turned to the body, its nose down to it, then head thrown up and jaw open, then back round to you.
+    const turned = smooth(clamp01(t / C.turnSeconds)) * (1 - smooth(clamp01((t - C.seconds) / C.turnSeconds)))
+    const call = smooth(clamp01((t - C.nuzzleSeconds) / C.turnSeconds)) * turned
+    root.rotation.y = toYou + wrap(toMate - toYou) * turned
+    if (skull) skull.rotation.x += C.mournHeadDown * (turned - call) - C.headUpRadians * call
+    root.rotation.x -= TURNED_READ.rise.rearRadians * call
     const jaw = root.getObjectByName('mandible')
-    if (jaw) jaw.rotation.x += C.jawRadians * up
+    if (jaw) jaw.rotation.x += C.jawRadians * call
     if (t < C.seconds) return
     t -= C.seconds
   }
