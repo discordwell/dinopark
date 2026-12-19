@@ -24,8 +24,8 @@ import type { Flow } from './fbFlow.ts'
 import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, saleSign, sectionsOpening, shownGain, tileTitle, viewsSpoiled, towerCard, towersOpened, type FbFrame, type Held } from './fbView.ts'
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
-  LAND_FIRST, LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
-  SHUT_TICKET, STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf,
+  LAND_FIRST, LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MENDS_IN, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
+  STAMP, THREAT_FIRST, THREAT_NAME, TOWER_OPENS, animalName, ticketOf,
 } from './fbWords.ts'
 
 /** One string on screen and where it came from (`advisor:LACK_FIRST.bowl`, `letter:says`, `palette:name`...). */
@@ -294,7 +294,7 @@ function handOver(sheet: Sheet, park: FbPark, action: Action): void {
   }
   const gain = shownGain(park, pr)
   sheet.say('hand:guests', `${gain.guests >= 0 ? '+' : ''}${gain.guests}`)
-  if (gain.shuts) sheet.say('hand:shut', SHUT_TICKET[gain.shuts])
+  if (gain.ticket) sheet.say('hand:shut', gain.ticket)
   const opens = towersOpened(park, pr)[0]
   if (opens !== undefined) sheet.say('advisor:TOWER_OPENS', TOWER_OPENS(opens === park.nextId ? null : penById(park, opens)?.name ?? null))
   sheet.draw('hand', 'hand.delta')
@@ -349,7 +349,10 @@ function card(sheet: Sheet, park: FbPark, frame: FbFrame, id: number): void {
       sheet.say('card:broken', BROKEN_LABEL)
       sheet.draw('card', 'hammer')
       const row = frame.mends.find((r) => r.pen === id)
-      if (row?.days !== null && row?.days !== undefined) sheet.draw('card', 'hammer.days')
+      if (row?.days !== null && row?.days !== undefined) {
+        sheet.draw('card', 'hammer.days')
+        sheet.say('card:mends', MENDS_IN(row.days))
+      }
       if (row && row.need === null) sheet.say('card:mend', `${MEND_NOW} ${money(row.priceM)}`)
     } else {
       if ((sign?.stars ?? 0) > 0) sheet.draw('card', 'stars')

@@ -166,6 +166,23 @@ export const FOOTFALLS = {
  */
 export const LIMP = { hind: 0.45, dragAt: 0.16, dragSeconds: 0.4, dragHz: 700, drag: 0.9 } as const
 
+/**
+ * Sound eleven (the brief: "a player with their back to it hears an uneven walk going away"): a hurt animal's footfalls on
+ * the drawn limp's cycle, actors' beats (asks/sound.md, 2026-12-19 12:13Z, art/answers "Wounded retreat"; the lengths are
+ * the asset's clip lengths, copied here until actors put them in core's data). Each cycle the weak hind foot lands at its
+ * start, light (`weak` of a footfall), the hip gives `hipAt` of the cycle on (a scuff, `hip`), and the sound foot lands
+ * `soundAt` on (the drawn foot planted from 0.37 of the cycle, answers.test) and carries the long step to the next: short,
+ * long, short, long. A cycle lasts its clip's length times the clip's calibrated pace over the pace heard (`walk`, `run`:
+ * m/s), the run's clip above `runAbove` m/s for those that have one. Heard within `metres` (by size: a large animal, a
+ * pack hunter), at `volume`, while the animal moves faster than `standing` m/s (its pace smoothed over `smoothSeconds`).
+ */
+export const LIMP_GAIT = {
+  walk: { pace: 1.5, cycle: { triceratops: 1.144, stegosaurus: 1.176, diplodocus: 1.88, tyrannosaurus: 1.32, velociraptor: 0.76, dilophosaurus: 0.96 } },
+  run: { pace: { velociraptor: 5.25, dilophosaurus: 4.5 }, cycle: { velociraptor: 0.36, dilophosaurus: 0.52 } },
+  soundAt: 0.35, hipAt: 0.12, weak: 0.45, hip: 0.8, hipSeconds: 0.18, hipHz: 900,
+  runAbove: 3, standing: 0.3, smoothSeconds: 0.3, metres: { large: 40, small: 24 }, volume: { large: 0.9, small: 1.8 },
+} as const
+
 /** What every footfall shares: a hind foot this much of the fore, leaves shivering at `shiverHz`, the ticks of claws and of shaken stones, the crunch's Q. */
 export const FOOTFALL_SHAPE = { hindFoot: 0.75, shiverHz: 17, shiver: 0.7, clawSeconds: 0.008, clawQ: 6, tickSeconds: 0.012, tickQ: 5, crunchQ: 0.9 } as const
 
@@ -185,6 +202,68 @@ export const PAIN = {
   diplodocus: { hurt: { seconds: 0.6, fromCents: 250, toCents: 0 }, die: { long: 0.9, seconds: 2.3, fallCents: -500, thudAt: 1.8, thud: 1.4 } },
   tyrannosaurus: { hurt: { seconds: 0.5, fromCents: 300, toCents: 0 }, die: { long: 0.9, seconds: 1.9, fallCents: -700, thudAt: 1.5, thud: 1.4 } },
 } as const satisfies Record<keyof typeof KINDS, unknown>
+
+/**
+ * Sound eleven (gameplay's `flinch`; actors' beats, asks/sound.md 2026-12-19 13:58Z, lane/actors 1fac0357: the round's
+ * impact at 0, a 0.12 s flash, then the chest fully back .20 to .25 s, standing again at .52 s, its head round to you from
+ * .52 s; their 12:13Z beats were .08, .13 and .40, before the flash): a round in a large animal or the big one. At 0 the round goes in (`impact`: a thump in the body, the hide's slap, a meaty knock at `hz`); from `cryAt` one
+ * cry of pain in its own throat (`kinds`: its pitch and two formants), leaping from `fromCents` to `peakCents` over
+ * `peakAt` (the chest thrown back) and falling to `toCents` by `cryAt + crySeconds` (standing again), breathy, with no
+ * snort before it and no growl after: a hurt, not a warning (VOICES.near) and not a death (PAIN's `die`, long and let go
+ * with the body down). Its feet scuff back at `recoilAt` and are set at `standAt`.
+ */
+export const FLINCH = {
+  level: 0.42,
+  impact: { thumpHz: 72, toHz: 45, thumpSeconds: 0.14, thump: 1.4, hz: 260, q: 1.5, seconds: 0.08, knock: 2.4, slapHz: 1900, slapSeconds: 0.03, slap: 0.9 },
+  cryAt: 0.19, crySeconds: 0.33, peakAt: 0.06, fromCents: 500, peakCents: 800, toCents: -200, cry: 2.2, q: 5, breath: 0.5, breathHz: 1500,
+  recoilAt: 0.21, recoil: 0.5, standAt: 0.52, stand: 0.6,
+  kinds: {
+    stegosaurus: { hz: 120, formants: [460, 980] },
+    triceratops: { hz: 160, formants: [540, 1250] },
+    diplodocus: { hz: 92, formants: [380, 780] },
+    tyrannosaurus: { hz: 78, formants: [420, 900] },
+  },
+} as const
+
+/**
+ * Sound eleven, the second fight (lane/pack, docs/design/round-6/pack.md; the brief: followers "behind and to the sides at
+ * distance: a player must be able to count them with eyes shut, roughly, and know they are not attacking"). Each follower
+ * (`Actor.turned.phase` 'keep') now and then gives a low, slow chuckle where it stands: `clicks` clicks at
+ * `clicksPerSecond`, the hunt's chitter slowed and lowered (`clickHz`, its clicks falling to `fall` of it) over a purr in
+ * its throat (`purrHz` for a raptor, lower for a larger), every `everySeconds` apart, its first within `firstSeconds`, and
+ * never within `apartSeconds` of another follower's, so each is heard as one and they can be counted.
+ * Nothing in it rises: the hunt's chitter is fast, high and squealing; this is slow, low and falling.
+ */
+export const PACK_FOLLOW = {
+  level: 0.55, everySeconds: [3.2, 5.5], firstSeconds: 2.5, apartSeconds: 1,
+  clicks: 4, clicksPerSecond: 6, clickHz: 1500, clickQ: 4, clickSeconds: 0.016, fall: 0.8,
+  purrHz: 150, purrSeconds: 0.6, purr: 0.5, purrRattleHz: 22,
+} as const
+
+/**
+ * Sound eleven, the second fight: followers coming in (`packRises`, the rifle empty or you hurt): each one's chuckle
+ * quickening into the hunt's chitter where it stands, `clicksPerSecond` from the first to the second over `seconds`, its
+ * clicks rising from PACK_FOLLOW's to `toHz` and swelling (`swell`), a squeal at the end (`squealAt`). The coming
+ * sound's cousin (it rises), not the same: the coming sound is a held rattle and growl in your frame for its last 2 s;
+ * this is clicks, short, from each follower where it stood, and the hiss (attention 'warning') answers it.
+ */
+export const PACK_RISE = { level: 3, seconds: 0.9, clicksPerSecond: [5, 26], toHz: 2900, swell: [0.35, 1.3], squealAt: 0.82, squealHz: 2000, squealSeconds: 0.12, squeal: 0.5 } as const
+
+/**
+ * Sound eleven, the second fight: a pair hit turns and runs (`packRuns`): two squeals falling (`squeals`: [at, seconds],
+ * from `fromHz` to `toHz`), and a few clicks slowing (`clicks`, `firstGap` growing by `slower` each), as the hunt's
+ * chitter rises and quickens: going, not coming.
+ */
+export const PACK_FLEE = { level: 0.5, squeals: [[0, 0.18], [0.14, 0.24]], fromHz: 2300, toHz: 1200, clicks: 5, firstGap: 0.07, slower: 1.35, clickHz: 2200 } as const
+
+/**
+ * Sound eleven, the second fight (lane/pack's `packCries`, R162 (1): the mate of a hunter your round killed stands a
+ * second in your frame and cries; "the only sound that tells a player the kill was what brought it"): a keen, its own
+ * call and no other's: one long cry in its throat (`hz`, through `formants`), rising `riseCents` over `riseSeconds`,
+ * held and rasped (`rasp` times a second, `raspDepth`), then breaking down `breakCents` over `breakSeconds`; then its two
+ * barks (its call). Not the chitter (clicks), not the hiss (air), not the rise (clicks quickening): a voice, long.
+ */
+export const PACK_CRY = { level: 0.9, hz: 430, formants: [1000, 2400], q: 5, riseCents: 700, riseSeconds: 0.55, holdSeconds: 0.35, breakCents: -900, breakSeconds: 0.4, rasp: 31, raspDepth: 0.6, cry: 2.2, barksAt: 1.45 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
 export const WINDUP = { charge: 0.55, swing: 0.4, stamp: 0.4 } as const
@@ -280,7 +359,18 @@ export const VOICES = {
    * round pressed home a click and a ping (`hz`) each, `everySeconds` apart, as many as taken up to
    * `most`, then the bolt worked once (rifle.reload's).
    */
-  rackTake: { level: 0.08, everySeconds: 0.16, most: 12, hz: [5600, 6100, 5300], q: 30, ring: 0.06, click: 0.9, clickHz: 1500, boltAfter: 0.12 },
+  /*
+   * Sound eleven (stranger T: "Stations refill silently"; the brief: "the locker, then one brass sound per round taken, so
+   * the count can be heard"): the rack's locker opened first (`locker`: its latch, the door swung on its hinge and its sheet
+   * knocked at `knockAt`), then the rounds from `firstAt`, `everySeconds` apart, slow enough to count (4 a second: round
+   * four's 0.16 s ran six rounds into one rattle). Each round is brass on brass (`hz`, an inharmonic pair of partials
+   * `partials` apart, ringing `ring` s) over the follower's click into the magazine (`clickHz`); the bolt after the last.
+   * The beats are agreed with look (asks/look.md, round eleven): 0.45 + 0.24 i for round i.
+   */
+  rackTake: {
+    level: 0.08, firstAt: 0.45, everySeconds: 0.24, most: 12, hz: [3900, 4300, 3700], partials: 2.76, upper: 0.45, ring: 0.11, round: 0.5, click: 0.9, clickHz: 1500, boltAfter: 0.3,
+    locker: { latchHz: 2100, latch: 1.6, swingAt: 0.08, swingSeconds: 0.27, swingHz: 900, swingQ: 7, swing: 0.9, knockAt: 0.3, knockHz: 310, knockQ: 4, knockSeconds: 0.22, knock: 2.2 },
+  },
   /**
    * Round three, R101, R115: a relay comes on: a heavy breaker thrown home (a hard knock, the arm's
    * clatter settling), then the lamps' mains hum swelling in and holding a moment. Nothing like the horn.
@@ -299,7 +389,11 @@ export const VOICES = {
    * eight: within 3.7 colour and 4.2 shape of the pack's chitter, clicks at 2.5 to 3.5 kHz): its clinks lower and fewer and
    * its box's knock fuller, so it is the box you hear.
    */
-  rack: { level: 0.17, clinks: [0, 0.11, 0.2], clinkHz: [2400, 2900, 2600], clinkQ: 25, clinkSeconds: 0.18, clink: 0.6, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.35, hollow: 1.2, hollowAt: 0.42 },
+  /*
+   * Sound eleven (the brief: "a different, shorter sound when the rack has nothing more"): the locker's latch (rackTake's,
+   * so it is the same locker) and at once the bare box knocked hollow, once, over by 0.4 s: no brass, no bolt, no swing.
+   */
+  rack: { level: 1, latch: 1.1, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.28, hollow: 1.4, hollowAt: 0.1 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /**
@@ -379,7 +473,8 @@ export const VOICES = {
    * a hollow knock (`knockHz`) with the spring left ringing (`ringHz`), and no shot. Nothing else in the
    * night clicks twice that close and then rings.
    */
-  dry: { level: 0.2, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
+  /* Sound eleven (the second fight: the empty click now brings the followers in): 0.2 to 0.34, so the cue is heard as one. */
+  dry: { level: 0.34, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
   reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
@@ -451,10 +546,19 @@ export const HURT = {
    * stretch (`quiet`, and after a man's scene): the eased breath ends in one long breath in, held, and a slow
    * easy one out. Both begin with a breath in, as nothing dying does (VOICES.memberDie is a breath out).
    */
-  station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900 },
+  station: { level: 0.32, inSeconds: 0.38, outAt: 0.48, outSeconds: 0.62, formants: [420, 900, 1600], q: 2.6, breath: 1.6, humHz: [98, 147, 196], humSeconds: 1.6, hum: 0.22, humLowpassHz: 900, beat: [0.62, 0.7] },
   /** The animal that hurt you calls from where it struck, as it springs back (YOU_HURT.recoilMetres) to come again. */
   callVolume: 0.9,
-  quiet: { level: 0.45, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7 },
+  quiet: { level: 0.45, inSeconds: 0.7, outAt: 0.95, outSeconds: 1.9, formants: [380, 820, 1400], q: 2.4, breath: 1.1, fallShare: 0.7, beats: [[1.3, 0.8], [2.35, 0.5]] },
+  /**
+   * Sound eleven (the brief: "a heartbeat that has a cause this time"; stranger T heard step.bump as one with none): your
+   * heart while you are hurt, under the breath, a lub and a softer dub (`dubAfter` on, `dub` of it), each a thump falling
+   * from `hz` to `toHz` with its body at `bodyHz` so a laptop plays it. It starts with the blow (`startSeconds` after it),
+   * racing at `bpm.blow`, settles over `settleSeconds` to `bpm.steady`, and over the quiet stretch's ease
+   * (HURT.ease) slows toward `bpm.mended` and softens; the quiet mend's out-breath carries its last two beats
+   * (HURT.quiet.beats: [seconds, gain]) at that pace, and then it is gone; a lit station's mend has one (HURT.station.beat).
+   */
+  heart: { level: 0.3, startSeconds: 0.35, bpm: { blow: 132, steady: 104, mended: 66 }, settleSeconds: 8, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9 },
 } as const
 
 /**
@@ -554,13 +658,13 @@ export const WAY_OUT_SOUND = {
   law: { nearMetres: 60, power: 0.6 },
   inSeconds: 1.5,
   bladeHz: 11,
-  chop: 0.9,
+  chop: 1,
   bandHz: 520,
   q: 0.8,
   rumbleHz: 48,
   rumble: 0.1,
   whineHz: 2300,
-  whine: 0.04,
+  whine: 0.08,
 } as const
 
 /**
@@ -982,6 +1086,12 @@ export const NIGHT_PROOF = {
    * from their starts (the first `envelopeSeconds`, dB under their loudest, floored) by less than
    * `shapeDb`, over the steps where either is within `bodyDb` of its loudest (the sound, not its reverb).
    */
+  /** Sound eleven: a hurt animal's limp going away behind you, from `fromMetres`, `sideMetres` to your right, its place every `sliceSeconds`. */
+  /** Sound eleven, the second fight: the followers heard ([x, z, metres off]: behind left, behind, behind right; pack.md's 16 to 24 m), for `followSeconds`; a pair running `fleeMetres` ahead. */
+  followers: [[-11.3, 11.3, 16], [0, 20, 20], [17, 17, 24]],
+  followSeconds: 16,
+  fleeMetres: 8,
+  limp: { fromMetres: 3, sideMetres: 0.8, sliceSeconds: 0.05, walkSeconds: 8, runSeconds: 4 },
   confuse: { floorDb: -30, bandDb: 4, shapeDb: 5, bodyDb: 20, envelopeSeconds: 3 },
   /** The spectrogram pictures: FFT size and hop, the frequency range on a log axis, the height, and the dB range of the colour. */
   picture: { fft: 2048, hop: 512, lowHz: 40, highHz: 16000, height: 160, pxPerSecond: 80, maxWidth: 640, rangeDb: 80 },

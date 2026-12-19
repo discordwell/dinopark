@@ -115,7 +115,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
   open: () => 'That should do. Run the day.',
   // Core (round eleven, R148): the advisor names the land for sale, and where it is bought: its sign (round nineteen).
-  land: () => 'More land would help. Click the sale sign next door to buy it.',
+  // Round twenty-one: said at both of core's moments (no room for the animal it would name; the parcel two thirds full).
+  land: () => 'We need more room. Click the sale sign next door to buy more land.',
   // Core (round eleven, R148): the advisor names a tower, and says where it is made: the platform's card (round nineteen).
   tower: (n, name) => (n.kind !== 'tower' ? '' : n.tier === 3
     ? `Guests on ${name(n.pen)}’s platform see three ${SCENE_NAME[n.tag]}. Click it to upgrade it to a themed tower.`
@@ -162,13 +163,18 @@ export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { 
  * The hand's red ticket where a click would newly shut the park (stranger R, f146: "-994" said nothing of why),
  * standing at the place the shut is, as SHUT_LINE says it once the click is made. The hand's lettering has no colon.
  */
-export const SHUT_TICKET: Readonly<Record<SectionId, string>> = {
+export const SHUT_TICKET: Readonly<Record<Exclude<SectionId, 's11'>, string>> = {
   s4: 'SHUT. NO CONTROL ROOM',
   s7: 'SHUT. PATH UNGUARDED',
   s9: 'SHUT. BEHIND WIRE',
-  s11: 'SHUT. ARMOURY SHORT',
   s14: 'SHUT. SHELTER TOO NEAR',
 }
+/**
+ * s.11's ticket counts the weapons: 'SHUT. ARMOURY SHORT' stood on the tyrannosaur's ghost however many armouries
+ * there were, and stranger U built three ($16M) when the shut was weapons, sold once the predator stands (round
+ * twenty-one, docs/play/first-half-u frame 209; her own suggestion, "weapons 0/3").
+ */
+export const WEAPONS_TICKET = (held: number, needed: number): string => `SHUT. WEAPONS ${held} OF ${needed}`
 /** A missed or bridged card's word for what was missing when nothing shut the park: the guests short. */
 export const SHORT_BY = (n: number): string => `${n} guests a day short.`
 /** The advisor's line with a station in hand when no spot on our land would reach the red path. */
@@ -250,6 +256,15 @@ export const MENDED = (names: readonly string[]): string => (names.length === 0 
 
 /** R136 (2): a broken pen's card button. */
 export const MEND_NOW = 'Mend'
+
+/**
+ * Round twenty-one, stranger U: a broken pen's card says what its hammer's number is, the days till the keepers mend
+ * it (she paid about $13M to mend five pens that would have mended themselves).
+ */
+export const MENDS_IN = (days: number): string => `Keepers mend it in ${days} ${days === 1 ? 'day' : 'days'}.`
+
+/** Round twenty-one, stranger U: the advisor's word when a pen is mended now: mended, not "is fed" or "view is clear". */
+export const MENDED_NOW = (name: string, stars: number): string => `${name} is mended ${'★'.repeat(stars)}`
 
 /** The advisor's need for a broken pen no keeper reaches (R128 (3): his first need on the morning after). */
 export const MEND_BOWL = (name: string): string => `${name}’s fence is down and no keeper reaches it. Put a keeper yard beside its lane.`
@@ -353,8 +368,8 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
 export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
   // R148: towers open in Series B (TOWER.round); the letter that opens them says what makes one and where it is made.
   // Round twenty: what three of a kind is (stranger R never found one), and where to look: a platform's card says how near
-  // it is (TOWER_SHORT).
-  investors: `New: a platform that sees three kinds of grazer, or three sharing another mark, can become a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
+  // it is (TOWER_SHORT). Round twenty-one: three lines on art's tall sheet (FB_VIEW.tallNoteChars); it took four.
+  investors: `New: a platform that sees three kinds of grazer, or three of one mark, can be a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
 }
 
 /** The one line at a day's end, by what the day decided. */

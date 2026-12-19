@@ -43,6 +43,12 @@ export const FB_VIEW = {
   ticketClearPixels: 70,
   /** A shut ticket (the hand's click would shut the park) stands at least this many cells from the ghost's own ticket, on the shut's place. [builder's guess] */
   shutTicketCells: 4,
+  /**
+   * Round twenty-one: with a pen in hand, the ground where placing it lets a platform become a tower is washed in the
+   * tower's own mark, this strong; a spot off screen is shown by the mark at the window's edge, this many pixels in.
+   */
+  towerSpotOpacity: 0.5,
+  towerEdgePixels: 34,
   /** A held part goes to the nearest corner where it fits within this many cells of the pointer's (Chebyshev). */
   snapCells: 2,
   /** The camera half-height (m) the landed herd's fence and animals are posed for, art/mammoth's `halfHeight` (the plan's camera is not known where the park is laid). [guess] */
@@ -61,8 +67,14 @@ export const FB_VIEW = {
   boughtSeconds: 3,
   /** A letter's note longer than this many characters is printed under its number on a taller sheet, not a line over its date. */
   letterNoteChars: 34,
-  /** The taller sheet's height in pixels before the letter's scale: its note in three lines under the number. [builder's guess] */
+  /** The taller sheet's height in pixels before the letter's scale, as art draws it (stationery(party, 'tall')): its note in three lines under the number. */
   tallLetterPixels: 232,
+  /**
+   * Round twenty-one: the most characters a note on the tall sheet may have; its room under the rule is three lines of
+   * 300 px in 13 px bold Arial. Measured on w2 (.audit/r21/noteFit.ts): the investors' 143 fit three, but other wordings
+   * of about that length took four, so this is a guard, not a promise.
+   */
+  tallNoteChars: 143,
   saleTicketSeconds: 2,
   /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
   freshLandOpacity: 0.28,
@@ -76,23 +88,26 @@ export const FB_VIEW = {
   lostMinPixels: 11,
   /** R136: the days chip sits on a broken board's hammer, this many board heights in from its left edge. */
   daysAlong: 0.45,
-  /** R150, round twenty: seconds a coat takes to be painted on, head to tail. [builder's guess] */
+  /** R150, round twenty: seconds the brush takes over a pen's animal; the coat changes halfway. [builder's guess] */
   paintSeconds: 1.4,
-  /** The share of the animal's length the brush's wet edge spans as it goes. [builder's guess] */
-  coatBrush: 0.35,
-  /** A painted hide keeps its pattern as light and dark of the coat: each part's lightness against the hide's mean, held within these. [builder's guess] */
-  coatShade: [0.65, 1.35],
+  /**
+   * Round twenty-one: the brush is drawn on the page, not on the animal, so it is seen at the day's ordinary zoom
+   * (round twenty's frames: on the animal it was lost without zooming in): its height and how far either side of the animal it sweeps, in CSS
+   * pixels. [builder's guess]
+   */
+  brushPixels: 44,
+  brushSweepPixels: 26,
 } as const
 
 /**
- * R150, round twenty: the coats the pen's card offers (core's names, FB_PLAYERS.coats) and the colour each is drawn
- * in, from the kit's palette (src/assets/kit/palette.ts: cream, giltjaw's flank, foliage, steel, ochre, foot).
+ * Round twenty-one: each tower mark's enamel, as art/zoo paints the tower's roof badge (src/assets/looks/brochure/
+ * tower.ts, `enamel`, not exported): the ground where a held pen would open a tower is washed in it.
  */
-export const COAT_COLOUR: Readonly<Record<string, string>> = {
-  sand: '#e5d6af',
-  rust: '#e65236',
-  moss: '#448e49',
-  slate: '#254d50',
-  ochre: '#ffb63b',
-  ash: '#adac93',
-}
+export const TOWER_MARK_COLOUR = {
+  hunter: '#ff9864',
+  grazer: '#b4e759',
+  large: '#83e8eb',
+  colossal: '#bca3ff',
+  jurassic: '#ffcf47',
+  cretaceous: '#ff9fc2',
+} as const

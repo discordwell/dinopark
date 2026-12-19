@@ -14,8 +14,33 @@ import type { HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import { filter, gain, noise, osc, type Strike, tremolo } from './synth.ts'
 
-/** Where the helicopter lands (the pad on the shelter's deck) and its heading there: flight.ts's padOf. */
-export type Flight = ReturnType<typeof padOf>
+/**
+ * Where the helicopter lands (the pad on the shelter's deck) and its heading there: flight.ts's padOf. Sound eleven:
+ * `flown`, the seconds it has flown by the picture's clock (flightClock), so a sound that starts late starts it where the
+ * screen has it; Infinity, on the pad already. Absent: it sets off as it is first heard.
+ */
+export type Flight = ReturnType<typeof padOf> & { readonly flown?: number }
+
+/**
+ * Sound eleven (round ten's "the rotor flies its 40 s from the moment the sound starts"): the flight's clock as the screen
+ * keeps it (flight.ts createFlight): from the first frame the helicopter is there, or, there on the page's first frame
+ * (the page reopened with it on its pad), already landed. Told every frame from the first, the sound's engine running or
+ * not, with that frame's flight (absent before the door opens) and the time in seconds.
+ */
+export function createFlightClock(): (flight: Flight | undefined, seconds: number) => Flight | undefined {
+  let first = true
+  let since: number | null = null
+  return (flight, seconds) => {
+    const wasFirst = first
+    first = false
+    if (!flight) {
+      since = null
+      return flight
+    }
+    since ??= wasFirst ? -Infinity : seconds
+    return { ...flight, flown: seconds - since }
+  }
+}
 
 /**
  * Sound ten: the helicopter as heard, `seconds` into its flight: its line in chosen as the screen chooses it, from where
@@ -62,7 +87,7 @@ export function createWayOut(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
         // The engine under it and its turbine over it.
         osc(s, 'sine', W.rumbleHz, now, FOREVER).connect(gain(ctx, W.rumble)).connect(sound.input)
         osc(s, 'sine', W.whineHz, now, FOREVER).connect(gain(ctx, W.whine)).connect(sound.input)
-        rotor = { sound, since: now, path: heardFlight(flight, ear) }
+        rotor = { sound, since: now - (flight.flown ?? 0), path: heardFlight(flight, ear) }
       }
       const h = rotor.path(now - rotor.since)
       const at = heard(h, h.y - flight.pad.y, ear)
