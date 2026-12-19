@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { doorRelaysOf } from '../../src/core/breach/power.ts'
-import { packsInEarshot } from '../../src/core/view/jobs.ts'
+import { leverLenses } from '../../src/core/view/jobs.ts'
 
 const [from, out, ...ms] = process.argv.slice(2)
 if (!from || !out) throw new Error('usage: node tools/look/job-lamps.ts <state.json> <out dir> [metres...]')
@@ -21,6 +21,6 @@ for (const id of doorRelaysOf(act.level)) {
     const state = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at, yaw: f, pitch: 0 } } }
     const file = join(out, `${basename(from, '.json')}-job${id}-${metres}m.json`)
     writeFileSync(file, JSON.stringify(state))
-    console.log(`${file} packs in earshot ${packsInEarshot(act.breach, r.box)}`)
+    console.log(`${file} lenses ${leverLenses(act.breach, r)}`)
   }
 }

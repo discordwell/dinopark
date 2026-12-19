@@ -10,7 +10,7 @@ import type { BreachLevel, Cause, CellKind, Held05, LevelAnimal, LevelDraws, Lev
 import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId } from '../contract/park.ts'
 import type { Headline, Ratings } from '../contract/ratings.ts'
 import { HEADLINE, FODDER, HUNTER_SIGHT, LARGE, TRUCE } from '../core/data/animals.ts'
-import { AMMO, DETAIL_BREACH, DOOR, HOLDS } from '../core/data/breach.ts'
+import { AMMO, DETAIL_BREACH, DOOR, JOB } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { BAND, DANGER, ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST, STRONGPOINT } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
@@ -525,7 +525,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): Brea
   // R60: the stations near the door are dark; the detail waits only at the others, or, when every
   // station is near, at the farthest. R74: one nearer than the first rifle's walk waits for a relay's power.
   const minSteps = FIRST_RIFLE.minWalkSeconds / FIRST_RIFLE.secondsPerStep
-  const holdSteps = HOLDS.relaySeconds / FIRST_RIFLE.secondsPerStep
+  const holdSteps = JOB.pullSeconds / FIRST_RIFLE.secondsPerStep
   const far = reachable.filter((s) => walking(door, s) > FIRST_RIFLE.darkWithinSteps)
   const farthest = [...reachable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)[0]
   const staffable = far.length > 0 ? far : farthest === undefined ? [] : [farthest]
@@ -595,7 +595,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): Brea
     CELL_WORLD_METRES,
   )
   const lead: Candidate | null = leadAt === null ? null : { order: -1, cell: leadAt.cell, view: null, pen: null, thrill: 0, kind: 'lead' }
-  const leadHoldSteps = HOLDS.leadSeconds / FIRST_RIFLE.secondsPerStep
+  const leadHoldSteps = JOB.pullSeconds / FIRST_RIFLE.secondsPerStep
   /** R74's choice of a relay's station: the shortest way through it that is the first rifle's walk, or the longest there is. */
   const byFirstRifleWalk = (loopA: number, loopB: number, hold: number): number => {
     const okA = loopA + hold >= minSteps
@@ -825,7 +825,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): Brea
         // The hold counts: the first rifle's walk is door to relay, its 45 s, and on to the station.
         return byFirstRifleWalk(loop(a, station), loop(b, station), holdSteps) || a.id - b.id
       })[0] ?? null
-  // R95(a): the lead relay wakes its station; R74: any other staffed station near the door waits for a moment's relay.
+  // R95(a), R74, as far as 05 step 5 keeps them: no station waits for power any more (05 rule 10: every station is
+  // lit). Which relay "wakes" which station now only orders the tour (a station after its relay) and the lamps.
   const leadRelay = relays.find((r) => r.kind === 'lead')
   const power = new Map<SiteCell, LevelRelay>([
     ...(leadRelay !== undefined && leadStation !== null ? [[leadStation, leadRelay] as const] : []),
@@ -835,12 +836,11 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): Brea
     }),
   ])
   const stations = nightPark.stations.map((cell) => {
-    const relay = power.get(cell)
     return {
       cell,
       waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b),
-      dark: !staffable.includes(cell),
-      ...(relay === undefined ? {} : { poweredBy: relay.id }),
+      // 05 rule 10: every station is lit; nobody's power is waited for.
+      dark: false,
     }
   })
   // The walk to the first rifle: the staffed station whose way is shortest, through its relay where it waits for one.
@@ -924,16 +924,14 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): Brea
     const station = [...power].find(([, relay]) => relay.id === r.id)?.[0]
     return station === undefined ? [] : leg(r.cell, station)
   }))
-  // R115: a relay whose horn no hunter pack hears holds for the hand's few seconds.
-  const quiet = (r: LevelRelay): boolean => r.kind !== 'lead' && !packs.some((p) => p.species !== 'compy' && cellsApart(p.cell, r.cell) <= TRUCE.noise.relay.cells)
   const litRelays: LevelRelay[] = relays.map((r) => {
     const lamps = lit[r.id] ?? []
     const facing = relayFacing(r.box, cellCentreWorld(lamps[0] ?? r.cell, m))
-    return { ...r, facing, lamps, ...(quiet(r) ? { quiet: true as const } : {}) }
+    return { ...r, facing, lamps }
   })
 
   // The roll call (r66, R5).
-  const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf, [...power].map(([station, relay]) => ({ station, relay: relay.cell })))
+  const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf)
 
   // R74: the tour takes a station waiting for a relay's power after that relay.
   const order = [...tour.order]
@@ -1022,19 +1020,21 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): Brea
   // rack's least. A rack may hold more than the rifle: you draw what it has room for (enterStation).
   const needed = packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count * FODDER.roundsToDrop, 0)
   const total = Math.round(needed * BAND.ammo.perRoundNeeded)
-  const litCells = new Set(stations.filter((s) => !s.dark).map((s) => s.cell))
+  // 05 step 5: every station is lit now, but racks stay where R60 had lit ones: not the stations by the door nor
+  // the refuges the night supplied, whose racks are bare (05 rule 12: rounds on racks away from the door).
+  const rackCells = new Set(staffable)
   const firstRack = leadStation ?? firstWay?.station ?? null
   const errandsBefore = new Map<SiteCell, number>()
   let racking: SiteCell | null = null
   for (const o of order) {
-    if (o.relay === null && litCells.has(o.cell) && !errandsBefore.has(o.cell)) {
+    if (o.relay === null && rackCells.has(o.cell) && !errandsBefore.has(o.cell)) {
       racking = o.cell
       errandsBefore.set(o.cell, 0)
     } else if (o.relay !== null && o.relay.kind !== 'lead' && racking !== null) errandsBefore.set(racking, (errandsBefore.get(racking) ?? 0) + 1)
   }
   const errandCount = [...errandsBefore.values()].reduce((sum, n) => sum + n, 0)
   const rack = (cell: SiteCell): number => {
-    if (!litCells.has(cell)) return 0
+    if (!rackCells.has(cell)) return 0
     const share = errandCount === 0 ? (cell === firstRack ? total : 0) : (total * (errandsBefore.get(cell) ?? 0)) / errandCount
     const least = cell === firstRack ? BAND.ammo.firstLoadMin : BAND.ammo.rackMin
     return Math.max(least, Math.round(share))
@@ -1262,13 +1262,10 @@ function rollCallLines(
   staffing: readonly { readonly member: MemberId; readonly station: SiteCell }[],
   culled: readonly MemberId[],
   nameOf: (id: MemberId) => string,
-  power: readonly { readonly station: SiteCell; readonly relay: SiteCell }[],
 ): string[] {
   const lines: string[] = []
   const where = (station: SiteCell): string => `the ${compass(door, station)} station (${cellX(station)}, ${cellY(station)})`
   for (const s of staffing) lines.push(`${nameOf(s.member)}, with you.`)
-  // R74: where the station waits for a relay's power, the radio says which relay.
-  for (const p of power) lines.push(`No power at ${where(p.station)}: the locker opens when the relay at (${cellX(p.relay)}, ${cellY(p.relay)}) is on.`)
   for (const s of scattered) {
     const act = ctx.risk.acts[s.act]
     const why = act ? `, since ${actName(ctx, act)}` : ''

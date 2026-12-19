@@ -142,7 +142,8 @@ export const TRUCE = {
   /** R89: a truce pack (LevelPack.truce) that notices you looks at you this long, as the opening's pair does (CHOMP.lookSeconds), and eats on. */
   lookSeconds: 1.6,
   noise: {
-    shot: { cells: 3, seconds: 30 },
+    /** 05 rule 5, section 7's table: a shot is heard 48 m off (2 cells; 3 as built). [sim] */
+    shot: { cells: 2, seconds: 30 },
     sprint: { cells: 1.5, seconds: 20 },
     flare: { cells: 3, seconds: 30 },
     relay: { cells: 3, seconds: 45 },
@@ -157,6 +158,17 @@ export const TRUCE = {
    * careful relay (18,14) woke four packs and made a 79.6-minute run.)
    */
   wakeWarnSeconds: 4,
+  /**
+   * 05 rule 5: "A shot wakes the nearest sleeping pack in earshot. Stand, and it comes now; walk on, and it waits
+   * where the shot was." The pack a shot wakes comes to where it was fired from; when its warning runs out it
+   * comes for you if you stand within this many metres of that spot, and otherwise waits there. [guess]
+   */
+  standMetres: 12,
+  /**
+   * 05 rule 4: "Stay longer and the truce breaks: every pack in earshot comes": a pack that turns on you by its
+   * own sight brings every pack with a hunter this near you. Section 7's table: 48 m. [sim]
+   */
+  breakMetres: 48,
   /**
    * Round ten, stranger H (the coordinator, 12:46Z: "the first loud act near a pack that is leaving you
    * alone is answered by a warning that can be heeded ... it comes only if you keep on, every time until

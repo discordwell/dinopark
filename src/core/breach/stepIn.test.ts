@@ -87,9 +87,13 @@ describe('R123: a life is spent in front of you, one at a time', () => {
     const relay = level.relays[0]
     if (relay === undefined) throw new Error('fixture changed')
     const atBox = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x: relay.box.x - 1, z: relay.box.z } }, doorSince: null } }
-    const { states } = play(atBox, (a) => ({ ...IDLE_INPUT, use: true, yawDelta: -Math.PI / 2 - a.breach.player.yaw }), 60)
+    // 05 rule 6's pull is short: find when the first member is struck there, then pull from a second and a half before.
+    const face = (a: BreachAct) => ({ ...IDLE_INPUT, yawDelta: -Math.PI / 2 - a.breach.player.yaw })
+    const struck = play(atBox, face, 60).states.findIndex((s) => s.breach.hits.some((h) => h.takenBy !== 'player'))
+    if (struck < 1) throw new Error('nothing struck at the relay')
+    const { states } = play(atBox, (a) => ({ ...face(a), use: a.breach.tick - atBox.breach.tick >= struck - 45 }), 60)
     const i = states.findIndex((s) => s.breach.hits.some((h) => h.takenBy !== 'player'))
-    if (i < 1) throw new Error('nothing struck at the relay')
+    expect(i).toBe(struck)
     const before = states[i - 1]?.breach
     const after = states[i + 1]?.breach
     expect(before?.holding).not.toBeNull()

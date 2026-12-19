@@ -6,6 +6,10 @@ import { advanceGame } from '../../src/core/game.ts'
 import { signedDistance } from '../../src/core/geom/shapes.ts'
 import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { keycapLine } from '../../src/core/view/keycaps.ts'
+import type { LeadPlace } from '../../src/contract/view.ts'
+import { doorRelaysOf } from '../../src/core/breach/power.ts'
+import { rifleHolds } from '../../src/core/breach/held.ts'
+import { cellCentreWorld } from '../../src/core/ids.ts'
 import { follow, start } from './follow.ts'
 
 const NIGHTS = ['compact', 'exposed', 'sprawling', 'cut'] as const
@@ -24,6 +28,25 @@ function happens(night: BreachAct, kind: 'relay' | 'station' | 'goal', at: { x: 
   return after.player.inside !== null || next.events.some((e) => e.kind === 'doorBarred' || e.kind === 'stationDead' || e.kind === 'refilled' || e.kind === 'saved')
 }
 
+/**
+ * Look round seventeen: the view names one lead, the rules' (gameplay's `leadOf`). Every place it can name, one state
+ * each: standing at a job's lever with the rifle full (that job is nearest), at a station with no rifle (that rack is
+ * nearest), and with every job pulled (home).
+ */
+function everyLead(night: BreachAct): readonly LeadPlace[] {
+  const { level } = night
+  const b = night.breach
+  const at = (x: number, z: number, more: Partial<BreachAct['breach']>): BreachAct => ({ ...night, breach: { ...b, ...more, player: { ...b.player, at: { x, z } } } })
+  const states = [
+    ...level.relays.filter((r) => doorRelaysOf(level).includes(r.id)).map((r) => at(r.box.x, r.box.z, { armed: true, rounds: rifleHolds(level) })),
+    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s) => { const c = cellCentreWorld(s.cell, level.cellWorldMetres); return at(c.x, c.z, { armed: false }) }),
+    at(b.player.at.x, b.player.at.z, { relaysOn: b.relaysOn.map(() => true) }),
+  ]
+  const seen = new Map<string, LeadPlace>()
+  for (const s of states) for (const l of breachView(s, []).hud.map!.leads!) seen.set(`${l.kind} ${l.at.x.toFixed(1)} ${l.at.z.toFixed(1)}`, l)
+  return [...seen.values()]
+}
+
 // Round twelve, R126 (a) with its addition of 12:46Z, found by stranger H (docs/play/breach-h, finding 6): "the
 // waypoint chevron often sat over empty ground or behind a wall, and I ran past it again and again with no
 // prompt"; round eleven's V hung over the walk's next bend and over the strongpoint's middle, ten metres inside
@@ -32,7 +55,7 @@ describe('the V stands only where something can be done', () => {
   it.each(NIGHTS)('on %s, within a metre of where a person can stand and have E or a door answer', async (name) => {
     const night = await start(name)
     const blocks = night.level.geometry.colliders.filter((c) => c.blocksMove)
-    const leads = breachView(night, []).hud.map!.leads!
+    const leads = everyLead(night)
     expect(leads.length).toBeGreaterThan(2)
     for (const place of leads) {
       // Round the V's place on rings 0.1 m apart: the nearest point a person of the rules' size can stand at all
