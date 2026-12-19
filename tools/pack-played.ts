@@ -126,6 +126,8 @@ export interface PlayedNight {
   readonly cameBack: number
   readonly cameBackShare: number | null
   readonly comes: Record<'avenge' | 'empty' | 'hurt', number>
+  /** R167 (1): pairs that gave you up, refused twice running by a station's door (a pair each time). */
+  readonly givesUp: number
   readonly hurts: number
   readonly men: number
   readonly deaths: number
@@ -145,7 +147,7 @@ const AVENGES = 9
 /** Reads a night's rows: counts from what changed between rows, times from the rows' ticks. */
 export function readPlayed(played: Played): PlayedNight {
   const { rows, level } = played
-  let fired = 0, hits = 0, kills = 0, wounds = 0, runs = 0, hurts = 0, men = 0, deaths = 0, emptyTicks = 0
+  let fired = 0, hits = 0, kills = 0, wounds = 0, runs = 0, givesUp = 0, hurts = 0, men = 0, deaths = 0, emptyTicks = 0
   let lowest = Infinity
   const comes = { avenge: 0, empty: 0, hurt: 0 }
   const turned = new Set<number>()
@@ -167,6 +169,7 @@ export function readPlayed(played: Played): PlayedNight {
     let met = 0
     const ran = new Set<number>()
     const cameNow = new Set<number>()
+    const quitNow = new Set<number>()
     for (const x of r.a) {
       const y = was.a[x[0]]
       if (y === undefined) continue
@@ -185,6 +188,10 @@ export function readPlayed(played: Played): PlayedNight {
         turned.add(x[1])
       }
       if (x[PHASE] === 'cry') turned.add(x[1])
+      if (x[PHASE] === 'quit' && !quitNow.has(x[1])) {
+        quitNow.add(x[1])
+        givesUp++
+      }
       if (x[PHASE] === 'in' && y[PHASE] === 'rise' && !cameNow.has(x[1])) {
         cameNow.add(x[1])
         came.add(x[1])
@@ -217,7 +224,7 @@ export function readPlayed(played: Played): PlayedNight {
     runs, pairsTurned: turned.size,
     cameBack: came.size,
     cameBackShare: turned.size === 0 ? null : Math.round(([...came].filter((p) => turned.has(p)).length / turned.size) * 100) / 100,
-    comes, hurts, men, deaths,
+    comes, givesUp, hurts, men, deaths,
     lowest: lowest === Infinity ? null : lowest,
     emptySeconds: Math.round(emptyTicks / TICK_HZ),
     woundToFrame,
@@ -242,6 +249,7 @@ function print(n: PlayedNight): void {
     `fight ${n.fight}, ${Math.floor(n.seconds / 60)} min ${n.seconds % 60} s of night`,
     `rounds fired ${n.fired}, hits ${n.hits} (${share(n.hitsAShot)} a shot): kills ${n.kills}, wounds ${n.wounds}`,
     `pairs turned ${n.pairsTurned} (runs ${n.runs}); came back ${n.cameBack} (${share(n.cameBackShare)}): mate killed ${n.comes.avenge}, rifle empty ${n.comes.empty}, you hurt ${n.comes.hurt}`,
+    `pairs that gave you up at a station's door ${n.givesUp}`,
     `hurt ${n.hurts}, men lost ${n.men}, nights lost ${n.deaths}`,
     `the rifle's lowest ${n.lowest ?? '-'}, empty ${n.emptySeconds} s`,
     `wound to the pair next in the frame, s: ${n.woundToFrame.length === 0 ? '-' : n.woundToFrame.map((x) => (x === null ? 'never' : x)).join(', ')}`,
