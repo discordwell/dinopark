@@ -475,6 +475,8 @@ export const DRESSING = {
   roadWidth: 6,
   /** The guest rail stands this far beyond the paving's edge where the walk faces a pen or the river. */
   railBeyondEdge: 0.6,
+  /** Round nineteen: the step, metres, at which a guest rail's run is tested against a lever's reach (dressing.ts inLeversWay). */
+  railLeverStep: 0.25,
   /** A walk lamp stands this far beyond the paving's edge. */
   lampBeyondEdge: 1.4,
   /** Verge planting starts this far beyond the edge and runs this deep. */

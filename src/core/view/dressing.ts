@@ -14,7 +14,9 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
+import { PLAYER } from '../data/breach.ts'
 import { DRESSING } from '../data/look.ts'
+import { relayBoxGap } from '../../level/pads.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { createRng, type Rng } from '../rng.ts'
 
@@ -168,6 +170,20 @@ function onPaving(layout: PavedLayout, cell: SiteCell, x: number, z: number, m: 
 const PEN_KINDS: ReadonlySet<CellKind> = new Set(['heldPen', 'emptyPen', 'gate'])
 
 /**
+ * Round nineteen (the red ribbed slab across the bottom of the frame after a pull, rounds seventeen and eighteen): a
+ * job's lever stands in a corner of a walk cell, beyond the guest rail, and the rail is drawing only (no collider), so
+ * a player pulling it from the walk stood inside the rail, its top lit red by the lever's lantern under the eye. No
+ * rail is drawn where any point of its run from `a` to `b` is within the lever's reach (PLAYER.relayReachMetres of
+ * the box's faces, as the rules measure it): the lever stands in an opening of the rail.
+ */
+function inLeversWay(level: BreachLevel, a: { x: number; z: number }, b: { x: number; z: number }): boolean {
+  const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / DRESSING.railLeverStep))
+  return level.relays.some((r) =>
+    Array.from({ length: steps + 1 }, (_, k) => k / steps).some((t) => relayBoxGap(r, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }) <= PLAYER.relayReachMetres),
+  )
+}
+
+/**
  * Everything the level is dressed with: paving strips, rails, verges, forest, meadow and pen
  * planting, river banks. The breach's own pieces (pens' fences, buildings, stations) are drawn by
  * `breachScenery`; this adds what makes the ground read as the park.
@@ -208,7 +224,8 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
         if (paved === 'walk' && faces) {
           // The guest rail: across the end of the paving on this side, and along the arms beside it.
           const off = half + DRESSING.railBeyondEdge
-          out.push(entity(`rail:${cell}:${side}`, 'fence.light', v3(cx + sx * off, 0, cz + sz * off), { facing, length: 2 * off, scale: 1 }))
+          const [ex, ez] = [cx + sx * off, cz + sz * off]
+          if (!inLeversWay(level, { x: ex - sz * off, z: ez - sx * off }, { x: ex + sz * off, z: ez + sx * off })) out.push(entity(`rail:${cell}:${side}`, 'fence.light', v3(cx + sx * off, 0, cz + sz * off), { facing, length: 2 * off, scale: 1 }))
           continue
         }
         // A planted verge: a few low plants beyond the edge, never on the paving.
@@ -240,6 +257,8 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
           const runFrom = off
           const runTo = m / 2
           const mid = (runFrom + runTo) / 2
+          const [lx, lz] = [cx + fx * off, cz + fz * off]
+          if (inLeversWay(level, { x: lx + ax * runFrom, z: lz + az * runFrom }, { x: lx + ax * runTo, z: lz + az * runTo })) continue
           out.push(entity(`rail:${cell}:${side}:${flank}`, 'fence.light', v3(cx + ax * mid + fx * off, 0, cz + az * mid + fz * off), {
             facing: fz !== 0 ? (fz > 0 ? 0 : Math.PI) : fx > 0 ? Math.PI / 2 : -Math.PI / 2,
             length: runTo - runFrom,

@@ -6,7 +6,9 @@ import { describe, expect, test } from 'vitest'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { PLAYER } from '../data/breach.ts'
 import { DRESSING } from '../data/look.ts'
+import { relayBoxGap } from '../../level/pads.ts'
 import { SITE } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { corridorLevel } from '../../testing/levels.ts'
@@ -72,6 +74,26 @@ describe('the dressed level', () => {
       expect(r.at.x).toBeGreaterThanOrEqual(8 * m)
       expect(r.at.x).toBeLessThanOrEqual(13 * m)
     }
+  })
+
+  // Round nineteen: after a pull the player stood inside a guest rail (drawing only, no collider) between the walk
+  // and the lever, its top lit red by the lever's lantern as a ribbed slab across the bottom of the frame.
+  test('a lever stands in an opening of the guest rail: no rail runs within its reach', () => {
+    const railRun = (e: EntityView) => {
+      const [ux, uz] = [Math.abs(Math.cos(e.facing)), Math.abs(Math.sin(e.facing))]
+      const half = (e.length ?? 0) / 2
+      return Array.from({ length: 41 }, (_, k) => -half + (2 * half * k) / 40).map((d) => ({ x: e.at.x + ux * d, z: e.at.z + uz * d }))
+    }
+    // A lever in the north-west corner of walk cell 9, toward the pen, where the rails run.
+    const box = { x: 9 * m + 4.5, z: 10 * m + 4.5 }
+    const lever = { ...level.relays[0]!, cell: cell(9, 10), box, facing: Math.PI }
+    const inReach = (e: EntityView) => railRun(e).some((p) => relayBoxGap(lever, p) <= PLAYER.relayReachMetres)
+    const without = dressLevel({ ...level, relays: [] }, park).filter((e) => e.asset === 'fence.light')
+    expect(without.filter(inReach).length).toBeGreaterThan(0)
+    const rails = dressLevel({ ...level, relays: [lever] }, park).filter((e) => e.asset === 'fence.light')
+    expect(rails.filter(inReach)).toEqual([])
+    // The rest of the rail stands.
+    expect(rails.length).toBeGreaterThan(without.length - without.filter(inReach).length - 1)
   })
 })
 
