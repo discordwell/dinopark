@@ -443,6 +443,11 @@ export const HURT_EDGE = {
    */
   leastSeconds: 0.7,
   leaveSeconds: 0.8,
+  /**
+   * Look round twenty-six (actors' round fifteen: "The hurt-player red border frames every man's scene, so the scene's own
+   * colours compete with it"): through a man's scene for you, after its first `leastSeconds`, the rim stands at this opacity.
+   */
+  inScene: 0.35,
 } as const
 
 /**
