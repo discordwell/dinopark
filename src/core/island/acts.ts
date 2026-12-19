@@ -26,7 +26,7 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
   const z = island.zones[a.zone]
   if (!z) return no
   if (a.do === 'take') {
-    if (z.land !== 'wild') return no
+    if (z.land !== 'wild') return { ok: false, refusal: { code: z.land === 'ours' ? 'ours' : 'town' } }
     return touchesOurs(island, z) ? price(z.priceM) : { ok: false, refusal: { code: 'not-next-to-ours' } }
   }
   if (a.do === 'ice') return island.ice.asked !== null && island.ice.zone === null && z.land === 'wild' ? price(z.priceM) : no

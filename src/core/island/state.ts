@@ -179,8 +179,11 @@ export interface Island {
   /** Attention by view (rule 15): the zone of each click this month, in order, and the zone last clicked before it. */
   readonly clicks: readonly ZoneIndex[]
   readonly lastClicked: ZoneIndex | null
-  /** What the month's end measured, the newest last: guests in beds, guests who wanted to come, the month's net. */
-  readonly history: readonly { readonly filled: number; readonly wanted: number; readonly netM: number }[]
+  /**
+   * What the month's end measured, the newest last: guests in beds, guests who wanted to come, the month's net, and
+   * the guests each zone sent to the beds (zones that sent none left out).
+   */
+  readonly history: readonly { readonly filled: number; readonly wanted: number; readonly netM: number; readonly sent: readonly { readonly zone: ZoneIndex; readonly guests: number }[] }[]
   readonly ledger: Ledger
   /** The month the first red head showed, and the month a pack first crashed, or null. */
   readonly firstRed: number | null
@@ -218,6 +221,9 @@ export type IslandAct =
 /** Why an act was refused: the screen's words for these are 07 section 15's (NOT NEXT TO OURS, NOT OURS YET, NEED $N). */
 export type IslandRefusal =
   | { readonly code: 'not-next-to-ours' }
+  /** Taking a zone already ours, or the town (rule 2's $604M is for after the morning, 07 section 4). */
+  | { readonly code: 'ours' }
+  | { readonly code: 'town' }
   | { readonly code: 'not-ours' }
   | { readonly code: 'cash'; readonly priceM: number; readonly cashM: number }
   | { readonly code: 'not-allowed' }
