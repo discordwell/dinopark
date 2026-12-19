@@ -64,6 +64,33 @@ Fill left to right, lower eight first. At pickup set n to zero even if the rifle
 
 **Matched cost.** The 22 m view with rifle and hands, four lamps up, sixteen rounds and five sockets went from **7,829 triangles in 20 calls** to **7,638 in 20** at both sizes. [Frame pair and per-asset maxima](brochure/night-core/review.md). No new texture bytes or lamp slots.
 
+### The mammoths land
+
+[First and final prints](../../../look-mammoth.html) · [Seven stakes to seven animals](../../../look-mammoth.html?days) · [Five beside seven](../../../look-mammoth.html?shapes) · [Review](brochure/mammoth/review.md) · [Layout helpers](../../../src/assets/looks/brochure/mammoth.ts) · [Worked placement](../../../src/lookspage/mammoth/photo.ts) · [Checks](../../../src/assets/looks/brochure/mammoth.test.ts)
+
+**When to print.** R138 leaves the letter and the [existing survey](#the-morning-after) alone through the night. Wait for the returned open park before showing the new strip art, and for the core's landing before drawing the pen, board, herd or arrival card. Use the core's closed set of one to seven parts, including a short ground when no more fit. The game owns the dates, closure, stars, text, routes, selection and save. This page stages the result.
+
+* In the open park awaiting landing, import `mammothIcon` directly from [ui/mammoth.ts](../../../src/assets/looks/brochure/ui/mammoth.ts). Centre the 36 × 36 px inline SVG at (31,26) in the 586 × 52 strip, inside the seal wrapper. Put `icons.plot` beside the remaining count. Print the actual landing day in the date stamp. [Fit sample](brochure/mammoth/ribbon-final.png) uses placeholder numbers. Both icons have class `.ic`. Use the same 36 px mammoth in inspection. Keep `icons.plot` alone on the survey tool.
+* On the single landing card import `mammothSeal` from [ui/landing.ts](../../../src/assets/looks/brochure/ui/landing.ts). Use the existing letter seal slot (13,9), 62 px square before the 1.5× letter transform. This is a decorative 80-unit impression of the greeting. Leave the title, numbers, close action and accessible wording in HTML. Retire the project strip on arrival.
+* The brochure registry eagerly registers mesh factories. No new atlas image, loading picture, palette item, `glyph` case, species menu or tooltip ships with this change. The icon is a separate import. The two new assets and mammoth gate variant draw nothing in breach. The stand-alone viewer lists assets and the proof page shows the arrival if visited directly. The game links to neither. Keep these pages and the roster out of player navigation.
+
+**Ground.** Remove each `prop.plot` including its prospect, clear terrain, trees and meadow scatter on exactly the occupied cells, and skip the square `ground.pen` and `exhibitPieces` substitution. Keep adjacent paths, lanes, forest and open cells inside notches. One pen id owns all cells, two ports and one set of stars. Use the following helpers from the brochure index with world metres and the current camera half-height.
+
+```ts
+const surfaces = steppePieces(plots, pen)
+const wire = steppeFence(plots, pen, halfHeight, [front.gate, back.gate])
+const herd = steppeHerd(plots, pen, halfHeight)
+```
+
+* Supply the same ordered array of **centres** to all three. For a three-cell part starting at (i,j), use `{x: 24*i + 36, z: 24*j + 36}`. Put a pool plot first, preferably one with a chalk basin. Next use a rear plot (low x + z) for the rocks. Third use a clear plot near the front for the greeting. Keep the remaining stake order stable on restore. With two parts the second is open for the pair. With one, the adult stands in front of an inset pool. The seven-part example uses stake indices 2, 4, 3, 0, 1, 5, 6.
+* `ground.steppe` has a tile pivot at the centre, 72 × 72 m, Y .02, scale 1, null clip and length. Keep the returned quarter turns. Variants 0–5 are different drifts, 6–7 snow-capped crags with spruce, 8 the single frozen pool, 11 the single-part pool at local (−15,−16). During roaming keep the rocks and pool clear. On variant 11 leave the front half for the lone adult. The optional third argument of `steppePieces` is only for rectangular studies with leftover **cell** centres. It uses 9–10 at scale ⅓. Never fill in a notch or bounding box.
+* Pass two distinct exposed edge midpoints in metres for the gates. Each is 12 m out from the inside cell centre. The helper cancels shared 24 m edges, including partial joins, and leaves an 8 m opening at each gate. It returns `fence.wire` runs with span pivot at midpoint, local +Z out, Y 0, scale 1, variants 0 near and 81 with a changed key at ≥135 m. Keep their lengths and instance the bays. Use [wide batching](#the-morning-after) for the park.
+* At those two openings reuse the [front and back](#front-and-back) fittings individually. The ports can face different directions. At grade, scale 1, +Z out, use closed `gate.pen` (span pivot) variant 1800 + display number and closed `gate.keeper` (base pivot) variant 1 for a south or west back, 0 otherwise. Place the `platform.viewing` base at the outside front cell centre, Y .04, scale 1.46, facing in. Join the walk and lane normally. Put one `prop.sign.gate` base at front base +5.15 m, same yaw, scale 1, `gateSign('mammoth', name, stars, lack !== null)`. Keep the full integer, spacing and idle/earn treatment from [Signs and the hand](#signs-and-the-hand).
+
+**Herd.** Use the returned `animal.mammoth` entities as the arrival pose. The pivot is the base between the feet at Y 0, local +Z forward. Native adult width × height × length is 2.4 × 3.7 × 6.4 m, shoulder 3.2 m. Variants 0 adult and 1 ginger calf become 81 and 82 at ≥135 m. The calf is already small. I chose one adult when alone, one calf and the rest adults for two through seven. Count one per part across the pen. Two share the greeting patch so the ice stays clear.
+
+Keep each animal in the moving layer with its own key and stencil. Use the returned poses and clip times on landing. The close camera targets the greeting plot centre minus (2.5,5) m, then subtracts another 5.3 m on each axis to allow for head height. Re-evaluate the pose on zoom while holding that picture. Once roaming, use `mammothDisplay(halfHeight, calf, clearance)` at each real position with minimum distance in metres to any boundary segment. Give the pivot at least 4.35 m for an adult or 2.95 m for the calf. Apply the returned scale and variant once, retain heading and multiply elapsed walk seconds by `walkRate` only. For distance-driven walks one cycle covers (1.12 / .66) × display scale metres, times .58 for the calf. The three loops are `idle` (stand and lift, 4.2 s), `walk` (1.48 s adult, 1.03 s calf) and `eat` (reach and curl, 5.4 s). Keep their starting phases distinct.
+
 ### The morning after
 
 [Twelve pens](../../../look-morning2.html?days) · [Builder panels](brochure/morning2/panels-final.jpg) · [Review and costs](brochure/morning2/review.md) · [Survey](../../../src/lookspage/morning2/photo.ts) · [Earlier day and night plates](../../../look-morning.html) · [On foot](../../../src/lookspage/morning/night.ts) · [Placement](../../../src/assets/looks/brochure/morning.ts) · [Checks](../../../src/assets/looks/brochure/morning.test.ts)
@@ -916,6 +943,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `animal.dilophosaurus` | 2288 | 2253 | 7/7 | 1064 |
 | `animal.diplodocus` | 2008 | 1970 | 7/7 | 900 |
 | `animal.gallimimus` | 868 | 836 | 7/7 | 356 |
+| `animal.mammoth` 0 / 1 | 2132 / 1844 | 0 | 7/0 | 1176 |
+| `animal.mammoth` 81 / 82 | 860 / 700 | 0 | 1/0 | 128 |
 | `animal.stegosaurus` | 1956 | 1938 | 7/7 | 1028 |
 | `animal.triceratops` | 1878 | 1843 | 7/7 | 952 |
 | `animal.velociraptor` | 2236 | 2201 | 7/7 | 936 |
@@ -953,6 +982,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `ground.forecourt` | 520 | 635 | 1/1 | 0 |
 | `ground.forest` | 134 | 279 | 1/1 | 0 |
 | `ground.moat` | 198 | 222 | 1/1 | 0 |
+| `ground.steppe` per tile | 830 | 0 | 1/0 | 26 |
 | `ground.park` | 2 | 2 | 1/1 | 0 |
 | `ground.path` | 162 | 270 | 1/1 | 0 |
 | `ground.pen` | 2 | 2 | 1/1 | 0 |
@@ -1018,6 +1048,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `vehicle.car` | 616 | 642 | 1/1 | 24 |
 | `vehicle.helicopter` | 1536 | 1484 | 3/3 | 88 |
 | `vehicle.shuttle` | 912 | 936 | 1/1 | 12 |
+
+The [landing survey](brochure/mammoth/review.md) at 1280 × 800 and 273 m half-height draws **411,596 triangles in 290 calls** for nine pens and seven stakes, then **418,944 in 306** for ten pens with six adults and a calf. Both frames include guests, the moving and still stencils, distant wire and joined ways. The new surfaces, gate profile and animals add no textures.
 
 The [twelve-pen survey](brochure/morning2/review.md) at 1280 × 800, 273 m half-height, includes ten broken pens, three crews, one loss, the guests and both stencil passes. The same frame goes from **465,142 triangles in 905 calls** to **391,704 in 287** with distant wire, joined strips and revised art. Whole, the revised park uses **402,278 in 288**. The separate palette-adjusted framing takes **392,320 in 288**. The limits are 420,000 triangles and 313 calls. The breach column for day props measures catalogue requests only.
 
