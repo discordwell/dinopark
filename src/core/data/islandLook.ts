@@ -164,4 +164,6 @@ export const ISLAND_LOOK = {
   viewScale: { cells: 5, w: 40, h: 11 },
   /** A pen's stars at the zoo are 0 to 3 (R150): the most a tag or a crate draws, hollow past its own (round four, step 3). */
   starsMost: 3,
+  /** A broken pen's mark from farther stands this many px under its zone's middle, below the night's losses (round four, step 3). */
+  mendBelow: 78,
 } as const

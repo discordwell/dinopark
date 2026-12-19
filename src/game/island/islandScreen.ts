@@ -206,8 +206,8 @@ const CSS = `
 .il .bar-bottom button .ic{width:32px;height:32px;flex:none}
 .il .bar-bottom button .ic svg{width:100%;height:100%;display:block}
 .il .bar-bottom .lots{gap:4px}
-.il .bar-bottom .lots button{font-size:13px;padding:3px 8px 3px 4px;gap:5px}
-.il .bar-bottom .lots button .ic{width:28px;height:28px}
+.il .bar-bottom .lots button{font-size:13px;padding:2px 6px 2px 3px;gap:4px}
+.il .bar-bottom .lots button .ic{width:26px;height:26px}
 .il .tag{position:absolute;transform:translate(-50%,-100%);padding:1px 7px;border:2px solid var(--ink);border-radius:5px;background:var(--stock);font:700 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:1px 2px 0 #03263333}
 .il .tip{position:absolute;padding:2px 8px;border:2px solid var(--ink);border-radius:5px;background:var(--stock);font:800 14px Arial,sans-serif;white-space:nowrap;pointer-events:none;transform:translate(14px,-120%);box-shadow:1px 2px 0 #03263355;z-index:4}
 .il .ticket{position:absolute;transform:translate(-50%,-50%) rotate(-4deg);padding:3px 10px;border:2px solid #7a1410;border-radius:5px;background:#ed4034;color:#fff;font:900 15px Arial,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none;z-index:4}
@@ -804,10 +804,11 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const kitchens = board.zones.filter((z) => z.built?.restaurant)
     if (report.kitchenM > 0 && kitchens.length) {
       // Over the restaurant itself, which stands clear of the switch (round four: the zone's middle put it under "Locked").
+      // Selected, the switch stands over it, so the takings rise above the switch as a cost does.
       const k = board.zones[kitchens[0]!.zone]!
       const w = inZone(k.x, k.y, ISLAND_LOOK.open.restaurant[0], ISLAND_LOOK.open.restaurant[1])
-      const p = scene.toScreen(w.x, w.z)
-      gain(report.kitchenM, { x: p.x, y: p.y - 30 })
+      const p = k.zone === selected ? at(k.zone) : scene.toScreen(w.x, w.z)
+      gain(report.kitchenM, { x: p.x, y: p.y - (k.zone === selected ? ISLAND_LOOK.dropOverSwitch : 30) })
     }
     if (report.questPaidM > 0) {
       const r = questEl.getBoundingClientRect()
@@ -1268,7 +1269,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const c = at(z.zone)
       const mends = Math.max(...z.pens.flatMap((p) => (p.mendsAt === undefined ? [] : [p.mendsAt])))
       const n = z.pens.filter((p) => p.mendsAt !== undefined).length
-      return `<div class="tag broken mend" style="left:${c.x.toFixed(0)}px;top:${(c.y - 30).toFixed(0)}px"><i class="pen">${buildIcon('pen')}</i>${n > 1 ? `×${n} ` : ''}${starsOf(0, true)} ${esc(monthWord(mends))}</div>`
+      // Under the zone's middle, clear of its sign above and of the night's losses just under it.
+      return `<div class="tag broken mend" style="left:${c.x.toFixed(0)}px;top:${(c.y + ISLAND_LOOK.mendBelow).toFixed(0)}px"><i class="pen">${buildIcon('pen')}</i>${n > 1 ? `×${n} ` : ''}${starsOf(0, true)} ${esc(monthWord(mends))}</div>`
     }).join('')
     const all = html + far
     if (tags.innerHTML !== all) tags.innerHTML = all
