@@ -258,6 +258,33 @@ describe('R41 the opening, beat by beat on screen', () => {
   })
 })
 
+describe('lane/actors round nine, step 4: the men the cut takes have bodies', () => {
+  // The coordinator: "the opening's men are crossed in the row with no body in the park". A man the row crosses at the
+  // outside beat lies by the big one's kill from the turn on, and lies there all night; the claw's man is carried off.
+  test('each man crossed outside lies by the kill from the outside beat on; the claw\'s man has none', () => {
+    const cuts = level.detail.cuts ?? []
+    const outside = cuts.filter((c) => c.beat === 'outside').map((c) => `cut:${c.member}`)
+    expect(outside.length).toBeGreaterThan(0)
+    const bodies = (v: FirstPersonView) => v.entities.filter((e) => e.asset === 'person.detail' && e.clip === 'death')
+    expect(run.at(-1)!.act.breach.opening).toBeNull()
+    for (const [i, s] of run.entries()) {
+      const beat = s.act.breach.opening?.beat ?? (i === 0 ? 'cut' : 'after')
+      const shown = bodies(s.view).map((e) => e.key)
+      expect([beat, ...shown.sort()]).toEqual([beat, ...(beat === 'outside' || beat === 'map' || beat === 'after' ? [...outside].sort() : [])])
+    }
+    const bite = at((s) => s.view.opening?.bite !== undefined).view.opening!.bite!
+    for (const e of bodies(run.at(-1)!.view)) {
+      expect(e.asset).toBe('person.detail')
+      // Beside the kill, under its lamp's pool, not on the mark where the big one stands.
+      const metres = Math.hypot(e.at.x - bite.mark.x, e.at.z - bite.mark.z)
+      expect(metres).toBeGreaterThan(1.5)
+      expect(metres).toBeLessThan(6)
+    }
+    const grabbed = cuts.find((c) => c.beat === 'grab')
+    if (grabbed) expect(bodies(run.at(-1)!.view).some((e) => e.variant === grabbed.member)).toBe(false)
+  })
+})
+
 describe('R51 a death in the opening', () => {
   test('standing still: caught, the frame goes red, the scene starts again at the grab and says how to run', () => {
     // Crouched: a key (the feel lane: one who presses none is never caught).

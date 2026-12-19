@@ -16,7 +16,7 @@ import {
   H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, inParcel, isLane, isSolid, maxXOf, penEnds, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
-import { STAR_ROUND, breachesOf, keeperSteps, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
+import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
 import { stepsFrom } from './ways.ts'
 import { ICE_AGE_FROM, nextPart, onProjectGround } from './iceAge.ts'
 import type { SectionId, Tag } from '../data/frontBack.ts'
@@ -50,6 +50,12 @@ export type Need =
   /** It fits, but no spot is within the cash yet: wait for the takings. */
   | { readonly kind: 'save'; readonly species: SpeciesId }
   | { readonly kind: 'eye'; readonly pen: number }
+  /**
+   * R136 (2): the round's demand is not met by the bell counting only the broken pens whose turn comes
+   * before it; `pen` is the one of those whose turn comes too late that draws most, at a price the cash
+   * pays (ADVISOR.namesMend).
+   */
+  | { readonly kind: 'mend'; readonly pen: number }
   | { readonly kind: 'open' }
 
 export const unlockedSpecies = (park: FbPark): SpeciesId[] =>
@@ -80,17 +86,23 @@ export interface Advice {
 }
 
 const advices = new WeakMap<FbPark, Advice>()
-export function advice(park: FbPark): Advice {
-  let a = advices.get(park)
+const thriftyAdvices = new WeakMap<FbPark, Advice>()
+/**
+ * The advisor's one need and its click. `pays` false is the advice a player who pays for no mend
+ * would follow (R136 (3)'s "the player who pays for none"): the same, never naming a mend.
+ */
+export function advice(park: FbPark, pays = true): Advice {
+  const cache = pays ? advices : thriftyAdvices
+  let a = cache.get(park)
   if (!a) {
-    const base = adviceFor(park)
+    const base = adviceFor(park, pays)
     const kind = base.need.kind
     const idle = base.click === null && (kind === 'open' || kind === 'save' || kind === 'no-room')
     const met = kind === 'eye' && mendedReading(park).counted >= ROUNDS[park.round]!.guests
     // Round four, step 4: no more than ADVISOR.partsADay parts named on one day.
     const paced = park.plots.filter((p) => p.day === park.day + 1).length < ADVISOR.partsADay
     a = { ...base, project: park.project && paced && (idle || met) ? stakeClick(park) : null }
-    advices.set(park, a)
+    cache.set(park, a)
   }
   return a
 }
@@ -204,7 +216,7 @@ export function planGround(park: FbPark): Uint8Array | null {
 }
 export const advise = (park: FbPark): Need => advice(park).need
 
-function adviceFor(park: FbPark): Omit<Advice, 'project'> {
+function adviceFor(park: FbPark, pays: boolean): Omit<Advice, 'project'> {
   // R128 (3): a broken pen that mends by itself counts as mended; one lacking its path or its keeper is the first need.
   const r = mendedReading(park)
   if (ADVISOR.countsMending) {
@@ -223,6 +235,8 @@ function adviceFor(park: FbPark): Omit<Advice, 'project'> {
     const section = r.breaches[0]!
     return { need: { kind: 'section', section }, click: meetSection(park, section, 'follower') }
   }
+  const mend = pays && ADVISOR.namesMend ? mendClick(park) : null
+  if (mend) return { need: { kind: 'mend', pen: mend.id }, click: mend }
   for (const p of r.pens) {
     if (p.lack !== 'bowl') continue
     const click = feedPen(park, p.pen.id, 'follower') ?? movePen(park, p.pen.id, 2, 'follower')
@@ -259,6 +273,33 @@ function adviceFor(park: FbPark): Omit<Advice, 'project'> {
     if (click) return { need: { kind: 'eye', pen: p.pen.id }, click }
   }
   return { need: { kind: 'open' }, click: null }
+}
+
+/**
+ * R136 (2): the mend the bell needs. The park as it will stand on the bell's day, counting as mended
+ * only the broken pens whose turn comes before it; when that falls short of the round's demand, the
+ * broken pen whose turn comes too late that draws most when mended, at a price the cash pays. Null
+ * when the demand is met by turns, nothing is broken, or the bell has rung (the open park asks for no
+ * number).
+ */
+export function mendClick(park: FbPark): (Action & { type: 'mend' }) | null {
+  if (!park.broken.length || park.over) return null
+  const turns = mendTurns(park, reading(park))
+  // A pen mended at the end of day park.day + t is counted from the next day: by the bell's day if t is under this.
+  const left = park.deadline - park.day
+  const late = new Set(turns.filter((t) => t.days !== null && t.days >= left).map((t) => t.pen))
+  if (!late.size) return null
+  const byBell = readPark({ ...park, broken: park.broken.filter((id) => late.has(id) || !turns.some((t) => t.pen === id && t.days !== null)) })
+  if (byBell.counted >= ROUNDS[park.round]!.guests) return null
+  const whole = mendedReading(park)
+  let top: { id: number; guests: number } | null = null
+  for (const id of late) {
+    const pen = park.pens.find((p) => p.id === id)!
+    if (mendPriceM(pen) > park.cashM + 1e-9) continue
+    const g = whole.pens.find((p) => p.pen.id === id)!.guests
+    if (!top || g > top.guests) top = { id, guests: g }
+  }
+  return top ? { type: 'mend', id: top.id } : null
 }
 
 const count = (park: FbPark, s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
@@ -661,26 +702,26 @@ function mendingMove(park: FbPark, penId: number): Action | null {
   return seenOnly
 }
 
-function follower(park: FbPark, memo: Memo): Action | null {
+function follower(park: FbPark, memo: Memo, pays = true): Action | null {
   const then = planned(park, memo)
   if (then) return then
-  const { need, click } = advice(park)
+  const { need, click, project } = advice(park, pays)
   const key = (s: string): boolean => {
     const k = `${park.round}:${park.day}:${s}:${park.pens.length}:${park.buildings.length}`
     if (memo.tried.has(k)) return false
     memo.tried.add(k)
     return true
   }
-  const { project } = advice(park)
   switch (need.kind) {
     case 'section': return key(need.section) ? click ?? sellToMeet(park, need.section, 'follower', memo) : null
     case 'bowl': return key(`bowl${need.pen}`) ? click : null
     case 'path': return key(`path${need.pen}`) ? click : null
+    case 'mend': return click
     case 'eye': return project ?? (key(`eye${need.pen}`) ? click : null)
     case 'animal': return click
     // "Nothing fits. Sell the pen that draws least to make room": only when the room pays; else the Ice Age's next part.
     case 'no-room':
-      if (click && key(`room${need.sell}`)) { memo.next = advice(park).then ?? null; return click }
+      if (click && key(`room${need.sell}`)) { memo.next = advice(park, pays).then ?? null; return click }
       return makeRoom(park, memo) ?? project
     case 'save': case 'open': return project
   }
@@ -809,9 +850,12 @@ function careful(park: FbPark, memo: Memo): Action | null {
 
 export const PLAYER: Readonly<Record<PlayerName, (park: FbPark, memo: Memo) => Action | null>> = { follower, optimiser, careful }
 
+/** R136 (3): the follower who pays for no mend, which waits for the keeper yards' turns. */
+export const thriftyFollower = (park: FbPark, memo: Memo): Action | null => follower(park, memo, false)
+
 /**
  * 04 9's "stuck with no sensible move", judged apart from any player: is there one click the cash
- * can pay that adds guests a day? A new pen of any species on offer, a move of a pen short of its
+ * can pay that adds guests a day? A broken pen mended now (R136), a new pen of any species on offer, a move of a pen short of its
  * stars, or a yard for a hungry pen. The hand answers each; the estimate only orders the asking.
  */
 export function sensibleClick(park: FbPark): Action | null {
@@ -821,6 +865,8 @@ export function sensibleClick(park: FbPark): Action | null {
     const p = preview(park, a)
     return p.ok && p.priceM <= park.cashM + 1e-9 && p.guestsDelta > 0
   }
+  // R136 (2): a broken pen mended now draws again today.
+  for (const id of park.broken) { const a: Action = { type: 'mend', id }; if (gains(a)) return a }
   const affordable = unlockedSpecies(park).filter((s) => FB_SPECIES[s].priceM <= park.cashM)
   for (const a of penOptions(park, affordable, () => 'wire', 40, false, false)) if (gains(a)) return a
   for (const p of r.pens) if (p.stars < 3 && p.lack !== null) for (const a of moveOptions(park, p.pen, 12, p.stars + 1, false)) if (gains(a)) return a
