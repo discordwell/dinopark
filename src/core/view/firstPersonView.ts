@@ -41,7 +41,6 @@ import { groundFences } from './groundFence.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
-import { cutYet, cutsOf } from './cuts.ts'
 import { nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 
@@ -808,15 +807,15 @@ function detailRows(act: BreachAct): HudView['detail'] {
   const { breach: b, level, park } = act
   // R116: every living member is with you from the door, a life; nobody waits anywhere to be found. Before
   // the door the rules still keep those not in the dome apart, but they are as alive.
-  // R129 (6): one the cut takes is alive in the row until the opening takes him (cuts.ts).
-  const taken = new Set(cutsOf(level).filter((c) => cutYet(b.opening, c)).map((c) => c.member))
-  const culled = (id: MemberId) => level.detail.culled.includes(id) && (taken.has(id) || b.opening === null)
-  return park.detail.map((d) => ({
+  // R160 (stranger T: "Six faces, two red-crossed" on the first frame; three crossed in compact's opening, none seen to
+  // fall): the row holds the men who start the night alive. The cut's cull is the day's price, shown as fewer men: a man
+  // the cull takes is never in the row, crossed or lit. Undo: R129 (6)'s row, the cull crossed one at a time through
+  // the opening (cuts.ts cutYet).
+  return park.detail.filter((d) => !level.detail.culled.includes(d.id)).map((d) => ({
     member: d.id,
     name: d.name,
     // Round sixteen (stranger P: the cross came seconds before or after the picture): crossed once both are down.
     state: b.dead.includes(d.id) && seenDown(b, d.id) ? 'dead'
-      : culled(d.id) ? 'culled'
       // 05 rule 3 (gameplay twelve): a man the cut cut off waits undrawn at his station; his face waits greyed in the row
       // and lights as he joins (memberJoined, as you come in).
       // In the opening the rules keep those not yet in the dome waiting too, as alive (round ten): not drawn waiting.
@@ -909,10 +908,13 @@ function mapOf(act: BreachAct): MapView | null {
   for (const p of level.packs) markers.push({ kind: 'pack', ...at(p.cell), label: '' })
   // R95(a): a relay's mark where its box stands, the thing you walk to (round eight: the dot reaches it at reach).
   const atBox = (r: BreachLevel['relays'][number]) => ({ x: r.box.x / m, y: r.box.z / m })
+  const open = doorOpen(level, b.relaysOn)
   level.relays.forEach((r, i) => {
     const done = b.relaysOn[i] ?? false
     // R114 (look's ask of 07:38Z): numbered as the strongpoint's board numbers it; the lead unnumbered.
     const board = boardNumberOf(level, r.id)
+    // R159: once the last socket is lit the jobs not done go out on the paper, as their lights in the world (jobLightsOf).
+    if (open && board !== null && !done) return
     markers.push({ kind: done ? 'relayOn' : 'relay', ...atBox(r), label: board === null ? '' : String(board), progress: done ? 1 : Math.min(1, (b.relayProgress[i] ?? 0) / holdSecondsOf(r)), ...(board === null ? {} : { board, shape: jobShapeOf(level, r.id) }) })
   })
   // R116: a station hands out nobody, so its mark carries no names.

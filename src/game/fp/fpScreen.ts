@@ -86,6 +86,29 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   ;(window as unknown as { __fpMarks?: unknown }).__fpMarks = () => marks?.counted() ?? {}
   // Round eleven (R126 c): the nearest drawn front face along each ray through the world (not the animals), metres
   // and the asset that drew it, or null for none, for the look tools (tools/look/blocks.ts); play never calls it.
+  // Look round twenty-five, step 7: the meshes the last frame's camera takes in, named by their asset, each to be taken
+  // out by index and the frame drawn again (tools/look/door-draws.ts); play never calls it.
+  let drawn: T.Object3D[] = []
+  ;(window as unknown as { __fpDraws?: unknown }).__fpDraws = (): string[] => {
+    const frustum = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    drawn = []
+    scene.traverseVisible((o) => {
+      if ((o as T.Mesh).isMesh && (!o.frustumCulled || frustum.intersectsObject(o))) drawn.push(o)
+    })
+    return drawn.map((o) => {
+      let owner: T.Object3D | null = o
+      while (owner && !/^[a-z]+\.|^patch:|@/.test(owner.name)) owner = owner.parent
+      return `${owner ? owner.name : 'other'}/${o.name || o.type}`
+    })
+  }
+  // Taken out by its layers, which no frame's code sets (it sets `visible` on shells and lamps each frame).
+  const masks = new Map<T.Object3D, number>()
+  ;(window as unknown as { __fpDrawShown?: unknown }).__fpDrawShown = (i: number, shown: boolean) => {
+    const o = drawn[i]
+    if (!o) return
+    if (!masks.has(o)) masks.set(o, o.layers.mask)
+    o.layers.mask = shown ? masks.get(o)! : 0
+  }
   ;(window as unknown as { __fpRay?: unknown }).__fpRay = (rays: readonly (readonly [number, number, number, number, number, number])[], far: number) => {
     const caster = new T.Raycaster()
     caster.far = far

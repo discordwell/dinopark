@@ -7,6 +7,7 @@ import { IDLE_UI, screenOf } from '../../core/view/screen.ts'
 import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { createSession } from './session.ts'
+import { signSays } from './hooks.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
 const level = corridorLevel()
@@ -120,5 +121,16 @@ describe('the session behind window.__dino', () => {
       { act: 'operations', input: { kind: 'tick', input: { command } } },
       { act: 'operations', input: { kind: 'tick', input: { command: null } } },
     ])
+  })
+})
+
+// Look round twenty-five (stranger T, docs/play/breach-t finding 2: "Click the view to look around." was never seen at
+// the door: the page opened paused, and the pause's line stood where it would be).
+describe('the one box over the view', () => {
+  it('says how to look around until the mouse has first been held, and only then that the night waits', () => {
+    expect(signSays(true, false, false)).toBe('Click the view to look around.')
+    expect(signSays(false, false, false)).toBe('Click the view to look around.')
+    expect(signSays(true, true, false)).toBe('Paused. Click the view to go on.')
+    expect(signSays(true, false, true)).toBe('Touch the view to look around.')
   })
 })

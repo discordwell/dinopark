@@ -15,7 +15,10 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
 import { PLAYER } from '../data/breach.ts'
-import { DRESSING, SITE_EDGE } from '../data/look.ts'
+import { DRESSING, JOB_LIGHT, SITE_EDGE } from '../data/look.ts'
+import { doorRelaysOf } from '../breach/power.ts'
+import { openingPoint } from '../breach/opening.ts'
+import { OPENING_PLAN } from '../data/opening.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { createRng, type Rng } from '../rng.ts'
@@ -367,8 +370,24 @@ export function bannerPosts(level: BreachLevel, park: ParkState, pools: readonly
     const c = cellAt(Math.floor(x / m), Math.floor(z / m))
     return c === null || onPaving(layout, c, x, z, m, DRESSING.railBeyondEdge)
   }
-  /** Puts a post at (x, z) facing (tx, tz) on the walk, unless it would stand on paving, on the cell's walk lamp, or before a gate or station. */
+  // Look round twenty-five (DRESSING.banner.clearOfSight): the sights from the night's start outside the door to each job's
+  // light, as far along as they pass under a post's top.
+  // From the door to where the map lies, and between: you take it somewhere on the way.
+  const [door, map] = [level.opening.door, openingPoint(level, OPENING_PLAN.map)]
+  const starts = [0, 0.25, 0.5, 0.75, 1].map((k) => ({ x: door.x + (map.x - door.x) * k, z: door.z + (map.z - door.z) * k }))
+  const top = assetSpec('prop.lamp').size[1]
+  const under = Math.max(0, Math.min(1, (top - PLAYER.eyeHeight) / (JOB_LIGHT.height - PLAYER.eyeHeight)))
+  const sights = doorRelaysOf(level).flatMap((id) => level.relays.filter((r) => r.id === id).map((r) => r.box))
+  const inSight = (x: number, z: number) =>
+    starts.some((from) => sights.some((to) => {
+      const [dx, dz] = [to.x - from.x, to.z - from.z]
+      const L2 = dx * dx + dz * dz
+      const t = L2 === 0 ? 0 : Math.max(0, Math.min(under, ((x - from.x) * dx + (z - from.z) * dz) / L2))
+      return Math.hypot(from.x + t * dx - x, from.z + t * dz - z) < B.clearOfSight
+    }))
+  /** Puts a post at (x, z) facing (tx, tz) on the walk, unless it would stand on paving, on the cell's walk lamp, before a gate or station, or in a job light's sight from the door. */
   const post = (cell: SiteCell, x: number, z: number, tx: number, tz: number): boolean => {
+    if (inSight(x, z)) return false
     const lamp = lampSpot(layout, cell, m)
     // Nor within `offset` of a post already up (the road's run and the walk's crossing it put two a metre apart).
     if (paved(x, z) || Math.hypot(x - lamp.x, z - lamp.z) < B.clearOfLamp || pools.some((p) => Math.hypot(x - p.x, z - p.z) < B.clearOfPool) || posts.some((e) => Math.hypot(x - e.at.x, z - e.at.z) < B.offset)) return false
