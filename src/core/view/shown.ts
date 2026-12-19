@@ -25,7 +25,7 @@ import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, shownGain
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
   LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
-  STAMP, animalName, ticketOf,
+  STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf,
 } from './fbWords.ts'
 
 /** One string on screen and where it came from (`advisor:LACK_FIRST.bowl`, `letter:says`, `palette:name`...). */
@@ -73,9 +73,12 @@ export interface Eye {
   readonly fresh: boolean
   /** When the open park was first built in: its day and the parts staked then (fbScreen's openAt). */
   readonly openAt: { readonly day: number; readonly staked: number } | null
+  /** The threat meter's last reading and whether its first move has been said (fbScreen's threatAt, firstSaid). */
+  readonly threatAt: number | null
+  readonly threatSaid: boolean
 }
 
-export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null }
+export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null, threatAt: null, threatSaid: false }
 
 /** Collects one frame's texts and marks. */
 class Sheet {
@@ -187,6 +190,11 @@ function palettePanel(sheet: Sheet, frame: FbFrame, park: FbPark, held: Held | n
     sheet.draw('palette', 'turn')
   }
   sheet.say('cash', money(frame.bar.cashM))
+  // R148: the threat meter from the first pen, its name cast on the dial.
+  if (frame.threat !== null) {
+    sheet.say('cash:threat', THREAT_NAME)
+    sheet.draw('cash', 'gauge.threat')
+  }
   // In the open park the button counts to the day the mammoths land, and says the parts left before that (drawCash).
   const ice = parkOpen(park) ? iceAge(park) : null
   const to = ice === null ? frame.bar.deadline : ice.landsOn
@@ -457,6 +465,11 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
       sheet.draw('advisor:LANES_LAID', 'lane.brown')
     }
     palettePanel(sheet, frame, f.park, held)
+    // fbScreen's: the advisor's word on the threat meter's first move after it appears.
+    if (frame.threat !== null && after.threatAt !== null && Math.abs(frame.threat - after.threatAt) > 1e-9 && !after.threatSaid) {
+      sheet.say('react:THREAT_FIRST', THREAT_FIRST)
+      after = { ...after, threatSaid: true }
+    }
     // One good spot for the part the advisor names, while that part is in hand (fbFrame's `suggested`).
     if (held && next && 'turn' in next && fbFrame(f.park, { held, turn: next.turn, hover: null }).suggested.length) sheet.draw('plan', 'spot.suggested')
     if (frame.needPen !== null) sheet.draw('plan', 'need.mark')
@@ -479,6 +492,6 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
     if (said === 'intro' && after.intro) after = { ...after, intro: { ...after.intro, shown: true } }
     if (said === 'owner' && after.owner) after = { ...after, owner: { ...after.owner, shown: true } }
   }
-  after = { ...after, before: shownPark }
+  after = { ...after, before: shownPark, threatAt: carded ? after.threatAt : frame.threat }
   return { glimpse: { round, frame: eye.frame, cut, texts: sheet.texts, marks: sheet.marks }, eye: after }
 }

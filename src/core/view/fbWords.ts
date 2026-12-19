@@ -357,6 +357,12 @@ export const BUTTON = {
   towerAgain: 'Upgrade again',
 } as const
 
+/** R148: the threat meter's name, as its picture spells it (art/zoo's threatMeter) and as its label says it. */
+export const THREAT_NAME = 'Threat'
+
+/** R148: the advisor's line the first time the threat meter moves (twelve words at most). */
+export const THREAT_FIRST = 'Threat needle moved. Hunters and big ones push it; keepers calm it.'
+
 /** R148: a list of names as a person says it: "Fig", "Fig and Juno", "Fig, Juno and Otto". */
 const namesSaid = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 

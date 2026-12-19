@@ -9,6 +9,8 @@ import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
 import { FB_IDLE, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, shownGain, shownPalette, shutOf, stationSpots, towerCard } from './fbView.ts'
+import { threatOf } from '../frontback/threat.ts'
+import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -288,5 +290,17 @@ describe('the themed tower on a pen’s card (R148)', () => {
   it('says nothing of towers before their round', () => {
     const early = parkAtRound(9, 'follower', TOWER.round - 1)
     for (const p of early.pens) expect(towerCard(early, p.id)).toEqual({ sees: null, offer: null })
+  })
+})
+
+describe('the threat meter on screen (R148)', () => {
+  it('reads the core’s number from the first pen, and nothing before it', () => {
+    const p = parkAtRound(1, 'follower', 1)
+    expect(fbFrame({ ...p, pens: [] }, FB_IDLE).threat).toBeNull()
+    expect(fbFrame(p, FB_IDLE).threat).toBe(threatOf(p))
+  })
+  it('reads the same on the day of the attack as on any other: the cut is not among what it reads', () => {
+    const p = parkAtTheCut(1, 'follower')
+    expect(fbFrame({ ...p, attack: null }, FB_IDLE).threat).toBe(fbFrame(p, FB_IDLE).threat)
   })
 })

@@ -13,6 +13,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
 import { gateSign, handPreview, type Placement, type Stars } from '../../assets/looks/brochure/index.ts'
 import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
+import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { mammothSeal } from '../../assets/looks/brochure/ui/landing.ts'
 import { iceAge } from '../../core/frontback/view.ts'
 import { parkOpen } from '../../core/frontback/morning.ts'
@@ -32,7 +33,7 @@ import type { Lack } from '../../core/frontback/rules.ts'
 import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { buildingEntities, routePriceM, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { fitsKept, lostLines, openFirst, ownerMoment, towerCard, shownGain, shutOf, stationSpots, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, LANDED_CARD, LAST_NIGHT, MEND_NOW, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, LAST_CARD, MEND_BOWL, MEND_PATH, MORNING_LINE, GUESTS_A_DAY, PER_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, LACK_FIRST, LACK_LABEL, LETTER_NOTE, LANES_LAID, LETTER, NO_STATION_SPOT, PART_NAME, VERDICT_UNDER, LIT_GROUND, RED_LINE, SHORT_BY, SHUT_LINE, SIREN_FIRST, STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, FB_SPECIES, ICE_AGE, MOVE, ROUNDS, SECTIONS, type PartyId, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -141,6 +142,8 @@ const CSS = `
 .fb-cash{top:8px;right:8px;padding:8px 12px;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:150px}
 .fb-cash .m{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .fb-cash button.go{padding:8px 14px}
+.fb-cash .threat{width:150px;height:56px;align-self:flex-end}
+.fb-cash .threat svg{display:block;width:100%;height:100%}
 .fb-cash .yday{max-width:190px;font-size:12px;line-height:1.3;color:#45616a;white-space:normal}
 .fb-cash .yday.for{font-weight:700;color:#123849;text-align:center}
 .fb-pal{top:8px;left:8px;width:196px;padding:8px;display:flex;flex-direction:column;gap:4px}
@@ -481,8 +484,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // ---------------------------------------------------------------- art/signs' hand before the click
 
   let handShown: { key: string; root: Object3D; dispose(): void } | null = null
-  /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the first breakout. */
-  const firstSaid = new Set<'red' | 'lit' | 'siren'>()
+  /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the first breakout, the threat meter's first move. */
+  const firstSaid = new Set<'red' | 'lit' | 'siren' | 'threat'>()
+  /** The threat meter's last reading drawn (null before the first pen, and on the screen's first frame). */
+  let threatAt: number | null = null
   /** A route in walking order: from the cell it joins, through the laid cells, to the end it was laid for. */
   const routeOf = (cells: readonly number[], parent: Int16Array, y: number) => {
     if (cells.length === 0) return null
@@ -710,7 +715,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const run = `<button class="go" data-action="run" ${can ? '' : 'disabled'}>${esc(BUTTON.runDay)} ${f.bar.day + 1}${to === null ? '' : `<span class="of"> of ${to}</span>`}</button>`
     const left = ice && ice.landsOn === null && !ice.landed && ice.next !== null ? `<div class="yday for">${esc(OPEN_RUN_LEFT(ice.parts.length - ice.staked))}</div>` : ''
     const yday = can && dayLine ? `<div class="yday">${esc(dayLine)}</div>` : ''
-    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${run}${left}${yday}`)
+    // R148: the threat meter, from the first pen (art/zoo's dial, its name cast on it); drawn anew only on a new reading.
+    const threat = f.threat === null ? '' : `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}">${threatMeter(f.threat)}</div>`
+    cash.set(`<div class="m">${money(f.bar.cashM)}</div>${threat}${run}${left}${yday}`)
   }
 
   const drawSiren = (m: FbModel) => {
@@ -1000,6 +1007,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // A letter opens on a clean page: the last day's line has been said on the verdict, and would read as the new party's.
       if (m.phase.kind === 'letter' && phaseShown !== 'letter') advisor.hush()
 
+      // R148: the threat meter's first move after it appears (the second pen, a yard, a station), said once; it
+      // decides nothing and warns of nothing, so nothing else of the screen ever follows it.
+      if (f.threat !== null && threatAt !== null && Math.abs(f.threat - threatAt) > 1e-9 && m.phase.kind === 'build' && !firstSaid.has('threat')) {
+        firstSaid.add('threat')
+        advisor.react(THREAT_FIRST, FB_VIEW.reactSeconds * 2)
+      }
+      threatAt = f.threat
       // The breakout is seen: while its card is up the view glides to the animal outside its gate, and back after
       // (round twelve's frames: at the far zoom a stranger could miss it, "I still do not know what happened").
       const sirenPen = m.phase.kind === 'siren' ? m.phase.siren.pen : null

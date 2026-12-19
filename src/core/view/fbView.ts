@@ -8,6 +8,7 @@ import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
+import { threatOf } from '../frontback/threat.ts'
 import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
@@ -73,6 +74,8 @@ export interface FbFrame {
   readonly stake: StakeTile | null
   /** R136: each broken pen's turn to mend, its price now, or the need that keeps it from mending (the core's mendOrder). */
   readonly mends: readonly MendRow[]
+  /** R148: the threat meter's reading, 0 to 1 (the core's threatOf); null before the first pen. It decides nothing. */
+  readonly threat: number | null
 }
 
 export interface StakeTile {
@@ -303,6 +306,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     parcelMaxX: maxXOf(park),
     stake: stakeTile(park),
     mends: park.broken.length ? mendOrder(park) : [],
+    threat: park.pens.length ? threatOf(park) : null,
   }
 }
 
