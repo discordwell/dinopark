@@ -244,12 +244,47 @@ function steps(nav: NavGrid, k: number): number[] {
   return out
 }
 
-/** Whether every nav cell under the segment, sampled at a quarter cell, is open. */
+/**
+ * Whether every nav cell the segment passes through, after the one it starts in, is open. Every cell is walked
+ * (a grid traversal), not samples: found in round fourteen, optimiser 30's night switches on, a line a quarter
+ * cell's sample stepped over clipped the corner of a fence's blocked cell, the bot aimed down it, stepped into
+ * that cell, turned back out of it, and did so every tick for 57 minutes.
+ */
 export function clearLine(nav: NavGrid, a: Vec2, b: Vec2): boolean {
-  const n = Math.ceil((distance(a, b) / nav.cellSize) * 4)
-  for (let s = 1; s <= n; s++) {
-    const k = navIndex(nav, { x: a.x + ((b.x - a.x) * s) / n, z: a.z + ((b.z - a.z) * s) / n })
-    if (k < 0 || nav.blocked[k]) return false
+  const size = nav.cellSize
+  const fx = (a.x - nav.origin.x) / size
+  const fz = (a.z - nav.origin.z) / size
+  const dx = (b.x - a.x) / size
+  const dz = (b.z - a.z) / size
+  let i = Math.floor(fx)
+  let j = Math.floor(fz)
+  const iEnd = Math.floor(fx + dx)
+  const jEnd = Math.floor(fz + dz)
+  const si = Math.sign(dx)
+  const sj = Math.sign(dz)
+  // The segment's share at which it next crosses a column's or a row's line, and the share between such lines.
+  let ti = si === 0 ? Infinity : ((si > 0 ? i + 1 - fx : fx - i) / Math.abs(dx))
+  let tj = sj === 0 ? Infinity : ((sj > 0 ? j + 1 - fz : fz - j) / Math.abs(dz))
+  const di = si === 0 ? Infinity : 1 / Math.abs(dx)
+  const dj = sj === 0 ? Infinity : 1 / Math.abs(dz)
+  const open = (ci: number, cj: number): boolean => ci >= 0 && cj >= 0 && ci < nav.cols && cj < nav.rows && !nav.blocked[cj * nav.cols + ci]
+  while (i !== iEnd || j !== jEnd) {
+    if (Math.min(ti, tj) > 1) break
+    if (Math.abs(ti - tj) < 1e-9) {
+      // Through a corner: both cells beside it as well as the one past it.
+      if (!open(i + si, j) || !open(i, j + sj)) return false
+      i += si
+      j += sj
+      ti += di
+      tj += dj
+    } else if (ti < tj) {
+      i += si
+      ti += di
+    } else {
+      j += sj
+      tj += dj
+    }
+    if (!open(i, j)) return false
   }
   return true
 }

@@ -4,6 +4,7 @@
  * judgment for the walked world where the document gives none; the referee may change any of them.
  */
 import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
+import { BAND_05 } from './frontBack.ts'
 
 /** r62 to r65 and table 3.5's cull note, as amended by R52: you leave alone. */
 export const DETAIL_BREACH = {
@@ -20,16 +21,15 @@ export const DETAIL_BREACH = {
 
 /** r67, r83, R17; 05 rules 1 and 2 */
 export const AMMO = {
-  /** R53: the breach starts with no weapon and no flare; the first station gives the rifle (r67 said 12 rounds and a flare). */
-  startRounds: 0,
+  /** The breach starts with no flare. */
   startFlares: 0,
-  /** What the rifle holds as published; a rack gives what it has room for. */
-  stationRounds: 24,
   /**
-   * 05 rule 1 (over R53 and R122), held decision 8 (HELD_05.rifleAtDoor): the dead man's rifle lies by the
-   * map with `rounds`, part loaded, and holds `holds`; taking the map takes it. No flare comes with it.
+   * 05 rule 1 (over R53 and R122; the owner, 2026-12-19: "Agreed with giving you the rifle early and keeping a low ammo count."):
+   * the dead man's rifle lies by the map with `rounds`, part loaded, and holds `holds`; taking the map takes it;
+   * a rack gives what it has room for. No flare comes with it.
+   * One source with the band's (BAND_05.rifleStart, BAND_05.rifleHolds), so its racks and the rifle agree.
    */
-  doorRifle: { rounds: 6, holds: 12 },
+  doorRifle: { rounds: BAND_05.rifleStart, holds: BAND_05.rifleHolds },
   /**
    * 05 rule 2: "a first shot at a raptor that has not seen you never misses": a shot fired within this many
    * degrees of a one-hit animal that has not yet seen you (its sight clock at nothing, ignoring you), in
