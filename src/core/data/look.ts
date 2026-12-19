@@ -1222,6 +1222,17 @@ export const BLOCKS = { stepMetres: 1, heights: [0.3, 0.9, 1.3, 1.5], reachMetre
 export const WAY = { nearMetres: 15 } as const
 
 /**
+ * Look round twenty (stranger O: "the white pointer swings from ahead to behind after every run, so I circle"): the
+ * rules' lead offers the way's next turn, at most four nav cells (four metres) ahead, so a few seconds' run passes it and
+ * the arrow points back. The arrow aims along the same way (the rules' field and nextPoint, followed on) at the farthest
+ * of its points that is a straight walk from you, up to `metres` away, taking at most `steps` of the rules' turns.
+ * Measured with tools/look/follow.ts --glance 5 --sprint (look, turn, run five seconds blind) on the three test parks:
+ * the lead behind the way just run at 39, 54 and 40 glances, and the night's end at 758, 815 and 802 s; with the aim
+ * 25 nav cells on, 4, 5 and 5, and 501, 526 and 619 s, as a walker who follows every tick (514, 521, 614 s).
+ */
+export const LEAD_AIM = { metres: 25, steps: 8 } as const
+
+/**
  * Look, round fourteen (stranger J: "I fired ten rounds at three raptors walking at me and hit none ... the muzzle flash
  * showed well to the right of the small centre dot, and nothing marked a hit or a miss"). A shot is drawn going where
  * the dot is (firstPersonView.ts shotLine): the tracer runs from the muzzle to the point of the line of sight at the
