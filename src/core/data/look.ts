@@ -373,6 +373,37 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  */
 export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506' } as const
 
+/**
+ * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
+ * screen's edge and on your hands, your breath heard"): while you are hurt the frame is rimmed in blood, in the print's
+ * own pixels (hurt.ts), so "the next one kills" reads in one glance and is never the haze of an animal that has seen you
+ * (soft, bright, one side, pulsing) nor R139's strike mark (hard slashes, one side, blinking): all four edges, still,
+ * darkest at the border and dark red inward. The rim is `base` print pixels deep, `ripple` more or less along it (two
+ * waves `waves` print pixels long), `corner` more in each corner fading over `cornerReach`, and `drips` hanging from the
+ * top edge (share of the width, print pixels long), stepped `step` pixels. Its `layers` are drawn outermost first, each
+ * `share` of the depth, opaque: a bright lip on the inside, blood, and dark at the border; for `wetSeconds` after the hit
+ * the lip is `wet`, drying to its own colour.
+ */
+export const HURT_EDGE = {
+  base: 7,
+  ripple: 3,
+  waves: [23, 9],
+  corner: 34,
+  cornerReach: 64,
+  drips: [[0.18, 16], [0.23, 8], [0.71, 20], [0.86, 10]],
+  step: 2,
+  layers: [{ share: 1, colour: '#b0130b' }, { share: 0.85, colour: '#760a05' }, { share: 0.32, colour: '#330302' }],
+  wet: '#e0241a',
+  wetSeconds: 1.2,
+} as const
+
+/**
+ * Look round nineteen (05 rule 3, Astra's art/stun, "Look"): while you are hurt the hands and the rifle wear the kit's
+ * hurt variant (`variant`, the kit's hurtVariant: blood on the moving fingers, cuffs and the receiver's near side), and
+ * for `flinchSeconds` after the hit the held pieces flinch (the kit's flinchHeld on the group under the eye).
+ */
+export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
+
 export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellOutsideDegrees: 30 } as const
 
 /**
@@ -475,6 +506,8 @@ export const DRESSING = {
   roadWidth: 6,
   /** The guest rail stands this far beyond the paving's edge where the walk faces a pen or the river. */
   railBeyondEdge: 0.6,
+  /** Round nineteen: the step, metres, at which a guest rail's run is tested against a lever's reach (dressing.ts inLeversWay). */
+  railLeverStep: 0.25,
   /** A walk lamp stands this far beyond the paving's edge. */
   lampBeyondEdge: 1.4,
   /** Verge planting starts this far beyond the edge and runs this deep. */
@@ -610,8 +643,10 @@ export const MAP_FACE = {
    * Round seventeen: the shelter is its door with its sockets (mapFace.ts shelterDoor), `doorShapes` of a job's shape
    * wide. Round eighteen (round seventeen's finding: about 10 px sockets at playing size, "the first socket filling reads
    * only if you look for it"): 1.3 became 2.2, and a filled socket carries its job's shape `doorShapeFill` of its width.
+   * Round nineteen (stranger M: the larger door "covers the east of the island"): 1.4. The corner's door, large for a
+   * while after each socket fills (SOCKETS.bigScale), is where a filling is seen; the map's says where the door is.
    */
-  doorShapes: 2.2,
+  doorShapes: 1.4,
   doorShapeFill: 0.8,
   /**
    * Round fifteen (05 section 7.8, the big one's call): the station it lights on the map, a gold lamp `refugeCells`
@@ -620,19 +655,6 @@ export const MAP_FACE = {
   refugeCells: 4.5,
   refugeRays: 8,
   refugeReach: 1,
-  /**
-   * Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each", and took a far pen for the
-   * first): while you stand within `penNearCells` site cells of a pen's gate, the number on that gate at night is
-   * written under you on the map, its top `penBelow` of your arrow's length below where you stand (clear of the arrow
-   * whichever way it points), in the line's ink on a paper halo as the errands' numbers are, `penCells` notes tall,
-   * its strokes `penLine` of the route's width. Only that one: every pen's number at its pen crowded the errands'
-   * numbers (relays stand by the pens: compact's "14" ran under errand 3), and a paper plate round them closed up into
-   * a dark block at the print's size.
-   */
-  penNearCells: 2.5,
-  penBelow: 0.65,
-  penCells: 1.8,
-  penLine: 0.8,
   /**
    * R88: a route stop beyond the circle shows on its rim at this share of its mark's size. Round nine:
    * the strangers read those rim marks as places, so each now sits behind an arrowhead on the rim

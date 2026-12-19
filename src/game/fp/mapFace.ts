@@ -140,7 +140,6 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       // route, its outline and the dot over it, so the route's first stop is never hidden in the wedge.
       const open = me && !(map.circle && grow > 0) ? (part: 'under' | 'over') => you(ctx, part, ...at(me.x, me.y), (yaw) => paperHeading(at, me, yaw), map.facing, F.wedgeOpenPixels, F.wedgeLine) : null
       inkLayers(ctx, map, at, ink, F.noteLine, inked, pulsing, open)
-      if (open) pens(ctx, map, ...at(me!.x, me!.y), F.wedgeOpenPixels, ink, F.noteLine)
       if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), ink * F.refugeCells, F.noteLine)
       if (map.circle && grow > 0) {
         const c = map.circle
@@ -161,7 +160,6 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         // are walking to lies in front of you, inside the see-through wedge.
         const held = (part: 'under' | 'over') => you(ctx, part, px0, py0, (yaw) => paperHeading(at, c, yaw), map.facing, (r * F.wedgeShare) / near, F.wedgeLine / near)
         inkLayers(ctx, map, at, ink / near, F.noteLine / near, inked, pulsing, held, blot / near)
-        pens(ctx, map, px0, py0, (r * F.wedgeShare) / near, ink / near, F.noteLine / near)
         if (map.refuge) refugeLamp(ctx, ...at(map.refuge.x, map.refuge.y), (ink * F.refugeCells) / near, F.noteLine / near)
         ctx.restore()
         ctx.lineWidth = 3
@@ -639,49 +637,6 @@ function claws(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): 
 
 /** A digit's width, a share of its height. */
 const DIGIT_WIDTH = 0.6
-
-/** The strokes of the digits 0 to 9 the hand writes, in a box one wide and one tall (y down). */
-const DIGITS: readonly (readonly (readonly [number, number])[])[][] = [
-  [[[0.5, 0], [0.05, 0.25], [0.05, 0.75], [0.5, 1], [0.95, 0.75], [0.95, 0.25], [0.5, 0]]],
-  [[[0.2, 0.2], [0.6, 0], [0.6, 1]]],
-  [[[0, 0.22], [0.35, 0], [0.8, 0.05], [0.95, 0.3], [0, 1], [1, 1]]],
-  [[[0, 0], [1, 0], [0.35, 0.42], [0.9, 0.58], [0.85, 0.92], [0.4, 1], [0, 0.9]]],
-  [[[0.75, 1], [0.75, 0], [0, 0.68], [1, 0.68]]],
-  [[[1, 0], [0.1, 0], [0.05, 0.45], [0.7, 0.42], [1, 0.7], [0.75, 1], [0, 0.95]]],
-  [[[0.9, 0], [0.25, 0.3], [0.02, 0.72], [0.3, 1], [0.8, 0.98], [1, 0.72], [0.7, 0.48], [0.1, 0.62]]],
-  [[[0, 0], [1, 0], [0.35, 1]]],
-  [[[0.5, 0.48], [0.1, 0.25], [0.5, 0], [0.9, 0.25], [0.5, 0.48], [0.02, 0.75], [0.5, 1], [0.98, 0.75], [0.5, 0.48]]],
-  [[[0.9, 0.4], [0.3, 0.52], [0, 0.25], [0.4, 0], [0.95, 0.15], [0.8, 0.6], [0.25, 1]]],
-]
-
-/**
- * Round fourteen: the name of the pen whose gate you stand at (its gate's number at night; MAP_FACE.penNearCells),
- * written under you on the paper at `x, y` (your arrow `length` long), in the line's ink on a paper halo, over
- * everything else: the map says which pen you are at.
- */
-export function pens(ctx: CanvasRenderingContext2D, map: MapView, x: number, y: number, length: number, s: number, line: number): void {
-  const me = map.markers.find((m) => m.kind === 'player')
-  const pen = me && [...map.pens].sort((a, b) => Math.hypot(a.gate.x - me.x, a.gate.y - me.y) - Math.hypot(b.gate.x - me.x, b.gate.y - me.y))[0]
-  if (!me || !pen || Math.hypot(pen.gate.x - me.x, pen.gate.y - me.y) > F.penNearCells) return
-  const h = s * F.penCells
-  const w = h * DIGIT_WIDTH
-  const width = line * F.routeLine * F.penLine
-  const across = (pen.name.length - 1) * w * 1.25 + w
-  const [left, top] = [x - across / 2, y + length * F.penBelow]
-  ctx.save()
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.beginPath()
-  pen.name.split('').forEach((d, i) => {
-    for (const stroke of DIGITS[Number(d)] ?? []) stroke.forEach(([u, v], k) => (k === 0 ? ctx.moveTo(left + i * w * 1.25 + u * w, top + v * h) : ctx.lineTo(left + i * w * 1.25 + u * w, top + v * h)))
-  })
-  for (const [style, lineWidth] of [[F.paper, width * (1 + 2 * F.routeHalo)], [F.line, width]] as const) {
-    ctx.strokeStyle = style
-    ctx.lineWidth = lineWidth
-    ctx.stroke()
-  }
-  ctx.restore()
-}
 
 /** Done: a tick `s` wide with its corner at `x, y` (added to the open path). */
 function tick(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
