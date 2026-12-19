@@ -255,7 +255,7 @@ describe('the two plots (R148: "two nearby plots of land to expand onto")', () =
     const p = park(1)
     const edge = maxXOf(p)
     expect(act(p, pen(edge + 1)).ok).toBe(false)
-    expect(plotOnOffer(p)).toEqual({ plot: 0, priceM: LAND.plots[0]!.priceM })
+    expect(plotOnOffer(p)).toEqual({ plot: 0, priceM: LAND.plots[0]!.priceM, x: edge + 1, columns: LAND.plots[0]!.columns })
     const one = ok(p, { type: 'land' })
     expect(p.cashM - one.cashM).toBeCloseTo(LAND.plots[0]!.priceM)
     expect(maxXOf(one)).toBe(edge + LAND.plots[0]!.columns)

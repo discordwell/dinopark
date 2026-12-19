@@ -291,10 +291,16 @@ export const maxXOf = (park: ParcelOf): number => {
   return Math.min(W - 1, owned + (park.bridged || park.late ? BRIDGE.columns : 0))
 }
 
-/** R148: the plot for sale now (its index in LAND.plots and its price), or null: none left, its round not come, or the zoo over. */
-export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly plot: number; readonly priceM: number } | null {
+/**
+ * R148: the plot for sale now, or null: none left, its round not come, or the zoo over. `plot` is its index in
+ * LAND.plots; it runs the site's full depth from column `x` (the first beyond the land owned, bridge aside),
+ * `columns` wide (the last ones cut at the site's edge).
+ */
+export function plotOnOffer(park: Pick<FbPark, 'round' | 'bought'>): { readonly plot: number; readonly priceM: number; readonly x: number; readonly columns: number } | null {
   const plot = LAND.plots[park.bought]
-  return plot && park.round >= plot.round && park.round < LAND.offeredUntil ? { plot: park.bought, priceM: plot.priceM } : null
+  if (!plot || park.round < plot.round || park.round >= LAND.offeredUntil) return null
+  const x = maxXOf({ round: park.round, bought: park.bought, bridged: false, late: false }) + 1
+  return { plot: park.bought, priceM: plot.priceM, x, columns: Math.min(plot.columns, W - x) }
 }
 export const inParcel = (park: ParcelOf, c: number): boolean => c >= 0 && xOf(c) <= maxXOf(park)
 
