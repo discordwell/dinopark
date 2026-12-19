@@ -1483,9 +1483,11 @@ export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tai
  * moves"): the raptor the rules hold at bay in the opening (stood still, OPENING.stillHoldMetres off) does not stand idle; it
  * waits as one about to: its warning, rearing with its eyes on you, for `warnSeconds`, then the tell's coil sinking to the
  * edge of its spring (TELL) over `coilSeconds`, and up into its warning again, round and round until the rules let it come.
- * Undo: `warnSeconds` 0 and `coilSeconds` 0 (it stands idle).
+ * Round eighteen (art/night-bodies): a velociraptor plays Astra's `feint` (half a lunge, the jaw snapping 1.04 m short of your
+ * eye, back into its warning) over `feintSeconds`, her clip's length, in place of the coil. Undo: `warnSeconds` 0 and
+ * `coilSeconds` 0 (it stands idle); the feint, `feintSeconds` read as the coil.
  */
-export const CLAW_WAIT = { warnSeconds: 1.3, coilSeconds: 1.1 } as const
+export const CLAW_WAIT = { warnSeconds: 1.3, coilSeconds: 1.1, feintSeconds: 0.5 } as const
 
 /** Lane/actors round seventeen, step 3: art/second-fight's watcher blink comes every `blinkSeconds` (watcherGaze); each watcher's clock is offset by its key within it. */
 export const WATCHER = { blinkSeconds: 5.3 } as const
@@ -1525,10 +1527,10 @@ export const RISE = { riseSeconds: 0.3, settleSeconds: 0.8, turnDegreesPerSecond
  */
 /*
  * Round sixteen, step 4 (a second dilophosaurus "stands in your face on the right for the whole scene"): any other animal
- * nearer than him also stands back to `standOffMetres` (never past him; one warning at 1.5 m is drawn eased back to 4.3 m
- * already, approachFace), leaves `middleDegrees` either side of your look to the side he is not on, and turns to him. [guess]
+ * nearer than him also stands back and leaves the middle of your look, and turns to him. Round eighteen: as far and to the
+ * side the rules hold it (SCENE_HOLD in src/core/data/breach.ts, gameplay round twenty); this eases it there. [guess]
  */
-export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45, standOffMetres: 6, middleDegrees: 15 } as const
+export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45 } as const
 
 /**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's
@@ -1580,16 +1582,28 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * drawn (FirstPersonView.turned, src/game/fp/actors.ts), in Astra's art/second-fight clips (docs/art/looks/brochure.md, "The
  * second fight"). `hurt` (pack's cold read: "nothing says it was hurt rather than missed"): a round that wounds one flashes it
  * `flashSeconds` only, over the start of her `struck`, played where the round met it; it turns out toward its run from
- * `turnOutSeconds` (her frame 10) and catches up with where the rules have it running over `catchSeconds` [guess]. Round
- * seventeen, step 3 (round sixteen's own frames: at 15 m the stagger is "a dark smear inside the sight's ticks" and a
- * stranger may still say missed): farther off, where her stagger is a few print pixels, the flash is what reads, and lasts
- * longer: from `far.fromMetres` it grows to `far.flashSeconds` at `far.fullMetres` [guess].
- * `lookBack`: the whole one of a running pair turns its head back to you, up to `degrees` off its body's line [guess].
+ * `turnOutSeconds` (her frame 10) [guess]; the rules stand it there for WOUND.staggerSeconds (round eighteen: the catch-up gone).
+ * Round eighteen (art/night-bodies; round sixteen's own frames: at 15 m the stagger is "a dark smear inside the sight's ticks"
+ * and a stranger may still say missed): met `knockFromMetres` or farther off, it plays her `knockdown` in place of struck,
+ * flashed no longer, so the fall and the kick are seen (round seventeen's longer far flash is gone with it) [guess].
+ * `lookBack`: each of a running pair turns its head back to you, up to `degrees` off its body's line [guess]. Round eighteen
+ * (round seventeen's twelve staged wounds: a pair at 24 m was "the flash and then an empty night", and which was hurt read in
+ * 0 of 12): both of the pair, the hurt one too, and far enough that one running straight from you has its eyes on you
+ * (past 180 less EYES.facingDegrees, for the clip's own turn and the head's pitch), so the eyes that read at the frame's distance are seen from the round on and count two.
+ * `pace`: a follower walks in Astra's `pace` (her head turned square to its side) only while you stand across its way,
+ * `acrossDegrees` or more off its heading either side and as far from its tail; walking at you or from you it walks with
+ * its head on you (HOLD, lookBack), so its eyes are on you (round seventeen's frames: followers walking back at you looked
+ * square aside, no eyes, for more than six seconds) [guess].
+ * `mate` (round eighteen, art/night-bodies' watch with watchYaw; "which of a pair is hurt" read in 0 of 12 staged wounds): the
+ * whole one of a following pair standing in its watch looks over its shoulder at its hurt mate (within `withinMetres`) for
+ * `forSeconds` of every `everySeconds`, eased over `easeSeconds` [guess].
  * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
  */
 export const TURNED_READ = {
-  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, catchSeconds: 0.6, far: { flashSeconds: 0.3, fromMetres: 10, fullMetres: 18 } },
-  lookBack: { degrees: 75 },
+  mate: { withinMetres: 20, everySeconds: 3.5, forSeconds: 1.4, easeSeconds: 0.3 },
+  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, knockFromMetres: 10 },
+  lookBack: { degrees: 120 },
+  pace: { acrossDegrees: 50 },
   rise: { inSeconds: 0.5 },
 } as const
 

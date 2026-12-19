@@ -17,8 +17,8 @@ import { breakdown } from '../../assets/looks/brochure/answers.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, TurnedView, Vec3 } from '../../contract/view.ts'
-import { LARGE, WOUND } from '../../core/data/animals.ts'
-import { AMMO, SAVE } from '../../core/data/breach.ts'
+import { LARGE } from '../../core/data/animals.ts'
+import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
@@ -101,6 +101,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let laid = new Map<string, Vec3>()
   /** Each wounded pack hunter's wounded side (art/second-fight's woundSide), fixed on the frame it was hit, for the night. */
   const wounds = new Map<string, -1 | 1>()
+  let gazed: string[] = []
   return {
     begin(view, seconds) {
       now = seconds
@@ -114,6 +115,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       you = { x: view.camera.at.x, z: view.camera.at.z }
       eye = view.camera.at
       pairs = []
+      // A staging tool reads whose eyes were drawn this frame (tools/actors/rise-frames.ts); play never reads it.
+      ;(globalThis as { __fpGazed?: string[] }).__fpGazed = gazed = []
       bite = view.opening?.bite
       large = null
       posted = false
@@ -205,7 +208,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       const turn = turned[e.key]
       secondFight(e, instance, turn, you, drawnBefore.get(e.key), turn?.mourns === undefined ? undefined : laid.get(turn.mourns), wounds)
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
-      e = gaits.place(e, instance, now, turn?.phase === 'keep')
+      e = gaits.place(e, instance, now, turn?.phase === 'keep' && across(e, you))
       lurch(e, instance, you)
       e = holding(e, instance, now)
       if (!isAnimal(e.asset)) return
@@ -218,6 +221,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       mantleOver(e, instance, [...men, ...menBefore])
       rises.place(e, instance, now)
       headOn(e, instance, you, looking.has(e.key), turn)
+      mateLook(e, instance, turn, hurtMateOf(e, turned, laid), now)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -253,13 +257,20 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // Round seventeen, step 3 (R162 (2): "the pairs that follow are seen: two lit points ... so that a player can count who is
       // waiting"; art/second-fight's handoff): a follower watching or pacing carries Astra's watcher's eyes (watcherGaze, its
       // blink on its own clock), in place of its ordinary pair, whether or not it gives one this frame.
-      if (turn?.phase === 'keep' && (e.clip === 'watch' || e.clip === 'pace') && (e.asset === 'animal.velociraptor' || e.asset === 'animal.dilophosaurus')) {
-        const gaze = watcherGaze(e.asset, instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
-        if (gaze) pairs.push(gaze)
+      // Round eighteen (TURNED_READ.lookBack, .pace): a running pair looking back at you, and a follower walking at you or from
+      // you with its head on you, carry them as well: the watcher's eyes show only where the head is on you.
+      if ((turn?.phase === 'keep' || turn?.phase === 'run') && e.clip !== null && WATCHER_CLIPS.has(e.clip) && PAIR.has(e.asset)) {
+        const gaze = watcherGaze(e.asset as 'animal.velociraptor' | 'animal.dilophosaurus', instance.root, eye, now + (seedOf(e.key) % WATCHER.blinkSeconds))
+        if (gaze) {
+          pairs.push(gaze)
+          gazed.push(e.key)
+        }
         return
       }
       const tone = on || turnedToHim ? null : eyeTone(e, looking.get(e.key), facing, gap)
-      if (tone) pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
+      if (!tone) return
+      pairs.push({ ...animalGaze(e.asset, instance.root, tone === 'coming'), ...(tone === 'still' ? { still: true } : {}) })
+      gazed.push(e.key)
     },
     // Hiding one animal hides its eyes with it (it is not placed); the others keep theirs.
     pairs: () => (bare === undefined || (bare === 'animals' && only !== undefined) ? pairs : []),
@@ -269,6 +280,14 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
 }
 
 const PACK: ReadonlySet<string> = new Set(['animal.velociraptor', 'animal.dilophosaurus', 'animal.compy'])
+/** The clips in which a turned pair hunter carries the watcher's eyes (when its head is on you). */
+const WATCHER_CLIPS: ReadonlySet<string> = new Set(['watch', 'pace', 'walk', 'limp', 'limpRun', 'run'])
+/** TURNED_READ.pace: you stand across its way, neither ahead of it nor behind it. */
+const across = (e: EntityView, you: { x: number; z: number }): boolean => {
+  const off = Math.abs(turnTo(e.at, e.facing, you))
+  const most = (TURNED_READ.pace.acrossDegrees * Math.PI) / 180
+  return off >= most && off <= Math.PI - most
+}
 /** A key's seconds of offset into LIFE's beats, the same for the key every night (0 to LIFE.seedSeconds). */
 const seedOf = (key: string): number => {
   let h = 2166136261
@@ -454,8 +473,9 @@ export function headOn(e: EntityView, instance: AssetInstance, you: { x: number;
   // Round fifteen, step 4 (lane/pack's second fight: a turned pair follows you in view, walking with you): a pack hunter on
   // the move whose eyes the view says are on you (its glints) keeps its head on you as it walks or limps.
   // Round sixteen (TURNED_READ): a follower keeps its head on you whatever its eyes, and the whole one of a running pair
-  // looks back at you over its shoulder, as far as `lookBack.degrees`.
-  const back = turn?.phase === 'run' && !turn.hurt
+  // looks back at you over its shoulder, as far as `lookBack.degrees`. Round eighteen: the hurt one too; and a follower
+  // walking from you looks back as far.
+  const back = turn?.phase === 'run' || (turn?.phase === 'keep' && Math.abs(turnTo(e.at, e.facing, you)) > (HOLD.headDegrees * Math.PI) / 180)
   const follows = turn?.phase === 'keep' || back
   const moving = (looking || follows) && PACK.has(e.asset) && (e.clip === 'walk' || e.clip === 'limp' || e.clip === 'limpRun' || (back && e.clip === 'run'))
   if (e.clip !== 'watch' && !moving) return
@@ -539,6 +559,42 @@ export function turnedPose(e: EntityView, instance: AssetInstance, you: { x: num
   advance(turn.seconds)
 }
 
+/**
+ * Round eighteen, step 4 (art/night-bodies' `watch` with `watchYaw`; the brief's "which of a pair is hurt", 0 of 12 staged
+ * wounds): the whole one of a following pair, standing in its watch, looks over its shoulder at its hurt mate for
+ * TURNED_READ.mate.forSeconds of every `everySeconds` (from its key's own place in that), eased in and out over `easeSeconds`,
+ * its eyes off you meanwhile (watcherGaze); the rest of the time its head is on you (headOn). Posed again over headOn's turn.
+ */
+function mateLook(e: EntityView, instance: AssetInstance, turn: TurnedView | undefined, mate: Vec3 | undefined, now: number): void {
+  const data = instance.root.userData
+  const M = TURNED_READ.mate
+  const p = (now + seedOf(e.key)) % M.everySeconds
+  const share = smooth(clamp01(Math.min(p, M.forSeconds - p) / M.easeSeconds))
+  if (turn?.phase !== 'keep' || turn.hurt || mate === undefined || e.clip !== 'watch' || share <= 0) {
+    delete data.watchYaw
+    return
+  }
+  const r = instance.root.rotation.y
+  const dx = mate.x - instance.root.position.x
+  const dz = mate.z - instance.root.position.z
+  const toMate = Math.atan2(dx * Math.cos(r) - dz * Math.sin(r), dx * Math.sin(r) + dz * Math.cos(r))
+  data.watchYaw = toMate * share
+  instance.setPose('watch', e.clipTime)
+}
+
+/** Round eighteen: a following hunter's hurt mate, where the rules have it: the nearest other turned one that is hurt, within TURNED_READ.mate.withinMetres. */
+function hurtMateOf(e: EntityView, turned: NonNullable<FirstPersonView['turned']>, laid: ReadonlyMap<string, Vec3>): Vec3 | undefined {
+  let best: Vec3 | undefined
+  let near: number = TURNED_READ.mate.withinMetres
+  for (const [key, t] of Object.entries(turned)) {
+    const at = laid.get(key)
+    if (key === e.key || !t.hurt || at === undefined) continue
+    const d = Math.hypot(at.x - e.at.x, at.z - e.at.z)
+    if (d <= near) [best, near] = [at, d]
+  }
+  return best
+}
+
 /** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */
 const turnTo = (at: Vec3, facing: number, you: { x: number; z: number }): number => {
   const off = Math.atan2(you.x - at.x, you.z - at.z) - facing
@@ -619,8 +675,8 @@ export function wayShare(seconds: number): number {
  * by `share` of the way. It keeps its pose and its eyes; only where it is drawn changes, and only for the scene.
  * Round sixteen, step 4 (round fifteen's frames: in sprawling's saveAhead a second dilophosaurus "stands in your face on the
  * right for the whole scene", which reads as the next hit and not as a rescue): given your look (`lookYaw`), any such animal
- * nearer than him also stands back to `standOffMetres` along its line from the eye, leaves the middle of the frame
- * (`middleDegrees` either side of the look, past its half width) to the side away from him, and turns its body to him.
+ * nearer than him also stands back to SCENE_HOLD.standMetres along its line from the eye, leaves the middle of the frame
+ * (SCENE_HOLD.middleDegrees either side of the look, past its half width) on its own side, and turns its body to him.
  * Returns whether it is drawn turned to him (half the way or more), so its eyes are off you.
  */
 export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: Vec3, share: number, lookYaw: number | null = null): boolean {
@@ -642,8 +698,11 @@ export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: 
     ;[ax, az] = [ax * c - az * sn, ax * sn + az * c]
   }
   const offFrom = (x: number, z: number): number => Math.atan2(x * az - z * ax, x * ax + z * az)
+  // Round eighteen (gameplay's SCENE_HOLD, round twenty): the rules now stand the striker's pack and any hunter near you off
+  // through the scene, SCENE_HOLD.standMetres out or more and out of the middle of your look on its own side; this is only
+  // the ease into where they hold it, so it goes as far and to the same side.
   if (lookYaw !== null) {
-    const back = Math.max(gap, Math.min(toMan, GIVE_WAY.standOffMetres))
+    const back = Math.max(gap, SCENE_HOLD.standMetres)
     const k = (gap + (back - gap) * share) / gap
     ax *= k
     az *= k
@@ -656,10 +715,11 @@ export function giveWay(e: EntityView, instance: AssetInstance, eye: Vec3, man: 
     const lx = -Math.sin(lookYaw)
     const lz = -Math.cos(lookYaw)
     const fromLook = offFrom(lx, lz)
-    const middle = (GIVE_WAY.middleDegrees * Math.PI) / 180 + halfAt(drawnGap)
-    // The side of the look the man is not on.
-    const away = Math.atan2(lx * mz - lz * mx, lx * mx + lz * mz) < 0 ? 1 : -1
-    if (Math.abs(fromLook) < middle) swing((away * middle - fromLook) * share)
+    const middle = (SCENE_HOLD.middleDegrees * Math.PI) / 180 + halfAt(drawnGap)
+    // Its own side of the look; on the look's line, the side the man is not on.
+    const manSide = Math.atan2(lx * mz - lz * mx, lx * mx + lz * mz) < 0 ? -1 : 1
+    const side = Math.abs(fromLook) > 1e-6 ? Math.sign(fromLook) : -manSide
+    if (Math.abs(fromLook) < middle) swing((side * middle - fromLook) * share)
   }
   root.position.x = eye.x + ax
   root.position.z = eye.z + az
@@ -833,7 +893,7 @@ export function hitRead(): {
         standing.set(e.key, now)
         falls.delete(e.key)
         const into = hit ? now - hit.at : Infinity
-        if (hit && hurtPack(e)) return void wounded(e, instance, hit, into)
+        if (hit && hurtPack(e)) return void wounded(instance, hit, into, Math.hypot(hit.from.x - eye.x, hit.from.z - eye.z))
         // Round fourteen (art/answers, "A round lands at frame 0"): a rig with Astra's own flinch recoils over its planted
         // feet for the clip's length and only then turns its head to you; the others stagger in their stunned sag.
         // Round fifteen: its flinch begins as its short flash ends (HIT_READ.recoilFlashSeconds), so the two read in order.
@@ -880,7 +940,7 @@ export function hitRead(): {
       const recoils = instance.clips.includes('flinch')
       // Round sixteen: a pack hunter a round wounds flashes as short, so its stagger is seen in its own colours (TURNED_READ.hurt).
       const hurt = hurtPack(e)
-      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? hurtFlash(hit ? Math.hypot(hit.from.x - eye.x, hit.from.z - eye.z) : 0) : AMMO.fireSeconds + HIT_READ.flashSeconds
+      const lasts = recoils ? HIT_READ.recoilFlashSeconds : hurt ? TURNED_READ.hurt.flashSeconds : AMMO.fireSeconds + HIT_READ.flashSeconds
       if (!hit || (hit.drawn && into >= lasts)) return
       if (recoils || hurt || into >= AMMO.fireSeconds) hit.drawn = true
       const swapped: { mesh: Mesh; was: Material | Material[] }[] = []
@@ -895,12 +955,6 @@ export function hitRead(): {
   }
 }
 
-/** Round seventeen, step 3 (TURNED_READ.hurt.far): a wounded pack hunter's flash, longer the farther the round met it. */
-function hurtFlash(metres: number): number {
-  const { flashSeconds, far } = TURNED_READ.hurt
-  return flashSeconds + (far.flashSeconds - flashSeconds) * clamp01((metres - far.fromMetres) / (far.fullMetres - far.fromMetres))
-}
-
 /** Round sixteen: a pack hunter a round has met and left living, hurt (the second fight's wound): drawn limping. */
 const hurtPack = (e: EntityView): boolean => PACK.has(e.asset) && e.asset !== 'animal.compy' && (e.clip === 'limp' || e.clip === 'limpRun')
 
@@ -908,26 +962,24 @@ const hurtPack = (e: EntityView): boolean => PACK.has(e.asset) && e.asset !== 'a
  * Round sixteen, step 1 (TURNED_READ.hurt; pack's cold read of its own frames: "nothing says it was hurt rather than missed";
  * art/second-fight's `struck`): `into` seconds after a round wounded it, a pack hunter plays Astra's struck where the round met
  * it, on the heading it had (its recoil, the knee giving, its head turned to the wound, the catch), turning out toward the way
- * the rules run it from `turnOutSeconds`; then it catches up with where the rules have it running, over `catchSeconds`.
+ * the rules run it from `turnOutSeconds`. The rules stand it where the round met it for its stagger (WOUND.staggerSeconds), so it
+ * is drawn where they have it. Round eighteen (art/night-bodies, "Night bodies"; round sixteen's 15 m frames: struck is "a dark
+ * smear inside the sight's ticks"): met `knockFromMetres` or farther off, it is knocked off its feet onto its side and pushes
+ * up into its limp (her `knockdown`, the same length as the stagger), facing the shot throughout, with no turn out.
  */
-function wounded(e: EntityView, instance: AssetInstance, hit: { x: number; z: number; from: { x: number; z: number }; yaw?: number }, into: number): void {
+function wounded(instance: AssetInstance, hit: { x: number; z: number; from: { x: number; z: number }; yaw?: number }, into: number, metres: number): void {
   const H = TURNED_READ.hurt
-  if (!instance.clips.includes('struck')) return
-  const length = instance.clipLength('struck')
-  // Round seventeen, step 3: once the rules stand it where the round met it for its stagger (lane/pack's WOUND.staggerSeconds,
-  // read so until it is on main), it is drawn where they have it and there is nothing to catch up: the slide goes.
-  const ruled = (WOUND as { readonly staggerSeconds?: number }).staggerSeconds !== undefined
-  const catching = ruled ? 0 : H.catchSeconds
-  if (into >= length + catching) return
+  const knocked = metres >= H.knockFromMetres && instance.clips.includes('knockdown')
+  const clip = knocked ? 'knockdown' : 'struck'
+  if (!instance.clips.includes(clip)) return
+  const length = instance.clipLength(clip)
+  if (into >= length) return
   const { root } = instance
   // It was coming at you when the round met it: its impact heading faces back along the shot.
   hit.yaw ??= Math.atan2(-hit.x, -hit.z)
   const away = root.rotation.y
-  if (into < length) instance.setPose('struck', into)
-  const k = ruled ? 1 : into < length ? 0 : smooth((into - length) / catching)
-  root.position.x = hit.from.x + (root.position.x - hit.from.x) * k
-  root.position.z = hit.from.z + (root.position.z - hit.from.z) * k
-  const out = smooth(clamp01((into - H.turnOutSeconds) / (length - H.turnOutSeconds)))
+  instance.setPose(clip, into)
+  const out = knocked ? 0 : smooth(clamp01((into - H.turnOutSeconds) / (length - H.turnOutSeconds)))
   root.rotation.y = hit.yaw + wrap(away - hit.yaw) * out
 }
 

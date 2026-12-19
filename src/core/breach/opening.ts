@@ -251,6 +251,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   }
   const movedAt = o.movedAt ?? (at.x !== b.player.at.x || at.z !== b.player.at.z ? sinceCut : undefined)
   const keyAt = o.keyAt ?? (keyed(input) ? sinceCut : undefined)
+  const lookedAt = o.lookedAt ?? (sinceCut >= GRAB_AT - EPSILON && (input.yawDelta !== 0 || input.pitchDelta !== 0) ? sinceCut : undefined)
   const beat = beatOf(level, at)
   // R64, asked by the opening's screens: at the door you step out through the doorway, and shut it on what follows.
   if (beat === 'door' && o.beat !== 'door') at = openingPoint(level, OPENING_PLAN.outside)
@@ -274,7 +275,11 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
     // Stranger G (OPENING.stillSeconds): until you first move, or stand still that long, it comes no nearer than stillHoldMetres.
     // The feel lane (strangers local-3, -4: "CAUGHT. BACK AT THE EXIT SIGN" "before I had pressed a key"): that long
     // counts from your first key, not from the grab, so one who clicks in and reads is never caught.
-    const still = spared || (movedAt === undefined && (keyAt === undefined || sinceCut < Math.max(GRAB_AT, keyAt) + OPENING.stillSeconds - EPSILON))
+    // Round twenty-one (OPENING.lookHoldSeconds; stranger W looked round for 17 s with it at their face): one who only looks is held for a while, not for ever.
+    const held = keyAt !== undefined
+      ? sinceCut < Math.max(GRAB_AT, keyAt) + OPENING.stillSeconds - EPSILON
+      : lookedAt === undefined || sinceCut < Math.max(raptorAt(o.deaths), lookedAt) + OPENING.lookHoldSeconds - EPSILON
+    const still = spared || (movedAt === undefined && held)
     raptor = stepRaptor(level, raptor, at, s.yaw, o.raptorFramed !== undefined, doorAt === undefined ? 0 : doorAt + OPENING.doorGraceSeconds - sinceCut, still)
   }
 
@@ -318,7 +323,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
 
   const beatSeconds = beat === o.beat ? o.beatSeconds + dt : 0
   const { raptorFramed: _was, ...kept } = o
-  return { state: { ...b, ...grabSeen, player, opening: { ...kept, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }), ...(keyAt === undefined ? {} : { keyAt }), ...(raptorFramed === undefined ? {} : { raptorFramed }) } }, done: false, events }
+  return { state: { ...b, ...grabSeen, player, opening: { ...kept, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }), ...(keyAt === undefined ? {} : { keyAt }), ...(lookedAt === undefined ? {} : { lookedAt }), ...(raptorFramed === undefined ? {} : { raptorFramed }) } }, done: false, events }
 }
 
 /** R160: whether `at` stands within the night's frame (NIGHT_PRINT.fovDegrees across) of where you look. */
