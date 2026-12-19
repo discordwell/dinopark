@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { BAND_05 } from '../data/frontBack.ts'
-import { bandOf, siteOf } from './band.ts'
+import { bandOf, ownsItsNight, siteOf } from './band.ts'
 import { cutOf } from './cut.ts'
+import { freeGround, groundSize, layGround } from './grounds.ts'
 import { playGame } from './play.ts'
 
 const cheb = (a: number, b: number): number => Math.max(Math.abs((a % 30) - (b % 30)), Math.abs(Math.floor(a / 30) - Math.floor(b / 30)))
@@ -32,46 +33,86 @@ describe('05 rule 12, the band, over the park at the cut', () => {
 
   // The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park."
   // Round eight's band placed a guard at each job and a raptor beside every stretch of a likely walk: on
-  // careful 60 every raptor awake was one the park did not own (13 of 13), and the park's own slept.
-  it("places only the park's own loose raptors, two to a pack, the door's pair the pack nearest the door", () => {
-    for (const [seed, player] of [[60, 'careful'], [1, 'follower'], [30, 'optimiser']] as const) {
-      const c = cutOf(playGame(seed, player).park)
-      const b = bandOf(siteOf(c), 1)
-      const loose = c.pens.filter((p) => p.hunter && (p.out === 'out' || p.id === c.headline))
-      for (const p of b.packs) {
-        expect(['own', 'door']).toContain(p.kind)
-        expect(loose.map((x) => x.id)).toContain(p.pen)
-        expect(p.size).toBeLessThanOrEqual(BAND_05.packMost)
-      }
-      expect(b.own).toBe(b.packs.reduce((s, p) => s + p.size, 0))
-      expect(b.packs.filter((p) => p.kind === 'door').length).toBe(b.own > 0 ? 1 : 0)
-      expect(b.served).toBe(b.packs.filter((p) => !p.held && p.kind !== 'door').reduce((s, p) => s + p.size, 0))
+  // every table park the park's own slept and every raptor awake was one it did not own (careful 60: 13 of 13).
+  describe('on a park that keeps hunters on open ground', () => {
+    const late = (seed: number, player: 'follower' | 'careful' | 'optimiser', head: number) => {
+      const park = playGame(seed, player).park
+      return cutOf(layGround(park, { use: 'safari', species: 'velociraptor', head, cells: freeGround(park, groundSize(head))! }))
     }
-    // Careful 60 moats its raptors: the night on it has none.
-    expect(bandOf(site, 1).own).toBe(0)
-    expect(bandOf(site, 1).packs).toEqual([])
+
+    it("places only the park's own: its loose pens' packs and its grounds', two to a pack, the door's pair the pack nearest the door", () => {
+      for (const [seed, player] of [[60, 'careful'], [1, 'follower'], [30, 'optimiser']] as const) {
+        const c = late(seed, player, 5)
+        const s = siteOf(c)
+        expect(ownsItsNight(s)).toBe(true)
+        const b = bandOf(s, 1)
+        const loose = c.pens.filter((p) => p.hunter && (p.out === 'out' || (p.id === c.headline && p.fence !== 'moat')))
+        const ground = c.grounds.find((g) => g.use === 'safari')!
+        expect(ground.out).toBe('out')
+        for (const p of b.packs) {
+          expect(['own', 'door']).toContain(p.kind)
+          if (p.ground === null) expect(loose.map((x) => x.id)).toContain(p.pen)
+          else expect(p.ground).toBe(ground.id)
+          if (p.ground !== null && p.kind === 'own') expect(ground.cells).toContain(p.node)
+          expect(p.size).toBeLessThanOrEqual(BAND_05.packMost)
+        }
+        expect(b.packs.filter((p) => p.ground !== null).reduce((n, p) => n + p.size, 0)).toBe(5)
+        expect(b.own).toBe(b.packs.reduce((n, p) => n + p.size, 0))
+        expect(b.packs.filter((p) => p.kind === 'door').length).toBe(1)
+        expect(b.served).toBe(b.packs.filter((p) => !p.held && p.kind !== 'door').reduce((n, p) => n + p.size, 0))
+        expect(b.gapS).toBeNull()
+        // Its gate and keeper gate are places for a job, as a pen's front and back are.
+        expect(s.grounds!.find((g) => g.id === ground.id)!.front).toBe(ground.front)
+      }
+    })
+
+    it("adds nothing under its amount, and over it the park's packs farthest from the walk sleep all night", () => {
+      const s = siteOf(late(1, 'follower', 5))
+      const under = bandOf(s, 1)
+      expect(Math.round(under.own + BAND_05.pull * (under.middle - under.own))).toBeGreaterThan(under.own)
+      expect(under.packs.some((p) => p.held)).toBe(false)
+      const saved = BAND_05.metresPerRaptor
+      ;(BAND_05 as { metresPerRaptor: number }).metresPerRaptor = 10_000
+      try {
+        const over = bandOf(s, 1)
+        const want = Math.round(over.own + BAND_05.pull * (over.middle - over.own))
+        const awake = over.packs.filter((p) => !p.held).reduce((n, p) => n + p.size, 0)
+        expect(awake).toBeGreaterThanOrEqual(want)
+        expect(awake).toBeLessThan(over.own)
+        const far = (n: number): number => Math.min(...over.tour.map((t) => cheb(t, n)))
+        const asleep = over.packs.filter((p) => p.held), up = over.packs.filter((p) => !p.held && p.kind === 'own')
+        expect(asleep.length).toBeGreaterThan(0)
+        for (const p of asleep) for (const q of up) expect(far(p.node)).toBeGreaterThanOrEqual(far(q.node))
+      } finally { (BAND_05 as { metresPerRaptor: number }).metresPerRaptor = saved }
+    })
   })
 
-  it("adds nothing under its amount, and over it the park's packs farthest from the walk sleep all night", () => {
-    const c = cutOf(playGame(1, 'follower').park)
-    const s = siteOf(c)
-    const under = bandOf(s, 1)
-    expect(under.own).toBeGreaterThan(2)
-    expect(Math.round(under.own + BAND_05.pull * (under.middle - under.own))).toBeGreaterThan(under.own)
-    expect(under.packs.some((p) => p.held)).toBe(false)
-    const saved = BAND_05.metresPerRaptor
-    ;(BAND_05 as { metresPerRaptor: number }).metresPerRaptor = 10_000
-    try {
-      const over = bandOf(s, 1)
-      const want = Math.round(over.own + BAND_05.pull * (over.middle - over.own))
-      const awake = over.packs.filter((p) => !p.held).reduce((n, p) => n + p.size, 0)
-      expect(awake).toBeGreaterThanOrEqual(want)
-      expect(awake).toBeLessThan(over.own)
-      const far = (n: number): number => Math.min(...over.tour.map((t) => cheb(t, n)))
-      const asleep = over.packs.filter((p) => p.held), up = over.packs.filter((p) => !p.held && p.kind === 'own')
-      expect(asleep.length).toBeGreaterThan(0)
-      for (const p of asleep) for (const q of up) expect(far(p.node)).toBeGreaterThanOrEqual(far(q.node))
-    } finally { (BAND_05 as { metresPerRaptor: number }).metresPerRaptor = saved }
+  // Temporary (addedRaptors05): a park that keeps no hunters on open ground still gets 05's added raptors.
+  describe("on a park that keeps none on open ground, 05's added raptors", () => {
+    it("serve the park's own loose raptors pulled part of the way (R134) to one per 40 m of the walk", () => {
+      const b = bandOf(site, 1)
+      expect(ownsItsNight(site)).toBe(false)
+      expect(b.middle).toBe(Math.round(b.tourM / BAND_05.metresPerRaptor))
+      const want = Math.round(b.own + BAND_05.pull * (b.middle - b.own))
+      // The count reaches the amount unless the pacing has no ground left to stand raptors on.
+      expect(b.served).toBeLessThanOrEqual(Math.max(want, b.packs.filter((p) => p.kind !== 'door' && !p.held).reduce((n, p) => n + p.size, 0)))
+      expect(b.packs.filter((p) => p.kind === 'door')).toEqual([expect.objectContaining({ size: BAND_05.doorPair, pen: null, ground: null })])
+      for (const p of b.packs) expect(p.size).toBeLessThanOrEqual(BAND_05.packMost)
+      expect(b.packs.filter((p) => p.kind === 'own').map((p) => p.pen)).toEqual(expect.arrayContaining(cut.pens.filter((p) => p.hunter && p.out === 'out' && p.id !== cut.headline).map((p) => p.id)))
+    })
+
+    // Round six's finding: on parks from the real cut a careful park moats its hunters and builds more
+    // stations, so the pacing over the walks between them overshot the amount with none of its own to hold
+    // (careful 13, 50 and 60 were served 33, 33 and 30 against 24, 22 and 19 wanted).
+    it('serve no more than the amount when the park has none of its own to hold: the count fits', () => {
+      for (const seed of [13, 50, 60]) {
+        const b = bandOf(siteOf(cutOf(playGame(seed, 'careful').park)), seed)
+        const want = Math.round(b.own + BAND_05.pull * (b.middle - b.own))
+        expect(b.own).toBe(0)
+        expect(b.served).toBe(want)
+        expect(b.packs.filter((p) => p.kind !== 'door' && !p.held).reduce((n, p) => n + p.size, 0)).toBe(b.served)
+      }
+    })
   })
 
   it('puts 1.6 rounds a raptor in play, 14 at least, on racks 4 cells or more from the door, an armoury a double share', () => {

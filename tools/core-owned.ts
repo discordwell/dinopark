@@ -17,11 +17,11 @@ const parks = (opt('--parks', TABLE_PARKS.join(',')).split(',')) as ParkName[]
 /** Raptors and dilophosaurs the park holds (a pack animal's count), and of those out at the cut. */
 function owned(cut: CutPark): { owned: number; out: number; grounds: string } {
   const hunters = cut.pens.filter((p) => p.hunter && p.packs > 0)
-  const grounds = ((cut as { grounds?: readonly { use: string; head: number; hunter: boolean; out: boolean }[] }).grounds ?? []).filter((g) => g.hunter)
+  const grounds = cut.grounds.filter((g) => g.hunter)
   const isOut = (p: CutPark['pens'][number]): boolean => p.out === 'out' || (p.id === cut.headline && p.fence !== 'moat')
   return {
     owned: hunters.reduce((s, p) => s + p.count, 0) + grounds.reduce((s, g) => s + g.head, 0),
-    out: hunters.filter(isOut).reduce((s, p) => s + p.count, 0) + grounds.filter((g) => g.out).reduce((s, g) => s + g.head, 0),
+    out: hunters.filter(isOut).reduce((s, p) => s + p.count, 0) + grounds.filter((g) => g.out === 'out').reduce((s, g) => s + g.head, 0),
     grounds: grounds.map((g) => `${g.use} ${g.head}`).join(', ') || 'none',
   }
 }
@@ -35,7 +35,7 @@ for (const name of parks) {
   for (let seed = from; seed <= to; seed++) {
     const b = bandOf(site, seed)
     const sum = (f: (p: (typeof b.packs)[number]) => boolean): number => b.packs.filter(f).reduce((s, p) => s + p.size, 0)
-    const ownPack = (p: (typeof b.packs)[number]): boolean => p.pen !== null || (p as { ground?: number | null }).ground != null
+    const ownPack = (p: (typeof b.packs)[number]): boolean => p.pen !== null || p.ground !== null
     console.log([
       name, seed, o.owned, o.out, o.grounds,
       sum(ownPack), sum((p) => !p.held), sum((p) => p.held), sum((p) => !ownPack(p)), sum((p) => p.kind === 'door'),
