@@ -1,24 +1,31 @@
 /**
- * The move, on the test page only (R148 step 4; R150): a finished zoo at Series B's end (core's parkAtRound,
- * the follower), the news and the regulatory clock as his cards, the assistant's chat, the calendar in months,
+ * The move, on the test page only (R148 step 4; R150; R156): a finished zoo at Series B's end (core's parkAtRound,
+ * the follower), seen behind everything with its days running; the news as his cards, the closure notice, the
+ * assistant's chat, the calendar in months as the timer,
  * the lobbyists to pay, the move offered once the island is named and taken at the clock's end, and one card
  * that says the island is not built yet. main.ts loads this only for `?move=`: no link, word or picture of it is
  * on the plain address (plainAddress.test.ts).
  */
 import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
+import { seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { calendar, lobbyIcon, movePicture } from '../../assets/looks/brochure/ui/move.ts'
 import { MOVE_CLOCK } from '../../core/data/theMove.ts'
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import { startFbGame } from '../app/fbGame.ts'
 import { esc, money } from '../builder/panels.ts'
-import { movePanel, shownLines, type MoveCard, type MoveChat } from './moveView.ts'
+import { movePanel, shownLines, type ChatPrint, type MoveCard, type MoveChat } from './moveView.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
 
 /** The zoo the move starts on: the park at Series B's end, the last round of the zoo (core's entry). */
 export const MOVE_ROUND = 3
 
 const CSS = `
-.mv{position:fixed;inset:0;background:#bfe6df;color:#123849;font:15px/1.4 system-ui,sans-serif;overflow:auto;z-index:10}
+.overlay.fb-watch>:not(.fb-marks){display:none!important}
+.overlay.fb-watch .fb-marks{pointer-events:none}
+.mv{position:fixed;inset:0;color:#123849;font:15px/1.4 system-ui,sans-serif;overflow:auto;z-index:10}
 .mv .top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;padding:14px 16px}
 .mv .clock{background:#fff8e0;border:2px solid #123849;border-radius:8px;padding:8px 10px;box-shadow:2px 3px 0 #03263355;text-align:center}
 .mv .clock svg{width:132px;height:108px;display:block}
@@ -30,7 +37,7 @@ const CSS = `
 .mv button.ghost{background:#fff8e0}
 .mv button.no{background:#ed4034;color:#fff}
 .mv button svg{width:28px;height:28px}
-.mv .paid{display:flex;align-items:center;gap:8px;font-weight:700}
+.mv .paid{display:flex;align-items:center;gap:8px;font-weight:700;background:#fff8e0;border:2px solid #123849;border-radius:8px;padding:6px 10px;box-shadow:2px 3px 0 #03263355}
 .mv .paid svg{width:120px;height:76px;border:2px solid #123849;border-radius:6px}
 .mv .chat{position:fixed;left:16px;bottom:16px;max-width:min(360px,calc(100% - 32px));display:flex;flex-direction:column;gap:8px}
 .mv .chat .line{display:flex;gap:8px;align-items:flex-end}
@@ -45,6 +52,17 @@ const CSS = `
 .mv .card p{margin:0;font-size:16px}
 .mv .card .go{align-self:flex-end}
 .mv .card a{align-self:flex-end;font:700 15px system-ui,sans-serif;color:#123849;background:#ffcb47;border:2px solid #123849;border-radius:8px;padding:7px 12px;text-decoration:none;box-shadow:2px 3px 0 #03263355}
+.mv .pin{position:relative;display:inline-block}
+.mv .pin .seal{position:absolute;right:-6%;bottom:-8%;width:46%;animation:mv-seal .5s cubic-bezier(.3,1.6,.5,1) both .6s}
+.mv .pin .seal svg,.mv .say .pin .seal svg,.mv .paid .pin .seal svg{border:0;border-radius:0;margin:0;width:100%;height:auto;display:block;filter:drop-shadow(1px 2px 0 #03263355)}
+.mv .went{display:flex;align-items:center;gap:6px;width:250px;max-width:100%;margin-top:6px}
+.mv .went>svg,.mv .went>.pin,.mv .say .went>svg{width:47%;margin:0}
+.mv .pin>svg,.mv .say .pin>svg,.mv .paid .pin>svg{width:100%;height:auto;margin:0}
+.mv .paid .pin{width:120px}
+.mv .went>svg{opacity:.55;animation:mv-go .6s ease-in both}
+.mv .went i{font-style:normal;font-weight:800}
+@keyframes mv-seal{from{transform:scale(2.4) rotate(-30deg);opacity:0}to{transform:scale(1) rotate(-12deg);opacity:1}}
+@keyframes mv-go{from{opacity:1;transform:none}to{opacity:.55;transform:translateX(-4px)}}
 `
 
 /** What a test drives: the state, a step, and the time passing (the page's own clock moves it too). */
@@ -53,9 +71,23 @@ export interface MoveHooks {
   input(input: MoveInput): boolean
   seconds(s: number): void
   cards(): number
+  /** The chat's lines on screen, in order. */
+  chat(): readonly string[]
+  /** The zoo drawn behind the move. */
+  park(): FbPark
 }
 
-export function openMove(root: HTMLElement, seed: number, testPage = '../test/'): MoveHooks {
+/**
+ * What "no dice; they're confirmed" answers, without a word: the lobbyists' print going to the closure notice,
+ * the Ministry's seal pressed on it (a stand-in made of art/zoo's own prints until art draws one).
+ */
+const confirmed = (month: number, lobby: boolean): string =>
+  (lobby ? `<span class="went">${movePicture('lobby')}<i aria-hidden="true">&rsaquo;</i>` : '') +
+  `<span class="pin">${movePicture('notice', month)}<span class="seal">${seal('ministry')}</span></span>` +
+  (lobby ? '</span>' : '')
+const chatPicture = (print: ChatPrint, month: number): string => (print === 'confirmed' ? confirmed(month, true) : movePicture(print, month))
+
+export function openMove(root: HTMLElement, stage: Stage, seed: number, testPage = '../test/'): MoveHooks {
   const style = document.createElement('style')
   style.textContent = CSS
   document.head.append(style)
@@ -63,10 +95,19 @@ export function openMove(root: HTMLElement, seed: number, testPage = '../test/')
   el.className = 'mv'
   root.append(el)
 
-  let state = moveStart(parkAtRound(seed, 'follower', MOVE_ROUND))
+  const zoo = parkAtRound(seed, 'follower', MOVE_ROUND)
+  // The zoo being left, behind the cards and between them: the park as it stood at Series B's end, its days running.
+  const behind = startFbGame(stage, seed, { at: { seed, park: zoo }, watch: true })
+  let state = moveStart(zoo)
   const first = shownLines(state.said)
   const cards: MoveCard[] = [...first.cards]
-  const chat: MoveChat[] = [...first.chat]
+  const chat: MoveChat[] = []
+  /** Chat lines said with a card wait until the cards are read: the assistant speaks after the notice. */
+  const waiting: MoveChat[] = [...first.chat]
+  const heardChat = (lines: readonly MoveChat[]): void => {
+    if (cards.length > 0) waiting.push(...lines)
+    else chat.push(...lines)
+  }
   let ticket: string | null = null
   let ticketFor = 0
   /** Seconds into the month; the clock stands while a card is up. */
@@ -78,7 +119,7 @@ export function openMove(root: HTMLElement, seed: number, testPage = '../test/')
     state = out.state
     const said = shownLines(out.heard)
     cards.push(...said.cards)
-    chat.push(...said.chat)
+    heardChat(said.chat)
     if (i.type === 'month') inMonth = 0
     draw()
     return true
@@ -88,13 +129,13 @@ export function openMove(root: HTMLElement, seed: number, testPage = '../test/')
     const p = movePanel(state)
     const lobby = p.lobby
       ? `<button data-act="lobby" class="${ticket ? 'no' : ''}">${lobbyIcon}<span>${esc(ticket ?? `${T.lobby} ${money(p.lobby.priceM)}`)}</span></button>`
-      : p.paid && !p.over ? `<div class="paid">${movePicture('lobby')}<span>${esc(T.lobbyPaid)}</span></div>` : ''
+      : p.paid && !p.over ? `<div class="paid">${chat.some((c) => c.id === 'noDice') ? confirmed(p.month, false) : movePicture('lobby')}<span>${esc(T.lobbyPaid)}</span></div>` : ''
     const top = p.over ? '' : `<div class="top">
       <div class="clock" role="img" aria-label="${esc(T.monthsLeft(p.monthsLeft))}">${calendar(p.month)}<b>${esc(T.monthsLeft(p.monthsLeft))}</b></div>
       <div class="side"><div class="cash">${money(p.cashM)}</div>${lobby}
         ${p.move && cards.length === 0 ? `<button data-act="move">${esc(T.move)}</button>` : ''}
         ${cards.length === 0 ? `<button data-act="month" class="ghost">${esc(T.nextMonth)}</button>` : ''}</div></div>`
-    const lines = p.over ? '' : `<div class="chat">${chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < chat.length - 1 ? ' old' : ''}">${esc(c.text)}${c.print ? movePicture(c.print, p.month) : ''}</div></div>`).join('')}</div>`
+    const lines = p.over ? '' : `<div class="chat">${chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < chat.length - 1 ? ' old' : ''}">${esc(c.text)}${c.print ? chatPicture(c.print, p.month) : ''}</div></div>`).join('')}</div>`
     const card = cards[0]
     const shown = p.over
       ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div><div class="head">${esc(T.endTitle)}</div>
@@ -109,6 +150,7 @@ export function openMove(root: HTMLElement, seed: number, testPage = '../test/')
     const what = b?.getAttribute('data-act')
     if (what === 'read') {
       cards.shift()
+      if (cards.length === 0) chat.push(...waiting.splice(0))
       draw()
     } else if (what === 'lobby') {
       const out = stepMove(state, { type: 'lobby' })
@@ -138,5 +180,5 @@ export function openMove(root: HTMLElement, seed: number, testPage = '../test/')
   }
   requestAnimationFrame(tick)
   draw()
-  return { state: () => state, input, seconds, cards: () => cards.length }
+  return { state: () => state, input, seconds, cards: () => cards.length, chat: () => chat.map((c) => c.id), park: () => behind.park() }
 }

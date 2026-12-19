@@ -157,7 +157,7 @@ try {
   if (params.has('move')) {
     // The move (R148 step 4, R150), from the test page only: loaded here and nowhere else (plainAddress.test.ts).
     const { openMove } = await import('./move/moveScreen.ts')
-    ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, Number(params.get('seed') ?? 1))
+    ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, stage, Number(params.get('seed') ?? 1))
   } else if (params.has('island')) {
     // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
     const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])

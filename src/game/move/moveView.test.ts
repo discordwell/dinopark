@@ -3,7 +3,7 @@ import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import { movePanel, shownLines } from './moveView.ts'
-import { MOVE_HEAD } from './moveWords.ts'
+import { MOVE_HEAD, MOVE_NOTE } from './moveWords.ts'
 import { MOVE_ROUND } from './moveScreen.ts'
 
 const step = (s: MoveState, i: MoveInput): { state: MoveState; heard: readonly MoveLineId[] } => {
@@ -15,13 +15,25 @@ const step = (s: MoveState, i: MoveInput): { state: MoveState; heard: readonly M
 describe('the move on the test page (R148 step 4, R150)', () => {
   const zoo = parkAtRound(1, 'follower', MOVE_ROUND)
 
-  it('opens on his three cards, his words as they stand, the good and bad news read as his whole sentences', () => {
+  it('opens on his two cards and the notice: his words as they stand, the good and bad news read as his whole sentences', () => {
     const { cards, chat } = shownLines(moveStart(zoo).said)
     expect(cards.map((c) => c.id)).toEqual(['goodNews', 'badNews', 'clock'])
-    expect(chat).toEqual([])
-    for (const c of cards) expect(c.text).toBe(MOVE_LINES[c.id].text)
+    for (const c of cards.slice(0, 2)) expect(c.text).toBe(MOVE_LINES[c.id].text)
     expect(`${MOVE_HEAD.goodNews} ${MOVE_LINES.goodNews.text}`).toBe("The good news is that we're now the top-rated dinosaur park in the world!")
     expect(`${MOVE_HEAD.badNews} ${MOVE_LINES.badNews.text}`).toBe('The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!')
+  })
+
+  it('never shows his note about the regulatory clock: the notice on its card and the assistant looking for options in the chat (R156)', () => {
+    const { cards, chat } = shownLines(['clock'])
+    const words = JSON.stringify({ cards, chat })
+    expect(words).not.toContain('regulatory clock')
+    expect(words).not.toContain('the game')
+    expect(cards).toEqual([{ id: 'clock', head: null, text: MOVE_NOTE.notice, print: 'notice' }])
+    expect(chat).toEqual([{ id: 'clock', text: MOVE_NOTE.options, print: null }])
+  })
+
+  it('answers "no dice; they\'re confirmed" with the notice confirmed in its picture, not in words', () => {
+    expect(shownLines(['noDice']).chat).toEqual([{ id: 'noDice', text: MOVE_LINES.noDice.text, print: 'confirmed' }])
   })
 
   it('offers no move before the island is named, then offers it every month, and the clock’s end takes it (R150)', () => {
@@ -62,6 +74,6 @@ describe('the move on the test page (R148 step 4, R150)', () => {
       s = next.state
     }
     expect(heard).toContain('noDice')
-    expect(shownLines(['noDice', 'lease']).chat.map((c) => c.print)).toEqual([null, 'lease'])
+    expect(shownLines(['noDice', 'lease']).chat.map((c) => c.print)).toEqual(['confirmed', 'lease'])
   })
 })

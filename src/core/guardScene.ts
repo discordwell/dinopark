@@ -89,6 +89,19 @@ export const guardDown = (scene: GuardScene): number => GUARD_SCENE.windUp + GUA
 export const GUARD_SCENE_LONGEST = GUARD_SCENE.windUp + Math.max(...Object.values(GUARD_SCENE.beats).map((b) => b.down)) + WITNESS.outSeconds
 export const guardSceneSeconds = (scene: GuardScene | null): number => (scene === null ? GUARD_SCENE_LONGEST : guardDown(scene) + WITNESS.outSeconds)
 
+/**
+ * Round thirteen (the brief: "after the hits that stun it plays the stun you already route"): a stunned animal's pose by the
+ * rules' clock, `remaining` seconds of its stun left (GUARD_SCENE.stunSeconds and riseSeconds from its start): Astra's fall
+ * (its clip runs the scene's wind-up and blow, GUARD_SCENE.windUp + saveApex.down), her breathing hold, and her rise as the
+ * rules stand it up. A man's scene poses it itself (save.ts); this is the stun drawn without one (a page opened during it).
+ */
+export function stunPose(remaining: number): { readonly clip: 'stunFall' | 'stunHold' | 'stunRise'; readonly clipTime: number } {
+  const fall = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down
+  const since = GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds - remaining
+  if (remaining <= GUARD_SCENE.riseSeconds) return { clip: 'stunRise', clipTime: GUARD_SCENE.riseSeconds - Math.max(0, remaining) }
+  return since < fall ? { clip: 'stunFall', clipTime: Math.max(0, since) } : { clip: 'stunHold', clipTime: since - fall }
+}
+
 /** The asset an actor of the night is drawn as: a pack's or a compy's, else its species'. */
 export const actorAsset = (a: Pick<Actor, 'pack' | 'kind'>): AssetName =>
   a.pack !== null || a.kind === 'compy' ? PACKS[a.kind as keyof typeof PACKS].asset : SPECIES[a.kind as keyof typeof SPECIES].asset

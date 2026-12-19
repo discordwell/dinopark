@@ -1181,6 +1181,12 @@ export const GUARD_SCENE = {
    * on you turns and runs with you as you turn or run, until his first shot, so he comes in where you look then.
    */
   followSeconds: 0.5,
+  /**
+   * Lane/actors round thirteen (R154: the striker stands in your frame when it strikes; the brief: "the scene starts there"):
+   * the animal of a scene begins where it was drawn when it struck, not on Astra's mark, and comes to her track between
+   * `fromShot` seconds from his shot and the clip's `leap` (it turns from you and goes for him), so it never jumps.
+   */
+  struck: { fromShot: 0 },
 } as const
 
 /**
@@ -1240,6 +1246,13 @@ export const LIFE = {
   /** Each animal looks round on its own beat, offset up to this many seconds (src/game/fp/actors.ts seeds it by key). */
   seedSeconds: 37,
 } as const
+
+/**
+ * Lane/actors round thirteen, step 4 (src/game/fp/actors.ts `gait`; R154, a pack's others hold at the frame's edge): a pack
+ * hunter of `assets` the view draws walking steps by the ground it covers, and stands in its idle once it has not moved
+ * for `stillSeconds` (the rules move it once a tick, 1/30 s; a frame at 60 a second may fall between two).
+ */
+export const GAIT = { assets: ['animal.velociraptor', 'animal.dilophosaurus'] as readonly string[], stillSeconds: 0.1 } as const
 
 /**
  * Lane/actors round four, step 2 (R125, "what jumps at you is seen jumping"; src/assets/looks/brochure/
@@ -1326,8 +1339,8 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
 
 /**
  * Lane/actors round five, step 1 (src/game/fp/actors.ts `hitRead`; stranger H: "Targets vanished from the next
- * frame"; "I could not tell what the rifle was for"): a round that lands is seen to land. The animal the shot's
- * blood is within `matchMetres` of flashes flat `colour` until `flashSeconds` after the rifle's fire pose (AMMO.fireSeconds,
+ * frame"; "I could not tell what the rifle was for"): a round that lands is seen to land. The animal the shot
+ * hit flashes flat `colour` until `flashSeconds` after the rifle's fire pose (AMMO.fireSeconds,
  * which stands over the line of the shot) and on at least the first frame drawn once that pose is over, at any frame
  * rate; it staggers in the kit's own stunned clip for `flinchShare` of it, rocked back along
  * the shot by up to `knockMetres`. The rules lay a killed one down at once; drawn, it falls over `fallSeconds`
@@ -1336,11 +1349,33 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * Round six, step 2 (stranger J: "nothing shows a hit or a miss until something dies", at four to five frames a
  * second, the flare's red light in hand): the flash is white-hot, not red, which the flare lit every animal in already,
  * and lasts at least half a second from the shot (`fireSeconds` + `flashSeconds`), so at 4 frames a second it is in the
- * first two frames after the shot; the stagger (the stunned clip's 1.54 s times `flinchShare`) outlasts it. The blood is
- * matched within `matchMetres` of where an animal stands in the frame drawn or the one before (the round landed between
- * them), the nearest winning: at 4 frames a second a raptor coming on was two metres past the blood (sprawling, 10 m).
+ * first two frames after the shot; the stagger (the stunned clip's 1.54 s times `flinchShare`) outlasts it. Until round
+ * thirteen the animal was found by the blood, within 3 m of where it stood in the frame drawn or the one before.
  */
-export const HIT_READ = { matchMetres: 3, colour: 0xfff4e0, flashSeconds: 0.25, flinchShare: 0.5, knockMetres: 0.4, fallSeconds: 0.9, throwMetres: 1.2, aliveWithinSeconds: 0.6 } as const
+export const HIT_READ = {
+  colour: 0xfff4e0,
+  flashSeconds: 0.25,
+  flinchShare: 0.5,
+  knockMetres: 0.4,
+  fallSeconds: 0.9,
+  throwMetres: 1.2,
+  aliveWithinSeconds: 0.6,
+  /**
+   * Lane/actors round thirteen (stranger S, compact 633, frame 120: a triceratops shot "showed nothing", "so I could not tell
+   * whether to fight it or run"): the view names the animal a round hit (FirstPersonView.struck; the blood was matched within
+   * 3 m of an animal's middle, and a large one's hide is 4 m from it, and the big one has no blood). A large animal (`large`)
+   * flinches in the kit's stunned sag for `largeFlinchSeconds`, rocked back `largeKnockMetres` along the shot, a stand-in
+   * for a clip of its own (asked of art); every animal hit and still standing turns its head to you for `lookSeconds`,
+   * coming round over `lookInSeconds` and back over `lookOutSeconds`, its neck and head as WATCH turns them, at most
+   * WATCH.maxDegrees. [guess]
+   */
+  large: ['animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.apex'] as readonly string[],
+  largeFlinchSeconds: 0.4,
+  largeKnockMetres: 0.3,
+  lookSeconds: 2.5,
+  lookInSeconds: 0.15,
+  lookOutSeconds: 0.6,
+} as const
 
 /**
  * The way in at night (art/arrival; src/game/scene/arrival.ts): the verge's south row is drawn

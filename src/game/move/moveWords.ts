@@ -12,6 +12,17 @@ export const MOVE_HEAD: Readonly<Partial<Record<MoveLineId, string>>> = {
   badNews: 'The bad news is that this is because',
 }
 
+/**
+ * What the screen shows in place of his note about the regulatory clock (R156; core's MOVE_LINES.clock, show
+ * 'note'): the notice on its card, and the assistant's chat line. Both are ours (the builder lane, 2026-12-19),
+ * not his: the notice in as few words as its picture allows, the chat line from his "your assistant says he's
+ * looking for options". The calendar on screen is the timer.
+ */
+export const MOVE_NOTE = {
+  notice: 'The park must shut down within a year.',
+  options: "I'm looking for options.",
+} as const
+
 export const MOVE_WORDS = {
   goOn: 'Go on',
   nextMonth: 'Next month',

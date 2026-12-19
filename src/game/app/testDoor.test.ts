@@ -51,6 +51,8 @@ describe('the test door', () => {
   it('ends a night the morning follows on a card with no sale, share, saves or survivors', () => {
     const d = door('park=compact')
     const ended = endNight(d.cut(d.park!.park, d.park!.seed, true), d.park!.park)
+    // Round twenty: an escape, the one ending a player can reach while contain is not offered (R153).
+    expect(ended.card.ending).toBe('escape')
     const lost = ended.card.fates.filter((f) => f.fate === 'died' || f.fate === 'culled').map((f) => f.name)
     const living = ended.card.fates.filter((f) => f.fate === 'survived' || f.fate === 'injured').map((f) => f.name)
     expect(lost.length).toBeGreaterThan(0)
