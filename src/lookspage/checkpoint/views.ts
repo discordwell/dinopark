@@ -11,6 +11,20 @@ add(
   ['Meadow', 'Walk', 'Water', 'Pen', 'Building'].flatMap((g) => ['Wide', 'Walking', 'Still'].map((b) => g + ' · ' + b)),
   3,
 )
+add('ground', '02   Ink on the park', ['Unmarked', 'Meadow', 'Walk', 'Water', 'Pen', 'Building'], 3)
+add(
+  'edges',
+  '02   Forest and road',
+  ['Forest', 'Road'].flatMap((g) => ['Wide', 'Walking', 'Still'].map((b) => g + ' · ' + b)),
+  3,
+)
+add(
+  'raise',
+  '02   Raising the map',
+  ['0.00 s', '0.10 s', '0.20 s', '0.30 s', '0.40 s', '0.50 s'],
+  3,
+  [0, 0.1, 0.2, 0.3, 0.4, 0.5],
+)
 add('deskDay', '03   Tunnel in plan', ['12 m half-height', '40 m half-height'], 1, [12, 40])
 add('desk', '03   Tunnel at night', ['4 m', '8 m', '20 m'], 3, [4, 8, 20])
 const beats = (key: string, name: string, frames: number[]) =>
@@ -32,3 +46,10 @@ add(
   [30, -30, 20, -20, 8, -8],
 )
 add('gateDay', '05   Town road in plan', ['Shut', 'Open'], 1, [18, -18])
+add(
+  'surveyDay',
+  '03 / 05   Builder distance',
+  ['Desk · 135 m', 'Barrier · 135 m', 'Desk · 273 m', 'Barrier · 273 m'],
+  2,
+  [135, -135, 273, -273],
+)

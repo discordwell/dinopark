@@ -106,16 +106,16 @@ export function heavyShell(ctx: CanvasRenderingContext2D, x: number, y: number) 
 
 /** Short round nose, on the same 5 × 13 seat and baseline as rifleRound. */
 export function pistolRound(ctx: CanvasRenderingContext2D, x: number, y: number, live: boolean) {
-  if (!live) return rifleRound(ctx,x,y,false)
+  if (!live) return rifleRound(ctx, x, y, false)
   ctx.save()
   ctx.fillStyle = black
-  ctx.fillRect(x,y+3,5,10)
+  ctx.fillRect(x, y + 3, 5, 10)
   ctx.fillStyle = copper
-  ctx.fillRect(x+1,y+3,3,3)
+  ctx.fillRect(x + 1, y + 3, 3, 3)
   ctx.fillStyle = gold
-  ctx.fillRect(x+1,y+6,3,5)
+  ctx.fillRect(x + 1, y + 6, 3, 5)
   ctx.fillStyle = edge
-  ctx.fillRect(x+1,y+6,1,5)
-  ctx.fillRect(x,y+12,5,1)
+  ctx.fillRect(x + 1, y + 6, 1, 5)
+  ctx.fillRect(x, y + 12, 5, 1)
   ctx.restore()
 }

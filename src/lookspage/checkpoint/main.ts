@@ -1,4 +1,4 @@
-import { sheet } from './photo.ts'
+import type { sheet } from './photo.ts'
 import { views } from './views.ts'
 
 declare global {
@@ -6,8 +6,19 @@ declare global {
     checkpoint: typeof sheet
   }
 }
-window.checkpoint = sheet
-if (!location.search.includes('shoot')) {
+const options = new URLSearchParams(location.search)
+const render = options.has('live') || options.has('shoot') || import.meta.env.PROD
+if (render) window.checkpoint = (await import('./photo.ts')).sheet
+if (!options.has('shoot')) {
+  const dir = './docs/art/looks/brochure/checkpoint/'
+  const source = document.querySelector<HTMLAnchorElement>('#live')!
+  if (import.meta.env.PROD) {
+    source.hidden = true
+    document.getElementById('first')!.hidden = true
+  } else if (render) {
+    source.textContent = 'Saved prints'
+    source.href = location.pathname
+  }
   const selector = document.querySelector('select')!
   for (const [key, v] of Object.entries(views)) selector.add(new Option(v.name, key))
   const out = document.querySelector('output')!,
@@ -31,9 +42,9 @@ if (!location.search.includes('shoot')) {
     label.textContent = strip ? v.name : v.labels[i]!
     out.textContent = 'Printing…'
     const img = new Image()
-    if (first) img.src = '/docs/art/looks/brochure/checkpoint/' + key + '-first.png'
+    if (first || !render) img.src = dir + key + (first ? '-first.png' : '.png')
     else {
-      if (!cache.has(key)) cache.set(key, sheet(key))
+      if (!cache.has(key)) cache.set(key, window.checkpoint(key))
       img.src = cache.get(key)!.data
     }
     await img.decode()
@@ -46,9 +57,11 @@ if (!location.search.includes('shoot')) {
     const cost = cache.get(key)?.costs[i]
     out.textContent = first
       ? 'First print'
-      : strip
-        ? 'Current print'
-        : cost?.triangles + ' triangles · ' + cost?.calls + ' calls'
+      : !render
+        ? 'Final print'
+        : strip || !cost
+          ? 'Live render'
+          : cost.triangles + ' triangles · ' + cost.calls + ' calls'
   }
   function stop() {
     clearInterval(play)
@@ -81,7 +94,9 @@ if (!location.search.includes('shoot')) {
     }
   button('play').onclick = () => {
     if (play) return stop()
+    if (strip) i = 0
     strip = false
+    void show()
     button('play').textContent = 'Pause'
     play = window.setInterval(
       () => {

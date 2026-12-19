@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
-import { Group, Mesh, Vector3 } from 'three'
+import { Group, Mesh, Vector3, PerspectiveCamera, Raycaster } from 'three'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
 import { bearingLines } from './pencil.ts'
 import { issue, checkpointEye } from './pistol.ts'
+import { shadowPass } from './shadows.ts'
 
 function mounted(name: AssetName, variant = 0) {
   const a = getAsset(name, assetSpec(name).size, variant, 'breach')
@@ -84,6 +85,140 @@ it('keeps the eye roots fixed and hands each issue pose to the live carry', () =
     expect(sample(clip, issue[clip])).toEqual(idle)
     expect(sample(clip, 0)).toEqual(start)
     expect(sample('idle', at)).toEqual(idle)
+    a.dispose()
+  }
+})
+
+it('keeps each pickup in the frame, including the exchange from gun to paper', () => {
+  const hands = mounted('fp.hands', 4),
+    pistol = mounted('fp.pistol'),
+    map = mounted('fp.map', 1)
+  const camera = new PerspectiveCamera(52, 16 / 9, 0.09, 34)
+  const point = new Vector3()
+  const onScreen = (asset: typeof hands, fingersOnly = false) => {
+    let count = 0
+    asset.root.updateMatrixWorld(true)
+    asset.root.traverseVisible((o) => {
+      if (!(o instanceof Mesh)) return
+      const pos = o.geometry.getAttribute('position')
+      for (let i = 0; i < pos.count; i++) {
+        point.fromBufferAttribute(pos, i)
+        if (fingersOnly && Math.abs(point.z) < 0.012) continue
+        point.applyMatrix4(o.matrixWorld).project(camera)
+        if (Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) < 1) count++
+      }
+    })
+    return count
+  }
+  for (const clip of ['takePistol', 'takeMap'] as const) {
+    for (let frame = 0; frame <= 45; frame++) {
+      const t = frame / 30
+      hands.setPose(clip, t)
+      pistol.setPose(clip, t)
+      map.setPose('takeMap', t)
+      const visible = onScreen(hands) + (clip === 'takeMap' ? onScreen(map, true) : onScreen(pistol))
+      expect(visible, clip + ' ' + frame).toBeGreaterThan(25)
+    }
+  }
+  for (let frame = 0; frame <= 30; frame++) {
+    const t = frame / 60
+    const drop = Math.min(issue.lower, Math.max(0, t - 0.1))
+    hands.setPose('lower', drop)
+    pistol.setPose('lower', drop)
+    map.setPose('idle', t)
+    const visible = onScreen(hands) + onScreen(pistol) + onScreen(map, true)
+    expect(visible, 'lift ' + frame).toBeGreaterThan(25)
+  }
+  for (const clip of ['idle', 'walk', 'run', 'aim', 'fire', 'empty']) {
+    for (let frame = 0; frame <= 30; frame++) {
+      const t = (pistol.clipLength(clip) * frame) / 30
+      hands.setPose(clip, t)
+      pistol.setPose(clip, t)
+      expect(onScreen(pistol), clip + ' ' + frame).toBeGreaterThan(25)
+      expect(onScreen(hands), clip + ' ' + frame).toBeGreaterThan(25)
+    }
+  }
+  for (const asset of [hands, pistol, map]) asset.dispose()
+})
+
+it('seals the road across the full opening and draws both leaves past the jambs on either look', () => {
+  for (const [look, variant] of [
+    ['builder', 0],
+    ['builder', 81],
+    ['breach', 0],
+  ] as const) {
+    const a = getAsset('gate.containment', assetSpec('gate.containment').size, variant, look)
+    for (const clip of ['closed', 'open', 'closed']) {
+      a.setPose(clip, 0)
+      a.root.updateMatrixWorld(true)
+      const meshes: Mesh[] = []
+      a.root.traverseVisible((o) => {
+        if (o instanceof Mesh) meshes.push(o)
+      })
+      expect(meshes).toHaveLength(1)
+      for (const x of [-5.24, -3.5, 0, 3.5, 5.24])
+        for (const y of [0.06, 1.65, 4.9, 6.28]) {
+          const ray = new Raycaster(new Vector3(x, y, 3), new Vector3(0, 0, -1), 0, 6)
+          expect(ray.intersectObjects(meshes, false).length > 0, [clip, x, y].join(' ')).toBe(clip === 'closed')
+        }
+    }
+    a.dispose()
+  }
+})
+
+it('fits the distant day pair and its stencil into the remaining 400 triangles of the staffed survey', () => {
+  for (const open of [false, true]) {
+    let total = 0
+    for (const name of ['station.checkpoint', 'gate.containment'] as const) {
+      const a = getAsset(name, assetSpec(name).size, 81, 'builder')
+      if (name === 'gate.containment') a.setPose(open ? 'open' : 'closed', 0)
+      const pass = shadowPass([a.root])
+      const stencil = pass.mesh.geometry.getAttribute('position').count / 3
+      let faces = 0,
+        calls = 0
+      a.root.traverseVisible((o) => {
+        if (!(o instanceof Mesh)) return
+        faces += o.geometry.getAttribute('position').count / 3
+        calls++
+      })
+      expect(calls).toBe(1)
+      expect(stencil).toBeGreaterThan(0)
+      if (process.env.LOOK_COSTS) console.log(name, 81, open, faces, stencil)
+      total += faces + stencil
+      pass.dispose()
+      a.dispose()
+    }
+    expect(total).toBeLessThanOrEqual(400)
+  }
+})
+
+it('bounds the visible costs on foot, including the flash and the independent map grips', () => {
+  for (const [name, variant, clip, t, limit, calls, lights] of [
+    ['fp.pistol', 0, 'idle', 0, 626, 2, 0],
+    ['fp.pistol', 1, 'fire', 0, 650, 3, 1],
+    ['fp.hands', 4, 'takePistol', 0.4, 809, 2, 0],
+    ['fp.hands', 6, 'idle', 0, 809, 2, 0],
+    ['fp.map', 1, 'takeMap', 0.82, 472, 2, 0],
+    ['station.checkpoint', 0, '', 0, 784, 1, 1],
+    ['vehicle.helicopter-wreck', 0, '', 0, 1458, 1, 0],
+    ['vehicle.helicopter-wreck', 1, '', 0, 1458, 1, 0],
+    ['gate.containment', 0, 'closed', 0, 976, 1, 0],
+    ['gate.containment', 0, 'open', 0, 976, 1, 0],
+  ] as const) {
+    const a = mounted(name, variant)
+    if (clip) a.setPose(clip, t)
+    let triangles = 0,
+      draws = 0
+    a.root.traverseVisible((o) => {
+      if (!(o instanceof Mesh)) return
+      triangles += o.geometry.getAttribute('position').count / 3
+      draws++
+    })
+    if (process.env.LOOK_COSTS) console.log(name, variant, clip, t, triangles, draws)
+    expect(triangles, name).toBeGreaterThan(0)
+    expect(triangles, name).toBeLessThanOrEqual(limit)
+    expect(draws, name).toBe(calls)
+    expect(a.root.userData.lights?.length ?? 0, name).toBe(lights)
     a.dispose()
   }
 })

@@ -25,12 +25,13 @@ try {
   })
   await page.goto(server.resolvedUrls!.local[0] + 'look-checkpoint.html?shoot')
   await page.waitForFunction(() => 'checkpoint' in window, null, { timeout: 90000 })
-  const csv = ['view,seconds,triangles,calls']
+  const csv = ['view,frame,triangles,calls']
   for (const name of choices.length ? choices : Object.keys(views)) {
     const { data, costs } = await page.evaluate((v) => window.checkpoint(v), name)
     if (process.exitCode) throw Error('Check shader log')
     await writeFile(`${dir}/${name}${suffix}.png`, Buffer.from(data.split(',')[1]!, 'base64'))
-    for (const { t, triangles, calls } of costs) csv.push([name, t, triangles, calls].join(','))
+    for (const [i, { triangles, calls }] of costs.entries())
+      csv.push([name, views[name]!.labels[i], triangles, calls].join(','))
     console.log(name, costs[0])
   }
   if (!choices.length) await writeFile(`${dir}/costs${suffix}.csv`, csv.join('\n') + '\n')

@@ -1,10 +1,11 @@
-import { checkpointEye } from '../../assets/looks/brochure/pistol.ts'
-import { dayW, dayH, daylight } from './day.ts'
+import { daySize, daylight } from './day.ts'
 import * as T from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import {
   lookStock,
+  arrivalPieces,
+  checkpointEye,
   worldLights,
   rifleRound,
   pistolRound,
@@ -36,32 +37,60 @@ function page(width: number, height: number) {
   ctx.imageSmoothingEnabled = false
   return ctx
 }
-const map = page(...MAP_FACE.sheet)
+const map = page(...MAP_FACE.sheet),
+  face = page(...MAP_FACE.pixels)
 const texture = new T.CanvasTexture(map.canvas)
-texture.colorSpace = T.NoColorSpace
+texture.colorSpace = T.SRGBColorSpace
 texture.minFilter = texture.magFilter = T.NearestFilter
 texture.generateMipmaps = false
 const material = new T.MeshBasicMaterial({ map: texture, toneMapped: false })
 let plan: ReturnType<typeof parkPicture>
-function picture(index: number, swatch = false, marked: boolean | 'lesson' = true) {
+function picture(index: number, swatch = false, marked: boolean | 'lesson' | 'ground' = true) {
   if (!plan) {
     const { entities, meadow } = layout('park')
+    entities.push(...arrivalPieces(144, 480, 'builder', 1))
+    // Current parks use the shelter's deck for the printed airfield.
+    for (const [asset, x, z, clip] of [
+      ['building.strongpoint', 552, 132, 'closed'],
+      ['opening.tunnel', 296, 210, null],
+      ['station.checkpoint', 300, 223.5, null],
+      ['station.security', 540, 372, null],
+      ['gate.containment', 144, 544, 'open'],
+    ] as const)
+      entities.push({
+        ...entities[0]!,
+        key: asset,
+        asset,
+        at: { x, y: 0, z },
+        facing: asset === 'gate.containment' ? Math.PI : 0,
+        variant: asset === 'gate.containment' || asset === 'station.checkpoint' ? 81 : asset === 'station.security' ? 12 : 0,
+        clip,
+        scale: asset === 'station.security' ? (24 * 0.86 * 0.8) / 6.85 : 1,
+        length: null,
+      })
     plan = parkPicture(
       renderer,
       { site, entities: entities.filter((e) => !e.asset.startsWith('animal.')), meadow },
       { width: 976, height: 602 },
     )
   }
-  map.fillStyle = MAP_FACE.paper
-  map.fillRect(0, 0, 192, 122)
-  map.drawImage(plan.canvas, 56, 72, 820, 505, 3, 3, 186, 116)
+  const [w, h] = MAP_FACE.pixels,
+    [sw, sh] = MAP_FACE.sheet,
+    m = MAP_FACE.margin
+  face.fillStyle = MAP_FACE.paper
+  face.fillRect(0, 0, w, h)
+  face.drawImage(plan.canvas, 24, 72, 820, 505, m, m, w - m * 2, h - m * 2)
+  map.drawImage(face.canvas, 0, 0, sw, sh)
   let at: Projection = (x, z) => {
     const { u, v } = plan.toPicture(x, z)
-    return [3 + ((u * 976 - 56) * 186) / 820, 3 + ((v * 602 - 72) * 116) / 505]
+    return [
+      ((m + ((u * 976 - 24) * (w - 2 * m)) / 820) * sw) / w,
+      ((m + ((v * 602 - 72) * (h - 2 * m)) / 505) * sh) / h,
+    ]
   }
   if (swatch) {
     const g = MAP_FACE.ground
-    map.fillStyle = [g.meadow, g.walk, g.water, g.pen, g.building][Math.floor(index / 3)]!
+    map.fillStyle = [g.meadow, g.walk, g.water, g.pen, g.building, g.forest, g.road][Math.floor(index / 3)]!
     map.fillRect(15, 15, 162, 92)
     const iso = at,
       [ox, oy] = iso(0, 0)
@@ -71,14 +100,36 @@ function picture(index: number, swatch = false, marked: boolean | 'lesson' = tru
     }
   }
   const i = index % 3
-  if (marked) {
-    pencilPlace(map, ...(swatch ? ([136, 34] as const) : at(516, 108)), 'go')
-    pencilPlace(map, ...(swatch ? ([136, 61] as const) : at(132, 402)), marked === 'lesson' ? 'go' : 'done')
-    if (marked !== 'lesson') pencilPlace(map, ...(swatch ? ([136, 88] as const) : at(540, 300)), 'ammo', 19)
+  if (marked === 'ground') {
+    // Rotate the same four symbols over the five real features. Frame 0 is
+    // left clean so the actual bearing centre can be checked against the crop.
+    const features = [
+      [180, 36],
+      [252, 228],
+      [612, 396],
+      [444, 156],
+      [144, 456],
+    ] as const
+    if (index) {
+      const feature = (n: number): readonly [number, number] => features[(index - 1 + n) % features.length]!
+      const [x, z] = feature(0)
+      pencilBearing(map, at, { x, z, yaw: -0.3, radius: 12, halfAngle: 30 })
+      pencilPlace(map, ...at(...feature(1)), 'go')
+      pencilPlace(map, ...at(...feature(2)), 'done')
+      pencilPlace(map, ...at(...feature(3)), 'ammo', 21)
+    }
+  } else if (marked) {
+    pencilPlace(map, ...(swatch ? ([136, 34] as const) : at(552, 132)), 'go')
+    pencilPlace(
+      map,
+      ...(swatch ? ([136, 61] as const) : marked === 'lesson' ? at(144, 544) : at(132, 402)),
+      marked === 'lesson' ? 'go' : 'done',
+    )
+    if (marked !== 'lesson') pencilPlace(map, ...(swatch ? ([136, 88] as const) : at(540, 372)), 'ammo', 21)
     pencilBearing(map, at, {
       x: swatch ? 0 : 300,
-      z: swatch ? 0 : 228,
-      yaw: swatch ? -0.34 : [0.61, -0.34, -1.85][i]!,
+      z: swatch ? 0 : marked === 'lesson' ? 226 : 228,
+      yaw: marked === 'lesson' ? -0.07 : swatch ? -0.34 : [0.61, -0.34, -1.85][i]!,
       radius: [60, 12, 3][i]!,
       halfAngle: [90, 30, 8][i]!,
     })
@@ -117,7 +168,7 @@ function photograph(view: string, t: number) {
   function paper(index: number, clip = 'idle', seconds = 0.5) {
     const a = put('fp.map', 0, 0, clip, 1, 0, 0, seconds)
     const face = a.root.getObjectByName('face') as T.Mesh
-    face.material = picture(index, view === 'surfaces')
+    face.material = picture(index, view === 'surfaces' || view === 'edges', view === 'ground' ? 'ground' : true)
   }
   put('ground.park', 0, 0, '', 0, 0, -0.025)
   if (view === 'barrier') {
@@ -177,7 +228,10 @@ function photograph(view: string, t: number) {
     if (view === 'pistol') {
       weapon(['idle', 'idle', 'aim', 'fire', 'empty', 'lower'][t]!, t === 5 ? 0.3 : 0, t === 0)
       if (t === 5) paper(1)
-    } else paper(t)
+    } else if (view === 'raise') {
+      weapon('lower', T.MathUtils.clamp(t - 0.1, 0, 0.3))
+      paper(1, 'idle', t)
+    } else paper(view === 'edges' ? t + 15 : t)
   }
   held.over(hand)
   stock.setLights({ ...P.lighting, lamps: lamps.slice(0, 16), time: 8, viewport: [w, h] })
@@ -200,11 +254,22 @@ function photograph(view: string, t: number) {
 
 export function sheet(view: string) {
   const { columns, frames } = views[view]!
-  const [cw, ch] = view.endsWith('Day') ? [dayW, dayH] : [w, h]
+  const [cw, ch] = view.endsWith('Day') ? daySize(view) : [w, h]
   const ctx = page(columns * cw, (frames.length / columns) * ch)
   const costs = frames.map((t, i) => {
     const { canvas, triangles, calls } = photograph(view, t)
-    ctx.drawImage(canvas, (i % columns) * cw, Math.floor(i / columns) * ch)
+    // The survey keeps a native centre crop of the builder frame.
+    ctx.drawImage(
+      canvas,
+      (canvas.width - cw) / 2,
+      (canvas.height - ch) / 2,
+      cw,
+      ch,
+      (i % columns) * cw,
+      Math.floor(i / columns) * ch,
+      cw,
+      ch,
+    )
     return { t, triangles, calls }
   })
   return { data: ctx.canvas.toDataURL(), costs }

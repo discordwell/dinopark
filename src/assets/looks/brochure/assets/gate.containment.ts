@@ -6,14 +6,12 @@ const black = '#12202a',
 const half = 5.25
 
 function band(m: Cut, width: number, count: number) {
-  const before = m.surface
   const d = width / count
   m.panel(black, 0, 0, 0, width, 1.08)
   for (let j = 0; j < count; j++) {
     const x = -width / 2 + j * d
     m.quad(gold, [x, -0.44, 0.019], [x + 0.52 * d, -0.44, 0.019], [x + d, 0.44, 0.019], [x + 0.48 * d, 0.44, 0.019])
   }
-  m.surface = before
 }
 
 // The vertical join and both halves of the cross belong to the moving steel.
@@ -37,9 +35,37 @@ function leaf(m: Cut, s: number) {
   }
 }
 
-export default define('gate.containment', (press) =>
+function survey(m: Cut, open: boolean) {
+  for (const s of [-1, 1]) {
+    m.box(paper, 8.625 * s, 3.2, 0, 6.75, 6.4, 3.13)
+    m.box(ink, 8.625 * s, 6.45, 0, 6.75, 0.43, 3.26)
+    m.box(ink, 6.25 * s, 3.66, 0, 2, 7.32, 3.83)
+    m.box(gold, 6.25 * s, 7.6, 0, 2.12, 0.64, 3.88)
+    if (!open) {
+      m.box(sea, (s * half) / 2, 3.15, 0, half, 6.3, 0.72)
+      for (const f of [-1, 1]) {
+        m.at([(s * half) / 2, 3.2, f * 0.39], f === 1 ? 0 : PI, () => band(m, half, 3))
+        m.panel(zinc, s * 0.23, 3.2, f * 0.43, 0.36, 6.15)
+      }
+    }
+  }
+  m.box(ink, 0, 6.86, 0, 10.5, 1.12, 2.66)
+  flat(m, gold, 0, 7.45, 0, 10.5, 2.48)
+  m.panel(open ? '#56fbd3' : gold, 0, 6.9, 1.35, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
+}
+
+export default define('gate.containment', (press, variant) =>
   switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
+    m.shadowShape((c) => {
+      c.box(ink, 0, 6.9, 0, 14.5, 1.12, 2.66)
+      for (const s of [-1, 1]) c.box(ink, s * 8.63, 3.32, 0, 6.74, 6.64, 3.6)
+      if (!open) c.box(ink, 0, 3.15, 0, 10.5, 6.3, 0.72)
+    })
+    if (!m.night && variant === 81) {
+      survey(m, open)
+      return m
+    }
     if (m.night) m.surface = tile.armour
     const wall = m.night ? '#849696' : paper
     for (const s of [-1, 1]) {
@@ -72,11 +98,6 @@ export default define('gate.containment', (press) =>
     m.box(black, 0, 6.91, 1.27, 3.23, 1.12, 0.32)
     if (m.night) m.surface = tile.interlock
     m.panel(open ? '#56fbd3' : '#ffb229', 0, 6.9, 1.456, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
-    m.shadowShape((c) => {
-      c.box(ink, 0, 6.9, 0, 14.5, 1.12, 2.66)
-      for (const s of [-1, 1]) c.box(ink, s * 8.63, 3.32, 0, 6.74, 6.64, 3.6)
-      if (!open) c.box(ink, 0, 3.15, 0, 10.5, 6.3, 0.72)
-    })
     return m
   }),
 )

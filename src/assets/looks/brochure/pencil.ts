@@ -10,9 +10,11 @@ export type Bearing = {
   halfAngle: number // degrees
 }
 
-const graphite = '#272335',
-  lead = '#213f75',
-  chalk = '#fff6d6'
+// sRGB inks for the map face. The night print takes its linear samples
+// straight to RGB555, so a dark navy on this canvas would print black.
+const graphite = '#514a62',
+  lead = '#4368b3',
+  chalk = '#fffbed'
 type Pen = CanvasRenderingContext2D
 function trace(c: Pen, p: Path2D, colour: string, width: number, border = 1) {
   c.lineJoin = c.lineCap = 'round'
@@ -54,7 +56,7 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
   const shade = new Path2D()
   for (const p of [...foot, ...fan.slice().reverse()]) shade.lineTo(...p)
   shade.closePath()
-  c.fillStyle = '#203f7578'
+  c.fillStyle = '#5972a45c'
   c.fill(shade)
   c.save()
   c.clip(shade)
@@ -65,7 +67,7 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
     c.lineTo(i + 88, 0)
   }
   c.lineWidth = 1.45
-  c.strokeStyle = '#283f68a3'
+  c.strokeStyle = '#455c95aa'
   c.stroke()
   c.restore()
   const rays = new Path2D()
@@ -76,7 +78,7 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
   // A scuffed return stroke on the curved edge, as on the place rings.
   c.beginPath()
   for (const [x, y] of fan.slice(6, 39)) c.lineTo(x + 0.5, y + 0.7)
-  c.strokeStyle = '#29253e97'
+  c.strokeStyle = '#514a6297'
   c.lineWidth = 1
   c.stroke()
   const here = new Path2D()
@@ -86,9 +88,11 @@ export function pencilBearing(c: Pen, at: Projection, b: Bearing) {
   c.fill(here)
   trace(c, here, lead, 1.95, 1.2)
   if (height < 3.25) {
-    // A blunt nib can't draw a subpixel hole. Keep its centre open.
+    // Keep the centre open under a blunt nib. Feather the allowance
+    // down to zero where the actual projected ellipse is wide enough.
     const nib = new Path2D()
-    nib.ellipse(...centre, 3.4 + width * 0.48, 1.69 + height * 0.48, 0, 0, 2 * Math.PI)
+    const allowance = 1 - height / 3.25
+    nib.ellipse(...centre, width + 3.4 * allowance, height + 1.94 * allowance, 0, 0, 2 * Math.PI)
     c.fillStyle = chalk
     c.fill(nib)
     trace(c, nib, lead, 2.18, 1.23)
@@ -103,25 +107,27 @@ export function pencilPlace(c: Pen, x: number, y: number, mark: 'go' | 'done' | 
   const path = new Path2D()
   if (mark === 'ammo') {
     c.rotate(-0.18)
-    for (const i of [-2.4, 2.4]) {
+    for (const i of [-2.8, 2.8]) {
       path.moveTo(i - 1.35, 4.3)
       path.lineTo(i - 1.35, -2.3)
-      path.lineTo(i, -5.3)
+      path.lineTo(i, i > 0 ? -4.55 : -5.95)
       path.lineTo(i + 1.4, -2.3)
       path.lineTo(i + 1.4, 4.3)
       path.closePath()
+      path.moveTo(i - 1.35, -1.32)
+      path.lineTo(i + 1.35, -1.32)
       path.moveTo(i - 1.9, 4.4)
       path.lineTo(i + 1.95, 4.4)
     }
     c.fillStyle = chalk
     c.fill(path)
-    trace(c, path, graphite, 1.55, 1.25)
+    trace(c, path, graphite, 1.36, 1.4)
   } else if (mark === 'done') {
     path.moveTo(-6, -5)
     path.quadraticCurveTo(1.2, -0.5, 6, 6.5)
     path.moveTo(6.1, -6.5)
     path.lineTo(-6.5, 5.5)
-    trace(c, path, graphite, 2.35)
+    trace(c, path, graphite, 2.35, 1.35)
   } else {
     path.moveTo(4.7, -6.3)
     path.bezierCurveTo(-4, -10, -11, -1, -6.4, 5)

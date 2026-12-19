@@ -17,9 +17,8 @@ import {
 } from '../kit.ts'
 import { Group, MathUtils } from 'three'
 
-import { issue } from '../pistol.ts'
+import { issue, paperGrip } from '../pistol.ts'
 
-export const paperGrip = 0.6
 export default define('fp.map', (press, variant) => {
   const checkpoint = variant === 1
   const hands: [number, number][] = []
@@ -95,21 +94,28 @@ export default define('fp.map', (press, variant) => {
       const rise = take ? 1 : MathUtils.smoothstep(t, 0, 0.5)
       const peel = take ? MathUtils.smoothstep(t, paperGrip, 1.44) : 1
       const bend = Math.sin(Math.PI * peel)
-      sheet.position.set(0, -0.07 - 0.018 * peel - 0.04 * bend - 0.32 * (1 - rise), -0.78 + 0.224 * peel)
+      sheet.position.set(0, -0.07 - 0.018 * peel - 0.04 * bend - 0.392 * (1 - rise), -0.78 + 0.224 * peel)
       sheet.rotation.set(-0.08 * bend - 0.41 * (1 - rise), 0.19 * bend, -0.1 * bend)
       for (const [i, [start, end]] of hands.entries()) {
         const s = i ? 1 : -1
-        const reach = take ? MathUtils.smoothstep(t, 0.01 + 0.56 * i, paperGrip + 0.45 * i) : 1
+        // On a later lift the left thumb comes up on the fold first. Give
+        // the right hand time to finish lowering the gun before it returns.
+        const reach = take
+          ? MathUtils.smoothstep(t, 0.01 + 0.56 * i, paperGrip + 0.45 * i)
+          : i
+            ? MathUtils.smoothstep(t, issue.lower, 0.5)
+            : rise
         if (previous[i] === reach && lastPeel === peel) continue
         previous[i] = reach
-        const away = 1 - reach
+        const high = !take && !i ? 0.162 * (1 - reach) : 0
+        const away = !take && !i ? 0 : 1 - reach
         for (let j = start; j < end; j++)
           if (reach === 0) pos.setXYZ(j, 0, 0, 0)
           else
             pos.setXYZ(
               j,
               rest!.getX(j) + s * 0.112 * away,
-              rest!.getY(j) - 0.31 * away - (rest!.getY(j) < -0.205 ? 0.121 * (1 - peel) : 0),
+              rest!.getY(j) + high - 0.31 * away - (rest!.getY(j) < -0.205 ? 0.121 * (1 - peel) : 0),
               rest!.getZ(j) + 0.23 * away,
             )
         pos.needsUpdate = true

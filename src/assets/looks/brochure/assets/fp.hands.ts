@@ -1,4 +1,4 @@
-import { issue, pistolGrip, wield } from '../pistol.ts'
+import { holsterAt, issue, pistolGrip, wield } from '../pistol.ts'
 import { hurtVariant, smear } from '../hurt.ts'
 import { carryHeavy, supportHeavy } from '../heavy.ts'
 import {
@@ -184,21 +184,22 @@ export default define('fp.hands', (press,variant) => {
     return { s, arm, palm, curled, extended, holding }
   })
   return equipment(rig, { ...fpLengths, ...issue }, (clip, t) => {
-    if (pistol) wield(gun,clip,t)
+    if (pistol) wield(gun, clip, t)
     else if (heavy) carryHeavy(gun,clip,t)
     else carry(gun, clip, t)
     const action = leftAction(clip, t)
     for (const { s, arm, palm, curled, extended, holding } of arms) {
-      arm.visible = palm.visible = !pistol || (s === 1
-        ? clip === 'takeMap' ? t < .23 + issue.lower : clip !== 'lower' || t < issue.lower
-        : ['hold', 'throw', 'interact'].includes(clip))
+      if (pistol) {
+        const down = (clip === 'takeMap' && t >= holsterAt + issue.lower) || (clip === 'lower' && t >= issue.lower)
+        arm.visible = palm.visible = s === 1 ? !down : clip === 'hold' || clip === 'throw' || clip === 'interact'
+      }
       if (pistol && s === 1) {
-        const reach = clip === 'takePistol' ? MathUtils.smoothstep(t,0,pistolGrip) : 1
-        palm.position.set(.006,-.054,.012).applyQuaternion(gun.quaternion).add(gun.position)
-        palm.position.lerp(release.set(.247,-.203,-.34),1-reach)
+        const reach = clip === 'takePistol' ? MathUtils.smoothstep(t, 0, pistolGrip) : 1
+        palm.position.set(0.006, -0.054, 0.012).applyQuaternion(gun.quaternion).add(gun.position)
+        palm.position.lerp(release.set(0.247, -0.203, -0.34), 1 - reach)
         palm.quaternion.copy(gun.quaternion)
-        palm.rotateY(-.81*(1-reach))
-        palm.rotateZ(-.18)
+        palm.rotateY(-0.81 * (1 - reach))
+        palm.rotateZ(-0.18)
         extended!.visible = reach < 1
         curled.visible = !extended!.visible
       } else if (s === 1) {

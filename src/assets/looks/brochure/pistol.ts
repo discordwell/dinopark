@@ -102,11 +102,15 @@ export function pistolFlash(m: Cut) {
 }
 
 export const pistolGrip = 0.5
+export const paperGrip = 0.6
+export const holsterAt = 0.23
 // Seconds on the two consecutive eye clips. The root of each item stays
 // fixed. Walk to the crouch first. The eye rises only after the grip clears.
 export function checkpointEye(clip: 'takePistol' | 'takeMap', t: number): V {
   const stand = clip === 'takeMap' ? 1 : ease(t, 0.76, 1.43)
-  return [0.26 - 0.6 * stand, 0.845 + 0.805 * stand, 1.38 + 0.07 * stand]
+  // Rock back as the gun comes out so its front sight clears the lip.
+  const back = clip === 'takePistol' ? ease(t, pistolGrip, 0.85) - ease(t, 1.15, 1.5) : 0
+  return [0.26 - 0.6 * stand, 0.845 + 0.805 * stand, 1.38 + 0.07 * stand + 0.21 * back]
 }
 
 export function wield(gun: Object3D, clip: string, t: number) {
@@ -120,8 +124,8 @@ export function wield(gun: Object3D, clip: string, t: number) {
   rest()
   if (clip === 'aim' || clip === 'fire') {
     const kick = clip === 'fire' ? 1 - ease(t, 0.032, 0.32) : 0
-    gun.position.set(0.142 + 0.034 * kick, -0.163 + 0.016 * kick, -0.465 + 0.026 * kick)
-    gun.rotation.set(0.04 + 0.15 * kick, 0.26 + 0.05 * kick, 0.1 + 0.18 * kick, 'YXZ')
+    gun.position.set(0.081 + 0.034 * kick, -0.137 + 0.016 * kick, -0.44 + 0.026 * kick)
+    gun.rotation.set(0.113 + 0.15 * kick, 0.33 + 0.05 * kick, 0.065 + 0.18 * kick, 'YXZ')
   } else if (clip === 'empty') {
     gun.position.set(0.188, -0.137, -0.463)
     gun.rotation.set(-0.095, 1.06, 0.71, 'YXZ')
@@ -141,7 +145,8 @@ export function wield(gun: Object3D, clip: string, t: number) {
       'YXZ',
     )
   } else if (clip === 'lower' || clip === 'takeMap') {
-    const drop = ease(t, clip === 'takeMap' ? 0.23 : 0, issue.lower + (clip === 'takeMap' ? 0.23 : 0))
+    const start = clip === 'takeMap' ? holsterAt : 0
+    const drop = ease(t, start, start + issue.lower)
     gun.position.set(0.207 + 0.1 * drop, -0.155 - 0.308 * drop, -0.414)
     gun.rotation.set(-0.09 - 0.48 * drop, 0.57 - 0.24 * drop, 0.12 - 0.45 * drop, 'YXZ')
   }

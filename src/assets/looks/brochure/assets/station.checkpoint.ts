@@ -19,8 +19,22 @@ function shield(m: Cut) {
 
 export default define(
   'station.checkpoint',
-  (press) => {
+  (press, variant) => {
     const m = new Cut(press)
+    if (!press.night && variant === 81) {
+      // From the wide plan the desk is seven pixels across. Keep the gold
+      // crown and roof shield solid, with the lamp above a dark window.
+      m.box(sea, 0, 1.41, 0, 3.7, 2.82, 2.08)
+      m.endShadow()
+      m.panel(ink, 0, 1.88, 1.06, 3.22, 1.62)
+      m.panel(cream, 0, 1.91, 1.09, 1.36, 1.55)
+      m.panel(gold, 0, 1.02, 1.11, 3.7, 0.27)
+      m.box(blue, 0, 3.22, 0, 4.8, 0.84, 3)
+      m.box(gold, 0, 3.68, 0, 4.8, 0.19, 3)
+      m.at([0, 3.8, 0], PI / 4, () => shield(m), 1.92, 0, -PI / 2)
+      m.at([0, 4.03, 1.39], 0, () => shield(m), 0.68)
+      return instance(m.finish())
+    }
     course(m, ink, 0, 0.16, 4, 2.2, 0.17)
     m.box(sea, 0, 0.55, -0.22, 3.6, 0.92, 1.54)
     m.box(ink, 0, 1.97, -0.83, 3.6, 2.14, 0.32)
