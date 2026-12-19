@@ -43,6 +43,8 @@ export const ISLAND_LOOK = {
   ticketDrop: 34,
   /** Pixels above a selected zone's middle its prices rise from, clear of its switch (whose top row starts 20 px above it, scaled). */
   dropOverSwitch: 70,
+  /** CSS pixels between costs that land on one spot, one under the other (round two, frame 00a: three crates' −$1M). */
+  costLine: 22,
   /** Seconds the money's drop ("−$4M") rises from a zone taken. */
   dropSeconds: 1.4,
   /**

@@ -329,12 +329,12 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     e.className = cls
     e.textContent = text
     // Costs landing on one spot stand in a column, not on each other (round two, frames 00a and 07: three crates' −$1M).
-    const under = effects.filter((f) => Math.abs(f.x - p.x) < 60 && Math.abs(f.y - p.y) < 60).length
-    const y = p.y + under * 20
+    const near = effects.filter((f) => Math.abs(f.x - p.x) < 60 && Math.abs(f.y - p.y) < 60)
+    const y = Math.max(p.y, ...near.map((f) => f.y + ISLAND_LOOK.costLine))
     e.style.left = `${p.x}px`
     e.style.top = `${y}px`
     fx.append(e)
-    effects.push({ el: e, left: seconds, total: seconds, rise, x: p.x, y: p.y })
+    effects.push({ el: e, left: seconds, total: seconds, rise, x: p.x, y })
   }
   const refuse = (text: string | null, zone: number | null): void => {
     play('ui.refuse')
