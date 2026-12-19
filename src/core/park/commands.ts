@@ -115,6 +115,11 @@ function groundRefusals(park: ParkState, cells: readonly SiteCell[], allowWalk: 
     const hit = cells.filter((c) => taken.get(c) === by && !own.has(c))
     if (hit.length > 0) out.push({ code: 'occupied', cells: hit, by })
   }
+  // 06 rule 2: an open ground is fenced in as a pen is (core round eleven: with ParkState.grounds filled, the cut
+  // stood the regulation's station inside compact's and exposed's hunting grounds).
+  const fenced = new Set((park.grounds ?? []).flatMap((g) => g.cells))
+  const inGround = cells.filter((c) => fenced.has(c))
+  if (inGround.length > 0) out.push({ code: 'occupied', cells: inGround, by: 'pen' })
   if (!allowWalk) {
     // The seed act's viewing point stands off the walk until the walk reaches it; it counts as walk.
     const walk = new Set([...park.walk, ...park.views.flatMap((v) => v.cells)])

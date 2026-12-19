@@ -1,6 +1,8 @@
 # Words and pictures nothing explains
 
-Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 37 first-half rows (16 words, 21 pictures) and 8 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 17 first-half rows fail: 6 words, 11 pictures. 16 pass. 4 never appear in a walk. 283 other words are judged plain.
+Addendum 16 (5), R144 (3). The table is `src/core/data/words.ts`: 36 first-half rows (16 words, 20 pictures) and 33 night rows. The check is `tools/words.test.ts`. Nine scripted walks (3 players, seeds 1 to 3) play the six rounds, the Ice Age, the night as the test door ends it, the morning, the bell and the open park. The eye (`src/core/view/shown.ts`) reads each frame. The test door's three parks add one frame each, read for their words only. Today 19 first-half rows fail: 6 words, 13 pictures. 13 pass. 4 never appear in a walk. 251 other words are judged plain.
+
+The night is read by its own eye (`tools/nightEye.ts`): the scripted first-timer plays each test door park's night to its ending (`?park=<name>&attack=1`), and the eye reads a frame every half second of night and every tick something happens, then the ending card. A word or picture on the night's screen that no row claims and nobody has judged fails: words against `WORDS_JUDGED`, pictures against `PICTURES_JUDGED` (46 judged plain: the animals, the plants, the hands, a shot, the map's lit station). The map is read as `src/game/fp/mapFace.ts` inks it since look twenty-one. Of the 33 night rows, 12 are introduced, 19 are not and 2 should leave the screen; the 21 are in `KNOWN_UNEXPLAINED` with their lanes (look 14, gameplay 6, actors 1), and the check fails when one is mended or leaves the screen and is still listed, and when a row nothing introduces is not listed.
 
 **How I judged.** A word is coined when a stranger could not say what it means here. A picture counts when it stands for a rule. Left out: *keeper yard* (plain, and its line says what it does), *front* (a pen's front, used plainly; the Turn picture shows it), *Stun / Lethal* (plain; the siren's card is counted instead). Every other word on screen is judged plain in `WORDS_JUDGED`, so a new word fails until someone judges it.
 
@@ -41,7 +43,7 @@ All plain. None needs a row.
 
 ## The night (round three: five accounts)
 
-Five players listed what nothing explained on the night: night-local-5 (compact), -6 (sprawling), -7 (exposed), all three at full speed on build 92fa8b9c, and strangers O and P (breach-o, breach-p) a build or two before it. Below they are L5, L6, L7, O and P. The same thing under two names is one row. "On main" says whether the build live since 06:14Z still shows it; main has had only core and docs on top of 92fa8b9c since. Changes on lanes not yet on main are named.
+Five players listed what nothing explained on the night: night-local-5 (compact), -6 (sprawling), -7 (exposed), all three at full speed on build 92fa8b9c, and strangers O and P (breach-o, breach-p) a build or two before it. Below they are L5, L6, L7, O and P. The same thing under two names is one row. "On main" says whether the build live since 06:14Z still shows it; main has had only core and docs on top of 92fa8b9c since. Since then look twenty-one went live at 07:26Z (424b2800); where it changed a row, the row says so. Changes on lanes not yet on main are named.
 
 **Introduced, for the night.** The night has no advisor and no sentence of teaching, only 05's keycaps and pictures. So a night row is *introduced* when its picture is met next to the thing it stands for before it is needed, or when its meaning shows in what it does the first time. *Not introduced*: nothing does that. *Should leave the screen*: it stands for nothing the player can use, or a ruling takes it out.
 
@@ -72,11 +74,11 @@ The `id` is the row in `src/core/data/words.ts` where the check reads it. A row 
 | 14 | The keycaps: ⇧ W, E, M (O: "the M cap") (`keycaps`) | L5, L6, L7, P: found out | `src/game/fp/keycaps.ts`; `prop.keycap` on a lever | yes | look | introduced; but the W cap pinned at the right edge read as "turn right", and E at the door must be held with nothing saying so (Addendum 21 item 4) |
 | 15 | The empty keycap: a grey key box with no letter (L7: a grey square on booths) (`empty-cap`) | L6: something to take, too far?; L7: a relay not yet done | `Keycap.near` (look round twenty): usable, out of E's reach (`keycaps.ts`) | yes; R151 takes the door's rifle off it | look | not introduced |
 | 16 | The bar under the crosshair (`hold-bar`) | L7: hold until it fills, learned by dying | `.hold` (`hud.ts`) | yes | look | introduced: it fills while E is held |
-| 17 | The shelter's door, top right: its H, its sockets, the spare grey slots, and the same door on the map (a black inset with red and grey squares, a dark square with red windows) (`door`) | L5: "something to catch or hold, four times"; L7: animals of group H; O: two grey squares; P: never learned the H or the grey boxes, the inset a fuse box | `doorPicture` (`src/game/fp/sockets.ts`, `SOCKETS.spare`); the map's `shelter` (`src/game/fp/mapFace.ts`) | yes; look r21 (0bbb2f53) stands it from the door with its sockets empty | look | not introduced (R152) |
+| 17 | The shelter's door, top right: its H, its sockets, the spare grey slots, and the same door on the map (a black inset with red and grey squares, a dark square with red windows) (`door`) | L5: "something to catch or hold, four times"; L7: animals of group H; O: two grey squares; P: never learned the H or the grey boxes, the inset a fuse box | `doorPicture` (`src/game/fp/sockets.ts`); the map's `shelter` (`src/game/fp/mapFace.ts`) | yes; the spare slots left the corner's door at 06:14Z (look twenty), and since 07:26Z (look twenty-one) the door stands from the night's door with its sockets empty and no H | look | not introduced (R152) |
 | 18 | An animal in a filled socket: a blue raptor on white, a stegosaur (`socket-animal`) | L5: caught what?; L7: animals caught, then a stegosaur walked; O: listed | The job's place shape (`placeSvg`, `src/assets/firstperson/places.ts`) | yes | look | not introduced: read as an animal caught |
 | 19 | The red siren light over the door | L7: the next phase | The door's beacon (`Beacon`, `sockets.ts`) | yes | look | not introduced |
 | 20 | The brass row: 12 places, brass and empty (`brass`) | L5, L7, P: rounds; L6: why 12 when I held 6? | `brassRow` (`src/game/fp/brass.ts`) | yes | look | introduced: a shot empties one |
-| 21 | The guiding arrow in its three forms: at the screen's edge, on the floor, off the map's edge (`lead`) | L5: switched sides, led in circles; L6: led to the dead woman and a rack; L7: hidden under the gun when straight on; P: never learned its rule | The lead (`MapView.leads`, `src/core/breach/lead.ts`), drawn by `src/game/scene/marks.ts` | yes | look (gameplay: where it leads) | not introduced: it leads to a rack and to a job alike |
+| 21 | The guiding arrow in its three forms: at the screen's edge, on the floor, off the map's edge (`lead`) | L5: switched sides, led in circles; L6: led to the dead woman and a rack; L7: hidden under the gun when straight on; P: never learned its rule | The lead (`MapView.leads`, `src/core/breach/lead.ts`), drawn by `src/game/scene/marks.ts` | yes; since 07:26Z a lead to a rack carries a round of brass, and the V shows from 30 m | look (gameplay: where it leads) | not introduced: it leads to a rack and to a job alike |
 | 22 | The white V over a place | L5, P: the place to go; L6: "done here" or "go here"?; L7: yes, but it marked a rack too; O: ~359 s | The V over a lead's place (`marks.ts`) | yes | look | introduced for four of five; it shares row 21's fault |
 | 23 | The red glow at a screen edge (`edge-glow`) | L6: the threat's side, guess; L7, P: yes; O: ~464 s | `tellBearing` (`hud.ts`) | yes | look | introduced |
 | 24 | The claw at the frame's edge (P: "pink arrow at the left edge") (`strike-claw`) | P: the threat's side | R139's mark (`strikeMarks`, `hud.ts`) | yes | look | introduced |
@@ -93,7 +95,7 @@ The `id` is the row in `src/core/data/words.ts` where the check reads it. A row 
 | 30 | The dead job's beacon: a red double diamond on a pole (a red diamond with "=", a red diamond in the sky) (`relay-beacon`) | L5: relays, partly; L7: ?; O: listed; P: a pen's warning sign | `marker.relay` (`src/assets/looks/brochure/assets/marker.relay.ts`) over a dead job's lever | yes | look | not introduced |
 | 31 | The relay's box with chevrons and a lever (`relay`) | L5: the box never; L6: a box with yellow chevrons by a post | `relay.box` (`src/assets/looks/brochure/assets/relay.box.ts`); the E keycap on its lever | yes | look | introduced by its keycap; the chevrons are not |
 | 32 | Masts and posts with red lamps (guy wires, a white zig-zag cable; O: red lamps on the pen towers; P: numbered broken posts with red beacons) | L6, L7: relays? E does nothing there; O, P | The pens' light fences and lamps (`fence.light`, `src/assets/looks/brochure/assets/fence.light.ts`) and a relay's ground lead (`src/game/scene/cable.ts`) | yes | look | should leave the screen: they read as relays and E does nothing there |
-| 33 | Pen numbers on signs and posts: 04, 05, 06, 08, 17, 18, 21 (`pen-numbers`) | L5, L6, L7, P: pen numbers?; O: learned (~787 s) | `prop.sign.exhibit` (`src/assets/props/exhibit.ts`) and a loose pen's broken bays | yes; look r21 step 6 takes them off broken bays | look | should leave the screen: nothing at night is asked by number |
+| 33 | Pen numbers on signs and posts: 04, 05, 06, 08, 17, 18, 21 (`pen-numbers`) | L5, L6, L7, P: pen numbers?; O: learned (~787 s) | `prop.sign.exhibit` (`src/assets/props/exhibit.ts`) and a loose pen's broken bays | yes on signs; off the broken bays since 07:26Z (look twenty-one) | look | should leave the screen: nothing at night is asked by number |
 | 34 | The shelter's own sign: a teal glowing "+ H", "← H ←" with gold arrows, the glowing H building (`shelter-sign`) | L6: hospital? helipad? shelter?; L7: a helipad, after the ending | `building.strongpoint`, "the same H and gold arrows on all faces" (`src/assets/looks/brochure/assets/building.strongpoint.ts`) | yes | look | not introduced (R152: one picture with the door's) |
 | 35 | The station: a shield with a cross, a star badge, SECURITY (`station`) | L6, L7: security posts; P: first aid or security | `station.security`, `station.ammo` | yes | look | introduced: walking in gives rounds |
 | 36 | A white tick beside the SECURITY shield | L6 | Not traced for sure: most likely the map's tick where you will wake (`MapView.wake`) | yes | look | not introduced |
@@ -109,9 +111,10 @@ The `id` is the row in `src/core/data/words.ts` where the check reads it. A row 
 | # | Thing (`id`) | Met by: their guess | What it is (file) | On main | Lane | State |
 |---|---|---|---|---|---|---|
 | 43 | The red arrow or triangle: you (`map-you`) | L6, L7: yes; L7: its facing did not match the screen | The player's marker (`mapFace.ts`) | yes | look | introduced |
-| 44 | The blue line or loop, ending in a circle with a flag (`map-route`) | L5, L7: a route?; P: the way to go, it changed | `MapView.route`, the man's plan (R88) | yes; look r21 takes it off | look | should leave the screen |
+| 44 | The blue line or loop, ending in a circle with a flag (`map-route`) | L5, L7: a route?; P: the way to go, it changed | `MapView.route`, the man's plan (R88) | no: not inked since 07:26Z (look twenty-one) | look | left the screen |
 | 45 | The jobs' shapes in blue ink, crossed when done: dinosaurs, a flask, a gear, forks, a key, a star badge, a shield, a blue figure (`map-shapes`) | L5, L6: never; L7: relays, yes; O: the key and flask; P: raptor and shield were relays | `MapMarker.shape` (`PlaceShape`) in `mapFace.ts` | yes | look | not introduced for three of five |
-| 46 | The map's notes and rings: blue crosses, a star scrawl, a blue ring with a magnifier, a grey square far west (`map-notes`) | L6, L7, O: never learned | `MapView.notes` and the circle that closes on you (R56), `supplied` | yes; look r21 takes notes and rings off | look | should leave the screen |
+| 46 | The map's notes and rings: blue crosses, a star scrawl, a grey square far west | L7, O: never learned | `MapView.notes`, the route's rings, `supplied` | no: not inked since 07:26Z (look twenty-one) | look | left the screen |
+| 46a | The circle that grows over you on the map, showing you larger (L6: a blue ring with a magnifier) (`map-circle`) | L6: never learned | `MapView.circle` (R56), `mapFace.ts` | yes | look | not introduced |
 
 ### Sounds (as heard, not as named)
 
@@ -124,7 +127,7 @@ The `id` is the row in `src/core/data/words.ts` where the check reads it. A row 
 | 51 | Quiet sprint steps left or right as you start to run | L7: staff running? | `step.sprint` placed off centre; not traced | yes | sound | not introduced |
 | 52 | A man's shout in the opening | L7: a staff member? L6: understood | `member.shout` | yes | sound | introduced: the claw's man, seen |
 
-**Counts.** 52 rows: 17 introduced, 29 not introduced, 6 should leave the screen. By lane: look 38 (14 introduced, 20 not, 4 should leave), gameplay 6 (5 not, 1 should leave), sound 5 (1 introduced, 3 not, 1 should leave), actors 2 (1 introduced, 1 not), browser 1 (introduced). Each lane has its rows in its asks file, one line a row (look.md, gameplay.md, sound.md, actors.md, browser.md).
+**Counts.** 53 rows: 17 introduced, 30 not introduced, 4 should leave the screen, 2 left it at 07:26Z (look twenty-one). By lane: look 39 (14 introduced, 21 not, 2 should leave, 2 left), gameplay 6 (5 not, 1 should leave), sound 5 (1 introduced, 3 not, 1 should leave), actors 2 (1 introduced, 1 not), browser 1 (introduced). Each lane has its rows in its asks file, one line a row (look.md, gameplay.md, sound.md, actors.md, browser.md).
 
 ### The tool's names, not the game's
 
@@ -140,11 +143,21 @@ Players reading sounds through `tools/proof/hand.ts` see the cue names the page 
 - Strings no walk reaches: "none count until the park meets the Act", the closed eye's lines, the open park's "Mark out N more parts" and "N parts of their ground to mark" (every scripted player stakes or closes the ground before the bell), the mammoths' card, a certified station's card, and refusals no scripted click meets (TOO CLOSE, NOT YET, JOIN A STAKE, 8 LETTERS MAX). The check also reads only the tickets at the click's own turn.
 - The test door's parks are read in one frame each, the builder's opening one, so a ground's broken board and its hammer are not read.
 
+### The night's holes
+
+- What `src/game/fp/hud.ts` decides from what it drew before: the outlined face (row 13), the door's beacon (row 19), which of its three forms the arrow takes and the V (rows 21, 22). The eye names the part (`lead`), not the form.
+- Words painted in the art: CALDERA, SECURITY, STAFF, KEEP OUT, FEED, BREACH, the pen numbers. The eye names the thing they are painted on (`asset:prop.sign.exhibit`, `asset:bunker.console`).
+- A part of an asset: the red lamps on the pens' posts (row 32) are `asset:fence.light`, judged plain as a fence.
+- The pause sign ("Paused. Click the view to go on.", "Click the view to look around.") and its look speed slider (`src/game/app/hooks.ts`, `lookSpeed.ts`), the card's "To the morning" button (`src/game/app/cards.ts`), and the test door's own line.
+- The night's rows the scripted nights never reach (`NIGHT_UNSEEN`): the tunnel's catch (`caught`), a night lost (`nobody-left`), the contain's card (`headline-home`). The first-timer dies on none of the three parks, so the waking lines are never read either.
+- Sounds are not read (rows 47 to 52).
+
 ## For a lane that adds text
 
 1. Put the words in a word table (`fbWords.ts`, `advisor.ts`). Have the eye (`src/core/view/shown.ts`) say them where the screen draws them. The check sees only what the eye says.
 2. Run `npx vitest run tools/words.test.ts`. Each failure says in one line what to do and in which file. A plain word goes in `WORDS_JUDGED`. A coined one gets a row in `COINED`, with the id of the line that introduces it.
 3. In the same commit, update this list and its counts. When a row's failure is mended, take it out of `KNOWN_UNEXPLAINED`.
+4. For the night: a new thing drawn (an asset, a part of the screen's face) is named by `tools/nightEye.ts`. A plain one goes in `PICTURES_JUDGED`; one that stands for a rule gets a night row, and, if nothing on the night's screen introduces it, a line in `KNOWN_UNEXPLAINED` with its lane.
 
 ## Round nineteen's words (judged 2026-12-19)
 

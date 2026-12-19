@@ -11,7 +11,6 @@ import type { ParkGround } from '../contract/park.ts'
 import { BAND_05 } from '../core/data/frontBack.ts'
 import { SITE } from '../core/data/scale.ts'
 import { SPECIES } from '../core/data/species.ts'
-import { groundsAtCut } from '../core/frontback/grounds.ts'
 import { parkStateOf } from '../core/frontback/night.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import { newRisk } from '../core/park/newPark.ts'
@@ -19,9 +18,8 @@ import { cutAt } from '../core/testing/cut.ts'
 import { endingCard } from '../core/breach/ending.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../core/testing/referenceParks.ts'
 
-/** The night's grounds as the cut gives them (asked of core: `parkStateOf` to carry them, asks/core.md 2026-12-19T04:40Z). */
-const groundsOf = (park: FbPark): ParkGround[] =>
-  groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells as ParkGround['cells'], front: g.front as ParkGround['front'], back: (g.back >= 0 ? g.back : null) as ParkGround['back'], head: g.head, hunter: g.hunter, out: g.out === 'out' }))
+/** The night's grounds as the cut gives them: `parkStateOf` carries them since core round eleven (asks/core.md 2026-12-19T04:40Z). */
+const groundsOf = (park: FbPark): readonly ParkGround[] => parkStateOf(park).grounds ?? []
 
 describe('core round nine, ask 7: the night has only the park\'s own hostiles', () => {
   for (const name of REFERENCE_PARK_NAMES) {
@@ -29,7 +27,7 @@ describe('core round nine, ask 7: the night has only the park\'s own hostiles', 
       const { park } = referencePark(name)
       const grounds = groundsOf(park)
       expect(grounds.some((g) => g.hunter && g.head > 0)).toBe(true)
-      const act: BuildAct = { version: 1, act: 'build', seed: seed as Seed, park: { ...parkStateOf(park), grounds }, risk: newRisk(), round: 'seriesA' }
+      const act: BuildAct = { version: 1, act: 'build', seed: seed as Seed, park: parkStateOf(park), risk: newRisk(), round: 'seriesA' }
       const { act: night } = cutAt(act)
       const { level } = night
       const sent = new Map<string, number>()
@@ -60,7 +58,7 @@ describe('core round nine, ask 7: the night has only the park\'s own hostiles', 
   it.each(REFERENCE_PARK_NAMES)('R149, the %s night: the packs out of a ground stand outside it, and its fence stands but for a gap', (name) => {
     const { park } = referencePark(name)
     const grounds = groundsOf(park)
-    const act: BuildAct = { version: 1, act: 'build', seed: 1 as Seed, park: { ...parkStateOf(park), grounds }, risk: newRisk(), round: 'seriesA' }
+    const act: BuildAct = { version: 1, act: 'build', seed: 1 as Seed, park: parkStateOf(park), risk: newRisk(), round: 'seriesA' }
     const { level } = cutAt(act).act
     const walls = new Set(level.geometry.colliders.map((c) => c.id))
     for (const g of grounds.filter((x) => x.hunter)) {
@@ -80,7 +78,7 @@ describe('core round nine, ask 7: the night has only the park\'s own hostiles', 
 
   it('core\'s ask 8: the ending card counts the dead of each pack by its home, for the morning', () => {
     const { park } = referencePark('compact')
-    const act: BuildAct = { version: 1, act: 'build', seed: 1 as Seed, park: { ...parkStateOf(park), grounds: groundsOf(park) }, risk: newRisk(), round: 'seriesA' }
+    const act: BuildAct = { version: 1, act: 'build', seed: 1 as Seed, park: parkStateOf(park), risk: newRisk(), round: 'seriesA' }
     const night = cutAt(act).act
     const pack = night.level.packs.find((p) => p.cause.kind === 'ground')!
     // Two raptors from the first ground's home, from one pack or two (core round eleven: compact as R148 left it

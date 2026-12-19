@@ -182,9 +182,11 @@ describe('a relay and a station answer from all four sides, as a person meets th
     const entities = breachView(door, []).entities
     const blocks = level.geometry.colliders.filter((c) => c.blocksMove)
     const m = level.cellWorldMetres
-    // Open ground a person stands on: no collider, and not inside a building's walls or a pen.
+    // Open ground a person stands on: no collider, and not inside a building's walls, a pen or a ground's fence (core
+    // round eleven: with the park's grounds handed to the night, a station may stand against a ground's fence).
+    const fenced = new Set<number>((door.park.grounds ?? []).flatMap((g) => g.cells))
     const free = (p: { x: number; z: number }) =>
-      ['path', 'open', 'forest', 'glass', 'station'].includes(level.grid[Math.floor(p.z / m) * SITE.width + Math.floor(p.x / m)] ?? '') && !blocks.some((c) => signedDistance(c.shape, p).distance < PLAYER.radius)
+      ['path', 'open', 'forest', 'glass', 'station'].includes(level.grid[Math.floor(p.z / m) * SITE.width + Math.floor(p.x / m)] ?? '') && !fenced.has(Math.floor(p.z / m) * SITE.width + Math.floor(p.x / m)) && !blocks.some((c) => signedDistance(c.shape, p).distance < PLAYER.radius)
     let faces = 0
     for (const r of level.relays) {
       const facing = entities.find((e) => e.key === `relay:${r.id}`)!.facing
