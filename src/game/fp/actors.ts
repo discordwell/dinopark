@@ -11,13 +11,13 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { Color, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
+import { Color, Euler, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
 import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
 import { PACKS } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
@@ -182,6 +182,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
       // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
       e = gaits.place(e, instance, now)
+      e = holding(e, instance, now)
       if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
@@ -189,6 +190,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       turns.place(e, instance, you, now)
       mantleOver(e, instance, [...men, ...menBefore])
       rises.place(e, instance, now)
+      headOn(e, instance, you)
       if (e.clip === 'death') {
         // A corpse keeps the ease of the moment it fell on you, so it does not slide off as you pass it
         // again (lane/actors round two); one first seen already lying stays where the rules lay it.
@@ -284,7 +286,7 @@ export function mantleOver(e: EntityView, instance: AssetInstance, men: readonly
 }
 
 /** Clips a pack animal goes between while it has not come for you: feeding, watching and warning (05 rule 4). */
-const STANDING: ReadonlySet<string | null> = new Set(['eat', 'idle', 'warn'])
+const STANDING: ReadonlySet<string | null> = new Set(['eat', 'idle', 'watch', 'warn'])
 const wrap = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle))
 const smooth = (t: number): number => t * t * (3 - 2 * t)
 
@@ -333,7 +335,10 @@ export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance,
       if (clip === 'warn') {
         const back = e.clipTime < s.warned - 1e-6 || (s.clip === 'idle' && e.clipTime <= s.warned + 1e-6)
         s.warned = e.clipTime
-        if (back && instance.clips.includes('idle')) instance.setPose((clip = 'idle'), now)
+        if (back && instance.clips.includes('idle')) {
+          clip = holding({ ...e, clip: 'idle', clipTime: now }, instance, now).clip
+          if (clip === 'idle') instance.setPose('idle', now)
+        }
       }
       const cur = new Float64Array(s.bones.length * 10)
       read(s.bones, cur)
@@ -390,6 +395,39 @@ export function riseAndSettle(): { place(e: EntityView, instance: AssetInstance,
   }
 }
 
+/**
+ * Round fourteen, step 2 (art/answers, "Waiting pack"; the owner: "The problem with smart enemies is that if the player doesn't
+ * see it it doesn't matter"): a pack hunter the view stands in its idle (holding at its spot while another goes in, which the
+ * rules give as a stalk that has stopped and `gait` stands; quiet under your rifle, WARY; looked up from its food) plays
+ * Astra's `watch` instead, on the screen's clock from its own place in the loop, `HOLD.phaseStep` of the loop on per id, so no
+ * two of a pack move together. A compy has no watch and stands in its idle. Returns the entity as drawn.
+ */
+export function holding(e: EntityView, instance: AssetInstance, now: number): EntityView {
+  if (e.clip !== 'idle' || !PACK.has(e.asset) || !instance.clips.includes('watch')) return e
+  const id = Number(e.key.slice(e.key.lastIndexOf(':') + 1)) || 0
+  const clipTime = now + ((id * HOLD.phaseStep) % 1) * instance.clipLength('watch')
+  instance.setPose('watch', clipTime)
+  return { ...e, clip: 'watch', clipTime }
+}
+
+/**
+ * HOLD: a watching hunter keeps its head on you as its body shifts and turns under it (as far as `headDegrees` from the
+ * body's line), its clip's own looking round kept at `searchShare` on top, so it looks off and comes back to you.
+ */
+export function headOn(e: EntityView, instance: AssetInstance, you: { x: number; z: number }): void {
+  if (e.clip !== 'watch') return
+  const { root } = instance
+  const head = root.getObjectByName('skull') ?? root.getObjectByName('head')
+  if (!head?.parent) return
+  root.updateMatrixWorld(true)
+  const carried = euler.setFromQuaternion(head.parent.getWorldQuaternion(q), 'YXZ').y
+  const most = (HOLD.headDegrees * Math.PI) / 180
+  const lock = Math.max(-most, Math.min(most, wrap(Math.atan2(you.x - root.position.x, you.z - root.position.z) - carried)))
+  head.rotation.y = lock + HOLD.searchShare * head.rotation.y
+}
+const q = new Quaternion()
+const euler = new Euler()
+
 /** The turn about +Y that brings an animal at `at` facing `facing` round to face `you`, -PI to PI. */
 const turnTo = (at: Vec3, facing: number, you: { x: number; z: number }): number => {
   const off = Math.atan2(you.x - at.x, you.z - at.z) - facing
@@ -405,7 +443,7 @@ export function noticeYou(): { place(e: EntityView, instance: AssetInstance, you
   const turning = new Map<string, { x: number; z: number; from: number }>()
   return {
     place(e, instance, you, now) {
-      if (!PACK.has(e.asset) || e.clip !== 'idle') return void turning.delete(e.key)
+      if (!PACK.has(e.asset) || (e.clip !== 'idle' && e.clip !== 'watch')) return void turning.delete(e.key)
       const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
       let turn = turning.get(e.key)
       if (turn && gap > NOTICE.metres + NOTICE.leaveMetres) return void turning.delete(e.key)

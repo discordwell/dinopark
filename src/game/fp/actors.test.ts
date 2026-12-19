@@ -242,6 +242,47 @@ describe('the night animals', () => {
     expect(at(-18.6, 0.5)[0]).toBe('walk')
   })
 
+  // Round fourteen, step 2 (round thirteen's own report: "Waiting pack hunters now stand still in idle: better than treading on
+  // the spot, but they do not look as if they are thinking").
+  it('stands a holding pack in Astra\'s watch, no two at one place in it, each head on you; a compy keeps its idle', () => {
+    const actors = createActors()
+    actors.begin({ ...view([]) }, 50)
+    const posed = (key: string, asset: AssetName, x: number, z: number, facing: number) => {
+      const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
+      made.push(a)
+      const poses: [string, number][] = []
+      const setPose = a.setPose.bind(a)
+      a.setPose = (clip, t) => (poses.push([clip, t]), setPose(clip, t))
+      const e = animal(key, asset, x, z, facing, 'idle')
+      a.root.position.set(x, 0, z)
+      a.root.rotation.set(0, facing, 0)
+      a.setPose('idle', e.clipTime)
+      actors.placed(e, a)
+      return { a, last: poses.at(-1)! }
+    }
+    // Three of a pack holding 14 m off (past NOTICE's turn), each turned 40 degrees off you.
+    const toYou = Math.atan2(0 - 0, 0 - 14)
+    const pack = [11, 12, 13].map((id, i) => posed(`actor:${id}`, 'animal.velociraptor', i - 1, 14, toYou + 0.7))
+    const length = pack[0]!.a.clipLength('watch')
+    for (const { last } of pack) expect(last[0]).toBe('watch')
+    const phases = pack.map(({ last }) => (last[1] % length) / length)
+    for (let i = 0; i < phases.length; i++)
+      for (let j = i + 1; j < phases.length; j++) {
+        const apart = Math.abs(phases[i]! - phases[j]!)
+        expect(Math.min(apart, 1 - apart)).toBeGreaterThan(0.15)
+      }
+    // Its head is turned toward you, past its body's heading.
+    for (const { a } of pack) {
+      a.root.updateMatrixWorld(true)
+      const skull = a.root.getObjectByName('skull')!
+      const d = skull.getWorldDirection(new Vector3())
+      const at = skull.getWorldPosition(new Vector3())
+      const off = Math.atan2(Math.sin(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)), Math.cos(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)))
+      expect(Math.abs(off) * (180 / Math.PI)).toBeLessThan(40 - 20)
+    }
+    expect(posed('actor:20', 'animal.compy', 0, 6, toYou).last[0]).toBe('idle')
+  })
+
   // Round thirteen (stranger S, breach-s compact 633, frame 120: a triceratops shot "showed nothing", "so I could not tell
   // whether to fight it or run"): the blood was matched within 3 m of an animal's middle, and a large one's hide is 4 m
   // from it; the big one had no blood at all. The view names what the round hit.

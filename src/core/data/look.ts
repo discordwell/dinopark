@@ -1248,6 +1248,14 @@ export const LIFE = {
 } as const
 
 /**
+ * Lane/actors round fourteen, step 2 (src/game/fp/actors.ts `holding`, `headOn`; art/answers, "Waiting pack"): a pack hunter
+ * the view stands in its idle plays Astra's `watch`, each from its own place in the loop, `phaseStep` of it on per id (the
+ * golden ratio's fraction, so ids in a row land far apart however many there are), its head kept on you as its body shifts
+ * under it, at most `headDegrees` off the body's line, with `searchShare` of the clip's own looking round on top. [guess]
+ */
+export const HOLD = { phaseStep: 0.618034, headDegrees: 60, searchShare: 0.3 } as const
+
+/**
  * Lane/actors round thirteen, step 4 (src/game/fp/actors.ts `gait`; R154, a pack's others hold at the frame's edge): a pack
  * hunter of `assets` the view draws walking steps by the ground it covers, and stands in its idle once it has not moved
  * for `stillSeconds` (the rules move it once a tick, 1/30 s; a frame at 60 a second may fall between two).
