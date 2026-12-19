@@ -222,7 +222,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const { camera: eye } = view
       lighting.scene.update(time)
       if ('follow' in lighting.scene) lighting.scene.follow(eye.at.x, eye.at.z)
-      if (lighting.scene.rain) lighting.scene.rain.visible = view.rain
+      // A look tool may draw the night without its rain, to weigh what it costs (tools/look/door-parts.ts); play never sets it.
+      if (lighting.scene.rain) lighting.scene.rain.visible = view.rain && (window as unknown as { __fpNoRain?: boolean }).__fpNoRain !== true
 
       const fov = printer ? NIGHT_PRINT.fovDegrees : eye.fovDegrees
       if (camera.fov !== fov) {
