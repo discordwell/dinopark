@@ -6,8 +6,9 @@
 import { DAY_SOUNDS } from './day.ts'
 import { NIGHT_SOUNDS } from './night.ts'
 import { dayList, nightList } from './nightList.ts'
-import { LISTEN_FIRST, MEASURES, NIGHT_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
+import { eightStruck, LISTEN_FIRST, MEASURES, NIGHT_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { type Played, playTimeline, renderTimeline, type Timeline } from './timeline.ts'
+import { struckAs, type Struck } from '../game/sound/synth.ts'
 
 export interface RenderSpec {
   readonly sample?: string
@@ -20,6 +21,8 @@ export interface RenderSpec {
   readonly timeline?: Timeline
   readonly sampleRate: number
   readonly seed: number
+  /** Sound twelve: struck sounds as now (the game's) or as meant (synth.ts struckAs). Absent: now. */
+  readonly struck?: Struck
 }
 
 export interface Rendered {
@@ -76,7 +79,8 @@ function pcm16(data: Float32Array): { readonly base64: string; readonly clipped:
 
 async function render(spec: RenderSpec): Promise<Rendered> {
   const timeline = timelineOf(spec)
-  const { channels, played } = await renderTimeline(timeline, spec.sampleRate, spec.seed)
+  struckAs(spec.struck ?? 'now')
+  const { channels, played } = await renderTimeline(timeline, spec.sampleRate, spec.seed).finally(() => struckAs(switched))
   const encoded = channels.map(pcm16)
   return { seconds: timeline.seconds, sampleRate: spec.sampleRate, channels: encoded.map((e) => e.base64), clipped: encoded.reduce((n, e) => n + e.clipped, 0), played }
 }
@@ -90,6 +94,9 @@ declare global {
 window.__render = render
 
 // ---------------------------------------------------------------- the page
+
+/** Sound twelve: how the page plays struck sounds, by its switch (a render says its own). */
+let switched: Struck = 'now'
 
 let ctx: AudioContext | null = null
 let stopPlaying: (() => void) | null = null
@@ -121,6 +128,23 @@ stop.addEventListener('click', () => {
   stopPlaying = null
   lit?.classList.remove('playing')
 })
+// Sound twelve, step 3 (the owner's to choose by ear, sound eleven's question 8): the same eight struck sounds, as the game
+// plays them now or as the synthesiser meant them (synth.ts struckAs), the levels made up (STRUCK_MEANT). The switch holds
+// for the whole page, so any row below can be heard either way.
+document.body.append(el('h2', 'Struck sounds: as now, or as meant'), el('p', 'Each click plays the same eight (the rifle, a door, a footfall, the empty click, a rack\'s round, a lever, the coin, the day\'s click), the other way from the last. The bold one is what you just heard, and what every button on this page now plays.'))
+const struckButton = el('button')
+struckButton.className = 'scene'
+const label = (): void => {
+  struckButton.replaceChildren('struck sounds: ', ...(['now', 'meant'] as const).flatMap((as, i) => [...(i ? [' / '] : []), switched === as ? el('b', `as ${as}`) : `as ${as}`]))
+}
+label()
+struckButton.addEventListener('click', () => {
+  switched = switched === 'now' ? 'meant' : 'now'
+  struckAs(switched)
+  label()
+  play(struckButton, eightStruck())
+})
+document.body.append(struckButton)
 document.body.append(el('h2', 'Listen to these first'))
 const first = el('div')
 first.className = 'row'
