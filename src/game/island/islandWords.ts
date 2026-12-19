@@ -58,6 +58,11 @@ export const ISLAND_LINES = {
   restaurant: 'Dinosaur on the menu! It serves six a month from above your keep.',
   /** The Ice Age's letter, when the rules first ask it (07 section 2, island minute 38). */
   ice: 'Mammoths land in six months. Mark out their ground on the high land.',
+  /**
+   * The rules' cut (07 rule 14 and the last letter's bell), standing until the night takes the screen: two cold players
+   * took the stop for a freeze (the coordinator's 20:18Z: "one plain line says the day is over").
+   */
+  dayOver: 'The day is over. Night comes next.',
 } as const
 
 /**

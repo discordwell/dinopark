@@ -1,4 +1,4 @@
-// Usage: pnpm check:island [--seeds=20] [--need=15] [--player-seeds=1] [--shots=<dir>] [--only=hand|follower|stranger|herd|players]
+// Usage: pnpm check:island [--seeds=20] [--need=15] [--player-seeds=1] [--shots=<dir>] [--only=hand|follower|stranger|herd|dayover|players]
 // 07's checks for its build order steps 7 and 8 (the island screen, locked land and open land), on the built page in a
 // real browser (`?island=1&seed=N&headless=1`, the page's clock moved only by its hooks), every act a real click where
 // the screen draws the thing clicked:
@@ -16,10 +16,15 @@
 // no hover edge left standing on a zone once it is taken. Each failure is one sentence a person can act on.
 import { join } from 'node:path'
 import type { Page } from 'playwright'
+import { ISLAND_PLAYERS, ISLAND_STYLE, PLAYER_RULES } from '../src/core/data/islandPlayers.ts'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import { ISLAND_WORDS_JUDGED, WORDS_JUDGED } from '../src/core/data/words.ts'
 import { islandStart } from '../src/core/island/start.ts'
-import type { Island } from '../src/core/island/state.ts'
+import { endMonth } from '../src/core/island/month.ts'
+import { planMonth } from '../src/core/island/players.ts'
+import { encodeIsland } from '../src/core/island/save.ts'
+import type { Island, IslandAct } from '../src/core/island/state.ts'
+import { islandGameAtTheCut } from '../src/core/testing/islands.ts'
 import { islandClick, islandView, type IslandClick, type IslandView, type SignCount, type ZoneView } from '../src/core/island/view.ts'
 import type { IslandHooks } from '../src/game/island/islandScreen.ts'
 import { landingZoo } from '../src/game/island/islandStart.ts'
@@ -517,6 +522,68 @@ async function stranger(page: Page, url: (file: string) => string): Promise<void
 
 // ------------------------------------------------------------------------------------------------- 3. the herd cases
 
+/** The island the third cold player cut twice by the Ice Age's part N and took for a freeze (docs/play/island-aa). */
+const DAY_OVER_SEED = 6
+/**
+ * The coordinator's 20:18Z: the cut by the Ice Age's part N (07 rule 14) showed nothing under `?island=1` and left the day
+ * looking frozen: the bars gone, the month bar looping, every zone's switch at "$0M" and refusing. A scripted player on
+ * the cold player's seed is played to the act that cuts, that act made through the screen, and after it the screen must
+ * say the day is over in one line that stays, its month bar standing full, and open nothing a click no longer works on.
+ */
+async function dayOver(page: Page, url: (file: string) => string): Promise<void> {
+  let found: { before: Island; act: IslandAct; who: string } | null = null
+  for (const player of ISLAND_PLAYERS) {
+    let isl = islandGameAtTheCut(DAY_OVER_SEED, player).landed
+    while (!found && !isl.cut && isl.month < PLAYER_RULES.monthsMost) {
+      for (const a of planMonth(player, isl)) {
+        const r = islandClick(isl, a)
+        if (!r.ok) {
+          if (ISLAND_STYLE[player].waits && r.refusal.code === 'cash') break
+          continue
+        }
+        if (r.island.cut) {
+          found = { before: isl, act: a, who: `${player} at month ${isl.month + 1}, ${a.do}` }
+          break
+        }
+        isl = r.island
+      }
+      if (found || isl.cut) break
+      isl = endMonth(isl).island
+    }
+    if (found) break
+  }
+  if (!found) return fail(`No scripted player on island ${DAY_OVER_SEED} reaches a click that cuts the day (core's players.ts): the day's end is not checked.`)
+  await page.goto(url(`?island=1&seed=${DAY_OVER_SEED}&headless=1`))
+  await ready(page)
+  await page.evaluate((t) => window.__island!.load(t), encodeIsland(found.before, 0))
+  await glided(page)
+  const took = await page.evaluate((c) => window.__island!.act(c as never), found.act)
+  if (!took) return fail(`The screen refused the act that cuts the day (${found.who}).`)
+  await clockOn(page, ISLAND_LOOK.monthSeconds * 1.5)
+  const v = await page.evaluate(() => window.__island!.view())
+  if (!v.cut) return fail(`After ${found.who} the rules' view shows no cut: the check's island is not the one that cuts.`)
+  const said = await lineNow(page)
+  if (said !== ISLAND_LINES.dayOver) fail(`At the cut (${found.who}) the assistant says "${said ?? 'nothing'}": the screen must say the day is over (ISLAND_LINES.dayOver), or a player takes the stop for a freeze.`)
+  const bar = await page.evaluate(() => window.__island!.inMonth())
+  if (bar !== ISLAND_LOOK.monthSeconds) fail(`A month and a half after the cut the month bar stands at ${bar.toFixed(1)} of ${ISLAND_LOOK.monthSeconds} s: it must stand full, not loop (islandClock.ts runClock).`)
+  const buttons = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.il .bar-bottom button')].filter((b) => b.getClientRects().length > 0 && !b.closest('[hidden]')).map((b) => b.textContent?.trim() ?? ''))
+  if (buttons.length) fail(`At the cut the bottom bar still shows buttons that do nothing (${buttons.join(', ')}).`)
+  const ours = v.zones.find((z) => z.land === 'ours')!
+  const wild = v.zones.find((z) => z.land === 'wild')
+  for (const z of [ours, wild]) {
+    if (!z) continue
+    await clickZone(page, z.zone)
+    await glided(page)
+    const after = await page.evaluate(() => ({ sel: window.__island!.selected(), open: document.querySelector('.il .zg.sel') !== null }))
+    const tip = await tipNow(page)
+    if (after.sel !== null || after.open || tip !== '') fail(`At the cut a click on ${z.land} zone ${z.zone} opened ${after.sel ?? 'nothing'}${after.open ? ' (its switch)' : ''} with the tip "${tip}": nothing a click no longer works on opens once the day is over.`)
+  }
+  await page.click('.il .dp-advisor .say').catch(() => undefined)
+  const still = await lineNow(page)
+  if (still !== ISLAND_LINES.dayOver) fail(`A click on the day-over line put it away ("${still ?? 'nothing'}"): it stays till the night takes the screen.`)
+  console.log(`  ${found.who}: cut by ${v.cut.by}; the line "${said}", the month bar at ${bar} of ${ISLAND_LOOK.monthSeconds} s, ${buttons.length} buttons on the bottom bar, a click on ours and wild land opened nothing`)
+}
+
 type Case = { readonly name: string; readonly at: (month: number) => readonly ('gallimimus' | 'velociraptor')[]; readonly keepAtRed: boolean }
 const CASES: readonly Case[] = [
   { name: 'prey first, keep at first red', at: (mo) => (mo === 0 ? ['gallimimus'] : mo === 4 ? ['velociraptor'] : []), keepAtRed: true },
@@ -591,6 +658,10 @@ await driveBuild(60 * 40, async (page, url) => {
     for (const c of CASES) console.log(`  ${await herdCase(page, url, c)}`)
   }
 
+  if (!only || only === 'dayover') {
+    console.log(`5. the day's end on island ${DAY_OVER_SEED} (the cold player's seed): the click that cuts, and the screen after it`)
+    await dayOver(page, url)
+  }
   if (!only || only === 'players') {
     console.log(`4. step 10: the rules' six scripted players to the cut through the screen (${PLAYER_SEEDS} seed(s) each)`)
     const shots = process.argv.find((a) => a.startsWith('--shots='))?.split('=')[1]
