@@ -343,7 +343,7 @@ cut      raptors on the night's piece: fol/opt/car/neg/first           20 or mor
 cut      month of the cut, all five; cut by the bell                   12-22; bell 5 of 20 or fewer 14-15 [11-15]; 0 of 100          met
 night    packs in reach: fol/opt/car/neg/first                         10-17; none under 6          15 / 22 / 14 / 12 / 12; 0        opt MISSED
 night    men lost, skilled (mean), all five                            0-1                          0.0                              met
-night    men lost, first-timer (mean): fol/opt/car/neg/first           1-2                          0.6 / 0.9 / 0.6 / 0.5 / 0.5      MISSED
+night    men lost, first-timer (mean): fol/opt/car/neg/first           1-2                          0.6 / 1.1 / 0.6 / 0.5 / 0.5      opt met
 night    first nights lost of 100, first-timer: fol/opt/car/neg/first  20 or fewer                  1 / 3 / 1 / 1 / 1                met
 night    proxy's targets met, of 9: fol/opt/car/neg/first                                           6 / 8 / 6 / 6 / 6
 time     first-timer: island minutes, landing to the cut               30-50                        31 [28-34]                       met
@@ -371,9 +371,9 @@ fills only beside its zone, 2 min on the red arrow, 1.5 min on the letter.
 60 (sim; zoo 24 measured by stranger N, move 5 a guess). It sags in months 4 to 7 (15:00 to
 21:00 on seed 1): the first ask is met, the safari grows, and nothing new comes until the VIP.
 
-**What cannot be shown.** The first-timer's 1 to 2 men: no player's piece costs a first-timer more
-than 0.9 men (sim). `need.md` reports no measured night meets it either; the proxy's pairs at this
-spacing are too easy. Hunt and roam stay under half the games: near the landing every zone touches
+**What cannot be shown.** The first-timer's 1 to 2 men on most parks: only the optimiser's piece,
+with 59 raptors, costs a first-timer 1.1 men; the others cost 0.5 to 0.6 (sim). `need.md` reports no
+measured night meets it either; the proxy's roomy pairs at 20 to 40 raptors cost under one man. Hunt and roam stay under half the games: near the landing every zone touches
 people, and rule 6 bars both until someone sells. The safari's share stays at 72% for the same
 reason. The optimiser's 22 packs are a harder night it chose.
 
