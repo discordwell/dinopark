@@ -141,7 +141,9 @@ export function stageRaptor(raptor: AssetInstance, p: SavePlaces, seconds: numbe
   if (seconds < contact) {
     const k = (seconds - leap0) / S.leapSeconds
     // The leap clip's clock is the flight's time remaining.
-    return put(lerp(p.onYou, p.down, smooth(k)), toHim, 'leap', raptor.clipLength('leap') * (1 - k))
+    put(lerp(p.onYou, p.down, smooth(k)), toHim, 'leap', raptor.clipLength('leap') * (1 - k))
+    root.position.y -= S.leapFlatten * Math.sin(Math.PI * Math.min(1, Math.max(0, k)))
+    return
   }
   const after = seconds - contact
   if (!dies) return put(p.down, toHim, 'eat', after)

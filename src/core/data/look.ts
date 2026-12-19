@@ -979,7 +979,9 @@ export const WAKE_TURN = { holdSeconds: 0.5, turnSeconds: 0.5, againSeconds: 1.2
  * `turnSeconds`; he runs in over `runSeconds` from `enterMetres` to the side (and `enterBackMetres` nearer you than where
  * he goes down) or, from behind, from `behind.back` metres behind you and `behind.side` to your left, past your shoulder
  * (`behind.pass` metres ahead, `passShare` of his run); it leaps at `leapAt` (by where he came from) for `leapSeconds`;
- * from the right he dives into it (the tackle clip to `tackleShare`). Both go down where the rules lay him (Hit.fell),
+ * from the right he dives into it (the tackle clip to `tackleShare`). Its leap is the hunting leap, carried high to be seen
+ * over your hands (LEAP_READ.lift); over two metres onto a standing man it went over your eye and read upside down at the
+ * frame's top (round ten's frames), so here its arc is drawn `leapFlatten` metres lower at its height, onto his chest. Both go down where the rules lay him (Hit.fell),
  * the raptor `raptorBeyondMetres` beyond him and `raptorAsideMetres` to his side, falling over `raptorFallSeconds`. His
  * fall is the kit's night death clip from `deathFrom` of it (its own step-in from the side is the run here), and that
  * clip turns the figure `deathTurn` radians within the man (staff.ts: 1.12 + 1.45 at the end of its step-in), so he is
@@ -996,6 +998,7 @@ export const SAVE_SCENE = {
   behind: { back: 1.2, side: 0.5, pass: 0.4, passShare: 0.45 },
   leapAt: { left: 0.85, right: 0.8, behind: 0.9 },
   leapSeconds: 0.45,
+  leapFlatten: 0.45,
   tackleShare: 0.8,
   raptorBeyondMetres: 0.9,
   raptorAsideMetres: 0.35,
