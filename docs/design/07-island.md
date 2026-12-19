@@ -439,7 +439,11 @@ month 13 to 19 (median by player; sim).
 with the strip shut). A player who reached the plane finds it mended. A player who ran for the town finds the strip
 shut for two months: $62M to $152M of takings (sim). Then the player builds on the same island: the mammoths land on
 the high zone, and the town's neighbours and the town are the goals left. The open park after the bell is deleted;
-the island is the open park.
+the island is the open park. As built (core sixteen): the island's pens carry their zoo stars; a pen broken in the
+night draws nothing until the end of the month after the morning (`ISLAND_MEND`), and the morning takes the dead from
+their own pen; the parts are staked on to the seventh after the morning, and the mammoths land at the end of the sixth
+month after the Ice Age's letter, the zone ours and locked, drawing as a pen of seven (`ISLAND_MAMMOTHS`). The top bar
+then names the mammoths' parts and month, and after them the town and its price.
 
 ## 10. Security on the island
 
@@ -937,6 +941,25 @@ keep with the zone. The grant moves these, the rest are as printed (R161):
 - raptors wild + penned: first-timer 17+6.
 - leader: neglecter veloc 16; first-timer veloc 19; 5; 15.
 - seeds with 3+ months and no click: neglecter 3 (3).
+
+**What core sixteen moved** (core sixteen; `node tools/island-table.ts`, and `--without` for the rows before its two
+lights, section 2). The lights move these rows, the rest are as R161 printed them:
+- council met by month 4: first-timer 19 of 20 (was 20).
+- earned a month at months 3, 6, 12: first-timer 5,9,31; no safari 8,19,29.
+- zone-months locked/tours/roam/hunt: follower 38/45/8/9; first-timer 42/46/5/7.
+- income %: first-timer 63/0/29/0/0/0/0.
+- rating at the cut: follower 4 [1-5].
+- letters met by the date: follower 20-12-20; neglecter 20-19-14; first-timer 19-15-20 (the Tourist Board on 15 seeds).
+- cut: first-timer 16 [14-19].
+- zones built; K of M: first-timer 4; 2/3.
+- raptors wild + penned: first-timer 22+6; seeds with 20 to 34 raptors: first-timer 19 of 20.
+- leader: follower veloc 20; 3; 17; neglecter veloc 15; 15; 5; first-timer veloc 15; 6; 14.
+Six rows sit more than a fifth from this section's: the rating's 10th percentile, the letters met, zones built, raptors
+wild and penned, the leader, and the months with no click. Each is the row that is wrong, not the rule: the rating and
+leader rows are small whole numbers on few seeds, where one step is a fifth; the letters, zones and raptors rows moved
+toward the rules' targets (the Tourist Board met more, raptors inside 20 to 34); the neglecter's longest wait of 3
+months is R161's own. Every player reaches the cut through the screen's own clicks (`islandClick`; 07 step 10's check,
+`playToTheCut` in `src/core/testing/islandPlayed.ts`), and that moved no row (core sixteen).
 
 **What the simulation made me change.**
 - The Tourist Board's ask rose from A's 95 to 100: with the landing standing and the switch raising the resort, beds

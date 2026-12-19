@@ -13,7 +13,7 @@ import type { SpeciesId } from '../../contract/park.ts'
  * The island rules' edition: bump it when a rule's code (not a number here) changes what a saved island plays, so a
  * save made under the old rules is refused (src/core/island/save.ts; the stamp also covers every table here).
  */
-export const ISLAND_RULES_EDITION = 2
+export const ISLAND_RULES_EDITION = 3
 
 /** The plant-eaters a zone's herd can be, and the meat-eaters its pack can be (07 rule 4: one herd and one pack a zone). */
 export type PreyKind = 'gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus'
@@ -317,6 +317,20 @@ export const ISLAND_BRIDGE = { months: 2, loanM: 10, grantShare: 0.8 } as const
  * meat-eaters loose divided by `ratingStep`, rounded, at most `moreMost` more. [built: ICE_AGE.wait, parts, stakeM; guess]
  */
 export const ISLAND_ICE = { afterLetter: 3, safariHeads: 6, safariMonths: 3, parts: 7, partsAMonth: 3, wait: 3, ratingStep: 2.5, moreMost: 4, stakeM: 0.5 } as const
+
+/**
+ * 07 step 11 (core sixteen): after the morning the Ice Age's parts are staked on to the seventh, and the mammoths land
+ * on its zone at the end of the month `landMonths` after the letter ("Mammoths land in six months", 07 section 2), once
+ * every part is staked; the zone is then ours, locked, and they draw as a pen of `heads` does, a head drawing `draw`.
+ * [landMonths 07's line; heads built: MAMMOTHS.animals; draw guess, a diplodocus's]
+ */
+export const ISLAND_MAMMOTHS = { landMonths: 6, heads: 7, draw: 6 } as const
+
+/**
+ * 07 section 9, the morning as built (R136): a pen broken in the night draws nothing (its stars are none) until it is
+ * mended, at the end of the `months`-th month after the morning (the island has no keeper's turn of a day). [guess]
+ */
+export const ISLAND_MEND = { months: 1 } as const
 
 /**
  * 07 rule 1: what stands when the player lands: the first zone ours, the airstrip, the control room and a resort, paid

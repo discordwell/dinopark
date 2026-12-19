@@ -27,7 +27,7 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
   if (island.cut && island.morning === null) return no
   if (a.do === 'runway') return island.runway ? no : price(BUILD.runway.priceM)
   // Rule 14: a part staked on the marked zone, at most ISLAND_ICE.partsAMonth a month (the marking is the first part).
-  if (a.do === 'stake') return island.ice.asked === null || island.ice.zone === null ? why('not-asked') : island.ice.stakedThisMonth >= ISLAND_ICE.partsAMonth ? why('most') : price(ISLAND_ICE.stakeM)
+  if (a.do === 'stake') return island.ice.asked === null || island.ice.zone === null ? why('not-asked') : island.ice.stakedThisMonth >= ISLAND_ICE.partsAMonth || island.ice.parts >= ISLAND_ICE.parts ? why('most') : price(ISLAND_ICE.stakeM)
   const z = island.zones[a.zone]
   if (!z) return no
   if (a.do === 'take') {
@@ -139,7 +139,7 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     case 'plant': z!.fields.push({ planted: d.month }); break
     case 'pen': {
       const c = d.crates[a.crate]!
-      z!.pens.push({ species: c.species, heads: c.heads, name: c.name, attention: c.attention + 1, fromZoo: true, ...(c.coat ? { coat: c.coat } : {}) })
+      z!.pens.push({ species: c.species, heads: c.heads, name: c.name, attention: c.attention + 1, fromZoo: true, stars: c.stars, ...(c.coat ? { coat: c.coat } : {}) })
       c.heads = 0
       break
     }
@@ -185,6 +185,7 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     if (rex) rex.attention++
   }
   // Rule 14: the click on the Ice Age's Nth part is the cut.
-  if ((a.do === 'stake' || a.do === 'ice') && d.ice.asked !== null && d.ice.parts >= d.ice.n) d.cut = { month: d.month, by: 'part' }
+  // After the morning the parts are staked on toward the mammoths (07 step 11): the day is cut once.
+  if ((a.do === 'stake' || a.do === 'ice') && d.ice.asked !== null && d.ice.parts >= d.ice.n && d.cut === null) d.cut = { month: d.month, by: 'part' }
   return { ok: true, island: frozen(d), priceM: p.priceM }
 }

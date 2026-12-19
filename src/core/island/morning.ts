@@ -5,9 +5,9 @@
  * contained or the player reached its door) or the town (an escape with the strip shut)). The morning takes the dead
  * from the pens, herds and packs they lived in, names the men lost, and shuts the strip for ISLAND_NIGHT.townShutMonths
  * after a run for the town; the same island then runs on (the day's month ends again, no letter left to meet).
- * A broken pen costs nothing more here: the island's pens have no stars to lose (a stand-in until step 11).
+ * A broken pen draws nothing until it is mended a month on (ISLAND_MEND; 07 section 9's "as built": its stars none).
  */
-import { ISLAND_NIGHT } from '../data/island.ts'
+import { ISLAND_MEND, ISLAND_NIGHT } from '../data/island.ts'
 import type { NightReport, WayOut } from '../frontback/morning.ts'
 import type { IslandNight } from './night.ts'
 import type { Island, IslandMorning } from './state.ts'
@@ -26,8 +26,9 @@ export function islandMorningAfter(island: Island, night: IslandNight, report: N
     const z = a && d.zones[a.zone]
     if (!a || !z || !isOurs(z) || count <= 0) continue
     if (a.from === 'pen') {
-      const pen = z.pens.find((p) => p.species === a.species && p.heads > 0)
-      if (!pen) continue
+      // Its own pen (night.ts placed it by its place in the zone), not the first of its kind there.
+      const pen = a.pen !== undefined ? z.pens[a.pen] : undefined
+      if (!pen || pen.heads <= 0) continue
       const heads = Math.min(count, pen.heads)
       pen.heads -= heads
       lost.push({ zone: a.zone, from: 'pen', species: a.species, heads })
@@ -39,6 +40,13 @@ export function islandMorningAfter(island: Island, night: IslandNight, report: N
       if (group.n === 0) { if (a.from === 'herd') z.herd = null; else z.pack = null }
       lost.push({ zone: a.zone, from: a.from, species: a.species, heads })
     }
+  }
+  // A pen broken in the night (07 section 9, as built: its stars none until mended) draws nothing until ISLAND_MEND's month.
+  for (const id of report.broken) {
+    const a = night.placed.find((p) => p.id === id && p.from === 'pen')
+    const z = a && d.zones[a.zone]
+    const pen = a?.pen !== undefined && z && isOurs(z) ? z.pens[a.pen] : undefined
+    if (pen) pen.mendsAt = island.month + ISLAND_MEND.months
   }
   for (const z of d.zones) if (isOurs(z)) z.pens = z.pens.filter((p) => p.heads > 0)
   d.morning = {
