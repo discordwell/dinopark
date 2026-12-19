@@ -30,7 +30,7 @@ import type { Seed, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, ParkState, PenState, Terrain, ViewState } from '../../contract/park.ts'
 import { ROSTER } from '../data/risk.ts'
 import { RULES_VERSION } from '../data/rules.ts'
-import { memberId, penId, viewId } from '../ids.ts'
+import { cellCentreWorld, memberId, penId, viewId } from '../ids.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
@@ -229,11 +229,27 @@ export function nightReportOf(park: FbPark, level: BreachLevel, card: EndingCard
   const grounds = groundsAtCut(park).filter((g) => g.out === 'out' && g.head > 0).map((g) => g.id)
   const broken = [...new Set([...level.animals.filter((a) => a.state !== 'held' && !moat.has(a.pen as number)).map((a) => a.pen as number), ...grounds])]
   const buildingAt = (c: number): number => park.buildings.find((b) => squareCells(b.corner, BUILDING_SIDE)!.includes(c))?.id ?? -1
+  // Edited by gameplay, round nineteen (R160; stranger T's card: "Reyes died at the station", a place T never stood, of the
+  // man T watched die at T's side): a man who fell in the night is named at the building nearest where he fell; the
+  // claw's man and the cut's at the room the player sat in (-1), the cut's marked `cut` (the morning's to say).
+  const nearest = (at: { readonly x: number; readonly z: number }): number => {
+    let best = { id: -1, d: Infinity }
+    for (const b of park.buildings) {
+      for (const c of squareCells(b.corner, BUILDING_SIDE) ?? []) {
+        const p = cellCentreWorld(c as SiteCell, level.cellWorldMetres)
+        const d = Math.hypot(p.x - at.x, p.z - at.z)
+        if (d < best.d) best = { id: b.id, d }
+      }
+    }
+    return best.id
+  }
   const fallen = card.fates
     .filter((f) => f.fate === 'died' || f.fate === 'culled')
     .map((f) => {
+      const fell = card.hits.findLast((h) => h.died && h.takenBy === f.member)?.fell
+      if (f.fate === 'died' && fell !== undefined) return { name: f.name, building: nearest(fell.at) }
       const station = level.stations.find((s) => s.waiting.includes(f.member))
-      return { name: f.name, building: station ? buildingAt(station.cell) : -1 }
+      return { name: f.name, building: station ? buildingAt(station.cell) : -1, ...(f.fate === 'culled' && f.shown === false ? { cut: true as const } : {}) }
     })
   // The dead by their home, a ground or a pen (gameplay's EndingCard.killed): a ground's are taken from its head.
   const dead = new Map<number, number>()

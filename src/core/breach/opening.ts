@@ -236,6 +236,8 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const crossed = (t: number): boolean => o.sinceCut < t - EPSILON && sinceCut >= t - EPSILON
   if (crossed(OPENING.clawSeconds)) events.push({ kind: 'clawTear', at: openingPoint(level, OPENING_PLAN.hole) })
   if (crossed(GRAB_AT) && taken !== null) events.push({ kind: 'grab', member: taken.member, at: taken.at })
+  // R160: the claw's man is the opening's death only if he stood in your frame as it took him (the frame this tick began with).
+  const grabSeen = crossed(GRAB_AT) && taken !== null && b.grabSeen === undefined ? { grabSeen: inTheFrame(b.player, o.taken?.at ?? taken.at) } : {}
 
   // ---- you: you can look from the cut and move from the grab, on the plan's floor
   const s = stride(b.player, input, dt)
@@ -294,7 +296,7 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
       pair: pairAt(level, 0),
     }
     events.push({ kind: 'doorSlam', at: doorway(level) })
-    return { state: { ...b, player: { ...player, at: outside, yaw: facingDoor, pitch: 0, stance: 'walk' }, opening: next }, done: false, events }
+    return { state: { ...b, ...grabSeen, player: { ...player, at: outside, yaw: facingDoor, pitch: 0, stance: 'walk' }, opening: next }, done: false, events }
   }
 
   // R64: through the doorway, it has you if it reaches the doorway before the door is shut. Round eight
@@ -311,12 +313,17 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   if (raptor !== null && !shutting && !spared && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON) {
     // R51: caught. The opening starts again at the grab; no member, no reload, nothing on the card.
     const again = restartAtGrab(level, o)
-    return { state: { ...b, player: restartPlayer(level), opening: again }, done: false, events }
+    return { state: { ...b, ...grabSeen, player: restartPlayer(level), opening: again }, done: false, events }
   }
 
   const beatSeconds = beat === o.beat ? o.beatSeconds + dt : 0
   const { raptorFramed: _was, ...kept } = o
-  return { state: { ...b, player, opening: { ...kept, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }), ...(keyAt === undefined ? {} : { keyAt }), ...(raptorFramed === undefined ? {} : { raptorFramed }) } }, done: false, events }
+  return { state: { ...b, ...grabSeen, player, opening: { ...kept, beat, beatSeconds, sinceCut, claw, taken, raptor, doorShut, ...(doorAt === undefined ? {} : { doorAt }), ...(movedAt === undefined ? {} : { movedAt }), ...(keyAt === undefined ? {} : { keyAt }), ...(raptorFramed === undefined ? {} : { raptorFramed }) } }, done: false, events }
+}
+
+/** R160: whether `at` stands within the night's frame (NIGHT_PRINT.fovDegrees across) of where you look. */
+function inTheFrame(player: PlayerState, at: Vec2): boolean {
+  return Math.abs(wrapAngle(yawTo(player.at, at) - player.yaw)) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360
 }
 
 /** R51 `map`: whether `at` is within reach of the map. */
