@@ -546,6 +546,14 @@ export const FB_PLAYERS = {
 export const BAND_05 = {
   /** The walk the jobs aim at, metres (R99). [guess] */
   walkM: [1500, 2100] as const,
+  /**
+   * An island's walk (metres) and most jobs: 07 section 20's night minutes (skilled 15.2, first-timer 15.4) on one
+   * site, where `walkM` and `jobs` left the skilled player's night at a median 11.7 minutes, within a fifth on 6 of
+   * 20 (first-timer 11 of 20); with these, 13.9 and 12 of 20 (first-timer 9 of 20, its night lengthened most by trips to
+   * racks off its way); [1800, 2400] gave 9 and 11 (tools/island-pieces.ts, round twenty-one). [tuned] Undo: walkM's
+   * and jobs' own.
+   */
+  island: { walkM: [2100, 2700] as const, jobsMost: 9 },
   /** Jobs: at least, at most. [guess] */
   jobs: [5, 7] as const,
   /** K = M - this: the jobs that may be left (05 rule 7). [guess] */

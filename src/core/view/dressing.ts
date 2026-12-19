@@ -15,7 +15,7 @@ import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
 import { PLAYER } from '../data/breach.ts'
-import { DRESSING, JOB_LIGHT, SITE_EDGE } from '../data/look.ts'
+import { DRESSING, JOB_LIGHT } from '../data/look.ts'
 import { doorRelaysOf } from '../breach/power.ts'
 import { openingPoint } from '../breach/opening.ts'
 import { OPENING_PLAN } from '../data/opening.ts'
@@ -171,7 +171,6 @@ function onPaving(layout: PavedLayout, cell: SiteCell, x: number, z: number, m: 
 }
 
 const PEN_KINDS: ReadonlySet<CellKind> = new Set(['heldPen', 'emptyPen', 'gate'])
-const BANK_GROUND: ReadonlySet<CellKind> = new Set(['open', 'path', 'forest'])
 
 /**
  * Round nineteen (the red ribbed slab across the bottom of the frame after a pull, rounds seventeen and eighteen): a
@@ -295,14 +294,6 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
         const n = neighbour(cell, side)
         if (n === null || water(n)) continue
         const [sx, sz] = STEP[side]
-        // Round nineteen (stranger M, exposed p2-365: "Running into the lake edge ... runs in place with no bump, sound
-        // or slide"): the water's collider is its whole cell, so the hand meets a rail on the bank where the ground
-        // stops, as at the site's edge (SITE_EDGE), on ground you can walk (a walk that ends at the water has its own
-        // guest rail; a pen or a building has its own walls).
-        if (BANK_GROUND.has(level.grid[n]!) && layout.kind.get(n) !== 'walk') {
-          const inset = m / 2 + SITE_EDGE.gap + rail[2] / 2
-          out.push(entity(`bankRail:${cell}:${side}`, SITE_EDGE.asset, v3(cx + sx * inset, 0, cz + sz * inset), { facing: sz !== 0 ? 0 : Math.PI / 2, length: m, scale: 1 }))
-        }
         // Reeds and rosettes on the bank where the river meets dry ground.
         if (layout.kind.has(n)) continue
         for (let k = 0; k < DRESSING.bankPlants; k++) {

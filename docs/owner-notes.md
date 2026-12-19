@@ -271,6 +271,102 @@ A few minutes later:
 
 ---
 
+## The map, the air, and the coward's way out, 2026-12-19
+
+Sent about 21:00Z, after three agent playtesters on a fast machine lost a third to half of each night behind the guiding arrow. Whole and as written.
+
+> oh we do not want a guiding arrow. It should indicate that you need to look at the map. In order to figure out where to go and the game does not pause while you look at the map. It's a survival horror after all. This is something that is intentionally going to be a little bit difficult. I want to not have objective arrows. I actually want it so that when you look at your map, it takes you a little while to figure out exactly where you are and where you're facing, because where you're facing is important, especially if you're trying to figure out which direction you need to go to. You have sort of a circle where it's like, "I'm approximately here." The map has to be good enough to show the features but it is sort of like you're positioning your character. It is basically finding their bearings because you could force people to do it as a human. That does seem a little bit too hard. The players are going to have to learn this mechanic and when you pick up the map, you are basically forced to pick up the map right once you exit the tunnel. The cutscene: as you exit your character walks by the guard checkpoint, which has to be right there because there's always a checkpoint at the tunnel to the command center, this is enforced when you build! and when I say "enforced" what I really mean is not like it says, "Oh you have to click it separately." Just when you place the command center and you place the tunnel, the exit of that tunnel, it just pops up. You don't control it. It's kind of just one of the auto-build mechanics where, when you build things, you don't have to build each individual piece.
+>
+> Oh by the way, they pick up a pistol that has been stashed there. There's always a checkpoint and a pistol. and picks up the map so you don't actually pick it up. It just happens. Objectives are highlighted on your map. You can also click to show points of interest, like places where you can get ammo, but you have to guide yourself. It is expected that the players will have to do that.
+>
+> A very quick tutorial when you pick the map up, explaining what the circle and arrow represent (uncertainty). It'll say something like "You built this park... you do remember how to find your way around, don't you? If you ever get lost, you can look at the map for a bit to get your bearings.
+>
+> Incidentally not everything is revealed on the map and this is important. The map is of the park in a pristine state. Your first objective is to go straight to the airfield or into town, where you can escape. Once you arrive, you find that it's a bit harder than expected And you have to go around to these various sites and those will be marked on your map. The game basically lies to you a little bit but that's intentional.
+>
+> I'm really Liking the stranger playing, by the way, as a means of doing testing. Sometimes they are stupid. Sometimes they find genuine issues. what exactly is the danger glow? Flares do, in fact, glow red. I think that maybe it's just an issue that agents aren't thinking visually. A lot of these look like genuine issues. Sometimes it is. Occasionally it seems like agents are being just kind of stupid. I'd have to play myself but a priori
+>
+> also agents and not humans who think visually. I want you to do a Google search and look up how other games do this, at least survival horror style. Helldivers, literally, they have enemies just fucking pause at your back, which leads to some fairly funny moments where you turn around and get jumped by all the enemies who have been politely waiting in line to attack you. Generally if the enemy jumps the player from out of nowhere it's not great. If you are running out in the open and something sees you and you're not doing anything to break line of sight, you're going to, and you're running away. It's running behind you. You kind of deserve that death. If you're sneaking about and watching your angles and then something jumps from where you could not have seen and just bites you, you probably did not deserve that death. Audio cues are one approach.
+>
+> -------
+>
+> Okay thinking about the problem of "What do we do with helicopters?" Dinosaurs being scary but completely lacking anti-air capabilities unless they're pteranodons. Man we have not done flying dinosaurs but flying dinosaurs is such a vibe. okay let's actually talk about the RTS escapes that are not the full breach. helicopters are really good. You can shoot them and they can't really shoot back. They can't jump at you so your park is going to want to have a couple of rapid response helicopters. If you have an escape from the aviary, they will fuck up helicopters. You can have a dude with a machine gun from the side but he's going to struggle to hit a naturally flying target. Basically if it gets in the rotor, the rotor will chop it up but helicopter rotors are not meant to go through dinosaur so the helicopter will probably crash. And if it flies at it from below, suddenly you have an angry pteranodon pecking at your helicopter. so if there is an aviary breach, you want to be taking them out with ground troops. Game balance and realism. Real life birds have hollow bones so they're light enough to fly; pteranodons aren't going to have the sheer mass of a land-based dinosaur. They're birds, not dragons.
+>
+> Now if you don't build an aviary because you think that you're a clever player, there are occasionally tropical storms that helicopters can't fly in. And the dinosaurs will absolutely wait for one of those to make their big break. If you do have an aviary you can call for help via radio and the rescuers will report that they can't get in, some flying dinosaurs attacked them and forced them to turn back. Either way, your air power is going to be forcibly grounded; it's a trump card and the dinosaurs know it and they can and will wait for the right moment.
+>
+> Unsurprisingly you will find that when you get to the choppers they will have been completely destroyed.
+>
+> If you get to a hardened guest resort, the external power line will have been cut and all the shutters will be closed. They can't let you in, because they can't open something that dinosaurs can't open. If you have one that isn't hardened well it's going to be absolute chaos you can get supplies and find survivors but there will be dinosaurs in the middle of hunting them! Or it'll be empty except for a few prowling dinos because everyone evacuated to either a boat or a hardened shelter.
+>
+> If you place evac options around the map you will find that those have been smashed up as well.
+>
+> IDK if you can come up with better reasoning but my thought is that there's a containment barrier between the park and town that you simply can't cross. In an emergency it shuts, trapping everyone inside, and can only be opened by an all-clear from either the primary command hub or the detector stations.
+>
+> Ohh you get a spicy decision! When the big breech first happens, you switch from primary mode to RTS mode (this is shown through a cutscene of your view fuzzing and zomming out, indicating that your main interface was a monitor, then your viewpoint moves to the side (you're moving your chair to another terminal) and then zooms into the RTS control screen. This cutscene plays when a small breach happens and when it ends (in reverse, you move your chair right back to the main control terminal) and acts as slight foreshadowning that you are, in fact, a person.
+>
+> Anyhow, breaks start happening all over and it should become very overwhelming very quickly. You can trigger a full evacuation alarm once that's happened; it says "Warning: this will close the main gates until disabled" BUT once the dinos start pounding on the outside for a few seconds you also have the option to signal the all clear; it'll say underneath (This will make your own escape signficiantly easier at the expense of your guests). Once they break through you're forced out of the screen and into first person mode for the rest of the game so if you're going to take the coward's path you have to do it quickly. Note that a successful escape from the park without this selected gives you the option to continue playing your current park or to sell out and start a new one; there's a special ending cutscene for the coward's way out where it says that while some people accuse you that mostly people think it was an unfortunate accident. Plenty of commentators note that these sorts of multi-system failures seem to be uncommonly frequent when dinosaurs are involved, but for some that's simply part of the allure of these prehistoric titans. Unless your park is empty of guests for whatever reason it'll say that your investors force you to sell and you go on to have a successful career heading PR & crisis response at United Healthcare.
+
+## Zone control and the keeper tunnels, 2026-12-19
+
+Sent a few minutes after the passage above ("A bit more for a design."). Whole and as written; the three blocks are in the order he sent them.
+
+> Anyhow, I was not explicit about this, but you do have to. So what'll happen is, kind of at the center of each zoo area, you have like a zoo control. This is basically where the keepers gather. You know it has like access tunnels to all the pens, so you can get into from any pen. You pretty much have to go through a pen. This makes it hard because the dinosaurs are going to be like patrolling their pens, kind of. You know, they're the pen dinosaurs are the the dinosaur leaders. So this is not the same as the. Command center per se. Maybe maybe it is. Maybe maybe that's just like the way it is. Basically, you have to get there and you have to like shut off the sensors that are detecting a breach. There's like a manual thing that you have to do and you have to do that for each zone.
+>
+> The game will basically force you to like build this zoo infrastructure. You can build it manually but it'll be like, "Hey, you need maintenance access to all of these pens." Generally this is done through underground and you build the one room and it just has like everything. This is also going to be like a large room. This is going to have like medical facilities for dinosaurs. It'll have a lot of tranquilizer stuff. You'll have all the tranq ammo that you can carry, keeping in mind that at this point you'd probably rather be killing the damn things than tranquilizing them.
+
+> You can get in through the main entrance as well but it's going to be locked. The gates back in from the dinosaur exhibits are not locked because who would do that? If somebody falls in they need to be able to get out. It's like a wheel that you have to turn and yeah the basic mechanic of the first person is going from zone to zone. When you're in each zone, even if you don't have a zoo, if you have a dinosaur stable, you know the resorts. If you have a dinosaur stable you have a hunting area. I don't know what else. You have an aviary. Those, you have a breeding area. Those are primary areas. Even if you never built the zoo, there are some facilities that come with the area so it basically gives you a prebuilt level. You'll want to find a pen that you can access. You might have to wander around a bit or you could get lucky, or take a risk, or kill the dinosaur if it's inside its pen.
+
+> The keeper tunnels are like submarine doors. They're going to be hard for dinosaurs to access. It's a combination of a little tunnel and a hefty lock. This is something that's actually secure.
+>
+> If it's a velociraptor or a small dinosaur, then you can build something that the dinosaur just can't get up. You could build a ladder for example. I don't know. These are built for safety.
+>
+> Once you're inside you can then go to any pen. You can open the door. You might want to try a few doors. If the dinosaurs see you go inside, they're going to be watching the exit so you'll have to pretty much exit some different way, another way than you came in.
+
+## Jeeps, tamed mounts, blood and the growl, 2026-12-19
+
+Sent about 22:15Z, after reading the write-up of the two passages above. Whole and as written.
+
+> So we are effectively forcing, oh, and then traveling. If it's like a safari area, you can catch a jeep. It's a bit of a drive. Driving is generally going to be a fast way to travel although it might be fairly noticeable. The dinosaurs will certainly be attracted to it so you're going to want to beat a hasty. You're going to want to hide fairly quickly once you get out. Basically once you get out of your car, you're going to have to hide. You're going to have to book it and you're going to have to stay undetected and you're going to have to hide.
+>
+> A tamed dinosaur: you can ride them. You can hop on one. you can pick up Dino treats in the stables. Depending on when you get to them, stables can be a bit of a mess. Generally the order in which you get to different zones will determine how well defended and how messed up they are. if you have one remote to hit, then the dinosaurs will have had plenty of time to take control of the island. You can base it a little bit on playtime but vehicles will be smashed and rideable dinosaurs will be eaten, most of them at least.
+>
+> You can find a vehicle. Maybe you have to fix it because there's one that they didn't do. They will smash some of them up, kind of in the same way that if you're in a creepy eldritch temple and you killed all the cultists, maybe you just go around all the creepy-looking statues and you take a baseball bat to them. They are the works of the enemy. There are a lot of Jeeps and They aren't necessarily going to get around to all of them. If you're coming in near the beginning, it'll be very easy generally to find one because they haven't really given a shit.
+>
+> Red rim should look like blood when you're hurt. It should be like Call of Duty, sort of little blood, like bloodshot eyes, all around the screen. Maybe like a heartbeat sound. Look up how that game does it. You can make it very clear that it's a health indicator. I think audio cues are fine instead of a danger glow. Let's not have a danger glow but you can hear directionally where they're prowling around. You will hear that before they're going to attack: you hear them growl.
+>
+> This is something for even the new players. At some point I will want to playtest it and then I'm going to provide direction. Because agents think in terms of text, this is something where, even for the stranger agents, you may need to provide basic game mechanic indications. There are certain things that humans find easy to figure out because humans are very visual creatures.
+
+## The way out is the town, 2026-12-19
+
+Sent about 22:45Z, in answer to the question "Once the helicopters are gone, where do you finally get out? I assumed the gate to town; you said earlier that most players would head for the airstrip." Whole and as written.
+
+> I want you to correct this because I did in fact change my mind. It first points you towards the town and the airstrip. You find out very quickly that your ride out has gotten fucked up. You can try to radio and then they'll be like, "Oh we had to turn back," or "The storm is just too nasty." You're going to want to figure out another way.
+>
+> Then your player character will comment that, sort of, there is a way out to the town but the gates are completely locked down as an emergency measure (that the town insisted on when the park was being built). In order to do that you're going to have to get to the sensors that are holding the lockdown and jimmy with them.
+
+## Flares, 2026-12-19
+
+Sent about 23:00Z, after being told that flares were deleted at 10:39Z and asked whether he wanted them back.
+
+> Flares are fine, by the way
+
+Read by his side as: flares belong in the game. (Earlier the same evening: "Flares do, in fact, glow red.")
+
+## The rooms hold, flares, the rifle, 2026-12-19
+
+Sent about 23:10Z, in answer to three open points.
+
+> Yeah the underground keeper access rooms are never broken into. Flares are totally fine. rifle: I think that you have to find a rifle at a weapon station. You get a pistol along with a map because there's a little guard post outside and in the cutscene you pick both of them up.
+
+## The all-clear when every guest lives, 2026-12-19
+
+Sent about 23:25Z, in answer to the question whether signalling the all-clear with no guests in the park still forces the sale. Whole and as written.
+
+> All clear with no guests in the park. You're in practice, probably going to have guests, but if you really prepare then you just don't get that ending. You could even get, "Well okay."
+>
+> If all the guests are able to survive, even with the all clear, if you're just weird like that, if you build a super janked foreknowledge park, you get to continue playing. It'll basically say it'll be the same screen as though you had survived and you'll get an achievement. It'll say, "The failure of the evacuation alarm was concerning, but your other security measures were successful.
+
+A minute later, as dictated: "No, for sale. It's like a one-line that is different from the main good ending." Read by his side as "No forced sale": the screen is the main good ending with that one line different.
+
 ## Build instructions
 
 From 2026-12-16:

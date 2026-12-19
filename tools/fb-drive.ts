@@ -189,3 +189,23 @@ export async function certifyByClick(page: Page, id: number): Promise<string> {
   await page.evaluate(() => window.__fb!.step(0))
   return `${label} on the station at (${xOf(station.corner)}, ${yOf(station.corner)}): ${after.weapons} weapons`
 }
+
+/** A pen's animal painted the first coat its card offers, by clicks: the pen, then a swatch (R150). Says which. */
+export async function paintByClick(page: Page, id: number): Promise<string> {
+  const pen = await page.evaluate((i) => window.__fb!.park().pens.find((p) => p.id === i) ?? null, id)
+  if (!pen) throw new Error(`no pen ${id} to paint`)
+  const side = sideOf(pen.species)
+  const at = await inView(page, cellOf(xOf(pen.corner) + (side >> 1), yOf(pen.corner) + (side >> 1)))
+  await page.mouse.click(at.x, at.y)
+  await page.evaluate(() => window.__fb!.step(0))
+  const swatch = page.locator(`button[data-action="paint"][data-id="${id}"]:not([disabled])`).first()
+  if ((await swatch.count()) !== 1) throw new Error(`pen ${id}'s card offers no coat`)
+  const coat = await swatch.getAttribute('data-coat')
+  await swatch.click()
+  await page.evaluate(() => window.__fb!.step(0))
+  const after = await page.evaluate((i) => window.__fb!.park().pens.find((p) => p.id === i)!.coat ?? null, id)
+  if (after !== coat) throw new Error(`clicking the ${coat} swatch painted pen ${id} ${after}`)
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => window.__fb!.step(0))
+  return `${pen.name} painted ${coat}`
+}

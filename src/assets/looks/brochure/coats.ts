@@ -13,6 +13,15 @@ const first = 100
 const nightPaint = first + tile.pelt
 export const nightDye = `coat>=${nightPaint} && coat<${nightPaint + tins.length}`
 
+// On tiny cuts a single block of colour has to survive reduction. Use
+// the guest shirt channel so mixed tins can still share one instance batch.
+const flat = new WeakMap<AssetInstance, { part: Mesh; original: string }>()
+export function flatCoat(asset: AssetInstance, part: Mesh, original: string) {
+  flat.set(asset, { part, original })
+  part.userData.skin = parseInt(original.slice(1), 16)
+  return asset
+}
+
 /**
  * Apply on creation or a change of coat, before batching. All exhibit
  * cuts are unlabelled. U is zero by day and pelt by night, even on the
@@ -21,6 +30,20 @@ export const nightDye = `coat>=${nightPaint} && coat<${nightPaint + tins.length}
  */
 export function setCoat(animal: AssetInstance, coat?: Coat | null) {
   const index = coat == null ? -1 : tins.indexOf(coat)
+  const swatch = flat.get(animal)
+  if (swatch) {
+    const { part, original } = swatch
+    const colour = parseInt((index < 0 ? original : coatInk[tins[index]!]).slice(1), 16)
+    if (part.userData.skin === colour) return
+    part.userData.skin = colour
+    // The standalone source must also draw correctly without instancing.
+    const paint = part.geometry.getAttribute('paint')
+    for (let i = 0; i < paint.count; i++) {
+      if (paint.getW(i) === tile.skin) paint.setXYZ(i, (colour >> 16) / 255, ((colour >> 8) & 255) / 255, (colour & 255) / 255)
+    }
+    paint.needsUpdate = true
+    return
+  }
   animal.root.traverse(part => {
     if (!(part instanceof Mesh)) return
     const uv = part.geometry.getAttribute('uv')
