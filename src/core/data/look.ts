@@ -388,8 +388,12 @@ export const NOTICE_TYPE = { measure: 0.86, nightWeight: 2.5, margin: 0.05 } as 
  * behind at the bottom), struck across it and pointing out to it, in signal red on a black rim `rim` thick. One slash
  * shows at the tell and one more each `leadSeconds` / `slashes` as the hit nears, and the whole blinks, `hzFrom` times
  * a second at the tell and `hzTo` as it lands.
+ * Look round twenty-four (stranger S: "three red slashes at the bottom of the screen came twice with a raptor at my
+ * back ... and nothing explained them"): drawn as three straight bars they read as a sign ("///"), not as anything an
+ * animal does; each is now a claw's scratch, tapered to a point at both ends and bowed `bow` print pixels, its top
+ * `lean` right of its foot, the outer two `stagger` shorter at each end than the middle one.
  */
-export const STRIKE_MARK = { slashes: 3, length: 15, width: 3, apart: 6, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
+export const STRIKE_MARK = { slashes: 3, length: 17, width: 3, apart: 6, lean: 5, bow: 0.8, stagger: 3, inset: 14, rim: 1, leadSeconds: 1.5, hzFrom: 3, hzTo: 9, red: '#ff1506', onYouMetres: 1.5 } as const
 
 /**
  * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."; his side: "blood at the
