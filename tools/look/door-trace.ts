@@ -106,4 +106,21 @@ if (sampled) {
     self.set(k, (self.get(k) ?? 0) + (sampled.timeDeltas[i] ?? 0))
   })
   for (const [k, us] of [...self].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`js\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame`)
+  // --callers <regex>: the time of the samples with three's own code on top, laid at the first function off three's
+  // files below it whose name matches nothing three-like, so a cost three pays is put at the game's call that asked for it.
+  const callers = flag('--callers', '')
+  if (callers) {
+    const parent = new Map<number, number>()
+    for (const n of sampled.nodes) for (const c of n.children ?? []) parent.set(c, n.id)
+    const at = new Map<string, number>()
+    sampled.samples.forEach((id, i) => {
+      if (!new RegExp(callers).test(byId.get(id)!.callFrame.functionName)) return
+      let n: number | undefined = id
+      while (n !== undefined && /three\.|^$/.test(byId.get(n)!.callFrame.url.split('/').pop() ?? '')) n = parent.get(n)
+      const c = n === undefined ? null : byId.get(n)!.callFrame
+      const k = c ? `${c.functionName || '(anon)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}` : '(top)'
+      at.set(k, (at.get(k) ?? 0) + (sampled.timeDeltas[i] ?? 0))
+    })
+    for (const [k, us] of [...at].sort((a, b) => b[1] - a[1]).slice(0, top)) console.log(`from\t${k}\t${(us / 1000 / frames).toFixed(2)} ms a frame`)
+  }
 }
