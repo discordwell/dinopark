@@ -9,7 +9,7 @@ const query = new URLSearchParams(location.search)
 const shot = query.get('shoot') as View | null
 if (shot && Object.hasOwn(views, shot)) {
   const { photograph } = await import('./photo.ts')
-  window.islandPrint = photograph(shot,query.has('live'))
+  window.islandPrint = photograph(shot, query.has('live'))
 } else {
   const photos = import.meta.glob<string>('../../../docs/art/looks/brochure/island/*.png', {
     eager: true,
@@ -23,7 +23,7 @@ if (shot && Object.hasOwn(views, shot)) {
   for (const [key, title] of Object.entries(views)) list.add(new Option(title, key))
   list.value = Object.hasOwn(views, query.get('view') ?? '') ? query.get('view')! : 'arrival'
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button:not(#live)'))
-  document.getElementById('live')!.onclick = () => window.open('?shoot='+list.value+'&live','_blank')
+  document.getElementById('live')!.onclick = () => window.open('?shoot=' + list.value + '&live', '_blank')
   let mode = 1
   function show(change = 0) {
     list.selectedIndex = (list.selectedIndex + list.length + change) % list.length
