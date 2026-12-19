@@ -3,10 +3,11 @@ import type { JobsView } from '../../contract/view.ts'
 import { SOCKETS, SOCKET_FLY, SOCKET_PAIR } from '../../core/data/look.ts'
 import { createPairing, createSockets, doorPicture, lampMiddle } from './sockets.ts'
 import { flySvg } from './hud.ts'
+import { JOB_LAMP_INK } from '../../assets/looks/brochure/wayout.ts'
 
-// The kit's sign (art/wayout): a lamp's bezel is amber once lit, red until then; the one just lit sits on white.
+// The kit's sign (art/wayout): a lamp's bezel is amber once lit, teal until then (look round twenty-four, R157 (1)); the one just lit sits on white.
 const lit = (svg: string) => svg.split('fill="#ffe496"').length - 1
-const empty = (svg: string) => svg.split('fill="#fa3820"').length - 1
+const empty = (svg: string) => svg.split(`fill="${JOB_LAMP_INK.todo.bezel}"`).length - 1
 const freshMark = '#ffffff'
 const edgeLit = (svg: string) => svg.includes('stroke="#ffe496"')
 const jobs = (done: readonly boolean[], sockets = done.length): JobsView => ({ sockets, jobs: done.map((d, i) => ({ shape: i % 2 ? 'lab' : 'triceratops', done: d })) })

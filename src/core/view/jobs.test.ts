@@ -6,7 +6,8 @@ import { nextOpeningInput } from '../scripted/breachBot.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { breachView } from './firstPersonView.ts'
-import { calledRefugeOf, jobsOf, leverLenses } from './jobs.ts'
+import { calledRefugeOf, jobLightsOf, jobsOf, leverLenses } from './jobs.ts'
+import { leadOf } from '../breach/lead.ts'
 import { LEVER } from '../data/look.ts'
 import { cellX, cellY } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -106,5 +107,35 @@ describe('the big one\'s call on the map', () => {
     expect(breachView(act('called'), []).hud.map?.refuge).toEqual({ x: cellX(nearest!) + 0.5, y: cellY(nearest!) + 0.5 })
     expect(breachView(act('away'), []).hud.map).not.toBeNull()
     expect(breachView(act('away'), []).hud.map?.refuge).toBeUndefined()
+  })
+})
+
+// Look round twenty-four (R157 (1)): a light over each job not yet done, the next in the night's order pulsing, a pulled
+// one amber as its socket, and none left needed once the shelter's door is open.
+describe('the jobs\' lights', () => {
+  const act = mapTaken('compact')
+  it('stands one light at each job\'s lever, the rules\' lead the one next, the rest low', () => {
+    const lights = jobLightsOf(act)
+    const ids = doorRelaysOf(act.level)
+    expect(lights).toHaveLength(ids.length)
+    const lead = leadOf(act.level, act.breach)!
+    expect(lead.kind).toBe('job')
+    const box = act.level.relays.find((r) => r.id === lead.job)!.box
+    expect(lights.filter((l) => l.state === 'next').map((l) => l.at)).toEqual([{ x: box.x, z: box.z }])
+    expect(lights.filter((l) => l.state === 'todo')).toHaveLength(ids.length - 1)
+    expect(breachView(act, []).jobLights).toEqual(lights)
+  })
+
+  it('turns a pulled job amber and the next in order on; with the door open the jobs left go dark', () => {
+    const ids = doorRelaysOf(act.level)
+    const with_ = (on: readonly number[]) => ({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map((x, j) => x || on.includes(j)), pulls: on.map((job) => ({ job: job as (typeof ids)[number], packs: 0 })) } })
+    const one = jobLightsOf(with_([ids[0]!]))
+    expect(one.filter((l) => l.state === 'done')).toHaveLength(1)
+    expect(one.filter((l) => l.state === 'next')).toHaveLength(1)
+    const k = socketsOf(act.level)
+    const open = jobLightsOf(with_(ids.slice(0, k)))
+    expect(open.filter((l) => l.state === 'done')).toHaveLength(k)
+    expect(open.filter((l) => l.state === 'off')).toHaveLength(ids.length - k)
+    expect(open.some((l) => l.state === 'next' || l.state === 'todo')).toBe(false)
   })
 })
