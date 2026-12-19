@@ -7,6 +7,8 @@
 //    with the pointer held fires where a turn left the view and moves nothing (night-local-5 to -7: a
 //    click at the centre after a turn swung the view back); a click on a page with a free pointer still
 //    lands at x,y; and op=clock's night time stands still while paused, the page's time running on.
+// 3. `rclick` and `wheel`, on a page that writes each right click and wheel it is given, with where: a right click
+//    lands at x,y as the right button; a wheel at x,y scrolls there, sideways by dx and up or down by dy.
 //
 //   node tools/proof/hand.check.ts
 import { spawn } from 'node:child_process'
@@ -46,6 +48,14 @@ const nightPage = `<canvas id="view" width="1280" height="800" style="position:f
   requestAnimationFrame(frame)
   window.__dino = { state: () => ({ time, game: { act: 'breach', breach: { tick } } }) }
   show()
+</script>`
+
+// Each right click and wheel the page is given, with where, as its text.
+const pointerPage = `<div id="out"></div><script>
+  const out = document.getElementById('out'), seen = []
+  const show = () => { out.textContent = seen.join(' ') }
+  addEventListener('contextmenu', (e) => { e.preventDefault(); seen.push('right@' + e.clientX + ',' + e.clientY + ':' + e.button); show() })
+  addEventListener('wheel', (e) => { seen.push('wheel@' + e.clientX + ',' + e.clientY + ':' + e.deltaX + ',' + e.deltaY); show() }, { passive: true })
 </script>`
 
 const failures: string[] = []
@@ -105,5 +115,15 @@ await withHand(nightPage, async (op) => {
   await op('op=wait&ms=1000')
   const going = await clock()
   check(going.night - paused.night >= 0.8, `the night's time runs again once a press ends the pause: "${paused.text}" then "${going.text}"`)
+})
+await withHand(pointerPage, async (op) => {
+  await op('op=rclick&x=300&y=200')
+  check((await op('op=text')) === 'right@300,200:2', `a right click lands at x,y with the right button: "${await op('op=text')}"`)
+  await op('op=wheel&dx=120&x=500&y=300')
+  await op('op=wait&ms=200')
+  await op('op=wheel&dy=-100')
+  await op('op=wait&ms=200')
+  const wheels = await op('op=text')
+  check(wheels === 'right@300,200:2 wheel@500,300:120,0 wheel@500,300:0,-100', `a wheel at x,y scrolls sideways by dx there, and one without x,y where the pointer stands: "${wheels}"`)
 })
 process.exit(failures.length ? 1 : 0)

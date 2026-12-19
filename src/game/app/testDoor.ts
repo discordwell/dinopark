@@ -53,10 +53,13 @@ export interface TestDoor {
   readonly nightSaving: Saving
   /** The night on `park` now, as B makes it, with what the door had to say about it. */
   cut(park: FbPark, seed: number, door: boolean): BreachAct
-  /** Arms B (Shift+B: at the door) on the builder, and shows what the door did. `cut` is called with `door`. */
-  arm(cut: (door: boolean) => void, show: (text: string | null) => void, inNight: boolean): void
-  /** Arms N in a night: `end` is called once, to end it (endNight). `morning`: a morning after follows its card. */
-  armNight(end: () => void, show: (text: string | null) => void, morning: boolean): void
+  /**
+   * Arms B (Shift+B: at the door) on the builder; `cut` is called with `door`. What the door did goes to the
+   * console, never to the screen (round twenty-two): public/test/ says each door's keys beside its link.
+   */
+  arm(cut: (door: boolean) => void): void
+  /** Arms N in a night: `end` is called once, to end it (endNight). */
+  armNight(end: () => void): void
 }
 
 /**
@@ -77,12 +80,11 @@ export function endNight(act: BreachAct, park?: FbPark): EndingAct {
   return { version: act.version, seed: act.seed, act: 'ending', park: act.park, risk: act.risk, card: endingCard(ended) }
 }
 
-const ARMED = 'Test door: B starts the attack on this park (Shift+B: at the door).'
-const NIGHT_ARMED = 'Test door: N ends the night here, escaped by the helicopter, and its card leads to the morning.'
-/** Round twenty-one: a night with no morning after it (an island's, or one opened by B before the cut). */
-const NIGHT_ARMED_NO_MORNING = 'Test door: N ends the night here, escaped by the helicopter. Its card loads the page again: this night has no morning.'
-/** How long a test door line stays up. */
-const NOTE_MS = 12_000
+/**
+ * What the door says, to the console only (round twenty-two: its line over the game's first frame told a stranger
+ * how the night ends before they had moved). public/test/index.html says each door's keys beside its link.
+ */
+const tell = (line: string): void => console.info(line)
 
 const DOOR_FORMS = ['1', 'door', 'key'] as const
 type AttackForm = (typeof DOOR_FORMS)[number]
@@ -101,13 +103,12 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   const attack = params.get('attack')
   const form: AttackForm | null = attack === null ? null : (DOOR_FORMS as readonly string[]).includes(attack) ? (attack as AttackForm) : '1'
   const name = params.get('park')
-  const notes: string[] = []
   // lane/pack, 2026-12-19: the second fight, set where each night is made (builder's 13:31Z), never on the plain address.
   const fought = (act: BreachAct): BreachAct => (params.get('fight') === 'wound' ? withFight(act, 'wound') : act)
   const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)
-    if (line) notes.push(line)
+    if (line) tell(line)
     return fought(door ? atTheDoor(act) : act)
   }
 
@@ -124,7 +125,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     const game = referenceIsland(island as ReferenceIslandName)
     const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
     const line = suppliedLine(supplied)
-    if (line) notes.push(line)
+    if (line) tell(line)
     night = fought(form === 'door' ? atTheDoor(act) : act)
   } else if (name !== null) {
     if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
@@ -153,7 +154,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
       // A night saved in this browser: the attack again from its cut.
       const { act } = cutAt(saved.game)
       night = fought(form === 'door' ? atTheDoor(act) : act)
-    } else notes.push('Test door: there is no saved run in this browser to attack. B is armed on this new run.')
+    } else tell('Test door: there is no saved run in this browser to attack. B is armed on this new run.')
   }
 
   return {
@@ -165,16 +166,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     builderSaving: name === null && form === 'key' ? own.builder : null,
     nightSaving: neverSaved,
     cut,
-    arm(onB, show, inNight) {
-      let shown: string | null = null
-      const tell = (line: string | null): void => {
-        shown = line
-        show(line)
-        if (line !== null) setTimeout(() => shown === line && tell(null), NOTE_MS)
-      }
-      // The reminder of B only where B does something: not over the night's own screen.
-      tell([...notes.splice(0), ...(inNight ? [] : [ARMED])].join(' ') || null)
-      if (inNight) return
+    arm(onB) {
       let used = false
       const onKey = (e: KeyboardEvent): void => {
         if (used || e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
@@ -182,42 +174,18 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
         e.preventDefault()
         used = true
         window.removeEventListener('keydown', onKey)
-        try {
-          onB(e.shiftKey)
-          tell(notes.splice(0).join(' ') || null)
-        } catch (error) {
-          tell(error instanceof Error ? error.message : String(error))
-        }
+        onB(e.shiftKey)
       }
       window.addEventListener('keydown', onKey)
     },
-    armNight(end, show, morning) {
-      show(morning ? NIGHT_ARMED : NIGHT_ARMED_NO_MORNING)
-      setTimeout(() => show(null), NOTE_MS)
+    armNight(end) {
       const onKey = (e: KeyboardEvent): void => {
         if (e.code !== 'KeyN' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
         e.preventDefault()
         window.removeEventListener('keydown', onKey)
-        show(null)
         end()
       }
       window.addEventListener('keydown', onKey)
     },
-  }
-}
-
-/**
- * The test door's own line on the page, at the left above the advisor's line: index.html's status
- * line stands over the builder's palette (stranger B, round seven: the B reminder covered its title).
- */
-export function noteOnPage(): (text: string | null) => void {
-  const line = document.createElement('p')
-  line.id = 'test-door-note'
-  line.style.cssText = 'position:fixed;left:16px;bottom:96px;z-index:6;max-width:min(420px,calc(100vw - 32px));margin:0;padding:6px 12px;border-radius:6px;background:rgb(20 32 28 / .88);color:#fff;font:14px/1.4 system-ui,sans-serif'
-  line.hidden = true
-  document.body.append(line)
-  return (text) => {
-    line.textContent = text ?? ''
-    line.hidden = text === null
   }
 }
