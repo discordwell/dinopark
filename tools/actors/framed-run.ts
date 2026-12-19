@@ -65,6 +65,13 @@ export type Side = 'rules' | 'near' | 'far'
 export interface Row {
   park: string; profile: string; at: number; asset: string; bearing: number; metres: number; side: Side; from: string; scene: string; look: Look
   seconds: number; lies: { u: number; v: number; pixels: number } | null; man: Record<string, number>; animal: Record<string, number>; fall: Record<string, boolean>; jump: number
+  /**
+   * Round fifteen (stranger T, "the man stands right on my dot: did my round hit him?"): the least metres between his body and
+   * the line a round would take while it could leave before the animal has turned to him (from the hit to the clip's `leap`
+   * after his shot): `sight` the line from your eye along your look (where you hold the rifle), `onIt` the line from your eye
+   * to the animal's middle (where you would hold it to shoot the animal). Negative: he is nearer than that, between.
+   */
+  sight: number; onIt: number
 }
 
 /** Seconds until `found`'s save lands when its earlier state is played with nobody at the keys (the page's frames), or null. */
@@ -168,6 +175,38 @@ function cover(root: T.Object3D, view: FirstPersonView): Uint8Array {
   return mask
 }
 
+/**
+ * The least metres from `root`'s visible vertices to the line from `o` along unit `d` (as far as `length`; Infinity: a ray),
+ * counting only points in front of `o`.
+ */
+function nearest(root: T.Object3D, o: T.Vector3, d: T.Vector3, length: number): number {
+  let best = Infinity
+  const v = new T.Vector3()
+  const im = new T.Matrix4()
+  const m = new T.Matrix4()
+  root.updateMatrixWorld(true)
+  root.traverse((n) => {
+    if (!(n instanceof T.Mesh)) return
+    for (let q: T.Object3D | null = n; q; q = q.parent) if (!q.visible) return
+    const pos = n.geometry.getAttribute('position')
+    const copies = n instanceof T.InstancedMesh ? n.count : 1
+    for (let k = 0; k < copies; k++) {
+      if (n instanceof T.InstancedMesh) m.multiplyMatrices(n.matrixWorld, (n.getMatrixAt(k, im), im))
+      else m.copy(n.matrixWorld)
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(m).sub(o)
+        const along = v.dot(d)
+        if (along <= 0 || along > length) continue
+        best = Math.min(best, Math.sqrt(Math.max(0, v.lengthSq() - along * along)))
+      }
+    }
+  })
+  return best
+}
+
+/** The middle of `root`'s visible box. */
+const middleOf = (root: T.Object3D): T.Vector3 => new T.Box3().setFromObject(root, true).getCenter(new T.Vector3())
+
 let held: Uint8Array | null = null
 /** What of `mask` shows in `window`: not under the hands or the HUD. Its rows and its pixels. */
 function shows(mask: Uint8Array, window: (typeof WINDOWS)[number]): { rows: number; pixels: number } {
@@ -225,6 +264,9 @@ export function play(found: Found, side: Side, look: Look): Row | null {
   let jump = 0
   let seconds = 0
   let lies: Row['lies'] = null
+  let sight = Infinity
+  let onIt = Infinity
+  const turns = GUARD_SCENE.windUp + (scene.kind === 'pack' ? GUARD_SCENE.beats[scene.clip].leap : GUARD_SCENE.beats.saveApex.leap)
   for (let tick = 0; tick * dt <= down + 1e-9; tick++) {
     const t = tick * dt
     seconds += dt
@@ -236,6 +278,15 @@ export function play(found: Found, side: Side, look: Look): Row | null {
       jump = Math.hypot(animal.root.position.x - was.at.x, animal.root.position.z - was.at.z)
     }
     playSave(s, t)
+    if (t <= turns + 1e-9) {
+      const c = view.camera
+      const eye = new T.Vector3(c.at.x, c.at.y, c.at.z)
+      const look = new T.Vector3(0, 0, -1).applyEuler(new T.Euler(c.pitch, c.yaw, 0, 'YXZ'))
+      sight = Math.min(sight, nearest(guard.root, eye, look, Infinity))
+      const it = middleOf(animal.root).sub(eye)
+      const far = it.length()
+      onIt = Math.min(onIt, nearest(guard.root, eye, it.normalize(), far))
+    }
     const sees = (o: T.Object3D) => lineOfSight(colliders, state.breach.player.at, { x: o.position.x, z: o.position.z })
     const his = sees(guard.root) ? cover(guard.root, view) : null
     const its = sees(animal.root) ? cover(animal.root, view) : null
@@ -267,6 +318,6 @@ export function play(found: Found, side: Side, look: Look): Row | null {
   const name = scene.kind === 'pack' ? scene.clip : `stun ${scene.species.slice(7)}`
   return {
     park: found.park, profile: found.profile, at: before.breach.tick / TICK_HZ, asset: found.asset, bearing: found.bearing, metres: found.metres, side, from, scene: `${name}${scene.mirror ? '-r' : ''}`, look,
-    seconds, lies, man, animal: beast, fall, jump,
+    seconds, lies, man, animal: beast, fall, jump, sight, onIt,
   }
 }

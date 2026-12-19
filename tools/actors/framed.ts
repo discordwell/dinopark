@@ -49,9 +49,13 @@ try {
       if (!r) continue
       rows.push(r)
       const pc = (x: number) => `${Math.round((100 * x) / r.seconds)}%`
-      console.log(`  ${r.park.padEnd(9)} ${r.asset.slice(7).padEnd(13)} ${r.bearing.toFixed(0).padStart(4)} deg ${r.side.padEnd(5)} ${r.scene.padEnd(18)} look ${r.look.padEnd(5)} man ${pc(r.man['16:9']!)}/${pc(r.man['16:10']!)} animal ${pc(r.animal['16:9']!)}/${pc(r.animal['16:10']!)} fall ${r.fall['16:9'] ? 'seen' : 'NOT'}/${r.fall['16:10'] ? 'seen' : 'NOT'} (lies at ${r.lies ? `${r.lies.u.toFixed(2)},${r.lies.v.toFixed(2)}, ${r.lies.pixels} px shown` : 'off the print'}) without round 13 it jumped ${r.jump.toFixed(2)} m (16:9/16:10, of ${r.seconds.toFixed(2)} s)`)
+      console.log(`  ${r.park.padEnd(9)} ${r.asset.slice(7).padEnd(13)} ${r.bearing.toFixed(0).padStart(4)} deg ${r.side.padEnd(5)} ${r.scene.padEnd(18)} look ${r.look.padEnd(5)} man ${pc(r.man['16:9']!)}/${pc(r.man['16:10']!)} animal ${pc(r.animal['16:9']!)}/${pc(r.animal['16:10']!)} fall ${r.fall['16:9'] ? 'seen' : 'NOT'}/${r.fall['16:10'] ? 'seen' : 'NOT'} (lies at ${r.lies ? `${r.lies.u.toFixed(2)},${r.lies.v.toFixed(2)}, ${r.lies.pixels} px shown` : 'off the print'}) without round 13 it jumped ${r.jump.toFixed(2)} m; to the sight's line ${r.sight.toFixed(2)} m, to the line on it ${r.onIt.toFixed(2)} m (16:9/16:10, of ${r.seconds.toFixed(2)} s)`)
       if (verbose) console.log(JSON.stringify(r))
     }
+  }
+  for (const side of sides) {
+    const of = rows.filter((r) => r.side === side)
+    console.log(`${side}: before the animal turns, the man's least metres to the sight's line ${Math.min(...of.map((r) => r.sight)).toFixed(2)}, to the line from your eye to the animal ${Math.min(...of.map((r) => r.onIt)).toFixed(2)} (over ${of.length})`)
   }
   for (const side of sides)
     for (const w of ['16:9', '16:10']) {
