@@ -23,4 +23,12 @@ const beats = (key: string, name: string, frames: number[]) =>
   )
 beats('takePistol', '03   Under the counter', [0, 0.24, 0.42, 0.5, 0.69, 0.84, 1.08, 1.5])
 beats('takeMap', '03   From the wall', [0, 0.16, 0.34, 0.6, 0.76, 0.94, 1.18, 1.5])
-add('wrecks','04   Broken flight line',['30 m','20 m','8 m · rolled','8 m · nose down'],2,[30,20,8,-8])
+add('wrecks', '04   Broken flight line', ['30 m', '20 m', '8 m · rolled', '8 m · nose down'], 2, [30, 20, 8, -8])
+add(
+  'barrier',
+  '05   Containment',
+  ['Shut · 30 m', 'Open · 30 m', 'Shut · 20 m', 'Open · 20 m', 'Shut · 8 m', 'Open · 8 m'],
+  2,
+  [30, -30, 20, -20, 8, -8],
+)
+add('gateDay', '05   Town road in plan', ['Shut', 'Open'], 1, [18, -18])

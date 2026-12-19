@@ -120,14 +120,25 @@ function photograph(view: string, t: number) {
     face.material = picture(index, view === 'surfaces')
   }
   put('ground.park', 0, 0, '', 0, 0, -0.025)
-  if(view==='wrecks'){
-    const x=Math.abs(t)===8?t>0?-7.5:7.5:0
-    camera.position.set(x,1.65,Math.abs(t))
-    camera.lookAt(x+(x>0?.82:x<0?-.61:0),1.41,0)
-    put('vehicle.helicopter-wreck',-7.5,0,'',0,1.09)
-    put('vehicle.helicopter-wreck',7.5,0,'',1,-1.19)
+  if (view === 'barrier') {
+    camera.position.set(0, 1.65, Math.abs(t) + 0.72)
+    camera.lookAt(0, 3.52, 0)
+    put('ground.drive', 0, -104, '', 1, Math.PI)
+    put('ground.forecourt', 0, 40, '', 0, Math.PI)
+    put('gate.containment', 0, 0, t > 0 ? 'closed' : 'open')
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 2; i++) put('fence.heavy', s * (16 + i * 8), 0)
+      put('plant.areca', s * 10, 4)
+    }
     weapon('idle')
-  }else if (view === 'desk' || view === 'takePistol' || view === 'takeMap') {
+  } else if (view === 'wrecks') {
+    const x = Math.abs(t) === 8 ? (t > 0 ? -7.5 : 7.5) : 0
+    camera.position.set(x, 1.65, Math.abs(t))
+    camera.lookAt(x + (x > 0 ? 0.82 : x < 0 ? -0.61 : 0), 1.41, 0)
+    put('vehicle.helicopter-wreck', -7.5, 0, '', 0, 1.09)
+    put('vehicle.helicopter-wreck', 7.5, 0, '', 1, -1.19)
+    weapon('idle')
+  } else if (view === 'desk' || view === 'takePistol' || view === 'takeMap') {
     put('opening.tunnel', -4, -13.5)
     put('opening.door', -4, -1.5, 'open')
     put('station.checkpoint')

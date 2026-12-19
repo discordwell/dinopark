@@ -88,7 +88,7 @@ function hull(m: Cut, nose: boolean) {
   // blade has folded back on its root. Both show the original pale ends.
   const hub = place(0.19, 3.89, 0.64)
   m.beam(metal, place(0, 2.66, 0.36), hub, 0.23)
-  m.post(rib, ...hub, 0.34, 0.19)
+  m.post(rib, ...hub, 0.34, 0.19, 0.34, 6)
   function blade(a: V, b: V, c: V) {
     m.beam(metal, hub, a, 0.31, 0.122)
     m.beam('#576965', a, b, 0.32, 0.1)

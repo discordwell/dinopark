@@ -23,7 +23,7 @@ export function daylight(view: string, t: number) {
     return a
   }
   put('ground.park', 0, 0, 0, '', -0.03)
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < (view === 'deskDay' ? 9 : 7); i++) {
     const sign = i % 2 ? 1 : -1
     put('plant.sea-almond', sign * (10 + (i % 4) * 4), i * 7 - 31, i)
     put('plant.meadow', -sign * (16 + (i % 3) * 4), i * 13 - 49, i)
@@ -37,8 +37,14 @@ export function daylight(view: string, t: number) {
     for (const z of [4, 18]) put('prop.lamp', -9.7, z)
     put('plant.areca', 4, -2.8)
     put('plant.heliconia', 3.1, -1)
+  } else {
+    put('ground.drive', 0, -104, 1).root.rotation.y = Math.PI
+    put('ground.forecourt', 0, 40).root.rotation.y = Math.PI
+    put('gate.site', 0, 59.5).root.rotation.y = Math.PI
+    put('gate.containment', 0, 0, 0, t > 0 ? 'closed' : 'open')
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) put('fence.heavy', s * (16 + i * 8), 0)
   }
-  applyIso(camera, { target: { x: -1, z: 0 }, step: stepFor(t) }, dayW / dayH)
+  applyIso(camera, { target: { x: -1, z: 0 }, step: stepFor(Math.abs(t)) }, dayW / dayH)
   const pass = shadowPass([scene])
   scene.add(pass.mesh)
   lookStock('builder').setLights({ sun: [...PLAN_LOOK.kitSun], time: 1 })

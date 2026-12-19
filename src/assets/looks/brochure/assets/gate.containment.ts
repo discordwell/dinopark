@@ -1,0 +1,82 @@
+import { Cut, define, flat, gold, ink, paper, PI, sea, switchPose, tile } from '../kit.ts'
+import { steel, zinc } from '../works.ts'
+
+const black = '#12202a',
+  shutter = '#506775'
+const half = 5.25
+
+function band(m: Cut, width: number, count: number) {
+  const before = m.surface
+  const d = width / count
+  m.panel(black, 0, 0, 0, width, 1.08)
+  for (let j = 0; j < count; j++) {
+    const x = -width / 2 + j * d
+    m.quad(gold, [x, -0.44, 0.019], [x + 0.52 * d, -0.44, 0.019], [x + d, 0.44, 0.019], [x + 0.48 * d, 0.44, 0.019])
+  }
+  m.surface = before
+}
+
+// The vertical join and both halves of the cross belong to the moving steel.
+// Open, the cut ends of the very same braces show outside the piers.
+function leaf(m: Cut, s: number) {
+  m.box(m.night ? shutter : sea, 0, 3.15, 0, half, 6.3, 0.72)
+  for (const side of [-1, 1]) {
+    m.at([0, 0, 0], side === 1 ? 0 : PI, () => {
+      for (let i = 0; i < 8; i++) m.panel(black, 0, 0.63 + i * 0.694, 0.367, 5.24, 0.065)
+      m.box(steel, 0, 0.31, 0.397, half, 0.62, 0.19)
+      for (const a of [-1, 1]) {
+        m.box(ink, a * 2.42, 3.19, 0.39, 0.35, 6.19, 0.21)
+        m.beam(black, [-2.48, 3.22 + a * 2.76, 0.514], [2.48, 3.22 - a * 2.76, 0.514], 0.55, 0.16)
+        m.beam(zinc, [-2.48, 3.22 + a * 2.76, 0.604], [2.48, 3.22 - a * 2.76, 0.604], 0.32, 0.09)
+      }
+      m.at([0, 3.22, 0.675], 0, () => band(m, half, 4))
+      m.panel(black, -s * side * 2.47, 3.25, 0.705, 0.293, 5.75)
+      m.panel(zinc, -s * side * 2.47, 3.25, 0.71, 0.142, 5.67)
+      for (const y of [1.43, 5.03]) m.box(black, -s * side * 2.22, y, 0.726, 0.804, 0.44, 0.171)
+    })
+  }
+}
+
+export default define('gate.containment', (press) =>
+  switchPose('closed', 'open', (open) => {
+    const m = new Cut(press)
+    if (m.night) m.surface = tile.armour
+    const wall = m.night ? '#849696' : paper
+    for (const s of [-1, 1]) {
+      const x = s * 6.25
+      // A slot wide enough for a moving leaf, with an abutment on each face.
+      for (const f of [-1, 1]) {
+        m.box(wall, x, 3.58, f * 1.32, 2, 7.16, 0.96)
+        m.box(steel, x, 0.49, f * 1.32, 2, 0.98, 1.25)
+        m.box(ink, x, 6.53, f * 1.32, 2, 0.4, 1.09)
+        m.at([x, 1.66, f * 1.835], f === 1 ? 0 : PI, () => band(m, 2, 2))
+        m.panel(sea, x, 4.08, f * 1.817, 1.47, 3.45)
+        for (let j = 0; j < 3; j++) m.panel(ink, x, 4.93 + j * 0.215, 1.84 * f, 1.1, 0.1)
+      }
+      m.box(black, x, 7.35, 0, 2.15, 0.74, 3.88)
+      m.box(gold, x, 7.8, 0, 2.04, 0.24, 3.79)
+      m.box(wall, 11.61 * s, 3.2, 0, 0.78, 6.4, 3.02)
+      m.box(steel, s * 9.18, 3.05, -1.18, 4.93, 6.1, 0.55)
+      m.box(ink, s * 9.18, 6.37, -0.21, 4.91, 0.54, 2.4)
+      flat(m, black, 0, 0.036, s * 0.72, 22, 0.24)
+      flat(m, zinc, 0, 0.043, s * 0.72, 22, 0.106)
+      m.at([s * (half / 2 + (open ? half + 0.25 : 0)), 0, 0], 0, () => leaf(m, s))
+    }
+    // Recessed track plates span the carriageway under the leaves.
+    for (let i = -4; i <= 4; i++) flat(m, steel, i * 1.134, 0.025, 0, 1.089, 1.9)
+    for (const s of [-1, 1]) flat(m, paper, s * 4.03, 0.037, 0, 0.22, 1.9)
+    m.box(steel, 0, 6.75, 0, 10.53, 0.9, 2.38)
+    m.box(ink, 0, 7.3, 0, 10.55, 0.22, 2.66)
+    m.box(gold, 0, 7.45, 0, 10.52, 0.104, 2.42)
+    // One signal glass, solid amber bar or clear turquoise. No light pool.
+    m.box(black, 0, 6.91, 1.27, 3.23, 1.12, 0.32)
+    if (m.night) m.surface = tile.interlock
+    m.panel(open ? '#56fbd3' : '#ffb229', 0, 6.9, 1.456, open ? 1.07 : 2.93, open ? 0.94 : 0.64)
+    m.shadowShape((c) => {
+      c.box(ink, 0, 6.9, 0, 14.5, 1.12, 2.66)
+      for (const s of [-1, 1]) c.box(ink, s * 8.63, 3.32, 0, 6.74, 6.64, 3.6)
+      if (!open) c.box(ink, 0, 3.15, 0, 10.5, 6.3, 0.72)
+    })
+    return m
+  }),
+)
