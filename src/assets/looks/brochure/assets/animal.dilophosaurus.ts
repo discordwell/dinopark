@@ -1,4 +1,4 @@
-import { define, brick, cream, gold, lemon, paper, red, dark, loft, runner, sides } from '../kit.ts'
+import { define, brick, cream, gold, lemon, paper, red, dark, loft, runner, sides, tile, type V } from '../kit.ts'
 
 // Two separate scalloped sails, like the parasols over the ticket windows.
 // A third colour between them keeps the trough visible from the map camera.
@@ -81,25 +81,51 @@ export default define('animal.dilophosaurus', (press) => {
     },
     crown(m) {
       for (const s of sides) {
+        // A pleated edge swept back from the jaw, with a long lower lobe.
+        // The far material culls back faces, so close the rear of each rib.
+        m.surface = tile.display
+        const rim: V[] = [
+          [.08, .13, -.13], [.32, .245, -.19], [.43, .212, -.25], [.59, .281, -.26],
+          [.72, .19, -.38], [.89, .156, -.34], [.91, .04, -.46], [.998, -.051, -.38],
+          [.881, -.185, -.412], [.86, -.35, -.29], [.68, -.39, -.34], [.57, -.55, -.25],
+          [.39, -.535, -.195], [.254, -.663, -.094], [.095, -.355, -.18],
+        ]
+        const edge = rim.map(([x, y, z]): V => [s * x, y, z])
+        const ribs = edge.map(([x, y, z], i): V => [
+          x * .72, y * .72, z * .56 - (i % 2 ? 0 : .09),
+        ])
+        for (let i = 0; i < edge.length; i++) {
+          const n = (i + 1) % edge.length
+          const a = s > 0 ? n : i, b = s > 0 ? i : n
+          m.tri(i % 2 ? gold : brick, [s * .084, -.04, -.062], ribs[a]!, ribs[b]!)
+          m.quad(i % 2 ? ember : dark, ribs[a]!, edge[a]!, edge[b]!, ribs[b]!)
+          m.tri(brick, [s * .084, -.04, -.291], edge[b]!, edge[a]!)
+        }
+        // Stagger the tops fore and aft so that the two low sails can
+        // be seen separately even in profile. Only the upper rim lifts.
         m.lathe(
-          (i, j) => (j === 0 ? brick : j === 1 ? ember : j === 2 ? (i % 3 ? ember : gold) : lemon),
+          (i, j) => {
+            m.surface = j >= 2 ? tile.display : tile.hide
+            return j === 0 ? brick : j === 1 ? ember : j === 2 ? (i % 3 ? ember : gold) : lemon
+          },
           [
             [0.107, 0.066, 0.248, s * 0.095, 0.123],
             [0.176, 0.081, 0.318, s * 0.113, 0.087],
-            [0.311, 0.072, 0.309, s * 0.163, 0.032],
-            [0.409, 0.061, 0.232, s * 0.206, -0.027],
-            [m.night && s < 0 ? 0.402 : 0.447, 0.032, 0.141, s * 0.224, -0.081],
+            [0.311, 0.072, 0.24, s * 0.163, 0.079],
+            [0.441, 0.061, 0.128, s * 0.206, 0.052 + s * .13],
+            [0.576, 0.044, 0.081, s * 0.224, 0.052 + s * .18],
           ],
-          10,
+          8,
         )
         // Sunspot and concentric dark rim on the blade.
+        m.surface = tile.hide
         m.at([s * 0.239, 0.301, 0.023], (s * Math.PI) / 2, () => {
           m.at(
             [0, 0, 0],
             0,
             () => {
-              m.post(dark, 0, 0, 0, 0.085, 0.021, 0.079, 9)
-              m.post(gold, 0, 0.014, 0, 0.055, 0.018, 0.051, 8)
+              m.disc(dark, 0, .011, 0, .085, .085, 8)
+              m.disc(gold, 0, .015, 0, .055, .055, 7)
             },
             [1.31, 1, 1],
             0,
@@ -108,6 +134,11 @@ export default define('animal.dilophosaurus', (press) => {
         })
         m.beam(paper, [s * 0.152, 0.09, 0.21], [s * 0.127, 0.11, 0.368], 0.041)
       }
+    },
+    fold(x, y, z) {
+      // The collar ends below the hinge of the two sails.
+      if (y > .3) return [x, .311 + .38 * (y - .311), z]
+      return [.23 * x, .34 * y, z - .07]
     },
   })
 })

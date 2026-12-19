@@ -165,65 +165,52 @@ export function solveJoint(
   joint.copy(from).addScaledVector(direction, along).addScaledVector(pole, out)
 }
 
-// A flash of exposed colour in the open mouth and on raised plumes. Only
-// rewrite these vertices on a change of state. Each animal owns its cuts.
-export function warningDisplay(parts: T.Mesh[], head?: T.Mesh, quills = false, night = false) {
-  function patch(mesh: T.Mesh, crown: boolean) {
+// Crowns are cut at full extension. Save both ends once so the gesture can
+// be sought in either direction. Other exposed patches only change ink.
+export type Fold = (x: number, y: number, z: number) => V
+
+export function warningDisplay(parts: T.Mesh[], head?: T.Mesh, fold?: Fold) {
+  function patch(mesh: T.Mesh, close?: Fold) {
     const { geometry } = mesh
     const paint = geometry.getAttribute('paint'), pos = geometry.getAttribute('position')
-    const marks: { i: number; x: number; y: number; flare: number; rise: number; color: V }[] = []
+    const marks: number[] = []
+    const plumes: { i: number; raised: V; down: V }[] = []
     for (let i = 0; i < paint.count; i++) {
       if (paint.getW(i) !== tile.display) continue
-      const x = pos.getX(i),
-        y = pos.getY(i)
-      // Quills sweep aft from the cheek. The two sails splay above the orbit.
-      const sweep = Math.max(0, -pos.getZ(i))
-      const flare =
-        Math.sign(x) * (quills ? sweep * (night ? 1.83 : 1.21) : Math.max(0, y - 0.12) * (night ? 0.15 : 0.38))
-      // A horizontal quill overlaps the eye at 18 m. Fan the outer
-      // vanes above the brow, turning their pale undersides forward.
-      const rise = quills
-        ? sweep * Math.max(0, y * (night ? 2.1 : 4.4) - 0.34)
-        : night
-          ? Math.max(0, y - 0.16) * 0.55
-          : 0
-      marks.push({ i, x, y, flare, rise, color: [paint.getX(i), paint.getY(i), paint.getZ(i)] })
+      marks.push(i)
+      if (close) {
+        const raised: V = [pos.getX(i), pos.getY(i), pos.getZ(i)]
+        plumes.push({ i, raised, down: close(...raised) })
+      }
     }
     if (!marks.length) return
-    // A packed draw reads only the first animal's geometry. Keep the
-    // state on each source as well for the instance colour channel.
+    // A packed draw also reads the source state for its instance colour.
     mesh.userData.flushed = false
-    return (warn: boolean, fan: number) => {
-      mesh.userData.flushed = warn
-      for (const { i, x, y, flare, rise, color } of marks) {
-        paint.setW(i, warn ? tile.flushed : tile.display)
-        if (crown) {
-          // At the peak of the call and the rise, open the sails at the
-          // brow and lift the quills from their roots behind the eye.
-          const out = flare * (1 + (quills ? .08 : 2.9) * fan)
-          const up = rise + fan * (quills ? Math.abs(flare) * .64 : rise * .23)
-          pos.setXY(i, warn ? x + out : x, warn ? y + up : y)
-          if (quills) {
-            if (warn) paint.setXYZ(i, 1, 0.91, 0.72)
-            else paint.setXYZ(i, ...color)
-          }
-        }
+    return (lift: number) => {
+      if (mesh.userData.flushed !== (lift > 0)) {
+        mesh.userData.flushed = lift > 0
+        for (const i of marks) paint.setW(i, lift ? tile.flushed : tile.display)
+        paint.needsUpdate = true
       }
-      paint.needsUpdate = true
-      if (crown) {
-        pos.needsUpdate = true
-        geometry.computeVertexNormals()
-        geometry.boundingBox = geometry.boundingSphere = null
+      if (!close) return
+      for (const { i, raised, down } of plumes) {
+        pos.setXYZ(i,
+          down[0] + lift * (raised[0] - down[0]),
+          down[1] + lift * (raised[1] - down[1]),
+          down[2] + lift * (raised[2] - down[2]))
       }
+      pos.needsUpdate = true
+      geometry.computeVertexNormals()
+      geometry.boundingBox = geometry.boundingSphere = null
     }
   }
-  const patches = parts.map(part => patch(part, false))
-  if (head) patches.push(patch(head, true))
-  let raised = false, lastFan = 0
-  return (warn: boolean, fan = 0) => {
-    if (warn === raised && fan === lastFan) return
-    raised = warn
-    lastFan = fan
-    for (const apply of patches) apply?.(warn, fan)
+  const patches = parts.map(part => patch(part))
+  if (head) patches.push(patch(head, fold))
+  let last = -1
+  return (warn: boolean, lift = 1) => {
+    const amount = warn ? lift : 0
+    if (amount === last) return
+    last = amount
+    for (const apply of patches) apply?.(amount)
   }
 }
