@@ -19,11 +19,11 @@ import { headIcon } from '../../assets/looks/brochure/island/sign.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { SoundScene } from '../sound/scene.ts'
-import { isHunterKind, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
+import { TERRAIN, isHunterKind, type HunterKind, type LetterId, type PreyKind, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { islandStart } from '../../core/island/start.ts'
 import type { Island, ZooAtTheMove } from '../../core/island/state.ts'
-import { islandClick, islandView, type IslandClick, type IslandView as RulesView, type Offer } from '../../core/island/view.ts'
+import { islandClick, islandView, type IslandClick, type IslandView as RulesView, type KeepView, type Offer, type SignView } from '../../core/island/view.ts'
 import { THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS } from '../builder/advisor.ts'
@@ -82,6 +82,19 @@ const CSS = `
 .il [hidden]{display:none!important}
 .il{position:fixed;inset:0;pointer-events:none;color:#123849;font:15px/1.35 system-ui,sans-serif;z-index:3;--ink:#123849;--stock:#fff5d5;--gold:#ffb928;user-select:none;-webkit-user-select:none}
 .il .tip.pinned{background:var(--gold)}
+.il .tip .hd{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:4px}
+.il .tip .hd svg{width:100%;height:100%;display:block}
+.il .zg .band{position:absolute;pointer-events:none}
+.il .zg .band svg,.il .zg .far .sc svg{display:block;width:100%;height:100%}
+.il .zg .parts.preview .part{outline:2px dashed var(--ink);outline-offset:1px;border-radius:3px}
+.il .zg .far{position:absolute;transform:translate(-50%,-100%);display:flex;gap:4px;align-items:center;pointer-events:auto;cursor:pointer;white-space:nowrap;font-family:Arial,sans-serif;font-weight:800;color:var(--ink)}
+.il .zg .far>span{display:flex;align-items:center;gap:2px;background:var(--stock);border:1.5px solid var(--ink);border-radius:5px;padding:1px 4px;line-height:1.1;box-shadow:1px 2px 0 #03263333}
+.il .zg .far i{display:block;width:var(--head);height:var(--head)}
+.il .zg .far i svg{width:100%;height:100%;display:block}
+.il .zg .far i.ar{width:calc(var(--head) * .75);height:calc(var(--head) * .75)}
+.il .zg .far .chip{flex-direction:column;gap:0;padding:0 4px}
+.il .zg .far .chip.in{background:#a1f4c6}
+.il .zg .far i.sc{display:block}
 .il .wheel{position:absolute;right:22px;bottom:84px;width:44px;height:60px;pointer-events:none;opacity:.92}
 .il .wheel svg{width:100%;height:100%;display:block}
 .il svg.zones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -173,6 +186,16 @@ const lookOf = (view: RulesView, island: Island): IslandLook => ({
   built: island.zones.map((z): ZoneBuilt | null => (z.land === 'ours' ? { ...z.buildings, track: z.use.setting !== 'locked' && z.use.track } : null)),
 })
 
+/**
+ * STAND-IN: what a wild zone adds once ours, until the rules' view carries it (asks/core.md 15:35Z (3)): the small prey
+ * its plants feed, read from the rules' terrain table. Same shape the screen will read from the view; it decides nothing.
+ */
+const addsOf = (view: RulesView, zone: number): { readonly feeds: number } => ({ feeds: TERRAIN[view.zones[zone]!.terrain].feeds })
+
+/** The keep's four buttons as the sign's hit areas name them. */
+type KeepButton = 'minus' | 'plus' | 'suggest' | 'off'
+const keepButton = (k: KeepView, b: KeepButton) => (b === 'minus' ? k.minus : b === 'plus' ? k.plus : b === 'suggest' ? k.suggest : k.off)
+
 export function openIsland(stage: Stage, start: IslandStart, headless = false): IslandHooks {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -236,6 +259,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   let hoverStrip = false
   /** The switch's setting under the pointer on the selected zone: its preview shows (frame 4). */
   let hoverSet: Setting | null = null
+  /** The keep's button under the pointer on the selected zone: the sign shows the rules' forecast at that keep (step 1 (d)). */
+  let hoverKeep: KeepButton | null = null
   /** The zone a click was refused on, edged red while its ticket shows. */
   let refused: { zone: number; left: number } | null = null
   /** A zone whose pack crashed, flashing a moment (07 section 15). */
@@ -485,6 +510,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     hover = hoverStrip ? board.landing.zone : zoneOf(t)
     const set = t.closest<HTMLElement>('[data-set]')
     hoverSet = set && hover === selected ? (set.dataset.set as Setting) : null
+    const keep = t.closest<HTMLElement>('[data-keep]')
+    hoverKeep = keep && hover === selected ? (keep.dataset.keep as KeepButton) : null
   }
   el.addEventListener('pointermove', (e) => {
     pointerAt.x = e.clientX
@@ -497,6 +524,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     pointerIn = false
     hover = null
     hoverSet = null
+    hoverKeep = null
     drawHover()
   })
   svg.addEventListener('pointerup', (e) => {
@@ -522,8 +550,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const s = o.switch.find((x) => x.setting === set.dataset.set)!
       if (!s.lit) click({ do: 'set', zone, to: s.setting })
     } else if (keep && o.sign?.keep) {
-      const k = o.sign.keep
-      const b = keep.dataset.keep === 'minus' ? k.minus : keep.dataset.keep === 'plus' ? k.plus : keep.dataset.keep === 'suggest' ? k.suggest : k.off
+      const b = keepButton(o.sign.keep, keep.dataset.keep as KeepButton)
       if (b) click(b.click as Exclude<IslandClick, { do: 'endMonth' }>)
     }
     answer()
@@ -682,6 +709,22 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const s = board.zones[selected]!.open?.switch.find((x) => x.setting === hoverSet)
     return s && !s.lit ? s : null
   }
+  /**
+   * The keep's hovered button on the selected zone: its click made on a copy through the rules, and the zone's sign read
+   * from the view that comes back, so the forecast at that keep shows before the click (round three, step 1 (d)).
+   */
+  let keepSeen: { key: string; sign: SignView | null } = { key: '', sign: null }
+  const keepPreview = (): SignView | null => {
+    const k = selected === null || hoverKeep === null ? null : board.zones[selected]!.open?.sign?.keep
+    const b = k && hoverKeep ? keepButton(k, hoverKeep) : null
+    if (!b || selected === null) return null
+    const key = `${version}:${selected}:${hoverKeep}`
+    if (keepSeen.key !== key) {
+      const out = islandClick(island, b.click)
+      keepSeen = { key, sign: out.ok ? islandView(out.island).zones[selected]!.open?.sign ?? null : null }
+    }
+    return keepSeen.sign
+  }
   const drawLetter = (): void => {
     const p = preview()
     const L = board.letter && LETTERS_SHOWN.includes(board.letter.id) ? board.letter : null
@@ -752,6 +795,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       return `<button class="${on}${short}" data-piece="${p.what}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${esc(pieceName(BUILD_WORD[p.what], p.adds))} <span class="pr">${esc(islandMoney(price))}</span></button>`
     }).join('')
   }
+  /** What land adds, as a picture and a number: a gallimimus head and the small prey its plants feed (step 1 (b)). */
+  const addsHtml = (zone: number): string => `<span class="hd">${headIcon('gallimimus')}</span>${addsOf(board, zone).feeds}`
   const coastOf = (zone: number | null): boolean => zone !== null && board.zones[zone]!.terrain === 'beach'
   let crateKey = ''
   const firstCrates = board.crates
@@ -838,16 +883,18 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** Each zone of ours: its pin and sign; the selected one its switch and keep, in front (frame 7). */
   const drawGroups = (): void => {
     const p = preview()
+    const kp = keepPreview()
     const far = zoomed === null
-    const key = `${polyKey}:${selected}:${far ? hover : ''}:${p ? p.setting : ''}:${version}`
+    const key = `${polyKey}:${selected}:${p ? p.setting : ''}:${kp ? hoverKeep : ''}:${version}`
     if (key === groupsKey) return
     groupsKey = key
     const html: string[] = []
     for (const z of board.zones) {
       if (!z.open) continue
-      const mode: ZoneMode = z.zone === selected ? 'selected' : far && hover !== z.zone ? 'compact' : 'open'
+      // From far every zone's sign is the map's, read without hovering (step 1 (e)); close, each whole.
+      const mode: ZoneMode = z.zone === selected ? 'selected' : far ? 'compact' : 'open'
       const m = at(z.zone)
-      const pv: Preview | null = mode === 'selected' && p ? { setting: p.setting, rating: p.rating } : null
+      const pv: Preview | null = mode !== 'selected' ? null : p ? { setting: p.setting, rating: p.rating } : kp ? { keep: kp } : null
       const g = zoneGroup(z, m.x, m.y, zoneWidth(z.zone), mode, pv)
       if (mode === 'selected') html.push(g)
       else html.unshift(g)
@@ -860,19 +907,25 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     drawLetter()
     const z = hover === null ? null : board.zones[hover]!
     const p = preview()
+    const kp = keepPreview()
     const q = pending && board.zones[pending.zone]!
     // A setting's hover says what it raises and the guests who would come against the beds (R161 (3)); the letter's, the
-    // same for the month gone; land held by a first click, its price and how to buy it, where the click was (R163 (1)).
-    const text = q ? `${HOVER.wild(q.terrain, q.priceM)}\n${BUY_AGAIN}` :
-      p ? [builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].filter((x) => x !== null).join('\n') :
-      overLetter ? guestsAgainstBeds(board.wanted, board.beds) :
-      !z ? null : hoverStrip ? HOVER.airstrip : z.land === 'ours' ? HOVER.ours : z.land === 'town' ? HOVER.town : HOVER.wild(z.terrain, z.priceM)
-    tip.hidden = text === null
+    // same for the month gone; land held by a first click, its price, what it adds and how to buy it, where the click was
+    // (R163 (1)); wild land hovered, its price and what it adds; a keep's button, each kind now and next month at that keep.
+    const lines = (...xs: (string | null)[]): string => xs.filter((x) => x !== null).map((x) => `<div>${x}</div>`).join('')
+    const html = q ? lines(esc(HOVER.wild(q.terrain, q.priceM)), addsHtml(q.zone), esc(BUY_AGAIN)) :
+      p ? lines(...[builds(p.builds), guestsAgainstBeds(p.wanted, p.beds)].map((x) => x && esc(x))) :
+      kp ? lines(...[kp.prey, kp.pack].map((c) => c && `<span class="hd">${headIcon(c.kind)}</span>${c.n} → ${c.next}`)) :
+      overLetter ? lines(esc(guestsAgainstBeds(board.wanted, board.beds))) :
+      !z ? null : hoverStrip ? lines(esc(HOVER.airstrip)) : z.land === 'ours' ? lines(esc(HOVER.ours)) : z.land === 'town' ? lines(esc(HOVER.town)) :
+      lines(esc(HOVER.wild(z.terrain, z.priceM)), addsHtml(z.zone))
+    tip.hidden = html === null
     tip.classList.toggle('pinned', q !== null)
-    if (text !== null) {
-      tip.innerText = text
+    if (html !== null) {
+      if (tip.innerHTML !== html) tip.innerHTML = html
       // A setting's tip stands over its button, never over the price it is weighed against (round two, frame 04).
-      const button = p && hoverSet ? groupsEl.querySelector(`[data-set="${hoverSet}"]`)?.getBoundingClientRect() : undefined
+      const button = p && hoverSet ? groupsEl.querySelector(`[data-set="${hoverSet}"]`)?.getBoundingClientRect() :
+        kp && hoverKeep ? groupsEl.querySelector(`[data-keep="${hoverKeep}"]`)?.getBoundingClientRect() : undefined
       const at = pending?.at ?? (button ? { x: button.left - 14, y: button.top } : pointerAt)
       tip.style.left = `${at.x}px`
       tip.style.top = `${at.y}px`

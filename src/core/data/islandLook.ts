@@ -140,6 +140,16 @@ export const ISLAND_LOOK = {
     readonly prey: readonly [number, number]; readonly pack: readonly [number, number]
     readonly drift: number; readonly perRow: number; readonly gapSmall: number; readonly gapLarge: number; readonly most: number
   },
+  /**
+   * The chip's band (round three, step 1 (c)): a short scale under each zone's chip, 0 to 10 with the rules' comfortable
+   * band filled and the number's place marked, in CSS pixels at the sign's own scale (art's chip is 56 by 14).
+   */
+  chipScale: { w: 56, h: 8, gap: 1 },
+  /**
+   * The far map's signs (round three, step 1 (e)): each kind's head, its count and its arrow, and the chip's number on
+   * its scale, at a size read without hovering. A zone drawn narrower than `leastZonePx` shows its pin alone.
+   */
+  farSign: { leastZonePx: 110, headPx: 15, fontPx: 13, lift: 34 },
   /** The threat meter's needle until the core reads one for the island (asks/core.md, 2026-12-19): low, as nothing is loose. */
   threatStandIn: 0.12,
 } as const
