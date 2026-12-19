@@ -1,0 +1,43 @@
+/**
+ * The assistant on the island (07 section 2: "One new thing at a time: a line due while another is up waits for it,
+ * and a line leaves at the month's end or on a click"). Each line is said once, when it first comes due, and can be
+ * ignored. A line up long enough to have been read (ISLAND_LOOK.lineSecondsPerWord) gives way to the next one due, so a
+ * player who acts at once is not held behind the landing's long line for a month.
+ */
+import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
+
+export interface Line { readonly id: string; readonly text: string }
+
+export interface Lines {
+  readonly said: readonly string[]
+  readonly waiting: readonly Line[]
+  readonly up: { readonly line: Line; readonly since: number } | null
+  readonly time: number
+}
+
+export const noLines: Lines = { said: [], waiting: [], up: null, time: 0 }
+
+const readFor = (l: Line): number => Math.max(ISLAND_LOOK.lineLeastSeconds, l.text.split(/\s+/).length * ISLAND_LOOK.lineSecondsPerWord)
+
+/** The next waiting line up, when none is, or when the one up has been read and another waits. */
+function settle(s: Lines): Lines {
+  if (!s.waiting.length) return s
+  if (s.up && s.time - s.up.since < readFor(s.up.line)) return s
+  const [next, ...rest] = s.waiting
+  return { ...s, waiting: rest, up: { line: next!, since: s.time } }
+}
+
+/** A line comes due: said once, ever; it waits while another is up. */
+export function due(s: Lines, line: Line): Lines {
+  if (s.said.includes(line.id)) return s
+  return settle({ ...s, said: [...s.said, line.id], waiting: [...s.waiting, line] })
+}
+
+/** The line up is put away (a click on it, or the month's end); the next waiting one comes up. */
+export function away(s: Lines): Lines {
+  return settle({ ...s, up: null })
+}
+
+export function linesAfter(s: Lines, seconds: number): Lines {
+  return settle({ ...s, time: s.time + seconds })
+}
