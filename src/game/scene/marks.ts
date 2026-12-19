@@ -14,7 +14,7 @@ import { wayOutLamp, wayOutPicture } from '../../assets/looks/brochure/wayout.ts
 import type { JobLight, Vec3 } from '../../contract/view.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, MEND_SIGN, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -63,7 +63,7 @@ export interface Marks {
 }
 
 /** One mesh of rectangles over the print, each kept or not by the scene's depth at its lens; `over` writes them as they are rather than adding them. */
-function createLayer(print: NightPrint, over: boolean): { rect(left: number, bottom: number, width: number, height: number, c: readonly [number, number, number], lens: readonly [number, number, number, number]): void; begin(): void; end(): void; dispose(): void } {
+function createLayer(print: NightPrint, over: boolean, order: number, name: string): { rect(left: number, bottom: number, width: number, height: number, c: readonly [number, number, number], lens: readonly [number, number, number, number]): void; begin(): void; end(): void; dispose(): void } {
   const geometry = new T.BufferGeometry()
   let capacity = 0
   let position = new Float32Array(0)
@@ -123,9 +123,9 @@ function createLayer(print: NightPrint, over: boolean): { rect(left: number, bot
   })
   const mesh = new T.Mesh(geometry, material)
   mesh.frustumCulled = false
-  mesh.name = over ? 'job lights' : 'light marks'
-  // Look round twenty-four: the jobs' lights over the other marks.
-  mesh.renderOrder = over ? 1 : 0
+  mesh.name = name
+  // Look round twenty-four: the jobs' lights over the other marks; round twenty-five: the lead over everything.
+  mesh.renderOrder = order
   print.over.add(mesh)
   let n = 0
   return {
@@ -157,8 +157,9 @@ function createLayer(print: NightPrint, over: boolean): { rect(left: number, bot
 }
 
 export function createMarks(print: NightPrint): Marks {
-  const layer = createLayer(print, false)
-  const lit = createLayer(print, true)
+  const layer = createLayer(print, false, 0, 'light marks')
+  const lit = createLayer(print, true, 1, 'job lights')
+  const top = createLayer(print, true, 2, 'lead')
   const P = NIGHT_PRINT
   const view = new T.Vector3()
   const projected = new T.Vector3()
@@ -177,6 +178,7 @@ export function createMarks(print: NightPrint): Marks {
       const count = (what: string) => (counts[what] = (counts[what] ?? 0) + 1)
       layer.begin()
       lit.begin()
+      top.begin()
       const rect = layer.rect
       const all: readonly (readonly [number, number, number, Signal | HandLamp | DoorLamp | typeof REFLECTOR])[] = [
         ...lights.filter(([, , , , kind]) => markShowsAtNight(kind)).map(([x, y, z, , kind]) => [x, y, z, kind] as const),
@@ -244,17 +246,21 @@ export function createMarks(print: NightPrint): Marks {
       if (lead) {
         const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
         if (mark) {
-          count(mark.form === 'v' ? 'chevron' : 'arrow')
-          for (const r of mark.rects) rect(r.left, r.bottom, r.w, r.h, r.c, [0.5, 0.5, r.depth, 1])
+          count(mark.form === 'v' ? 'chevron' : mark.form)
+          // Look round twenty-five (LEAD_HANDOVER): written over the frame with a dark ring, never added to it.
+          for (const r of mark.rects) top.rect(r.left - 1, r.bottom - 1, r.w + 2, r.h + 2, LEAD_HANDOVER.outline, [0.5, 0.5, r.depth, 1])
+          for (const r of mark.rects) top.rect(r.left, r.bottom, r.w, r.h, r.c, [0.5, 0.5, r.depth, 1])
           if (mark.round) count('rackRound')
         }
       }
       layer.end()
       lit.end()
+      top.end()
     },
     dispose() {
       layer.dispose()
       lit.dispose()
+      top.dispose()
     },
   }
 }
@@ -275,7 +281,7 @@ export interface LeadRect {
  * and whether it carries a rack's round.
  */
 export interface LeadMark {
-  readonly form: 'v' | 'arrow'
+  readonly form: 'v' | 'arrow' | 'edge'
   readonly rects: readonly LeadRect[]
   readonly x: number
   readonly y: number
@@ -299,7 +305,7 @@ export interface LeadMark {
  * pointing the way, and stands there as the V pointing down at it (R126's "the V stands only over the place where E or the door
  * works"), in the arrow's colour; it comes back the same way. A rack's lead carries the brass row's round beside it.
  */
-export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit): (lead: Lead, camera: T.PerspectiveCamera, seconds: number, w: number, h: number) => LeadMark | null {
+export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit, handover: number = LEAD_HANDOVER.metres): (lead: Lead, camera: T.PerspectiveCamera, seconds: number, w: number, h: number) => LeadMark | null {
   const view = new T.Vector3()
   const projected = new T.Vector3()
   const forward = new T.Vector3()
@@ -307,6 +313,11 @@ export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit): (
   let aimYaw: number | null = null
   let at: { x: number; y: number } | null = null
   let last = -Infinity
+  // Look round twenty-five (LEAD_HANDOVER): whether the place has taken over from the arrow, and the edge's side (+1 right).
+  let handed = false
+  let side = 0
+  // Look round twenty-five: the V has reached its place and stays on it, however fast the place moves in the frame.
+  let pinned = false
   return (lead, camera, seconds, w, h) => {
     const dt = Math.max(0, Math.min(LEAD_ONE.gapSeconds, seconds - last))
     const fresh = seconds - last > LEAD_ONE.gapSeconds
@@ -314,16 +325,26 @@ export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit): (
     if (lead.here) {
       aimYaw = null
       at = null
+      handed = false
+      side = 0
+      pinned = false
       return null
     }
     camera.updateMatrixWorld()
     const eye = camera.position
     const home = { x: ((LEAD_ONE.x + 1) / 2) * w, y: ((LEAD_ONE.y + 1) / 2) * h }
-    // The V's point over the place, when it is a straight walk away and in the frame.
+    const metres = Math.hypot(lead.x - eye.x, lead.z - eye.z)
+    handed = metres <= handover || (handed && metres <= handover + LEAD_HANDOVER.back)
+    // The V's point over the place, when it is in the frame and a straight walk away, or handed over.
     view.set(lead.x, LEAD_POINTER.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
+    const off = Math.atan2(view.x, -view.z)
     projected.copy(view).applyMatrix4(camera.projectionMatrix)
-    const over = lead.clear && view.z < 0 && Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1
+    const over = (lead.clear || handed) && view.z < 0 && Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1
     const v = over ? edgePointer(projected.x, projected.y) : null
+    // Handed over and out of the frame: the edge on its side.
+    if (!handed || v) side = 0
+    else if (side === 0 || Math.abs(off) < Math.PI - (LEAD_HANDOVER.keepDegrees * Math.PI) / 180) side = off >= 0 ? 1 : -1
+    const edge = side === 0 ? null : { x: side > 0 ? w - LEAD_HANDOVER.inset : LEAD_HANDOVER.inset, y: LEAD_HANDOVER.y * h }
     // Look round twenty-four (R157 (4)): while the lit way shows in the frame, the arrow stands down; the V stays.
     const inFrame = (p: { readonly x: number; readonly y: number; readonly z: number }) => {
       view.set(p.x, p.y, p.z).applyMatrix4(camera.matrixWorldInverse)
@@ -331,11 +352,11 @@ export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit): (
       projected.copy(view).applyMatrix4(camera.projectionMatrix)
       return Math.abs(projected.x) <= 1 - LEAD_ONE.litInset && Math.abs(projected.y) <= 1 - LEAD_ONE.litInset
     }
-    if (!v && downWhileLit && (lead.lit ?? []).some(inFrame)) {
+    if (!v && !edge && downWhileLit && (lead.lit ?? []).some(inFrame)) {
       at = null
       return null
     }
-    const target = v ? { x: ((v.x + 1) / 2) * w, y: ((v.y + 1) / 2) * h } : home
+    const target = v ? { x: ((v.x + 1) / 2) * w, y: ((v.y + 1) / 2) * h } : (edge ?? home)
     // The way: turned toward the walk's next point (or the place itself, once clear) at most swingDegrees a second.
     const aim = lead.clear ? lead : lead.toward
     const wanted = Math.atan2(aim.x - eye.x, aim.z - eye.z)
@@ -347,8 +368,9 @@ export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit): (
     }
     view.set(eye.x + Math.sin(aimYaw), eye.y, eye.z + Math.cos(aimYaw)).applyMatrix4(camera.matrixWorldInverse)
     const bearing = Math.atan2(view.x, -view.z)
-    // Where it stands: glided toward the V's point or home.
-    if (at === null || fresh) at = { ...target }
+    // Where it stands: glided toward the V's point or home; on the V's point once it has got there.
+    if (!v) pinned = false
+    if (at === null || fresh || pinned) at = { ...target }
     else {
       const [dx, dy] = [target.x - at.x, target.y - at.y]
       const gap = Math.hypot(dx, dy)
@@ -356,6 +378,7 @@ export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit): (
       if (gap > 0) at = { x: at.x + (dx / gap) * step, y: at.y + (dy / gap) * step }
     }
     const arrived = Math.hypot(target.x - at.x, target.y - at.y) < 0.5
+    pinned = v !== null && arrived
     const rects: LeadRect[] = []
     const c = ONE_LEAD.colour
     let round = false
@@ -371,23 +394,24 @@ export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit): (
       }
       return { form: 'v', rects, x: at.x, y: at.y, ux: 0, uy: -1, round }
     }
-    // Gliding to the V or home it still points the way, so it reads the same at any moment.
-    const [ux, uy] = [Math.sin(bearing), Math.cos(bearing)]
-    const behind = !v && Math.abs(bearing) > Math.PI / 2
+    // Gliding to the V or home it still points the way, so it reads the same at any moment; at the edge, out to its side.
+    const [ux, uy] = edge ? [side, 0] : [Math.sin(bearing), Math.cos(bearing)]
+    const squash = edge ? 1 : LEAD_ONE.squash
+    const behind = !v && !edge && Math.abs(bearing) > Math.PI / 2
     // Behind you it beats (stranger C: a still chevron at the side "did not move when I turned 400 px, so for the next 8
     // min I took it for decoration").
     const value = behind && (seconds * LEAD_POINTER.behindHz) % 1 >= 0.5 ? LEAD_POINTER.behindDim : 1
     const tint = [value * c[0], value * c[1], value * c[2]] as const
     // It turns about its middle: its point is half its length out along the way.
     const half = (LEAD_POINTER.headPixels + LEAD_POINTER.shaftPixels) / 2
-    const [px, py] = [at.x + ux * half, at.y + uy * half * LEAD_ONE.squash]
+    const [px, py] = [at.x + ux * half, at.y + uy * half * squash]
     // Look round twenty-two (R152): the lead home carries the way out's sign, as the lead to a rack carries its round.
     if (lead.kind === 'staffed' || lead.kind === 'rescue') {
       round = lead.kind === 'staffed'
       for (const p of rackRound(at.x + (ux > 0 ? -half : half) * 0.6, at.y, ux, lead.kind === 'rescue' ? WAY_OUT : ROUND)) rects.push({ left: p.left, bottom: p.bottom, w: p.w, h: p.h, c: p.c, depth: -1e6 })
     }
-    for (const [x, y] of arrowPixels(px, py, ux, uy, LEAD_ONE.squash)) rects.push({ left: x, bottom: y, w: 1, h: 1, c: tint, depth: -1e6 })
-    return { form: 'arrow', rects, x: at.x, y: at.y, ux, uy, round }
+    for (const [x, y] of arrowPixels(px, py, ux, uy, squash)) rects.push({ left: x, bottom: y, w: 1, h: 1, c: tint, depth: -1e6 })
+    return { form: edge ? 'edge' : 'arrow', rects, x: at.x, y: at.y, ux, uy, round }
   }
 }
 
