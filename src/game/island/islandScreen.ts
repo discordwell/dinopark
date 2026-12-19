@@ -255,6 +255,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** The wheel shown once, until the player first uses it (R163 (5)). */
   let wheelShown = !start.island
   let held: Held = null
+  /** The crate last taken from the bar and where its button stood (its middle, px): the next crate comes to stand there. */
+  let crateTaken: { crate: number; x: number } | null = null
   let hover: number | null = null
   let hoverStrip = false
   /** The switch's setting under the pointer on the selected zone: its preview shows (frame 4). */
@@ -598,6 +600,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (!b) return
     if (b.dataset.crate !== undefined) {
       const crate = Number(b.dataset.crate)
+      const r = b.getBoundingClientRect()
+      crateTaken = { crate, x: r.left + r.width / 2 }
       held = held?.kind === 'crate' && held.crate === crate ? null : { kind: 'crate', crate }
       if (held) {
         play('ui.pick')
@@ -799,16 +803,25 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const addsHtml = (zone: number): string => `<span class="hd">${headIcon('gallimimus')}</span>${addsOf(board, zone).feeds}`
   const coastOf = (zone: number | null): boolean => zone !== null && board.zones[zone]!.terrain === 'beach'
   let crateKey = ''
-  const firstCrates = board.crates
   const drawCrates = (): void => {
     const key = `${board.crates.map((c) => c.crate).join(',')}:${held?.kind === 'crate' ? held.crate : ''}`
     if (key === crateKey) return
     crateKey = key
-    // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate keeps its place, empty,
-    // so the next one does not slide under the pointer (stranger V: "the crate bar re-centres under the pointer").
-    const left = new Set(board.crates.map((c) => c.crate))
-    cratesEl.innerHTML = firstCrates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}${left.has(c.crate) ? '' : ' gone'}"${left.has(c.crate) ? '' : ' tabindex="-1"'}><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
+    // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate leaves the bar, and
+    // the row moves so the next crate stands where the opened one was, under the pointer that goes back for it (stranger
+    // V: "the crate bar re-centres under the pointer"; round three, step 1 (h)).
+    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
     cratesEl.hidden = board.crates.length === 0
+    const t = crateTaken
+    if (!t || board.crates.some((c) => c.crate === t.crate) || board.crates.length === 0) return
+    const next = board.crates.find((c) => c.crate > t.crate) ?? board.crates[board.crates.length - 1]!
+    cratesEl.style.transform = ''
+    const b = cratesEl.querySelector(`[data-crate="${next.crate}"]`)!.getBoundingClientRect()
+    const row = cratesEl.getBoundingClientRect()
+    // Kept on the page: the row never slides past either side.
+    const dx = Math.max(-row.left + 8, Math.min(innerWidth - 8 - row.right, t.x - (b.left + b.width / 2)))
+    cratesEl.style.transform = `translateX(${dx.toFixed(0)}px)`
+    crateTaken = { crate: next.crate, x: t.x }
   }
   let lotKey = ''
   /** The animal bar (frame 3: "Gallimimus 12 $12M"), there whenever the month runs, so the bar is never empty. */

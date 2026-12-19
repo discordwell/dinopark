@@ -125,13 +125,23 @@ async function monthEnd(page: Page, m: Mirror): Promise<void> {
   m.click({ do: 'endMonth' })
 }
 
+let crateMoved = false
 /** Every crate into the landing by the crate buttons, and the view back out (Escape). */
 async function cratesIn(page: Page, m: Mirror): Promise<void> {
   const landing = m.view().landing.zone
+  // Round three, step 1 (h) (stranger V): after each crate the next one stands where the last was, under the pointer.
+  let was: number | null = null
   for (;;) {
     const b = await page.$('.il .crates button:not(.gone)')
     if (!b) break
     const crate = Number(await b.getAttribute('data-crate'))
+    const box = (await b.boundingBox())!
+    const x = box.x + box.width / 2
+    if (was !== null && Math.abs(x - was) > 4 && !crateMoved) {
+      crateMoved = true
+      fail(`After a crate was opened the next crate stood ${Math.round(x - was)} px from where the last one was pressed: the crate bar should bring the next crate under the pointer (islandScreen.ts drawCrates).`)
+    }
+    was = x
     await b.click()
     await clickZone(page, landing)
     m.click({ do: 'pen', zone: landing, crate })
