@@ -6,7 +6,7 @@
  * so they never see more than a person holding the part would.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { ADVISOR, FB_SPECIES, SCENE_SPECIES, type Tag } from '../data/frontBack.ts'
+import { ADVISOR, FB_SPECIES, SCENE_SPECIES, TAGS, type Tag } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from './actions.ts'
 import { endsOf, penEnds, sideOf, type FbPark } from './park.ts'
 import { STAR_ROUND, readPark, sceneCount, type ParkReading } from './rules.ts'
@@ -23,7 +23,7 @@ export type Preview =
       readonly ok: true
       readonly priceM: number
       readonly laid: Laid
-      /** The stars the pen being placed or moved would have; null for other parts. */
+      /** The stars the pen being placed, moved or towered would have; null for other parts. */
       readonly stars: 0 | 1 | 2 | 3 | null
       /** Guests a day after the click less guests a day now. */
       readonly guestsDelta: number
@@ -36,7 +36,7 @@ export type Preview =
        * the night its mending at the day's end (R128 (3): read by stars, a broken pen was never fed).
        */
       readonly feeds: readonly number[]
-      /** Gold lines: for a pen, the scenes its spot would count toward. */
+      /** Gold lines: for a pen, the scenes its spot would count toward; for a tower, every mark in its view. */
       readonly scenes: readonly SceneProgress[]
       readonly after: FbPark
       readonly reading: ParkReading
@@ -73,7 +73,7 @@ export function preview(park: FbPark, action: Action): Preview {
   const out = act(park, action)
   if (!out.ok) return out
   const before = reading(park), after = reading(out.park)
-  const id = action.type === 'pen' ? park.nextId : action.type === 'move' ? action.id : -1
+  const id = action.type === 'pen' ? park.nextId : action.type === 'move' || action.type === 'tower' ? action.id : -1
   const pen = after.pens.find((r) => r.pen.id === id)
   const starsBefore = new Map(before.pens.map((r) => [r.pen.id, r.stars]))
   const keptBefore = new Map(before.pens.map((r) => [r.pen.id, r.kept]))
@@ -81,7 +81,9 @@ export function preview(park: FbPark, action: Action): Preview {
   const scenes: SceneProgress[] = []
   if (pen && park.round >= STAR_ROUND.scenes) {
     const front = penEnds(pen.pen).front
-    for (const tag of FB_SPECIES[pen.pen.species].tags) {
+    // R144: a tower's gold lines are every mark in its view; a pen's, its own animal's marks.
+    const tags = action.type === 'tower' ? TAGS.filter((t) => sceneCount(out.park, front, t) > 0) : FB_SPECIES[pen.pen.species].tags
+    for (const tag of tags) {
       const have = sceneCount(out.park, front, tag)
       scenes.push({ tag, have: Math.min(have, SCENE_SPECIES), need: SCENE_SPECIES })
     }

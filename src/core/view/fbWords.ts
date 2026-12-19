@@ -96,6 +96,8 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
     ? `A ${speciesName(n.species).toLowerCase()} would make a scene of ${SCENE_NAME[n.scene.tag]}: ${Math.round(SCENE_BONUS * 100)}% more guests at each of its pens.`
     : `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.`),
+  // Core (round ten, R144): a platform whose view holds three kinds sharing a mark; the words are the builder's to change.
+  tower: (n, name) => (n.kind === 'tower' ? `${name(n.pen)}’s viewing platform looks over three kinds of ${SCENE_NAME[n.tag]}. Upgrade it to a themed viewing tower: ${Math.round(SCENE_BONUS * 100)}% more guests at each of them.` : ''),
   'no-room': () => 'No room left here. Move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
   eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),

@@ -64,6 +64,8 @@ export interface CutPen {
   /** No keeper with food reaches its back, seen or not: the animal is hungry. */
   readonly hungry: boolean
   readonly scenes: readonly Tag[]
+  /** R144: its viewing spot is a themed viewing tower (a landmark at night, 04 7). */
+  readonly tower: boolean
   readonly guests: number
   /** Broken in an earlier night and not yet mended (04 8.5): no stars. */
   readonly broken: boolean
@@ -104,7 +106,7 @@ export interface CutYard {
   readonly backs: readonly { readonly pen: number; readonly cell: number; readonly steps: number }[]
 }
 
-/** A scene: three species or more under one mark, seen from spots within STARS.sceneCells of each other (04 3.6). */
+/** A scene: three species or more under one mark in a tower's view (04 3.6, R144). */
 export interface CutScene {
   readonly tag: Tag
   readonly pens: readonly number[]
@@ -212,6 +214,7 @@ export function cutOf(park: FbPark): CutPark {
       kept: p.kept,
       hungry,
       scenes: p.scenes,
+      tower: p.pen.tower === true,
       guests: p.guests,
       broken: p.broken,
     }

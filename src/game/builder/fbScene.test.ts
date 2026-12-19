@@ -114,11 +114,12 @@ describe('the frame', () => {
 
 describe('scenes named on the plan (04 3.7, the headline)', () => {
   it("hangs one scene banner per scene a pen stands in, from the headline's round, and none before", () => {
-    const headline = parkAtRound(16, 'careful', STAR_ROUND.scenes + 1)
+    // Core round ten (R144): a scene stands only under a tower the player built; careful 16 builds none, careful 14 one.
+    const headline = parkAtRound(14, 'careful', STAR_ROUND.scenes + 1)
     const scenes = readPark(headline).pens.reduce((n, p) => n + p.scenes.length, 0)
     expect(scenes).toBeGreaterThan(0)
     expect(fbEntities(headline).filter((e) => e.asset === 'prop.sign.scene')).toHaveLength(scenes)
-    const before = parkAtRound(16, 'careful', STAR_ROUND.scenes - 1)
+    const before = parkAtRound(14, 'careful', STAR_ROUND.scenes - 1)
     expect(readPark(before).pens.every((p) => p.scenes.length === 0)).toBe(true)
     expect(fbEntities(before).some((e) => e.asset === 'prop.sign.scene')).toBe(false)
   })

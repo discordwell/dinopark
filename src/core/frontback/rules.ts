@@ -4,13 +4,13 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, MAMMOTHS, MEND, NOVELTY, SCENE_BONUS, SECTIONS, STARS, STAR_SHARE,
+  ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, MAMMOTHS, MEND, NOVELTY, SCENE_BONUS, SCENE_SPECIES, SECTIONS, STARS, STAR_SHARE, TAGS,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
 import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
 import { stepsFrom } from './ways.ts'
 
-/** The round each star and scenes come into force (04 5). */
+/** The round each star and the viewing towers (R144; `scenes` in the code) come into force (04 5). */
 export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: 4 } as const
 
 /** What a pen lacks next, the one icon on its gate sign (04 3, first paragraph). */
@@ -97,29 +97,22 @@ export function spoilersOf(works: Uint8Array, spot: number): number[] {
 }
 
 /**
- * 04 3.6: three different species that share a tag, all seen from spots within 3 cells of each
- * other. Returns, for each seen pen (by index in `pens`), the tags of the scenes it stands in.
+ * 04 3.6 as R144 has it: a scene stands only in a tower's view. A tower (a pen's front the player upgraded)
+ * sees every seen pen whose front lies within STARS.sceneCells of it, its own pen included; each mark that
+ * SCENE_SPECIES different species in that view share is a scene, and every pen in the view with the mark
+ * stands in it. A pen stands in a mark's scene once, however many towers see it: a second tower over the
+ * same sights adds nothing. Returns, for each pen (by index in `pens`), the tags of the scenes it stands in.
  */
 export function scenesOf(pens: readonly FbPen[], seen: readonly boolean[]): Tag[][] {
   const out: Tag[][] = pens.map(() => [])
   const spots = pens.map((p) => penEnds(p).front)
-  const near = (i: number, j: number): boolean => cheb(spots[i]!, spots[j]!) <= STARS.sceneCells
-  for (let i = 0; i < pens.length; i++) {
-    if (!seen[i]) continue
-    for (const tag of FB_SPECIES[pens[i]!.species].tags) {
-      const mates = []
-      for (let j = 0; j < pens.length; j++) {
-        if (j === i || !seen[j] || !near(i, j) || pens[j]!.species === pens[i]!.species) continue
-        if (FB_SPECIES[pens[j]!.species].tags.includes(tag)) mates.push(j)
-      }
-      let found = false
-      for (let a = 0; a < mates.length && !found; a++) {
-        for (let b = a + 1; b < mates.length && !found; b++) {
-          const pa = pens[mates[a]!]!, pb = pens[mates[b]!]!
-          if (pa.species !== pb.species && near(mates[a]!, mates[b]!)) found = true
-        }
-      }
-      if (found) out[i]!.push(tag)
+  for (let t = 0; t < pens.length; t++) {
+    if (!pens[t]!.tower || !seen[t]) continue
+    const view = pens.map((_, j) => j).filter((j) => seen[j] && cheb(spots[t]!, spots[j]!) <= STARS.sceneCells)
+    for (const tag of TAGS) {
+      const marked = view.filter((j) => FB_SPECIES[pens[j]!.species].tags.includes(tag))
+      if (new Set(marked.map((j) => pens[j]!.species)).size < SCENE_SPECIES) continue
+      for (const j of marked) if (!out[j]!.includes(tag)) out[j]!.push(tag)
     }
   }
   return out

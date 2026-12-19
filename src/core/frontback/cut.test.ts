@@ -10,7 +10,7 @@ import { morningAfter } from './morning.ts'
 /**
  * A hand-made park on a flat site in the headline's round, with every row of 05 section 5 in it:
  * a raptor (renamed Tansy) and a dilophosaurus facing one spot across the path, a moated
- * tyrannosaur whose spot is two cells off (a scene of hunters), an electric gallimimus, a yard by
+ * tyrannosaur whose spot is two cells off (a scene of hunters, under a tower over Tansy's spot), an electric gallimimus, a yard by
  * the dilophosaurus's back, a station certified as an armoury with its door on the lane, a control
  * room and a shelter.
  */
@@ -32,6 +32,7 @@ function handMade(): FbPark {
   ok({ type: 'building', kind: 'shelter', corner: cellOf(1, 1), turn: 'east' })
   ok({ type: 'certify', id: p.buildings.find((b) => b.kind === 'station')!.id, weapons: 3 })
   ok({ type: 'rename', id: p.pens[0]!.id, name: 'Tansy' })
+  ok({ type: 'tower', id: p.pens[0]!.id })
   return p
 }
 
