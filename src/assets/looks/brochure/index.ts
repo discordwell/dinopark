@@ -42,3 +42,4 @@ export { jobShapes, jobInk, socket, socketVariant, type JobShape } from './jobs.
 export { mammothDisplay, steppePieces, steppeFence, steppeHerd } from './mammoth.ts'
 export { flinchHeld, flinchSeconds, hurtVariant } from './hurt.ts'
 export { towerMarks, towerVariant, type TowerMark } from './tower.ts'
+export { fieldVariant, salePieces } from './parcels.ts'

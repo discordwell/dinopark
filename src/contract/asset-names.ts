@@ -108,6 +108,9 @@ export const ASSETS = [
   { name: 'fence.broken', size: [8, 4.72, 3.0], pivot: 'span', clips: [], what: 'A displaced fence bay where an animal got out, in the breach and on the console.' },
   // Night rail variants 0 whole, 1 scarf, 2 torn through (keep the centre clear of collision).
   { name: 'fence.light', size: [8, 1.55, 0.4], pivot: 'span', clips: [], what: 'Guest barrier rail along the walk and viewing points.' },
+  // Zoo survey. fieldVariant(width, depth) tiles the whole rectangle in one mesh.
+  { name: 'ground.field', size: [144, 2.6, 1512], pivot: 'base', clips: [], what: 'A neighbour’s pasture with hedgerow, rough hay and a wire fence, before purchase.' },
+  { name: 'prop.sign.sale', size: [10, 7, .7], pivot: 'base', clips: ['idle'], what: 'A hanging SALE board at the pasture. Variant 1 carries the purchase slash.' },
   // 3, 4 or 5 cells per side. One unbuilt project at its original centre and yaw.
   // Day 13, 23, …, 73 mark successive three-cell stakes, one prospect on the first.
   { name: 'prop.plot', size: [120, 7.4, 120], pivot: 'base', clips: [], what: 'The marked project ground, pegs and survey cord with a mammoth prospect on the walk side.' },
