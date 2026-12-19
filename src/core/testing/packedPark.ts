@@ -1,5 +1,5 @@
 /**
- * R146: parks packed as full as the rules allow, as stranger N filled his: in the Ministry's round (s.7's),
+ * R146: parks packed as full as the rules allow, as stranger N filled his: in a round (the Ministry's, s.7's, unless told),
  * pens first-fit edge to edge with their paths and lanes between, then a yard or two where one stands.
  * For tools/core-cover.ts and the licence's test.
  */
@@ -14,10 +14,10 @@ const LICENCE = SECTIONS.s7.round
 const seeded = (seed: number) => { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32) }
 
 /** A park in the Ministry's round packed as full as the rules allow: pens first-fit, then yards, until nothing more stands. */
-export function packed(seed: number): FbPark {
+export function packed(seed: number, round = LICENCE): FbPark {
   const roll = seeded(seed * 7919)
-  let park: FbPark = { ...newFbPark(seed), round: LICENCE, cashM: Infinity }
-  const species = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= LICENCE)
+  let park: FbPark = { ...newFbPark(seed), round, cashM: Infinity }
+  const species = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= round)
   const fits = (corner: number, side: number): boolean => {
     const cells = squareCells(corner, side)
     return cells !== null && cells.every((c) => inParcel(park, c) && park.kind[c] === KIND.free)
