@@ -1,6 +1,6 @@
 import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
-import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
+import { NIGHT_BODY as body, NIGHT_PRINT as print } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
@@ -8,6 +8,9 @@ import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
+
+/** A GLSL float. */
+const f = (n: number): string => n.toFixed(4)
 
 export type Light = [...V, number, Signal?, Pool?] // negative power selects a red safety lamp
 
@@ -509,6 +512,11 @@ function printShop(night: boolean) {
             float rim=pow(1.-clamp(dot(-eye,n),0.,1.),2.);
             float key=.18+.13*max(n.y,0.)+.32*rim;
             float grey=luma(base)*min(light+key,1.22)*dirt*1.28;
+            #ifdef NIGHT_BODY
+            // Lane/actors round ten (NIGHT_BODY): a risen hunter's own paler back and rim from its colours outward, faded
+            // in with distance, so at 15 m and more its height reads against dark ground without a light on it.
+            grey+=smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*max(${f(body.back)}*smoothstep(${f(body.crisp[0])},${f(body.crisp[1])},n.y),${f(body.rim)}*smoothstep(${f(body.crisp[0])},${f(body.crisp[1])},rim));
+            #endif
             paint=printInk?copy(grey):vec3(grey);
             if(flush) {
               float catchLight=max(0.,dot(n,vec3(-.68,.4,.6)));

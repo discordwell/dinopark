@@ -4,7 +4,7 @@
  * warning you is drawn back from the lens while the rules keep its place.
  */
 import { afterEach, describe, expect, it } from 'vitest'
-import { Box3, Vector3, type Material, type Mesh, type MeshBasicMaterial } from 'three'
+import { Box3, Vector3, type Material, type Mesh, type MeshBasicMaterial, type ShaderMaterial } from 'three'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -293,6 +293,53 @@ describe('the night animals', () => {
     at(0, 28)
     expect(steg.root.position.distanceTo(new Vector3(0, 0, 28))).toBeLessThan(1e-9)
     expect(mats(steg)).not.toEqual(own)
+  })
+
+  it('draws a risen or moving hunter from 15 m with its own paler back and rim, near and as a far shape, and one still feeding as it was', () => {
+    const actors = createActors()
+    const kinds = (a: AssetInstance) => {
+      const out = new Set<string>()
+      a.root.traverse((o) => {
+        const m = (o as Mesh).material as Material | undefined
+        if (m) out.add(`${m.type}:${(m as ShaderMaterial).defines?.NIGHT_BODY ? 'body' : (m as ShaderMaterial).defines?.NIGHT ? 'stock' : ''}`)
+      })
+      return [...out].sort()
+    }
+    const at = (a: AssetInstance, e: EntityView, z: number, glints: readonly Glint[] = []) => {
+      actors.begin(view(glints), 0)
+      a.root.position.set(0, 0, z)
+      a.root.scale.setScalar(1)
+      if (e.clip) a.setPose(e.clip, e.clipTime)
+      actors.placed({ ...e, at: { x: 0, y: 0, z } }, a)
+    }
+    const stalk = animal('actor:1', 'animal.velociraptor', 0, 18, Math.PI, 'walk')
+    const raptor = getAsset(stalk.asset, assetSpec(stalk.asset).size, 0, 'breach')
+    made.push(raptor)
+    const own = kinds(raptor)
+    expect(own).toEqual(['ShaderMaterial:stock'])
+    // Stalking at 18 m: the kit's own stock with NIGHT_BODY, so its colours stay and its back and rim pale with distance.
+    at(raptor, stalk, 18)
+    expect(kinds(raptor)).toEqual(['ShaderMaterial:body'])
+    // At 30 m a far shape, but one with a pale back and rim (a shader of its own), not the flat dark one.
+    at(raptor, stalk, 30)
+    expect(kinds(raptor)).toEqual(['ShaderMaterial:'])
+    // Up close it is the kit's own again.
+    at(raptor, stalk, 5)
+    expect(kinds(raptor)).toEqual(own)
+    // Feeding, it has not risen: it stays hidden as it is, the stock near and the flat dark shape far.
+    const feeding = { ...stalk, key: 'actor:2', clip: 'eat' as const }
+    const fed = getAsset(feeding.asset, assetSpec(feeding.asset).size, 0, 'breach')
+    made.push(fed)
+    at(fed, feeding, 18)
+    expect(kinds(fed)).toEqual(own)
+    at(fed, feeding, 30)
+    expect(kinds(fed)).toEqual(['MeshBasicMaterial:'])
+    // Watching you (the rules' glint) in its idle, it reads.
+    const watching = { ...stalk, key: 'actor:3', clip: 'idle' as const }
+    const watcher = getAsset(watching.asset, assetSpec(watching.asset).size, 0, 'breach')
+    made.push(watcher)
+    at(watcher, watching, 18, [{ key: 'actor:3', kind: 'look' }])
+    expect(kinds(watcher)).toEqual(['ShaderMaterial:body'])
   })
 
   it('stages the bite on the mark at scale 1, its large one taking the small one, lit by the one post', () => {

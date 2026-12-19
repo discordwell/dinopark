@@ -941,6 +941,28 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
 
 /**
+ * Lane/actors round ten, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the
+ * sight shows"; R135 (1): a round must pass the body, so its height has to be seen): from 15 to 40 m a hunter that has
+ * risen or is on the move (`assets`, in a clip of `clips` or looking at you) is readable, not lit. Its own surface takes a
+ * paler back and a rim against the ground: in its own colours (the kit's night key, src/assets/looks/brochure/press.ts,
+ * NIGHT_BODY) a face turned up adds `back` grey and a face seen near edge-on `rim`, faded in from `fromMetres` to
+ * `fullMetres`, so up close it is as drawn; as a far shape (FAR_SHAPES) such a face is drawn the grey `pale` and the rest
+ * stays dark. Either is a face's upturn (its normal's height) or its edge (1 less its turn to you, squared) passing
+ * `crisp` (smoothstep): a half-pale face would match the ground's grey and hide the outline it is there to show (round
+ * four's rim, taken back). One still asleep or feeding stays hidden as it is, and nothing lights the ground.
+ */
+export const NIGHT_BODY = {
+  assets: ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex'] as const,
+  clips: ['warn', 'walk', 'run', 'attack', 'leap', 'charge', 'roar'] as const,
+  fromMetres: 9,
+  fullMetres: 15,
+  back: 0.3,
+  rim: 0.3,
+  pale: 0.5,
+  crisp: [0.45, 0.6] as const,
+} as const
+
+/**
  * Look, round thirteen (step 5; stranger H: "no words about death or where I woke"; the save's yaw left the
  * bunker door straight behind you on all four nights). As the view comes back after a death (the red beat,
  * WAKE.redSeconds) the eye looks at what you woke at (FirstPersonView.wakeAt) for `holdSeconds`, then turns to

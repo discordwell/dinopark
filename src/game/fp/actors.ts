@@ -11,13 +11,13 @@
  * every entity once it is placed and posed, and `pairs` is then the frame's eyes for `eyePairs` and
  * `lights` the staged lamps' for the night's light.
  */
-import { MeshBasicMaterial, Quaternion, type Material, type Mesh, type Object3D } from 'three'
+import { DoubleSide, MeshBasicMaterial, Quaternion, ShaderMaterial, type Material, type Mesh, type Object3D } from 'three'
 import { animalGaze, approachFace, breachChart, fallenPieces, spoorLamp, spoorPieces, stageBite, stageGrab, stageHit, worldLights, type Gaze, type Light } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NOTICE, RISE, STANCE, STEP_IN, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, STEP_IN, WATCH, WITNESS } from '../../core/data/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { fallShare } from './witness.ts'
 
@@ -158,7 +158,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       }
       watchYou(e, instance, you)
       hits.place(e, instance, now)
-      shapes.place(e, instance, eye)
+      shapes.place(e, instance, eye, reads(e, looking.has(e.key)))
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
       else hits.flash(e, instance, now)
@@ -489,34 +489,68 @@ export function watchYou(e: EntityView, instance: AssetInstance, you: { x: numbe
   head.rotation.y = turn * (1 - WATCH.neckShare)
 }
 
+const BODY_ASSETS: ReadonlySet<string> = new Set(NIGHT_BODY.assets)
+const BODY_CLIPS: ReadonlySet<string | null> = new Set(NIGHT_BODY.clips)
+
+/** NIGHT_BODY: a hunter risen (its clip, or the rules say it looks at you) or on the move, whose body is drawn to read. One asleep or feeding stays hidden. */
+export const reads = (e: EntityView, looking: boolean): boolean => BODY_ASSETS.has(e.asset) && e.clip !== 'death' && e.clip !== 'eat' && (looking || BODY_CLIPS.has(e.clip))
+
 /**
  * R102, lane/actors round two (FAR_SHAPES): an animal past the fog's first metres is a flat dark shape
  * against the fog's lit band, and one past `depthMetres` is scaled about the eye to stand there on its
  * own line of sight, so it covers in the frame just what it would where it stands and the far plane
  * no longer swallows it. Its own materials come back when it comes in.
+ * Round ten, step 2 (NIGHT_BODY): one that `reads` is drawn, nearer, in the kit's own night stock with its paler back
+ * and rim (the stock's NIGHT_BODY define, the same uniforms), and as a far shape dark with a pale back and rim, so its
+ * height reads against dark ground as well as against the band.
  */
-export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3): void } {
+export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye: Vec3, reads?: boolean): void } {
   const own = new WeakMap<Mesh, Material | Material[]>()
   const shape = new WeakMap<AssetInstance, MeshBasicMaterial>()
+  const outlined = new WeakMap<AssetInstance, ShaderMaterial>()
+  const bodies = new WeakMap<Material, Material>()
   const meshes = (instance: AssetInstance): Mesh[] => {
     const out: Mesh[] = []
     instance.root.traverse((o) => (o as Mesh).isMesh && out.push(o as Mesh))
     return out
   }
+  const restore = (instance: AssetInstance): void => {
+    for (const mesh of meshes(instance)) {
+      const was = own.get(mesh)
+      if (was === undefined) continue
+      mesh.material = was
+      own.delete(mesh)
+    }
+  }
+  /** The kit's night stock with NIGHT_BODY defined, its uniforms shared, so the frame's lamps and clock reach it; other materials as they are. */
+  const bodyOf = (material: Material): Material => {
+    if (!(material instanceof ShaderMaterial) || !material.defines?.NIGHT) return material
+    let body = bodies.get(material)
+    if (!body) {
+      const copy = material.clone()
+      copy.uniforms = material.uniforms
+      copy.defines = { ...material.defines, NIGHT_BODY: 1 }
+      bodies.set(material, (body = copy))
+    }
+    return body
+  }
   return {
-    place(e, instance, eye) {
+    place(e, instance, eye, reads = false) {
       if (e.asset === 'animal.compy') return
       const { root } = instance
       const metres = Math.hypot(root.position.x - eye.x, root.position.y - eye.y, root.position.z - eye.z)
       // Past the fog's first metres even a lit one is eaten by the fog in its own colours; as a shape it
       // stands out of the band, and the more so crossing a lit pool.
       const far = metres > FAR_SHAPES.fromMetres && metres <= FAR_SHAPES.toMetres
+      restore(instance)
       if (!far) {
+        if (!reads || metres <= NIGHT_BODY.fromMetres) return
         for (const mesh of meshes(instance)) {
-          const was = own.get(mesh)
-          if (was === undefined) continue
-          mesh.material = was
-          own.delete(mesh)
+          if (Array.isArray(mesh.material)) continue
+          const body = bodyOf(mesh.material)
+          if (body === mesh.material) continue
+          own.set(mesh, mesh.material)
+          mesh.material = body
         }
         return
       }
@@ -525,19 +559,60 @@ export function farShapes(): { place(e: EntityView, instance: AssetInstance, eye
         root.position.set(eye.x + (root.position.x - eye.x) * k, eye.y + (root.position.y - eye.y) * k, eye.z + (root.position.z - eye.z) * k)
         root.scale.multiplyScalar(k)
       }
-      let material = shape.get(instance)
-      if (!material) {
-        material = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })
-        shape.set(instance, material)
-      }
       const past = Math.min(1, Math.max(0, (metres - FAR_SHAPES.depthMetres) / (FAR_SHAPES.toMetres - FAR_SHAPES.depthMetres)))
-      material.opacity = 1 - (1 - FAR_SHAPES.farOpacity) * past
+      const opacity = 1 - (1 - FAR_SHAPES.farOpacity) * past
+      let material: Material
+      if (reads) {
+        let outline = outlined.get(instance)
+        if (!outline) outlined.set(instance, (outline = outlineShape()))
+        outline.uniforms.opacity!.value = opacity
+        material = outline
+      } else {
+        let flat = shape.get(instance)
+        if (!flat) shape.set(instance, (flat = new MeshBasicMaterial({ color: FAR_SHAPES.colour, fog: false, transparent: true })))
+        flat.opacity = opacity
+        material = flat
+      }
       for (const mesh of meshes(instance)) {
-        if (!own.has(mesh)) own.set(mesh, mesh.material)
+        own.set(mesh, mesh.material)
         mesh.material = material
       }
     },
   }
+}
+
+/**
+ * NIGHT_BODY's far shape: FAR_SHAPES' dark colour, and the grey `pale` on faces turned up (its back) and at its edge
+ * (faces seen near edge-on), in display values as the night's print writes them.
+ */
+function outlineShape(): ShaderMaterial {
+  const dark = [16, 8, 0].map((shift) => ((FAR_SHAPES.colour >> shift) & 255) / 255) as [number, number, number]
+  const B = NIGHT_BODY
+  return new ShaderMaterial({
+    transparent: true,
+    side: DoubleSide,
+    uniforms: { opacity: { value: 1 } },
+    vertexShader: `
+      varying vec3 viewNormal, toEye;
+      varying float up;
+      void main() {
+        vec4 at = modelViewMatrix * vec4(position, 1.);
+        viewNormal = normalize(normalMatrix * normal);
+        up = normalize(mat3(modelMatrix) * normal).y;
+        toEye = -at.xyz;
+        gl_Position = projectionMatrix * at;
+      }`,
+    fragmentShader: `
+      uniform float opacity;
+      varying vec3 viewNormal, toEye;
+      varying float up;
+      void main() {
+        float side = gl_FrontFacing ? 1. : -1.;
+        float turned = 1. - abs(dot(normalize(viewNormal), normalize(toEye)));
+        float pale = smoothstep(${B.crisp[0].toFixed(4)}, ${B.crisp[1].toFixed(4)}, max(side * up, turned * turned));
+        gl_FragColor = vec4(mix(vec3(${dark.map((c) => c.toFixed(4)).join(', ')}), vec3(${B.pale.toFixed(4)}), pale), opacity);
+      }`,
+  })
 }
 
 const MASK = new MeshBasicMaterial({ color: 0xff00ff, fog: false })
