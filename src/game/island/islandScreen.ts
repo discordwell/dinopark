@@ -726,7 +726,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const wild = board.zones.filter((z) => z.land === 'wild').map((z) => edgeAt(z.zone, 'wild'))
     const ours = board.zones.filter((z) => z.land === 'ours').map((z) => edgeAt(z.zone, 'ours', z.zone === selected ? 'selected' : undefined))
     edgesEl.innerHTML = wild.join('') + ours.join('')
-    focusKey = ''
+    focusKey = 'redraw'
   }
   let focusKey = ''
   /** The hovered zone edged white, the refused one red with its cross, a crashed one flashing (art's focus), over every other edge. */
