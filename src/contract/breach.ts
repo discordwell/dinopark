@@ -171,7 +171,10 @@ export interface Turned {
   readonly refused?: number
   /** R167 (1): this coming in (`in`) found you behind a station's door. */
   readonly shut?: true
-  /** R167 (1): `quit` and `gone`, the tick it is a follower again (`WOUND.givesUpSeconds` after the door refused it). */
+  /**
+   * R167 (1): `quit` and `gone`, the tick it is a follower again (`WOUND.givesUpSeconds` after the door refused it). Absent
+   * on `quit` and `gone`: R169 (2), sent home for good by `WOUND.followersMost`; it stays `gone` at its food.
+   */
   readonly until?: Tick
 }
 
