@@ -360,7 +360,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     await page.locator('button[data-act="month"]').click()
     await readCards(`month ${i + 1}`)
   }
-  check(chatAtCard.at(-1)?.startsWith('lease > now that you have') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
+  check(chatAtCard.at(-1)?.startsWith('lease > See... now that you') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
   check((await page.locator('button[data-act="move"]').count()) === 1, `the island named, the move is the player's (month ${await page.evaluate(() => window.__move!.state().month)})`)
   {
     // Stranger Z: the landing's price was first seen after the move's click; it stands under the button before it.

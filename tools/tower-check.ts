@@ -2,15 +2,22 @@
 // Round twenty-three (step 1), a part of `pnpm check:first-half`: the investors' round (TOWER.round) played on the
 // follower's parks, seeds 1 to N, by a player who follows the builder's screen's advisor (fbView's screenAdvice: the
 // core's advice with the investors' tower, a new pen or a pen moved). From the letter to the round's end: each build
-// beat takes the advisor's click, or runs the day when it names none. Fails when on any park no tower stands by the
-// round's end, and when the letter's note (letterNote) asks for a tower on a park where none can be made at the letter,
-// or keeps it from one where one can.
+// beat takes the advisor's click, or runs the day when it names none. Fails when fewer parks than LEAST_OF_20 make a
+// tower by the round's end, and when the letter's note (letterNote) asks for a tower on a park where none can be made at
+// the letter, or keeps it from one where one can.
 import { TOWER } from '../src/core/data/frontBack.ts'
 import { followerMove, playFollower } from '../src/core/testing/fbPlay.ts'
 import { flowAct, flowRunDay, type Flow } from '../src/core/view/fbFlow.ts'
 import { letterNote, screenAdvice, towerWay } from '../src/core/view/fbView.ts'
 
 const seeds = Number(process.argv[2] ?? 20)
+/**
+ * The parks of seeds 1 to 20 that must make a tower, at the rules as they stand: 15 at TOWER.view [3, 5] (seeds 1, 3, 8,
+ * 15 and 19 cannot, asks/core.md 17:58Z). The coordinator, 19:32Z: the check guards what is built now and tightens to
+ * 20 in the commit that brings core's TOWER.view [5, 7]. Fewer seeds: every park.
+ */
+const LEAST_OF_20 = 15
+const least = seeds === 20 ? LEAST_OF_20 : seeds
 
 interface Row {
   readonly seed: number
@@ -52,13 +59,16 @@ let failed = 0
 console.log('seed | way at the letter | letter asks | tower made | the advisor named for it')
 for (const r of rows) {
   const bad: string[] = []
-  if (r.towerDay === null) bad.push('no tower by the round’s end')
   if (r.noted !== (r.atLetter !== 'none')) bad.push(r.noted ? 'the letter asks for a tower none can make' : 'the letter keeps quiet where one can be made')
   if (bad.length) failed++
-  console.log(`${r.seed} | ${r.atLetter} | ${r.noted ? 'yes' : 'no'} | ${r.towerDay === null ? 'never' : `day ${r.towerDay}`} | ${r.how || '-'}${bad.length ? `  FAIL: ${bad.join('; ')}` : ''}`)
+  console.log(`${r.seed} | ${r.atLetter} | ${r.noted ? 'yes' : 'no'} | ${r.towerDay === null ? 'never' : `day ${r.towerDay}`} | ${r.how || '-'}${r.towerDay === null ? '  no tower by the round’s end' : ''}${bad.length ? `  FAIL: ${bad.join('; ')}` : ''}`)
 }
 const made = rows.filter((r) => r.towerDay !== null).length
-console.log(`${made} of ${rows.length} parks: a follower of the screen's advisor makes a tower in the investors' round`)
+console.log(`${made} of ${rows.length} parks: a follower of the screen's advisor makes a tower in the investors' round (at least ${least} wanted; none on ${rows.filter((r) => r.towerDay === null).map((r) => r.seed).join(', ') || 'no seed'})`)
+if (made < least) {
+  console.log(`tower check: ${made} towers, fewer than ${least}`)
+  failed++
+}
 if (failed) {
   console.log(`tower check: ${failed} failed`)
   process.exit(1)

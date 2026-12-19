@@ -87,6 +87,8 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(MOVE_WORDS.endMoved(7, month)).toContain(`month ${month + 1} `)
     // Stranger Z: the landing's price stands under the move's button, in the last card's own numbers.
     expect(MOVE_WORDS.moveDoes(35, 66.8)).toBe('The landing costs $35.0M, leaving $66.8M.')
+    // R168: the resorts line begins as he began it (stranger Z read the lower-case start as a bug).
+    expect(MOVE_LINES.resorts.text.startsWith('See... now that you have')).toBe(true)
   })
 
   it('takes the lobbyists once, before the island is named, and then shows them paid', () => {
