@@ -4,7 +4,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_GROUND, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX,
+  ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MOVE, NAME_MAX,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
@@ -98,13 +98,13 @@ export function cachedField(park: FbPark, mode: Mode): Field {
 }
 
 /** The cells a footprint covers, or the first reason it cannot stand there. */
-function footprint(park: FbPark, corner: number, side: number, isPen: boolean, ignore: number, onForest: boolean): number[] | Refusal {
+function footprint(park: FbPark, corner: number, side: number, isPen: boolean, ignore: number): number[] | Refusal {
   if (corner < 0) return { code: 'off-site' }
   const cells = squareCells(corner, side)
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
     if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
-    if (!groundTakes(park.terrain[c]!, onForest)) return { code: 'ground', cell: c }
+    if (!groundTakes(park.terrain[c]!, isPen)) return { code: 'ground', cell: c }
     if (park.kind[c] !== KIND.free && !(ignore >= 0 && park.owner[c] === ignore)) return { code: 'occupied', cell: c }
   }
   if (isPen) {
@@ -153,7 +153,7 @@ function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. */
 function standPen(draft: Draft, base: FbPark, pen: FbPen, ignore: number): { priceM: number; laid: Laid } | Refusal {
   const side = sideOf(pen.species)
-  const cells = footprint(base, pen.corner, side, true, ignore, FB_GROUND.penOnForest)
+  const cells = footprint(base, pen.corner, side, true, ignore)
   if (!Array.isArray(cells)) return cells
   const { front, back } = endsOf(pen.corner, side, pen.turn)
   if (!endFree(base, front, cells)) return { code: 'front-blocked', cell: front }
@@ -172,7 +172,7 @@ function standPen(draft: Draft, base: FbPark, pen: FbPen, ignore: number): { pri
 }
 
 function standBuilding(draft: Draft, base: FbPark, b: FbBuilding, ignore: number): { priceM: number; laid: Laid } | Refusal {
-  const cells = footprint(base, b.corner, BUILDING_SIDE, false, ignore, FB_BUILDING[b.kind].onForest)
+  const cells = footprint(base, b.corner, BUILDING_SIDE, false, ignore)
   if (!Array.isArray(cells)) return cells
   const door = endsOf(b.corner, BUILDING_SIDE, b.turn).front
   if (!endFree(base, door, cells)) return { code: 'door-blocked', cell: door }

@@ -399,11 +399,8 @@ describe('the scripted players', () => {
       const need = advice(before).need
       if (a.type === 'sell' && need.kind === 'no-room' && need.sell === a.id) named.push({ before })
     })
-    // A sale that is the game's last click before the cut (the placing click after it is the cut, 04 8.4) has no after.
-    const done = named.filter((x) => x.after)
-    expect(done.length).toBeGreaterThan(0)
-    expect(named.length - done.length).toBeLessThanOrEqual(1)
-    for (const { before, after } of done) expect(readPark(after!).guests).toBeGreaterThan(readPark(before).guests)
+    expect(named.length).toBeGreaterThan(0)
+    for (const { before, after } of named) expect(readPark(after!).guests).toBeGreaterThan(readPark(before).guests)
   })
 
   it('lay lanes only for keepers: no lane cell before Series A', () => {

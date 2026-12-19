@@ -9,7 +9,7 @@
  * two laying fields narrows the cells worth asking about.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { ACT, ADVISOR, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_GROUND, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, SCENE_SPECIES, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
+import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, SCENE_SPECIES, STAR_SHARE, STARS, type FenceKind } from '../data/frontBack.ts'
 import { act, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { mendedReading, preview, reading, spotOf, type SceneProgress } from './hand.ts'
 import {
@@ -36,8 +36,7 @@ export const newMemo = (): Memo => ({ tried: new Set(), next: null })
 
 /** The one need the advisor names (04 10: advice names one need at a time). */
 export type Need =
-  /** `sell` (R146): no place on the land meets the section; the pen whose sale makes room for what does, the advice's `then`. */
-  | { readonly kind: 'section'; readonly section: SectionId; readonly sell?: number }
+  | { readonly kind: 'section'; readonly section: SectionId }
   | { readonly kind: 'bowl'; readonly pen: number }
   /** A pen broken in the night with no path to its front: it cannot mend until guests see it (R128 (3)). */
   | { readonly kind: 'path'; readonly pen: number }
@@ -184,7 +183,7 @@ function growZone(park: FbPark, start: readonly number[]): number[] {
       for (let x = Math.max(0, x0 - side); x <= Math.min(W - side, x1); x++) {
         const c = y * W + x
         const cells = squareCells(c, side)
-        if (!cells || cells.some((z) => taken[z] || !onProjectGround(park, z) || !groundTakes(park.terrain[z]!, FB_GROUND.penOnForest) || park.kind[z] !== KIND.free)) continue
+        if (!cells || cells.some((z) => taken[z] || !onProjectGround(park, z) || !groundTakes(park.terrain[z]!, true) || park.kind[z] !== KIND.free)) continue
         let touches = false
         for (let i = 0; i < side && !touches; i++) {
           for (const z of [cellOf(x + i, y - 1), cellOf(x + i, y + side), cellOf(x - 1, y + i), cellOf(x + side, y + i)]) if (z >= 0 && taken[z]) touches = true
@@ -235,12 +234,7 @@ function adviceFor(park: FbPark, pays: boolean): Omit<Advice, 'project'> {
   }
   if (r.breaches.length) {
     const section = r.breaches[0]!
-    const click = meetSection(park, section, 'follower')
-    if (click) return { need: { kind: 'section', section }, click }
-    // R146: nothing on the land meets it: the sale whose ground takes what does, and that click after it.
-    const room = saleToMeet(park, section, 'follower')
-    if (room) return { need: { kind: 'section', section, sell: room.sale.id }, click: room.sale, then: room.place }
-    return { need: { kind: 'section', section }, click: null }
+    return { need: { kind: 'section', section }, click: meetSection(park, section, 'follower') }
   }
   const mend = pays && ADVISOR.namesMend ? mendClick(park) : null
   if (mend) return { need: { kind: 'mend', pen: mend.id }, click: mend }
@@ -388,7 +382,7 @@ interface Spot {
 
 /** Every corner and turn a square of `side` could stand at, by the laying fields; estimates, the hand decides. */
 /** `keep` false: the ground the player keeps for the Ice Age counts as free (04 9's judge of a sensible click). */
-function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep = true, onForest = isPen && FB_GROUND.penOnForest): Spot[] {
+function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep = true): Spot[] {
   // A move is estimated on the park with the part taken up, so a pen that boxes the lab in can find
   // the spots its own going frees.
   const park = ignore >= 0 ? lifted(base, ignore) : base
@@ -400,7 +394,7 @@ function spotsFor(base: FbPark, side: number, isPen: boolean, ignore = -1, keep 
   const works = isPen && park.round >= STAR_ROUND.unspoilt ? worksMask(park) : null
   // R128 (1): the ground the player marked out for the mammoths is kept (planGround).
   const kept = keep ? planGround(base) : null
-  const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && !kept?.[c] && groundTakes(park.terrain[c]!, onForest) && (park.kind[c] === KIND.free || (ignore >= 0 && park.owner[c] === ignore))
+  const free = (c: number): boolean => c >= 0 && xOf(c) <= maxX && !kept?.[c] && groundTakes(park.terrain[c]!, isPen) && (park.kind[c] === KIND.free || (ignore >= 0 && park.owner[c] === ignore))
   const endOk = (c: number): boolean => c >= 0 && inParcel(park, c) && !kept?.[c] && park.terrain[c] !== 'ridge' && !isSolid(park.kind[c]!)
   const r = STARS.unspoiltCells
   const out: Spot[] = []
@@ -520,7 +514,7 @@ function moveOptions(park: FbPark, pen: FbPen, limit: number, want: number, keep
 
 /** Buildings of a kind at spots ordered by `rank` (lower first), `limit` of them. */
 function buildingOptions(park: FbPark, kind: PlaceableBuilding, rank: (spot: Spot) => number, limit: number, ignore = -1): Action[] {
-  return spotsFor(park, BUILDING_SIDE, false, ignore, true, FB_BUILDING[kind].onForest)
+  return spotsFor(park, BUILDING_SIDE, false, ignore)
     .map((spot) => ({ spot, r: rank(spot) }))
     .filter((o) => Number.isFinite(o.r))
     .sort((a, b) => a.r - b.r || a.spot.corner - b.spot.corner)
@@ -556,9 +550,8 @@ function moveToMeet(park: FbPark, section: SectionId, kind: PlaceableBuilding | 
   const things: { id: number; side: number; isPen: boolean }[] = kind === 'pen'
     ? park.pens.map((p) => ({ id: p.id, side: sideOf(p.species), isPen: true }))
     : buildingsOf(park, kind).map((b) => ({ id: b.id, side: BUILDING_SIDE, isPen: false }))
-  const onForest = kind === 'pen' ? FB_GROUND.penOnForest : FB_BUILDING[kind].onForest
   for (const t of things) {
-    for (const spot of spotsFor(park, t.side, t.isPen, t.id, true, onForest)) {
+    for (const spot of spotsFor(park, t.side, t.isPen, t.id)) {
       const a: Action = { type: 'move', id: t.id, corner: spot.corner, turn: spot.turn }
       const p = preview(park, a)
       if (!p.ok || p.priceM > park.cashM || p.reading.breaches.includes(section)) continue
@@ -639,34 +632,22 @@ function meetSection(park: FbPark, section: SectionId, style: Style, fallback = 
  * one whose ground lets the section be met for the fewest guests lost. Two clicks, planned as one.
  */
 function sellToMeet(park: FbPark, section: SectionId, style: Style, memo: Memo): Action | null {
-  const room = saleToMeet(park, section, style)
-  if (!room) return null
-  memo.next = room.place
-  return room.sale
-}
-
-/**
- * The sale of the pen that draws least whose freed ground takes the part that meets the section, and that
- * part. R146: for s.7, a station there that leaves fewer guest path cells uncovered is enough, so a park
- * with two patches no place reaches is shown its way out a sale at a time.
- */
-function saleToMeet(park: FbPark, section: SectionId, style: Style): { sale: Action & { type: 'sell' }; place: Action } | null {
   const r = reading(park)
-  const open = section === 's7' ? uncoveredPath(park).length : 0
-  let top: { sale: Action & { type: 'sell' }; place: Action; loss: number } | null = null
+  let top: { sale: Action; place: Action; loss: number } | null = null
   for (const pen of r.pens.filter((p) => !p.broken).sort((a, b) => a.guests - b.guests || a.pen.id - b.pen.id)) {
     if (top && pen.guests >= top.loss) break
-    const sale = { type: 'sell', id: pen.pen.id } as const
+    const sale: Action = { type: 'sell', id: pen.pen.id }
     const sold = act(park, sale)
     if (!sold.ok) continue
     const place = meetSection(sold.park, section, style, false)
     if (!place) continue
     const p = preview(sold.park, place)
-    if (!p.ok) continue
-    if (p.reading.breaches.includes(section) && !(section === 's7' && uncoveredPath(p.after).length < open)) continue
+    if (!p.ok || p.reading.breaches.includes(section)) continue
     top = { sale, place, loss: pen.guests }
   }
-  return top && { sale: top.sale, place: top.place }
+  if (!top) return null
+  memo.next = top.place
+  return top.sale
 }
 
 // ------------------------------------------------------------------ the three players
@@ -735,10 +716,7 @@ function follower(park: FbPark, memo: Memo, pays = true): Action | null {
     return true
   }
   switch (need.kind) {
-    case 'section':
-      if (!key(need.section)) return null
-      if (need.sell !== undefined) memo.next = advice(park, pays).then ?? null
-      return click ?? sellToMeet(park, need.section, 'follower', memo)
+    case 'section': return key(need.section) ? click ?? sellToMeet(park, need.section, 'follower', memo) : null
     case 'bowl': return key(`bowl${need.pen}`) ? click : null
     case 'path': return key(`path${need.pen}`) ? click : null
     case 'mend': return click

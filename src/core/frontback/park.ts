@@ -223,8 +223,8 @@ export function squareGap(a: number, sideA: number, b: number, sideB: number): n
 
 export const sideOf = (species: SpeciesId): number => FB_SPECIES[species].side
 
-/** A part stands on open ground, and on forest where it may (FB_GROUND.penOnForest, FB_BUILDING's `onForest`). */
-export const groundTakes = (t: string, onForest: boolean): boolean => t === 'open' || (onForest && t === 'forest')
+/** A pen stands on open ground or forest (the trees stay inside its fence); a building on open ground only. */
+export const groundTakes = (t: string, isPen: boolean): boolean => t === 'open' || (isPen && t === 'forest' && FB_GROUND.penOnForest)
 
 /** Cells of a square of `side` at `corner`, or null when any is off the site. */
 export function squareCells(corner: number, side: number): number[] | null {

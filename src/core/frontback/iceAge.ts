@@ -6,7 +6,7 @@
  * picked up on the round's last day, and failing that at the bell. Nothing counts down:
  * the screen shows the parts asked and staked, never N.
  */
-import { FB_GROUND, FB_SPECIES, ICE_AGE, ROUNDS, STARS } from '../data/frontBack.ts'
+import { FB_SPECIES, ICE_AGE, ROUNDS, STARS } from '../data/frontBack.ts'
 import type { Refusal } from './actions.ts'
 import { H, KIND, W, buildingsOf, cellOf, cheb, doorOf, draftOf, groundTakes, inParcel, isLane, isPath, isSolid, squareCells, xOf, yOf, type Attack, type FbPark, type ParcelOf, type Security } from './park.ts'
 import { readPark } from './rules.ts'
@@ -37,7 +37,7 @@ export function standFault(park: FbPark, corner: number, side: number): Refusal 
   if (!cells) return { code: 'off-site' }
   for (const c of cells) {
     if (!onProjectGround(park, c)) return { code: 'parcel-closed', cell: c }
-    if (!groundTakes(park.terrain[c]!, FB_GROUND.penOnForest)) return { code: 'ground', cell: c }
+    if (!groundTakes(park.terrain[c]!, true)) return { code: 'ground', cell: c }
     if (park.kind[c] !== KIND.free) return { code: 'occupied', cell: c }
   }
   if (ICE_AGE.oneZone && park.plots.length && !touchesZone(park, corner, side)) return { code: 'off-site' }

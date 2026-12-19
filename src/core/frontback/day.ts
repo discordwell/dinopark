@@ -159,10 +159,7 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
     if (!siren.answers.includes(a)) throw new Error('an answer must be one of the siren\'s answers')
     breakouts.push({ pen: siren.pen, team: a.team, rounds: a.rounds, steps: a.steps, billM: a.billM })
   }
-  // A breach of the Act keeps the round from being met; the gate still takes money (ruling C2). R146 (3), measured
-  // and left (core round ten): a breached park that took nothing left the follower stuck in 6% of phases (from 3%,
-  // 20 of 495 in the licence's), the money it lacked being what buys the station; the day's takings are in the
-  // report for the screen to show (stranger N saw cash rise and was never told why).
+  // A breach of the Act keeps the round from being met; the gate still takes money (ruling C2).
   const takingsM = reading.guests * DAY.ticketM
   let upkeepM = 0
   for (const b of park.buildings) upkeepM += FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0)
