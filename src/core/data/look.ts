@@ -1187,6 +1187,14 @@ export const CUT_BODIES = { acrossMetres: 1.6, backMetres: 1.5, spreadMetres: 1.
 export const WATCHING = { facingDegrees: 120 } as const
 
 /**
+ * Look round twenty-eight (pack's 16:39Z and 17:38Z, a wound at 60 m: "a faint hurt sound, a small square icon over the rifle,
+ * two specks; nothing that tells a wound from a miss or that the pair ran"; actors: the one thing at that distance is the
+ * eyes): a pair that turns and runs (Actor.turned 'run') keeps its eyes on the screen for `holdSeconds` of the run, as it
+ * turns away and makes off, so the points are seen to move off and go out after the shot's flash rather than in it.
+ */
+export const RUN_EYES = { holdSeconds: 1.2 } as const
+
+/**
  * R54, R55, R59: where an animal's eyes are, metres in its own frame (+Z its front) at scale 1, with its
  * head up watching you (`watch`, the idle clip) and as it moves (`moving`): height, ahead of its
  * centre, and half the gap between them (`half`). Measured from the look's heads (the head mesh's box

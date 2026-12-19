@@ -15,7 +15,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -335,6 +335,17 @@ describe('the breach world', () => {
     expect(v.turned).toEqual({ 'actor:1': { phase: 'keep', seconds: 2, hurt: true }, 'actor:2': { phase: 'run', seconds: 0, hurt: false } })
     const crier = { ...raptor(4, 'stalk'), turned: { phase: 'rise', since: tickOf(100), avenges: actorId(5) } } as unknown as Actor
     expect(breachView(withBreach({ tick: tickOf(100), actors: [crier] }), []).turned).toEqual({ 'actor:4': { phase: 'rise', seconds: 0, hurt: false, mourns: 'actor:5' } })
+  })
+
+  // Look round twenty-eight (pack's 16:39Z, a wound at 60 m read as "two specks", nothing telling it ran): a pair that turns and
+  // runs keeps its eyes on the screen for the first of its run, facing away, then they go out.
+  test('a pack hunter that turns to run keeps its eyes for the first of its run, then they go out', () => {
+    const p = act.breach.player
+    // Facing straight away from you (+x away: facing pi/2 turns its front to +x).
+    const runner = (since: number): Actor => ({ id: actorId(1), kind: 'velociraptor', at: { x: p.at.x + 40, z: p.at.z }, facing: Math.PI / 2, mode: 'flee', timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, turned: { phase: 'run', since: tickOf(since) } })
+    const eyes = (since: number) => breachView(withBreach({ tick: tickOf(100), actors: [runner(since)] }), []).glints.map((g) => g.key)
+    expect(eyes(100)).toEqual(['actor:1'])
+    expect(eyes(100 - Math.ceil(RUN_EYES.holdSeconds * TICK_HZ))).toEqual([])
   })
 
   // Look round twenty (R139, gameplay's `tell`): a striker that has told is in the HUD's strike tells, where it stands, with
