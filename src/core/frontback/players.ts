@@ -11,7 +11,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE, NOVELTY, ROUNDS, SCENE_BONUS, SCENE_SPECIES, STAR_SHARE, STARS, TOWER, type FenceKind } from '../data/frontBack.ts'
 import { act, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
-import { mendedReading, preview, reading, spotOf, type SceneProgress } from './hand.ts'
+import { mendedReading, preview, reading, spotOf, type Preview, type SceneProgress } from './hand.ts'
 import {
   H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
@@ -99,7 +99,13 @@ export function advice(park: FbPark, pays = true): Advice {
   const cache = pays ? advices : thriftyAdvices
   let a = cache.get(park)
   if (!a) {
-    const base = adviceFor(park, pays)
+    advising = true
+    let base: Omit<Advice, 'project'>
+    try {
+      base = adviceFor(park, pays)
+    } finally {
+      advising = false
+    }
     const kind = base.need.kind
     const idle = base.click === null && (kind === 'open' || kind === 'save' || kind === 'no-room')
     const met = kind === 'eye' && mendedReading(park).counted >= ROUNDS[park.round]!.guests
@@ -238,7 +244,7 @@ function adviceFor(park: FbPark, pays: boolean): Omit<Advice, 'project'> {
   }
   if (r.breaches.length) {
     const section = r.breaches[0]!
-    return { need: { kind: 'section', section }, click: meetSection(park, section, 'follower') }
+    return { need: { kind: 'section', section }, click: meetSection(park, section, 'follower') ?? sellToMeet(park, section, 'follower', newMemo()) }
   }
   const mend = pays && ADVISOR.namesMend ? mendClick(park) : null
   if (mend) return { need: { kind: 'mend', pen: mend.id }, click: mend }
@@ -542,10 +548,33 @@ function best(park: FbPark, actions: readonly Action[], score: Score, reserveM =
     if (!p.ok) continue
     asked++
     if (p.priceM > park.cashM - reserveM + 1e-9) continue
+    if (advising && ADVISOR.keepsTheAct && breaksTheAct(park, p)) continue
     const s = score(p.guestsDelta, p.priceM, action)
     if (s > topScore) { topScore = s; top = { action, priceM: p.priceM, gain: p.guestsDelta, score: s } }
   }
   return top
+}
+
+/** True while the advisor reads the park (advice): ADVISOR's core seventeen rules are his, not the optimiser's or the careful player's. */
+let advising = false
+let fixing = false
+/**
+ * Core seventeen: a part that leaves a section of the Act unmet that the park met (a pen whose path
+ * no station covers) shuts the park, unless the cash left then pays the part that meets it.
+ */
+function breaksTheAct(park: FbPark, p: Preview & { ok: true }): boolean {
+  if (fixing) return false
+  const now = reading(park).breaches
+  const s = p.reading.breaches.find((b) => !now.includes(b))
+  if (!s) return false
+  fixing = true
+  try {
+    const fix = meetSection(p.after, s, 'follower', false)
+    const f = fix ? preview(p.after, fix) : null
+    return !f?.ok || f.priceM > p.after.cashM + 1e-9 || f.reading.breaches.includes(s)
+  } finally {
+    fixing = false
+  }
 }
 
 /** The best of several groups' best choices by `score`. */
@@ -706,26 +735,36 @@ function meetSection(park: FbPark, section: SectionId, style: Style, fallback = 
 }
 
 /**
- * When neither a new part nor a move meets a section, the room has to come from a pen: sell the
- * one whose ground lets the section be met for the fewest guests lost. Two clicks, planned as one.
+ * When neither a new part nor a move meets a section, the room has to come from a pen: move it
+ * aside, or sell it, whichever lets the section be met for the fewest guests lost. Two clicks,
+ * planned as one. Core seventeen: the pen's move comes first, since the advisor otherwise sold
+ * a pen it could have kept.
  */
 function sellToMeet(park: FbPark, section: SectionId, style: Style, memo: Memo): Action | null {
   const r = reading(park)
-  let top: { sale: Action; place: Action; loss: number } | null = null
-  for (const pen of r.pens.filter((p) => !p.broken).sort((a, b) => a.guests - b.guests || a.pen.id - b.pen.id)) {
+  const before = r.counted
+  type Room = { first: Action; place: Action; loss: number }
+  let top = null as Room | null
+  const consider = (first: Action): void => {
+    const done = act(park, first)
+    if (!done.ok || done.priceM > park.cashM + 1e-9) return
+    const place = meetSection(done.park, section, style, false)
+    if (!place) return
+    const p = preview(done.park, place)
+    if (!p.ok || p.priceM > done.park.cashM + 1e-9 || p.reading.breaches.includes(section)) return
+    if (p.reading.pens.some((x) => x.broken && !r.pens.find((y) => y.pen.id === x.pen.id)?.broken)) return
+    const loss = before - p.reading.counted
+    if (!top || loss < top.loss) top = { first, place, loss }
+  }
+  const pens = r.pens.filter((p) => !p.broken).sort((a, b) => a.guests - b.guests || a.pen.id - b.pen.id)
+  if (style === 'follower' && ADVISOR.roomByMove > 0) for (const pen of pens) for (const m of moveOptions(park, pen.pen, ADVISOR.roomByMove, 1)) consider(m)
+  for (const pen of pens) {
     if (top && pen.guests >= top.loss) break
-    const sale: Action = { type: 'sell', id: pen.pen.id }
-    const sold = act(park, sale)
-    if (!sold.ok) continue
-    const place = meetSection(sold.park, section, style, false)
-    if (!place) continue
-    const p = preview(sold.park, place)
-    if (!p.ok || p.reading.breaches.includes(section)) continue
-    top = { sale, place, loss: pen.guests }
+    consider({ type: 'sell', id: pen.pen.id })
   }
   if (!top) return null
   memo.next = top.place
-  return top.sale
+  return top.first
 }
 
 // ------------------------------------------------------------------ the three players
