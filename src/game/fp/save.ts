@@ -12,7 +12,7 @@
  * plays is the rules' event's (the view's `guardSave`, src/core/guardScene.ts). A save is kept for the night, so the
  * bodies lie where it put them.
  */
-import { Matrix4, Object3D, Vector3 } from 'three'
+import { Matrix4, Object3D, Vector3, type Mesh } from 'three'
 import { stageSave } from '../../assets/looks/brochure/save.ts'
 import { ease } from '../../assets/looks/brochure/motion.ts'
 import { stageStun } from '../../assets/looks/brochure/stun.ts'
@@ -107,14 +107,15 @@ function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: numb
   r.rotation.y += turn * left
   const head = r.getObjectByName('skull') ?? r.getObjectByName('head')
   if (!head?.parent) return
-  // Back off your eye along its line until its head (a dilophosaurus' reaches two metres ahead of it) stands `standMetres` off.
+  // Back off your eye along its line until every drawn point of its head, turned whichever way, stands `standMetres` off:
+  // its skull bone a head's reach farther (a dilophosaurus' frill, turned side-on to you, reaches two metres from the bone).
   r.updateMatrixWorld(true)
   const gap = eye === undefined ? Infinity : Math.hypot(struck.x - eye.x, struck.z - eye.z)
   if (eye !== undefined && gap > 1e-6) {
     const mouth = new Vector3().setFromMatrixPosition(head.matrixWorld)
     // Along its line from your eye, signed: a long neck can reach past the eye.
     const along = ((mouth.x - eye.x) * (struck.x - eye.x) + (mouth.z - eye.z) * (struck.z - eye.z)) / gap
-    const back = Math.max(0, S.standMetres - along) * ease(since / S.backSeconds) * left
+    const back = Math.max(0, S.standMetres + reachOf(head) - along) * ease(since / S.backSeconds) * left
     r.position.x += ((struck.x - eye.x) / gap) * back
     r.position.z += ((struck.z - eye.z) / gap) * back
   }
@@ -130,6 +131,22 @@ function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: numb
   const at2 = new Vector3().setFromMatrixPosition(world)
   const turned = new Matrix4().makeTranslation(at2.x, at2.y, at2.z).multiply(new Matrix4().makeRotationY(angle)).multiply(new Matrix4().makeTranslation(-at2.x, -at2.y, -at2.z)).multiply(world)
   new Matrix4().copy(head.parent.matrixWorld).invert().multiply(turned).decompose(head.position, head.quaternion, head.scale)
+}
+
+/** The farthest a head's drawn points reach from its bone, in world metres (measured once, on its rest pose). */
+function reachOf(head: Object3D): number {
+  const known = head.userData.reach as number | undefined
+  if (known !== undefined) return known
+  const bone = new Vector3().setFromMatrixPosition(head.matrixWorld)
+  const v = new Vector3()
+  let reach = 0
+  head.traverse((o) => {
+    const at = (o as Mesh).isMesh ? (o as Mesh).geometry.getAttribute('position') : undefined
+    if (at === undefined) return
+    for (let i = 0; i < at.count; i++) reach = Math.max(reach, v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).distanceTo(bone))
+  })
+  head.userData.reach = reach
+  return reach
 }
 
 const ghost: AssetInstance = { root: new Object3D(), clips: [], setPose: () => {}, clipLength: () => 0, dispose: () => {} }
