@@ -83,7 +83,8 @@ function nextJob<T>(level: BreachLevel, b: Seen, reach: (place: Place) => T | nu
 
 /**
  * The way's next turn from where you stand; or the turn aimed at last (`leadHeld.via`) while it is still a straight
- * walk away, not yet reached, and the way past it is no more than `leadHoldMetres` longer than the best.
+ * walk away, still ahead on the way and not yet reached, and the way through it is no more than `leadHoldMetres` longer
+ * than the best.
  */
 function heldWay(level: BreachLevel, b: Seen, place: Place, field: Float32Array): Vec2 {
   const nav = levelNav(level)
@@ -92,6 +93,8 @@ function heldWay(level: BreachLevel, b: Seen, place: Place, field: Float32Array)
   if (held === undefined || held.place !== leadPlaceOf(place)) return fresh
   const to = distance(b.player.at, held.via)
   if (to <= JOB.leadReachedMetres || !clearLine(nav, b.player.at, held.via)) return fresh
-  const via = to + costFrom(level, field, held.via)
-  return via <= costFrom(level, field, b.player.at) + JOB.leadHoldMetres ? held.via : fresh
+  const here = costFrom(level, field, b.player.at)
+  const on = costFrom(level, field, held.via)
+  // Still ahead on the way (not passed), and the way through it no more than the margin longer than the best.
+  return on < here - JOB.leadReachedMetres && to + on <= here + JOB.leadHoldMetres ? held.via : fresh
 }
