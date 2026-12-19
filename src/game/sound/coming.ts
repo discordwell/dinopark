@@ -72,7 +72,7 @@ export function createComing(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
           v = { sound, band, rattle, growl, level, ends: [air, rattle, growl], low }
           on.set(key, v)
           const h = heldHeard(C.law, a.at, ear)
-          started.push({ key: 'animal.coming', gain: h.gain, pan: h.pan })
+          started.push({ key: 'animal.coming', gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres, ...(a.key ? { who: a.key } : {}) })
         }
         v.sound.move(a.at, ear, now)
         const to = (range: readonly number[]): number => range[0]! + (range[1]! - range[0]!) * share

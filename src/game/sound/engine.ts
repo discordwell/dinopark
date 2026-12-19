@@ -468,7 +468,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               const { node, heard } = place(cue, cues)
               tellOf(animalStrike({ ctx, out: node, t: now, rng }, a), a.kind)
               holdFor('animal.tell', now, heard.metres, now)
-              started.push({ key: 'animal.tell', gain: heard.gain, pan: heard.pan })
+              started.push({ key: 'animal.tell', gain: heard.gain, pan: heard.pan, ahead: heard.ahead, metres: heard.metres, ...(a.key ? { who: a.key } : {}) })
             }
             crouched = now2
           }
@@ -489,7 +489,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               alarmOf(animalStrike({ ctx, out: node, t, rng }, a), a.kind)
               holdFor('animal.hiss', t, heard.metres, now)
               roused.set(voice, t)
-              started.push({ key: 'pack.answer', gain: heard.gain, pan: heard.pan })
+              started.push({ key: 'pack.answer', gain: heard.gain, pan: heard.pan, ahead: heard.ahead, metres: heard.metres, ...(a.key ? { who: a.key } : {}) })
             }
             called = new Set(nearest.keys())
           }
@@ -517,7 +517,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             const volume = f.fade * (f.fleeing ? PACK_WOUND.flight.volume : KINDS[f.animal.kind].size >= KINDS.stegosaurus.size ? LIMP_GAIT.volume.large : LIMP_GAIT.volume.small)
             const { node, heard } = place({ sound: 'animal.step', at: { x: f.animal.at.x, y: 0, z: f.animal.at.z }, volume }, cues, f.fleeing ? PACK_WOUND.flight.law : undefined)
             limpStepOf({ ...animalStrike({ ctx, out: node, t: f.t, rng }, f.animal), limp: false }, f.animal.kind, f.weak, f.cycle)
-            started.push({ key: f.even ? 'animal.flee:step' : f.weak ? 'animal.limp:weak' : 'animal.limp', gain: heard.gain, pan: heard.pan, at: f.t, metres: heard.metres, ...(f.animal.key ? { who: f.animal.key } : {}) })
+            started.push({ key: f.even ? 'animal.flee:step' : f.weak ? 'animal.limp:weak' : 'animal.limp', gain: heard.gain, pan: heard.pan, ahead: heard.ahead, at: f.t, metres: heard.metres, ...(f.animal.key ? { who: f.animal.key } : {}) })
           }
           // Sound eleven, the second fight: each follower's chuckle where it keeps its distance (follow.ts).
           follow ??= createFollow()
@@ -540,9 +540,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
                 e.gain.linearRampToValueAtTime(0, t + S.seconds)
                 n.connect(filter(ctx, 'bandpass', S.hz, S.q)).connect(e).connect(feet.node)
               }
-              started.push({ key: 'pack.follow:feet', gain: feet.heard.gain, pan: feet.heard.pan, at: c.feet, metres: feet.heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
+              started.push({ key: 'pack.follow:feet', gain: feet.heard.gain, pan: feet.heard.pan, ahead: feet.heard.ahead, at: c.feet, metres: feet.heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
             }
-            started.push({ key: 'pack.follow', gain: heard.gain, pan: heard.pan, at: c.t, metres: heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
+            started.push({ key: 'pack.follow', gain: heard.gain, pan: heard.pan, ahead: heard.ahead, at: c.t, metres: heard.metres, ...(c.animal.key ? { who: c.animal.key } : {}) })
           }
           // Sound eight, R152: the way out over the shelter once the door is open.
           wayOut ??= createWayOut(ctx, cues, reverb, rng)

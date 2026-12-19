@@ -14,7 +14,8 @@
 //                                                         a click fires where the view points and moves nothing:
 //                                                         x and y count only on a page with a free pointer
 //   curl 'localhost:47811/?op=goto&u=?state=ops.json'    goto opens a URL relative to the first one
-//   curl 'localhost:47811/?op=heard'                     the sounds started since the last call, one a line
+//   curl 'localhost:47811/?op=heard'                     the sounds started since the last call, one a line: its side
+//                                                        (ahead, left, right, behind, at you), near or far and metres
 //   curl 'localhost:47811/?op=turn&dx=200&dy=0'          turns a first-person look by that much mouse travel,
 //                                                         as drags that stay on the page however long the turn
 //   curl 'localhost:47811/?op=clock'                     `412.3 breach night 301.0`: the page's time in seconds
@@ -44,6 +45,7 @@ import { chromium } from 'playwright'
 import { TICK_SECONDS } from '../../src/core/data/scale.ts'
 import type {} from '../../src/contract/hooks.ts'
 import { playedScript } from '../pack-played.ts'
+import { heardLine } from '../../src/game/sound/ears.ts'
 
 const [url, outArg = '.audit/hand', portArg = '47811'] = process.argv.slice(2)
 if (!url) throw new Error('usage: node tools/proof/hand.ts <url> [outDir] [port]')
@@ -149,13 +151,10 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
       return file
     }
     case 'heard': {
-      const heard = await page.evaluate(() => (window as unknown as { __heard: { t: number; key: string; pan: number; gain: number }[] }).__heard.splice(0))
-      return heard
-        .map(({ t, key, pan, gain }) => {
-          const side = pan < -0.3 ? 'left' : pan > 0.3 ? 'right' : 'ahead'
-          return `${(t / 1000).toFixed(1)}s ${key} loud ${gain.toFixed(3)} ${side}`
-        })
-        .join('\n')
+      // Sound fifteen (R177 (4)): each sound's side (ahead, left, right, behind, or at you) and near or far, as
+      // src/game/sound/ears.ts says it: an agent player's ears.
+      const heard = await page.evaluate(() => (window as unknown as { __heard: { t: number; key: string; pan: number; gain: number; ahead?: number; metres?: number; placed?: boolean }[] }).__heard.splice(0))
+      return heard.map((h) => `${(h.t / 1000).toFixed(1)}s ${heardLine(h)}`).join('\n')
     }
     case 'text': return page.evaluate(() => document.body.innerText)
     case 'played': {

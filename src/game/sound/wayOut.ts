@@ -111,7 +111,7 @@ export function createWayOut(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
       rotor.sound.move(at, ear, now)
       if (!first) return []
       const was = heldHeard(W.law, at, ear)
-      return [{ key: 'way.out', gain: was.gain, pan: was.pan }]
+      return [{ key: 'way.out', gain: was.gain, pan: was.pan, ahead: was.ahead, metres: was.metres }]
     },
     stop(now) {
       if (!rotor) return []

@@ -86,7 +86,7 @@ export function createHold(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         ratchet.connect(sound.input)
         on = { sound, motor, band, hum, ratchet, next: now, ends: [motor, ...hums] }
         const h = heldHeard(LAW, hold.at, ear)
-        started.push({ key: 'relay.hold', gain: h.gain, pan: h.pan })
+        started.push({ key: 'relay.hold', gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres })
       }
       const share = Math.max(0, Math.min(1, hold.share))
       const hz = HOLD.fromHz + (HOLD.toHz - HOLD.fromHz) * share

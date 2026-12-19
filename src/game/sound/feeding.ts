@@ -25,6 +25,8 @@ export interface HeldStart {
   readonly at?: number
   /** Sound twelve: how far off, metres, when placed. */
   readonly metres?: number
+  /** Sound fifteen (R177 (4)): how far ahead, 1 ahead to -1 behind, when placed, so op=heard can say behind. */
+  readonly ahead?: number
   /** Sound twelve: whose (HeardAnimal.key), for a step or a chuckle. */
   readonly who?: string
 }
@@ -176,7 +178,7 @@ export function createFeeding(ctx: BaseAudioContext, into: AudioNode, reverb: Au
           v = { sound: held(ctx, into, reverb, law, FEED.level, now, FEED.inSeconds), kind: e.kind, size: KINDS[e.kind].size, next: now + rng() * 0.3, last: null }
           voices.set(e.key, v)
           const h = heldHeard(law, e.at, ear)
-          started.push({ key: 'animal.feed', gain: h.gain, pan: h.pan })
+          started.push({ key: 'animal.feed', gain: h.gain, pan: h.pan, ahead: h.ahead, metres: h.metres, who: e.key })
         }
         v.sound.move(e.at, ear, now)
         while (v.next < until) {
