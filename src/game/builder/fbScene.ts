@@ -254,7 +254,7 @@ export function groundEntities(g: Pick<FbGround, 'id' | 'species' | 'head' | 'ce
   for (let i = 0; i < g.head; i++) {
     const c = g.cells[Math.floor((i * g.cells.length) / Math.max(1, g.head))]!
     const at = v3((xOf(c) + 0.25 + rng.next() * 0.5) * M, 0, (yOf(c) + 0.25 + rng.next() * 0.5) * M)
-    out.push(entity(`ground:${g.id}:animal:${i}`, SPECIES[g.species].asset, at, { clip: 'idle', facing: rng.next() * Math.PI * 2 }))
+    out.push(entity(`ground:${g.id}:animal:${i}`, SPECIES[g.species].asset, at, { clip: 'idle', facing: rng.next() * Math.PI * 2, scale: FB_VIEW.groundAnimalScale }))
   }
   return out
 }
