@@ -1,5 +1,4 @@
 import { cream, dot, glass, gold, line, mint, navy, path, red, sea, svg, teal } from '../ui/print.ts'
-import { icons } from '../ui/icons.ts'
 
 export const settings = ['locked', 'tours', 'roam', 'hunt'] as const
 export type Setting = (typeof settings)[number]
@@ -44,7 +43,21 @@ const boat =
   cut(teal, 'M14 9V19H5Z') +
   line(glass, 3, 'M3 32Q6 29 10 32T18 32T26 32T33 32')
 const hut = cut(cream, 'M6 14H30V30H6Z') + cut(red, 'M2 15 18 4 34 15Z')
+const road =
+  cut(navy, 'M2 33 12 14H20L27 33Z') +
+  line(cream, 2.5, 'M14 31V27M15 22V20') +
+  line(navy, 3, 'M24 10V27') +
+  cut('#007b4f', 'M9 3H34V19H9Z') +
+  path(cream, 'M12 9H23V5L31 11 23 17V13H12Z')
 const build = {
+  station:
+    cut(cream, 'M5 13H23V32H5Z') +
+    cut(glass, 'M5 10H23V19H5Z') +
+    line(cream, 2, 'M14 11V18') +
+    cut(red, 'M2 10 6 4H22L26 10Z') +
+    path(navy, 'M9 33V23H15V33Z') +
+    cut(sea, 'M17 17 25 14 34 17Q35 30 25 34Q16 29 17 17Z') +
+    path(gold, 'M19 24 25 18 32 24H28V29H23V24Z'),
   resort:
     cut(cream, 'M2 16H34V29H2Z') +
     cut(red, 'M1 16 6 11H30L35 16Z') +
@@ -91,8 +104,7 @@ const build = {
   pen: hut + line(sea, 3, 'M8 20H28M8 25H28') + line(navy, 2, 'M11 17V30M25 17V30'),
   track: jeep,
 }
-export type BuildIcon = keyof typeof build | 'station'
+export type BuildIcon = keyof typeof build
 export function buildIcon(name: BuildIcon, boatStand = true) {
-  if (name === 'station') return icons.station
-  return svg(36, 36, name === 'guestEscape' && !boatStand ? jeep : build[name])
+  return svg(36, 36, name === 'guestEscape' && !boatStand ? road : build[name])
 }

@@ -1,6 +1,6 @@
 /** The assistant on the island (07 section 2): one line at a time, each said once, none lost, none cut short. */
 import { describe, expect, it } from 'vitest'
-import { away, due, linesAfter, monthEnd, noLines } from './islandLines.ts'
+import { away, due, heard, linesAfter, monthEnd, noLines } from './islandLines.ts'
 
 const long = { id: 'landing', text: Array.from({ length: 39 }, () => 'word').join(' ') }
 const short = { id: 'crates', text: "This one's ours. Drop the crates here." }
@@ -35,5 +35,15 @@ describe('the island\'s lines', () => {
     expect(s.up?.line.id).toBe('crates')
     s = monthEnd(linesAfter(s, 10))
     expect(s.up).toBeNull()
+  })
+
+  // Round four: a reloaded island said every old line again, one after another, from the first click on.
+  it('opened from a save, say nothing already due, and still say a new one', () => {
+    let s = heard(due(due(noLines, long), short))
+    expect(s.up).toBeNull()
+    s = due(due(s, short), long)
+    expect(s.up).toBeNull()
+    s = due(s, { id: 'restaurant', text: 'Dinosaur on the menu!' })
+    expect(s.up?.line.id).toBe('restaurant')
   })
 })
