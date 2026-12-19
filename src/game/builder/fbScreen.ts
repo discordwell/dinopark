@@ -885,6 +885,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const b = document.createElement('button')
       b.className = 'fb-name'
       b.dataset.action = 'name'
+      // A badge always answers on hover: the advisor says its rule, as the tooltip does (stranger R: Juniper's
+      // bowl was explained by the advisor and Rook's eye and Ember's badge by nothing; tooltips never showed for him).
+      b.addEventListener('pointerenter', () => {
+        if (b.dataset.lack) advisor.react(b.dataset.lack, FB_VIEW.reactSeconds)
+      })
       onLand.append(b)
       names.push(b)
     }
@@ -904,9 +909,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (el.dataset.pen !== pen || el.title !== title) {
         el.dataset.pen = pen
         el.title = title
+        el.dataset.lack = sign?.lack ? title : ''
         el.setAttribute('aria-label', `Name ${sign?.name ?? ''}`)
       }
-      const box = d ? { left: d.left, top: d.top, width: Math.max(w, d.width), height: Math.max(FB_VIEW.nameMinPixels, d.height) } : { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h }
+      // The badge hangs at the board's right end: the button reaches over it, a board's height more.
+      const box = d ? { left: d.left, top: d.top, width: Math.max(w, d.width) + (sign?.lack ? d.height : 0), height: Math.max(FB_VIEW.nameMinPixels, d.height) } : { left: at.x - w / 2, top: at.y - h / 2, width: w, height: h }
       el.style.left = `${box.left}px`
       el.style.top = `${box.top}px`
       el.style.width = `${box.width}px`
