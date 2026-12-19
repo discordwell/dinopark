@@ -116,9 +116,9 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
         const left = z.pack.n - take
         z.pack = left > 0 ? { kind, n: left } : null
         z.peak = left
-        shooters += take
+        shooters += take * HUNT.party
         rec(z).shot += take
-        rec(z).shooters += take
+        rec(z).shooters += take * HUNT.party
         rec(z).takingsM += take * killOfKind(kind)
         rec(z).killsM += take * killOfKind(kind)
         questKill(kind)

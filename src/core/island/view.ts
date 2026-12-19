@@ -71,6 +71,26 @@ export interface SettingView {
   readonly beds: number
   /** The chip's number in it, now (the hover's dashed chip). */
   readonly rating: number
+  /** Core eighteen, step 3: Hunt's reason before the click; null on the other three settings and while the night is ahead. */
+  readonly hunt: HuntShown | null
+}
+
+/**
+ * What Hunt would do at the next month's end, nothing else done (core eighteen, step 3; 07 rules 8 and 13): what it pays,
+ * what it costs the pack, what it does to the zone's safety, and who comes.
+ */
+export interface HuntShown {
+  /** The pack shot at: its kind, its heads now and after the month (shot down to the keep, the young born first). */
+  readonly kind: SpeciesId | null
+  readonly heads: number
+  readonly left: number
+  /** Heads shot, and what the kills pay, $M (the hunter's own shot counted, when he has asked for it here). */
+  readonly shot: number
+  readonly killsM: number
+  /** The guns who come (HUNT.party for each head shot), booking beds before the sightseers (their rooms are in `payM`). */
+  readonly guns: number
+  /** The zone's chip after the month's end in Hunt, beside `rating` (the chip now). */
+  readonly ratingAfter: number
 }
 
 /** A row of heads on the sign: how many, and how many of them are red (meat-eaters only). */
@@ -439,12 +459,19 @@ function tried(island: Island, a: IslandAct): Island | null {
 /** Beds in resorts over the island (rule 7: pooled). */
 const bedsOf = (island: Island): number => oursOf(island).reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
 
-export type Next = { readonly payM: number; readonly guests: number; readonly wanted: number; readonly beds: number}
+export type Next = { readonly payM: number; readonly guests: number; readonly wanted: number; readonly beds: number; readonly hunt: HuntShown | null }
+/** Hunt's numbers off a month's end played on a copy (null when the zone is not in Hunt there). */
+function huntShown(before: Island, zone: ZoneIndex, report: MonthReport): HuntShown | null {
+  const z = before.zones[zone]
+  const row = report.zones.find((r) => r.zone === zone)
+  if (!z || !isOurs(z) || z.use.setting !== 'hunt' || !row) return null
+  return { kind: z.pack?.kind ?? null, heads: z.pack?.n ?? 0, left: row.hunters, shot: row.shot, killsM: row.killsM, guns: row.shot * HUNT.party, ratingAfter: row.rating }
+}
 /** The month's end played on a copy: what the zone would take, the guests in beds, the guests who would come, and the beds. */
 function nextMonth(island: Island, zone: ZoneIndex): Next {
-  if (nightAhead(island)) return { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
+  if (nightAhead(island)) return { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island), hunt: null }
   const r = endMonth(island).report
-  return { payM: r.zones.find((z) => z.zone === zone)?.takingsM ?? 0, guests: r.filled, wanted: r.wanted, beds: bedsOf(island) }
+  return { payM: r.zones.find((z) => z.zone === zone)?.takingsM ?? 0, guests: r.filled, wanted: r.wanted, beds: bedsOf(island), hunt: huntShown(island, zone, r) }
 }
 
 const arrowOf = (d: number): SignCount['arrow'] => (d > 0 ? 'up' : d < 0 ? 'down' : 'flat')
@@ -501,7 +528,7 @@ const BAR: readonly BuildWhat[] = [...SECURITY_PIECES, 'resort', 'track', 'stabl
 
 /** What the current month's end would bring with nothing more done (the lit setting's numbers), or null while the night is ahead. */
 function baseOf(island: Island, zone: ZoneIndex, report: MonthReport | null): Next | null {
-  return report && { payM: report.zones.find((r) => r.zone === zone)?.takingsM ?? 0, guests: report.filled, wanted: report.wanted, beds: bedsOf(island) }
+  return report && { payM: report.zones.find((r) => r.zone === zone)?.takingsM ?? 0, guests: report.filled, wanted: report.wanted, beds: bedsOf(island), hunt: huntShown(island, zone, report) }
 }
 
 /**
@@ -514,11 +541,11 @@ export function switchOf(island: Island, zone: ZoneIndex, base: Next | null = ni
   if (!z || !isOurs(z)) return []
   const rating = ratingOf(island, z)
   return SETTINGS.map((to): SettingView => {
-    if (to === z.use.setting) return { setting: to, lit: true, offer: { ok: false, refusal: { code: 'same' } }, builds: [], stable: false, payM: base?.payM ?? 0, guests: base?.guests ?? 0, wanted: base?.wanted ?? 0, beds: base?.beds ?? bedsOf(island), rating }
+    if (to === z.use.setting) return { setting: to, lit: true, offer: { ok: false, refusal: { code: 'same' } }, builds: [], stable: false, payM: base?.payM ?? 0, guests: base?.guests ?? 0, wanted: base?.wanted ?? 0, beds: base?.beds ?? bedsOf(island), rating, hunt: base?.hunt ?? null }
     const after = tried(island, { do: 'set', zone, to })
     const track = z.use.setting !== 'locked' && z.use.track
     const builds: ('track' | 'resort')[] = [...(to === 'tours' && !track ? ['track' as const] : []), ...(to !== 'locked' && !resortNear(island, z) ? ['resort' as const] : [])]
-    const next = after ? nextMonth(after, zone) : { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
+    const next = after ? nextMonth(after, zone) : { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island), hunt: null }
     const az = after?.zones[zone]
     return { setting: to, lit: false, offer: offerOf(island, { do: 'set', zone, to }), builds, stable: roamRaisesStable(z, to), ...next, rating: az && isOurs(az) && after ? ratingOf(after, az) : rating }
   })

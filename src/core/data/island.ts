@@ -312,6 +312,11 @@ export const HUNT = {
   /** Hunters a month a hunt zone shoot at most, and 2 more for each step of the quest. */
   most: 6,
   perStep: 2,
+  /**
+   * Core eighteen, step 3: the guns who come for each head a hunt zone shoots, each in a bed and paying for his room
+   * (07 rule 13's "hunters book beds first"). [guess; owner: "Rich people will pay a premium to go on dino safari!"; undo: 1]
+   */
+  party: 3,
   /** The hunter comes this many months into the Tourist Board's letter if no zone is set to tours. */
   comesAfter: 3,
   /** His ladder, and what each step pays on top of the kill, $M. [owner] "progressively larger game to hunt" */
