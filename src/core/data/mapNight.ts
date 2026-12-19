@@ -54,19 +54,21 @@ export const BEARINGS = {
  * R175 (1), 08 section 3.2: the checkpoint's scene. First person, no cut; control is held from the moment the bite's
  * scene has played (today's moment the rifle came to your hands, `armedAt` in src/core/breach/opening.ts) for `seconds`;
  * the hands take the pistol at `pistolAt` and the map at `mapAt`. From the door's shutting to the scene's end you do not
- * walk: nobody leaves the tunnel without the pistol and the map. [guess] all three ("a few seconds" is 08's). Undo:
- * `seconds` 0 (the pistol and the map at today's moment, no scene).
+ * walk: nobody leaves the tunnel without the pistol and the map. The three are the accepted art's clips (art/checkpoint
+ * c50660c6, docs/art/looks/brochure.md "One eye through both pickups"): `takePistol` 1.5 s, its grip at 0.5 s; then
+ * `takeMap` 1.5 s, its grip 0.6 s in. Undo: `seconds` 0 (the pistol and the map at today's moment, no scene).
  */
 export const CHECKPOINT = {
-  seconds: 5,
-  pistolAt: 1.5,
-  mapAt: 3.5,
+  seconds: 3,
+  pistolAt: 0.5,
+  mapAt: 2.1,
   /**
-   * [guess] Where the desk stands in the opening's plan (src/core/data/opening.ts: `u` metres to the right of a person
-   * walking in, `v` metres in from the door, negative outside): beside where you stand once the door is shut (outside,
-   * v -2), on your left as you come out. Look and the builder place the checkpoint's building by it.
+   * Where the checkpoint's booth stands (its base centre) in the opening's plan (src/core/data/opening.ts: `u` metres to
+   * the right of a person walking in, `v` metres in from the door, negative outside): the accepted art's "each tunnel
+   * door's base centre + [4, 0, 1.5], aligned with its +Z exit" (brochure.md "Placement and ownership"), which keeps the
+   * doorway and the counter's approach clear. Undo: any point outside the door.
    */
-  desk: { u: 2.5, v: -3 },
+  desk: { u: 4, v: -1.5 },
 } as const
 
 /**
@@ -115,13 +117,15 @@ export const MAP_LIE = {
   /** [guess] The night ends when you come this near the open gate's middle. Undo: PLAYER.useRangeMetres. */
   gateReachMetres: 4,
   /**
-   * [guess] The wrecked helicopters on the pad: each `along` and `aside` metres from the pad's middle (along the way the
-   * shelter's open side faces, and to its right), and `yaw` turned from that way, radians: today's one helicopter, broken,
-   * and a second on its side. Undo: one wreck at the middle.
+   * The wrecked helicopters on the pad, in the accepted art's apron frame (brochure.md "Placement and ownership"): the
+   * apron's +Z faces the arriving player (from the pad's middle toward its stair's foot), +X is the apron's own left as
+   * it faces them; each wreck at `x`, `z` metres from the pad's middle, its nose (+Z) turned `yaw` radians from the
+   * apron's, positive as PlayerState.yaw turns: "0 rolled at [-7.5, 0, 0] yaw +1.09 and 1 nose down at [7.5, 0, 0] yaw
+   * -1.19". The pair takes 29 x 14 m. Undo: one wreck at the middle.
    */
   wrecks: [
-    { along: 0, aside: 0, yaw: 0.6 },
-    { along: -3, aside: 4, yaw: 2.2 },
+    { x: -7.5, z: 0, yaw: 1.09 },
+    { x: 7.5, z: 0, yaw: -1.19 },
   ],
   /** [guess] The radio stands this many metres out from the shelter's door, toward its step. Undo: any number. */
   radioOutMetres: 2,

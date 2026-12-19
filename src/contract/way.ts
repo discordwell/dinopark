@@ -24,14 +24,14 @@ export type Way = 'map'
 export interface WayLevel {
   /**
    * R175 (1): the guard checkpoint where the tunnel comes out (today's door, where the dead guard held the rifle and the
-   * map lay at your feet). `desk`: where its desk stands, world metres, and `facing` the yaw it faces (as
-   * PlayerState.yaw); the pistol is stashed under it, the map hangs on the wall behind it. A named thing (it settles the
-   * circle, `named`).
+   * map lay at your feet). `desk`: where its booth stands (base centre), world metres, and `facing` the way its +Z looks
+   * (as PlayerState.yaw: the tunnel's way out, `level.opening.outward`); the pistol on its shelf, the map on its pinboard.
+   * A named thing (it settles the circle, `named`).
    */
   readonly checkpoint: { readonly desk: Vec2; readonly facing: number }
   /**
    * R178 (1): the airstrip, one of the two rings: today's helicopter pad (the strongpoint). `at`: the pad's middle;
-   * `wrecks`: where each wrecked helicopter lies on it and which way its nose points (yaw); `radio`: where the radio
+   * `wrecks`: where each wrecked helicopter lies on it and which way its nose (+Z) points (yaw, as PlayerState.yaw); `radio`: where the radio
    * stands, outside the shelter's door, answering use (PLAYER.useRangeMetres). The wrecks are found on coming in sight of
    * `at` (MAP_LIE.findMetres). The shelter's door stays shut all night: nothing ends here.
    */
@@ -167,7 +167,7 @@ export interface MapNightView {
  * board (`boarding`), the dead guard who held the rifle and the map at your feet.
  */
 export interface WayView {
-  /** The checkpoint's desk (world metres, as the scene's other things) and its facing (yaw as PlayerState.yaw: 0 faces north, -z); always standing. */
+  /** The checkpoint's booth, base centre (world metres, as the scene's other things), and the way its +Z looks (yaw as PlayerState.yaw: 0 faces north, -z); always standing. */
   readonly checkpoint: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number }
   /** The wrecked helicopters on the pad, each where it lies and its nose's yaw (as PlayerState.yaw). Always in the level; found or not. */
   readonly wrecks: readonly { readonly at: { readonly x: number; readonly z: number }; readonly facing: number }[]
