@@ -343,6 +343,14 @@ Sent about 22:45Z, in answer to the question "Once the helicopters are gone, whe
 >
 > Then your player character will comment that, sort of, there is a way out to the town but the gates are completely locked down as an emergency measure (that the town insisted on when the park was being built). In order to do that you're going to have to get to the sensors that are holding the lockdown and jimmy with them.
 
+## Flares, 2026-12-19
+
+Sent about 23:00Z, after being told that flares were deleted at 10:39Z and asked whether he wanted them back.
+
+> Flares are fine, by the way
+
+Read by his side as: flares belong in the game. (Earlier the same evening: "Flares do, in fact, glow red.")
+
 ## Build instructions
 
 From 2026-12-16:

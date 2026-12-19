@@ -511,9 +511,9 @@ standing-in-view behaviour is kept, changed or dropped on the evidence.
 
 **Red means blood.** He asked what the "danger glow" was: a red wash at one edge of the screen, on the side an unseen
 animal was coming from. The night used red for two more things, a plain red rim when the player was hurt and the red
-light of a flare, and two of three agent playtesters mixed them up. With the wash gone and flares deleted (at 10:39Z
-today, the decision he was shown on the 18th with nothing said against it), red on the screen means the player is
-hurt, and it is drawn to say so. His: "Red rim should look like blood when you're hurt. It should be like Call of
+light of a flare, and two of three agent playtesters mixed them up. Flares were deleted at 10:39Z today; at 23:00Z he said "Flares are
+fine, by the way", so they come back. With the wash gone, red at the edges of the screen means the player is hurt, and
+it is drawn to say so; a flare's red is a light in the world, on the ground or in the hand. His: "Red rim should look like blood when you're hurt. It should be like Call of
 Duty, sort of little blood, like bloodshot eyes, all around the screen. Maybe like a heartbeat sound ... You can make
 it very clear that it's a health indicator." How that series and others draw and sound it is being written up in
 [`../research/hurt-without-a-bar.md`](../research/hurt-without-a-bar.md); the hurt screen is built from that.
@@ -581,7 +581,8 @@ section 4):
 2. **What becomes of the rifle?** I made it something found at guard posts and beside a guard who died for the player.
 3. **The all-clear with no guests in the park.** I read his sentence as: no forced sale, and the player may continue.
 4. **"United Healthcare"** is a real company named in a public game. Kept as he wrote it unless he says otherwise.
-5. **Flares.** Deleted since 10:39Z. His line that flares glow red reads as if he expects them in the game.
+5. **Flares.** Answered at 23:00Z: "Flares are fine, by the way". Read as: they belong in the game. They come back,
+   red, and are taught in play; with the edge wash gone there is nothing left to mistake their light for.
 
 Decisions of mine he may overturn, in the order they appear: no lit trail (2.1); weapon down and no running with the
 map up (2.2); north always up, and the true place off-centre in the circle (2.3); the numbers in 2.3; a named thing
