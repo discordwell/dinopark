@@ -1490,7 +1490,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
       for (const c of fitsNow(m)) marks.push({ cell: c as never, colour: '#fff8e0', opacity: FB_VIEW.fitsOpacity })
       // One good spot for the part the advisor names, while it is in hand.
-      if (m.phase.kind === 'build') for (const c of f.suggested) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.35 })
+      if (m.phase.kind === 'build') for (const c of f.suggested) marks.push({ cell: c as never, colour: '#ffb928', opacity: FB_VIEW.suggestedOpacity })
       // Round twenty-one: with a pen in hand, the ground where placing it lets a platform become a tower, in the tower's
       // own mark (round twenty: "nothing on the map lights the spots that open a tower"); off screen, its mark at the edge.
       const towerAt = m.phase.kind === 'build' && m.held !== null ? towerSpots(m.park, m.held, m.turn) : []

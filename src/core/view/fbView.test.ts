@@ -62,6 +62,14 @@ describe('the ground a held part fits on', () => {
     expect(covered.size).toBeGreaterThan(0)
     expect(lit).toEqual(covered)
   })
+  it("has the advisor's one spot inside it, washed gold at least twice as strongly (stranger Y saw no gold square)", () => {
+    const park = newFbPark(1)
+    const f = fbFrame(park, { ...FB_IDLE, held: { kind: 'part', part: { type: 'pen', species: 'triceratops', fence: 'wire' } } })
+    const lit = new Set(fitsOf(park, { kind: 'part', part: { type: 'pen', species: 'triceratops', fence: 'wire' } }, 'south'))
+    expect(f.suggested.length).toBeGreaterThan(0)
+    expect(f.suggested.every((c) => lit.has(c))).toBe(true)
+    expect(FB_VIEW.suggestedOpacity).toBeGreaterThanOrEqual(2 * FB_VIEW.fitsOpacity)
+  })
 })
 
 describe("s.11's line", () => {
