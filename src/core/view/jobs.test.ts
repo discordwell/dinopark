@@ -138,4 +138,18 @@ describe('the jobs\' lights', () => {
     expect(open.filter((l) => l.state === 'off')).toHaveLength(ids.length - k)
     expect(open.some((l) => l.state === 'next' || l.state === 'todo')).toBe(false)
   })
+
+  // R159 (stranger S: five bolts on the map against three or four lamps in the corner): until the last socket is lit
+  // the map inks every job; then the jobs not done go out on it, and only those pulled stay.
+  it('inks every job on the map until the door opens, then only the jobs pulled', () => {
+    const ids = doorRelaysOf(act.level)
+    const with_ = (on: readonly number[]) => ({ ...act, breach: { ...act.breach, relaysOn: act.breach.relaysOn.map((x, j) => x || on.includes(j)), pulls: on.map((job) => ({ job: job as (typeof ids)[number], packs: 0 })), map: act.breach.map ?? { up: false } } } as typeof act)
+    const jobs = (a: typeof act) => breachView(a, []).hud.map!.markers.filter((m) => m.board !== undefined)
+    const k = socketsOf(act.level)
+    expect(ids.length).toBeGreaterThan(k)
+    expect(jobs(with_(ids.slice(0, k - 1)))).toHaveLength(ids.length)
+    const open = jobs(with_(ids.slice(0, k)))
+    expect(open).toHaveLength(k)
+    expect(open.every((m) => m.kind === 'relayOn')).toBe(true)
+  })
 })

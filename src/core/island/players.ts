@@ -38,6 +38,15 @@ function safariZone(island: Island, style: IslandStyle): WildZone | null {
 }
 
 const at = (z: { readonly x: number; readonly y: number }): number => zoneIndexOf(z)
+/** The keep a player gives its hunt zone (sim.mjs's players set it with the zone). */
+const huntKeepOf = (player: IslandPlayer, style: IslandStyle): number => (player === 'optimiser' ? P.optimiserHuntKeep : style.keep - P.huntKeepLess)
+/**
+ * The hunt zone's keep is the player's own: its number, or anything after the zone's first red head (a reader lowers it
+ * then). Before that, a keep that is not its own is the switch's (R161: Hunt sets the keep at the suggestion), and a
+ * reader sets its own, as sim.mjs's players did with the keep off.
+ */
+const ownKeep = (island: Island, z: OurZone, own: number): boolean =>
+  keepOf(z) === own || island.history.some((h) => h.zones.some((x) => x.zone === at(z) && x.red > 0))
 const holds = (z: OurZone): boolean => !!(z.herd || z.pack || z.pens.length)
 const last = (island: Island) => island.history[island.history.length - 1]
 const filledOf = (island: Island): number => last(island)?.filled ?? NaN
@@ -86,8 +95,9 @@ function beds(island: Island, out: IslandAct[]): void {
 
 function iceClicks(island: Island, out: IslandAct[]): void {
   if (island.ice.asked !== null && island.ice.zone === null) {
+    // On high land (rule 14): the cheapest wild high zone, else a high zone of ours (sim.mjs took any wild zone then).
     const wild = island.zones.filter((z): z is WildZone => z.land === 'wild')
-    const z = best(wild.filter((x) => x.terrain === 'high'), (x) => -x.priceM) ?? best(wild, (x) => -x.priceM)
+    const z = best(wild.filter((x) => x.terrain === 'high'), (x) => -x.priceM) ?? oursOf(island).find((x) => x.terrain === 'high') ?? null
     if (z) out.push({ do: 'ice', zone: at(z) })
   }
   for (let i = 0; i < 3; i++) out.push({ do: 'stake' })
@@ -133,9 +143,11 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
     const hz = o.find((z) => z.use.setting === 'hunt')
     if (!hz) {
       const z: OurZone | WildZone | null = cheapestFor(island, ['forest', 'scrub', 'grass']) ?? o.find((x) => x !== F && x.use.setting === 'locked' && !x.pens.length) ?? null
-      if (z) out.push(...(z.land === 'wild' ? [{ do: 'take', zone: at(z) } as IslandAct] : []), { do: 'set', zone: at(z), to: 'hunt' }, { do: 'keep', zone: at(z), n: style.keep - P.huntKeepLess })
+      if (z) out.push(...(z.land === 'wild' ? [{ do: 'take', zone: at(z) } as IslandAct] : []), { do: 'set', zone: at(z), to: 'hunt' }, { do: 'keep', zone: at(z), n: huntKeepOf(player, style) })
     } else {
-      if (keepOf(hz) === null && style.reads) out.push({ do: 'keep', zone: at(hz), n: style.keep - P.huntKeepLess })
+      // Its own hunt keep, as sim.mjs's players set it with the zone: while the zone has shown no red head, a keep that
+      // is not its own is the switch's (R161: Hunt sets the keep at the suggestion), not the player's.
+      if (style.reads && !ownKeep(island, hz, huntKeepOf(player, style))) out.push({ do: 'keep', zone: at(hz), n: huntKeepOf(player, style) })
       stockOpen(player, island, hz, out, style, P.huntPreyBefore)
       const want = HUNT.quest[island.quest.step]?.kind
       if (island.quest.comes !== null && want && want !== 'velociraptor' && hz.use.setting === 'hunt' && !hz.use.singles.includes(want)) out.push({ do: 'single', zone: at(hz), species: want })
@@ -173,7 +185,7 @@ function optimiserExtras(island: Island, list: IslandAct[]): IslandAct[] {
   const style = ISLAND_STYLE.optimiser
   // Its keep is the most the zone's plants will feed once its fields ripen (C/8, where births peak), not past 12.
   const most = (z: OurZone): number => Math.min(P.optimiserKeepMost, Math.floor((TERRAIN[z.terrain].feeds + FIELD.feeds * z.fields.length) / (z.herd ? PREY[z.herd.kind].weight : 1) / P.optimiserDiv))
-  for (const z of o) if (z.pack && z.use.setting !== 'locked' && keepOf(z) === null) out.unshift({ do: 'keep', zone: at(z), n: z.use.setting === 'hunt' ? P.optimiserHuntKeep : Math.max(suggestedKeep(z, m), most(z)) })
+  for (const z of o) if (z.pack && z.use.setting !== 'locked' && (z.use.setting === 'hunt' ? !ownKeep(island, z, P.optimiserHuntKeep) : keepOf(z) === null)) out.unshift({ do: 'keep', zone: at(z), n: z.use.setting === 'hunt' ? P.optimiserHuntKeep : Math.max(suggestedKeep(z, m), most(z)) })
   for (const z of o) if (z.use.setting === 'tours' && z.fields.length < FIELD.most && z.herd) out.push({ do: 'plant', zone: at(z) })
   const letter = island.letters.open
   if (letter >= 1 && !o.some((z) => z.use.setting === 'hunt') && o.some((z) => z.use.setting === 'tours' && z.pack)) {

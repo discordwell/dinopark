@@ -39,11 +39,12 @@ export function bellRung(island: Island): boolean {
 }
 
 export function endMonth(island: Island): { readonly island: Island; readonly report: MonthReport } {
-  if (island.cut) throw new Error('endMonth: the island is cut')
+  // The day ends at the cut; after the morning (morning.ts) the same island runs on (07 section 9, build step 11).
+  if (island.cut && island.morning === null) throw new Error('endMonth: the island is cut and its night is ahead')
   const d = draftOf(island)
   const month = d.month
-  type Per = { born: number; hungry: number; eaten: number; young: number; starved: number; moved: number; served: number; sold: number; shot: number; crashed: boolean; takingsM: number; shooters: number }
-  const none = (): Per => ({ born: 0, hungry: 0, eaten: 0, young: 0, starved: 0, moved: 0, served: 0, sold: 0, shot: 0, crashed: false, takingsM: 0, shooters: 0 })
+  type Per = { born: number; hungry: number; eaten: number; young: number; starved: number; moved: number; served: number; sold: number; shot: number; killsM: number; crashed: boolean; takingsM: number; shooters: number }
+  const none = (): Per => ({ born: 0, hungry: 0, eaten: 0, young: 0, starved: 0, moved: 0, served: 0, sold: 0, shot: 0, killsM: 0, crashed: false, takingsM: 0, shooters: 0 })
   const per = new Map<number, Per>()
   const rec = (z: Draft<OurZone>): Per => {
     const k = zoneIndexOf(z)
@@ -103,6 +104,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
         rec(z).shot += take
         rec(z).shooters += take
         rec(z).takingsM += take * killOfKind(kind)
+        rec(z).killsM += take * killOfKind(kind)
         questKill(kind)
       }
     }
@@ -134,6 +136,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
       shooters++
       rec(z).shooters++
       rec(z).takingsM += killOfKind(want.kind)
+      rec(z).killsM += killOfKind(want.kind)
       d.cashM += want.payM
       d.ledger.quest += want.payM
       questM += want.payM
@@ -145,7 +148,9 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   //    hunters book beds first; beds are the resorts' and seats the airstrip's or the runway's.
   const ours = oursOf(d) as unknown as OurZone[]
   const beds = ours.reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
-  const cap = Math.min(beds, d.runway ? BEDS.runwaySeats : BEDS.airstripSeats)
+  // The morning after a run for the town (rule 19): the strip is shut and lands nobody until it opens again.
+  const shut = d.morning !== null && month < d.morning.stripOpens
+  const cap = shut ? 0 : Math.min(beds, d.runway ? BEDS.runwaySeats : BEDS.airstripSeats)
   let wanted = 0
   let gate = 0
   let billM = 0
@@ -216,6 +221,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   }
   if (d.clicks.length) d.lastClicked = d.clicks[d.clicks.length - 1]!
   d.clicks = []
+  if (d.ice.asked !== null) d.ice.stakedThisMonth = 0
   const filledN = Math.round(filled)
   // What the sign shows when the next month opens (herd.ts signMonth for month + 1).
   const signAt = d.readings.signFields === 'sim' ? month : month + 1
@@ -227,7 +233,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
       takingsM: row.takingsM, prey: z.herd?.n ?? 0, hunters: z.pack?.n ?? 0, red: redOf(z, signAt),
     }
   })
-  d.history.push({ filled: filledN, wanted: wanted + shooters, netM, zones })
+  d.history.push({ filled: filledN, wanted: wanted + shooters, netM, kitchenM, zones })
   // 6. The letter (rule 9): met when the count reaches the ask; short at its date, the bridge once; then missed.
   let letter: MonthReport['letter'] = null
   const openLetter = (i: number): void => {
@@ -237,10 +243,14 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     if (L) { d.letters.openedAt[L.id] = month + 1; d.letters.by = Math.max(letterDate(d as unknown as Island, i), month + 1) }
   }
   const L = LETTERS[d.letters.open]
+  let grantM = 0
   if (L && filledN >= L.ask) {
     const out: LetterOutcome = { id: L.id, month, how: month <= letterDate(d as unknown as Island, d.letters.open) ? 'first' : 'bridge' }
     d.letters.decided.push(out)
     letter = out
+    // R161 (2): a letter met pays, as a party's round does in the zoo; met in the bridge's months, the bridged share.
+    grantM = L.grantM * (out.how === 'first' ? 1 : ISLAND_BRIDGE.grantShare)
+    d.cashM += grantM
     openLetter(d.letters.open + 1)
   } else if (L && month >= d.letters.by) {
     if (!d.letters.bridged && d.letters.by === letterDate(d as unknown as Island, d.letters.open)) {
@@ -268,13 +278,13 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   if (d.letters.open === 2 && d.ice.asked === null && investorsAt !== null && month >= investorsAt + ISLAND_ICE.afterLetter) {
     const safari = oursOf(d).some((z) => z.use.setting === 'tours' && z.pack?.kind === 'velociraptor' && z.pack.n >= ISLAND_ICE.safariHeads && z.toursSince !== null && month - z.toursSince >= ISLAND_ICE.safariMonths)
     if (safari || d.quest.step >= 1) {
-      d.ice = { asked: month, n: ISLAND_ICE.wait + iceMore(d as unknown as Island), zone: null, parts: 0 }
+      d.ice = { asked: month, n: ISLAND_ICE.wait + iceMore(d as unknown as Island), zone: null, parts: 0, stakedThisMonth: 0 }
       iceAsked = true
     }
   }
   // 9. The last letter's bell, if the Ice Age's part has not come first.
   const bell = bellRung(d as unknown as Island)
-  if (bell) d.cut = { month, by: 'bell' }
+  if (bell && d.cut === null) d.cut = { month, by: 'bell' }
   else d.month = month + 1
-  return { island: frozen(d), report: { month, zones, filled: filledN, wanted: wanted + shooters, netM, letter, hunterCame, questPaidM: questM, iceAsked, firstRed } }
+  return { island: frozen(d), report: { month, zones, filled: filledN, wanted: wanted + shooters, netM, letter, grantM, hunterCame, questPaidM: questM, served: zones.reduce((s, z) => s + z.served, 0), kitchenM, iceAsked, firstRed } }
 }
