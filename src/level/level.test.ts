@@ -250,7 +250,8 @@ describe('the animals (r61, r68 to r72)', () => {
     expect(generateBreachLevel(park, linearRisk, seed).animals.find((a) => a.pen === penId(0))).toMatchObject({ state: 'loose', cause: { kind: 'stun', day: 2 } })
   })
 
-  test('r69: a held pen keeps its fence and is entered only by its gate, which the nav grid can walk through', () => {
+  // Amended round nineteen (stranger U: "inside a paddock with no gate"): the gate is shut at night, as it is drawn.
+  test('r69: a held pen keeps its fence, and its gate is shut at night: the nav grid cannot walk in', () => {
     const park = withTier(linear, 0, 3)
     const l = generateBreachLevel(park, linearRisk, seed)
     const cells = penCells(park.pens[0] as PublicPark['pens'][number])
@@ -258,8 +259,13 @@ describe('the animals (r61, r68 to r72)', () => {
     expect(kinds.filter((k) => k === 'gate')).toHaveLength(1)
     expect(kinds.filter((k) => k !== 'gate').every((k) => k === 'heldPen')).toBe(true)
     expect(l.geometry.colliders.some((c) => c.id.startsWith('fence:0:gate'))).toBe(true)
+    expect(l.geometry.colliders.some((c) => c.id === 'gate:0:shut')).toBe(true)
     const gate = cells.find((c) => l.grid[c] === 'gate') as SiteCell
-    expect(findPath(levelNav(l), l.spawn.at, cellCentre(l, gate))).not.toBeNull()
+    const nav = levelNav(l)
+    const at = cellCentre(l, gate)
+    const k = Math.floor((at.z - nav.origin.z) / nav.cellSize) * nav.cols + Math.floor((at.x - nav.origin.x) / nav.cellSize)
+    const spawn = Math.floor((l.spawn.at.z - nav.origin.z) / nav.cellSize) * nav.cols + Math.floor((l.spawn.at.x - nav.origin.x) / nav.cellSize)
+    expect(nav.region[k]).not.toBe(nav.region[spawn])
   })
 
   // 05 rule 12: a loose hunter headline's pen comes out as its packs less the one the alpha leads in.
