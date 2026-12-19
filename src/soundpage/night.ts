@@ -93,7 +93,6 @@ const cueRows: readonly Row[] = [
   { id: 'animal.roar:tyrannosaurus', sound: 'animal.roar', cue: ahead('animal.roar', 1), kind: 'tyrannosaurus', tells: 'The big one hunts you', event: 'strikeStart', reach: 'the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells)', deserves: 1 },
   { id: 'animal.near:triceratops', sound: 'animal.near', cue: ahead('animal.near', WINDUP.charge), kind: 'triceratops', tells: 'Back off, or it charges', event: 'windup (charge); sound eight, R150: a snort and a stamp, not a roar', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
   { id: 'animal.hurt:velociraptor', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'velociraptor', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
-  { id: 'animal.hurt:triceratops', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'triceratops', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'pack.flee', sound: 'pack.flee', cue: ahead('pack.flee', 1, NIGHT_PROOF.fleeMetres), kind: 'velociraptor', tells: 'They are running from me', event: "packRuns (the second fight: a pair shot turns and runs)", reach: `within a shot's earshot (${metresOf(TRUCE.noise.shot.cells)} m)`, deserves: 3 },
   // Sound eleven (gameplay's flinch; actors' beats): a round in a large animal or the big one, which the rifle does not stop.
   { id: 'animal.flinch:triceratops', sound: 'animal.flinch', cue: ahead('animal.flinch', 1), kind: 'triceratops', tells: 'I hit it, it hurt, and it is still standing', event: 'flinch (a round in a large animal; gameplay round eighteen)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
@@ -120,7 +119,7 @@ const cueRows: readonly Row[] = [
   { id: 'door.open', sound: 'door.open', cue: mine('door.open'), tells: 'The way out is open', event: 'doorOpen', reach: 'at your hand', deserves: 3 },
   // Your hands and body
   { id: 'rifle.shot', sound: 'rifle.shot', cue: mine('rifle.shot'), tells: 'You fired. Everything heard', event: 'shot', reach: SHOT_REACH, deserves: 1 },
-  { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty', event: 'dryFire', reach: 'at your hand', deserves: 3 },
+  { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty (and in the second fight, the followers come in)', event: 'dryFire', reach: 'at your hand', deserves: 2 },
   { id: 'rifle.reload', sound: 'rifle.reload', cue: mine('rifle.reload'), tells: 'Rounds into the rifle', event: 'refilled (armed), reloaded (armed)', reach: 'at your hand', deserves: 4 },
   { id: 'rack.take:6', sound: 'rack.take', cue: { ...mine('rack.take'), count: 6 }, tells: 'Six rounds into the rifle', event: 'refilled (05: with the rounds taken)', reach: 'at your hand', deserves: 4 },
   { id: 'step.walk', sound: 'step.walk', cue: mine('step.walk', 0.4), tells: 'You are walking', event: 'footstep (walk)', reach: 'no animal hears a walk', deserves: 5 },

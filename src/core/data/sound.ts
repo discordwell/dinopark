@@ -180,7 +180,7 @@ export const LIMP_GAIT = {
   walk: { pace: 1.5, cycle: { triceratops: 1.144, stegosaurus: 1.176, diplodocus: 1.88, tyrannosaurus: 1.32, velociraptor: 0.76, dilophosaurus: 0.96 } },
   run: { pace: { velociraptor: 5.25, dilophosaurus: 4.5 }, cycle: { velociraptor: 0.36, dilophosaurus: 0.52 } },
   soundAt: 0.35, hipAt: 0.12, weak: 0.45, hip: 0.8, hipSeconds: 0.18, hipHz: 900,
-  runAbove: 3, standing: 0.3, smoothSeconds: 0.3, metres: { large: 40, small: 24 }, volume: 0.9,
+  runAbove: 3, standing: 0.3, smoothSeconds: 0.3, metres: { large: 40, small: 24 }, volume: { large: 0.9, small: 1.8 },
 } as const
 
 /** What every footfall shares: a hind foot this much of the fore, leaves shivering at `shiverHz`, the ticks of claws and of shaken stones, the crunch's Q. */
@@ -204,9 +204,9 @@ export const PAIN = {
 } as const satisfies Record<keyof typeof KINDS, unknown>
 
 /**
- * Sound eleven (gameplay's `flinch`; actors' beats, asks/sound.md 2026-12-19 12:13Z: the round lands on frame 0, the chest
- * is fully back .08 to .13 s, it stands again at .40 s, then its head turns to you): a round in a large animal or the big
- * one. At 0 the round goes in (`impact`: a thump in the body, the hide's slap, a meaty knock at `hz`); from `cryAt` one
+ * Sound eleven (gameplay's `flinch`; actors' beats, asks/sound.md 2026-12-19 13:58Z, lane/actors 1fac0357: the round's
+ * impact at 0, a 0.12 s flash, then the chest fully back .20 to .25 s, standing again at .52 s, its head round to you from
+ * .52 s; their 12:13Z beats were .08, .13 and .40, before the flash): a round in a large animal or the big one. At 0 the round goes in (`impact`: a thump in the body, the hide's slap, a meaty knock at `hz`); from `cryAt` one
  * cry of pain in its own throat (`kinds`: its pitch and two formants), leaping from `fromCents` to `peakCents` over
  * `peakAt` (the chest thrown back) and falling to `toCents` by `cryAt + crySeconds` (standing again), breathy, with no
  * snort before it and no growl after: a hurt, not a warning (VOICES.near) and not a death (PAIN's `die`, long and let go
@@ -215,8 +215,8 @@ export const PAIN = {
 export const FLINCH = {
   level: 0.5,
   impact: { thumpHz: 72, toHz: 45, thumpSeconds: 0.14, thump: 1.4, hz: 260, q: 1.5, seconds: 0.08, knock: 2.4, slapHz: 1900, slapSeconds: 0.03, slap: 0.9 },
-  cryAt: 0.07, crySeconds: 0.35, peakAt: 0.06, fromCents: 500, peakCents: 800, toCents: -200, cry: 2.2, q: 5, breath: 0.5, breathHz: 1500,
-  recoilAt: 0.1, recoil: 0.5, standAt: 0.4, stand: 0.6,
+  cryAt: 0.19, crySeconds: 0.33, peakAt: 0.06, fromCents: 500, peakCents: 800, toCents: -200, cry: 2.2, q: 5, breath: 0.5, breathHz: 1500,
+  recoilAt: 0.21, recoil: 0.5, standAt: 0.52, stand: 0.6,
   kinds: {
     stegosaurus: { hz: 120, formants: [460, 980] },
     triceratops: { hz: 160, formants: [540, 1250] },
@@ -247,7 +247,7 @@ export const PACK_FOLLOW = {
  * sound's cousin (it rises), not the same: the coming sound is a held rattle and growl in your frame for its last 2 s;
  * this is clicks, short, from each follower where it stood, and the hiss (attention 'warning') answers it.
  */
-export const PACK_RISE = { level: 1.6, seconds: 0.9, clicksPerSecond: [5, 26], toHz: 2900, swell: [0.35, 1.3], squealAt: 0.82, squealHz: 2000, squealSeconds: 0.12, squeal: 0.5 } as const
+export const PACK_RISE = { level: 3, seconds: 0.9, clicksPerSecond: [5, 26], toHz: 2900, swell: [0.35, 1.3], squealAt: 0.82, squealHz: 2000, squealSeconds: 0.12, squeal: 0.5 } as const
 
 /**
  * Sound eleven, the second fight: a pair hit turns and runs (`packRuns`): two squeals falling (`squeals`: [at, seconds],
@@ -649,13 +649,13 @@ export const WAY_OUT_SOUND = {
   law: { nearMetres: 60, power: 0.6 },
   inSeconds: 1.5,
   bladeHz: 11,
-  chop: 0.9,
+  chop: 1,
   bandHz: 520,
   q: 0.8,
   rumbleHz: 48,
   rumble: 0.1,
   whineHz: 2300,
-  whine: 0.04,
+  whine: 0.08,
 } as const
 
 /**
