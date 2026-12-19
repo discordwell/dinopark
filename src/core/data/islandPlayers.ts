@@ -71,8 +71,6 @@ export const PLAYER_RULES = {
   seatsMargin: 5,
   /** Beds stand empty when those who want to come are under this share of them: a second safari, then roam. */
   bedsEmpty: 0.8,
-  /** A letter stalls when its count has not risen in this many months. */
-  stallMonths: 3,
   /** Land scores: guests for the money, a roam zone's price padded by roamPadM and a picky safari's by safariPadM. */
   roamPadM: 45,
   safariPadM: 30,

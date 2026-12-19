@@ -4,8 +4,12 @@
 //
 //   node tools/proof/hand.ts <url> [outDir] [port]      (then, from another shell)
 //   curl 'localhost:47811/?op=shot'                      saves outDir/NNN.jpg, prints its path
-//   curl 'localhost:47811/?op=click&x=640&y=400'         ops: click dbl move down up wheel drag key
+//   curl 'localhost:47811/?op=click&x=640&y=400'         ops: click rclick dbl move down up wheel drag key
 //                                                         keydown keyup type wait shot reload close
+//   curl 'localhost:47811/?op=rclick&x=640&y=400'        a right click at x,y (what a page's right button does)
+//   curl 'localhost:47811/?op=wheel&dy=-300&x=640&y=400' the wheel: dy up and down, dx sideways (a trackpad's or a
+//                                                         tilting wheel's horizontal scroll), at x,y when given, else
+//                                                         where the pointer stands
 //                                                         while the page holds the pointer (a first-person view)
 //                                                         a click fires where the view points and moves nothing:
 //                                                         x and y count only on a page with a free pointer
@@ -83,6 +87,7 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
         await m.up()
       } else await m.click(n('x'), n('y'), { delay: 60 })
       break
+    case 'rclick': await m.click(n('x'), n('y'), { button: 'right', delay: 60 }); break
     case 'dbl': await m.dblclick(n('x'), n('y')); break
     case 'move':
       await m.move(n('x'), n('y'), { steps: Math.max(1, n('steps')) })
@@ -115,7 +120,10 @@ async function run(op: string, q: URLSearchParams): Promise<string> {
       }, TICK_SECONDS)
     case 'down': await m.down(); break
     case 'up': await m.up(); break
-    case 'wheel': await m.wheel(n('dx'), n('dy')); break
+    case 'wheel':
+      if (q.has('x') || q.has('y')) await m.move(n('x'), n('y'))
+      await m.wheel(n('dx'), n('dy'))
+      break
     case 'drag':
       await m.move(n('x'), n('y'))
       await m.down()

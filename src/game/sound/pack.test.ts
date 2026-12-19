@@ -6,13 +6,14 @@
 import { describe, expect, it } from 'vitest'
 import type { GameEvent } from '../../contract/game.ts'
 import { startBreach } from '../../core/breach/start.ts'
-import { PACK_HEARD, PACK_RISE } from '../../core/data/sound.ts'
+import { PACK_FOLLOW, PACK_HEARD, PACK_RISE } from '../../core/data/sound.ts'
 import { actorId, packId, seedOf } from '../../core/ids.ts'
 import { soundsFor, type BreachHearing } from '../../core/view/sounds.ts'
 import { corridorLevel, corridorWithAnimal } from '../../testing/levels.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
-import { sceneOf } from './scene.ts'
+import { createFollow } from './follow.ts'
+import { sceneOf, type HeardAnimal } from './scene.ts'
 
 const hearing: BreachHearing = { actorAt: (id) => (id === actorId(3) ? { x: 5, z: -2 } : null), packAt: () => null, armed: true }
 const at = { x: 12, z: -18 }
@@ -59,5 +60,21 @@ describe('sound twelve: the second fight by ear', () => {
       if (scene.kind !== 'night') throw new Error(`a night, not ${scene.kind}`)
       expect(scene.animals.filter((h) => h.following).map((h) => h.key), phase).toEqual(phase === 'keep' ? [`actor:${hunter.id}`] : [])
     }
+  })
+
+  // Sound eleven's finding: "Behind and in front sound alike to an ear."
+  it('a follower behind you, while you stand still, shifts its feet after it chuckles; one in front, or with you walking, does not', () => {
+    const heard = (behind: boolean, walking: boolean) => {
+      const follow = createFollow()
+      const a: HeardAnimal = { at: { x: 0, z: 16 }, kind: 'velociraptor', hunts: true, key: 'actor:1', following: true }
+      const out = []
+      for (let t = 0; t < 12; t += 1 / 60) out.push(...follow.update([a], t, t + 0.35, { x: 0, z: walking ? -1.5 * t : 0 }, () => behind))
+      return out
+    }
+    const still = heard(true, false)
+    expect(still.length).toBeGreaterThanOrEqual(2)
+    for (const c of still) expect(c.feet).toBeCloseTo(c.t + PACK_FOLLOW.feet.afterSeconds, 6)
+    expect(heard(false, false).every((c) => c.feet === undefined)).toBe(true)
+    expect(heard(true, true).every((c) => c.feet === undefined)).toBe(true)
   })
 })

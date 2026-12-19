@@ -15,6 +15,8 @@ export interface Foot {
   readonly weak: boolean
   readonly t: number
   readonly cycle: number
+  /** Sound twelve: its share of the full step, 1 until LIMP_GAIT.fadeMetres before it is out of hearing, then to 0. */
+  readonly fade: number
 }
 
 export interface Gait {
@@ -65,8 +67,11 @@ export function createGait(): Gait {
         }
         const pace = Math.hypot(a.at.x - first.at.x, a.at.z - first.at.z) / span
         const cycle = limpCycleOf(a.kind, pace)
-        const far = Math.hypot(a.at.x - player.x, a.at.z - player.z) > (KINDS[a.kind].size >= KINDS.stegosaurus.size ? G.metres.large : G.metres.small)
-        if (pace < G.standing || cycle === null || far) {
+        // Sound twelve (sound eleven's finding: a wounded raptor's run "stops at once instead of fading out"): its feet fade
+        // over the last `fadeMetres` before it is out of hearing, not cut there.
+        const size = KINDS[a.kind].size >= KINDS.stegosaurus.size ? 'large' : 'small'
+        const fade = Math.min(1, (G.metres[size] - Math.hypot(a.at.x - player.x, a.at.z - player.z)) / G.fadeMetres[size])
+        if (pace < G.standing || cycle === null || fade <= 0) {
           was.next = Math.max(was.next, now)
           continue
         }
@@ -74,7 +79,7 @@ export function createGait(): Gait {
         while (was.next < until) {
           for (const weak of [true, false]) {
             const t = was.next + (weak ? 0 : G.soundAt * cycle)
-            if (t >= now) feet.push({ animal: a, weak, t, cycle })
+            if (t >= now) feet.push({ animal: a, weak, t, cycle, fade })
           }
           was.next += cycle
         }

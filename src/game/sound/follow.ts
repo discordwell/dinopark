@@ -5,12 +5,18 @@
  * hears nothing rise until they come in (`pack.rise`).
  */
 import { PACK_FOLLOW } from '../../core/data/sound.ts'
+import type { Vec2 } from '../../core/geom/vec2.ts'
 import type { HeardAnimal } from './scene.ts'
 import { between, seeded } from './synth.ts'
 
 export interface Follow {
   /** The animals following now: the chuckles due from `now` to `until`, each once. */
-  update(following: readonly HeardAnimal[], now: number, until: number): { readonly animal: HeardAnimal; readonly t: number }[]
+  /**
+   * The animals following now: the chuckles due from `now` to `until`, each once. Sound twelve: while you stand still
+   * (`player` has not moved PACK_FOLLOW.feet.stillMetres in PACK_FOLLOW.feet.stillSeconds), a chuckle of one `behind`
+   * you comes with its feet shifting on the ground after it (`feet`, when).
+   */
+  update(following: readonly HeardAnimal[], now: number, until: number, player?: Vec2, behind?: (a: HeardAnimal) => boolean): { readonly animal: HeardAnimal; readonly t: number; readonly feet?: number }[]
   /** Sound twelve: a chuckle heard from a cue (packFollows) at `t`, which the followers' own take turns with. */
   heard(t: number): void
   stop(): void
@@ -31,9 +37,13 @@ export function createFollow(): Follow {
   const clocks = new Map<string, { next: number; rng: () => number }>()
   /** When the chuckles of the last few seconds were heard, every follower's. */
   let said: number[] = []
+  /** Where you stood over the last PACK_FOLLOW.feet.stillSeconds. */
+  let stood: { at: Vec2; t: number }[] = []
   return {
-    update(following, now, until) {
-      const due: { animal: HeardAnimal; t: number }[] = []
+    update(following, now, until, player, behind) {
+      const due: { animal: HeardAnimal; t: number; feet?: number }[] = []
+      if (player) stood = [...stood.filter((p) => p.t >= now - F.feet.stillSeconds), { at: player, t: now }]
+      const still = player !== undefined && stood.every((p) => Math.hypot(p.at.x - player.x, p.at.z - player.z) < F.feet.stillMetres)
       said = said.filter((t) => t > now - F.apartSeconds)
       const keep = new Set<string>()
       for (const a of following) {
@@ -48,7 +58,7 @@ export function createFollow(): Follow {
           // They take turns: a chuckle that would land on another's waits until that one is done, so each is heard as one.
           for (let clash = said.find((t) => Math.abs(t - c.next) < F.apartSeconds); clash !== undefined; clash = said.find((t) => Math.abs(t - c.next) < F.apartSeconds)) c.next = clash + F.apartSeconds
           if (c.next >= until) break
-          if (c.next >= now) due.push({ animal: a, t: c.next })
+          if (c.next >= now) due.push({ animal: a, t: c.next, ...(still && behind?.(a) ? { feet: c.next + F.feet.afterSeconds } : {}) })
           said.push(c.next)
           c.next += between(c.rng, F.everySeconds)
         }
@@ -62,6 +72,7 @@ export function createFollow(): Follow {
     stop() {
       clocks.clear()
       said = []
+      stood = []
     },
   }
 }

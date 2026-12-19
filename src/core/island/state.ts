@@ -45,6 +45,10 @@ export interface Pen {
   readonly fromZoo: boolean
   /** The zoo's coat, carried from its crate; absent: as it came. */
   readonly coat?: string
+  /** Its pen's stars at the zoo, carried from its crate (0 to 3); absent: bought on the island. */
+  readonly stars?: number
+  /** Broken in the night: it draws nothing at a month's end before this month (ISLAND_MEND); absent: whole. */
+  readonly mendsAt?: number
 }
 
 /** A field of plants, planted in `planted` (months from the landing); it feeds once FIELD.months have passed. */
@@ -138,7 +142,15 @@ export interface Quest { readonly comes: number | null; readonly step: 0 | 1 | 2
  */
 export type IceAge =
   | { readonly asked: null }
-  | { readonly asked: number; readonly n: number; readonly zone: ZoneIndex | null; readonly parts: number; readonly stakedThisMonth: number }
+  | {
+      readonly asked: number
+      readonly n: number
+      readonly zone: ZoneIndex | null
+      readonly parts: number
+      readonly stakedThisMonth: number
+      /** The month the mammoths landed on its zone (after the morning, 07 step 11); absent or null before. */
+      readonly landed?: number | null
+    }
 
 /** How the day ended: the click on the Ice Age's Nth part, or the last letter's bell. */
 export interface IslandCut { readonly month: number; readonly by: 'part' | 'bell' }

@@ -10,7 +10,7 @@ import { playFollower } from '../testing/fbPlay.ts'
 import { advice } from '../frontback/players.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -101,6 +101,15 @@ describe('the palette at the licence and the headline', () => {
 
 // R128 (3), round fifteen: the advisor names a broken pen's missing path as well as its keeper, and rings it.
 describe('the morning after', () => {
+  // Round twenty-two (R160, gameplay's NightReport.fallen `cut`): the men the cut took before the night's first frame were
+  // named "died at the station" in the morning like a man who died in the night, though no card of the night showed them.
+  it('says a man the cut took was lost as the night began, and one who died in the night died there', () => {
+    const cut = playGame(1, 'follower').park
+    const station = cut.buildings.find((b) => b.kind === 'station')!
+    const m = morningAfter(cut, { ending: 'escape', broken: [], fallen: [{ name: 'Reyes', building: station.id, cut: true }, { name: 'Okafor', building: station.id }] })
+    expect(m.fallen).toEqual([{ name: 'Reyes', building: station.id, cut: true }, { name: 'Okafor', building: station.id }])
+    expect(lostLines(m)).toEqual(['Reyes was lost at the station as the night began.', 'Okafor died at the station.'])
+  })
   it('rings a broken pen no guest reaches, as the need the advisor names', () => {
     const cut = playGame(1, 'follower').park
     const m = morningAfter(cut, { ending: 'contain', broken: cut.pens.map((p) => p.id), fallen: [] })

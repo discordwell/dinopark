@@ -1273,6 +1273,17 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3, flashColour: 0x2c2c26, flashByMetres: 60, coatShare: 0.22 } as const
 
 /**
+ * Lane/actors round sixteen, step 5 (the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should
+ * show up a lot"; round fifteen's frames: a coat read at 12 m and past 24 m and not between): out of a lamp's reach a painted
+ * animal from `fromMetres` to FAR_SHAPES.fromMetres is drawn no darker than its far shape (FAR_SHAPES.colour taken coatShare
+ * toward its coat, Astra's inks and markings kept), reached by `fullMetres`, shaded `shade` to 1 by how much it faces the sky
+ * and turns its edge to you, so it keeps its form. Before (tools/actors/coat-read.ts, the three test parks): 0 to 2% of its
+ * print pixels in its coat's colour from 16 to 22 m on the two unlit ones (compact's stegosaurus, sprawling's triceratops),
+ * 40% at 14 m, 98% and more at 24 m; after, 63 to 89% from 12 to 22 m. [guess]
+ */
+export const PAINTED_NEAR = { fromMetres: 10, fullMetres: 15, shade: 0.7 } as const
+
+/**
  * Lane/actors round ten, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the
  * sight shows"; R135 (1): a round must pass the body, so its height has to be seen): from 15 m a hunter that has risen
  * or is on the move (`assets`, in a clip of `clips` or looking at you) is readable, not lit. Past 24 m it is already the
@@ -1521,7 +1532,12 @@ export const RISE = { riseSeconds: 0.3, settleSeconds: 0.8, turnDegreesPerSecond
  * with room) past its own half width off it, coming over `inSeconds` from the hit and going back over the scene's last
  * `outSeconds`.
  */
-export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45 } as const
+/*
+ * Round sixteen, step 4 (a second dilophosaurus "stands in your face on the right for the whole scene"): any other animal
+ * nearer than him also stands back to `standOffMetres` (never past him; one warning at 1.5 m is drawn eased back to 4.3 m
+ * already, approachFace), leaves `middleDegrees` either side of your look to the side he is not on, and turns to him. [guess]
+ */
+export const GIVE_WAY = { degrees: 12, beyondMetres: 1, inSeconds: 0.3, outSeconds: 0.45, standOffMetres: 6, middleDegrees: 15 } as const
 
 /**
  * Lane/actors round four, step 1 (src/game/fp/actors.ts `giveGround`; stranger F: "I walked into one's
@@ -1567,6 +1583,22 @@ export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0
  * first two frames after the shot; the stagger (the stunned clip's 1.54 s times `flinchShare`) outlasts it. Until round
  * thirteen the animal was found by the blood, within 3 m of where it stood in the frame drawn or the one before.
  */
+/**
+ * Lane/actors round sixteen (the second fight behind `&fight=wound`, docs/design/round-6/pack.md; the owner: "The problem with
+ * smart enemies is that if the player doesn't see it it doesn't matter."): how a pack hunter the second fight has turned is
+ * drawn (FirstPersonView.turned, src/game/fp/actors.ts), in Astra's art/second-fight clips (docs/art/looks/brochure.md, "The
+ * second fight"). `hurt` (pack's cold read: "nothing says it was hurt rather than missed"): a round that wounds one flashes it
+ * `flashSeconds` only, over the start of her `struck`, played where the round met it; it turns out toward its run from
+ * `turnOutSeconds` (her frame 10) and catches up with where the rules have it running over `catchSeconds` [guess].
+ * `lookBack`: the whole one of a running pair turns its head back to you, up to `degrees` off its body's line [guess].
+ * `rise`: coming in, the riser's drawn step (her riseAdvance) goes back to where the rules stand it over `inSeconds` [guess].
+ */
+export const TURNED_READ = {
+  hurt: { flashSeconds: 0.12, turnOutSeconds: 10 / 30, catchSeconds: 0.6 },
+  lookBack: { degrees: 75 },
+  rise: { inSeconds: 0.5 },
+} as const
+
 export const HIT_READ = {
   colour: 0xfff4e0,
   flashSeconds: 0.25,

@@ -10,8 +10,16 @@ import { draftOf, occupiedRoom, type FbPark } from './park.ts'
 import { nightAhead } from './iceAge.ts'
 
 /** What the night reports back to the builder (agreed with gameplay in asks/gameplay.md). */
+/** Which way the player left the night: the shelter door (on the island, the plane's) or the town (07 rule 19). */
+export type WayOut = 'plane' | 'town'
+
 export interface NightReport {
   readonly ending: 'contain' | 'escape'
+  /**
+   * Which way the player left (07 rule 19; core sixteen): absent, the door, the only way the built night has; 'town'
+   * once the night has the run for the town, which shuts the island's strip (island/morning.ts).
+   */
+  readonly way?: WayOut
   /** The pens whose animals were out in the night (loose, or the headline's), by the pen's id; and the grounds', by the ground's id (core round nine). */
   readonly broken: readonly number[]
   /** The animals killed in the night, by the pen or ground they lived in; absent: none counted (a night, or a save, from before core round nine). */
@@ -45,7 +53,7 @@ export function morningAfter(park: FbPark, night: NightReport): FbPark {
   // Each is named at the building they waited in, or the room the player sat in when they were with the player.
   const room = occupiedRoom(park).id
   const at = (b: number): number => (park.buildings.some((x) => x.id === b) ? b : room)
-  draft.fallen = [...park.fallen, ...night.fallen.map((f) => ({ name: f.name, building: at(f.building) }))]
+  draft.fallen = [...park.fallen, ...night.fallen.map((f) => ({ name: f.name, building: at(f.building), ...(f.cut ? { cut: true as const } : {}) }))]
   return draft
 }
 

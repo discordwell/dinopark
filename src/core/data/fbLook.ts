@@ -33,6 +33,11 @@ export const FB_VIEW = {
   ownerBeatSeconds: 2,
   /** Seconds a lack's first line stands before the owner's line that came with it (the words lane's item 3: the eye named first; the owner's line then follows, not lost). */
   introBeatSeconds: 5,
+  /**
+   * The move (round twenty-two): seconds a chat line stands alone before a card said after it opens, so the lease
+   * ("Great news! ...") is read, with its print, before the resorts card. [builder's guess]
+   */
+  chatBeforeCardSeconds: 4,
   /** How strongly the cells a held part fits on are lit (the advisor's one spot is 0.35). */
   fitsOpacity: 0.35,
   /** Metres outside its back gate a broken-out animal is drawn while its siren sounds. */
