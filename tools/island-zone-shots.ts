@@ -66,7 +66,7 @@ await driveBuild(60 * 15, async (page, url) => {
     await settle()
     await clickZone(layout.landing)
   }
-  await clockOn(page, 1.5)
+  await clockOn(page, 0.2)
   await shot('00a-crate-opening')
   await page.keyboard.press('Escape')
   await settle()
