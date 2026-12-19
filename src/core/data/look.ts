@@ -336,7 +336,7 @@ export const NIGHT_LIGHTS = {
    * from behind you over the floor and the console ahead, from between the dome's two lamps `up` metres high, beating
    * between `low` and full at `hz`.
    */
-  exitSpill: { power: -9, up: 2.6, after: 0.6, hz: 1.4, low: 0.25 },
+  exitSpill: { power: -30, up: 2.6, after: 0.6, hz: 1.4, low: 0.25 },
 } as const
 
 /**
