@@ -23,7 +23,7 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
-import { createFarPoints, flarePoints } from '../scene/points.ts'
+import { createFarPoints, flarePoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
 import { createManFlash } from './manFlash.ts'
@@ -271,7 +271,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const led = lead(view)
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
         marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led })
-        points?.set(flarePoints(view.lamps), time)
+        points?.set([...flarePoints(view.lamps), ...heliPoints(entities, camera.position)], time)
         eyes?.set(actors.pairs())
       }
       if (view.refused) mapFace.ask(view.refused)

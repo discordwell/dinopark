@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { EntityView } from '../../contract/view.ts'
 import { HELI_FLIGHT } from '../../core/data/look.ts'
 import { createFlight } from './flight.ts'
+import { heliPoints } from '../scene/points.ts'
 
 const heli = { key: 'helicopter', asset: 'vehicle.helicopter', at: { x: 100, y: 8.01, z: 50 }, facing: 0, clip: 'idle', clipTime: 3, scale: 1, variant: 0, tint: 'none' } as unknown as EntityView
 const shelter = { ...heli, key: 'building:strongpoint', asset: 'building.strongpoint', clip: 'open', clipTime: 0 } as unknown as EntityView
@@ -74,5 +75,15 @@ describe('the helicopter flying in', () => {
     const away = f([shelter, { ...heli, clip: 'takeoff', clipTime: 0 } as EntityView], 0.1, eye)[1]!
     expect(Math.hypot(away.at.x - waiting.at.x, away.at.z - waiting.at.z)).toBeLessThan(1e-9)
     expect(away.facing).toBeCloseTo(waiting.facing)
+  })
+  it('shows its running lights as far points while it is past the frame\'s far plane from you, red under it and a white strobe', () => {
+    const f = createFlight()
+    f([shelter], 0.1, eye)
+    const far = fly(f, 0.1)
+    const lights = heliPoints([far], { x: eye.at.x, y: eye.at.y, z: eye.at.z })
+    expect(lights.map((l) => l[3])).toEqual(['heliRed', 'heliWhite'])
+    expect(Math.hypot(lights[0]![0] - far.at.x, lights[0]![2] - far.at.z)).toBeLessThan(2)
+    expect(heliPoints([far], { x: far.at.x + 5, y: far.at.y, z: far.at.z })).toEqual([])
+    expect(heliPoints([heli], { x: eye.at.x, y: eye.at.y, z: eye.at.z })).toEqual([])
   })
 })

@@ -8,7 +8,7 @@
  */
 import * as T from 'three'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { EYES, FAR_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
+import { EYES, FAR_LIGHTS, HELI_LIGHTS, NIGHT_PRINT } from '../../core/data/look.ts'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 
 const F = FAR_LIGHTS
@@ -41,6 +41,18 @@ export function farLights(carried: readonly Light[], lamps: readonly LampView[],
     }
   }
   return out
+}
+
+/**
+ * Look round twenty-three (HELI_LIGHTS): the helicopter's running lights as far points, while it flies in or waits farther
+ * than HELI_LIGHTS.beyond from the eye `eye`, where its hull is not drawn.
+ */
+export function heliPoints(entities: readonly EntityView[], eye: { readonly x: number; readonly y: number; readonly z: number }): FarLight[] {
+  const heli = entities.find((e) => e.asset === 'vehicle.helicopter' && e.clip?.startsWith('heli'))
+  if (!heli || Math.hypot(heli.at.x - eye.x, heli.at.y - eye.y, heli.at.z - eye.z) <= HELI_LIGHTS.beyond) return []
+  const [c, s] = [Math.cos(heli.facing), Math.sin(heli.facing)]
+  const at = ([x, y, z]: readonly [number, number, number]) => [heli.at.x + x * c + z * s, heli.at.y + y, heli.at.z - x * s + z * c] as const
+  return [[...at(HELI_LIGHTS.red), 'heliRed'], [...at(HELI_LIGHTS.white), 'heliWhite']]
 }
 
 /** The burning flares among the view's lamps, as red points. */
@@ -93,6 +105,7 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
       const float blinks[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.blinkHz))});
       const float bigger[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => k.bigger))});
       const float eyes[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.eye ? 1 : 0)))});
+      const float skies[${kinds.length}] = float[${kinds.length}](${floats(kinds.map((k) => (k.sky ? 1 : 0)))});
       varying vec3 tint;
       varying float size;
       void main() {
@@ -101,8 +114,8 @@ export function createFarPoints(viewport: T.Vector2, depth: T.Texture, blend: 'a
         int k = int(kind + .5);
         // A lamp's point gives way to the lamp near the eye; an eye stays an eye.
         float near = eyes[k] > 0. ? 1. : smoothstep(${f(F.nearFrom)}, ${f(F.nearBy)}, d);
-        float seen = (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * near;
-        if (d > ${f(F.reach)} || seen <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+        float seen = skies[k] > 0. ? near : (1. - smoothstep(${f(F.full)}, ${f(F.reach)}, d) * ${f(1 - F.farShare)}) * near;
+        if ((d > ${f(F.reach)} && skies[k] == 0.) || seen <= 0.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
         vec4 clip = projectionMatrix * view;
         // What the scene drew at the point's centre, in metres from the eye's plane: the far plane where nothing was drawn.
         vec2 at = clip.xy / clip.w * .5 + .5;

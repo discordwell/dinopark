@@ -103,13 +103,17 @@ export const FAR_LIGHTS = {
    * size. A dead relay blinks, unlike anything else in the park, so it is the light a player looks for.
    */
   kinds: {
-    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false },
-    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false },
-    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false },
-    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false },
+    lamp: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: false, sky: false },
+    beacon: { red: true, pulse: true, blinkHz: 0, bigger: 0, eye: false, sky: false },
+    relayDead: { red: true, pulse: false, blinkHz: 0.8, bigger: 1, eye: false, sky: false },
+    relayOn: { red: false, pulse: false, blinkHz: 0, bigger: 1, eye: false, sky: false },
     // R54, R59: an animal's eyes on you (FirstPersonView.glints): one frame pixel each at any distance, and they do not fade near the eye as a lamp's point gives way to its lamp.
-    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true },
-    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true },
+    look: { red: false, pulse: false, blinkHz: 0, bigger: 0, eye: true, sky: false },
+    marked: { red: true, pulse: false, blinkHz: 0, bigger: 0, eye: true, sky: false },
+    // Look round twenty-three (HELI_LIGHTS): the helicopter's running lights while it flies in, shown at any distance
+    // (`sky`: past `reach`, at full value), where the kit's heliFar gives none and its hull is past the frame's far plane.
+    heliRed: { red: true, pulse: false, blinkHz: 1, bigger: 1, eye: false, sky: true },
+    heliWhite: { red: false, pulse: false, blinkHz: 0.7, bigger: 1, eye: false, sky: true },
   },
   /** A white light's colour. */
   white: [0.94, 1, 0.97],
@@ -547,6 +551,14 @@ export const AGAIN_FILL = { from: 0.8, step: 0.45 } as const
  * side away from the pad, inside the frame's half width at 4:3 (33 degrees) and wider, so it crosses your view to the pad.
  */
 export const HELI_FLIGHT = { from: 420, up: 70, seconds: 40, near: 49, pad: [1.55, -1.2], yaw: Math.PI / 2, aside: (25 * Math.PI) / 180 } as const
+
+/**
+ * Look round twenty-three (the coordinator: "the helicopter comes from where the player can see it"): its hull is past
+ * NIGHT_PRINT.far for most of the flight in, and the kit's heliFar has no lights to mark, so the screen draws its running
+ * lights as far points (FAR_LIGHTS.kinds heliRed and heliWhite) while it is farther than `beyond` metres from the eye: a
+ * red under the hull and a white strobe on its tail, in the helicopter's own metres (+z its nose).
+ */
+export const HELI_LIGHTS = { beyond: 30, red: [0, 0.6, 1.2], white: [0.33, 2.6, -5.8] } as const
 
 export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } as const
 
