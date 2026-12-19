@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { LEAD_GROUND, LEAD_GROWS, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
+import { LEAD_GROWS, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, SOCKETS } from '../../core/data/look.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, compassPointer, edgePointer, groundArrow, leadArm, markShows, markShowsAtNight, oneWindow, rackRound } from './marks.ts'
+import { arrowPixels, chevronCells, createLeadMark, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, type LeadMark } from './marks.ts'
+import type { Lead } from './lead.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -23,53 +24,6 @@ describe('the one lead', () => {
   it('is a V over its place in the frame, pointing down at it', () => {
     expect(edgePointer(0.2, 0.1)).toMatchObject({ x: 0.2, uy: -1, behind: false })
     expect(edgePointer(0.2, 0.1).y).toBeCloseTo(0.1 + LEAD_POINTER.above)
-  })
-
-  // Found by stranger H (docs/play/breach-h, finding 6): "the edge arrow flipped sides as I passed". On the way the
-  // lead is a compass on the frame's border, and a place passed on one side goes down that side and never crosses.
-  it('on the way is an arrow on the border that walks round it with the bearing and never jumps sides', () => {
-    expect(compassPointer(0)).toMatchObject({ x: 0, uy: 1, behind: false })
-    expect(compassPointer(0).y).toBeCloseTo(LEAD_POINTER.edgeY)
-    expect(compassPointer(Math.PI / 2)).toMatchObject({ uy: expect.closeTo(0) as unknown as number, ux: 1 })
-    expect(compassPointer(Math.PI / 2).x).toBeCloseTo(LEAD_POINTER.edgeX)
-    expect(compassPointer(Math.PI)).toMatchObject({ behind: true })
-    expect(compassPointer(Math.PI).y).toBeCloseTo(-LEAD_POINTER.edgeY)
-    // Behind you it is on a side, never at the bottom's middle pointing down, where it was a V over nothing.
-    expect(Math.abs(compassPointer(Math.PI).x)).toBeCloseTo(LEAD_POINTER.edgeX)
-    // Walking straight past a place on your left: its bearing goes from ahead to behind on the left, and the arrow
-    // stays on the left half of the border all the way, moving a little each step.
-    let last = compassPointer(-0.05)
-    for (let a = -0.1; a >= -Math.PI + 0.01; a -= 0.05) {
-      const p = compassPointer(a, last.side)
-      expect(p.x).toBeLessThan(0)
-      expect(Math.hypot(p.x - last.x, p.y - last.y)).toBeLessThan(0.2)
-      last = p
-    }
-  })
-
-  // Round twelve's frames: turning round with the place behind you, the arrow stayed in the bottom's middle and swung
-  // from one corner to the other as the bearing crossed behind. It keeps the side it stood on until the place is well
-  // round to the other side.
-  it('keeps its side as the place crosses behind you', () => {
-    const right = compassPointer(Math.PI - 1, -1)
-    expect(right.side).toBe(1)
-    const crossed = compassPointer(-Math.PI + 0.1, right.side)
-    expect(crossed).toMatchObject({ side: 1, x: LEAD_POINTER.edgeX })
-    expect(compassPointer(-Math.PI + LEAD_POINTER.behindKeep + 0.05, crossed.side).side).toBe(-1)
-  })
-
-  // Round twelve's frames (r12 air): with the place ahead and to the left, the arrow stood in the frame's top-left
-  // corner over the job dots. The border keeps out of the HUD's corner, and still moves a little each step.
-  it('keeps out of the corner the faces and job dots fill', () => {
-    const hud = { x: -0.4, y: 0.45 }
-    let last = compassPointer(0, 1, hud)
-    for (let a = 0; a >= -Math.PI / 2; a -= 0.02) {
-      const p = compassPointer(a, 1, hud)
-      expect(p.x > hud.x && p.y < hud.y ? true : p.x > hud.x + LEAD_POINTER.hudGap / 2 || p.y < hud.y - LEAD_POINTER.hudGap / 2).toBe(true)
-      expect(Math.hypot(p.x - last.x, p.y - last.y)).toBeLessThan(0.2)
-      last = p
-    }
-    expect(compassPointer(0, 1, hud).y).toBeCloseTo(LEAD_POINTER.edgeY)
   })
 
   // R126 (a): "red and white ◆⚡, red and white ∨, a red bracket, a lamp with a beam": a place that cannot be
@@ -141,60 +95,6 @@ describe('a place you walk to is seen to near', () => {
   })
 })
 
-// Look round seventeen's own finding (compact, after the last socket): the walk home's next turn 2.3 m straight ahead put
-// the edge arrow at the top's middle pointing up, which "can read as 'look up' rather than 'go forward'".
-describe('the lead straight ahead', () => {
-  const [W, H] = [320, 180]
-  const eye = (pitch = 0, yaw = 0) => {
-    const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
-    camera.position.set(0, PLAYER.eyeHeight, 0)
-    camera.rotation.set(pitch, yaw, 0, 'YXZ')
-    camera.updateMatrixWorld()
-    return camera
-  }
-  it('lies on the ground ahead, below the horizon, wider near than far, and points the way', () => {
-    const ahead = groundArrow(eye(), { x: 0, z: -2.3 }, W, H)!
-    expect(ahead.length).toBeGreaterThan(150)
-    // All of it under the frame's middle row (the horizon, looking level), a little left of the middle (LEAD_GROUND.aside,
-    // clear of the rifle on the right) and no further.
-    expect(Math.max(...ahead.map(([, y]) => y))).toBeLessThan(H / 2)
-    const xs = ahead.map(([x]) => x)
-    const middle = (Math.min(...xs) + Math.max(...xs)) / 2
-    expect(middle).toBeLessThan(W / 2)
-    expect(middle).toBeGreaterThan(W * 0.35)
-    // Its far end (higher in the frame) is its point: the topmost row is narrower than the shaft's.
-    const rows = new Map<number, number>()
-    for (const [, y] of ahead) rows.set(y, (rows.get(y) ?? 0) + 1)
-    const top = Math.max(...rows.keys())
-    const neck = [...rows.entries()].filter(([y]) => y < top - 2).map(([, n]) => n)
-    expect(rows.get(top)!).toBeLessThan(Math.max(...neck))
-    // The ground's distance grows up the arrow, from LEAD_GROUND.fromMetres to toMetres.
-    const metres = ahead.map(([, , m]) => m)
-    expect(Math.min(...metres)).toBeGreaterThan(LEAD_GROUND.fromMetres - 0.5)
-    expect(Math.max(...metres)).toBeLessThan(LEAD_GROUND.toMetres + 0.5)
-  })
-  it('turns along the walk: a way ahead and to the right is drawn right of the middle', () => {
-    const right = groundArrow(eye(), { x: 5, z: -10 }, W, H)!
-    const xs = right.map(([x]) => x)
-    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeGreaterThan(W / 2 + 10)
-  })
-  it('is the border\'s compass instead for a way off to the side, or looked at from too high to hold whole', () => {
-    expect(groundArrow(eye(), { x: 10, z: -2 }, W, H)).toBeNull()
-    expect(groundArrow(eye(0.5), { x: 0, z: -10 }, W, H)).toBeNull()
-  })
-})
-
-// Round eighteen: the brass row moved to the bottom left corner, where the arrow for a place behind you on the left ran down to.
-describe('the arrow behind you on the left', () => {
-  it('stops above the brass row\'s plate in the bottom left, and runs to the corner without it', () => {
-    const low = { x: -0.4, y: -0.5 }
-    expect(compassPointer(-Math.PI + 0.1, -1, { x: -0.7, y: 0.7, low }).y).toBeCloseTo(low.y + LEAD_POINTER.hudGap)
-    expect(compassPointer(-Math.PI + 0.1, -1, { x: -0.7, y: 0.7 }).y).toBeLessThan(-0.7)
-    // On the right it goes on to its corner.
-    expect(compassPointer(Math.PI - 0.1, 1, { x: -0.7, y: 0.7, low }).y).toBeLessThan(-0.7)
-  })
-})
-
 // Look round twenty-one (gameplay's ask of 05:34Z: "please mark the arrow as leading to rounds"; 05 rule 6): the lead to a
 // rack is told from the lead to a job by the brass row's own live round beside its mark, away from where it points.
 describe('the lead to a rack', () => {
@@ -209,5 +109,121 @@ describe('the lead to a rack', () => {
     // Standing round the mark's height.
     expect(Math.min(...right.map((p) => p.bottom))).toBeLessThan(50)
     expect(Math.max(...right.map((p) => p.bottom + p.h))).toBeGreaterThan(50)
+  })
+})
+
+// Look round twenty-two (three players at full speed, docs/play/night-local-5 to -7): "The guiding arrow takes three
+// forms."; "The floor arrow sitting right under the rifle and the flare, so 'straight on' looked like 'no arrow'."; "It
+// kept switching sides. When I turned toward it, it moved away." The lead is one arrow in one place that turns there.
+describe('the one arrow', () => {
+  const [W, H] = [320, 180]
+  const eye = (yawDegrees = 0) => {
+    const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
+    camera.position.set(0, PLAYER.eyeHeight, 0)
+    camera.rotation.set(0, (yawDegrees * Math.PI) / 180, 0, 'YXZ')
+    camera.updateMatrixWorld()
+    return camera
+  }
+  /** A lead whose walk's next point lies `degrees` round from straight ahead (positive to the right), 20 m off; its place far beyond, not clear. */
+  const way = (degrees: number, over: Partial<Lead> = {}): Lead => {
+    const a = (degrees * Math.PI) / 180
+    return { x: 0, z: 400, kind: 'fault', toward: { x: Math.sin(a) * 20, z: -Math.cos(a) * 20 }, clear: false, here: false, ...over }
+  }
+  const reads = (m: LeadMark) => (Math.atan2(m.ux, m.uy) * 180) / Math.PI
+  const home = { x: ((LEAD_ONE.x + 1) / 2) * W, y: ((LEAD_ONE.y + 1) / 2) * H }
+
+  it('stands in one place and turns there to the way: up straight on, as plain as left, right and behind', () => {
+    const sizes: number[] = []
+    for (const degrees of [-170, -120, -90, -45, -10, 0, 10, 45, 90, 120, 170]) {
+      const mark = createLeadMark()(way(degrees), eye(), 0, W, H)!
+      expect(mark.form).toBe('arrow')
+      expect(mark.x).toBeCloseTo(home.x)
+      expect(mark.y).toBeCloseTo(home.y)
+      expect(reads(mark)).toBeCloseTo(degrees, 0)
+      // Whole in the frame, clear of its top.
+      for (const r of mark.rects) {
+        expect(r.left).toBeGreaterThanOrEqual(0)
+        expect(r.bottom + r.h).toBeLessThan(H - 4)
+      }
+      sizes.push(mark.rects.length)
+    }
+    expect(Math.min(...sizes)).toBeGreaterThan(0.6 * Math.max(...sizes))
+  })
+
+  it('turns as you turn, at once, without moving: turning toward it does not send it away', () => {
+    const mark = createLeadMark()
+    const first = mark(way(60), eye(), 0, W, H)!
+    // Turning 40 degrees to the right (yaw is to the left).
+    const turned = mark(way(60), eye(-40), 1 / 60, W, H)!
+    expect(reads(first)).toBeCloseTo(60, 0)
+    expect(reads(turned)).toBeCloseTo(20, 0)
+    expect([turned.x, turned.y]).toEqual([first.x, first.y])
+  })
+
+  it('cannot swap sides inside a second when the way it aims at jumps across', () => {
+    const mark = createLeadMark()
+    mark(way(-30), eye(), 0, W, H)
+    const seen: number[] = []
+    for (let t = 1 / 60; t <= 1.5; t += 1 / 60) seen.push(reads(mark(way(30), eye(), t, W, H)!))
+    const firstRight = seen.findIndex((d) => d >= 30 - 1e-6)
+    expect(firstRight / 60).toBeGreaterThanOrEqual(1 - 1 / 60)
+    // Turning through straight on, a little each frame.
+    for (let i = 1; i < seen.length; i++) expect(Math.abs(seen[i]! - seen[i - 1]!)).toBeLessThanOrEqual(LEAD_ONE.swingDegrees / 60 + 1e-6)
+  })
+
+  it('beats behind you', () => {
+    const mark = createLeadMark()
+    const values = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((t) => mark(way(180), eye(), t, W, H)!)
+    expect(values.every((m) => m.uy < -0.99)).toBe(true)
+    const brightness = new Set(values.map((m) => m.rects[0]!.c[1]))
+    expect(brightness.size).toBe(2)
+  })
+
+  it('goes to over the place for the last stretch still pointing the way, stands there as the V, and comes back', () => {
+    const mark = createLeadMark()
+    const place = { x: 4, z: -25 }
+    const clear = way(0, { ...place, toward: place, clear: true })
+    // Out of the frame (behind you) it is the arrow at home.
+    expect(mark(clear, eye(180), 0, W, H)!.form).toBe('arrow')
+    // Turned to face it: the arrow leaves home toward the place, still pointing the way.
+    const going = mark(clear, eye(), 1 / 60, W, H)!
+    expect(going.form).toBe('arrow')
+    expect(Math.atan2(going.ux, going.uy)).toBeCloseTo(Math.atan2(4, 25), 1)
+    let t = 1 / 60
+    let m = going
+    for (; t < 1.5 && m.form === 'arrow'; t += 1 / 60) m = mark(clear, eye(), t, W, H)!
+    expect(m.form).toBe('v')
+    expect(t).toBeLessThan(0.6)
+    // The V's point stands over the place, right of the middle as the place is.
+    expect(m.x).toBeGreaterThan(W / 2)
+    // Turned away again it glides home and points the way.
+    for (let k = 0; k < 60; k++) m = mark(clear, eye(180), t + k / 60, W, H)!
+    expect(m.form).toBe('arrow')
+    expect(m.x).toBeCloseTo(home.x)
+    expect(m.y).toBeCloseTo(home.y)
+  })
+
+  it('carries the brass round for a rack, in both forms', () => {
+    expect(createLeadMark()(way(30, { kind: 'staffed' }), eye(), 0, W, H)!.round).toBe(true)
+    expect(createLeadMark()(way(30), eye(), 0, W, H)!.round).toBe(false)
+    const place = { x: 4, z: -25 }
+    expect(createLeadMark()(way(0, { ...place, toward: place, clear: true, kind: 'staffed' }), eye(), 0, W, H)).toMatchObject({ form: 'v', round: true })
+  })
+
+  // R152 ("the way out is one picture (the shelter's sign)"; local-7: "the ending came out of nowhere"): the lead home
+  // carries the shelter's door, its sockets lit, beside the arrow and beside the V.
+  it('carries the way out\'s sign on the way home, in both forms', () => {
+    const lit = SOCKETS.lit.slice(1).match(/../g)!.map((h) => parseInt(h, 16) / 255)
+    const signed = (m: LeadMark) => m.rects.filter((r) => r.c.every((c, i) => Math.abs(c - lit[i]!) < 1e-6)).length
+    const home = createLeadMark()(way(30, { kind: 'rescue' }), eye(), 0, W, H)!
+    expect(signed(home)).toBe(4)
+    expect(home.round).toBe(false)
+    const place = { x: 4, z: -25 }
+    expect(signed(createLeadMark()(way(0, { ...place, toward: place, clear: true, kind: 'rescue' }), eye(), 0, W, H)!)).toBe(4)
+    expect(signed(createLeadMark()(way(30), eye(), 0, W, H)!)).toBe(0)
+  })
+
+  it('is gone once something happens where you stand', () => {
+    expect(createLeadMark()(way(0, { here: true }), eye(), 0, W, H)).toBeNull()
   })
 })
