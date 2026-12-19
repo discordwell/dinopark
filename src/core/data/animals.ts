@@ -331,4 +331,10 @@ export const WOUND = {
    */
   seenSeconds: 5,
   seenMetres: 25,
+  /**
+   * A follower already in your frame stands where it is while it is within this of its distance (`keepMetres`, the wounded
+   * `keepHurtMetres`), so you can turn your sight onto it; out of the frame or the distance, it walks to its place again.
+   * Found in the browser: without it a follower kept 20 degrees off your look however you turned, and could not be aimed at.
+   */
+  keepSlackMetres: 3,
 } as const

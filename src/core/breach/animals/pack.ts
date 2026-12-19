@@ -240,6 +240,9 @@ function keepStep(level: BreachLevel, input: AnimalTickInput, a: Actor, members:
   const { searchAt: _s, ...own } = a
   const kept: Actor = { ...own, mode: 'wander', timer: 0 }
   if (distance(a.at, spot) <= 0.25) return { ...kept, facing: yawTo(a.at, p.at) }
+  // Found playing through the hand (R162, 2026-12-19): one that stood 20 degrees off your look stepped back there as you
+  // turned to it, so no sight could be put on a follower. Already in your frame (this tick) at about its distance, it stands.
+  if (a.framed?.at === input.tick && Math.abs(distance(a.at, p.at) - metres) <= WOUND.keepSlackMetres) return { ...kept, facing: yawTo(a.at, p.at) }
   const w = walkPointOn(level, a.at, spot, paceOf(a))
   return w === null ? { ...kept, facing: yawTo(a.at, p.at) } : { ...kept, ...w }
 }

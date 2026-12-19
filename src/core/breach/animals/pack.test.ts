@@ -146,7 +146,19 @@ describe('a turned pair', () => {
     expect(hits).toBe(0)
     // In the frame (half its field), at its distance, the wounded farther.
     for (const k of kept) expect(k.off).toBeLessThanOrEqual(NIGHT_PRINT.fovDegrees / 2)
-    for (const k of kept) expect(Math.abs(k.gap - (k.hurt ? WOUND.keepHurtMetres : WOUND.keepMetres))).toBeLessThan(WOUND.fanMetres + 1)
+    for (const k of kept) expect(Math.abs(k.gap - (k.hurt ? WOUND.keepHurtMetres : WOUND.keepMetres))).toBeLessThan(WOUND.keepSlackMetres + WOUND.fanMetres)
+  })
+
+  // Found in the browser (R162's round): each follower stepped back to 20 degrees off the look as the player turned to it.
+  it('stands while you turn your sight onto it, so a round can be put on it', () => {
+    const level = pairsLevel()
+    const { kept, p, t0 } = following(level)
+    const target = kept.actors[1]!
+    const toward = Math.atan2(-(target.at.x - p.at.x), -(target.at.z - p.at.z))
+    const turnTicks = Math.round(0.3 * TICK_HZ)
+    const look = (t: number): PlayerState => player(p.at, p.yaw + (Math.atan2(Math.sin(toward - p.yaw), Math.cos(toward - p.yaw)) * Math.min(1, (t - t0) / turnTicks)))
+    const after = play(level, kept, 1, look, () => NOT_EASY, undefined, t0)
+    expect(offLookDegrees(look(t0 + TICK_HZ), after.actors[1]!.at)).toBeLessThan(3)
   })
 
   it('rises on easy prey with its warning, comes after it, and strikes only after a second in your frame', () => {
