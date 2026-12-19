@@ -142,7 +142,7 @@ describe('stations (r83)', () => {
     const b = breachOf(state).breach
     expect(b.player.inside).toBe(cell(10, 10))
     expect(b.save.at).toBe('door')
-    expect(b.rounds).toBe(AMMO.stationRounds)
+    expect(b.rounds).toBe(AMMO.doorRifle.holds)
     expect(b.flares).toBe(AMMO.stationFlares)
     expect(b.withYou).toEqual([memberId(2)])
     expect(b.waiting).toEqual([{ station: cell(10, 10), members: [] }])

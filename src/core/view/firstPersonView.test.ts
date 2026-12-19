@@ -14,7 +14,7 @@ import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
-import { BRASS, BREACH_HUD, EYES, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
+import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorId, cellAt, cellCentreWorld, cellX, cellY, flareId, memberId, packId, relayId, seedOf, tickOf } from '../ids.ts'
@@ -94,6 +94,18 @@ const keyed = (v: { entities: readonly EntityView[] }, key: string) => v.entitie
 const at3 = corridorPoint(3, 10)
 
 describe('the breach HUD', () => {
+  // Look round nineteen (05 rule 3, staged on lane/gameplay 424d5efe's BreachState.hurt): hurt shows from the hit's tick
+  // until the rules mend you, with the seconds since the hit; well, nothing.
+  test('05 rule 3: hurt is carried from the rules\' hurt, with the seconds since the hit, and gone once mended', () => {
+    const tick = act.breach.tick
+    const hurt = { hurt: { at: tick - 3 * TICK_HZ, by: 0 } } as unknown as Partial<BreachAct['breach']>
+    expect(breachView(withBreach(hurt), []).hurt?.seconds).toBeCloseTo(3)
+    expect(breachView(withBreach({}), []).hurt).toBeUndefined()
+    // art/stun: hurt, the hands and the rifle wear the kit's blood; well, their own.
+    const held = (v: ReturnType<typeof breachView>) => v.entities.filter((e) => e.key === 'held:hands' || e.key === 'held:rifle')
+    expect(held(breachView(withBreach({ ...hurt, armed: true }), [])).map((e) => e.variant)).toEqual([HURT_HELD.variant, HURT_HELD.variant])
+    expect(held(breachView(withBreach({ armed: true }), [])).every((e) => e.variant !== HURT_HELD.variant)).toBe(true)
+  })
   test('05 rule 3: a man the cut cut off waits in the row while he waits at his station, and is with you once he joins', () => {
     const station = act.level.stations[0]!.cell
     const state = (b: Partial<BreachAct['breach']>) => breachView(withBreach(b), []).hud.detail.find((d) => d.member === memberId(2))?.state
@@ -101,12 +113,10 @@ describe('the breach HUD', () => {
     expect(state({ waiting: [], dead: [] })).toBe('withYou')
   })
 
-  test('r67, r83: rounds count against what the rifle holds: 24 published, 12 with 05\'s rifle at the door (one row)', () => {
+  test('r67, r83: rounds count against what the rifle holds, 12 (one row)', () => {
     const hud = breachView(withBreach({ rounds: 7, flares: 0 }), []).hud
-    expect(hud).toMatchObject({ rounds: 7, roundsMax: AMMO.stationRounds, flares: 0 })
-    const at05 = breachView(withBreach({ rounds: 7 }, { ...level, held05: { ...HELD_05, rifleAtDoor: true } }), []).hud
-    expect(at05.roundsMax).toBe(AMMO.doorRifle.holds)
-    expect(at05.roundsMax).toBeLessThanOrEqual(BRASS.perRow)
+    expect(hud).toMatchObject({ rounds: 7, roundsMax: AMMO.doorRifle.holds, flares: 0 })
+    expect(hud.roundsMax).toBeLessThanOrEqual(BRASS.perRow)
   })
 
   test('R13: the headline is near while its call has sounded and its strike has not ended', () => {
@@ -222,18 +232,10 @@ describe('the breach HUD', () => {
     expect(breachView(withBreach({ flaredStations: [station] }), []).hud.map?.markers.find((m) => m.kind === 'station')?.flare).toBe(false)
   })
 
-  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way and pens are named as their gates are', () => {
+  test('R19: the map shows the progress held so far on a relay; the walk is drawn as a way', () => {
     const map = breachView(withBreach({ relayProgress: [HOLDS.relaySeconds / 2] }), []).hud.map
     expect(map?.markers.find((m) => m.kind === 'relay')?.progress).toBe(0.5)
     expect(map?.ground.filter((g) => g === 'walk').length).toBeGreaterThan(5)
-    // Round fourteen (stranger J could not tell the pens apart at night): the name on the map is the number on the gate.
-    expect(map?.pens.map((p) => p.name).sort()).toEqual(park.pens.map((p) => String(penNumber(p.id)).padStart(2, '0')).sort())
-    // Written just inside its gate: the gate's night entity stands on that cell's edge.
-    const scenery = breachScenery(level, park).entities
-    for (const [i, p] of (map?.pens ?? []).entries()) {
-      const gate = scenery.find((e) => e.key === `pen:${park.pens[i]!.id}:gate`)!
-      expect(Math.hypot(gate.at.x / level.cellWorldMetres - p.gate.x, gate.at.z / level.cellWorldMetres - p.gate.y)).toBeCloseTo(0.5, 5)
-    }
   })
 })
 
@@ -494,7 +496,7 @@ describe('the truce on screen', () => {
     expect(bare.hud).toMatchObject({ roundsMax: 0, crosshair: false })
     const armed = breachView(withBreach({ armed: true }), [])
     expect(keyed(armed, 'held:rifle')).toBeDefined()
-    expect(armed.hud).toMatchObject({ roundsMax: AMMO.stationRounds, crosshair: true })
+    expect(armed.hud).toMatchObject({ roundsMax: AMMO.doorRifle.holds, crosshair: true })
   })
 
   // Round eight, found playing both seed-2 parks in round seven: the rifle and flare filled the lower
@@ -509,13 +511,11 @@ describe('the truce on screen', () => {
     expect(y(breachView(withBreach({ ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, attention: [{ ...ignoring, state: 'warning', by: 'sight' }] }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...calm, player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
-    // Lane/actors round eight (R132 (2), night-local-4: "The game cut to each as they died, with no hands on screen. I took
-    // each cut for my own death"): a member taking a hit for you comes up in front of your hands, which hang
-    // low, in the frame, even with an animal near; until then they sank out of the frame for his scene. A shot raises them.
+    // The owner, 2026-12-19 (Addendum 14, the guard who saves you): a member taking a hit for you plays with your hands in
+    // the frame at the ready, the animal near; they no longer hang low for his scene (lane/actors round eight, R132 (2)).
     const hit = { tick: tickOf(75), cause: { kind: 'headline' as const }, takenBy: memberId(0), died: true }
     const near = { ...calm, actors: [{ ...hunter, at: { x: p.x + HANDS.nearMetres / 2, z: p.z } }], hits: [hit] }
-    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBeCloseTo(-HANDS.drop)
-    expect(-HANDS.drop).toBeGreaterThan(-HANDS.stagedDrop)
+    expect(y(breachView(withBreach({ ...near, tick: tickOf(90) }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...near, tick: tickOf(90), player: { ...act.breach.player, cooldown: 2 } }), []))).toBe(0)
     expect(y(breachView(withBreach({ ...near, tick: tickOf(900) }), []))).toBe(0)
   })
@@ -823,13 +823,6 @@ describe('dark stations', () => {
     expect(manRoute({ ...powered, stations: powered.stations.map((s) => ({ ...s, poweredBy: undefined })) }).map((r) => r.kind)).toEqual(['station', 'goal'])
     expect(manRoute({ ...level, stations: level.stations.map((s) => ({ ...s, dark: true })) })).toEqual([{ kind: 'goal', cell: level.strongpoint }])
 
-    // Round eleven (R122): the station gameplay names for the first rifle is the route's, nearest or not.
-    const lead = { ...powered, relays: powered.relays.map((r) => (r.id === relay.id ? { ...r, kind: 'lead' as const } : r)) }
-    // A second station the lead relay wakes, nearer the relay than the first rifle's.
-    const twin = { ...powered.stations.find((s) => s.cell === st.cell)!, cell: relay.cell as SiteCell }
-    const woken = { ...lead, stations: [...lead.stations, twin] }
-    expect(manRoute(woken).find((r) => r.kind === 'station')?.cell).toBe(twin.cell)
-    expect(manRoute({ ...woken, firstRifle: st.cell }).find((r) => r.kind === 'station')?.cell).toBe(st.cell)
   })
 
   test('R95(c): a relay that wakes a station lights its lamps along the way to it, the station\'s own lamp last of those', () => {

@@ -129,7 +129,7 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     const empty = { ...quiet(), flares: 0, rounds: 3 }
     const first = enter(empty)
     expect(first.flares).toBe(1)
-    expect(first.rounds).toBe(AMMO.stationRounds)
+    expect(first.rounds).toBe(AMMO.doorRifle.holds)
     // R121: the fixture's rack holds a rifle's load; the first visit drew all but the 3 you came with.
     const second = enter({ ...first, flares: 0, rounds: 3 })
     expect(second.flares).toBe(0)
@@ -152,8 +152,8 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     expect(first.racksTaken).toEqual([racked.stations[0]?.cell])
     expect(enterIn({ ...first, rounds: 2 }).rounds).toBe(2)
     // Round nine: with the rifle nearly full you draw what it has room for; the rest stays in the rack.
-    const topped = enterIn({ ...quiet(), rounds: AMMO.stationRounds - 1 })
-    expect(topped.rounds).toBe(AMMO.stationRounds)
+    const topped = enterIn({ ...quiet(), rounds: AMMO.doorRifle.holds - 1 })
+    expect(topped.rounds).toBe(AMMO.doorRifle.holds)
     expect(topped.racksTaken).toEqual([])
     expect(topped.racksLeft).toEqual([{ station: racked.stations[0]?.cell, rounds: 7 }])
     expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(7)
@@ -315,27 +315,14 @@ describe('R129 (2): a lost night', () => {
 // R131 (2026-12-18): two strangers each lost their best progress to a restart ("18 minutes undone and
 // every relay red again"). A night that begins again keeps what was pulled.
 describe('R131: a night that begins again keeps what was pulled', () => {
-  it('a job pulled stays pulled, one pulled part-way is as at the door, and a rifle once held is held with its first load', () => {
+  it('a job pulled stays pulled, one pulled part-way is as at the door, and the rifle is the door\'s with its door load', () => {
     const base = corridorBreachState(level)
     const twoRelays = { ...base, relaysOn: [true, false], relayProgress: [JOB.pullSeconds, 1] }
-    const died: BreachState = { ...twoRelays, armed: true, rounds: 0, firstLoad: 17, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
+    const died: BreachState = { ...twoRelays, armed: true, rounds: 0, hits: [{ tick: tickOf(5), cause: { kind: 'headline' }, takenBy: 'player', died: true }] }
     const back = nightLost(died, level)
     expect(back.relaysOn).toEqual([true, false])
     expect(back.relayProgress).toEqual([JOB.pullSeconds, base.save.snapshot.relayProgress[1] ?? 0])
-    expect([back.armed, back.rounds]).toEqual([true, 17])
-    // Never armed: as at the door.
-    const unarmed = nightLost({ ...died, armed: false, firstLoad: undefined }, level)
-    expect([unarmed.armed, unarmed.rounds]).toEqual([base.save.snapshot.armed, base.save.snapshot.rounds])
-  })
-
-  it('the first station records the load it first gives the rifle (held decision 8 off)', () => {
-    const at = corridorBreachState(level)
-    const b: BreachState = { ...at, armed: false, rounds: 0, waiting: [], player: { ...at.player, at: { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }, yaw: -Math.PI / 2 } }
-    const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: b }
-    const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
-    if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
-    expect(next.state.breach.armed).toBe(true)
-    expect(next.state.breach.firstLoad).toBe(next.state.breach.rounds)
+    expect([back.armed, back.rounds]).toEqual([base.save.snapshot.armed, base.save.snapshot.rounds])
   })
 })
 

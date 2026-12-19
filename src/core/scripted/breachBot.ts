@@ -3,9 +3,8 @@
  * grid, fights packs with the rifle, throws the flare in a strike, refills at stations, holds use
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
-import { rifleHolds } from '../breach/held.ts'
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { doorOpen, doorRelaysOf, rackAt, refugeDark, relayInReach } from '../breach/power.ts'
+import { doorOpen, doorRelaysOf, hornsWhenOn, rackAt, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -244,11 +243,13 @@ const packCell = (level: BreachLevel, actor: Actor): SiteCell | null => (actor.p
  * 05 rules 6 and 12: a pack guards a job when it is in the job's earshot, as its red lamp says (packsInEarshot):
  * the band's guard feeds beside the way, not on the job's cell. (Found in round fourteen: twist-aware seed 1's
  * cut on day 2 left the skilled player backing off its lab job's guard and coming back for 55 minutes,
- * as it took a pack off the job's cell for no guard of it.)
+ * as it took a pack off the job's cell for no guard of it.) A job whose horn calls nothing (the first, R101) has no
+ * guard: with the rifle at the door the skilled player shot the door's pair in its first second, before it
+ * had looked at the map, for a job that would never have called them (round fourteen).
  */
 const guardsJob = (level: BreachLevel, actor: Actor, cell: SiteCell): boolean => {
   const job = level.relays.find((r) => r.cell === cell)
-  return actor.pack !== null && job !== undefined && distance(actor.at, job.box) <= JOB.earshotMetres + 1e-9
+  return actor.pack !== null && job !== undefined && hornsWhenOn(job) && distance(actor.at, job.box) <= JOB.earshotMetres + 1e-9
 }
 
 /**
@@ -264,28 +265,25 @@ function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
     .reduce((sum, a) => sum + a.rounds, 0)
 }
 
-/** The tour's next goal: the first relay still off, or while unarmed the first station (R116: a station gives the rifle, not people), in tour order; then the strongpoint. */
-function tourGoal(level: BreachLevel, b: BreachState): Goal {
+/**
+ * The tour's next goal: the first relay still off, in tour order; then the strongpoint. `stranded` (a dry rifle
+ * and no rack left to fill it) passes over a job a pack guards for one nobody does, while the door's slack allows
+ * (05 rule 7: K of M). Found in round fifteen: with the rounds counted to the raptors, wander seed 3's follower
+ * missed its way dry and backed off the guard of its first job and stepped on again for 220 minutes.
+ */
+function tourGoal(level: BreachLevel, b: BreachState, stranded: boolean): Goal {
   // R90: the way out is open once the relays it needs are on.
   const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
   if (doorOpen(level, b.relaysOn)) return strongpoint
   const needed = doorRelaysOf(level)
-  // R74: a relay is worth its hold when the way out needs it or, unarmed, it wakes a station on the tour (the rifle).
-  const onTour = (cell: SiteCell): boolean => level.tour.waypoints.some((w) => 'station' in w && w.station === cell)
-  const wakes = (relay: RelayId): boolean => !b.armed && level.stations.some((s) => s.poweredBy === relay && onTour(s.cell))
-  for (const w of level.tour.waypoints) {
-    if ('relay' in w) {
-      if (b.relaysOn[w.relay] || !(needed.includes(w.relay) || wakes(w.relay))) continue
-      const relay = level.relays.find((r) => r.id === w.relay)
-      if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
-    } else if (!b.armed && !refugeDark(level, b.relaysOn, w.station)) {
-      return { at: cellCentreWorld(w.station, level.cellWorldMetres), why: 'station', cell: w.station }
-    }
-  }
-  // Relays the way out needs that the tour does not list, if any.
-  const off = level.relays.find((r) => !b.relaysOn[r.id] && needed.includes(r.id))
-  if (off) return { at: off.box, why: 'relay', cell: off.cell }
-  return strongpoint
+  const toursOrder = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+  // Relays the way out needs that the tour does not list come last.
+  const off = [...toursOrder, ...level.relays.map((r) => r.id).filter((id) => !toursOrder.includes(id))]
+    .filter((id) => !b.relaysOn[id] && needed.includes(id))
+    .flatMap((id) => level.relays.filter((r) => r.id === id))
+  const guarded = (cell: SiteCell): boolean => b.actors.some((a) => a.mode === 'feeding' && a.rounds > 0 && !small(a) && guardsJob(level, a, cell))
+  const relay = (stranded ? off.find((r) => !guarded(r.cell)) : undefined) ?? off[0]
+  return relay ? { at: relay.box, why: 'relay', cell: relay.cell } : strongpoint
 }
 
 /** Fodder coming at you within the rifle's reach (r81). */
@@ -526,16 +524,9 @@ export function nextBreachStep(
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
   // R121: rounds only where a rack is still full (the strongpoint keeps none).
   const lockers = lit.filter((c) => rackAt(level, b, c) > 0)
-  // R53: unarmed, it makes for the nearest staffed station first, for the rifle; R74: where that
-  // station waits for a relay's power (the roll call says which), for that relay first.
-  // R122: the first rifle's station (its rack holds the first load, R121), its relay first while it is dark.
-  const firstRifle = level.firstRifle === undefined ? lit : lit.includes(level.firstRifle) ? [level.firstRifle] : []
-  const armory = b.armed ? null : nearestRefuge(level, b, firstRifle, p, false)
-  // The relay first on the tour first (R95(a): the lead relay's station is the first rifle's).
-  const waitingFor = level.stations.flatMap((s) => (s.poweredBy !== undefined && !b.relaysOn[s.poweredBy] ? [s.poweredBy] : []))
-  const power = b.armed || armory !== null || waitingFor.length === 0 ? undefined : Math.min(...waitingFor)
-  const powerRelay = power === undefined ? undefined : level.relays.find((r) => r.id === power)
-  const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : (armory ?? (powerRelay ? ({ at: powerRelay.box, why: 'relay', cell: powerRelay.cell } as const) : null) ?? tourGoal(level, b))
+  // A dry rifle and no rack left to fill it: nothing it backs off from will be fought later.
+  const stranded = b.rounds === 0 && lockers.length === 0
+  const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
@@ -621,7 +612,13 @@ export function nextBreachStep(
   // dance, a step back settling a raptor feeding by its way and the step on raising it, for 49 minutes. Armed, a
   // player that opens fire meets one in reach with the rifle instead.
   const meets = warner !== null && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths && distance(warner.at, b.player.at) <= BOT.openFireCells * level.cellWorldMetres && lineOfSight(levelColliders(level), b.player.at, warner.at)
-  if (warner && !atRelay) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
+  // Round fourteen (follower seed 2 and 4's cut with the shelter open and the rifle spent): two raptors shadowing you
+  // by the shelter's door rose as you stepped toward it and settled as you backed off, for 45 minutes. With the door
+  // open, home is the way out of their sight: walk in.
+  const home = goal.why === 'strongpoint' && doorOpen(level, b.relaysOn)
+  // Stranded, it walks on past a warning: backing off only brings it back to the same pack (round fifteen: sprawling's
+  // way past a raptor stalking it from beside the way, and wander seed 3's job guard, each for the whole night).
+  if (warner && !atRelay && !home && !stranded) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
@@ -629,16 +626,11 @@ export function nextBreachStep(
 
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0
-  const want = Math.min(rifleHolds(level), Math.ceil(need * (1 + (1 - skill))))
+  const want = Math.min(AMMO.doorRifle.holds, Math.ceil(need * (1 + (1 - skill))))
   const coming = hostileNear(level, b) || b.actors.some((a) => comes(b, a))
-  if (b.armed && ((b.rounds === 0 && coming) || b.rounds < want)) {
+  if ((b.rounds === 0 && coming) || b.rounds < want) {
     const station = nearestRefuge(level, b, lockers, p, false)
     if (station && b.player.inside !== station.cell) return out(walkTo(level, b, station, coming && !p.sprintOnlyInStrike, p, ...sneakRound(station)))
-  }
-  // Unarmed with something coming: into the nearest refuge, dark or not (R60), until it gives up.
-  if (!b.armed && coming) {
-    const refuge = nearestRefuge(level, b, stations, p, false)
-    if (refuge) return out(b.player.inside === refuge.cell ? IDLE_INPUT : walkTo(level, b, refuge, true, p))
   }
 
   // R87: the hold is quiet, but packs feeding at the relay itself see whoever holds it: armed, it

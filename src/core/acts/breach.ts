@@ -18,7 +18,6 @@ import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, refugeDark, relayInRea
 import { insideOf, movePlayer, stopAtBodies } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
-import { heldOf, rifleHolds } from '../breach/held.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { litAt } from '../breach/sight.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -315,7 +314,7 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   // 05 rule 1: the dead man's rifle lies by the map, part loaded; the same hand takes both. 05 rule 3: the
   // detail is with you, but for a man the cut cut off, who waits at his station.
   const sneak: BreachState = {
-    ...b, player, armed: heldOf(level).rifleAtDoor, rounds: level.start.rounds, ...(heldOf(level).rifleAtDoor ? { firstLoad: level.start.rounds } : {}), phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
+    ...b, player, armed: true, rounds: level.start.rounds, phase: 'crossing', opening: null, doorSince: b.tick, map: pickUpMap(level, b.tick),
     ...detailAtDoor(level, b.waiting),
   }
   // R129 (2): where a lost night begins again (doorSnapshot rebuilds the rest from the level).
@@ -395,14 +394,12 @@ function enterStation(level: BreachLevel, b: BreachState, station: SiteCell, eve
   // the rifle has room for, and once it is drawn to nothing it is empty for the night. Nothing refills
   // it. The strongpoint keeps no rack.
   const rack = rackAt(level, met, station)
-  const taken = Math.min(rack, rifleHolds(level) - met.rounds)
+  const taken = Math.min(rack, AMMO.doorRifle.holds - met.rounds)
   const left = rack - taken
   const next: BreachState = {
     ...met,
     armed: true,
     rounds: met.rounds + taken,
-    // R131 (3): the load the rifle is first given.
-    firstLoad: met.firstLoad ?? (met.armed ? met.rounds : met.rounds + taken),
     flares: flare ? Math.min(AMMO.maxFlares, met.flares + AMMO.stationFlares) : met.flares,
     flaredStations: flare ? [...met.flaredStations, station] : met.flaredStations,
     racksTaken: taken > 0 && left === 0 ? [...met.racksTaken, station] : met.racksTaken,

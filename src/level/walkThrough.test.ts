@@ -43,30 +43,16 @@ const fullParks = (): Night[] =>
     return s.act === 'breach' ? [{ name: `${persona} ${seed}`, park: s.park, risk: s.risk, level: s.level }] : []
   })
 
-/**
- * R122 (2026-12-18): "the generator puts the first rifle's station on the leg between the silent first
- * relay and the next errand": the tour goes from the lead job to the first rifle's station, and (05 rule 12
- * chooses the jobs; the station is chosen for them, generate.ts) as few other jobs' boxes as a station
- * allows stand within BAND.firstLegClearMetres of that walk. The thrill-seeker's jobs stand round its
- * door, so its first leg passes two or three: nothing there is pulled unasked, and the lead points to the
- * rifle while the player is unarmed (05 rule 6).
- */
-function checkFirstRifle(n: Night): void {
+/** 05 rule 12: the rounds follow the raptors in play (at least BAND_05.roundsPerRaptor each, the rifle's included). */
+function checkRounds(n: Night): void {
   const { level } = n
-  const lead = level.relays.find((r) => r.kind === 'lead')
-  expect(lead, n.name).toBeDefined()
-  expect(level.firstRifle, n.name).toBeDefined()
-  expect(level.tour.waypoints.slice(0, 2), n.name).toEqual([{ relay: lead?.id }, { station: level.firstRifle }])
-  // 05 rule 12: the rounds follow the raptors in play (at least BAND_05.roundsPerRaptor each, the rifle's
-  // included), and the first rifle's rack holds at least the rifle's own.
   const raptors = level.packs.filter((p) => p.species !== 'compy').reduce((sum, p) => sum + p.count, 0)
-  const racks = level.stations.reduce((sum, st) => sum + st.rounds, 0)
+  const racks = level.stations.reduce((sum, st) => sum + st.rounds, 0) + level.start.rounds
   expect(racks, n.name).toBeGreaterThanOrEqual(Math.floor(raptors * BAND_05.roundsPerRaptor) - 1)
-  expect(level.stations.find((st) => st.cell === level.firstRifle)?.rounds ?? 0, n.name).toBeGreaterThanOrEqual(BAND_05.rifleStart)
 }
 
 function checkWalk(n: Night): void {
-  checkFirstRifle(n)
+  checkRounds(n)
   const { level, park } = n
   const toured = level.tour.waypoints.flatMap((w) => ('relay' in w ? [level.relays[w.relay]] : []))
   const exhibits = level.relays.filter((r) => r.kind === 'exhibit')

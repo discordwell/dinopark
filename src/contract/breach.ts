@@ -226,7 +226,7 @@ export interface Flare {
 export interface BreachSnapshot {
   readonly tick: Tick
   readonly player: PlayerState
-  /** R53: whether you have the rifle; the breach starts without it and the first station gives it. */
+  /** 05 rule 1: whether you have the rifle; false only in the opening, and the hand that takes the map takes it. */
   readonly armed: boolean
   readonly rounds: number
   readonly flares: number
@@ -360,8 +360,6 @@ export interface BreachState extends BreachSnapshot {
   readonly lostNights?: readonly Tick[]
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
   readonly longerWindow?: true
-  /** R131 (3): the rounds the rifle held when you first took it, the load a night begun again gives it. Absent: never held. */
-  readonly firstLoad?: number
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */
   readonly containFrom?: Tick
   /** R97: the tick the contain failed (the player's death on the contain walk); kept through reloads. Absent: it has not failed. */

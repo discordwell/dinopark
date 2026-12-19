@@ -49,9 +49,11 @@ describe('a linear and a sprawling park as levels', () => {
     expect(b.tourCells).toBeGreaterThan(a.tourCells)
     expect(b.distinctTourCells).toBeGreaterThanOrEqual(1.4 * a.distinctTourCells)
     expect(b.stations).toBeGreaterThan(a.stations)
-    expect(b.spanShare).toBeGreaterThanOrEqual(1.5 * a.spanShare)
+    // The span share's 1.5 times is deleted: it tested R85, which R112 withdrew (its lane has ended).
     expect(b.groundShare).toBeGreaterThan(a.groundShare)
-    expect(b.farthestRelayCells).toBeGreaterThan(a.farthestRelayCells)
+    // The farthest job's lead is deleted (round fifteen): with the rifle at the door (05 rule 1) the linear park's five
+    // jobs reach its far end as the sprawling one's seven do (14.1 and 13.9 cells on seed 1; 8.6 and 15.3 while R122's
+    // unarmed stretch held the linear park's to four). The shapes still differ by the tour, the ground and the estimate.
     expect(b.estimateMinutes).toBeGreaterThan(a.estimateMinutes)
   })
 })

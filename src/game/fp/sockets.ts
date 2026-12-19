@@ -65,7 +65,7 @@ export function doorPicture(sockets: number, filled: readonly PlaceShape[], fres
       parts.push(rect(x, y, s, s, SOCKETS.emptyGlow), rect(x + 1, y + 1, s - 2, s - 2, SOCKETS.empty))
     } else {
       parts.push(rect(x, y, s, s, SOCKETS.lit), placeSvg(shape, x + (s - PLACE_WIDTH) / 2, y + (s - PLACE_HEIGHT) / 2, 1, SOCKETS.shape))
-      if (i === fresh) parts.push(`<rect x="${x - 1.5}" y="${y - 1.5}" width="${s + 3}" height="${s + 3}" fill="none" stroke="#ff1506" stroke-width="1"/>`)
+      if (i === fresh) parts.push(`<rect x="${x - 1.5}" y="${y - 1.5}" width="${s + 3}" height="${s + 3}" fill="none" stroke="${SOCKETS.fresh}" stroke-width="1"/>`)
     }
   }
   return { svg: `<svg viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width, height }
@@ -88,6 +88,12 @@ export function createSockets(freshSeconds: number): { frame(jobs: JobsView | un
       if (sounded !== null) sounded += frameSeconds
       if (!jobs || jobs.sockets <= 0) return null
       const filled = jobs.jobs.filter((j) => j.done).slice(0, jobs.sockets).map((j) => j.shape)
+      // Round nineteen (stranger M: "Nothing says what the H panel is until a square lights"): the door is first met as
+      // the first job fills its socket, large, so the pull is what it is seen to count.
+      if (filled.length === 0) {
+        count = 0
+        return null
+      }
       // The first frame (a page opened mid-night) marks nothing as just filled.
       if (count !== null && filled.length > count) {
         since = 0

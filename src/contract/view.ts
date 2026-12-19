@@ -193,10 +193,10 @@ export interface MapView {
   /** One per site cell, row-major, `SITE.width` across. */
   readonly ground: readonly MapGround[]
   /**
-   * Pens outlined and named, in site cells; `name` is what its gate says at night (round fourteen: its number, "06"),
-   * written at `gate`, the middle of the pen's cell just inside its gate.
+   * Pens outlined, in site cells. Round nineteen: no longer named; the gate's number written under you (round
+   * fourteen) told a player nothing they could use (stranger M: "I never learned what it counts").
    */
-  readonly pens: readonly { readonly x: number; readonly y: number; readonly side: number; readonly name: string; readonly gate: { readonly x: number; readonly y: number }; readonly loose: boolean }[]
+  readonly pens: readonly { readonly x: number; readonly y: number; readonly side: number; readonly loose: boolean }[]
   readonly markers: readonly MapMarker[]
   /** The player's heading as a yaw (0 faces north, -z), for the arrow. */
   readonly facing: number
@@ -276,6 +276,12 @@ export interface HudView {
   readonly hold: number | null
   /** True while the headline's call has sounded and the strike has not ended (R13). */
   readonly headlineNear: boolean
+  /**
+   * R139 (look round eighteen): each hit on its way whose striker gave its tell out of the frame: where the striker
+   * stood as it told, and the seconds until the hit lands. The HUD marks it at that edge of the screen. Unwired until
+   * gameplay raises the tell's event (asks/gameplay.md, 01:25Z); absent: none.
+   */
+  readonly strikeTells?: readonly { readonly at: { readonly x: number; readonly z: number }; readonly inSeconds: number }[]
   readonly crosshair: boolean
   /** The breach map from the moment it is picked up (R42, R56), drawn on the held map's face; null before. */
   readonly map: MapView | null
@@ -343,14 +349,6 @@ export interface FirstPersonView {
    * screen shows it on the box, so it is read from a step back with the park in view, not as a bar.
    */
   readonly holds?: readonly { readonly key: string; readonly at: Vec3; readonly share: number }[]
-  /** R80: in the frame of your death, the key of the entity whose hit killed you (the hit's `by`), so the screen turns you to it. */
-  readonly killedBy?: string
-  /**
-   * Look, round thirteen (stranger H never knew where they woke): what a waking turns the eye to before the
-   * player has the view back (src/game/fp/death.ts): the save's place, the bunker door, a station's lit window
-   * or the strongpoint. Absent in the opening.
-   */
-  readonly wakeAt?: Vec3
   /**
    * Round fifteen (05 section 6): every key prompt as a keycap on what it works: `at`, where it stands in the world
    * (the door's wheel, the map, the tunnel's mouth, a lever, a gate), or null for one held in the frame (M for the map,
@@ -366,6 +364,12 @@ export interface FirstPersonView {
    * `seconds`: how far into R123's scene (WITNESS), which a later hit inside it never restarts.
    */
   readonly intercept?: { readonly member: string; readonly by: string | null; readonly seconds: number }
+  /**
+   * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
+   * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
+   * frame in blood (hurt.ts). Absent: well.
+   */
+  readonly hurt?: { readonly seconds: number }
   /**
    * R95(d), nothing answers E with nothing: a use press refused in this frame, with the relays it waits
    * for (site cell centres), whose marks the map pulses once the next time it is raised; and the key

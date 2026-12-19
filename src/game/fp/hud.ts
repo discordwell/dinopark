@@ -10,6 +10,7 @@
  *   (round fifteen; strangers local-1 and -4 read "0/6 ALIVE" over the row while they still played: the six are the men,
  *   your own life is the hands and the rifle). One spent is outlined in the paper's colour (R132 (2)), drawn living while
  *   the eye is turned to him and crossed as it turns back; the claw's man is the first, at the grab;
+ * - round nineteen (05 rule 3): hurt, the frame rimmed in blood (hurt.ts), still, all four edges, until you are mended;
  * - R80: the red beat after a death (death.ts), the same every time, and through it R119's one line naming where you wake;
  * - R114: the strongpoint's board under the faces row, its lamps numbered as on the door, up all night (round twelve), a job done crossed out;
  * - the hold at a relay or a gate, as a bar that fills;
@@ -22,12 +23,15 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, HudView } from '../../contract/view.ts'
-import { BRASS, BREACH_HUD, EYES, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
+import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
+import { hurtSvg } from './hurt.ts'
+import { saveArtOf, saveDown } from './save.ts'
 import { createSockets } from './sockets.ts'
 import { keycapSvg, onFrame } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
+import type { HudCorners } from '../scene/marks.ts'
 import { detail, detailStatus } from '../../assets/looks/brochure/ui/detail.ts'
 import { createOpeningHud } from './opening/hud.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -56,7 +60,7 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
 .fp-hud .keys{position:absolute;inset:0}
 .fp-hud .keys svg{position:absolute;display:block;transform:translate(-50%,-50%)}
-.fp-hud .ammo{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px}
+.fp-hud .ammo{position:absolute;display:flex;align-items:flex-end;gap:10px}
 /* Round fifteen (05): the brass row, in the print's pixels (brass.ts), up in full while armed. */
 .fp-hud .rounds svg{display:block;image-rendering:pixelated}
 .fp-hud .flares{display:flex;gap:4px}
@@ -73,8 +77,14 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .choose button:focus-visible,.fp-hud .choose button:hover{border-color:var(--red)}
 .fp-hud .choose kbd{font:inherit;margin-right:8px;opacity:.6}
 .fp-hud .near{position:absolute;inset:0;animation:fp-pulse 1.1s ease-in-out infinite}
+/* R139 (round eighteen): a hit on its way from out of the frame, a hard claw at that edge (strikeMarks). */
+.fp-hud .strikes{position:absolute;inset:0}
+.fp-hud .strikes svg{position:absolute;display:block;image-rendering:pixelated}
 @keyframes fp-pulse{50%{opacity:.5}}
 .fp-hud .dying{position:absolute;inset:0;background:#8a0a04}
+/* Round nineteen (05 rule 3): hurt, the frame rimmed in blood in the print's pixels (hurt.ts). */
+.fp-hud .hurt{position:absolute;inset:0}
+.fp-hud .hurt svg{display:block;width:100%;height:100%}
 /* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
 .fp-hud .wake{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 64px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:20px;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:4px 12px;border-radius:2px}
 .fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
@@ -88,7 +98,7 @@ export interface Hud {
    */
   draw(view: FirstPersonView, frameSeconds: number, red?: number, line?: string | null, woke?: boolean): void
   /** Round twelve: the bottom right of the top-left corner's faces and job dots in the frame's device coordinates, which the lead's arrow keeps clear of. */
-  corner(): { x: number; y: number } | null
+  corner(): HudCorners | null
   dispose(): void
 }
 
@@ -96,9 +106,11 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const root = document.createElement('div')
   root.className = 'fp-hud'
   root.innerHTML = `<style>${CSS}</style>
+    <div class="hurt" hidden></div>
     <div class="dying" hidden></div>
     <div class="wake" hidden></div>
     <div class="near" hidden></div>
+    <div class="strikes"></div>
     <div class="corner"><div class="faces" hidden></div></div>
     <div class="door" hidden></div>
     <div class="ammo"><div class="rounds"></div><div class="flares"></div></div>
@@ -109,7 +121,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    dying: q('.dying'), wake: q('.wake'), near: q('.near'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
+    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), flares: q('.flares'),
     corner: q('.corner'), door: q('.door'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -129,6 +141,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const sockets = createSockets(BREACH_HUD.boardSeconds)
   const sight = sightSvg()
   let chooseKey = ''
+  let seconds = 0
 
   return {
     draw(view, frameSeconds, red = 0, line = null, woke = false) {
@@ -138,7 +151,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       show(el.wake, line !== null)
       if (line !== null && el.wake.textContent !== line) el.wake.textContent = line
       opening.draw(view)
-      const now = marks.frame(view, frameSeconds, woke)
+      const now = marks.frame({ ...view, hud: { ...hud, detail: inScene(view) } }, frameSeconds, woke)
       // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
       const bearing = tellBearing(view)
       show(el.near, bearing !== null)
@@ -146,8 +159,21 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         const glow = `linear-gradient(${Math.round(bearing)}deg, transparent ${BREACH_HUD.tellClear}%, rgba(255,21,6,${BREACH_HUD.tellRed}))`
         if (el.near.style.background !== glow) el.near.style.background = glow
       }
-      show(el.cross, hud.crosshair)
       const px = root.clientHeight / NIGHT_PRINT.rows
+      // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
+      seconds += frameSeconds
+      const [fw, fh] = [root.clientWidth, root.clientHeight]
+      // Round nineteen (05 rule 3): hurt, the frame rimmed in blood until the rules mend you; still once dry (hurt.ts).
+      show(el.hurt, view.hurt !== undefined)
+      set(el.hurt, view.hurt ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(view.hurt.seconds, HURT_EDGE.wetSeconds)) : '')
+      set(el.strikes, strikeMarks(view, fw / Math.max(1, fh), seconds).filter((m) => m.lit).map((m) => {
+        const pic = strikeSvg(m.slashes)
+        const inset = (STRIKE_MARK.inset * px) / Math.max(1, fh)
+        const r = (m.turn * Math.PI) / 180
+        const [x, y] = [m.x * fw - Math.sin(r) * inset * fh, m.y * fh + Math.cos(r) * inset * fh]
+        return pic.svg.replace('<svg ', `<svg width="${Math.round(pic.width * px)}" height="${Math.round(pic.height * px)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px;transform:translate(-50%,-50%) rotate(${Math.round(m.turn)}deg)" `)
+      }).join(''))
+      show(el.cross, hud.crosshair)
       // Round sixteen (SIGHT): four ticks round an open middle, paper in a dark rim, in print pixels.
       const sightPx = Math.round(sight.size * px)
       set(el.cross, hud.crosshair ? sight.svg.replace('<svg ', `<svg width="${sightPx}" height="${sightPx}" `) : '')
@@ -162,7 +188,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
       show(el.faces, hud.detail.length > 0)
-      set(el.faces, facesRow(hud.detail, now.changed))
+      set(el.faces, facesRow(inScene(view), now.changed))
 
       // Round fifteen (05 section 6): each key prompt a keycap where its thing stands in the frame.
       set(el.keys, (view.keycaps ?? []).filter((cap) => !cap.onObject).map((cap) => {
@@ -182,8 +208,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       }).join(''))
       const { brass, flares } = ammoOf(hud, now.dry)
       show(el.ammo, brass !== null || flares > 0)
-      const bottom = `${Math.round(BRASS.bottom * px)}px`
+      // Round eighteen: in the bottom left corner, off the rifle (BRASS.left).
+      const [left, bottom] = [`${Math.round(BRASS.left * px)}px`, `${Math.round(BRASS.bottom * px)}px`]
       if (el.ammo.style.bottom !== bottom) el.ammo.style.bottom = bottom
+      if (el.ammo.style.left !== left) el.ammo.style.left = left
       set(el.rounds, brass ? brass.svg.replace('<svg ', `<svg width="${Math.round(brass.width * px)}" height="${Math.round(brass.height * px)}" `) : '')
       set(el.flares, '<i></i>'.repeat(flares))
 
@@ -202,7 +230,9 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const y = (px: number) => 1 - (2 * (px - frame.top)) / frame.height
       // The two top corners kept clear alike (the faces' at the left, the door's at the right), the wider and the lower of them.
       const cuts = [...(faces.width > 0 ? [{ x: x(faces.right), y: y(faces.bottom) }] : []), ...(door.width > 0 ? [{ x: -x(door.left), y: y(door.bottom) }] : [])]
-      return { x: Math.max(...cuts.map((c) => c.x)), y: Math.min(...cuts.map((c) => c.y)) }
+      // Round eighteen: the brass row's plate in the bottom left, while it is up.
+      const ammo = el.ammo.hidden ? null : el.ammo.getBoundingClientRect()
+      return { x: Math.max(...cuts.map((c) => c.x)), y: Math.min(...cuts.map((c) => c.y)), ...(ammo && ammo.width > 0 ? { low: { x: x(ammo.right), y: y(ammo.top) } } : {}) }
     },
     dispose() {
       root.remove()
@@ -236,6 +266,24 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
  */
 export function doorPixels(door: { readonly height: number; readonly big?: boolean }, px: number, frameHeight: number): number {
   return door.big ? Math.min(px * SOCKETS.bigScale, (frameHeight * SOCKETS.bigHeight) / door.height) : px
+}
+
+/**
+ * Round nineteen (05 rule 3: "the guard runs in. The dinosaur turns and jumps on him instead. Both die", the owner,
+ * 2026-12-19): the man of the scene playing in front of you (`intercept`) keeps his face lit in the row until he is down
+ * in the art's scene (save.ts saveDown), so his face goes out as he falls, not at the shot that begins it. A man the art
+ * has no scene for goes dark as the rules spend him.
+ */
+export function inScene(view: FirstPersonView): HudView['detail'] {
+  const scene = view.intercept
+  if (!scene) return view.hud.detail
+  const asset = scene.by === null ? undefined : view.entities.find((e) => e.key === scene.by)?.asset
+  const art = asset === undefined ? null : saveArtOf(scene.member, asset)
+  if (art === null) return view.hud.detail
+  const down = saveDown({ member: scene.member, by: scene.by ?? '', ...art, mark: { x: 0, y: 0, z: 0 }, yaw: 0, start: 0 })
+  if (scene.seconds >= down) return view.hud.detail
+  const id = Number(scene.member.slice(scene.member.lastIndexOf(':') + 1))
+  return view.hud.detail.map((d) => (d.member === id && d.state === 'dead' ? { ...d, state: 'withYou' } : d))
 }
 
 export function facesRow(rows: HudView['detail'], changed: ReadonlySet<number>): string {
@@ -356,4 +404,46 @@ export function bearingOf(view: FirstPersonView, key: string): number | null {
   const ahead = -dx * Math.sin(yaw) - dz * Math.cos(yaw)
   const side = dx * Math.cos(yaw) - dz * Math.sin(yaw)
   return ((Math.atan2(side, ahead) * 180) / Math.PI + 360) % 360
+}
+
+/**
+ * R139 (look round eighteen): the mark of a hit on its way whose striker told out of the frame (STRIKE_MARK), one for
+ * each tell: where on the frame's border it stands (`x`, `y`, 0 to 1 from the top left of a frame `aspect` wide to 1
+ * tall), `turn` degrees clockwise from pointing up (out to the striker), how many slashes show, and whether it is lit
+ * this instant, `seconds` on the screen's clock.
+ */
+export function strikeMarks(view: FirstPersonView, aspect: number, seconds: number): { x: number; y: number; turn: number; slashes: number; lit: boolean }[] {
+  const M = STRIKE_MARK
+  return (view.hud.strikeTells ?? []).map((tell) => {
+    const { at, yaw } = view.camera
+    const [dx, dz] = [tell.at.x - at.x, tell.at.z - at.z]
+    const bearing = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw))
+    // The border's point on the bearing, as the haze's: ahead up, to the right right, behind down.
+    const [ux, uy] = [Math.sin(bearing), -Math.cos(bearing)]
+    const t = Math.min(aspect / 2 / Math.max(1e-9, Math.abs(ux)), 0.5 / Math.max(1e-9, Math.abs(uy)))
+    const toGo = Math.min(1, Math.max(0, tell.inSeconds / M.leadSeconds))
+    const hz = M.hzTo + (M.hzFrom - M.hzTo) * toGo
+    return {
+      x: (aspect / 2 + ux * t) / aspect,
+      y: 0.5 + uy * t,
+      turn: (bearing * 180) / Math.PI,
+      slashes: Math.min(M.slashes, 1 + Math.floor((1 - toGo) * M.slashes)),
+      lit: (seconds * hz) % 1 < 0.6,
+    }
+  })
+}
+
+/** R139: the claw of `slashes` (STRIKE_MARK) in print pixels, pointing up, centred on its middle. */
+export function strikeSvg(slashes: number): { svg: string; width: number; height: number } {
+  const M = STRIKE_MARK
+  const width = (M.slashes - 1) * M.apart + M.width + 2 * M.rim + 4
+  const height = M.length + 2 * M.rim + 2
+  const parts: string[] = []
+  for (let i = 0; i < slashes; i++) {
+    const x = M.rim + 2 + i * M.apart
+    // A slash leaning as a claw's stroke: its top two pixels further right than its foot.
+    const d = `M${x},${M.rim + M.length} L${x + 2},${M.rim} L${x + 2 + M.width},${M.rim} L${x + M.width},${M.rim + M.length} Z`
+    parts.push(`<path d="${d}" fill="${M.red}" stroke="#000" stroke-width="${M.rim}" paint-order="stroke"/>`)
+  }
+  return { svg: `<svg viewBox="0 0 ${width} ${height}" shape-rendering="crispEdges">${parts.join('')}</svg>`, width, height }
 }

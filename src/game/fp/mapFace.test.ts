@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, doorOverCircle, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, doorOverCircle, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -181,42 +181,6 @@ describe('the map\'s arrow', () => {
   })
 })
 
-// Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each"): while you stand at a pen's
-// gate the map writes that gate's number under you, so the map says which pen you are at; away from the gates, nothing.
-describe('the pen you stand at on the map', () => {
-  it('is named under your arrow, clear of it whichever way it points, and only while you are at its gate', () => {
-    const draw = (you: { x: number; y: number }) => {
-      const points: [number, number][] = []
-      let strokes = 0
-      const ctx = new Proxy({}, {
-        get: (_, k) => (k === 'moveTo' || k === 'lineTo' ? (x: number, y: number) => points.push([x, y]) : k === 'stroke' ? () => strokes++ : () => {}),
-        set: () => true,
-      }) as unknown as CanvasRenderingContext2D
-      const view: MapView = {
-        ...map([]),
-        markers: [{ kind: 'player', ...you, label: 'You' }],
-        pens: [{ x: 4, y: 6, side: 4, name: '06', gate: { x: 6, y: 9.5 }, loose: false }, { x: 20, y: 2, side: 4, name: '14', gate: { x: 21, y: 4 }, loose: false }],
-      }
-      pens(ctx, view, 100, 200, 40, 8, 2)
-      return { points, strokes }
-    }
-    const { points, strokes } = draw({ x: 6, y: 11 })
-    const xs = points.map(([x]) => x)
-    const ys = points.map(([, y]) => y)
-    const h = 8 * MAP_FACE.penCells
-    // Centred under you, its top below the farthest the arrow reaches (its tip, arrowTip of its length): two figures.
-    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(100, 0)
-    expect(Math.min(...ys)).toBeGreaterThan(200 + 40 * MAP_FACE.arrowTip)
-    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(h, 0)
-    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(h * 0.6 * 1.25)
-    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(h * 0.6 * 2.5)
-    // A paper halo, then the ink.
-    expect(strokes).toBe(2)
-    // Away from every gate, no pen's name.
-    expect(draw({ x: 13, y: 12 }).points).toHaveLength(0)
-  })
-})
-
 // The coordinator's look at candidate 9a5c0cb8: on compact's map five jobs' shapes lay on one another round the lab.
 describe('jobs\' shapes step aside on the paper', () => {
   const apart = (ps: readonly (readonly [number, number])[]) => Math.min(...ps.flatMap((a, i) => ps.slice(i + 1).map((b) => Math.hypot(a[0] - b[0], a[1] - b[1]))))
@@ -237,13 +201,17 @@ describe('jobs\' shapes step aside on the paper', () => {
 // dark-blue claw where it should be): the red fill was drawn under the man's plan, whose rings and blots covered it.
 describe('you over the ink', () => {
   /** A 2D context that keeps each fill's colour and alpha in the order drawn, and does nothing else. */
+  // Node has no Path2D; the kit's job shapes make one each (jobInk). The recording draws nothing.
+  ;(globalThis as { Path2D?: unknown }).Path2D ??= class {}
   const recording = () => {
     const fills: { style: unknown; alpha: number }[] = []
+    const strokes: { style: unknown; rect: number[] }[] = []
     const state: Record<string | symbol, unknown> = { globalAlpha: 1, fillStyle: '#000' }
     const stack: Record<string | symbol, unknown>[] = []
     const ctx = new Proxy(state, {
       get: (t, k) => {
         if (k === 'fill' || k === 'fillRect') return () => fills.push({ style: t.fillStyle, alpha: t.globalAlpha as number })
+        if (k === 'strokeRect') return (...rect: number[]) => strokes.push({ style: t.strokeStyle, rect })
         if (k === 'save') return () => stack.push({ ...t })
         if (k === 'restore') return () => Object.assign(t, stack.pop())
         if (k === 'measureText') return () => ({ width: 10 })
@@ -252,15 +220,30 @@ describe('you over the ink', () => {
       },
       set: (t, k, v) => ((t[k] = v), true),
     }) as unknown as CanvasRenderingContext2D
-    return { ctx, fills }
+    return { ctx, fills, strokes }
   }
   // Look round seventeen (stranger K: the map's H "read as a helipad"; what the six open learned at minute 19).
   it('draws the shelter as the corner\'s door: K sockets, filled in order, and a grey slot for each job it does not need', () => {
     const { ctx, fills } = recording()
     const jobs = { sockets: 4, jobs: [true, true, false, false, false, false].map((done) => ({ shape: 'lab' as const, done })) }
     shelterDoor(ctx, jobs, 50, 50, 40, 1)
-    const slots = fills.slice(2).map((f) => f.style).filter((c) => c !== SOCKETS.door)
+    const slots = fills.slice(2).map((f) => f.style).filter((c) => c === SOCKETS.lit || c === SOCKETS.emptyGlow || c === SOCKETS.spare)
     expect(slots).toEqual([SOCKETS.lit, SOCKETS.lit, SOCKETS.emptyGlow, SOCKETS.emptyGlow, SOCKETS.spare, SOCKETS.spare])
+  })
+
+  // Round eighteen (round seventeen's own finding: the map's door at about 10 px sockets, "the first socket filling reads
+  // only if you look for it"): a filled socket carries its job's shape, and the one filled last is ringed red.
+  it('fills a socket with its job\'s shape and rings the one filled last, as the corner does', () => {
+    const { ctx, fills, strokes } = recording()
+    const jobs = { sockets: 4, jobs: [{ shape: 'lab' as const, done: true }, { shape: 'lab' as const, done: false }] }
+    shelterDoor(ctx, jobs, 50, 50, 40, 1)
+    const lit = fills.findIndex((f) => f.style === SOCKETS.lit)
+    // The shape's ink right after the lit socket, before the next socket.
+    expect(fills[lit + 1]?.style).not.toBe(SOCKETS.emptyGlow)
+    expect(strokes.map((r) => r.style)).toEqual([SOCKETS.fresh])
+    const none = recording()
+    shelterDoor(none.ctx, { ...jobs, jobs: jobs.jobs.map((j) => ({ ...j, done: false })) }, 50, 50, 40, 1)
+    expect(none.strokes).toEqual([])
   })
 
   // Look round seventeen (step 3's frame of compact after the first pull: the circle's rim cut the shelter's door in half).

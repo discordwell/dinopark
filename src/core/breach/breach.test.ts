@@ -65,7 +65,7 @@ const faceEast = (a: BreachAct): FirstPersonInput => ({ ...east, yawDelta: -Math
 describe('the bell (r62 to r67)', () => {
   withAnimals('r62 to r67, R51, R52: you start in the dome with the starting kit, alone, and Dana waiting at her station', () => {
     const b = startBreach(park, risk, level)
-    expect(b.rounds).toBe(AMMO.startRounds)
+    expect(b.rounds).toBe(AMMO.doorRifle.rounds)
     expect(b.flares).toBe(AMMO.startFlares)
     expect(b.withYou).toEqual([])
     expect(b.waiting).toEqual([{ station: cell(10, 10), members: [memberId(2)] }])
@@ -147,7 +147,7 @@ describe('stations, relays and the ending', () => {
     if (end.act !== 'breach') throw new Error(`left the breach for ${end.act}`)
     expect(end.breach.player.inside).toBe(cell(10, 10))
     expect(end.breach.save.at).toBe('door')
-    expect(end.breach.rounds).toBe(AMMO.stationRounds)
+    expect(end.breach.rounds).toBe(AMMO.doorRifle.holds)
     expect(end.breach.withYou).toContain(memberId(2))
   })
 

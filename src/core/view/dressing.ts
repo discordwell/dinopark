@@ -14,7 +14,9 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
-import { DRESSING } from '../data/look.ts'
+import { PLAYER } from '../data/breach.ts'
+import { DRESSING, SITE_EDGE } from '../data/look.ts'
+import { relayBoxGap } from '../../level/pads.ts'
 import { cellAt, cellX, cellY } from '../ids.ts'
 import { createRng, type Rng } from '../rng.ts'
 
@@ -166,6 +168,21 @@ function onPaving(layout: PavedLayout, cell: SiteCell, x: number, z: number, m: 
 }
 
 const PEN_KINDS: ReadonlySet<CellKind> = new Set(['heldPen', 'emptyPen', 'gate'])
+const BANK_GROUND: ReadonlySet<CellKind> = new Set(['open', 'path', 'forest'])
+
+/**
+ * Round nineteen (the red ribbed slab across the bottom of the frame after a pull, rounds seventeen and eighteen): a
+ * job's lever stands in a corner of a walk cell, beyond the guest rail, and the rail is drawing only (no collider), so
+ * a player pulling it from the walk stood inside the rail, its top lit red by the lever's lantern under the eye. No
+ * rail is drawn where any point of its run from `a` to `b` is within the lever's reach (PLAYER.relayReachMetres of
+ * the box's faces, as the rules measure it): the lever stands in an opening of the rail.
+ */
+function inLeversWay(level: BreachLevel, a: { x: number; z: number }, b: { x: number; z: number }): boolean {
+  const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / DRESSING.railLeverStep))
+  return level.relays.some((r) =>
+    Array.from({ length: steps + 1 }, (_, k) => k / steps).some((t) => relayBoxGap(r, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }) <= PLAYER.relayReachMetres),
+  )
+}
 
 /**
  * Everything the level is dressed with: paving strips, rails, verges, forest, meadow and pen
@@ -208,7 +225,8 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
         if (paved === 'walk' && faces) {
           // The guest rail: across the end of the paving on this side, and along the arms beside it.
           const off = half + DRESSING.railBeyondEdge
-          out.push(entity(`rail:${cell}:${side}`, 'fence.light', v3(cx + sx * off, 0, cz + sz * off), { facing, length: 2 * off, scale: 1 }))
+          const [ex, ez] = [cx + sx * off, cz + sz * off]
+          if (!inLeversWay(level, { x: ex - sz * off, z: ez - sx * off }, { x: ex + sz * off, z: ez + sx * off })) out.push(entity(`rail:${cell}:${side}`, 'fence.light', v3(cx + sx * off, 0, cz + sz * off), { facing, length: 2 * off, scale: 1 }))
           continue
         }
         // A planted verge: a few low plants beyond the edge, never on the paving.
@@ -240,6 +258,8 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
           const runFrom = off
           const runTo = m / 2
           const mid = (runFrom + runTo) / 2
+          const [lx, lz] = [cx + fx * off, cz + fz * off]
+          if (inLeversWay(level, { x: lx + ax * runFrom, z: lz + az * runFrom }, { x: lx + ax * runTo, z: lz + az * runTo })) continue
           out.push(entity(`rail:${cell}:${side}:${flank}`, 'fence.light', v3(cx + ax * mid + fx * off, 0, cz + az * mid + fz * off), {
             facing: fz !== 0 ? (fz > 0 ? 0 : Math.PI) : fx > 0 ? Math.PI / 2 : -Math.PI / 2,
             length: runTo - runFrom,
@@ -268,11 +288,20 @@ export function dressLevel(level: BreachLevel, park: ParkState): EntityView[] {
       // The look's water draws its banks from which neighbours are water too: north 1, east 2, south 4, west 8 (src/lookspage/world/README.md).
       const joined = SIDES.reduce((mask, side, bit) => (water(neighbour(cell, side)) ? mask | (1 << bit) : mask), 0)
       out.push(entity(`tile:${cell}`, 'ground.water', v3(cx, 0, cz), { length: m, scale: m / assetSpec('ground.water').size[2], variant: joined }))
-      // Reeds and rosettes on the bank where the river meets dry ground.
       for (const side of SIDES) {
         const n = neighbour(cell, side)
-        if (n === null || water(n) || layout.kind.has(n)) continue
+        if (n === null || water(n)) continue
         const [sx, sz] = STEP[side]
+        // Round nineteen (stranger M, exposed p2-365: "Running into the lake edge ... runs in place with no bump, sound
+        // or slide"): the water's collider is its whole cell, so the hand meets a rail on the bank where the ground
+        // stops, as at the site's edge (SITE_EDGE), on ground you can walk (a walk that ends at the water has its own
+        // guest rail; a pen or a building has its own walls).
+        if (BANK_GROUND.has(level.grid[n]!) && layout.kind.get(n) !== 'walk') {
+          const inset = m / 2 + SITE_EDGE.gap + rail[2] / 2
+          out.push(entity(`bankRail:${cell}:${side}`, SITE_EDGE.asset, v3(cx + sx * inset, 0, cz + sz * inset), { facing: sz !== 0 ? 0 : Math.PI / 2, length: m, scale: 1 }))
+        }
+        // Reeds and rosettes on the bank where the river meets dry ground.
+        if (layout.kind.has(n)) continue
         for (let k = 0; k < DRESSING.bankPlants; k++) {
           const along = (rng.next() - 0.5) * m
           const x = cx + (sx !== 0 ? sx * (m / 2 + 1 + rng.next() * 2) : along)

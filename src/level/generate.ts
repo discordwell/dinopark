@@ -9,7 +9,7 @@ import type { MemberId, PenId, Seed, SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, Cause, CellKind, Held05, LevelAnimal, LevelDraws, LevelPack, LevelRelay, TourWaypoint } from '../contract/level.ts'
 import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId } from '../contract/park.ts'
 import type { Headline, Ratings } from '../contract/ratings.ts'
-import { HEADLINE, FODDER, HUNTER_SIGHT, LARGE, TRUCE } from '../core/data/animals.ts'
+import { HEADLINE, FODDER, LARGE } from '../core/data/animals.ts'
 import { AMMO, DETAIL_BREACH, DOOR, JOB } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { BAND, ESTIMATE, FIRST_RIFLE, LEVEL, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
@@ -31,7 +31,6 @@ import { createColliderSet } from '../core/geom/colliders.ts'
 import { lineOfSight } from '../core/geom/ray.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import { HELD_05 } from '../core/data/held.ts'
-import { BAND_05 } from '../core/data/frontBack.ts'
 import { bandOf, type Band, type BandSite } from '../core/frontback/band.ts'
 import { nightSiteOf } from './band.ts'
 
@@ -391,8 +390,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   const survivors = ctx.others.filter((m) => !culledSet.has(m))
   const reachable = park.stations.filter((s) => walking(door, s) !== Infinity)
   // R60: the stations near the door are dark; the detail waits only at the others, or, when every
-  // station is near, at the farthest. R74: one nearer than the first rifle's walk waits for a relay's power.
-  const minSteps = FIRST_RIFLE.minWalkSeconds / FIRST_RIFLE.secondsPerStep
+  // station is near, at the farthest.
   const holdSteps = JOB.pullSeconds / FIRST_RIFLE.secondsPerStep
   const far = reachable.filter((s) => walking(door, s) > FIRST_RIFLE.darkWithinSteps)
   const farthest = [...reachable].sort((a, b) => walking(door, b) - walking(door, a) || a - b)[0]
@@ -438,7 +436,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     culled: culled.length,
     inRoom: ctx.inRoom !== null,
   })
-  const band = bandOf(bandSite, seed, held)
+  const band = bandOf(bandSite, seed)
   const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
     const cells = ctx.pens.find((p) => p.id === pen)
     if (!cells) return null
@@ -466,7 +464,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
       lamps: [],
     }
   })
-  const leadRelay = relays.find((r) => r.kind === 'lead')
   const momentRelays = relays.filter((r) => r.kind !== 'lead')
   // The way a person takes: along the walk wherever it goes, off it only where it must (R99).
   const onWalk: readonly CellKind[] = ['path', 'glass', 'gate', 'station', 'bunker', 'strongpoint']
@@ -481,34 +478,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     return d
   }
   const leg = (from: SiteCell, to: SiteCell): SiteCell[] => route(walkAdj, byWalk(to), from, to)
-  // R129 (5): the way to the first rifle is the walk from the door through the lead job to the
-  // station, and the straight lines between them that a person following the lead cuts across.
-  const wayLines = (stops: readonly SiteCell[]): Vec2[][] => [
-    stops.slice(1).flatMap((to, i) => leg(stops[i] as SiteCell, to).slice(i === 0 ? 0 : 1)).map((c) => cellCentreWorld(c, m)),
-    stops.map((c) => cellCentreWorld(c, m)),
-  ]
-  const lineGap = (lines: readonly (readonly Vec2[])[], p: Vec2): number =>
-    Math.min(Infinity, ...lines.flatMap((line) => (line.length === 1 ? [Math.hypot(p.x - (line[0] as Vec2).x, p.z - (line[0] as Vec2).z)] : line.slice(1).map((b, i) => segmentGap(p, line[i] as Vec2, b)))))
-  /** R74's choice of a station: the shortest way through it that is the first rifle's walk, or the longest there is. */
-  const byFirstRifleWalk = (loopA: number, loopB: number, hold: number): number => {
-    const okA = loopA + hold >= minSteps
-    const okB = loopB + hold >= minSteps
-    return okA !== okB ? (okA ? -1 : 1) : okA ? loopA - loopB : loopB - loopA
-  }
-  // Held decision 8 off (R122): the rifle lies at a station, the first rifle's: of the stations rule 60 lets
-  // hold a rack, the one whose walk from the door through the lead job is at least the first rifle's walk,
-  // the shortest such; else the longest. Its rack holds the rifle's own rounds as well as the band's.
-  // R122 (2026-12-18): and, where a station allows, no other job's box within BAND.firstLegClearMetres of that
-  // walk, so nothing on the way to the rifle asks to be pulled; the station with the fewest such first.
-  const viaLead = (s: SiteCell): number => (leadRelay === undefined ? walking(door, s) : walking(door, leadRelay.cell) + walking(leadRelay.cell, s))
-  const onFirstLeg = (s: SiteCell): number => {
-    const lines = wayLines(leadRelay === undefined ? [door, s] : [door, leadRelay.cell, s])
-    return momentRelays.filter((r) => lineGap(lines, r.box) <= BAND.firstLegClearMetres).length
-  }
-  const firstRifle = held.rifleAtDoor
-    ? null
-    : ([...staffable].filter((s) => viaLead(s) < Infinity).map((s) => ({ s, on: onFirstLeg(s) }))
-        .sort((a, b) => a.on - b.on || byFirstRifleWalk(viaLead(a.s), viaLead(b.s), holdSteps) || a.s - b.s)[0]?.s ?? null)
 
   // Packs (r78, r79): the band's raptors, and the compies as dressing.
   const packs: LevelPack[] = []
@@ -574,25 +543,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const { cell, at } = besideTheWay(p.node as SiteCell, p.nearM)
     packs.push({ id: packId(packs.length), cell, ...(at === null ? {} : { at }), species, behaviour: 'feeding', strength: clampStrength(PACKS[species].strength + (hungry ? PEN_FACTS.hungryStrength : 0)), count: p.size, cause })
   }
-  // R129 (5) (2026-12-18), held decision 8 off: nobody waits on the way to the first rifle. Until the player
-  // holds a rifle no hunter pack feeds within its own warning distance of the lead's way from the door
-  // through the lead job to the first rifle's station: each one there feeds at the nearest cell out of it,
-  // the walk first, and out of earshot of every other hunter pack where it can be.
-  const firstLines = firstRifle === null ? [] : wayLines(leadRelay === undefined ? [door, firstRifle] : [door, leadRelay.cell, firstRifle])
-  const hunterKinds: readonly PackSpecies[] = ['velociraptor', 'dilophosaurus']
-  /** A pack's warning distance plus the way's slack; small ones never warn or come for noise (R72). */
-  const keepOff = (species: PackSpecies): number => (hunterKinds.includes(species) ? Math.max(HUNTER_SIGHT.litMetres, TRUCE.noise.sprint.cells * m) + BAND.firstWaySlackMetres : 0)
-  const offFirstWay = (c: SiteCell, species: PackSpecies = 'velociraptor'): boolean => firstLines.length === 0 || lineGap(firstLines, cellCentreWorld(c, m)) >= keepOff(species)
-  packs.forEach((p, i) => {
-    if (offFirstWay(p.cell, p.species)) return
-    const crowded = (c: SiteCell): number => Number(packs.some((q) => q !== p && q.species !== 'compy' && cellsApart(q.cell, c) <= BAND.earshotCells))
-    const spot = ALL_SITE_CELLS.filter((c) => grid[c] !== 'blocked' && clear(c) && offFirstWay(c, p.species))
-      .sort((a, b) => crowded(a) - crowded(b) || Number(grid[b] === 'path') - Number(grid[a] === 'path') || cellsApart(a, p.cell) - cellsApart(b, p.cell) || a - b)[0]
-    if (spot !== undefined) {
-      const { at: _was, ...rest } = p
-      packs[i] = { ...rest, cell: spot }
-    }
-  })
 
   // R57: the lamps, each walk cell under the job nearest it (05 step 5: lit all night).
   const lit = lampsByRelay(grid, relays.map((r) => r.cell), relays.map(() => []))
@@ -604,9 +554,8 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   // The roll call (r66, R5).
   const rollCall = rollCallLines(ctx, door, scattered, staffing, culled, nameOf)
 
-  // The tour: the jobs in the band's order, the first rifle's station after the lead job when the rifle lies there.
+  // The tour: the jobs in the band's order.
   const order: { cell: SiteCell; relay: LevelRelay | null }[] = relays.map((r) => ({ cell: r.cell, relay: r }))
-  if (firstRifle !== null) order.splice(leadRelay === undefined ? 0 : 1, 0, { cell: firstRifle, relay: null })
   let tourCells = 0
   const walked: SiteCell[] = [door]
   /** Per cell of `walked`, how long it is in sight, in steps: one, and a job's pull where the tour stops at one. */
@@ -636,7 +585,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   const piled = packs.filter((p, i) => p.species === 'compy' && p.cause.kind === 'feeding' && p.cause.site !== 'crowd' && packs.findIndex((q) => q.cell === p.cell) !== i)
   type Run = { cells: { c: SiteCell; at: number }[]; steps: number }
   /** The tour's longest run of cells with no life in sight (`others`' packs, the held animals at home), and where on it to put a pack. */
-  const quietest = (others: readonly LevelPack[], may: (c: SiteCell) => boolean): { steps: number; spot: SiteCell | undefined } => {
+  const quietest = (others: readonly LevelPack[]): { steps: number; spot: SiteCell | undefined } => {
     const alive = (c: SiteCell): boolean =>
       others.some((p) => cellsApart(p.cell, c) <= PACK_SPAWNS.routeSeeCells) || homes.some((h) => cellsApart(h, c) <= PACK_SPAWNS.routeSeeCells)
     let best: Run = { cells: [], steps: 0 }
@@ -654,24 +603,23 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const middle = best.steps / 2
     const spot = best.cells
       .map(({ c, at }, i) => ({ c, at, i }))
-      .filter(({ c }) => may(c) && Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
+      .filter(({ c }) => Math.hypot(cellX(c) - cellX(restart), cellY(c) - cellY(restart)) > DOOR.feedingClearCells)
       // On the walk where it can be, else on the ground the tour crosses (an open pen, a meadow).
       .sort((a, b) => Number(grid[b.c] === 'path') - Number(grid[a.c] === 'path') || Math.abs(a.at - middle) - Math.abs(b.at - middle) || a.i - b.i)[0]?.c
     return { steps: best.steps, spot }
   }
   for (const moving of [...crowd, ...piled]) {
-    const { steps, spot } = quietest(packs.filter((p) => p !== moving), (c) => offFirstWay(c, moving.species))
+    const { steps, spot } = quietest(packs.filter((p) => p !== moving))
     if (steps < PACK_SPAWNS.routeGapCells || spot === undefined) break
     packs[packs.indexOf(moving)] = { ...moving, cell: spot }
   }
-  // 05 rule 1, held decision 8 on: the door's pair feeds just past the door, beside the night's walk.
-  const pair = held.rifleAtDoor ? doorPair(walked.map((c) => cellCentreWorld(c, m)), colliders, grid, restart, m) : null
+  // 05 rule 1: the door's pair feeds just past the door, beside the night's walk.
+  const pair = doorPair(walked.map((c) => cellCentreWorld(c, m)), colliders, grid, restart, m)
   if (pair !== null) packs.push({ id: packId(packs.length), cell: pair.cell, at: pair.at, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: DOOR.pair.count, cause: { kind: 'feeding', site: 'lab', view: null } })
   // 05 rule 10: every station is lit and nobody's power is waited for; the detail is with you (R116), the roll call says who.
   const stations = nightPark.stations.map((cell) => ({ cell, waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b), dark: false }))
-  // 05 rule 12: rounds follow the raptors, on racks away from the door (R121: a rack gives once); with the
-  // rifle at a station (held decision 8 off) the first rifle's rack holds the rifle's own rounds too.
-  const racked = stations.map((s) => ({ ...s, rounds: (band.racks.get(s.cell) ?? 0) + (s.cell === firstRifle ? BAND_05.rifleStart : 0) }))
+  // 05 rule 12: rounds follow the raptors, on racks away from the door (R121: a rack gives once).
+  const racked = stations.map((s) => ({ ...s, rounds: band.racks.get(s.cell) ?? 0 }))
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: o.relay.id } : { station: o.cell }))
   // 05 rule 7: the M jobs are the board; the shelter's door opens at K of them.
   const doorRelays = relays.map((r) => r.id)
@@ -687,7 +635,6 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     strongpoint,
     strongpointStep: doors.strongpoint.outside,
     doorRelays,
-    ...(firstRifle === null ? {} : { firstRifle }),
     ...(supplied.length === 0 ? {} : { supplied: supplied.map((cell) => ({ kind: 'refuge' as const, cell })) }),
     lab: park.lab,
     headline: { pen: headline.pen, species: headline.species, alpha, strength: headlineSpec.strength },
@@ -706,7 +653,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     }),
     detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, cuts: cutsOf(culled, ctx.inRoom) },
     rollCall,
-    start: { rounds: held.rifleAtDoor ? AMMO.doorRifle.rounds : AMMO.startRounds, flares: AMMO.startFlares },
+    start: { rounds: AMMO.doorRifle.rounds, flares: AMMO.startFlares },
     held05: held,
     estimate: { minutes: estimateMinutes(tourCells, packs.length, relays.length), tourCells, packs: packs.length, relays: relays.length },
     coverage: { publicCells: publicCells.size, touredPublicCells: touredPublic, share: publicCells.size === 0 ? 0 : touredPublic / publicCells.size },
@@ -773,15 +720,6 @@ function cutsOf(culled: readonly MemberId[], inRoom: MemberId | null): NonNullab
     ...(inRoom === null ? [] : [{ member: inRoom, beat: 'grab' as const, seconds: 0 }]),
     ...others.map((member, k) => ({ member, beat: 'outside' as const, seconds: ((k + 1) * OPENING.viewTurnSeconds) / (others.length + 1) })),
   ]
-}
-
-/** The distance from `p` to the segment from `a` to `b`. */
-function segmentGap(p: Vec2, a: Vec2, b: Vec2): number {
-  const dx = b.x - a.x
-  const dz = b.z - a.z
-  const len = dx * dx + dz * dz
-  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len))
-  return Math.hypot(p.x - (a.x + t * dx), p.z - (a.z + t * dz))
 }
 
 /**

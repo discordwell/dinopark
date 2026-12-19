@@ -157,13 +157,13 @@ describe('05 rule 3: a man for a raptor', () => {
     const breach: BreachState = { ...a.breach, tick: tickOf(a.breach.tick + 3000), player: away, rounds: 0, withYou: [], dead: [memberId(0)], waiting: [], relaysOn: [true], racksTaken: [cell(10, 10)], actors, attention: actors.map((_, i) => (i === 0 ? HOSTILE : IGNORING)), doorSince: null }
     const r = advanceBreach({ ...a, breach }, IDLE_INPUT)
     if (!r.ok || r.state.act !== 'breach') throw new Error('the breach stopped')
-    // Held decision 8 off (the published night): unarmed at the door again.
-    expect(r.events).toContainEqual({ kind: 'reloaded', at: 'door', armed: false, nightLost: true })
+    // 05 rule 1: at the door again with the door's rifle and its load.
+    expect(r.events).toContainEqual({ kind: 'reloaded', at: 'door', armed: true, nightLost: true })
     const back = r.state.breach
     expect(back.lostNights).toEqual([breach.tick + 1])
     expect(back.player.at).toEqual(a.breach.player.at)
     expect(back.rounds).toBe(base.start.rounds)
-    expect(back.armed).toBe(false)
+    expect(back.armed).toBe(true)
     expect(back.dead).toEqual([])
     expect(back.waiting).toEqual(a.breach.waiting)
     expect(back.withYou).toEqual(a.breach.withYou)

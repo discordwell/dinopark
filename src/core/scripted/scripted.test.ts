@@ -88,17 +88,14 @@ function sectionNine() {
     memberRolls: [0.81, 0.12],
   })
   const act = { version: 1, seed, act: 'breach', park, risk, level, breach: startBreach(park, risk, level) } as const
-  // 05 rule 12 (round fourteen): the jobs are the band's, so the script walks them in the tour's order: the lead
-  // job, the first rifle's station, then the jobs until the shelter's door opens (K of M), then the shelter.
+  // 05 rule 12 (round fourteen): the jobs are the band's, so the script walks them in the tour's order, the
+  // rifle in its hands from the door (05 rule 1), until the shelter's door opens (K of M).
   const ids = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
   const k = Math.max(1, ids.length - JOB.leftOver)
   const result = playScript(
     act,
     [
-      { kind: 'restore', relay: ids[0]! },
-      { kind: 'enterStation', cell: level.firstRifle! },
-      ...ids.slice(1, k).map((relay) => ({ kind: 'restore' as const, relay })),
-      { kind: 'enterStation', cell: level.firstRifle! },
+      ...ids.slice(0, k).map((relay) => ({ kind: 'restore' as const, relay })),
     ],
     15 * 60 * TICK_HZ,
   )
@@ -125,14 +122,13 @@ describe("section 9's paper playtest", () => {
   // strike begins where you look, so the script that walks on and holds at the glass relay is found:
   // it lost you while section 5 began it behind you; now Lindqvist steps in and the T. rex goes.
   // Round fourteen: the paper playtest's walk is the band's now (05 rule 12); what it still shows of the night as
-  // built: the roll call, nobody noticing you on the way to the rifle (R129 (5)), no dead station (05 rule 10).
-  it('the roll call; unarmed, nothing notices you on the way to the rifle; no station is dead', () => {
+  // built: the roll call once, the rifle in the hands from the door (05 rule 1), no dead station (05 rule 10).
+  it('the roll call; armed from the door; no station is dead', () => {
     const { level, result } = sectionNine()
     const events = result.events
     expect(events.filter((e) => e.event.kind === 'rollCall').map((e) => e.event)).toEqual([{ kind: 'rollCall', lines: level.rollCall }])
-    const armedAt = events.findIndex((e) => e.event.kind === 'refilled')
-    expect(armedAt).toBeGreaterThan(0)
-    expect(events.slice(0, armedAt).some((e) => e.event.kind === 'packAlerted' || e.event.kind === 'hit')).toBe(false)
+    const firstShot = events.find((e) => e.event.kind === 'shot' || e.event.kind === 'dryFire')
+    expect(firstShot === undefined || firstShot.event.kind === 'shot').toBe(true)
     expect(events.some((e) => e.event.kind === 'stationDead')).toBe(false)
   }, 90_000)
 })
