@@ -1,0 +1,22 @@
+compact: frightened at 54.3 s, member 2, rules' side left, clear {"left":20,"right":20,"ahead":13,"behind":20}
+sprawling: screen at 1028.2 s, member 1, rules' side left, clear {"left":20,"right":20,"ahead":20,"behind":20}
+exposed: frightened, standing once hurt at 877.8 s, member 2, rules' side left, clear {"left":20,"right":20,"ahead":20,"behind":20}
+  compact   left  ahead   saveSide       in frame before the turn (0.78 s): 0.57 s from 0.23 s ARRIVES; fall in frame: yes, behind the hands; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   left  side    saveSide       in frame before the turn (0.78 s): 0.57 s from 0.23 s ARRIVES; fall in frame: yes, behind the hands; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   left  running saveSide       in frame before the turn (0.78 s): 0.57 s from 0.23 s ARRIVES; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   right ahead   saveSide-r     in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: yes, clear of the hands; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   right side    saveSide-r     in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: yes, clear of the hands; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  compact   right running saveSide-r     in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  sprawling left  ahead   saveAhead      in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: yes, behind the hands; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling left  side    saveAhead      in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: yes, behind the hands; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling left  running saveAhead      in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: no; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling right ahead   saveAhead-r    in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: yes, clear of the hands; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling right side    saveAhead-r    in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: yes, clear of the hands; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  sprawling right running saveAhead-r    in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: no; drawn down 3.35 s, row 3.35 s, ear's die 2.60 s
+  exposed   left  ahead   saveSide       in frame before the turn (0.78 s): 0.57 s from 0.23 s ARRIVES; fall in frame: yes, behind the hands; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   left  side    saveSide       in frame before the turn (0.78 s): 0.57 s from 0.23 s ARRIVES; fall in frame: yes, behind the hands; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   left  running saveSide       in frame before the turn (0.78 s): 0.57 s from 0.23 s ARRIVES; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   right ahead   saveSide-r     in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: yes, clear of the hands; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   right side    saveSide-r     in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: yes, clear of the hands; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+  exposed   right running saveSide-r     in frame before the turn (0.78 s): 0.80 s from 0.00 s ARRIVES; fall in frame: no; drawn down 2.75 s, row 2.75 s, ear's die 3.35 s
+seen arriving: 18 of 18; fall in frame: 12 of 18, clear of the hands 6; ear's die off the drawn down by more than 0.1 s: 18 of 18

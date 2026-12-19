@@ -5,6 +5,7 @@
  */
 import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
 import { BAND_05 } from './frontBack.ts'
+import { GUARD_SCENE } from './look.ts'
 
 /** r62 to r65 and table 3.5's cull note, as amended by R52: you leave alone. */
 export const DETAIL_BREACH = {
@@ -132,13 +133,13 @@ export const YOU_HURT = {
  * save.ts and SAVE_SCENE) and Astra's (art/guard, docs/art/looks/brochure.md, "The guard who saves you").
  */
 export const SAVE = {
-  /** From the hit, nothing else lands on you this long: actors' WITNESS hold 2.8 s and out 0.45 s (Astra's runs 2.1 to 2.85 s to both down). */
-  sceneSeconds: 3.25,
-  /** Until both are down: a pack hunter's (actors' save.ts downSeconds), a large animal's (Astra's saveApex 2.65 s). */
-  downSeconds: { pack: 2.2, large: 2.65 },
-  /** His side's guess (Addendum 15): a large animal or the big one his shot stuns lies down this long (Astra's saveApex hold), and rises in `riseSeconds`. [guess] */
-  stunSeconds: 20,
-  riseSeconds: 3.8,
+  /**
+   * Lane/actors round twelve, step 3: the stun and its rise are the scene's (GUARD_SCENE.stunSeconds, riseSeconds), and so are
+   * the seconds until both are down and the scene's length (src/core/guardScene.ts guardDown, guardSceneSeconds). These two
+   * name them for the sound lane's readers until they read GUARD_SCENE (asks/sound.md, round twelve).
+   */
+  stunSeconds: GUARD_SCENE.stunSeconds,
+  riseSeconds: GUARD_SCENE.riseSeconds,
   /** Addendum 15, "damaged": after a stun its pace is this share of its own; the big one also turns home on one hit fewer. [guess] */
   damagedPace: 0.75,
   /** Where he falls: a pack hunter's scene `stepInMetres` toward it; a large animal's `large.ahead` ahead of you and `large.aside` to the side he came from (actors 02:00Z). */
