@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_FLEE, PACK_FOLLOW, PACK_RISE, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -401,6 +401,24 @@ const flee: Voice = (s, kind) => {
     t += gap
     gap *= v.slower
   }
+}
+
+/** Sound eleven, the second fight: the mate's keen for the one you killed (PACK_CRY), then its barks. */
+const cry: Voice = (s, kind) => {
+  const v = PACK_CRY
+  const k = kind ?? 'velociraptor'
+  const low = 1.45 - sizeOf(k)
+  const seconds = v.riseSeconds + v.holdSeconds + v.breakSeconds
+  const rasp = tremolo(s, v.rasp, v.raspDepth, seconds, 'sawtooth')
+  rasp.connect(s.out)
+  const hz = v.hz * low
+  const { source, level } = formantVoice({ ...s, out: rasp }, hz, v.formants.map((f) => f * low), v.q, s.t, seconds)
+  source.frequency.setValueAtTime(hz, s.t)
+  source.frequency.exponentialRampToValueAtTime(hz * 2 ** (v.riseCents / 1200), s.t + v.riseSeconds)
+  source.frequency.setValueAtTime(hz * 2 ** (v.riseCents / 1200), s.t + v.riseSeconds + v.holdSeconds)
+  source.frequency.exponentialRampToValueAtTime(hz * 2 ** ((v.riseCents + v.breakCents) / 1200), s.t + seconds)
+  swell(level.gain, s.t, v.cry, v.riseSeconds * 0.6, seconds, v.breakSeconds * 0.8)
+  callOf(later(s, v.barksAt), k, ANGRY)
 }
 
 const chitter: Voice = (s, kind) => {
@@ -1647,6 +1665,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'pack.follow': (s, kind) => followOf(into(s, PACK_FOLLOW.level), kind),
   'pack.rise': (s, kind) => rise(into(s, PACK_RISE.level), kind),
   'pack.flee': (s, kind) => flee(into(s, PACK_FLEE.level), kind),
+  'pack.cry': (s, kind) => cry(into(s, PACK_CRY.level), kind),
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),

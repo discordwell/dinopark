@@ -256,6 +256,15 @@ export const PACK_RISE = { level: 3, seconds: 0.9, clicksPerSecond: [5, 26], toH
  */
 export const PACK_FLEE = { level: 0.5, squeals: [[0, 0.18], [0.14, 0.24]], fromHz: 2300, toHz: 1200, clicks: 5, firstGap: 0.07, slower: 1.35, clickHz: 2200 } as const
 
+/**
+ * Sound eleven, the second fight (lane/pack's `packCries`, R162 (1): the mate of a hunter your round killed stands a
+ * second in your frame and cries; "the only sound that tells a player the kill was what brought it"): a keen, its own
+ * call and no other's: one long cry in its throat (`hz`, through `formants`), rising `riseCents` over `riseSeconds`,
+ * held and rasped (`rasp` times a second, `raspDepth`), then breaking down `breakCents` over `breakSeconds`; then its two
+ * barks (its call). Not the chitter (clicks), not the hiss (air), not the rise (clicks quickening): a voice, long.
+ */
+export const PACK_CRY = { level: 0.9, hz: 430, formants: [1000, 2400], q: 5, riseCents: 700, riseSeconds: 0.55, holdSeconds: 0.35, breakCents: -900, breakSeconds: 0.4, rasp: 31, raspDepth: 0.6, cry: 2.2, barksAt: 1.45 } as const
+
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
 export const WINDUP = { charge: 0.55, swing: 0.4, stamp: 0.4 } as const
 

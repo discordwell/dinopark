@@ -99,8 +99,8 @@ export type SoundName =
   // animal or the big one, which the rifle does not stop: the round landing and one cry of pain.
   | 'animal.flinch'
   // Sound eleven, the second fight (lane/pack, behind the test door): a follower's chuckle where it keeps its distance, the
-  // followers coming in (packRises), a pair turning to run (packRuns).
-  | 'pack.follow' | 'pack.rise' | 'pack.flee'
+  // followers coming in (packRises), a pair turning to run (packRuns), the mate of one you killed crying for it (packCries).
+  | 'pack.follow' | 'pack.rise' | 'pack.flee' | 'pack.cry'
   | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
   // Sound ten (07 sections 2 and 21, the island's first screen, behind the test door): money going out ("the coin
   // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
