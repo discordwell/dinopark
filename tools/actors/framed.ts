@@ -50,7 +50,7 @@ try {
       rows.push(r)
       const pc = (x: number) => `${Math.round((100 * x) / r.seconds)}%`
       console.log(`  ${r.park.padEnd(9)} ${r.asset.slice(7).padEnd(13)} ${r.bearing.toFixed(0).padStart(4)} deg ${r.side.padEnd(5)} ${r.scene.padEnd(18)} look ${r.look.padEnd(5)} man ${pc(r.man['16:9']!)}/${pc(r.man['16:10']!)} animal ${pc(r.animal['16:9']!)}/${pc(r.animal['16:10']!)} fall ${r.fall['16:9'] ? 'seen' : 'NOT'}/${r.fall['16:10'] ? 'seen' : 'NOT'} (lies at ${r.lies ? `${r.lies.u.toFixed(2)},${r.lies.v.toFixed(2)}, ${r.lies.pixels} px shown` : 'off the print'}) without round 13 it jumped ${r.jump.toFixed(2)} m; to the sight's line ${r.sight.toFixed(2)} m, to the line on it ${r.onIt.toFixed(2)} m (16:9/16:10, of ${r.seconds.toFixed(2)} s)`)
-      if (verbose) console.log(JSON.stringify(r))
+      if (verbose) for (const [t, h, a, d] of r.trace) console.log(`    ${t.toFixed(2)} s man ${h ? h.join('-') : '-'} animal ${a ? a.join('-') : '-'} sight ${d}`)
     }
   }
   for (const side of sides) {

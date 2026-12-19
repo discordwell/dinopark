@@ -72,6 +72,8 @@ export interface Row {
    * to the animal's middle (where you would hold it to shoot the animal). Negative: he is nearer than that, between.
    */
   sight: number; onIt: number
+  /** Each tick: seconds, his and the animal's columns on the print as shares [left, right] (null: not on it), and his metres to the sight's line. */
+  trace: [number, number[] | null, number[] | null, number][]
 }
 
 /** Seconds until `found`'s save lands when its earlier state is played with nobody at the keys (the page's frames), or null. */
@@ -264,6 +266,13 @@ export function play(found: Found, side: Side, look: Look): Row | null {
   let jump = 0
   let seconds = 0
   let lies: Row['lies'] = null
+  const trace: Row['trace'] = []
+  const columns = (mask: Uint8Array | null): number[] | null => {
+    if (!mask) return null
+    let a = W, b = -1
+    for (let i = 0; i < mask.length; i++) if (mask[i]) ((a = Math.min(a, i % W)), (b = Math.max(b, i % W)))
+    return b < 0 ? null : [+(a / W).toFixed(2), +(b / W).toFixed(2)]
+  }
   let sight = Infinity
   let onIt = Infinity
   const turns = GUARD_SCENE.windUp + (scene.kind === 'pack' ? GUARD_SCENE.beats[scene.clip].leap : GUARD_SCENE.beats.saveApex.leap)
@@ -278,11 +287,12 @@ export function play(found: Found, side: Side, look: Look): Row | null {
       jump = Math.hypot(animal.root.position.x - was.at.x, animal.root.position.z - was.at.z)
     }
     playSave(s, t)
+    const c = view.camera
+    const eye = new T.Vector3(c.at.x, c.at.y, c.at.z)
+    const along = new T.Vector3(0, 0, -1).applyEuler(new T.Euler(c.pitch, c.yaw, 0, 'YXZ'))
+    const toSight = nearest(guard.root, eye, along, Infinity)
     if (t <= turns + 1e-9) {
-      const c = view.camera
-      const eye = new T.Vector3(c.at.x, c.at.y, c.at.z)
-      const look = new T.Vector3(0, 0, -1).applyEuler(new T.Euler(c.pitch, c.yaw, 0, 'YXZ'))
-      sight = Math.min(sight, nearest(guard.root, eye, look, Infinity))
+      sight = Math.min(sight, toSight)
       const it = middleOf(animal.root).sub(eye)
       const far = it.length()
       onIt = Math.min(onIt, nearest(guard.root, eye, it.normalize(), far))
@@ -296,6 +306,7 @@ export function play(found: Found, side: Side, look: Look): Row | null {
       for (let i = 0; i < his.length; i++) if (his[i]) (n++, (u += (i % W) / W), (v += Math.floor(i / W) / H))
       lies = n === 0 ? null : { u: u / n, v: v / n, pixels: shows(his, WINDOWS[0]!).pixels }
     }
+    trace.push([+t.toFixed(2), columns(his), columns(its), +toSight.toFixed(2)])
     for (const w of WINDOWS) {
       const h = his ? shows(his, w) : { rows: 0, pixels: 0 }
       const a = its ? shows(its, w) : { rows: 0, pixels: 0 }
@@ -318,6 +329,6 @@ export function play(found: Found, side: Side, look: Look): Row | null {
   const name = scene.kind === 'pack' ? scene.clip : `stun ${scene.species.slice(7)}`
   return {
     park: found.park, profile: found.profile, at: before.breach.tick / TICK_HZ, asset: found.asset, bearing: found.bearing, metres: found.metres, side, from, scene: `${name}${scene.mirror ? '-r' : ''}`, look,
-    seconds, lies, man, animal: beast, fall, jump, sight, onIt,
+    seconds, lies, man, animal: beast, fall, jump, sight, onIt, trace,
   }
 }
