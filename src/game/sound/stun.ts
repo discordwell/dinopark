@@ -6,7 +6,6 @@
  * (voices.ts animalRise) over the rise's seconds. Its last seconds say more than its first: a player with their back
  * to it hears the time running out.
  */
-import { SAVE } from '../../core/data/breach.ts'
 import { GUARD_SCENE } from '../../core/data/look.ts'
 import { KINDS, STUN_SOUND } from '../../core/data/sound.ts'
 import type { HeldStart } from './feeding.ts'
@@ -70,7 +69,7 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         }
         // Breathing while it is down (from its fall, the man's scene's `down`), quickening and growing through the
         // stir; none over the rise.
-        const toFall = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down - (SAVE.stunSeconds + GUARD_SCENE.riseSeconds - seconds)
+        const toFall = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down - (GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds - seconds)
         d.next = Math.max(d.next, now + Math.max(0, toFall + STUN_SOUND.afterFallSeconds))
         while (d.rose === null && d.next < until) {
           const left = seconds - (d.next - now)

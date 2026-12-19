@@ -6,7 +6,7 @@
  */
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
 import { HUNTER_SIGHT, TRUCE } from '../core/data/animals.ts'
-import { AMMO, JOB, SAVE, YOU_HURT } from '../core/data/breach.ts'
+import { AMMO, JOB, YOU_HURT } from '../core/data/breach.ts'
 import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { BIG_CALL, NIGHT_PROOF, SAVE_SOUND, VOICES } from '../core/data/sound.ts'
@@ -133,7 +133,7 @@ const cueRows: readonly Row[] = [
   { id: 'member.boot', sound: 'member.boot', cue: { sound: 'member.boot', at: v3(-4, -1), volume: 1 }, tells: 'Someone running in', event: "guardSaves (his run)", reach: 'beside you', deserves: 3 },
   { id: 'animal.turn:velociraptor', sound: 'animal.turn', cue: { sound: 'animal.turn', at: v3(0, -2), volume: SAVE_SOUND.turn.volume }, kind: 'velociraptor', tells: 'It turned off you, onto him', event: 'guardSaves (it turns)', reach: 'at you', deserves: 2 },
   { id: 'animal.fall:triceratops', sound: 'animal.fall', cue: { sound: 'animal.fall', at: v3(1, -5), volume: 1 }, kind: 'triceratops', tells: 'It is down', event: 'guardSaves (a large animal, at both down)', reach: 'beside you', deserves: 2 },
-  { id: 'animal.rise:triceratops', sound: 'animal.rise', cue: { sound: 'animal.rise', at: v3(0, NIGHT_PROOF.stunBehindMetres[0]!), volume: 1 }, kind: 'triceratops', seconds: 6, tells: 'It is getting up', event: 'the scene: a stunned animal, its last SAVE.riseSeconds', reach: 'where it lies', deserves: 1 },
+  { id: 'animal.rise:triceratops', sound: 'animal.rise', cue: { sound: 'animal.rise', at: v3(0, NIGHT_PROOF.stunBehindMetres[0]!), volume: 1 }, kind: 'triceratops', seconds: 6, tells: 'It is getting up', event: 'the scene: a stunned animal, its last GUARD_SCENE.riseSeconds', reach: 'where it lies', deserves: 1 },
   { id: 'radio.rollCall', sound: 'radio.rollCall', cue: { ...mine('radio.rollCall'), count: 3 }, tells: 'Three of yours answering', event: 'rollCall', reach: 'your radio', deserves: 4 },
   { id: 'radio.rollCall:0', sound: 'radio.rollCall', cue: { ...mine('radio.rollCall'), count: 0 }, tells: 'One of yours not answering', event: 'rollCall (a man taken or not answering)', reach: 'your radio', deserves: 4 },
   { id: 'contain.failed', sound: 'contain.failed', cue: mine('contain.failed'), seconds: 5, tells: 'The contain has failed', event: 'containFailed', reach: 'you', deserves: 2 },
@@ -228,7 +228,7 @@ export function saveScene(clip: (typeof SAVE_CLIPS)[number], kind: 'velociraptor
 
 /** Sound seven: a stunned animal `metres` behind you, from the hit to on its feet, the rules' clock running down. */
 export function stunned(metres: number, kind: AnimalKind = 'triceratops'): Timeline {
-  const total = SAVE.stunSeconds + GUARD_SCENE.riseSeconds
+  const total = GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds
   const slices: Timeline['slices'][number][] = []
   for (let t = 0; t <= total + 2; t += 0.25) {
     const left = total - t

@@ -11,7 +11,7 @@ import type { SoundCue } from '../../contract/view.ts'
 import { advanceBreach } from '../../core/acts/breach.ts'
 import { resolveHits } from '../../core/breach/hits.ts'
 import { startBreach } from '../../core/breach/start.ts'
-import { SAVE, YOU_HURT } from '../../core/data/breach.ts'
+import { YOU_HURT } from '../../core/data/breach.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import { HURT, SAVE_SOUND, STUN_SOUND } from '../../core/data/sound.ts'
 import { actorId, memberId, seedOf, tickOf } from '../../core/ids.ts'
@@ -80,11 +80,15 @@ describe('sound seven: hurt, a man\'s scene and well again, through the rules', 
     const first = [...scene].sort((a, b) => a.after! - b.after!)[0]!
     expect(first.sound).toBe('member.rifle')
     expect(first.after).toBe(GUARD_SCENE.windUp)
-    expect(first.at).toEqual({ x: save.shotFrom.x, y: 0, z: save.shotFrom.z })
-    // From a side or behind you, as you stood when the hit landed: never ahead, where you look.
+    // As far off as the rules placed his shot, on the side the drawn scene shows him coming from (actors' round twelve: from
+    // your right wherever it is open, whatever side the rules heard), and never ahead, where you look.
     const you = before.breach.player
+    const drawnScene = breachView(ticks[saveAt]!.state, events).guardSave?.scene
+    if (!drawnScene) throw new Error('the view draws no scene for the save')
+    expect(Math.hypot(first.at!.x - you.at.x, first.at!.z - you.at.z)).toBeCloseTo(Math.hypot(save.shotFrom.x - you.at.x, save.shotFrom.z - you.at.z), 5)
     const heard = hearCue(first, { x: you.at.x, y: 0, z: you.at.z, yaw: you.yaw })
     expect(Math.abs(heard.pan) > 0.5 || heard.ahead < 0, `pan ${heard.pan.toFixed(2)} ahead ${heard.ahead.toFixed(2)}`).toBe(true)
+    if (Math.abs(heard.pan) > 0.05) expect(heard.pan > 0, `pan ${heard.pan.toFixed(2)}, the scene mirrored ${drawnScene.mirror}`).toBe(drawnScene.mirror)
     // Your own rifle and your death are not in it; the hit itself is the scene's.
     expect(names(cues)).not.toContain('rifle.shot')
     expect(names(cues)).not.toContain('player.die')
@@ -122,14 +126,17 @@ describe('sound seven: the events, one at a time', () => {
   })
 
   it('plays each of the three pack scenes and the large animals\' on its own clock, as the view chooses them', () => {
-    const open = { left: 9, right: 9, ahead: 9, behind: 9 }
-    const clip = (member: number, from: 'left' | 'right' | 'behind') => {
-      const s = saveSceneOf({ member: memberId(member), from, clear: open })
+    const open = { left: 20, right: 20, ahead: 20, behind: 20 }
+    const clip = (member: number, from: 'left' | 'right' | 'behind', clear: typeof open = open) => {
+      const s = saveSceneOf({ member: memberId(member), from, clear })
       return s.kind === 'pack' ? s.clip : s.kind
     }
+    // Actors' round twelve: he enters from a side wherever one is open, the roster place choosing; past your shoulder only
+    // when neither side holds a sequence.
     expect(clip(0, 'left')).toBe('saveSide')
     expect(clip(1, 'left')).toBe('saveAhead')
-    expect(clip(0, 'behind')).toBe('saveShoulder')
+    expect(clip(0, 'behind')).toBe('saveSide')
+    expect(clip(0, 'behind', { left: 0, right: 0, ahead: 20, behind: 20 })).toBe('saveShoulder')
     expect(saveSceneOf({ member: memberId(1), from: 'left', clear: open, stunSeconds: 20 }).kind).toBe('stun')
     // A large animal falls stunned at its down beat; it does not die.
     const cues = soundsFor([{ kind: 'guardSaves', member: memberId(0), by: actorId(2), at: { x: 0, z: -4 }, from: 'left', shotFrom: { x: -9, z: 0 }, clear: { left: 9, right: 9, ahead: 9, behind: 9 }, downInSeconds: 2.65, sceneSeconds: 3.25, stunSeconds: 20 }] as GameEvent[])
@@ -142,9 +149,9 @@ describe('sound seven: the events, one at a time', () => {
     expect(easeOf(1)).toBe(0)
     expect(easeOf(YOU_HURT.mendQuietSeconds - HURT.ease.seconds)).toBe(0)
     expect(easeOf(YOU_HURT.mendQuietSeconds)).toBe(1)
-    expect(stirOf(SAVE.stunSeconds + SAVE.riseSeconds)).toBe(0)
-    expect(stirOf(SAVE.riseSeconds + STUN_SOUND.stir.seconds)).toBe(0)
-    expect(stirOf(SAVE.riseSeconds)).toBe(1)
+    expect(stirOf(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds)).toBe(0)
+    expect(stirOf(GUARD_SCENE.riseSeconds + STUN_SOUND.stir.seconds)).toBe(0)
+    expect(stirOf(GUARD_SCENE.riseSeconds)).toBe(1)
   })
 })
 
@@ -156,13 +163,13 @@ describe('sound seven: a large animal stunned is heard where it lies, on the rul
     const r = resolveHits({ ...b0, actors: [tri] }, level, [{ by: actorId(0), at: tri.at, cause: { kind: 'fence', pen: level.headline.pen }, large: true }])
     const scene = sceneOf({ ...a, breach: r.state }, null)
     if (scene.kind !== 'night') throw new Error('no night')
-    expect(scene.animals.find((x) => x.kind === 'triceratops')?.stunned).toBe(SAVE.stunSeconds + SAVE.riseSeconds)
+    expect(scene.animals.find((x) => x.kind === 'triceratops')?.stunned).toBe(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds)
     const big: BreachLevel = { ...level, bigOne: { pen: level.headline.pen, species: 'tyrannosaurus' } }
     const headline = { ...b0.headline, phase: 'away' as const, at: { x: b0.player.at.x + 3, z: b0.player.at.z }, until: tickOf(9999) }
     const h = resolveHits({ ...b0, headline, hurt: { at: tickOf(0), by: 'headline' } }, big, [{ by: 'headline', at: headline.at, cause: { kind: 'headline' }, large: true }])
     const s2 = sceneOf({ ...a, level: big, breach: h.state }, null)
     if (s2.kind !== 'night') throw new Error('no night')
-    expect(s2.animals.find((x) => x.key === 'headline')?.stunned).toBeCloseTo(SAVE.stunSeconds + SAVE.riseSeconds, 1)
+    expect(s2.animals.find((x) => x.key === 'headline')?.stunned).toBeCloseTo(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds, 1)
   })
 })
 
