@@ -1,6 +1,44 @@
 # Breach Q: a stranger's two nights from the test door
 
-(The verdict goes here after both parks.)
+Stranger Q played two nights cold from `/test/` on 2026-12-19, exposed for 20:00 and sprawling for 19:30, both
+"At the door", without reading any design or code first. The verdict, in ten lines:
+
+1. **Survival:** the parts are there (six rounds, crates, bleeding, a detail of guards who die for you), but I
+   could not die. I was bitten 13 times in 39:30 and never died, so what ran out was rounds, never life.
+2. **Horror:** 19 A marks (10 exposed, 9 sprawling). The raptor's approach frightens: a hiss on one side, steps
+   circling, a loud tell, then jaws. So does a pack heard in the dark. It wears off because every approach is
+   the same and the red glow at the screen edge says where it will come from.
+3. **Shooter:** the rifle was for the raptor in my face. One round killed every raptor I hit, all of them at
+   arm's length. Aim was fair except where my own flare hand or rifle hid the raptor, and no shot mattered
+   beyond the next bite.
+4. **Who was hurt:** seven guards died for me across the two nights. Each death showed as a red X on a portrait
+   10 to 30 seconds late, once on a different portrait from the guard I had seen, and I saw only two of the seven
+   on their feet.
+5. **B and L:** exposed B 15%, L 68%; sprawling B 20%, L 85%. I was lost far more than I was bored, and lost for
+   most of each night.
+6. **Best:** a red-cap guard runs in firing as I kill the raptor in my face (`sprawling/193`); a guard steps
+   between me and a raptor (`exposed/135`); a pack at 19:00 with jaws filling the screen (`exposed/175`).
+7. **Worst:** the arrow parked on a broken post "21" where E does nothing (`sprawling/359`); the chevron for a
+   job hidden behind the guard portraits (`sprawling/247`); seven minutes with an empty rifle and a map with no
+   chevron on it (`sprawling/303`).
+8. **Did I finish?** No. I found two jobs in each park, each by turning until a chevron showed at the top edge.
+   After the second job neither park showed me a chevron again, on the map or in the world: 9:15 and 14:40.
+9. **The layout:** sprawling's water, barriers and fences matter. The arrow does not route round them, so the
+   layout reads as walls between me and an arrow, not as a route round the park.
+10. **Is it a good survival horror shooter?** It is a good thirty seconds of raptor fight, repeated, with long
+    stretches of being lost in between. It needs the next job to be findable before anything else.
+
+The five changes, in order, as a player would meet them:
+
+1. Every job not yet done shows its chevron on the map and in the world, so there is always a next place to go.
+   In sprawling the map never showed one, and in exposed none showed after the second job.
+2. The white arrow leads to that chevron's box by a way you can walk. It stops circling broken numbered posts
+   and stops leading into water.
+3. Chevrons and raptors are drawn clear of the portraits, the H panel, your flare hand and your rifle.
+4. A crate, and the kiosk with the cross, show from a distance what they give, so an empty rifle sends you
+   somewhere instead of nowhere.
+5. A bite after the last guard is gone means something you can see coming, so the red ring on your own portrait
+   is a threat and not a decoration.
 
 ## Park 1: exposed, at the door
 
@@ -186,3 +224,57 @@ and the arrow does not account for them: it led me into water twice and into a b
 to go around the park" is true, but the arrow does not know the way round, so the layout reads as walls
 between me and an arrow rather than a route. The two jobs I did find in sprawling came within 1:50 of each
 other, both by turning until a chevron appeared at the top edge. After that, 14:40 with no chevron anywhere.
+
+## Findings
+
+Each finding names the frames and the frame rate where aiming was involved. Nothing here happened while I was
+paused and reading.
+
+1. **No chevron for the third job.** Exposed showed chevrons on the map for jobs 1 and 2 (`exposed/031`,
+   `exposed/092`, `exposed/108`), and none afterwards (`exposed/118`, `exposed/137`, `exposed/159`). Sprawling
+   showed none on the map at any point (`sprawling/202`, `231`, `266`, `303`, `360`). I found its two jobs only
+   in the world, at the top edge.
+2. **The arrow circles broken numbered posts.** In sprawling I followed it, turning to it after each walk, and it
+   brought me to the post "06" three times (`211` to `214`, `274`, `280` to `282`), then to "18" (`323`) and to
+   "21" (`356` to `359`), where its tip sat on the sign. E at the foot of 06 (twice) and 21 did nothing. In
+   exposed it did the same at "17" and "21" (`exposed/064`, `exposed/107`). It also pointed away from a chevron I
+   could see (`sprawling/237`, `238`) and led me into water (`268`, `272`, `314`) and against a pale slab (`270`).
+3. **Chevrons behind the HUD.** Every chevron I found was half hidden behind the portraits or the H panel:
+   `exposed/057`, `sprawling/217`, `237`, `247`.
+4. **My own hands hide the raptor.** The flare hand covered it at `exposed/129` (fps 14.1), `sprawling/264`
+   (fps about 18) and `277`, and the rifle at `exposed/173` (fps 17.4). Three misses and three bites
+   followed. Tried more than three times; I would call it unfair, not too fast.
+5. **The tell is the only warning, and it is short.** At `exposed/155` the bite came within about 1.5 seconds of
+   the tell, at 17 fps, from in front. In the other approaches I shot first.
+6. **I could not die.** Thirteen bites. Guards saved me seven times, only two of them seen (`exposed/135`,
+   `sprawling/193`). The bleeding stopped by itself four times and at the cross kiosk once (`sprawling/308`). After the red ring on my own portrait (`exposed/178`) I played two more
+   minutes bleeding, and nothing changed.
+7. **Deaths reach the portraits late.** The X came 10 to 30 seconds after the death sounds (`exposed/022`,
+   `sprawling/341`, `351`). Once in exposed the crossed portrait was not the guard I saw die (`exposed/136`).
+8. **Things that happen with nothing said.** The flare lit by itself at the first crate (`exposed/027`,
+   `sprawling/204`), and F did nothing. The cross kiosk mended me and gave rounds as I ran past (`sprawling/308`),
+   and nothing on screen had said it would. `rack.empty` sounded twice and showed nothing.
+9. **The same fight every time.** Hiss on one side, steps circling, tell, rear up in front: every
+   approach I saw across both nights. The pack in the barrier corner (`sprawling/333`, `335`), heard on three
+   sides and never seen, was the one time it changed, and it was the most afraid I was in sprawling.
+10. **Hits land low-left.** The cream death shape showed below or left of the dot (`exposed/147`, `150`, `156`,
+    `sprawling/325`), so I could not tell whether my aim or the raptor's movement decided the hit.
+11. **Sprawling's corners trap.** Striped barriers make a corner I ran into with a pack round me (`333`, `335`),
+    with fps 8.4 to 11.3 there.
+12. **The bite without its frame.** Twice I heard `player.hurt` with no red frame in the next frame (`sprawling/306`,
+    `349`). The frame came a bite later or not at all.
+13. **Frame rate.** Under 15 at five moments: two fights in exposed (14.1, 14.0), the map up in sprawling (8.8),
+    and the barrier corner (11.3, 8.4).
+
+## What nothing explained
+
+The six portraits and their red X; my blank portrait and the red ring round it; the E over the feeding raptor at
+the door; every map symbol: the red triangle (me, I worked out), the white chevron, the black framed square with
+red blocks (three in exposed and five in sprawling, then a red ring and white glyph), the flask, the star-shield,
+the dino icons, the blue ink circle, line and X, and the white aircraft (`sprawling/360`); the white arrow;
+the red glow at the screen edge; the H panel, its slots and what H means; the lit H building; the lever bar;
+the numbered posts 06, 07, 16, 17, 18, 21 and 26 and their fanned cables; the red-light poles; the cross
+kiosk; the SECURITY building and its chevron; the red diamond under the rounds box and the one in the sky;
+the three red bars at the left edge (`exposed/021`); the flare that lit itself; `rack.empty`; the radio sound at
+the map with no words; and the test page's words: the claw, IPO's cut, the bell, relay, station, flare, the
+detail, Mammoth ground, nightOf.
