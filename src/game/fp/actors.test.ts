@@ -995,7 +995,11 @@ describe('the night animals', () => {
     actors.begin({ ...view([]), entities: [man, raptor], guardSave: { member: 'member:1', by: 'actor:7', scene, striker: stood }, intercept: { member: 'member:1', by: 'actor:7', seconds: 0.05 } }, 0.05)
     place(actors, man)
     const a = place(actors, raptor)
-    expect(Math.hypot(a.root.position.x - stood.x, a.root.position.z - stood.z)).toBeLessThan(1e-6)
+    // Round nineteen (GUARD_SCENE.struck.standMetres): from there, on its line from your eye, already stepping back off you.
+    const gap = Math.hypot(a.root.position.x, a.root.position.z)
+    expect(Math.abs(a.root.position.x * stood.z - a.root.position.z * stood.x)).toBeLessThan(1e-6)
+    expect(gap).toBeGreaterThanOrEqual(Math.hypot(stood.x, stood.z) - 1e-9)
+    expect(gap).toBeLessThan(Math.hypot(stood.x, stood.z) + 0.1)
     // Facing you (Three's yaw turns +Z onto the eye at the origin).
     const toYou = Math.atan2(0 - stood.x, 0 - stood.z)
     expect(Math.abs(Math.atan2(Math.sin(a.root.rotation.y - toYou), Math.cos(a.root.rotation.y - toYou)))).toBeLessThan(1e-6)
@@ -1026,8 +1030,10 @@ describe('the night animals', () => {
           const atHit = stage(0, 0, true).raptor
           stage(0.3, turn)
           // Round thirteen (R154): the raptor stays where it struck until his shot, wherever you look (save.ts fromStruck);
-          // he is in the frame you now look along before it turns, on his side.
-          expect(stage(0.45, turn).raptor.distanceTo(atHit), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-9)
+          // he is in the frame you now look along before it turns, on his side. Round nineteen: stepped back off you on its line,
+          // to GUARD_SCENE.struck.standMetres from your eye.
+          const back = atHit.clone().setY(0).multiplyScalar(GUARD_SCENE.struck.standMetres / Math.hypot(atHit.x, atHit.z))
+          expect(stage(0.45, turn).raptor.setY(0).distanceTo(back), `${clip} ${mirror} ${turn}`).toBeLessThan(1e-6)
           const arriving = stage(windUp + 0.2, turn).man.applyAxisAngle(new Vector3(0, 1, 0), -turn)
           expect(inFrame(arriving, 0), `${clip} ${mirror} ${turn}`).toBe(true)
           expect(Math.sign(arriving.x), `${clip} ${mirror} ${turn}`).toBe(mirror ? 1 : -1)

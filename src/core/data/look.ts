@@ -1372,8 +1372,11 @@ export const GUARD_SCENE = {
    * Lane/actors round thirteen (R154: the striker stands in your frame when it strikes; the brief: "the scene starts there"):
    * the animal of a scene begins where it was drawn when it struck, not on Astra's mark, and comes to her track between
    * `fromShot` seconds from his shot and the clip's `leap` (it turns from you and goes for him), so it never jumps.
+   * Round nineteen, step 5 (round eighteen's kill frames: the striker a metre from the eye, mouth open, for several frames,
+   * read as the next hit): from the hit it steps back to `standMetres` from your eye over `backSeconds` and turns its head
+   * to him, as far as `headDegrees` off its body, over `turnSeconds` (src/game/fp/save.ts fromStruck) [guess].
    */
-  struck: { fromShot: 0 },
+  struck: { fromShot: 0, standMetres: 2.4, backSeconds: 0.35, headDegrees: 110, turnSeconds: 0.25 },
 } as const
 
 /**

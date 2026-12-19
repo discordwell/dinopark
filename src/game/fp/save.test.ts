@@ -3,7 +3,9 @@
  * animal where Astra's scene lays it (src/core/guardScene.ts stunDownAt, from GUARD_SCENE.stunDown), so it rises where it fell.
  */
 import { describe, expect, it } from 'vitest'
-import { Object3D } from 'three'
+import { Object3D, Vector3 } from 'three'
+import { getAsset } from '../../assets/registry.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { stageStun, stunTracks, type LargeAnimal } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { GUARD_SCENE } from '../../core/data/look.ts'
@@ -59,6 +61,33 @@ describe('the animal of a man\'s scene begins where it struck', () => {
       expect(drawn(leap, struck).position.distanceTo(drawn(leap, null).position)).toBeLessThan(1e-9)
       // A frame at 30 a second carries it no faster than a raptor's leap (12 m/s), never the metres it jumped.
       for (let t = 0; t < leap; t += 1 / 30) expect(drawn(t + 1 / 30, struck).position.distanceTo(drawn(t, struck).position)).toBeLessThan(12 / 30)
+    })
+
+  // Round nineteen, step 5 (round eighteen's kill frames, kf0/020: the striker a metre from the eye, mouth open at you, for
+  // several frames before it turns on him: "the next hit" before "the rescue").
+  for (const scene of scenes)
+    it(`steps back off your eye and turns its head to him from the scene's first frames (${scene.hunter} ${scene.clip})`, () => {
+      const eye = { x: 2, y: 1.65, z: -40 }
+      const placed = placeOf(scene, eye, 0, 0.3)
+      const guard = rig()
+      const onYou = { x: eye.x + Math.sin(0.3) * -1, y: 0, z: eye.z + Math.cos(0.3) * -1, yaw: 0.3 }
+      const drawn = (seconds: number) => {
+        const animal = getAsset(scene.hunter, assetSpec(scene.hunter).size, 0, 'breach')
+        playSave({ member: 'member:1', by: 'actor:4', scene, ...placed, start: 0, guard, animal, struck: onYou, eye }, seconds)
+        animal.root.updateMatrixWorld(true)
+        const head = animal.root.getObjectByName('skull')!
+        const ahead = new Vector3().setFromMatrixColumn(head.matrixWorld, 2)
+        const at = head.getWorldPosition(new Vector3())
+        const him = guard.root.position
+        return { gap: Math.hypot(animal.root.position.x - eye.x, animal.root.position.z - eye.z), toHim: ahead.setY(0).normalize().dot(new Vector3(him.x - at.x, 0, him.z - at.z).normalize()), toYou: ahead.setY(0).normalize().dot(new Vector3(eye.x - at.x, 0, eye.z - at.z).normalize()) }
+      }
+      expect(drawn(0).gap).toBeCloseTo(1, 5)
+      const settled = drawn(GUARD_SCENE.struck.backSeconds)
+      expect(settled.gap).toBeGreaterThan(GUARD_SCENE.struck.standMetres - 0.05)
+      // Its head is off you, toward him, before his shot.
+      const shot = drawn(GUARD_SCENE.windUp)
+      expect(shot.toHim).toBeGreaterThan(shot.toYou)
+      expect(shot.toYou).toBeLessThan(Math.cos((60 * Math.PI) / 180))
     })
 })
 

@@ -130,7 +130,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       if (started && man && !saves.has(man.key)) {
         const into = intercept?.member === man.key ? intercept.seconds : 0
         const stood = started.striker === undefined ? {} : { stood: { ...started.striker, yaw: Math.atan2(view.camera.at.x - started.striker.x, view.camera.at.z - started.striker.z) } }
-        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, ...placeOf(started.scene, view.camera.at, man.at.y, view.camera.yaw), start: seconds - into, ...stood })
+        saves.set(man.key, { member: man.key, by: started.by, scene: started.scene, ...placeOf(started.scene, view.camera.at, man.at.y, view.camera.yaw), start: seconds - into, eye: view.camera.at, ...stood })
       }
       // A reload back past his death, or a new night: his scene is undone.
       for (const key of saves.keys()) if (view.entities.find((x) => x.key === key)?.clip !== 'death') saves.delete(key)

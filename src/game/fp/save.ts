@@ -12,7 +12,7 @@
  * plays is the rules' event's (the view's `guardSave`, src/core/guardScene.ts). A save is kept for the night, so the
  * bodies lie where it put them.
  */
-import { Object3D } from 'three'
+import { Matrix4, Object3D, Vector3 } from 'three'
 import { stageSave } from '../../assets/looks/brochure/save.ts'
 import { ease } from '../../assets/looks/brochure/motion.ts'
 import { stageStun } from '../../assets/looks/brochure/stun.ts'
@@ -43,6 +43,8 @@ export interface Save {
   struck?: Struck | null
   /** Round fifteen: where the rules say its animal stood on the hit's tick, facing you (the view's guardSave.striker). */
   readonly stood?: Struck
+  /** Round nineteen (GUARD_SCENE.struck.standMetres): your eye when the scene began; the animal on you stands back from it. */
+  readonly eye?: Vec3
 }
 
 /** An animal's drawn place: Three's root position and its yaw about +Y. */
@@ -79,7 +81,7 @@ export function playSave(save: Save, seconds: number): void {
   } else if (stageStun(guard, animal, scene.species, mark, yaw, t, scene.mirror, stain, scene.holdSeconds) && animal !== ghost) save.free = true
   // A large animal's own track begins 8 to 10 m off (Astra's stun); brought from where it struck, it would back away faster
   // than it charges, so it keeps her start until its stun is measured on a save of the rules' (round thirteen's not_done).
-  if (save.struck && animal !== ghost && scene.kind === 'pack') fromStruck(animal, save.struck, t, leapOf(scene))
+  if (save.struck && animal !== ghost && scene.kind === 'pack') fromStruck(animal, save.struck, t, leapOf(scene), save.eye, guard.root.position)
 }
 
 /** Seconds from his shot at which the animal of a pack hunter's `scene` leaves the ground for him (GUARD_SCENE.beats). */
@@ -88,15 +90,38 @@ const leapOf = (scene: Extract<GuardScene, { kind: 'pack' }>): number => GUARD_S
 /**
  * Round thirteen (R154; GUARD_SCENE.struck): until his shot the animal stands where it struck, in Astra's pose, then comes
  * onto her track by `leap`, eased (it turns from you and goes for him).
+ * Round nineteen, step 5 (round eighteen's kill frames: "the striker fills the frame, mouth open, a metre from the eye, for
+ * several frames before it turns on him"; "it reads as the next hit before it reads as the rescue"): from the scene's first
+ * frame it steps back off you to `standMetres` from your eye over `backSeconds`, and its head comes round to him (as far as
+ * `headDegrees` off its body) over `turnSeconds`, its body following on her track; so its open mouth points at him, not you.
  */
-function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: number): void {
-  const from = GUARD_SCENE.struck.fromShot
+function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: number, eye: Vec3 | undefined, him: Vec3): void {
+  const S = GUARD_SCENE.struck
+  const from = S.fromShot
   const left = 1 - ease((t - from) / (leap - from))
   if (left <= 0) return
   const r = animal.root
+  const since = t + GUARD_SCENE.windUp
+  const gap = eye === undefined ? Infinity : Math.hypot(struck.x - eye.x, struck.z - eye.z)
+  const back = gap < S.standMetres ? (S.standMetres - gap) * ease(since / S.backSeconds) : 0
+  const at = gap > 1e-6 && back > 0 && eye !== undefined ? { x: struck.x + ((struck.x - eye.x) / gap) * back, z: struck.z + ((struck.z - eye.z) / gap) * back } : struck
   const turn = Math.atan2(Math.sin(struck.yaw - r.rotation.y), Math.cos(struck.yaw - r.rotation.y))
-  r.position.set(r.position.x + (struck.x - r.position.x) * left, r.position.y + (struck.y - r.position.y) * left, r.position.z + (struck.z - r.position.z) * left)
+  r.position.set(r.position.x + (at.x - r.position.x) * left, r.position.y + (struck.y - r.position.y) * left, r.position.z + (at.z - r.position.z) * left)
   r.rotation.y += turn * left
+  const head = r.getObjectByName('skull') ?? r.getObjectByName('head')
+  if (!head?.parent) return
+  // Turned about the world's upright, whatever its clip has done to its neck (her lunge pitches and rolls it).
+  r.updateMatrixWorld(true)
+  const world = head.matrixWorld
+  const ahead = new Vector3().setFromMatrixColumn(world, 2)
+  const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
+  const most = (S.headDegrees * Math.PI) / 180
+  const want = r.rotation.y + Math.max(-most, Math.min(most, wrap(Math.atan2(him.x - r.position.x, him.z - r.position.z) - r.rotation.y)))
+  const angle = wrap(want - Math.atan2(ahead.x, ahead.z)) * ease(since / S.turnSeconds) * left
+  // In matrices, about the head's own place, so a mirrored scene (her right-hand runs, scaled -1) turns it the same way.
+  const at2 = new Vector3().setFromMatrixPosition(world)
+  const turned = new Matrix4().makeTranslation(at2.x, at2.y, at2.z).multiply(new Matrix4().makeRotationY(angle)).multiply(new Matrix4().makeTranslation(-at2.x, -at2.y, -at2.z)).multiply(world)
+  new Matrix4().copy(head.parent.matrixWorld).invert().multiply(turned).decompose(head.position, head.quaternion, head.scale)
 }
 
 const ghost: AssetInstance = { root: new Object3D(), clips: [], setPose: () => {}, clipLength: () => 0, dispose: () => {} }
