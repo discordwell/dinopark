@@ -2,7 +2,8 @@
 // Round twelve (the gameplay lane, 05's steps 3 to 6): one row a night for the brief's columns, played by
 // the scripted night players: ended, minutes, men lost (members dead for good, through lost nights), rounds
 // left at the shelter's door, ran dry, nights lost, seconds to the first shot after the map, kills, shots, short
-// (hits sooner than 05 rule 2's window, Row.short), seconds of each walk back. A spec
+// (hits sooner than 05 rule 2's window, Row.short), unwarned (large hits with no call, horn or warning first,
+// Row.unwarned), seconds of each walk back. A spec
 // is a reference park (compact, sprawling, exposed, or `ref` for all three) or `fb:<player>:<rounds>:<seed>`,
 // a park of the builder's scripted player converted by `nightOf` (`six` for 05's three six-round parks:
 // follower 1, optimiser 30, careful 60). The scripted minds decide where they walk; the counts read the rules.
@@ -19,6 +20,8 @@ import { levelColliders, levelNav } from '../src/level/geometry.ts'
 import { PLAYER } from '../src/core/data/breach.ts'
 import { FODDER } from '../src/core/data/animals.ts'
 import type { ActorId } from '../src/contract/ids.ts'
+import { SPECIES } from '../src/core/data/species.ts'
+import type { SpeciesId } from '../src/contract/park.ts'
 import { lineOfSight } from '../src/core/geom/ray.ts'
 import { litAt, sightMetres } from '../src/core/breach/sight.ts'
 import type { Held05 } from '../src/contract/level.ts'
@@ -86,7 +89,16 @@ interface Row {
    * attack. Driven to none.
    */
   readonly short: number
+  /**
+   * Round fourteen (05 step 7, the brief): hits by a large animal that landed with no call, horn or warning first:
+   * by the big one with no `bigOneCalls` since it was last home, or by a large animal that never warned you
+   * (its attention 'warning') before it struck. The contain walk's strike is chosen, so not counted. Driven to none.
+   */
+  readonly unwarned: number
 }
+
+/** A large animal (05 rule 9), by an actor's kind. */
+const isLarge = (kind: string | undefined): boolean => kind !== undefined && kind in SPECIES && SPECIES[kind as SpeciesId].breach.role.kind === 'large'
 
 /** An animal coming at you this attack: from its stalk to its landing; back to anything else, the attack is over. */
 const ATTACKING = new Set(['stalk', 'crouch', 'leap', 'charge', 'swing'])
@@ -121,6 +133,9 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
   let roundsLeft: number | null = null
   const walksBack: number[] = []
   let short = 0
+  let unwarned = 0
+  let bigCalled = false
+  const largeWarned = new Set<ActorId>()
   const firstSeen = new Map<ActorId, number>()
   while (state.act === 'breach' && tick < NIGHT_TICKS_MAX) {
     const b = state.breach
@@ -130,6 +145,12 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     if (!next.ok) throw new Error(JSON.stringify(next.refusal))
     // A striker lands and turns back to feeding in one tick: its hits are read against the attack before this tick's modes.
     for (const e of next.events) {
+      if (e.kind === 'bigOneCalls') bigCalled = true
+      if (e.kind === 'hit' && e.by === 'headline' && b.phase !== 'contain' && !bigCalled) unwarned++
+      if (e.kind === 'hit' && typeof e.by === 'number' && isLarge(b.actors[e.by]?.kind)) {
+        if (!largeWarned.has(e.by)) unwarned++
+        largeWarned.delete(e.by)
+      }
       if (e.kind === 'hit' && typeof e.hit.by === 'number') {
         const seen = firstSeen.get(e.hit.by)
         const window = litAt(state.level, b.player.at) ? FODDER.pounce.litSeconds : FODDER.pounce.darkSeconds
@@ -153,6 +174,10 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     }
     if (next.state.act === 'breach') {
       const nextAct = next.state
+      if (nextAct.breach.headline.phase === 'away') bigCalled = false
+      nextAct.breach.attention.forEach((att, id) => {
+        if (att.state === 'warning' && isLarge(nextAct.breach.actors[id]?.kind)) largeWarned.add(id as ActorId)
+      })
       for (const a of nextAct.breach.actors) {
         if (!ATTACKING.has(a.mode)) firstSeen.delete(a.id)
         else if (!firstSeen.has(a.id) && (a.mode === 'crouch' || inView(nextAct, a.at))) firstSeen.set(a.id, tick)
@@ -169,16 +194,16 @@ function play(park: string, act: BreachAct, profile: BreachProfile): Row {
     tick++
   }
   const ended = state.act === 'ending' ? state.card.ending : 'none'
-  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack, short }
+  return { park, profile, ended, minutes: tick / TICK_HZ / 60, menLost, roundsLeft, dry, nightsLost, firstShot, kills, shots, walksBack, short, unwarned }
 }
 
 const pad = (s: string | number, n: number): string => String(s).padEnd(n)
-if (!json) console.log(`${pad('park', 20)}${pad('player', 11)}${pad('ended', 8)}${pad('min', 6)}${pad('men', 4)}${pad('left', 5)}${pad('dry', 4)}${pad('lost', 5)}${pad('1st', 6)}${pad('kills', 6)}${pad('shots', 6)}${pad('short', 6)}back s`)
+if (!json) console.log(`${pad('park', 20)}${pad('player', 11)}${pad('ended', 8)}${pad('min', 6)}${pad('men', 4)}${pad('left', 5)}${pad('dry', 4)}${pad('lost', 5)}${pad('1st', 6)}${pad('kills', 6)}${pad('shots', 6)}${pad('short', 6)}${pad('unwrn', 6)}back s`)
 for (const spec of specs.flatMap(expand)) {
   const act = start(spec)
   for (const profile of profiles) {
     const r = play(spec, act, profile)
     if (json) console.log(`JSON ${JSON.stringify(r)}`)
-    else console.log(`${pad(r.park, 20)}${pad(r.profile, 11)}${pad(r.ended, 8)}${pad(r.minutes.toFixed(1), 6)}${pad(r.menLost, 4)}${pad(r.roundsLeft ?? '-', 5)}${pad(r.dry, 4)}${pad(r.nightsLost, 5)}${pad(r.firstShot === null ? '-' : r.firstShot.toFixed(0), 6)}${pad(r.kills, 6)}${pad(r.shots, 6)}${pad(r.short, 6)}${r.walksBack.join(',')}`)
+    else console.log(`${pad(r.park, 20)}${pad(r.profile, 11)}${pad(r.ended, 8)}${pad(r.minutes.toFixed(1), 6)}${pad(r.menLost, 4)}${pad(r.roundsLeft ?? '-', 5)}${pad(r.dry, 4)}${pad(r.nightsLost, 5)}${pad(r.firstShot === null ? '-' : r.firstShot.toFixed(0), 6)}${pad(r.kills, 6)}${pad(r.shots, 6)}${pad(r.short, 6)}${pad(r.unwarned, 6)}${r.walksBack.join(',')}`)
   }
 }
