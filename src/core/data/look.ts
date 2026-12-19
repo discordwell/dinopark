@@ -1163,6 +1163,16 @@ export const EYES = {
 export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3, flashColour: 0x2c2c26, flashByMetres: 60, coatShare: 0.22 } as const
 
 /**
+ * Lane/actors round sixteen, step 5 (the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should
+ * show up a lot"; round fifteen's frames: a coat read at 12 m and past 24 m and not between): out of a lamp's reach a painted
+ * animal from `fromMetres` to FAR_SHAPES.fromMetres is drawn no darker than its far shape (FAR_SHAPES.colour taken coatShare
+ * toward its coat, Astra's inks and markings kept), reached by `fullMetres`, shaded `shade` to 1 by how much it faces the sky
+ * and turns its edge to you, so it keeps its form. Before (tools/actors/coat-read.ts, the three test parks): 0 to 2% of its
+ * print pixels in its coat's colour from 16 to 22 m on the two unlit ones, 98% and more at 24 m. [guess]
+ */
+export const PAINTED_NEAR = { fromMetres: 12, fullMetres: 17, shade: 0.7 } as const
+
+/**
  * Lane/actors round ten, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the
  * sight shows"; R135 (1): a round must pass the body, so its height has to be seen): from 15 m a hunter that has risen
  * or is on the move (`assets`, in a clip of `clips` or looking at you) is readable, not lit. Past 24 m it is already the
