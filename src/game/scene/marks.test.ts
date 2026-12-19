@@ -155,10 +155,13 @@ describe('the lead straight ahead', () => {
   it('lies on the ground ahead, below the horizon, wider near than far, and points the way', () => {
     const ahead = groundArrow(eye(), { x: 0, z: -2.3 }, W, H)!
     expect(ahead.length).toBeGreaterThan(150)
-    // All of it under the frame's middle row (the horizon, looking level), across the middle.
+    // All of it under the frame's middle row (the horizon, looking level), a little left of the middle (LEAD_GROUND.aside,
+    // clear of the rifle on the right) and no further.
     expect(Math.max(...ahead.map(([, y]) => y))).toBeLessThan(H / 2)
     const xs = ahead.map(([x]) => x)
-    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(W / 2, -1)
+    const middle = (Math.min(...xs) + Math.max(...xs)) / 2
+    expect(middle).toBeLessThan(W / 2)
+    expect(middle).toBeGreaterThan(W * 0.35)
     // Its far end (higher in the frame) is its point: the topmost row is narrower than the shaft's.
     const rows = new Map<number, number>()
     for (const [, y] of ahead) rows.set(y, (rows.get(y) ?? 0) + 1)

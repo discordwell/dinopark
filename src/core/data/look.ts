@@ -771,8 +771,11 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * arrow lying on the ground ahead of you, from `fromMetres` to `toMetres` out along the walk, `lift` over your feet:
  * a shaft `shaftHalf` either side, a head `headMetres` long and `headHalf` either side. It is hidden by what stands
  * nearer than its ground less `pull` metres. Looked at from too high or low to hold it whole, the border's compass.
+ * First drawn on the walk's own line from 4.5 m, it lay under the rifle's muzzle, which on the long walk hangs low
+ * across the frame's middle (round eighteen's frames); it lies `aside` metres to the walk's left (negative: left), clear
+ * of the rifle lowered or up (firePose.test.ts).
  */
-export const LEAD_GROUND = { aheadDegrees: 34, fromMetres: 4.5, toMetres: 7.5, shaftHalf: 0.15, headHalf: 0.5, headMetres: 1.3, lift: 0.04, pull: 0.8 } as const
+export const LEAD_GROUND = { aheadDegrees: 34, fromMetres: 5, toMetres: 8.5, shaftHalf: 0.17, headHalf: 0.55, headMetres: 1.5, aside: -0.9, lift: 0.04, pull: 0.8 } as const
 
 export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 

@@ -5,8 +5,9 @@
  */
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { BRASS, NIGHT_PRINT } from '../../../core/data/look.ts'
+import { BRASS, HANDS, NIGHT_PRINT } from '../../../core/data/look.ts'
 import { brassRow } from '../../../game/fp/brass.ts'
+import { groundArrow } from '../../../game/scene/marks.ts'
 import { PLAYER } from '../../../core/data/breach.ts'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
@@ -16,7 +17,7 @@ const W = 320
 const H = 180
 
 /** The print's pixels the held rifle and hands cover at a clip and time (camera space, the camera at the origin). */
-function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle', pieces: readonly string[] = [gun, 'fp.hands'], paint: ((r: number, g: number, b: number) => boolean) | null = null): Uint8Array {
+function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.rifle', pieces: readonly string[] = [gun, 'fp.hands'], paint: ((r: number, g: number, b: number) => boolean) | null = null, drop = 0): Uint8Array {
   const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
@@ -42,7 +43,10 @@ function heldMask(clip: string, t: number, gun: 'fp.rifle' | 'fp.heavy' = 'fp.ri
   for (const name of pieces as readonly ('fp.rifle' | 'fp.heavy' | 'fp.hands')[]) {
     const piece = getAsset(name, assetSpec(name).size, name === 'fp.hands' && gun === 'fp.heavy' ? 1 : 0, 'breach')
     // Hung on the camera, as the screen hangs it (the brochure's equipment drops its display stand then).
-    new T.Group().add(piece.root)
+    // `drop`: lowered on the long walk (HANDS.drop), as the view hangs them.
+    const hung = new T.Group().add(piece.root)
+    hung.position.y = -drop
+    hung.updateMatrixWorld(true)
     piece.setPose(clip, t)
     piece.root.updateMatrixWorld(true)
     piece.root.traverse((n) => {
@@ -161,6 +165,25 @@ describe('the brass row', () => {
       let under = 0
       for (let y = top; y < H - BRASS.bottom; y++) for (let x = left; x < left + plate.width; x++) under += mask[y * W + x]!
       expect(under, `${clip} at ${t}`).toBe(0)
+    }
+  })
+})
+
+// Look round eighteen's own finding (docs/proof/look/night/r18, exposed armed): the lead lying on the ground straight
+// ahead was drawn on the walk's line, in the frame's bottom middle, where the rifle lowered for the long walk lay over its
+// shaft and point. It lies to the walk's left now, clear of the rifle lowered, up or aiming.
+describe('the lead on the ground straight ahead', () => {
+  it('lies clear of the rifle at the ready, walking, standing and aiming, ', () => {
+    const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
+    camera.position.set(0, PLAYER.eyeHeight, 0)
+    camera.updateMatrixWorld()
+    const arrow = groundArrow(camera, { x: 0, z: -20 }, W, H)!
+    expect(arrow.length).toBeGreaterThan(100)
+    for (const [clip, t, drop] of [['walk', 0, HANDS.drop], ['walk', 0.3, HANDS.drop], ['walk', 0.6, HANDS.drop], ['walk', 0.3, 0], ['idle', 0, 0], ['aim', 0, 0]] as const) {
+      const mask = heldMask(clip, t, 'fp.rifle', ['fp.rifle'], null, drop)
+      // groundArrow counts rows up from the frame's bottom, the mask down from its top.
+      const under = arrow.filter(([x, y]) => mask[(H - 1 - y) * W + x] === 1).length
+      expect(under, `${clip} at ${t}, ${drop} m down`).toBe(0)
     }
   })
 })

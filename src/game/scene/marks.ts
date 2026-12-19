@@ -268,7 +268,8 @@ export function groundArrow(camera: T.PerspectiveCamera, aim: { readonly x: numb
   if (Math.abs(bearing) > (G.aheadDegrees * Math.PI) / 180) return null
   const y = eye.y - PLAYER.eyeHeight + G.lift
   // Along the walk (ux, uz) and across it (-uz, ux), from the eye's foot.
-  const ground = (along: number, across: number) => new T.Vector3(eye.x + ux * along - uz * across, y, eye.z + uz * along + ux * across)
+  // Across it by `aside` too (to the left), clear of the rifle held on the right.
+  const ground = (along: number, across: number) => new T.Vector3(eye.x + ux * along - uz * (across + G.aside), y, eye.z + uz * along + ux * (across + G.aside))
   const neck = G.toMetres - G.headMetres
   const shaft = [ground(G.fromMetres, -G.shaftHalf), ground(G.fromMetres, G.shaftHalf), ground(neck, G.shaftHalf), ground(neck, -G.shaftHalf)]
   const head = [ground(neck, -G.headHalf), ground(neck, G.headHalf), ground(G.toMetres, 0)]
