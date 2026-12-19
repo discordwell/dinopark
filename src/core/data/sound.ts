@@ -1481,25 +1481,25 @@ export const DAY_BED_PARK = {
  */
 export const ISLAND_BED = {
   view: { fullSpanMetres: 900, most: 2.2, inViewWeight: 4, aspect: 1.6 },
-  sea: { gain: 0.12, least: 0.4, nearest: 0.35, everySeconds: [7, 12], boomHz: 150, boom: 0.5, boomSeconds: 1.2, washHz: [360, 1250], q: 0.7, foam: 0.35, foamHz: 5200, pans: [-0.55, 0.55] },
-  palms: { gain: 0.025, lowHz: 2600, highHz: 6500, q: 0.8, gustSeconds: [3, 8], least: 0.25, clatter: { perGust: [2, 7], hz: 1600, q: 3, seconds: 0.025, gain: 0.5, spreadSeconds: 1.2 } },
-  wind: { gain: 0.03, lowHz: 260, highHz: 700, gustSeconds: [5, 12], least: 0.4 },
+  sea: { gain: 0.21, least: 0.4, nearest: 0.35, everySeconds: [7, 12], boomHz: 150, boom: 0.5, boomSeconds: 1.2, washHz: [360, 1250], q: 0.7, foam: 0.35, foamHz: 5200, pans: [-0.55, 0.55] },
+  palms: { gain: 0.045, lowHz: 2600, highHz: 6500, q: 0.8, gustSeconds: [3, 8], least: 0.25, clatter: { perGust: [2, 7], hz: 1600, q: 3, seconds: 0.025, gain: 0.5, spreadSeconds: 1.2 } },
+  wind: { gain: 0.054, lowHz: 260, highHz: 700, gustSeconds: [5, 12], least: 0.4 },
   town: {
     nearMetres: 700,
     least: 0.18,
-    murmur: { gain: 0.04, mouths: 4, formants: [480, 1000, 2100], formantQ: 2, syllableHz: [2, 4.5], lowpassHz: 1100 },
+    murmur: { gain: 0.05, mouths: 4, formants: [480, 1000, 2100], formantQ: 2, syllableHz: [2, 4.5], lowpassHz: 1100 },
     /** The steel band in the town: a phrase of `notes` (G major's pentatonic) every `everySeconds`, over its own low drum. */
-    band: { everySeconds: [14, 26], notes: [392, 440, 493.88, 587.33, 659.25, 783.99, 880], phrase: [5, 9], gapSeconds: [0.16, 0.26], gain: 0.05, bassHz: [98, 146.83, 196], bass: 0.8, bassSeconds: 0.4, steps: [-2, -1, 1, 1, 2], lowpassHz: 1900, wet: 0.7 },
+    band: { everySeconds: [14, 26], notes: [392, 440, 493.88, 587.33, 659.25, 783.99, 880], phrase: [5, 9], gapSeconds: [0.16, 0.26], gain: 0.06, bassHz: [98, 146.83, 196], bass: 0.8, bassSeconds: 0.4, steps: [-2, -1, 1, 1, 2], lowpassHz: 1900, wet: 0.7 },
   },
   birds: {
     everySeconds: [2.5, 6],
-    dove: { weight: 3, gain: 0.03, hz: 560, coos: [[0, 0.26], [0.36, 0.5], [0.95, 0.3]], formants: [600, 1100], q: 6 },
-    trill: { weight: 4, gain: 0.015, hz: [3200, 4800], rateHz: [18, 28], seconds: [0.35, 0.8] },
-    parrot: { weight: 1, gain: 0.02, hz: [700, 1000], seconds: 0.22, squawks: [1, 2], formants: [1500, 2900], q: 4 },
+    dove: { weight: 3, gain: 0.05, hz: 560, coos: [[0, 0.26], [0.36, 0.5], [0.95, 0.3]], formants: [600, 1100], q: 6 },
+    trill: { weight: 4, gain: 0.024, hz: [3200, 4800], rateHz: [18, 28], seconds: [0.35, 0.8] },
+    parrot: { weight: 1, gain: 0.032, hz: [700, 1000], seconds: 0.22, squawks: [1, 2], formants: [1500, 2900], q: 4 },
   },
-  pens: { everySeconds: [9, 22], gain: 0.07, lowpassHz: 2600, wet: 0.5, callsPerPen: 0.3, callsMost: 2.5 },
-  herds: { closeSpanMetres: 1100, everySeconds: [3, 8], perHead: 0.08, most: 3, gain: 0.1, callShare: 0.6, feet: { steps: [5, 12], everySeconds: 0.09, hz: 260, seconds: 0.06, gain: 0.35 } },
-  guests: { closeSpanMetres: 1100, perResort: 40, murmur: 0.06, laughsPerSecond: 0.1 },
+  pens: { everySeconds: [9, 22], gain: 0.09, lowpassHz: 2600, wet: 0.5, callsPerPen: 0.3, callsMost: 2.5 },
+  herds: { closeSpanMetres: 1100, everySeconds: [3, 8], perHead: 0.08, most: 3, gain: 0.16, callShare: 0.6, feet: { steps: [5, 12], everySeconds: 0.09, hz: 260, seconds: 0.06, gain: 0.35 } },
+  guests: { closeSpanMetres: 1100, perResort: 40, murmur: 0.12, laughsPerSecond: 0.1 },
 } as const
 
 /**
