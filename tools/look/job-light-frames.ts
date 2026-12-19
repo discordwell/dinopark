@@ -15,6 +15,10 @@ import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { JOB_LIGHT, NIGHT_PRINT } from '../../src/core/data/look.ts'
 import { driveBuild, root } from '../drive.ts'
 import { outside } from './outside.ts'
+import { IDLE_INPUT } from '../../src/contract/breach.ts'
+import { advanceGame } from '../../src/core/game.ts'
+import { SET } from '../../src/core/view/opening.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => {
@@ -38,7 +42,13 @@ const plans: Plan[] = []
 const served = join(root, 'dist', 'look-states')
 const states: [string, BreachAct][] = []
 for (const park of parks) {
-  const act = await outside(park)
+  // The map down: it is up in the hands for SET.mapRaisedSeconds after it is taken.
+  let act = await outside(park)
+  for (let t = 0; t < (SET.mapRaisedSeconds + 0.5) * TICK_HZ; t++) {
+    const next = advanceGame(act, { act: 'breach', input: IDLE_INPUT })
+    if (!next.ok || next.state.act !== 'breach') throw new Error(`${park}: the night ended putting the map down`)
+    act = next.state
+  }
   const view = breachView(act, [])
   const next = view.jobLights?.find((l) => l.state === 'next')
   if (!next) throw new Error(`${park}: no next job's light`)
