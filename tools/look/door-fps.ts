@@ -1,4 +1,5 @@
 // Usage: node tools/look/door-fps.ts <dist dir> [--query '?park=compact&attack=door'] [--walk 26] [--profile out.json]
+//          [--variants] (standing again without the HUD, then without the canvas) [--meshes] (shown meshes by asset)
 // Look round twenty (the coordinator, 04:55Z: "the night's frame rate has halved"): opens a built page (any commit's
 // dist, served here from <dist dir>) as the strangers' hand does (tools/proof/hand.ts: one Chromium, software GL,
 // 1280x800), at the compact park's door, clicks the view, and prints, standing still and after --walk seconds of
@@ -70,6 +71,7 @@ async function measure(label: string): Promise<void> {
   })
   const top = [...self].sort((a, b) => b[1] - a[1]).slice(0, 14)
   console.log(`${label}: ${rate.toFixed(1)} fps, calls ${cost?.calls ?? '?'}, triangles ${cost?.triangles ?? '?'}`)
+  if (args.includes('--meshes') && cost) console.log(`   meshes ${JSON.stringify(Object.fromEntries(Object.entries(cost.meshes).sort((a, b) => b[1] - a[1])))}`)
   for (const [k, us] of top) console.log(`   ${((100 * us) / total).toFixed(1).padStart(5)}%  ${k}`)
 }
 
@@ -79,6 +81,18 @@ await page.waitForTimeout(3000)
 await page.mouse.click(640, 300)
 await page.waitForTimeout(3000)
 await measure('standing')
+if (args.includes('--variants')) {
+  // What the frame costs without the HUD (the DOM over the canvas), and without the canvas.
+  await page.addStyleTag({ content: '.fp-hud{display:none!important}' })
+  await measure('standing, no HUD')
+  await page.addStyleTag({ content: 'canvas{visibility:hidden!important}' })
+  await measure('standing, no HUD, no canvas')
+  await page.reload()
+  await page.waitForFunction(() => (window as unknown as { __dino?: { ready?: boolean } }).__dino?.ready === true, undefined, { timeout: 0 })
+  await page.waitForTimeout(3000)
+  await page.mouse.click(640, 300)
+  await page.waitForTimeout(3000)
+}
 await page.keyboard.down('w')
 await page.waitForTimeout(walk * 1000)
 await measure(`walking ${walk} s`)
