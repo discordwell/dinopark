@@ -552,6 +552,12 @@ export const BAND_05 = {
    * pair at the first of two singles placed one after the other. [mine] Undo: false (singles stay single).
    */
   pairs: true,
+  /**
+   * Round twenty-one (07 rule 17's den; the owner, "if the player doesn't see it it doesn't matter"): a den's front is
+   * one of the night's jobs, and the walk takes it among its K, so its carcass and feeding pair are met. [mine] Undo:
+   * false (dens lay wherever their pens stood, off the walk on about half the islands).
+   */
+  denJobs: true,
   /** Raptors to a pack at most. [sim] */
   packMost: 2,
   /** The door's pair. [guess] */

@@ -37,6 +37,11 @@ export interface BandPen {
   /** The packs a hunter comes out as. */
   readonly packs: number
   readonly strength: number
+  /**
+   * Round twenty-one (07 rule 17: "breached from outside ... a carcass, raptors feeding"; the owner: "if the player doesn't
+   * see it it doesn't matter"): a den. A job stands at its front and the walk takes it (BAND_05.denJobs). Absent: not one.
+   */
+  readonly den?: true
 }
 
 /** A ground as the band reads it (06 rule 2; cut.ts `CutGround`): open ground the night walks, and who lives on it. */
@@ -246,13 +251,20 @@ export function bandOf(site: BandSite, seed: number): Band {
   stations.forEach((s, i) => add(s.door, `station ${i + 1}`, null))
   if (!pool.length) throw new Error('band: the park has no place for a job')
 
-  // Jobs: the place nearest the door first, then the place farthest from every job chosen (R99).
+  // Round twenty-one (BAND_05.denJobs): a den's place (its front, else its back gate), a job the walk must take.
+  const denPens = B.denJobs ? site.pens.filter((p) => p.den === true) : []
+  const denPlaces = denPens.flatMap((p) => pool.find((c) => c.pen === p.id && c.node === p.front) ?? pool.find((c) => c.pen === p.id) ?? [])
+  const isDen = new Set(denPlaces.map((c) => c.node))
+  // Jobs: the place nearest the door first, then the place farthest from every job chosen (R99). The walk takes the K
+  // nearest in turn, and every den's among them while K allows.
   const tourOf = (jobs: readonly { node: number }[], k: number): { metres: number; cells: number[] } => {
     let at = start
     const cells = [start]
     const left = new Set(jobs.map((j) => j.node))
     for (let i = 0; i <= k; i++) {
-      const to = i < k ? [...left].reduce((a, b) => (seconds(at, a) <= seconds(at, b) ? a : b)) : exit
+      const dens = [...left].filter((n) => isDen.has(n))
+      const from = dens.length > 0 && dens.length >= k - i ? dens : [...left]
+      const to = i < k ? from.reduce((a, b) => (seconds(at, a) <= seconds(at, b) ? a : b)) : exit
       cells.push(...walk(paths(at), to)!.slice(1))
       left.delete(to)
       at = to
@@ -260,7 +272,7 @@ export function bandOf(site: BandSite, seed: number): Band {
     return { metres: (cells.length - 1) * B.cellM, cells }
   }
   const sorted = [...pool].sort((a, b) => seconds(start, a.node) - seconds(start, b.node))
-  const order = [sorted[0]!]
+  const order = [...new Set([sorted[0]!, ...denPlaces])].slice(0, B.jobs[1])
   const farness = (c: { node: number }): number => Math.min(...order.map((j) => seconds(j.node, c.node)), seconds(start, c.node))
   while (order.length < Math.min(B.jobs[1], pool.length)) {
     const rest = pool.filter((c) => !order.includes(c))
