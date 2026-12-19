@@ -52,3 +52,21 @@ Staged: the rules' `BreachState.hurt` is lane/gameplay 424d5efe's and is not on 
 on main carry it through their ticks untouched. Not here yet: Astra's hurt hands (`fp.hands` and `fp.rifle` variant 2)
 and the 0.38 s flinch. They are in art/stun, which reaches this branch when candidate 8678c90a is on main. The breath
 is the sound lane's.
+
+## Step 6: what stranger M said that is still open
+
+- **The lake run that stopped the player with no sign of being blocked** (p2-365). The water's collider is its whole
+  cell, and nothing was drawn where it begins. A rail (`SITE_EDGE`'s `fence.light`) now stands on the bank, a hand's
+  breadth off the water's edge, wherever open ground, a path that is not the walk, or forest meets the water. That is
+  35 rails on compact, 36 on exposed and 40 on sprawling (`node .audit/r19/bank.ts`). A walk that ends at the water
+  keeps its own guest rail. `6-lake-bank-rail-exposed-compact-0-and-1.5s-walking-into-it.jpg` shows each park 1.5 m
+  from the edge, facing the water, then after 1.5 s of holding W. The rail stands across the way as you come. Once
+  you are stopped it is under the eye and out of the frame, as at the site's edge. The bump and the slide are not
+  mine: they belong to the sound lane and gameplay (asks filed).
+- **The H panel that nothing explains.** The corner's door is no longer drawn before any job is pulled. It first
+  appears large as the first pull fills its first socket, so the panel arrives with the thing it counts
+  (`sockets.test.ts`). The map's door still shows where the shelter is from the start. M's two hollow squares that
+  "never changed" are the jobs the door does not need. They stay, because Astra's door in the world draws them too
+  (`src/assets/looks/brochure/jobs.ts`), and the corner, the map and the world door must agree.
+- **The larger door inset covering the east of the island.** The map's door is now 1.4 of a job's shape wide (it was
+  2.2). The corner's door, which shows large after each fill, is where a filling is seen.
