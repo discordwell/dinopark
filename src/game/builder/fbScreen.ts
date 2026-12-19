@@ -965,7 +965,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let freshColumns: { from: number; to: number } | null = null
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
-  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark } | null = null
+  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark; from: number } | null = null
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let layingFrom: number | null = null
@@ -1036,14 +1036,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // After the cut every lack has been met and named: the morning after does not name them again.
       if (!intro && m.phase.kind === 'build' && m.park.attack === null) {
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park }
+        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park, from: clock }
       }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.
       if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null)) { ownerSaid.add(owner.moment); owner = null }
       // The eye is named before the owner's raptor line that comes with it (the words lane's item 3; stranger N met
-      // the eye's rule only after lifting a pen, the raptor line having stood in its place).
-      const introFirst = intro !== null && owner?.moment === 'expect'
+      // the eye's rule only after lifting a pen, the raptor line having stood in its place); the raptor line follows a beat later.
+      const introFirst = intro !== null && owner?.moment === 'expect' && clock - intro.from < FB_VIEW.introBeatSeconds
       const ownerNow = owner && !introFirst && m.held === null && clock - owner.from >= (owner.moment === 'underwhelmed' ? FB_VIEW.ownerBeatSeconds : 0) ? OWNER_LINES[owner.moment] : null
       if (ownerNow && owner && !owner.shown) owner = { ...owner, shown: true, pens: m.park.pens.length }
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room

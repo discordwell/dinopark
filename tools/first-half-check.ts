@@ -31,7 +31,7 @@ import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
 import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
-import { BY_DAY, ICE_AGE_LETTER, LANES_LAID, LAST_CARD, LETTER, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
+import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
 import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
 import { advice } from '../src/core/frontback/players.ts'
@@ -458,8 +458,13 @@ await driveBuild(3600, async (page, url) => {
         if (p === 'letter' && round === 2) {
           // Series B: the owner's line on the first hunters (R118 (5)), and the hand's red line from what it
           // holds to the view it would spoil (04 3.8), found by moving a keeper yard along the pens' fronts.
+          // The eye is named first when its lack stands (the words lane's item 3), the owner's line a beat after.
           await step(page, 0.2)
-          check((await read(page, 'r2: the build opens')).includes(OWNER_LINES.expect), "r2: the advisor says the owner's line on the first hunters")
+          const opens = await read(page, 'r2: the build opens')
+          const eyeFirst = !opens.includes(OWNER_LINES.expect)
+          if (eyeFirst) check(opens.includes(LACK_FIRST.eye('\u0000').split('\u0000')[1]!), `r2: the build opens on the eye's first line or the owner's (${opens.slice(0, 120)})`)
+          if (eyeFirst) await step(page, FB_VIEW.introBeatSeconds)
+          check((await read(page, 'r2: the owner after the eye')).includes(OWNER_LINES.expect), "r2: the advisor says the owner's line on the first hunters")
           await shot(page, 'r2-hunters')
           // A small hunter's pen held where works stand within two cells of its spot: the spots the core's hand
           // gives a red line, found in Node on the same park (playFollower to this build), tried until one is in view.
