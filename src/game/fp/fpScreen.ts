@@ -318,6 +318,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),
+          // A look tool may send every lamp, to measure LAMP_CULL (tools/look/door-cpu.ts 'all lamps'); play never sets it.
+          camera: (window as unknown as { __fpAllLamps?: boolean }).__fpAllLamps === true ? undefined : camera,
         })
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
