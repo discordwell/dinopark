@@ -1,0 +1,156 @@
+/**
+ * Core nineteen: what holds guests (step 1, IslandView.holds), on a cold player's island replayed (docs/play/island-
+ * local-10: "for the last seven guests sat at 73 while money piled up, and nothing on screen told me why") and on the
+ * scripted players.
+ */
+import { describe, expect, it } from 'vitest'
+import { MOVE_CLOCK } from '../data/theMove.ts'
+import { holdsOf } from './holds.ts'
+import { playIsland } from './play.ts'
+import { islandStart } from './start.ts'
+import type { Island, IslandAct } from './state.ts'
+import { islandClick, islandView } from './view.ts'
+import { zooSourceLive } from './zoo.ts'
+
+/**
+ * Stranger local-10's buys on seed 1 as the test door lands it (?island=1&seed=1), by the island's month (the screen's
+ * "Month m+1"), from the account's notes.md: the zones are the ones its tooltips name (grass ×0.8 below the landing,
+ * the forest ×0.32, the coast scrub, the grass by the beach, the forest west of it, the high land at ×1.32).
+ */
+const STRANGER_10: Readonly<Record<number, readonly IslandAct[]>> = {
+  0: [{ do: 'build', zone: 25, what: 'resort' }, { do: 'take', zone: 33 }],
+  1: [...[0, 1, 2, 3, 5].map((crate): IslandAct => ({ do: 'pen', zone: 33, crate })), { do: 'set', zone: 33, to: 'hunt' }],
+  2: [{ do: 'build', zone: 33, what: 'fence' }],
+  4: [{ do: 'take', zone: 26 }, { do: 'pen', zone: 26, crate: 4 }, { do: 'set', zone: 26, to: 'hunt' }],
+  5: [{ do: 'build', zone: 26, what: 'fence' }],
+  6: [{ do: 'take', zone: 16 }, { do: 'pen', zone: 16, crate: 6 }, { do: 'set', zone: 16, to: 'hunt' }, { do: 'build', zone: 16, what: 'fence' }],
+  10: [{ do: 'take', zone: 24 }, { do: 'herd', zone: 24, kind: 'gallimimus', n: 12 }],
+  11: [{ do: 'set', zone: 24, to: 'tours' }, { do: 'build', zone: 24, what: 'station' }, { do: 'plant', zone: 24 }],
+  13: [{ do: 'pack', zone: 24, kind: 'velociraptor', n: 6 }, { do: 'set', zone: 24, to: 'hunt' }, { do: 'set', zone: 24, to: 'tours' }, { do: 'build', zone: 24, what: 'resort' }, { do: 'build', zone: 24, what: 'guestShelter' }],
+  14: [{ do: 'build', zone: 24, what: 'resort' }, { do: 'build', zone: 24, what: 'restaurant' }],
+  15: [{ do: 'build', zone: 24, what: 'resort' }],
+  16: [{ do: 'take', zone: 32 }, { do: 'herd', zone: 32, kind: 'triceratops', n: 4 }, { do: 'set', zone: 32, to: 'hunt' }],
+  17: [{ do: 'build', zone: 32, what: 'station' }, { do: 'build', zone: 32, what: 'fence' }, { do: 'single', zone: 32, species: 'dilophosaurus' }],
+  18: [{ do: 'runway' }],
+  19: [{ do: 'ice', zone: 29 }],
+}
+
+const click = (island: Island, a: IslandAct | { do: 'endMonth' }) => {
+  const r = islandClick(island, a)
+  if (!r.ok) throw new Error(`${JSON.stringify(a)}: ${r.refusal.code}`)
+  return r
+}
+
+/** The stranger's island at the start of month `to` (its clicks not yet made), and each month's guests in beds before it. */
+export function stranger10(to: number): { island: Island; filled: number[] } {
+  let island = islandStart(1, zooSourceLive('follower', 1)(MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter, false))
+  const filled: number[] = []
+  for (let m = 0; m < to; m++) {
+    for (const a of STRANGER_10[m] ?? []) island = click(island, a).island
+    const e = click(island, { do: 'endMonth' })
+    filled.push(e.month!.filled)
+    island = e.island
+  }
+  return { island, filled }
+}
+
+describe('what holds guests (core nineteen, step 1: IslandView.holds)', () => {
+  it("replays the cold player's count: 5, 8, 18, 30, then 72 at Month 15 and the seventies to the bell", () => {
+    const { filled } = stranger10(22)
+    expect(filled.slice(0, 7)).toEqual([0, 5, 8, 8, 18, 25, 30])
+    expect(filled[13]).toBe(72)
+    for (const n of filled.slice(13, 22)) expect(n).toBeGreaterThanOrEqual(72), expect(n).toBeLessThanOrEqual(81)
+  })
+
+  it('names the draw as the cap from Month 15 to 22, the gallimimus over twelve drawing no one, and a buy the money pays for', () => {
+    for (let m = 14; m <= 21; m++) {
+      const { island } = stranger10(m)
+      const h = islandView(island).holds!
+      expect(h.by).toBe('draw')
+      expect(h.wanted).toBeLessThan(Math.min(h.beds, h.seats))
+      expect(h.unseen).toContainEqual(expect.objectContaining({ zone: 24, why: 'most' }))
+      expect(h.lift?.offer.ok).toBe(true)
+    }
+  })
+
+  it('the named buy lifts the guests in beds at the month\'s end to what it says, on the cold player\'s island', () => {
+    for (const m of [14, 16, 18, 21]) {
+      const { island } = stranger10(m)
+      const h = holdsOf(island)
+      const was = click(island, { do: 'endMonth' }).month!.filled
+      const lifted = click(click(island, h.lift!.click).island, { do: 'endMonth' }).month!.filled
+      expect(lifted).toBe(h.lift!.guests)
+      expect(lifted).toBeGreaterThan(was)
+    }
+  })
+
+  it('the named buy lifts guests on the scripted first-timer and shown player, whatever holds them', () => {
+    let tried = 0
+    for (const player of ['firstTimer', 'shown'] as const) {
+      for (const seed of [2, 5]) {
+        const g = playIsland(player, seed, zooSourceLive(player, seed))
+        let island = g.landed
+        for (const made of g.clicks) {
+          if (island.cut) break
+          const h = holdsOf(island)
+          if (h.lift && h.lift.offer.ok) {
+            const was = click(island, { do: 'endMonth' }).month!.filled
+            expect(click(click(island, h.lift.click).island, { do: 'endMonth' }).month!.filled).toBe(h.lift.guests)
+            expect(h.lift.guests).toBeGreaterThan(was)
+            tried++
+          }
+          for (const a of made) island = click(island, a).island
+          if (island.cut) break
+          island = click(island, { do: 'endMonth' }).island
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(40)
+  })
+
+  it('names the beds when the resorts are full, and the resort is the buy', () => {
+    // The first-timer on seed 5 at month 7: 74 want to come to the landing's 40 beds.
+    const g = playIsland('firstTimer', 5, zooSourceLive('firstTimer', 5))
+    let island = g.landed
+    for (const made of g.clicks.slice(0, 7)) { for (const a of made) island = click(island, a).island; island = click(island, { do: 'endMonth' }).island }
+    const h = holdsOf(island)
+    expect(h).toMatchObject({ by: 'beds', guests: 40, beds: 40 })
+    expect(h.wanted).toBeGreaterThan(h.beds)
+    expect(h.lift!.click).toMatchObject({ do: 'build', what: 'resort' })
+    expect(h.lift!.guests).toBe(Math.min(h.wanted, 2 * h.beds))
+  })
+})
+
+describe('what pulled the cold player along, kept (core nineteen, step 6)', () => {
+  it('the gallimimus herd still doubles in three months and grows every month after ("Lovely.")', () => {
+    // Replayed: 12 at Month 11, 17, 23, then up every month to 41 at Month 23 (the account read 50 off the sign's badges).
+    const heads = [11, 12, 13, 16, 19, 22, 23].map((m) => { const z = stranger10(m).island.zones[24]!; return z.land === 'ours' ? z.herd?.n ?? 0 : 0 })
+    expect(heads.slice(0, 3)).toEqual([12, 17, 23])
+    for (let i = 1; i < heads.length; i++) expect(heads[i]!).toBeGreaterThan(heads[i - 1]!)
+    expect(heads[heads.length - 1]).toBeGreaterThanOrEqual(38)
+  })
+
+  it('the month the third resort went up (40 to 72), the raptors bought into the gallimimus zone are what lifted the count', () => {
+    // "The 3rd resort took guests from 40 to 72 - beds really were the cap": 72 wanted to come to 80 beds without it.
+    const { island } = stranger10(13)
+    const raptors = click(click(click(island, { do: 'pack', zone: 24, kind: 'velociraptor', n: 6 }).island, { do: 'set', zone: 24, to: 'hunt' }).island, { do: 'set', zone: 24, to: 'tours' }).island
+    expect(click(island, { do: 'endMonth' }).month!.filled).toBe(40)
+    const without = click(raptors, { do: 'endMonth' }).month!
+    expect(without.filled).toBeGreaterThanOrEqual(70)
+    expect(without.filled).toBeLessThan(80)
+    // The resort adds nothing (its beds were not the cap); the guest shelter bought with it adds a point of comfort.
+    const resort = click(raptors, { do: 'build', zone: 24, what: 'resort' }).island
+    expect(click(resort, { do: 'endMonth' }).month!.filled).toBe(without.filled)
+    expect(click(click(resort, { do: 'build', zone: 24, what: 'guestShelter' }).island, { do: 'endMonth' }).month!.filled).toBe(72)
+  })
+
+  it('a resort where the beds are the cap lifts guests by its forty beds', () => {
+    // The first-timer on seed 5 at month 7: 74 want to come to the landing's 40 beds; one resort more, 74 in beds.
+    const g = playIsland('firstTimer', 5, zooSourceLive('firstTimer', 5))
+    let island = g.landed
+    for (const made of g.clicks.slice(0, 7)) { for (const a of made) island = click(island, a).island; island = click(island, { do: 'endMonth' }).island }
+    const was = click(island, { do: 'endMonth' }).month!
+    expect(was.filled).toBe(40)
+    expect(click(click(island, { do: 'build', zone: island.landing, what: 'resort' }).island, { do: 'endMonth' }).month!.filled).toBe(Math.min(was.wanted, 80))
+  })
+})

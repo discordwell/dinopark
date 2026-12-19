@@ -20,6 +20,7 @@ import {
 } from '../data/island.ts'
 import { cutReading } from './cut.ts'
 import { farDrawOf, ridden } from './guests.ts'
+import { holdsOf, type Holds } from './holds.ts'
 import { islandAct, onCoast, priceOfAct, roamRaisesStable } from './acts.ts'
 import { fieldRipe, forecast, keepOf, redOf, signMonth, starvesIn, suggestedKeep } from './herd.ts'
 import { letterDate, letterStalled, endMonth } from './month.ts'
@@ -371,6 +372,12 @@ export interface IslandView {
   readonly rexAsked: boolean
   /** The morning after the night, once it has come; the strip shut until `stripOpens` after a run for the town. */
   readonly morning: (IslandMorning & { readonly stripShut: boolean }) | null
+  /**
+   * Core nineteen, step 1 (holds.ts): what holds the guests at this month's end (the beds, the seats, or the guests who
+   * want to come), the animals that draw no one and why, and the one buy that lifts the count most (its click is the
+   * screen's own); null while the night is ahead.
+   */
+  readonly holds: Holds | null
 }
 
 /** The Ice Age on the screen: its letter's month, the high zones it can be marked on, the parts so far of seven, the stake. */
@@ -604,7 +611,8 @@ export function islandView(island: Island): IslandView {
   const beds = bedsOf(island)
   const seats = island.runway ? BEDS.runwaySeats : BEDS.airstripSeats
   const bedsFull = beds > 0 && (last?.filled ?? 0) >= beds
-  const base = nightAhead(island) ? null : endMonth(island).report
+  const first = nightAhead(island) ? null : endMonth(island)
+  const base = first?.report ?? null
   const zones: ZoneView[] = island.zones.map((z, zone) => ({
     zone,
     x: z.x,
@@ -683,6 +691,7 @@ export function islandView(island: Island): IslandView {
     },
     rexAsked,
     morning: island.morning ? { ...island.morning, stripShut: island.month < island.morning.stripOpens } : null,
+    holds: first && holdsOf(island, first),
   }
 }
 
