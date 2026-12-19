@@ -304,7 +304,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       const r = ISLAND_LOOK.closeReach
       const near = (z: ZoneFrame): boolean => Math.abs(z.x - mx) <= r && Math.abs(z.y - my) <= r
       const pens = f.pens.map((p) => `${p.zone}.${p.pen}`).join(',')
-      const key = `${far}:${far ? '' : `${mx},${my}`}:${f.zones.map((z) => z.land.charAt(0) + z.resorts).join('')}:${f.bedsFull}:${pens}:${f.crates.length}`
+      const key = `${far}:${far ? '' : `${mx},${my}`}:${f.zones.map((z) => (z.land === "town" ? "t" : "") + z.resorts).join("")}:${f.bedsFull}:${pens}:${f.crates.length}`
       if (key !== worldKey) {
         worldKey = key
         rebuild(piecesOf(f, far, near))
