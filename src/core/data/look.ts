@@ -315,8 +315,10 @@ export const MOVING_REACH = {
  * print's own pixels so it reads at 320 x 180. Each tick `tick` long and `width` wide, `gap` from the middle, paper
  * (`ink`) inside a dark rim `rim` print pixels thick (`rimInk`), so it holds on the black meadow, the lit station's
  * front, the flare's red and the map's paper alike. No dot: the middle stays open on what you aim at.
+ * Round eighteen (step 2, a far animal aimed at): the gap was 1.5, and at 25 m the ticks lay over the raptor the sight
+ * was held on; the open middle now takes a raptor's width at 25 m (sight.test.ts).
  */
-export const SIGHT = { gap: 1.5, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
+export const SIGHT = { gap: 3, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
 
 /**
  * Round sixteen (strangers local-1, -2 and -4: "Regulations requ... a security stati... located within 5... of all public
