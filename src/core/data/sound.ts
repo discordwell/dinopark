@@ -280,7 +280,18 @@ export const VOICES = {
    * round pressed home a click and a ping (`hz`) each, `everySeconds` apart, as many as taken up to
    * `most`, then the bolt worked once (rifle.reload's).
    */
-  rackTake: { level: 0.08, everySeconds: 0.16, most: 12, hz: [5600, 6100, 5300], q: 30, ring: 0.06, click: 0.9, clickHz: 1500, boltAfter: 0.12 },
+  /*
+   * Sound eleven (stranger T: "Stations refill silently"; the brief: "the locker, then one brass sound per round taken, so
+   * the count can be heard"): the rack's locker opened first (`locker`: its latch, the door swung on its hinge and its sheet
+   * knocked at `knockAt`), then the rounds from `firstAt`, `everySeconds` apart, slow enough to count (4 a second: round
+   * four's 0.16 s ran six rounds into one rattle). Each round is brass on brass (`hz`, an inharmonic pair of partials
+   * `partials` apart, ringing `ring` s) over the follower's click into the magazine (`clickHz`); the bolt after the last.
+   * The beats are agreed with look (asks/look.md, round eleven): 0.45 + 0.24 i for round i.
+   */
+  rackTake: {
+    level: 0.08, firstAt: 0.45, everySeconds: 0.24, most: 12, hz: [3900, 4300, 3700], partials: 2.76, upper: 0.45, ring: 0.11, round: 0.5, click: 0.9, clickHz: 1500, boltAfter: 0.3,
+    locker: { latchHz: 2100, latch: 1.6, swingAt: 0.08, swingSeconds: 0.27, swingHz: 900, swingQ: 7, swing: 0.9, knockAt: 0.3, knockHz: 310, knockQ: 4, knockSeconds: 0.22, knock: 2.2 },
+  },
   /**
    * Round three, R101, R115: a relay comes on: a heavy breaker thrown home (a hard knock, the arm's
    * clatter settling), then the lamps' mains hum swelling in and holding a moment. Nothing like the horn.
@@ -299,7 +310,11 @@ export const VOICES = {
    * eight: within 3.7 colour and 4.2 shape of the pack's chitter, clicks at 2.5 to 3.5 kHz): its clinks lower and fewer and
    * its box's knock fuller, so it is the box you hear.
    */
-  rack: { level: 0.17, clinks: [0, 0.11, 0.2], clinkHz: [2400, 2900, 2600], clinkQ: 25, clinkSeconds: 0.18, clink: 0.6, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.35, hollow: 1.2, hollowAt: 0.42 },
+  /*
+   * Sound eleven (the brief: "a different, shorter sound when the rack has nothing more"): the locker's latch (rackTake's,
+   * so it is the same locker) and at once the bare box knocked hollow, once, over by 0.4 s: no brass, no bolt, no swing.
+   */
+  rack: { level: 1, latch: 1.1, hollowHz: 430, hollowQ: 8, hollowSeconds: 0.28, hollow: 1.4, hollowAt: 0.1 },
   /** A heavy door or a tearing panel: a scrape, then the thunk, with the panel's own knock (`bodyHz`) that a laptop plays. */
   door: { level: 0.33, scrapeSeconds: 0.35, scrapeHz: 1200, scrapeQ: 9, scrapeWobbleHz: 13, thunkHz: 70, thunkSeconds: 0.35, thunk: 0.45, clank: 0.3, clankHz: 2100, bodyHz: 260, bodyQ: 1.6, bodySeconds: 0.2, body: 5 },
   /**

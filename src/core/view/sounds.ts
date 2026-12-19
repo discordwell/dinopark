@@ -160,6 +160,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.at === hearing?.barredStep ? [] : [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
     // Round eleven (R121, R122): rounds from a rack are heard going into the rifle, the first rifle as well. Round four
     // (05 rule 10): one click and ping a round, then the bolt. Round six: as many as were taken (`taken`), not the rifle's load.
+    // Sound eleven (stranger T: "Stations refill silently"): the locker opened first, and the rounds slow enough to count.
     case 'refilled':
       return [{ ...cue('rack.take'), count: event.taken ?? event.rounds }]
     case 'holdProgress':

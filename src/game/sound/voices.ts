@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, LIMP, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, LIMP, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -630,20 +630,50 @@ const nightSiren: Voice = (s) => {
   level.gain.linearRampToValueAtTime(0, s.t + seconds + 0.05)
 }
 
-/** 05 rules 1 and 10, round four: rounds pressed into the rifle from a rack, one click and ping a round, then the bolt. */
+/** Sound eleven: the shortest attack whose strike falls (synth.ts `strike`: a shorter one holds its peak). */
+const SHARP = MIX.declick
+
+/** The rack's locker: its latch, its door swung open, the sheet knocked as it stops (VOICES.rackTake.locker). */
+function locker(s: Strike, latch: number): void {
+  const L = VOICES.rackTake.locker
+  tick(s, L.latchHz, 0.012, latch, 4)
+  const t = s.t + L.swingAt
+  const n = noise(s, t, L.swingSeconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, t, L.swing, L.swingSeconds * 0.3, L.swingSeconds, L.swingSeconds * 0.4)
+  n.connect(filter(s.ctx, 'bandpass', L.swingHz, L.swingQ)).connect(e).connect(s.out)
+}
+
+/** The bare box knocked hollow (a rack's sheet metal). */
+function hollow(s: Strike, hz: number, q: number, seconds: number, peak: number): void {
+  const h = noise(s, s.t, seconds)
+  const he = envelope(s.ctx)
+  strike(he.gain, s.t, peak, SHARP, seconds)
+  h.connect(filter(s.ctx, 'bandpass', hz, q)).connect(gain(s.ctx, 3)).connect(he).connect(s.out)
+}
+
+/**
+ * 05 rules 1 and 10: rounds taken from a rack. Sound eleven: the locker opened, then one brass round a beat, slow enough
+ * to count, then the bolt. With none taken, the locker alone.
+ */
 const rackTake: Voice = (s) => {
   const v = VOICES.rackTake
-  const n = Math.min(v.most, Math.max(1, Math.round(s.count ?? 1)))
+  const L = v.locker
+  locker(s, L.latch)
+  hollow(later(s, L.knockAt), L.knockHz, L.knockQ, L.knockSeconds, L.knock)
+  const n = Math.min(v.most, Math.max(0, Math.round(s.count ?? 1)))
   for (let i = 0; i < n; i++) {
-    const r = later(s, i * v.everySeconds * (0.92 + s.rng() * 0.16))
+    const r = later(s, v.firstAt + i * v.everySeconds)
     tick(r, v.clickHz, 0.012, v.click, 4)
     const hz = v.hz[i % v.hz.length]!
-    const o = osc(r, 'sine', hz, r.t, v.ring * 3)
-    const e = envelope(s.ctx)
-    strike(e.gain, r.t, 0.5, 0.001, v.ring * 3)
-    o.connect(e).connect(s.out)
+    for (const [ratio, g] of [[1, 1], [v.partials, v.upper]] as const) {
+      const o = osc(r, 'sine', hz * ratio, r.t, v.ring * 3)
+      const e = envelope(s.ctx)
+      strike(e.gain, r.t, v.round * g, SHARP, v.ring)
+      o.connect(e).connect(s.out)
+    }
   }
-  reload(into(later(s, n * v.everySeconds + v.boltAfter), VOICES.reload.level / v.level), null)
+  if (n > 0) reload(into(later(s, v.firstAt + (n - 1) * v.everySeconds + v.boltAfter), VOICES.reload.level / v.level), null)
 }
 
 const door: Voice = (s) => {
@@ -725,21 +755,11 @@ const dead: Voice = (s) => {
   buzz.connect(filter(s.ctx, 'bandpass', v.buzzHz * 8, 2)).connect(e).connect(s.out)
 }
 
-/** R95(d), round three: an empty rack: a hand along bare hooks, and the hollow sheet behind them. */
+/** R95(d): an empty rack. Sound eleven: the locker's latch and the bare box knocked once, shorter than a rack that gives. */
 const rack: Voice = (s) => {
   const v = VOICES.rack
-  v.clinks.forEach((at, i) => {
-    const t = s.t + at
-    const n = noise(s, t, v.clinkSeconds)
-    const e = envelope(s.ctx)
-    strike(e.gain, t, v.clink, 0.0008, v.clinkSeconds)
-    n.connect(filter(s.ctx, 'bandpass', v.clinkHz[i] ?? v.clinkHz[0], v.clinkQ)).connect(gain(s.ctx, 6)).connect(e).connect(s.out)
-  })
-  const t = s.t + v.hollowAt
-  const h = noise(s, t, v.hollowSeconds)
-  const he = envelope(s.ctx)
-  strike(he.gain, t, v.hollow, 0.002, v.hollowSeconds)
-  h.connect(filter(s.ctx, 'bandpass', v.hollowHz, v.hollowQ)).connect(gain(s.ctx, 3)).connect(he).connect(s.out)
+  tick(s, VOICES.rackTake.locker.latchHz, 0.012, v.latch, 4)
+  hollow(later(s, v.hollowAt), v.hollowHz, v.hollowQ, v.hollowSeconds, v.hollow)
 }
 
 /** R90: the barred door tried: the handle, the bar knocking in its brackets, the door not moving. */
