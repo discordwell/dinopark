@@ -75,7 +75,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
         const a = by === undefined || by === 'headline' ? undefined : b.actors[by]
         if (a?.turned !== undefined) {
           landedByTurned++
-          if (a.turned.avenges === true) avengerLanded++
+          if (a.turned.avenges !== undefined) avengerLanded++
           const at = rose.get(a.id)
           const warned = at !== undefined && ((b.tick as number) - at) / TICK_HZ >= TRUCE.warnBeforeAttackSeconds - 1 / TICK_HZ
           const framed = a.framed !== undefined && a.framed.seconds >= STRIKE_WARNING.framedSeconds - 1e-9
@@ -102,7 +102,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
         for (const a of after.actors) if (a.pack === e.pack && a.turned?.phase === 'rise') rose.set(a.id, after.tick as number)
       }
     }
-    for (const a of after.actors) if (a.turned?.phase === 'in' && a.turned.avenges !== true && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
+    for (const a of after.actors) if (a.turned?.phase === 'in' && a.turned.avenges === undefined && b.actors[a.id]?.turned?.phase === 'rise') cameIn++
   })
   return {
     fight, park, seed, who,

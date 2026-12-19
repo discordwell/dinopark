@@ -18,7 +18,7 @@
  */
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachState, Fight, Framed, PackEvent, Turned } from '../../../contract/breach.ts'
 import type { BreachAct } from '../../../contract/game.ts'
-import type { PackId } from '../../../contract/ids.ts'
+import type { ActorId, PackId } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { HUNTER_SIGHT, SMALL, STRIKE_WARNING, TRUCE, WOUND } from '../../data/animals.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
@@ -80,7 +80,7 @@ export function stepPackAnimals(level: BreachLevel, input: AnimalTickInput, figh
     // 07 rule 18's "every pair of its zone", read as the pairs awake to you near by: they saw what the rifle does.
     if (WOUND.witnessesTurn) {
       for (const a of input.actors) {
-        if (a.pack === null || why.has(a.pack) || a.pack === shot.pack || a.mode === 'dead' || !pairHunter(a) || a.busy !== undefined || a.turned?.avenges === true) continue
+        if (a.pack === null || why.has(a.pack) || a.pack === shot.pack || a.mode === 'dead' || !pairHunter(a) || a.busy !== undefined || a.turned?.avenges !== undefined) continue
         const keeping = a.turned !== undefined && (a.turned.phase === 'keep' || a.turned.phase === 'run')
         const awake = (input.attention[a.id]?.state ?? 'ignoring') !== 'ignoring' || a.mode === 'alert' || a.mode === 'stalk' || a.mode === 'crouch' || a.mode === 'leap' || a.turned !== undefined
         if (!keeping && awake && distance(a.at, input.player.at) <= WOUND.witnessMetres) why.set(a.pack, 'saw')
@@ -105,7 +105,7 @@ export function stepPackAnimals(level: BreachLevel, input: AnimalTickInput, figh
     for (const a of input.actors) {
       const now = actors[a.id] as Actor
       if (a.pack !== shot.pack || a.id === shot.id || now.mode === 'dead' || now.busy !== undefined) continue
-      actors[a.id] = crying(now, tick)
+      actors[a.id] = crying(now, shot.id, tick)
       attention[a.id] = WATCHING
     }
   }
@@ -145,8 +145,8 @@ function keeping(a: Actor, tick: AnimalTickInput['tick']): Actor {
 }
 
 /** R162 (1): its mate killed, it stops where it is and will cry once it has stood a second in your frame. */
-function crying(a: Actor, tick: AnimalTickInput['tick']): Actor {
-  return { ...plain(a), mode: 'wander', timer: 0, turned: { phase: 'cry', since: tick, avenges: true } }
+function crying(a: Actor, dead: ActorId, tick: AnimalTickInput['tick']): Actor {
+  return { ...plain(a), mode: 'wander', timer: 0, turned: { phase: 'cry', since: tick, avenges: dead } }
 }
 
 /** R162 (2): it stood in your frame within `WOUND.seenMetres`, or its pair was heard (each phase begins with a sound), lately. */
@@ -176,13 +176,13 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
   const members = pair.map((a) => (distance(a.at, input.player.at) <= WOUND.seenMetres ? withFrame(a, framedAfter(level, input, a.framed, a.at)) : a))
   const phase = members[0]?.turned?.phase ?? 'keep'
   const since = (members[0]?.turned?.since ?? tick) as number
-  const avenges = members[0]?.turned?.avenges === true
+  const avenges = members[0]?.turned?.avenges
   const easy = (prey.empty || prey.hurt) && !safe(input)
   const colliders = levelColliders(level)
   const seesYou = members.some((a) => distance(a.at, input.player.at) <= WOUND.riseMetres && lineOfSight(colliders, a.at, input.player.at))
   const facing = (a: Actor): number => yawTo(a.at, input.player.at)
   const rising = (a: Actor): [Actor, ActorAttention] => [
-    { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'rise', since: tick, ...(avenges ? { avenges: true } : {}) } },
+    { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'rise', since: tick, ...(avenges === undefined ? {} : { avenges }) } },
     { state: 'warning', seconds: TRUCE.warnBeforeAttackSeconds, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds, warned: 0 },
   ]
   if (phase === 'run') {
@@ -198,12 +198,12 @@ function stepPair(level: BreachLevel, input: AnimalTickInput, _pack: PackId, pai
   if (phase === 'rise') {
     // Easy no longer (a round in the rifle again, mended, or out of reach): it settles and keeps its distance. One that
     // avenges its mate comes whatever the rifle holds (R162 (1)).
-    if (!easy && !avenges) return members.map((a) => [keepStep(level, input, keeping(a, tick), members), WATCHING])
+    if (!easy && avenges === undefined) return members.map((a) => [keepStep(level, input, keeping(a, tick), members), WATCHING])
     const risen = ((tick as number) - since) / TICK_HZ
     // R81: it has shown its warning long enough: it comes, as a pair turned on you by sight comes, and the hunt's rules take it.
     if (risen >= TRUCE.warnBeforeAttackSeconds - TICK_SECONDS / 2) {
       return members.map((a) => [
-        { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'in', since: tick, ...(avenges ? { avenges: true } : {}) } },
+        { ...a, mode: 'stalk', timer: 0, facing: facing(a), turned: { phase: 'in', since: tick, ...(avenges === undefined ? {} : { avenges }) } },
         { state: 'hostile', seconds: HUNTER_SIGHT.hostileForSeconds, by: 'sight', noticed: HUNTER_SIGHT.hostileSeconds, warned: risen },
       ])
     }
@@ -284,9 +284,9 @@ export function packEventsOf(before: BreachState, after: BreachState): PackEvent
       const wounded = pack.some((x) => x.damaged === true && before.actors[x.id]?.damaged !== true)
       once(`r${a.pack}`, { kind: 'packRuns', pack: a.pack, at: a.at, why: wounded ? 'wounded' : killed ? 'killed' : 'saw' })
     } else if (phase === 'keep') once(`k${a.pack}`, { kind: 'packFollows', pack: a.pack, at: a.at })
-    else if (phase === 'rise' && a.turned?.avenges === true) once(`c${a.pack}`, { kind: 'packCries', pack: a.pack, actor: a.id, at: a.at })
+    else if (phase === 'rise' && a.turned?.avenges !== undefined) once(`c${a.pack}`, { kind: 'packCries', pack: a.pack, actor: a.id, at: a.at })
     else if (phase === 'rise') once(`u${a.pack}`, { kind: 'packRises', pack: a.pack, at: a.at, why: empty ? 'empty' : 'hurt' })
-    else if (phase === 'in' && then?.phase === 'rise') once(`i${a.pack}`, { kind: 'packComes', pack: a.pack, at: a.at, why: a.turned?.avenges === true ? 'avenge' : empty ? 'empty' : 'hurt' })
+    else if (phase === 'in' && then?.phase === 'rise') once(`i${a.pack}`, { kind: 'packComes', pack: a.pack, at: a.at, why: a.turned?.avenges !== undefined ? 'avenge' : empty ? 'empty' : 'hurt' })
   }
   return out
 }

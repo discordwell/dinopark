@@ -210,7 +210,7 @@ describe('a kill costs (R162 (1))', () => {
     expect(hurt.damaged).toBe(true)
     const shot = stepPackAnimals(level, inputOf(level, kept.actors, kept.attention, p, t0, hurt.id), 'wound', NOT_EASY)
     expect(shot.actors[0]!.mode).toBe('dead')
-    expect(shot.actors[1]!.turned).toMatchObject({ phase: 'cry', avenges: true })
+    expect(shot.actors[1]!.turned).toMatchObject({ phase: 'cry', avenges: hurt.id })
     expect(shot.actors[1]!.mode).not.toBe('flee')
     let cried: number | null = null
     let cameIn: number | null = null

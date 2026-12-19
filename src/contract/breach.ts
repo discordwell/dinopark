@@ -153,8 +153,8 @@ export interface Actor {
 export interface Turned {
   readonly phase: 'run' | 'keep' | 'cry' | 'rise' | 'in'
   readonly since: Tick
-  /** R162 (1): its mate was killed by your round; it cries in your frame and comes in whatever the rifle holds. */
-  readonly avenges?: true
+  /** R162 (1): the mate your round killed (its body, for the view to turn the crier's head to); it cries in your frame and comes in whatever the rifle holds. */
+  readonly avenges?: ActorId
 }
 
 /** lane/pack, 2026-12-19: the night's fight. 'wound' is the second fight (07 rule 18), chosen only at the test door; absent is today's. */
