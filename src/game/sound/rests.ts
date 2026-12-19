@@ -60,7 +60,7 @@ export function createChitterRest(): ChitterRest {
   return {
     admits(key, metres, now) {
       const k = key ?? 'chitter'
-      if (now - (last.get(k) ?? -Infinity) < CHITTER_CLOSE.restSeconds * (1 - closenessOf(metres))) return false
+      if (now - (last.get(k) ?? -Infinity) < Math.max(CHITTER_CLOSE.leastRestSeconds, CHITTER_CLOSE.restSeconds * (1 - closenessOf(metres)))) return false
       last.set(k, now)
       return true
     },
