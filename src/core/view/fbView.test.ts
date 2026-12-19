@@ -135,6 +135,14 @@ describe('the morning after', () => {
     expect(m.fallen).toEqual([{ name: 'Reyes', building: station.id, cut: true }, { name: 'Okafor', building: station.id }])
     expect(lostLines(m)).toEqual(['Reyes was lost at the station as the night began.', 'Okafor died at the station.'])
   })
+  // Core eighteen: the compact park at the tower view [5, 7] named a man at the visitor center in the game's own
+  // word for it, "Dana died at the visitorcenter." (tools/words.test.ts, the night on the test door's compact).
+  it('names a man at the visitor center and the lab in words, as at the palette\'s buildings', () => {
+    const cut = playGame(1, 'follower').park
+    const at = (kind: string): number => cut.buildings.find((b) => b.kind === kind)!.id
+    const m = morningAfter(cut, { ending: 'escape', broken: [], fallen: [{ name: 'Dana', building: at('visitorCenter') }, { name: 'Marsh', building: at('lab') }] })
+    expect(lostLines(m)).toEqual(['Dana died at the visitor center.', 'Marsh died at the lab.'])
+  })
   it('rings a broken pen no guest reaches, as the need the advisor names', () => {
     const cut = playGame(1, 'follower').park
     const m = morningAfter(cut, { ending: 'contain', broken: cut.pens.map((p) => p.id), fallen: [] })

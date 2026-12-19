@@ -472,6 +472,12 @@ export const PART_NAME = {
   shelter: 'Shelter',
 } as const
 
+/**
+ * Core eighteen: every building a man can be named at in the morning, in the palette's words and the two the game
+ * places (the compact park at [5, 7] named a man at the visitor center: "Dana died at the visitorcenter.").
+ */
+export const BUILDING_NAME = { ...PART_NAME, visitorCenter: 'Visitor center', lab: 'Lab' } as const
+
 export const animalName = speciesName
 
 /** The cut's name for a round, for the verdict card's title. */

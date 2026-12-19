@@ -702,7 +702,7 @@ export const WORDS_JUDGED: readonly string[] = `
   a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
   came count meets none until
   help
-  boss bring brown build building but by can card cells clear click clone come comes control could counts darts
+  boss bring brown build building but by can card cells center clear click clone come comes control could counts darts
   close cost day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each earn eat electric end
   enough every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests
   hammer hands heavy held helicopter here hungry hunting i ice idea in investors is it its keep keeper keepers
@@ -713,7 +713,7 @@ export const WORDS_JUDGED: readonly string[] = `
   run safari save say scare security see seen shelter short should shows side sign site small something staff staked
   stands station stegosaurus stun taken ten than that that'll the their them then there they thought three throwing
   to tomorrow took touches tourist triceratops turn two tyrannosaurus under underwhelmed underwriters up
-  velociraptor velociraptors view wait want was way we we're weapons welfare what whom will with within work would
+  velociraptor velociraptors view visitor wait want was way we we're weapons welfare what whom will with within work would
   yard yards yet you you're your yours zero
 
   big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy new sees tyrannosaur headlines

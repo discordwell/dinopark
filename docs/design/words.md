@@ -170,6 +170,7 @@ Players reading sounds through `tools/proof/hand.ts` see the cue names the page 
 ## Round nineteen's words (judged 2026-12-19)
 
 - **The tower's badge** (`tower-badge`, art/zoo): a picture row, introduced by the advisor's tower line or the owner's. Passes on all nine walks. Since core eighteen (R171's wider view) the investors' letter's note introduces it too: on seed 2 the follower upgrades while the advisor says the owner's other line. The words *five*, *again*, *too* and *quarters* (the second tier and two towers sharing) are judged plain, and the careful player's pen names are names.
+- **A man named at the visitor center** (core eighteen): the morning names a man where he fell, at the nearest building, and the visitor center and the lab are buildings too (the compact park at R171's view named Dana there, as "visitorcenter"). *Visitor* and *center* are judged plain.
 - **The owner's tower line**, said at last: every word of it judged plain as he wrote it, his spellings too ("diplodicus", "dinosuars", "preem").
 - **The tower row** on a pen's card ("Sees Fig, Juno and Otto: three hunters.", "Themed tower", "Upgrade again"): *kind* and *become* judged plain (the advisor's "three of a kind").
 - **The threat meter** (R148): the dial's name *Threat* and the advisor's line on its first move ("Threat needle moved. Hunters and big ones push it; keepers calm it."): *threat*, *needle*, *moved*, *push*, *calm*, *big* judged plain. The dial is named on its face, so no picture row.

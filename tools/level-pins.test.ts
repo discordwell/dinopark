@@ -5,18 +5,23 @@
  * change a level re-pins here and says so in its commit.
  * Re-pinned at the merge of 2026-12-19: rich, because R170's riding and dearer eggs (ISLAND_RIDING, ISLAND_EGGS)
  * change what the rich island holds at its cut; with both undone the old pin 725b22bd02 holds.
+ * Re-pinned by core eighteen, all six: R171's tower view [5, 7] saves the three test parks again (compact, sprawling,
+ * exposed) and moves the follower's zoo, so every island at its cut; the investors' land beside the town, Hunt's guns
+ * and the pen tours (ISLAND_TOWN, HUNT.party, ISLAND_PEN_TOURS) move them again, and the thin and fenced islands are
+ * re-picked (seed 10's neglecter, seed 15's careful player; src/core/testing/islands.ts). Printed by
+ * .audit/c18/levelpins.ts on lane/core.
  */
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { doorNight } from './night-lead.ts'
 
 const PINNED = {
-  compact: '377674ef33',
-  sprawling: '70586d8cee',
-  exposed: 'ee1bbbe4c8',
-  thin: 'c377cfe284',
-  rich: '3953e790fd',
-  fenced: '510ccf86e8',
+  compact: '652f3eb05c',
+  sprawling: '8e8518afb4',
+  exposed: 'bad8fa74e9',
+  thin: '934c3649cb',
+  rich: '020f8afca6',
+  fenced: '756b1c24e2',
 } as const
 
 describe('the six places generate the same level (round twenty-one, step 5)', () => {
