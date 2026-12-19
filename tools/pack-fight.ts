@@ -10,6 +10,7 @@ import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { STRIKE_WARNING, TRUCE } from '../src/core/data/animals.ts'
 import { withFight } from '../src/core/breach/animals/pack.ts'
+import { rackAt } from '../src/core/breach/power.ts'
 import type { GameState } from '../src/contract/game.ts'
 import { playNight } from './night-measure.ts'
 import { doorNight } from './night-lead.ts'
@@ -35,6 +36,10 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   let fired = 0
   let hits = 0
   let emptyTicks = 0
+  // Each night lost: what killed (a turned pair coming in, a mate avenging, or today's hunt), the rifle, the racks left
+  // with rounds on them, and how long the rifle had stood empty ('stranded': empty, and no rack left anywhere).
+  const lost: { t: number; by: string; rounds: number; racksLeft: number; emptyFor: number; stranded: boolean }[] = []
+  let emptySince: number | null = null
   let dry = 0
   let lowest = Infinity
   let kills = 0
@@ -61,6 +66,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     states?.push(t.after)
     if (b.opening === null) lowest = Math.min(lowest, b.rounds)
     if (b.opening === null && b.armed && b.rounds === 0) emptyTicks++
+    emptySince = b.armed && b.rounds === 0 ? (emptySince ?? (b.tick as number)) : null
     const sec = (b.tick as number) / TICK_HZ
     for (const e of t.events) {
       if (e.kind === 'shot') fired++
@@ -77,6 +83,13 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
       }
       if (e.kind === 'hurt') hurts++
       if (e.kind === 'hit') (e.hit.takenBy === 'player' ? deaths++ : men++)
+      if (e.kind === 'hit' && e.hit.takenBy === 'player') {
+        const a = e.by === 'headline' ? undefined : b.actors[e.by]
+        const by = e.by === 'headline' ? 'headline' : a?.turned?.avenges !== undefined ? 'avenger' : a?.turned !== undefined ? 'follower' : (a?.kind ?? '?')
+        const racksLeft = t.before.level.stations.reduce((n, st) => n + rackAt(t.before.level, b, st.cell), 0)
+        const emptyFor = emptySince === null ? 0 : Math.round(((b.tick as number) - emptySince) / TICK_HZ)
+        lost.push({ t: Math.round(sec), by, rounds: b.rounds, racksLeft, emptyFor, stranded: b.rounds === 0 && racksLeft === 0 })
+      }
       if ((e.kind === 'hurt' || e.kind === 'hit') && e.by !== 'headline') {
         const by = e.kind === 'hurt' ? e.by : e.hit.by
         const a = by === undefined || by === 'headline' ? undefined : b.actors[by]
@@ -117,6 +130,7 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
     minutes: Math.round(ticks / TICK_HZ / 6) / 10,
     ended: final.act === 'ending' ? final.card.ending : 'none',
     lostNights: final.act === 'breach' ? (final.breach.lostNights?.length ?? 0) : null,
+    lost,
     bad,
   }
 }
