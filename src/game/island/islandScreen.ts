@@ -836,6 +836,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // same frame by something cheap"); on w2 a picture of the island can take a second.
     if (answerFirst) {
       answerFirst = false
+      draws?.push({ at: performance.now(), ms: 0, drew: false })
       requestAnimationFrame(tick)
       return
     }
