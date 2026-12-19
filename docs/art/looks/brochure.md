@@ -17,6 +17,70 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 
 ## What the game must supply
 
+### The zoo and the move
+
+[Proof](../../../look-zoo.html) · [Two passes and costs](brochure/zoo/review.md) · [Builder example](../../../src/lookspage/zoo/photo.ts) · [Print layout](../../../src/lookspage/zoo/paper.ts) · [Checks](../../../src/assets/looks/brochure/zoo.test.ts)
+
+For the suburban day use the [owner's sequence](../../owner-notes.md#zoo-then-island-2026-12-19) in place of the old scene banners and coast. The game chooses eligibility, purchases, income and event times. The examples stage all marks together so they can be compared. Import the world helpers from [brochure/index.ts](../../../src/assets/looks/brochure/index.ts). Sizes below are local width × height × depth in metres. Each new world piece uses the **base** pivot at the footprint centre, null length, no tint and an invisible pivot in breach. No extra lights, texture uploads, tile IDs or collision.
+
+#### Viewing spots
+
+Keep `platform.viewing` variant 0, 15.9 × 7.94 × 4.85, clip null, until the player upgrades. Then **replace** that entity with `platform.tower`, 15.9 × 18 × 4.85 maximum. Keep the viewing spot key, walk cell centre, Y 0.04, scale 1.46 and yaw of the platform from `penEnds` (+Z towards the view). The lift bays leave the walk through the middle open. Leave `platform.deck` for feeding. Omit `prop.sign.scene` here, including while the view is filling.
+
+Use [`towerVariant(mark, tier, shared = false)`](../../../src/assets/looks/brochure/tower.ts). One assigned mark per tower, one tower per qualifying pack of three. The same ruler appears on both size marks so the larger print clears its top tick. A colossal animal qualifies as large too. There is no small mark. Use `towerMarks` in this order and name the mark in inspection, especially the two periods.
+
+| Mark | Roof enamel | Three | Five | Three earning less | Five earning less |
+|---|---|---:|---:|---:|---:|
+| `hunter` | Peach, fangs | 0 | 6 | 12 | 18 |
+| `grazer` | Lime, leaf | 1 | 7 | 13 | 19 |
+| `large` | Cyan, short print | 2 | 8 | 14 | 20 |
+| `colossal` | Violet, tall print | 3 | 9 | 15 | 21 |
+| `jurassic` | Gold, ammonite | 4 | 10 | 16 | 22 |
+| `cretaceous` | Pink, flower | 5 | 11 | 17 | 23 |
+
+Tier 3 has a red canopy and a round badge. Tier 5 adds a second gallery, gold canopy, ribbons and a five-point crown. Show it once the player accepts the five-of-a-kind upgrade. Set `shared` on each tower whose bonus is reduced, clearing it when full earnings return. In the owner's example two essential animals in common out of three leave each with three quarters of its bonus. The little dollar coin and falling arrow indicate lower takings without suggesting danger or promising a fixed percentage.
+
+**Mounts.** Give both `platform.tower` and `prop.sign.sale` the clip `idle` at time 0. Keep individual moving roots so cloning or batching cannot lose their draw hooks. In `topDownScene.ts` add both names to the existing gate and scene filter. After placement call `spaceSigns(roots, halfHeight(step), canvas.clientHeight)` with all signs together, including after a change of membership, variant, zoom, canvas size or restore. Pass the tower root once. The helper finds the roof badge, turns its face to the camera and extends its mounting foot to clear other signs. The body stays fixed and uses the normal shadow pass. Pick the underlying spot or plot.
+
+#### Day strip and plots
+
+Import [ui/zoo.ts](../../../src/assets/looks/brochure/ui/zoo.ts) directly. The inline SVG strings here and below use a top-left origin and a viewBox. Set the SVG to block, filling its slot, and label the enclosing control or value for accessibility. **`threatMeter(value)`** takes a reading from 0 to 1, clamped. Centre a 150 × 56 px slot vertically beside the right end of the 586 × 52 strip (24 px gap in the proof). Minimum 75 × 28. Change only on a new reading. The fanged shield, enamel scale and end stops stay fixed. No time input, alarm, pulse, urgency state or link to the month counter.
+
+For each of the two plots call [`salePieces(i, j, w, d, state)`](../../../src/assets/looks/brochure/parcels.ts). Use the zero-based north-west corner in the full survey, width 3–6 cells, depth 1–63 cells equal to the site's depth. Both pieces use X = 24i + 12w, Z = 24j + 12d, yaw 0 and scale 1. Keep `ground.park` underneath. Exclude the locked rectangle from terrain, scatter, ordinary picks and building. Offer the whole field as one target with the **`saleIcon`** string at 36 × 36 px on the buy control. The old `prop.plot` and `icons.plot` belong to the mammoth.
+
+| State | What to lay |
+|---|---|
+| `field` | `ground.field` alone at Y 0, clip null. A single mesh repeats hay over 24 m cells with one hedge and wire perimeter. Size 24w × 2.6 × 24d, maximum 144 × 2.6 × 1512. `fieldVariant(w,d)` gives 4d + w − 3. Catalogue variants 0–3 default to depth 8. |
+| `sale` | Keep the field and add `prop.sign.sale` variant 0, 10 × 7 × 0.7, Y 0.07. Red SALE board on a white post. |
+| `bought` | Clear the field and show just board variant 1, green with a gold slash, in the same place for the purchase confirmation. Omit both pieces when play resumes so the newly usable ground is clear. |
+
+#### Beyond the fence
+
+In the zoo's `dayPlanner` replace the automatic `ground.coast` from `wayIn` with **one** `suburbPiece(width, depth, gate)` for `ground.suburb`. Keep both gate aprons, the join to the hall and one copy of `arrivalPieces` including the loop and drive. The shelter sits beside it. Use the **full** width including both plots throughout play so the houses stay put when land changes hands. Width 2–63 and depth 1–63 in cells. Gate is the west column of the two-cell south entrance, `Math.round(hall.at.x / 24) - 1`, in 0…width−2. The variant packs `(width << 12) | (depth << 6) | (gate + 1)`. Catalogue variant 0 is a centred 12 × 8 example.
+
+Place at (12 × width, 0, 12 × depth), yaw 0, scale 1, clip null, size 4096 × 12 × 4096. The centre is open over the entire survey. Keep picks, building and terrain inside that survey. Reuse the static mesh with its printed contact shadows. Muted roofs and gardens separate the street from playable land. The highest point is the tank at 11.96 m, below the visitor centre. Only the tower bodies cast among the four new pieces.
+
+#### The letters
+
+**Keep the move closed until the owner opens it.** The existing eager registry glob loads definitions from `assets/*.ts` and the asset viewer can list those four world names. It builds geometry on request. Keep the letter prints out of that glob, the kit barrel, current cards, tooltips, icon tables and preload lists. Vite builds every `look-*.html` as a separate entry. Keep this proof unlinked from the game. The production game dependency graph currently reaches neither the proof nor either new UI module.
+
+Once authorised, dynamically import [ui/move.ts](../../../src/assets/looks/brochure/ui/move.ts) **when the first letter arrives**. Use `movePicture(key, elapsedMonths = 0)` for one 216 × 136 px illustration at a time. On 352 × 174 stationery its upper left is (96,17), with the existing 62 px seal at (13,9). Use a separate area for the builder's wording. The senders on the proof are colour samples. Keep future pictures and names out of the DOM.
+
+| Key | Picture and cue |
+|---|---|
+| `first` | Number one on a globe, trophy and laurels for the world ranking |
+| `shut` | Chained gates and padlock for the unnamed rival's closure |
+| `notice` | Stamped order and the live twelve-month calendar at (76,17) within the print |
+| `lobby` | Two representatives at the ministry. Put the matching `lobbyIcon` briefcase and coin at 36 × 36 px beside the payment action |
+| `lease` | Distant palm on a sea chart with ribbon and seal, only on receipt of the lease |
+| `resort` | Hotel across the water for the assistant's last line |
+
+For the persistent timer use `calendar(elapsedMonths)` at 132 × 108 px beside the shutdown date. Say **months** in the accompanying words. Both forms floor whole months elapsed since notice and clamp to 0–12. On receipt all squares are clear and 1 is gold. After k months the first k are struck and the next is gold. At 12 all are struck. Redraw on the month boundary and on restore. Paying lobbyists changes when the move becomes available behind the scenes. Keep the public year intact so the calendar gives nothing away.
+
+#### Day cost
+
+At 1280 × 800 and 273 m half-height the [matched five-pen frames](brochure/zoo/final.csv) go from **154,689 triangles in 142 calls** with eight plain platforms to **171,554 in 154** with seven upgraded, both fields on offer and the suburb. The suburb alone adds **23,140 in one call** on this 26 × 16 survey. Both bought with the two crossed boards visible costs **165,494 in 152**. All omit the stock coast. Keep distant wire, joined ways and both stencil passes. These figures apply to the photographed zoo. Recheck the full site when its population is set against the [limits](#measured-limits) of 420,000 triangles and 313 calls.
+
 ### The guard who saves you
 
 [Play or step the saves](../../../look-guard.html) · [Two photographic passes](brochure/guard/review.md) · [Tracks and placement](../../../src/assets/looks/brochure/save.ts) · [Checks](../../../src/assets/looks/brochure/save.test.ts)

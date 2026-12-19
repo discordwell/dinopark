@@ -11,7 +11,7 @@ export function sceneBanner(tag: SceneTag, count: 1 | 2 | 3) {
 
 // Letterpress blocks in a 2 m roundel. Fangs and browse, the same
 // three-toed print beside a measuring rod, a coiled shell and a flower.
-function device(m: Cut, tag: SceneTag) {
+export function device(m: Cut, tag: SceneTag, background = gold) {
   if (tag === 'hunters') {
     m.panel(ink, 0, 0.86, 0, 2.42, 0.42)
     for (const s of [-1, 1]) {
@@ -28,7 +28,7 @@ function device(m: Cut, tag: SceneTag) {
           m.quad(ink, [0, -1, 0], [s * 0.83, -0.43, 0], [s * 0.87, 0.49, 0], [0, 1.53, 0])
           m.panel(ink, 0, -1, 0, 0.22, 1.1)
         }
-        m.tri(gold, [-0.14, -0.99, 0.02], [0.14, -0.99, 0.02], [0, 1, 0.02])
+        m.tri(background, [-0.14, -0.99, 0.02], [0.14, -0.99, 0.02], [0, 1, 0.02])
       },
       1,
       -0.69,
@@ -53,14 +53,14 @@ function device(m: Cut, tag: SceneTag) {
           r = 0.19 + j * 0.043 + w
         return [s * r, c * r, 0.04]
       }
-      m.quad(gold, point(i, 0), point(i + 1, 0), point(i + 1, 0.24), point(i, 0.24))
+      m.quad(background, point(i, 0), point(i + 1, 0), point(i + 1, 0.24), point(i, 0.24))
     }
   } else {
     for (let i = 0; i < 6; i++) {
       const [x, y] = arc(i, 6)
       round(m, ink, x * 0.87, y * 0.87, 0, 0.54)
     }
-    round(m, gold, 0, 0, 0.04, 0.45)
+    round(m, background, 0, 0, 0.04, 0.45)
   }
 }
 
