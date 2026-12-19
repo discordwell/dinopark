@@ -91,7 +91,8 @@ export interface HitBefore {
   readonly t: number
   /** The striker as the view keys it: `actor:<id>` or `headline`. */
   readonly by: string
-  readonly on: 'you' | 'man'
+  /** On a man (a `hit` he took), on you (a `hit` that begins the night again), or a `hurt`: a hit on you while well (Addendum 15). */
+  readonly on: 'you' | 'man' | 'hurt'
   /** Seconds the striker was in the frame in the window before the hit. */
   readonly frame: number
   /** Seconds before the hit that the striker's latest tell came, within the window; null for none. */
@@ -240,7 +241,7 @@ export function nightReader(start: BreachAct, r139WindowSeconds: number = NIGHT_
   }
 
   /** R139: the hit's striker in the frame over the window, as tools/actors/strikes.ts reads its ring (the act before each tick). */
-  const hitBefore = (tick: number, by: number | 'headline', on: 'you' | 'man'): HitBefore => {
+  const hitBefore = (tick: number, by: number | 'headline', on: HitBefore['on']): HitBefore => {
     const key = by === 'headline' ? 'headline' : `actor:${by}`
     const frame = ring.filter((r) => lookAt(r, key).frame).length / TICK_HZ
     const told = tellAt.get(key)
@@ -257,6 +258,8 @@ export function nightReader(start: BreachAct, r139WindowSeconds: number = NIGHT_
       const told = tellBy(e)
       if (told !== null) tellAt.set(told, tick)
       if (e.kind === 'hit' && e.hit.by !== undefined && b.opening === null) hits.push(hitBefore(tick, e.hit.by, e.hit.takenBy === 'player' ? 'you' : 'man'))
+      // A hurt is a hit on you that makes no Hit (Addendum 15): R139 holds for it as for any hit.
+      if (e.kind === 'hurt' && b.opening === null) hits.push(hitBefore(tick, e.by, 'hurt'))
     }
     // The rounds in hand as the crossing ends at the shelter, before anything there refills the rifle.
     const home = after.act !== 'breach' || after.breach.phase === 'atStrongpoint' || after.breach.player.inside === level.strongpoint

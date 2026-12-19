@@ -51,21 +51,20 @@ export function nightOn(name: ParkName, nightSeed: number, held: Held05 = HELD_0
 }
 
 /**
- * The night as published from the owner's ruling of 2026-12-19 (Addendum 14, R140): decisions 8 (the rifle at the
- * door) and 6 (every landed raptor hit kills the man) are his and go on; 9 stays held, and 4 went against 05
- * (Addendum 15). The rifle at the door and the band's adding are no longer switches; HELD_05 is the rules' table,
- * which still holds decision 6 until gameplay turns it on; this is it with his decision 6 on either way.
+ * The night as published since the owner's rulings of 2026-12-19 (Addenda 14 and 15, R140): the rifle at the door,
+ * every landed raptor hit kills the man, and the night adding no animal are rules now, not switches. What is left held
+ * (decision 9, noFlares) is off as published: HELD_05.
  */
 // The owner, 2026-12-19: "Agreed with giving you the rifle early and keeping a low ammo count"; "Both die".
-export const PUBLISHED_05: Held05 = { ...HELD_05, everyHitKillsTheMan: true }
+export const PUBLISHED_05: Held05 = HELD_05
 
-/** Every switch off: the night before his ruling, as far as the switches that are left can play it. */
+/** Every switch that is left off. */
 const ALL_OFF = Object.fromEntries(Object.keys(HELD_05).map((k) => [k, false])) as unknown as Held05
 
 /**
  * `--held` (Addendum 12): `published` (the default) plays the night as published since the owner's ruling
- * (PUBLISHED_05), `05` plays the held decisions left 05's way (ALL_05), `off` every switch off (the night
- * before his ruling, HELD_05 as it stood), a comma list sets those named on over `off`.
+ * (PUBLISHED_05), `05` plays the held decisions left 05's way (ALL_05), `off` every switch off, a comma list
+ * sets those named on over `off`.
  */
 export function heldOfArg(arg: string | undefined): Held05 {
   if (arg === undefined || arg === 'published') return PUBLISHED_05

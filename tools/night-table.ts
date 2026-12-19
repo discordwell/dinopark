@@ -40,7 +40,7 @@ interface Job {
 }
 
 /** A night's row as the table keeps it: the minutes by minute dropped. `hits` is missing from rows kept before R139's column. */
-type Kept = Omit<NightRow, 'perMinute' | 'hits'> & { readonly hits?: NightRow['hits'] }
+type Kept = Omit<NightRow, 'perMinute' | 'hits' | 'hurts' | 'mends'> & { readonly hits?: NightRow['hits']; readonly hurts?: number; readonly mends?: number }
 
 /** R134: the band's pull for this run, a tool's patch of BAND_05.pull (a number to tune from 0.3 to 0.5); the data table's own unless given. */
 const pullArg = process.argv.includes('--pull') ? Number(process.argv[process.argv.indexOf('--pull') + 1]) : null
@@ -91,8 +91,9 @@ interface Row {
   readonly hits: number
   readonly bare: number
   readonly hitFrame: number
-  /** Addendum 15 (3): the hits of those on you. */
+  /** Addendum 15 (3): hits taken by the player (a hurt, or a hit with no man left), and the hurts mended before a second hit (means a night). */
   readonly onYou: number
+  readonly mended: number
 }
 
 function rowOf(park: string, player: NightPlayer, nights: readonly Kept[]): Row {
@@ -121,10 +122,12 @@ function rowOf(park: string, player: NightPlayer, nights: readonly Kept[]): Row 
   }
 }
 
-function r139Of(nights: readonly Kept[]): Pick<Row, 'hits' | 'bare' | 'hitFrame' | 'onYou'> {
-  if (nights.some((n) => n.hits === undefined)) return { hits: NaN, bare: NaN, hitFrame: NaN, onYou: NaN }
+function r139Of(nights: readonly Kept[]): Pick<Row, 'hits' | 'bare' | 'hitFrame' | 'onYou' | 'mended'> {
+  const mended = nights.some((n) => n.mends === undefined) ? NaN : mean(nights.map((n) => n.mends ?? 0))
+  if (nights.some((n) => n.hits === undefined)) return { hits: NaN, bare: NaN, hitFrame: NaN, onYou: NaN, mended }
   const hits = nights.flatMap((n) => n.hits ?? [])
-  return { hits: hits.length, bare: hits.filter((h) => h.bare).length, hitFrame: hits.length ? median(hits.map((h) => h.frame)) : NaN, onYou: hits.filter((h) => h.on === 'you').length }
+  const onYou = mean(nights.map((n) => (n.hits ?? []).filter((h) => h.on !== 'man').length))
+  return { hits: hits.length, bare: hits.filter((h) => h.bare).length, hitFrame: hits.length ? median(hits.map((h) => h.frame)) : NaN, onYou, mended }
 }
 
 // ---------------------------------------------------------------- 05 section 8's targets, as sim.mjs checks them
@@ -247,9 +250,9 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   out.push('')
   out.push('The core\'s other columns, the same rows (medians; shares are means): shots; the big one\'s strikes (strikeStart: rule 8\'s charge since gameplay fourteen, the strike by cells walked before it);')
   out.push('the men-and-nights cost (men lost + 4 a lost first night, mean); the walk and the shots in the dark (off every job\'s lamps, which burn all night since 05 step 5: the lit path and dark lane of step 2 are not built);')
-  out.push(`R139: the hits on you or a man over the row's nights, the bare ones (in the frame under ${R139.frameSeconds} s of the ${R139.windowSeconds} s before, by tools/actors/frame.ts as strikes.ts reads it, and no \`tell\` ${R139.tellLeadSeconds} s or more before), the median seconds in the frame before a hit, and the hits on you (Addendum 15: whether each mended before a second came is not read yet).`, '')
-  out.push('| park | player | shots | strikes | cost | dark walk | dark shots | R139 hits | bare | s in frame | on you |', '|---|---|---|---|---|---|---|---|---|---|---|')
-  for (const r of rows) out.push(`| ${r.park} | ${playerName(r.player)} | ${num(r.shots)} | ${num(r.strikes)} | ${num(r.cost, 2)} | ${pct(r.darkWalk)} | ${pct(r.darkShots)} | ${num(r.hits)} | ${num(r.bare)} | ${num(r.hitFrame, 2)} | ${num(r.onYou)} |`)
+  out.push(`R139: the hits on you or a man over the row's nights, the bare ones (in the frame under ${R139.frameSeconds} s of the ${R139.windowSeconds} s before, by tools/actors/frame.ts as strikes.ts reads it, and no \`tell\` ${R139.tellLeadSeconds} s or more before), the median seconds in the frame before a hit; Addendum 15: the hits on you a night (a hurt, or a hit with no man left) and the hurts mended a night (a station or a quiet minute) before a second hit came.`, '')
+  out.push('| park | player | shots | strikes | cost | dark walk | dark shots | R139 hits | bare | s in frame | on you a night | mended a night |', '|---|---|---|---|---|---|---|---|---|---|---|---|')
+  for (const r of rows) out.push(`| ${r.park} | ${playerName(r.player)} | ${num(r.shots)} | ${num(r.strikes)} | ${num(r.cost, 2)} | ${pct(r.darkWalk)} | ${pct(r.darkShots)} | ${num(r.hits)} | ${num(r.bare)} | ${num(r.hitFrame, 2)} | ${num(r.onYou, 2)} | ${num(r.mended, 2)} |`)
   out.push('')
 
   // The order and the gap on five six-round parks a builder.

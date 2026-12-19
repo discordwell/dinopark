@@ -2,7 +2,8 @@
 // R139's column (tools/night-measure.ts `hits`) on the nights tools/actors/strikes.ts plays: the three reference parks
 // at the cut (their own seed), both night players. Prints each hit as strikes.ts does (park, player, seconds, striker)
 // with the seconds in the frame over `--window` (10 is strikes.ts's look-back, so its `frame` and this one's agree
-// hit for hit), the tell's lead and whether R139 counts it bare, then the hits and the bare ones a row.
+// hit for hit; a `hurt` on you, which strikes.ts does not read, prints as "on hurt"), the tell's lead and whether R139
+// counts it bare, then the hits and the bare ones a row.
 import { holding05 } from '../src/core/breach/held.ts'
 import { ALL_05, HELD_05 } from '../src/core/data/held.ts'
 import { NIGHT_MEASURE } from '../src/core/data/measure.ts'
