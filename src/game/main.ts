@@ -8,6 +8,7 @@
 // app/saving.ts).
 // `?park=` and `?attack=` open the test door (app/testDoor.ts, listed at public/test/): only then is it loaded.
 // `?move=1` opens the move on a finished zoo (move/moveScreen.ts, listed at public/test/), loaded only then.
+// `?island=1` opens the island's first screen at the landing (island/islandScreen.ts, listed at public/test/), loaded only then.
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { worthKeeping } from '../core/save.ts'
@@ -157,6 +158,11 @@ try {
     // The move (R148 step 4, R150), from the test page only: loaded here and nowhere else (plainAddress.test.ts).
     const { openMove } = await import('./move/moveScreen.ts')
     ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, stage, Number(params.get('seed') ?? 1))
+  } else if (params.has('island')) {
+    // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
+    const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
+    const islandSeed = Number(params.get('seed') ?? 1)
+    ;(window as unknown as { __island?: unknown }).__island = openIsland(stage, { seed: islandSeed, zoo: landingZoo(islandSeed) }, headless)
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
