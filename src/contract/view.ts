@@ -415,6 +415,12 @@ export interface FirstPersonView {
    * `off` not needed now (the shelter's door is open). Absent with no jobs or inside the opening.
    */
   readonly jobLights?: readonly JobLight[]
+  /**
+   * Look round twenty-four (R157 (4), S: the arrow "read as above"): the lit way ahead as the eye can see it: the way's
+   * burning lamps (their heads) and the next job's light, each with nothing walled between it and the eye and the lamps
+   * within the print's far plane. While one stands in the frame the arrow stands down (src/game/scene/marks.ts).
+   */
+  readonly litAhead?: readonly Vec3[]
 }
 
 /** Look round twenty-four (R157 (1)): one job's light (FirstPersonView.jobLights). */

@@ -444,8 +444,9 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   // No rain under the dome or in the tunnel.
   const rain = base.rain && (o === null || o.beat === 'outside' || o.beat === 'map')
   // Look round twenty-four (R157 (1)): the jobs' lights are the night's, out of doors.
-  const { jobLights, ...rest } = base
-  const lights = jobLights !== undefined && (o === null || o.beat === 'outside' || o.beat === 'map') ? { jobLights } : {}
+  const { jobLights, litAhead, ...rest } = base
+  const outdoors = o === null || o.beat === 'outside' || o.beat === 'map'
+  const lights = { ...(jobLights !== undefined && outdoors ? { jobLights } : {}), ...(litAhead !== undefined && outdoors ? { litAhead } : {}) }
   return { ...rest, ...lights, camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening }
 }
 

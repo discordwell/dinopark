@@ -917,8 +917,12 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * way it aims turns at most `swingDegrees` a second in the world, so it cannot swap sides inside a second as the walk's
  * next point moves (your own turning turns it at once). For the last stretch it goes to over the place at `glide` print
  * pixels a second, still pointing the way, and is the V there. A frame more than `gapSeconds` after the last starts it afresh where it belongs.
+ * Look round twenty-four (R157 (4), stranger S: "I read it as 'above' for the first 2.6 minutes"): with the way lit in
+ * the world, the arrow stands down while a lamp of the lit way or the next job's light (FirstPersonView.litAhead) is
+ * within `litInset` of the frame's edges, in device units; it shows when nothing lit is in view to walk to. false
+ * keeps it up all the time.
  */
-export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5 } as const
+export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5, downWhileLit: true, litInset: 0.1 } as const
 
 /**
  * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four

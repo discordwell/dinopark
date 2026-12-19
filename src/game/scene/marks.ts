@@ -318,6 +318,17 @@ export function createLeadMark(): (lead: Lead, camera: T.PerspectiveCamera, seco
     projected.copy(view).applyMatrix4(camera.projectionMatrix)
     const over = lead.clear && view.z < 0 && Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1
     const v = over ? edgePointer(projected.x, projected.y) : null
+    // Look round twenty-four (R157 (4)): while the lit way shows in the frame, the arrow stands down; the V stays.
+    const inFrame = (p: { readonly x: number; readonly y: number; readonly z: number }) => {
+      view.set(p.x, p.y, p.z).applyMatrix4(camera.matrixWorldInverse)
+      if (view.z >= 0) return false
+      projected.copy(view).applyMatrix4(camera.projectionMatrix)
+      return Math.abs(projected.x) <= 1 - LEAD_ONE.litInset && Math.abs(projected.y) <= 1 - LEAD_ONE.litInset
+    }
+    if (!v && LEAD_ONE.downWhileLit && (lead.lit ?? []).some(inFrame)) {
+      at = null
+      return null
+    }
     const target = v ? { x: ((v.x + 1) / 2) * w, y: ((v.y + 1) / 2) * h } : home
     // The way: turned toward the walk's next point (or the place itself, once clear) at most swingDegrees a second.
     const aim = lead.clear ? lead : lead.toward

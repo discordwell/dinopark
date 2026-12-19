@@ -13,9 +13,9 @@ import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
-import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, Glint, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { WAY_LAMPS, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
+import { WAY_LAMPS, JOB_LIGHT, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WAY, WITNESS, GROUND_BREAK } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -332,6 +332,19 @@ function litWayLamps(level: BreachLevel, b: BreachState, lamps: LampView[]): voi
     const at = v3(mk.x - (dz / d) * WAY_LAMPS.aside, top, mk.z + (dx / d) * WAY_LAMPS.aside)
     lamps.push({ key: `lamp:way:${Math.round(mk.x)},${Math.round(mk.z)}`, at, colour: LOOK.lampColour, on: true, lead: lead.lamps!.length + i, way: true })
   })
+}
+
+/**
+ * Look round twenty-four (R157 (4)): the lit way the eye can see (FirstPersonView.litAhead): the way's burning lamps'
+ * heads within NIGHT_PRINT.far, and the next job's light at any distance, each with a clear line from the eye (the
+ * rules' nav: no wall or building between).
+ */
+function litAheadOf(level: BreachLevel, eye: Vec3, lamps: readonly LampView[], jobs: readonly JobLight[]): Vec3[] {
+  const nav = levelNav(level)
+  const top = assetSpec('prop.lamp').size[1]
+  const ways = lamps.filter((l) => l.way === true && l.on && Math.hypot(l.at.x - eye.x, l.at.z - eye.z) <= NIGHT_PRINT.far).map((l) => v3(l.at.x, top, l.at.z))
+  const next = jobs.filter((j) => j.state === 'next').map((j) => v3(j.at.x, JOB_LIGHT.height, j.at.z))
+  return [...ways, ...next].filter((p) => clearLine(nav, eye, p))
 }
 
 /**
@@ -1575,7 +1588,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       return b.relaysOn[i] || share <= 0 ? [] : [{ key: `relay:${r.id}`, at: on(r.box, assetSpec('relay.box').size[1] + RELAY_LOOK.pipsAbove), share }]
     }),
     keycaps: keycapsOf(act),
-    ...(errands.length > 0 ? { jobLights: jobLightsOf(act) } : {}),
+    ...(errands.length > 0 ? { jobLights: jobLightsOf(act), litAhead: litAheadOf(level, eye, lamps, jobLightsOf(act)) } : {}),
     ...(intercept === null ? {} : { intercept }),
     ...(save === undefined ? {} : { guardSave: save }),
     ...hurt,
