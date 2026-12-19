@@ -55,6 +55,14 @@ describe('the map reader', () => {
     expect(mapReading(later(clear, r.knockedWaitSeconds), 'slow', let_go.mind, false).input).toEqual({ ...IDLE_INPUT, map: true })
   })
 
+  it('does not walk on a circle looser than lostMetres, however long it has read (a first-timer was lost for good at R183s numbers)', () => {
+    const r = MAP_READERS.firstTimer
+    const reading = { ...freshWayMind(start.breach), readingSince: start.breach.tick as number }
+    const at = (radiusMetres: number) => later({ ...start, breach: { ...start.breach, map: { ...start.breach.map!, raisedSeconds: r.readMostSeconds + 1, circle: { at: start.breach.player.at, radiusMetres } } } }, r.readMostSeconds + 1)
+    expect(mapReading(at(r.lostMetres + 1), 'firstTimer', reading, false).input?.map).toBe(true)
+    expect(mapReading(at(r.lostMetres), 'firstTimer', reading, false).mind.readingSince).toBe(-1)
+  })
+
   it("R183 (1): lets go of the map its own reaction time after a growl, and does not raise it into one still coming", () => {
     const reading = { ...freshWayMind(start.breach), readingSince: start.breach.tick as number }
     const up = { ...start, breach: { ...start.breach, map: { ...start.breach.map!, raisedSeconds: 1, circle: { at: start.breach.player.at, radiusMetres: 40 } } } }
