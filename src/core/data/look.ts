@@ -833,6 +833,12 @@ export const MAP_FACE = {
   upClipSeconds: 0.5,
   /** Metres the held map is lifted above the sheet's own pose, so the whole park is in the frame. */
   lift: 0.1,
+  /**
+   * Look round twenty-nine (08 section 2.2: "The map fills the lower two thirds of the view. The top third still shows the
+   * world"): under the map's night the raised map is lifted `lift` and held `back` metres farther from the eye, the hands
+   * with it, so its face spans 33.4% to 99.5% of the frame's height (heldMap.test.ts). Undo: lift 0.1, back 0 (today's).
+   */
+  way: { lift: 0.059, back: 0.032 },
   pixels: [512, 325],
   /**
    * R102: the face is drawn at `pixels` and copied once, with no smoothing, to this coarser sheet, the

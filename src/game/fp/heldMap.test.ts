@@ -19,8 +19,14 @@ const level = corridorLevel()
 const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: corridorBreachState(level) }
 
 /** The share of the frame's height the held map's printed face covers, as drawn in the eye's group. */
-function faceShare(map: NonNullable<BreachAct['breach']['map']>, aspect: number): number {
-  const held = breachView({ ...act, breach: { ...act.breach, map } }, []).entities.find((e) => e.key === 'held:map')
+function faceShare(map: NonNullable<BreachAct['breach']['map']>, aspect: number, from: BreachAct = act): number {
+  const [top, bottom] = faceSpan(map, aspect, from)
+  return Math.max(0, Math.min(1, bottom) - Math.max(0, top))
+}
+
+/** Where the held map's printed face spans the frame's height, as shares from its top (0) to its bottom (1). */
+function faceSpan(map: NonNullable<BreachAct['breach']['map']>, aspect: number, from: BreachAct = act): [number, number] {
+  const held = breachView({ ...from, breach: { ...from.breach, map } }, []).entities.find((e) => e.key === 'held:map')
   expect(held).toBeDefined()
   const a = getAsset('fp.map', assetSpec('fp.map').size, 0, 'breach')
   // Mounted on the eye, the kit's display stand comes off (equipment.ts).
@@ -34,8 +40,7 @@ function faceShare(map: NonNullable<BreachAct['breach']['map']>, aspect: number)
   const box = new T.Box3().setFromObject(face)
   const ys = [box.min, box.max].flatMap((p) => [box.min, box.max].map((q) => new T.Vector3(0, p.y, q.z).project(camera).y))
   a.dispose()
-  const [low, high] = [Math.max(-1, Math.min(...ys)), Math.min(1, Math.max(...ys))]
-  return Math.max(0, high - low) / 2
+  return [(1 - Math.max(...ys)) / 2, (1 - Math.min(...ys)) / 2]
 }
 
 describe('the held map', () => {
@@ -46,5 +51,20 @@ describe('the held map', () => {
       expect(up).toBeGreaterThan(0.6)
       expect(knocked).toBeGreaterThan(0.1)
       expect(knocked).toBeLessThan(up)
+    })
+})
+
+// Look round twenty-nine (08 section 2.2: "The map fills the lower two thirds of the view. The top third still shows the world").
+describe('the held map under the map night', () => {
+  const night: BreachAct = { ...act, level: { ...level, way: {} as NonNullable<BreachAct['level']['way']> } }
+  for (const aspect of [16 / 9, 16 / 10])
+    it(`raised, it fills the lower two thirds and leaves the top third to the world (aspect ${aspect.toFixed(2)})`, () => {
+      const [top, bottom] = faceSpan({ raisedSeconds: 2, circle: null, notes: [] }, aspect, night)
+      expect(top).toBeGreaterThan(1 / 3 - 0.01)
+      expect(top).toBeLessThan(1 / 3 + 0.01)
+      expect(bottom).toBeGreaterThan(0.97)
+      expect(bottom).toBeLessThanOrEqual(1)
+      // Today's night holds it where it was.
+      expect(faceSpan({ raisedSeconds: 2, circle: null, notes: [] }, aspect)[0]).toBeLessThan(0.25)
     })
 })

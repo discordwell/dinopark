@@ -1663,7 +1663,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const scene = sceneOf(b)
   if (raised !== null && scene === null) {
     // R42, R56: the map up in both hands; the rifle is put away while it is.
-    entities.push(entity('held:hands', 'fp.hands', v3(0, 0, 0), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift, 0), { clip: 'idle', clipTime: raised }))
+    // Look round twenty-nine (08 section 2.2): under the map's night the paper fills the lower two thirds and the top third
+    // shows the world (MAP_FACE.way), the hands with it; today's night holds it where it was.
+    const [dy, dz] = level.way === undefined ? [0, 0] : [MAP_FACE.way.lift - MAP_FACE.lift, -MAP_FACE.way.back]
+    entities.push(entity('held:hands', 'fp.hands', v3(0, dy, dz), { clip: 'interact', clipTime: LOOK.mapHandsTime }), entity('held:map', 'fp.map', v3(0, MAP_FACE.lift + dy, dz), { clip: 'idle', clipTime: raised }))
   } else if (b.map?.knocked === true || raised !== null) {
     // R81: a warning near you knocked it down; it hangs at the bottom of the frame, in your hands, until you let go of the key.
     const down = v3(0, MAP_FACE.lift - MAP_FACE.knockedDrop, 0)
