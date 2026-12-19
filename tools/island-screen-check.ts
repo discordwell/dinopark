@@ -63,10 +63,29 @@ const tipNow = (page: Page) => page.evaluate(() => {
   const t = document.querySelector<HTMLElement>('.il .tip')
   return t && !t.hidden ? t.textContent ?? '' : ''
 })
+/** Clicks a zone where a person would: its ground clear of any other zone's sign or pin, else anything of its own. */
 const clickZone = async (page: Page, zone: number): Promise<void> => {
-  const p = await zoneAt(page, zone)
+  const p = await page.evaluate((z) => {
+    const poly = document.querySelector<SVGPolygonElement>(`.il svg.zones polygon[data-zone="${z}"]`)!
+    const b = poly.getBoundingClientRect()
+    const c = window.__island!.zoneAt(z)
+    const spots = [[0, 0], [0, 0.22], [0, -0.22], [0.2, 0], [-0.2, 0], [0.12, 0.18], [-0.12, 0.18], [0.12, -0.18], [-0.12, -0.18]].map(([fx, fy]) => ({ x: c.x + fx! * b.width, y: c.y + fy! * b.height }))
+    const at = (q: { x: number; y: number }) => document.elementFromPoint(q.x, q.y)
+    return spots.find((q) => at(q) === poly) ?? spots.find((q) => at(q)?.closest(`.zg[data-zone="${z}"]`)) ?? c
+  }, zone)
   await page.mouse.move(p.x, p.y)
   await page.mouse.click(p.x, p.y)
+}
+/** A zone taken by a click: the screen must have it selected after (its switch open), or the check says so and stops that part. */
+async function take(page: Page, m: Mirror, zone: number, where: string): Promise<boolean> {
+  await clickZone(page, zone)
+  const selected = await page.evaluate(() => window.__island!.selected())
+  if (selected !== zone) {
+    fail(`${where}: a click on wild zone ${zone} left zone ${selected} selected, not the zone taken (islandScreen.ts onZone: a take selects its zone and opens its switch).`)
+    return false
+  }
+  m.click({ do: 'take', zone })
+  return true
 }
 const crateNames = async (page: Page) => new Set(await page.$$eval('.il .crates button', (bs) => bs.map((b) => (b.textContent ?? '').trim().toLowerCase())))
 
@@ -118,7 +137,7 @@ const shownOn = (page: Page): Promise<Shown | null> => page.evaluate(() => {
   let chip: number | null = null
   for (const p of g.querySelectorAll(':scope > .part')) {
     const html = p.innerHTML
-    const heads = (html.match(/<g transform="translate\(/g) ?? []).length
+    const heads = (html.match(/scale\(\.84\)/g) ?? []).length
     if (/>Security</.test(html)) chip = Number([...p.querySelectorAll('text')][1]?.textContent ?? NaN)
     else if (/fill="#eafaff"/.test(html)) pack += heads
     else prey += heads
@@ -207,9 +226,7 @@ async function follow(page: Page, url: (file: string) => string, seed: number): 
     const price = Number((await tipNow(page)).match(/\$(\d+(?:\.\d)?)M$/)?.[1] ?? NaN)
     if (Number.isFinite(price) && (best === null || price < best.price)) best = { zone: z.zone, price }
   }
-  if (best) {
-    await clickZone(page, best.zone)
-    m.click({ do: 'take', zone: best.zone })
+  if (best && (await take(page, m, best.zone, `Seed ${seed}`))) {
     did.push(`take ${best.zone}`)
     await noStaleEdge(page, `seed ${seed}, a zone taken`)
     await page.keyboard.press('Escape')
@@ -258,8 +275,7 @@ async function stranger(page: Page, url: (file: string) => string): Promise<void
     const s = await agree(page, m, pick.zone, name)
     if (s) say(`${name}: sign ${s.prey}+${s.pack} heads (${s.red} red, +${s.more}), chip ${s.chip ?? 'none'}, keep ${s.keep ?? 'none'}, Tours ${s.sw.tours?.price} ${s.sw.tours?.pay}`)
   }
-  await clickZone(page, pick.zone)
-  m.click({ do: 'take', zone: pick.zone })
+  if (!(await take(page, m, pick.zone, 'The stranger'))) return
   await noStaleEdge(page, 'the stranger takes a zone')
   await step(`takes zone ${pick.zone} (${islandMoney(pick.priceM)})`)
   const drop = async (kind: 'gallimimus' | 'velociraptor', heads: number) => {
@@ -315,8 +331,7 @@ async function herdCase(page: Page, url: (file: string) => string, c: Case): Pro
     return ''
   }
   const zone = grass.zone
-  await clickZone(page, zone)
-  m.click({ do: 'take', zone })
+  if (!(await take(page, m, zone, c.name))) return ''
   await page.click('.il .zg.sel [data-set="tours"]')
   m.click({ do: 'set', zone, to: 'tours' })
   const row: string[] = []
