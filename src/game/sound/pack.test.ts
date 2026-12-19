@@ -12,7 +12,9 @@ import { soundsFor, type BreachHearing } from '../../core/view/sounds.ts'
 import { corridorLevel, corridorWithAnimal } from '../../testing/levels.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
+import { hearCue } from './engine.ts'
 import { createFollow } from './follow.ts'
+import { createGait } from './gait.ts'
 import { sceneOf, type HeardAnimal } from './scene.ts'
 
 const hearing: BreachHearing = { actorAt: (id) => (id === actorId(3) ? { x: 5, z: -2 } : null), packAt: () => null, armed: true }
@@ -23,7 +25,7 @@ describe('sound twelve: the second fight by ear', () => {
   it('each of the four is heard where it happened, in its own voice', () => {
     const pack = packId(2)
     const heard = (e: GameEvent) => soundsFor([e], hearing).map((c) => ({ sound: c.sound, at: c.at, after: c.after }))
-    expect(heard({ kind: 'packWounded', actor: actorId(3), at } as GameEvent)).toEqual([{ sound: 'animal.hurt', at: placed, after: PACK_HEARD.woundCryAfter }])
+    expect(heard({ kind: 'packWounded', actor: actorId(3), at } as GameEvent)).toEqual([{ sound: 'pack.wound', at: placed, after: PACK_HEARD.woundCryAfter }])
     expect(heard({ kind: 'packRuns', pack, at, why: 'killed' } as GameEvent)).toEqual([{ sound: 'pack.flee', at: placed, after: undefined }])
     expect(heard({ kind: 'packFollows', pack, at } as GameEvent)).toEqual([{ sound: 'pack.follow', at: placed, after: undefined }])
     expect(heard({ kind: 'packRises', pack, at, why: 'empty' } as GameEvent)).toEqual([{ sound: 'pack.rise', at: placed, after: undefined }])
@@ -33,7 +35,7 @@ describe('sound twelve: the second fight by ear', () => {
     const shot = { kind: 'shot', from: { x: 0, z: 0 }, to: { x: 5, z: -2 }, hit: actorId(3) } as GameEvent
     const wounded = { kind: 'packWounded', actor: actorId(3), at: { x: 5, z: -2 } } as GameEvent
     const cues = soundsFor([shot, wounded], hearing)
-    expect(cues.map((c) => c.sound)).toEqual(['rifle.shot', 'animal.hurt'])
+    expect(cues.map((c) => c.sound)).toEqual(['rifle.shot', 'pack.wound'])
     expect(cues[1]?.after).toBe(PACK_HEARD.woundCryAfter)
   })
 
@@ -76,5 +78,37 @@ describe('sound twelve: the second fight by ear', () => {
     for (const c of still) expect(c.feet).toBeCloseTo(c.t + PACK_FOLLOW.feet.afterSeconds, 6)
     expect(heard(false, false).every((c) => c.feet === undefined)).toBe(true)
     expect(heard(true, true).every((c) => c.feet === undefined)).toBe(true)
+  })
+})
+
+// Sound thirteen, a far wound (lane/pack 16:39Z, through the hand at 60 m: "nothing that tells a wound from a miss or that
+// the pair ran"; sound twelve: the hurt cry 15 dB under its 10 m level there, and the mate running with no feet).
+describe('sound thirteen: a far wound heard', () => {
+  const ear = { x: 0, y: 1.6, z: 0, yaw: 0 }
+  const db = (sound: 'pack.wound' | 'animal.hurt', metres: number) => 20 * Math.log10(hearCue({ sound, at: { x: 0, y: 0, z: -metres }, volume: 1 }, ear).gain)
+
+  it('carries its cry of pain by its own law: as loud as a hurt cry near, and less far under it at 60 m', () => {
+    expect(db('pack.wound', 10)).toBeCloseTo(db('animal.hurt', 10), 6)
+    expect(db('animal.hurt', 60)).toBeLessThan(-15)
+    expect(db('pack.wound', 60)).toBeGreaterThan(-13)
+  })
+
+  it('hears both of a turned pair running from you to 60 m and on: the hurt one on its limp, its mate even', () => {
+    const gait = createGait()
+    const feet: { who: string; even: boolean; weak: boolean; metres: number }[] = []
+    const pace = { hurt: 5.25 * 0.6, whole: 5.25 }
+    for (let t = 0; t < 3; t += 1 / 60) {
+      const runners: HeardAnimal[] = [
+        { at: { x: -1, z: -(50 + pace.hurt * t) }, kind: 'velociraptor', hunts: true, key: 'actor:1', limping: true, fleeing: true },
+        { at: { x: 1, z: -(52 + pace.whole * t) }, kind: 'velociraptor', hunts: true, key: 'actor:2', fleeing: true },
+      ]
+      for (const f of gait.update(runners, { x: 0, z: 0 }, t, t + 0.35)) feet.push({ who: f.animal.key!, even: f.even, weak: f.weak, metres: -f.animal.at.z })
+    }
+    const of = (who: string) => feet.filter((f) => f.who === who)
+    expect(of('actor:1').length).toBeGreaterThan(4)
+    expect(of('actor:2').length).toBeGreaterThan(4)
+    expect(of('actor:1').some((f) => f.weak)).toBe(true)
+    expect(of('actor:2').every((f) => f.even && !f.weak)).toBe(true)
+    expect(Math.max(...feet.map((f) => f.metres))).toBeGreaterThan(60)
   })
 })

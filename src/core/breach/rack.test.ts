@@ -12,6 +12,7 @@ import { buildPark, PLANS, riskOf } from '../../testing/parks.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { AMMO } from '../data/breach.ts'
 import { rackAt, rackInReach, rackPoint } from './power.ts'
+import { breachView } from '../view/firstPersonView.ts'
 
 const level = corridorLevel()
 const m = level.cellWorldMetres
@@ -28,13 +29,13 @@ function step(act: BreachAct, input: FirstPersonInput): { act: BreachAct; events
   return { act: next.state, events: next.events }
 }
 
-const kinds = (events: readonly GameEvent[]) => events.map((e) => e.kind).filter((k) => k === 'refilled' || k === 'rackEmpty')
+const kinds = (events: readonly GameEvent[]) => events.map((e) => e.kind).filter((k) => k === 'refilled' || k === 'rackEmpty' || k === 'rifleFull')
 
 describe('a rack gives when you ask at it, once', () => {
   const start = corridorBreachState(level)
   const full = rackAt(level, start, station)
 
-  test('walking into the station gives nothing; use inside gives the rack, once; again it is empty', () => {
+  test('walking into the station gives nothing; use inside gives what the rifle has room for; drawn dry it is empty', () => {
     expect(full).toBeGreaterThan(0)
     const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
     let s = step(actAt({ rounds: 1, player: { ...start.player, at: doorstep, yaw: -Math.PI / 2 } }), { ...IDLE_INPUT, moveZ: 1 })
@@ -43,22 +44,49 @@ describe('a rack gives when you ask at it, once', () => {
     expect(s.act.breach.rounds).toBe(1)
     s = step(s.act, { ...IDLE_INPUT, use: true })
     expect(kinds(s.events)).toEqual(['refilled'])
-    expect(s.act.breach.rounds).toBe(1 + Math.min(full, AMMO.doorRifle.holds - 1))
+    const taken = Math.min(full, AMMO.doorRifle.holds - 1)
+    expect(s.act.breach.rounds).toBe(1 + taken)
+    expect(rackAt(level, s.act.breach, station)).toBe(full - taken)
+    // Spend the rifle down to nothing and ask again until the rack is dry.
+    for (let i = 0; i < 4 && rackAt(level, s.act.breach, station) > 0; i++) {
+      s = step({ ...s.act, breach: { ...s.act.breach, rounds: 0 } }, IDLE_INPUT)
+      s = step(s.act, { ...IDLE_INPUT, use: true })
+      expect(kinds(s.events)).toEqual(['refilled'])
+    }
     s = step(s.act, IDLE_INPUT)
     s = step(s.act, { ...IDLE_INPUT, use: true })
     expect(kinds(s.events)).toEqual(['rackEmpty'])
     expect(rackAt(level, s.act.breach, station)).toBe(0)
   })
 
-  test('at its locker outside, use takes the rounds; what the rifle has no room for is left behind and the rack is spent', () => {
+  // Round twenty (the brief's step 2: "a player is never surprised to have thrown rounds away"; round nineteen left the
+  // rest behind and spent the rack, unseen): what the rifle has no room for stays in the rack.
+  test('at its locker outside, use takes what the rifle has room for and the rack keeps the rest; the rifle full is refused', () => {
     const locker = rackPoint(level, station)
     const at = { x: locker.x - 1, z: locker.z }
     expect(rackInReach(level, { ...start, player: { ...start.player, at, inside: null } })).toBe(station)
     const rounds = AMMO.doorRifle.holds - 1
-    const s = step(actAt({ rounds, player: { ...start.player, at, inside: null } }), { ...IDLE_INPUT, use: true })
+    let s = step(actAt({ rounds, player: { ...start.player, at, inside: null } }), { ...IDLE_INPUT, use: true })
     expect(kinds(s.events)).toEqual(['refilled'])
     expect(s.act.breach.rounds).toBe(AMMO.doorRifle.holds)
-    expect(rackAt(level, s.act.breach, station)).toBe(0)
+    expect(rackAt(level, s.act.breach, station)).toBe(full - 1)
+    s = step(s.act, IDLE_INPUT)
+    s = step(s.act, { ...IDLE_INPUT, use: true })
+    expect(s.events).toContainEqual({ kind: 'rifleFull', station })
+    expect(rackAt(level, s.act.breach, station)).toBe(full - 1)
+  })
+
+  // Round twenty (the brief's step 2: "a rack shows what it holds, the prompt shows what the rifle would take"): at a
+  // rack the prompt carries both, as a count and no sentence, and the locker is drawn holding its count.
+  test('at a rack the prompt shows what it holds and what the rifle would take; the locker holds its count', () => {
+    const locker = rackPoint(level, station)
+    const player = { ...start.player, at: { x: locker.x - 1, z: locker.z }, inside: null }
+    const rounds = AMMO.doorRifle.holds - 2
+    const view = breachView(actAt({ rounds, player }), [])
+    expect(view.hud.prompt).toMatchObject({ text: `+${Math.min(2, full)}`, rack: { holds: full, takes: Math.min(2, full) } })
+    expect(view.entities.find((e) => e.key === `station:${station}:ammo`)?.variant).toBe(full)
+    const fullRifle = breachView(actAt({ rounds: AMMO.doorRifle.holds, player }), [])
+    expect(fullRifle.hud.prompt?.rack).toEqual({ holds: full, takes: 0 })
   })
 
   // Found by cut.seed2 (twistAware seed 2, day 3): the skilled player stood 56 minutes in a station pressing use at a
@@ -74,10 +102,10 @@ describe('a rack gives when you ask at it, once', () => {
     expect(next.state.breach.rounds).toBe(1 + Math.min(full, AMMO.doorRifle.holds - 1))
   })
 
-  test('with the rifle full, use takes nothing and the rack keeps its rounds', () => {
+  test('with the rifle full, use takes nothing, is refused, and the rack keeps its rounds', () => {
     const at = corridorPoint(10, 10)
     const s = step(actAt({ rounds: AMMO.doorRifle.holds, player: { ...start.player, at, inside: station } }), { ...IDLE_INPUT, use: true })
-    expect(kinds(s.events)).toEqual([])
+    expect(kinds(s.events)).toEqual(['rifleFull'])
     expect(rackAt(level, s.act.breach, station)).toBe(full)
   })
 })

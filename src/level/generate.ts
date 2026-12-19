@@ -5,12 +5,12 @@
  * member rolls) is resolved here from `createRng(seed).fork(label)`.
  */
 import type { PenFacts } from '../contract/builder.ts'
-import type { MemberId, PenId, Seed, SiteCell } from '../contract/ids.ts'
+import type { MemberId, PackId, PenId, Seed, SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, Cause, CellKind, Held05, LevelAnimal, LevelDraws, LevelPack, LevelRelay, TourWaypoint } from '../contract/level.ts'
 import type { PackSpecies, PenState, PublicPark, RiskAct, RiskRecord, SpeciesId } from '../contract/park.ts'
 import type { Headline, Ratings } from '../contract/ratings.ts'
-import { HEADLINE, FODDER, LARGE } from '../core/data/animals.ts'
-import { AMMO, DETAIL_BREACH, DOOR, JOB } from '../core/data/breach.ts'
+import { HEADLINE, FODDER, LARGE, LEADER_PATROL } from '../core/data/animals.ts'
+import { AMMO, DETAIL_BREACH, DOOR, JOB, PLANE_NIGHT } from '../core/data/breach.ts'
 import { PEN_FACTS } from '../core/data/economy.ts'
 import { BAND, ESTIMATE, FIRST_RIFLE, LEVEL, LEVEL_WORLD, PACK_SPAWNS, STEP_COST } from '../core/data/level.ts'
 import { FENCES } from '../core/data/parts.ts'
@@ -109,7 +109,10 @@ const breachStrength = (ctx: ParkRead, pen: PenState): number =>
  */
 function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
   const base = { pen: pen.id, species: pen.species, cells: penCells(pen), ...(pen.coat ? { coat: pen.coat } : {}) }
-  if (pen.id === ctx.headline.pen) return { ...base, state: 'headline', cause: { kind: 'headline' } }
+  // Round twenty (07 rule 17): an island's pen is in the state its rules read, whatever its fence.
+  const night = ctx.park.penNights?.find((n) => n.pen === pen.id)?.state
+  if (pen.id === ctx.headline.pen) return { ...base, ...(night === undefined ? {} : { night }), state: 'headline', cause: { kind: 'headline' } }
+  if (night !== undefined) return { ...base, night, state: night === 'held' ? 'held' : 'loose', cause: { kind: 'fence', pen: pen.id } }
   const strength = breachStrength(ctx, pen)
   const ties = FENCES[pen.tier].ties
   const stun = ctx.park.operations.events.find((e) => e.pen === pen.id && e.rounds === 'stun')
@@ -138,7 +141,13 @@ function drawsFor(ctx: ParkRead, seed: Seed): LevelDraws {
 }
 
 /** 05 rule 8: the band's big one (`Band.bigOne`), the pen and the animal that is out of it. */
-function bigOneOf(band: Band, animals: readonly LevelAnimal[]): Pick<BreachLevel, 'bigOne'> {
+function bigOneOf(band: Band, animals: readonly LevelAnimal[], park: PublicPark): Pick<BreachLevel, 'bigOne'> {
+  // Round twenty (07 section 12: "The three with the most count lead; the first is 05's big one"): on an island's night
+  // the leader is the big one when the night placed its pen and it is out and no pack hunter (a raptor that leads is the
+  // headline's alpha already).
+  const leader = park.penNights === undefined || park.leader == null ? undefined : animals.find((a) => a.pen === park.leader && a.state === 'loose')
+  const role = leader && SPECIES[leader.species].breach.role.kind
+  if (leader !== undefined && role !== 'fodder' && role !== 'flock') return { bigOne: { pen: leader.pen, species: leader.species } }
   const animal = band.bigOne === null ? undefined : animals.find((a) => a.pen === band.bigOne)
   return animal === undefined ? {} : { bigOne: { pen: animal.pen, species: animal.species } }
 }
@@ -577,6 +586,29 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     packs.push({ id: packId(packs.length), cell, ...(at === null ? {} : { at }), species, behaviour: 'feeding', strength: clampStrength(PACKS[species].strength + (hungry ? PEN_FACTS.hungryStrength : 0)), count: p.size, cause })
   }
 
+  // Round twenty (07 section 12): an island's leaders after the first patrol between their pens and the jobs nearest
+  // them; their ground reaches round each point of the beat as round the pen.
+  const patrols = new Map<number, Vec2[]>()
+  for (const id of park.patrollers ?? []) {
+    const a = animals.find((x) => x.pen === id && x.state === 'loose')
+    const role = a && SPECIES[a.species].breach.role.kind
+    if (a === undefined || (role !== 'large' && role !== 'gentle')) continue
+    const home = cellCentreWorld(a.cells[Math.floor(a.cells.length / 2)]!, m)
+    const near = [...relays].sort((x, y) => Math.hypot(x.box.x - home.x, x.box.z - home.z) - Math.hypot(y.box.x - home.x, y.box.z - home.z) || x.id - y.id).slice(0, LEADER_PATROL.jobs)
+    patrols.set(id, [home, ...near.map((r) => cellCentreWorld(r.cell, m))])
+  }
+  const beatOf = (pen: number): readonly SiteCell[] => (patrols.get(pen) ?? []).map((p) => cellOfWorld(p, m) as SiteCell)
+  const ranged = territories.map((tr) => {
+    const beat = beatOf(tr.pen)
+    if (beat.length === 0) return tr
+    const cells: SiteCell[] = []
+    grid.forEach((kind, i) => {
+      if (kind !== 'blocked' && (tr.cells.includes(i as SiteCell) || gapBetween([i as SiteCell], beat) <= LARGE.territoryCells)) cells.push(i as SiteCell)
+    })
+    return { pen: tr.pen, cells }
+  })
+  const beating = animals.map((a) => (patrols.has(a.pen) ? { ...a, patrol: patrols.get(a.pen)! } : a))
+
   // R57: the lamps, each walk cell under the job nearest it (05 step 5: lit all night).
   const lit = lampsByRelay(grid, relays.map((r) => r.cell), relays.map(() => []))
   const litRelays: LevelRelay[] = relays.map((r) => {
@@ -652,10 +684,38 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
   const doorPack = band.packs.find((p) => p.kind === 'door' && !p.held)
   const pair = doorPack === undefined ? null : doorPair(walked.map((c) => cellCentreWorld(c, m)), colliders, grid, restart, m)
   if (pair !== null && doorPack !== undefined) packs.push({ id: packId(packs.length), cell: pair.cell, at: pair.at, species: 'velociraptor', behaviour: 'feeding', strength: clampStrength(PACKS.velociraptor.strength), count: doorPack.size, cause: causeOf(doorPack) })
+  // Round twenty (07 rule 17, the den: "breached from outside: the fence bent inward, a carcass, raptors feeding, busy and
+  // passable"): each den takes the nearest pair of the island's own raptors in the level (not the door's) and feeds it
+  // over the pen's dead animal, under the truce: it looks and lets you pass.
+  for (const den of animals.filter((a) => a.night === 'den')) {
+    const centre = cellCentreWorld(den.cells[Math.floor(den.cells.length / 2)]!, m)
+    const free = packs.filter((p) => p.species === 'velociraptor' && p.den === undefined && !(pair !== null && p.cell === pair.cell && p.at === pair.at))
+    const nearest = free.sort((a, b) => Math.hypot(cellCentreWorld(a.cell, m).x - centre.x, cellCentreWorld(a.cell, m).z - centre.z) - Math.hypot(cellCentreWorld(b.cell, m).x - centre.x, cellCentreWorld(b.cell, m).z - centre.z) || a.id - b.id)[0]
+    if (nearest === undefined) continue
+    packs[packs.indexOf(nearest)] = { ...nearest, cell: cellOfWorld(centre, m) as SiteCell, at: centre, den: den.pen, truce: true }
+  }
+  // Round twenty (07 section 11): on an island's night the first zone's other pairs wait round the plane (the shelter at
+  // the strip's far end), the island's own raptors nearest it moved there, each where the door's pair would stand on
+  // the way back from it.
+  const overrun: PackId[] = []
+  if (park.overrunPairs !== undefined) {
+    const home = cellCentreWorld(strongpoint, m)
+    const back = [...walked].reverse().map((c) => cellCentreWorld(c, m))
+    const near = (p: LevelPack): number => Math.hypot(cellCentreWorld(p.cell, m).x - home.x, cellCentreWorld(p.cell, m).z - home.z)
+    for (let i = 0; i < park.overrunPairs; i++) {
+      const free = packs.filter((p) => p.species === 'velociraptor' && p.den === undefined && !overrun.includes(p.id) && p.cause.kind !== 'headline' && !(pair !== null && p.cell === pair.cell && p.at === pair.at))
+      const take = free.sort((a, b) => near(a) - near(b) || a.id - b.id)[0]
+      const spot = take === undefined ? null : doorPair(back.slice(i * PLANE_NIGHT.walkCellsApart), colliders, grid, restart, m)
+      if (take === undefined || spot === null) break
+      packs[packs.indexOf(take)] = { ...take, cell: spot.cell, at: spot.at }
+      overrun.push(take.id)
+    }
+  }
   // 05 rule 10: every station is lit and nobody's power is waited for; the detail is with you (R116), the roll call says who.
   const stations = nightPark.stations.map((cell) => ({ cell, waiting: atStation.filter((s) => s.station === cell).map((s) => s.member).sort((a, b) => a - b), dark: false }))
   // 05 rule 12: rounds follow the raptors, on racks away from the door (R121: a rack gives once).
-  const racked = stations.map((s) => ({ ...s, rounds: band.racks.get(s.cell) ?? 0 }))
+  // Edited by pack, 2026-12-19 (R164; gameplay's yes, 17:09Z): the second fight's racks beside them, which `withFight` lays in their place.
+  const racked = stations.map((s) => ({ ...s, rounds: band.racks.get(s.cell) ?? 0, woundRounds: band.woundRacks.get(s.cell) ?? 0 }))
   const waypoints: TourWaypoint[] = order.map((o) => (o.relay ? { relay: o.relay.id } : { station: o.cell }))
   // 05 rule 7: the M jobs are the board; the shelter's door opens at K of them.
   const doorRelays = relays.map((r) => r.id)
@@ -674,9 +734,10 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     ...(supplied.length === 0 ? {} : { supplied: supplied.map((cell) => ({ kind: 'refuge' as const, cell })) }),
     lab: park.lab,
     headline: { pen: headline.pen, species: headline.species, alpha, strength: headlineSpec.strength },
-    ...bigOneOf(band, animals),
-    animals,
-    territories,
+    ...bigOneOf(band, animals, park),
+    ...(park.overrunPairs === undefined ? {} : { plane: { at: cellCentreWorld(strongpoint, m), sockets: Math.max(1, doorRelays.length - JOB.leftOver), overrun } }),
+    animals: beating,
+    territories: ranged,
     tunnels: site.tunnels,
     relays: litRelays,
     tour: { waypoints, cells: walked },
