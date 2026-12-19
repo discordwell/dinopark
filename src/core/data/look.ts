@@ -984,16 +984,34 @@ export const EYES = {
  * what it would where it stands. It fades to `farOpacity` at `toMetres`. Compys are too small to count.
  * A lit pool does not change it: there the fog would eat its colours, and a shape crossing the pool reads.
  */
-export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3 } as const
+export const FAR_SHAPES = { fromMetres: 24, depthMetres: 33, toMetres: 110, colour: 0x040605, farOpacity: 0.3, flashColour: 0x2c2c26, flashByMetres: 60 } as const
 
 /**
- * Lane/actors round seven, step 3 (05 rule 3: "When a window closes, a man steps in, in view, and dies taking the raptor
- * with him"; src/game/fp/actors.ts `stepIn`): the member spent for you is not found standing where he falls. For the first
- * `runSeconds` of his scene he runs in from beside you (`sideMetres` to the side his place is on, `backMetres` behind where
- * you stood when it began) to the rules' place, and only then takes it and goes down, his fall played over the rest of the
- * scene. (The turn of your look to him that ran with it is gone: the owner, 2026-12-19.)
+ * Lane/actors round ten, step 2 (feel: "a raptor hit at 18 m in the dark is almost invisible; only a pale splash at the
+ * sight shows"; R135 (1): a round must pass the body, so its height has to be seen): from 15 m a hunter that has risen
+ * or is on the move (`assets`, in a clip of `clips` or looking at you) is readable, not lit. Past 24 m it is already the
+ * far shape (FAR_SHAPES), dark against the mist's band, and reads (tools/actors/body-frames.ts: 99 to 100% of its pixels
+ * off the ground at 25 and 40 m); nearer, in the kit's colours (src/assets/looks/brochure/press.ts, NIGHT_BODY), it was
+ * fogged to the band's own grey (67 to 81% at 15 m in the dark). So from `fromMetres` to `fullMetres` its unlit parts
+ * darken by up to `dim` and it cuts up to `clear` of the fog, becoming the same shape on the way out. A pale back and rim
+ * were tried first and measured worse (the pale faces met the band's grey: 99% to 68 to 83% at 25 m), as round four's
+ * rim was. One still asleep or feeding stays hidden as it is, and nothing lights the ground.
  */
-export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as const
+export const NIGHT_BODY = {
+  assets: ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex'] as const,
+  clips: ['warn', 'walk', 'run', 'attack', 'leap', 'charge', 'roar'] as const,
+  fromMetres: 9,
+  fullMetres: 15,
+  dim: 0.7,
+  clear: 0.85,
+} as const
+
+/**
+ * The owner's Addendum 15 (2026-12-19: "Larger threats are stunned and damaged but not killed"; R141; src/game/fp/save.ts):
+ * a large animal the man's scene stuns lies breathing `holdSeconds` before it rises (Astra's art/stun, stageStun's hold),
+ * until the rules carry the stun's length in their save event.
+ */
+export const SAVE_STUN = { holdSeconds: 20 } as const
 
 /**
  * Lane/actors round two and three (src/game/fp/witness.ts; R123, "the moment holds long enough to see who
@@ -1006,7 +1024,7 @@ export const STEP_IN = { runSeconds: 0.35, sideMetres: 0.8, backMetres: 0.3 } as
  * is never turned to a man.
  */
 export const WITNESS = {
-  holdUntilSeconds: 2,
+  holdUntilSeconds: 2.8,
   outSeconds: 0.45,
   fall: [[0, 0], [0.45, 0.3], [1.25, 0.37], [2, 1]],
 } as const
@@ -1060,6 +1078,17 @@ export const LIFE = {
  * metres higher at its top than by day, so the top shows over the hands.
  */
 export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as const
+
+/**
+ * Lane/actors round ten, step 4 (R139: "a hit lands only if ... its striker gave its tell at least a second and a half
+ * before: a sound placed where it is, the mark at that edge of the screen, and time to turn and see it"): what the
+ * player sees on turning. At night a raptor's or dilophosaur's crouch, in its last `seconds` before the leap (gameplay
+ * holds an unseen striker's crouch for its tell, STRIKE_WARNING.tellSeconds), is not its warning: it sinks into a
+ * crouch already `coil` of the way loaded, over `inSeconds`, its head held `head` radians lower, its tail raised
+ * `tail` radians and lashing `lash` radians either side `lashHz` times a second. Reared up and hissing is a watcher; low,
+ * coiled and lashing is one about to strike. A longer crouch (in a lamp's light) rears first as before (LEAP_READ).
+ */
+export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tail: 0.75, lash: 0.4, lashHz: 2.4 } as const
 
 /**
  * Lane/actors round four, step 3 (R123: "the animal that struck is busy with him: time to shoot it, or run"): a
@@ -1116,8 +1145,14 @@ export const FALLEN = { releaseVariant: 12, settleSeconds: 1.14 } as const
  * chosen where it is first drawn (its place and its id, so a pack's members differ and the same pack differs by park
  * and place): as the kit draws it; `low`, hunched forward over its feet by that many radians with its head kept level
  * on you; or `tall`, reared back by that many radians, head level. The lit eyes stay where the head is.
+ * Round ten, step 3 (round nine's frames: "two heads overlap in every frame here", three raptors risen at 12 m, 0.42 to
+ * 0.50 m apart across your line): in its warning a raptor is reared near upright, so leaning the tall one further back
+ * raised its eyes 5 cm over the plain one's (1.95 and 2.00 m), one print pixel at 12 m. Warning, each stance leans by
+ * its own `warn` radians (plain, low, tall), so the three pairs stand at about 1.3 to 1.45, 1.7 to 1.85 and 2.0 m, three
+ * pixels and more apart at 12 m; and in a stance of its own, standing or warning, each head turns `headDegrees` off
+ * you, so neighbours do not look one way.
  */
-export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6 } as const
+export const STANCE = { kinds: 3, low: 0.4, tall: 0.42, placeMetres: 6, warn: [0.35, 0.85, -0.42] as readonly number[], headDegrees: [0, 14, -14] as readonly number[] } as const
 
 /**
  * Lane/actors round five, step 1 (src/game/fp/actors.ts `hitRead`; stranger H: "Targets vanished from the next

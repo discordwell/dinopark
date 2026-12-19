@@ -53,17 +53,32 @@ it.each([
 
 // Round four, step 2 (R125, "what jumps at you is seen jumping"): before, a raptor's crouch sank its head from
 // 1.2 m to 0.85 m in its first half, under the rifle at 8 m, and its leap topped out at 1.95 m.
-it('rears a raptor up with its head high for the first half of its crouch, then coils it, and carries its leap high', () => {
+// Round ten, step 4 (R139, TELL): the crouch's last 1.5 s are its tell, not its warning: a long crouch (in a lamp's
+// light, 3 s) still rears first, but from TELL.seconds left it is low and coiled, the tail raised and lashing, and the
+// leap is still carried high. Before, a 1.5 s crouch stood reared in its warning, head at 1.6 m and more, until its last
+// 0.36 s, the same shape as a raptor that has only seen you.
+it('rears a raptor in a long crouch, makes its last second and a half low, coiled and lashing, and carries its leap high', () => {
   const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
   made.push(a)
   const skull = a.root.getObjectByName('skull')!
-  // The crouch's clock is the time it has left (0.8 s of windup); the leap's too (0.625 s of flight).
-  const height = (clip: string, t: number) => {
+  const tail = a.root.getObjectByName('tail')!
+  const tip = new Vector3(0, 0, -0.9)
+  // The crouch's clock is the time it has left; the leap's too (0.625 s of flight).
+  const pose = (clip: string, t: number) => {
     a.setPose(clip, t)
     a.root.updateMatrixWorld(true)
-    return skull.getWorldPosition(new Vector3()).y
+    return { head: skull.getWorldPosition(new Vector3()).y, tail: tail.localToWorld(tip.clone()) }
   }
-  for (const left of [0.8, 0.6, 0.4]) expect(height('attack', left)).toBeGreaterThan(1.6)
-  expect(height('attack', 0.05)).toBeLessThan(1)
-  expect(height('leap', 0.3125)).toBeGreaterThan(2.2)
+  const warn = pose('warn', 1)
+  for (const left of [3, 2.4, 1.8]) expect(pose('attack', left).head).toBeGreaterThan(1.6)
+  const told = [1.2, 1, 0.8, 0.6].map((left) => pose('attack', left))
+  for (const p of told) {
+    expect(p.head).toBeLessThan(1.2)
+    expect(p.tail.y).toBeGreaterThan(warn.tail.y)
+  }
+  // The tail lashes from side to side through the tell.
+  const across = Array.from({ length: 13 }, (_, i) => pose('attack', 0.6 + i * 0.05).tail.x)
+  expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(0.3)
+  expect(pose('attack', 0.05).head).toBeLessThan(1)
+  expect(pose('leap', 0.3125).head).toBeGreaterThan(2.2)
 })

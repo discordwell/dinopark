@@ -1,7 +1,8 @@
+import { smearGLSL } from './hurt.ts'
 import { counterSnap, faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
-import { NIGHT_PRINT as print } from '../../../core/data/look.ts'
+import { NIGHT_BODY as body, NIGHT_PRINT as print } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
@@ -9,6 +10,9 @@ import { poolShape, type Pool } from './lights.ts'
 import type { Signal } from './signals.ts'
 import { apron, fieldsGLSL, groundFields } from './fields.ts'
 import { paddock, plates, wear } from './plates.ts'
+
+/** A GLSL float. */
+const f = (n: number): string => n.toFixed(4)
 
 export type Light = [...V, number, Signal?, Pool?] // negative power selects a red safety lamp
 
@@ -535,6 +539,13 @@ function printShop(night: boolean) {
             float rim=pow(1.-clamp(dot(-eye,n),0.,1.),2.);
             float key=.18+.13*max(n.y,0.)+.32*rim;
             float grey=luma(base)*min(light+key,1.22)*dirt*1.28;
+            #ifdef NIGHT_BODY
+            // Lane/actors round ten (NIGHT_BODY): from its colours outward a risen hunter becomes the shape it is past
+            // 24 m (FAR_SHAPES): its unlit parts darken and it cuts the fog, so its height reads against the ground's band.
+            float away=smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye);
+            grey*=1.-away*${f(body.dim)}*(1.-clamp(light,0.,1.));
+            fog*=1.-away*${f(body.clear)};
+            #endif
             paint=printInk?copy(grey):vec3(grey);
             if(flush) {
               float catchLight=max(0.,dot(n,vec3(-.68,.4,.6)));
@@ -560,7 +571,12 @@ function printShop(night: boolean) {
             vec3 blades=texture2D(lawn,world.xz/12.).rgb;
             low+=blades*(.35+.9*blades.g)*dp.sheen.strength*grazing*smoothstep(dp.sheen.from,dp.sheen.by,distanceToEye);
           }
+          #ifdef NIGHT_BODY
+          // NIGHT_BODY: the mist's light laid on its surface is what gave it the band's own grey; it cuts that too.
+          if(animal) low*=1.-smoothstep(${f(body.fromMetres)},${f(body.fullMetres)},distanceToEye)*${f(body.clear)};
+          #endif
           vec3 surface=paint+bounce*max(.121,stock)+shine+low;
+          ${smearGLSL}
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.
           if(kind==${tile.lens}) surface=base*(1.+.95*fog);

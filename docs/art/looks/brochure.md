@@ -17,6 +17,107 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 
 ## What the game must supply
 
+### The guard who saves you
+
+[Play or step the saves](../../../look-guard.html) · [Two photographic passes](brochure/guard/review.md) · [Tracks and placement](../../../src/assets/looks/brochure/save.ts) · [Checks](../../../src/assets/looks/brochure/save.test.ts)
+
+For these saves this replaces the witness turn, `stageHit`, `fallShare` and the rifle handoff below. The player keeps their view, movement, hands, rifle and ammunition. Existing hurt clears when the man's scene ends. For the four large animals and the player's hit use [the new clock and variants](#large-animals-and-the-players-own-hit). No new player hit, recoil, shake, red wash or death beat. Let the player look away. Never steer them back.
+
+**One event.** Pick an open approach as the hunter closes. Bring its normal rush to the first animal mark in view, then use one clock for the rest. This solves the case where the attacker used to land behind the player. Never transplant a visible hunter from another position on the shot tick. Record the attacker key and species, roster id, clip, mirror, start tick, ground point under the eye and Three camera yaw at the start. Keep these through restore. The crossing, bite and fall play at scale 1 even if the player walks on. Use unbatched breach instances of `person.detail` **12 + roster index** and the actual attacking animal. For pack saves both take the **same clip name**. Keep one instance per key. Suppress ordinary approach offsets, tracking, stance, interpolation between placements and the old follow-up feeding pose while staged.
+
+**Clock.** All times below are seconds from the first shot. Start both clips **0.50 s earlier**. The old `attack` retracts into its coil and `leap` closes its jaws on landing. Instead each save opens on its own half-second threat. The runner comes in with both eyes on the player, brings the open mouth to roughly a metre and snaps the skull sideways before the feet turn. At the shot end the player's threat, turn off the incoming eye pair and direct the attack at the guard. Sound the shot offscreen at the guard's muzzle, then the moving boots, the listed second shot where applicable, contact at the meeting and the fall. Reserve the member once. Mark the loss on contact. The two pack species die with the member. The apex takes damage and stays alive.
+
+| Shared clip | Shot | Head snap | Guard enters | Body turns | Fires again | Leap or lunge | Meeting | Both down | Full clip |
+|---|---:|---|---:|---|---:|---:|---:|---:|---:|
+| `saveSide` | 0 | 0–.14 | .25 | .16–.68 | .53 | .68 | 1.06 | 2.25 | 2.75 |
+| `saveShoulder` | 0 | 0–.14 | .28 | .15–.61 | — | .61 | .92 | 2.10 | 2.60 |
+| `saveAhead` | 0 | 0–.14 | .28 | .16–.80 | 1.02 | 1.23 | 1.62 | 2.85 | 3.35 |
+| `saveApex` | 0 | 0–.19 | .33 | .21–1.07 | .80 | 1.07 | 1.36 | 2.65 | 3.15 |
+
+Entry is the first sample with the centre of the guard's head inside the proof lens, rounded to hundredths at 40 Hz. His barrel or cap can enter earlier. Only the shot and contact times are cues. The side run gives him time to fire from the hip without stopping and fall on his back. The shoulder pass is shortest because the guard and shield pass right by the eye. He blocks at 1.96 m and falls face down. The longer wheel gives the distant man time to advance, plant at .96, fire from the shoulder and twist onto his side. The apex staggers twice, bites before it drops and takes longer to push itself up than to fall.
+
+**Placement.** Coordinates below are (right, ahead) in metres from the saved eye projected onto grade. Each triple of points is **start at −.50 → shot at 0 → settled base**. Heights are relative to grade. Positions refer to the base under the hips, so a muzzle is much closer. The pose, yaw and travel between points are in `stageSave`. At yaw zero ahead is world −Z. For Three yaw a, right is (cos a, −sin a) and ahead is (−sin a, −cos a) in XZ. Set `mirror` to true to enter from the right, reversing right offsets, yaw offsets and the models' local X together. Keep the sign on each root. The player and the park never mirror.
+
+| Clip | Guard | Velociraptor | Dilophosaurus |
+|---|---|---|---|
+| `saveSide` | (−5.50,2.42) → (−3.28,2.68) → (−1.02,4.38) | (.22,2.68) → (.17,2.04) → (1.03,4.86) | (.20,4.80) → (.15,3.92) → (1.97,5.13) |
+| `saveShoulder` | (−.85,−2.40) → (−.73,−.64) → (−.96,4.25) | (.27,2.68) → (.19,2.04) → (1.16,4.49) | (.23,4.80) → (.19,3.92) → (2.25,4.94) |
+| `saveAhead` | (−8.36,6.53) → (−6.43,6.22) → (−1.64,7.20) | (−.18,2.68) → (−.14,2.04) → (.76,6.44) | (−.16,4.80) → (−.12,3.92) → (1.86,6.17) |
+| `saveApex` | (−6.85,3.63) → (−4.52,3.74) → (−1.23,4.34) | **Tyrannosaurus** (0,8.84) → (0,7.50) → (3.32,9.28) | — |
+
+**Ground.** Test level, unobstructed ground and an open view to the meeting. Each cell below is **left / right / ahead / behind** in metres from the saved point. Exchange left and right for the mirror. These conservative rectangles include the run-in, tail swing, dropped gun and stain. They are available as `saveClearance[hunter][clip]`. Keep 2.1 m of headroom for a raptor, 3 m for the sails and 6.4 m for the apex including recovery. A narrow path favours the shoulder, a wide verge the side and a deep open forecourt the wheel. If no approach fits, find the opening earlier in the rush. A turn of the player's view never fixes blocked ground.
+
+| Clip | animal.velociraptor | animal.dilophosaurus | animal.apex |
+|---|---|---|---|
+| `saveSide` | 6.1 / 2.7 / 5.9 / 0 | 6.1 / 5.9 / 8 / 0 | — |
+| `saveShoulder` | 2.6 / 2.6 / 5.5 / 3 | 2.6 / 5.1 / 8 / 3 | — |
+| `saveAhead` | 8.9 / 2.5 / 8.2 / 0 | 8.9 / 5.5 / 8.2 / 0 | — |
+| `saveApex` | — | — | 7.3 / 7.8 / 16.2 / 0 |
+
+**Draw.** Import from the [kit](../../../src/assets/looks/brochure/index.ts). Supply the common event clock from simulation ticks, with interpolation to the display time. The helper applies both elapsed clip times including the lead, horizontal travel, yaw and the airborne arc. The optional last instance is one existing `prop.fall`. It grows under the guard over the last .39 s. The rifle leaves his hands and settles independently **inside** his clip. Omit `fallenPieces` and any separate `prop.rifle` for these saves.
+
+```ts
+const t = (tick - startTick) / ticksPerSecond - windUp
+const { down, again } = saveBeats[clip]
+stageSave(guard, animal, hunter, clip, mark, yaw, t, mirror, stain)
+if (clip === 'saveApex' && t > down + stunSeconds)
+  animal.setPose('rise', Math.min(riseSeconds, t - down - stunSeconds))
+
+const crossed = (beat: number) => previousT < beat && t >= beat
+const spill = saveFlash(guard, flash, crossed(0) || (again !== null && crossed(again)))
+```
+
+Use one world `fx.muzzle` instance for `flash`. Reserve the returned spill once in the existing nearest 16 for the first draw crossing a shot, then pass false. Do this after posing, before culling the offscreen man. Skip past shots on load. Keep the player's normal ready carry, including the pressed depth layer. In `heldEntities` bypass the defended `HANDS.drop` during these clips. Keep the player's own actions live. Preserve both UV components for the low glancing reflection. Suppress dead and stunned gaze.
+
+**Persistence.** Clamp the paired pose at `down` and retain both keys and the stain for the night, including across later saves and reloads. Cache the settled pose. Clear on rollback before the event or night reset. In the original guard proof for `animal.apex` alone, hold that exact last pose for the game's stun (20 s in the proof), then run `rise` at the same base and yaw for **3.80 s**. Return the animal to live movement at that point. Retain the guard, rifle and stain. Stop placing the hunter from this record once it is mobile. The hold is outside the clip so the rules can change its length.
+
+#### Large animals and the player's own hit
+
+[Play the four saves and the flinch](../../../look-stun.html) · [Photographs and review](brochure/stun/review.md) · [Staging](../../../src/assets/looks/brochure/stun.ts) · [Checks](../../../src/assets/looks/brochure/stun.test.ts)
+
+Use **`stageStun` for all four** on a guard save, including an animal acting as the big one. This replaces the shared clip, fixed apex hold and feeding instructions for these encounters. The earlier `saveApex` and `rise` remain available for the older proof. Keep the three pack saves as drawn. In [species](../../../src/core/data/species.ts) the dilophosaurus is fodder, the gallimimus flees and the gentle diplodocus can step on a player underfoot. Use its stamp only for that encounter. Leave the decision to attack to the game.
+
+**Actors.** Same fixed ground mark, eye, yaw, scale, mirroring, roster variants, approach and flash rules as above. Aim the run at the first mark before handing over. Save the species, instance keys, roster id, mirror, mark, yaw, start tick and hold length. End the incoming threat and eye pair on the first shot. Apply damage once at the first shot and spend the reserved member at contact. The second shot is part of his action. Both shots are his. Keep the animal alive and suppress tracking and feeding through recovery.
+
+| Breach animal | Blow and detail clip | Shot | Enters | Second shot | Last drive | Contact | Man lands | Both down | Hold | Rise | Hurt walk / run in m/s |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `animal.triceratops` | Broken brow horn · `thrown` | 0 | .33 | .80 | 1.03 | 1.36 | 2.07 | 2.65 | 20 | 3.80 | .90 / 4.80 |
+| `animal.stegosaurus` | Outer tail spike · `trampled` | 0 | .35 | .80 | 1.03 | 1.36 | 1.90 | 2.65 | 20 | 3.80 | .90 / 2.10 |
+| `animal.diplodocus` | Near forefoot · `trampled` | 0 | .35 | .80 | 1.03 | 1.36 | 1.90 | 2.65 | 20 | 3.80 | .90 / 1.50 |
+| `animal.apex` | Jaws at the collar · `thrown` | 0 | .33 | .80 | 1.07 | 1.36 | 2.07 | 2.65 | 20 | 3.80 | .90 / 3.00 |
+
+The clock reads seconds from the first shot. Hold and Rise give durations. Both actors start at **−.50**. The animal takes `stunFall` and the man takes the listed clip for **3.15 s**. Use `stunHold` for eight 2.50 s breaths, then `stunRise` from +22.65 through +26.45. The long rise gives the player time to recognise the lifting head before the animal can move. The game sets the hold length. The helper fits whole breaths to it so even a shortened stun ends on the exact start of the rise.
+
+| Guard clip | Start → shot → meeting → settled base in (right, ahead) metres | Flight and landing |
+|---|---|---|
+| `thrown` | (−6.85,3.63) → (−4.52,3.74) → (−.66,4.72) → (−1.87,4.49) | .71 s over his heels, 1.23 m to his back |
+| `trampled` | (−6.85,3.63) → (−4.52,3.74) → (−.76,4.57) → (−1.95,4.44) | .54 s across the line, 1.20 m face down |
+
+The guard fires in stride. On the front approach he sets his feet at 1.21. On the side approach the hit interrupts his step. Keep his animated rifle, the body and one `prop.fall` in place after +2.65, including after restore. The arc and horizontal throw are in the placement helper. The clips supply the grips, twist, release and floor contact. Never submit an extra rifle.
+
+| Animal | Start → shot → settled base in (right, ahead) metres | Final yaw offset | Clear left / right / ahead / behind / height in metres |
+|---|---|---:|---|
+| Triceratops | (0,7.92) → (0,5.54) → (2.12,7.31) | −.93 | 7.3 / 5.6 / 12.8 / 0 / 4.1 |
+| Stegosaurus | (−.13,6.95) → (0,5.37) → (.46,7.17) | 1.48 | 7.6 / 5.5 / 11.5 / 0 / 4.8 |
+| Diplodocus | (0,9.46) → (0,8.18) → (.96,7.98) | −.14 | 7.6 / 6.5 / 22 / 0 / 8 |
+| Tyrannosaurus | (0,8.84) → (0,7.50) → (3.32,9.28) | −.40 | 7.3 / 7.9 / 16.4 / 0 / 6.4 |
+
+Use `stunTracks[species].clearance` on level ground through the rise. Yaw is in radians. Mirror the sides and yaw together. Keep the sightline to the man clear. The tail and folded neck explain the extra width even where the meeting is close. Check the onward path separately once the animal stands.
+
+```ts
+const t = (tick - startTick) / ticksPerSecond - windUp
+const mobile = stageStun(guard, animal, species, mark, yaw, t, mirror, stain, stunSeconds)
+const crossed = (beat: number) => previousT < beat && t >= beat
+const spill = saveFlash(guard, flash, crossed(0) || crossed(stunBeats.again))
+```
+
+Call through the first true `mobile` result. Resume from the animal’s last root transform and `hurtWalk` at zero. Stop applying the record to a mobile animal. On a later load reconstruct the guard and stain with the same call at +2.65 before restoring the live animal transform and gait. Keep the mirror sign through the handoff. Use elapsed seconds for `hurtWalk` and `hurtRun`, translating the root along local +Z at `hurtSpeed[species].walk` or `.run`. The proposed speeds are 60% of normal on foot, with the shorter support on one side built into the gait. Avoid a second speed multiplier. Keep the damage flag for as long as the rules require. The shorter stride and lowered head make the injury visible between attacks.
+
+**Look.** A player hit and a guard loss are separate events. On an actual player hit set hurt and save the hit tick. Give both `fp.hands` and `fp.rifle` breach variant **2** (`hurtVariant`) instead of 0. Replace both instances together, keeping the current action, phase, keys and pressed depth layer. Hands supporting the heavy gun use 3 instead of 1. The heavy gun itself stays unchanged. Keep both UV components. Blood is on the moving fingers, cuffs and the near side of the receiver. The mark leaves the front bead and aperture clear.
+
+For **.38 s** after the hit call `flinchHeld(mount, secondsSinceHit)` each draw on an otherwise identity group under the eye containing the held pieces. Keep the normal poses underneath. Sample once at .38 to restore identity. Alternatively the paired `flinch` clips include the same motion from and back to idle at zero. Use one method. The mount leaves the camera untouched. Keep movement, aim, ammunition and controls live. The look lane supplies any edge treatment separately.
+
+Preserve the previous hurt through a save, then clear it **at the end of the man's scene** (`down` for that save, +2.65 here), even while the animal is breathing. Return to variants 0 and 0, or hands 1 with the heavy gun. Clear the edge, hit timer and mount offset too. Do the same on a fresh night. Restore the saved state on load and leave any newer hit intact. A guard's shots and impacts never trigger the player's flinch.
 ### The night from far
 
 [Proof page](../../../look-night-far.html) · [Photographs, costs and cut timing](brochure/night-far/review.md) · [Model ranges](../../../src/assets/looks/brochure/frontage.ts) · [Door variants](../../../src/assets/looks/brochure/jobs.ts)
