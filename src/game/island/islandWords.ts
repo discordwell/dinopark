@@ -22,7 +22,8 @@ export const islandMoney = (m: number): string => {
 /** The assistant's lines (07 section 2). Every one but `landing` is ours. */
 export const ISLAND_LINES = {
   // (owner, 2026-12-19) His line, word for word with his typo: the assistant's first line on the island, at the landing.
-  landing: "now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.",
+  // (owner, 2026-12-19, R168) Shown from his own first word, "See...": the sentence runs on from it.
+  landing: "See... now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.",
   /** With the first crate taken in hand (07 section 2, island minute 0.3). */
   crates: "This one's ours. Drop the crates here.",
   /** With the first zone taken (the brief of round two: "the zone line comes when the first zone is taken, not on the first hover"). */

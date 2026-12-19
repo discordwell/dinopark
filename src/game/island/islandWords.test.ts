@@ -52,7 +52,7 @@ describe("the island screen's words", () => {
   })
 
   it("keep the owner's line as he wrote it (owner, 2026-12-19)", () => {
-    expect(ISLAND_LINES.landing).toBe("now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.")
+    expect(ISLAND_LINES.landing).toBe("See... now that you have a remote space, you can expand to the dinosaur megazoo of your dreams--unfortuantely, it simply isn't going to draw in the same crowd. So you're going to need to go upscale. And that means... resorts.")
   })
 
   it("say the letter in 07's thirteen words and the money as 07 prints it", () => {
