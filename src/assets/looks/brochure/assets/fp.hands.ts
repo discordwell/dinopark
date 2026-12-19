@@ -23,7 +23,8 @@ import {
   loft,
   thumb,
 } from '../kit.ts'
-import { Group, MathUtils, Vector3 } from 'three'
+import { Euler, Group, MathUtils, Matrix4, Mesh, Vector3 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fpLengths, leftAction, releaseTime, throwHand } from '../../../firstperson/pose.ts'
 import { JOB } from '../../../../core/data/breach.ts'
 
@@ -35,46 +36,35 @@ const coal = '#060b10',
  * the fist then "grips at the centre with no lever in view, which reads as holding nothing"): what the fist holds through
  * a pull, the lever's own handle in small, a coal bar faced with its amber glass, on a cable running down out of the
  * frame. The bar runs out of the fist to the right, and its glass there reads the pull's seconds (JOB.pullSeconds): dim
- * at the grip, lit from the fist outward a third a second, coal ticks between the seconds. So the hand says what it holds
- * and how far it has gone whichever way you face. In the handle's frame the fist is at the origin.
+ * at the grip, lit from the fist outward, coal ticks between the seconds. So the hand says what it holds and how far it
+ * has gone whichever way you face. The handle is cut into the left fist itself, one mesh per `PULL_STEPS`th of the pull,
+ * so the hands keep their four draws (opening.test.ts); in the handle's frame the fist is at the origin.
  */
-function pullHandle(press: Press) {
-  const group = new Group()
+const PULL_STEPS = 2 * JOB.pullSeconds
+function pullHandle(press: Press, lit: number) {
   const seconds = JOB.pullSeconds,
     [from, to] = [0.045, 0.19],
-    step = (to - from) / seconds
-  const bar = new Cut(press)
-  bar.surface = tile.leaflet
-  bar.box(coal, (to - 0.05) / 2, 0, 0, to + 0.06, 0.036, 0.03)
+    step = (to - from) / seconds,
+    mid = from + (to - from) * lit
+  const m = new Cut(press)
+  m.surface = tile.leaflet
+  m.box(coal, (to - 0.05) / 2, 0, 0, to + 0.06, 0.036, 0.03)
   // The cable, from under the fist down and away out of the frame.
-  bar.beam(coal, [0.01, -0.01, -0.005], [0.06, -0.5, -0.25], 0.014)
-  // Ticks between the seconds stand proud of the glass, so nothing lies flat on anything else.
-  for (let k = 1; k < seconds; k++) bar.box(coal, from + step * k, 0, 0.021, 0.006, 0.03, 0.008)
-  group.add(bar.finish(false))
+  m.beam(coal, [0.01, -0.01, -0.005], [0.06, -0.5, -0.25], 0.014)
+  // Ticks between the seconds, flat and proud of the glass, so nothing lies flat on anything else.
+  for (let k = 1; k < seconds; k++) m.panel(coal, from + step * k, 0, 0.021, 0.006, 0.03)
   // The glass in two pieces that meet where the pull has got to: lit from the fist, dim beyond.
-  const glass = (colour: string, x: number) => {
-    const g = new Cut(press)
-    g.surface = tile.lens
-    g.panel(colour, (x * (to - from)) / 2, 0, 0.019, to - from, 0.024)
-    const mesh = g.finish(false)
-    mesh.position.x = x > 0 ? from : to
-    group.add(mesh)
-    return mesh
-  }
-  const lit = glass(amber, 1),
-    dim = glass('#4a3512', -1)
-  return {
-    group,
-    /** The pull's share, 0 to 1: the glass lit from the fist outward. */
-    show(share: number) {
-      const u = Math.min(1, Math.max(0, share))
-      lit.visible = u > 0
-      dim.visible = u < 1
-      lit.scale.x = Math.max(1e-3, u)
-      dim.scale.x = Math.max(1e-3, 1 - u)
-    },
-  }
+  m.surface = tile.lens
+  if (mid > from) m.panel(amber, (from + mid) / 2, 0, 0.019, mid - from, 0.024)
+  if (mid < to) m.panel('#4a3512', (mid + to) / 2, 0, 0.019, to - mid, 0.024)
+  return m.finish(false).geometry
 }
+
+/** Where the handle lies in the left fist's own frame through a pull: across the fist, its cable down and away. */
+const HANDLE_IN_FIST = new Matrix4()
+  .makeRotationFromEuler(new Euler(1.7, -0.2, 1.4))
+  .invert()
+  .multiply(new Matrix4().makeRotationFromEuler(new Euler(0.5, 0, 0.3)).setPosition(-0.01, 0.022, -0.012))
 
 function sleeve(press: Press) {
   const m = new Cut(press)
@@ -164,8 +154,6 @@ export default define('fp.hands', (press,variant) => {
     gun = new Group(),
     up = new Vector3(0, 1, 0),
     delta = new Vector3()
-  const pull = pullHandle(press)
-  rig.add(pull.group)
   const arms = [-1, 1].map((s) => {
     const arm = sleeve(press),
       palm = new Group()
@@ -173,15 +161,23 @@ export default define('fp.hands', (press,variant) => {
       extended = s === -1 ? hand(press, s, true) : null
     palm.add(curled)
     if (extended) palm.add(extended)
+    // The left fist through a pull, the handle in it (pullHandle), one per step of the pull.
+    curled.updateMatrix()
+    const holding = extended
+      ? Array.from({ length: PULL_STEPS + 1 }, (_, i) => {
+          const mesh = new Mesh(mergeGeometries([curled.geometry.clone().applyMatrix4(curled.matrix), pullHandle(press, i / PULL_STEPS).applyMatrix4(HANDLE_IN_FIST)]), curled.material)
+          palm.add(mesh)
+          return mesh
+        })
+      : []
     rig.add(arm, palm)
-    return { s, arm, palm, curled, extended }
+    return { s, arm, palm, curled, extended, holding }
   })
   return equipment(rig, fpLengths, (clip, t) => {
     if (heavy) carryHeavy(gun,clip,t)
     else carry(gun, clip, t)
     const action = leftAction(clip, t)
-    pull.group.visible = clip === 'hold'
-    for (const { s, arm, palm, curled, extended } of arms) {
+    for (const { s, arm, palm, curled, extended, holding } of arms) {
       if (s === 1) {
         palm.position.set(0.013, -0.017, 0.023).applyQuaternion(gun.quaternion).add(gun.position)
         palm.quaternion.copy(gun.quaternion)
@@ -195,10 +191,6 @@ export default define('fp.hands', (press,variant) => {
           // Round sixteen (look): closed on the lever's handle and down with it, a fist and a sleeve, not open fingers.
           leverHand(palm.position, t)
           palm.rotation.set(1.7, -0.2, 1.4)
-          // Round eighteen (look): the handle across the fist, its cable down and away out of the frame.
-          pull.group.position.copy(palm.position).add(new Vector3(-0.01, 0.022, -0.012))
-          pull.group.rotation.set(0.5, 0, 0.3)
-          pull.show(t)
         } else if (clip === 'interact') {
           palm.position.lerp(new Vector3(0.191, -0.175, -0.68), action)
           palm.rotation.set(0.12 + action * 1.02, -0.41, 0.31 - action * 1.56)
@@ -217,6 +209,15 @@ export default define('fp.hands', (press,variant) => {
         extended!.visible =
           (clip === 'interact' && action > 0.16) || (clip === 'throw' && t > fpLengths.throw * releaseTime)
         curled.visible = !extended!.visible
+        // Round eighteen (look): through a pull the fist holds the handle, its glass lit as far as the pull has gone.
+        // Out of one each is folded to a point in the fist, so it does not reach past the hands' bounds (the display
+        // stand measures hidden parts too).
+        const shown = clip === 'hold' ? Math.min(PULL_STEPS, Math.floor(MathUtils.clamp(t, 0, 1) * PULL_STEPS)) : -1
+        holding.forEach((mesh, i) => {
+          mesh.visible = i === shown
+          mesh.scale.setScalar(i === shown ? 1 : 1e-4)
+        })
+        if (shown >= 0) curled.visible = false
       }
       arm.position.set(s * 0.321, -0.316, -0.212)
       if (s < 0 && clip === 'interact') arm.position.y -= action * 0.118
