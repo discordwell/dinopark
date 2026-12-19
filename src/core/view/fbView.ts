@@ -134,6 +134,15 @@ export function shownPalette(park: FbPark, need: Need): PaletteTile[] {
  */
 export const fenceShown = (park: FbPark, s: SpeciesId): 'wire' | 'electric' => (FB_SPECIES[s].large && park.round >= SECTIONS.s9.round ? 'electric' : 'wire')
 
+/**
+ * The sections of the Act a letter brings in with the park's round, as the letter shows them. s.9 is left off:
+ * nothing can ever ask for it. The only large predator comes in s.9's own round, and the palette offers it behind
+ * the electric fence s.9 allows (fenceShown), so no pen can breach it (stranger R: "After the T. rex, nothing ever
+ * asked for s.9's electric fence or moat"). The rule stays in the core's Act; the letter says only what can be asked.
+ */
+export const sectionsOpening = (park: FbPark): SectionId[] =>
+  (Object.keys(SECTIONS) as SectionId[]).filter((s) => SECTIONS[s].round === park.round && s !== 's9')
+
 /** The buildings the palette offers once their round opens: keeper yards (Series A), then the Act's (the licence). */
 const SHOWN_BUILDINGS: readonly string[] = ['yard', 'station', 'control', 'shelter']
 

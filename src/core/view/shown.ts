@@ -21,7 +21,7 @@ import { iceAge, type Part } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { ARMOURY, ICE_AGE, MOVE } from '../data/frontBack.ts'
 import type { Flow } from './fbFlow.ts'
-import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, saleSign, shownGain, tileTitle, viewsSpoiled, towerCard, type FbFrame, type Held } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, saleSign, sectionsOpening, shownGain, tileTitle, viewsSpoiled, towerCard, type FbFrame, type Held } from './fbView.ts'
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
   LAND_FIRST, LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
@@ -98,8 +98,6 @@ class Sheet {
 
 const money = (m: number): string => `$${m.toFixed(1)}M`
 
-/** The sections of the Act that come in with the park's round: the Ministry's letter's notices (fbScreen's sectionsOpening). */
-const sectionsOpening = (park: FbPark): SectionId[] => (Object.keys(SECTIONS) as SectionId[]).filter((s) => SECTIONS[s].round === park.round)
 
 /** The gate signs over the pens and the pictures they carry (art/signs' board: stars, empty sockets, the pennant, the broken board). */
 function signs(sheet: Sheet, frame: FbFrame): void {

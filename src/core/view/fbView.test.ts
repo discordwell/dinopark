@@ -8,7 +8,7 @@ import { breachesOf, readPark, uncoveredPath } from '../frontback/rules.ts'
 import { LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, SHUT_TICKET } from './fbWords.ts'
 import { iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, cornerAt, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, viewsSpoiled } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, viewsSpoiled } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -392,5 +392,20 @@ describe('s.11 shut with the weapons out of reach', () => {
       expect(reading(shut).guests * DAY.ticketM).toBeGreaterThan((need ?? 0) - shut.cashM)
     }
     expect(found).toBe(1)
+  })
+})
+
+// Stranger R: after the tyrannosaur nothing ever asked for s.9's electric fence or moat. The letter leaves s.9 off
+// because nothing can breach it; if a large predator ever comes before s.9 or behind wire, s.9 goes back in.
+describe("s.9 in the tyrannosaur's letter", () => {
+  it('is left off because no pen can breach it: every large predator comes in s.9\'s round or later, behind electric', () => {
+    for (const [s, sp] of Object.entries(FB_SPECIES)) {
+      if (!sp.large) continue
+      expect(sp.round).toBeGreaterThanOrEqual(SECTIONS.s9.round)
+      for (let round = sp.round; round < ROUNDS.length; round++) expect(fenceShown({ ...newFbPark(1), round }, s as keyof typeof FB_SPECIES)).toBe('electric')
+    }
+    const park = { ...newFbPark(1), round: SECTIONS.s9.round }
+    expect(sectionsOpening(park)).not.toContain('s9')
+    expect(sectionsOpening(park)).toContain('s11')
   })
 })

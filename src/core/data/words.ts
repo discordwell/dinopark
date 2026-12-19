@@ -357,11 +357,11 @@ export const COINED: readonly Coined[] = [
   },
   {
     id: 'section-stamp',
-    name: 'a section’s stamp (s.4, s.7, s.9, s.11, s.14)',
+    name: 'a section’s stamp (s.4, s.7, s.11, s.14)',
     half: 'day',
     shown: { picture: ['stamp.section'] },
     means: 'A section of the Act, by its number.',
-    introduced: { moment: 'The licence’s letter: each stamp beside its section’s sentence.', by: ['letter:section.s4', 'letter:section.s7', 'letter:section.s14', 'letter:section.s9', 'letter:section.s11'] },
+    introduced: { moment: 'The licence’s letter: each stamp beside its section’s sentence.', by: ['letter:section.s4', 'letter:section.s7', 'letter:section.s14', 'letter:section.s11'] },
     round: 3,
   },
   {
