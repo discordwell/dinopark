@@ -270,9 +270,10 @@ export function createLeadMark(): (lead: Lead, camera: T.PerspectiveCamera, seco
       // On the ground the round stands by the arrow's head, the pixel farthest out.
       const head = ground.reduce((a, b) => (b[2] > a[2] ? b : a))
       if (lead.kind === 'staffed') roundBeside(head[0], head[1], 1, head[2] - LEAD_GROUND.pull)
-      const tail = ground.reduce((a, b) => (b[2] < a[2] ? b : a))
-      const length = Math.hypot(head[0] - tail[0], head[1] - tail[1]) || 1
-      return { form: 'ground', rects, x: head[0], y: head[1], ux: (head[0] - tail[0]) / length, uy: (head[1] - tail[1]) / length, round }
+      // It lies along the walk: it reads as the walk's bearing.
+      view.set(aim.x, camera.position.y, aim.z).applyMatrix4(camera.matrixWorldInverse)
+      const bearing = Math.atan2(view.x, -view.z)
+      return { form: 'ground', rects, x: head[0], y: head[1], ux: Math.sin(bearing), uy: Math.cos(bearing), round }
     } else {
       let at: ReturnType<typeof edgePointer>
       if (over) at = edgePointer(projected.x, projected.y)
