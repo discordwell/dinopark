@@ -60,7 +60,10 @@ describe('the day late (R127 (1))', () => {
     const ipo = DAY_LATE({ day: 9, counted: 1484, nearMiss: { counted: 1484, demand: 1500, feeM: 3, columns: 0 } }, 1500)
     expect(ipo).not.toMatch(/column/)
     expect(ipo).toMatch(/^Day 9: 1484 of 1500, .*\$3M\.$/)
-    expect(DAY_LATE({ day: 5, counted: 700, nearMiss: { counted: 700, demand: 760, feeM: 3, columns: 2 } }, 760)).toContain('2 more columns are ours')
+    // Stranger R, day 7: "2 more columns are ours for the day" was never understood; it is said as land.
+    const late = DAY_LATE({ day: 5, counted: 700, nearMiss: { counted: 700, demand: 760, feeM: 3, columns: 2 } }, 760)
+    expect(late).toContain('more land is ours for that day')
+    expect(late).not.toMatch(/column/)
   })
 })
 

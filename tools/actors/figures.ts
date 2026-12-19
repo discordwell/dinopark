@@ -12,7 +12,7 @@
 //   gone      a figure drawn in one tick and not in the next, where the next tick's eye has him on the print
 //   alive     a member's body drawn while the rules have him alive and with you (a night begun again)
 //   stray     a member standing with no hit of his in its window (R108: one is seen only taking a hit)
-// --lose: after the scripted player's first death it no longer fires or throws a flare until a night is lost
+// --lose: after the scripted player's first death it no longer fires until a night is lost
 // (R129 (2)), and the night begun again is read for a minute more.
 import type { GameState } from '../../src/contract/game.ts'
 import type { EntityView, FirstPersonView } from '../../src/contract/view.ts'
@@ -108,7 +108,7 @@ function play(start: GameState, profile: BreachProfile, name: string): void {
     if (lostAt !== null && t > lostAt + 60) break
     const step = nextBreachStep(state, NIGHT_PLAYERS[profile], 'escape', profile, mind)
     mind = step.mind
-    const input = lose && diedAt !== null && lostAt === null ? { ...step.input, fire: false, flare: false } : step.input
+    const input = lose && diedAt !== null && lostAt === null ? { ...step.input, fire: false } : step.input
     const next = advanceGame(state, { act: 'breach', input })
     if (!next.ok) throw new Error(`refused: ${JSON.stringify(next.refusal)}`)
     events = next.events

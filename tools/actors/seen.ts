@@ -41,10 +41,10 @@ const H = 180
 const SEEN_PIXELS = 12
 /** A silhouette covers about this share of its projected box. */
 const FILL = 0.5
-/** The hands: the bottom-middle of the frame, as shares of width and height (measured on the print with the rifle and flare up). */
+/** The hands: the bottom-middle of the frame, as shares of width and height (measured on the print with the rifle up). */
 const HANDS = { x0: 0.3, x1: 0.95, y0: 0.62 }
-/** Reaches of the pools (docs/art/looks/brochure.md, "Night light R102", table): a walk or station post, a flare, the eye's own return. */
-const POOL = { post: 10.4, flare: 7.1, eye: 8, handLamp: 3.5 }
+/** Reaches of the pools (docs/art/looks/brochure.md, "Night light R102", table): a walk or station post, the eye's own return. */
+const POOL = { post: 10.4, eye: 8, handLamp: 3.5 }
 const NIGHT_SECONDS_MAX = 60 * 60
 /** How far back from a strike the striker is looked for, and how often. */
 const STRIKE_LOOKBACK = 10
@@ -137,11 +137,9 @@ function framed(eye: Eye, e: EntityView) {
 
 function poolsOf(view: FirstPersonView): (x: number, z: number) => boolean {
   const on = view.lamps.filter((l: LampView) => l.on)
-  const held = view.entities.some((e) => e.key === 'held:flare')
   const lamps = view.entities.filter((e) => e.key.startsWith('station:') && e.clip === 'unpowered')
   return (x, z) =>
-    on.some((l) => Math.hypot(l.at.x - x, l.at.z - z) < (l.key.startsWith('flare:') ? POOL.flare : POOL.post)) ||
-    (held && Math.hypot(view.camera.at.x - x, view.camera.at.z - z) < POOL.flare) ||
+    on.some((l) => Math.hypot(l.at.x - x, l.at.z - z) < POOL.post) ||
     lamps.some((s) => Math.hypot(s.at.x - x, s.at.z - z) < POOL.handLamp)
 }
 

@@ -3,7 +3,7 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS, STARS, TOWER, type PartyId, type SectionId } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, type Preview } from '../frontback/hand.ts'
@@ -12,9 +12,9 @@ import { threatOf } from '../frontback/threat.ts'
 import { H, TURNS, W, buildingById, buildingsOf, cellOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { STAR_ROUND, breachesOf, largePens, uncoveredPath } from '../frontback/rules.ts'
+import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, animalName, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LOST_LINE, NEED_LINE, PART_NAME, TOWER_SEES, TOWER_SHORT, animalName, ticketOf } from './fbWords.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
 export type Held =
@@ -112,10 +112,11 @@ export function stakeTile(park: FbPark): StakeTile | null {
  * The palette a round shows: only what the round has brought in (04 5). Animals behind wire (the Act's
  * fences are the licence's), then the buildings the round has opened.
  */
-export function shownPalette(park: FbPark, need: Need): PaletteTile[] {
+export function shownPalette(park: FbPark, need: Need, click: Action | null = null): PaletteTile[] {
   const named = need.kind === 'animal' || need.kind === 'save' || need.kind === 'no-room' ? need.species : null
-  // The building the need asks for: a yard for a hungry pen, the part a section of the Act wants.
-  const wanted = need.kind === 'bowl' ? 'yard' : need.kind === 'section' ? SECTION_PART[need.section] : null
+  // The building the need asks for: a yard for a hungry pen (unless no yard can reach it and the pen is to be
+  // moved: stranger R and Marrow), the part a section of the Act wants.
+  const wanted = need.kind === 'bowl' ? (click?.type === 'move' ? null : 'yard') : need.kind === 'section' ? SECTION_PART[need.section] : null
   return palette(park)
     .filter((e) => e.ready && (e.part.type === 'pen' ? e.part.fence === fenceShown(park, e.part.species) : SHOWN_BUILDINGS.includes(e.part.kind)))
     .map((e) => ({
@@ -133,6 +134,15 @@ export function shownPalette(park: FbPark, need: Need): PaletteTile[] {
  * cheaper of the two it allows, electric (04 6: "half the price, and no moat hiding the animal").
  */
 export const fenceShown = (park: FbPark, s: SpeciesId): 'wire' | 'electric' => (FB_SPECIES[s].large && park.round >= SECTIONS.s9.round ? 'electric' : 'wire')
+
+/**
+ * The sections of the Act a letter brings in with the park's round, as the letter shows them. s.9 is left off:
+ * nothing can ever ask for it. The only large predator comes in s.9's own round, and the palette offers it behind
+ * the electric fence s.9 allows (fenceShown), so no pen can breach it (stranger R: "After the T. rex, nothing ever
+ * asked for s.9's electric fence or moat"). The rule stays in the core's Act; the letter says only what can be asked.
+ */
+export const sectionsOpening = (park: FbPark): SectionId[] =>
+  (Object.keys(SECTIONS) as SectionId[]).filter((s) => SECTIONS[s].round === park.round && s !== 's9')
 
 /** The buildings the palette offers once their round opens: keeper yards (Series A), then the Act's (the licence). */
 const SHOWN_BUILDINGS: readonly string[] = ['yard', 'station', 'control', 'shelter']
@@ -296,11 +306,11 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
     bar,
     party: round.partyId,
     letter: { ...LETTER[round.partyId], guests: round.guests, byDay: park.deadline },
-    palette: shownPalette(park, a.need),
+    palette: shownPalette(park, a.need, a.click),
     signs,
     hand: handFrame(park, ui),
     need: a.need,
-    line: NEED_LINE[a.need.kind](a.need, nameOf),
+    line: a.need.kind === 'bowl' && a.click?.type === 'move' ? BOWL_MOVE(nameOf(a.need.pen)) : NEED_LINE[a.need.kind](a.need, nameOf),
     needPen,
     suggested,
     parcelMaxX: maxXOf(park),
@@ -356,6 +366,21 @@ export function shutOf(park: FbPark): Shut | null {
   return { section, cells, pen }
 }
 
+/**
+ * s.11 shut and the weapons out of reach: what the cheapest station's Armoury would cost with the weapons the Act
+ * still wants, when that is more than the cash; null when s.11 does not shut the park or the cash covers it.
+ */
+export function armouryOutOfReachM(park: FbPark): number | null {
+  if (!breachesOf(park).includes('s11')) return null
+  const weapons = Math.max(0, weaponsNeeded(park) - weaponsHeld(park))
+  let best = Infinity
+  for (const b of buildingsOf(park, 'station')) {
+    const out = act({ ...park, cashM: Infinity }, { type: 'certify', id: b.id, weapons })
+    if (out.ok) best = Math.min(best, out.priceM)
+  }
+  return Number.isFinite(best) && best > park.cashM ? best : null
+}
+
 const reaching = new WeakMap<FbPark, Map<string, readonly number[]>>()
 /**
  * R146 (2): with a station in hand, the corners where it fits and would reach some of the path no station
@@ -395,14 +420,34 @@ export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB
 export { partId }
 
 /**
- * The guests a day the hand shows a click bringing. A click that puts the park in breach of the Act (a new
- * path outside every station's reach) shuts it: the hand shows the guests counted after it, less now, not
- * the guests who would come (stranger I, 205, 269: "+24", then the park at 0 once placed).
+ * The hand's number and its shut (stranger R, f146): the park's net change in guests a day, every view the click
+ * spoils counted in it, and the section of the Act the click would newly shut the park by, said as a shut.
+ * Stranger I (205, 269) saw "+24" on a click that shut the park; R saw "-994" (the park's whole count) on one
+ * that cost 36 once a station stood. The number is the net change; the shut is its own ticket.
  */
-export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): number {
-  const before = reading(park)
-  const shuts = before.breaches.length === 0 && pr.reading.breaches.length > 0
-  return Math.round(shuts ? pr.reading.counted - before.counted : pr.guestsDelta)
+export interface HandGain {
+  readonly guests: number
+  readonly shuts: SectionId | null
+}
+
+export function shownGain(park: FbPark, pr: Extract<Preview, { ok: true }>): HandGain {
+  const before = reading(park).breaches
+  return { guests: Math.round(pr.guestsDelta), shuts: pr.reading.breaches.find((s) => !before.includes(s)) ?? null }
+}
+
+/**
+ * Every standing pen whose view the click spoils: works brought within its spot's reach. The core's `spoils`
+ * names only a third star lost; a pen not yet fed has no third star to lose, and its view is spoiled all the
+ * same (stranger R, f146: one red line from Saffron's ghost, and Bramble's and Juniper's views spoiled too).
+ */
+export function viewsSpoiled(park: FbPark, pr: Extract<Preview, { ok: true }>, moving: number | null = null): number[] {
+  const before = new Map(reading(park).pens.map((r) => [r.pen.id, new Set(r.spoiledBy)]))
+  const out = new Set(pr.spoils)
+  for (const r of pr.reading.pens) {
+    const was = before.get(r.pen.id)
+    if (was && r.pen.id !== moving && r.spoiledBy.some((c) => !was.has(c))) out.add(r.pen.id)
+  }
+  return [...out].sort((a, b) => a - b)
 }
 
 /**
@@ -449,5 +494,32 @@ export function towerCard(park: FbPark, id: number): TowerCard {
   const out = tier === null ? null : act(park, { type: 'tower', id })
   const takes = out !== null && (out.ok || out.refusal.code === 'cash')
   const offer = tier !== null && takes ? { label: tier === 0 ? BUTTON.tower : BUTTON.towerAgain, priceM: TOWER.priceM[tier], affordable: out!.ok } : null
-  return { sees, offer }
+  // Round twenty: a plain platform no tower would take yet says how near it is (stranger R read the investors' note,
+  // clicked platforms and found nothing on their cards).
+  const short = !t && !offer ? towerShort(park, pen) : null
+  return { sees: sees ?? (short ? TOWER_SHORT(short.have, short.tag) : null), offer }
+}
+
+/** The order a platform's nearest mark is chosen in on a tie: the marks a guest names first. */
+const MARK_ORDER: readonly Tag[] = ['grazer', 'hunter', 'large', 'cretaceous', 'jurassic', 'colossal']
+
+/** Round twenty: the mark plain platform `pen` sees most kinds of, and how many; null when it already sees three. */
+export function towerShort(park: FbPark, pen: FbPen): { tag: Tag; have: number } | null {
+  const front = penEnds(pen).front
+  if (front < 0) return null
+  const best = MARK_ORDER.map((tag) => ({ tag, have: sceneCount(park, front, tag) })).reduce((a, b) => (b.have > a.have ? b : a))
+  return best.have >= SCENE_SPECIES ? null : best
+}
+
+/**
+ * Round twenty: the pens whose platform the held click would let become a tower: the rules take the upgrade after
+ * it (but for the money) and did not before. The held pen's own platform counts, by the id it would take.
+ */
+export function towersOpened(park: FbPark, pr: Extract<Preview, { ok: true }>): number[] {
+  if (park.round < TOWER.round) return []
+  const takes = (p: FbPark, id: number): boolean => {
+    const out = act(p, { type: 'tower', id })
+    return out.ok || out.refusal.code === 'cash'
+  }
+  return pr.after.pens.filter((p) => !p.tower && takes(pr.after, p.id) && !(penById(park, p.id) && takes(park, p.id))).map((p) => p.id)
 }

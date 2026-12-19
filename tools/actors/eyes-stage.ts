@@ -6,7 +6,7 @@
 // the pack in each of the three states 05 names: `still` (feeding, ignoring you), `risen` (warning you by sight, 1 s into
 // its warning) and `coming` (hostile, stalking). With --kills 1 a second set has one member dead where it stood, so a pair
 // and two pairs are both counted. Nothing standing (scenery taller than 0.3 m) lies near a line from the player to a member,
-// and the player carries no flare (05 deletes them; its red light reddens every pair). Each state is eyes-<tag>-p<pack>-<state>-<metres>m-k<kills>-n<raptors>.json (tag: the state file's name) for eyes-frames.ts.
+// and the player stands with only the rifle (R153 took the flares, whose red light reddened every pair). Each state is eyes-<tag>-p<pack>-<state>-<metres>m-k<kills>-n<raptors>.json (tag: the state file's name) for eyes-frames.ts.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Actor, ActorAttention } from '../../src/contract/breach.ts'
@@ -139,7 +139,7 @@ for (const [pack, members] of whole) {
           return { ...a, at: placed, mode, timer: 0, facing: yawToward(placed, at) }
         })
         const yaw = yawToward(at, to)
-        const staged = { ...state, breach: { ...b, actors, attention, holding: null, flares: 0, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at, yaw, pitch: 0 } } }
+        const staged = { ...state, breach: { ...b, actors, attention, holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at, yaw, pitch: 0 } } }
         const file = `eyes-${tag}-p${pack}-${name}-${d}m-k${k}-n${members.length - k}.json`
         writeFileSync(join(outDir, file), JSON.stringify(staged))
         written++
