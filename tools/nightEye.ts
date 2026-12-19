@@ -5,7 +5,7 @@
  *
  * It reads the view model the screen draws (`breachView`, `breachScenery`) and the screen's own choice of the
  * waking line (src/game/fp/death.ts, run here as the screen runs it). A picture is named by what draws it:
- * `asset:<name>` for a thing in the world (scenery and entities alike), `keycap:<key>`, `map:<marker kind>`, and
+ * `asset:<name>` for a thing in the world (scenery and entities alike), `keycap:<key>`, `map.<part>`, and
  * a word for each part of the screen's face (`faces`, `brass`, `door`, `lead`...). Where hud.ts decides from DOM
  * state (the outlined face, the door's beacon, the arrow's form) the eye names the part, not the form; words.md
  * lists those among the holes.
@@ -66,8 +66,8 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
     else for (const key of cap.keys) mark(`keycap:${key}`)
   }
   if (hud.jobs) {
+    // Look round twenty: the corner's door shows only the sockets it needs (no spare slots).
     mark('door')
-    if (hud.jobs.jobs.length > hud.jobs.sockets) mark('door.spare')
     if (hud.jobs.jobs.some((j) => j.done)) mark('socket.filled')
   }
   if ((hud.map?.leads ?? []).some((l) => !l.here) && view.opening === null) mark('lead')
@@ -76,20 +76,17 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
   if (view.hurt) mark('hurt.rim')
   if (view.glints.length > 0) mark('eyes')
   if (hud.prompt?.key === 'choose') for (const o of hud.prompt.options) texts.push({ id: 'choose', text: o === 'contain' ? 'Contain' : 'Escape' })
-  // The map's face, while it is up in the hands.
+  // The map's face, while it is up in the hands, as src/game/fp/mapFace.ts inks it (look round twenty-one: only what
+  // the night shows; the man's route, its rings, where you will wake, what the night supplied and the notes are not).
   const raised = view.entities.some((e) => e.asset === 'fp.map') || view.opening?.mapRaised === true
   if (raised && hud.map) {
     const map = hud.map
-    for (const m of map.markers) mark(`map:${m.kind}`)
-    if (map.markers.some((m) => m.shape !== undefined)) mark('map.shape')
-    if (map.notes.length > 0) mark('map.note')
-    if (map.route.length > 0) mark('map.route')
-    if (map.circle) mark('map.circle')
-    if (map.wake) mark('map.wake')
-    if (map.supplied.length > 0) mark('map.supplied')
-    if (map.refuge) mark('map.refuge')
+    if (map.markers.some((m) => m.kind === 'player')) mark('map.you')
+    if (map.markers.some((m) => m.board !== undefined)) mark('map.shape')
     if (map.shelter) mark('map.shelter')
     if ((map.leads ?? []).length > 0) mark('map.lead')
+    if (map.circle) mark('map.circle')
+    if (map.refuge) mark('map.refuge')
   }
   return { at, texts, marks }
 }

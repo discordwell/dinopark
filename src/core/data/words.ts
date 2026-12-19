@@ -524,9 +524,9 @@ export const COINED: readonly Coined[] = [
   },
   {
     id: 'door',
-    name: 'the shelter’s door: its H, its sockets and spare slots, on the screen and on the map',
+    name: 'the shelter’s door and its sockets, on the screen and on the map',
     half: 'night',
-    shown: { picture: ['door', 'door.spare', 'map.shelter', 'map:strongpoint'] },
+    shown: { picture: ['door', 'map.shelter'] },
     means: 'The way out: a job pulled fills a socket; when the sockets are full the door opens.',
     introduced: null,
     round: NIGHT,
@@ -681,35 +681,26 @@ export const COINED: readonly Coined[] = [
     id: 'map-you',
     name: 'the map’s red arrow',
     half: 'night',
-    shown: { picture: ['map:player'] },
+    shown: { picture: ['map.you'] },
     means: 'You, and the way you face.',
     introduced: { moment: 'It turns as you turn.', by: [ITSELF] },
-    round: NIGHT,
-  },
-  {
-    id: 'map-route',
-    name: 'the map’s blue line, ending in a circle with a flag',
-    half: 'night',
-    shown: { picture: ['map.route'] },
-    means: 'The man’s plan (R88).',
-    introduced: null,
     round: NIGHT,
   },
   {
     id: 'map-shapes',
     name: 'the jobs’ shapes in blue ink on the map, crossed when done',
     half: 'night',
-    shown: { picture: ['map.shape', 'map:relay', 'map:relayOn', 'map:station'] },
+    shown: { picture: ['map.shape'] },
     means: 'Each job’s place by its shape, the same shape that fills its socket.',
     introduced: null,
     round: NIGHT,
   },
   {
-    id: 'map-notes',
-    name: 'the map’s notes and rings',
+    id: 'map-circle',
+    name: 'the circle that grows over you on the map (a blue ring with a magnifier)',
     half: 'night',
-    shown: { picture: ['map.note', 'map.circle', 'map.supplied', 'map.wake'] },
-    means: 'What the man saw (R56), the circle closing on you, where you will wake.',
+    shown: { picture: ['map.circle'] },
+    means: 'Held a while, the map shows where you are larger inside a circle (R56).',
     introduced: null,
     round: NIGHT,
   },
@@ -754,5 +745,5 @@ export const PICTURES_JUDGED: readonly string[] = `
   asset:person.detail asset:person.keeper
   asset:plant.areca asset:plant.heliconia asset:plant.rosette asset:plant.sea-almond
   asset:platform.deck asset:prop.bench asset:prop.crate asset:prop.debris asset:prop.lamp
-  sight map:pack map:territory map.refuge
+  sight map.refuge
 `.split(/\s+/).filter((w) => w.length > 0)

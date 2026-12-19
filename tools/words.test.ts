@@ -90,9 +90,8 @@ const KNOWN_UNEXPLAINED: Readonly<Record<string, { readonly lane: Lane; readonly
   scenery: { lane: 'look', reasons: ['no-intro'] },
   fallen: { lane: 'actors', reasons: ['no-intro'] },
   // The night's map.
-  'map-route': { lane: 'look', reasons: ['should-leave'] },
   'map-shapes': { lane: 'look', reasons: ['no-intro'] },
-  'map-notes': { lane: 'look', reasons: ['should-leave'] },
+  'map-circle': { lane: 'look', reasons: ['no-intro'] },
 }
 
 /**
