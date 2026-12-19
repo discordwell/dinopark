@@ -1,0 +1,85 @@
+/**
+ * A scripted island from the landing to the cut (07 section 20): a player's clicks month by month through the rules,
+ * then the month's end, until the Ice Age's Nth part or the last letter's bell.
+ */
+import { PLAYER_RULES, ISLAND_STYLE, type IslandPlayer } from '../data/islandPlayers.ts'
+import { MOVE_CLOCK } from '../data/theMove.ts'
+import { READINGS_07, type IslandReadings } from '../data/island.ts'
+import { islandAct } from './acts.ts'
+import { endMonth } from './month.ts'
+import { planMonth } from './players.ts'
+import { islandStart } from './start.ts'
+import type { Island, IslandAct, MonthReport, ZooAtTheMove } from './state.ts'
+
+/** What the zoo hands the island when the player moves in a given month of the clock, with the lobbyists paid or not. */
+export type ZooSource = (movedMonth: number, lobbied: boolean) => ZooAtTheMove
+
+export interface IslandGame {
+  readonly player: IslandPlayer
+  readonly seed: number
+  readonly zoo: ZooAtTheMove
+  /** The island at the cut. */
+  readonly island: Island
+  /** The island as it landed. */
+  readonly landed: Island
+  readonly months: readonly MonthReport[]
+  /** The clicks made each month, and the zone of each take, in order. */
+  readonly clicks: readonly (readonly IslandAct[])[]
+}
+
+/** The month of the clock each player moves on: the careful player waits for the clock's end; the rest go at the lease. */
+export function movesAt(player: IslandPlayer, lease: number): number {
+  return PLAYER_RULES.movesAtClockEnd.includes(player) ? MOVE_CLOCK.months : lease
+}
+export const lobbiesOf = (player: IslandPlayer, seed: number): boolean => PLAYER_RULES.lobbiesOnOddSeeds.includes(player) && seed % 2 === 1
+const leaseOf = (lobbied: boolean): number => MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter - (lobbied ? MOVE_CLOCK.lobbyCutsMonths : 0)
+
+function playFrom(player: IslandPlayer, seed: number, zoo: ZooAtTheMove, readings: IslandReadings): IslandGame {
+  const landed = islandStart(seed, zoo, readings)
+  let island = landed
+  const months: MonthReport[] = []
+  const clicks: IslandAct[][] = []
+  const waits = ISLAND_STYLE[player].waits
+  while (!island.cut && island.month < PLAYER_RULES.monthsMost) {
+    const made: IslandAct[] = []
+    for (const a of planMonth(player, island)) {
+      if (island.cut) break
+      const r = islandAct(island, a)
+      if (!r.ok) {
+        if (waits && r.refusal.code === 'cash') break
+        continue
+      }
+      island = r.island
+      made.push(a)
+    }
+    clicks.push(made)
+    if (island.cut) break
+    const end = endMonth(island)
+    island = end.island
+    months.push(end.report)
+  }
+  if (!island.cut) island = { ...island, cut: { month: island.month, by: 'bell' } }
+  return { player, seed, zoo, island, landed, months, clicks }
+}
+
+/** The last month's net. */
+export const earningOf = (g: IslandGame): number => g.months[g.months.length - 1]?.netM ?? 0
+
+/**
+ * One player's island on a seed, from the zoo `source` hands over. The optimiser tries every month from the lease to the
+ * clock's end and moves on the one that leaves it most money: what it holds at the cut and six months of what it then earns.
+ */
+export function playIsland(player: IslandPlayer, seed: number, source: ZooSource, readings: IslandReadings = READINGS_07): IslandGame {
+  const lobbied = lobbiesOf(player, seed)
+  const lease = leaseOf(lobbied)
+  if (player !== 'optimiser') return playFrom(player, seed, source(movesAt(player, lease), lobbied), readings)
+  let top: IslandGame | null = null
+  let topScore = -Infinity
+  for (let m = lease; m <= MOVE_CLOCK.months; m++) {
+    const g = playFrom(player, seed, source(m, lobbied), readings)
+    const score = g.island.cashM + PLAYER_RULES.optimiserEarningMonths * earningOf(g)
+    if (top === null || score > topScore) { top = g; topScore = score }
+  }
+  return top!
+}
+

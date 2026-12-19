@@ -1,0 +1,98 @@
+/**
+ * The island's scripted players (07 section 20): sim.mjs's six and the two it prints under its table, with the numbers
+ * they play by. Read by src/core/island/players.ts only. [sim, all: sim.mjs's players as written, so this table can be
+ * set beside 07's]
+ */
+export type IslandPlayer = 'follower' | 'optimiser' | 'careful' | 'neglect' | 'firstTimer' | 'noSafari' | 'painter' | 'idle'
+/** The six of 07 section 20's table, in its column order. */
+export const ISLAND_PLAYERS: readonly IslandPlayer[] = ['follower', 'optimiser', 'careful', 'neglect', 'firstTimer', 'noSafari']
+
+export interface IslandStyle {
+  /** Clicks a month at most (the Ice Age's stakes come on top). */
+  readonly perMonth: number
+  /** A hunt zone's keep is this less PLAYER_RULES.huntKeepLess. */
+  readonly keep: number
+  /** Reads the sign: sets a keep at the first red head and acts on red. */
+  readonly reads: boolean
+  /** Prey first, raptors once the prey have doubled. */
+  readonly preyFirst: boolean
+  /** Stops the month's clicks at the first it cannot pay for. */
+  readonly waits: boolean
+  /** Money past which it opens land toward the town in the investors' letter. */
+  readonly spareM: number
+  /** Picks its safari's land for guests a dollar, not for price. */
+  readonly picky?: boolean
+  /** Never runs a safari: roams large plant-eaters and meets the hunter. */
+  readonly noSafari?: boolean
+}
+
+export const ISLAND_STYLE: Readonly<Record<IslandPlayer, IslandStyle>> = {
+  follower: { perMonth: 4, keep: 12, reads: true, preyFirst: true, waits: true, spareM: 150 },
+  optimiser: { perMonth: 6, keep: 12, reads: true, preyFirst: true, waits: false, spareM: 80, picky: true },
+  careful: { perMonth: 3, keep: 10, reads: true, preyFirst: true, waits: true, spareM: 200 },
+  neglect: { perMonth: 4, keep: 99, reads: false, preyFirst: false, waits: true, spareM: 150 },
+  /** Reads the sign only after a crash it saw, and misses "prey first" on odd seeds (players.ts). */
+  firstTimer: { perMonth: 3, keep: 12, reads: false, preyFirst: true, waits: true, spareM: 1e9 },
+  noSafari: { perMonth: 4, keep: 12, reads: true, preyFirst: true, waits: true, spareM: 150, noSafari: true },
+  /** A follower who also paints one plant-eater of the zoo's every month (his "if you spent forever painting a dinosaur"). */
+  painter: { perMonth: 4, keep: 12, reads: true, preyFirst: true, waits: true, spareM: 150 },
+  /** Pens the crates and builds nothing past the landing. */
+  idle: { perMonth: 2, keep: 99, reads: false, preyFirst: true, waits: true, spareM: 1e9 },
+}
+
+/** What each player builds to raise a zone's rating, in order, and the rating it aims at (07 rule 10). */
+export const ISLAND_SECURE: Readonly<Record<IslandPlayer, { readonly aim: number; readonly list: readonly ('station' | 'fence' | 'guestShelter' | 'guestEscape' | 'moat')[] }>> = {
+  follower: { aim: 3, list: ['station', 'fence', 'guestShelter'] },
+  optimiser: { aim: 3, list: ['fence', 'guestShelter', 'station'] },
+  careful: { aim: 7, list: ['station', 'fence', 'guestShelter', 'guestEscape', 'station', 'moat'] },
+  neglect: { aim: 3, list: ['station', 'fence', 'guestShelter'] },
+  firstTimer: { aim: 3, list: ['station'] },
+  noSafari: { aim: 3, list: ['station', 'fence', 'guestShelter'] },
+  painter: { aim: 3, list: ['station', 'fence', 'guestShelter'] },
+  idle: { aim: 0, list: [] },
+}
+
+export const PLAYER_RULES = {
+  /** The assistant's first herd: a dozen gallimimus; raptors once they have doubled. */
+  seedPrey: 12,
+  /** Raptors bought for a safari, and the large plant-eaters bought to roam. */
+  raptors: 6,
+  roamHerd: 6,
+  /** Nobody builds a zone past this rating on purpose (the advisor's 3 to 7). */
+  ratingMost: 7,
+  /** A hunt zone's keep: the style's keep less this. */
+  huntKeepLess: 4,
+  /** Prey a hunt zone holds before a no-safari player brings raptors. */
+  huntPreyBefore: 20,
+  /** More prey under red only with this much money. */
+  preyCashM: 40,
+  /** Beds: a resort when this share of them is full or more want to come; the runway when the seats are this close to full. */
+  bedsFull: 0.9,
+  seatsMargin: 5,
+  /** Beds stand empty when those who want to come are under this share of them: a second safari, then roam. */
+  bedsEmpty: 0.8,
+  /** A letter stalls when its count has not risen in this many months. */
+  stallMonths: 3,
+  /** Land scores: guests for the money, a roam zone's price padded by roamPadM and a picky safari's by safariPadM. */
+  roamPadM: 45,
+  safariPadM: 30,
+  /** The optimiser: keep at most this, at C/optimiserDiv; a hunt zone's keep; a hunt zone's prey; money for roam and a second safari; a restaurant over this many prey. */
+  optimiserKeepMost: 12,
+  optimiserDiv: 8,
+  optimiserHuntKeep: 6,
+  optimiserHuntPrey: 10,
+  optimiserRoamCashM: 50,
+  optimiserSafariCashM: 40,
+  optimiserSafariMost: 3,
+  optimiserRestaurantPrey: 40,
+  /** The careful player builds armouries up to this many in the investors' letter. */
+  carefulArmouries: 2,
+  /** The month at the zoo each moves on: the careful player waits for the clock's end; the optimiser tries each; the rest go at the lease. */
+  movesAtClockEnd: ['careful'] as readonly IslandPlayer[],
+  /** A first-timer clicks what is offered: the lobbyists on odd seeds. */
+  lobbiesOnOddSeeds: ['firstTimer'] as readonly IslandPlayer[],
+  /** The optimiser moves on the month that leaves it most money: what it holds at the cut and this many months of what it then earns. */
+  optimiserEarningMonths: 6,
+  /** The island's months, at most, before a game is called. */
+  monthsMost: 40,
+} as const
