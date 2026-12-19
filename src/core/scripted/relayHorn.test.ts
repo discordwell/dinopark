@@ -131,9 +131,18 @@ describe('R87: the first relay teaches the night\'s rule', () => {
     expect(lived / all.length).toBeGreaterThanOrEqual(0.75)
   }, 600_000)
 
+  // Round sixteen (R139 as the owner's: a hit lands only after its striker has stood a second in your frame): the one who
+  // stays turns to face what comes, as one who hears it.
   test('one who stays on the platform is found and taken at most of them', () => {
+    const facing = (act: BreachAct, mind: BotMind): { input: FirstPersonInput; mind: BotMind } => {
+      const p = act.breach.player
+      const near = act.breach.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'feeding').sort((x, y) => distance(x.at, p.at) - distance(y.at, p.at))[0]
+      if (near === undefined || distance(near.at, p.at) > 30) return { input: IDLE_INPUT, mind }
+      const want = Math.atan2(-(near.at.x - p.at.x), -(near.at.z - p.at.z))
+      return { input: { ...IDLE_INPUT, yawDelta: Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)) }, mind }
+    }
     let taken = 0
-    for (const c of all) if (play(c, (_, mind) => ({ input: IDLE_INPUT, mind })).taken > 0) taken++
+    for (const c of all) if (play(c, facing).taken > 0) taken++
     expect(taken / all.length).toBeGreaterThanOrEqual(0.75)
   }, 600_000)
 })
