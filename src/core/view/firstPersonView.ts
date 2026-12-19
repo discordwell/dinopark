@@ -32,6 +32,7 @@ import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
 import { relayBoxGap } from '../../level/pads.ts'
+import { groundFences } from './groundFence.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { guardSceneOf } from '../guardScene.ts'
@@ -386,6 +387,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
     out.push(...penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric'))
   }
+
+  // Look round twenty-one (R149): an open ground's fence, broken open where its packs came out (groundFence.ts).
+  out.push(...groundFences(level, park))
 
   out.push(...viewEntities(park, m, () => true))
   out.push(...siteEdge(level, park))

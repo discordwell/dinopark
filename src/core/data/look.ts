@@ -803,6 +803,13 @@ export const LEAD_GROUND = { aheadDegrees: 34, fromMetres: 5, toMetres: 8.5, sha
  */
 export const LEAD_RACK = { gap: 2 } as const
 
+/**
+ * Look round twenty-one (R149, src/core/view/groundFence.ts): where a ground's packs came out its fence is the broken
+ * bay unnumbered (`fence.broken` variant `variant`), and from the break's middle bay the drag of what left it leads out
+ * (`prop.spoor` variant `spoor`, the kit's raptor drag) `spoorOut` metres beyond the fence line.
+ */
+export const GROUND_BREAK = { variant: 0, spoor: 1, spoorOut: 0.5 } as const
+
 export const LEAD_POINTER = { headPixels: 8, headHalf: 5, shaftPixels: 9, shaftHalf: 1, pixels: 2, step: 2, edgeX: 0.92, edgeY: 0.82, height: 3, above: 0.08, behindHz: 1.5, behindDim: 0.25, behindKeep: 0.6, hudGap: 0.05 } as const
 
 /**
