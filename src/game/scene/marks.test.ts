@@ -1,9 +1,9 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { JOB_LIGHT, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
+import { JOB_LIGHT, LEAD_CLEAR, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
-import { arrowPixels, chevronCells, createLeadMark, createMarks, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, stemPixels, type LeadMark, WAY_OUT } from './marks.ts'
+import { arrowPixels, chevronCells, createLeadMark, createMarks, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, stemPixels, clearOfAnimals, type LeadMark, WAY_OUT } from './marks.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -35,6 +35,25 @@ describe("a light's mast (look round twenty-six, stranger U: \"A relay 30 m off 
   it('draws nothing behind the eye, and no foot when the foot is behind you', () => {
     expect(stemPixels(0, JOB_LIGHT.height, 10, camera, W, H)).toEqual([])
     expect(mast(0.05).some((p) => p.foot)).toBe(false)
+  })
+})
+
+describe('the V over a place with an animal in front (look round twenty-six; pack\'s frame wounded-008)', () => {
+  const [W, H] = [320, 180]
+  const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, W / H, NIGHT_PRINT.near, NIGHT_PRINT.far)
+  camera.position.set(0, PLAYER.eyeHeight, 0)
+  camera.updateMatrixWorld()
+  const v: LeadMark = { form: 'v', rects: [{ left: 159, bottom: 70, w: 2, h: 2, c: [1, 1, 1], depth: -1e6 }], x: 160, y: 70, ux: 0, uy: -1, round: false }
+  const raptor = (metres: number, clip = 'walk') => ({ key: 'r', asset: 'animal.velociraptor', at: { x: 0, y: 0, z: -metres }, facing: 0, scale: 1, clip }) as never
+  it('steps up clear of a living animal nearer than the place that stands across it, and stays put otherwise', () => {
+    const moved = clearOfAnimals(v, [raptor(10)], { x: 0, z: -20 }, camera, W, H)
+    expect(moved.rects[0]!.bottom).toBeGreaterThan(70)
+    // Clear above the raptor's box by LEAD_CLEAR.pixels: a pixel lower would stand on it.
+    expect(clearOfAnimals({ ...moved, y: 70 }, [raptor(10)], { x: 0, z: -20 }, camera, W, H).rects[0]!.bottom).toBe(moved.rects[0]!.bottom)
+    expect(moved.rects[0]!.bottom - LEAD_CLEAR.pixels).toBeGreaterThan(70)
+    expect(clearOfAnimals(v, [raptor(30)], { x: 0, z: -20 }, camera, W, H)).toBe(v)
+    expect(clearOfAnimals(v, [raptor(10, 'death')], { x: 0, z: -20 }, camera, W, H)).toBe(v)
+    expect(clearOfAnimals(v, [], { x: 0, z: -20 }, camera, W, H)).toBe(v)
   })
 })
 

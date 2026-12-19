@@ -11,10 +11,11 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { JOB_LAMP_INK, wayOutLamp, wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
-import type { JobLight, Vec3 } from '../../contract/view.ts'
+import type { EntityView, JobLight, Vec3 } from '../../contract/view.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, JOB_STEM, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, JOB_STEM, LEAD_CLEAR, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -55,7 +56,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[]; readonly mends?: readonly Vec3[] },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[]; readonly mends?: readonly Vec3[]; readonly animals?: readonly EntityView[] },
   ): void
   /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
   counted(): Readonly<Record<string, number>>
@@ -171,7 +172,7 @@ export function createMarks(print: NightPrint): Marks {
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
-    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [], mends = [] } = {}) {
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [], mends = [], animals = [] } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       counts = {}
@@ -260,7 +261,10 @@ export function createMarks(print: NightPrint): Marks {
         if (picture(at, mendValue, MEND_PICTURE)) count('mend')
       }
       if (lead) {
-        const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
+        const drawn = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
+        // Look round twenty-six (actors' 14:51Z, pack's frame wounded-008: "a marker icon floats over [the fleeing wounded
+        // raptor]"): the V over a place steps up clear of a living animal that stands nearer than the place across it.
+        const mark = drawn && drawn.form === 'v' ? clearOfAnimals(drawn, animals, { x: lead.x, z: lead.z }, camera as T.PerspectiveCamera, w, h) : drawn
         if (mark) {
           count(mark.form === 'v' ? 'chevron' : mark.form)
           // Look round twenty-five (LEAD_HANDOVER): written over the frame with a dark ring, never added to it.
@@ -279,6 +283,38 @@ export function createMarks(print: NightPrint): Marks {
       top.dispose()
     },
   }
+}
+
+/**
+ * Look round twenty-six (LEAD_CLEAR): the lead's V moved straight up, by whole print pixels, until its rectangles clear the
+ * frame box of every living animal (`animals`, the view's entities) that stands nearer the eye than the place (`place`) and
+ * covers the V's own point; unchanged when none does.
+ */
+export function clearOfAnimals(mark: LeadMark, animals: readonly EntityView[], place: { x: number; z: number }, camera: T.PerspectiveCamera, w: number, h: number): LeadMark {
+  camera.updateMatrixWorld()
+  const far = Math.hypot(place.x - camera.position.x, place.z - camera.position.z)
+  const v = new T.Vector3()
+  let top = -Infinity
+  for (const e of animals) {
+    if (!e.asset.startsWith('animal.') || e.clip === 'death') continue
+    if (Math.hypot(e.at.x - camera.position.x, e.at.z - camera.position.z) >= far) continue
+    const [sx, sy, sz] = assetSpec(e.asset).size.map((n) => n * e.scale) as [number, number, number]
+    const [c, s] = [Math.cos(e.facing), Math.sin(e.facing)]
+    let [minX, maxX, minY, maxY, behind] = [Infinity, -Infinity, Infinity, -Infinity, false]
+    for (const lx of [-sx / 2, sx / 2]) for (const ly of [0, sy]) for (const lz of [-sz / 2, sz / 2]) {
+      v.set(e.at.x + lx * c + lz * s, e.at.y + ly, e.at.z - lx * s + lz * c).applyMatrix4(camera.matrixWorldInverse)
+      if (v.z >= -camera.near) behind = true
+      v.applyMatrix4(camera.projectionMatrix)
+      const [x, y] = [((v.x + 1) / 2) * w, ((v.y + 1) / 2) * h]
+      ;[minX, maxX, minY, maxY] = [Math.min(minX, x), Math.max(maxX, x), Math.min(minY, y), Math.max(maxY, y)]
+    }
+    if (behind || mark.x < minX || mark.x > maxX || mark.y < minY || mark.y > maxY) continue
+    top = Math.max(top, maxY)
+  }
+  if (top === -Infinity) return mark
+  const low = Math.min(...mark.rects.map((r) => r.bottom))
+  const up = Math.max(0, Math.ceil(top + LEAD_CLEAR.pixels - low))
+  return { ...mark, y: mark.y + up, rects: mark.rects.map((r) => ({ ...r, bottom: r.bottom + up })) }
 }
 
 /** One rectangle of the lead's mark in print pixels from the frame's bottom left, its colour, and its depth along the look for the depth test (-1e6: over everything). */
