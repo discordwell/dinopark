@@ -39,6 +39,7 @@ import { walkNight } from '../scene/walkNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { createNightEye, type ProbeEye } from './eye.ts'
+import { createCheckpoint } from './checkpoint.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createArming, createHeldOverWorld } from './held.ts'
@@ -190,7 +191,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
-  const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
+  // Actors round twenty: the map on the checkpoint's pinboard carries the live face as the held one does (mapFace below).
+  const movingPrepare = (root: T.Object3D, asset: string) => {
+    prepare?.(root, asset)
+    if (asset === 'fp.map') mapFace.attach(root)
+  }
+  const moving = createEntityLayer(movingGroup, { prepare: movingPrepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
   // Look round twenty (05 rule 3): the shot of the man who saves you flashes at his muzzle (manFlash.ts).
   const manFlash = createManFlash(movingGroup, look, prepare)
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
@@ -250,6 +256,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const hud = createHud(overlay, host)
   // R80: after a death the last sight is drawn again, turned to what killed you, then a red beat (death.ts).
   const death = createDeathBeat()
+  const checkpoint = createCheckpoint()
   // R87: the lamps a relay feeds come on one after another away from you (wave.ts).
   const wave = createLampWave()
   // R95(d): a dead station blinks its dead lamp when E is refused there (blink.ts).
@@ -267,7 +274,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const dying = death.frame(blink(wave(live, time), time), frameSeconds)
       // The owner, 2026-12-19 (Addendum 14, "Game should not cut to each guard"): nothing turns your look to a man who
       // falls for you; the view is the rules' eye and the mouse's alone.
-      const view = dying.view
+      // Actors round twenty (R179 (2)): the checkpoint's scene moves the eye to the booth's counter and plays the hands'
+      // pickups there; the pistol and the map stand on the booth until their grips (checkpoint.ts).
+      const { view, shelf } = checkpoint(dying.view, frameSeconds)
       // Round nineteen (05 rule 3, art/stun): the hit that hurt you flinches the held pieces for HURT_HELD.flinchSeconds
       // on the frame clock (the kit's flinchHeld on the group under the eye, identity from then on); a page opened on a
       // hurt already old does not flinch, and a man's scene never hurts you.
@@ -300,6 +309,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
       const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds, view.camera, view.boarding !== undefined)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
+      inWorld.push(...shelf)
       eyeGroup.visible = !unheld
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).

@@ -1,0 +1,128 @@
+/**
+ * Actors round twenty (R179 (2), R175 (1), 08 section 3.2; the owner, 2026-12-19: "You get a pistol along with a map
+ * because there's a little guard post outside and in the cutscene you pick both of them up."): the checkpoint's scene in
+ * first person with the player's own hands, as art/checkpoint c50660c6 stages it (docs/art/looks/brochure.md, "One eye
+ * through both pickups"). Until the scene the pistol lies on the booth's shelf and the map hangs on its pinboard, each in
+ * the world at the kit's first eye of its clip. The scene eases your eye to the counter's crouch, then plays `takePistol`
+ * and `takeMap` in one go on the rules' clock (WayView.scene): the hands, the pistol and the paper together, the eye
+ * following the kit's checkpointEye; the pistol leaves the shelf on its grip frame (pistolGrip) and the map the board on
+ * its own (paperGrip), not before. Once control is back the eye goes on to the rules' eye. Nothing cuts and the view
+ * never leaves the eye: every frame is one camera moved, never placed.
+ */
+import { checkpointEye, issue, paperGrip, pistolGrip } from '../../assets/looks/brochure/index.ts'
+import type { CheckpointView, WayView } from '../../contract/way.ts'
+import type { CameraView, EntityView, FirstPersonView } from '../../contract/view.ts'
+import type { ClipName } from '../../contract/asset-names.ts'
+import { CHECKPOINT_EYE, MAP_FACE, PISTOL_HELD } from '../../core/data/look.ts'
+
+/** The two clips of the scene and the seconds into the one playing, `c` seconds into the pair (negative: not begun). */
+export function sceneClip(c: number): { readonly clip: 'takePistol' | 'takeMap'; readonly t: number } {
+  return c < issue.takePistol ? { clip: 'takePistol', t: Math.max(0, c) } : { clip: 'takeMap', t: Math.min(issue.takeMap, c - issue.takePistol) }
+}
+
+/** Seconds into the pair of clips at the scene's `seconds`: the rules' pistol beat is the kit's grip frame. */
+export const clipSeconds = (scene: CheckpointView): number => scene.seconds - (scene.pistolAt - pistolGrip)
+
+/** The booth's turn as three sets it from the way its +Z looks (yaw as PlayerState.yaw), as the view stands it. */
+const turnOf = (yaw: number): number => Math.atan2(-Math.sin(yaw), -Math.cos(yaw))
+
+/** A point in the booth's frame (metres, base centre, +Z its front) in the world. */
+function inWorld(way: WayView, p: readonly [number, number, number]): { x: number; y: number; z: number } {
+  const turn = turnOf(way.checkpoint.facing)
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  return { x: way.checkpoint.at.x + p[0] * cos + p[2] * sin, y: p[1], z: way.checkpoint.at.z - p[0] * sin + p[2] * cos }
+}
+
+/** The eye `c` seconds into the clips: at the booth's counter, looking into it (local yaw and pitch zero). */
+export function counterEye(way: WayView, c: number): Pick<CameraView, 'at' | 'yaw' | 'pitch'> {
+  const { clip, t } = sceneClip(c)
+  return { at: inWorld(way, checkpointEye(clip, t)), yaw: turnOf(way.checkpoint.facing), pitch: 0 }
+}
+
+const smooth = (k: number): number => {
+  const x = Math.max(0, Math.min(1, k))
+  return x * x * (3 - 2 * x)
+}
+const turnToward = (a: number, b: number, k: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
+const lerp = (a: number, b: number, k: number): number => a + (b - a) * k
+
+/** `from` moved toward `to` by `k` (0 to 1): the place along the straight line, the turn the short way round. */
+function between(from: CameraView, to: Pick<CameraView, 'at' | 'yaw' | 'pitch'>, k: number, rest: CameraView = from): CameraView {
+  const at = { x: lerp(from.at.x, to.at.x, k), y: lerp(from.at.y, to.at.y, k), z: lerp(from.at.z, to.at.z, k) }
+  return { ...rest, at, yaw: turnToward(from.yaw, to.yaw, k), pitch: lerp(from.pitch, to.pitch, k) }
+}
+
+const item = (key: string, asset: EntityView['asset'], at: EntityView['at'], clip: ClipName, clipTime: number, facing = 0, variant = 0): EntityView => ({
+  key, asset, at, facing, clip, clipTime, scale: 1, length: null, tint: 'none', ...(variant === 0 ? {} : { variant }),
+})
+
+/**
+ * What stands on the booth at `c` seconds into the clips (before the scene: below 0): the pistol on its shelf until its
+ * grip, the map on its pinboard until its own, each where the kit's first eye of its clip puts its root.
+ */
+export function onTheBooth(way: WayView, c: number): EntityView[] {
+  const turn = turnOf(way.checkpoint.facing)
+  const out: EntityView[] = []
+  if (c < pistolGrip) out.push(item('shelf:pistol', 'fp.pistol', inWorld(way, checkpointEye('takePistol', 0)), 'takePistol', 0, turn))
+  if (c < issue.takePistol + paperGrip) out.push(item('shelf:map', 'fp.map', inWorld(way, checkpointEye('takeMap', 0)), 'takeMap', 0, turn, MAP_FACE.way.variant))
+  return out
+}
+
+/** What is in your hands `c` seconds into the clips: the hands, the pistol from its grip, the map from its own, one clip. */
+export function inTheHands(c: number): EntityView[] {
+  const { clip, t } = sceneClip(c)
+  const eye = { x: 0, y: 0, z: 0 }
+  const out = [item('held:hands', 'fp.hands', eye, clip, t, 0, PISTOL_HELD.hands)]
+  if (c >= pistolGrip) out.push(item('held:pistol', 'fp.pistol', eye, clip, t))
+  if (clip === 'takeMap' && t >= paperGrip) out.push(item('held:map', 'fp.map', eye, clip, t, 0, MAP_FACE.way.variant))
+  return out
+}
+
+/**
+ * The eye through the scene: from `from` (where the scene found it) to the counter's first eye over the approach, then
+ * the kit's eye on the clips. The approach is the walk the rules give before the grip, or CHECKPOINT_EYE.approachSeconds
+ * of the clip's reach while that walk is shorter, never past the grip.
+ */
+export function sceneEye(way: WayView, scene: CheckpointView, from: CameraView): CameraView {
+  const walk = Math.max(0, scene.pistolAt - pistolGrip)
+  const approach = Math.max(walk, Math.min(CHECKPOINT_EYE.approachSeconds, walk + pistolGrip))
+  const c = clipSeconds(scene)
+  return between(from, counterEye(way, c), approach <= 0 ? 1 : smooth(scene.seconds / approach))
+}
+
+/** The frame with the checkpoint's scene staged, and the booth's items to stand in the world (eye assets placed there). */
+export interface Staged {
+  readonly view: FirstPersonView
+  readonly shelf: readonly EntityView[]
+}
+
+/** The screen's stage for the scene: it keeps where the scene found your eye and where it left it, on the frame clock. */
+export function createCheckpoint(): (view: FirstPersonView, seconds: number) => Staged {
+  let from: CameraView | null = null
+  let left: { eye: CameraView; ago: number } | null = null
+  return (view, seconds) => {
+    const way = view.way
+    if (way === undefined) {
+      from = left = null
+      return { view, shelf: [] }
+    }
+    const scene = way.scene
+    if (scene !== null) {
+      from ??= view.camera
+      const camera = sceneEye(way, scene, from)
+      left = { eye: camera, ago: 0 }
+      const entities = [...view.entities.filter((e) => !e.key.startsWith('held:')), ...inTheHands(clipSeconds(scene))]
+      return { view: { ...view, camera, entities }, shelf: onTheBooth(way, clipSeconds(scene)) }
+    }
+    from = null
+    // Before the scene both lie on the booth; once it has played they are yours.
+    const before = view.opening != null && view.opening.beat !== 'inHand'
+    const shelf = before ? onTheBooth(way, -1) : []
+    if (left === null) return { view, shelf }
+    left.ago += seconds
+    const k = CHECKPOINT_EYE.returnSeconds <= 0 ? 1 : smooth(left.ago / CHECKPOINT_EYE.returnSeconds)
+    const camera = between(left.eye, view.camera, k, view.camera)
+    if (k >= 1) left = null
+    return { view: { ...view, camera }, shelf }
+  }
+}
