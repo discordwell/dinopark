@@ -100,11 +100,15 @@ export interface BandJob {
 export interface BandPack {
   readonly node: number
   readonly size: number
-  /** The door's pair (rule 1), the park's own where it lives, or 05's added raptors: a guard at a job, one beside a walk. */
+  /**
+   * The door's pair (rule 1), the park's own where it lives, or one stood along the way as 05's band stood its added
+   * raptors: a guard at a job, one beside a walk. On a park that owns its night (R149) every pack but 'own' is one of
+   * the park's own, out of the pen or ground it names.
+   */
   readonly kind: 'door' | 'own' | 'guard' | 'walk'
   /** Held asleep all night by the band. */
   readonly held: boolean
-  /** The pen or the ground it lives in; both null for one of 05's added raptors. */
+  /** The pen or the ground it lives in, or came out of (R149); both null for one of 05's added raptors. */
   readonly pen: number | null
   readonly ground: number | null
   /** How far its nearest animal stands from the way beside it, metres (the band's draw; the night's rules read it). */
@@ -139,7 +143,7 @@ export interface Band {
   readonly racks: ReadonlyMap<number, number>
   /** The big one's pen, or null. */
   readonly bigOne: number | null
-  /** The pacing gap 05's added raptors fitted at, seconds; null where the band added none. */
+  /** The pacing gap the packs along the way fitted at, seconds (05's added raptors, or the park's own: R149). */
   readonly gapS: number | null
   /** The detail: the roster less the cull, and the built stations where a cut-off man waits. */
   readonly men: number
@@ -288,8 +292,11 @@ export function bandOf(site: BandSite, seed: number): Band {
 
   type Pack = { node: number; size: number; kind: BandPack['kind']; held: boolean; pen: number | null; ground: number | null; nearM: number }
   const packs: Pack[] = []
-  const free = (n: number): boolean => nodeSet.has(n) && !refuges.has(n) && !jobNodes.has(n) && n !== start && n !== exit && n !== wayOut &&
+  // R149: on a park that owns its night a hunters' ground keeps its fence, so nothing the band stands along the way stands inside one.
+  const fenced = new Set(ownsItsNight(site) ? (site.grounds ?? []).filter((g) => g.hunter).flatMap((g) => g.cells) : [])
+  const clear = (n: number): boolean => nodeSet.has(n) && !refuges.has(n) && !jobNodes.has(n) && n !== start && n !== exit && n !== wayOut &&
     !larges.some((l) => l.node === n) && cheb(n, start) > 1
+  const free = (n: number): boolean => clear(n) && !fenced.has(n)
   const addPack = (node: number, size: number, kind: Pack['kind'], pen: number | null = null, ground: number | null = null): void => {
     packs.push({ node, size, kind, held: false, pen, ground, nearM: B.besideM[0] + R() * (B.besideM[1] - B.besideM[0]) })
   }
@@ -313,7 +320,7 @@ export function bandOf(site: BandSite, seed: number): Band {
   }
   for (const g of site.grounds ?? []) {
     if (!g.hunter || !g.out) continue
-    const spots = spread(g.cells.filter((x) => free(x) && !quiet(x)), Math.ceil(g.head / B.packMost))
+    const spots = spread(g.cells.filter((x) => clear(x) && !quiet(x)), Math.ceil(g.head / B.packMost))
     for (let i = 0, left = g.head; left > 0 && spots.length; i++, left -= B.packMost) addPack(spots[i % spots.length]!, Math.min(B.packMost, left), 'own', null, g.id)
   }
   const own = packs.reduce((s, p) => s + (p.kind === 'own' ? p.size : 0), 0)
@@ -321,7 +328,8 @@ export function bandOf(site: BandSite, seed: number): Band {
   // The amount: the park's own loose raptors, pulled part of the way to the middle (BAND_05.pull, R134).
   const tourCells = new Set(chosen.cells)
   const middle = Math.round(chosen.tour / B.metresPerRaptor)
-  const want = Math.round(own + B.pull * (middle - own))
+  // R149: a park that owns its night has never more on the way than it owns (the night adds no animal).
+  const want = Math.min(adds ? Infinity : own, Math.round(own + B.pull * (middle - own)))
   const nearest = (p: Pack): number => Math.min(...[...tourCells].map((c) => cheb(c, p.node)))
   /** Over the amount, the park's own packs farthest from the walk sleep all night. */
   const sleep = (count: number): number => {
@@ -342,9 +350,17 @@ export function bandOf(site: BandSite, seed: number): Band {
    * of hunters still gets 05's added raptors, and from here only: the door's pair (above), a guard at every
    * job but the first, one beside every stretch of a likely walk, grown to the amount; the park's own farthest
    * from the walk sleep, and the walk's farthest are not placed until the count fits (05 section 9 item 11).
-   * Delete it, and `adds`, when the first half gives every park its night's animals.
+   * Delete it, and `adds`, when the first half gives every park its night's animals (keeping `alongTheWay`, R149's).
    */
   function addedRaptors05(): number {
+    return alongTheWay(want)
+  }
+
+  /**
+   * 05 rule 12's placement, to `target` raptors besides the door's pair: a guard at every job but the first, one
+   * beside every stretch of a likely walk, the spacing widened until the count fits, then grown two to a pack.
+   */
+  function alongTheWay(target: number): number {
     // A guard at every job but the one nearest the door, dark ground first.
     for (const j of jobs) {
       if (j === job1) continue
@@ -378,33 +394,49 @@ export function bandOf(site: BandSite, seed: number): Band {
     }
     let gap: number = B.gapS
     pace(gap)
-    while (counted() > want && gap < B.gapMostS) pace((gap += B.gapStep))
+    while (counted() > target && gap < B.gapMostS) pace((gap += B.gapStep))
     gapS = gap
     let count = counted()
     const fromRefuge = (n: number): number => Math.min(...stations.map((s) => seconds(s.node, n)))
     const grow = packs.filter((p) => p.kind === 'guard' || p.kind === 'walk').sort((a, b) =>
       (a.kind === 'guard' ? 0 : 1) - (b.kind === 'guard' ? 0 : 1) || fromRefuge(b.node) - fromRefuge(a.node))
-    for (let size = 2; size <= B.packMost; size++) for (const p of grow) if (count < want && p.size < size) { p.size++; count++ }
+    for (let size = 2; size <= B.packMost; size++) for (const p of grow) if (count < target && p.size < size) { p.size++; count++ }
     count = sleep(count)
     // Still over at the widest spacing (a park with few of its own to hold, and stations to walk between):
     // the pacing raptors farthest from the walk are not placed, so the count fits (round six, 05 section 9).
     for (const p of packs.filter((x) => x.kind === 'walk').sort((a, b) => nearest(b) - nearest(a))) {
-      if (count <= want) break
+      if (count <= target) break
       count -= p.size
       packs.splice(packs.indexOf(p), 1)
     }
     return count
   }
 
-  let served: number
-  if (adds) served = addedRaptors05()
-  else {
-    // The band adds nothing (the owner, 2026-12-19; 06 section 4): the door's pair is the park's own pack
-    // nearest the door, gone to feed just past the lamps (rule 1); under the amount the night has what the park has.
-    const first = packs.reduce<Pack | null>((a, p) => (a === null || seconds(start, p.node) < seconds(start, a.node) ? p : a), null)
-    if (first) Object.assign(first, { node: doorCell, kind: 'door' })
-    served = sleep(own) - (first?.size ?? 0)
+  /**
+   * R149 (the coordinator's, 2026-12-19, reversible): the band adds nothing (the owner, 2026-12-19; 06 section 4), and
+   * the park's own raptors are loose along the way: the amount of them stands where 05's band stood its added ones
+   * (the door's pair, the guards, the walk's), each out of the nearest pen or ground of its own with enough left, and
+   * what it does not take sleeps all night where it lives. Undo: every pack stands where it lives (lane/gameplay eaf790b0).
+   */
+  function ownAlongTheWay(): number {
+    const home = packs.splice(0)
+    const pair = Math.min(B.doorPair, want)
+    if (pair > 0) addPack(doorCell, pair, 'door')
+    alongTheWay(want - pair)
+    for (const p of [...packs]) {
+      const enough = home.filter((h) => h.size >= p.size)
+      const from = (enough.length ? enough : home).reduce<Pack | null>((a, h) =>
+        a === null || (enough.length ? metres(h.node, p.node) < metres(a.node, p.node) : h.size > a.size) ? h : a, null)
+      if (from === null || from.size === 0) { packs.splice(packs.indexOf(p), 1); continue }
+      p.size = Math.min(p.size, from.size)
+      from.size -= p.size
+      Object.assign(p, { pen: from.pen, ground: from.ground })
+    }
+    for (const h of home) if (h.size > 0) packs.push({ ...h, held: true })
+    return packs.reduce((s, p) => s + (p.held || p.kind === 'door' ? 0 : p.size), 0)
   }
+
+  const served = adds ? addedRaptors05() : ownAlongTheWay()
 
   // Rounds follow the raptors: the rifle's and the rest on the racks, an armoury's a double share.
   const inPlay = packs.filter((p) => !p.held).reduce((s, p) => s + p.size, 0)

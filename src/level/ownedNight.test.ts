@@ -9,6 +9,7 @@ import type { BuildAct } from '../contract/game.ts'
 import type { Seed } from '../contract/ids.ts'
 import type { ParkGround } from '../contract/park.ts'
 import { BAND_05 } from '../core/data/frontBack.ts'
+import { SITE } from '../core/data/scale.ts'
 import { SPECIES } from '../core/data/species.ts'
 import { groundsAtCut } from '../core/frontback/grounds.ts'
 import { parkStateOf } from '../core/frontback/night.ts'
@@ -54,6 +55,28 @@ describe('core round nine, ask 7: the night has only the park\'s own hostiles', 
       }
     }, 120_000)
   }
+
+  // R149 (the coordinator's, 2026-12-19): the park's own are loose along the way, and the fence they left by stands broken.
+  it.each(REFERENCE_PARK_NAMES)('R149, the %s night: the packs out of a ground stand outside it, and its fence stands but for a gap', (name) => {
+    const { park } = referencePark(name)
+    const grounds = groundsOf(park)
+    const act: BuildAct = { version: 1, act: 'build', seed: 1 as Seed, park: { ...parkStateOf(park), grounds }, risk: newRisk(), round: 'seriesA' }
+    const { level } = cutAt(act).act
+    const walls = new Set(level.geometry.colliders.map((c) => c.id))
+    for (const g of grounds.filter((x) => x.hunter)) {
+      const out = level.packs.filter((p) => p.cause.kind === 'ground' && p.cause.ground === g.id)
+      expect(out.length, g.name).toBeGreaterThan(0)
+      for (const p of out) expect(g.cells, `${g.name}: pack ${p.id}`).not.toContain(p.cell)
+      const inside = new Set<number>(g.cells)
+      const gates = new Set([g.front, g.back].filter((c) => c !== null))
+      const edges = g.cells.flatMap((c) => [c - 1, c + 1, c - SITE.width, c + SITE.width]
+        .filter((n) => !inside.has(n) && !gates.has(n as never) && Math.abs((n % SITE.width) - (c % SITE.width)) <= 1)
+        .map((n) => `groundFence:${g.id}:${c}:${n}`))
+      const standing = edges.filter((e) => walls.has(e)).length
+      expect(standing, g.name).toBeGreaterThan(0)
+      expect(standing, g.name).toBeLessThan(edges.length)
+    }
+  }, 120_000)
 
   it('core\'s ask 8: the ending card counts the dead of each pack by its home, for the morning', () => {
     const { park } = referencePark('compact')

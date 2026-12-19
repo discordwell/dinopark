@@ -14,7 +14,7 @@ import type { PenState, PublicPark } from '../contract/park.ts'
 import { GROUND, PLAYER } from '../core/data/breach.ts'
 import { BAND_05, FB_SPECIES } from '../core/data/frontBack.ts'
 import { SPECIES } from '../core/data/species.ts'
-import type { BandPen, BandSite, StepKind } from '../core/frontback/band.ts'
+import { ownsItsNight, type BandPen, type BandSite, type StepKind } from '../core/frontback/band.ts'
 import { neighbours, penCells } from '../core/park/footprint.ts'
 import { cellX, cellY } from '../core/ids.ts'
 import { relayCellOf, type Door } from './geometry.ts'
@@ -80,7 +80,9 @@ export function nightSiteOf(input: NightSiteInput): BandSite {
   const groundGates = new Map<number, { readonly inside: SiteCell; readonly outside: SiteCell }[]>(
     (park.grounds ?? []).map((g) => [g.id, [g.front, g.back].flatMap((c) => (c === null ? [] : [{ inside: [...g.cells].sort((x, y) => cheb(x, c) - cheb(y, c) || x - y)[0]!, outside: c }]))]),
   )
-  const groundOpen = new Set((park.grounds ?? []).filter((g) => g.out).map((g) => g.id))
+  // R149: on a night the park owns, a hunters' ground's fence holds for the walk (the band's packs leave it by a gap no way needs).
+  const owned = ownsItsNight({ grounds: park.grounds?.map((g) => ({ ...g, back: g.back ?? -1 })) })
+  const groundOpen = new Set((park.grounds ?? []).filter((g) => g.out && !(owned && g.hunter)).map((g) => g.id))
   /** Across a ground's edge: 'gate' at one of its gates, 'fence' where its animals are out, else no step. */
   const groundStep = (a: SiteCell, b: SiteCell): StepKind | null | undefined => {
     const ga = groundAt.get(a), gb = groundAt.get(b)

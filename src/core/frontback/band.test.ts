@@ -40,7 +40,8 @@ describe('05 rule 12, the band, over the park at the cut', () => {
       return cutOf(layGround(park, { use: 'safari', species: 'velociraptor', head, cells: freeGrounds(park, groundSize(head))[0]! }))
     }
 
-    it("places only the park's own: its loose pens' packs and its grounds', two to a pack, the door's pair the pack nearest the door", () => {
+    // R149 (the coordinator's, 2026-12-19): the park's own are loose along the way, where 05's band stood its added raptors.
+    it("stands only the park's own along the way, each out of a loose pen or ground of its own, two to a pack, the door's pair among them", () => {
       for (const [seed, player] of [[60, 'careful'], [1, 'follower'], [30, 'optimiser']] as const) {
         const c = late(seed, player, 5)
         const s = siteOf(c)
@@ -50,23 +51,26 @@ describe('05 rule 12, the band, over the park at the cut', () => {
         const ground = c.grounds.find((g) => g.use === 'safari')!
         expect(ground.out).toBe('out')
         for (const p of b.packs) {
-          expect(['own', 'door']).toContain(p.kind)
           if (p.ground === null) expect(loose.map((x) => x.id)).toContain(p.pen)
           else expect(p.ground).toBe(ground.id)
-          if (p.ground !== null && p.kind === 'own') expect(ground.cells).toContain(p.node)
+          // What the band does not take sleeps where it lives; what it takes stands outside the ground's fence.
+          if (p.kind === 'own') expect(p.held).toBe(true)
+          else expect(ground.cells).not.toContain(p.node)
           expect(p.size).toBeLessThanOrEqual(BAND_05.packMost)
         }
+        // Every raptor it owns is on the way or asleep at home, and none more.
         expect(b.packs.filter((p) => p.ground !== null).reduce((n, p) => n + p.size, 0)).toBe(5)
         expect(b.own).toBe(b.packs.reduce((n, p) => n + p.size, 0))
         expect(b.packs.filter((p) => p.kind === 'door').length).toBe(1)
+        expect(b.packs.some((p) => p.kind === 'guard' || p.kind === 'walk')).toBe(true)
         expect(b.served).toBe(b.packs.filter((p) => !p.held && p.kind !== 'door').reduce((n, p) => n + p.size, 0))
-        expect(b.gapS).toBeNull()
+        expect(b.gapS).not.toBeNull()
         // Its gate and keeper gate are places for a job, as a pen's front and back are.
         expect(s.grounds!.find((g) => g.id === ground.id)!.front).toBe(ground.front)
       }
     })
 
-    it("adds nothing under its amount, and over it the park's packs farthest from the walk sleep all night", () => {
+    it("adds nothing under its amount, and over it the band takes only the amount and the rest sleep at home", () => {
       const s = siteOf(late(1, 'follower', 5))
       const under = bandOf(s, 1)
       expect(Math.round(under.own + BAND_05.pull * (under.middle - under.own))).toBeGreaterThan(under.own)
@@ -79,10 +83,10 @@ describe('05 rule 12, the band, over the park at the cut', () => {
         const awake = over.packs.filter((p) => !p.held).reduce((n, p) => n + p.size, 0)
         expect(awake).toBeGreaterThanOrEqual(want)
         expect(awake).toBeLessThan(over.own)
-        const far = (n: number): number => Math.min(...over.tour.map((t) => cheb(t, n)))
-        const asleep = over.packs.filter((p) => p.held), up = over.packs.filter((p) => !p.held && p.kind === 'own')
+        expect(awake).toBeLessThanOrEqual(want)
+        const asleep = over.packs.filter((p) => p.held)
         expect(asleep.length).toBeGreaterThan(0)
-        for (const p of asleep) for (const q of up) expect(far(p.node)).toBeGreaterThanOrEqual(far(q.node))
+        for (const p of asleep) expect(p.kind).toBe('own')
       } finally { (BAND_05 as { metresPerRaptor: number }).metresPerRaptor = saved }
     })
   })
