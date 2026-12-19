@@ -3,9 +3,8 @@
  * side (`from`) and the ground it measured (`clear`), so the eye, the ear (sound's `shotFrom`) and the row agree.
  */
 import { describe, expect, it } from 'vitest'
-import { GUARD_SCENE } from './data/look.ts'
-import { SAVE } from './data/breach.ts'
-import { guardDown, guardSceneOf, guardShots } from './guardScene.ts'
+import { GUARD_SCENE, WITNESS } from './data/look.ts'
+import { GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, guardShots } from './guardScene.ts'
 import { memberId } from './ids.ts'
 
 const open = { left: 20, right: 20, ahead: 20, behind: 20 }
@@ -14,12 +13,17 @@ const raptor = 'animal.velociraptor'
 describe('the man who saves you: which scene plays', () => {
   // Sound, asks/actors.md 03:40Z (1): the art mirrored by roster place while the ear placed his shot by the rules' side,
   // so about half the scenes showed him running in from one side while he was heard firing from the other.
-  it('takes the side he comes from from the rules: from the right mirrored, from the left or behind not', () => {
+  it('brings him in from your right where it is open, whatever side the rules heard him from; a large animal\'s from the rules\' side', () => {
+    // Round twelve (stranger P: "only once did I see the guard arrive before he died"): turned in from your right he and the
+    // raptor fall left of your rifle (GUARD_SCENE.frame); from behind he was not seen until he was past your shoulder.
     for (const member of [0, 1, 2, 3, 4, 5].map(memberId)) {
-      expect(guardSceneOf({ member, from: 'right', clear: open }, raptor)?.mirror).toBe(true)
-      expect(guardSceneOf({ member, from: 'left', clear: open }, raptor)?.mirror).toBe(false)
-      expect(guardSceneOf({ member, from: 'behind', clear: open }, raptor)).toMatchObject({ clip: 'saveShoulder', mirror: false })
-      expect(guardSceneOf({ member, from: 'right', clear: open, stunSeconds: SAVE.stunSeconds }, 'animal.triceratops')?.mirror).toBe(true)
+      for (const from of ['left', 'right', 'behind'] as const) {
+        const scene = guardSceneOf({ member, from, clear: open }, raptor)
+        expect(scene).toMatchObject({ mirror: true, fits: true })
+        expect(scene?.kind === 'pack' && ['saveSide', 'saveAhead'].includes(scene.clip)).toBe(true)
+      }
+      expect(guardSceneOf({ member, from: 'right', clear: open, stunSeconds: GUARD_SCENE.stunSeconds }, 'animal.triceratops')?.mirror).toBe(true)
+      expect(guardSceneOf({ member, from: 'left', clear: open, stunSeconds: GUARD_SCENE.stunSeconds }, 'animal.triceratops')?.mirror).toBe(false)
     }
   })
 
@@ -29,17 +33,37 @@ describe('the man who saves you: which scene plays', () => {
     expect(clips).toEqual(new Set(['saveSide', 'saveAhead']))
     // saveAhead runs in from 8.9 m to the side: 7 m open there leaves only saveSide (6.1 m), for every man.
     for (const m of [0, 1, 2]) expect(guardSceneOf({ member: memberId(m), from: 'right', clear: { ...open, right: 7 } }, raptor)).toMatchObject({ clip: 'saveSide', mirror: true, fits: true })
-    // Hemmed in: nothing fits, and the scene still plays, the one that falls least short (saveSide's 6.1 m to the side).
-    expect(guardSceneOf({ member: memberId(0), from: 'left', clear: { left: 3, right: 3, ahead: 4, behind: 0 } }, raptor)).toMatchObject({ clip: 'saveSide', fits: false })
+    // Your right closed and your left open: from the left.
+    expect(guardSceneOf({ member: memberId(0), from: 'right', clear: { ...open, right: 3 } }, raptor)).toMatchObject({ mirror: false, fits: true })
+    expect(guardSceneOf({ member: memberId(0), from: 'right', clear: { ...open, right: 6 }, stunSeconds: GUARD_SCENE.stunSeconds }, 'animal.triceratops')).toMatchObject({ mirror: false, fits: true })
+    // Neither side open: past your shoulder, where that is.
+    expect(guardSceneOf({ member: memberId(0), from: 'left', clear: { left: 3, right: 3, ahead: 10, behind: 4 } }, raptor)).toMatchObject({ clip: 'saveShoulder', fits: true })
+    // Hemmed in: nothing fits, and the scene still plays, the one that falls least short (saveShoulder's, 2.5 m short ahead).
+    expect(guardSceneOf({ member: memberId(0), from: 'left', clear: { left: 3, right: 3, ahead: 4, behind: 0 } }, raptor)).toMatchObject({ clip: 'saveShoulder', fits: false })
+    // The scene stands GUARD_SCENE.frame's metre further off: saveSide's 5.9 m ahead needs 6.9.
+    expect(guardSceneOf({ member: memberId(0), from: 'left', clear: { ...open, ahead: 6.5 } }, raptor)).not.toMatchObject({ clip: 'saveSide', fits: true })
     // The dilophosaurus's sweeps are its own (its sail and spit on the far side).
     expect(guardSceneOf({ member: memberId(0), from: 'left', clear: { ...open, right: 5.6 } }, 'animal.dilophosaurus')).toMatchObject({ clip: 'saveAhead', fits: true })
   })
 
   // Sound, asks/actors.md 03:40Z (3): the rules' stunned timer ran 23.8 s from the hit, the art's fall, hold and rise 26.95 s.
   it('holds a large animal for the rest of the rules\' stun after its fall, so it rises as the rules stand it up', () => {
-    const scene = guardSceneOf({ member: memberId(0), from: 'left', clear: open, stunSeconds: SAVE.stunSeconds }, 'animal.apex')
+    const scene = guardSceneOf({ member: memberId(0), from: 'left', clear: open, stunSeconds: GUARD_SCENE.stunSeconds }, 'animal.apex')
     if (scene?.kind !== 'stun') throw new Error('the apex is stunned')
-    expect(guardDown(scene) + scene.holdSeconds + GUARD_SCENE.riseSeconds).toBeCloseTo(SAVE.stunSeconds + SAVE.riseSeconds, 9)
+    expect(guardDown(scene) + scene.holdSeconds + GUARD_SCENE.riseSeconds).toBeCloseTo(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds, 9)
+  })
+
+  // Round eleven, found staging the scenes: the rules held other hits off 3.25 s while saveAhead has both down at 3.35 s, so a
+  // second hit could land before the first scene's bodies were down. Round twelve: one clock, the scene's.
+  it('holds every scene until both are down and the screen has let go, and the longest covers them all', () => {
+    for (const clip of ['saveSide', 'saveShoulder', 'saveAhead'] as const)
+      for (const mirror of [false, true]) {
+        const scene = { kind: 'pack', hunter: raptor, clip, mirror, fits: true } as const
+        expect(guardSceneSeconds(scene)).toBeGreaterThanOrEqual(guardDown(scene) + WITNESS.outSeconds)
+        expect(GUARD_SCENE_LONGEST).toBeGreaterThanOrEqual(guardSceneSeconds(scene))
+      }
+    const stun = guardSceneOf({ member: memberId(0), from: 'left', clear: open, stunSeconds: GUARD_SCENE.stunSeconds }, 'animal.apex')!
+    expect(GUARD_SCENE_LONGEST).toBeGreaterThanOrEqual(guardSceneSeconds(stun))
   })
 
   it('draws no scene for an animal Astra drew none for', () => {

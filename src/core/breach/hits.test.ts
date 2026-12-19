@@ -13,6 +13,8 @@ import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { LARGE } from '../data/animals.ts'
 import { SAVE, YOU_HURT } from '../data/breach.ts'
+import { GUARD_SCENE } from '../data/look.ts'
+import { GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, stunDownAt } from '../guardScene.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -81,7 +83,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     // A man is spent only in a scene, one scene at a time.
     const men = (states.at(-1)?.breach.hits ?? []).filter((h) => h.takenBy !== 'player')
     expect(men.length).toBe(all.filter((e) => e.kind === 'guardSaves').length)
-    for (let i = 1; i < men.length; i++) expect((men[i]?.tick ?? 0) - (men[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(ticks(SAVE.sceneSeconds))
+    for (let i = 1; i < men.length; i++) expect((men[i]?.tick ?? 0) - (men[i - 1]?.tick ?? 0)).toBeGreaterThanOrEqual(ticks(GUARD_SCENE_LONGEST))
   }, 60_000)
 
   it('well: a hit hurts you, spends no man, and the raptor springs back and comes again', () => {
@@ -113,7 +115,9 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const r = resolveHits(b, level, [raptorHit(b)])
     const save = r.events.find((e) => e.kind === 'guardSaves')
     if (save?.kind !== 'guardSaves') throw new Error('no scene')
-    expect(save).toMatchObject({ member: memberId(0), by: actorId(0), downInSeconds: SAVE.downSeconds.pack, sceneSeconds: SAVE.sceneSeconds })
+    // Round twelve, step 3: its clock is its scene's, as the screen and the ear choose it (guardScene.ts).
+    const scene = guardSceneOf(save, 'animal.velociraptor')!
+    expect(save).toMatchObject({ member: memberId(0), by: actorId(0), downInSeconds: guardDown(scene), sceneSeconds: guardSceneSeconds(scene) })
     expect(save.stunSeconds).toBeUndefined()
     expect(['left', 'right', 'behind']).toContain(save.from)
     for (const m of Object.values(save.clear)) expect(m).toBeGreaterThanOrEqual(0)
@@ -125,7 +129,7 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(save.at).toEqual(hit?.fell?.at)
     // Both bodies stay: the raptor beyond him from you, on him until his scene ends, then down.
     const body = r.state.actors[0]!
-    expect(body.busy).toEqual({ seconds: SAVE.sceneSeconds, dies: true })
+    expect(body.busy).toEqual({ seconds: save.sceneSeconds, dies: true })
     expect(distance(body.at, b.player.at)).toBeGreaterThan(distance(save.at, b.player.at))
     expect(distance(body.at, save.at)).toBeLessThanOrEqual(SAVE.raptorBody.beyond + SAVE.raptorBody.aside + 1e-6)
   })
@@ -165,8 +169,15 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const b: BreachState = { ...base, headline, hurt: { at: tickOf(0), by: 'headline' } }
     const r = resolveHits(b, big, [{ by: 'headline', at: headline.at, cause: { kind: 'headline' }, large: true }])
     const save = r.events.find((e) => e.kind === 'guardSaves')
-    expect(save).toMatchObject({ by: 'headline', stunSeconds: SAVE.stunSeconds, downInSeconds: SAVE.downSeconds.large })
-    expect(r.state.headline).toMatchObject({ phase: 'away', at: headline.at, stunned: true, damaged: true, until: tickOf(b.tick + ticks(SAVE.stunSeconds + SAVE.riseSeconds)) })
+    if (save?.kind !== 'guardSaves') throw new Error('no scene')
+    const scene = guardSceneOf(save, 'animal.apex')
+    if (scene?.kind !== 'stun') throw new Error('the apex is stunned')
+    expect(save).toMatchObject({ by: 'headline', stunSeconds: GUARD_SCENE.stunSeconds, downInSeconds: guardDown(scene) })
+    expect(r.state.headline).toMatchObject({ phase: 'away', stunned: true, damaged: true, until: tickOf(b.tick + ticks(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds)) })
+    // Round twelve, step 3: it lies where its scene lays it, so it rises there (stunDownAt).
+    const lies = stunDownAt(b.player.at, b.player.yaw, 'animal.apex', scene.mirror)
+    expect(distance(r.state.headline.at, lies.at)).toBeLessThan(1e-6)
+    expect(r.state.headline.facing).toBeCloseTo(lies.facing, 9)
     // His side's reading: the man is still lost to it.
     expect(r.state.dead).toEqual([memberId(0)])
   })
@@ -178,14 +189,15 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const headline: HeadlineState = { ...base.headline, phase: 'contain', at: { x: base.player.at.x + 3, z: base.player.at.z } }
     const b: BreachState = { ...base, phase: 'contain', headline, hurt: { at: tickOf(0), by: 'headline' } }
     const r = resolveHits(b, level, [{ by: 'headline', at: headline.at, cause: { kind: 'headline' }, large: true }])
-    expect(r.state.headline).toMatchObject({ phase: 'contain', at: headline.at, stunned: true })
-    const up = tickOf(b.tick + ticks(SAVE.stunSeconds + SAVE.riseSeconds))
+    expect(r.state.headline).toMatchObject({ phase: 'contain', stunned: true })
+    const lain = r.state.headline.at
+    const up = tickOf(b.tick + ticks(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds))
     const input = { tick: tickOf(up - 1), player: b.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [], attention: [], headline: r.state.headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
-    expect(stepAnimals(level, input).headline).toMatchObject({ at: headline.at, stunned: true })
+    expect(stepAnimals(level, input).headline).toMatchObject({ at: lain, stunned: true })
     const risen = stepAnimals(level, { ...input, tick: up }).headline
     expect(risen.phase).toBe('contain')
     expect(risen.stunned).toBeUndefined()
-    expect(risen.at).not.toEqual(headline.at)
+    expect(risen.at).not.toEqual(lain)
   })
 
   it('a large animal a man\'s shot stunned stays down, rises, and is slower after', () => {
@@ -194,9 +206,16 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const b: BreachState = { ...base, actors: [tri], hurt: { at: tickOf(0), by: actorId(0) } }
     const r = resolveHits(b, level, [{ by: actorId(0), at: tri.at, cause: { kind: 'fence', pen: level.headline.pen }, large: true }])
     const down = r.state.actors[0]!
-    expect(down).toMatchObject({ mode: 'stunned', damaged: true, at: tri.at, timer: SAVE.stunSeconds + SAVE.riseSeconds })
+    expect(down).toMatchObject({ mode: 'stunned', damaged: true, timer: GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds })
+    // Round eleven's ask, round twelve's step 3: it lies where the scene lays it, not where it struck, so it rises there.
+    const save = r.events.find((e) => e.kind === 'guardSaves')
+    if (save?.kind !== 'guardSaves') throw new Error('no scene')
+    const scene = guardSceneOf(save, 'animal.triceratops')
+    if (scene?.kind !== 'stun') throw new Error('the triceratops is stunned')
+    const lies = stunDownAt(b.player.at, b.player.yaw, 'animal.triceratops', scene.mirror)
+    expect(distance(down.at, lies.at)).toBeLessThan(1e-6)
     const input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, flareThrown: null, noises: [], actors: [down], attention: [], headline: b.headline, activeFlares: [], walkedCells: 0, doorGrace: false, lit: false }
-    expect(stepAnimals(level, input).actors[0]).toMatchObject({ mode: 'stunned', at: tri.at })
+    expect(stepAnimals(level, input).actors[0]).toMatchObject({ mode: 'stunned', at: down.at })
     expect(stepAnimals(level, { ...input, actors: [{ ...down, timer: 0.01 }] }).actors[0]).toMatchObject({ mode: 'rest', timer: LARGE.restWalkCells })
   })
 

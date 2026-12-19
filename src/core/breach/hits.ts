@@ -10,7 +10,7 @@
  * The owner, 2026-12-19: "if a dinosaur is about to claw you to death or eat you there's a sudden gunshot and the guard
  * runs in. The dinosaur turns and jumps on him instead. Both die". So a hit that lands on you hurt is taken by the man
  * who has been with you longest, in one scene in front of you (`guardSaves`), and you are well again; nothing else lands
- * for SAVE.sceneSeconds. A pack hunter dies with him and both bodies stay. The owner, 2026-12-19: "Larger threats are
+ * for the scene's seconds (guardScene.ts). A pack hunter dies with him and both bodies stay. The owner, 2026-12-19: "Larger threats are
  * stunned and damaged but not killed." So a large animal or the big one is stunned where it met him and damaged; the
  * man is still lost (his side's reading). With no man left, the hit on you hurt ends the night: it begins again at the
  * door, whole (R129 (2)).
@@ -18,7 +18,11 @@
 import type { Actor, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { MemberId } from '../../contract/ids.ts'
+import type { GuardScene } from '../../contract/view.ts'
 import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
+import { GUARD_SCENE, WITNESS } from '../data/look.ts'
+import { SPECIES } from '../data/species.ts'
+import { actorAsset, GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, stunDownAt } from '../guardScene.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
@@ -56,7 +60,12 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   const ground = groundOf(level, b)
   const from = sideOf(ground, large)
   const fell = fellAt(level, b, landing.at, large, from)
-  const downInSeconds = large ? SAVE.downSeconds.large : SAVE.downSeconds.pack
+  // Edited by the actors lane, round twelve, step 3 (one clock, one place): the scene this save plays (guardScene.ts, as the
+  // view and the ear choose it) gives its seconds until both are down and its length, and where a stunned one lies.
+  const stun = large ? { stunSeconds: GUARD_SCENE.stunSeconds } : {}
+  const asset = landing.by === 'headline' ? SPECIES[level.headline.species].asset : striker && actorAsset(striker)
+  const scene = asset === undefined ? null : guardSceneOf({ member, from, clear: ground, ...stun }, asset)
+  const downInSeconds = scene === null ? GUARD_SCENE_LONGEST - WITNESS.outSeconds : guardDown(scene)
   const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell, downAt: tickOf(b.tick + ticks(downInSeconds)) }
   const save: BreachEvent = {
     kind: 'guardSaves',
@@ -67,15 +76,16 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
     shotFrom: shotFromOf(b, fell.at, from),
     clear: ground,
     downInSeconds,
-    sceneSeconds: SAVE.sceneSeconds,
-    ...(large ? { stunSeconds: SAVE.stunSeconds } : {}),
+    sceneSeconds: guardSceneSeconds(scene),
+    ...stun,
   }
+  const lies = scene?.kind === 'stun' ? liesAt(level, b, scene) : null
   const { hurt: _well, spell: _spent, ...well } = b
   return {
     state: {
       ...well,
-      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a) : diesWith(level, b, a, fell.at, from)) : a)),
-      headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick) : b.headline,
+      actors: striker === undefined ? b.actors : b.actors.map((a) => (a.id === striker.id ? (large ? stunned(a, lies) : diesWith(level, b, a, fell.at, from, guardSceneSeconds(scene))) : a)),
+      headline: landing.by === 'headline' ? stunnedHeadline(b.headline, b.tick, lies) : b.headline,
       hits: [...b.hits, hit],
       withYou: b.withYou.filter((m) => m !== member),
       dead: [...b.dead, member],
@@ -117,7 +127,7 @@ function recoil(level: BreachLevel, b: BreachState, a: Actor): Actor {
  * The owner, 2026-12-19: "The dinosaur turns and jumps on him instead. Both die". The pack hunter lies where the scene
  * puts it (SAVE.raptorBody: beyond where he falls, to the side he came from), facing him, and drops as the scene ends.
  */
-function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from: 'left' | 'right' | 'behind'): Actor {
+function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from: 'left' | 'right' | 'behind', sceneSeconds: number): Actor {
   const out = sub(fell, b.player.at)
   const gap = Math.hypot(out.x, out.z)
   const dir = gap > 0 ? scale(out, 1 / gap) : forward(b.player.yaw)
@@ -125,18 +135,30 @@ function diesWith(level: BreachLevel, b: BreachState, a: Actor, fell: Vec2, from
   const step = add(scale(dir, SAVE.raptorBody.beyond), scale(rightOf(dir), side * SAVE.raptorBody.aside))
   const at = moveCircle(levelColliders(level), fell, step, level.geometry.agentRadius).position
   const back = sub(fell, at)
-  return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: SAVE.sceneSeconds, dies: true } }
+  return { ...a, at, facing: Math.atan2(-back.x, -back.z), mode: 'feeding', timer: 0, busy: { seconds: sceneSeconds, dies: true } }
 }
 
-/** The owner, 2026-12-19: "Larger threats are stunned and damaged but not killed." Down where it met him, then it rises, damaged. */
-function stunned(a: Actor): Actor {
-  return { ...a, mode: 'stunned', timer: SAVE.stunSeconds + SAVE.riseSeconds, damaged: true }
+/**
+ * The owner, 2026-12-19: "Larger threats are stunned and damaged but not killed." Down where his scene lays it (`lies`,
+ * round twelve: it rises where it fell), then it rises, damaged.
+ */
+function stunned(a: Actor, lies: Lies | null): Actor {
+  return { ...a, ...(lies ?? {}), mode: 'stunned', timer: GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds, damaged: true }
 }
 
-function stunnedHeadline(h: HeadlineState, tick: Hit['tick']): HeadlineState {
+function stunnedHeadline(h: HeadlineState, tick: Hit['tick'], lies: Lies | null): HeadlineState {
   const { goal: _g, hits: _h, framed: _f, toldAt: _t, ...rest } = h
   // r93: on the contain walk it stays the contain's, lying stunned where it met him and then back to its gate.
-  return { ...rest, phase: h.phase === 'contain' ? 'contain' : 'away', unseenFor: 0, lure: null, until: tickOf(tick + ticks(SAVE.stunSeconds + SAVE.riseSeconds)), stunned: true, damaged: true }
+  return { ...rest, ...(lies ?? {}), phase: h.phase === 'contain' ? 'contain' : 'away', unseenFor: 0, lure: null, until: tickOf(tick + ticks(GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds)), stunned: true, damaged: true }
+}
+
+type Lies = { readonly at: Vec2; readonly facing: number }
+
+/** Round twelve, step 3: where a large animal's scene lays it (guardScene.ts stunDownAt), short of anything solid. */
+function liesAt(level: BreachLevel, b: BreachState, scene: Extract<GuardScene, { kind: 'stun' }>): Lies {
+  const down = stunDownAt(b.player.at, b.player.yaw, scene.species, scene.mirror)
+  const at = moveCircle(levelColliders(level), b.player.at, sub(down.at, b.player.at), level.geometry.agentRadius).position
+  return { at, facing: down.facing }
 }
 
 /** Right of a heading on the ground (Three's camera: yaw 0 looks along -Z, +X on the right). */
@@ -200,10 +222,10 @@ export function seenDown(b: Pick<BreachState, 'hits' | 'tick'>, member: MemberId
   return hit?.downAt === undefined || b.tick >= hit.downAt
 }
 
-/** 05 rule 3: a man's scene began within SAVE.sceneSeconds before `tick`: nothing lands on you then. */
+/** 05 rule 3: a man's scene began within the longest scene's seconds (guardScene.ts) before `tick`: nothing lands on you then. */
 export function shielded(b: Pick<BreachState, 'hits' | 'tick'>): boolean {
   const last = b.hits.findLast((h) => h.takenBy !== 'player')
-  return last !== undefined && b.tick - last.tick < ticks(SAVE.sceneSeconds)
+  return last !== undefined && b.tick - last.tick < ticks(GUARD_SCENE_LONGEST)
 }
 
 /** Whether a hit list ends in the player's death. */
