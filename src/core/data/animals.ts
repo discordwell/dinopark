@@ -343,7 +343,7 @@ export const WOUND = {
    * R169 (2), 2026-12-19: no more than this many pairs walk with you at once (turned and not given you up; a mate crying for
    * a kill counts and is never sent). One more, and the farthest of those keeping their distance goes home as a pair that
    * gives you up goes (it stands facing you `TRUCE.warnBeforeAttackSeconds`, turns, its eyes out, walks to its food), and
-   * there it is a pair of the night again, under the hunt's rules. R169 starts it at 3 and the lane sets it. Undo: Infinity.
+   * stays there, out of the fight, until a round turns it again. R169 starts it at 3 and the lane sets it. Undo: Infinity.
    */
   followersMost: 3 as number,
   /**
