@@ -930,9 +930,11 @@ export const LEAD_GROWS = { armNear: 7, armFar: 3, nearMetres: 15, farMetres: 16
  * Look round twenty-four (R157 (4), stranger S: "I read it as 'above' for the first 2.6 minutes"): with the way lit in
  * the world, the arrow stands down while a lamp of the lit way or the next job's light (FirstPersonView.litAhead) is
  * within `litInset` of the frame's edges, in device units; it shows when nothing lit is in view to walk to. false
- * keeps it up all the time.
+ * keeps it up all the time, and false it stays: R157 (4), the owner's, "The arrow stays as it is, second to these."
+ * Tried (tools/look/way-seen.ts, tools/look/step5-frames.ts): it would stand up for 29 to 38% of a walk by the lit way.
+ * True is the trial, for the owner to take or leave.
  */
-export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5, downWhileLit: true, litInset: 0.1 } as const
+export const LEAD_ONE = { x: 0, y: 0.64, squash: 0.7, swingDegrees: 60, glide: 400, gapSeconds: 0.5, downWhileLit: false as boolean, litInset: 0.1 } as const
 
 /**
  * Look round twenty-one (gameplay's Lead.kind 'rack'; 05 rule 6, the lead to the nearest rack while the rifle holds four

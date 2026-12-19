@@ -128,5 +128,5 @@ for (const park of parks) {
     s = n.state
   }
   const pct = (n: number) => `${Math.round((100 * n) / Math.max(1, walked))}%`
-  console.log(`${park}: walked ${(walked / TICK_HZ).toFixed(0)} s; next lit lamp in the frame ${pct(lampSeen)} (no lamp on the way ${pct(lampNone)}); next job's light in the frame ${pct(lightSeen)}; arrow up ${Math.round((100 * arrowUp) / Math.max(1, sampled))}% of ${sampled} samples; jobs at ${jobs.join(', ')} s; ${s.act === 'breach' ? s.breach.phase : s.act}`)
+  console.log(`${park}: walked ${(walked / TICK_HZ).toFixed(0)} s; next lit lamp in the frame ${pct(lampSeen)} (no lamp on the way ${pct(lampNone)}); next job's light in the frame ${pct(lightSeen)}; arrow up on trial (LEAD_ONE.downWhileLit) ${Math.round((100 * arrowUp) / Math.max(1, sampled))}% of ${sampled} samples; jobs at ${jobs.join(', ')} s; ${s.act === 'breach' ? s.breach.phase : s.act}`)
 }

@@ -299,7 +299,7 @@ export interface LeadMark {
  * pointing the way, and stands there as the V pointing down at it (R126's "the V stands only over the place where E or the door
  * works"), in the arrow's colour; it comes back the same way. A rack's lead carries the brass row's round beside it.
  */
-export function createLeadMark(): (lead: Lead, camera: T.PerspectiveCamera, seconds: number, w: number, h: number) => LeadMark | null {
+export function createLeadMark(downWhileLit: boolean = LEAD_ONE.downWhileLit): (lead: Lead, camera: T.PerspectiveCamera, seconds: number, w: number, h: number) => LeadMark | null {
   const view = new T.Vector3()
   const projected = new T.Vector3()
   const forward = new T.Vector3()
@@ -331,7 +331,7 @@ export function createLeadMark(): (lead: Lead, camera: T.PerspectiveCamera, seco
       projected.copy(view).applyMatrix4(camera.projectionMatrix)
       return Math.abs(projected.x) <= 1 - LEAD_ONE.litInset && Math.abs(projected.y) <= 1 - LEAD_ONE.litInset
     }
-    if (!v && LEAD_ONE.downWhileLit && (lead.lit ?? []).some(inFrame)) {
+    if (!v && downWhileLit && (lead.lit ?? []).some(inFrame)) {
       at = null
       return null
     }
