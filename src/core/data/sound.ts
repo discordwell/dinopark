@@ -879,6 +879,8 @@ export const NIGHT_PROOF = {
   farAnimals: [[-70, -60, 'velociraptor'], [90, -20, 'stegosaurus'], [-40, 100, 'triceratops'], [120, 80, 'tyrannosaurus']],
   /** Sound seven: the man's shot this far to your left; the two go down this far ahead; a stunned animal this far behind you; the hurt breath heard this long. */
   manMetres: 9,
+  /** Sound eight: the ground open round a save's scene (its `clear`), so each sequence plays as the view chooses it. */
+  saveClearMetres: 20,
   saveAheadMetres: 3.5,
   stunBehindMetres: [8, 25],
   hurtSeconds: 20,

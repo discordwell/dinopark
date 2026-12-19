@@ -11,7 +11,7 @@ import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { BIG_CALL, NIGHT_PROOF, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
 import type { ActorId, MemberId } from '../contract/ids.ts'
-import { saveCues } from '../core/view/sounds.ts'
+import { saveCues, saveSceneOf } from '../core/view/sounds.ts'
 import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
 import type { AnimalKind } from '../game/sound/voices.ts'
 import { EAR } from './scenes.ts'
@@ -211,14 +211,19 @@ export function saveScene(clip: (typeof SAVE_CLIPS)[number], kind: 'velociraptor
   const at = { x: 0, z: -NIGHT_PROOF.saveAheadMetres }
   const striker = { x: 0.4, z: -NIGHT_PROOF.saveAheadMetres + 1.2 }
   const hit = 2
-  // Sound eight: the scene is chosen as the view chooses it (guardSceneOf): from behind his shoulder sequence; from your
-  // left, with open ground all round, the side one for an even roster place and the one ahead for an odd.
+  // Sound eight: the scene is chosen as the view chooses it (guardSceneOf, actors' round twelve): from your right where a
+  // side is open, the side sequence for an even roster place and the one ahead for an odd; past your shoulder only when
+  // neither side is open.
   const behind = clip === 'saveShoulder'
+  const open = NIGHT_PROOF.saveClearMetres
   const e = {
-    kind: 'guardSaves' as const, member: (clip === 'saveAhead' ? 1 : 0) as MemberId, by: 0 as ActorId, at, from: behind ? ('behind' as const) : ('left' as const),
-    shotFrom: behind ? { x: -1, z: NIGHT_PROOF.manMetres } : { x: -NIGHT_PROOF.manMetres, z: 1 },
-    clear: { left: 9, right: 9, ahead: 9, behind: 9 }, downInSeconds: 2.2, sceneSeconds: 3.25, ...(kind === 'triceratops' ? { stunSeconds: 20 } : {}),
+    kind: 'guardSaves' as const, member: (clip === 'saveAhead' ? 1 : 0) as MemberId, by: 0 as ActorId, at, from: behind ? ('behind' as const) : ('right' as const),
+    shotFrom: behind ? { x: -1, z: NIGHT_PROOF.manMetres } : { x: NIGHT_PROOF.manMetres, z: 1 },
+    clear: behind ? { left: 0, right: 0, ahead: open, behind: open } : { left: open, right: open, ahead: open, behind: open },
+    downInSeconds: 2.2, sceneSeconds: 3.25, ...(kind === 'triceratops' ? { stunSeconds: 20 } : {}),
   }
+  const scene = saveSceneOf(e, `animal.${kind}`)
+  if (kind === 'velociraptor' && (scene.kind !== 'pack' || scene.clip !== clip)) throw new Error(`the view plays ${scene.kind === 'pack' ? scene.clip : scene.kind} for ${clip}`)
   const animal = beast(striker.x, striker.z, kind, { key: 'actor:0', voice: 0.5 })
   const night = (hurt?: number): SoundScene => ({ kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [animal], hunterMetres: 2, visitorCenter: null, solo: 'feeding', ...(hurt !== undefined ? { hurt } : {}) })
   return {
