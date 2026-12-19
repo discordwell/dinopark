@@ -1,4 +1,4 @@
-// Usage: pnpm check:island [--seeds=20] [--need=15] [--only=follower|stranger|herd]
+// Usage: pnpm check:island [--seeds=20] [--need=15] [--only=hand|follower|stranger|herd]
 // 07's checks for its build order steps 7 and 8 (the island screen, locked land and open land), on the built page in a
 // real browser (`?island=1&seed=N&headless=1`, the page's clock moved only by its hooks), every act a real click where
 // the screen draws the thing clicked:
@@ -10,7 +10,9 @@
 //    chip read what the rules say: the same clicks made in node through core's islandClick, read from islandView.
 // 3. Section 6's three herd cases (prey first with the keep set at the first red head, raptors first, prey first left
 //    alone), played on grass by the screen's own clicks, the sign read off the screen each month against the rules'.
-// And on every screen of all three: no word that docs/design/words.md lacks (WORDS_JUDGED and ISLAND_WORDS_JUDGED), and
+// 0. The hand (R163 (2), stranger V's two bugs): a drag across wild land moves the map and buys nothing; a double click
+//    selects no words. Land is bought in two clicks throughout (R163 (1)).
+// And on every screen of all of them: no word that docs/design/words.md lacks (WORDS_JUDGED and ISLAND_WORDS_JUDGED), and
 // no hover edge left standing on a zone once it is taken. Each failure is one sentence a person can act on.
 import type { Page } from 'playwright'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
@@ -84,6 +86,10 @@ async function take(page: Page, m: Mirror, zone: number, where: string): Promise
     const e = document.elementFromPoint(c.x, c.y)
     return `${e?.tagName.toLowerCase()}.${e?.getAttribute('class') ?? ''} at ${c.x.toFixed(0)},${c.y.toFixed(0)}`
   }, zone)
+  // R163 (1): the first click holds the land and shows its price where it was; only the second buys.
+  await clickZone(page, zone)
+  const held = await page.evaluate((z) => ({ land: window.__island!.view().zones[z]!.land, tip: document.querySelector<HTMLElement>('.il .tip.pinned')?.innerText ?? '' }), zone)
+  if (held.land !== 'wild' || !/\$\d/.test(held.tip)) fail(`${where}: one click on wild zone ${zone} left it ${held.land} with "${held.tip}" held; R163 (1) wants the first click to hold its price where the pointer is and only the second to buy.`)
   await clickZone(page, zone)
   const selected = await page.evaluate(() => window.__island!.selected())
   if (selected !== zone) {
@@ -209,6 +215,36 @@ async function noStaleEdge(page: Page, step: string): Promise<void> {
       (() => { const d = document.querySelector<HTMLElement>('.il .focus > div')!; const z = window.__island!.zoneAt(window.__island!.selected()!); const x = parseFloat(d.style.left) + parseFloat(d.style.width) / 2; const y = parseFloat(d.style.top) + parseFloat(d.style.height) / 2; return Math.hypot(x - z.x, y - z.y) < 2 })()
   })
   if (stale) fail(`At "${step}" a hover edge was left standing on the zone just taken (islandScreen.ts drawFocus): it should go when the zone is selected.`)
+}
+
+// ------------------------------------------------------------------------------------------------- 0. the hand (R163 (2))
+
+/** A drag across wild land moves the map and buys nothing; a double click selects no words (two bugs stranger V met). */
+async function hand(page: Page, url: (file: string) => string): Promise<void> {
+  await page.goto(url(`?island=1&seed=${STRANGER_SEED}&headless=1`))
+  await ready(page)
+  const m = new Mirror(STRANGER_SEED)
+  await cratesIn(page, m)
+  const v = m.view()
+  const L = v.zones[v.landing.zone]!
+  const wild = v.zones.find((z) => z.land === 'wild' && z.take.ok && Math.abs(z.x - L.x) + Math.abs(z.y - L.y) === 1)!
+  const p = await zoneAt(page, wild.zone)
+  const before = await zoneAt(page, L.zone)
+  await page.mouse.move(p.x, p.y)
+  await page.mouse.down()
+  for (let i = 1; i <= 8; i++) await page.mouse.move(p.x + i * 12, p.y + i * 4)
+  await page.mouse.up()
+  await page.mouse.click(p.x + 96, p.y + 32)
+  await glided(page)
+  const after = await page.evaluate((z) => ({ land: window.__island!.view().zones[z]!.land, cash: window.__island!.view().cashM }), wild.zone)
+  const moved = await zoneAt(page, L.zone)
+  if (after.land !== 'wild' || after.cash !== v.cashM) fail(`A drag across wild zone ${wild.zone} and a click where it ended bought it (${after.land}, ${islandMoney(after.cash)}): R163 (2) wants a drag to move the map and never buy, and the click after it to hold, not buy.`)
+  if (Math.hypot(moved.x - before.x, moved.y - before.y) < 40) fail(`A drag of 96 px moved the map ${Math.hypot(moved.x - before.x, moved.y - before.y).toFixed(0)} px: R163 (2) wants a drag to move the map.`)
+  const letter = (await page.$('.il .letter'))!
+  await letter.dblclick()
+  const picked = await page.evaluate(() => window.getSelection()?.toString() ?? '')
+  if (picked.trim() !== '') fail(`A double click on the top bar selected "${picked.trim()}": R163 (2) wants no words selected by a double click.`)
+  console.log(`  a drag moved the map ${Math.hypot(moved.x - before.x, moved.y - before.y).toFixed(0)} px and bought nothing; a double click selected "${picked.trim()}"`)
 }
 
 // ------------------------------------------------------------------------------------------------- 1. the follower
@@ -371,6 +407,10 @@ async function herdCase(page: Page, url: (file: string) => string, c: Case): Pro
 await driveBuild(60 * 40, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const only = process.argv.find((a) => a.startsWith('--only='))?.split('=')[1]
+  if (!only || only === 'hand') {
+    console.log('0. the hand (R163 (2))')
+    await hand(page, url)
+  }
   if (!only || only === 'follower') {
   console.log('1. the follower (07 step 7)')
   const met: number[] = []
