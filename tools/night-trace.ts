@@ -29,7 +29,7 @@ import { levelColliders, levelNav } from '../src/level/geometry.ts'
 import { seedOf } from '../src/core/ids.ts'
 import type { Persona } from '../src/core/scripted/personas.ts'
 import { runToBreach } from '../src/core/scripted/run.ts'
-import { doorOpen, refugeDark } from '../src/core/breach/power.ts'
+import { doorOpen, doorRelaysOf, hornsWhenOn, refugeDark, socketsDone, socketsOf } from '../src/core/breach/power.ts'
 import { nightOf } from '../src/core/frontback/night.ts'
 import type { FbPark } from '../src/core/frontback/park.ts'
 import { playGame } from '../src/core/frontback/play.ts'
@@ -166,7 +166,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
       if (nb.armed && nb.rounds === 0 && !(b.armed && b.rounds === 0)) dry++
       if (events.some((e) => e.kind === 'refilled')) rackRounds += nb.rounds - (b.armed ? b.rounds : 0)
       if (firstHornAt === null && events.some((e) => e.kind === 'noise' && e.noise.kind === 'relay')) firstHornAt = tick
-      if (!nb.armed) errandsUnarmed += events.filter((e) => e.kind === 'relayOn' && e.horn).length
+      if (!nb.armed) errandsUnarmed += events.filter((e) => e.kind === 'jobPulled' && hornsWhenOn(level.relays[e.job]!)).length
       if (nb.player.inside === level.strongpoint && b.player.inside !== level.strongpoint && roundsAtStrongpoint === null) roundsAtStrongpoint = b.armed ? b.rounds : null
       const d = distance(b.player.at, nb.player.at)
       if (d < 2) metres += d
@@ -198,7 +198,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
       }
       const holding = nb.holding !== null && 'relay' in nb.holding.target
       if (holding && !wasHolding) holds++
-      if (!holding && wasHolding && !events.some((e) => e.kind === 'relayOn')) letGo++
+      if (!holding && wasHolding && !events.some((e) => e.kind === 'jobPulled')) letGo++
       wasHolding = holding
       for (const e of events) {
         if (e.kind === 'shot') {
@@ -209,7 +209,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
         // One loud act per kind a second (a sprint is loud every tick it lasts).
         if (e.kind === 'noise' && !louds.some((l) => l.what === e.noise.kind && tick - l.t < TICK_HZ)) louds.push({ t: tick, what: e.noise.kind, at: e.noise.at, woke: new Set(), came: false })
         if (e.kind === 'strikeStart') strikes.push(fmt(seconds(tick)))
-        if (e.kind === 'relayOn') relayTimes.push(`r${e.relay}${e.horn ? '' : ' (no horn)'} at ${fmt(seconds(tick))} s`)
+        if (e.kind === 'jobPulled') relayTimes.push(`r${e.job}${hornsWhenOn(level.relays[e.job]!) ? ` (${e.packs} called)` : ' (no horn)'} at ${fmt(seconds(tick))} s, ${e.done} of ${e.needed}`)
         if (e.kind === 'attention' && e.state !== 'ignoring' && e.by !== null && e.by !== 'sight' && e.by !== 'ground' && e.by !== 'companion') {
           const loud = [...louds].reverse().find((l) => l.what === e.by && tick - l.t <= 3 * TICK_HZ)
           loud?.woke.add(e.actor)
@@ -238,7 +238,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
         const aim = SCREEN_PROFILES.includes(profile) ? ` aims ${target ? `${target.kind} ${cellName(act, target.at)} ${fmt(distance(me, target.at))} m` : 'none'}` : ''
         const what = nearest ? `${fmt(nearest.d)} m ${nearest.a.kind} ${nearest.a.mode} ${nb.attention[nearest.a.id]?.state ?? '?'}` : 'none'
         const refuge = nb.player.inside !== null ? (refugeDark(level, nb.relaysOn, nb.player.inside) ? ' in dark refuge' : ' in station') : ''
-        lines.push(`  ${fmt(seconds(tick)).padStart(5)} s ${cellName(act, me).padEnd(8)} relays ${nb.relaysOn.filter(Boolean).length}/${nb.relaysOn.length} ${nb.armed ? `rifle ${nb.rounds}` : 'unarmed'} deaths ${nb.reloads}${refuge}${nb.holding ? ' HOLDING' : ''} | nearest ${what} | in sight ${seen}${aim}`)
+        lines.push(`  ${fmt(seconds(tick)).padStart(5)} s ${cellName(act, me).padEnd(8)} sockets ${socketsDone(level, nb.relaysOn)}/${socketsOf(level)} ${nb.armed ? `rifle ${nb.rounds}` : 'unarmed'} deaths ${nb.reloads}${refuge}${nb.holding ? ' HOLDING' : ''} | nearest ${what} | in sight ${seen}${aim}`)
       }
     }
   })
@@ -251,7 +251,7 @@ function trace(name: string, nightSeed: number | null, start: BreachAct, profile
   out.push(`  (a) first animal in sight within ${NEAR} m, ignoring: ${firstNear === null ? 'never' : `${fmt(seconds(firstNear))} s after the map`}`)
   out.push(`  (b) longest stretch outside with nothing seen within ${NEAR} m or heard within ${HEAR} m: ${fmt(seconds(longestQuiet))} s (over ${STRETCH} s: ${longestQuiet > STRETCH * TICK_HZ ? 'yes' : 'no'})`)
   const after = louds.filter((l) => l.what === 'relay')
-  out.push(`  (c) relays: ${relayTimes.join(', ') || 'none'}; horns ${after.length}, each woke [${after.map((l) => l.woke.size).join(', ')}], came within ${NEAR} m in 30 s [${after.map((l) => (l.came ? 'y' : 'n')).join(', ')}]`)
+  out.push(`  (c) jobs (sockets ${socketsOf(level)} of ${doorRelaysOf(level).length}): ${relayTimes.join(', ') || 'none'}; horns ${after.length}, each woke [${after.map((l) => l.woke.size).join(', ')}], came within ${NEAR} m in 30 s [${after.map((l) => (l.came ? 'y' : 'n')).join(', ')}]`)
   out.push(`      the headline's strikes at [${strikes.join(', ')}] s`)
   const shotLouds = louds.filter((l) => l.what !== 'relay')
   out.push(`      other loud acts: ${shotLouds.length} (${[...new Set(shotLouds.map((l) => l.what))].join(', ')}), woke ${shotLouds.reduce((s, l) => s + l.woke.size, 0)}`)

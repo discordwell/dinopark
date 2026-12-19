@@ -221,7 +221,7 @@ function report(nights: readonly Kept[], seeds: readonly number[], sims: readonl
   }
   out.push('')
   out.push('The core\'s other columns, the same rows (medians; shares are means): shots; the headline\'s strikes (today\'s, by cells walked: rule 8\'s big one is not built);')
-  out.push('the men-and-nights cost (men lost + 4 a lost first night, mean); the walk and the shots in the dark (unlit by a relay\'s lamps: the lit path and dark lane of step 2 are not built).', '')
+  out.push('the men-and-nights cost (men lost + 4 a lost first night, mean); the walk and the shots in the dark (off every job\'s lamps, which burn all night since 05 step 5: the lit path and dark lane of step 2 are not built).', '')
   out.push('| park | player | shots | strikes | cost | dark walk | dark shots |', '|---|---|---|---|---|---|---|')
   for (const r of rows) out.push(`| ${r.park} | ${playerName(r.player)} | ${num(r.shots)} | ${num(r.strikes)} | ${num(r.cost, 2)} | ${pct(r.darkWalk)} | ${pct(r.darkShots)} |`)
   out.push('')

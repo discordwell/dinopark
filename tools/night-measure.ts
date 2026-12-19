@@ -8,7 +8,7 @@
  * - at stake, each tick from the map: eyes in sight (a hunter pack's animal seen within 48 m), a woken
  *   pack within 48 m (warning, hostile or searching), a large animal beside the way (loose, within a cell),
  *   the big one within 96 m (today: the headline while it is called or striking; rule 8's big one is not built).
- * - decisions: a moment the rules open (the map taken, a relay on, a rack drawn, a refuge left; a hunter
+ * - decisions: a moment the rules open (the map taken, a job pulled, a rack drawn, a refuge left; a hunter
  *   pack coming into sight or waking toward you; a large animal noticing you; a strike), with the options
  *   the rules give there and each one's cost in seconds, rounds and men; a decision when two or more are
  *   left that no other beats in every cost.
@@ -18,9 +18,9 @@
 import type { BreachState, FirstPersonInput } from '../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../src/contract/game.ts'
 import type { PackId, SiteCell } from '../src/contract/ids.ts'
-import { doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, refugeDark } from '../src/core/breach/power.ts'
+import { doorOpen, doorRelaysOf, holdSecondsOf, packsInEarshot, rackAt, refugeDark } from '../src/core/breach/power.ts'
 import { heldAt, huntsBySight, litAt, sightMetres } from '../src/core/breach/sight.ts'
-import { LARGE, TRUCE } from '../src/core/data/animals.ts'
+import { LARGE } from '../src/core/data/animals.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import { NIGHT_MEASURE } from '../src/core/data/measure.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
@@ -128,7 +128,6 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
   const level = start.level
   const colliders = levelColliders(level)
   const m = level.cellWorldMetres
-  const hornMetres = TRUCE.noise.relay.cells * m
   const seconds = (ticks: number): number => ticks / TICK_HZ
   let mapAt = -1
   let firstShot: number | null = null
@@ -162,17 +161,21 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
     minute(tick).decided = true
   }
 
-  /** The goal moment: every errand the door still needs, every rack with rounds, and home once the door is open. */
+  /**
+   * The goal moment (05 rules 6 and 7): every job not yet pulled while the door wants sockets (K of M, any K),
+   * every rack with rounds, and home once the door is open. A job costs its walk and pull, and the hunters of
+   * the packs its horn calls (`packsInEarshot`, the red lamps) as rounds, less what the rifle holds as men.
+   */
   const goals = (b: BreachState): Cost[] => {
     const me = b.player.at
     const rounds = b.armed ? b.rounds : 0
     const out: Cost[] = []
-    for (const id of doorRelaysOf(level)) {
+    const open = doorOpen(level, b.relaysOn)
+    for (const id of open ? [] : doorRelaysOf(level)) {
       if (b.relaysOn[id]) continue
       const relay = level.relays[id]!
-      const called = hornsWhenOn(relay)
-        ? b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && huntsBySight(a.kind) && !heldAt(level, a) && distance(a.at, relay.box) <= hornMetres).length
-        : 0
+      const packs = new Set(packsInEarshot(b, relay))
+      const called = b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && packs.has(a.pack) && huntsBySight(a.kind) && !heldAt(level, a)).length
       out.push({ s: walkSecondsTo(level, me, [relay.box]) + holdSecondsOf(relay), r: called, m: Math.max(0, called - rounds) })
     }
     for (const s of level.stations) {
@@ -181,7 +184,7 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
       // A rack gives rounds and costs only the walk: as the sim prices it once a gain is no cost (sim.mjs pickGoal).
       out.push({ s: walkSecondsTo(level, me, [cellCentreWorld(s.cell, m)]), r: 0, m: 0 })
     }
-    if (doorOpen(level, b.relaysOn)) out.push({ s: walkSecondsTo(level, me, [cellCentreWorld(level.strongpoint, m)]), r: 0, m: 0 })
+    if (open) out.push({ s: walkSecondsTo(level, me, [cellCentreWorld(level.strongpoint, m)]), r: 0, m: 0 })
     return out.filter((o) => Number.isFinite(o.s))
   }
 
@@ -258,7 +261,7 @@ export function nightReader(start: BreachAct): { readonly read: (t: Tick) => voi
     // Decision moments the rules open, and their options.
     const outside = nb.player.inside === null && nb.player.underground === null
     const leftRefuge = b.player.inside !== null && nb.player.inside === null
-    if (tick === mapAt || leftRefuge || events.some((e) => e.kind === 'relayOn' || e.kind === 'refilled')) decide(tick, 'goal', goals(nb))
+    if (tick === mapAt || leftRefuge || events.some((e) => e.kind === 'jobPulled' || e.kind === 'refilled')) decide(tick, 'goal', goals(nb))
     const sees = sightMetres(nb.player, lit)
     const woke = new Set(events.flatMap((e) => (e.kind === 'attention' && e.state !== 'ignoring' ? [nb.actors[e.actor]?.pack ?? null] : [])).filter((p): p is PackId => p !== null))
     for (const pack of new Set([...seenPacks, ...woke])) {
