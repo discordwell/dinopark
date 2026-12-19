@@ -145,12 +145,13 @@ const cueRows: readonly Row[] = [
 /**
  * A pack's warnings as the view repeats them while it shadows you (WARNING.packHissEverySeconds): each
  * drawn from the pack's repertoire by what stirred it, so the row is the ladder a player hears, not one dice roll.
+ * Sound ten: since sound eight's rest (HISS_REST, one warning an animal a minute) the view's repeats reach you one
+ * animal of the pack in turn, so the ladder is that many of the pack side by side, `ladderGapMetres` apart, each warning
+ * once; from one animal the rest held all but the first, and the row measured a single dice roll (a huff, 38 rows over it).
  */
 function ladder(stirred: 'found' | 'roused'): Timeline {
-  const at = v3(0, -AHEAD)
-  const raptor = beast(at.x, at.z, 'velociraptor', { key: 'actor:0', voice: 0.5, stirred })
-  const scene: SoundScene = { kind: 'quiet', space: 'night', animals: [raptor] }
-  const cues = Array.from({ length: NIGHT_PROOF.ladder }, (_, k) => ({ t: NIGHT_PROOF.startSeconds + k * WARNING.packHissEverySeconds, cue: ahead('animal.hiss', WARNING.hissVolume) }))
+  const { animals, cues } = pack(stirred, AHEAD, NIGHT_PROOF.startSeconds)
+  const scene: SoundScene = { kind: 'quiet', space: 'night', animals }
   return { seconds: NIGHT_PROOF.startSeconds + NIGHT_PROOF.ladder * WARNING.packHissEverySeconds + 1, slices: [{ t: 0, scene, listener: EAR }], cues }
 }
 
@@ -335,11 +336,20 @@ function sirenAndCall(kind: AnimalKind, call: boolean, siren: boolean): Timeline
  * A pack's warnings `metres` off over the night's whole bed (step 4: the floor must let a hiss at 24 m
  * through), or the same bed with the pack there and silent.
  */
+/** Sound ten: the ladder's pack `metres` ahead, side by side, and its warnings from `start`, one animal in turn. */
+function pack(stirred: 'found' | 'roused', metres: number, start: number): { animals: HeardAnimal[]; cues: { t: number; cue: SoundCue }[] } {
+  const n = NIGHT_PROOF.ladder
+  const xOf = (k: number): number => (k - (n - 1) / 2) * NIGHT_PROOF.ladderGapMetres
+  const animals = Array.from({ length: n }, (_, k) => beast(xOf(k), -metres, 'velociraptor', { key: `actor:${k}`, voice: 0.5, stirred }))
+  const cues = Array.from({ length: n }, (_, k) => ({ t: start + k * WARNING.packHissEverySeconds, cue: { sound: 'animal.hiss' as const, at: v3(xOf(k), -metres), volume: WARNING.hissVolume } }))
+  return { animals, cues }
+}
+
 function overTheFloor(metres: number, warns: boolean): Timeline {
   const far = NIGHT_PROOF.farAnimals.map(([x, z, kind]) => beast(x, z, kind))
-  const raptor = beast(0, -metres, 'velociraptor', { key: 'actor:0', voice: 0.5, stirred: 'found' })
-  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [...far, raptor], hunterMetres: metres, visitorCenter: null }
-  const cues = warns ? ladder('found').cues.map((c) => ({ t: c.t + NIGHT_PROOF.marginAfterSeconds, cue: ahead('animal.hiss', WARNING.hissVolume, metres) })) : []
+  const { animals, cues: warnings } = pack('found', metres, NIGHT_PROOF.startSeconds + NIGHT_PROOF.marginAfterSeconds)
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [...far, ...animals], hunterMetres: metres, visitorCenter: null }
+  const cues = warns ? warnings : []
   return { seconds: NIGHT_PROOF.marginAfterSeconds + NIGHT_PROOF.ladder * WARNING.packHissEverySeconds + 1, slices: [{ t: 0, scene, listener: EAR }], cues }
 }
 

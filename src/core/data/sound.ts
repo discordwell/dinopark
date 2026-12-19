@@ -947,6 +947,8 @@ export const NIGHT_PROOF = {
   bigHearsMetres: 200,
   /** A pack's warnings are measured as a run of this many, the view's beat apart. */
   ladder: 5,
+  /** Sound ten: the ladder's animals stand this far apart across your look, farther than HISS_REST.matchMetres. */
+  ladderGapMetres: 2,
   /** The big one's call is measured this many seconds off (05 section 6: "35 s off by her loudness", then 20, then at 10). */
   bigSeconds: [10, 20, 35],
   /** The siren is measured from the shelter this far off; the big one's call starts under it this many seconds in, its third second of winding up. */
@@ -1037,9 +1039,11 @@ export const DAY_VOICES = {
   },
   /**
    * R137, round six: one of the lost's cards opened from their sign: a low bell tolled once, long, quiet;
-   * not a click (which every other card opens with) and nothing that rises.
+   * not a click (which every other card opens with) and nothing that rises. Sound ten: a fourth higher than round
+   * six's 174.61 Hz (F3), because at F3 a person could take it for the night's relay.hold (colour 2.3 dB, shape 2.7 dB
+   * apart, tools/sound/day-night.ts).
    */
-  lost: { level: 0.2, hz: 174.61, partials: [[0.5, 0.55, 3.4], [1, 1, 2.8], [1.19, 0.4, 1.9], [1.56, 0.28, 1.5], [2, 0.3, 1.2], [2.66, 0.15, 0.8], [4.2, 0.3, 0.5], [5.4, 0.18, 0.35]], peak: 0.6 },
+  lost: { level: 0.2, hz: 233.08, partials: [[0.5, 0.55, 3.4], [1, 1, 2.8], [1.19, 0.4, 1.9], [1.56, 0.28, 1.5], [2, 0.3, 1.2], [2.66, 0.15, 0.8], [4.2, 0.3, 0.5], [5.4, 0.18, 0.35]], peak: 0.6 },
   /**
    * R138 (2), round six: the mammoths land on the Ice Age's ground at a day's end. Heavy feet coming in,
    * four, each lower than a pen set down; then the trumpet, rising and breaking, and a second one farther
