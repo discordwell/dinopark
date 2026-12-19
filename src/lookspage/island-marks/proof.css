@@ -50,6 +50,6 @@ canvas { position:absolute; inset:0 }
 .tools main { background-image:url(../../../docs/art/looks/brochure/island/stalls-final.png) }
 .pins { margin-right:48px }
 .switch { width:172px; height:56px; gap:8px; font-size:16px }
-.corner { width:440px; height:216px; position:relative; background:url(../../../docs/art/looks/brochure/island/arrival-final.png) right bottom; border-radius:8px; border:2px solid }
+.corner { width:390px; height:216px; position:relative; background:url(../../../docs/art/looks/brochure/island/arrival-final.png) right bottom; border-radius:8px; border:2px solid }
 .corner i, aside { position:absolute; bottom:84px; right:22px; opacity:.92 }
 aside { display:flex; gap:18px }

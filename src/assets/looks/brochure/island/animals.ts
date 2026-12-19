@@ -21,7 +21,7 @@ export function resident(species: SpeciesId) {
   return a
 }
 
-// At 0.4 px/m, hold the outline of a racing stripe, a crest or a frill.
+// Give the hide the sky-facing facets. The tail and belly hold a dark edge even on lime grass.
 // The moving origin is at the feet. Walks have separate footfalls.
 export function mark(m: Cut, species: SpeciesId) {
   const runner = species === 'gallimimus',
@@ -29,38 +29,36 @@ export function mark(m: Cut, species: SpeciesId) {
   const bull = species === 'triceratops',
     long = species === 'diplodocus',
     rex = species === 'tyrannosaurus'
-  const w = runner || hunter ? 4.6 : 6
+  const w = runner || hunter ? 6 : 7.5
   const c = natural[species]
-  const head = runner ? 10 : long ? 15 : hunter ? 5 : 7
+  const head = runner ? 12 : long ? 17 : hunter ? 7 : 9
   const neck = long ? 15 : 7
   loft(
     m,
     [
-      [-(long ? 17 : 10), 5, 0.2, 0.3],
-      [-4, 5, w * 0.8, 2],
-      [1, 5, w, Math.min(w, 4.8)],
-      [4, 5, w * 0.65, 2],
+      [-(long ? 19 : 13), 6, 0.7, 0.7],
+      [-5, 6, w * 0.86, 4],
+      [1, 6, w, 5.8],
+      [5, 6, w * 0.75, 3],
       [neck, head, w * 0.42, 1.6],
       [neck + 3, head, w * 0.55, 1.5],
     ],
-    (_, i) => {
-      const underside = i === 2 || i === 3
+    (row, i) => {
+      const underside = row === 0 || (i !== 0 && i !== 5)
       m.surface = underside ? tile.enamel : tile.skin
       return underside ? ink : c
     },
     6,
   )
   m.surface = tile.skin
-  m.box(c, 0, head, neck + 1, w * 1.6, runner ? 5 : 6, 6)
+  m.box(c, 0, head, neck + 1, w * 1.5, runner ? 6 : 7, 7)
+  if (bull) m.box(c, 0, 7, 5, 12, 8, 2)
   m.surface = tile.enamel
   if (bull) {
-    m.surface = tile.skin
-    m.box(c, 0, 7, 5, 12, 8, 2)
-    m.surface = tile.enamel
     m.box(red, 0, 11, 5, 11, 2, 2)
     for (const s of [-1, 1]) m.beam(paper, [s * 2, 9, 5], [s * 3, 11, 11], 1.8)
   }
-  if (species === 'stegosaurus') for (let i = -2; i < 3; i++) m.post(red, 0, 10, i * 2, 2.2, 6, 0.5, 4)
+  if (species === 'stegosaurus') for (let i = -2; i < 3; i++) m.post(red, 0, 11, i * 2, 1.8, 5, 0.5, 4)
   m.shadowShape((p) => p.disc(ink, 0, 3, 0, w, 7, 6))
   const body = m.finish(),
     root = new Group()
@@ -143,16 +141,22 @@ export function enclosure(m: Cut, terrain: Terrain, species: SpeciesId, far: boo
     for (const x of [-half + 9, half - 9]) m.at([x, 0, -3], x, () => patch(m, terrain, 3, far), 0.54)
   }
   if (far) {
-    // At landing scale the resident is two pixels high. Put the same
-    // tin on the viewing canopy, with a deep fascia against pale sand.
-    m.box(ink, gateX + 12, 9, half, 46, 10, 22)
-    m.surface = tile.skin
-    m.box(paper, gateX + 12, 14, half, 44, 5, 20)
-    m.surface = tile.enamel
+    // Keep the front canopy. Raise the swatch above the back rail,
+    // facing the fixed camera, so a passing resident stays in view.
+    for (let i = -1; i <= 1; i++) m.box(i ? red : paper, gateX + 18 + i * 8, 10, half + 5, 8, 1.5, 9)
+    m.at([-half * 0.53, 36, -half * 0.53], PI / 4, () => {
+      m.panel(ink, 0, 0, 0, 76, 51)
+      m.tri(ink, [-15, -24, 0], [0, -39, 0], [15, -24, 0])
+      m.surface = tile.skin
+      m.panel(ink, 4, 0, 1, 52, 34)
+      m.surface = tile.enamel
+      // Repeat the light glint on the painted head.
+      m.quad(paper, [-34, 0, 2], [-24, -15, 2], [-14, 0, 2], [-24, 15, 2])
+    })
   }
   m.shadowShape((p) => p.disc(ink, 0, 7, -half + 10, half * 0.84, 7, 8))
   const dress = m.finish()
   root.add(dress)
   const a = instance(root)
-  return far ? flatCoat(a, dress, paper) : a
+  return far ? flatCoat(a, dress, ink) : a
 }

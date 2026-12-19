@@ -1,20 +1,18 @@
 import type { IslandMark } from '../../../../contract/asset-names.ts'
-import { cream, dot, glass, gold, line, mint, navy, path, red, sea, svg, teal } from '../ui/print.ts'
+import { cream, dot, glass, gold, line, navy, path, red, svg, teal } from '../ui/print.ts'
 
 const green = '#007b4f', leaf = '#a3e433'
 
-// One curled neck and one upright torso. The saddle, stirrup and reins
-// stay inside the outline so the arm still reads against busy ground.
+// Match the walking guest on the adjacent pin. A bent leg falls
+// across the flank, the hand reaches forward to the neck.
 export const ridingIcon = svg(
   40, 40,
   dot(cream, 20, 20, 18.5, 2.5) +
-  path(teal, 'M4 25Q11 26 13 20Q16 16 24 21Q28 24 26 14Q25 9 30 10L36 13 35 17 31 17Q35 31 27 30L28 35 23 36 21 30H17L15 35 11 33 12 28Z', 2.2) +
-  dot(navy, 30.5, 13.5, 1.2) +
-  path(red, 'M12 21L15 17 22 18 24 24 16 26Z', 1.5) +
-  line(navy, 3.5, 'M18 12 16 18 21 20 20 27H23 M18 13 22 16 25 15') +
-  line(navy, 1.4, 'M23 16Q29 21 33 13') +
-  line(red, 4, 'M18 12 16 17') +
-  dot(navy, 19, 8, 3.6),
+  path(teal, 'M3 22Q8 24 12 20Q15 17 24 21Q29 24 27 14Q26 9 31 10L37 13 36 17 32 17Q35 28 27 30L29 34 24 36 21 30H17L15 35 11 33 12 28Q6 28 3 22Z', 2.2) +
+  dot(navy, 31, 13.5, 1.4) +
+  line(navy, 3.5, 'M16 13 15 19 21 20 20 27H23 M16 13 21 16 27 15') +
+  line(red, 5.5, 'M16 13 15 18') +
+  dot(navy, 17, 7.5, 3.7),
 )
 
 // The two lenses follow the wheel direction, positive towards the top.
@@ -25,25 +23,25 @@ export const wheelZoom = svg(
   path(gold, 'M9 22A4 4 0 0 1 17 22V30A4 4 0 0 1 9 30Z', 2) +
   line(navy, 1.4, 'M11 25H15M11 28H15') +
   path(gold, 'M6 10 13 2 20 10H16V15H10V10ZM6 50 13 58 20 50H16V45H10V50Z', 2) +
-  line(navy, 5, 'M36 16 41 22M36 49 41 55') +
-  dot(cream, 31.5, 11, 8.8, 2.6) + dot(cream, 31.5, 44, 8.8, 2.6) +
-  line(navy, 2.7, 'M27 11H36M31.5 6.5V15.5M27 44H36'),
+  line(navy, 5, 'M36 16 41 21M36 53 41 58') +
+  dot(cream, 31.5, 11, 8.8, 2.6) + dot(cream, 31.5, 48, 8.8, 2.6) +
+  line(navy, 2.7, 'M27 11H36M31.5 6.5V15.5M27 48H36'),
 )
 
 const symbols = {
   feeds:
     path(gold, 'M2 27Q1 8 13 6L23 10 22 18 13 17Q10 22 11 33H2Z', 3) +
     dot(navy, 12, 11.5, 2.1) +
-    path(leaf, 'M19 25Q18 11 34 5Q35 23 22 25Q31 22 34 30Q19 35 19 25Z', 2.7) +
-    line(navy, 2.4, 'M16 16 20 25 28 15'),
+    path(leaf, 'M20 22Q21 9 34 5Q35 22 20 22Q33 22 33 33Q19 33 20 22Z', 2.7) +
+    line(navy, 2.4, 'M15 15 20 22 28 14'),
   view:
     path('#fff', 'M1.5 18Q17 -4 34.5 18Q17 40 1.5 18Z', 3) +
     dot(teal, 18, 18, 8, 2) + dot(navy, 18, 18, 4) + dot(cream, 20, 16, 1.6),
   cover:
-    path(gold, 'M6 26Q3 7 14 6L28 11 26 20 17 19 15 30Z', 2.8) +
-    dot(navy, 15, 12.5, 2.4) +
-    path(leaf, 'M8 32Q0 28 2 15L12 22Q13 16 17 16L21 24 33 14Q35 28 25 32Z', 3) +
-    path(green, 'M4 24L14 28 16 22 21 28 31 23 25 31H9Z'),
+    path(gold, 'M8 28Q1 5 15 3L32 9 31 17H19L17 29Z', 3) +
+    dot(navy, 15, 10, 2.7) +
+    path(leaf, 'M6 32Q0 22 2 12L12 24 15 17 21 26 34 15 29 32Z', 3) +
+    path(green, 'M4 24L15 30 18 25 22 30 31 23 28 31H8Z'),
   coast:
     path(gold, 'M2 28Q3 20 17 18L31 29Z', 2.5) +
     line(navy, 3.3, 'M12 22 16 12') +
@@ -54,21 +52,22 @@ const symbols = {
     path('#fff', 'M18 20 25 4 31 21 25 17 22 21Z', 2.5) +
     line(navy, 2.5, 'M19 19 14 29'),
   resortNear:
-    path(cream, 'M3 29V13H10V6H24V13H33V29Z', 3) +
-    path(red, 'M1 15 5 10H11V15ZM24 10H30L35 15H24Z', 2) +
-    line(glass, 3, 'M15 11H19M15 17H19M7 20V23M28 20V23') +
-    path(navy, 'M14 29V23H20V29Z') + line(teal, 3, 'M5 33H31'),
+    path(cream, 'M2 29V14H9V5H21V14H30V29Z', 2.8) +
+    path(red, 'M1 16 4 11H10V16ZM21 11H28L32 16H21Z', 2) +
+    line(glass, 3, 'M13 10H17M13 16H17M6 21V24') +
+    path(navy, 'M12 29V22H18V29Z') + line(teal, 3, 'M3 33H20') +
+    path(red, 'M27 34Q13 16 27 14Q41 16 27 34Z', 2.4) + dot(cream, 27, 21, 3.2),
 } satisfies Partial<Record<IslandMark, string>>
 
 export type LandMark = keyof typeof symbols
 type Scale = 'view' | 'cover'
 function scale(key: Scale, value: number) {
-  // First and last printed steps correspond to the survey's extremes.
-  const steps = key === 'view' ? Math.round(1 + 4 * (value - 0.32) / 1.12) : Math.round(5 * value / 12)
+  // A bar per two hidden grazers, or a sixth of the best view (1.44).
+  const steps = Math.round(value / (key === 'view' ? 0.24 : 2))
   let bars = ''
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const x = 41 + 11 * i
-    bars += path(i < steps ? (key === 'view' ? glass : green) : cream, `M${x} 32V${23 - i * 5}h8V32Z`, 2)
+    bars += path(i < steps ? (key === 'view' ? glass : green) : cream, `M${x} 32V${23 - i * 4}h8V32Z`, 2)
   }
   return bars
 }
@@ -76,6 +75,6 @@ export function landIcon(key: Scale, value: number): string
 export function landIcon(key: Exclude<LandMark, Scale>): string
 export function landIcon(key: LandMark, value = 0) {
   return key === 'view' || key === 'cover'
-    ? svg(96, 36, symbols[key] + scale(key, value))
+    ? svg(108, 36, symbols[key] + scale(key, value))
     : svg(36, 36, symbols[key])
 }

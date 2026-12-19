@@ -47,7 +47,7 @@ function visitors() {
   const speaker = (s: string) => '<div class="speaker">' + art(52, s) + art(40, s) + art(34, s) + '</div>'
   const ladder = (s: string, old = false) => panel(art(34, s) +
     (['velociraptor', 'dilophosaurus', 'triceratops', 'tyrannosaurus'] as const).map((k, i) =>
-      `<div class="step ${i === 0 ? 'on' : ''}">${art(20, old ? headIcon(k) : animalHead(k))}$${[5, 10, 20, 40][i]}M</div>`).join(''), 'quest')
+      `<div class="step ${i === 0 ? 'on' : ''}">${art(20, old ? headIcon(k) : animalHead(k))}$${[8, 12, 20, 50][i]}M</div>`).join(''), 'quest')
   const letter = (s: string) => panel(art(42, seal('investors')) +
     label('The investors · 117 of 200 guests in beds a month by month 20') + art(30, s), 'letter')
   const council = (s: string) => panel(s + label('Island council · 0 of 30 guests in beds a month by month 5'), 'letter')
@@ -56,7 +56,7 @@ function visitors() {
     both(ladder(target, true), ladder(hunterFace)) +
     title('At the speaker’s shoulder') +
     both(art(52, advisor.neutral) + panel(label('He’ll start smaller. Set a zone to Hunt and give him a raptor.'), 'say'),
-      art(52, hunterFace) + panel(label('Man, I sure would pay a lot of money to mount one of those big ol’ T-Rex heads on my lodge.'), 'say')) +
+      art(52, hunterFace) + panel(label('man, I sure would pay a lot of money to mount one of these big ol’ T-Rex heads on my lodge.'), 'say')) +
     title('The investors’ request · 30 px') + both(letter(headIcon('tyrannosaurus')), letter(rexWish)) +
     both(panel(art(32, headIcon('tyrannosaurus')) + label('Tyrannosaurus')), panel(art(32, animalHead('tyrannosaurus')) + label('Tyrannosaurus'))) +
     title('Council wax · 42 px') + both(council('<i class="wax"></i>'), council(art(42, councilSeal())))
@@ -67,7 +67,7 @@ function land() {
     function tip(old: boolean) {
       return panel(label(name + '  $4M') + '<div class="readings">' +
         art(18, old ? headIcon('gallimimus') : landIcon('feeds')) + feeds +
-        (old ? label('View ×' + view.toFixed(2)) : art(18, landIcon('view', view), 48) + art(18, landIcon('cover', cover), 48)) +
+        (old ? label('View ×' + view.toFixed(2)) : art(18, landIcon('view', view), 54) + art(18, landIcon('cover', cover), 54)) +
         (coast ? art(18, old ? buildIcon('guestEscape', true) : landIcon('coast')) : '') +
         (high ? art(18, old ? mammothIcon : landIcon('high')) : '') +
         (near ? art(18, old ? buildIcon('resort') : landIcon('resortNear')) : '') +
@@ -80,8 +80,8 @@ function land() {
     row('Grass', 80, 1, 4) + title('Land held for purchase') +
     row('Scrub', 32, 0.56, 6, false, false, true, true) + row('High land', 24, 1.44, 8, true, true, false, true) +
     title('From least to most · View on the left, cover on the right') +
-    both(panel([0.32, 0.56, 0.8, 1, 1.44].map(v => art(18, landIcon('view', v), 48)).join('')),
-      panel([0, 4, 6, 8, 12].map(v => art(18, landIcon('cover', v), 48)).join('')))
+    both(panel([0.32, 0.56, 0.8, 1, 1.2, 1.44].map(v => art(18, landIcon('view', v), 54)).join('')),
+      panel([0, 4, 6, 8, 12].map(v => art(18, landIcon('cover', v), 54)).join('')))
 }
 
 const mouse = `<svg viewBox="0 0 44 60" aria-hidden="true"><rect x="3" y="3" width="38" height="54" rx="19" fill="#fff5d5" stroke="#123849" stroke-width="3"/><path d="M22 3V24M3 24H41" stroke="#123849" stroke-width="2.5"/><rect x="18" y="9" width="8" height="12" rx="4" fill="#ffb928" stroke="#123849" stroke-width="2"/></svg>`
@@ -99,7 +99,7 @@ function tools() {
     title('Building inland · 32 px') + both(build(icons.station, buildIcon('track')), build(buildIcon('station'), buildIcon('guestEscape', false))) +
     title('Unchanged neighbours · Stable, boat stand and Tours') + both(context(), context()) +
     title('Zoom · 44 × 60 px at the bottom right') + both(roll(mouse), roll(wheelZoom)) +
-    `<aside>${art(60, mouse, 44)}${art(60, wheelZoom, 44)}</aside>`
+    `<aside>${art(60, wheelZoom, 44)}</aside>`
 }
 
 switch (view) {
