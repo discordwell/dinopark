@@ -23,7 +23,7 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { stepAnimals } from './animals/step.ts'
-import { atTheDoorAgain, followScene, landingNow, mend, nightLost, resolveHits, seenDown } from './hits.ts'
+import { atTheDoorAgain, followScene, landingNow, mend, nightLost, resolveHits, seenDown, seeTheFallen } from './hits.ts'
 import { startBreach } from './start.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -268,7 +268,12 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const hit = r.state.hits.at(-1)!
     expect(hit.downAt).toBe(tickOf(b.tick + ticks(save.downInSeconds)))
     expect(seenDown({ ...r.state, tick: tickOf(hit.downAt! - 1) }, memberId(0))).toBe(false)
-    expect(seenDown({ ...r.state, tick: hit.downAt! }, memberId(0))).toBe(true)
+    // R160: down, and seen so once his body stands in your frame (he falls in it, and you have not turned).
+    expect(seenDown({ ...r.state, tick: hit.downAt! }, memberId(0))).toBe(false)
+    expect(seenDown(seeTheFallen({ ...r.state, tick: hit.downAt! }, level), memberId(0))).toBe(true)
+    // Turned away from him as he went down, he is not seen down until you look his way.
+    const away = { ...r.state, tick: hit.downAt!, player: { ...r.state.player, yaw: r.state.player.yaw + Math.PI } }
+    expect(seenDown(seeTheFallen(away, level), memberId(0))).toBe(false)
   })
 
   it('hurt with no man left: the hit lands on you and the night begins again, well', () => {

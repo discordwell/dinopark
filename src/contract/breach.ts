@@ -323,6 +323,13 @@ export interface Hit {
    */
   readonly downAt?: Tick
   /**
+   * R160 ("a face crosses only when its man dies in the player's frame"; night-local-9: "Reyes (red cap) died between night 41
+   * and 47. I never saw it happen. I only saw the red X on his face"): the first tick from `downAt` on that his body (`fell`)
+   * stood in your frame. Until then he is lost to you but not seen dead: his face is not crossed and the card does not
+   * name him. Absent: not seen down yet (or not a man's scene).
+   */
+  readonly seenAt?: Tick
+  /**
    * Round twenty (actors' 13:58Z (1)): on a pack hunter's man's scene, the sequence the scene plays (guardScene.ts
    * `guardSceneOf`): the rules lay `fell` and the striker's body where it leaves them (`saveDownAt`), following your eye
    * until GUARD_SCENE.followSeconds after the hit as the scene does. Absent otherwise.

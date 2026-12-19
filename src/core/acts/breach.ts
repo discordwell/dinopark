@@ -14,7 +14,7 @@ import { bigOneHears, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
-import { followScene, landingNow, lastBiteOf, sceneOf, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
+import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -206,7 +206,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     return { ok: true, state: { ...act, breach: again }, events }
   }
   const bodies = hit.state.hits.slice(b.hits.length).filter((h) => h.takenBy !== 'player' && h.died).length
-  b = hit.state
+  // R160: a man down is seen dead only once his body stands in your frame.
+  b = seeTheFallen(hit.state, level)
 
   // ---- stations (r83): refill, save and hand over every time you enter; the strongpoint counts
   const entered = b.player.inside !== null && b.player.inside !== before.inside ? b.player.inside : null

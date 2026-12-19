@@ -20,12 +20,13 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { MemberId } from '../../contract/ids.ts'
 import type { GuardScene } from '../../contract/view.ts'
 import { YOU_HURT, PLAYER, SAVE } from '../data/breach.ts'
-import { GUARD_SCENE, WITNESS } from '../data/look.ts'
+import { GUARD_SCENE, NIGHT_PRINT, WITNESS } from '../data/look.ts'
 import { SPECIES } from '../data/species.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, saveDownAt, stunDownAt } from '../guardScene.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, dot, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
+import { lineOfSight } from '../geom/ray.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
 import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
@@ -275,10 +276,37 @@ function inTheFrame(step: Vec2, yaw: number): Vec2 {
   return add(scale(ahead, Math.cos(turn) * len), scale(rightOf(ahead), Math.sin(turn) * len))
 }
 
-/** Round sixteen: whether a man lost to you is down yet, seen dead (`Hit.downAt`); a man lost before it is. */
+/**
+ * Round sixteen: whether a man lost to you is down yet, seen dead (`Hit.downAt`); a man lost before it is. R160: and his
+ * body has stood in your frame since he went down (`Hit.seenAt`, `seeTheFallen`).
+ */
 export function seenDown(b: Pick<BreachState, 'hits' | 'tick'>, member: MemberId): boolean {
   const hit = b.hits.findLast((h) => h.takenBy === member)
-  return hit?.downAt === undefined || b.tick >= hit.downAt
+  if (hit?.downAt === undefined) return true
+  return b.tick >= hit.downAt && (hit.fell === undefined || hit.seenAt !== undefined)
+}
+
+/**
+ * R160: each man down (`Hit.downAt` passed) and not yet seen so is seen now if his body stands in your frame (within half
+ * NIGHT_PRINT's field of your look, nothing between, you not in a refuge): his death is shown from this tick, not before.
+ */
+export function seeTheFallen(b: BreachState, level: BreachLevel): BreachState {
+  const p = b.player
+  if (p.inside !== null || p.underground !== null) return b
+  const half = (NIGHT_PRINT.fovDegrees * Math.PI) / 360
+  const look = forward(p.yaw)
+  const inFrame = (at: Vec2): boolean => {
+    const to = sub(at, p.at)
+    if (Math.hypot(to.x, to.z) <= 1e-9) return true
+    return Math.abs(Math.atan2(dot(to, rightOf(look)), dot(to, look))) <= half + 1e-9 && lineOfSight(levelColliders(level), p.at, at)
+  }
+  let changed = false
+  const hits = b.hits.map((h) => {
+    if (h.downAt === undefined || h.fell === undefined || h.seenAt !== undefined || b.tick < h.downAt || !inFrame(h.fell.at)) return h
+    changed = true
+    return { ...h, seenAt: b.tick }
+  })
+  return changed ? { ...b, hits } : b
 }
 
 /** 05 rule 3: a man's scene began within the longest scene's seconds (guardScene.ts) before `tick`: nothing lands on you then. */
