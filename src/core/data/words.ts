@@ -730,7 +730,7 @@ export const WORDS_JUDGED: readonly string[] = `
  */
 export const ISLAND_WORDS_JUDGED: readonly string[] = `
   see have remote space expand megazoo dreams unfortuantely simply isn't draw crowd go upscale means resorts
-  this drop crates square zone far town dirt cheap beds full resort sleeps month months over
+  this drop crates square zone far town dirt cheap beds full resort sleeps month months over live
   island council grass forest scrub beach high airstrip assistant
   locked tours roam hunt builds track armoury runway field stable guest escape
   prey first dozen grass'll double few raptors gets rating most comfortable between red faster breed set i'll sell any

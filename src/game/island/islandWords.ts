@@ -125,8 +125,11 @@ export const COVER_TITLE = "Small prey the raptors can't reach"
 export const VIEW_LABEL = 'View'
 
 /** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
+// A herd dropped where another kind lives says who (core seventeen's `other-kind` carries the kind; the third cold
+// player's stegosaurus and gallimimus were refused with a sound alone).
 export const REFUSAL = (r: IslandRefusal): string | null =>
-  r.code === 'cash' ? `NEED ${islandMoney(r.priceM)}` : r.code === 'not-next-to-ours' ? 'NOT NEXT TO OURS' : r.code === 'not-ours' ? 'NOT OURS YET' : null
+  r.code === 'cash' ? `NEED ${islandMoney(r.priceM)}` : r.code === 'not-next-to-ours' ? 'NOT NEXT TO OURS' : r.code === 'not-ours' ? 'NOT OURS YET' :
+  r.code === 'other-kind' ? `${SPECIES[r.kind].name.toUpperCase()} LIVE HERE` : null
 
 /** The build bar's pieces (07 section 15: each on its button with its "+N" and price). The restaurant and track are not on this round's bar. */
 export const BUILD_WORD: Readonly<Record<Exclude<BuildWhat, 'track'> | 'field' | 'runway', string>> = {
