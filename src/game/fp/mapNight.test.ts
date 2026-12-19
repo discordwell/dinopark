@@ -149,3 +149,20 @@ describe("the map night's pistol in the hands (art/checkpoint)", () => {
     expect(held({ ...today, breach: { ...today.breach, armed: true } }).map(([asset, , variant]) => [asset, variant])).toEqual([['fp.hands', 0], ['fp.rifle', 0]])
   })
 })
+
+describe('the first hurt of a save is told once (R181 (3))', () => {
+  it('the line shows from the rules\' hurtTold while that first hurt is fresh, and not for a later hurt', async () => {
+    const { hurtToldOf } = await import('./hud.ts')
+    const { HURT_TOLD, BREACH_HUD } = await import('../../core/data/look.ts')
+    const out = outOfTheTunnel('compact', undefined)
+    const at = out.breach.tick
+    const hurtAt = (b: number, told: number | undefined) => ({ ...out, breach: { ...out.breach, hurt: { at: b as Tick, by: 'headline' as const }, ...(told === undefined ? {} : { hurtTold: told }) } }) as BreachAct
+    expect(hurtToldOf(breachView(hurtAt(at, at), []))).toBe(HURT_TOLD)
+    // Past its seconds, gone.
+    expect(hurtToldOf(breachView(hurtAt(at - Math.ceil(BREACH_HUD.hurtToldSeconds + 1) * 30, at - Math.ceil(BREACH_HUD.hurtToldSeconds + 1) * 30), []))).toBeNull()
+    // A later hurt (the first was told before): no line.
+    expect(hurtToldOf(breachView(hurtAt(at, at - 3000), []))).toBeNull()
+    // The rules have not said: no line.
+    expect(hurtToldOf(breachView(hurtAt(at, undefined), []))).toBeNull()
+  })
+})

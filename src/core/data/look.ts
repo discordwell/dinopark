@@ -457,6 +457,12 @@ export const HURT_EDGE = {
  * hurt variant (`variant`, the kit's hurtVariant: blood on the moving fingers, cuffs and the receiver's near side), and
  * for `flinchSeconds` after the hit the held pieces flinch (the kit's flinchHeld on the group under the eye).
  */
+/**
+ * R181 (3), the coordinator's words of 2026-12-19 (dated 2026-12-19; keep as worded until he changes them; they change
+ * when the zone's room replaces the station): the line the first time a player is hurt, once in a save and in play.
+ */
+export const HURT_TOLD = 'You are hurt. One more hit kills you. A lit station mends you.'
+
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
 /**
@@ -498,7 +504,11 @@ export const RED_WASH = { today: true } as const
  */
 export const SOUND_MARKS = { holdSeconds: 1.2, least: 6, most: 12, farMetres: 40, inset: 9, ink: '#dce4e2', rim: '#050808' } as const
 
-export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, lessonDrawing: 9 } as const
+/**
+ * Look round twenty-nine, R181 (3) (`hurtToldSeconds`, the first-hurt line's seconds on the screen from the rules'
+ * `hurtTold`, [guess]: long enough to read eleven words twice). The line itself is HURT_TOLD.
+ */
+export const BREACH_HUD = { promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, lessonDrawing: 9, hurtToldSeconds: 6 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight

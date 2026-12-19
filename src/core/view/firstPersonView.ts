@@ -1838,7 +1838,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
  */
 function hurtOf(b: BreachState): Pick<FirstPersonView, 'hurt'> {
   const hurt = (b as BreachState & { readonly hurt?: { readonly at: number } }).hurt
-  return hurt === undefined ? {} : { hurt: { seconds: Math.max(0, (b.tick - hurt.at) / TICK_HZ) } }
+  // R181 (3): the rules' tick of the save's first hurt (lane/gameplay 133b5e0f, BreachState.hurtTold), told while that hurt lasts.
+  const told = (b as BreachState & { readonly hurtTold?: number }).hurtTold
+  if (hurt === undefined) return {}
+  const seconds = Math.max(0, (b.tick - hurt.at) / TICK_HZ)
+  return { hurt: told === hurt.at ? { seconds, toldSeconds: seconds } : { seconds } }
 }
 
 /**

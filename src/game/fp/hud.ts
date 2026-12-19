@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, FOLDED_MAP, RED_WASH, SOUND_MARKS, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
+import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, FOLDED_MAP, RED_WASH, SOUND_MARKS, EYES, HURT_EDGE, HURT_TOLD, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
@@ -75,6 +75,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .lesson .margin span{display:flex;align-items:center;gap:8px}
 .fp-hud .lesson .margin b{font-weight:400;font-style:italic}
 .fp-hud .lesson svg{display:block}
+/* Look round twenty-nine, R181 (3): the first hurt's line, once, low in the middle, clear of the lesson and the sight. */
+.fp-hud .told{position:absolute;left:50%;bottom:24vh;transform:translateX(-50%);width:min(620px,calc(100% - 32px));text-align:center;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:8px 14px;border-radius:2px;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
 .fp-hud .fly{position:absolute;left:0;top:0}
 .fp-hud .fly svg{display:block;position:absolute;transform:translate(-50%,-50%)}
 /* Round fifteen (05 section 6): a keycap on what it works (keycaps.ts). */
@@ -136,6 +138,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     <div class="door" hidden></div>
     <canvas class="fold" width="${FOLDED_MAP.size[0]}" height="${FOLDED_MAP.size[1]}" hidden></canvas>
     <div class="lesson" hidden></div>
+    <div class="told" hidden></div>
     <div class="fly" hidden></div>
     <div class="ammo"><div class="rounds"></div></div>
     <div class="cross"></div>
@@ -146,7 +149,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
     hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'),
-    corner: q('.corner'), door: q('.door'), fold: q('.fold'), heard: q('.heard'), lesson: q('.lesson'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
+    corner: q('.corner'), door: q('.door'), fold: q('.fold'), heard: q('.heard'), lesson: q('.lesson'), told: q('.told'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
   const last = new Map<HTMLElement, string>()
@@ -271,6 +274,10 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       const lesson = hud.map?.way?.lesson === true
       show(el.lesson, lesson)
       set(el.lesson, lesson ? lessonHtml(Math.round(BREACH_HUD.lessonDrawing * px)) : '')
+      // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
+      const told = hurtToldOf(view)
+      show(el.told, told !== null)
+      set(el.told, told ?? '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.
       const face = `${Math.round(BREACH_HUD.facePrint * px)}px`
       if (root.style.getPropertyValue('--face') !== face) root.style.setProperty('--face', face)
@@ -605,4 +612,10 @@ export function strikeSvg(slashes: number): { svg: string; width: number; height
 /** Whether the player asked for reduced motion (art/blood: the blood then holds still, and its mend fades in place). */
 function reducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/** Look round twenty-nine, R181 (3): the first-hurt line while the save's first hurt is under BREACH_HUD.hurtToldSeconds old, else null. */
+export function hurtToldOf(view: FirstPersonView): string | null {
+  const t = view.hurt?.toldSeconds
+  return t !== undefined && t < BREACH_HUD.hurtToldSeconds ? HURT_TOLD : null
 }
