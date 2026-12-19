@@ -1415,13 +1415,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
     const ready = firing !== null || thrownAgo !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
-    // Lane/actors round eight (R132 (2): "The game cut to each as they died, with no hands on screen"): a member taking a
-    // hit for you goes down in the bottom middle, where the hands hold the rifle up; they hang low there, as on the long
-    // walk, in the frame and clear of him, unless you fire or throw. Until round eight they sank out of the frame.
-    const hit = lastHit(b)
-    const defended = scene !== null || (hit !== null && hit.takenBy !== 'player' && hitSecondsAgo(b) !== null)
-    const acting = firing !== null || thrownAgo !== null
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, { carried: b.flares > 0, thrownAgo }, (defended && !acting) || !ready ? HANDS.drop : 0))
+    // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
+    // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
+    // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
+    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed, { carried: b.flares > 0, thrownAgo }, ready ? 0 : HANDS.drop))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
