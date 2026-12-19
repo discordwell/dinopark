@@ -38,13 +38,14 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   // The checkpoint: its booth beside the tunnel's door, its +Z the tunnel's way out (the accepted art's placement).
   const desk = openingPoint(level, CHECKPOINT.desk)
   const checkpoint = { desk, facing: level.opening.outward }
-  // The airstrip: the helicopter's pad, today's shelter; the wrecks on its apron, which faces the way you come (its stair's
+  // The airstrip: the helicopter's pad, today's shelter; the wrecks on an apron out past its step, which faces the way you come (its stair's
   // foot); the apron's +X, its left as it faces you, is right(along) reversed. The radio outside the shelter's door.
   const pad = cellCentreWorld(level.strongpoint, m)
   const foot = stairFootOf(level)
   const along = yawTo(pad, foot)
-  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(pad, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw }))
   const step = cellCentreWorld(level.strongpointStep, m)
+  const apron = add(step, scale(forward(yawTo(pad, step)), MAP_LIE.apronOutMetres))
+  const wrecks = MAP_LIE.wrecks.map((w) => ({ at: add(add(apron, scale(forward(along), w.z)), scale(right(along), -w.x)), yaw: along + w.yaw }))
   const radio = add(step, scale(forward(yawTo(step, pad)), -MAP_LIE.radioOutMetres))
   // The town: the guests' way in, outside the visitor center's door; its gate across the road, facing the park.
   const door = buildingDoor(park, 'visitorCenter', park.visitorCenter)
