@@ -151,7 +151,7 @@ const CSS = `
 .il .zg.sel{transform-origin:0 0;z-index:2}
 .il .zg .part,.il .zg .pin,.il .zg .more,.il .zg .keep,.il .zg .set{position:absolute;pointer-events:auto;cursor:pointer}
 .il .zg .part svg,.il .zg .pin svg,.il .zg .keep svg{display:block;width:100%;height:100%}
-.il .zg .more{padding:0 .25em;background:var(--gold);border:1px solid var(--ink);border-radius:3px;font-weight:800;font-family:Arial,sans-serif;line-height:1.05}
+.il .zg .more{white-space:nowrap;padding:0 .25em;background:var(--gold);border:1px solid var(--ink);border-radius:3px;font-weight:800;font-family:Arial,sans-serif;line-height:1.05}
 .il .zg .keep{width:156px;height:28px}
 .il .zg .keep .kh{position:absolute;top:0;height:28px;background:transparent;border:0;padding:0;cursor:pointer}
 .il .zg .keep .kh:hover{background:rgba(255,185,40,.25);border-radius:6px}
@@ -785,7 +785,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (report.grantM + report.questPaidM + report.kitchenM > 0) play('ui.cash', 0.7)
     // The zone that moved the top bar's guests shows its change over its sign a moment (frame 7: "−12").
     for (const z of board.zones) {
-      const g = z.open?.guestsChange ?? 0
+      // Guests are people: the rules' change can carry a fraction (round three: "+7.680000000000015" over a sign).
+      const g = Math.round(z.open?.guestsChange ?? 0)
       if (g !== 0 && board.guests !== before.guests) {
         const p = at(z.zone)
         effect(g < 0 ? 'drop' : 'drop gain', g < 0 ? `−${-g}` : `+${g}`, { x: p.x - 40, y: p.y - 60 }, ISLAND_LOOK.dropSeconds, true)
