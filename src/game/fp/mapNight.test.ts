@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { Seed } from '../../contract/ids.ts'
+import type { Seed, Tick } from '../../contract/ids.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { advanceBreach } from '../../core/acts/breach.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
@@ -112,7 +112,7 @@ describe("the map night's own places stand where the level puts them", () => {
       expect(way.wrecks).toHaveLength(2)
       const gate = view.entities.filter((e) => e.asset === 'gate.containment')
       expect(gate.map((e) => [e.at.x, e.at.z, e.clip])).toEqual([[way.gate.at.x, way.gate.at.z, 'closed']])
-      const opened = { ...map, breach: { ...map.breach, mapNight: { ...map.breach.mapNight!, gateOpens: map.breach.tick - 100_000 } } }
+      const opened = { ...map, breach: { ...map.breach, mapNight: { ...map.breach.mapNight!, gateOpens: (map.breach.tick - 100_000) as Tick } } }
       expect(breachView(opened, []).entities.find((e) => e.asset === 'gate.containment')?.clip).toBe('open')
       const today = breachView(outOfTheTunnel(park, undefined), [])
       expect(today.entities.filter((e) => ['station.checkpoint', 'vehicle.helicopter-wreck', 'gate.containment'].includes(e.asset))).toEqual([])
