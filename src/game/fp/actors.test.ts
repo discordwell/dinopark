@@ -213,6 +213,35 @@ describe('the night animals', () => {
     expect(place(actors, { ...dead, key: 'actor:8' }).root.position.z).toBe(13)
   })
 
+  // Round thirteen, step 4 (R154: a pack's others hold at the frame's edge while one shows itself): measured on the scripted
+  // first-timer's nights over the three parks, a hostile pack hunter stood still in its walk clip in 1 of 5 samples
+  // (treading on the spot: the night's walk is drawn on the clock at the pack's full pace), and one at a trot slid.
+  it('steps a walking pack hunter by the ground it covers, and stands it once it stops', () => {
+    const actors = createActors()
+    const poses: [string, number][] = []
+    const raptor = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    made.push(raptor)
+    const setPose = raptor.setPose.bind(raptor)
+    raptor.setPose = (clip, t) => (poses.push([clip, t]), setPose(clip, t))
+    const at = (z: number, seconds: number) => {
+      const e = { ...animal('actor:2', 'animal.velociraptor', 0, z, Math.PI, 'walk'), clipTime: seconds }
+      actors.begin({ ...view([]), entities: [e] }, seconds)
+      poses.length = 0
+      actors.placed(e, raptor)
+      return poses.find(([c]) => c === 'walk' || c === 'idle')!
+    }
+    at(-20, 0)
+    // At half its pace (7 m/s for a raptor) its walk runs at half the clock.
+    const [, a] = at(-20 + 0.35, 0.1)
+    const [, b] = at(-20 + 0.7, 0.2)
+    expect(b - a).toBeCloseTo(0.05, 6)
+    // Held where it stands: walking for a moment, then standing.
+    expect(at(-19.3, 0.25)[0]).toBe('walk')
+    expect(at(-19.3, 0.4)[0]).toBe('idle')
+    // And off again.
+    expect(at(-18.6, 0.5)[0]).toBe('walk')
+  })
+
   // Round thirteen (stranger S, breach-s compact 633, frame 120: a triceratops shot "showed nothing", "so I could not tell
   // whether to fight it or run"): the blood was matched within 3 m of an animal's middle, and a large one's hide is 4 m
   // from it; the big one had no blood at all. The view names what the round hit.

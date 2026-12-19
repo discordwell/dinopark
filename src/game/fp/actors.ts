@@ -17,7 +17,8 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView, Glint, OpeningView, SceneryView, Vec3 } from '../../contract/view.ts'
 import { AMMO } from '../../core/data/breach.ts'
-import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GIVE_WAY, GUARD_SCENE, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
+import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, STANCE, WATCH, WITNESS } from '../../core/data/look.ts'
+import { PACKS } from '../../core/data/species.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, type Save, type Struck } from './save.ts'
 
@@ -56,6 +57,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   const turns = noticeYou()
   const rises = riseAndSettle()
   const hits = hitRead()
+  const gaits = gait()
   let now = 0
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
@@ -178,6 +180,9 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       instance.root.userData.lifeSeed ??= seedOf(e.key)
       // STANCE: its own stance, from where it is first drawn and its id, so a pack's members and its places differ.
       if (PACK.has(e.asset)) instance.root.userData.stance ??= stanceOf(e)
+      // GAIT: one the view draws walking steps as far as it goes, and stands when it stands.
+      e = gaits.place(e, instance, now)
+      if (!isAnimal(e.asset)) return
       // The gap from where the rules stand it: travel, hits and collision keep that place.
       const gap = Math.hypot(you.x - e.at.x, you.z - e.at.z)
       const facing = facesYou(e, you)
@@ -719,6 +724,38 @@ function lookBack(e: EntityView, instance: AssetInstance, eye: Vec3, into: numbe
     neck.rotation.y += (turn * WATCH.neckShare - neck.rotation.y) * share
     head.rotation.y += (turn * (1 - WATCH.neckShare) - head.rotation.y) * share
   } else head.rotation.y += turn * share
+}
+
+/**
+ * Round thirteen, step 4 (GAIT; R154: a pack's others hold at the frame's edge while one shows itself): the night's walk is
+ * the stalk's, its cadence set for the pack's full pace (runners.ts), so drawn by the clock a raptor that waited stood
+ * treading on the spot, and one slowed to a trot slid. A pack hunter the view draws walking (`walk`) steps by the ground
+ * it covers, at its kind's pace (PACKS.speedWorld) a cycle as drawn, and once it has not moved for GAIT.stillSeconds stands
+ * in its idle (so it comes round to you, NOTICE, and looks about, LIFE). Returns the entity as drawn.
+ */
+export function gait(): { place(e: EntityView, instance: AssetInstance, now: number): EntityView } {
+  const walked = new Map<string, { x: number; z: number; clip: number; still: number | null }>()
+  return {
+    place(e, instance, now) {
+      const pace = GAIT.assets.includes(e.asset) ? PACKS[e.asset.slice('animal.'.length) as keyof typeof PACKS].speedWorld : 0
+      if (e.clip !== 'walk' || pace === 0) {
+        walked.delete(e.key)
+        return e
+      }
+      const was = walked.get(e.key)
+      const moved = was ? Math.hypot(e.at.x - was.x, e.at.z - was.z) : 0
+      const still = moved > 1e-4 || !was ? null : (was.still ?? now)
+      const clip = (was?.clip ?? e.clipTime) + moved / pace
+      walked.set(e.key, { x: e.at.x, z: e.at.z, clip, still })
+      if (still !== null && now - still >= GAIT.stillSeconds) {
+        const idle = { ...e, clip: 'idle' as const, clipTime: now }
+        instance.setPose('idle', now)
+        return idle
+      }
+      instance.setPose('walk', clip)
+      return { ...e, clipTime: clip }
+    },
+  }
 }
 
 /** Flat ground a drag may cross; water is blocked ground and stops it. */

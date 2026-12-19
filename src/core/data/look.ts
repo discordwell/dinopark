@@ -1205,6 +1205,13 @@ export const LIFE = {
 } as const
 
 /**
+ * Lane/actors round thirteen, step 4 (src/game/fp/actors.ts `gait`; R154, a pack's others hold at the frame's edge): a pack
+ * hunter of `assets` the view draws walking steps by the ground it covers, and stands in its idle once it has not moved
+ * for `stillSeconds` (the rules move it once a tick, 1/30 s; a frame at 60 a second may fall between two).
+ */
+export const GAIT = { assets: ['animal.velociraptor', 'animal.dilophosaurus'] as readonly string[], stillSeconds: 0.1 } as const
+
+/**
  * Lane/actors round four, step 2 (R125, "what jumps at you is seen jumping"; src/assets/looks/brochure/
  * runners.ts): at night a raptor's or dilophosaur's crouch begins as its warning, reared up with its eyes on
  * you, for `rearShare` of the windup, and coils over the next `coilShare`; a raptor's leap rises `lift`
