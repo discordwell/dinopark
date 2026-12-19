@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Seed } from '../../contract/ids.ts'
+import type { Seed, SiteCell } from '../../contract/ids.ts'
 import { walkCheck } from '../park/facts.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { cellCentreWorld, penId } from '../ids.ts'
@@ -110,6 +110,30 @@ describe('the new park at night (the generator as it is today)', () => {
     expect(report.broken).not.toContain(out.pen)
     expect(report.fallen).toContainEqual({ name: posted.name, building: station.id })
     for (const id of level.detail.culled.filter((m) => m !== posted.id)) expect(report.fallen).toContainEqual({ name: old.detail.find((m) => m.id === id)!.name, building: -1 })
+  })
+
+  // R160, stranger T (sprawling at the door): "Reyes died at the station", of the man T watched die at T's side, far from
+  // any station T stood in: the report named him at the station the cut had him wait in, not where he fell.
+  it('names a man who died in the night at the building nearest where he fell, and marks the cut\'s as the cut\'s', () => {
+    const { park, seed } = referencePark('sprawling')
+    const { level, park: old } = nightOf(park, seed as Seed).act
+    const waited = level.stations.find((s) => s.waiting.length > 0)!
+    const man = waited.waiting[0]!
+    const far = cutOf(park).buildings.filter((b) => !b.cells.includes(waited.cell)).at(-1)!
+    const fell = { at: cellCentreWorld(far.cells[0]! as SiteCell, level.cellWorldMetres), yaw: 0 }
+    const cut = level.detail.culled.filter((m) => m !== level.detail.inRoom)
+    const report = nightReportOf(park, level, {
+      ending: 'escape', valuationM: 0, sold: false, sharePercent: 0, reloads: 0, breachSeconds: 0, causedShare: 1,
+      hits: [{ tick: 100 as never, cause: { kind: 'scatter' }, takenBy: man, died: true, fell, downAt: 160 as never }],
+      fates: old.detail.map((m) => (m.id === man ? { member: m.id, name: m.name, fate: 'died' as const, shown: true }
+        : level.detail.culled.includes(m.id) ? { member: m.id, name: m.name, fate: 'culled' as const, shown: m.id === level.detail.inRoom }
+        : { member: m.id, name: m.name, fate: 'survived' as const })),
+    })
+    const name = (id: number) => old.detail.find((m) => m.id === id)!.name
+    expect(report.fallen).toContainEqual({ name: name(man), building: far.id })
+    expect(cut.length).toBeGreaterThan(0)
+    for (const id of cut) expect(report.fallen).toContainEqual({ name: name(id), building: -1, cut: true })
+    expect(report.fallen).toContainEqual({ name: name(level.detail.inRoom!), building: -1 })
   })
 
   // Found when parkStateOf first handed the night its grounds: the cut stood the regulation's station inside compact's

@@ -53,9 +53,10 @@ describe('R95(d): nothing answers use with nothing', () => {
     expect(answers(press(lit, facing, -Math.PI / 2, { relaysOn: [true], relayProgress: [45] }).events)).toEqual([{ kind: 'relayAlreadyOn', relay: relay.id }])
   })
 
-  test('inside a lit station, the rack you emptied coming in', () => {
+  // Round nineteen (RACK): a rack gives on use, once; the rack you emptied answers the next use.
+  test('inside a lit station, the rack you emptied', () => {
     const at = corridorPoint(10, 10)
-    expect(answers(press(lit, at, 0, { player: { ...corridorBreachState(lit).player, at, inside: station } }).events)).toEqual([{ kind: 'rackEmpty', station }])
+    expect(answers(press(lit, at, 0, { racksTaken: [station], player: { ...corridorBreachState(lit).player, at, inside: station } }).events)).toEqual([{ kind: 'rackEmpty', station }])
   })
 
   test('on the press, not on every tick it is held; and nothing out in the open', () => {

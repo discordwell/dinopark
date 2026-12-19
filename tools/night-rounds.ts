@@ -15,6 +15,8 @@ const flag = (name: string, or: string): string => {
   return i >= 0 ? (args[i + 1] ?? or) : or
 }
 const who = flag('--who', 'firstTimer') as NightPlayer
+// Round nineteen: --parks also takes the reference islands (thin, rich, fenced; night-lead's doorNight), and each row
+// counts the hurts, the fights (packs that turned on you) and the men's falls in the frame (R160).
 const parks = flag('--parks', 'compact,sprawling,exposed').split(',') as ReferenceParkName[]
 const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
 
@@ -35,6 +37,9 @@ export interface RoundsRow {
   readonly menLost: number
   readonly deaths: number
   readonly racksOnLevel: readonly number[]
+  readonly hurts: number
+  readonly fights: number
+  readonly packs: string
 }
 
 export function roundsOf(park: ReferenceParkName, seed: number, player: NightPlayer): RoundsRow {
@@ -45,12 +50,16 @@ export function roundsOf(park: ReferenceParkName, seed: number, player: NightPla
   let lowest: number | null = null
   let racks = 0
   let fromRacks = 0
+  let hurts = 0
+  const fought = new Set<number>()
   const { final, ticks } = playNight(start, player, (t) => {
     reader.read(t)
     if (t.before.act !== 'breach' || t.after.act !== 'breach') return
     const b = t.before.breach
     const a = t.after.breach
     if (mapTick < 0 && a.map !== null && a.opening === null) mapTick = a.tick
+    for (const e of t.events) if (e.kind === 'hurt') hurts++
+    for (const x of a.actors) if (x.pack !== null && a.attention[x.id]?.state === 'hostile') fought.add(x.pack as number)
     if (mapTick < 0 || !a.armed) return
     lowest = lowest === null ? a.rounds : Math.min(lowest, a.rounds)
     for (const e of t.events) if (e.kind === 'refilled' && (e.taken ?? 0) > 0) {
@@ -64,6 +73,7 @@ export function roundsOf(park: ReferenceParkName, seed: number, player: NightPla
     park, seed, who: player, ending: row.ending, minutes: Math.round(row.minutes * 10) / 10, perMinute, lowest, dry: row.dry,
     atShelter: row.roundsAtShelter, racks, fromRacks, shots: row.shots, menLost: row.menLost, deaths: row.deaths,
     racksOnLevel: start.level.stations.map((s) => s.rounds).filter((r) => r > 0),
+    hurts, fights: fought.size, packs: start.level.packs.map((p) => p.count).join(''),
   }
 }
 
