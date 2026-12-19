@@ -32,10 +32,14 @@ export function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avo
     byGoal = new Map()
     fieldMemo.set(level, byGoal)
   }
-  const key = `${goal.x.toFixed(2)},${goal.z.toFixed(2)}:${offWalkCost}${narrow === undefined ? '' : `~${narrow.metres}x${narrow.cost}`}:${avoid.join(',')}`
+  const key = fieldKey(goal, offWalkCost, avoid, narrow)
   let field = byGoal.get(key)
   if (!field) {
-    field = dijkstra(level, levelNav(level), goal, offWalkCost, new Set(avoid), narrow)
+    // Round twenty-two: a field warmed in part (warmField) is finished, not begun again.
+    const work = fieldWork.get(level)?.get(key) ?? beginField(level, goal, offWalkCost, new Set(avoid), narrow)
+    stepField(level, work, Infinity)
+    fieldWork.get(level)?.delete(key)
+    field = work.dist
     // Fields round a moving animal are many and each used briefly: keep the newest few.
     if (avoid.length > 0 && byGoal.size >= BOT.fieldMemoMax) {
       const oldest = [...byGoal.keys()].find((k) => !k.endsWith(':'))
@@ -44,6 +48,145 @@ export function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avo
     byGoal.set(key, field)
   }
   return field
+}
+
+const fieldKey = (goal: Vec2, offWalkCost: number, avoid: readonly SiteCell[], narrow: Narrow | undefined): string =>
+  `${goal.x.toFixed(2)},${goal.z.toFixed(2)}:${offWalkCost}${narrow === undefined ? '' : `~${narrow.metres}x${narrow.cost}`}:${avoid.join(',')}`
+
+/**
+ * Round twenty-two (the hitch: a rules tick of 70 to 130 ms where the lead first needed a job's field): `units` more of the
+ * work of `fieldTo`'s field (nav cells weighed, then cells settled), kept between calls, so a field the night will want
+ * is built a little a tick before it is wanted. The field is the one `fieldTo` builds whole, to the last bit. Returns the
+ * units left over: none spent once the field is built.
+ */
+export function warmField(level: BreachLevel, goal: Vec2, offWalkCost: number, narrow: Narrow | undefined, units: number): number {
+  const key = fieldKey(goal, offWalkCost, [], narrow)
+  if (fieldMemo.get(level)?.has(key) === true) return units
+  let works = fieldWork.get(level)
+  if (!works) {
+    works = new Map()
+    fieldWork.set(level, works)
+  }
+  let work = works.get(key)
+  if (!work) {
+    work = beginField(level, goal, offWalkCost, new Set(), narrow)
+    works.set(key, work)
+  }
+  const left = stepField(level, work, units)
+  if (work.phase === 'done') fieldTo(level, goal, offWalkCost, [], narrow)
+  return left
+}
+
+/** A field in the making: its nav cells weighed up to `next`, then settled from the goal outward. */
+interface FieldWork {
+  readonly nav: NavGrid
+  readonly dist: Float32Array
+  readonly weight: Float32Array
+  readonly offWalkCost: number
+  readonly avoid: ReadonlySet<SiteCell>
+  readonly narrow: Narrow | undefined
+  readonly goal: Vec2
+  phase: 'weigh' | 'settle' | 'done'
+  next: number
+  heap: MinHeap | null
+}
+
+const fieldWork = new WeakMap<BreachLevel, Map<string, FieldWork>>()
+
+function beginField(level: BreachLevel, goal: Vec2, offWalkCost: number, avoid: ReadonlySet<SiteCell>, narrow: Narrow | undefined): FieldWork {
+  const nav = levelNav(level)
+  const n = nav.cols * nav.rows
+  return { nav, dist: new Float32Array(n).fill(Infinity), weight: new Float32Array(n).fill(1), offWalkCost, avoid, narrow, goal, phase: 'weigh', next: 0, heap: null }
+}
+
+/** Up to `units` of a field's work (a cell weighed or a cell settled each); returns the units not spent. */
+function stepField(level: BreachLevel, w: FieldWork, units: number): number {
+  const { nav, dist, weight, offWalkCost, avoid, narrow } = w
+  const n = nav.cols * nav.rows
+  let left = units
+  if (w.phase === 'weigh') {
+    const widths = narrow === undefined ? null : clearWidths(level)
+    const end = Math.min(n, w.next + left)
+    for (let k = w.next; k < end; k++) {
+      const cell = cellOfWorld(navCentre(nav, k), level.cellWorldMetres)
+      // r74, R21: the night's slow ground costs more to cross, and a profile that keeps to the walk counts it dearer still.
+      const speed = cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
+      weight[k] = speed < 1 ? offWalkCost / speed : 1
+      // R157 (2): the lead keeps off squeezes a person cannot see are open: narrow ground off the paths and gates.
+      if (narrow !== undefined && widths !== null && (widths[k] as number) < narrow.metres && !(cell !== null && OPEN_WAY.has(level.grid[cell] ?? 'blocked'))) weight[k] = (weight[k] as number) * narrow.cost
+      if (cell !== null && avoid.has(cell)) weight[k] = BOT.avoidCost
+    }
+    left -= end - w.next
+    w.next = end
+    if (end < n) return 0
+    const start = goalCell(nav, w.goal)
+    if (start < 0) {
+      w.phase = 'done'
+      return left
+    }
+    w.heap = new MinHeap(n)
+    dist[start] = 0
+    w.heap.push(start, 0)
+    w.phase = 'settle'
+  }
+  if (w.phase === 'settle') {
+    const heap = w.heap!
+    const { cols, rows, blocked } = nav
+    while (left > 0) {
+      const k = heap.pop()
+      if (k < 0) {
+        w.phase = 'done'
+        w.heap = null
+        break
+      }
+      left -= 1
+      const d = dist[k] as number
+      const i = k % cols
+      const j = (k - i) / cols
+      const west = i > 0 && !blocked[k - 1]
+      const east = i < cols - 1 && !blocked[k + 1]
+      const north = j > 0 && !blocked[k - cols]
+      const south = j < rows - 1 && !blocked[k + cols]
+      const relax = (m: number, step: number): void => {
+        const nd = d + step * (((weight[m] as number) + (weight[k] as number)) / 2)
+        if (nd < (dist[m] as number)) {
+          dist[m] = nd
+          heap.push(m, nd)
+        }
+      }
+      if (west) relax(k - 1, 1)
+      if (east) relax(k + 1, 1)
+      if (north) relax(k - cols, 1)
+      if (south) relax(k + cols, 1)
+      if (north && west && !blocked[k - cols - 1]) relax(k - cols - 1, Math.SQRT2)
+      if (north && east && !blocked[k - cols + 1]) relax(k - cols + 1, Math.SQRT2)
+      if (south && west && !blocked[k + cols - 1]) relax(k + cols - 1, Math.SQRT2)
+      if (south && east && !blocked[k + cols + 1]) relax(k + cols + 1, Math.SQRT2)
+    }
+  }
+  return left
+}
+
+/** The goal's nav cell, or the nearest walkable cell to it when the goal stands in a blocked one; -1 off the grid or with none near. */
+function goalCell(nav: NavGrid, goal: Vec2): number {
+  const start = navIndex(nav, goal)
+  if (start < 0 || !nav.blocked[start]) return start
+  let best = -1
+  let bestD = Infinity
+  const r = 4
+  const gi = start % nav.cols
+  const gj = Math.floor(start / nav.cols)
+  for (let j = Math.max(0, gj - r); j <= Math.min(nav.rows - 1, gj + r); j++) {
+    for (let i = Math.max(0, gi - r); i <= Math.min(nav.cols - 1, gi + r); i++) {
+      const k = j * nav.cols + i
+      const d = Math.hypot(i - gi, j - gj)
+      if (!nav.blocked[k] && d < bestD) {
+        best = k
+        bestD = d
+      }
+    }
+  }
+  return best
 }
 
 function navIndex(nav: NavGrid, p: Vec2): number {
@@ -56,75 +199,6 @@ const navCentre = (nav: NavGrid, k: number): Vec2 => ({
   x: nav.origin.x + ((k % nav.cols) + 0.5) * nav.cellSize,
   z: nav.origin.z + (Math.floor(k / nav.cols) + 0.5) * nav.cellSize,
 })
-
-function dijkstra(level: BreachLevel, nav: NavGrid, goal: Vec2, offWalkCost: number, avoid: ReadonlySet<SiteCell>, narrow?: Narrow): Float32Array {
-  const n = nav.cols * nav.rows
-  const dist = new Float32Array(n).fill(Infinity)
-  const weight = new Float32Array(n).fill(1)
-  const widths = narrow === undefined ? null : clearWidths(level)
-  for (let k = 0; k < n; k++) {
-    const cell = cellOfWorld(navCentre(nav, k), level.cellWorldMetres)
-    // r74, R21: the night's slow ground costs more to cross, and a profile that keeps to the walk counts it dearer still.
-    const speed = cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
-    weight[k] = speed < 1 ? offWalkCost / speed : 1
-    // R157 (2): the lead keeps off squeezes a person cannot see are open: narrow ground off the paths and gates.
-    if (narrow !== undefined && widths !== null && (widths[k] as number) < narrow.metres && !(cell !== null && OPEN_WAY.has(level.grid[cell] ?? 'blocked'))) weight[k] = (weight[k] as number) * narrow.cost
-    if (cell !== null && avoid.has(cell)) weight[k] = BOT.avoidCost
-  }
-  // The goal, or the nearest walkable cell to it when the goal stands in a blocked one.
-  let start = navIndex(nav, goal)
-  if (start < 0) return dist
-  if (nav.blocked[start]) {
-    let best = -1
-    let bestD = Infinity
-    const r = 4
-    const gi = start % nav.cols
-    const gj = Math.floor(start / nav.cols)
-    for (let j = Math.max(0, gj - r); j <= Math.min(nav.rows - 1, gj + r); j++) {
-      for (let i = Math.max(0, gi - r); i <= Math.min(nav.cols - 1, gi + r); i++) {
-        const k = j * nav.cols + i
-        const d = Math.hypot(i - gi, j - gj)
-        if (!nav.blocked[k] && d < bestD) {
-          best = k
-          bestD = d
-        }
-      }
-    }
-    if (best < 0) return dist
-    start = best
-  }
-  const heap = new MinHeap(n)
-  dist[start] = 0
-  heap.push(start, 0)
-  const { cols, rows, blocked } = nav
-  for (;;) {
-    const k = heap.pop()
-    if (k < 0) break
-    const d = dist[k] as number
-    const i = k % cols
-    const j = (k - i) / cols
-    const west = i > 0 && !blocked[k - 1]
-    const east = i < cols - 1 && !blocked[k + 1]
-    const north = j > 0 && !blocked[k - cols]
-    const south = j < rows - 1 && !blocked[k + cols]
-    const relax = (m: number, step: number): void => {
-      const nd = d + step * (((weight[m] as number) + (weight[k] as number)) / 2)
-      if (nd < (dist[m] as number)) {
-        dist[m] = nd
-        heap.push(m, nd)
-      }
-    }
-    if (west) relax(k - 1, 1)
-    if (east) relax(k + 1, 1)
-    if (north) relax(k - cols, 1)
-    if (south) relax(k + cols, 1)
-    if (north && west && !blocked[k - cols - 1]) relax(k - cols - 1, Math.SQRT2)
-    if (north && east && !blocked[k - cols + 1]) relax(k - cols + 1, Math.SQRT2)
-    if (south && west && !blocked[k + cols - 1]) relax(k + cols - 1, Math.SQRT2)
-    if (south && east && !blocked[k + cols + 1]) relax(k + cols + 1, Math.SQRT2)
-  }
-  return dist
-}
 
 /** R157 (2): the park's own ways, which a person reads as open however narrow: its paths and its gates. */
 const OPEN_WAY: ReadonlySet<string> = new Set(['path', 'gate'])
