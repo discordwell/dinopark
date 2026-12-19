@@ -131,6 +131,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R57: the cat's eyes along the paving's edges, found once; round ten: and the cables' collars, so a lead over open ground reads.
   const reflectors = night ? [...reflectorPoints(scenery.entities), ...collarPoints(scenery.cables ?? [])] : []
   const reach = cullSpheres(sceneryGroup)
+  freeze(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
   const moving = createEntityLayer(movingGroup, { prepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
@@ -355,6 +356,20 @@ function publishCost(counted: { readonly calls: number; readonly triangles: numb
     })
     return { calls: counted.calls, triangles: counted.triangles, meshes }
   }
+}
+
+/**
+ * Look round twenty-five, step 7: the scenery is laid once (`still.sync` above) and never moves, yet three recomposed
+ * every one of its objects' matrices each frame (Object3D.updateMatrixWorld from the renderer: the page's largest
+ * script cost at the doors, tools/look/door-trace.ts --profile). Its matrices are made once here, and the renderer's
+ * walk passes the group by; a frame draws the same pixels. Only `visible` changes on it afterwards (cullSpheres' reach).
+ */
+export function freeze(group: T.Object3D): void {
+  group.updateMatrixWorld(true)
+  group.traverse((o) => {
+    o.matrixAutoUpdate = false
+  })
+  group.matrixWorldAutoUpdate = false
 }
 
 export function cullSpheres(group: T.Group): { object: T.Object3D; centre: T.Vector3; radius: number }[] {
