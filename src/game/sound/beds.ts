@@ -4,7 +4,7 @@
  * calls that place the animals), and the room after the claw. Each runs from its start until it is
  * stopped, scheduling a little ahead of the clock.
  */
-import { DAY_BED, DAY_BED_PARK, DAY_CUES, MIX, NIGHT_BED } from '../../core/data/sound.ts'
+import { DAY_BED, DAY_BED_PARK, DAY_CUES, FB_SOUND, MIX, NIGHT_BED } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { onScreen, type SoundScene } from './scene.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
@@ -97,6 +97,7 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
     }),
   )
   let nextBird = at + rng() / B.perSecond
+  let dawn = false
   // The crowd: mouths of noise through a voice's formants, each opening and closing at a talker's pace.
   const C = DAY_BED.crowd
   const crowd = gain(ctx, 0)
@@ -331,7 +332,10 @@ export function createDayBed(ctx: BaseAudioContext, out: AudioNode, hearing: Hea
         nextTalk += seconds
       }
       // Fewer birds before anything stands; the park's trees fill with them.
-      const rate = B.perSecond * (0.5 + scene.growth)
+      // Sound seven: the morning after opens on the birds, at once and more of them (FB_SOUND.dawnChorus).
+      const rate = B.perSecond * (0.5 + scene.growth) * (scene.morning ? FB_SOUND.dawnChorus : 1)
+      if (scene.morning && !dawn) nextBird = Math.min(nextBird, now + 0.1)
+      dawn ||= scene.morning === true
       while (nextBird < until) {
         const t = nextBird
         const far = rng()
