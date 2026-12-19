@@ -10,7 +10,7 @@ import { PENCIL } from '../../core/data/look.ts'
 /** A pencil ring on a scrap of the paper, `size` pixels. */
 function ringSvg(size: number): string {
   const r = size * 0.32
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" rx="2" fill="${PENCIL.halo}"/><ellipse cx="${size / 2}" cy="${size / 2}" rx="${r}" ry="${r * 0.62}" fill="none" stroke="${PENCIL.graphite}" stroke-width="2"/></svg>`
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" rx="2" fill="${PENCIL.paper}"/><ellipse cx="${size / 2}" cy="${size / 2}" rx="${r}" ry="${r * 0.62}" fill="none" stroke="${PENCIL.graphite}" stroke-width="2"/></svg>`
 }
 
 /** A pencil fan from a small ring on a scrap of the paper, `size` pixels. */
@@ -21,7 +21,7 @@ function fanSvg(size: number): string {
   const half = 0.42
   const yaw = -0.55
   const p = (a: number, d: number) => `${(cx + Math.cos(yaw + a) * d).toFixed(1)},${(cy + Math.sin(yaw + a) * d).toFixed(1)}`
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" rx="2" fill="${PENCIL.halo}"/><ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.62}" fill="none" stroke="${PENCIL.graphite}" stroke-width="2"/><path d="M${p(-half, r)} L${p(-half, reach)} A${reach} ${reach} 0 0 1 ${p(half, reach)} L${p(half, r)}" fill="none" stroke="${PENCIL.graphite}" stroke-width="2" stroke-linejoin="round"/></svg>`
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" rx="2" fill="${PENCIL.paper}"/><ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.62}" fill="none" stroke="${PENCIL.graphite}" stroke-width="2"/><path d="M${p(-half, r)} L${p(-half, reach)} A${reach} ${reach} 0 0 1 ${p(half, reach)} L${p(half, r)}" fill="none" stroke="${PENCIL.graphite}" stroke-width="2" stroke-linejoin="round"/></svg>`
 }
 
 /** The lesson's HTML: his line, then the two drawings each with its two words. `size`: a drawing's side in pixels. */

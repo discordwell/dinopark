@@ -9,12 +9,11 @@
 import * as T from 'three'
 import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import type { MapNightView } from '../../contract/way.ts'
-import { relayInk, wayOutInk } from '../../assets/looks/brochure/index.ts'
+import { pencilBearing, pencilPlace, relayInk, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE, ONE_LEAD, PENCIL, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
 import { forward } from '../../core/geom/vec2.ts'
-import { pencilBearing, pencilPlace, type Projection } from './pencil.ts'
 
 const F = MAP_FACE
 const INK: Readonly<Record<MapGround, string>> = F.ground
@@ -703,28 +702,39 @@ export function stepAside(points: readonly (readonly [number, number])[], gap: n
   return out
 }
 
-/** How much of a mark the pencil has put down `since` seconds after it was begun, 0 to 1, in tenths (the face redraws on a change). */
-const drawnShare = (since: number): number => Math.min(1, Math.round((10 * Math.max(0, since)) / PENCIL.drawSeconds) / 10)
-
 /** Look round twenty-nine: what the pencil draws, as the face's cache key: a change in any of it redraws the paper. */
 function pencilKey(map: MapView, night: MapNightView): unknown {
   const r2 = (n: number) => Math.round(n * 100) / 100
   return [
     map.circle && [r2(map.circle.x), r2(map.circle.y), r2(map.circle.radius)],
     [r2(night.fan.x), r2(night.fan.y), r2(night.fan.yaw), r2(night.fan.halfAngle)],
-    night.rings.map((r) => [r.kind, r2(r.x), r2(r.y), r.crossed, drawnShare(r.since)]),
-    night.points?.map((p) => [r2(p.x), r2(p.y)]) ?? null,
+    night.rings.map((r) => [r.kind, r2(r.x), r2(r.y), r.crossed]),
+    night.points?.map((p) => [r2(p.x), r2(p.y), p.emptied]) ?? null,
   ]
 }
 
 /**
- * Look round twenty-nine (08 sections 2.3 and 2.4, R174, R179 (3)): the pencil on the final paper, through `at` (world
- * metres to its pixels): the rings round the places to go, a cross through each one done, the racks while asked for,
- * and over them the circle and the fan where the rules put them (MapView.circle, MapNightView.fan), as they lie on the ground.
+ * Look round twenty-nine (08 sections 2.3 and 2.4, R174, R179 (3)): the pencil on the final paper with the artist's marks
+ * (art/checkpoint, brochure pencil.ts), through `at` (world metres to its pixels): the rings round the places to go, a
+ * cross through each one done, the racks while asked for (one drawn dry crossed), and over them the circle and the fan
+ * where the rules put them (MapView.circle, MapNightView.fan), as they lie on the ground. The circle is drawn no smaller
+ * than PENCIL.leastPixels in radius on the paper (the coordinator, accepting art/checkpoint: "the tightest circle is
+ * thinner than a pencil stroke at whole-park scale: give it a least width"): larger, it still holds the truth.
  */
 export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: MapView, night: MapNightView, metres: number): void {
-  for (const r of night.rings) pencilPlace(c, ...at(r.x * metres, r.y * metres), r.crossed ? 'done' : 'go', PENCIL.placeSize, drawnShare(r.since))
-  for (const p of night.points ?? []) pencilPlace(c, ...at(p.x * metres, p.y * metres), 'ammo', PENCIL.placeSize)
+  for (const r of night.rings) pencilPlace(c, ...at(r.x * metres, r.y * metres), r.crossed ? 'done' : 'go')
+  for (const p of night.points ?? []) {
+    const [x, y] = at(p.x * metres, p.y * metres)
+    pencilPlace(c, x, y, 'ammo', PENCIL.rackPixels)
+    if (p.emptied) pencilPlace(c, x, y, 'done')
+  }
   if (!map.circle) return
-  pencilBearing(c, at, { x: night.fan.x * metres, z: night.fan.y * metres, yaw: night.fan.yaw, radius: map.circle.radius * metres, halfAngle: (night.fan.halfAngle * 180) / Math.PI })
+  const [x, z] = [night.fan.x * metres, night.fan.y * metres]
+  const [u, v] = at(x, z)
+  const [e, f] = at(x + 1, z)
+  const [g, h] = at(x, z + 1)
+  // Sheet pixels a metre, the smaller of the ground's two ways (the paper's vertical squash): the least radius is met in both.
+  const perMetre = Math.min(Math.hypot(e - u, f - v), Math.hypot(g - u, h - v))
+  const radius = Math.max(map.circle.radius * metres, PENCIL.leastPixels / perMetre)
+  pencilBearing(c, at, { x, z, yaw: night.fan.yaw, radius, halfAngle: (night.fan.halfAngle * 180) / Math.PI })
 }

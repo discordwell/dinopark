@@ -2,7 +2,7 @@
  * Look round twenty-nine, step 4b (08 section 2.6, R182 (4): "The circle always contains the true place and the fan the
  * true facing. Vague, never wrong."): over walks on the three test parks under the map's night, the pencil's ring as drawn
  * on the isometric paper holds where you truly stand, and its fan the way you truly face, map up or down, tight or loose.
- * The paper is the builder's own picture camera (isoPictureCamera, as parkPicture draws it) to the final sheet.
+ * The marks are the artist's (art/checkpoint, brochure pencil.ts bearingLines). The paper is the builder's own picture camera (isoPictureCamera, as parkPicture draws it) to the final sheet.
  */
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
@@ -19,11 +19,11 @@ import { nextBreachInput, nextOpeningInput } from '../../core/scripted/breachBot
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { bearingLines, type Projection } from './pencil.ts'
+import { bearingLines, type Projection } from '../../assets/looks/brochure/pencil.ts'
 
 /**
  * The whole site on the final paper as the held map's picture lies on it (no crop: the crop is a scale and a shift),
- * `zoom` times larger, so the ring's least size on the paper (PENCIL.nib) is under a metre and the ground's own circle is tested.
+ * `zoom` times larger, so the nib (a least size on the paper) is under a metre and the ground's own circle is tested.
  */
 function paper(metres: number, zoom: number): Projection {
   const [w, h] = MAP_FACE.sheet
@@ -83,7 +83,8 @@ describe('the pencil is vague and never wrong', () => {
         const f = forward(player.yaw)
         const facing = minus(at(d.centre.x + f.x, d.centre.z + f.z), lines.centre)
         const mid = minus(at(d.centre.x + forward(d.yaw).x, d.centre.z + forward(d.yaw).z), lines.centre)
-        const [a, b] = lines.edges.map(([from, to]) => angle(mid, minus(to, from)))
+        const edges = [[lines.foot[0]!, lines.fan[0]!], [lines.foot.at(-1)!, lines.fan.at(-1)!]] as const
+        const [a, b] = edges.map(([from, to]) => angle(mid, minus(to, from)))
         const t = angle(mid, facing)
         expect(t, `${park} tick ${tick}: the fan misses your facing`).toBeGreaterThanOrEqual(Math.min(a!, b!) - 1e-9)
         expect(t).toBeLessThanOrEqual(Math.max(a!, b!) + 1e-9)
