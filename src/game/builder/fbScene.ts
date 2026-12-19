@@ -127,7 +127,7 @@ export function plotEntity(p: Pick<FbPlot, 'id' | 'corner' | 'side' | 'part'>): 
 }
 
 /** The core's scene marks (R120 (8)) as art/signs' banner tags. */
-export const SCENE_TAG: Readonly<Record<Tag, SceneTag>> = { hunter: 'hunters', grazer: 'gentle', large: 'giants', small: 'small', jurassic: 'jurassic', cretaceous: 'cretaceous' }
+export const SCENE_TAG: Readonly<Record<Tag, SceneTag>> = { hunter: 'hunters', grazer: 'gentle', large: 'giants', colossal: 'giants', jurassic: 'jurassic', cretaceous: 'cretaceous' }
 
 /**
  * art/signs' scene banner (`prop.sign.scene`) over a pen's viewing spot, one per scene the pen stands in, at
