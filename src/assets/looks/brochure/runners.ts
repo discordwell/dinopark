@@ -1,7 +1,4 @@
-import { breakdown, limpFoot } from './answers.ts'
-import { LARGE } from '../../../core/data/animals.ts'
-import { SAVE } from '../../../core/data/breach.ts'
-import { SPECIES } from '../../../core/data/species.ts'
+import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
 import { proneInk } from './living.ts'
@@ -346,15 +343,17 @@ function shoulders(m: Cut, d: Runner) {
     rotation = new T.Quaternion(),
     angles = new T.Euler()
   const joints = origins.map((v) => new T.Vector3(...v))
+  const target = new T.Quaternion()
   let showing = false
-  function flap(spread: number, beat: number, brace: boolean) {
+  function flap(spread: number, beat: number, brace: boolean, open = 0, settle = 0, rest = 0) {
     // The arch of each arm is only one pixel wide at 18 m. Turn
     // the light underside of the wrist out when the quills rise.
-    if (wrists.length && brace !== showing) {
-      showing = brace
+    const bare = brace || settle > .5 || open > .5
+    if (wrists.length && bare !== showing) {
+      showing = bare
       const paint = geo.getAttribute('paint')
       for (const [start, end] of wrists)
-        for (let i = start; i < end; i++) paint.setW(i, brace ? tile.tooth : tile.hide)
+        for (let i = start; i < end; i++) paint.setW(i, bare ? tile.tooth : tile.hide)
       paint.needsUpdate = true
     }
     const size = (pos.count - first) / 2
@@ -363,6 +362,9 @@ function shoulders(m: Cut, d: Runner) {
       rotation.setFromEuler(brace
         ? angles.set(wrists.length ? 1.97 : 0.42, s * (wrists.length ? 0.44 : 0.32), s * spread)
         : angles.set(-spread * 1.09 + s * beat, 0.12 * s * spread, s * 0.71 * spread))
+      if (open) rotation.slerp(target.setFromEuler(angles.set(-.6, s * 1.16, s * .95)), open)
+      if (settle) rotation.slerp(target.setFromEuler(
+        angles.set(wrists.length ? 1.97 : .42, s * (wrists.length ? .44 : .32), s * rest)), settle)
       for (let j = first + i * size; j < first + (i + 1) * size; j++) {
         p.fromBufferAttribute(bindP, j).sub(origin).applyQuaternion(rotation).add(origin)
         pos.setXYZ(j, p.x, p.y, p.z)
@@ -540,12 +542,12 @@ export function runner(press: Press, d: Runner) {
   }
   if (!d.tiny) Object.assign(lengths, d.sickle
     ? { watch: 4.8, limp: .76, limpRun: .36 }
-    : { watch: 5.6, limp: .96, limpRun: .52 })
+    : { watch: 5.6, limp: .96, limpRun: .52 }, fightLengths, { pace: d.sickle ? 1.2 : 1.6 })
 
   // Hear something off to one side, follow it, decide against going in.
   // Only the leading foot makes the false start. Plant it before the
   // breast arrives, then pick it up again on the way back.
-  function watchPack(u: number) {
+  function watchPack(u: number, hurt: number) {
     const a = u * tau
     const beat = (start: number, span: number) => ease((u - start) / span)
     const search = beat(.04, .06) - beat(.21, .19)
@@ -557,9 +559,9 @@ export function runner(press: Press, d: Runner) {
     const stepOut = beat(.562, .07), stepIn = beat(.753, .077)
     const shift = Math.sin(a) - .44 * lunge
     const turn = (d.sickle ? 1 : -1) * (search - .88 * check)
-    const y = d.hip + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
+    const y = d.hip - .08 * Math.abs(hurt) + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
     const z = -.102 - .085 * load + .35 * lunge
-    const pitch = -.17 - .26 * cock + .19 * check - .18 * load + .49 * throwHead
+    const pitch = -.17 + .32 * Math.abs(hurt) - .26 * cock + .19 * check - .18 * load + (hurt ? .2 : .49) * throwHead
     balance.position.set(0, 0, 0)
     balance.rotation.z = 0
     trunk.position.set(.072 * shift, y, z)
@@ -568,7 +570,7 @@ export function runner(press: Press, d: Runner) {
       .58 * turn + .5 * Math.sin(a - .4) - .43 * lunge, 0)
     head.position.set(0, ...d.neck)
     head.rotation.set(-pitch - .05 - .09 * cock + .08 * throwHead, .66 * turn,
-      (d.sickle ? -.49 : .4) * cock + .17 * check)
+      hurt ? -.37 * hurt : (d.sickle ? -.49 : .4) * cock + .17 * check)
     jaw.rotation.x = .21 + .065 * Math.sin(2 * a) + .4 * throwHead
     display(false)
     flap(.18 + .52 * throwHead, .13 * shift, false)
@@ -582,37 +584,59 @@ export function runner(press: Press, d: Runner) {
     })
   }
 
-  function limp(u: number, fast: boolean) {
-    const { buckle, hitch, sway } = breakdown(u)
-    const species = d.sickle ? SPECIES.velociraptor : SPECIES.dilophosaurus
-    const speed = fast ? species.breach.speedWorld * SAVE.damagedPace : LARGE.wanderSpeed
-    const stride = speed * (fast ? lengths.limpRun! : lengths.limp!) / d.scale[2]
-    const y = d.hip - .067 - .136 * buckle + .043 * hitch
-    const pitch = .31 + .14 * buckle - .158 * hitch + (fast ? .064 : 0)
+  // Solve both feet after mixing, so the end of a gesture belongs to
+  // the same joint chain as the first sample of the destination clip.
+  function perform(p: PackPose, end?: PackPose) {
+    const k = p.settle ?? 0
+    const mix = (a: number, b: number) => a + k * (b - a)
+    function blend(a: V, b?: V): V {
+      return b ? [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])] : a
+    }
     balance.position.set(0, 0, 0)
-    balance.rotation.z = 0
-    trunk.position.set(.107 * hitch - .055 * buckle, y, -.102)
-    trunk.rotation.set(pitch, -.105 * sway, .236 * buckle - .183 * hitch)
+    balance.rotation.set(0, p.pivot ?? 0, 0)
+    trunk.position.set(...blend(p.centre, end?.centre))
+    trunk.rotation.set(...blend(p.chest, end?.chest))
     head.position.set(0, ...d.neck)
-    head.rotation.set(-pitch + .11 + .142 * buckle, .095 * sway, -.13 * hitch)
-    jaw.rotation.x = .18 + .14 * buckle
-    tail.rotation.set(-pitch - .48 + .42 * buckle, .09 + .88 * hitch, -.14 * sway)
-    display(false)
-    flap(.31 + .53 * buckle, -.51 * hitch, false)
+    head.rotation.set(...blend(p.skull, end?.skull))
+    tail.rotation.set(...blend(p.tail, end?.tail))
+    jaw.rotation.x = mix(p.gap, end?.gap ?? 0)
+    display(!!p.show)
+    const bracing = !!end?.show
+    flap(bracing ? p.spread : mix(p.spread, end?.spread ?? 0), mix(p.beat, end?.beat ?? 0),
+      false, p.open, bracing ? k : 0, end?.spread)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
-      const { weak, reach, lift } = limpFoot(u, s, stride, fast)
-      hip.position.set(s * .183 - (weak ? .085 * lift : 0), y + s * .183 * trunk.rotation.z, -.102)
-      knee(hip, knot, ankle, .47, .413, reach, hip.position.y - .2 - (weak ? .301 : .17) * lift,
-        (weak ? .57 : .18) * lift)
+      const a = p.foot(s), b = end?.foot(s) ?? a
+      const roll = mix(p.chest[2], end?.show ? 0 : end?.chest[2] ?? 0)
+      hip.position.set(s * (.183 + mix(a.out ?? 0, b.out ?? 0)), trunk.position.y + s * .183 * roll, trunk.position.z)
+      knee(hip, knot, ankle, .47, .413, mix(a.reach, b.reach),
+        hip.position.y - .2 - mix(a.lift, b.lift), mix(a.pitch, b.pitch))
     })
   }
 
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
     prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
-    if (!d.tiny && (clip === 'limp' || clip === 'limpRun')) return limp(t / lengths[clip]!, clip === 'limpRun')
-    if (clip === 'watch' && !d.tiny) return watchPack((t / lengths.watch!) % 1)
+    balance.rotation.y = 0
+    let gesture: PackPose | undefined
+    if (!d.tiny) {
+      const side = root.userData.packSide === -1 ? -1 : 1
+      const wound = root.userData.woundSide
+      const hurt = wound === 1 || wound === -1 ? wound : 0
+      if (clip === 'watch') return watchPack((t / lengths.watch!) % 1, hurt)
+      if (clip === 'pace') return perform(pace(d, t, lengths.pace!, side, hurt))
+      if (clip === 'limp' || clip === 'limpRun')
+        return perform(limp(d, t / lengths[clip]!, clip === 'limpRun', lengths[clip]!, hurt || -1))
+      if (clip === 'struck')
+        return perform(struck(d, 30 * t, hurt || -1), limp(d, 0, true, lengths.limpRun!, hurt || -1))
+      if (clip === 'mourn') gesture = mourn(d, 30 * t, side)
+      if (clip === 'rise') gesture = standUp(d, 30 * t, hurt)
+      if (gesture) {
+        if (!gesture.settle) return perform(gesture)
+        clip = 'warn'
+        t = 0
+      }
+    }
     if (d.sickle && (clip === 'stunFall' || clip === 'stunHold' || clip === 'stunRise' ||
       clip === 'hurtWalk' || clip === 'hurtRun'))
       return alpha(clip, Math.max(0,t))
@@ -812,6 +836,14 @@ export function runner(press: Press, d: Runner) {
       : warn
       ? (rear ? 1.28 : d.sickle ? 0.93 : 0.45) + 0.053 * breath
       : (press.night ? 1.4 : 0.46) * load + 0.87 * jump + 0.61 * Number(running) + 0.17 * stagger
+    if (gesture) {
+      const angles = (o: T.Object3D): V => [o.rotation.x, o.rotation.y, o.rotation.z]
+      return perform(gesture, {
+        centre: [0, y, z], chest: angles(trunk), skull: angles(head), tail: angles(tail),
+        gap: jaw.rotation.x, show: true, spread, beat: 0,
+        foot: s => ({ reach: s * .139, lift: 0, pitch: 0 }),
+      })
+    }
     flap(spread, 0.33 * swing, warn)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
