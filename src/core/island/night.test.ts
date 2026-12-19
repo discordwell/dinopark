@@ -38,6 +38,11 @@ function at(seed: number): { island: Island; night: IslandNight; cut: Cut } {
 const SEEDS = TWENTY_ISLANDS.map((t) => t.seed)
 /** The one island of the twenty whose landing has no pack of hunters in any 2 by 2 (its pack lives two zones away). */
 const NO_PACK_NEAR = 12
+/**
+ * Core eighteen (ISLAND_TOWN): island 18's no-safari player now spends on land toward the town, and its one pack (8
+ * raptors, zone 9) lives outside the block as island 12's does (.audit/c18/night18.ts); its night stands 05's band too.
+ */
+const NO_PACK_IN_BLOCK: readonly number[] = [NO_PACK_NEAR, 18]
 
 /** The site cells of an island zone in the night's block. */
 function zoneCells(n: IslandNight, island: Island, zone: number): Set<number> {
@@ -113,8 +118,8 @@ describe('an island at the cut as the night', () => {
     // The level's animals are the placed pens', and the leader's pen is the island's leader when it is a pen.
     for (const a of cut.act.level.animals) expect(night.placed.some((p) => p.from === 'pen' && p.id === a.pen)).toBe(true)
     if (night.leaderPen !== null) expect(night.state.leader).toBe(night.leaderPen)
-    // Every hostile the night stands has a home the island owns, but where no pack of hunters is near the landing.
-    if (seed !== NO_PACK_NEAR) expect(unowned(cut)).toEqual([])
+    // Every hostile the night stands has a home the island owns, but where no pack of hunters is in the block.
+    if (!NO_PACK_IN_BLOCK.includes(seed)) expect(unowned(cut)).toEqual([])
   }, 60_000)
 
   it('leaves out only what lives outside the block, and what no zone of ours in it had room for; never seats a pen on land not ours', () => {

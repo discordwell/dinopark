@@ -12,7 +12,7 @@ import { capOf, forecast, keepOf, redOf, signMonth, suggestedKeep } from './herd
 import { ratingOf } from './rating.ts'
 import type { Island, IslandAct, OurZone, WildZone } from './state.ts'
 import { switchOf } from './view.ts'
-import { best, oursOf, resortNear, touchesOurs, zoneIndexOf } from './zones.ts'
+import { asksTown, best, besideTown, oursOf, resortNear, touchesOurs, zoneIndexOf } from './zones.ts'
 
 export function styleOf(player: IslandPlayer, island: Island): IslandStyle {
   const style = ISLAND_STYLE[player]
@@ -105,6 +105,20 @@ function iceClicks(island: Island, out: IslandAct[]): void {
   for (let i = 0; i < 3; i++) out.push({ do: 'stake' })
 }
 
+/**
+ * Core eighteen (ISLAND_TOWN): from the Tourist Board's letter on, while the investors' letter (open or next) asks for
+ * land beside the town and none of ours is, a zone a month toward it (in the Tourist Board's letter only while
+ * P.townSpareEarlyM is left over, for that letter's own guests): of the wild zones touching ours (not high land,
+ * the Ice Age's), the nearest the town, then the cheapest, once the cash holds its price and P.shownSpareM more.
+ */
+function townClicks(island: Island, out: IslandAct[]): void {
+  const investors = LETTERS.findIndex((L) => L.id === 'investors')
+  if (island.letters.open < investors - 1 || island.letters.open > investors || !asksTown(LETTERS[investors]?.id) || besideTown(island)) return
+  const z = best(wildTouching(island, (x) => x.terrain !== 'high'), (x) => -x.fromTown * 1000 - x.priceM)
+  const spareM = island.letters.open === investors ? P.shownSpareM : P.townSpareEarlyM
+  if (z && island.cashM >= z.priceM + spareM) out.push({ do: 'take', zone: at(z) })
+}
+
 /** The assistant's next need: what the follower does, one at a time (07 section 15's order). */
 function needs(player: IslandPlayer, island: Island, style: IslandStyle): IslandAct[] {
   const o = oursOf(island)
@@ -113,6 +127,7 @@ function needs(player: IslandPlayer, island: Island, style: IslandStyle): Island
   const m = signMonth(island)
   const letter = island.letters.open
   if (island.ice.asked !== null) iceClicks(island, out)
+  townClicks(island, out)
   for (const z of o.filter((x) => x.use.setting !== 'locked' && x.pack)) {
     const red = redOf(z, m)
     const keep = keepOf(z)
@@ -248,6 +263,7 @@ function shownPlan(island: Island): IslandAct[] {
   const out: IslandAct[] = []
   const m = signMonth(island)
   if (island.ice.asked !== null) iceClicks(island, out)
+  townClicks(island, out)
   island.crates.forEach((c, i) => { if (c.heads > 0) out.push({ do: 'pen', zone: island.landing, crate: i }) })
   // The keep at the first red head, at the suggestion (the assistant's "Set a keep and I'll sell any above it").
   for (const z of o) if (z.pack && z.use.setting !== 'locked' && keepOf(z) === null && redOf(z, m) > 0) out.push({ do: 'keep', zone: at(z), n: suggestedKeep(z, m) })

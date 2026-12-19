@@ -334,6 +334,17 @@ export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; re
   { id: 'investors', ask: 200, by: 20, fromLanding: false, grantM: 0 },
 ]
 /**
+ * Core eighteen, step 2 (R170: the money had no goal). The investors' letter asks, beside its guests, for `zones`
+ * zones of ours within `from` zones of the town. The owner, of the island's land (2026-12-19, "Zoo, then island"): "you can buy
+ * people out but it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to
+ * buy out the town's grid itself though there's a cheevo for that. So you get the land away from town super cheap
+ * (it's less desirable) to kinda help you bootstrap your way up." Land toward the town is what money buys in his words;
+ * that the investors ask for it, and how many zones beside the town they ask, are core's [guess]. Undo:
+ * `besideTown: false`.
+ */
+export const ISLAND_TOWN = { besideTown: true, from: 1, zones: 3 } as const
+
+/**
  * Short at a letter's date: two more months and $10M, once a letter. [built: BRIDGE, days read as months] A letter met in
  * the bridge's months pays `grantShare` of its grant, as a bridged round's next grant does in the zoo. [built: BRIDGE.nextGrantShare]
  */

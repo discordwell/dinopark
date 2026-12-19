@@ -1,10 +1,11 @@
-// Usage: node tools/island-money.ts [--seeds 1-20] [--zoo research|live] [--undo] [--players follower,shown]
+// Usage: node tools/island-money.ts [--seeds 1-20] [--zoo research|live] [--undo] [--undo-eggs] [--players follower,shown]
 // Core seventeen, step 3 ("money that buys nothing"; stranger X ended the day with $301M and nothing to buy). For the
 // six scripted players of 07 section 20 and the seventh who sets zones by the switch's numbers (players.ts shownPlan),
 // over the seeds: the money in hand at each letter's outcome and at the cut, beside the price of everything still to be
 // bought then that would raise guests or safety (useful(), below), median [least-most], and the share of the money
-// that spend would use. --undo plays core seventeen's step 3 mend at its undo
-// (islandMoneyUndo.ts).
+// that spend would use. --undo plays core eighteen's step 2 mend (ISLAND_TOWN) at its undo, --undo-eggs core
+// seventeen's step 3 mend (ISLAND_EGGS) (islandMoneyUndo.ts). Core eighteen: beside the cut's column, how many islands
+// hold a zone beside the town at the cut, and the money paid for land in the investors' letter.
 import { MONEY_NOTE } from './islandMoneyUndo.ts'
 import { LETTERS, SECURITY } from '../src/core/data/island.ts'
 import { SEVEN_PLAYERS, type IslandPlayer } from '../src/core/data/islandPlayers.ts'
@@ -14,6 +15,7 @@ import { playIsland, type IslandGame } from '../src/core/island/play.ts'
 import { ratingOf } from '../src/core/island/rating.ts'
 import type { Island, IslandAct, OurZone } from '../src/core/island/state.ts'
 import { islandClick } from '../src/core/island/view.ts'
+import { besideTown } from '../src/core/island/zones.ts'
 import { zooSourceLive } from '../src/core/island/zoo.ts'
 import { bundles } from './islandIdle.ts'
 import { zooSourceResearch } from './islandResearchZoo.ts'
@@ -90,18 +92,36 @@ function points(g: IslandGame): Record<string, { cashM: number; usefulM: number;
   return at
 }
 
+/** Core eighteen: a zone beside the town at the cut, and the land bought while the investors' letter was open, $M. */
+function townOf(g: IslandGame): { beside: boolean; landM: number } {
+  let island: Island = g.landed, landM = 0
+  for (const made of g.clicks) {
+    for (const a of made) {
+      if (a.do === 'take' && island.letters.open === 2) { const p = priceOfAct(island, a); if (p.ok) landM += p.priceM }
+      const r = islandClick(island, a); if (!r.ok) throw new Error(`replay: ${r.refusal.code}`); island = r.island
+    }
+    if (island.cut) break
+    const e = islandClick(island, { do: 'endMonth' })
+    if (!e.ok) break
+    island = e.island
+  }
+  return { beside: besideTown(g.island), landM }
+}
+
 const median = (xs: number[]): number => { const s = [...xs].sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : NaN }
 const span = (xs: number[]): string => (xs.length ? `${Math.round(median(xs))} [${Math.round(Math.min(...xs))}-${Math.round(Math.max(...xs))}]` : '-')
 const t0 = Date.now()
-console.log(`core seventeen step 3: money in hand against the price of all that would still raise guests or safety; seeds ${s0}-${s1} (${ZOO} zoo; ${MONEY_NOTE})`)
+console.log(`core seventeen step 3 and eighteen step 2: money in hand against the price of all that would still raise guests or safety; seeds ${s0}-${s1} (${ZOO} zoo; ${MONEY_NOTE})`)
 console.log('player      | at: cash $M / useful spend $M (things) / cash used by it %, median [least-most]; ... council | tourism | investors | cut')
 for (const p of PLAYERS) {
-  const runs = SEEDS.map((seed) => points(playIsland(p, seed, ZOO === 'live' ? zooSourceLive(p, seed) : zooSourceResearch(p, seed))))
+  const games = SEEDS.map((seed) => playIsland(p, seed, ZOO === 'live' ? zooSourceLive(p, seed) : zooSourceResearch(p, seed)))
+  const runs = games.map(points)
+  const towns = games.map(townOf)
   const cols = [...LETTERS.map((L) => L.id), 'cut'].map((k) => {
     const xs = runs.flatMap((r) => (r[k] ? [r[k]!] : []))
     if (!xs.length) return `${k} -`
     return `${k} ${xs.length}: ${span(xs.map((x) => x.cashM))} / ${span(xs.map((x) => x.usefulM))} (${Math.round(median(xs.map((x) => x.n)))}) / ${Math.round(median(xs.map((x) => (100 * Math.min(x.cashM, x.usefulM)) / Math.max(1, x.cashM))))}%`
   })
-  console.log(`${p.padEnd(11)} | ${cols.join(' | ')}`)
+  console.log(`${p.padEnd(11)} | ${cols.join(' | ')} | beside the town at the cut ${towns.filter((t) => t.beside).length}/${towns.length}, land in the investors' letter $M ${span(towns.map((t) => t.landM))}`)
 }
 console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`)

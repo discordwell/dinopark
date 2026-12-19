@@ -10,7 +10,7 @@ import { drawOf, isSmallZoo, ridden } from './guests.ts'
 import { herdStep, keepOf, redOf } from './herd.ts'
 import { billOf, hasLooseHunters, ratingOf } from './rating.ts'
 import type { Island, LetterOutcome, MonthReport, OurZone, ZoneMonth } from './state.ts'
-import { best, draftOf, frozen, oursOf, resortNear, zoneIndexOf, type Draft } from './zones.ts'
+import { asksTown, best, besideTown, draftOf, frozen, oursOf, resortNear, zoneIndexOf, type Draft } from './zones.ts'
 
 /** A letter's date in months from the landing: from the lease, less the months the player spent at the zoo after it. */
 export function letterDate(island: Pick<Island, 'lease'>, i: number): number {
@@ -251,7 +251,7 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
     }
   })
   d.history.push({ filled: filledN, wanted: wantedN, netM, kitchenM, zones })
-  // 6. The letter (rule 9): met when the count reaches the ask; short at its date, the bridge once; then missed.
+  // 6. The letter (rule 9): met when the count reaches the ask (and, for the investors', a zone beside the town); short at its date, the bridge once; then missed.
   let letter: MonthReport['letter'] = null
   const openLetter = (i: number): void => {
     d.letters.open = i
@@ -261,7 +261,8 @@ export function endMonth(island: Island): { readonly island: Island; readonly re
   }
   const L = LETTERS[d.letters.open]
   let grantM = 0
-  if (L && filledN >= L.ask) {
+  // Core eighteen (ISLAND_TOWN): the investors' letter wants a zone beside the town too.
+  if (L && filledN >= L.ask && (!asksTown(L.id) || besideTown(d))) {
     const out: LetterOutcome = { id: L.id, month, how: month <= letterDate(d as unknown as Island, d.letters.open) ? 'first' : 'bridge' }
     d.letters.decided.push(out)
     letter = out

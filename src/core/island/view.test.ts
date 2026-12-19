@@ -65,7 +65,7 @@ describe("the island's first screen (07 step 7)", () => {
   it("takes a zone next to ours, and the month's end fills the beds, counts the letter and takes the bridge at its date", () => {
     let island = islandStart(2, { ...ZOO, crates: [] })
     const v = islandView(island)
-    expect(v.letter).toEqual({ id: 'council', ask: LETTERS[0]!.ask, count: 0, by: LETTERS[0]!.by, bridged: false, stalled: false })
+    expect(v.letter).toEqual({ id: 'council', ask: LETTERS[0]!.ask, count: 0, by: LETTERS[0]!.by, bridged: false, stalled: false, town: null })
     expect(v.bridge).toEqual({ months: ISLAND_BRIDGE.months, loanM: ISLAND_BRIDGE.loanM, ahead: true })
     const take = v.zones.find((z) => z.take.ok)!
     const r = islandClick(island, { do: 'take', zone: take.zone })
@@ -82,7 +82,7 @@ describe("the island's first screen (07 step 7)", () => {
     }
     const after = islandView(island)
     expect(bridgedAt).toBe(LETTERS[0]!.by)
-    expect(after.letter).toEqual({ id: 'council', ask: LETTERS[0]!.ask, count: 0, by: LETTERS[0]!.by + ISLAND_BRIDGE.months, bridged: true, stalled: true })
+    expect(after.letter).toEqual({ id: 'council', ask: LETTERS[0]!.ask, count: 0, by: LETTERS[0]!.by + ISLAND_BRIDGE.months, bridged: true, stalled: true, town: null })
     expect(after.bridge.ahead).toBe(false)
   })
 

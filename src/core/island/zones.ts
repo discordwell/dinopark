@@ -1,5 +1,5 @@
 /** Small readings of the island shared by its rules: which zones are ours, what touches what, a working copy. */
-import { ISLAND_MAP } from '../data/island.ts'
+import { ISLAND_MAP, ISLAND_TOWN } from '../data/island.ts'
 import { cheb } from './map.ts'
 import type { Island, OurZone, Zone, ZoneIndex } from './state.ts'
 
@@ -45,3 +45,11 @@ export function best<T>(xs: readonly T[], f: (x: T) => number): T | null {
   }
   return top
 }
+
+/** Core eighteen (ISLAND_TOWN): the zones of ours within ISLAND_TOWN.from zones of the town, of which the investors' letter asks ISLAND_TOWN.zones. */
+export const besideTownCount = (island: { readonly zones: readonly { readonly land: string; readonly fromTown: number }[] }): number =>
+  island.zones.filter((z) => z.land === 'ours' && z.fromTown <= ISLAND_TOWN.from).length
+export const besideTown = (island: { readonly zones: readonly { readonly land: string; readonly fromTown: number }[] }): boolean => besideTownCount(island) >= ISLAND_TOWN.zones
+
+/** Core eighteen: the open letter asks for land beside the town as well as its guests (the investors', ISLAND_TOWN). */
+export const asksTown = (id: string | undefined): boolean => id === 'investors' && ISLAND_TOWN.besideTown

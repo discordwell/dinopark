@@ -110,6 +110,13 @@ export const PLAYER_RULES = {
    */
   shownLots: ['gallimimus', 'stegosaurus', 'triceratops', 'gallimimus', 'diplodocus'] as readonly ('gallimimus' | 'stegosaurus' | 'triceratops' | 'diplodocus')[],
   shownSpareM: 5,
+  /**
+   * Core eighteen (ISLAND_TOWN): in the Tourist Board's letter a player takes land toward the town only while this much
+   * more than its price is left, for the letter's own guests (with $5M it cost the Tourist Board's letter on 9 to 18
+   * seeds of 20; with 60 the optimiser's met it on 14 and the first-timer's on 11, 07's least 16 and 14; with 90 on
+   * 19 and 15, and the follower beside the town on 7 seeds of 10, tools/island-table.ts, .audit/c18/town2.ts). [guess]
+   */
+  townSpareEarlyM: 90,
 } as const
 
 /**
