@@ -187,7 +187,7 @@ describe('the shelter\'s door shown large', () => {
 
 
 // R139 (no hit comes with nothing before it): a hit whose striker told out of the frame is marked at that edge for the
-// second and a half before it. Unwired until gameplay raises the tell; staged here as the view would carry it.
+// second and a half before it (the view carries the rules' tells, firstPersonView strikeTellsOf).
 describe('the mark of a hit on its way from out of the frame', () => {
   const told = (x: number, z: number, inSeconds: number) => view([], {}, { strikeTells: [{ at: { x, z }, inSeconds }] })
   it('stands at the edge on the striker\'s side, pointing out to it: behind at the bottom, right at the right, ahead at the top', () => {
@@ -199,9 +199,12 @@ describe('the mark of a hit on its way from out of the frame', () => {
     expect(right!.x).toBeCloseTo(1)
     expect(right!.y).toBeCloseTo(0.5)
     expect(right!.turn).toBeCloseTo(90)
-    const [ahead] = strikeMarks(told(0, -6, 1.5), 16 / 9, 0)
-    expect(ahead!.x).toBeCloseTo(0.5)
-    expect(ahead!.y).toBeCloseTo(0)
+  })
+  it('is not drawn for a striker inside the frame, which is its own warning, and is drawn once it is past the frame\'s side', () => {
+    expect(strikeMarks(told(0, -6, 1.5), 16 / 9, 0)).toHaveLength(0)
+    expect(strikeMarks(told(4, -6, 1.5), 16 / 9, 0)).toHaveLength(0)
+    const [past] = strikeMarks(told(6, -3, 1.5), 16 / 9, 0)
+    expect(past!.x).toBeCloseTo(1)
   })
   it('gains a slash as the hit nears and blinks faster, one at the tell and all at the hit', () => {
     expect(strikeMarks(told(0, 6, STRIKE_MARK.leadSeconds), 1, 0)[0]!.slashes).toBe(1)

@@ -16,7 +16,7 @@ import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS } from '../data/look.ts'
-import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
+import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
@@ -677,6 +677,16 @@ function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number 
   if (scene === null) return null
   const seconds = (b.tick - scene.tick) / TICK_HZ
   return seconds <= length ? { hit: scene, seconds } : null
+}
+
+/**
+ * R139 (look round twenty, wired to gameplay's `tell`): each striker that has told and not yet landed or broken off (the
+ * rules keep its tell as `toldAt` from the tell to its hit), where it stands now, and the seconds until its hit may land.
+ */
+function strikeTellsOf(b: BreachState): NonNullable<HudView['strikeTells']> {
+  const left = (toldAt: number): number => Math.max(0, STRIKE_WARNING.tellSeconds - (b.tick - toldAt) / TICK_HZ)
+  const tells = b.actors.filter((a) => a.toldAt !== undefined && a.mode !== 'dead').map((a) => ({ at: a.at, inSeconds: left(a.toldAt!) }))
+  return b.headline.toldAt === undefined ? tells : [...tells, { at: b.headline.at, inSeconds: left(b.headline.toldAt) }]
 }
 
 /**
@@ -1436,6 +1446,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
     hold: holdShare(level, b),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
+    strikeTells: strikeTellsOf(b),
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),
     caption: captionOf(act, happened),

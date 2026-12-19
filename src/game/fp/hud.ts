@@ -153,20 +153,22 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       opening.draw(view)
       const now = marks.frame({ ...view, hud: { ...hud, detail: inScene(view) } }, frameSeconds, woke)
       // The stranger's F18: the headline's tell is red at the edge of the frame on its side (ahead at the top, behind at the bottom).
-      const bearing = tellBearing(view)
+      const px = root.clientHeight / NIGHT_PRINT.rows
+      const [fw, fh] = [root.clientWidth, root.clientHeight]
+      seconds += frameSeconds
+      const strikes = strikeMarks(view, fw / Math.max(1, fh), seconds)
+      // Look round twenty: while a strike is marked at an edge, the haze of an animal that has seen you gives way to it, so one red says one thing.
+      const bearing = strikes.length > 0 ? null : tellBearing(view)
       show(el.near, bearing !== null)
       if (bearing !== null) {
         const glow = `linear-gradient(${Math.round(bearing)}deg, transparent ${BREACH_HUD.tellClear}%, rgba(255,21,6,${BREACH_HUD.tellRed}))`
         if (el.near.style.background !== glow) el.near.style.background = glow
       }
-      const px = root.clientHeight / NIGHT_PRINT.rows
-      // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
-      seconds += frameSeconds
-      const [fw, fh] = [root.clientWidth, root.clientHeight]
       // Round nineteen (05 rule 3): hurt, the frame rimmed in blood until the rules mend you; still once dry (hurt.ts).
       show(el.hurt, view.hurt !== undefined)
       set(el.hurt, view.hurt ? hurtSvg(Math.round((NIGHT_PRINT.rows * fw) / Math.max(1, fh)), NIGHT_PRINT.rows, Math.min(view.hurt.seconds, HURT_EDGE.wetSeconds)) : '')
-      set(el.strikes, strikeMarks(view, fw / Math.max(1, fh), seconds).filter((m) => m.lit).map((m) => {
+      // R139 (round eighteen): each hit on its way from out of the frame, marked at its edge (strikeMarks).
+      set(el.strikes, strikes.filter((m) => m.lit).map((m) => {
         const pic = strikeSvg(m.slashes)
         const inset = (STRIKE_MARK.inset * px) / Math.max(1, fh)
         const r = (m.turn * Math.PI) / 180
@@ -414,10 +416,15 @@ export function bearingOf(view: FirstPersonView, key: string): number | null {
  */
 export function strikeMarks(view: FirstPersonView, aspect: number, seconds: number): { x: number; y: number; turn: number; slashes: number; lit: boolean }[] {
   const M = STRIKE_MARK
-  return (view.hud.strikeTells ?? []).map((tell) => {
-    const { at, yaw } = view.camera
+  const { at, yaw, fovDegrees } = view.camera
+  // Look round twenty: a striker standing inside the frame is its own warning (R139: "in the frame for a second").
+  const halfWide = Math.atan(Math.tan((fovDegrees * Math.PI) / 360) * aspect)
+  const bearingOf = (tell: { readonly at: { readonly x: number; readonly z: number } }): number => {
     const [dx, dz] = [tell.at.x - at.x, tell.at.z - at.z]
-    const bearing = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw))
+    return Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw))
+  }
+  return (view.hud.strikeTells ?? []).filter((tell) => Math.abs(bearingOf(tell)) > halfWide).map((tell) => {
+    const bearing = bearingOf(tell)
     // The border's point on the bearing, as the haze's: ahead up, to the right right, behind down.
     const [ux, uy] = [Math.sin(bearing), -Math.cos(bearing)]
     const t = Math.min(aspect / 2 / Math.max(1e-9, Math.abs(ux)), 0.5 / Math.max(1e-9, Math.abs(uy)))

@@ -13,7 +13,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
 import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
-import { FLARE, HUNTER_SIGHT, LARGE, TRUCE } from '../data/animals.ts'
+import { FLARE, HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { BRASS, BREACH_HUD, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, LEVER, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS } from '../data/look.ts'
 import { FENCES } from '../data/parts.ts'
 import { SPECIES } from '../data/species.ts'
@@ -261,6 +261,16 @@ describe('the breach world', () => {
     expect([keyed(v, 'actor:1')?.clip, keyed(v, 'actor:2')?.clip, keyed(v, 'actor:3')?.clip]).toEqual(['eat', 'death', 'walk'])
     expect(keyed(v, 'actor:2')?.clipTime).toBe(0.5)
     expect(keyed(v, 'actor:1')?.asset).toBe('animal.compy')
+  })
+
+  // Look round twenty (R139, gameplay's `tell`): a striker that has told is in the HUD's strike tells, where it stands, with
+  // the seconds its hit must still wait; one that has not told, or is dead, is not.
+  test('r139: the view carries each striker that has told until its hit, where it stands now', () => {
+    const p = act.breach.player
+    const raptor = (id: number, mode: Actor['mode'], toldAt?: number): Actor => ({ id: actorId(id), kind: 'velociraptor', at: { x: p.at.x + 6, z: p.at.z + id }, facing: 0, mode, timer: 0, rounds: 1, pack: packId(0), pen: null, cause: null, ...(toldAt === undefined ? {} : { toldAt: tickOf(toldAt) }) })
+    const v = breachView(withBreach({ tick: tickOf(100), actors: [raptor(1, 'crouch', 85), raptor(2, 'stalk'), raptor(3, 'dead', 90)] }), [])
+    expect(v.hud.strikeTells).toEqual([{ at: { x: p.at.x + 6, z: p.at.z + 1 }, inSeconds: expect.closeTo(STRIKE_WARNING.tellSeconds - 15 / TICK_HZ, 6) }])
+    expect(breachView(withBreach({ tick: tickOf(400), actors: [raptor(1, 'crouch', 85)] }), []).hud.strikeTells![0]!.inSeconds).toBe(0)
   })
 
   // Round sixteen (R132 (2): "a man's death is never taken for your own"; strangers local-1 to -4 took each man's fall for
