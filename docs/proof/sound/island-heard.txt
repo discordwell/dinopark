@@ -43,6 +43,24 @@
 #
 # Confusable (the day's table, tools/sound/table.ts day, same commit): see docs/proof/sound/day.md.
 #
+# What the stranger at the move heard (proofz, docs/play/move-z/README.md on main), each line mended or answered:
+#   "Neither miss played a verdict sound. Only the meets did." (line 162; 45: "No sound for either miss.")
+#      Mended: a letter missed plays verdict.missed at the month's end; a miss the investors bridge ("2 more months, and
+#      $10M") plays verdict.bridge. Heard above at months 13 and 15; islandSound.test.ts "hears a letter missed".
+#   "My dilophosaurs died silently at security 0." (277) and "6 dilophosaurs went to 3" (82)
+#      Mended: a month whose pack starved plays park.starLost at that zone (the zone with the most starved).
+#      islandSound.test.ts "hears animals starved".
+#   "The banner silently swaps to the investors" (frame 080)
+#      Mended with the two above: the swap now comes on verdict.met or verdict.missed / verdict.bridge, whichever ended
+#      the letter. A card or stamp on the banner is the island lane's (proofz's fix 2).
+#   "after the month-21 freeze the only sound left was ui.refuse on every click, nine minutes of it" (asks/sound.md)
+#      Answered, not changed: each refuse is the true answer to a click the page refused. The fault is the freeze
+#      ("Missed; on to the next" going nowhere, proofz's fix 1), the island lane's screen. A sound for "frozen" would
+#      paint over that bug; when the miss leads somewhere, its card and verdict.missed are what will be heard.
+#   "Clicks landing on what was underneath" (83)
+#      Answered: the sounds were right for what the page did (a forest's ui.click, a refused click's ui.refuse). The
+#      fix is the button row's (proofz's fix 3), the island lane's.
+#
    1.5 s  opened                 the saved run's card: true
           heard: NOTHING
    3.6 s  Continue               the move's first card: "The good news is thatwe're now the top-rated dinosaur park i"
