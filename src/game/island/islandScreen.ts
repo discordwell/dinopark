@@ -97,6 +97,8 @@ export interface IslandHooks {
   load(text: string, asMorning?: boolean, handOver?: boolean): boolean
   /** Checks only: how often the screen handed the island over since a `load` that stood in for the shell's onCut. */
   handedOver(): number
+  /** Checks only: the view glides however slow the last picture was, as on a machine that draws fast. */
+  glideAlways(): void
   act(c: Exclude<IslandClick, { do: 'endMonth' }>): boolean
   dispose(): void
 }
@@ -201,6 +203,8 @@ const CSS = `
 .il .bar-bottom button.on{background:var(--gold)}
 .il .bar-bottom .build button.lit,.il .bar-bottom .lots button.lit{box-shadow:0 0 0 3px var(--gold),0 3px 0 #12384980}
 .il .bar-bottom button.gone{visibility:hidden}
+.il .bar-bottom button.held{overflow:hidden;justify-content:flex-start}
+.il .zgs.moving .set,.il .zgs.moving .keep{visibility:hidden}
 .il .bar-bottom .build button{position:relative}
 .il .bar-bottom .build button.bare{padding-right:8px;gap:4px}
 .il .bar-bottom .build button.bare:hover::after{content:attr(data-name);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);padding:2px 8px;background:var(--stock);border:2px solid var(--ink);border-radius:6px;font:700 14px Arial,sans-serif;white-space:nowrap;pointer-events:none}
@@ -373,9 +377,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   }
   /** The last picture of the island took this long to draw (ms): on a machine where a frame is slower than a glide's step, the view moves at once. */
   let pictureMs = 0
+  let alwaysGlide = false
   const zoomTo = (zone: number | null): void => {
     if (zone === zoomed && pan.x === 0 && pan.z === 0) return
-    glide = pictureMs > ISLAND_LOOK.glideMostFrameMs ? null : { from: view, t: 0 }
+    glide = pictureMs > ISLAND_LOOK.glideMostFrameMs && !alwaysGlide ? null : { from: view, t: 0 }
     // A cost stands where it was paid on the page: once the view goes back out to the map it would name the wrong
     // ground (round three's 07c: three costs paid close floating over wild land far off).
     if (zone === null) for (const f of effects.splice(0)) f.el.remove()
@@ -673,6 +678,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     hoverSet = set && hover === selected ? (set.dataset.set as Setting) : null
     const keep = t.closest<HTMLElement>('[data-keep]')
     hoverKeep = keep && hover === selected ? (keep.dataset.keep as KeepButton) : null
+    // Land held by a first click is let go once the pointer leaves it (round five, step 2: stranger local-10 bought a zone
+    // in one click, an old "Click again to buy" still armed from long before).
+    if (pending && hover !== pending.zone) pending = null
   }
   el.addEventListener('pointermove', (e) => {
     pointerAt.x = e.clientX
@@ -683,6 +691,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   })
   el.addEventListener('pointerleave', () => {
     pointerIn = false
+    pending = null
     hover = null
     hoverSet = null
     hoverKeep = null
@@ -755,9 +764,70 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   }
   addEventListener('keydown', onKey)
 
+  /**
+   * Nothing in the bottom bar moves while the pointer is over it (round five, step 2: the third cold player bought a
+   * second T. rex for $31M when the row moved under a click meant for Diplodocus; stranger local-10's Station for Field
+   * and land for Fence at the month's roll). While it is, a row is changed only in place: a button that goes leaves its
+   * place empty, one whose words change keeps its width, and a button or row that arrives waits for the pointer to leave.
+   */
+  const barEl = $<HTMLDivElement>('.bar-bottom')
+  let overBar = false
+  let barWaits = false
+  const classes = (b: Element): string => [...b.classList].filter((c) => c !== 'held').sort().join(' ')
+  const keyOf = (b: Element): string => [...b.attributes].filter((a) => a.name.startsWith('data-')).map((a) => `${a.name}=${a.value}`).join(',')
+  /**
+   * A row of the bar given its buttons and whether it shows: laid out anew (true), or, under the pointer, changed in place
+   * and laid out anew once the pointer leaves.
+   */
+  const place = (row: HTMLElement, html: string, hide: boolean): boolean => {
+    if (!overBar) {
+      if (row.innerHTML !== html) row.innerHTML = html
+      row.hidden = hide
+      return true
+    }
+    if (row.hidden) {
+      if (!hide) barWaits = true
+      return false
+    }
+    const t = document.createElement('span')
+    t.innerHTML = hide ? '' : html
+    const fresh = new Map([...t.children].map((b) => [keyOf(b), b]))
+    for (const b of [...row.children] as HTMLElement[]) {
+      const key = keyOf(b)
+      const n = fresh.get(key)
+      fresh.delete(key)
+      if (!n) {
+        b.classList.add('gone')
+        barWaits = true
+      } else if (b.classList.contains('gone')) barWaits = true
+      else if (b.innerHTML !== n.innerHTML || classes(b) !== classes(n)) {
+        barWaits = true
+        const w = b.getBoundingClientRect().width
+        const held = b.classList.contains('held')
+        b.innerHTML = n.innerHTML
+        b.className = n.className
+        for (const a of n.getAttributeNames()) b.setAttribute(a, n.getAttribute(a)!)
+        if (held || Math.abs(b.getBoundingClientRect().width - w) > 0.5) {
+          b.classList.add('held')
+          b.style.width = `${w}px`
+        }
+      }
+    }
+    if (fresh.size > 0) barWaits = true
+    return false
+  }
+  barEl.addEventListener('pointerenter', () => void (overBar = true))
+  barEl.addEventListener('pointerleave', () => {
+    overBar = false
+    if (!barWaits) return
+    barWaits = false
+    buildKey = lotKey = crateKey = ''
+    draw()
+  })
+
   // The bottom bar: the crates, the animal bar, the selected zone's build bar. A press takes the thing in hand; a piece
   // for the selected zone is built there at once.
-  el.querySelector('.bar-bottom')!.addEventListener('pointerdown', (e) => {
+  barEl.addEventListener('pointerdown', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('button')
     if (!b) return
     if (b.dataset.crate !== undefined) {
@@ -768,8 +838,10 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       if (held) {
         play('ui.pick')
         say1('crates')
-        // Opening a crate is seen: the view goes to the landing, where the crates are dropped (the brief, step 3).
-        if (zoomed !== board.landing.zone) {
+        // Opening a crate is seen: from the whole island or wild land the view goes to the landing, where the crates are
+        // dropped (the brief, step 3); close on land of ours it stays, so a crate can go there (stranger local-10: picking
+        // Hazel snapped the view home and she was dropped blind at the screen's edge).
+        if (zoomed === null || board.zones[zoomed]!.land !== 'ours') {
           selected = null
           zoomTo(board.landing.zone)
         }
@@ -822,6 +894,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     version++
     const report = out.month
     morningLeft = 0
+    // A new month, new prices: land held by a first click is let go (round five, step 2).
+    pending = null
     play('park.month', 0.6)
     lines = monthEnd(lines)
     const L = report.letter
@@ -1059,8 +1133,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       { what: 'field', offer: o.plant, adds: 0, lit: o.plantLit, shown: o.plantLit || o.plant.ok || (!o.plant.ok && o.plant.refusal.code === 'cash') },
       { what: 'runway', offer: board.landing.buildRunway, adds: 0, lit: board.landing.seatsFull, shown: landing && !board.landing.runway },
     ]
-    const shown = all.filter((p) => p.shown && !(p.what === 'resort' && !p.offer.ok && p.offer.refusal.code !== 'cash'))
-    return [...shown.filter((p) => p.lit), ...shown.filter((p) => !p.lit)]
+    // Each piece in its own place, lit or not (round five, step 2: lit pieces put first reshuffled the row at a month's
+    // roll, and a click meant for Field bought a Station); the gold ring says which are lit.
+    return all.filter((p) => p.shown && !(p.what === 'resort' && !p.offer.ok && p.offer.refusal.code !== 'cash'))
   }
   /**
    * In a selected hunt zone, the tick for the animal the hunter wants now, and those ticked already (07 rule 13: "Can be
@@ -1093,10 +1168,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const said = (lines.up?.line.text ?? '').toLowerCase()
     const key = `${selected}:${held?.kind ?? ''}:${held?.kind === 'piece' ? held.what : ''}:${version}:${said}`
     if (key === buildKey) return
-    buildKey = key
     const extra = dayOver() ? [] : [...ticksShown(), iceShown()].filter((x) => x !== '')
-    buildEl.hidden = dayOver() || (shown.length === 0 && extra.length === 0)
-    buildEl.innerHTML = extra.join('') + shown.map((p) => {
+    // What arrives with the hunter's ask or the Ice Age's letter stands after the pieces, so nothing before it moves.
+    const html = shown.map((p) => {
       const price = priceOf(p.offer)
       const on = held?.kind === 'piece' && held.what === p.what ? ' on' : ''
       const short = !p.offer.ok && p.offer.refusal.code === 'cash' ? ' short' : ''
@@ -1107,7 +1181,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       const named = p.lit || on !== '' || said.includes(BUILD_WORD[p.what].toLowerCase())
       const what = named ? esc(pieceName(BUILD_WORD[p.what], p.adds)) : p.adds > 0 ? `+${p.adds}` : ''
       return `<button class="${on}${short}${p.lit ? ' lit' : ''}${named ? '' : ' bare'}" data-piece="${p.what}" data-name="${esc(BUILD_WORD[p.what])}" aria-label="${esc(BUILD_WORD[p.what])}"><span class="ic">${buildIcon(icon, p.what !== 'guestEscape' || coastOf(selected))}</span>${what}${what ? ' ' : ''}${p.offer.ok || short ? `<span class="pr">${esc(islandMoney(price))}</span>` : ''}</button>`
-    }).join('')
+    }).join('') + extra.join('')
+    place(buildEl, html, dayOver() || (shown.length === 0 && extra.length === 0))
+    buildKey = key
   }
   // What a zone adds once ours, as the rules read it (ZoneView.take.adds; R163 (1): "with price and what it adds"), in
   // art/island-marks' prints: the grazer and the small prey its plants feed, the view and the cover each on its six-bar
@@ -1129,12 +1205,12 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   const drawCrates = (): void => {
     const key = `${board.crates.map((c) => c.crate).join(',')}:${held?.kind === 'crate' ? held.crate : ''}`
     if (key === crateKey) return
-    crateKey = key
     // The crates by name, each with its animal's head (art/island's arrival frame). An opened crate leaves the bar, and
     // the row moves so the next crate stands where the opened one was, under the pointer that goes back for it (stranger
-    // V: "the crate bar re-centres under the pointer"; round three, step 1 (h)).
-    cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${animalHead(c.species, c.opensAs.coat)}</span>${esc(c.name)}</button>`).join('')
-    cratesEl.hidden = board.crates.length === 0 || dayOver()
+    // V: "the crate bar re-centres under the pointer"; round three, step 1 (h)): only while the pointer is off the bar.
+    const html = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${animalHead(c.species, c.opensAs.coat)}</span>${esc(c.name)}</button>`).join('')
+    crateKey = key
+    if (!place(cratesEl, html, board.crates.length === 0 || dayOver())) return
     const t = crateTaken
     if (!t || board.crates.some((c) => c.crate === t.crate) || board.crates.length === 0) return
     const next = board.crates.find((c) => c.crate > t.crate) ?? board.crates[board.crates.length - 1]!
@@ -1155,15 +1231,15 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const lots = board.animals.filter((a) => a.kind !== 'tyrannosaurus' || rexOffered)
     const key = `${version}:${held?.kind === 'lot' ? held.animal : ''}:${rexOffered}:${board.bar.kind === 'letter' ? board.bar.next : ''}`
     if (key === lotKey) return
-    lotKey = key
-    lotsEl.hidden = dayOver()
-    lotsEl.innerHTML = lots.map((a) => {
+    const html = lots.map((a) => {
       const on = held?.kind === 'lot' && held.animal === a.kind ? ' on' : ''
       const short = a.priceM > board.cashM ? ' short' : ''
       // The lot the letter's mark asks for wears the build bar's gold ring, so the head beside the letter points here (round four, step 2).
       const lit = a.kind === 'tyrannosaurus' && board.bar.kind === 'letter' && board.bar.next === 'rex' ? ' lit' : ''
       return `<button class="${on}${short}${lit}" data-lot="${a.kind}"><span class="ic">${animalHead(a.kind)}</span>${esc(lotName(a.kind, a.heads))} <span class="pr">${esc(islandMoney(a.priceM))}</span></button>`
     }).join('')
+    place(lotsEl, html, dayOver())
+    lotKey = key
   }
 
   let polyKey = ''
@@ -1229,6 +1305,9 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const p = preview()
     const kp = keepPreview()
     const far = zoomed === null
+    // The switch and the keep show only where they will stay: not while the view glides to the zone (round five, step 2:
+    // stranger local-10's click for Tours, aimed as the switch slid in with the view, bought Hunt).
+    groupsEl.classList.toggle('moving', glide !== null)
     const key = `${polyKey}:${selected}:${p ? p.setting : ''}:${kp ? hoverKeep : ''}:${version}:${morningLeft > 0}`
     if (key === groupsKey) return
     groupsKey = key
@@ -1439,6 +1518,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       return true
     },
     handedOver: () => handed,
+    glideAlways: () => void (alwaysGlide = true),
     act(c) {
       const ok = click(c)
       answer()

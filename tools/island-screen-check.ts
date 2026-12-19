@@ -1,4 +1,4 @@
-// Usage: pnpm check:island [--seeds=20] [--need=15] [--player-seeds=1] [--shots=<dir>] [--only=hand|follower|stranger|herd|dayover|players]
+// Usage: pnpm check:island [--seeds=20] [--need=15] [--player-seeds=1] [--shots=<dir>] [--only=hand|follower|stranger|herd|dayover|steady|players]
 // 07's checks for its build order steps 7 and 8 (the island screen, locked land and open land), on the built page in a
 // real browser (`?island=1&seed=N&headless=1`, the page's clock moved only by its hooks), every act a real click where
 // the screen draws the thing clicked:
@@ -31,6 +31,7 @@ import { landingZoo } from '../src/game/island/islandStart.ts'
 import { ISLAND_LINES, islandMoney, switchPay, switchPrice } from '../src/game/island/islandWords.ts'
 import { driveBuild, root } from './drive.ts'
 import { ensureDir, playersOnScreen } from './island-players.ts'
+import { steady } from './island-steady.ts'
 
 const arg = (name: string, fallback: number): number => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback)
 const SEEDS = arg('seeds', 20)
@@ -341,8 +342,16 @@ async function noFallThrough(page: Page, m: Mirror): Promise<void> {
     const t = document.elementFromPoint(q.x, q.y)
     return t?.closest<HTMLElement>('button')?.dataset.piece ?? t?.closest('[data-zone]')?.getAttribute('data-zone') ?? 'sea'
   }, rest)
-  if (!buttons.some((b) => b.what === under) || under === rest.what) {
-    return fail(`The bar moved under a still pointer but "${under}" came under it where "${rest.what}" was, not another build button: the check no longer sets up a press that would act (island-screen-check.ts noFallThrough).`)
+  // Round five: the bar holds while the pointer is over it, so the fence's place stays (its button, or empty if it went).
+  if (under === rest.what) {
+    console.log(`  the fence built under a still pointer: "${rest.what}" still under it, nothing moved`)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await glided(page)
+    return
+  }
+  if (under !== 'sea' && !buttons.some((b) => b.what === under)) {
+    return fail(`The fence was built under a still pointer and "${under}" came under it where "${rest.what}" was, neither a build button nor its empty place (island-screen-check.ts noFallThrough).`)
   }
   const before = await page.evaluate(() => JSON.stringify(window.__island!.view()))
   const cash = await page.evaluate(() => window.__island!.view().cashM)
@@ -694,6 +703,10 @@ await driveBuild(60 * 40, async (page, url) => {
     for (const c of CASES) console.log(`  ${await herdCase(page, url, c)}`)
   }
 
+  if (!only || only === 'steady') {
+    console.log('6. nothing moves under a resting pointer (round five, step 2)')
+    await steady(page, url, fail)
+  }
   if (!only || only === 'dayover') {
     console.log(`5. the day's end on island ${DAY_OVER_SEED} (the cold player's seed): the click that cuts, and the screen after it`)
     await dayOver(page, url)
