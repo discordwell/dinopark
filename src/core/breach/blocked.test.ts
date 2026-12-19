@@ -60,4 +60,24 @@ describe('sound\'s ask: a step that went nowhere is heard', () => {
     expect(walk(open, 5, IDLE_INPUT)).toEqual([])
     expect(walk(open, 5, { ...IDLE_INPUT, yawDelta: 0.05 })).toEqual([])
   })
+
+  // Round twenty-one (sound's 17:39Z ask): a held pen's shut gate looks like a way through, so it is told from a wall.
+  it('says what stopped it: a shut pen gate, a trunk, a relay\'s case; nothing for a collider with no kind', () => {
+    const blockerOf = (id: string): string | undefined => {
+      const level: BreachLevel = { ...base, geometry: { ...base.geometry, colliders: [box(id)] } }
+      let player: PlayerState = { ...start, yaw: EAST }
+      for (let t = 0; t < 3 * TICK_HZ; t++) {
+        const moved = movePlayer(level, player, east, TICK_SECONDS).player
+        const stop = stoppedShort(level, player, moved, east, TICK_SECONDS)
+        if (stop.bump !== null) return stop.blocker
+        const { stoppedMetres: _s, ...rest } = moved
+        player = stop.stoppedMetres === undefined ? rest : { ...rest, stoppedMetres: stop.stoppedMetres }
+      }
+      throw new Error(`never stopped by ${id}`)
+    }
+    expect(blockerOf('gate:3:shut')).toBe('penGate')
+    expect(blockerOf('trunk:12')).toBe('trunk')
+    expect(blockerOf('relay:1:case:0')).toBe('relayCase')
+    expect(blockerOf('wall')).toBeUndefined()
+  })
 })
