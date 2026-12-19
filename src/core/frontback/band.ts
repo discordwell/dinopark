@@ -403,8 +403,11 @@ export function bandOf(site: BandSite, seed: number): Band {
     for (let size = 2; size <= B.packMost; size++) for (const p of grow) if (count < target && p.size < size) { p.size++; count++ }
     count = sleep(count)
     // Still over at the widest spacing (a park with few of its own to hold, and stations to walk between):
-    // the pacing raptors farthest from the walk are not placed, so the count fits (round six, 05 section 9).
-    for (const p of packs.filter((x) => x.kind === 'walk').sort((a, b) => nearest(b) - nearest(a))) {
+    // the pacing raptors farthest from the walk are not placed, so the count fits (round six, 05 section 9); then,
+    // where the jobs' guards alone are more than the band wants (a park that owns fewer raptors than it has jobs,
+    // R149), the guards farthest from the walk (core round eleven: band.test's seed 1 park owned 9 and wanted 6 with the door's pair and 5 guards).
+    const trim = (kind: BandPack['kind']): Pack[] => packs.filter((x) => x.kind === kind).sort((a, b) => nearest(b) - nearest(a))
+    for (const p of [...trim('walk'), ...trim('guard')]) {
       if (count <= target) break
       count -= p.size
       packs.splice(packs.indexOf(p), 1)

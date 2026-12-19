@@ -40,6 +40,8 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   lacks: (r) => (r.code === 'lacks' && r.lack === 'path' ? 'NO WAY THERE' : 'NOT FED'),
   // R142 (1): an Ice Age part here would leave the next one no place beside the ground.
   'walls-in': () => 'LEAVES NO ROOM',
+  // Core (round eleven, R148): a tower with no pack of its own in view, or no five for the second tier; the words are the builder's to change.
+  'no-view': (r) => (r.code === 'no-view' && r.want === 5 ? 'NEEDS FIVE' : 'NEEDS THREE'),
 }
 
 /**
@@ -107,6 +109,10 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   save: () => 'Save up: run a day and the gate pays.',
   eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
   open: () => 'That should do. Run the day.',
+  // Core (round eleven, R148): the advisor names a tower; the words are the builder's to change.
+  tower: (n, name) => (n.kind !== 'tower' ? '' : n.tier === 3
+    ? `From ${name(n.pen)}’s platform guests see three ${SCENE_NAME[n.tag]}. Upgrade it to a themed tower.`
+    : `From ${name(n.pen)}’s tower guests could see five ${SCENE_NAME[n.tag]}. Upgrade it again.`),
 }
 
 /**

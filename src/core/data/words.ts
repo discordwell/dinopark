@@ -12,6 +12,8 @@
  * is never shown. The night's rows are reached by no first-half screen: the check fails if one is.
  */
 
+import { TOWER } from './frontBack.ts'
+
 /** Which half shows it: the builder by day (the morning after included), or the first-person night. */
 export type Half = 'day' | 'night'
 
@@ -55,7 +57,7 @@ export const COINED: readonly Coined[] = [
     means: 'Three different species sharing a tag, seen from viewing spots within 3 cells of each other; each of their pens draws a quarter more guests.',
     // R144: the player is never shown the word; the tower is the thing on screen.
     introduced: null,
-    round: 4,
+    round: TOWER.round,
     vocabulary: ['scene'],
   },
   {
@@ -65,7 +67,7 @@ export const COINED: readonly Coined[] = [
     shown: { words: /\b(the Jurassic|the Cretaceous|small ones|giants|colossal|grazers?|gentle)\b|\bhunter or grazer\b/i },
     means: 'The tag three species share to make a scene: a period, a size or a temper.',
     introduced: null,
-    round: 4,
+    round: TOWER.round,
     vocabulary: ['jurassic', 'cretaceous', 'giants', 'colossal', 'ones', 'grazer', 'grazers', 'hunter', 'hunters', 'kinds', 'gentle'],
   },
   {
@@ -106,7 +108,7 @@ export const COINED: readonly Coined[] = [
     means: 'A viewing platform upgraded where its view holds three animals with a shared mark; its pens draw more guests.',
     introduced: { moment: 'The first pen placed near another: the owner’s line, "...it’ll make sense to upgrade it to a themed dinosaur viewing tower."', by: ['advisor:OWNER_LINES.tower'] },
     round: 0,
-    vocabulary: ['themed', 'viewing', 'tower', 'towers', 'platform', 'platforms'],
+    vocabulary: ['themed', 'viewing', 'tower', 'towers', 'platform', 'platforms', 'upgrade'],
   },
   {
     id: 'columns',
@@ -260,7 +262,7 @@ export const COINED: readonly Coined[] = [
     shown: { picture: ['asset:prop.sign.scene'] },
     means: 'A banner over a viewing spot for each scene its pen stands in.',
     introduced: null,
-    round: 4,
+    round: TOWER.round,
   },
   {
     id: 'bell-card',
@@ -471,6 +473,7 @@ export const COINED: readonly Coined[] = [
  */
 export const WORDS_JUDGED: readonly string[] = `
   a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
+  came count meets none until
   boss bring brown build building but by can card cells clear click clone come comes control could counts darts
   close cost day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each earn eat electric end
   enough every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests

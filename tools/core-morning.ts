@@ -40,6 +40,7 @@ const word = (park: FbPark, n: Need): string => {
     case 'no-room': return `no-room ${n.species}${n.sell !== null ? ` sell ${pen(n.sell)}` : ''}`
     case 'save': return `save ${n.species}`
     case 'open': return 'open'
+    case 'tower': return `tower ${pen(n.pen)} ${n.tag} ${n.tier}`
   }
 }
 
