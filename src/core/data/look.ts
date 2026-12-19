@@ -286,6 +286,18 @@ export const NIGHT_LIGHTS = {
 } as const
 
 /**
+ * Look round eighteen, step 2 (the feel lane: "a raptor hit at 18 m in the dark is almost invisible"; R135 (1): a round
+ * must pass the body, so its height has to be seen): the muzzle's flash lights the scene ahead for its instant
+ * (NIGHT_LIGHTS.muzzle.seconds, fading), as the eye's own light (the look's `eye` term) turned up and out: `eyePower`
+ * at the middle (the night's 0.72), falling off by `eyeSpread` toward the edge (the night's 7) and gone by `eyeBy`
+ * metres (the night's 16), with the fog held back to start at `fogNear` metres (the night's 10), so the ground out to
+ * the far plane is lit for that instant and a body standing on it, near or far, shows against it. One light for
+ * everything it reaches; nothing on the animals alone (actors' 01:12Z). The first frame drawn after a shot shows at
+ * least `firstShare` of it, so a slow machine's frame cannot step over it.
+ */
+export const MUZZLE_FLASH = { eyePower: 2.4, eyeSpread: 1.6, eyeBy: 40, fogNear: 24, firstShare: 0.6 } as const
+
+/**
  * Metres within which a moving thing is drawn at night, by asset (a clip-dependent reach for lamps:
  * a lit lamp's glow carries through the fog, a dead one is gone with it). Unlisted assets always draw.
  */

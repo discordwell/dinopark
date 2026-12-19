@@ -18,7 +18,7 @@ import { assetLights } from '../../assets/registry.ts'
 import { fpLengths, releaseTime } from '../../assets/firstperson/pose.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
-import { createBriefLights } from '../scene/brief.ts'
+import { createBriefLights, createMuzzleFlash } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, handLamps, type NightAir } from '../scene/night.ts'
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
@@ -173,6 +173,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
 
   const brief = createBriefLights(scenery.entities)
+  // Look round eighteen (MUZZLE_FLASH): the shot lights the scene ahead for its instant.
+  const flash = createMuzzleFlash()
   publishCost(printer?.cost ?? renderer.info.render, root)
   // What the view asked to be heard since the last read, for the look tools (tools/look/walk.ts), as frames show what was seen.
   const heard: (SoundCue & { time: number })[] = []
@@ -250,6 +252,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
           held: flare ? worldLights(camera, assetLights('fp.flare', flare.clip, flare.clipTime)) : [],
           interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
+          flash: flash(view.entities),
         })
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
