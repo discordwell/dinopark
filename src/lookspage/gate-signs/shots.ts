@@ -19,7 +19,7 @@ try {
     for (const view of day) {
       if (only.length && !only.includes(view)) continue
       await page.goto(url + '?shoot=' + view)
-      const png = await page.locator('canvas').evaluate(c => c.toDataURL().split(',')[1]!)
+      const png = await page.locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL().split(',')[1]!)
       const path = dir + '/' + view + '-' + pass + '.png'
       await writeFile(path, Buffer.from(png, 'base64'))
       console.log(path)

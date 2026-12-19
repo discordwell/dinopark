@@ -6,6 +6,7 @@ import { residentOrder } from './exhibits.ts'
 import { readGate } from './signs.ts'
 import {
   gateSign,
+  coatInk, setCoat, type Coat,
   brokenSign,
   handPreview,
   lookStock,
@@ -217,4 +218,52 @@ it('hangs only what the round asks for, even after losing every star', () => {
       board.dispose()
     }
   }
+})
+
+it('dyes only the animal inside each day sign, including its smaller repair print', () => {
+  const shapes = new Set<string>()
+  for (const kind of [...residentOrder, 'mammoth'] as const) {
+    const variants = [gateSign(kind, '88888888', 2)]
+    if (kind !== 'mammoth') variants.push(brokenSign(kind, '88888888', 'bowl'))
+    for (const [broken, variant] of variants.entries()) {
+      const sign = make('prop.sign.gate', variant)
+      sign.setPose('earn', .15)
+      const board = sign.root as Mesh
+      const uv = board.geometry.getAttribute('uv')
+      const p = board.geometry.getAttribute('position')
+      const paint = board.geometry.getAttribute('paint')
+      const before = uv.array.slice()
+      const costs = cost(board)
+      expect(costs.faces).toBeLessThanOrEqual(broken ? 474 : 478)
+      const codes = new Set<number>()
+      let shape = ''
+      for (const coat of Object.keys(coatInk) as Coat[]) {
+        setCoat(sign, coat)
+        let vertices = 0
+        for (let i = 0; i < uv.count; i++) {
+          if (uv.getX(i) === before[i * 2]) continue
+          codes.add(uv.getX(i))
+          vertices++
+          const x = p.getX(i) + (broken ? 1.15 : 3.63)
+          const y = p.getY(i) - (broken ? 1.04 : 1.71)
+          expect(Math.hypot(x, y)).toBeLessThan(broken ? .76 : 1.46)
+          // The middle band of paintedHide gets the unmodified tin colour.
+          const luma = .29 * paint.getX(i) + .59 * paint.getY(i) + .12 * paint.getZ(i)
+          expect(luma).toBeGreaterThanOrEqual(.3)
+          expect(luma).toBeLessThan(.65)
+          if (!broken && coat === 'moss') shape += x + ',' + y + ' '
+        }
+        expect(vertices).toBeGreaterThan(6)
+        for (const flash of board.children)
+          expect((flash as Mesh).geometry.getAttribute('uv').getX(0)).toBe(0)
+      }
+      if (!broken) shapes.add(shape)
+      expect(codes.size).toBe(6)
+      setCoat(sign, null)
+      expect(uv.array).toEqual(before)
+      expect(cost(board)).toEqual(costs)
+      sign.dispose()
+    }
+  }
+  expect(shapes.size).toBe(residentOrder.length + 1)
 })
