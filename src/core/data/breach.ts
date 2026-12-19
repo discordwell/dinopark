@@ -236,8 +236,13 @@ export const PLAYER = {
   cornerMetres: 0.6,
   eyeHeight: 1.65,
   useRangeMetres: 3,
-  /** Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side. */
-  relayReachMetres: 2.5,
+  /**
+   * Look's ask of 14:27Z (R95(b), R126 (d)): a relay's hold is in reach this far from the drawn box's faces (LEVEL_WORLD.relayBox), from every side.
+   * Round sixteen, Addendum 21 (e) ("Holding E from one step away does nothing"): a person stops where the job's cap
+   * shows, 2.8 to 3.2 m off the box (look's measure), and presses E there or a stride further out; 4 m answers both
+   * (3.2 + `strideMetres`). Mine, reversible: undo 2.5.
+   */
+  relayReachMetres: 4,
   sprintRecoverPerSecond: 1,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
