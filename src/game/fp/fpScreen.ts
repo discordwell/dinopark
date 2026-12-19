@@ -11,7 +11,6 @@ import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../cor
 import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
-import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { landForms } from '../../assets/looks/brochure/land.ts'
 import { flinchHeld, worldLights } from '../../assets/looks/brochure/index.ts'
@@ -40,6 +39,7 @@ import { arrivalScenery } from '../scene/arrival.ts'
 import { walkNight } from '../scene/walkNight.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { INSTANCED } from '../render/instanced.ts'
+import { createNightEye, type ProbeEye } from './eye.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createArming, createHeldOverWorld } from './held.ts'
@@ -188,7 +188,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const heard: (SoundCue & { time: number })[] = []
   const keyed = new Set<string>()
   ;(window as unknown as { __fpHeard?: unknown }).__fpHeard = () => heard.splice(0)
-  const rig = createFirstPersonRig(camera)
+  const eyeOn = createNightEye(camera)
   const hud = createHud(overlay, host)
   // R80: after a death the last sight is drawn again, turned to what killed you, then a red beat (death.ts).
   const death = createDeathBeat()
@@ -201,7 +201,6 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
-  let lastHitAgo: number | null = null
   let hurtSince: number | null = null
 
   return {
@@ -230,12 +229,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         camera.fov = fov
         camera.updateProjectionMatrix()
       }
-      const ago = eye.hitSecondsAgo
-      if (ago !== null && (lastHitAgo === null || ago < lastHitAgo)) rig.hit(time - ago)
-      lastHitAgo = ago
       // A look tool (tools/look/frames.ts) may stand the eye elsewhere to judge the dressing; play never sets it.
-      const probe = (window as unknown as { __fpEye?: { x: number; z: number; y: number; yaw: number; pitch: number } }).__fpEye
-      rig.frame(probe ? { ...probe, eyeHeight: probe.y } : { x: eye.at.x, z: eye.at.z, yaw: eye.yaw, pitch: eye.pitch, eyeHeight: eye.at.y }, eye.walked, time)
+      // Look round twenty-three: the camera is the rules' eye, unbobbed and unshaken, so the sight is the round's line (eye.ts).
+      eyeOn(eye, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
 
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []

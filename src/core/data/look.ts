@@ -329,6 +329,12 @@ export const MOVING_REACH = {
 export const SIGHT = { gap: 3, tick: 2.5, width: 1, rim: 0.5, ink: '#f2f5ee', rimInk: '#050807' } as const
 
 /**
+ * The night's camera rig (src/gfx/rigs/firstPerson.ts) as src/game/fp/eye.ts makes it: the head's bob in metres. Look round
+ * twenty-three (stranger Q's finding 10): 0, so the camera stands where the round leaves from; it was the rig's 0.035.
+ */
+export const EYE_RIG = { bob: 0 } as const
+
+/**
  * Round sixteen (strangers local-1, -2 and -4: "Regulations requ... a security stati... located within 5... of all public
  * are...", "cut off by its frame"): the regulation sentence on its sign. `measure`: the share of the paper's width the
  * longest line takes (it was 0.95, the line's last letters against the frame, eaten from an angle). `nightWeight`: the
