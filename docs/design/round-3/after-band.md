@@ -16,7 +16,7 @@ table; 05's way at 0.5 on this machine at 4. Judged against 05 section 8 as amen
   first-timer loses 1 first night of 20 (11 after the jobs) in 15.8 min (30.2), the first-timer's idle minutes fall on 4
   rows (follower-1 4%, newly met with its quiet stretch of 80 s).
 - **What got worse:** the skilled player's decision minutes fall to 21 to 30% on every row (50 to 77% after the jobs, a
-  share the flicker had raised: 402 of 405 eyes moments on one night were one pack rising and settling each tick), and
+  share the flicker had partly raised: 402 of 405 eyes moments on one night were one pack rising and settling each tick), and
   its idle minutes rise to 26 to 65%, its quiet stretch to 186 to 407 s. The first-timer's men lost fall to 0 by median on
   4 rows, under the owner's 1 or 2: a man is lost too seldom now, not too often.
 - **Furthest from target:** the skilled player's night: idle 26 to 65% (target 10), quiet stretch 186 to 407 s (90),

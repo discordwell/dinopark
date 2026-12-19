@@ -52,22 +52,26 @@ export function nightOn(name: ParkName, nightSeed: number, held: Held05 = HELD_0
 
 /**
  * The night as published from the owner's ruling of 2026-12-19 (Addendum 14, R140): decisions 8 (the rifle at the
- * door) and 6 (every landed raptor hit kills the man) are his and go on; 4 and 9 stay held. HELD_05 is the rules'
- * table, which still holds all four until gameplay turns those two on; this is it with his two on either way.
+ * door) and 6 (every landed raptor hit kills the man) are his and go on; 9 stays held, and 4 went against 05
+ * (Addendum 15). The rifle at the door and the band's adding are no longer switches; HELD_05 is the rules' table,
+ * which still holds decision 6 until gameplay turns it on; this is it with his decision 6 on either way.
  */
 // The owner, 2026-12-19: "Agreed with giving you the rifle early and keeping a low ammo count"; "Both die".
-export const PUBLISHED_05: Held05 = { ...HELD_05, rifleAtDoor: true, everyHitKillsTheMan: true }
+export const PUBLISHED_05: Held05 = { ...HELD_05, everyHitKillsTheMan: true }
+
+/** Every switch off: the night before his ruling, as far as the switches that are left can play it. */
+const ALL_OFF = Object.fromEntries(Object.keys(HELD_05).map((k) => [k, false])) as unknown as Held05
 
 /**
  * `--held` (Addendum 12): `published` (the default) plays the night as published since the owner's ruling
- * (PUBLISHED_05), `05` plays all four held decisions 05's way (ALL_05), `off` every switch off (the night
+ * (PUBLISHED_05), `05` plays the held decisions left 05's way (ALL_05), `off` every switch off (the night
  * before his ruling, HELD_05 as it stood), a comma list sets those named on over `off`.
  */
 export function heldOfArg(arg: string | undefined): Held05 {
   if (arg === undefined || arg === 'published') return PUBLISHED_05
   if (arg === '05') return ALL_05
-  if (arg === 'off') return { rifleAtDoor: false, everyHitKillsTheMan: false, bandOnlyAdds: false, noFlares: false }
-  return { rifleAtDoor: false, everyHitKillsTheMan: false, bandOnlyAdds: false, noFlares: false, ...Object.fromEntries(arg.split(',').map((k) => [k, true])) }
+  if (arg === 'off') return ALL_OFF
+  return { ...ALL_OFF, ...Object.fromEntries(arg.split(',').map((k) => [k, true])) }
 }
 
 /** The six-round parks of 05 section 8's order: five a builder, from the dumps' seeds on. */

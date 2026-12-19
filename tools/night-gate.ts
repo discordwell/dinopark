@@ -24,7 +24,7 @@ const MAX_INPUTS = 400_000
 const NIGHT_PERSONA: Readonly<Record<PlayerName, Persona>> = { follower: 'followerLinear', optimiser: 'thrillSeeker', careful: 'careful' }
 
 const SWITCHES = Object.keys(HELD_05) as (keyof Held05)[]
-/** `published` is the rules' table as the gate plays it (HELD_05), `ruled` the owner's two of 2026-12-19 on (PUBLISHED_05), `05` all four. */
+/** `published` is the rules' table as the gate plays it (HELD_05), `ruled` the owner's ruling of 2026-12-19 (PUBLISHED_05), `05` every switch on. */
 const settingOf = (name: string): Held05 => (name === 'published' ? HELD_05 : name === 'ruled' ? PUBLISHED_05 : name === '05' ? ALL_05 : { ...HELD_05, [name]: true })
 
 interface Job {
@@ -83,7 +83,7 @@ if (process.argv[2] === 'worker') {
   for (const setting of settings) {
     const mine = cells.filter((c) => c.setting === setting)
     const ok = mine.filter(passes).length
-    console.log(`## ${setting === 'published' ? 'as the gate plays it (HELD_05)' : setting === 'ruled' ? "the owner's ruling (rifleAtDoor and everyHitKillsTheMan on)" : setting === '05' ? "05's way (every switch on)" : `${setting} on`}: ${ok} of ${mine.length} end, the batch ${ok === mine.length ? 'passes' : '**fails**'}\n`)
+    console.log(`## ${setting === 'published' ? 'as the gate plays it (HELD_05)' : setting === 'ruled' ? "the owner's ruling (PUBLISHED_05)" : setting === '05' ? "05's way (every switch on)" : `${setting} on`}: ${ok} of ${mine.length} end, the batch ${ok === mine.length ? 'passes' : '**fails**'}\n`)
     console.log(`| builder | ${Array.from({ length: count }, (_, i) => `seed ${from + i}`).join(' | ')} |`)
     console.log(`|---|${Array.from({ length: count }, () => '---').join('|')}|`)
     for (const player of PLAYERS) {
