@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -583,6 +583,29 @@ const near: Voice = (s, kind) => {
   const ge = envelope(s.ctx)
   swell(ge.gain, t, gr.gain, gr.seconds * 0.7, gr.seconds, gr.seconds * 0.25)
   o.connect(filter(s.ctx, 'lowpass', gr.cutHz, 1)).connect(rattle).connect(ge).connect(s.out)
+}
+
+/**
+ * Sound fifteen (PROWL): an animal awake to you, prowling near: a low breath rasped through its teeth, a little higher for a
+ * smaller animal, and one claw set down on the ground. Never a thump: the heartbeat is hurt's alone.
+ */
+const prowl: Voice = (s, kind) => {
+  const v = PROWL
+  const low = 1.3 - sizeOf(kind) * 0.5
+  const b = v.breath
+  const breath = noise(s, s.t, b.seconds)
+  const voiced = osc(s, 'sawtooth', b.hz * low, s.t, b.seconds)
+  const rasp = tremolo(s, b.rasp, 0.7, b.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, b.seconds * 0.35, b.seconds, b.seconds * 0.45)
+  for (const hz of b.formants) breath.connect(filter(s.ctx, 'bandpass', hz * low, b.q)).connect(rasp)
+  voiced.connect(filter(s.ctx, 'lowpass', 700, 0.8)).connect(gain(s.ctx, b.voiced)).connect(rasp)
+  rasp.connect(e).connect(s.out)
+  const c = v.claw
+  const n = noise(s, s.t + c.at, c.seconds)
+  const ce = envelope(s.ctx)
+  strike(ce.gain, s.t + c.at, c.gain, 0.002, c.seconds)
+  n.connect(filter(s.ctx, 'bandpass', c.hz, c.q)).connect(ce).connect(s.out)
 }
 
 const roar: Voice = (s, kind) => {
@@ -1746,6 +1769,9 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
   'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),
+  // Sound fifteen: the growl's onset is the near voice's snort and growl (the held growl under it is the engine's, GROWL).
+  'animal.growl': (s, kind) => near(into(s, VOICES.near.level), kind),
+  'animal.prowl': (s, kind) => prowl(into(s, PROWL.level), kind),
   'animal.settle': (s, kind) => settle(into(s, VOICES.settle.level), kind),
   'animal.hiss': (s, kind) => {
     warningOf(s, kind)

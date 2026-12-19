@@ -133,10 +133,20 @@ const ROWS = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../docs/pr
 /** The night's bed, nothing happening: its loudest 400 ms. */
 export const BED_DB = ROWS.find((r) => r.id === 'bed:night')!.reading.max
 /** Sounds that last until their `:stop` (held), not their row's length. */
-const HELD = new Set(['animal.coming', 'animal.feed', 'player.hurt:breath', 'relay.hold', 'way.out', 'animal.stun'])
+const HELD = new Set(['animal.coming', 'animal.growl:held', 'animal.feed', 'player.hurt:breath', 'relay.hold', 'way.out', 'animal.stun'])
+
+/**
+ * Sound fifteen's sounds read as the table's row of the same voice until the table has rows of their own: the growl's onset
+ * is the near voice, its held growl the coming's. The prowl rendered alone (`node tools/sound/render.ts samples animal.prowl`:
+ * -25.3 LUFS at 6 m at PROWL.level 0.55, so -21.0 at 0.9) stands in as a row of its own.
+ */
+const ALIAS: Readonly<Record<string, string>> = { 'animal.growl': 'animal.near:velociraptor', 'animal.growl:held': 'animal.coming:velociraptor@2m', 'animal.growl:close': 'animal.coming:velociraptor@2m' }
+const OWN: Readonly<Record<string, { readonly db: number; readonly seconds: number }>> = { 'animal.prowl': { db: -21.0, seconds: 1.5 } }
 
 /** A sound's loudest 400 ms at gain 1 (the row's reading, its distance's gain taken out) and how long it sounds. */
-function levelOf(key: string): { readonly db: number; readonly seconds: number } | null {
+function levelOf(given: string): { readonly db: number; readonly seconds: number } | null {
+  if (OWN[given]) return OWN[given]!
+  const key = ALIAS[given] ?? given
   const base = key.split(':')[0]!
   const row = ROWS.find((r) => r.id === key) ?? ROWS.find((r) => r.id.startsWith(`${key}:`) || r.id.startsWith(`${key}@`)) ?? ROWS.find((r) => r.id === base) ?? ROWS.find((r) => r.id.startsWith(`${base}:`) || r.id.startsWith(`${base}@`))
   if (!row) return null
@@ -159,9 +169,14 @@ export function spansOf(heard: readonly Ear[]): { readonly spans: Span[]; readon
   const open = new Map<string, Span[]>()
   for (const e of heard) {
     if (e.key.endsWith(':stop')) {
+      // A held sound's stop ends its own (by whose, when it says) or every one of its name; a coming's ends a growl's too.
       const base = e.key.slice(0, -':stop'.length)
-      const was = open.get(base)?.splice(0)
-      for (const s of was ?? []) spans[spans.indexOf(s)] = { ...s, to: e.t }
+      for (const name of base === 'animal.coming' ? [base, 'animal.growl:held'] : [base]) {
+        const was = open.get(name) ?? []
+        const ending = was.filter((s) => e.who === null || s.ear.who === e.who)
+        open.set(name, was.filter((s) => !ending.includes(s)))
+        for (const s of ending) spans[spans.indexOf(s)] = { ...s, to: e.t }
+      }
       continue
     }
     const level = levelOf(e.key)

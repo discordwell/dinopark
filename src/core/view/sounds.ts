@@ -257,9 +257,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'bigOneLeaves':
       return [cue('animal.settle', ground(event.from))]
     // R139 (sound seven): a striker you have not had in your frame tells you it is close, from where it is: a snort,
-    // a foot scraped, the first of a growl (VOICES.near).
+    // a foot scraped, the first of a growl (VOICES.near). Sound fifteen (R177 (1), R182 (1)): the growl every bite comes
+    // after, from where it stands, rising over its seconds to the bite (`lead`) until the bite (engine.ts, GROWL).
     case 'tell':
-      return [cue('animal.near', ground(event.at))]
+      return [{ ...cue('animal.growl', ground(event.at)), lead: event.inSeconds }]
     // Sound seven, 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."): the blow at you, and the
     // animal that struck calling from where it struck; your breath after it is the scene's (`hurt`) until you mend.
     case 'hurt':

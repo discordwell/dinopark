@@ -118,6 +118,9 @@ export type SoundName =
   | 'island.arrive' | 'island.takings' | 'island.young' | 'island.build' | 'island.set.locked' | 'island.set.tours' | 'island.set.roam' | 'island.set.hunt' | 'island.loose'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
+  // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
+  // and an animal awake to you prowling near, heard where it is.
+  | 'animal.growl' | 'animal.prowl'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -134,6 +137,8 @@ export interface SoundCue {
    * and not the rules' tick: a horn's blast after the lever's clunk, a called pack's answer after the blast.
    */
   readonly after?: number
+  /** Sound fifteen (R182 (1)): a warning's seconds to the bite it warns of (the growl's `inSeconds`): the growl rises over them. */
+  readonly lead?: number
 }
 
 // ---------------------------------------------------------------- first person: the breach

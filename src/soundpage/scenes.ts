@@ -44,6 +44,9 @@ export const SAMPLES: readonly Sample[] = [
   { name: 'animal.hiss:right-4m', cue: cue('animal.hiss', v3(4, 0), 2), kind: 'velociraptor', seconds: 3 },
   { name: 'animal.hiss:behind-8m', cue: cue('animal.hiss', v3(0, 8), 2), kind: 'velociraptor', seconds: 3 },
   { name: 'animal.hiss:right-30m', cue: cue('animal.hiss', v3(30, -5), 2), kind: 'velociraptor', seconds: 3 },
+  // Sound fifteen: an animal awake to you prowling near, and the growl's onset (the held growl under it is the scene's).
+  { name: 'animal.prowl:velociraptor', cue: cue('animal.prowl', v3(0, -6)), kind: 'velociraptor', seconds: 3 },
+  { name: 'animal.prowl:tyrannosaurus', cue: cue('animal.prowl', v3(0, -6)), kind: 'tyrannosaurus', seconds: 3 },
   { name: 'job.horn:at-8m', cue: { ...cue('job.horn', v3(3, -7)), count: 2 }, kind: null, seconds: 5 },
   ...(['paving', 'grass'] as const).flatMap((surface) => (['step.walk', 'step.sprint'] as const).map((sound) => ({ name: `${sound}:${surface}`, cue: cue(sound, null, 0.4), kind: null, seconds: 1.5, surface }))),
   ...OTHER_CUES.map((sound) => ({ name: sound, cue: cue(sound), kind: null, seconds: sound === 'night.siren' ? 13 : sound.startsWith('flare') || sound === 'job.horn' || sound === 'sting.ending' ? 5 : 3 })),

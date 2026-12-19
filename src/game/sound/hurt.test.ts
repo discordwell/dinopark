@@ -133,8 +133,8 @@ describe('sound seven: the events, one at a time', () => {
     expect(names(one({ kind: 'mended', why: 'quiet' }))).toEqual(['player.mend.quiet'])
   })
 
-  it("R139: a striker's tell is heard from where it is, as it is close", () => {
-    expect(one({ kind: 'tell', by: 3, at: { x: 4, z: -2 }, inSeconds: 1.5 })).toEqual([{ sound: 'animal.near', at: { x: 4, y: 0, z: -2 }, volume: 1 }])
+  it("R139, R177 (1): a striker's growl is heard from where it is, rising over its seconds to the bite", () => {
+    expect(one({ kind: 'tell', by: 3, at: { x: 4, z: -2 }, inSeconds: 1.5 })).toEqual([{ sound: 'animal.growl', at: { x: 4, y: 0, z: -2 }, volume: 1, lead: 1.5 }])
   })
 
   it('plays each of the three pack scenes and the large animals\' on its own clock, as the view chooses them', () => {

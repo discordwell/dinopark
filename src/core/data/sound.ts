@@ -1582,3 +1582,60 @@ export const EARS = {
   /** A sound stands out of the rest when its loudest 400 ms is this many dB over everything else heard with it. Mine. */
   aboveDb: 3,
 } as const
+
+/**
+ * Sound fifteen, step 2 (R177 (1), R182 (2); the research's rules 4 and 5): the growl, from where the animal stands, for its
+ * whole lead to the bite. The rules' growl (`tell`, gameplay's R182 (1): `inSeconds` 2 out of view, 1 in it) starts the
+ * near voice's snort and the first of its growl (VOICES.near), and under it a held growl (coming.ts, COMING_SOUND's voice)
+ * that rises over the lead (`lead`, or `leadSeconds` when the rules give none) and holds risen `holdSeconds` past it, moved
+ * with the animal every frame, until its bite lands, it dies or it leaves the night. Within `reachMetres` (FODDER.stalkMetres,
+ * where a raptor crouches to leap: biting reach) it is close-miked: its breath and snarl open over the growl (`close`, a
+ * band at `closeHz` and the rattle quicker by `closeRattle`), so an animal that can bite you sounds different from one
+ * farther off. `holdSeconds` is gameplay's ANIMAL_UNSEEN.growlHoldsSeconds; mine until it is on main.
+ */
+export const GROWL = {
+  leadSeconds: 2,
+  holdSeconds: 4,
+  reachMetres: 8,
+  close: { hz: 2600, q: 1.4, gain: 0.55, inSeconds: 0.12 },
+  closeRattle: 1.35,
+} as const
+
+/**
+ * Sound fifteen, step 2 (R177 (1): "you can hear directionally where they're prowling around"; the research's rules 4 and
+ * 6): an animal awake to you (warning or hostile, scene.ts `stirred`) that hunts, within EARS.nearMetres and not growling,
+ * is heard prowling where it is: a low rasping breath through its teeth (`breath`, two formants) and a claw set down
+ * (`claw`), each time `quietSeconds` have gone without any sound of its own (a hiss, a chitter, a step), then every
+ * `everySeconds` (never even, so it is no pulse: the heartbeat is hurt's alone). `level` at `law`'s reach.
+ * While one prowls near, the night's bed (wind, sea, insects, far calls) steps down by `duckDb` over `duckSeconds`, and
+ * comes back over `backSeconds` once none is (the research's rule 6). Mine.
+ */
+export const PROWL = {
+  level: 0.9,
+  law: { nearMetres: 4, power: 1 },
+  quietSeconds: 1.6,
+  everySeconds: [1.3, 2.4],
+  breath: { seconds: 0.55, formants: [520, 1150], q: 3.2, hz: 92, voiced: 0.35, rasp: 31 },
+  claw: { at: 0.4, seconds: 0.05, hz: 3900, q: 2.2, gain: 0.6 },
+  duckDb: -7,
+  duckSeconds: 0.6,
+  backSeconds: 2.5,
+} as const
+
+/**
+ * Sound fifteen, step 2 (R181 (2), the research's rule 5: "Walls and distance make sounds duller and quieter"): a sound from
+ * an animal with a wall, a building or cover between you (anything that blocks sight, src/core/geom/ray.ts lineOfSight) is
+ * heard round it: through a low-pass at `hz` and `db` quieter. Walls are looked for within `metres`. Mine.
+ */
+export const WALLED = { hz: 650, db: -9, metres: 60 } as const
+
+/**
+ * Sound fifteen, step 2 (R181 (2), the research's rule 5: "Pan on speakers; use HRTF on headphones for front, back and
+ * height"): how a placed sound is put round you. `speakers`: the engine's own two ears (PLACE: level, time and shadow).
+ * `headphones`: Web Audio's head-related panner (PannerNode, panningModel 'HRTF') at the sound's place round your head, its
+ * own fall with distance off (the engine's law keeps it). The default is speakers: the head-related placement is made for
+ * two ears in two cups and colours a sound strangely played into a room, and the page cannot tell which is plugged in;
+ * plain panning reads left from right on both. The setting is the small headphones button beside the speaker (mute.ts),
+ * remembered in the browser; `?ears=headphones` in the address sets it for a tool. Mine.
+ */
+export const EARS_OUT = { defaultMode: 'speakers', modes: ['speakers', 'headphones'], headHeightMetres: 1.7 } as const

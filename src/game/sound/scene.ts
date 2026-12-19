@@ -12,7 +12,9 @@ import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING } from '../../core/data/opening.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
-import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED } from '../../core/data/sound.ts'
+import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, WALLED } from '../../core/data/sound.ts'
+import { lineOfSight } from '../../core/geom/ray.ts'
+import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS, SAVE } from '../../core/data/breach.ts'
@@ -72,6 +74,8 @@ export interface HeardAnimal {
   readonly homeward?: true
   /** Sound fourteen: loose in a zone of the island, a herd or pack of this many; absent for a pen's animal. */
   readonly herd?: number
+  /** Sound fifteen (WALLED): something that blocks sight stands between it and you, within WALLED.metres: heard round it, duller and quieter. */
+  readonly walled?: true
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -248,6 +252,11 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   }
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
   const p = b.player.at
+  // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
+  const colliders = levelColliders(level)
+  for (const [i, a] of animals.entries()) {
+    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !lineOfSight(colliders, p, a.at)) animals[i] = { ...a, walled: true }
+  }
   const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
