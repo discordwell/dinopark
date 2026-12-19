@@ -53,8 +53,13 @@ export interface HeardAnimal {
    * lead gone, 0 to 1. Absent: not in your frame, not coming at you, or farther than that from its strike.
    */
   readonly coming?: number
-  /** Sound nine (gameplay, 09:26Z): a large animal stunned once, walking home to rest (`rest` and `damaged`): its steps limp. */
+  /** Sound nine (gameplay, 09:26Z): a large animal stunned once, walking home to rest (`rest` and `damaged`): its steps limp. Sound eleven: any animal hurt (`damaged`), the big one too: gait.ts. */
   readonly limping?: true
+  /**
+   * Sound eleven, the second fight (lane/pack: `Actor.turned.phase` 'keep'): it follows you at its distance, in view, and
+   * is heard now and then where it stands (follow.ts), never as coming.
+   */
+  readonly following?: true
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -205,7 +210,9 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const hlStunned = hl.stunned && hl.until !== undefined && hl.until > b.tick ? (hl.until - b.tick) / TICK_HZ : undefined
   const big = SPECIES[(level.bigOne?.species ?? level.headline.species) as keyof typeof SPECIES].breach.speedWorld * (hl.damaged === true ? SAVE.damagedPace : 1)
   const hlComing = hl.phase === 'striking' ? framedNow(hl.framed, b.tick, Math.max(0, distance(hl.at, b.player.at) - REACH.largeMetres) / big) : undefined
-  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}) })
+  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
+  // Sound eleven: the big one hurt, going home: its limp is heard (gait.ts), and it hunts no one as it goes.
+  else if (hl.damaged === true) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, limping: true })
   if (o?.pair) animals.push(animal(o.pair.large.at, o.pair.large.kind), animal(o.pair.small.at, o.pair.small.kind))
   const p = b.player.at
   const cell = cellOfWorld(p, level.cellWorldMetres)
@@ -318,7 +325,8 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     ...(a.mode === 'stunned' ? { stunned: a.timer } : {}),
     ...(a.pack === null ? { alone: true as const } : {}),
     ...(coming !== undefined ? { coming } : {}),
-    ...(a.mode === 'rest' && a.damaged ? { limping: true as const } : {}),
+    // Sound eleven: hurt and going, in any mode (the view draws a damaged walk and run as Astra's limp): gait.ts hears it.
+    ...(a.damaged ? { limping: true as const } : {}),
   }
 }
 

@@ -5,8 +5,9 @@
  * offline and measures it (docs/proof/sound/night.md); the test page (test/sounds.html) plays each.
  */
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
-import { HUNTER_SIGHT, STRIKE_WARNING, TRUCE } from '../core/data/animals.ts'
-import { AMMO, JOB, YOU_HURT } from '../core/data/breach.ts'
+import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../core/data/animals.ts'
+import { AMMO, JOB, SAVE, YOU_HURT } from '../core/data/breach.ts'
+import { SPECIES } from '../core/data/species.ts'
 import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { BIG_CALL, COMING_SOUND, NIGHT_PROOF, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
@@ -92,7 +93,12 @@ const cueRows: readonly Row[] = [
   { id: 'animal.roar:tyrannosaurus', sound: 'animal.roar', cue: ahead('animal.roar', 1), kind: 'tyrannosaurus', tells: 'The big one hunts you', event: 'strikeStart', reach: 'the strike starts 4 to 6 cells off (HEADLINE.strikeStartCells)', deserves: 1 },
   { id: 'animal.near:triceratops', sound: 'animal.near', cue: ahead('animal.near', WINDUP.charge), kind: 'triceratops', tells: 'Back off, or it charges', event: 'windup (charge); sound eight, R150: a snort and a stamp, not a roar', reach: `within ${TRUCE.blunderMetres} m of it (TRUCE.blunderMetres)`, deserves: 2 },
   { id: 'animal.hurt:velociraptor', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'velociraptor', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
-  { id: 'animal.hurt:triceratops', sound: 'animal.hurt', cue: ahead('animal.hurt', 1), kind: 'triceratops', tells: 'I hit it and it lives', event: 'shot with hit and no actorDown (sound eight, R150)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
+  { id: 'pack.cry', sound: 'pack.cry', cue: ahead('pack.cry', 1, NIGHT_PROOF.followers[0]![2]), kind: 'velociraptor', tells: 'You killed its mate, and it is coming for that', event: "packCries (the second fight, R162 (1): the mate of a hunter you killed, a second in your frame)", reach: 'in your frame, 16 m or nearer', deserves: 2 },
+  { id: 'pack.flee', sound: 'pack.flee', cue: ahead('pack.flee', 1, NIGHT_PROOF.fleeMetres), kind: 'velociraptor', tells: 'They are running from me', event: "packRuns (the second fight: a pair shot turns and runs)", reach: `within a shot's earshot (${metresOf(TRUCE.noise.shot.cells)} m)`, deserves: 3 },
+  // Sound eleven (gameplay's flinch; actors' beats): a round in a large animal or the big one, which the rifle does not stop.
+  { id: 'animal.flinch:triceratops', sound: 'animal.flinch', cue: ahead('animal.flinch', 1), kind: 'triceratops', tells: 'I hit it, it hurt, and it is still standing', event: 'flinch (a round in a large animal; gameplay round eighteen)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
+  { id: 'animal.flinch:stegosaurus', sound: 'animal.flinch', cue: ahead('animal.flinch', 1), kind: 'stegosaurus', tells: 'I hit it, it hurt, and it is still standing', event: 'flinch (a round in a large animal; gameplay round eighteen)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
+  { id: 'animal.flinch:tyrannosaurus', sound: 'animal.flinch', cue: ahead('animal.flinch', 1), kind: 'tyrannosaurus', tells: 'I hit the big one, and it is still coming', event: 'shot with bigOne (05 rule 8)', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'animal.settle:stegosaurus', sound: 'animal.settle', cue: ahead('animal.settle', 1), kind: 'stegosaurus', tells: 'It lets you be', event: 'backedOff (sound nine)', reach: 'a swing or stamp wound up that found you out of reach', deserves: 3 },
   { id: 'animal.charge:triceratops', sound: 'animal.charge', cue: ahead('animal.charge', 1), kind: 'triceratops', tells: 'It is running at you', event: 'charge', reach: `within ${TRUCE.blunderMetres} m of it`, deserves: 2 },
   { id: 'animal.die:velociraptor', sound: 'animal.die', cue: ahead('animal.die', 1), kind: 'velociraptor', tells: 'That one is dead now', event: 'actorDown', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
@@ -114,7 +120,7 @@ const cueRows: readonly Row[] = [
   { id: 'door.open', sound: 'door.open', cue: mine('door.open'), tells: 'The way out is open', event: 'doorOpen', reach: 'at your hand', deserves: 3 },
   // Your hands and body
   { id: 'rifle.shot', sound: 'rifle.shot', cue: mine('rifle.shot'), tells: 'You fired. Everything heard', event: 'shot', reach: SHOT_REACH, deserves: 1 },
-  { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty', event: 'dryFire', reach: 'at your hand', deserves: 3 },
+  { id: 'rifle.dry', sound: 'rifle.dry', cue: mine('rifle.dry'), tells: 'Empty (and in the second fight, the followers come in)', event: 'dryFire', reach: 'at your hand', deserves: 2 },
   { id: 'rifle.reload', sound: 'rifle.reload', cue: mine('rifle.reload'), tells: 'Rounds into the rifle', event: 'refilled (armed), reloaded (armed)', reach: 'at your hand', deserves: 4 },
   { id: 'rack.take:6', sound: 'rack.take', cue: { ...mine('rack.take'), count: 6 }, tells: 'Six rounds into the rifle', event: 'refilled (05: with the rounds taken)', reach: 'at your hand', deserves: 4 },
   { id: 'step.walk', sound: 'step.walk', cue: mine('step.walk', 0.4), tells: 'You are walking', event: 'footstep (walk)', reach: 'no animal hears a walk', deserves: 5 },
@@ -281,7 +287,7 @@ function hurtBreath(from: number, seconds: number): Timeline {
 /** Sounds the engine hears from the scene, not a cue: held while the scene holds them; and a pack's warnings, a run of them. */
 const heldRows: readonly NightSound[] = [
   // Held under the night on purpose (HURT.breath: the blow says it first, at 1); every animal's cue is to be heard over it.
-  { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
+  { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills (your breath, and your heart racing from the blow)', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
   ...(([['saveSide', 'velociraptor'], ['saveShoulder', 'velociraptor'], ['saveAhead', 'velociraptor'], ['saveSide', 'triceratops']] as const).map(([clip, kind]): NightSound => ({
     id: `save:${kind === 'triceratops' ? 'large' : clip}:${kind}`, sound: 'held', tells: kind === 'triceratops' ? 'One of yours saved you; it is down, not dead' : 'One of yours saved you, and died with it',
     event: 'guardSaves', reach: 'in front of you', deserves: 1, metres: NIGHT_PROOF.saveAheadMetres, make: () => saveScene(clip, kind),
@@ -312,6 +318,29 @@ const heldRows: readonly NightSound[] = [
       return { seconds: 3, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
     },
   },
+  // Sound eleven: a hurt animal going away behind you, on the drawn limp (gait.ts, LIMP_GAIT).
+  {
+    id: 'animal.limp:triceratops', sound: 'held', tells: 'Something heavy and hurt is walking away behind you', event: 'the scene: a damaged large animal walking (Actor.damaged; the view draws its limp)', reach: `behind you, from ${NIGHT_PROOF.limp.fromMetres} m, going`, deserves: 4, metres: NIGHT_PROOF.limp.fromMetres,
+    make: () => limpAway('triceratops', LARGE.wanderSpeed, NIGHT_PROOF.limp.walkSeconds),
+  },
+  {
+    id: 'animal.limp:velociraptor:run', sound: 'held', tells: 'A hunter you hurt is running away behind you', event: "the scene: a wounded pack hunter running (the second fight's packRuns; Actor.damaged)", reach: `behind you, from ${NIGHT_PROOF.limp.fromMetres} m, going`, deserves: 3, metres: NIGHT_PROOF.limp.fromMetres,
+    make: () => limpAway('velociraptor', SPECIES.velociraptor.breach.speedWorld * SAVE.damagedPace, NIGHT_PROOF.limp.runSeconds),
+  },
+  // Sound eleven, the second fight (lane/pack, behind the test door's &fight=wound).
+  {
+    id: 'pack.follow:3', sound: 'held', tells: 'Three of them keep with you, out there, and are not coming', event: "the scene: followers (the second fight's packFollows; Actor.turned.phase 'keep')", reach: `behind you and to the sides, ${NIGHT_PROOF.followers.map((f) => f[2]).join(', ')} m`, deserves: 4, metres: NIGHT_PROOF.followers[0]![2],
+    make: () => followers(NIGHT_PROOF.followSeconds),
+  },
+  {
+    id: 'pack.rise:2', sound: 'pack.rise', tells: 'They are coming in now', event: "packRises (the rifle empty or you hurt; the hiss of attention 'warning' answers it)", reach: 'where each follower stands', deserves: 2, metres: NIGHT_PROOF.followers[0]![2],
+    make: () => {
+      const [a, b] = NIGHT_PROOF.followers
+      const animals = [beast(a![0], a![1], 'velociraptor', { key: 'actor:1', voice: 0.3 }), beast(b![0], b![1], 'velociraptor', { key: 'actor:2', voice: 0.3 })]
+      const scene: SoundScene = { kind: 'quiet', space: 'night', animals }
+      return { seconds: NIGHT_PROOF.seconds, slices: [{ t: 0, scene, listener: EAR }], cues: animals.map((x, i) => ({ t: NIGHT_PROOF.startSeconds + i * 0.15, cue: { sound: 'pack.rise' as const, at: v3(x.at.x, x.at.z), volume: 1 } })) }
+    },
+  },
   {
     id: 'relay.hold', sound: 'held', tells: 'Keep holding: it is working', event: 'the scene: a hold counting, half held', reach: 'at the box', deserves: 4, metres: AHEAD,
     make: () => {
@@ -320,6 +349,24 @@ const heldRows: readonly NightSound[] = [
     },
   },
 ]
+
+/** Sound eleven, the second fight: the followers of NIGHT_PROOF.followers ([x, z, metres]) keeping their distance for `seconds`. */
+function followers(seconds: number): Timeline {
+  const animals = NIGHT_PROOF.followers.map(([x, z], i) => beast(x, z, 'velociraptor', { key: `actor:${i + 1}`, voice: 0.3, following: true }))
+  const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: Infinity, visitorCenter: null, solo: 'feeding' }
+  return { seconds, slices: [{ t: 0, scene, listener: EAR }], cues: [] }
+}
+
+/** Sound eleven: a hurt animal of `kind` going away behind you at `pace` m/s for `seconds`, from NIGHT_PROOF.limp.fromMetres, a little to your right. */
+function limpAway(kind: AnimalKind, pace: number, seconds: number): Timeline {
+  const L = NIGHT_PROOF.limp
+  const slices = Array.from({ length: Math.ceil(seconds / L.sliceSeconds) }, (_, i) => {
+    const t = i * L.sliceSeconds
+    const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals: [beast(L.sideMetres, L.fromMetres + pace * t, kind, { key: 'actor:0', voice: 0.5, limping: true })], hunterMetres: Infinity, visitorCenter: null, solo: 'feeding' }
+    return { t, scene, listener: EAR }
+  })
+  return { seconds, slices, cues: [] }
+}
 
 /** The siren at the last socket from the shelter, and 2 s in the big one's call 10 s off: is the call heard through it? */
 function sirenAndCall(kind: AnimalKind, call: boolean, siren: boolean): Timeline {

@@ -96,7 +96,8 @@ describe('a strike heard coming (sound nine)', () => {
 
 // Sound nine (gameplay, 09:26Z: "rest && damaged" is the walk home hurt).
 describe('a large animal walking home hurt (sound nine)', () => {
-  it('limps while it rests damaged, and not before it is hurt or once it hunts again', () => {
+  // Sound eleven: whenever it is hurt, in any gait, as the view draws it (Astra's limp and limping run for a damaged walk, run or charge).
+  it('limps while it is damaged, resting or charging, and not before it is hurt', () => {
     const s = night()
     const b = s.breach
     const a = b.actors.find((x) => x.pack === null && x.mode !== 'dead') ?? b.actors[0]!
@@ -106,6 +107,7 @@ describe('a large animal walking home hurt (sound nine)', () => {
     }
     expect(heard({ ...a, mode: 'rest', damaged: true })).toBe(true)
     expect(heard({ ...a, mode: 'rest' })).toBeUndefined()
-    expect(heard({ ...a, mode: 'charge', damaged: true })).toBeUndefined()
+    expect(heard({ ...a, mode: 'charge', damaged: true })).toBe(true)
+    expect(heard({ ...a, mode: 'charge' })).toBeUndefined()
   })
 })

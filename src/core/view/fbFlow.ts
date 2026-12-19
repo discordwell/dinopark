@@ -13,7 +13,7 @@ import { reading } from '../frontback/hand.ts'
 import { morningAfter, parkOpen, type NightReport } from '../frontback/morning.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
 import { sirenTimes } from './fbView.ts'
-import { DAY_END, DAY_LATE, DAY_MONEY, FIRST_STAR, MENDED, MET_LATE_LINE, OPEN_DAY, STAR_EARNED } from './fbWords.ts'
+import { DAY_END, DAY_LATE, DAY_MONEY, FIRST_STAR, MENDED, MENDED_NOW, MET_LATE_LINE, OPEN_DAY, STAR_EARNED } from './fbWords.ts'
 
 /** One thing the player did, in the order they did it: the run. */
 export type Step =
@@ -102,6 +102,15 @@ const roundOf = (park: FbPark) => ROUNDS[Math.min(park.round, ROUNDS.length - 1)
 
 export const flowStart = (seed: number): Flow => ({ seed, park: newFbPark(seed), beat: { kind: 'letter' }, steps: [], said: null })
 
+/**
+ * The zoo, the move, the island (07 step 10, behind the test page's switch in main.ts): the move begins where the
+ * licence's round would, its letter never read. The rounds before it are the zoo; the island replaces the rest.
+ */
+export const MOVE_AT_ROUND = ROUNDS.findIndex((r) => r.partyId === 'ministry')
+
+/** True when the run stands at the licence's letter, unread: on the island day the page takes the zoo to the move. */
+export const atTheMove = (f: Flow): boolean => f.beat.kind === 'letter' && f.park.round === MOVE_AT_ROUND
+
 /** A flow on a park built elsewhere (the test door's reference parks), in its build; never saved. */
 export const flowAt = (seed: number, park: FbPark): Flow => ({ seed, park, beat: { kind: 'build' }, steps: [], said: null })
 
@@ -131,7 +140,10 @@ export function flowAct(f: Flow, action: Action): Flow | null {
   if (nightAhead(out.park)) return recorded(f, { kind: 'act', action }, { park: out.park, beat: { kind: 'end' }, said: null })
   // The park's first pen: its star, and what earns the other two (the words lane's item 5: a new pen never "earned" its first).
   const first = f.park.pens.length === 0 && out.park.pens.length === 1 ? reading(out.park).pens.find((r) => r.stars > 0) : undefined
-  const said = earned && earned.stars > 0 ? STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name) : first ? FIRST_STAR(first.pen.name) : null
+  // A pen mended now gets its stars back at once: it is mended, not fed or seen afresh (stranger U).
+  const said = earned && earned.stars > 0
+    ? action.type === 'mend' && action.id === earned.pen.id ? MENDED_NOW(earned.pen.name, earned.stars) : STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name)
+    : first ? FIRST_STAR(first.pen.name) : null
   return recorded(f, { kind: 'act', action }, { park: out.park, said: said ? { text: said, seconds: FB_VIEW.reactSeconds } : null })
 }
 

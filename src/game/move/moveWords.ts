@@ -31,10 +31,11 @@ export const MOVE_WORDS = {
   move: 'Move to the island',
   assistant: 'Your assistant',
   monthsLeft: (n: number): string => `${n} ${n === 1 ? 'month' : 'months'} left`,
-  endTitle: 'The island is not built yet.',
   endForced: 'The clock ran out, and the park moved.',
   endCarried: (cashM: number, animals: number, month: number): string => `Moved in month ${month} with $${cashM.toFixed(1)}M and ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
-  back: 'Back to the test page',
+  toIsland: 'To the island',
+  /** The first screen's Continue card for a run saved at the move (the island day). */
+  whereMove: (animals: number): string => `The move, with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
 } as const
 
 /** A refused click's three words, as the hand's tickets say them. */
