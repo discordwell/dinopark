@@ -57,7 +57,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
 
 /** At home: the big one's pen (05 rule 8), or with none the headline's. */
 export function startHeadline(level: BreachLevel): HeadlineState {
-  return { phase: 'away', at: penCentre(level, level.bigOne?.pen ?? level.headline.pen), facing: 0, unseenFor: 0, lure: null }
+  return { phase: 'away', at: penCentre(level, level.bigOne?.pen ?? level.headline.pen), facing: 0, unseenFor: 0 }
 }
 
 /** The speed of a pack animal or an exhibited one, world metres a second (table 3.5). */

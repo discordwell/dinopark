@@ -31,12 +31,10 @@ function play(at: PlayerState, lit: boolean, seconds: number): AnimalTickResult[
     player: at,
     shotFrom: null,
     shotHit: null,
-    flareThrown: null,
     noises: [horn],
     actors,
     attention: actors.map(() => IGNORING),
     headline: startHeadline(level),
-    activeFlares: [],
     walkedCells: 0,
     doorGrace: false,
     lit,
@@ -45,7 +43,7 @@ function play(at: PlayerState, lit: boolean, seconds: number): AnimalTickResult[
   for (let t = 0; t < seconds * TICK_HZ; t++) {
     const r = stepAnimals(level, { ...i, tick: tickOf(t), ...(t === 0 ? {} : { noises: [] }) })
     out.push(r)
-    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
   }
   return out
 }
@@ -96,12 +94,10 @@ describe('R87: the relay\'s packs come to the noise, not to you', () => {
       player: { ...player, at: { x: box.x, z: box.z + 30 } },
       shotFrom: null,
       shotHit: null,
-      flareThrown: null,
       noises: [horn],
       actors,
       attention: actors.map(() => IGNORING),
       headline: startHeadline(corridor),
-      activeFlares: [],
       walkedCells: 0,
       doorGrace: false,
       lit: false,

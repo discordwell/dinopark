@@ -1,7 +1,7 @@
 /**
  * Touch controls for the first-person half on a phone or tablet: a stick under the left thumb to
- * walk (push it far to sprint), a drag on the right half to look, and buttons to fire, throw a
- * flare, use and hold up the map. They feed the same `Input` as the keyboard and mouse, and come up
+ * walk (push it far to sprint), a drag on the right half to look, and buttons to fire, use and
+ * hold up the map. They feed the same `Input` as the keyboard and mouse, and come up
  * on the first-person screen when the main pointer is a finger, or once a finger touches that screen.
  */
 import type { Input } from './input.ts'
@@ -16,7 +16,6 @@ const LOOK_GAIN = 2
 const BUTTONS = [
   ['Mouse0', 'Fire'],
   ['KeyE', 'Use'],
-  ['KeyF', 'Flare'],
   ['KeyM', 'Map'],
 ] as const
 
@@ -29,7 +28,6 @@ const CSS = `
 .touch button:active{background:rgb(255 210 63 / .55)}
 .touch [data-code=Mouse0]{right:20px;bottom:70px;width:88px;height:88px}
 .touch [data-code=KeyE]{right:120px;bottom:56px}
-.touch [data-code=KeyF]{right:28px;bottom:172px}
 .touch [data-code=KeyM]{right:120px;bottom:146px}
 .touch [hidden]{display:none}
 `

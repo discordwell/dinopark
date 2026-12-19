@@ -25,14 +25,14 @@ const WORDS: Readonly<Record<Controls, Readonly<Record<'move' | 'use' | 'press' 
     use: 'Hold E',
     press: 'E:',
     map: 'Hold M for the map',
-    contain: 'Throw a flare (F) into its pen, then hold E at the gate',
+    contain: 'Hold E at the gate',
   },
   touch: {
     move: 'The left thumb walks, a drag on the right looks',
     use: 'Hold Use',
     press: 'Use:',
     map: 'Hold Map for the map',
-    contain: 'Throw a flare into its pen, then hold Use at the gate',
+    contain: 'Hold Use at the gate',
   },
 }
 

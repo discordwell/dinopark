@@ -58,7 +58,6 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
     if (!hud.detail.some((d) => d.state === 'withYou' || d.state === 'injured')) mark('face.you.last')
   }
   if (hud.roundsMax > 0) mark('brass')
-  if (hud.flares > 0) mark('flare.count')
   if (hud.crosshair) mark('sight')
   if (hud.hold !== null) mark('hold.bar')
   // Look round twenty-two (e884cb63): the empty keycap is gone; a key shows only where it works.

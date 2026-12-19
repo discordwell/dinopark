@@ -15,11 +15,18 @@ describe('input', () => {
     expect(input.take().moveZ).toBe(0)
   })
 
-  it('holds use, crouch and sprint, and presses flare and choose once', () => {
+  it('holds use, crouch and sprint, and presses fire and choose once', () => {
     const input = createInput()
-    input.act({ use: true, crouch: true, flare: true, choose: 'contain' })
-    expect(input.take()).toMatchObject({ use: true, crouch: true, flare: true, choose: 'contain' })
-    expect(input.take()).toMatchObject({ use: true, crouch: true, flare: false, choose: null })
+    input.act({ use: true, crouch: true, fire: true, choose: 'contain' })
+    expect(input.take()).toMatchObject({ use: true, crouch: true, fire: true, choose: 'contain' })
+    expect(input.take()).toMatchObject({ use: true, crouch: true, fire: false, choose: null })
+  })
+
+  it('R153: has no flare to throw, by key or by act', () => {
+    const input = createInput()
+    input.press('KeyF', false)
+    expect(input.take()).not.toHaveProperty('flare')
+    expect(() => input.act({ flare: true })).toThrow(TypeError)
   })
 
   it('turns twice as far for the same mouse move at look speed 2, and keeps the speed within its range', () => {
@@ -50,14 +57,13 @@ describe('input', () => {
     expect(input.take()).toMatchObject({ moveX: 0, moveZ: 0, sprint: false })
   })
 
-  it('crouches on C, uses while E is held, throws a flare on F and chooses on 1 and 2', () => {
+  it('crouches on C, uses while E is held and chooses on 1 and 2', () => {
     const input = createInput()
     input.press('KeyC', false)
     input.press('KeyE', false)
-    input.press('KeyF', false)
     input.press('Digit2', false)
-    expect(input.take()).toMatchObject({ crouch: true, use: true, flare: true, choose: 'escape', fire: false })
-    expect(input.take()).toMatchObject({ crouch: true, use: true, flare: false, choose: null })
+    expect(input.take()).toMatchObject({ crouch: true, use: true, choose: 'escape', fire: false })
+    expect(input.take()).toMatchObject({ crouch: true, use: true, choose: null })
     input.release('KeyC')
     input.press('ControlLeft', false)
     input.press('Digit1', false)

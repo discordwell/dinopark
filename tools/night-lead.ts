@@ -192,11 +192,13 @@ function night(park: ReferenceParkName, seed: number): Row {
       if (side !== 0) lastSide = side
     }
   }
+  let followT = 0
   const pulled = (before: BreachAct, after: GameState): void => {
     if (after.act !== 'breach') return
     const n = after.breach.relaysOn.filter((on, i) => on && !before.breach.relaysOn[i]).length
     if (n > 0) {
       jobs += n
+      if (process.env.SIDES && who === 'follower') console.log(`  pull t=${((after.breach.tick - before.breach.tick + followT) / TICK_HZ).toFixed(0)}`)
       if (firstJob === null && mapTick >= 0) firstJob = (after.breach.tick - mapTick) / TICK_HZ
     }
   }
@@ -210,6 +212,7 @@ function night(park: ReferenceParkName, seed: number): Row {
     let lastSideAt = -Infinity
     let glanceSide = 0
     for (let t = 0; t < minutes * 60 * TICK_HZ && s.act === 'breach' && s.breach.phase !== 'ended'; t++) {
+      followT = t
       const act: BreachAct = animals ? s : { ...s, breach: { ...s.breach, actors: [] } }
       const b = act.breach
       const fight = animals ? nextBreachStep(act, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', mind) : null

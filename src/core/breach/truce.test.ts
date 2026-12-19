@@ -36,12 +36,10 @@ function base(lvl: BreachLevel, over: Partial<AnimalTickInput>): AnimalTickInput
     player,
     shotFrom: null,
     shotHit: null,
-    flareThrown: null,
     noises: [],
     actors,
     attention: actors.map(() => IGNORING),
     headline: startHeadline(lvl),
-    activeFlares: [],
     walkedCells: 0,
     doorGrace: false,
     lit: false,
@@ -58,7 +56,7 @@ function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, e
     const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), noises: t === 0 ? i.noises : (each(t).noises ?? []) })
     events.push(...r.events)
     hits.push(...r.hits)
-    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline, activeFlares: r.activeFlares }
+    i = { ...i, actors: r.actors, attention: r.attention, headline: r.headline }
   }
   return { actors: i.actors, attention: i.attention, events, hits }
 }
@@ -137,7 +135,7 @@ describe('R54: loud acts', () => {
   })
 
   // R115 (2026-12-18) amends R87: the horn sounds when the hold begins, not when the relay comes on.
-  test('the tick makes the noises: a shot, a sprint, a flare, a pulled job\'s horn (05 rule 6: the pull itself is quiet); R63: a station door is quiet', () => {
+  test('the tick makes the noises: a shot, a sprint, a pulled job\'s horn (05 rule 6: the pull itself is quiet); R63: a station door is quiet', () => {
     const b: BreachState = { ...corridorBreachState(level), player: at(9, 10, { yaw: -Math.PI / 2 }) }
     const act = (over: Partial<BreachState>): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: { ...b, ...over } })
     const kinds = (a: BreachAct, input = IDLE_INPUT): string[] => {
@@ -149,7 +147,6 @@ describe('R54: loud acts', () => {
     expect(kinds(act({}), { ...IDLE_INPUT, moveZ: 1 })).toEqual([])
     expect(kinds(act({}), { ...IDLE_INPUT, fire: true })).toEqual(['shot'])
     expect(kinds(act({}), { ...IDLE_INPUT, moveZ: 1, sprint: true })).toEqual(['sprint'])
-    expect(kinds(act({}), { ...IDLE_INPUT, flare: true })).toEqual(['flare'])
     // 05 rule 6: a pull is quiet; its horn blasts from the tick after it is pulled, once a pack in earshot (rulings.test.ts).
     expect(kinds(act({ player: at(12, 10) }), { ...IDLE_INPUT, use: true })).toEqual([])
     expect(kinds(act({ player: at(12, 10), relayProgress: [JOB.pullSeconds - 1 / TICK_HZ] }), { ...IDLE_INPUT, use: true })).toEqual([])
@@ -209,7 +206,7 @@ describe('R73: one act wakes one thing', () => {
 })
 
 describe('R72: the small ones never hunt you for noise', () => {
-  const loud = ['shot', 'sprint', 'flare', 'relay'] as const
+  const loud = ['shot', 'sprint', 'relay'] as const
   test.each(loud)('a %s beside a compy pack scatters it from where it was, and it never turns on you', (kind) => {
     const r = run(level, { player: at(11, 10), noises: [noise(kind, 11, 10)] }, 1)
     expect(statesOf(r.attention).every((s) => s === 'ignoring')).toBe(true)
