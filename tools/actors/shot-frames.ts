@@ -59,7 +59,7 @@ await driveBuild(8 * 3600, async (page, url) => {
       for (let i = 0; i < pa.length; i += 4) {
         if (Math.abs(pa[i]! - pb[i]!) + Math.abs(pa[i + 1]! - pb[i + 1]!) + Math.abs(pa[i + 2]! - pb[i + 2]!) <= 24) continue
         n++
-        // Round six: the flash's own colour (HIT_READ.colour, white since then), not red, which the flare in hand lights everything.
+        // Round six: the flash's own colour (HIT_READ.colour, white since then), not red, which the flare in hand lit everything with (the flares went with R153).
         if (Math.abs(pa[i]! - flash[0]) + Math.abs(pa[i + 1]! - flash[1]) + Math.abs(pa[i + 2]! - flash[2]) <= 150) red++
       }
       return { body: Math.round(n / 9), red: Math.round(red / 9) }
@@ -68,7 +68,7 @@ await driveBuild(8 * 3600, async (page, url) => {
     const name = basename(file, '.json')
     const text = await readFile(file, 'utf8')
     // The actor the shot hit, as the rules' ray met it when the scripted player fired (in the file's name).
-    const id = /-a(\d+)-\d+$/.exec(name)?.[1]
+    const id = /-a(\d+)--?\d+$/.exec(name)?.[1]
     if (id === undefined) throw new Error(`${name}: no actor in the name`)
     const key = `actor:${id}`
     const rounds = (JSON.parse(text) as Extract<GameState, { act: 'breach' }>).breach.actors[Number(id)]?.rounds ?? 0

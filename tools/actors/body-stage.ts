@@ -151,7 +151,7 @@ for (const park of parks) {
             }
             return a.mode === 'dead' ? a : { ...a, at: { ...a.at, x: at.x + away + i * 4, z: at.z + away } }
           })
-          const staged = { ...state, breach: { ...b, actors, attention, holding: null, flares: 0, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at, yaw: yawToward(at, spot), pitch: 0 } } }
+          const staged = { ...state, breach: { ...b, actors, attention, holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at, yaw: yawToward(at, spot), pitch: 0 } } }
           const file = `body-${park}-${kind}-${ground}-${pose}-${d}m.json`
           writeFileSync(join(outDir, file), JSON.stringify(staged))
           written++

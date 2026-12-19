@@ -5,7 +5,7 @@
 import type { MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
 import { monthsLeft, stageOf, stepMove, type MoveState } from '../../core/frontback/move.ts'
-import { MOVE_HEAD, MOVE_TICKET } from './moveWords.ts'
+import { MOVE_HEAD, MOVE_NOTE, MOVE_TICKET } from './moveWords.ts'
 
 /** A card the player reads and puts away: his line, the head that starts his sentence when it has one, and art/zoo's print. */
 export interface MoveCard {
@@ -15,23 +15,37 @@ export interface MoveCard {
   readonly print: MovePrint
 }
 
-/** A line in the assistant's chat, which the player may read or ignore; the lease shows its print. */
+/**
+ * A picture in the assistant's chat: one of art/zoo's prints, or 'confirmed', the lobbyists' print going to the
+ * closure notice and the Ministry's seal pressed on it: what "no dice; they're confirmed" answers, without a word.
+ */
+export type ChatPrint = MovePrint | 'confirmed'
+
+/** A line in the assistant's chat, which the player may read or ignore; the lease and the lobbyists' answer show a print. */
 export interface MoveChat {
   readonly id: MoveLineId
   readonly text: string
-  readonly print: MovePrint | null
+  readonly print: ChatPrint | null
 }
 
-const PRINT: Readonly<Partial<Record<MoveLineId, MovePrint>>> = { goodNews: 'first', badNews: 'shut', clock: 'notice', lease: 'lease', resorts: 'resort' }
+const CARD_PRINT: Readonly<Partial<Record<MoveLineId, MovePrint>>> = { goodNews: 'first', badNews: 'shut', clock: 'notice', resorts: 'resort' }
+const CHAT_PRINT: Readonly<Partial<Record<MoveLineId, ChatPrint>>> = { lease: 'lease', noDice: 'confirmed' }
 
-/** The lines heard, split into cards (queued, read in turn) and chat lines, as core's MOVE_LINES says each shows. */
+/**
+ * The lines heard, split into cards (queued, read in turn) and chat lines, as core's MOVE_LINES says each shows.
+ * His note about the clock is not shown (R156): in its place the notice's card and the assistant's line (MOVE_NOTE).
+ */
 export function shownLines(heard: readonly MoveLineId[]): { cards: MoveCard[]; chat: MoveChat[] } {
   const cards: MoveCard[] = []
   const chat: MoveChat[] = []
   for (const id of heard) {
     const line = MOVE_LINES[id]
-    if (line.show === 'card') cards.push({ id, head: MOVE_HEAD[id] ?? null, text: line.text, print: PRINT[id] ?? 'notice' })
-    else chat.push({ id, text: line.text, print: PRINT[id] ?? null })
+    if (line.show === 'card') cards.push({ id, head: MOVE_HEAD[id] ?? null, text: line.text, print: CARD_PRINT[id] ?? 'notice' })
+    else if (line.show === 'chat') chat.push({ id, text: line.text, print: CHAT_PRINT[id] ?? null })
+    else if (id === 'clock') {
+      cards.push({ id, head: null, text: MOVE_NOTE.notice, print: 'notice' })
+      chat.push({ id, text: MOVE_NOTE.options, print: null })
+    }
   }
   return { cards, chat }
 }

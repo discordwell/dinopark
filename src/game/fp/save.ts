@@ -14,6 +14,7 @@
  */
 import { Object3D } from 'three'
 import { stageSave } from '../../assets/looks/brochure/save.ts'
+import { ease } from '../../assets/looks/brochure/motion.ts'
 import { stageStun } from '../../assets/looks/brochure/stun.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { GuardScene, Vec3 } from '../../contract/view.ts'
@@ -35,6 +36,19 @@ export interface Save {
   stain?: AssetInstance
   /** A large animal risen from its stun: its own again, left to the rules. */
   free?: boolean
+  /**
+   * Round thirteen (R154): where its animal was drawn the frame before the scene took it (Three's position and yaw), or
+   * null when it was not drawn; it begins there (GUARD_SCENE.struck). Unset until the scene has its animal.
+   */
+  struck?: Struck | null
+}
+
+/** An animal's drawn place: Three's root position and its yaw about +Y. */
+export interface Struck {
+  readonly x: number
+  readonly y: number
+  readonly z: number
+  readonly yaw: number
 }
 
 /** Where `scene` stands for an eye at `at` looking along `yaw` (core's sceneMark), on its ground's height `ground`. */
@@ -60,9 +74,27 @@ export function playSave(save: Save, seconds: number): void {
     stageSave(guard, animal, scene.hunter, scene.clip, mark, yaw, t, scene.mirror, stain)
     // A stunned raptor big one is the rules' again once they stand it up (it is not drawn lying where it fell when it strikes again).
     if (scene.risesAt !== undefined && seconds >= scene.risesAt && animal !== ghost) save.free = true
-    return
-  }
-  if (stageStun(guard, animal, scene.species, mark, yaw, t, scene.mirror, stain, scene.holdSeconds) && animal !== ghost) save.free = true
+  } else if (stageStun(guard, animal, scene.species, mark, yaw, t, scene.mirror, stain, scene.holdSeconds) && animal !== ghost) save.free = true
+  // A large animal's own track begins 8 to 10 m off (Astra's stun); brought from where it struck, it would back away faster
+  // than it charges, so it keeps her start until its stun is measured on a save of the rules' (round thirteen's not_done).
+  if (save.struck && animal !== ghost && scene.kind === 'pack') fromStruck(animal, save.struck, t, leapOf(scene))
+}
+
+/** Seconds from his shot at which the animal of a pack hunter's `scene` leaves the ground for him (GUARD_SCENE.beats). */
+const leapOf = (scene: Extract<GuardScene, { kind: 'pack' }>): number => GUARD_SCENE.beats[scene.clip].leap
+
+/**
+ * Round thirteen (R154; GUARD_SCENE.struck): until his shot the animal stands where it struck, in Astra's pose, then comes
+ * onto her track by `leap`, eased (it turns from you and goes for him).
+ */
+function fromStruck(animal: AssetInstance, struck: Struck, t: number, leap: number): void {
+  const from = GUARD_SCENE.struck.fromShot
+  const left = 1 - ease((t - from) / (leap - from))
+  if (left <= 0) return
+  const r = animal.root
+  const turn = Math.atan2(Math.sin(struck.yaw - r.rotation.y), Math.cos(struck.yaw - r.rotation.y))
+  r.position.set(r.position.x + (struck.x - r.position.x) * left, r.position.y + (struck.y - r.position.y) * left, r.position.z + (struck.z - r.position.z) * left)
+  r.rotation.y += turn * left
 }
 
 const ghost: AssetInstance = { root: new Object3D(), clips: [], setPose: () => {}, clipLength: () => 0, dispose: () => {} }

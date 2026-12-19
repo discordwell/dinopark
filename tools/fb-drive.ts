@@ -78,6 +78,13 @@ export async function placeByClick(page: Page, action: Extract<Action, { type: '
   // seventeen: "BUILDING HERE" stood over the station just placed).
   const after = await page.evaluate(() => window.__fb!.hand())
   if (action.type === 'building' && after.corner !== null) throw new Error(`a ghost (${after.refusal ?? 'fits'}) stands over the ${action.kind} just built`)
+  // Stranger R: the control room and the shelter leave the hand once built; a pointer moved off shows no ghost.
+  if (action.type === 'building' && (action.kind === 'control' || action.kind === 'shelter')) {
+    await page.mouse.move(at.x + 90, at.y + 60)
+    await page.evaluate(() => window.__fb!.step(0))
+    const off = await page.evaluate(() => window.__fb!.hand())
+    if (off.corner !== null) throw new Error(`the ${action.kind} stays in hand after it is built (a ghost at ${off.corner})`)
+  }
   await page.keyboard.press('Escape')
   await page.evaluate(() => window.__fb!.step(0))
   if ((await placed(page)) !== before + 1) throw new Error(`clicking ${action.type} at (${xOf(action.corner)}, ${yOf(action.corner)}) placed nothing (${JSON.stringify(hand)})`)
@@ -169,6 +176,11 @@ export async function certifyByClick(page: Page, id: number): Promise<string> {
   const button = page.locator(`button[data-action="certify"][data-id="${id}"]`)
   if ((await button.count()) !== 1) throw new Error(`the station's card (building ${id}) has no Armoury button`)
   const label = (await button.innerText()).trim()
+  // Two presses, as Move and Sell take (stranger R): the first turns it to Armoury?, the second certifies.
+  await button.click()
+  await page.evaluate(() => window.__fb!.step(0))
+  const once = await page.evaluate((i) => window.__fb!.park().buildings.find((b) => b.id === i)!, id)
+  if (once.armoury && !station.armoury) throw new Error(`one press of ${label} on building ${id} certified it; it takes two`)
   await button.click()
   await page.evaluate(() => window.__fb!.step(0))
   const after = await page.evaluate((i) => window.__fb!.park().buildings.find((b) => b.id === i)!, id)

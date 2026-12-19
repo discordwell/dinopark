@@ -48,7 +48,7 @@ for (const a of b.actors) {
       const attention = [...b.attention]
       attention[a.id] = s.att
       const actors = b.actors.map((o) => (o.id === a.id ? { ...o, mode: s.mode, timer: s.timer, facing: yawToward(o.at, at), ...(name === 'warns' ? { planted: LARGE.plantMetres } : {}) } : o))
-      const staged = { ...state, breach: { ...b, actors, attention, holding: null, flares: 0, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at, yaw: yawToward(at, a.at), pitch: 0 } } }
+      const staged = { ...state, breach: { ...b, actors, attention, holding: null, map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false }, player: { ...b.player, at, yaw: yawToward(at, a.at), pitch: 0 } } }
       writeFileSync(join(outDir, `eyes-${tag}-a${a.id}-${name}-${metres}m-k0-n1.json`), JSON.stringify(staged))
       written++
     }

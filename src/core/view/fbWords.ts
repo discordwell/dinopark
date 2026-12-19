@@ -86,6 +86,11 @@ export const ticketOf = (r: Refusal, park: FbPark, staking = false): string =>
 
 const speciesName = (s: SpeciesId): string => SPECIES[s].name
 
+/**
+ * A hungry pen no keeper yard on our land can reach: the advisor's click is to move the pen, and his line says so
+ * (stranger R, Marrow: "Put a keeper yard beside its lane" could not be followed; every yard ghost said +0).
+ */
+export const BOWL_MOVE = (name: string): string => `${name} is hungry, and no yard spot reaches it. Click ${name} to move it.`
 /** Where s.11's armoury is made, said after the section. */
 export const ARMOURY_WHERE = 'Click a station to certify it.'
 
@@ -140,14 +145,29 @@ export const STAR_EARNED: Readonly<Record<1 | 2 | 3, (penName: string) => string
  * shuts it, by the pen nearest the place where there is one (stranger N: "Shut: the path by Juniper is
  * unguarded", rather than 0 through three letters). `pen`: that pen's name; `short`: s.11's weapons wanted.
  */
-export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { readonly short: number; readonly shelter: boolean }) => string>> = {
+export const SHUT_LINE: Readonly<Record<SectionId, (pen: string | null, park: { readonly short: number; readonly shelter: boolean; readonly armouryM: number | null }) => string>> = {
   s4: () => 'Shut: no control room.',
   s7: (pen) => (pen ? `Shut: path by ${pen} unguarded.` : 'Shut: red path unguarded.'),
   s9: (pen) => (pen ? `Shut: ${pen} is behind wire.` : 'Shut: a large predator behind wire.'),
   // Stranger R (f251, f256): the line gave no way to act, and the Armoury button was found in a station's card after
   // about six minutes; the line says where the button is.
-  s11: (_, p) => `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short. Click a station: Armoury.`,
+  // Stranger R's seed 1 at the headline, with $3.3M: the line sent him to a button he could not pay. A shut park's
+  // guests still pay at the gate, so when the weapons cost more than the cash the line says the way out: a day run.
+  s11: (_, p) => (p.armouryM !== null
+    ? `Shut: armoury needs $${p.armouryM.toFixed(1)}M. Run the day to earn it.`
+    : `Shut: armoury ${p.short} weapon${p.short === 1 ? '' : 's'} short. Click a station: Armoury.`),
   s14: (_, p) => (p.shelter ? 'Shut: shelter too near control room.' : 'Shut: no staff shelter.'),
+}
+/**
+ * The hand's red ticket where a click would newly shut the park (stranger R, f146: "-994" said nothing of why),
+ * standing at the place the shut is, as SHUT_LINE says it once the click is made. The hand's lettering has no colon.
+ */
+export const SHUT_TICKET: Readonly<Record<SectionId, string>> = {
+  s4: 'SHUT. NO CONTROL ROOM',
+  s7: 'SHUT. PATH UNGUARDED',
+  s9: 'SHUT. BEHIND WIRE',
+  s11: 'SHUT. ARMOURY SHORT',
+  s14: 'SHUT. SHELTER TOO NEAR',
 }
 /** A missed or bridged card's word for what was missing when nothing shut the park: the guests short. */
 export const SHORT_BY = (n: number): string => `${n} guests a day short.`
@@ -169,6 +189,8 @@ export const RED_LINE = 'Red line: those works would spoil the view.'
  */
 export const SIREN_FIRST = (penName: string, fed: boolean): string => `${penName}’s out. Stun puts it back.${fed ? ' Hungry ones get out more.' : ''}`
 
+/** The first yard or station built that stays in hand for the next (stranger R: the tool stayed, Esc was never taught). */
+export const ESC_PUTS_DOWN = 'Still in hand for the next. Esc puts it down.'
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
 /** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
@@ -182,9 +204,10 @@ export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string
  * then for the fee, with the bridge's columns open for that day.
  */
 export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted' | 'nearMiss'>, demand: number): string => {
-  // The columns only where the day late opens some (stranger L: the IPO's '2 more columns' never came).
+  // The land only where the day late opens some (stranger L: the IPO's '2 more columns' never came). Said as land,
+  // not columns (stranger R, day 7: "2 more columns are ours for the day", never understood).
   const columns = r.nearMiss?.columns ?? 0
-  return `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M${columns > 0 ? `; ${columns} more columns are ours for the day` : ''}.`
+  return `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M${columns > 0 ? '; more land is ours for that day' : ''}.`
 }
 
 /** Under a bridge's or a near miss's stamp, before the round's new date. */
@@ -329,7 +352,9 @@ export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly 
  */
 export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
   // R148: towers open in Series B (TOWER.round); the letter that opens them says what makes one and where it is made.
-  investors: `New: a platform that sees three of a kind can become a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click the platform.`,
+  // Round twenty: what three of a kind is (stranger R never found one), and where to look: a platform's card says how near
+  // it is (TOWER_SHORT).
+  investors: `New: a platform that sees three kinds of grazer, or three sharing another mark, can become a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
 }
 
 /** The one line at a day's end, by what the day decided. */
@@ -354,6 +379,8 @@ export const BUTTON = {
   lethal: 'Lethal',
   turn: 'Turn',
   certify: 'Armoury',
+  /** The Armoury pressed once: the second press certifies (as Sell? and Move). */
+  certifySure: 'Armoury?',
   /** The pen card's move, pressed once: a second press lifts the pen (stranger L moved Marrow by accident). */
   moveSure: 'Move',
   /** The pen card's sale (04 3.9, for half its animal's price), pressed twice as the move is (stranger N: "no sell anywhere I could find"). */
@@ -380,6 +407,14 @@ const namesSaid = (names: readonly string[]): string => (names.length < 2 ? name
 export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: readonly string[]; readonly sharedWith: string | null }): string =>
   t.tag === null ? 'No three of a kind in view now.'
     : `Sees ${namesSaid(t.animals)}: ${t.animals.length === 5 ? 'five' : 'three'} ${SCENE_NAME[t.tag]}.${t.sharedWith ? ` Two are ${t.sharedWith}’s tower’s too, so each draws three quarters.` : ''}`
+
+/** Round twenty: a plain platform's card, how near it is to a tower: what it sees of the mark it sees most of. */
+export const TOWER_SHORT = (have: number, tag: Tag): string =>
+  have >= 2 ? `Sees two ${SCENE_NAME[tag]}. A third kind in sight makes a tower.` : `Three ${SCENE_NAME[tag]} of three kinds in sight make a tower.`
+
+/** Round twenty: the advisor, while a held pen's spot would let a platform become a tower (null: the held pen's own). */
+export const TOWER_OPENS = (name: string | null): string =>
+  `Placed here, ${name === null ? 'its own' : `${name}’s`} platform could become a themed tower.`
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */
 export const ARMOURY_WORD = 'armoury'
