@@ -201,6 +201,11 @@ export interface Keycap {
    * the entities (on the lever's lit face, sliding with the handle), so the screen draws no keycap of its own for it.
    */
   readonly onObject?: true
+  /**
+   * Look round twenty-eight (gameplay's round twenty, `Prompt.rack`): at a rack, the rounds E puts in the rifle, drawn "+N"
+   * beside the key. Absent elsewhere.
+   */
+  readonly count?: number
 }
 
 /**

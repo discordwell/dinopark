@@ -15,7 +15,7 @@ import type { EntityView, JobLight, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, WAY_LIGHT, JOB_STEM, LEAD_CLEAR, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, JOB_LIGHT, WAY_LIGHT, JOB_STEM, MEND_SIGN, LEAD_GROWS, LEAD_HANDOVER, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -270,9 +270,9 @@ export function createMarks(print: NightPrint): Marks {
       }
       if (lead) {
         const drawn = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
-        // Look round twenty-six (actors' 14:51Z, pack's frame wounded-008: "a marker icon floats over [the fleeing wounded
-        // raptor]"): the V over a place steps up clear of a living animal that stands nearer than the place across it.
-        const mark = drawn && drawn.form === 'v' ? clearOfAnimals(drawn, animals, { x: lead.x, z: lead.z }, camera as T.PerspectiveCamera, w, h) : drawn
+        // Look round twenty-eight (actors' 14:51Z, pack's frame wounded-008: "a marker icon floats over [the fleeing wounded
+        // raptor]"): the V over a place is hidden by a living animal that stands nearer than the place across it.
+        const mark = drawn && drawn.form === 'v' && behindAnimal(drawn, animals, { x: lead.x, z: lead.z }, camera as T.PerspectiveCamera, w, h) ? null : drawn
         if (mark) {
           count(mark.form === 'v' ? 'chevron' : mark.form)
           // Look round twenty-five (LEAD_HANDOVER): written over the frame with a dark ring, never added to it.
@@ -294,15 +294,16 @@ export function createMarks(print: NightPrint): Marks {
 }
 
 /**
- * Look round twenty-six (LEAD_CLEAR): the lead's V moved straight up, by whole print pixels, until its rectangles clear the
- * frame box of every living animal (`animals`, the view's entities) that stands nearer the eye than the place (`place`) and
- * covers the V's own point; unchanged when none does.
+ * Look round twenty-eight (actors' 14:51Z, from pack's frame wounded-008: "a marker icon floats over [the fleeing wounded
+ * raptor] and nothing says it was hurt"; round twenty-six stepped the V up clear of the animal, which still sat it on the
+ * animal's head): whether a living animal (`animals`, the view's entities) that stands nearer the eye than the place
+ * (`place`) covers the V's own point with its frame box. The place is behind the animal then, and the V is hidden by it as
+ * a wall would hide the place.
  */
-export function clearOfAnimals(mark: LeadMark, animals: readonly EntityView[], place: { x: number; z: number }, camera: T.PerspectiveCamera, w: number, h: number): LeadMark {
+export function behindAnimal(mark: LeadMark, animals: readonly EntityView[], place: { x: number; z: number }, camera: T.PerspectiveCamera, w: number, h: number): boolean {
   camera.updateMatrixWorld()
   const far = Math.hypot(place.x - camera.position.x, place.z - camera.position.z)
   const v = new T.Vector3()
-  let top = -Infinity
   for (const e of animals) {
     if (!e.asset.startsWith('animal.') || e.clip === 'death') continue
     if (Math.hypot(e.at.x - camera.position.x, e.at.z - camera.position.z) >= far) continue
@@ -316,13 +317,9 @@ export function clearOfAnimals(mark: LeadMark, animals: readonly EntityView[], p
       const [x, y] = [((v.x + 1) / 2) * w, ((v.y + 1) / 2) * h]
       ;[minX, maxX, minY, maxY] = [Math.min(minX, x), Math.max(maxX, x), Math.min(minY, y), Math.max(maxY, y)]
     }
-    if (behind || mark.x < minX || mark.x > maxX || mark.y < minY || mark.y > maxY) continue
-    top = Math.max(top, maxY)
+    if (!behind && mark.x >= minX && mark.x <= maxX && mark.y >= minY && mark.y <= maxY) return true
   }
-  if (top === -Infinity) return mark
-  const low = Math.min(...mark.rects.map((r) => r.bottom))
-  const up = Math.max(0, Math.ceil(top + LEAD_CLEAR.pixels - low))
-  return { ...mark, y: mark.y + up, rects: mark.rects.map((r) => ({ ...r, bottom: r.bottom + up })) }
+  return false
 }
 
 /** One rectangle of the lead's mark in print pixels from the frame's bottom left, its colour, and its depth along the look for the depth test (-1e6: over everything). */

@@ -6,14 +6,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Collider } from '../geom/shapes.ts'
 import { signedDistance } from '../geom/shapes.ts'
-import { RAIL_CAP } from '../data/look.ts'
+import { BANK_RAIL, RAIL_CAP } from '../data/look.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { breachScenery } from './firstPersonView.ts'
-import { railCaps } from './railCaps.ts'
+import { bankRails, railCaps } from './railCaps.ts'
+import type { EntityView } from '../../contract/view.ts'
 
 const wall = (id: string, ax: number, az: number, bx: number, bz: number, blocksMove = true): Collider => ({ id, shape: { kind: 'wall', a: { x: ax, z: az }, b: { x: bx, z: bz }, thickness: 0.3 }, blocksMove, blocksSight: false })
+const box = (id: string, x0: number, z0: number, x1: number, z1: number): Collider => ({ id, shape: { kind: 'box', min: { x: x0, z: z0 }, max: { x: x1, z: z1 } }, blocksMove: true, blocksSight: false })
 const along = (cap: { a: { x: number; z: number }; b: { x: number; z: number } }, t: number) => ({ x: cap.a.x + (cap.b.x - cap.a.x) * t, z: cap.a.z + (cap.b.z - cap.a.z) * t })
 const capped = (caps: readonly ReturnType<typeof railCaps>[number][], p: { x: number; z: number }) =>
   caps.some((c) => {
@@ -40,14 +42,8 @@ describe("the rails' caps", () => {
     expect(capped(caps, { x: 20, z: 0 })).toBe(false)
   })
 
-  it('run along a stretch of water only where the bank is dry, on its rail', () => {
-    const box = (id: string, x0: number, z0: number, x1: number, z1: number): Collider => ({ id, shape: { kind: 'box', min: { x: x0, z: z0 }, max: { x: x1, z: z1 } }, blocksMove: true, blocksSight: false })
-    // Two rows of water, the lower one longer: the line between them is water on both sides but where the lower runs on.
-    const caps = railCaps([box('water:0:0', 0, 0, 8, 8), box('water:1:0', 0, 8, 16, 16)])
-    expect(capped(caps, { x: 4, z: 8 })).toBe(false)
-    expect(capped(caps, { x: 12, z: 8 - 0.25 })).toBe(true)
-    expect(capped(caps, { x: 4, z: -0.25 })).toBe(true)
-    expect(caps.every((c) => c.y === RAIL_CAP.tops.water)).toBe(true)
+  it('leave water to its bank rail', () => {
+    expect(railCaps([box('water:0:0', 0, 0, 8, 8)])).toEqual([])
   })
 
   it.each(REFERENCE_PARK_NAMES)('cap every rail, fence and wall that stops the walk at night in %s, and nothing else', (name) => {
@@ -61,6 +57,61 @@ describe("the rails' caps", () => {
       const mid = along(cap, 0.5)
       const on = night.level.geometry.colliders.some((c) => c.blocksMove && signedDistance(c.shape, mid).distance < 0.5)
       expect(on, JSON.stringify(cap)).toBe(true)
+    }
+  }, 120_000)
+})
+
+// Look round twenty-eight, step 5 (art/night-bodies, docs/art/looks/brochure.md "Look lane · water"): the timber bank rail.
+describe("the water's bank rail", () => {
+  const out = BANK_RAIL.out
+  const bays = (rails: readonly EntityView[]) => rails.filter((e) => e.variant === BANK_RAIL.bay)
+  const ends = (rails: readonly EntityView[], variant: number) => rails.filter((e) => e.variant === variant).map((e) => [e.at.x, e.at.z])
+  // The run's ends, from its centre, facing and length (yaw atan2(-u.z, u.x): +X of the asset along the run).
+  const run = (e: EntityView) => {
+    const h = e.length! / 2
+    const u = { x: Math.cos(e.facing), z: -Math.sin(e.facing) }
+    return [[e.at.x - u.x * h, e.at.z - u.z * h], [e.at.x + u.x * h, e.at.z + u.z * h]].map(([x, z]) => [Math.round(x! * 100) / 100, Math.round(z! * 100) / 100]).sort((p, q) => p[0]! - q[0]! || p[1]! - q[1]!)
+  }
+
+  it('rings a pond out on its dry side, the runs carried on to meet at the corners, a turn sleeve on each corner', () => {
+    const rails = bankRails([box('water:0:0', 0, 0, 8, 8)])
+    expect(rails.every((e) => e.asset === BANK_RAIL.asset)).toBe(true)
+    expect(bays(rails).map(run).sort()).toEqual([
+      [[-out, -out], [-out, 8 + out]],
+      [[-out, -out], [8 + out, -out]],
+      [[-out, 8 + out], [8 + out, 8 + out]],
+      [[8 + out, -out], [8 + out, 8 + out]],
+    ].sort())
+    expect(ends(rails, BANK_RAIL.turn).sort()).toEqual([[-out, -out], [-out, 8 + out], [8 + out, -out], [8 + out, 8 + out]].sort())
+    expect(ends(rails, BANK_RAIL.end)).toEqual([])
+  })
+
+  it('runs only where the bank is dry, cut short at an inside corner, and closes an open end with an end sleeve', () => {
+    // Two rows of water, the lower one longer: the line between them is water on both sides but where the lower runs on.
+    const rails = bankRails([box('water:0:0', 0, 0, 8, 8), box('water:1:0', 0, 8, 16, 16)])
+    const runs = bays(rails).map(run)
+    // None between the rows; the upper row's east side stops where the lower row's top begins, both meeting at (8.4, 7.6).
+    expect(runs.some(([p, q]) => p![1] === 8 - out && q![1] === 8 - out && p![0]! < 8)).toBe(false)
+    expect(runs).toContainEqual([[8 + out, -out], [8 + out, 8 - out]])
+    expect(runs).toContainEqual([[8 + out, 8 - out], [16 + out, 8 - out]])
+    expect(ends(rails, BANK_RAIL.turn)).toContainEqual([8 + out, 8 - out])
+  })
+
+  it('keeps two ponds that touch at a corner each in its own ring', () => {
+    const rails = bankRails([box('water:0:0', 0, 0, 4, 4), box('water:1:1', 4, 4, 8, 8)])
+    expect(bays(rails).map(run)).toContainEqual([[4 + out, -out], [4 + out, 4 + out]])
+    expect(bays(rails).map(run)).toContainEqual([[4 - out, 4 - out], [4 - out, 8 + out]])
+    expect(ends(rails, BANK_RAIL.end)).toEqual([])
+  })
+
+  it('stands on every bank of the reference parks, out of the water', () => {
+    for (const name of REFERENCE_PARK_NAMES) {
+      const night = atTheDoor(cutAt(buildReferencePark(name)).act)
+      const water = night.level.geometry.colliders.filter((c) => c.blocksMove && c.id.startsWith('water:') && c.shape.kind === 'box')
+      const rails = breachScenery(night.level, night.park).entities.filter((e) => e.asset === BANK_RAIL.asset)
+      if (water.length === 0) continue
+      expect(bays(rails).length, name).toBeGreaterThan(0)
+      for (const e of rails) expect(water.some((c) => signedDistance(c.shape, e.at).distance < out - 0.01), `${name} ${e.key}`).toBe(false)
     }
   }, 120_000)
 })

@@ -1,5 +1,31 @@
 # Status
 
+Written 2026-12-19T21:27Z by the coordinator on Boat. The top is fifteen lines; the top as it stood at 20:58Z is kept whole below the line.
+
+**Play:** https://dinopark.discordwell.com (the game from its first screen) and https://dinopark.discordwell.com/test/ (the night alone on three ready parks, the morning after, the move, the island). Live: `e19e4d1b`, published 2026-12-19T20:57Z. It still has the arrow: see the first line below.
+
+**Your rulings of tonight (Addenda 22 to 25), and what is being done with each:**
+- **No arrow; the held map; the checkpoint and its pistol; the first objective that lies; the town as the way out.** Being built now as a second night beside today's, behind the test page (R173 to R178, each with its undo). All work on the arrow, the marks over jobs, the corner sign, the lit way and the arriving helicopter stopped at 21:15Z in every lane. They stay on the live night until the map's night has been played through by a cold player on a fast machine, then leave in the same publish that brings the map. A new lane has the rules (the circle and the fan with your side's starting numbers, the seven rounds, the rings, the radio's two lines of yours); Astra is drawing the pistol, the pencil marks, the checkpoint, the wrecks and the barrier.
+- **The map keeps your picture** (R174): 08 says north up; your earlier words were "A map that looks a lot like a zoomed out isometric view of your park." I kept the isometric paper and read "north up" as "does not turn with the player". Say if you want the plan view.
+- **No danger glow; a growl before every attack; red means blood; flares are fine.** The two sounds are placed where the animal is; the red wash leaves in the publish in which a check proves every hit was growled first (R177). The blood screen waits for your side's research. Flares come back red and taught in play, after the map and the sounds.
+- **Zones as levels, jeeps and mounts, the response screen, the break and its two buttons:** a design round starts tonight; nothing of it is built before it. The plane and its parts are no longer wired.
+- **The character's line at the locked gate, a draft for you** (nothing is shown until you say): "The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those."
+
+**New since 15:00Z on the 18th, live:** the island's whole day on the test page, with riding and dearer eggs (R170); the zoo and the move in your order, your lines word for word ("See..." restored, R168; "unfortuantely" kept as you wrote it: say if you want it corrected); the night with the rifle at the door, a man who dies only for a player already hurt, racks sized by the fights a walk meets, animals that walk round what blocks them; a second fight on the test page from your "Wounding them and not killing is a strat" (R162, R164, R167, R169), in which a far wound knocks the animal off its feet and both of a pair keep their eyes on you. In the gate now: the island at 60 frames a second through twenty months with clicks that no longer fall through, the builder's closure year and tower, and what follows the island's day behind `?day=island`.
+
+**Still not good:**
+- **The island's day ends nowhere.** Three cold players reached its end and took it for a breakdown: the fifth piece of the Ice Age ground is the cut to the night, and on the island's own page nothing follows (`docs/play/island-aa/`: "Before the freeze, the game kept me busy."). The bell, the night and the morning are built behind it; wiring them to a click is first in the builder's round. The six rounds stay the game until a cold player gets through the island from the first screen (R155).
+- **The night as live** is the one your side's three players lost a third to half of behind the arrow; nothing more is spent on mending that, the map's night replaces it. Strangers on the workers' software renderer see 6 to 24 frames a second at night: only your machine says what a person meets.
+
+**Only your hands or ears can settle:** (1) by ear, the questions in `docs/proof/sound/for-ears.md` (the first: does `pack.wound@60m` say "my round met it"?); (2) whether aiming and firing feel right in your own hand; (3) whether the change still surprises you from the plain address.
+
+**For your side:** agent players' briefs carry the half page of basics and the frame rule from now on (R176). Played at full speed next, please, when I say it is on the test page: the map's night, with 08's questions. Until then nothing new needs your machine.
+
+---
+
+
+## The top as it stood at 2026-12-19T20:58Z
+
 Written 2026-12-19T20:58Z by the coordinator on Boat. The top is fifteen lines, shortened at 16:25Z; the top as it stood before is kept whole below the line.
 
 **Play:** https://dinopark.discordwell.com (the game from its first screen) and https://dinopark.discordwell.com/test/ (the night alone on three ready parks, the morning after, the move, the island). Live: `e19e4d1b`, published 2026-12-19T20:57Z.
@@ -20,7 +46,6 @@ Written 2026-12-19T20:58Z by the coordinator on Boat. The top is fifteen lines, 
 
 **For your side (Addendum 21):** all eleven findings are with their lanes. Played at full speed next, please: the night on `e19e4d1b` or later, exposed and sprawling from the door: does the way out read, is a person hurt, is each man's death seen; and the island's first ten minutes at "The island, from the landing".
 
----
 
 ## The top as it stood at 15:49Z (live `f5fc24ff`), kept whole
 

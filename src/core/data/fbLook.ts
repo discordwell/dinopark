@@ -38,8 +38,20 @@ export const FB_VIEW = {
    * ("Great news! ...") is read, with its print, before the resorts card. [builder's guess]
    */
   chatBeforeCardSeconds: 4,
-  /** How strongly the cells a held part fits on are lit (the advisor's one spot is 0.35). */
+  /**
+   * Round twenty-three: the window's left the move's chat keeps (its column, 16 + 360 px, and a gap); the zoo behind is
+   * framed in the room beside it, so the lease's bubble stands over no pen's sign. [builder's guess]
+   */
+  moveChatRoomPixels: 392,
+  /** Round twenty-three (stranger Y): a click this near a pen's middle, on the move's screen, is a click on the pen. [builder's guess] */
+  movePenPickPixels: 70,
+  /** How strongly the cells a held part fits on are lit. */
   fitsOpacity: 0.35,
+  /**
+   * How strongly the advisor's one good spot is washed gold over the lit ground. Round twenty-three: at 0.35 stranger Y
+   * read "The gold square is a good spot." and found no square that looked gold. [builder's guess]
+   */
+  suggestedOpacity: 0.75,
   /** Metres outside its back gate a broken-out animal is drawn while its siren sounds. */
   looseMetres: 9,
   /** Pixels from the window's edge inside which the advisor's spot counts as in view. */
