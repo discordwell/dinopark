@@ -118,3 +118,62 @@ fps: 24.3 at the start (`op=fps`, paused). Played 10:30 of night, then stopped (
 
 - In the exposed park I played 10:30 of night, not 20 minutes. I stopped there for my context budget, after a wipe at 4:00 and 4.7 min with nothing new. No relay found.
 - I logged fps only at each park's start. The picture never stuttered enough for me to note it.
+
+## Against stranger K and against 05 (written after the verdict)
+
+Read after steps 1-3: `docs/play/breach-k/README.md`, and sections 1-4, 7 and 11 of `docs/design/05-night-core.md`. Forbidden reads before step 3: 0.
+
+### K's findings on my nights
+
+| K | finding, short | on my nights |
+|---|---|---|
+| 1 | Waiting through the claw scene ends in CAUGHT | met in kind: caught twice in the tunnel, because E has to be held |
+| 2 | What the relays open is shown only at the H gate | met: I never learned it; the teal H holograms read as signs, not places |
+| 3 | Relays take E from one small spot | not met: the compact lake relay took E at once |
+| 4 | A box that looks like a relay takes no E | met: an orange hazard post by pen "18" (compact 18:58) |
+| 5 | Relay 6 takes about 45 s | not met: my one hold took 2-3 s |
+| 6 | A hold breaks on every hit | not met: my hold was never attacked |
+| 7 | Deaths with nothing on screen | met: both of my own deaths, and most of 13 members |
+| 8 | F's flare did nothing visible | met its opposite: the flare lit the pack's approach red and I killed two in its light (compact 14:25-15:06) |
+| 9 | R does nothing; rounds only at stations | met for rounds (racks only); R not tried |
+| 10 | Wakes and restarts make repeat walks | met in the exposed park: the restart put me back at the door, the same kiosk and palm |
+| 11 | The edge arrow points through fences and water, and loops | met, and my largest cost: lake twice, barriers twice, 45 s of "left" beside a station |
+| 12 | Shooting hissers did nothing visible | met in kind: the frilled animal took 7 rounds with no reaction |
+| 13 | Crouching avoids the hiss, untold | not met: I never crouched; nothing suggested it |
+| 14 | Relay numbers read as a route | not met as such; the map's own number (05, 17, 20) was just as unreadable |
+| 15 | NOBODY LEFT undoes every relay | met its opposite: the compact restart kept relay 1 lit (p1-261) |
+| 16 | The aim dot is a grey speck | met its opposite: a white cross I never lost |
+| 17 | Purple eyes at eye height everywhere | not met |
+| 18 | A palm frond read as a raptor | met: a fern clump, 2 rounds (p1-086) |
+| 19 | The map's zoom smears; my arrowhead missing | not met: the arrowhead showed every time |
+| 20 | The H building, drawn as a ghost, is not read as a place | met: teal H holograms near the stations, meaning unknown |
+| 21 | The red haze marks the threat's side | met late, at exposed 1:10, and muddied by the red flare light |
+| 22 | The sprawling station sits dark | not played |
+| 23 | The detail stepping in and dying is the best | met: two of my three best moments (p2-282/283, p2-326/327) |
+| 24 | The big blue and gold animal by the "18" sign kills unseen | met: I died unseen by the compact "18" sign at 19:34; my best frame is a blue and gold raptor's scream |
+| 25 | The men die fast | met: two in 6 s in the compact park; four in under 3 min in the exposed |
+| 26 | A horned herbivore did nothing | met its opposite: the frilled, horned animal was in my face and a man was hit |
+| 27 | alarm, three calls, then the pack | met: the best warning in both parks |
+| 28 | `animal.tell` about 1 s before a death | met: 1.5 s (compact) and 2.9 s (exposed) before my deaths |
+| 29 | `animal.feed` through the quiet | met; I did read it as an animal, but never found it |
+| 30 | The relay hum while the bar barely moved | not met |
+| 31-32 | The sprawling park's station distance and red-diamond box | not played |
+| 33 | Packs gather at the same places | not tested |
+
+### 05's rules in this build (build steps 1-6: rules 1-7), from the screen alone
+
+| rule | understood from the screen? | minute |
+|---|---|---|
+| 1. The rifle at the door, the door's pair feeding | no. Both nights the rifle came from a rack away from the door (4:03, 2:37). I saw a feeding animal at the door both times (compact: a big theropod; exposed: one raptor, three `animal.feed`) but did not read passing it as a choice | not understood |
+| 2. One hit, one raptor; nothing larger | half. One hit, one raptor: yes, at the first kill. Nothing larger: I read the frilled animal's 7 rounds as a bug, because nothing on screen says the rifle cannot hurt it | compact 10:08, exposed 3:55 |
+| 3. A man for a raptor; the restart whole at the door | half. A man stepping in, in view: yes, from the forced view at exposed 1:33 and 4:58. Most deaths were off screen, though. The compact restart was in grass, with 3 faces, not at the door whole | exposed 4:58 |
+| 4. The truce: sight, shadowing, hiss, back off and it settles | no. The pacing steps and hisses read as being hunted, not as a truce I could keep by backing off | not understood |
+| 5. Noise: a shot wakes the nearest pack | no. Nothing I saw tied a pack's coming to my shots | not understood |
+| 6. Jobs: hold E; red lamps per pack; the horn; the lead to the nearest job or a rack | half. Hold E: yes, at the first relay. The lead goes to racks: yes, by the second rack. Red lamps and a horn: never seen or heard | compact 5:10 (lead), 11:15 (hold) |
+| 7. K of M sockets | no. The H panel's 4 red squares and 2 empty ones never said which were sockets or how many I needed | not understood |
+
+### Three of my findings 05 does not touch
+
+1. **Blocked movement is silent.** Running into the lake or a barrier runs in place with no bump or sound. I lost about 30 s this way in the exposed park (p2-365, p2-349).
+2. **Ferns read as crouched animals in the dark.** I spent rounds on scenery, and rule 12 makes every round count (p1-086).
+3. **Shots near a member give no feedback.** Rule 3 puts men in front of the rifle, but nothing tells the player whether a round hit one (p1-227).
