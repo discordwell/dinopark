@@ -102,6 +102,8 @@ export interface FbScreen {
   hover(): number | null
   /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
   screenAt(cell: number): { x: number; y: number } | null
+  /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
+  lostOpen(): boolean
   /** The advisor says `text` for a few seconds (a star earned). */
   react(text: string, seconds: number): void
   /**
@@ -1114,6 +1116,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null
     },
+    lostOpen: () => !lostCard.el.hidden,
     react(text, secs) {
       advisor.react(text, secs)
     },
