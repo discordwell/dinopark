@@ -206,16 +206,17 @@ export function createMarks(print: NightPrint): Marks {
         // Round eighteen (LEAD_GROUND): on the way, a walk straight ahead is an arrow lying on the ground ahead, not
         // one at the top's middle pointing up.
         const ground = over ? null : groundArrow(camera as T.PerspectiveCamera, aim, w, h)
-        const roundBeside = (x: number, y: number, ux: number): void => {
+        // The round lies at its arrow's depth: on top beside the edge arrow and the V, on the ground by the ground arrow's head.
+        const roundBeside = (x: number, y: number, ux: number, depth: number): void => {
           count('rackRound')
-          for (const p of rackRound(x, y, ux)) rect(p.left, p.bottom, p.w, p.h, p.c, [0.5, 0.5, -1e6, 1])
+          for (const p of rackRound(x, y, ux)) rect(p.left, p.bottom, p.w, p.h, p.c, [0.5, 0.5, depth, 1])
         }
         if (ground) {
           count('groundArrow')
           for (const [x, y, metres] of ground) rect(x, y, 1, 1, c, [0.5, 0.5, metres - LEAD_GROUND.pull, 1])
           // On the ground the round stands by the arrow's head, the pixel farthest out.
           const head = ground.reduce((a, b) => (b[2] > a[2] ? b : a))
-          if (lead.kind === 'staffed') roundBeside(head[0], head[1], 1)
+          if (lead.kind === 'staffed') roundBeside(head[0], head[1], 1, head[2] - LEAD_GROUND.pull)
         } else {
           let at: ReturnType<typeof edgePointer>
           if (over) at = edgePointer(projected.x, projected.y)
@@ -233,7 +234,7 @@ export function createMarks(print: NightPrint): Marks {
           const tint = [value * c[0], value * c[1], value * c[2]] as const
           // Look round twenty-one (gameplay's Lead.kind 'rack', 05 rule 6): the lead to a rack carries a live round of
           // the brass row beside it, the picture of what it leads to.
-          if (lead.kind === 'staffed') roundBeside(px, py, at.ux)
+          if (lead.kind === 'staffed') roundBeside(px, py, at.ux, -1e6)
           if (over)
             for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - camera.position.x, lead.z - camera.position.z)))) {
               const qx = px - at.ux * back * LEAD_POINTER.step - at.uy * across * LEAD_POINTER.step
