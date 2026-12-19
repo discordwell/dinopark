@@ -1,18 +1,41 @@
 import type { Object3D } from 'three'
-import { batchWays, gateSign, lanePiece, mammothDisplay, spaceSigns, steppePieces } from '../../assets/looks/brochure/index.ts'
+import { batchWays, gateSign, lanePiece, spaceSigns, steppeFence, steppeHerd, steppePieces } from '../../assets/looks/brochure/index.ts'
+import { dater, stationery } from '../../assets/looks/brochure/ui/letters.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import { mammothIcon } from '../../assets/looks/brochure/ui/mammoth.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { playGame } from '../../core/frontback/play.ts'
 import { morningAfter } from '../../core/frontback/morning.ts'
 import { act } from '../../core/frontback/actions.ts'
-import { W, H, cellOf, squareCells, type FbPark } from '../../core/frontback/park.ts'
+import { W, H, KIND, cellOf, draftOf, squareCells, type FbPark } from '../../core/frontback/park.ts'
 import { CELL_WORLD_METRES as cell } from '../../core/data/scale.ts'
 import { fbEntities, fbGuests, fbMeadow, fbOpening, fbPenPlans, occupiedGlow, plotEntity } from '../../game/builder/fbScene.ts'
 import { createTopDownScene } from '../../game/builder/topDownScene.ts'
 import { halfHeight } from '../../gfx/rigs/iso.ts'
 import { createStage } from '../../gfx/stage.ts'
 import type { View } from './views.ts'
+
+// A second nine-pen save has a straight bank long enough for both
+// legs of an L. Re-stake just the survey for these short-ground studies.
+// These illustrate the footprints, not the decision to close a site.
+function shorter(count: number) {
+  const cut = playGame(63, 'follower').cut!
+  const bare = draftOf(morningAfter(cut, { ending: 'contain', broken: [], fallen: [] }))
+  for (const plot of bare.plots) {
+    for (const c of squareCells(plot.corner, 3)!) {
+      bare.kind[c] = KIND.free
+      bare.owner[c] = -1
+    }
+  }
+  bare.plots = []
+  let park: FbPark = bare
+  for (const [i, j] of ([[21, 4], [24, 4], [27, 4], [27, 7], [27, 10]] as const).slice(0, count)) {
+    const next = act(park, { type: 'stake', corner: cellOf(i, j) })
+    if (!next.ok) throw Error('Changed short survey')
+    park = next.park
+  }
+  return park
+}
 
 function survey() {
   const cut = playGame(111, 'follower').cut!
@@ -26,7 +49,7 @@ function survey() {
   return park
 }
 
-const centre = { x: 24.5 * cell, z: 8.8 * cell }
+const centre = { x: 25.5 * cell, z: 9.5 * cell }
 const pen = 'pen:29:'
 const sign = pen + 'sign'
 
@@ -34,45 +57,32 @@ function piece(id: string, asset: EntityView['asset'], x: number, z: number, ext
   return { key: pen + id, asset, at: { x, y: 0, z }, facing: 0, scale: 1, length: null, clip: null, clipTime: 0, tint: 'none', ...extra }
 }
 
-// The nine existing pens come straight from the builder. Trace only the
-// outer boundary of the seven offset plots. All distances below in cells.
+// The two routes supply the outside cells. The kit only cuts openings
+// on exposed edges, leaving the rest of each 24 m run in place.
 function enclosure(park: FbPark, half: number) {
   const centres = park.plots.map(p => plotEntity(p).at)
-  const pieces = steppePieces([2, 4, 5, 0, 3, 1, 6].map(i => centres[i]!), 29)
-  const far = half >= 135
-  function rail(x: number, z: number, turns: number, cells: number, opening?: number) {
-    const facing = turns * Math.PI / 2
-    const run = (a: number, b: number) => {
-      const d = (a + b) / 2
-      pieces.push(piece('rail:' + pieces.length, 'fence.wire',
-        x * cell + Math.cos(facing) * d, z * cell - Math.sin(facing) * d,
-        { length: b - a, facing, variant: far ? 81 : 0 }))
-    }
-    if (opening === undefined) run(0, cells * cell)
-    else {
-      run(0, opening * cell - 4)
-      run(opening * cell + 4, cells * cell)
-    }
-  }
-  rail(21, 11, 0, 6, 1.5)
-  rail(27, 11, -1, 2)
-  rail(27, 13, 0, 3)
-  rail(30, 13, 1, 9)
-  rail(30, 4, 2, 3)
-  rail(27, 4, -1, 1)
-  rail(27, 5, 2, 6)
-  rail(21, 5, -1, 6, 2.5)
-  const x = 22.5 * cell, z = 11 * cell
-  pieces.push(
-    piece('gate', 'gate.pen', x, z, { clip: 'closed', variant: 1830 }),
-    piece('sign', 'prop.sign.gate', x, z, {
-      at: { x, y: 5.15, z }, clip: 'idle', variant: gateSign('mammoth', 'Maple', 3, false),
+  const full = centres.length === 7
+  const order = full ? [2, 4, 3, 0, 1, 5, 6] : centres.length === 1 ? [0] :
+    centres.length === 3 ? [2, 0, 1] : [2, 0, 1, 3, 4]
+  const plots = order.map(i => centres[i]!)
+  const front = full ? { x: 22.5 * cell, z: 11 * cell } : { x: 21 * cell, z: 5.5 * cell }
+  const back = full ? { x: 21 * cell, z: 7.5 * cell } : { x: 22.5 * cell, z: 7 * cell }
+  const facing = full ? 0 : -Math.PI / 2
+  const pieces = [
+    ...steppePieces(plots, 29),
+    ...steppeFence(plots, 29, half, [front, back]),
+    ...steppeHerd(plots, 29, half),
+    piece('gate', 'gate.pen', front.x, front.z, { clip: 'closed', variant: 1830, facing }),
+    piece('sign', 'prop.sign.gate', front.x, front.z, {
+      at: { ...front, y: 5.15 }, facing, clip: 'idle', variant: gateSign('mammoth', 'Maple', full ? 3 : 1, !full),
     }),
-    piece('deck', 'platform.viewing', x, z, {
-      at: { x, y: 0.04, z: z + 12 }, facing: Math.PI, scale: 1.46,
+    piece('deck', 'platform.viewing', front.x, front.z, {
+      at: { x: front.x - (full ? 0 : 12), y: 0.04, z: front.z + (full ? 12 : 0) },
+      facing: facing + Math.PI, scale: 1.46,
     }),
-    piece('back', 'gate.keeper', 21 * cell, 7.5 * cell, { variant: 1, clip: 'closed', facing: -Math.PI / 2 }),
-  )
+    piece('back', 'gate.keeper', back.x, back.z, { variant: 1, clip: 'closed', facing: full ? -Math.PI / 2 : 0 }),
+  ]
+  if (!full) return pieces
   // Staged connection to the existing walk. Its crossing uses the
   // existing keeper underpass. Both gates face their actual outside cell.
   for (const [i, j, variant] of [[22, 11, 3], [23, 11, 12], [23, 12, 5], [23, 13, 5],
@@ -83,27 +93,19 @@ function enclosure(park: FbPark, half: number) {
   return pieces
 }
 
-// Face across the plan, close enough for the calf to follow the trunk.
-// Keep their common centre fixed when the map exaggerates the pair.
-function herd(half: number) {
-  const d = mammothDisplay(half, false)
-  const at = (across: number, down: number) => ({
-    x: centre.x + (across + down) * d.scale * Math.SQRT1_2,
-    z: centre.z + (down - across) * d.scale * Math.SQRT1_2,
-  })
-  const marks = [
-    [at(-1.72, -0.6), 1.94, 'idle', 0.31],
-    [at(2.67, 1.98), -0.56, 'idle', 0.93],
-    [{ x: 22.42 * cell, z: 7.69 * cell }, 1.69, 'walk', 1.3],
-    [{ x: 28.45 * cell, z: 5.66 * cell }, -0.38, 'idle', 2.86],
-    [{ x: 28.24 * cell, z: 8.87 * cell }, -0.28, 'eat', 1.12],
-    [{ x: 28.64 * cell, z: 11.58 * cell }, 2.14, 'walk', 3.2],
-  ] as const
-  return marks.map(([p, facing, clip, seconds], i) => {
-    const { scale, variant, walkRate } = mammothDisplay(half, i === 1)
-    return piece('animal:' + i, 'animal.mammoth', p.x, p.z,
-      { scale, variant, facing, clip, clipTime: clip === 'walk' ? seconds * walkRate : seconds })
-  })
+// Stand-in figures and wording for fit only. The game supplies its own.
+function ribbon() {
+  const bar = document.createElement('div')
+  bar.style.cssText = 'position:absolute;top:8px;left:50%;transform:translateX(-50%);width:586px;height:52px;box-shadow:1px 4px #03263355;color:#123849;font:15px Arial,sans-serif'
+  bar.innerHTML = stationery('underwriters', true) +
+    '<div style="position:absolute;left:13px;top:8px;width:36px;height:36px">' + mammothIcon + '</div>' +
+    '<strong style="position:absolute;left:60px;top:6px;font:700 16px Georgia">The Ice Age</strong>' +
+    '<span style="position:absolute;left:60px;top:27px">Mammoths land on day 18.</span>' +
+    '<b style="position:absolute;left:363px;top:16px;font-size:18px">2 parts left</b>' +
+    '<div style="position:absolute;left:517px;top:3px;width:59px;height:45px;text-align:center">' +
+    dater('underwriters') + '<b style="position:absolute;inset:4px 0;color:#fff5d5;font-size:8px">DAY</b>' +
+    '<b style="position:absolute;inset:19px 0;font:800 21px Georgia">18</b></div>'
+  document.body.append(bar)
 }
 
 function strip() {
@@ -118,11 +120,12 @@ function strip() {
 
 export function expose(view: View) {
   if (view === 'icon') return strip()
-  const p = survey()
+  const short = view === 'elbow' || view === 'ribbon' ? 5 : view === 'trio' ? 3 : view === 'solo' ? 1 : 0
+  const p = short ? shorter(short) : survey()
   const room = occupiedGlow(p)
   const step = view === 'landed' || view === 'staked' ? 8 :
-    view === 'herd' || view === 'plots' ? 5 : view === 'ice' ? 2 : 0
-  const before = ['staked', 'plots', 'string'].includes(view)
+    view === 'herd' || view === 'plots' || short === 5 ? 5 : short === 3 ? 4 : view === 'ice' || short === 1 ? 2 : 0
+  const before = ['staked', 'plots', 'string', 'ribbon'].includes(view)
   const marked = new Set(p.plots.flatMap(q => squareCells(q.corner, q.side)!))
   const entities = fbEntities(p).flatMap((e): EntityView[] => {
     if (e.key.startsWith('terrain:') && marked.has(Number(e.key.split(':')[1]))) return []
@@ -131,6 +134,11 @@ export function expose(view: View) {
     if (step === 8 && e.asset === 'fence.wire') return [{ ...e, key: e.key + ':far', variant: 81 }]
     if (!before) {
       const i = e.at.x / cell - 0.5, j = e.at.z / cell - 0.5
+      if (short) {
+        if (e.asset === 'ground.path' && i === 20 && j === 5) return [{ ...e, variant: (e.variant ?? 0) | 2 }]
+        if (e.key.startsWith('walk:' + cellOf(20, 5) + ':')) return []
+        return [e]
+      }
       if (e.asset === 'ground.path' && i === 23 && j === 16) return [{ ...e, variant: (e.variant ?? 0) | 1 }]
       if (e.key.startsWith('walk:' + cellOf(23, 16) + ':')) return []
       if (e.asset === 'ground.service-road' && i === 20 && j === 7) return [lanePiece(e.at, 14, 'builder')]
@@ -139,7 +147,7 @@ export function expose(view: View) {
     }
     return [e]
   })
-  if (!before) entities.push(...enclosure(p, halfHeight(step)), ...herd(halfHeight(step)))
+  if (!before) entities.push(...enclosure(p, halfHeight(step)))
   const meadow = fbMeadow(p)
   const walks = new Set(entities.filter(e => e.asset === 'ground.path')
     .map(e => cellOf(e.at.x / cell - 0.5, e.at.z / cell - 0.5)))
@@ -187,8 +195,12 @@ export function expose(view: View) {
     }
     stage.renderer.domElement.replaceWith(sheet)
   } else if (step === 8) shoot()
+  else if (short === 5) shoot(25.6 * cell, 8.2 * cell)
+  else if (short === 3) shoot(25.5 * cell, 5.5 * cell)
+  else if (short === 1) shoot(22.5 * cell, 5.5 * cell)
   else if (step === 5) shoot(25.76 * cell, 8.3 * cell)
   else if (view === 'ice') shoot(25.5 * cell, 6.5 * cell)
   else shoot(centre.x - 5.3, centre.z - 5.3)
+  if (view === 'ribbon') ribbon()
   return { calls, triangles }
 }

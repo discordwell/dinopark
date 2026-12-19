@@ -83,7 +83,7 @@ function grass(m: Cut, flower: boolean) {
 export default define('ground.steppe', (press, variant) => {
   if (press.night) return invisiblePivot(press)
   const m = new Cut(press), r = random((variant + 29) * 33467)
-  const ice = variant === 8, bank = variant === 6 || variant === 7
+  const ice = variant === 8 || variant === 11, bank = variant === 6 || variant === 7
   const edge = variant === 9 || variant === 10
   m.surface = tile.paddock
   // A shared vertex at every cell corner keeps offset stakes watertight.
@@ -100,7 +100,8 @@ export default define('ground.steppe', (press, variant) => {
     drift(m, 0, 0, variant === 9 ? 21 : 12, 10, 0.2, 0.03)
     return instance(m.finish(false))
   }
-  if (ice) pool(m)
+  if (variant === 11) m.at([-15, 0, -16], 0, () => pool(m), [0.54, 1, 0.54])
+  else if (ice) pool(m)
   else {
     // Wind-scoured snow in broad strokes. Keep the ends off the edges
     // so the same tile also works at a notch or a one-cell offset.
@@ -124,7 +125,8 @@ export default define('ground.steppe', (press, variant) => {
   }
   for (let i = 0; i < (bank ? 17 : 31); i++) {
     const x = (r() - 0.5) * 62, z = (r() - 0.5) * 62
-    if (ice && Math.hypot(x / 32, z / 25) < 1) continue
+    if (variant === 8 && Math.hypot(x / 32, z / 25) < 1) continue
+    if (variant === 11 && Math.hypot((x + 15) / 18, (z + 16) / 15) < 1) continue
     const k = 0.66 + r() * 0.62
     m.at([x, 0, z], 0.08 + 0.44 * r(), () => grass(m, i % 4 === 0), [k, 1, k])
   }

@@ -78,7 +78,7 @@ export const ASSETS = [
   { name: 'ground.forecourt', size: [48, 0.03, 48], pivot: 'tile', clips: [], what: 'The 22 m entrance paving flaring into a shuttle loop, island and parking bays outside the verge.' },
   { name: 'ground.drive', size: [48, 0.02, 240], pivot: 'tile', clips: [], what: 'Two-lane road from the shuttle loop, repeating south along Z.' },
   { name: 'ground.exhibit', size: [CELL, 10, CELL], pivot: 'base', clips: [], what: 'A complete pen floor and its habitat, scaled by the side in cells with exhibitPieces.' },
-  // Day steppe. 0–5 open grass, 6–7 crags, 8 frozen pool. 9–10 at scale 1/3 for single edge cells.
+  // Day steppe. 0–5 open grass, 6–7 crags, 8 frozen pool. 9–10 at scale 1/3 for single edge cells. 11 inset ice for one plot.
   { name: 'ground.steppe', size: [72, 12, 72], pivot: 'tile', clips: [], what: 'Builder only after landing. One piece per three-cell plot, with a single ice pool for the pen.' },
   { name: 'ground.pen', size: [40, 0.01, 32], pivot: 'tile', clips: [], what: 'Paddock ground inside a pen.' },
   { name: 'ground.forest', size: [CELL, 0.01, CELL], pivot: 'tile', clips: [], what: 'Forest floor tile for a forest cell; plant.* stand on it.' },

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
 import { shadowPass } from './index.ts'
-import { mammothDisplay, steppePieces } from './mammoth.ts'
+import { mammothDisplay, steppeFence, steppeHerd, steppePieces } from './mammoth.ts'
 import { gateSign, readGate, signName } from './signs.ts'
 import { mammothIcon } from './ui/mammoth.ts'
 import { icons } from './ui/icons.ts'
@@ -73,7 +73,7 @@ it('holds the planted rear foot fixed during contact', () => {
 })
 
 it('tiles the seven offset stakes or any full 9 × 3–9 survey without spilling over the fence', () => {
-  const costs = Array.from({ length: 11 }, (_, variant) => {
+  const costs = Array.from({ length: 12 }, (_, variant) => {
     const a = make('ground.steppe', variant)
     const box = new Box3().setFromObject(a.root, true)
     expect(box.min.toArray()).toEqual([-36, 0, -36])
@@ -130,4 +130,53 @@ it('keeps the new profile on its own day board and off the hand', () => {
         blank.dispose()
         board.dispose()
       }
+})
+
+it('follows the cell perimeter including partial joins, inside corners and a hole', () => {
+  // Test each prefix too. In the first survey four overlapping side
+  // projections leave an enclosed 1 × 1 pocket in the centre.
+  for (const corners of [
+    [[0, 0], [3, 1], [2, 4], [-1, 3], [5, 5], [8, 7], [11, 7]],
+    [[0, 0], [3, 0], [6, 0], [6, 3], [6, 6], [3, 6], [0, 6]],
+  ] as const) {
+    for (let n = 1; n <= corners.length; n++) {
+      const plots = corners.slice(0, n).map(([i, j]) => ({ x: i * 24 + 36, z: j * 24 + 36 }))
+      const tiles = steppePieces(plots, 7)
+      expect(tiles).toHaveLength(n)
+      expect(tiles.filter(t => t.variant === 8 || t.variant === 11)).toHaveLength(1)
+      const cells = new Set<string>()
+      for (const p of plots) for (const dx of [-24, 0, 24]) for (const dz of [-24, 0, 24])
+        cells.add([p.x + dx, p.z + dz].join())
+      expect(cells.size).toBe(9 * n)
+      const gates = [{ x: 12, z: 0 }, { x: 0, z: 36 }]
+      const bays = new Set<string>()
+      for (const c of cells) {
+        const [x, z] = c.split(',').map(Number) as [number, number]
+        for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+          if (cells.has([x + dx * 24, z + dz * 24].join())) continue
+          for (const d of [-8, 0, 8]) bays.add([x + dx * 12 + dz * d, z + dz * 12 + dx * d].join())
+        }
+      }
+      for (const g of gates) expect(bays.delete([g.x, g.z].join())).toBe(true)
+      for (const height of [12, 273]) {
+        const rails = steppeFence(plots, 7, height, gates)
+        const actual = rails.flatMap(r => Array.from({ length: r.length! / 8 }, (_, i) => {
+          const d = 8 * i + 4 - r.length! / 2
+          return [Math.round(r.at.x + d * Math.cos(r.facing)), Math.round(r.at.z - d * Math.sin(r.facing))].join()
+        }))
+        expect(actual).toHaveLength(bays.size)
+        expect(new Set(actual)).toEqual(bays)
+        expect(rails.every(r => r.variant === (height === 273 ? 81 : 0))).toBe(true)
+        const herd = steppeHerd(plots, 7, height)
+        expect(herd).toHaveLength(n)
+        expect(new Set(herd.map(a => a.key)).size).toBe(n)
+        expect(herd.filter(a => a.variant === (height === 273 ? 82 : 1))).toHaveLength(n > 1 ? 1 : 0)
+        for (const a of herd) {
+          const reach = a.scale * (a.variant === 1 || a.variant === 82 ? 2.3 : 3.7)
+          expect(plots.some(p => Math.max(Math.abs(a.at.x - p.x), Math.abs(a.at.z - p.z)) + reach < 36)).toBe(true)
+        }
+      }
+      expect(() => steppeFence(plots, 7, 12, [plots[0]!])).toThrow(RangeError)
+    }
+  }
 })
