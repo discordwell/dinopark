@@ -196,7 +196,6 @@ try {
     const door = testDoor ? testDoor.openTestDoor(params, { night: ownNight, builder: ownBuilder }) : null
     const nightSaving = door ? door.nightSaving : (ownNight ?? undefined)
     const builderSaving = door ? door.builderSaving : ownBuilder
-    const show = testDoor ? testDoor.noteOnPage() : null
     // Fetched while the first screen is up, not before it: the first screen comes first.
     const fbGameModule = import('./app/fbGame.ts')
     let startFbGame: typeof import('./app/fbGame.ts').startFbGame
@@ -266,11 +265,11 @@ try {
     }
     /** Behind the test door, N ends the night on the page (testDoor's endNight): its card, and the morning after `cut`. */
     const armN = (cut: Flow | undefined): void => {
-      if (!testDoor || !door || !show) return
+      if (!testDoor || !door) return
       door.armNight(() => {
         const g = nightApp?.app.hooks.state().game
         if (g?.act === 'breach') nightApp!.app.replace(testDoor.endNight(g, cut?.park))
-      }, show, cut?.beat.kind === 'end')
+      })
     }
 
     const builderFound = builderSaving?.found
@@ -286,7 +285,6 @@ try {
       ;({ startFbGame } = await fbGameModule)
       const cutOf = door ? door.cutFlow : cutSaved?.beat.kind === 'end' ? cutSaved : undefined
       playNight(night, nightSaving, false, cutOf ? morningAfterNight(cutOf, !door) : undefined)
-      if (door && show) door.arm(() => {}, show, true)
       armN(cutOf)
     } else if (door?.morning) {
       ;({ startFbGame } = await fbGameModule)
@@ -303,7 +301,7 @@ try {
       if (run && cutSaved?.beat.kind === 'end') toNight(cutSaved, false, false, true)
       else {
         playBuilder({ run, at: door?.park }, run?.seed ?? seed)
-        if (door && show) door.arm((atDoor) => game && toNight(game.flow(), atDoor, false), show, false)
+        if (door) door.arm((atDoor) => game && toNight(game.flow(), atDoor, false))
       }
     }
   }
