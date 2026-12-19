@@ -11,12 +11,12 @@ import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } 
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import { gateInside, type Door } from '../../level/geometry.ts'
+import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WAY, WITNESS } from '../data/look.ts'
-import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../data/animals.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WAY, WITNESS, LEAD_AIM } from '../data/look.ts'
+import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
@@ -31,7 +31,7 @@ import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
-import { fieldTo } from '../breach/way.ts'
+import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { guardSceneOf } from '../guardScene.ts'
 import { cutYet, cutsOf } from './cuts.ts'
@@ -684,6 +684,18 @@ function sceneOf(b: BreachState): { readonly hit: Hit; readonly seconds: number 
 }
 
 /**
+ * R139 (look round twenty, wired to gameplay's `tell`): each striker that has told and not yet landed or broken off (the
+ * rules keep its tell as `toldAt` from the tell to its hit), where it stands now, and the seconds until its hit may land.
+ */
+function strikeTellsOf(b: BreachState): NonNullable<HudView['strikeTells']> {
+  const left = (toldAt: number): number => Math.max(0, STRIKE_WARNING.tellSeconds - (b.tick - toldAt) / TICK_HZ)
+  // A striker on you (its leap ends where you stand, and it is drawn eased out in front of your eye) has no edge.
+  const away = (at: Vec2): boolean => Math.hypot(at.x - b.player.at.x, at.z - b.player.at.z) > STRIKE_MARK.onYouMetres
+  const tells = b.actors.filter((a) => a.toldAt !== undefined && a.mode !== 'dead' && away(a.at)).map((a) => ({ at: a.at, inSeconds: left(a.toldAt!) }))
+  return b.headline.toldAt === undefined || !away(b.headline.at) ? tells : [...tells, { at: b.headline.at, inSeconds: left(b.headline.toldAt) }]
+}
+
+/**
  * art/night-life: the member falling for you now (the scene's, sceneOf) and the animal whose blow it
  * was, the hit's `by` (a save from before it was kept has none).
  */
@@ -876,9 +888,10 @@ function siteEdge(level: BreachLevel, park: ParkState): EntityView[] {
  */
 function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const { breach: b, level } = act
-  const lead = leadOf(level, b)
-  if (lead === null) return []
+  const rules = leadOf(level, b)
+  if (rules === null) return []
   const eye = b.player.at
+  const lead = { ...rules, toward: aimAlong(level, rules.at, eye, rules.toward) }
   const clear = Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6 || Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres
   if (lead.kind === 'job') {
     const here = relayInReach(level, b)?.id === lead.job
@@ -894,6 +907,24 @@ function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const door = { x: sp.x + dir.x * half, z: sp.z + dir.z * half }
   const here = b.player.inside === level.strongpoint || Math.hypot(eye.x - door.x, eye.z - door.z) <= PLAYER.useRangeMetres
   return [{ kind: 'goal', why: 'route', at: door, here, toward: clear ? door : lead.toward, clear }]
+}
+
+/**
+ * Look round twenty (LEAD_AIM): the farthest point of the rules' way to `place` that is a straight walk from `from`, at
+ * most LEAD_AIM.metres off, following the rules' own turns (nextPoint over the lead's field) on from `first`.
+ */
+export function aimAlong(level: BreachLevel, place: Vec2, from: Vec2, first: Vec2): Vec2 {
+  const field = fieldTo(level, place, JOB.leadOffWalkCost)
+  const nav = levelNav(level)
+  let aim = first
+  for (let i = 0; i < LEAD_AIM.steps; i++) {
+    if (Math.hypot(aim.x - place.x, aim.z - place.z) < 1e-6) break
+    const next = nextPoint(level, field, aim, place)
+    if (Math.hypot(next.x - aim.x, next.z - aim.z) < 1e-6) break
+    if (Math.hypot(next.x - from.x, next.z - from.z) > LEAD_AIM.metres || !clearLine(nav, from, next)) break
+    aim = next
+  }
+  return aim
 }
 
 const warmed = new WeakMap<BreachLevel, number>()
@@ -1363,6 +1394,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(entity(`flare:${f.id}:glow`, 'fx.flare-glow', on(f.at, glowHeight), { clip: 'burn', clipTime: burnt }))
   }
 
+  const { guardSave: save } = guardSaveOf(act, happened)
   happened.forEach((e, i) => {
     const key = `fx:${b.tick}:${i}`
     if (e.kind === 'shot') {
@@ -1379,7 +1411,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
       if (tracer) entities.push(entity(`${key}:tracer`, 'fx.tracer', tracer.at, { facing: tracer.facing, tilt: tracer.tilt, clip: 'fire', scale: tracer.metres / assetSpec('fx.tracer').size[2] }))
       if (line.struck) entities.push(entity(`${key}:spark`, 'fx.spark', line.end, { clip: 'on', scale: SHOT_READ.sparkScale }))
       if (e.hit !== null) entities.push(entity(`${key}:blood`, 'fx.blood', struck ? line.end : on(e.to, LOOK.shotHeight), { clip: 'attack' }))
-    } else if (e.kind === 'hit') {
+    } else if (e.kind === 'hit' && !(save !== undefined && save.member === `member:${e.hit.takenBy}`)) {
+      // Look round twenty (05 rule 3): a man's scene shows his hit itself, from the side; nothing lands before your eye.
       entities.push(entity(`${key}:blood`, 'fx.blood', ahead(LOOK.memberAhead, LOOK.shotHeight), { clip: 'attack' }))
     } else if (e.kind === 'relayOn' || e.kind === 'jobPulled') {
       const id = e.kind === 'relayOn' ? e.relay : e.job
@@ -1450,6 +1483,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
     hold: holdShare(level, b),
     headlineNear: hl.phase === 'called' || hl.phase === 'striking',
+    // Look round twenty (05 rule 3): during a man's scene nothing of your own hit shows, its warning included.
+    strikeTells: intercept === null ? strikeTellsOf(b) : [],
     crosshair: b.armed && b.phase !== 'ended',
     map: mapOf(act),
     caption: captionOf(act, happened),
@@ -1480,7 +1515,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     }),
     keycaps: keycapsOf(act),
     ...(intercept === null ? {} : { intercept }),
-    ...guardSaveOf(act, happened),
+    ...(save === undefined ? {} : { guardSave: save }),
     ...hurt,
     ...refusedOf(act, happened),
   }

@@ -19,8 +19,8 @@ export interface DeathFrame {
   /** True while the kept last sight is drawn in place of the live view. */
   readonly beat: boolean
   /**
-   * R119: where you wake, in one line, from the red beat until it has been read (WAKE_READ, round fourteen); for the
-   * tunnel's catch through the red beat alone; null otherwise.
+   * R119: where you wake, in one line, from the red beat until it has been read (WAKE_READ, round fourteen), the
+   * tunnel's catch's as well (round twenty); null otherwise.
    */
   readonly line: string | null
   /** True while a plain waking's line stands (not a night begun again, not the catch): the row of faces stays up with it. */
@@ -50,11 +50,13 @@ export function lastSight(from: FirstPersonView, seconds: number): FirstPersonVi
 
 /**
  * Round fourteen (WAKE_READ): how long a waking's line stands, from the first frame of the red beat. It goes once
- * WAKE_READ.seconds have passed and the player has moved for WAKE_READ.movedSeconds, whichever comes later.
+ * WAKE_READ.seconds have passed and the player has moved for WAKE_READ.movedSeconds, whichever comes later, and by
+ * WAKE_READ.mostSeconds in any case (look round twenty).
  */
 interface Reading {
   readonly line: string
-  readonly again: boolean
+  /** A plain waking (not a night begun again, not the catch): the row of faces stays up with it. */
+  readonly plain: boolean
   seconds: number
   moved: number
   at: { x: number; z: number }
@@ -65,7 +67,7 @@ function reading(r: Reading, view: FirstPersonView, frameSeconds: number): boole
   const at = view.camera.at
   if (Math.hypot(at.x - r.at.x, at.z - r.at.z) > WAKE_READ.stillMetres) r.moved += frameSeconds
   r.at = { x: at.x, z: at.z }
-  return r.seconds < WAKE_READ.seconds || r.moved < WAKE_READ.movedSeconds
+  return r.seconds < WAKE_READ.seconds || (r.moved < WAKE_READ.movedSeconds && r.seconds < WAKE_READ.mostSeconds)
 }
 
 /** Presentation state kept from the frames: the last view, the beat while it runs, and the waking's line while it is read. */
@@ -95,21 +97,23 @@ export function createDeathBeat(): { frame(view: FirstPersonView, frameSeconds: 
           read = null
           return quiet
         }
-        return { view, red: 0, beat: false, line: read.line, woke: !read.again }
+        return { view, red: 0, beat: false, line: read.line, woke: read.plain }
       }
       if (beat.seconds < WAKE.holdSeconds) return { view: lastSight(beat.from, beat.seconds), red: 0, beat: true, line: null, woke: false }
       const woke = beat.seconds - WAKE.holdSeconds
-      // The waking's line is read from the red beat's first frame (the tunnel's catch keeps the red beat alone).
-      if (!beat.caught && read === null) read = { line: beat.line, again: beat.again, seconds: 0, moved: 0, at: { x: view.camera.at.x, z: view.camera.at.z } }
-      const standing = read !== null && reading(read, view, woke === 0 ? 0 : frameSeconds)
+      // The waking's line is read from the red beat's first frame; look round twenty: the tunnel's catch's too (stranger O
+      // never saw it standing through the red beat alone).
+      if (read === null) read = { line: beat.line, plain: !beat.again && !beat.caught, seconds: 0, moved: 0, at: { x: view.camera.at.x, z: view.camera.at.z } }
+      const standing = reading(read, view, woke === 0 ? 0 : frameSeconds)
       const red = Math.max(0, 1 - woke / WAKE.redSeconds)
-      const line = beat.caught ? (red > 0 ? beat.line : null) : standing ? beat.line : null
+      const line = standing ? beat.line : null
+      const plain = standing && read.plain
       if (!standing) read = null
       if (woke >= WAKE.redSeconds) {
         beat = null
-        return { view, red: 0, beat: false, line, woke: line !== null && read !== null && !read.again }
+        return { view, red: 0, beat: false, line, woke: plain }
       }
-      return { view, red, beat: false, line, woke: line !== null && read !== null && !read.again }
+      return { view, red, beat: false, line, woke: plain }
     },
   }
 }

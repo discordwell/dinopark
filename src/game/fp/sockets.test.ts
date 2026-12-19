@@ -60,12 +60,24 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
 
   // Look round seventeen (05 rule 7, K of M; stranger K's first change: "When the player lights the first relay, they
   // see the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for").
-  it('draws a grey slot for each job the door does not need, after its K sockets', () => {
+  // Look round twenty (stranger O: "the two grey squares under the H card" never changed and nothing said what they were).
+  it('draws only the K sockets the door needs, no grey slot for the jobs it does not', () => {
     const spare = (svg: string) => svg.split(`fill="${SOCKETS.spare}"`).length - 1
     const door = createSockets(3).frame(jobs([true, false, false, false, false, false], 4), 0.1)!
     expect(lit(door.svg)).toBe(1)
     expect(empty(door.svg)).toBe(3)
-    expect(spare(door.svg)).toBe(2)
+    expect(spare(door.svg)).toBe(0)
+  })
+
+  // Look round twenty (stranger O read "the night begins again" as the work lost, though the pulls are kept).
+  it('shows large with the sockets it keeps when the night begins again', () => {
+    const sockets = createSockets(3)
+    sockets.frame(jobs([true, false, false, false], 4), 0.1)
+    expect(sockets.frame(jobs([true, false, false, false], 4), 10)!.big).toBeUndefined()
+    const kept = sockets.frame(jobs([true, false, false, false], 4), 0.1, true)!
+    expect(kept.big).toBe(true)
+    expect(lit(kept.svg)).toBe(1)
+    expect(sockets.frame(jobs([true, false, false, false], 4), 3.5)!.big).toBeUndefined()
   })
 
   // Round nineteen (stranger M: "Nothing says what the H panel is until a square lights"): the door is first met large
