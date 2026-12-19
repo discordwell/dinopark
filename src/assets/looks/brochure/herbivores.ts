@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Cut, arc, cream, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
+import { recoilHerd, recoilSeconds } from './answers.ts'
 import { stunLengths } from './stun.ts'
 import { kneel, type Kneel } from './kneel.ts'
 import { refresh } from './batches.ts'
@@ -221,6 +222,7 @@ export function animal(press: Press, spec: Animal) {
     stunned: 2.6,
     warn: spec.warn,
     ...extra,
+    ...(species && { flinch: recoilSeconds }),
   }
   const hip = new T.Vector3(),
     ankle = new T.Vector3(),
@@ -247,7 +249,7 @@ export function animal(press: Press, spec: Animal) {
     const stamping = spec.stamp && clip === 'attack'
     const elapsed = clip === 'charge' || (spec.swing && clip === 'attack') ? duration - time : time
     const cycle =
-      clip === 'death' || stamping ? clamp(time / duration) : elapsed / duration - Math.floor(elapsed / duration)
+      clip === 'flinch' ? 0 : clip === 'death' || stamping ? clamp(time / duration) : elapsed / duration - Math.floor(elapsed / duration)
     const phase = tau * cycle,
       wave = Math.sin(phase),
       pulse = Math.sin(phase * 2)
@@ -317,6 +319,7 @@ export function animal(press: Press, spec: Animal) {
         neck.rotation.x -= 0.25 * k * LIFE.glance * Math.abs(alive.look)
       }
     }
+    if (species && clip === 'flinch') recoilHerd(species, time, h, trunk, neck, head, tail)
     trunk.updateMatrix()
 
     limbs.forEach(({ leg, sign, front }, i) => {
