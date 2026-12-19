@@ -28,7 +28,7 @@ async function timed(page: Page, change: string, act: () => Promise<void>): Prom
   await page.waitForTimeout(2500)
   const r = await page.evaluate(() => ({ t0: window.__t0!, draws: window.__island!.timeDraws() }))
   const after = r.draws.filter((d) => d.at >= r.t0)
-  if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame drawn after it`)
+  if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame drawn after it (t0 ${r.t0}, frames at ${r.draws.map((d) => d.at.toFixed(0)).join(' ')})`)
   return {
     change,
     first: after[0]!.at - r.t0,
