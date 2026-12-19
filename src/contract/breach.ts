@@ -417,9 +417,17 @@ export interface BreachState extends BreachSnapshot {
   /**
    * 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."; two states and no bar, his side's reading):
    * you are hurt since tick `at`, by `by`: the next hit that lands brings a man's scene, or with no man left ends the
-   * night. Mended in a lit station, or after YOU_HURT.mendQuietSeconds with nothing landing. Absent: well.
+   * night. Mended in a lit station, or after YOU_HURT.mendQuietSeconds of quiet. Absent: well.
    */
-  readonly hurt?: { readonly at: Tick; readonly by: ActorId | 'headline' }
+  readonly hurt?: {
+    readonly at: Tick
+    readonly by: ActorId | 'headline'
+    /**
+     * Round nineteen, step 4 (YOU_HURT.mendQuietFromMinded): the last tick an animal minded you (coming at you, or awake to
+     * you) since the hurt; the quiet that mends counts from it. Absent: none has since `at`.
+     */
+    readonly mindedAt?: Tick
+  }
   /**
    * Addendum 15, the coordinator's, reversible: after a hit that hurt you, `by` and its pack cannot land another until
    * tick `until` (YOU_HURT.spellSeconds), so the hurt is seen before anything else comes. Absent: no spell.

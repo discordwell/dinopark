@@ -100,15 +100,27 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
 /**
  * 05 rule 3, Addendum 15: hurt mends in a lit station at once, or after YOU_HURT.mendQuietSeconds with nothing landing (a
  * hit landing on you hurt is a man's scene or the night's end, so nothing has landed since `hurt.at`). `inLitStation`:
- * you stand in a station that is lit.
+ * you stand in a station that is lit. Round nineteen (YOU_HURT.mendQuietFromMinded): `minded`, an animal minds you this
+ * tick; the quiet counts from the last such tick.
  */
-export function mend(b: BreachState, inLitStation: boolean): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
+export function mend(b: BreachState, inLitStation: boolean, minded = false): { readonly state: BreachState; readonly events: readonly BreachEvent[] } {
   if (b.hurt === undefined) return { state: b, events: [] }
-  const why = inLitStation ? 'station' : b.tick - b.hurt.at >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
-  if (why === null) return { state: b, events: [] }
+  const hurt = minded && YOU_HURT.mendQuietFromMinded ? { ...b.hurt, mindedAt: b.tick } : b.hurt
+  const quietFrom = hurt.mindedAt ?? hurt.at
+  const why = inLitStation ? 'station' : b.tick - quietFrom >= ticks(YOU_HURT.mendQuietSeconds) ? 'quiet' : null
+  if (why === null) return { state: hurt === b.hurt ? b : { ...b, hurt }, events: [] }
   const { hurt: _mended, ...well } = b
   return { state: well, events: [{ kind: 'mended', why }] }
 }
+
+/** Round nineteen (YOU_HURT.mendQuietFromMinded): an animal minds you, coming at you or awake to you; or the big one calls or strikes. */
+export function mindedNow(b: Pick<BreachState, 'actors' | 'attention' | 'headline'>): boolean {
+  if (b.headline.phase === 'called' || b.headline.phase === 'striking') return true
+  return b.actors.some((a) => a.mode !== 'dead' && (MINDING.includes(a.mode) || (b.attention[a.id] !== undefined && b.attention[a.id]!.state !== 'ignoring')))
+}
+
+/** The modes of an animal coming at you (animals/step.ts ATTACKING). */
+const MINDING: readonly Actor['mode'][] = ['stalk', 'crouch', 'leap', 'alert', 'charge', 'swing']
 
 /** The spell a hurting hit leaves, while it lasts (AnimalTickInput.spell). */
 export const spellNow = (b: Pick<BreachState, 'spell' | 'tick'>): BreachState['spell'] =>

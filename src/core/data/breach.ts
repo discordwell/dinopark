@@ -123,6 +123,13 @@ export const YOU_HURT = {
   spellSeconds: 2,
   /** His side's guess: hurt mends after this long with nothing landing (and at once in a lit station). [guess] */
   mendQuietSeconds: 60,
+  /**
+   * Round nineteen, step 4 (stranger T: "the blood ring mended in about 55 s. Being hurt cost me nothing lasting"; hurt at
+   * 29 to 38 s and again at 734 s, a fight about every minute between): the quiet that mends counts from the last moment
+   * an animal minded you (came at you, or was awake to you), not from the hurt, so a hurt is carried through the fights
+   * of the walk into the next one, and only a quiet stretch (or a lit station) mends it. Undo: false (from the hurt).
+   */
+  mendQuietFromMinded: true,
   /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
   recoilMetres: 4,
 } as const

@@ -13,7 +13,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, sirenWakes, stepAnimals } from '../breach/animals/step.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
-import { landingNow, mend, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
+import { landingNow, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { advanceOpening } from '../breach/opening.ts'
@@ -199,7 +199,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (entered !== null) b = enterStation(level, b, entered, events)
   // 05 rule 3, Addendum 15: hurt mends in a lit station, or after a stretch with nothing landing.
   const inside = b.player.inside
-  const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside) && !refugeDark(level, b.relaysOn, inside))
+  const mended = mend(b, inside !== null && inside !== level.strongpoint && level.stations.some((s) => s.cell === inside) && !refugeDark(level, b.relaysOn, inside), mindedNow(b))
   b = mended.state
   events.push(...mended.events)
 
