@@ -48,3 +48,19 @@ describe('a strike heard coming (sound nine)', () => {
     expect(chitterHeld(scene, { x: 9, z: -3 })).toBe(false)
   })
 })
+
+// Sound nine (gameplay, 09:26Z: "rest && damaged" is the walk home hurt).
+describe('a large animal walking home hurt (sound nine)', () => {
+  it('limps while it rests damaged, and not before it is hurt or once it hunts again', () => {
+    const s = night()
+    const b = s.breach
+    const a = b.actors.find((x) => x.pack === null && x.mode !== 'dead') ?? b.actors[0]!
+    const heard = (actor: typeof a) => {
+      const scene = sceneOf({ ...s, breach: { ...b, actors: b.actors.map((x) => (x.id === a.id ? actor : x)) } }, null)
+      return scene.kind === 'night' ? scene.animals.find((x) => x.key === `actor:${a.id}`)?.limping : 'no night'
+    }
+    expect(heard({ ...a, mode: 'rest', damaged: true })).toBe(true)
+    expect(heard({ ...a, mode: 'rest' })).toBeUndefined()
+    expect(heard({ ...a, mode: 'charge', damaged: true })).toBeUndefined()
+  })
+})

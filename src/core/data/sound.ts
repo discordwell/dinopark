@@ -159,6 +159,13 @@ export const FOOTFALLS = {
   tyrannosaurus: { level: 0.6, feet: [0], thump: { hz: 46, toHz: 26, seconds: 0.6, gain: 1 }, body: { hz: 200, q: 1.3, seconds: 0.25, gain: 2.4 }, crunch: { hz: 900, seconds: 0.15, gain: 0.5 }, shake: { count: 7, lowHz: 1800, highHz: 5000, seconds: 0.45, gain: 0.4 }, ring: { hz: 2300, q: 30, seconds: 0.5, gain: 0.5 } },
 } as const satisfies Record<keyof typeof KINDS, Footfall>
 
+/**
+ * Sound nine (gameplay, 09:26Z: a large animal stunned once walks home to rest hurt, `mode: 'rest'` with `Actor.damaged`):
+ * its steps limp: the hind foot `hind` of its weight and the last foot dragged after (`dragAt` seconds on, `dragSeconds`
+ * of scraped ground under `dragHz`, at `drag`).
+ */
+export const LIMP = { hind: 0.45, dragAt: 0.16, dragSeconds: 0.4, dragHz: 700, drag: 0.9 } as const
+
 /** What every footfall shares: a hind foot this much of the fore, leaves shivering at `shiverHz`, the ticks of claws and of shaken stones, the crunch's Q. */
 export const FOOTFALL_SHAPE = { hindFoot: 0.75, shiverHz: 17, shiver: 0.7, clawSeconds: 0.008, clawQ: 6, tickSeconds: 0.012, tickQ: 5, crunchQ: 0.9 } as const
 

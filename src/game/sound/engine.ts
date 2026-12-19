@@ -288,7 +288,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     const bend = new ConstantSourceNode(ctx, { offset: (who.voice - 0.5) * 2 * PACK_VOICE.cents })
     bend.start(s.t)
     bend.stop(s.t + 4)
-    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}) }
+    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}), ...(who.limping ? { limp: true } : {}) }
   }
   // Your breath while you sprint: effort builds with sprinting and eases after.
   let sprintSince = -Infinity

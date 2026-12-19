@@ -96,6 +96,7 @@ const cueRows: readonly Row[] = [
   { id: 'animal.charge:triceratops', sound: 'animal.charge', cue: ahead('animal.charge', 1), kind: 'triceratops', tells: 'It is running at you', event: 'charge', reach: `within ${TRUCE.blunderMetres} m of it`, deserves: 2 },
   { id: 'animal.die:velociraptor', sound: 'animal.die', cue: ahead('animal.die', 1), kind: 'velociraptor', tells: 'That one is dead now', event: 'actorDown', reach: `a shot reaches ${metresOf(AMMO.rangeCells)} m (AMMO.rangeCells)`, deserves: 3 },
   { id: 'animal.step:triceratops', sound: 'animal.step', cue: ahead('animal.step', 1), kind: 'triceratops', tells: 'Something heavy walks there', event: 'the view, each footfall', reach: 'the view', deserves: 4 },
+  { id: 'animal.step:triceratops:limp', sound: 'animal.step', cue: ahead('animal.step', 1), kind: 'triceratops', animal: { voice: 0.5, limping: true }, tells: 'Something heavy walks there, hurt', event: "the view, each footfall of a large animal walking home stunned once (sound nine: Actor.mode rest and damaged)", reach: 'the view', deserves: 4 },
   { id: 'animal.step:scatter', sound: 'animal.step', cue: ahead('animal.step', VOICES.scatter.volume), kind: 'compy', tells: 'Small things fled your noise', event: 'scatter', reach: 'each small one in a loud act\'s reach', deserves: 5 },
   // Jobs, stations, the strongpoint
   { id: 'job.horn', sound: 'job.horn', cue: { ...ahead('job.horn', 1), count: 1 }, seconds: 3, tells: 'It called a pack. Get ready', event: 'noise (relay): one blast, one pack', reach: HORN_REACH, deserves: 2 },

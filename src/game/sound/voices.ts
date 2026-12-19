@@ -5,7 +5,7 @@
  */
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, LIMP, DAY_CUES, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, KINDS, PACK_VOICE, PAIN, PAIN_SHAPE, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -384,8 +384,8 @@ function footfallOf(s: Strike, kind: AnimalKind): void {
   }
   f.feet.forEach((at, foot) => {
     const t = s.t + at
-    // A hind foot lands a little lighter than the fore.
-    const g = foot ? F.hindFoot : 1
+    // A hind foot lands a little lighter than the fore; sound nine: a hurt one's, lighter still (LIMP).
+    const g = foot ? F.hindFoot * (s.limp ? LIMP.hind : 1) : 1
     if (f.thump) {
       const th = osc(s, 'sine', f.thump.hz, t, f.thump.seconds)
       th.frequency.setValueAtTime(f.thump.hz, t)
@@ -414,6 +414,13 @@ function footfallOf(s: Strike, kind: AnimalKind): void {
     n.connect(filter(s.ctx, 'bandpass', f.leaves.hz, 1.2)).connect(shiver).connect(e).connect(out)
   }
   if (f.ring) burst(t, f.ring.hz, f.ring.q, f.ring.seconds, f.ring.gain)
+  // Sound nine: hurt, the last foot dragged after it.
+  if (s.limp) {
+    const n = noise(s, t + LIMP.dragAt, LIMP.dragSeconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t + LIMP.dragAt, LIMP.drag, LIMP.dragSeconds * 0.3, LIMP.dragSeconds, LIMP.dragSeconds * 0.4)
+    n.connect(filter(s.ctx, 'lowpass', LIMP.dragHz, 1)).connect(e).connect(out)
+  }
 }
 
 const footfall: Voice = (s, kind) => footfallOf(s, kind ?? 'diplodocus')

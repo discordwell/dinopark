@@ -50,6 +50,8 @@ export interface HeardAnimal {
    * Absent: not in your frame, or not coming at you.
    */
   readonly coming?: number
+  /** Sound nine (gameplay, 09:26Z): a large animal stunned once, walking home to rest (`rest` and `damaged`): its steps limp. */
+  readonly limping?: true
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -279,6 +281,7 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     ...(a.mode === 'stunned' ? { stunned: a.timer } : {}),
     ...(a.pack === null ? { alone: true as const } : {}),
     ...(coming !== undefined ? { coming } : {}),
+    ...(a.mode === 'rest' && a.damaged ? { limping: true as const } : {}),
   }
 }
 
