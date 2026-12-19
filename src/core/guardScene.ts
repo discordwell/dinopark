@@ -46,7 +46,7 @@ const sidesOf = (from: GuardSaves['from'], member: number): readonly Side[] =>
  * A pack hunter's: from your right first, whatever the rules heard. Turned in from there (GUARD_SCENE.frame), he and the
  * raptor fall left of your rifle; from the left, turned in, they fall behind it.
  */
-const PACK_SIDES: readonly Side[] = ['right', 'left']
+const PACK_SIDES: readonly Side[] = ['left', 'right']
 
 /** The scene the rules' `guardSaves` began against `asset` (the striker's), or null for an animal Astra draws none for. */
 export function guardSceneOf(save: Pick<GuardSaves, 'member' | 'from' | 'clear' | 'stunSeconds'>, asset: string): GuardScene | null {
