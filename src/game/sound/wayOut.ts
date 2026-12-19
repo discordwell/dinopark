@@ -4,36 +4,27 @@
  * the screen flies it (src/game/fp/flight.ts, look's HELI_FLIGHT): from `from` metres out on its line in and `up` metres
  * higher, down to the pad over `seconds`, slowing as (1 - k)^2. A held sound moved along that path every frame, by its
  * own law (WAY_OUT_SOUND.law) over the whole distance, height included: far off it is faint and dull by distance alone.
+ * Sound ten (look twenty-three's line in, chosen from where you stand and face): the place at each second is flight.ts's
+ * heliAt, the one the screen draws, so the ear holds no copy of the flight's geometry.
  */
-import { HELI_FLIGHT } from '../../core/data/look.ts'
 import { WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
+import { approachFrom, heliAt, type padOf } from '../fp/flight.ts'
 import type { HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import { filter, gain, noise, osc, type Strike, tremolo } from './synth.ts'
 
-/** Where the helicopter lands (the pad on the shelter's deck) and the unit step on the ground from it out to where it starts. */
-export interface Flight {
-  readonly pad: Vec2
-  readonly out: Vec2
-}
+/** Where the helicopter lands (the pad on the shelter's deck) and its heading there: flight.ts's padOf. */
+export type Flight = ReturnType<typeof padOf>
 
 /**
- * The flight for a shelter at `shelter` turned by `turn` (the view's building facing), as flight.ts flies it: the pad at
- * HELI_FLIGHT.pad on the deck, and the line in along its landing heading (`turn` + HELI_FLIGHT.yaw).
+ * Sound ten: the helicopter as heard, `seconds` into its flight: its line in chosen as the screen chooses it, from where
+ * `ear` stands and faces the first frame the flight is heard (flight.ts approachFrom), or with no ear the landing
+ * heading's line, as the screen flies it with no eye; its place at each second flight.ts's heliAt.
  */
-export function flightOf(shelter: Vec2, turn: number): Flight {
-  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
-  const [px, pz] = HELI_FLIGHT.pad
-  const facing = turn + HELI_FLIGHT.yaw
-  return { pad: { x: shelter.x + px * cos + pz * sin, z: shelter.z - px * sin + pz * cos }, out: { x: -Math.sin(facing), z: -Math.cos(facing) } }
-}
-
-/** Where it is `seconds` into its flight: on the ground, and how high over the pad. */
-export function heliAt(flight: Flight, seconds: number): { readonly at: Vec2; readonly up: number } {
-  const k = Math.max(0, Math.min(1, seconds / HELI_FLIGHT.seconds))
-  const left = (1 - k) * (1 - k)
-  return { at: { x: flight.pad.x + flight.out.x * HELI_FLIGHT.from * left, z: flight.pad.z + flight.out.z * HELI_FLIGHT.from * left }, up: HELI_FLIGHT.up * left }
+export function heardFlight(flight: Flight, ear: Ear | null): (seconds: number) => { readonly x: number; readonly y: number; readonly z: number } {
+  const out = ear ? approachFrom(flight.pad, { at: { x: ear.x, y: 0, z: ear.z }, yaw: ear.yaw }) : { x: -Math.sin(flight.landed), z: -Math.cos(flight.landed) }
+  return (seconds) => heliAt(flight.pad, out, seconds).at
 }
 
 /** The point on the ground on the helicopter's bearing from `ear` as far off as the helicopter is, its height counted. */
@@ -57,7 +48,7 @@ const FOREVER = 3600
 
 export function createWayOut(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, rng: () => number): WayOut {
   const W = WAY_OUT_SOUND
-  let rotor: { readonly sound: Held; readonly since: number } | null = null
+  let rotor: { readonly sound: Held; readonly since: number; readonly path: ReturnType<typeof heardFlight> } | null = null
   return {
     update(flight, ear, now) {
       if (!flight) return rotor ? this.stop(now) : []
@@ -71,10 +62,10 @@ export function createWayOut(ctx: BaseAudioContext, into: AudioNode, reverb: Aud
         // The engine under it and its turbine over it.
         osc(s, 'sine', W.rumbleHz, now, FOREVER).connect(gain(ctx, W.rumble)).connect(sound.input)
         osc(s, 'sine', W.whineHz, now, FOREVER).connect(gain(ctx, W.whine)).connect(sound.input)
-        rotor = { sound, since: now }
+        rotor = { sound, since: now, path: heardFlight(flight, ear) }
       }
-      const h = heliAt(flight, now - rotor.since)
-      const at = heard(h.at, h.up, ear)
+      const h = rotor.path(now - rotor.since)
+      const at = heard(h, h.y - flight.pad.y, ear)
       rotor.sound.move(at, ear, now)
       if (!first) return []
       const was = heldHeard(W.law, at, ear)

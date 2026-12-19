@@ -16,7 +16,8 @@ import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS } from '../../core/data/breach.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import type { Eating } from './feeding.ts'
-import { flightOf, type Flight } from './wayOut.ts'
+import type { Flight } from './wayOut.ts'
+import { padOf } from '../fp/flight.ts'
 import type { AnimalKind } from './voices.ts'
 
 /** An animal the night can hear, where it stands. */
@@ -223,14 +224,19 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
-    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: flightOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), shelterTurn(view)) } : {}),
+    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view) } : {}),
   }
 }
 
-/** Sound nine: how the view turns the shelter (its building's facing), which turns the helicopter's line in; 0 with no view. */
-function shelterTurn(view: ScreenView | null): number {
-  if (view?.screen !== 'firstPerson') return 0
-  return view.view.entities.find((e) => e.asset === 'building.strongpoint')?.facing ?? 0
+/**
+ * Sound nine: the view turns the shelter (its building's facing), which turns the helicopter's pad. Sound ten: the pad is
+ * read off where the view stands the helicopter (flight.ts padOf, as the screen reads it); with no view, the shelter's
+ * middle, unturned.
+ */
+function wayOutOf(shelter: Vec2, view: ScreenView | null): Flight {
+  const entities = view?.screen === 'firstPerson' ? view.view.entities : []
+  const heli = entities.find((e) => e.asset === 'vehicle.helicopter')
+  return padOf(heli?.at ?? { x: shelter.x, y: 0, z: shelter.z }, entities.find((e) => e.asset === 'building.strongpoint')?.facing ?? 0)
 }
 
 /** Round three, R115: the hold counting this tick, if any: at a relay its box and its progress over its whole hold. */
