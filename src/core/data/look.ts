@@ -1563,6 +1563,14 @@ export const LEAP_READ = { rearShare: 0.55, coilShare: 0.2, lift: 0.45 } as cons
 export const TELL = { seconds: 1.5, inSeconds: 0.25, coil: 0.55, head: 0.22, tail: 0.75, lash: 0.4, lashHz: 2.4 } as const
 
 /**
+ * Actors round twenty (R182 (1); 08 section 10.1: an animal that growls turns to you and growls from where it is, 2 s out of
+ * view, 1 s in view, then bites): a hunter crouched on its growl is drawn calling (its warning) until its last `coilSeconds`,
+ * which play the tell's whole coil (TELL.seconds of it, its lash quickened to fit), so the call fills the growl and the coil
+ * says the leap is now. [mine] Undo: coilSeconds TELL.seconds (the crouch as round ten drew it).
+ */
+export const GROWL_BODY = { coilSeconds: 0.6 } as const
+
+/**
  * Lane/actors round seventeen, step 2 (stranger W, sprawling's claw opening, f256: it "stands at your face and never bites or
  * moves"): the raptor the rules hold at bay in the opening (stood still, OPENING.stillHoldMetres off) does not stand idle; it
  * waits as one about to: its warning, rearing with its eyes on you, for `warnSeconds`, then the tell's coil sinking to the
