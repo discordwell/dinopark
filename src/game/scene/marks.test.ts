@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { describe, expect, it } from 'vitest'
-import { LEAD_GROWS, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD } from '../../core/data/look.ts'
+import { LEAD_GROWS, LEAD_ONE, LEAD_POINTER, MARK_REACH, NIGHT_PRINT, ONE_LEAD, SOCKETS } from '../../core/data/look.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { arrowPixels, chevronCells, createLeadMark, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, type LeadMark } from './marks.ts'
@@ -208,6 +208,19 @@ describe('the one arrow', () => {
     expect(createLeadMark()(way(30), eye(), 0, W, H)!.round).toBe(false)
     const place = { x: 4, z: -25 }
     expect(createLeadMark()(way(0, { ...place, toward: place, clear: true, kind: 'staffed' }), eye(), 0, W, H)).toMatchObject({ form: 'v', round: true })
+  })
+
+  // R152 ("the way out is one picture (the shelter's sign)"; local-7: "the ending came out of nowhere"): the lead home
+  // carries the shelter's door, its sockets lit, beside the arrow and beside the V.
+  it('carries the way out\'s sign on the way home, in both forms', () => {
+    const lit = SOCKETS.lit.slice(1).match(/../g)!.map((h) => parseInt(h, 16) / 255)
+    const signed = (m: LeadMark) => m.rects.filter((r) => r.c.every((c, i) => Math.abs(c - lit[i]!) < 1e-6)).length
+    const home = createLeadMark()(way(30, { kind: 'rescue' }), eye(), 0, W, H)!
+    expect(signed(home)).toBe(4)
+    expect(home.round).toBe(false)
+    const place = { x: 4, z: -25 }
+    expect(signed(createLeadMark()(way(0, { ...place, toward: place, clear: true, kind: 'rescue' }), eye(), 0, W, H)!)).toBe(4)
+    expect(signed(createLeadMark()(way(30), eye(), 0, W, H)!)).toBe(0)
   })
 
   it('is gone once something happens where you stand', () => {

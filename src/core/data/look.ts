@@ -510,6 +510,14 @@ export const SOCKET_PAIR = { from: 0.5, step: 0.55 } as const
 export const SOCKET_FLY = { seconds: 0.7, print: 26 } as const
 
 /**
+ * Look round twenty-two (R152: "the way out is one picture"): the lead home carries the shelter's door small beside the
+ * arrow (marks.ts WAY_OUT), its sockets `socket` print pixels a side `gap` apart and its beacon `beacon` wide, until the
+ * kit's way-out sign lands. Over the shelter, once the lead is home, the helicopter's lights stand `height` metres up
+ * and `aside` metres off, its red lamp blinking `hz` times a second: the way out is seen before any card.
+ */
+export const WAY_OUT_SIGN = { socket: 3, gap: 1, beacon: 3, height: 34, aside: 12, hz: 1.2 } as const
+
+/**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
  * at most six words naming where you wake; the same for the tunnel's catch. The map does not number the
  * stations, so a station is "the station".

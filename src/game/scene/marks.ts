@@ -12,7 +12,7 @@ import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
-import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS } from '../../core/data/look.ts'
+import { DOOR_LAMPS, FAR_LIGHTS, HAND_LAMP, LEAD_GROWS, LEAD_ONE, LEAD_POINTER, LEAD_RACK, MARK_REACH, NIGHT_PRINT, ONE_LEAD, REFLECTORS, SOCKETS, WAY_OUT_SIGN } from '../../core/data/look.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
 
@@ -189,6 +189,23 @@ export function createMarks(print: NightPrint): Marks {
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')
       }
+      // Look round twenty-two (R152: "the way out is heard and seen before any card"): with the lead home, the helicopter's
+      // lights over the shelter, a steady white and a blinking red, behind whatever stands nearer.
+      if (lead?.kind === 'rescue') {
+        const W8 = WAY_OUT_SIGN
+        view.set(lead.x + W8.aside, W8.height, lead.z).applyMatrix4(camera.matrixWorldInverse)
+        if (view.z < 0) {
+          projected.copy(view).applyMatrix4((camera as T.PerspectiveCamera).projectionMatrix)
+          if (Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1) {
+            const [u, v] = [(projected.x + 1) / 2, (projected.y + 1) / 2]
+            const [x, y] = [Math.floor(u * w), Math.floor(v * h)]
+            const lens = [u, v, -view.z - FAR_LIGHTS.pull, 0] as const
+            rect(x + 2, y, 1, 1, white, lens)
+            if ((seconds * W8.hz) % 1 < 0.5) rect(x - 2, y, 2, 2, red, lens)
+            count('helicopter')
+          }
+        }
+      }
       if (lead) {
         const mark = leadMark(lead, camera as T.PerspectiveCamera, seconds, w, h)
         if (mark) {
@@ -298,9 +315,9 @@ export function createLeadMark(): (lead: Lead, camera: T.PerspectiveCamera, seco
     const c = ONE_LEAD.colour
     let round = false
     if (v && arrived) {
-      if (lead.kind === 'staffed') {
-        round = true
-        for (const p of rackRound(at.x, at.y, 0)) rects.push({ left: p.left, bottom: p.bottom, w: p.w, h: p.h, c: p.c, depth: -1e6 })
+      if (lead.kind === 'staffed' || lead.kind === 'rescue') {
+        round = lead.kind === 'staffed'
+        for (const p of rackRound(at.x, at.y, 0, lead.kind === 'rescue' ? WAY_OUT : ROUND)) rects.push({ left: p.left, bottom: p.bottom, w: p.w, h: p.h, c: p.c, depth: -1e6 })
       }
       for (const [back, across] of chevronCells(leadArm(Math.hypot(lead.x - eye.x, lead.z - eye.z)))) {
         const qx = at.x - across * LEAD_POINTER.step
@@ -319,9 +336,10 @@ export function createLeadMark(): (lead: Lead, camera: T.PerspectiveCamera, seco
     // It turns about its middle: its point is half its length out along the way.
     const half = (LEAD_POINTER.headPixels + LEAD_POINTER.shaftPixels) / 2
     const [px, py] = [at.x + ux * half, at.y + uy * half * LEAD_ONE.squash]
-    if (lead.kind === 'staffed') {
-      round = true
-      for (const p of rackRound(at.x + (ux > 0 ? -half : half) * 0.6, at.y, ux)) rects.push({ left: p.left, bottom: p.bottom, w: p.w, h: p.h, c: p.c, depth: -1e6 })
+    // Look round twenty-two (R152): the lead home carries the way out's sign, as the lead to a rack carries its round.
+    if (lead.kind === 'staffed' || lead.kind === 'rescue') {
+      round = lead.kind === 'staffed'
+      for (const p of rackRound(at.x + (ux > 0 ? -half : half) * 0.6, at.y, ux, lead.kind === 'rescue' ? WAY_OUT : ROUND)) rects.push({ left: p.left, bottom: p.bottom, w: p.w, h: p.h, c: p.c, depth: -1e6 })
     }
     for (const [x, y] of arrowPixels(px, py, ux, uy, LEAD_ONE.squash)) rects.push({ left: x, bottom: y, w: 1, h: 1, c: tint, depth: -1e6 })
     return { form: 'arrow', rects, x: at.x, y: at.y, ux, uy, round }
@@ -351,12 +369,40 @@ const ROUND = (() => {
  * Look round twenty-one (LEAD_RACK): the brass row's live round beside the lead's mark at (`x`, `y`, print pixels, from
  * the bottom left), `gap` across on the side away from where the mark points (`ux`), as rectangles (left, bottom).
  */
-export function rackRound(x: number, y: number, ux: number): { left: number; bottom: number; w: number; h: number; c: readonly [number, number, number] }[] {
+export function rackRound(x: number, y: number, ux: number, picture: Picture = ROUND): { left: number; bottom: number; w: number; h: number; c: readonly [number, number, number] }[] {
   const side = ux > 0 ? -1 : 1
-  const left = Math.round(x + side * LEAD_RACK.gap - (side < 0 ? ROUND.width : 0))
-  const top = Math.round(y + ROUND.height / 2)
-  return ROUND.pixels.map((p) => ({ left: left + p.x, bottom: top - p.y - p.h, w: p.w, h: p.h, c: p.c }))
+  const left = Math.round(x + side * LEAD_RACK.gap - (side < 0 ? picture.width : 0))
+  const top = Math.round(y + picture.height / 2)
+  return picture.pixels.map((p) => ({ left: left + p.x, bottom: top - p.y - p.h, w: p.w, h: p.h, c: p.c }))
 }
+
+/** A small picture in print pixels from its top left, colours as 0-1 floats. */
+interface Picture {
+  readonly pixels: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly c: readonly [number, number, number] }[]
+  readonly width: number
+  readonly height: number
+}
+
+/**
+ * Look round twenty-two (R152: "the way out is one picture (the shelter's sign)"): the lead home carries the shelter's
+ * door as the corner draws it, small (WAY_OUT_SIGN): its frame and door, its sockets lit, its beacon red on top. Until
+ * the kit's way-out sign (art/wayout) lands.
+ */
+export const WAY_OUT: Picture = (() => {
+  const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+  const { socket, gap, beacon } = WAY_OUT_SIGN
+  const width = 2 + 2 * socket + gap + 2
+  const top = 2
+  const height = top + 2 + 2 * socket + gap + 2
+  const bx = Math.floor((width - beacon) / 2)
+  const pixels = [
+    { x: bx, y: 0, w: beacon, h: top, c: rgb(SOCKETS.siren) },
+    { x: 0, y: top, w: width, h: height - top, c: rgb(SOCKETS.edge) },
+    { x: 1, y: top + 1, w: width - 2, h: height - top - 2, c: rgb(SOCKETS.door) },
+    ...[0, 1, 2, 3].map((i) => ({ x: 2 + (i % 2) * (socket + gap), y: top + 2 + Math.floor(i / 2) * (socket + gap), w: socket, h: socket, c: rgb(SOCKETS.lit) })),
+  ]
+  return { pixels, width, height }
+})()
 
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
 
