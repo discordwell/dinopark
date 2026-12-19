@@ -80,10 +80,10 @@ export function stageAt(target: Place, half: number) {
       const columns = Math.min(6, n)
       reserve(x, z, spacing * columns, spacing * Math.ceil(n / columns))
       for (let j = 0; j < n; j++) {
-        const u = x + ((j % columns) - (columns - 1) / 2) * spacing + 4 * Math.cos(7 * j)
+        const u = x + ((j % columns) - (columns - 1) / 2) * spacing + 4 * Math.cos(7 * j) + (j >= columns ? 6 : 0)
         const v =
-          z + (Math.floor(j / columns) - (Math.ceil(n / columns) - 1) / 2) * spacing * 0.84 + 7 * Math.sin(5 * j)
-        const a0 = (species === 'velociraptor' ? 2.55 : 1.2) + 0.31 * Math.sin(j * 7.5)
+          z + (Math.floor(j / columns) - (Math.ceil(n / columns) - 1) / 2) * spacing * 0.84 + 8 * Math.sin(5 * j)
+        const a0 = (species === 'velociraptor' ? 0.02 : 3.49) + 0.48 * Math.sin(j * 7.5)
         add(at, 'animal', u, v, { species }, 0, 0.1, (a, t) => {
           const phase = 0.37 * t + a0
           a.root.position.x = at.x + u + 10 * Math.sin(phase)

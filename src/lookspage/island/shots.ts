@@ -47,7 +47,7 @@ try {
       ].join('\n') + '\n',
     )
   }
-  if (pass === 'final' && !only.length) {
+  if (pass === 'final' && Object.keys(views).every((v) => rows.has(v))) {
     server.moduleGraph.invalidateAll()
     await page.goto(url)
     await page.getByText('Pair').click()
