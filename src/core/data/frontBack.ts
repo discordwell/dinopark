@@ -101,10 +101,11 @@ export const TOWER = {
   /** The round towers open in: Series B, the zoo's last round, where a guest's sight first counts (06 section 3). [core's choice; undo: 4, the headline] */
   round: 2,
   /**
-   * Cells from the tower's platform to a counted animal's platform: five, then seven. Core seventeen, on the
-   * builder's table: at [3, 5] 15 of 20 follower parks could make a tower when the investors' letter came and
-   * 7 of those only by a move; at [5, 7] all 20, 6 by an upgrade, none by a move only, and Series B met by its
-   * date on 13 (10 at [4, 6]). [core's choice; undo: [3, 5], his side's guess]
+   * Cells from the tower's platform to a counted animal's platform: three, then five. [his side's guess] Core
+   * seventeen, the builder's table with the advisor's section mend: at [3, 5] 15 of 20 follower parks can make a
+   * tower when the investors' letter comes, 7 of them only by a move; at [5, 7] all 20, none by a move only, and
+   * Series B met by its date on 13 (10 at [4, 6]). [5, 7] is core's choice, kept off here because it moves the
+   * three saved test parks (reference-parks-save) and the tests of five lanes read them: asks/coordinator.md.
    */
   view: [3, 5] as const,
   /** The share of the counted animals' guests a tower adds: three, then five. [his side's guess] */
