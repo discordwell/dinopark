@@ -192,7 +192,7 @@ describe('the letter that opens the towers', () => {
     const note = (LETTER_NOTE[party] ?? '').toLowerCase()
     expect(note).toContain('themed viewing tower')
     // Round twenty: what three of a kind is, and where to look.
-    expect(note).toMatch(/three of a kind, like three grazers/)
+    expect(note).toMatch(/three of a kind, like three hunters/)
     expect(note).toMatch(/click a platform/)
     // Round twenty-one: art's tall sheet has three lines under its rule; at 156 characters it ran off the sheet's foot.
     expect(note.length).toBeLessThanOrEqual(FB_VIEW.tallNoteChars)
