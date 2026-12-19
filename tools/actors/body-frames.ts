@@ -6,7 +6,9 @@
 // it at 3x; each print pixel read at its middle) a pixel of the silhouette `shows` when the frame differs from the ground
 // behind by more than the print's dither: one RGB555 step on each of red, green and blue (8 of 255 each, SHOWS summed).
 // Prints per state the silhouette's pixels; of them, those the body shows without its eyes, and with them; the rows
-// from the highest to the lowest pixel that shows (how tall it reads); and the ground's mean grey behind it (0 to 255).
+// from the highest to the lowest pixel that shows (how tall it reads); the median contrast over the silhouette (the
+// difference from the ground, in grey levels of 255, without the eyes) and the pixels that stand STRONG levels or more
+// off the ground; and the ground's mean grey behind it (0 to 255).
 // Writes <out dir>/body.json; --shots keeps each frame and a crop round the animal at 4x (<name>-crop.png).
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -16,6 +18,8 @@ import { driveBuild, root } from '../drive.ts'
 const SHOWS = 24
 /** A silhouette pixel: the magenta draw differs from the bare one by this much (tools/actors/edge.ts). */
 const SILHOUETTE = 90
+/** Grey levels (of 255) off the ground behind that a pixel of the body reads plainly at. */
+const STRONG = 20
 
 const args = process.argv.slice(2)
 const shots = args.includes('--shots')
@@ -29,7 +33,7 @@ for (const g of given) {
   else for (const f of (await readdir(join(root, g))).filter((f) => f.endsWith('.json')).sort()) files.push(join(root, g, f))
 }
 
-interface Body { readonly name: string; readonly silhouette: number; readonly body: number; readonly withEyes: number; readonly rows: number; readonly ground: number; readonly fps: number }
+interface Body { readonly name: string; readonly silhouette: number; readonly body: number; readonly withEyes: number; readonly rows: number; readonly contrast: number; readonly strong: number; readonly ground: number }
 const bodies: Body[] = []
 
 await driveBuild(6 * 3600, async (page, url) => {
@@ -41,20 +45,17 @@ await driveBuild(6 * 3600, async (page, url) => {
     await page.goto(url(`index.html?headless=1&seed=1&state=body-states/${name}.json`))
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
     const png: string[] = []
-    let ms = 0
     // The mask last: it leaves the animals magenta until the page is loaded again.
     for (const bare of [null, 'eyes', 'animals', 'mask'] as const) {
-      const t0 = Date.now()
       await page.evaluate((b) => {
         ;(globalThis as { __fpBare?: string }).__fpBare = b ?? undefined
         window.__dino!.step(0)
       }, bare)
-      if (bare === null) ms = Date.now() - t0
       const shot = await page.screenshot({ ...(shots && bare === null ? { path: join(out, `${name}.png`) } : {}) })
       png.push(`data:image/png;base64,${shot.toString('base64')}`)
     }
     const read = await page.evaluate(
-      async ([full, noEyes, bare, mask, shows, silhouette, crop]) => {
+      async ([full, noEyes, bare, mask, shows, silhouette, strongLevels, crop]) => {
         const pixels = async (data: string) => {
           const image = new Image()
           image.src = data
@@ -69,6 +70,7 @@ await driveBuild(6 * 3600, async (page, url) => {
         const at = (x: number, y: number) => ((y * 3 + 1) * pf.w + x * 3 + 1) * 4
         const differ = (p: Uint8ClampedArray, q: Uint8ClampedArray, i: number) => Math.abs(p[i]! - q[i]!) + Math.abs(p[i + 1]! - q[i + 1]!) + Math.abs(p[i + 2]! - q[i + 2]!)
         let sil = 0, body = 0, withEyes = 0, ground = 0, top = Infinity, bottom = -Infinity
+        const levels: number[] = []
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
         for (let y = 0; y < H; y++)
           for (let x = 0; x < W; x++) {
@@ -77,6 +79,7 @@ await driveBuild(6 * 3600, async (page, url) => {
             sil++
             ground += (pb.d[i]! + pb.d[i + 1]! + pb.d[i + 2]!) / 3
             ;[x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)]
+            levels.push(differ(pe.d, pb.d, i) / 3)
             if (differ(pe.d, pb.d, i) > (shows as number)) {
               body++
               top = Math.min(top, y)
@@ -100,16 +103,18 @@ await driveBuild(6 * 3600, async (page, url) => {
           for (const b of bytes) s += String.fromCharCode(b)
           cropped = btoa(s)
         }
-        return { silhouette: sil, body, withEyes, rows: body ? bottom - top + 1 : 0, ground: sil ? Math.round(ground / sil) : 0, cropped }
+        levels.sort((p, q) => p - q)
+        const contrast = levels.length ? Math.round(levels[Math.floor(levels.length / 2)]!) : 0
+        const strong = levels.filter((l) => l >= (strongLevels as number)).length
+        return { silhouette: sil, body, withEyes, rows: body ? bottom - top + 1 : 0, contrast, strong, ground: sil ? Math.round(ground / sil) : 0, cropped }
       },
-      [png[0]!, png[1]!, png[2]!, png[3]!, SHOWS, SILHOUETTE, shots] as const,
+      [png[0]!, png[1]!, png[2]!, png[3]!, SHOWS, SILHOUETTE, STRONG, shots] as const,
     )
     if (read.cropped) await writeFile(join(out, `${name}-crop.png`), Buffer.from(read.cropped, 'base64'))
-    const fps = ms > 0 ? Math.round(10000 / ms) / 10 : 0
-    const row = { name, silhouette: read.silhouette, body: read.body, withEyes: read.withEyes, rows: read.rows, ground: read.ground, fps }
+    const row = { name, silhouette: read.silhouette, body: read.body, withEyes: read.withEyes, rows: read.rows, contrast: read.contrast, strong: read.strong, ground: read.ground }
     bodies.push(row)
     const pct = (n: number) => `${row.silhouette ? Math.round((100 * n) / row.silhouette) : 0}%`
-    console.log(`${name}: silhouette ${row.silhouette} px, body shows ${row.body} (${pct(row.body)}), with eyes ${row.withEyes} (${pct(row.withEyes)}), ${row.rows} rows tall, ground ${row.ground}, one draw ${ms} ms`)
+    console.log(`${name}: silhouette ${row.silhouette} px, body shows ${row.body} (${pct(row.body)}), with eyes ${row.withEyes} (${pct(row.withEyes)}), ${row.rows} rows tall, contrast ${row.contrast}, strong ${row.strong} (${pct(row.strong)}), ground ${row.ground}`)
   }
 })
 
