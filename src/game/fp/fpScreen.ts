@@ -21,6 +21,7 @@ import { createMovingLights, createNightAir, createNightLight, entityLights, han
 import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
+import { createRailCap, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
@@ -169,6 +170,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   if (kerb && night) {
     night.apply(kerb, 'kerb')
     sceneryGroup.add(kerb)
+  }
+  // Look round twenty-six (stranger U: "Fences at night are invisible walls"): the pale caps along what stops the walk.
+  const railCap = night ? createRailCap(scenery.railCaps ?? []) : null
+  if (railCap && night) {
+    night.apply(railCap, RAIL_CAP_NAME)
+    sceneryGroup.add(railCap)
   }
   // R79: each relay's lead from its box to the first lamp it powers.
   const cables = night ? createCables(scenery.cables ?? []) : null
@@ -338,6 +345,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         kerb.removeFromParent()
         kerb.geometry.dispose()
         ;(kerb.material as T.Material).dispose()
+      }
+      if (railCap) {
+        railCap.removeFromParent()
+        railCap.geometry.dispose()
+        ;(railCap.material as T.Material).dispose()
       }
       if (cables) {
         cables.removeFromParent()

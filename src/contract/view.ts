@@ -464,6 +464,17 @@ export interface Glint {
 }
 
 /**
+ * Look round twenty-six (stranger U: "Fences at night are invisible walls"): one straight run of a rail's pale cap, from `a`
+ * to `b` on the ground plan (x, z metres), `y` metres up and `across` metres deep; a post stands at each end.
+ */
+export interface RailCap {
+  readonly a: { readonly x: number; readonly z: number }
+  readonly b: { readonly x: number; readonly z: number }
+  readonly y: number
+  readonly across: number
+}
+
+/**
  * The still parts of a level: ground tiles, fences, buildings, trees. Built once per level by
  * `breachScenery(level, park)`, so a renderer adds them once and only diffs FirstPersonView.entities.
  */
@@ -477,6 +488,8 @@ export interface SceneryView {
   readonly animals?: BreachLevel['animals']
   /** R79: each relay's lead on the ground, from its box to the first lamp it powers, as a run of points (metres). */
   readonly cables?: readonly (readonly Vec3[])[]
+  /** Look round twenty-six: the pale caps along what stops the walk (src/core/view/railCaps.ts). */
+  readonly railCaps?: readonly RailCap[]
   /**
    * art/exhibits, round eight: each pen's record (its id, its animal, its square in world metres), so the
    * night and the map in your hands lay the exhibit built by day (`exhibitPieces`) where the pen floor was.

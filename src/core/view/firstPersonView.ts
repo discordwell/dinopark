@@ -37,6 +37,7 @@ import { leadOf, litWayOf } from '../breach/lead.ts'
 import { seenDown } from '../breach/hits.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { groundFences } from './groundFence.ts'
+import { railCaps } from './railCaps.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { actorAsset, GUARD_SCENE_LONGEST, guardSceneOf, stunPose } from '../guardScene.ts'
@@ -478,7 +479,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, pens, animals: level.animals, ...(plan ? { plan } : {}) }
+  // Look round twenty-six (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk.
+  const caps = railCaps(level.geometry.colliders)
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, pens, animals: level.animals, ...(plan ? { plan } : {}) }
 }
 
 /**

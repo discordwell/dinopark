@@ -281,6 +281,25 @@ export const REFLECTORS = { every: 3, inset: 0.3, height: 0.08, full: 12, reach:
  */
 export const CABLE = { shoe: [1.2, 0.085, 0.32], inlet: [3.425, 0.379, 2.46], offStep: 1.2, ground: 0.09, short: 0.25, width: 0.09, height: 0.05, colour: 0x111111, collar: { colour: 0xf2efe6, length: 0.2, width: 0.17, every: 3 }, slack: { amplitude: 0.22, wavelength: 3.4, piece: 0.4 } } as const
 
+/**
+ * Look round twenty-six, step 1 (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk
+ * (src/core/view/railCaps.ts), `tops` metres up by the collider's kind: on the guest rail's top where a rail stands at the
+ * water and the site's edge (fence.light's red rail, 1.5 m), and on the middle wire of a pen's or a ground's fence, an
+ * open gate's leaves and a glass tunnel (fence.wire's 1.27 m), where the hand meets them. `proud` metres deeper than the
+ * collider, `thick` high; a `post` metres wide stands from the ground to the cap at each end, so a gap is dark ground
+ * between two pale posts. It is the light you carry caught by the paint (src/game/scene/railCap.ts): `value` grey near,
+ * fading from `from` to `by` metres from the eye, so a rail shows within about eight metres and is nothing farther off.
+ */
+export const RAIL_CAP = {
+  tops: { fence: 1.27, groundFence: 1.27, gate: 1.27, glass: 1.27, site: 1.5, water: 1.5 },
+  proud: 0.06,
+  thick: 0.07,
+  post: 0.12,
+  value: 0.5,
+  from: 3,
+  by: 8,
+} as const
+
 /** Surfaces painted to send the eye's light straight back whichever way they face, by how much (a share of the eye light): the kerb, so the walk's edges show as two pale lines ahead. */
 export const REFLECTIVE = { kerb: 2.4 } as const
 
