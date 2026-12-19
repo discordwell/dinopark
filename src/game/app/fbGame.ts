@@ -11,7 +11,7 @@ import { TURNS, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
-import { FB_IDLE, cornerAt, fbFrame, heldAction, sideOfHeld, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, cornerAt, fbFrame, heldAction, heldCorner, sideOfHeld, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
 import { mountFbScreen, type FbPhase } from '../builder/fbScreen.ts'
@@ -82,7 +82,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
   const take = (next: Flow): void => {
     const before = flow
     flow = next
-    if (next.said) screen.react(next.said.text, next.said.seconds)
+    if (next.said && before.beat.kind === 'day') screen.dayEnd(next.said.text, next.said.seconds)
+    else if (next.said) screen.react(next.said.text, next.said.seconds)
     if (next.steps !== before.steps) options.onStep?.(runOf())
     if (next.beat.kind === 'end' && before.beat.kind !== 'end') options.onCut?.(next.park, runOf())
   }
@@ -122,8 +123,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
         naming = null
         return
       }
-      const corner = cornerAt(cell, sideOfHeld(flow.park, held))
-      const action = heldAction(held, corner, turn)
+      const action = heldAction(held, heldCorner(flow.park, held, cell, turn), turn)
       if (doAct(action) && (action.type === 'move' || action.type === 'pen' || action.type === 'stake')) held = null
     },
     hold(tile) {
@@ -191,7 +191,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
       case 'closing':
         return { kind: 'day', t: 1 }
       case 'verdict': {
-        return { kind: 'verdict', party: ROUNDS[beat.round]!.partyId, stamp: beat.stamp, late: beat.late, counted: beat.counted, demand: beat.demand, byDay: beat.byDay }
+        return { kind: 'verdict', party: ROUNDS[beat.round]!.partyId, stamp: beat.stamp, late: beat.late, nearMiss: beat.nearMiss, counted: beat.counted, demand: beat.demand, byDay: beat.byDay }
       }
     }
   }
@@ -219,7 +219,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     const t = flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
     screen.draw({ park, frame, phase: phaseOf(flow.beat), inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, seconds)
-    sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt })
+    sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
     if (gpuBehind()) return
     stage.render()
     if (gl instanceof WebGL2RenderingContext) {

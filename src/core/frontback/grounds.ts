@@ -5,10 +5,14 @@
  * a ground as data, laid on a park by `layGround`, read by the cut, by `siteOf` and by `nightOf`. No act
  * lays one and no rule says what it earns by day: those are the design round's.
  */
-import { GROUND_NAMES, MAMMOTHS, OPEN_GROUND, STARS, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import { PEN_FACTS } from '../data/economy.ts'
+import { FB_SPECIES, GROUND_NAMES, MAMMOTHS, OPEN_GROUND, STARS, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import { FENCES } from '../data/parts.ts'
+import { SPECIES } from '../data/species.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { KIND, N, W, cheb, draftOf, inParcel, isPath, isSolid, xOf, type Draft, type FbGround, type FbPark } from './park.ts'
-import { fieldOf, layRoute, routeTo } from './ways.ts'
+import type { PenOut } from './cut.ts'
+import { KIND, N, W, cheb, doorOf, draftOf, inParcel, isLane, isPath, isSolid, xOf, type Draft, type FbGround, type FbPark } from './park.ts'
+import { fieldOf, layRoute, routeTo, stepsFrom } from './ways.ts'
 
 /** A ground as the night reads it: one of the park's, or the mammoths' herd once landed. */
 export interface Ground {
@@ -35,9 +39,9 @@ export function groundsOf(park: FbPark): Ground[] {
 /**
  * A ground's two gates: the cells beside it the path and the lane reach cheapest (the back kept more
  * than STARS.unspoiltCells from the front where it can be, so its own lane spoils no view), each laid at
- * its price as any pen's ends are (04 3.2). -1 where no way can reach.
+ * its price as any pen's ends are (04 3.2). -1 where no way can reach, and the back without `lane`.
  */
-export function layGates(draft: Draft, cells: readonly number[]): { front: number; back: number } {
+export function layGates(draft: Draft, cells: readonly number[], lane = true): { front: number; back: number } {
   const ground = new Set(cells)
   const edge: number[] = []
   for (const c of cells) {
@@ -64,15 +68,16 @@ export function layGates(draft: Draft, cells: readonly number[]): { front: numbe
     return top
   }
   const front = end('path', -1)
-  return { front, back: end('lane', front) }
+  return { front, back: lane ? end('lane', front) : -1 }
 }
 
-/** The park with a ground laid on `cells`: fenced (OPEN_GROUND.fence), its gates and their ways laid, `head` of `species` on it. */
+/** The park with a ground laid on `cells`: fenced (OPEN_GROUND.fence), its gate and the path to it laid, no keeper gate, `head` of `species` on it. */
 export function layGround(park: FbPark, spec: { readonly use: FbGround['use']; readonly species: SpeciesId; readonly head: number; readonly cells: readonly number[] }): FbPark {
   const draft = draftOf(park)
   const id = draft.nextId++
   for (const c of spec.cells) { draft.kind[c] = KIND.pen; draft.owner[c] = id }
-  const { front, back } = layGates(draft, spec.cells)
+  // Only its gate is laid: no keeper lane, so the park's lanes (and the pens they feed) stay as the player left them.
+  const { front, back } = layGates(draft, spec.cells, false)
   draft.grounds.push({ id, use: spec.use, species: spec.species, head: spec.head, name: GROUND_NAMES[spec.use], cells: [...spec.cells].sort((a, b) => a - b), fence: OPEN_GROUND.fence, front, back })
   return draft
 }
@@ -83,13 +88,14 @@ export const groundSize = (head: number): number => Math.ceil(head * OPEN_GROUND
 /**
  * Where a ground of `size` cells fits on land nothing stands on: open or forest ground in the parcel, not a
  * way, not `avoid`. From every such cell the nearest free cells (the larger axis, then the cell's number),
- * joined side by side, until there are `size`; the most compact wins, one beside the guest path before one
- * that is not, then the first cell. Null when no piece of free land is large enough.
+ * joined side by side, until there are `size`. Every such piece, best first: one beside the guest path
+ * before one that is not (its gate needs no new way), then the most compact, then the first cell.
  */
-export function freeGround(park: FbPark, size: number, avoid: ReadonlySet<number> = new Set()): number[] | null {
+export function freeGrounds(park: FbPark, size: number, avoid: ReadonlySet<number> = new Set()): number[][] {
   const free = (c: number): boolean => park.kind[c] === KIND.free && (park.terrain[c] === 'open' || park.terrain[c] === 'forest') && inParcel(park, c) && !avoid.has(c)
   const beside = (c: number): number[] => [c - W, c + 1, c + W, c - 1].filter((n) => n >= 0 && n < N && Math.abs(xOf(n) - xOf(c)) <= 1)
-  let best: { cells: number[]; spread: number; onPath: boolean } | null = null
+  const found: { cells: number[]; spread: number; onPath: boolean; s: number }[] = []
+  const seen = new Set<string>()
   for (let s = 0; s < N; s++) {
     if (!free(s)) continue
     const taken = new Set([s])
@@ -105,9 +111,57 @@ export function freeGround(park: FbPark, size: number, avoid: ReadonlySet<number
       cells.push(next)
     }
     if (cells.length < size) continue
-    const spread = cells.reduce((t, c) => t + cheb(c, s), 0)
-    const onPath = cells.some((c) => beside(c).some((n) => isPath(park.kind[n]!)))
-    if (!best || spread < best.spread || (spread === best.spread && onPath && !best.onPath)) best = { cells, spread, onPath }
+    cells.sort((a, b) => a - b)
+    const key = cells.join(',')
+    if (seen.has(key)) continue
+    seen.add(key)
+    found.push({ cells, spread: cells.reduce((t, c) => t + cheb(c, s), 0), onPath: cells.some((c) => beside(c).some((n) => isPath(park.kind[n]!))), s })
   }
-  return best ? best.cells.sort((a, b) => a - b) : null
+  return found.sort((a, b) => Number(b.onPath) - Number(a.onPath) || a.spread - b.spread || a.s - b.s).map((f) => f.cells)
+}
+
+/** Who is out of a fence when the lights go (see `PenOut`): a pen's animal, or a ground's. */
+export function outOf(species: SpeciesId, fence: FenceKind, hungry: boolean, broken: boolean): PenOut {
+  const sp = SPECIES[species].breach
+  const strength = sp.strength + (hungry ? PEN_FACTS.hungryStrength : 0)
+  const ties = FENCES[1].ties
+  return broken || fence === 'electric' ? 'out' : fence === 'moat' ? 'held'
+    : strength > ties || (strength === ties && sp.getsOutOnTie) ? 'out' : strength === ties ? 'tie' : 'held'
+}
+
+/**
+ * A ground at the cut (06 rule 2; grounds.ts): its cells (open ground the night walks), its fence on their
+ * edge, its gate on the path and its keeper gate on the lane, and what lives on it, out as a pen's animal
+ * is (the mammoths' herd is never out: no rule yet makes them a night's animal).
+ */
+export interface CutGround {
+  readonly id: number
+  readonly use: GroundUse
+  readonly species: SpeciesId | 'mammoth'
+  readonly name: string
+  readonly head: number
+  readonly cells: readonly number[]
+  readonly fence: FenceKind | null
+  readonly front: number
+  readonly back: number
+  /** Its animals are hunters: the night's raptors. */
+  readonly hunter: boolean
+  readonly out: PenOut
+  /** No keeper with food reaches its back gate. */
+  readonly hungry: boolean
+  /** Broken in an earlier night and not yet mended (04 8.5). */
+  readonly broken: boolean
+}
+
+/** Every ground as the cut gives it. */
+export function groundsAtCut(park: FbPark): CutGround[] {
+  const yards = park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard').map(doorOf)
+  const steps = stepsFrom(park, yards, isLane)
+  return groundsOf(park).map((g): CutGround => {
+    const broken = park.broken.includes(g.id)
+    if (g.species === 'mammoth') return { ...g, hunter: false, out: 'held', hungry: false, broken }
+    const ks = g.back >= 0 ? steps[g.back]! : -1
+    const hungry = !(ks >= 0 && ks <= FB_SPECIES[g.species].reach)
+    return { ...g, hunter: FB_SPECIES[g.species].tags.includes('hunter'), out: outOf(g.species, g.fence ?? 'wire', hungry, broken), hungry, broken }
+  })
 }

@@ -37,6 +37,14 @@ export const FB_VIEW = {
   looseMetres: 9,
   /** Pixels from the window's edge inside which the advisor's spot counts as in view. */
   spotMarginPixels: 160,
+  /** CSS pixels round a hand's ticket that must stay clear of the panels and the window's edge (round sixteen, frame 18: 'NEED…' cut off under the cash; seventeen: 'NEEDS CLE' at the window's edge). */
+  ticketClearPixels: 70,
+  /** A held part goes to the nearest corner where it fits within this many cells of the pointer's (Chebyshev). */
+  snapCells: 2,
+  /** The camera half-height (m) the landed herd's fence and animals are posed for, art/mammoth's `halfHeight` (the plan's camera is not known where the park is laid). [guess] */
+  herdHalfHeight: 60,
+  /** An open ground's animals drawn this much over life size (a pen's grows with the view to about this by day; a ground's stand still). [guess, the seventeenth play: life size they were specks] */
+  groundAnimalScale: 3,
   /** Seconds the view takes to glide to the advisor's spot. */
   glideSeconds: 0.8,
   /** The zoom step (src/core/data/planLook.ts's zoomSteps) the view glides in to while a siren's card is up, or nearer if it already is. */
