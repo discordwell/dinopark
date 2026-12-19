@@ -51,10 +51,18 @@ describe("the island screen's words", () => {
   })
 
   it("say the letter in 07's thirteen words and the money as 07 prints it", () => {
-    expect(letterLine('council', 0, 30, 4)).toBe('Island council: 0 of 30 guests in beds a month by month 4')
+    expect(letterLine('council', 0, 30, 3)).toBe('Island council: 0 of 30 guests in beds a month by month 4')
     expect(letterLine('council', 0, 30, 4).split(' ')).toHaveLength(13)
     expect([islandMoney(4), islandMoney(604), islandMoney(52.34), islandMoney(-4)]).toEqual(['$4M', '$604M', '$52.3M', '−$4M'])
     expect(HOVER.wild('grass', 4)).toBe('Grass $4M')
+  })
+
+  it("count months as a person does: the landing's month is Month 1, and the letter's date, the corner and the met line agree (round two: 'Month 0')", () => {
+    expect(monthWord(0)).toBe('Month 1')
+    // The rules' last month for a letter due at index 4 is the one the corner calls Month 5.
+    expect(letterLine('council', 0, 30, 4)).toMatch(/by month 5$/)
+    expect(LETTER_SHORT.met(4, 31, 30)).toBe('Month 5: 31 of 30. Done.')
+    expect(LETTER_SHORT.missed(4, 22, 30).startsWith(`${monthWord(4)}:`)).toBe(true)
   })
 
   it('count guests whole: the rules wanted 39.501 and the hover showed it so (round two, frame 04)', () => {

@@ -55,17 +55,24 @@ export const ISLAND_LINES = {
  * (07 rule 9: "built: BRIDGE, days read as months"), the bridge's money said as the island pays it.
  */
 export const LETTER_SHORT = {
-  bridge: (month: number, count: number, ask: number): string => `Month ${month}: ${count} of ${ask}. ${ISLAND_BRIDGE.months} more months, and ${islandMoney(ISLAND_BRIDGE.loanM)}.`,
-  missed: (month: number, count: number, ask: number): string => `Month ${month}: ${count} of ${ask}. Missed; on to the next.`,
+  bridge: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. ${ISLAND_BRIDGE.months} more months, and ${islandMoney(ISLAND_BRIDGE.loanM)}.`,
+  missed: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. Missed; on to the next.`,
   /** A letter met: the zoo's built day line for it (fbWords DAY_END.met), shown with the seal stamped before the next letter. */
-  met: (month: number, count: number, ask: number): string => `Month ${month}: ${count} of ${ask}. Done.`,
+  met: (month: number, count: number, ask: number): string => `${monthWord(month)}: ${count} of ${ask}. Done.`,
 } as const
 
 /** The letters as the top bar says them in one line (07 section 2: 13 words each). */
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', investors: 'The investors' }
-export const letterLine = (id: LetterId, count: number, ask: number, by: number): string => `${LETTER_FROM[id]}: ${count} of ${ask} guests in beds a month by month ${by}`
+export const letterLine = (id: LetterId, count: number, ask: number, by: number): string => `${LETTER_FROM[id]}: ${count} of ${ask} guests in beds a month by month ${personMonth(by)}`
 
-export const monthWord = (n: number): string => `Month ${n}`
+/**
+ * The rules count months from the landing as 0, 1, 2 (`IslandView.month`, `LetterView.by`, `MonthReport.month`); a person
+ * counts the first as month 1 (round three, step 1 (a)). Every month the screen says goes through here, so the corner,
+ * the letter's "by month N" and its met and missed lines agree and the rules' index is never shown.
+ */
+export const personMonth = (index: number): number => index + 1
+/** "Month N" for the rules' month index. */
+export const monthWord = (index: number): string => `Month ${personMonth(index)}`
 
 /** The land's names, for the hover's "Grass $4M". */
 export const LAND_WORD: Readonly<Record<IslandTerrain, string>> = { grass: 'Grass', forest: 'Forest', scrub: 'Scrub', beach: 'Beach', high: 'High land' }
