@@ -653,7 +653,13 @@ function edgeSpot(t: Tick, a: Actor, metres: number, peek = false): Vec2 {
   // clever"): a waiting one shows itself inside your frame's edge for a moment, then drops back (`FODDER.peek`).
   const edge = ((peek ? NIGHT_PRINT.fovDegrees / 2 - FODDER.peek.insideDegrees : FODDER.edgeDegrees) * Math.PI) / 180
   if (peek) {
-    const yaw = p.yaw + (now < 0 ? -1 : 1) * edge
+    // Along the ring at `metres`, aimed a metre round it (four times ARRIVED, so it walks): aimed at a spot further
+    // round, it cuts across the ring inside closeMetres (a pack behind you came to 6.7 m in seenJumping.test).
+    const want = p.yaw + (now < 0 ? -1 : 1) * edge
+    const at = yawTo(p.at, a.at)
+    const off = turnFrom(at, want)
+    const step = (4 * ARRIVED) / metres
+    const yaw = Math.abs(off) <= step ? want : at + Math.sign(off) * step
     return { x: p.at.x - Math.sin(yaw) * metres, z: p.at.z - Math.cos(yaw) * metres }
   }
   const yaw = p.yaw + (Math.abs(now) >= edge ? now : (now < 0 ? -1 : 1) * edge)
