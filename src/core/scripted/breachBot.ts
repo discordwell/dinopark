@@ -20,6 +20,7 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
+import { spineOf } from '../breach/shot.ts'
 import { penCells } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
@@ -322,7 +323,10 @@ function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_
   const roll = rng.fork(`miss:${b.tick}`).next()
   const wide = roll < p.hitShare ? 0 : (roll < (1 + p.hitShare) / 2 ? 1 : -1) * p.missRadians
   const yaw = yawTo(b.player.at, actor.at) + error + wide
-  return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), fire: b.player.cooldown === 0 }
+  // R135 (1): a round meets the body only where the sight is up and down too: the hand puts it on the body's middle.
+  const spine = spineOf(actor)
+  const pitch = Math.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, distance(b.player.at, actor.at))
+  return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), pitchDelta: pitch - b.player.pitch, fire: b.player.cooldown === 0 }
 }
 
 /**
