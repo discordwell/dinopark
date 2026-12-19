@@ -10,6 +10,10 @@
  * A word is coined when a person who has never seen the game could not say what it means here; a plain
  * word used plainly is not (docs/design/words.md says how each was judged). `means` is for maintainers and
  * is never shown. The night's rows are reached by no first-half screen: the check fails if one is.
+ *
+ * The night (round three of the words lane): the check plays the test door's parks to their ending with a scripted
+ * night player and reads each frame with the night's eye (tools/nightEye.ts). A word or a picture on the night's
+ * screen that no row claims and nobody has judged plain (WORDS_JUDGED, PICTURES_JUDGED) fails, as in the first half.
  */
 
 /** Which half shows it: the builder by day (the morning after included), or the first-person night. */
@@ -44,6 +48,12 @@ export interface Coined {
 
 /** The night's rows: after the six rounds of the first half. */
 export const NIGHT = 6
+
+/**
+ * A night row introduced by what it does the first time it is met, or met next to what it stands for before it
+ * is needed (docs/design/words.md: the night has no advisor and no sentence of teaching, only 05's keycaps and pictures).
+ */
+export const ITSELF = 'itself'
 
 export const COINED: readonly Coined[] = [
   // ---------------------------------------------------------------- the first half: words
@@ -389,76 +399,308 @@ export const COINED: readonly Coined[] = [
     round: 0,
   },
 
-  // ---------------------------------------------------------------- the night (no first-half screen reaches these)
+  // ---------------------------------------------------------------- the night: words (docs/design/words.md, the night's rows 1 to 10)
   {
-    id: 'detail',
-    name: 'YOUR DETAIL n/6 ALIVE and the row of faces',
+    id: 'breach-monitor',
+    name: '"BREACH" on the opening’s monitor',
     half: 'night',
-    shown: { words: /\bdetail\b/i },
-    means: 'The six security men with the player tonight; a face is crossed when one is lost.',
-    introduced: { moment: 'The opening: the claw takes the first man and his face is crossed (05 rule 3).', by: ['picture:faces'] },
+    shown: { picture: ['asset:bunker.console'] },
+    means: 'The bunker’s console and the chart over it: the alarm on the pens as the opening begins.',
+    introduced: { moment: 'The chase that follows shows what it says.', by: [ITSELF] },
     round: NIGHT,
   },
   {
-    id: 'relay',
-    name: 'a relay (the boxes with a lever)',
+    id: 'regulation-sign',
+    name: 'the painted words (SECURITY, STAFF, KEEP OUT, FEED, the regulation sentence)',
     half: 'night',
-    shown: { words: /\brelays?\b/i },
-    means: 'A box at a viewing spot; held on, it lights its way and opens the way out.',
-    introduced: { moment: 'Reaching the first box: the E keycap on its lever, held.', by: ['keycap:E-hold'] },
+    shown: { picture: ['asset:prop.sign.regulation'] },
+    means: 'Signs in the kit; the owner’s sentence on the station’s sign.',
+    introduced: { moment: 'Plain words; the sentence names the station it stands by.', by: [ITSELF] },
     round: NIGHT,
   },
   {
-    id: 'flare',
-    name: 'a flare',
+    id: 'caught',
+    name: '"CAUGHT. BACK AT THE EXIT SIGN"',
     half: 'night',
-    shown: { words: /\bflares?\b/i },
-    means: 'Thrown into a pen, it draws the animal home for the contain.',
-    introduced: { moment: 'The contain: the F keycap in the frame.', by: ['keycap:F'] },
+    shown: { words: /\bcaught\b/i },
+    means: 'The tunnel’s catch in the opening: the scene starts again at the grab.',
+    introduced: null,
     round: NIGHT,
+    vocabulary: ['caught', 'exit'],
   },
   {
-    id: 'map-lead',
-    name: 'the held map, its arrow and its number',
+    id: 'nobody-left',
+    name: '"NOBODY LEFT" and the dead alive again',
     half: 'night',
-    shown: { words: /\bthe map\b/i },
-    means: 'The map in the player’s hands, the way it leads, and a count nobody could name.',
-    introduced: { moment: 'The M keycap while the map has never been raised; the number has none.', by: ['keycap:M'] },
+    shown: { words: /\bnobody left\b/i },
+    means: 'Every man is lost and the next hit lands: the night begins again at the door, the detail whole, the jobs kept.',
+    introduced: null,
     round: NIGHT,
+    vocabulary: ['nobody'],
   },
   {
     id: 'strongpoint',
-    name: 'the H (the way out)',
+    name: 'the strongpoint (the ending card’s word for the way out)',
     half: 'night',
     shown: { words: /\bstrongpoint\b/i },
-    means: 'The staff shelter’s helipad: the way out once the relays are on.',
+    means: 'The staff shelter, where the helicopter takes you out once the door’s sockets are full.',
     introduced: null,
     round: NIGHT,
+    vocabulary: ['strongpoint', 'reached', 'escaped'],
   },
   {
-    id: 'cull',
-    name: 'the cull',
+    id: 'helicopter',
+    name: 'the helicopter',
     half: 'night',
-    shown: { words: /\bcull(ed)?\b/i },
-    means: 'Men taken at the control room in the opening.',
+    shown: { picture: ['asset:vehicle.helicopter'] },
+    means: 'What takes you out at the shelter; the card names it, the night never shows it taking you.',
     introduced: null,
     round: NIGHT,
   },
   {
     id: 'headline-home',
-    name: '"drew the headline home"',
+    name: '"You drew the headline home and held the gate"',
     half: 'night',
     shown: { words: /\bheadline home\b/i },
-    means: 'The ending card’s contain: the tyrannosaur drawn back into its pen.',
+    means: 'The contain’s ending: the big one drawn back into its pen.',
+    introduced: null,
+    round: NIGHT,
+    vocabulary: ['drew', 'contained'],
+  },
+  {
+    id: 'cull',
+    name: '"died at the control room", and names met only on the card',
+    half: 'night',
+    shown: { words: /\bat the control room\b/i },
+    means: 'The men the cut took at the control room, as the morning names them.',
+    introduced: null,
+    round: NIGHT,
+  },
+  // ---------------------------------------------------------------- the night: the screen's face (rows 11 to 29)
+  {
+    id: 'detail',
+    name: 'the row of faces, a face dark when its man is spent',
+    half: 'night',
+    shown: { picture: ['faces', 'face.dark', 'face.waiting'] },
+    means: 'The men of the detail with you; a face goes dark when one is spent.',
+    introduced: { moment: 'The claw takes the first at the grab and his face goes dark.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'you-face',
+    name: 'your own face at the row’s end, ringed red when no man is left',
+    half: 'night',
+    shown: { picture: ['face.you', 'face.you.last'] },
+    means: 'Your life: ringed red once no man is left to step in, so the next hit ends the night.',
     introduced: null,
     round: NIGHT,
   },
   {
-    id: 'nobody-left',
-    name: 'NOBODY LEFT and the restart',
+    id: 'keycaps',
+    name: 'the keycaps (⇧ W, E, M, F), on the thing they work or in the frame',
     half: 'night',
-    shown: { words: /\bNOBODY LEFT\b/ },
-    means: 'Every man is lost: the night starts again from a save, the relays kept.',
+    shown: { picture: ['keycap:E', 'keycap:M', 'keycap:F', 'keycap:W', 'keycap:Shift', 'asset:prop.keycap'] },
+    means: 'The key that works the thing it stands on.',
+    introduced: { moment: 'A key on what it works; pressing it does it.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'empty-cap',
+    name: 'the empty keycap (a grey key box with no letter)',
+    half: 'night',
+    shown: { picture: ['keycap.empty'] },
+    means: 'A thing E will work from nearer: usable, out of reach.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'hold-bar',
+    name: 'the bar under the crosshair',
+    half: 'night',
+    shown: { picture: ['hold.bar'] },
+    means: 'How far a hold of E has gone.',
+    introduced: { moment: 'It fills while E is held.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'door',
+    name: 'the shelter’s door and its sockets, on the screen and on the map',
+    half: 'night',
+    shown: { picture: ['door', 'map.shelter'] },
+    means: 'The way out: a job pulled fills a socket; when the sockets are full the door opens.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'socket-animal',
+    name: 'an animal in a filled socket',
+    half: 'night',
+    shown: { picture: ['socket.filled'] },
+    means: 'The shape of the place whose job filled that socket.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'brass',
+    name: 'the brass row',
+    half: 'night',
+    shown: { picture: ['brass'] },
+    means: 'Rounds in the rifle and in hand.',
+    introduced: { moment: 'A shot empties a place.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'lead',
+    name: 'the guiding arrow in its three forms, and the V over a place',
+    half: 'night',
+    shown: { picture: ['lead', 'map.lead'] },
+    means: 'The way to the next place the night asks of you, a job or a rack alike.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'edge-glow',
+    name: 'the red glow at a screen edge',
+    half: 'night',
+    shown: { picture: ['edge.glow'] },
+    means: 'An animal coming for you, out of the frame on that side.',
+    introduced: { moment: 'It comes with the animal on that side.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'strike-claw',
+    name: 'the claw at the frame’s edge',
+    half: 'night',
+    shown: { picture: ['strike.claw'] },
+    means: 'A hit on its way from out of the frame (R139).',
+    introduced: { moment: 'The hit follows from that side.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'hurt',
+    name: 'the ragged blood frame',
+    half: 'night',
+    shown: { picture: ['hurt.rim'] },
+    means: 'You are hurt: the next hit brings a man’s scene or ends the night.',
+    introduced: { moment: 'It comes with the hit that hurt you.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'eyes',
+    name: 'a marked animal’s eyes (a red bar near the small animals)',
+    half: 'night',
+    shown: { picture: ['eyes'] },
+    means: 'An animal looking at you, or warning you.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'flare',
+    name: 'the flare: in the left hand, its red light, its diamonds beside the brass',
+    half: 'night',
+    shown: { picture: ['asset:fp.flare', 'flare.count'] },
+    means: 'Thrown into a pen, it draws the animal home for the contain. R153 deletes it.',
+    introduced: { moment: 'The F keycap in the frame.', by: ['keycap:F'] },
+    round: NIGHT,
+  },
+  // ---------------------------------------------------------------- the night: the world (rows 30 to 42)
+  {
+    id: 'relay-beacon',
+    name: 'the dead job’s beacon: a red double diamond on a pole',
+    half: 'night',
+    shown: { picture: ['asset:marker.relay'] },
+    means: 'A job not yet pulled: its lever stands under it.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'relay',
+    name: 'the relay’s box and its lever',
+    half: 'night',
+    shown: { picture: ['asset:relay.box'] },
+    means: 'A job: held on, it fills a socket of the shelter’s door.',
+    introduced: { moment: 'The E keycap on its lever, held.', by: ['keycap:E'] },
+    round: NIGHT,
+  },
+  {
+    id: 'pen-numbers',
+    name: 'pen numbers on signs and posts',
+    half: 'night',
+    shown: { picture: ['asset:prop.sign.exhibit'] },
+    means: 'A pen’s number, from the day; nothing at night is asked by it.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'shelter-sign',
+    name: 'the shelter’s own sign: "+ H", "← H ←", gold arrows',
+    half: 'night',
+    shown: { picture: ['asset:building.strongpoint'] },
+    means: 'The way out’s building, the same H and arrows on all faces.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'station',
+    name: 'the station: a shield with a cross, a star badge, SECURITY',
+    half: 'night',
+    shown: { picture: ['asset:station.security', 'asset:station.ammo'] },
+    means: 'A station: walking in mends you and gives rounds.',
+    introduced: { moment: 'Walking in gives rounds.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'teal-dome',
+    name: 'the opening’s teal dome',
+    half: 'night',
+    shown: { picture: ['asset:opening.dome'] },
+    means: 'The bunker the night starts in, seen from the park.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'scenery',
+    name: 'scenery read as something to use (the jeep, the pad, banners, a poster)',
+    half: 'night',
+    shown: { picture: ['asset:prop.jeep'] },
+    means: 'Dressing; none of it is a rule.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'fallen',
+    name: 'a big animal lying on the path, gone a few seconds later',
+    half: 'night',
+    shown: { picture: ['asset:prop.carcass'] },
+    means: 'A large animal stunned (it rises), or a carcass.',
+    introduced: null,
+    round: NIGHT,
+  },
+  // ---------------------------------------------------------------- the night: the map (rows 43 to 46)
+  {
+    id: 'map-you',
+    name: 'the map’s red arrow',
+    half: 'night',
+    shown: { picture: ['map.you'] },
+    means: 'You, and the way you face.',
+    introduced: { moment: 'It turns as you turn.', by: [ITSELF] },
+    round: NIGHT,
+  },
+  {
+    id: 'map-shapes',
+    name: 'the jobs’ shapes in blue ink on the map, crossed when done',
+    half: 'night',
+    shown: { picture: ['map.shape'] },
+    means: 'Each job’s place by its shape, the same shape that fills its socket.',
+    introduced: null,
+    round: NIGHT,
+  },
+  {
+    id: 'map-circle',
+    name: 'the circle that grows over you on the map (a blue ring with a magnifier)',
+    half: 'night',
+    shown: { picture: ['map.circle'] },
+    means: 'Held a while, the map shows where you are larger inside a circle (R56).',
     introduced: null,
     round: NIGHT,
   },
@@ -484,4 +726,24 @@ export const WORDS_JUDGED: readonly string[] = `
   to tomorrow took touches tourist triceratops turn two tyrannosaurus under underwhelmed underwriters up
   velociraptor velociraptors view wait want was way we we're weapons welfare what whom will with within work would
   yard yards yet you you're your yours zero
+`.split(/\s+/).filter((w) => w.length > 0)
+
+/**
+ * Every other picture the night shows today, judged to stand for no rule a player must learn: what it is, it looks
+ * like (an animal, a tree, the hands, a shot), or it is not drawn on the screen's face (the map's packs and the
+ * ground they hold). The check fails on a picture in neither this list nor a night row's `shown`, naming it: judge
+ * it, then add it here or give it a row in COINED. Named as tools/nightEye.ts names them.
+ */
+export const PICTURES_JUDGED: readonly string[] = `
+  asset:animal.apex asset:animal.compy asset:animal.dilophosaurus asset:animal.diplodocus asset:animal.gallimimus
+  asset:animal.stegosaurus asset:animal.triceratops asset:animal.velociraptor
+  asset:building.bunker asset:building.lab asset:building.visitor-center
+  asset:fence.broken asset:fence.heavy asset:fence.light asset:fence.wire asset:gate.pen
+  asset:fp.hands asset:fp.map asset:fp.rifle asset:fx.blood asset:fx.muzzle asset:fx.spark asset:fx.tracer
+  asset:ground.forest asset:ground.moat asset:ground.park asset:ground.path asset:ground.pen asset:ground.water
+  asset:opening.claw asset:opening.door asset:opening.map asset:opening.tunnel
+  asset:person.detail asset:person.keeper
+  asset:plant.areca asset:plant.heliconia asset:plant.rosette asset:plant.sea-almond
+  asset:platform.deck asset:prop.bench asset:prop.crate asset:prop.debris asset:prop.lamp
+  sight map.refuge
 `.split(/\s+/).filter((w) => w.length > 0)
