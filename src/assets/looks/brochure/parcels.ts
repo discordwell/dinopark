@@ -18,3 +18,12 @@ export function salePieces(i: number, j: number, width: number, depth: number, s
     at: { ...at, y: .07 }, variant: state === 'bought' ? 1 : 0 })
   return pieces
 }
+
+/** Full outer survey INCLUDING both plots. Gate is the west column of the hall. */
+export function suburbPiece(width: number, depth: number, gate: number): EntityView {
+  if (![width, depth, gate].every(Number.isInteger) || width < 2 || width > 63 ||
+      depth < 1 || depth > 63 || gate < 0 || gate + 1 >= width) throw RangeError('Invalid zoo survey')
+  const variant = (width << 12) | (depth << 6) | (gate + 1)
+  return { key: 'suburb:' + variant, at: { x: 12 * width, y: 0, z: 12 * depth },
+    asset: 'ground.suburb', variant, scale: 1, facing: 0, length: null, clip: null, clipTime: 0, tint: 'none' }
+}

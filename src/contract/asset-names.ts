@@ -77,6 +77,8 @@ export const ASSETS = [
 
   // Terrain and ground, one tile per site cell.
   { name: 'ground.park', size: [640, 0.01, 640], pivot: 'tile', clips: [], what: 'Meadow ground under the whole site.' },
+  // Zoo only. suburbPiece includes every street outside the site's full rectangle.
+  { name: 'ground.suburb', size: [4096, 12, 4096], pivot: 'base', clips: [], what: 'The residential streets around the zoo and the covered stop by its south gate.' },
   { name: 'ground.coast', size: [4096, 36, 4096], pivot: 'base', clips: [], what: 'The Caldera island shelf, lagoon, wooded keys and south causeway. Place with coastPiece.' },
   { name: 'ground.verge', size: [CELL, 0.96, CELL], pivot: 'tile', clips: [], what: 'Outside the surveyed site, a clipped hedge and gravel verge. Local +Z faces the meadow.' },
   { name: 'ground.forecourt', size: [48, 0.03, 48], pivot: 'tile', clips: [], what: 'The 22 m entrance paving flaring into a shuttle loop, island and parking bays outside the verge.' },
