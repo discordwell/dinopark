@@ -307,15 +307,18 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
 
 /**
  * R121 (2026-12-18): ammunition is counted out. A rack holds the count the band gave it; you take what the rifle has room
- * for. Round nineteen (RACK): once, when you ask; what the rifle has no room for stays behind and the rack is spent. With
- * the rifle full you take nothing and the rack keeps its rounds. A spent rack says so (`rackEmpty`).
+ * for, when you ask at it (round nineteen, RACK). Round twenty (the brief's step 2: "a player is never surprised to have
+ * thrown rounds away"): what the rifle has no room for stays in the rack for another time, so no round is ever lost; a
+ * rack drawn empty says so (`rackEmpty`), and the rifle full is refused (`rifleFull`), the rack keeping its rounds.
  */
 function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events: GameEvent[]): BreachState {
   const rack = rackAt(level, b, station)
   if (rack === 0) return events.push({ kind: 'rackEmpty', station }), b
   const taken = Math.min(rack, AMMO.doorRifle.holds - b.rounds)
-  if (taken === 0) return b
-  const next: BreachState = { ...b, armed: true, rounds: b.rounds + taken, racksTaken: [...b.racksTaken, station], racksLeft: b.racksLeft.filter((r) => r.station !== station) }
+  if (taken === 0) return events.push({ kind: 'rifleFull', station }), b
+  const left = rack - taken
+  const racksLeft = [...b.racksLeft.filter((r) => r.station !== station), ...(left > 0 ? [{ station, rounds: left }] : [])]
+  const next: BreachState = { ...b, armed: true, rounds: b.rounds + taken, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
   events.push({ kind: 'refilled', rounds: next.rounds, taken })
   return next
 }

@@ -635,6 +635,11 @@ export type BreachEvent =
   | { readonly kind: 'relayAlreadyOn'; readonly relay: RelayId }
   /** R95(d): use pressed inside a lit station, whose rack you emptied coming in (it refills each time you come in, r83). */
   | { readonly kind: 'rackEmpty'; readonly station: SiteCell }
+  /**
+   * Round twenty (R95(d): nothing answers use with nothing): use pressed at a rack that holds rounds with the rifle full.
+   * Nothing is taken and the rack keeps them; it is heard as a refusal.
+   */
+  | { readonly kind: 'rifleFull'; readonly station: SiteCell }
   /** R151: the opening is over and the dead man's rifle is in your hands with `rounds`, the map with it; no key was asked. */
   | { readonly kind: 'armed'; readonly rounds: number }
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }

@@ -199,6 +199,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('relay.already', where(hearing?.relayAt?.(event.relay)))]
     case 'rackEmpty':
       return [cue('rack.empty', atCell(event.station))]
+    // Edited by gameplay, round twenty (R95(d)): the rifle full at a rack that holds rounds is a refusal.
+    case 'rifleFull':
+      return [cue('ui.refuse', atCell(event.station))]
     case 'animalLooks':
       // R89: the route's truce pack looks at you, and nothing is heard, as the pair's look (gameplay lane).
       return []

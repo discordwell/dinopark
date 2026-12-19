@@ -157,6 +157,12 @@ export interface Prompt {
   /** For the strongpoint choice: the two options, or one when contain is not earned. */
   readonly options: readonly ('contain' | 'escape')[]
   /**
+   * Round twenty (gameplay, the rack said without a sentence): at a rack that holds rounds, how many it `holds` and how
+   * many the rifle would `takes` on E (0 with the rifle full: E is refused, `rifleFull`). What the rifle has no room for
+   * stays in the rack. Absent away from a rack.
+   */
+  readonly rack?: { readonly holds: number; readonly takes: number }
+  /**
    * R97: on the strongpoint's choice when contain is offered, its stakes as the founder's share in $M,
    * with no further deaths: what escape pays now, what contain pays if finished, what it pays if it
    * fails. Each death while containing costs twice a death on the way out (FOUNDER_SHARE).
