@@ -1,3 +1,4 @@
+import { glance, leave, turnFoot } from './night-turns.ts'
 import { feint, knockdown } from './night-bodies.ts'
 import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
@@ -397,7 +398,23 @@ function shoulders(m: Cut, d: Runner) {
     pos.needsUpdate = norm.needsUpdate = true
     geo.boundingBox = geo.boundingSphere = null
   }
-  return { trunk, flap, wound }
+  let bent = 0
+  function bend(angle: number) {
+    if (angle === bent) return
+    bent = angle
+    for (let i = 0; i < first; i++) {
+      const z = bindP.getZ(i)
+      if (z <= .44) continue
+      const a = angle * ease((z - .44) / .38)
+      const c = Math.cos(a), s = Math.sin(a)
+      const x = bindP.getX(i), nx = bindN.getX(i), nz = bindN.getZ(i)
+      pos.setXYZ(i, x * c + (z - .61) * s, bindP.getY(i), .61 + (z - .61) * c - x * s)
+      norm.setXYZ(i, nx * c + nz * s, bindN.getY(i), nz * c - nx * s)
+    }
+    pos.needsUpdate = norm.needsUpdate = true
+    geo.boundingBox = geo.boundingSphere = null
+  }
+  return { trunk, flap, wound, bend }
 }
 
 export function runner(press: Press, d: Runner) {
@@ -414,12 +431,13 @@ export function runner(press: Press, d: Runner) {
   if (press.night) m.surface = skull.surface = chin.surface = tailCut.surface = tile.hide
   d.body(m)
   m.endShadow()
-  const { trunk, flap, wound: mark } = shoulders(m, d)
+  const { trunk, flap, wound: mark, bend } = shoulders(m, d)
   d.tail(tailCut)
   face(skull, chin, d)
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
+  const aim = bend && glance(d, trunk, head, tail, bend)
   const display = warningDisplay(d.sickle ? [jaw, trunk, tail] : [jaw, trunk], d.tiny ? undefined : head, d.fold)
   balance.add(trunk)
   trunk.add(head, tail)
@@ -429,7 +447,15 @@ export function runner(press: Press, d: Runner) {
   tail.name = 'tail'
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
-  const legs = hindLegs(balance, press, d)
+  const solveLegs = hindLegs(balance, press, d)
+  function legs(solve: Parameters<typeof solveLegs>[0]) {
+    solveLegs((s, chain) => {
+      // The pivot can aim each toe independently of the pelvis.
+      chain[0]!.rotation.set(0, 0, 0, 'XYZ')
+      chain[2]!.rotation.set(0, 0, 0)
+      solve(s, chain)
+    })
+  }
   // In the breach walk is the pack's stalk. Measure the contact interval
   // against the actor's 7 m/s (raptor) or 6 m/s advance, in world metres.
   const walkContact = press.night ? (d.tiny ? 0.217 : 0.327) : 0.54
@@ -568,6 +594,7 @@ export function runner(press: Press, d: Runner) {
     : { watch: 5.6, limp: .96, limpRun: .52 }, fightLengths, { pace: d.sickle ? 1.2 : 1.6, knockdown: 14 / 30 })
 
   if (d.sickle) lengths.feint = 15 / 30
+  if (!d.tiny) Object.assign(lengths, { giveUp: .8, lookBack: 1 })
 
   // Hear something off to one side, follow it, decide against going in.
   // Only the leading foot makes the false start. Plant it before the
@@ -629,7 +656,7 @@ export function runner(press: Press, d: Runner) {
 
   // Solve both feet after mixing, so the end of a gesture belongs to
   // the same joint chain as the first sample of the destination clip.
-  function perform(p: PackPose, end?: PackPose) {
+  function perform(p: PackPose, end?: PackPose, turn?: number) {
     const k = p.settle ?? 0
     const mix = (a: number, b: number) => a + k * (b - a)
     function blend(a: V, b?: V): V {
@@ -660,8 +687,11 @@ export function runner(press: Press, d: Runner) {
       const a = p.foot(s), b = bracing ? a : end?.foot(s) ?? a
       const roll = mix(p.chest[2], bracing ? 0 : end?.chest[2] ?? 0)
       hip.position.set(s * (.183 + mix(a.out ?? 0, b.out ?? 0)), trunk.position.y + s * .183 * roll, trunk.position.z)
-      knee(hip, knot, ankle, .47, .413, mix(a.reach, b.reach),
-        hip.position.y - .2 - mix(a.lift, b.lift), mix(a.pitch, b.pitch))
+      const reach = mix(a.reach, b.reach), lift = mix(a.lift, b.lift), pitch = mix(a.pitch, b.pitch)
+      if (turn !== undefined) {
+        turnFoot(turn, pivot, root.userData.packSide === -1 ? -1 : 1, s, hip, ankle,
+          b.reach, lift, pitch, (z, drop) => knee(hip, knot, ankle, .47, .413, z, drop, 0))
+      } else knee(hip, knot, ankle, .47, .413, reach, hip.position.y - .2 - lift, pitch)
     })
     if (bank) {
       // Roll around the hips. Only the internal group moves, including
@@ -675,6 +705,32 @@ export function runner(press: Press, d: Runner) {
 
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
+    const data = root.userData
+    const hurt = data.woundSide === -1 || data.woundSide === 1 ? data.woundSide : 0
+    const side = data.packSide === -1 ? -1 : 1
+    const f = 30 * t
+    const leaving = !d.tiny && clip === 'giveUp'
+    const glanceBack = !d.tiny && clip === 'lookBack'
+    if (leaving || glanceBack) {
+      clip = hurt ? 'limp' : 'walk'
+      t = leaving ? 0 : Number.isFinite(data.walkTime) ? data.walkTime : t
+    }
+    pose(clip, t, shadow, leaving ? f : undefined)
+    if (!aim) return
+    if (leaving) {
+      const hold = 1 - ease((f - 15) / 8)
+      const r = balance.rotation.y
+      aim(-Math.atan2(Math.sin(r) * d.scale[0], Math.cos(r) * d.scale[2]) * hold, hold, hurt)
+    } else if (glanceBack) {
+      const back = ease(f / 9) - ease((f - 17) / 13)
+      aim(side * 5 * PI / 6 * back, back, hurt)
+    } else {
+      const moving = clip === 'walk' || clip === 'run' || clip === 'limp' || clip === 'limpRun'
+      const requested = moving && Number.isFinite(data.travelYaw)
+      aim(requested ? data.travelYaw : 0, requested ? 1 : 0, hurt)
+    }
+  })
+  function pose(clip: string, t: number, shadow?: { metres: number; lift: number }, turn?: number) {
     prone?.(clip === 'knockdown' && t >= 2 / 30 && t < 13 / 30 ? 'wounded'
       : isSave(clip) && t >= lengths[clip]! - 0.28)
     balance.rotation.y = 0
@@ -685,6 +741,10 @@ export function runner(press: Press, d: Runner) {
       const wound = root.userData.woundSide
       const hurt = wound === 1 || wound === -1 ? wound : 0
       mark?.(hurt)
+      if (turn !== undefined) {
+        gesture = leave(d, turn, side, hurt)
+        if (hurt) return perform(gesture, limp(d, 0, false, lengths.limp!, hurt), turn)
+      }
       if (clip === 'watch') return watchPack((t / lengths.watch!) % 1, hurt)
       if (clip === 'pace') return perform(pace(d, t, lengths.pace!, side, hurt))
       if (clip === 'limp' || clip === 'limpRun')
@@ -696,7 +756,7 @@ export function runner(press: Press, d: Runner) {
       if (clip === 'feint' && d.sickle) gesture = feint(30 * t)
       if (clip === 'mourn') gesture = mourn(d, 30 * t, side)
       if (clip === 'rise') gesture = standUp(d, 30 * t, hurt)
-      if (gesture) {
+      if (gesture && turn === undefined) {
         if (!gesture.settle) return perform(gesture)
         t = clip === 'feint' && t < .25 ? CLAW_WAIT.warnSeconds : 0
         clip = 'warn'
@@ -906,9 +966,13 @@ export function runner(press: Press, d: Runner) {
       const angles = (o: T.Object3D): V => [o.rotation.x, o.rotation.y, o.rotation.z]
       return perform(gesture, {
         centre: [0, y, z], chest: angles(trunk), skull: angles(head), tail: angles(tail),
-        gap: jaw.rotation.x, show: 1, spread, beat: 0,
-        foot: s => ({ reach: s * .139, lift: 0, pitch: 0 }),
-      })
+        gap: jaw.rotation.x, show: warn ? 1 : 0, spread, beat: 0,
+        foot(s) {
+          if (!walking) return { reach: s * .139, lift: 0, pitch: 0 }
+          const foot = step(s > 0 ? .5 : 0, walkContact)
+          return { reach: foot.forward * walkReach, lift: .17 * foot.lift, pitch: foot.lift * (.58 - .84 * foot.swing) }
+        },
+      }, turn)
     }
     flap(spread, 0.33 * swing, warn)
     legs((s, chain) => {
@@ -937,7 +1001,7 @@ export function runner(press: Press, d: Runner) {
         moving ? lift * (0.58 - travel * 0.84) : -0.37 * jump + 0.17 * fall,
       )
     })
-  })
+  }
   model.setPose('idle', 0)
   return model
 }
