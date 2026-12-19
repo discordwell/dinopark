@@ -38,7 +38,11 @@ await driveBuild(60 * 15, async (page, url) => {
     }))
     console.log(`${name}: [${read.letter}] tip "${read.tip}" switch [${read.sw}] bar [${read.bar}] line "${read.line}"`)
   }
-  const settle = () => clockOn(page, ISLAND_LOOK.glideSeconds + 0.1)
+  // The glide's seconds, then a moment for the page to draw them, so they are not left for the next thing's frame.
+  const settle = async () => {
+    await clockOn(page, ISLAND_LOOK.glideSeconds + 0.1)
+    await page.waitForTimeout(1500)
+  }
   const clickZone = async (zone: number): Promise<void> => {
     const p = await zoneAt(page, zone)
     await page.mouse.move(p.x, p.y)
@@ -66,11 +70,8 @@ await driveBuild(60 * 15, async (page, url) => {
     await settle()
     await clickZone(layout.landing)
   }
-  await shot('00a1-crate-opening')
   await clockOn(page, 0.2)
   await shot('00a-crate-opening')
-  await clockOn(page, 0.2)
-  await shot('00a3-crate-opening')
   await page.keyboard.press('Escape')
   await settle()
   // The council's letter met at a month's end: the seal stamped with its line a moment, then the next letter (frame 8).
