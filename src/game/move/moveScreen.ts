@@ -2,9 +2,10 @@
  * The move, on the test page only (R148 step 4; R150; R156): a finished zoo at Series B's end (core's parkAtRound,
  * the follower), seen behind everything with its days running; the news as his cards, the closure notice, the
  * assistant's chat, the calendar in months as the timer,
- * the lobbyists to pay, the move offered once the island is named and taken at the clock's end, and one card
- * that says the island is not built yet. main.ts loads this only for `?move=`: no link, word or picture of it is
- * on the plain address (plainAddress.test.ts).
+ * the lobbyists to pay, the move offered once the island is named and taken at the clock's end, and the last card:
+ * what the zoo carries, its cash the sum the island lands with, and its click opens the island's first screen on the
+ * same page (round twenty-one). main.ts loads this only behind the test door: no link, word or picture of it is on the
+ * plain address (plainAddress.test.ts).
  */
 import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
 import { seal } from '../../assets/looks/brochure/ui/letters.ts'
@@ -13,7 +14,9 @@ import { MOVE_CLOCK } from '../../core/data/theMove.ts'
 import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/frontback/move.ts'
 import { parkAtRound } from '../../core/frontback/play.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
+import { zooAtTheMove } from '../../core/island/zoo.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import type { IslandHooks } from '../island/islandScreen.ts'
 import { startFbGame } from '../app/fbGame.ts'
 import { esc, money } from '../builder/panels.ts'
 import { movePanel, shownLines, type ChatPrint, type MoveCard, type MoveChat } from './moveView.ts'
@@ -21,6 +24,23 @@ import { MOVE_WORDS as T } from './moveWords.ts'
 
 /** The zoo the move starts on: the park at Series B's end, the last round of the zoo (core's entry). */
 export const MOVE_ROUND = 3
+
+/**
+ * The zoo as the move takes it: the park at Series B's end less round 4's grant, which the island's rounds replace
+ * (core's zooAtTheMove at month 0). Its cash is then the island's landing at every month of the move, so the move's
+ * cash, its last card and the island say one sum (core, 11:58Z).
+ */
+export const zooLeft = (zoo: FbPark): FbPark => ({ ...zoo, cashM: zooAtTheMove(zoo, 0, false).cashM })
+
+/** Where the move starts: the seed, the zoo (the follower's on `seed` at Series B's end when none is given). */
+export interface MoveStart {
+  readonly seed: number
+  /** The player's park as Series B's verdict left it, the next round's letter not read (the zoo, the move, the island). */
+  readonly zoo?: FbPark
+  readonly headless?: boolean
+  /** Hears the island's screen once the move's last click has opened it. */
+  readonly onIsland?: (island: IslandHooks) => void
+}
 
 const CSS = `
 .overlay.fb-watch>:not(.fb-marks){display:none!important}
@@ -51,7 +71,6 @@ const CSS = `
 .mv .card .head{font:700 17px Georgia,serif;margin-right:.3em}
 .mv .card p{margin:0;font-size:16px}
 .mv .card .go{align-self:flex-end}
-.mv .card a{align-self:flex-end;font:700 15px system-ui,sans-serif;color:#123849;background:#ffcb47;border:2px solid #123849;border-radius:8px;padding:7px 12px;text-decoration:none;box-shadow:2px 3px 0 #03263355}
 .mv .pin{position:relative;display:inline-block}
 .mv .pin .seal{position:absolute;right:-6%;bottom:-8%;width:46%;animation:mv-seal .5s cubic-bezier(.3,1.6,.5,1) both .6s}
 .mv .pin .seal svg,.mv .say .pin .seal svg,.mv .paid .pin .seal svg{border:0;border-radius:0;margin:0;width:100%;height:auto;display:block;filter:drop-shadow(1px 2px 0 #03263355)}
@@ -75,6 +94,8 @@ export interface MoveHooks {
   chat(): readonly string[]
   /** The zoo drawn behind the move. */
   park(): FbPark
+  /** The island's screen, once the last click opened it. */
+  island(): IslandHooks | null
 }
 
 /**
@@ -87,7 +108,8 @@ const confirmed = (month: number, lobby: boolean): string =>
   (lobby ? '</span>' : '')
 const chatPicture = (print: ChatPrint, month: number): string => (print === 'confirmed' ? confirmed(month, true) : movePicture(print, month))
 
-export function openMove(root: HTMLElement, stage: Stage, seed: number, testPage = '../test/'): MoveHooks {
+export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): MoveHooks {
+  const { seed } = start
   const style = document.createElement('style')
   style.textContent = CSS
   document.head.append(style)
@@ -95,10 +117,11 @@ export function openMove(root: HTMLElement, stage: Stage, seed: number, testPage
   el.className = 'mv'
   root.append(el)
 
-  const zoo = parkAtRound(seed, 'follower', MOVE_ROUND)
+  const zoo = start.zoo ?? parkAtRound(seed, 'follower', MOVE_ROUND)
   // The zoo being left, behind the cards and between them: the park as it stood at Series B's end, its days running.
   const behind = startFbGame(stage, seed, { at: { seed, park: zoo }, watch: true })
-  let state = moveStart(zoo)
+  let state = moveStart(zooLeft(zoo))
+  let island: IslandHooks | null = null
   const first = shownLines(state.said)
   const cards: MoveCard[] = [...first.cards]
   const chat: MoveChat[] = []
@@ -138,9 +161,9 @@ export function openMove(root: HTMLElement, stage: Stage, seed: number, testPage
     const lines = p.over ? '' : `<div class="chat">${chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < chat.length - 1 ? ' old' : ''}">${esc(c.text)}${c.print ? chatPicture(c.print, p.month) : ''}</div></div>`).join('')}</div>`
     const card = cards[0]
     const shown = p.over
-      ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div><div class="head">${esc(T.endTitle)}</div>
+      ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div>
           ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endCarried(p.over.cashM, p.over.animals, p.over.month))}</p>
-          <a href="${esc(testPage)}">${esc(T.back)}</a></div>`
+          <button class="go" data-act="island">${esc(T.toIsland)}</button></div>`
       : card ? `<div class="card" role="dialog"><div class="print">${movePicture(card.print, p.month)}</div><p>${card.head ? `<b class="head">${esc(card.head)}</b>` : ''}${esc(card.text)}</p><button class="go" data-act="read">${esc(T.goOn)}</button></div>` : ''
     el.innerHTML = top + lines + shown
   }
@@ -161,7 +184,25 @@ export function openMove(root: HTMLElement, stage: Stage, seed: number, testPage
         draw()
       }
     } else if (what === 'move' || what === 'month') input({ type: what })
+    else if (what === 'island') void toIsland()
   })
+
+  /** The move's screen and the zoo behind it taken off the page. */
+  const dispose = (): void => {
+    behind.dispose()
+    el.remove()
+    style.remove()
+  }
+  /** The last click: the island's first screen on the same page, with the zoo the player carried (zooFromMove). */
+  const toIsland = async (): Promise<void> => {
+    if (!state.moved || island) return
+    const moved = state
+    const [{ openIsland }, { zooFromMove }] = await Promise.all([import('../island/islandScreen.ts'), import('../island/islandStart.ts')])
+    if (island) return
+    dispose()
+    island = openIsland(stage, { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts') }, start.headless ?? false)
+    start.onIsland?.(island)
+  }
 
   const seconds = (s: number) => {
     if (ticket !== null && (ticketFor -= s) <= 0) {
@@ -180,5 +221,5 @@ export function openMove(root: HTMLElement, stage: Stage, seed: number, testPage
   }
   requestAnimationFrame(tick)
   draw()
-  return { state: () => state, input, seconds, cards: () => cards.length, chat: () => chat.map((c) => c.id), park: () => behind.park() }
+  return { state: () => state, input, seconds, cards: () => cards.length, chat: () => chat.map((c) => c.id), park: () => behind.park(), island: () => island }
 }

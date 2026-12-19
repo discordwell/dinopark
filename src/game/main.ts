@@ -7,7 +7,8 @@
 // morning after in the builder, and saves each in localStorage and offers to continue it (app/fbSaving.ts,
 // app/saving.ts).
 // `?park=` and `?attack=` open the test door (app/testDoor.ts, listed at public/test/): only then is it loaded.
-// `?move=1` opens the move on a finished zoo (move/moveScreen.ts, listed at public/test/), loaded only then.
+// `?move=1` opens the move on a finished zoo (move/moveScreen.ts, listed at public/test/), loaded only then; its last
+// click opens the island's first screen.
 // `?island=1` opens the island's first screen at the landing (island/islandScreen.ts, listed at public/test/), loaded only then.
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
@@ -157,7 +158,11 @@ try {
   if (params.has('move')) {
     // The move (R148 step 4, R150), from the test page only: loaded here and nowhere else (plainAddress.test.ts).
     const { openMove } = await import('./move/moveScreen.ts')
-    ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, stage, Number(params.get('seed') ?? 1))
+    ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, stage, {
+      seed: Number(params.get('seed') ?? 1),
+      headless,
+      onIsland: (island) => void ((window as unknown as { __island?: unknown }).__island = island),
+    })
   } else if (params.has('island')) {
     // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
     const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
