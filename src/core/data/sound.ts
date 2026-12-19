@@ -599,7 +599,7 @@ export const HURT = {
    * (HURT.ease) slows toward `bpm.mended` and softens; the quiet mend's out-breath carries its last two beats
    * (HURT.quiet.beats: [seconds, gain]) at that pace, and then it is gone; a lit station's mend has one (HURT.station.beat).
    */
-  heart: { level: 0.3, startSeconds: 0.35, bpm: { blow: 132, steady: 104, mended: 66 }, settleSeconds: 8, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9 },
+  heart: { level: 0.3, startSeconds: 0.35, bpm: { blow: 132, steady: 104, mended: 66 }, settleSeconds: 8, dubAfter: 0.14, dub: 0.6, hz: 64, toHz: 40, seconds: 0.17, bodyHz: 165, bodyQ: 1.3, body: 1.8, beat: 0.9, click: 2.5, clickHz: 1100, clickQ: 2.5, clickSeconds: 0.02 },
 } as const
 
 /**
