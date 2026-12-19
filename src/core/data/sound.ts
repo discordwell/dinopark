@@ -685,9 +685,11 @@ export const PACK_VOICE = {
  */
 /**
  * Sound eight (round seven's count: the hiss thousands of times a night): one animal hisses no more than once in
- * `seconds` (src/game/sound/hissRest.ts); the animal is the scene's nearest within `matchMetres` of the hiss.
+ * `seconds` (src/game/sound/rests.ts); the animal is the scene's nearest within `matchMetres` of the hiss. 20 s cut a
+ * night's hisses heard 3 to 8 times on the test parks (tools/sound/night-count.ts), one shadowing animal still 11 times
+ * in 17 minutes; 60 s is a warning given and then held while it shadows you.
  */
-export const HISS_REST = { seconds: 20, matchMetres: 1.5 } as const
+export const HISS_REST = { seconds: 60, matchMetres: 1.5 } as const
 
 /**
  * Sound eight (stranger N, night-local-6: the chitter "about once a second" from start to finish): how near a chitter is
