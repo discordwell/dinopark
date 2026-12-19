@@ -174,4 +174,48 @@ I answered these from my notes before looking again. Then I checked each one aga
 
 ## Against the design
 
-Added after the verdict above was written, in the next commit.
+Written after the verdict above. I had then read `docs/design/07-island.md` sections 1 to 6 and 21, and the owner's "Zoo, then island, 2026-12-19" in `docs/owner-notes.md`. The verdict above is left as I wrote it. Where the design shows I misread something, it's corrected here.
+
+### What I misread, now explained by the design
+
+- **The "freeze" is the designed cut to the night.** Rule 14 and section 2's last row say this. The Ice Age's zone is marked in 7 parts, at most 3 a month. The click on part N "cuts to the night", where N = 3 + the median security of zones with meat-eaters loose ÷ 2.5. My raptor zones sat at 4 to 5, so N = 5. Both runs stopped exactly at part 5.
+
+  What the player gets instead of a night is the scene in frames 11 to 13. The goal, the advisor and every button vanish, the months stop, and nothing says the day is over. With `?island=1` the cut leads nowhere. The ask I filed with gameplay as a freeze is corrected in `asks/gameplay.md`: the defect is that the cut shows nothing and leaves the day running.
+- **The fifth piece refused in run 2 was the 3-a-month limit**, not the resort taking room. I'd placed pieces 2, 3 and 4 in month 12. The price came back in month 13, when I thought buying the second high land had fixed it.
+- **Guests stuck at 147 to 150 was the airstrip.** Rule 7 says it lands 150 a month. Section 2 has the runway lit and "Airstrip's full! A runway lands 400 a month." at that point. I never saw that line or a lit Runway in either run, so I blamed "wanted".
+- **High-land Tours at −$16M** is section 21.4's "Builds a track and a resort" for a zone with no resort in or next to it. The hover said only "Builds a track".
+- **The zone tooltip's numbers** come from rule 3. The first number is what the land's plants feed (grass 80, forest 48, scrub 32, high land 24). "View ×" is the land's view times the far-draw (scrub 0.7 × 0.8 = 0.56; high land 1.2 × 1.1 = 1.32). "$8.5M" is rule 2's $4M plus $1.5M for each of 3 people bought out.
+- **The floating "+7", "+13"** are section 21.7's "the zone that moved them shows the change over its sign".
+- **The opening line's lower case and "unfortuantely"** are the owner's own words, kept verbatim. They're not a typo to fix.
+- **THREAT**: the owner wrote that "the game will lie to you and give you a threat meter but in reality the threat is basically minimal". So the still needle is intended. It's still the first thing on the screen that nothing explains.
+
+### Where play matched
+
+- **The first zone:** the airstrip, control room and resort, with crates carrying the zoo's names. "This one's ours. Drop the crates here." Each crate opens into a pen with its name (frames 01, 02).
+- **The opening line, word for word:** "Each square's a zone. Far from town it's dirt cheap."
+- **Taking land:** far land at $4M, dearer toward the town, only next to ours, refused with "NOT NEXT TO OURS" (rule 2, 21.1).
+- **The switch** with each setting's price and pay a month; an empty zone pays +$0M on all four (21.2). The Tours hover gives "Builds a track", the dashed guests and chip, and "N wanted, M beds" (21.4, rule 4; frame 05).
+- **Security**, 0 to 10, comfortable between 3 and 7, in the owner's words. The build bar shows what each piece adds now: "Station +3", then "+1" (rule 10).
+- **The herd:** prey first, then raptors, then the keep at the first red head, all as section 6 and the owner's "Raptor safaris should quickly become a mainstay" describe. This was the best part of my play. A dozen gallimimus doubled in two or three months, and raptors on them sent guests from 58 to 108.
+- **The letters:** council, Tourist Board, investors, the council's +$12M grant, and the T. rex wish met by a penned T. rex (rule 9). The dates read one higher than section 2's ("by month 5, 13, 21" against "4, 12, 20"), because the top bar starts at "Month 1" where section 2 says "Month 0".
+- **The lines:** "Beds are full! A resort sleeps 40 more.", "Red raptors eat faster…", "Guests on the drive all ask for a T. rex." and "Mammoths land in six months…" all came as written.
+
+### Where play did not match
+
+- **The first picture.** Section 2 opens on the whole island, zoomed out, with the town's roofs at the east edge. The game opened zoomed in on the first zone. I saw the island first at 19:37, ten minutes in, by turning the wheel. That was my best moment, and the design puts it at minute 0.
+- **Taking a zone.** 21.2 says "One click, no confirm". The game asks "Click again to buy". The confirm saved me twice from clicks that slipped, so I'd keep it.
+- **Where the switch sits.** 21.2 has it "beside the zone, inside its own diamond's edge". In play it sits on the middle of the open zone, over the animals and pens, and leaves little free ground to drop on (two diplodocus drops fell outside, 20:02).
+- **The top bar's beds.** Rule 4 (R161) says the top bar shows the guests who would come and the beds there are. Section 2's R161 note says it also says why when beds aren't the limit. I saw only "N of M guests in beds a month by month K"; beds and wanted appeared only inside a hover.
+- **The runway line and light** (section 2, minute 37.3) never came, though guests sat at the airstrip's 150 for three months in run 2.
+- **The crash line.** "Half the raptors here starved…" never came, and no zone flashed, when my dilophosaurs on a triceratops zone died out in run 1 (section 2, 21.5).
+- **The field** shows as a field, the doc says. I planted one in run 1 and could not find it.
+- **The stable and Hunt lines** never came. I never set Roam or Hunt, and section 2 fires each only after that choice. So Roam and Hunt stayed words to me. The owner's "free to roam, free to hunt" names them, but nothing on screen says what a guest does in each.
+- **"Guest escape +1 $6M"** (section 2 month 5) wasn't on my build bar. Moat, Armoury and Runway were there from the first click.
+- **The high land "glows faintly white"** with the Ice Age's letter (section 2). I didn't see it. I found the high land by hovering and seeing a mammoth icon in its tooltip.
+- **Species prices.** Nothing in 07 has a species reading "$0M". A label that shows $0M and charges $16M to $32M is a defect, not a design.
+- **Bars that move.** 21.7 says a click on a sign or switch never reaches the ground behind it. Nothing says the bottom bars may reflow under the pointer, and three of my clicks landed on the wrong button when they did.
+- **The town.** 21.1's "Town" hover and its "NEED $604M" refusal: my one hover and click on the town showed nothing, but that came during run 1's stop. I can't say it's missing.
+
+### What the design would change in my five
+
+Change 1 becomes: show the cut. Either play the night, or say plainly that the day is over, what it came to, and what comes next. Then save, so a reload doesn't restart at month 1. Changes 2 to 5 stand. I'd add a sixth: open on the whole island as section 2 says.
