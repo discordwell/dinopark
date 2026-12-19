@@ -23,7 +23,7 @@
  * relay is found by its light and the lamps say when one comes on.
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
-import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, WAKE_LINES } from '../../core/data/look.ts'
+import { STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, KEYCAP_HAND, NIGHT_PRINT, RELAY_LOOK, SOCKETS, WAKE_LINES } from '../../core/data/look.ts'
 import { brassRow } from './brass.ts'
 import { hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
@@ -87,7 +87,8 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 .fp-hud .hurt svg{display:block;width:100%;height:100%}
 /* R119: where you wake, one line from the red beat until read (WAKE_READ; the tunnel's catch through the red alone). */
 .fp-hud .wake{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 64px);width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:20px;background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding:4px 12px;border-radius:2px}
-.fp-hud.opening>.ammo,.fp-hud.opening>.hold{display:none!important}
+/* Look round twenty-one: the shelter's door stands in the corner once the opening is over, its sockets empty. */
+.fp-hud.opening>.ammo,.fp-hud.opening>.hold,.fp-hud.opening>.door{display:none!important}
 .fp-hud [hidden]{display:none!important}
 `
 
@@ -206,7 +207,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
         const h = root.clientHeight
         const edge = KEYCAP.edge * px
         const [halfW, halfH] = [(pic.width * px) / 2 + edge, (pic.height * px) / 2 + edge]
-        let [x, y] = [w / 2, h - KEYCAP.above * px]
+        let [x, y] = cap.byHand ? [KEYCAP_HAND.u * w, KEYCAP_HAND.v * h] : [w / 2, h - KEYCAP.above * px]
         if (cap.at) {
           const f = onFrame(view.camera, cap.at, w / Math.max(1, h))
           // Look round twenty: an empty cap (KEYCAP_NEAR) is drawn on its thing or not at all; at the edge it would say nothing.
