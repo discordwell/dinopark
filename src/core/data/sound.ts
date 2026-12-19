@@ -179,6 +179,9 @@ export const PAIN = {
   tyrannosaurus: { hurt: { seconds: 0.5, fromCents: 300, toCents: 0 }, die: { long: 0.9, seconds: 1.9, fallCents: -700, thudAt: 1.5, thud: 1.4 } },
 } as const satisfies Record<keyof typeof KINDS, unknown>
 
+/** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
+export const WINDUP = { charge: 0.55, swing: 0.4, stamp: 0.4 } as const
+
 /** An animal hurt flinches: its feet scuff `flinchSeconds` after the cry, at `flinch` of a step; one dying cries whole for `holdShare` of its cry before it lets go. */
 export const PAIN_SHAPE = { flinchSeconds: 0.05, flinch: 0.4, holdShare: 0.4 } as const
 
@@ -193,6 +196,8 @@ export const VOICES = {
    * (docs/proof/sound/night.md, margin rows).
    */
   hiss: { level: 0.19, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
+  /** R72: the small ones running from a loud act, their own feet where each stood (sound eight: it was a man's sprint at 0.3). */
+  scatter: { volume: 0.8 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
   /**
@@ -221,18 +226,25 @@ export const VOICES = {
    * pack it calls, `JOB.callGapSeconds` (4 s) apart, so a player with eyes shut counts the packs coming. Each
    * blast starts `afterSeconds` after its tick, so the first is heard after the lever's clunk home (job.done),
    * and the pack it called answers `answerSeconds` after its blast begins, from where it is, once the blast
-   * has stopped. A horn that calls nothing is `none`: the motor spins up, coughs and dies, `noneDb` under a
-   * blast, short: nothing coming. (Stranger J: the relay's horn at 2.5 was the loudest sound of the night on
-   * the first instant of every hold, and by the fourth only meant "here comes death".)
+   * has stopped. A horn that calls nothing is not heard (sound eight). (Stranger J: the relay's horn at 2.5 was the
+   * loudest sound of the night on the first instant of every hold, and by the fourth only meant "here comes death".)
    */
-  jobHorn: { level: 0.32, blastSeconds: 0.95, afterSeconds: 0.45, answerSeconds: 1.15, spinSeconds: 0.3, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.18, none: { seconds: 0.45, peakHz: 150, noneDb: -14, cough: 0.06 } },
+  jobHorn: { level: 0.32, blastSeconds: 0.95, afterSeconds: 0.45, answerSeconds: 1.15, spinSeconds: 0.3, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.18 },
   /**
    * 05 rule 6, round four: a job done, its socket filled: the lever's ratchet going over (`ratchets`),
    * home with a heavy clunk, and far off (unplaced, mostly room) a great iron bolt dropping into a socket
    * on the shelter's door, a low ring that says the door counted it. Round six: each socket's bolt rings
    * `boltStepCents` higher than the last (`jobPulled.done`), so the door is heard filling.
+   * Sound eight (stranger P, tools/sound/relay.ts): the low ring sat in the 63 Hz octave, a laptop played it 11 dB
+   * over the bed, and its colour was 2.3 dB from a triceratops charging. The bolt is now a latch snapping shut
+   * (`latch`) and an iron bar struck twice, rising (`ring`: a bar's partials, `partials` times its note), up where a
+   * laptop plays and where no animal's voice has a ring: done, said by a thing and not a throat.
    */
-  jobDone: { level: 0.2, boltStepCents: 200, ratchets: [0, 0.07, 0.13, 0.18], ratchetHz: 2100, clunkAt: 0.24, clunkHz: 110, toHz: 55, clunkSeconds: 0.25, clunk: 1, bodyHz: 420, body: 6, boltAt: 0.75, boltHz: [196, 294, 466], boltSeconds: 2.2, bolt: 0.5, boltWet: 3 },
+  jobDone: {
+    level: 0.2, boltStepCents: 200, ratchets: [0, 0.07, 0.13, 0.18], ratchetHz: 2100, clunkAt: 0.24, clunkHz: 110, toHz: 55, clunkSeconds: 0.25, clunk: 1, bodyHz: 420, body: 6,
+    latch: { at: 0.62, hz: 2600, q: 2.5, seconds: 0.03, gain: 1.4 },
+    ring: { at: [0.66, 0.9], hz: [587, 880], partials: [1, 2.76, 5.4], partialGain: [1, 0.4, 0.15], seconds: 1.6, gain: 0.45, lowPassHz: 5000 },
+  },
   /**
    * 05 rule 8, round four: the big one's call, in its own voice, says how far it is (`BIG_CALL` the law).
    * It calls twice: its call, then `again` (`afterSeconds` scaled by its size), a fourth lower and softer,
@@ -343,14 +355,24 @@ export const VOICES = {
    */
   dry: { level: 0.2, triggerHz: 4200, trigger: 0.5, snapAt: 0.045, snapHz: 1350, snapQ: 3, snap: 1.4, knockHz: 520, knock: 0.6, ringHz: 2750, ringQ: 40, ringSeconds: 0.35, ring: 0.35 },
   reload: { level: 0.7, clicks: [0, 0.16, 0.34], hz: [1700, 2500, 1300], seconds: 0.03, slideHz: 3000, slideSeconds: 0.12 },
-  flareThrow: { level: 0.84, seconds: 0.35, fromHz: 900, toHz: 300 },
-  /** A flare sputtering: crackle over a steady hiss. */
-  flareBurn: { level: 0.14, seconds: 3, hissHz: 5200, pops: 22, popHz: 1500 },
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   /** The radio: a squelch, then a voice too garbled to make out. */
   radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
-  rollCall: { seconds: 1.1, beepHz: 1750, beepSeconds: 0.09 },
+  /**
+   * Sound eight (stranger P: "radio.rollCall at the door carried no words I could hear"; the night has no voice that
+   * explains): the roll call without words. The base's call tone (`beep`), then each man with you keys his radio twice
+   * (`key`: a click, a breath of squelch and his radio's own short tone, `toneHz`, `gap` apart), `answerGap` after the
+   * last, so the answers count the men the portraits show. A burst of squelch alone was 1.3 dB in colour from a raptor
+   * crouched to leap (tools/sound/relay.ts): each key ends on a tone, which no animal has. Where any does not answer
+   * (`count` 0): the call tone again `silenceAfter` later and the channel left open (`open`), its hiss fluttering in
+   * the radio's band with nothing in it, until it clicks off.
+   */
+  rollCall: {
+    beepHz: 1750, beepSeconds: 0.09, beep: 0.4, firstAnswer: 0.5, answerGap: 0.45, silenceAfter: 0.5,
+    key: { toneHz: [1320, 990, 1480, 880, 1170, 1560, 1050], toneSeconds: 0.07, tone: 0.3, hz: 1900, q: 1.2, seconds: 0.05, gap: 0.16, gain: 0.5, click: 0.5, clickHz: 3400 },
+    open: { at: 0.25, seconds: 1.5, lowHz: 450, highHz: 2400, flutterHz: 9, gain: 0.25 },
+  },
   /** The headline's strike begins: a low swell of sour tones and a hit under it. */
   strike: { level: 0.54, seconds: 2.2, hz: [55, 58.3, 82.4, 87.3], swellSeconds: 0.25, hitHz: 40 },
   /** The ending card. */
@@ -418,20 +440,15 @@ export const HURT = {
  * boots, the listed second shot where applicable, contact at the meeting and the fall."
  */
 export const SAVE_SOUND = {
-  windUp: 0.5,
   /**
-   * The pack hunters' three scenes (`enters`: his head in the frame; `again`: his second shot, or none; `leap`: it
-   * leaps on him; `meet`: contact; `down`: both down). Which one plays is actors' (save.ts saveArtOf): until the rules
-   * choose by the ground, the man's roster place, `order[member % 3]`.
+   * Sound eight (actors' ask of 07:05Z; the brief's one clock): the scene's clock is the actors' (GUARD_SCENE in look.ts:
+   * its wind-up, each sequence's second shot, leap, meeting and both down), as src/core/guardScene.ts chooses it; this
+   * kept a copy, chosen by roster place, and the death landed 0.6 s after the drawn fall or 0.75 s before it in 18 of 18
+   * saves. What the ear needs that the drawing has not: his boots start `bootsFrom` seconds after his shot, and under a
+   * large animal he lands `landsBefore` seconds before it is down.
    */
-  pack: {
-    saveSide: { enters: 0.25, again: 0.53, leap: 0.68, meet: 1.06, down: 2.25 },
-    saveShoulder: { enters: 0.28, again: null, leap: 0.61, meet: 0.92, down: 2.1 },
-    saveAhead: { enters: 0.28, again: 1.02, leap: 1.23, meet: 1.62, down: 2.85 },
-  },
-  order: ['saveSide', 'saveShoulder', 'saveAhead'],
-  /** The four large animals' one clock (stun.ts `stunBeats`): `lands`, the man thrown or trampled to the ground; `down`, the animal down. */
-  large: { enters: 0.33, again: 0.8, leap: 1.03, meet: 1.36, lands: 2.0, down: 2.65 },
+  bootsFrom: 0.25,
+  landsBefore: 0.65,
   /** His boots coming in, `steps` of them from his shot to the leap, along his run from where he fired. */
   steps: 4,
   /**
@@ -471,6 +488,23 @@ export const BUMP = {
   scuff: { hz: 1500, q: 1.1, seconds: 0.12, gain: 1 },
   knock: { at: 0.03, hz: 130, toHz: 70, seconds: 0.14, gain: 1 },
   kit: { at: 0.05, hz: [2700, 3400], gain: 0.5 },
+  /**
+   * Sound eight: the knock (130 Hz) and the scuff left a laptop playing the bump 13 dB under the night's bed (the night
+   * table, laptop -41.3 against -28.3): your shoulder and pack against it, a dull body in the band a laptop plays.
+   */
+  body: { at: 0.03, hz: 380, q: 1.6, seconds: 0.11, gain: 5 },
+  /**
+   * Sound eight (gameplay's `blocked`, 217fa19c): against the water, no knock and no scuff: the boot slapping into the
+   * shallows (`slap`, a wet band falling from `hz` to `toHz`) and the drops it threw falling back (`drops`: short
+   * bubbles, each rising from `hz` by `rise`, scattered over `spread` seconds). Your kit jolts as against a wall.
+   */
+  water: {
+    level: 0.2,
+    slap: { hz: 1100, toHz: 500, q: 1.4, seconds: 0.16, gain: 1 },
+    drops: { count: 6, at: 0.08, spread: 0.35, hz: [700, 1600], rise: 1.8, seconds: 0.04, q: 9, gain: 0.5 },
+  },
+  /** By how you went at it (the event's stance): a crouch barely, a sprint harder. */
+  stance: { crouch: 0.45, walk: 1, sprint: 1.7 },
 } as const
 
 /**
@@ -482,6 +516,30 @@ export const BUMP = {
  * planted one then the other, its call as it stands. Its own law (`law`): the breathing carries as far as a
  * cue's near reach, the stir and the rise farther.
  */
+/**
+ * Sound eight, R152 (night-local-6: "I never saw or heard a helicopter"; look's ask of 07:39Z): the way out heard before
+ * any card. From the frame every door relay is on (the view's helicopter on the shelter's deck), a rotor over the shelter
+ * (`law`, so it grows as you near), arriving over `arriveSeconds` (look's HELI_FLIGHT.seconds, its flight in): from
+ * `farShare` of its level, dull (`lowPassHz[0]`), to whole and bright (`lowPassHz[1]`). The blades' chop is `bladeHz`
+ * at `chop` depth over a band of air (`bandHz`, `q`), under it the engine's `rumbleHz`, over it its turbine's whine.
+ */
+export const WAY_OUT_SOUND = {
+  level: 1.2,
+  law: { nearMetres: 25, power: 0.7 },
+  inSeconds: 1.5,
+  arriveSeconds: 40,
+  farShare: 0.35,
+  lowPassHz: [1200, 5000],
+  bladeHz: 11,
+  chop: 0.9,
+  bandHz: 520,
+  q: 0.8,
+  rumbleHz: 48,
+  rumble: 0.1,
+  whineHz: 2300,
+  whine: 0.04,
+} as const
+
 export const STUN_SOUND = {
   law: { nearMetres: 6, power: 1 },
   inSeconds: 0.4,
@@ -630,8 +688,6 @@ export const PACK_VOICE = {
    * hiss's `volume`, once the blast that called it has stopped (VOICES.jobHorn.answerSeconds): one answer a blast.
    */
   answer: { volume: 2 },
-  /** Round four: a pack a flare draws (scene.ts `lured`) calls, at this share of a warning's level, instead of warning you. */
-  lured: 0.35,
   tell: { seed: 7, seconds: 0.8, intakeSeconds: 0.16, intakeHz: [900, 2600], fromHz: 7, toHz: 34, clickHz: 1500, clickQ: 5, click: [0.3, 0.7], snapHz: 3200, snap: 0.6, level: 1 },
 } as const
 
@@ -644,8 +700,24 @@ export const PACK_VOICE = {
  * Round six (05 rule 6, a job is a 3 s pull): let go early, the lever's pawl drops into its rack (`letGo`:
  * one dry click and the lever's slack thudding back, a low knock falling to `slackFall` of its pitch over
  * `slackSeconds`) as the motor runs down, so the pull is heard kept and stopped. Pulled home, the motor
- * stops dead in `caughtSeconds` and job.done's ratchet and clunk say it.
+ * stops dead in `homeSeconds` and job.done's ratchet and clunk say it.
  */
+/**
+ * Sound eight (round seven's count: the hiss thousands of times a night): one animal hisses no more than once in
+ * `seconds` (src/game/sound/rests.ts); the animal is the scene's nearest within `matchMetres` of the hiss. 20 s cut a
+ * night's hisses heard 3 to 8 times on the test parks (tools/sound/night-count.ts), one shadowing animal still 11 times
+ * in 17 minutes; 60 s is a warning given and then held while it shadows you.
+ */
+export const HISS_REST = { seconds: 60, matchMetres: 1.5 } as const
+
+/**
+ * Sound eight (stranger N, night-local-6: the chitter "about once a second" from start to finish): how near a chitter is
+ * says how often and how high (src/game/sound/rests.ts). Closeness runs from 0 at `farMetres` to 1 within `nearMetres`; a
+ * chitter from the same animal rests `restSeconds` times (1 - closeness) after the last, its clicks come `rate` times as
+ * fast and it is pitched `cents` (far to near).
+ */
+export const CHITTER_CLOSE = { nearMetres: 3, farMetres: 24, restSeconds: 3.2, rate: [0.7, 1.6], cents: [-300, 400] } as const
+
 export const HOLD = {
   level: 0.55,
   fromHz: 55,
@@ -662,7 +734,7 @@ export const HOLD = {
   downSeconds: 0.45,
   downShare: 0.35,
   inSeconds: 0.08,
-  caughtSeconds: 0.03,
+  homeSeconds: 0.03,
   letGo: { pawlHz: 900, pawlQ: 4, pawl: 0.9, slackHz: 140, slackFall: 0.5, slackSeconds: 0.22, slack: 0.7 },
 } as const
 
@@ -828,8 +900,13 @@ export const NIGHT_PROOF = {
   farAnimals: [[-70, -60, 'velociraptor'], [90, -20, 'stegosaurus'], [-40, 100, 'triceratops'], [120, 80, 'tyrannosaurus']],
   /** Sound seven: the man's shot this far to your left; the two go down this far ahead; a stunned animal this far behind you; the hurt breath heard this long. */
   manMetres: 9,
+  /** Sound eight: the ground open round a save's scene (its `clear`), so each sequence plays as the view chooses it. */
+  saveClearMetres: 20,
   saveAheadMetres: 3.5,
   stunBehindMetres: [8, 25],
+  /** Sound eight, R152: the way out heard this far off (the shelter), for its first seconds (it is still arriving). */
+  wayOutMetres: [120, 30],
+  wayOutSeconds: 15,
   hurtSeconds: 20,
   /**
    * Two rows a person could take for each other: their third-octave profiles (dB under their loudest
@@ -942,6 +1019,43 @@ export const DAY_VOICES = {
   star: { level: 0.08, notes: [1046.5, 1318.5, 1568, 2093], gapSeconds: 0.075, seconds: 0.9, shimmerHz: 6272 },
   /** A star lost: one soft bar note bending down, the air let out. */
   starLost: { level: 0.16, fromHz: 783.99, toHz: 587.33, seconds: 0.55, lowpassHz: 1600 },
+  /**
+   * Sound eight (R148, the owner: "you'll get the option to upgrade if I can get, say, 5-of-a-kind"): a platform made a
+   * themed tower: a crank's ratchet as it goes up (`ratchets`), then a bell for each animal of its mark, rising (`bells`
+   * up the major scale, three for the first tier and five for the second), and its pennant shaken out.
+   */
+  tower: { level: 0.09, ratchets: 6, ratchetEvery: 0.045, ratchetHz: 2600, bellsAt: 0.35, bellGap: 0.09, bells: [784, 880, 987.77, 1174.66, 1318.5], bellSeconds: 0.7, flagSeconds: 0.4, flagHz: 1100, flagFlapHz: 16 },
+  /** A plot of land bought: the deed stamped twice and a coin on the counter, then a bright rising third on a bar. */
+  plot: { level: 0.14, stamps: [0, 0.16], stampHz: 140, coinAt: 0.34, coinHz: [3520, 4186], noteAt: 0.5, notes: [659.25, 830.61], noteGap: 0.1, noteSeconds: 0.6 },
+  /**
+   * The threat meter up a step (the owner: "The game will lie to you and give you a threat meter but in reality the threat
+   * is basically minimal!"): mild and a little silly, never a warning: a toy slide whistle up a small step (`fromHz` to
+   * `toHz`, a wobble on it) and a wood block's pip. No siren, no low tone, no minor interval.
+   */
+  threat: { level: 0.1, fromHz: 1568, toHz: 2093, seconds: 0.32, wobbleHz: 9, wobbleCents: 30, blockAt: 0.34, blockHz: 1200, blockQ: 12 },
+  /** The calendar's month: its page torn off and riffled, and a soft tick. */
+  month: { level: 0.4, tearSeconds: 0.18, tearHz: [1800, 4200], riffleAt: 0.15, riffles: 5, riffleEvery: 0.035, riffleHz: 2800, tickAt: 0.4, tickHz: 1400 },
+  /**
+   * The move's cards (R148, R150), each a short phrase on the verdicts' mallet and reed, none like a verdict: the good news
+   * (up, bright), the bad news (a muted trombone's falling shrug, not doom), the clock (a desk timer wound, then its tick-tock),
+   * the lobby (a polite knock and the reed's question), the lease (a pen's scratch, a stamp, a warm chord), the island
+   * named (a steel drum's arpeggio up, open and sunny).
+   */
+  moveCards: {
+    level: 0.14,
+    /** Its own: a small brass band's ta-ta-daa up, low, and a cymbal on the last (a verdict is a mallet, a star a glockenspiel, the island a steel drum). */
+    good: { chords: [[0.1, [293.66, 369.99, 440], 0.11], [0.25, [293.66, 369.99, 440], 0.11], [0.4, [392, 493.88, 587.33], 1.1]], lowpassHz: 1800, gain: 0.9, crash: { at: 0.4, seconds: 0.9, hz: 7000, gain: 0.3 } },
+    /** A muted trombone's wah-wah-wah-waah, falling a semitone a note (`notes`: [at, hz, seconds]), its mute opening and closing (`wahHz`). */
+    bad: { notes: [[0.1, 246.94, 0.28], [0.42, 233.08, 0.28], [0.74, 220, 0.28], [1.06, 207.65, 0.9]], wahHz: [500, 1300], q: 3, vibratoHz: 5, vibratoCents: 25, gain: 5 },
+    lobby: { notes: [[0.3, 523.25], [0.55, 587.33]], noteSeconds: 0.35, reed: 0.6, gain: 1.1 },
+    lease: { notes: [[0.5, 392], [0.5, 493.88], [0.5, 587.33], [0.8, 783.99]], noteSeconds: 0.9, reed: 0.35, gain: 0.8 },
+    /** A steel drum's arpeggio up: its partials (`partials`: [ratio, gain, seconds]), each note bent up into place (`bendCents`). */
+    island: { notes: [392, 493.88, 587.33, 783.99, 987.77, 1174.66], gap: 0.1, partials: [[1, 1, 0.5], [2, 0.5, 0.3], [3, 0.3, 0.2]], bendCents: 60, gain: 0.48 },
+    /** The desk timer: its key wound (`winds` clicks), then a wood block's tick and tock (`hz`, its partials). */
+    clock: { level: 0.4, windSeconds: 0.5, winds: 9, windHz: 3000, wind: 0.9, tickAt: 0.7, ticks: 4, tickEvery: 0.5, hz: [1600, 1200], partials: [[1, 1, 0.06], [2.7, 0.3, 0.03]], tick: 0.9 },
+    knock: { at: [0, 0.14], hz: 320 },
+    scratch: { seconds: 0.35, hz: 5200 },
+  },
   /** The crowd's gasp at a breakout: many mouths, a sharp intake. */
   gasp: { level: 0.3, mouths: 10, hz: [220, 380], seconds: 0.75, formants: [700, 1250, 2700] },
   /** The park's klaxon at a breakout: two honks of a horn, a park's, not a siren. */

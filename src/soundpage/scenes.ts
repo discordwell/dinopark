@@ -32,7 +32,7 @@ export interface Sample {
 const ANIMAL_CUES: readonly SoundName[] = ['animal.call', 'animal.roar', 'animal.hiss', 'pack.chitter', 'animal.step', 'animal.charge', 'animal.hurt', 'animal.die', 'animal.feed']
 const OTHER_CUES: readonly SoundName[] = [
   'job.horn', 'job.done', 'big.call', 'night.siren', 'rack.take', 'member.step', 'relay.breaker', 'relay.already', 'station.dead', 'rack.empty', 'player.die', 'player.wake', 'member.hit', 'contain.failed', 'member.shout', 'member.die', 'door.open', 'door.barred', 'step.walk', 'step.sprint', 'rifle.shot', 'rifle.dry', 'rifle.reload',
-  'flare.throw', 'flare.burn', 'station.save', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
+  'station.save', 'radio.chatter', 'radio.rollCall', 'sting.strike', 'sting.ending',
   'ui.click', 'ui.place', 'ui.refuse', 'ui.cash', 'ui.card', 'park.chime', 'park.crowd', 'park.siren', 'park.ambience',
 ]
 
@@ -288,11 +288,9 @@ export const NIGHT_TABLE: readonly { readonly sound: SoundName; readonly volume:
   { sound: 'rack.empty', volume: 1, kind: null, placed: true },
   { sound: 'door.open', volume: 0.5, kind: null, placed: true },
   { sound: 'station.save', volume: 1, kind: null, placed: true },
-  { sound: 'flare.burn', volume: 0.7, kind: null, placed: true },
   { sound: 'rifle.shot', volume: 1, kind: null, placed: false },
   { sound: 'rifle.dry', volume: 1, kind: null, placed: false },
   { sound: 'rifle.reload', volume: 1, kind: null, placed: false },
-  { sound: 'flare.throw', volume: 1, kind: null, placed: false },
   { sound: 'step.walk', volume: 0.4, kind: null, placed: false },
   { sound: 'rack.take', volume: 1, kind: null, placed: false },
   { sound: 'door.open', volume: 1, kind: null, placed: false },
@@ -311,7 +309,7 @@ const tableName = (r: (typeof NIGHT_TABLE)[number]): string => `${r.sound}${r.ki
 function tableAt(r: (typeof NIGHT_TABLE)[number], metres: number): Timeline {
   const at = r.placed ? v3(0, -metres) : null
   const scene: SoundScene = { kind: 'quiet', space: 'night', animals: r.kind && at ? [beast(at.x, at.z, r.kind)] : [] }
-  return { seconds: r.sound === 'job.horn' || r.sound.startsWith('flare') || r.sound === 'sting.ending' || r.sound === 'contain.failed' ? 5 : 3, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: 0.1, cue: cue(r.sound, at, r.volume) }] }
+  return { seconds: r.sound === 'job.horn' || r.sound === 'sting.ending' || r.sound === 'contain.failed' ? 5 : 3, slices: [{ t: 0, scene, listener: EAR }], cues: [{ t: 0.1, cue: cue(r.sound, at, r.volume) }] }
 }
 
 /** Scenes made to be measured (round three), rendered by name with `render.ts scene` and not on the page. */

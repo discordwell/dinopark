@@ -21,11 +21,11 @@ import { iceAge, type Part } from '../frontback/view.ts'
 import { maxXOf } from '../frontback/park.ts'
 import { ARMOURY, ICE_AGE, MOVE } from '../data/frontBack.ts'
 import type { Flow } from './fbFlow.ts'
-import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, shownGain, tileTitle, type FbFrame, type Held } from './fbView.ts'
+import { FB_IDLE, fbFrame, fitsOf, fitsTurned, lostLines, ownerMoment, saleSign, shownGain, tileTitle, towerCard, type FbFrame, type Held } from './fbView.ts'
 import {
   ARMOURY_WORD, BROKEN_LABEL, BUTTON, BY_DAY, FITS_NOWHERE, FITS_TURNED, FORECAST, GUESTS_A_DAY, HERD_NAME, ICE_AGE_LETTER, ICE_AGE_PART, LACK_FIRST, LACK_LABEL,
-  LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
-  STAMP, animalName, ticketOf,
+  LAND_FIRST, LANDED_CARD, LANES_LAID, LAST_CARD, LAST_NIGHT, LETTER, LETTER_NOTE, MEND_BOWL, MEND_NOW, MEND_PATH, MET_LATE, MORNING_LINE, OPEN_FIRST, OPEN_RUN_LEFT, OPEN_STRIP, PART_NAME, PER_DAY, STAKE_NO_ROOM,
+  STAMP, THREAT_FIRST, THREAT_NAME, animalName, ticketOf,
 } from './fbWords.ts'
 
 /** One string on screen and where it came from (`advisor:LACK_FIRST.bowl`, `letter:says`, `palette:name`...). */
@@ -60,9 +60,11 @@ export interface Glimpse {
 export interface Eye {
   readonly frame: number
   readonly ownerSaid: ReadonlySet<string>
-  readonly owner: { readonly moment: keyof typeof OWNER_LINES; readonly pens: number } | null
+  /** `shown`: its line has stood (it waits while a part is in hand, and behind a lack's first line: fbScreen's). */
+  readonly owner: { readonly moment: keyof typeof OWNER_LINES; readonly pens: number; readonly day: number; readonly shown: boolean } | null
   readonly lacksSaid: ReadonlySet<Exclude<Lack, null>>
-  readonly intro: { readonly lack: Exclude<Lack, null>; readonly name: string; readonly park: FbPark } | null
+  /** `shown`: its line has stood on screen; one another line kept off it is named again at the next part (fbScreen's). */
+  readonly intro: { readonly lack: Exclude<Lack, null>; readonly name: string; readonly park: FbPark; readonly shown: boolean } | null
   readonly before: FbPark | null
   readonly lanesFor: number
   /** The tickets and the lit ground already read for a part in a round, so each is read once. */
@@ -71,9 +73,16 @@ export interface Eye {
   readonly fresh: boolean
   /** When the open park was first built in: its day and the parts staked then (fbScreen's openAt). */
   readonly openAt: { readonly day: number; readonly staked: number } | null
+  /** The threat meter's last reading and whether its first move has been said (fbScreen's threatAt, firstSaid). */
+  readonly threatAt: number | null
+  readonly threatSaid: boolean
+  /** Whether the advisor's word on the first land for sale has been said (fbScreen's firstSaid 'land'). */
+  readonly landSaid: boolean
+  /** Whether the Ice Age's sentence has been said: its palette tile waits for it while nothing is staked (fbScreen's iceAgeSaid). */
+  readonly iceAgeSaid: boolean
 }
 
-export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null }
+export const FRESH_EYE: Eye = { frame: 0, ownerSaid: new Set(), owner: null, lacksSaid: new Set(), intro: null, before: null, lanesFor: -1, handsRead: new Set(), fresh: false, openAt: null, threatAt: null, threatSaid: false, landSaid: false, iceAgeSaid: false }
 
 /** Collects one frame's texts and marks. */
 class Sheet {
@@ -105,7 +114,8 @@ function signs(sheet: Sheet, frame: FbFrame): void {
     if (s.stars > 0) sheet.draw('sign', 'stars')
     if (s.stars < 3) sheet.draw('sign', 'sockets')
     if (s.lack) sheet.draw('sign', `pennant.${s.lack}`)
-    for (const _tag of s.scenes) sheet.draw('sign', 'asset:prop.sign.scene')
+    // R148: a tower stands in place of the pen's platform, its roof badge the mark (art/zoo); no scene banner.
+    if (s.tower !== null) sheet.draw('plan', 'asset:platform.tower')
   }
 }
 
@@ -167,14 +177,14 @@ function strip(sheet: Sheet, frame: FbFrame, park: FbPark, building: boolean): v
 }
 
 /** The palette, the money and the day's button, in the build (drawPalette, drawCash). */
-function palettePanel(sheet: Sheet, frame: FbFrame, park: FbPark, held: Held | null): void {
+function palettePanel(sheet: Sheet, frame: FbFrame, park: FbPark, held: Held | null, iceAgeSaid: boolean): void {
   for (const t of frame.palette) {
     sheet.say('palette:name', t.name)
     sheet.say('palette:title', t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)
     sheet.say('palette:price', money(t.priceM))
     if (t.hinted) sheet.draw('palette', 'tile.wanted')
   }
-  if (frame.stake) {
+  if (frame.stake && (!frame.stake.first || iceAgeSaid)) {
     sheet.say('palette:stake', ICE_AGE_PART)
     sheet.say('palette:stake.title', frame.stake.noRoom ? STAKE_NO_ROOM : ICE_AGE_PART)
     sheet.draw('palette', 'asset:prop.plot')
@@ -184,6 +194,11 @@ function palettePanel(sheet: Sheet, frame: FbFrame, park: FbPark, held: Held | n
     sheet.draw('palette', 'turn')
   }
   sheet.say('cash', money(frame.bar.cashM))
+  // R148: the threat meter from the first pen, its name cast on the dial.
+  if (frame.threat !== null) {
+    sheet.say('cash:threat', THREAT_NAME)
+    sheet.draw('cash', 'gauge.threat')
+  }
   // In the open park the button counts to the day the mammoths land, and says the parts left before that (drawCash).
   const ice = parkOpen(park) ? iceAge(park) : null
   const to = ice === null ? frame.bar.deadline : ice.landsOn
@@ -207,20 +222,20 @@ function remember(eye: Eye, park: FbPark, frame: FbFrame, held: Held | null, bui
   const moment = ownerMoment(park, eye.before)
   let owner = eye.owner
   const ownerSaid = new Set(eye.ownerSaid)
-  if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: park.pens.length }
-  if (owner && (park.pens.length !== owner.pens || held !== null)) {
+  if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: park.pens.length, day: park.day, shown: false }
+  if (owner?.shown && (park.pens.length !== owner.pens || held !== null || park.day !== owner.day)) {
     ownerSaid.add(owner.moment)
     owner = null
   }
   let intro = eye.intro
   const lacksSaid = new Set(eye.lacksSaid)
   if (intro && intro.park !== park) {
-    lacksSaid.add(intro.lack)
+    if (intro.shown) lacksSaid.add(intro.lack)
     intro = null
   }
   if (!intro && building && park.attack === null) {
     const first = frame.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-    if (first?.lack) intro = { lack: first.lack, name: first.name, park }
+    if (first?.lack) intro = { lack: first.lack, name: first.name, park, shown: false }
   }
   return { ...eye, ownerSaid, owner, lacksSaid, intro }
 }
@@ -231,23 +246,33 @@ const openFirst = (f: Flow, eye: Eye): boolean =>
 
 /**
  * The advisor's one line in the build, the first that applies, in fbScreen's order: the morning's line,
- * the owner's line, the held part fitting nowhere, a lack's first time on a sign, the Ice Age's sentence,
- * no room beside the stakes, a broken pen's need, the one need.
+ * a lack's first time on a sign where the owner's raptor or tower line comes with it, the owner's line (none while
+ * a part is in hand), the held part fitting nowhere, a lack's first time on a sign, the Ice Age's sentence,
+ * no room beside the stakes, a broken pen's need, the one need. True when the line said is the lack's first.
  */
-function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held | null, nowhere: string | null): void {
+function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held | null, nowhere: string | null): 'intro' | 'owner' | 'ice-age' | null {
   const park = f.park
   const need = frame.need
   const mending = need.kind === 'bowl' || need.kind === 'path' ? frame.signs.find((x) => x.pen === need.pen && x.broken) : undefined
   const morning = f.steps.at(-1)?.kind === 'night'
+  // fbScreen's introFirst: a lack's first line stands a beat before the owner's raptor or tower line that comes with it.
+  const introFirst = eye.intro !== null && !eye.intro.shown && (eye.owner?.moment === 'expect' || eye.owner?.moment === 'tower')
+  const intro = (i: NonNullable<Eye['intro']>): 'intro' => {
+    sheet.say(`advisor:LACK_FIRST.${i.lack}`, LACK_FIRST[i.lack](i.name))
+    sheet.draw(`advisor:LACK_FIRST.${i.lack}`, `pennant.${i.lack}`)
+    return 'intro'
+  }
   if (morning && park.broken.length > 0) sheet.say('advisor:MORNING_LINE', MORNING_LINE)
-  else if (eye.owner) sheet.say(`advisor:OWNER_LINES.${eye.owner.moment}`, OWNER_LINES[eye.owner.moment])
-  else if (nowhere) sheet.say('advisor:FITS', nowhere)
-  else if (eye.intro) {
-    sheet.say(`advisor:LACK_FIRST.${eye.intro.lack}`, LACK_FIRST[eye.intro.lack](eye.intro.name))
-    sheet.draw(`advisor:LACK_FIRST.${eye.intro.lack}`, `pennant.${eye.intro.lack}`)
-  } else if (frame.stake?.first && held === null) {
+  else if (introFirst) return intro(eye.intro!)
+  else if (eye.owner && held === null) {
+    sheet.say(`advisor:OWNER_LINES.${eye.owner.moment}`, OWNER_LINES[eye.owner.moment])
+    return 'owner'
+  } else if (nowhere) sheet.say('advisor:FITS', nowhere)
+  else if (eye.intro) return intro(eye.intro)
+  else if (frame.stake?.first && held === null) {
     sheet.say('advisor:ICE_AGE_LETTER', ICE_AGE_LETTER)
     sheet.draw('advisor:ICE_AGE_LETTER', 'asset:prop.plot')
+    return 'ice-age'
   } else if (openFirst(f, eye) && frame.stake && held === null) {
     sheet.say('advisor:OPEN_FIRST', OPEN_FIRST(ICE_AGE.parts.length - park.plots.length))
     sheet.draw('advisor:OPEN_FIRST', 'asset:prop.plot')
@@ -257,6 +282,7 @@ function advisorLine(sheet: Sheet, f: Flow, frame: FbFrame, eye: Eye, held: Held
     sheet.say(`advisor:NEED_LINE.${need.kind}${need.kind === 'section' ? `.${need.section}` : need.kind === 'animal' && need.scene ? '.scene' : ''}`, frame.line)
     needPicture(sheet, frame)
   }
+  return null
 }
 
 /** The hand over the click the player makes: its ghost's stars and the change in guests, its lines, the routes' prices (fbScreen's handObject). */
@@ -332,6 +358,10 @@ function card(sheet: Sheet, park: FbPark, frame: FbFrame, id: number): void {
       sheet.say('card:lack', LACK_LABEL[sign.lack])
       sheet.draw('card', `pennant.${sign.lack}`)
     }
+    // R148: the platform's tower row (fbScreen's towerRow).
+    const tc = towerCard(park, id)
+    sheet.say('card:tower.sees', tc.sees)
+    if (tc.offer) sheet.say('card:tower', `${tc.offer.label} ${money(tc.offer.priceM)}`)
     sheet.say('card:move', money(MOVE.priceM))
     sheet.draw('card', 'move')
     return
@@ -439,7 +469,24 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
       sheet.say('advisor:LANES_LAID', LANES_LAID)
       sheet.draw('advisor:LANES_LAID', 'lane.brown')
     }
-    palettePanel(sheet, frame, f.park, held)
+    palettePanel(sheet, frame, f.park, held, after.iceAgeSaid)
+    // fbScreen's: the advisor's word on the threat meter's first move after it appears.
+    if (frame.threat !== null && after.threatAt !== null && Math.abs(frame.threat - after.threatAt) > 1e-9 && !after.threatSaid) {
+      sheet.say('react:THREAT_FIRST', THREAT_FIRST)
+      after = { ...after, threatSaid: true }
+    }
+    // R148: the land for sale, its SALE board and price on the map (drawSale), the advisor's word the first time,
+    // and a refused click's three words on the board.
+    const sale = saleSign(f.park)
+    if (sale && !held) {
+      sheet.draw('plan', 'asset:prop.sign.sale')
+      sheet.say('plan:sale', money(sale.priceM))
+      if (next?.type === 'land' && sale.refused !== null) sheet.say('plan:sale', sale.refused)
+    }
+    if (sale && !after.landSaid) {
+      sheet.say('react:LAND_FIRST', LAND_FIRST)
+      after = { ...after, landSaid: true }
+    }
     // One good spot for the part the advisor names, while that part is in hand (fbFrame's `suggested`).
     if (held && next && 'turn' in next && fbFrame(f.park, { held, turn: next.turn, hover: null }).suggested.length) sheet.draw('plan', 'spot.suggested')
     if (frame.needPen !== null) sheet.draw('plan', 'need.mark')
@@ -447,7 +494,7 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
     if (showReach) sheet.draw('plan', 'reach.station')
     if (f.park.round >= SECTIONS.s14.round && ((frame.need.kind === 'section' && frame.need.section === 's14') || (next?.type === 'building' && next.kind === 'shelter'))) sheet.draw('plan', 'ring.shelter')
     // The card a click opens: a pen's or a station's, for the move, the armoury or the mend made from it.
-    if (next && (next.type === 'move' || next.type === 'certify' || next.type === 'mend')) card(sheet, f.park, frame, next.id)
+    if (next && (next.type === 'move' || next.type === 'certify' || next.type === 'mend' || next.type === 'tower')) card(sheet, f.park, frame, next.id)
     // The part in hand: the lit ground and the tickets, once a round for each part; then the hand at the click.
     let nowhere: string | null = null
     if (held && next) {
@@ -458,8 +505,11 @@ export function glimpse(f: Flow, eye: Eye, next: Action | null = null): { glimps
       }
       handOver(sheet, f.park, next)
     }
-    advisorLine(sheet, f, frame, after, held, nowhere)
+    const said = advisorLine(sheet, f, frame, after, held, nowhere)
+    if (said === 'intro' && after.intro) after = { ...after, intro: { ...after.intro, shown: true } }
+    if (said === 'owner' && after.owner) after = { ...after, owner: { ...after.owner, shown: true, day: f.park.day } }
+    if (said === 'ice-age') after = { ...after, iceAgeSaid: true }
   }
-  after = { ...after, before: shownPark }
+  after = { ...after, before: shownPark, threatAt: carded ? after.threatAt : frame.threat }
   return { glimpse: { round, frame: eye.frame, cut, texts: sheet.texts, marks: sheet.marks }, eye: after }
 }

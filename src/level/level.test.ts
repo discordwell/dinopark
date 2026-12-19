@@ -514,14 +514,16 @@ describe('R57: the lamps of the walk', () => {
   })
 })
 
-// R60 (2026-12-17): the first rifle is not at the door.
-describe('R60: the first rifle is not at the door', () => {
-  // 05 rule 10: every station is lit; the one by the door holds nobody and no rack (rule 12's racks lie away from the door).
-  test('the station by the door is lit, its rack bare; the detail waits beyond it', () => {
+// R60 (2026-12-17): the detail waits beyond the station by the door. Its other clause, the rack there bare ("the first
+// rifle is not at the door"), is retired in core round eleven (Addendum 20): Addendum 14 and R151 put the rifle in the
+// player's hands at the door, which was that clause's reason, and at the band's pull of 0.5 an overflow round lies there.
+describe('R60: the detail waits beyond the station by the door', () => {
+  // 05 rule 10: every station is lit; the one by the door holds nobody.
+  test('the station by the door is lit and holds nobody; the detail waits beyond it', () => {
     const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
     const byDoor = l.stations.find((s) => s.cell === cell(14, 10))
     const west = l.stations.find((s) => s.cell === cell(9, 8))
-    expect(byDoor).toEqual({ cell: cell(14, 10), waiting: [], dark: false, rounds: 0 })
+    expect(byDoor).toMatchObject({ cell: cell(14, 10), waiting: [], dark: false })
     expect(west?.dark).toBe(false)
     expect(west?.waiting.length).toBeGreaterThan(0)
     // Nobody is said to wait there. (The lead relay stands at its corner, ahead of the map: the roll call names that relay by its cell.)

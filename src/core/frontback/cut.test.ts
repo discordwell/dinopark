@@ -10,7 +10,7 @@ import { morningAfter } from './morning.ts'
 /**
  * A hand-made park on a flat site in the headline's round, with every row of 05 section 5 in it:
  * a raptor (renamed Tansy) and a dilophosaurus facing one spot across the path, a moated
- * tyrannosaur whose spot is two cells off (a scene of hunters), an electric gallimimus, a yard by
+ * tyrannosaur whose spot is two cells off (a tower of hunters on the raptor's platform), an electric gallimimus, a yard by
  * the dilophosaurus's back, a station certified as an armoury with its door on the lane, a control
  * room and a shelter.
  */
@@ -26,6 +26,8 @@ function handMade(): FbPark {
   ok({ type: 'pen', species: 'dilophosaurus', corner: cellOf(11, 8), turn: 'west', fence: 'wire' })
   ok({ type: 'pen', species: 'tyrannosaurus', corner: cellOf(8, 2), turn: 'south', fence: 'moat' })
   ok({ type: 'pen', species: 'gallimimus', corner: cellOf(1, 12), turn: 'east', fence: 'electric' })
+  // R148: the raptor's platform upgraded to a themed tower on the three hunters.
+  ok({ type: 'tower', id: p.pens[0]!.id })
   ok({ type: 'building', kind: 'yard', corner: cellOf(16, 9), turn: 'south' })
   ok({ type: 'building', kind: 'station', corner: cellOf(16, 13), turn: 'west' })
   ok({ type: 'building', kind: 'control', corner: cellOf(20, 16), turn: 'west' })
@@ -78,8 +80,9 @@ describe("the hand-over at the cut carries 05 section 5's rows", () => {
     ]))
   })
 
-  it('a scene: its mark and the pens in it', () => {
+  it('a scene: its mark and the pens in it, and the tower that shows it (R148)', () => {
     expect(cut.scenes).toEqual([{ tag: 'hunter', pens: [pen(cut, 'velociraptor').id, pen(cut, 'dilophosaurus').id, pen(cut, 'tyrannosaurus').id] }])
+    expect(cut.pens.map((p) => [p.species, p.tower])).toEqual([['velociraptor', 3], ['dilophosaurus', null], ['tyrannosaurus', null], ['gallimimus', null]])
   })
 
   it('keeper yard and lab: a job place at the door, and the back gates its keepers reach', () => {

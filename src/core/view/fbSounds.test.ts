@@ -37,7 +37,8 @@ function heard(seed: number, player: PlayerName = 'follower', answer: 'stun' | '
 describe('the builder of 04 heard (round five; stranger I: "The builder made no sound in 2 h 24 min")', () => {
   // The stranger's list (docs/proof/sound/day.md, step 1): each moment of the first half that was silent.
   it('sounds every moment the first half shows, from the first letter put away to the cut', () => {
-    const { sounds, end } = heard(1)
+    // Seed 2 since core round eleven (R148's towers moved seed 1's follower off the stun it met).
+    const { sounds, end } = heard(2)
     expect(end.beat.kind).toBe('end')
     for (const moment of ['ui.card', 'build.pen', 'build.path', 'build.yard', 'build.station', 'build.control', 'build.shelter', 'park.star', 'park.chime', 'park.crowd', 'ui.cash', 'verdict.met', 'ui.letter', 'park.siren', 'park.gasp', 'day.stun'] as const) {
       expect(sounds, moment).toContain(moment)

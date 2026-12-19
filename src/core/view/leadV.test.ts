@@ -39,11 +39,13 @@ describe('the V over a job a straight walk away', () => {
     if (!lead) throw new Error('no lead')
     return lead
   }
+  // Places 22 m from relay 1's box at (619.5, 4.5) on compact as core round eleven's towers and plots left it (core moved
+  // them from (310, 295) and (323, 313), found by .audit/c11/tmp/leadv.ts on lane/core: every 5 degrees round the box).
   it('stands over the job from 22 m when the way there is straight', () => {
-    const lead = leadAt(310, 295)
+    const lead = leadAt(620, 27)
     expect(lead).toMatchObject({ kind: 'relay', relay: 1, clear: true })
   })
   it('does not stand over it from 22 m when the way turns first', () => {
-    expect(leadAt(323, 313)).toMatchObject({ kind: 'relay', relay: 1, clear: false })
+    expect(leadAt(605, 21)).toMatchObject({ kind: 'relay', relay: 1, clear: false })
   })
 }, 120_000)

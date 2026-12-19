@@ -40,6 +40,8 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   lacks: (r) => (r.code === 'lacks' && r.lack === 'path' ? 'NO WAY THERE' : 'NOT FED'),
   // R142 (1): an Ice Age part here would leave the next one no place beside the ground.
   'walls-in': () => 'LEAVES NO ROOM',
+  // Core (round eleven, R148): a tower with no pack of its own in view, or no five for the second tier; the words are the builder's to change.
+  'no-view': (r) => (r.code === 'no-view' && r.want === 5 ? 'NEEDS FIVE' : 'NEEDS THREE'),
 }
 
 /**
@@ -100,13 +102,19 @@ export const NEED_LINE: Readonly<Record<Need['kind'], (need: Need, penName: (pen
   mend: (n, name) => (n.kind === 'mend' ? `${name(n.pen)}’s turn to mend comes after the bell. Mend it now on its card.` : ''),
   // Core (13:59Z): where the animal completes a scene, the advisor names the scene.
   animal: (n) => (n.kind !== 'animal' ? '' : n.scene
-    // R144: the player never reads "scene": three kinds that share a mark, their platforms close, make a themed viewing tower.
-    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes a themed viewing tower: ${Math.round(SCENE_BONUS * 100)}% more guests at each of the three.`
+    // R144: the player never reads "scene"; R148: three of a kind in a platform's view let it be upgraded to a tower.
+    ? `A ${speciesName(n.species).toLowerCase()} by the ${SCENE_NAME[n.scene.tag]} makes three of a kind: a platform there can become a themed tower.`
     : `Guests want more. A ${speciesName(n.species).toLowerCase()} would pull them in.`),
   'no-room': () => 'No room left here. Move a pen, or wait for more land.',
   save: () => 'Save up: run a day and the gate pays.',
   eye: (n, name) => (n.kind === 'eye' ? `Guests at ${name(n.pen)}’s front can see the works. Click the pen to move it.` : ''),
   open: () => 'That should do. Run the day.',
+  // Core (round eleven, R148): the advisor names the land for sale, and where it is bought: its sign (round nineteen).
+  land: () => 'More land would help. Click the sale sign next door to buy it.',
+  // Core (round eleven, R148): the advisor names a tower, and says where it is made: the platform's card (round nineteen).
+  tower: (n, name) => (n.kind !== 'tower' ? '' : n.tier === 3
+    ? `Guests on ${name(n.pen)}’s platform see three ${SCENE_NAME[n.tag]}. Click it to upgrade it to a themed tower.`
+    : `Guests on ${name(n.pen)}’s tower could see five ${SCENE_NAME[n.tag]}. Click it to upgrade it again.`),
 }
 
 /**
@@ -336,6 +344,8 @@ export const DAY_MONEY = (netM: number): string => (netM >= 0 ? ` The day made $
 /** The buttons: run the day, open a letter, the two answers to a siren, the hand's turn. */
 export const BUTTON = {
   runDay: 'Run the day',
+  /** R148: the land for sale's sign, read aloud with its price. */
+  buy: 'Buy',
   letter: 'To work',
   stun: 'Stun',
   lethal: 'Lethal',
@@ -346,7 +356,27 @@ export const BUTTON = {
   /** The pen card's sale (04 3.9, for half its animal's price), pressed twice as the move is (stranger N: "no sell anywhere I could find"). */
   sell: 'Sell',
   sellSure: 'Sell?',
+  /** R148: a pen's platform upgraded to a themed tower, from its card; then to its second tier. */
+  tower: 'Themed tower',
+  towerAgain: 'Upgrade again',
 } as const
+
+/** R148: the threat meter's name, as its picture spells it (art/zoo's threatMeter) and as its label says it. */
+export const THREAT_NAME = 'Threat'
+
+/** R148: the advisor's line the first time the threat meter moves (twelve words at most). */
+export const THREAT_FIRST = 'Threat needle moved. Hunters and big ones push it; keepers calm it.'
+
+/** R148: the advisor's line the first time land is for sale, with its sign on the map. */
+export const LAND_FIRST = 'The land next door is for sale. Click its sign to buy it.'
+
+/** R148: a list of names as a person says it: "Fig", "Fig and Juno", "Fig, Juno and Otto". */
+const namesSaid = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
+
+/** R148: what a tower's card says it sees: its animals and their mark, and three quarters where it shares two with another. */
+export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: readonly string[]; readonly sharedWith: string | null }): string =>
+  t.tag === null ? 'No three of a kind in view now.'
+    : `Sees ${namesSaid(t.animals)}: ${t.animals.length === 5 ? 'five' : 'three'} ${SCENE_NAME[t.tag]}.${t.sharedWith ? ` Two are ${t.sharedWith}’s tower’s too, so each draws three quarters.` : ''}`
 
 /** A certified station's word on its card, before the heavy weapons it holds (s.11). */
 export const ARMOURY_WORD = 'armoury'

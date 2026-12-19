@@ -16,6 +16,8 @@
  * screen that no row claims and nobody has judged plain (WORDS_JUDGED, PICTURES_JUDGED) fails, as in the first half.
  */
 
+import { TOWER } from './frontBack.ts'
+
 /** Which half shows it: the builder by day (the morning after included), or the first-person night. */
 export type Half = 'day' | 'night'
 
@@ -65,7 +67,7 @@ export const COINED: readonly Coined[] = [
     means: 'Three different species sharing a tag, seen from viewing spots within 3 cells of each other; each of their pens draws a quarter more guests.',
     // R144: the player is never shown the word; the tower is the thing on screen.
     introduced: null,
-    round: 4,
+    round: TOWER.round,
     vocabulary: ['scene'],
   },
   {
@@ -75,7 +77,7 @@ export const COINED: readonly Coined[] = [
     shown: { words: /\b(the Jurassic|the Cretaceous|small ones|giants|colossal|grazers?|gentle)\b|\bhunter or grazer\b/i },
     means: 'The tag three species share to make a scene: a period, a size or a temper.',
     introduced: null,
-    round: 4,
+    round: TOWER.round,
     vocabulary: ['jurassic', 'cretaceous', 'giants', 'colossal', 'ones', 'grazer', 'grazers', 'hunter', 'hunters', 'kinds', 'gentle'],
   },
   {
@@ -116,7 +118,7 @@ export const COINED: readonly Coined[] = [
     means: 'A viewing platform upgraded where its view holds three animals with a shared mark; its pens draw more guests.',
     introduced: { moment: 'The first pen placed near another: the owner’s line, "...it’ll make sense to upgrade it to a themed dinosaur viewing tower."', by: ['advisor:OWNER_LINES.tower'] },
     round: 0,
-    vocabulary: ['themed', 'viewing', 'tower', 'towers', 'platform', 'platforms'],
+    vocabulary: ['themed', 'viewing', 'tower', 'towers', 'platform', 'platforms', 'upgrade'],
   },
   {
     id: 'columns',
@@ -270,7 +272,16 @@ export const COINED: readonly Coined[] = [
     shown: { picture: ['asset:prop.sign.scene'] },
     means: 'A banner over a viewing spot for each scene its pen stands in.',
     introduced: null,
-    round: 4,
+    round: TOWER.round,
+  },
+  {
+    id: 'tower-badge',
+    name: 'a themed tower and its roof badge (fangs, leaf, prints, ammonite, flower)',
+    half: 'day',
+    shown: { picture: ['asset:platform.tower'] },
+    means: 'A platform the player upgraded; its badge is the mark its three (or five) animals share.',
+    introduced: { moment: 'The advisor names the tower and its mark before it can be built: "From Bramble’s platform guests see three hunters. Upgrade it to a themed tower."', by: ['advisor:NEED_LINE.tower', 'advisor:OWNER_LINES.tower'] },
+    round: TOWER.round,
   },
   {
     id: 'bell-card',
@@ -704,6 +715,7 @@ export const COINED: readonly Coined[] = [
  */
 export const WORDS_JUDGED: readonly string[] = `
   a after age all an and animal animals apex are areas at back behind beside biology blindfolded blocked board
+  came count meets none until
   boss bring brown build building but by can card cells clear click clone come comes control could counts darts
   close cost day days died dilophosaurus dinosaur dinosaurs diplodocus do doing done door down draws each earn eat electric end
   enough every expect expected fed fence feeds fill for founders from front gallimimus gate gates give giving gold guests
@@ -717,13 +729,17 @@ export const WORDS_JUDGED: readonly string[] = `
   to tomorrow took touches tourist triceratops turn two tyrannosaurus under underwhelmed underwriters up
   velociraptor velociraptors view wait want was way we we're weapons welfare what whom will with within work would
   yard yards yet you you're your yours zero
+
+  big calm moved needle push threat become kind adding angle better bunch butt characteristic climb diplodicus dinosuars exactly get going hey if it'll nobody overcrowded preem same sense shared sights slightly so stairs those well sale buy
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**
  * Every other picture the night shows today, judged to stand for no rule a player must learn: what it is, it looks
  * like (an animal, a tree, the hands, a shot), or it is not drawn on the screen's face (the map's packs and the
  * ground they hold). The check fails on a picture in neither this list nor a night row's `shown`, naming it: judge
- * it, then add it here or give it a row in COINED. Named as tools/nightEye.ts names them.
+ * it, then add it here or give it a row in COINED. Named as tools/nightEye.ts names them. Core round eleven added
+ * prop.spoor, look's tracks out of a ground's broken fence (on screen since parkStateOf hands the night its grounds),
+ * judged as tracks that look like tracks: words and look may move it to a row.
  */
 export const PICTURES_JUDGED: readonly string[] = `
   asset:animal.apex asset:animal.compy asset:animal.dilophosaurus asset:animal.diplodocus asset:animal.gallimimus
@@ -735,6 +751,6 @@ export const PICTURES_JUDGED: readonly string[] = `
   asset:opening.claw asset:opening.door asset:opening.map asset:opening.tunnel
   asset:person.detail asset:person.keeper
   asset:plant.areca asset:plant.heliconia asset:plant.rosette asset:plant.sea-almond
-  asset:platform.deck asset:prop.bench asset:prop.crate asset:prop.debris asset:prop.lamp
+  asset:platform.deck asset:prop.bench asset:prop.crate asset:prop.debris asset:prop.lamp asset:prop.spoor
   sight map.refuge
 `.split(/\s+/).filter((w) => w.length > 0)

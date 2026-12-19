@@ -33,7 +33,10 @@ function scaleAt({ gauge, max }: Mount, h: number, height: number) {
   return Math.max(1, Math.min(max, (gauge * h * 900) / height))
 }
 
-export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene = false, tilted = false) {
+export function planPrint(
+  mesh: Mesh, halfWidth: number, supports: number, scene = false, tilted = false,
+  face?: Pick<Mount, 'top' | 'bottom' | 'gauge' | 'max'>,
+) {
   const p = mesh.geometry.getAttribute('position')
   const feet: Mount['feet'] = []
   for (let i = 0; i < supports; i++) if (Math.abs(p.getY(i)) < 0.001) feet.push([i, p.getX(i)])
@@ -43,6 +46,7 @@ export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene
     bottom: scene ? 6.9 : tilted ? -0.84 : 0,
     gauge: scene ? 0.019 : 0.026,
     max: scene ? 3.9 : tilted ? 5.48 : 4.65,
+    ...face,
     lift: 0,
     tilted,
     feet,
@@ -78,7 +82,9 @@ export function planPrint(mesh: Mesh, halfWidth: number, supports: number, scene
 export function spaceSigns(roots: readonly Object3D[], halfHeight: number, cssHeight: number) {
   const gap = ((2 * halfHeight) / cssHeight) * 4
   const seated: { left: number; right: number; bottom: number; top: number }[] = []
+  // The tower's badge is a child at roof height. Its galleries stay in world space.
   const signs = roots
+    .flatMap(root => mounts.has(root) ? [root] : root.children)
     .flatMap((root) => {
       const m = mounts.get(root)
       if (!m) return []

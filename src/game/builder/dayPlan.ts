@@ -2,7 +2,7 @@
  * Unit `park-screens`. The park as the day draws it, from what stands (brochure.md "The island", "Day and
  * paper", and "Inside the fence"): each pen its animal's exhibit, the buildings on their courts and joined
  * to the roads and walks, the ground coloured by the forests, water and ridges near it, ridges cut level
- * where a walk or road crosses, the island's coast shaped by the ridges that reach the sea, and the open
+ * where a walk or road crosses, the suburb round the zoo (art/zoo), and the open
  * meadow's flowers and scrub. The builder, the console and the paper map lay the same plan.
  */
 import { groundFields, serviceApproaches } from '../../assets/looks/brochure/index.ts'
@@ -19,7 +19,7 @@ export interface DayPlan {
   readonly key: string
   /** The still scenery that casts the projected shadow: the formed terrain, the exhibits, the buildings on their courts, the walks and their life, the way in. */
   readonly park: readonly EntityView[]
-  /** The island's coast, flowers and scrub: one unshadowed layer. */
+  /** The suburb round the zoo, the flowers and scrub: one unshadowed layer. */
   readonly island: readonly EntityView[]
   /** The walk's flags, which swing. */
   readonly flags: readonly EntityView[]
@@ -51,11 +51,11 @@ export function dayPlanner(site: Site): (still: readonly EntityView[], pens: rea
     const plan = serviceApproaches(exhibitsOf(still, pens, all))
     // The meadow's scatter steps aside for the walk's life; ridges crossed by a walk or a road are cut (islandForms).
     const near = day.life.length === 0 ? plan : [...besideLife(plan.filter(isScatter), day.life), ...plan.filter((e) => !isScatter(e)), ...day.life.filter((e) => e.clip === null)]
-    const ring = wayIn(site, hallOf(still), terrain)
+    const ring = wayIn(site, hallOf(still))
     last = {
       key,
-      park: [...islandForms(near), ...ring.filter((e) => e.asset !== 'ground.coast')],
-      island: [...ring.filter((e) => e.asset === 'ground.coast'), ...day.flowers],
+      park: [...islandForms(near), ...ring.filter((e) => e.asset !== 'ground.suburb')],
+      island: [...ring.filter((e) => e.asset === 'ground.suburb'), ...day.flowers],
       flags: day.flags,
       field: field.field,
     }

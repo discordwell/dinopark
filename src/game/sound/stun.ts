@@ -6,8 +6,8 @@
  * (voices.ts animalRise) over the rise's seconds. Its last seconds say more than its first: a player with their back
  * to it hears the time running out.
  */
-import { SAVE } from '../../core/data/breach.ts'
-import { KINDS, SAVE_SOUND, STUN_SOUND } from '../../core/data/sound.ts'
+import { GUARD_SCENE } from '../../core/data/look.ts'
+import { KINDS, STUN_SOUND } from '../../core/data/sound.ts'
 import type { HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import type { HeardAnimal } from './scene.ts'
@@ -21,7 +21,7 @@ export interface Stun {
 }
 
 /** How far into its stir an animal `seconds` from its feet is: 0 down and still, 1 at the rise's start. */
-export const stirOf = (seconds: number): number => Math.max(0, Math.min(1, 1 - (seconds - SAVE.riseSeconds) / STUN_SOUND.stir.seconds))
+export const stirOf = (seconds: number): number => Math.max(0, Math.min(1, 1 - (seconds - GUARD_SCENE.riseSeconds) / STUN_SOUND.stir.seconds))
 
 interface Down {
   readonly sound: Held
@@ -60,8 +60,8 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         d.sound.move(a.at, ear, now)
         const size = KINDS[d.kind].size
         // The rise: once, the moment the rules' clock comes to it (or at once if it is already past).
-        if (d.rose === null && seconds <= SAVE.riseSeconds) {
-          const t = now + Math.max(0, seconds - SAVE.riseSeconds)
+        if (d.rose === null && seconds <= GUARD_SCENE.riseSeconds) {
+          const t = now + Math.max(0, seconds - GUARD_SCENE.riseSeconds)
           d.rose = t
           VOICE['animal.rise']({ ctx, out: d.sound.input, t, rng }, d.kind)
           const h = heldHeard(STUN_SOUND.law, a.at, ear)
@@ -69,11 +69,11 @@ export function createStun(ctx: BaseAudioContext, into: AudioNode, reverb: Audio
         }
         // Breathing while it is down (from its fall, the man's scene's `down`), quickening and growing through the
         // stir; none over the rise.
-        const toFall = SAVE_SOUND.windUp + SAVE_SOUND.large.down - (SAVE.stunSeconds + SAVE.riseSeconds - seconds)
+        const toFall = GUARD_SCENE.windUp + GUARD_SCENE.beats.saveApex.down - (GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds - seconds)
         d.next = Math.max(d.next, now + Math.max(0, toFall + STUN_SOUND.afterFallSeconds))
         while (d.rose === null && d.next < until) {
           const left = seconds - (d.next - now)
-          if (left <= SAVE.riseSeconds) break
+          if (left <= GUARD_SCENE.riseSeconds) break
           const stir = stirOf(left)
           const cycle = B.cycleSeconds * (1 - (1 - S.fastest) * stir) * (0.92 + rng() * 0.16)
           const length = cycle * (d.inward ? B.inShare : 1 - B.inShare)

@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Terrain } from '../../contract/park.ts'
-import { BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS } from '../data/frontBack.ts'
+import { BRIDGE, DAY, FB_FENCE, FB_SPECIES, LAND, LAY, MOVE, NEAR_MISS, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { REGULATION } from '../data/regulation.ts'
 import { act, type Action, type Refusal } from './actions.ts'
 import { runDay, sirensOf, type Siren } from './day.ts'
 import { preview } from './hand.ts'
-import { KIND, N, cellOf, doorOf, isLane, isPath, maxXOf, newFbPark, penEnds, type FbPark } from './park.ts'
+import { KIND, N, cellOf, doorOf, isLane, isPath, maxXOf, newFbPark, penEnds, plotOnOffer, xOf, type FbPark, type FbPen } from './park.ts'
 import { parkAtRound, playGame } from './play.ts'
-import { advice } from './players.ts'
-import { readPark } from './rules.ts'
+import { advice, landPlan } from './players.ts'
+import { readPark, towersOf } from './rules.ts'
 
 const flat = (): Terrain[] => Array.from({ length: N }, () => 'open' as Terrain)
 /** A flat site in the given round, with money to spare; the visitor center's door is (5,17), the lab's (8,17). */
@@ -126,14 +127,67 @@ describe('guests a day (04 3.7)', () => {
     expect(g).toEqual([one, one / 2, one / 4].map(Math.round))
   })
 
-  it('a scene: three species sharing a tag, spots within 3 cells, a quarter more each', () => {
-    let p = park(4)
+  it('R148: a platform that sees three kinds sharing a mark upgrades to a tower that adds a quarter of their guests; no second tower on the same three', () => {
+    let p = park(TOWER.round)
     // Three grazers' fronts round one patch of path near (6,9).
     p = ok(p, { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' })
     p = ok(p, { type: 'pen', species: 'stegosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
     p = ok(p, { type: 'pen', species: 'triceratops', corner: cellOf(5, 3), turn: 'south', fence: 'wire' })
-    const r = readPark(p)
-    for (const pen of r.pens) expect(pen.scenes).toContain('grazer')
+    const plain = readPark(p)
+    expect(plain.pens.map((r) => r.scenes)).toEqual([[], [], []])
+    const out = act(p, { type: 'tower', id: 2 })
+    if (!out.ok) throw new Error('refused')
+    expect(out.priceM).toBe(TOWER.priceM[0])
+    const r = readPark(out.park)
+    for (const pen of r.pens) expect(pen.scenes).toEqual(['grazer'])
+    expect(r.towers).toEqual([expect.objectContaining({ pen: 2, tier: 3, tag: 'grazer', animals: [2, 3, 4], five: false, shared: false })])
+    expect(r.guests - plain.guests).toBeCloseTo(TOWER.bonus[0] * plain.pens.reduce((n, x) => n + x.guests, 0), -1)
+    // "you can only have one themed tower for each pack of 3": the stegosaurus's platform sees only the same three.
+    expect(act(out.park, { type: 'tower', id: 3 })).toEqual({ ok: false, refusal: { code: 'no-view', want: 3 } })
+    // Five of a kind are not in view: no second tier.
+    expect(act(out.park, { type: 'tower', id: 2 })).toEqual({ ok: false, refusal: { code: 'no-view', want: 5 } })
+    // Before the round towers open in, none.
+    expect(act({ ...p, round: TOWER.round - 1 }, { type: 'tower', id: 2 })).toEqual({ ok: false, refusal: { code: 'not-yet', round: TOWER.round } })
+  })
+
+  it('R148: the moment for his line is the first pen placed, in a round with towers, whose platform shares sights with another', () => {
+    const early = ok(ok(park(TOWER.round - 1), { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' }), { type: 'pen', species: 'stegosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
+    expect(early.nearSpot).toBeNull()
+    let p = ok(park(TOWER.round), { type: 'pen', species: 'gallimimus', corner: cellOf(2, 8), turn: 'east', fence: 'wire' })
+    p = ok(p, { type: 'pen', species: 'diplodocus', corner: cellOf(14, 11), turn: 'west', fence: 'wire' })
+    expect(p.nearSpot).toBeNull()
+    p = ok({ ...p, day: 6 }, { type: 'pen', species: 'stegosaurus', corner: cellOf(8, 8), turn: 'west', fence: 'wire' })
+    expect(p.nearSpot).toBe(7)
+    expect(ok({ ...p, day: 8 }, { type: 'pen', species: 'triceratops', corner: cellOf(5, 3), turn: 'south', fence: 'wire' }).nearSpot).toBe(7)
+  })
+
+  describe('R148: two towers on one view, and five of a kind (towersOf)', () => {
+    // Pens laid on paper only (they may overlap): each turned north with its platform at (x, 9).
+    const at = (id: number, species: SpeciesId, x: number, tower?: 3 | 5): FbPen =>
+      ({ id, species, corner: cellOf(x - (FB_SPECIES[species].side >> 1), 10), turn: 'north', fence: 'wire', name: `p${id}`, ...(tower ? { tower } : {}) })
+    const read = (pens: FbPen[]) => towersOf(pens, pens.map(() => true), pens.map(() => 100))
+    it('"share 2/3 dinos": each of two towers whose threes share two animals gets three quarters', () => {
+      // Platforms on one row at x = 3, 5, 6, 8: the first tower sees 3..6, the second 5..8.
+      const t = read([at(1, 'gallimimus', 3, 3), at(2, 'stegosaurus', 5), at(3, 'triceratops', 6), at(4, 'diplodocus', 8, 3)])
+      expect(t.map((x) => [x.animals, x.shared])).toEqual([[[1, 2, 3], true], [[2, 3, 4], true]])
+      for (const x of t) expect(x.guests).toBeCloseTo(TOWER.bonus[0] * 300 * TOWER.sharedShare)
+    })
+    it('two towers that share one animal keep the whole bonus (his side\'s reading)', () => {
+      // Grazers at 2, 4, 5 for the first; the triceratops at 5, a raptor at 7 and a second gallimimus at 8, all Cretaceous, for the second.
+      const t = read([at(1, 'gallimimus', 2, 3), at(2, 'stegosaurus', 4), at(3, 'triceratops', 5), at(4, 'velociraptor', 7), at(5, 'gallimimus', 8, 3)])
+      expect(t.map((x) => [x.tag, x.animals, x.shared])).toEqual([['grazer', [1, 2, 3], false], ['cretaceous', [3, 4, 5], false]])
+      for (const x of t) expect(x.guests).toBeCloseTo(TOWER.bonus[0] * 300)
+    })
+    it('"5-of-a-kind in a slightly larger radius": the second tier counts five of the mark for half their guests', () => {
+      const pens = [at(1, 'gallimimus', 6, 3), at(2, 'stegosaurus', 7), at(3, 'triceratops', 8), at(4, 'gallimimus', 2), at(5, 'stegosaurus', 11)]
+      const t3 = read(pens)[0]!
+      expect([t3.animals, t3.canUpgrade, t3.guests]).toEqual([[1, 2, 3], true, TOWER.bonus[0] * 300])
+      const t5 = read(pens.map((p) => (p.id === 1 ? { ...p, tower: 5 as const } : p)))[0]!
+      expect([t5.five, [...t5.animals].sort(), t5.guests]).toEqual([true, [1, 2, 3, 4, 5], TOWER.bonus[1] * 500])
+      // One of the five out of the wider view: the tower pays as a tower of three.
+      const short = read(pens.map((p) => (p.id === 1 ? { ...p, tower: 5 as const } : p.id === 5 ? { ...p, corner: p.corner + 2 } : p)))[0]!
+      expect([short.five, short.guests]).toEqual([false, TOWER.bonus[0] * 300])
+    })
   })
 
   it('R145: size is a mark only when it is big, so three small animals make no scene, and a colossal one is large too', () => {
@@ -160,12 +214,12 @@ describe('moves and sales (04 3.9)', () => {
   })
 
   it('says what each route of a click cost, the price the core charged (stranger I, findings 11 and 13: the hand summed the cells on the park before a move)', () => {
-    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, lays its ways for 4.3.
+    // builder, 20:50Z: pen 3 of the follower's round-three park on seed 1, one cell east and turned north, laid its ways for 4.3; since core round eleven (R148's towers) that park's lay for 1.3.
     const p = { ...parkAtRound(1, 'follower', 3), cashM: 1000 }
     const pen = p.pens.find((x) => x.id === 3)!
     const moved = act(p, { type: 'move', id: 3, corner: pen.corner + 1, turn: 'north' })
     if (!moved.ok) throw new Error('refused')
-    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(4.3)
+    expect(moved.laid.pathM + moved.laid.laneM).toBeCloseTo(1.3)
     // Every click that lays routes: what it charged is its own price and its routes' prices, and nothing else.
     let checked = 0
     for (const x of [...p.pens, ...p.buildings.filter((b) => b.kind !== 'visitorCenter' && b.kind !== 'lab')]) {
@@ -188,6 +242,51 @@ describe('moves and sales (04 3.9)', () => {
     const p = ok(park(0), { type: 'pen', species: 'triceratops', corner: cellOf(4, 10), turn: 'south', fence: 'wire' })
     const out = act(p, { type: 'sell', id: 2 })
     expect(out.ok && out.park.cashM - p.cashM).toBeCloseTo(FB_SPECIES.triceratops.priceM / 2)
+  })
+})
+
+describe('the two plots (R148: "two nearby plots of land to expand onto")', () => {
+  const pen = (x: number): Action => ({ type: 'pen', species: 'gallimimus', corner: cellOf(x, 10), turn: 'south', fence: 'wire' })
+
+  it('sells the first plot from its round, beside the land, and the second after it; none past the zoo', () => {
+    const before = act(park(0), { type: 'land' })
+    expect(!before.ok && before.refusal).toEqual({ code: 'not-yet', round: LAND.plots[0]!.round })
+
+    const p = park(1)
+    const edge = maxXOf(p)
+    expect(act(p, pen(edge + 1)).ok).toBe(false)
+    expect(plotOnOffer(p)).toEqual({ plot: 0, priceM: LAND.plots[0]!.priceM, x: edge + 1, columns: LAND.plots[0]!.columns })
+    const one = ok(p, { type: 'land' })
+    expect(p.cashM - one.cashM).toBeCloseTo(LAND.plots[0]!.priceM)
+    expect(maxXOf(one)).toBe(edge + LAND.plots[0]!.columns)
+    expect(act(one, pen(edge + 1)).ok).toBe(true)
+
+    const second = act(one, { type: 'land' })
+    expect(!second.ok && second.refusal).toEqual({ code: 'not-yet', round: LAND.plots[1]!.round })
+    const two = ok({ ...one, round: LAND.plots[1]!.round }, { type: 'land' })
+    expect(maxXOf(two)).toBe(ROUNDS[two.round]!.maxX + LAND.plots[0]!.columns + LAND.plots[1]!.columns)
+    expect(plotOnOffer(two)).toBeNull()
+    expect(act(two, { type: 'land' }).ok).toBe(false)
+
+    // What is bought stays: every round's parcel from then on runs that far further, to the site's edge.
+    expect(maxXOf({ ...two, round: 3 })).toBe(ROUNDS[3]!.maxX + LAND.plots[0]!.columns + LAND.plots[1]!.columns)
+    expect(maxXOf({ ...two, round: ROUNDS.length - 1 })).toBe(ROUNDS[ROUNDS.length - 1]!.maxX)
+    const late = act(park(LAND.offeredUntil), { type: 'land' })
+    expect(!late.ok && late.refusal.code).toBe('same')
+  })
+
+  it("keeps the rounds' own land as it was: a park with no plot has the round's parcel", () => {
+    for (let round = 0; round < ROUNDS.length; round++) expect(maxXOf(park(round))).toBe(ROUNDS[round]!.maxX)
+  })
+
+  it("the advisor's plan for a plot buys it and places an animal on the new land that the old could not hold", () => {
+    const p = park(1)
+    const plan = landPlan(p)!
+    expect(plan).not.toBeNull()
+    const bought = ok(p, plan.buy)
+    expect(plan.place.type === 'pen' && xOf(plan.place.corner) + FB_SPECIES[plan.place.species].side - 1).toBeGreaterThan(maxXOf(p))
+    const placed = ok(bought, plan.place)
+    expect(readPark(placed).guests).toBeGreaterThan(readPark(p).guests)
   })
 })
 
@@ -427,11 +526,11 @@ describe('the rules\' stamp (a save from older rules says so)', () => {
 })
 
 describe('the headline and the advisor agree (core rule 31)', () => {
-  it('names the animal that makes a scene a species short, and the scene with it', () => {
+  it('names the animal that makes a pack a species short, and its mark, where a tower on its platform then stands (R148)', () => {
     let named: { park: FbPark; need: ReturnType<typeof advice> } | null = null
-    // Seed 12's headline round: two grazers seen near a spot a triceratops can take.
-    playGame(12, 'follower', (before) => {
-      if (named || before.round !== 4) return
+    // Seed 11's IPO: a cretaceous pack a species short where a tyrannosaur can stand (rare since R148: only a species the park lacks).
+    playGame(11, 'follower', (before) => {
+      if (named || before.round < TOWER.round) return
       const a = advice(before)
       if (a.need.kind === 'animal' && a.need.scene) named = { park: before, need: a }
     })
@@ -440,6 +539,8 @@ describe('the headline and the advisor agree (core rule 31)', () => {
     const scene = (need.need as { scene: { tag: string; have: number; need: number } }).scene
     expect(scene.have).toBeGreaterThanOrEqual(scene.need)
     const after = preview(p, need.click!)
-    expect(after.ok && after.reading.pens.find((r) => r.pen.id === p.nextId)!.scenes).toContain(scene.tag)
+    if (!after.ok) throw new Error('refused')
+    const tower = act({ ...after.after, cashM: 1000 }, { type: 'tower', id: p.nextId })
+    expect(tower.ok && readPark(tower.park).towers.find((t) => t.pen === p.nextId)!.animals).toContain(p.nextId)
   })
 })
