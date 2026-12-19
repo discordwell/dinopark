@@ -74,9 +74,9 @@ it('keeps the fallen plate and all three sheared rails clear of the gate-width p
     const parts = bay.parts('')
     expect(triangles(parts)).toBeLessThanOrEqual(255)
     const paint = parts[0]!.geometry.getAttribute('paint')
-    let digits = 0
-    for (let i = 0; i < paint.count; i += 6) if (paint.getW(i) === tile.number) digits++
-    expect(digits).toBe(variant >= 100 ? 4 : 0)
+    let portraits = 0
+    for (let i = 0; i < paint.count; i += 6) if (paint.getW(i) === tile.number) portraits++
+    expect(portraits).toBe(variant >= 100 ? 2 : 0)
     for (const x of [-.84,0,.84]) for (const y of [.1,.38,1,1.6]) {
       const ray = new Raycaster(new Vector3(x,y,3), new Vector3(0,0,-1), 0, 6)
       expect(ray.intersectObjects(parts, false)).toHaveLength(0)

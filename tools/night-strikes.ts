@@ -1,0 +1,111 @@
+// Usage: node tools/night-strikes.ts [--who firstTimer|skilled] [--parks compact,sprawling,exposed] [--seeds 1-10]
+// R139 as the owner now holds it ("The problem with smart enemies is that if the player doesn't see it it doesn't
+// matter."; night-local-6: "player.hurt. A ragged blood frame and blood on my gloves, with nothing in view."; six opening
+// catches "with nothing ever seen"): for each hit that lands on the player (a hurt, a man's scene, a death) and each
+// catch in the opening, whether its striker stood inside a 90 degree view (45 degrees either side of the look) for every
+// tick of the second before. One JSON row a night, on the test door's parks at each night seed, by a scripted player;
+// and the men lost, with the seconds between the hurt and the man's scene that spent each.
+// `--opening dawdle|glance`: the opening alone, played by the scripted opener slowed to a third of its walk (`dawdle`), or
+// slowed and turning round to face the raptor for a second and a half every four (`glance`): its catches and how many
+// had the raptor in view the second before.
+import type { Vec2 } from '../src/core/geom/vec2.ts'
+import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
+import { TICK_HZ } from '../src/core/data/scale.ts'
+import { playNight, type NightPlayer } from './night-measure.ts'
+import { doorNight } from './night-lead.ts'
+import type { GameState } from '../src/contract/game.ts'
+import { advanceGame } from '../src/core/game.ts'
+import { nextOpeningInput } from '../src/core/scripted/breachBot.ts'
+
+const args = process.argv.slice(2)
+const flag = (name: string, or: string): string => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args[i + 1] ?? or) : or
+}
+const who = flag('--who', 'firstTimer') as NightPlayer
+const parks = flag('--parks', 'compact,sprawling,exposed').split(',') as ReferenceParkName[]
+const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
+
+const inView = (eye: Vec2, yaw: number, at: Vec2): boolean => {
+  const [dx, dz] = [at.x - eye.x, at.z - eye.z]
+  const ahead = -Math.sin(yaw) * dx - Math.cos(yaw) * dz
+  const right = Math.cos(yaw) * dx - Math.sin(yaw) * dz
+  return Math.abs(Math.atan2(right, ahead)) <= Math.PI / 4
+}
+
+export function strikesOf(park: ReferenceParkName, seed: number, player: NightPlayer) {
+  const start = doorNight(park, seed)
+  // The last second of (eye, yaw, where each striker stood): actors by id, 'headline', and the opening's raptor.
+  const past: { eye: Vec2; yaw: number; at: Map<string, Vec2> }[] = []
+  const hits: { kind: string; seen: boolean; t: number }[] = []
+  const catches: { seen: boolean; t: number }[] = []
+  const menGaps: number[] = []
+  let hurtAt: number | null = null
+  playNight(start, player, (t) => {
+    if (t.before.act !== 'breach') return
+    const b = t.before.breach
+    const at = new Map<string, Vec2>()
+    for (const a of b.actors) if (a.mode !== 'dead') at.set(`a${a.id}`, a.at)
+    at.set('headline', b.headline.at)
+    if (b.opening?.raptor) at.set('opening', b.opening.raptor.at)
+    past.push({ eye: b.player.at, yaw: b.player.yaw, at })
+    if (past.length > TICK_HZ) past.shift()
+    const seen = (key: string): boolean => past.length >= TICK_HZ && past.every((p) => p.at.has(key) && inView(p.eye, p.yaw, p.at.get(key)!))
+    const sec = b.tick / TICK_HZ
+    for (const e of t.events) {
+      if (e.kind === 'hurt') {
+        hits.push({ kind: 'hurt', seen: seen(e.by === 'headline' ? 'headline' : `a${e.by}`), t: sec })
+        hurtAt = sec
+      }
+      if (e.kind === 'hit') {
+        hits.push({ kind: e.hit.takenBy === 'player' ? 'death' : 'man', seen: e.hit.by === undefined ? false : seen(e.hit.by === 'headline' ? 'headline' : `a${e.hit.by}`), t: sec })
+        if (e.hit.takenBy !== 'player' && hurtAt !== null) menGaps.push(Math.round((sec - hurtAt) * 10) / 10)
+      }
+    }
+    if (t.after.act === 'breach' && b.opening !== null && t.after.breach.opening !== null && t.after.breach.opening.deaths > b.opening.deaths) catches.push({ seen: seen('opening'), t: sec })
+  })
+  const count = (xs: readonly { seen: boolean }[]) => ({ n: xs.length, seen: xs.filter((x) => x.seen).length })
+  return {
+    park, seed, who: player,
+    hurts: count(hits.filter((h) => h.kind === 'hurt')),
+    men: count(hits.filter((h) => h.kind === 'man')),
+    deaths: count(hits.filter((h) => h.kind === 'death')),
+    catches: count(catches),
+    menGaps,
+  }
+}
+
+export function openingCatchesOf(park: ReferenceParkName, seed: number, style: 'dawdle' | 'glance') {
+  let s: GameState = doorNight(park, seed)
+  const past: { eye: Vec2; yaw: number; raptor: Vec2 | null }[] = []
+  let n = 0
+  let seen = 0
+  for (let t = 0; t < 4 * 60 * TICK_HZ && s.act === 'breach' && s.breach.opening !== null; t++) {
+    const b = s.breach
+    const o = b.opening!
+    past.push({ eye: b.player.at, yaw: b.player.yaw, raptor: o.raptor?.at ?? null })
+    if (past.length > TICK_HZ) past.shift()
+    let input = nextOpeningInput(s)
+    input = { ...input, moveZ: input.moveZ * 0.35, moveX: input.moveX * 0.35 }
+    const r = o.raptor
+    if (style === 'glance' && r !== null && t % (4 * TICK_HZ) < 1.5 * TICK_HZ) {
+      const want = Math.atan2(-(r.at.x - b.player.at.x), -(r.at.z - b.player.at.z))
+      input = { ...input, moveZ: 0, moveX: 0, yawDelta: Math.atan2(Math.sin(want - b.player.yaw), Math.cos(want - b.player.yaw)) }
+    }
+    const next = advanceGame(s, { act: 'breach', input })
+    if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+    if (next.state.act === 'breach' && next.state.breach.opening !== null && next.state.breach.opening.deaths > o.deaths) {
+      n++
+      if (past.length >= TICK_HZ && past.every((p) => p.raptor !== null && inView(p.eye, p.yaw, p.raptor))) seen++
+    }
+    s = next.state
+  }
+  return { park, seed, style, catches: { n, seen }, out: s.act === 'breach' && s.breach.opening === null }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const opening = flag('--opening', '')
+  if (opening === 'dawdle' || opening === 'glance') {
+    for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(openingCatchesOf(park, seed, opening)))
+  } else for (const park of parks) for (let seed = s0; seed <= (s1 ?? s0); seed++) console.log(JSON.stringify(strikesOf(park, seed, who)))
+}

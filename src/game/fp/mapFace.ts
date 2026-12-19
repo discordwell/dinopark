@@ -8,8 +8,7 @@
  */
 import * as T from 'three'
 import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
-import { PLACE_HEIGHT, PLACE_WIDTH, placeRuns } from '../../assets/firstperson/places.ts'
-import { jobInk, jobShapes, type JobShape } from '../../assets/looks/brochure/jobs.ts'
+import { relayInk, wayOutInk } from '../../assets/looks/brochure/index.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE, ONE_LEAD, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -181,23 +180,14 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
           const spread = stepAside(rim.map((m) => [cx + Math.cos(m.a) * r, cy + Math.sin(m.a) * r] as const), w * F.shapeApart)
           rim = rim.map((m, k) => ({ ...m, a: Math.atan2(spread[k]![1] - cy, spread[k]![0] - cx) }))
         }
-        for (const m of rim) {
-          const [nx, ny] = [cx + Math.cos(m.a) * r, cy + Math.sin(m.a) * r]
-          if (kitShape(m.shape)) {
-            jobInk(ctx, m.shape, nx, ny, w)
-            continue
-          }
-          ctx.fillStyle = F.paper
-          inkShape(ctx, m.shape, nx, ny, w, F.noteLine * F.routeLine * F.routeHalo)
-          ctx.fillStyle = F.blue
-          inkShape(ctx, m.shape, nx, ny, w, 0)
-        }
+        // Look round twenty-two (art/wayout): each job is the kit's relay lamp, unlit, as the corner's sign shows it.
+        for (const m of rim) relayInk(ctx, cx + Math.cos(m.a) * r, cy + Math.sin(m.a) * r, w)
         // Round fifteen: the station the big one's call lights, when the circle covers it and cannot show it, astride the
         // rim the way it lies, over the rim's other marks (the route's own station's among them).
         const lit = map.refuge && rimPlace(map.refuge, at, { r, near, px0, py0, cx, cy })
         if (lit) refugeLamp(ctx, lit.x + lit.ux * ink * F.refugeCells * 0.3, lit.y + lit.uy * ink * F.refugeCells * 0.3, ink * F.refugeCells, F.noteLine)
         const door = map.shelter && doorOverCircle(map.shelter, at, { r, near, px0, py0, cx, cy })
-        if (door) shelterDoor(ctx, map.shelter!.jobs, door.x, door.y, ink * F.shapeCells * F.doorShapes, F.noteLine)
+        if (door) wayOutInk(ctx, door.x, door.y, ink * F.shapeCells * F.doorShapes)
       }
       sheetCtx.drawImage(canvas, 0, 0, sheet.width, sheet.height)
       texture.needsUpdate = true
@@ -243,7 +233,7 @@ export function inkLayers(
     const w = s * F.shapeCells * F.doorShapes
     const place = at(map.shelter.x, map.shelter.y)
     const keep = [...(me ? [at(me.x, me.y)] : []), ...(mark ? [mark] : [])]
-    const door = doorAside(place, w, doorHeight(map.shelter.jobs, w), keep, s * F.shapeCells * F.doorKeep)
+    const door = doorAside(place, w * F.wayOutHalo[0], w * F.wayOutHalo[1], keep, s * F.shapeCells * F.doorKeep)
     if (door[0] !== place[0] || door[1] !== place[1]) {
       ctx.strokeStyle = F.blue
       ctx.lineWidth = note
@@ -252,7 +242,7 @@ export function inkLayers(
       ctx.lineTo(door[0], door[1])
       ctx.stroke()
     }
-    shelterDoor(ctx, map.shelter.jobs, door[0], door[1], w, note)
+    wayOutInk(ctx, door[0], door[1], w)
   }
   // Look round twenty (stranger O: "Nothing on the map marks the job still to do"): the next job, the one the night's
   // lead names, under the lead's own chevron in its own colour.
@@ -301,54 +291,6 @@ function leadChevron(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.strokeStyle = `rgb(${r},${g},${b})`
   ctx.lineWidth = line * 2.6
   ctx.stroke()
-  ctx.restore()
-}
-
-/**
- * Look round seventeen (stranger K: the H "read as a helipad"; the corner's door and the map's must agree): the shelter
- * on the paper is the corner's door (sockets.ts), `w` wide at `x, y`, on a paper halo: its K sockets red until filled,
- * paper once filled in the order pulled, then a hollow grey slot for each job it does not need.
- */
-/** The shelter's door's height on the paper at width `w` (shelterDoor's own layout). */
-export function doorHeight(jobs: JobsView, w: number): number {
-  const slots = jobs.sockets
-  const cols = Math.min(SOCKETS.columns, Math.max(1, slots))
-  const cell = w / (cols + 1)
-  return Math.ceil(slots / cols) * cell + cell + cell * 0.6
-}
-
-export function shelterDoor(ctx: CanvasRenderingContext2D, jobs: JobsView, x: number, y: number, w: number, line: number): void {
-  // Look round twenty: the sockets the door needs, as the corner's door (sockets.ts), no spare grey slots.
-  const slots = jobs.sockets
-  const shapes = jobs.jobs.filter((j) => j.done).slice(0, jobs.sockets).map((j) => j.shape)
-  const filled = shapes.length
-  const cols = Math.min(SOCKETS.columns, Math.max(1, slots))
-  const rows = Math.ceil(slots / cols)
-  const cell = w / (cols + 1)
-  const pad = cell / 2
-  const h = rows * cell + 2 * pad + cell * 0.6
-  const [left, top] = [x - w / 2, y - h / 2]
-  ctx.save()
-  ctx.fillStyle = F.paper
-  ctx.fillRect(left - line * 2, top - line * 2, w + line * 4, h + line * 4)
-  ctx.fillStyle = SOCKETS.door
-  ctx.fillRect(left, top, w, h)
-  for (let i = 0; i < slots; i++) {
-    const cx = left + pad + (i % cols) * cell
-    const cy = top + pad + cell * 0.6 + Math.floor(i / cols) * cell
-    const inset = cell * 0.12
-    ctx.fillStyle = i < filled ? SOCKETS.lit : SOCKETS.emptyGlow
-    ctx.fillRect(cx + inset, cy + inset, cell - 2 * inset, cell - 2 * inset)
-    // Round eighteen (round seventeen's own finding: "the first socket filling reads only if you look for it"): a filled
-    // socket carries its job's shape as the corner's does, and the one filled last is ringed red, as the corner rings it.
-    const shape = i < filled ? shapes[i] : undefined
-    if (kitShape(shape)) jobInk(ctx, shape, cx + cell / 2, cy + cell / 2, (cell - 2 * inset) * F.doorShapeFill)
-    if (i === filled - 1) {
-      ctx.strokeStyle = SOCKETS.fresh
-      ctx.lineWidth = line
-      ctx.strokeRect(cx + inset - line, cy + inset - line, cell - 2 * inset + 2 * line, cell - 2 * inset + 2 * line)
-    }
-  }
   ctx.restore()
 }
 
@@ -531,21 +473,10 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   const apart = stepAside(jobs.map((j) => j.where), s * F.shapeCells * F.shapeApart)
   const errands = jobs.map((j, i) => ({ ...j, at: apart[i]! }))
   const errand = (s * F.shapeCells) / 2
-  // Round sixteen: a shape the kit inks (jobInk: its own pale outline, its blue, its cross once pulled) is the kit's;
-  // only one it has not (a bare lever) is my own grid on the paper halo, crossed below.
-  const shapes = (grow: number): void => {
-    for (const e of errands) {
-      if (!kitShape(e.shape)) inkShape(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, grow)
-      else if (grow === 0) jobInk(ctx, e.shape, e.at[0], e.at[1], s * F.shapeCells, e.done)
-    }
-  }
   ctx.save()
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.fillStyle = F.paper
-  shapes((halo - line) / 2)
   ctx.strokeStyle = F.blue
-  ctx.fillStyle = F.blue
   ctx.beginPath()
   for (const e of errands) {
     if (Math.hypot(e.at[0] - e.where[0], e.at[1] - e.where[1]) <= errand) continue
@@ -554,25 +485,10 @@ function plan(ctx: CanvasRenderingContext2D, map: MapView, at: (x: number, y: nu
   }
   ctx.lineWidth = line / 2
   ctx.stroke()
-  ctx.lineWidth = line
-  shapes(0)
-  // The cross over a pulled job's shape, on top of it.
-  ctx.beginPath()
-  for (const e of errands.filter((x) => x.done && !kitShape(x.shape))) {
-    const d = errand * F.crossOut
-    const [x, y] = e.at
-    ctx.moveTo(x - d, y - d)
-    ctx.lineTo(x + d, y + d)
-    ctx.moveTo(x + d, y - d)
-    ctx.lineTo(x - d, y + d)
-  }
-  ctx.strokeStyle = F.paper
-  ctx.lineWidth = halo
-  ctx.stroke()
-  ctx.strokeStyle = F.blue
-  ctx.lineWidth = line
-  ctx.stroke()
   ctx.restore()
+  // Look round twenty-two (art/wayout, R152): every job, lever and compy among them, is the kit's relay lamp, red until
+  // pulled and amber once, the corner sign's own lamp; the paper keeps all M jobs, the sign only K.
+  for (const e of errands) relayInk(ctx, e.at[0], e.at[1], s * F.shapeCells, e.done)
 }
 
 /** A place (site cells) the circle covers on the paper but cannot show inside it: its point on the rim and the way out to it; else null. */
@@ -688,18 +604,6 @@ function you(ctx: CanvasRenderingContext2D, part: 'under' | 'over', x: number, y
     ctx.stroke()
   }
   ctx.restore()
-}
-
-/** Round fifteen: a place's shape (src/assets/firstperson/places.ts) filled in the current fill, `w` wide, centred on `x, y`, each run grown by `grow`. */
-/** Round sixteen: a place the kit's ten shapes draw (src/assets/looks/brochure/jobs.ts jobShapes). */
-function kitShape(shape: PlaceShape | undefined): shape is JobShape {
-  return shape !== undefined && (jobShapes as readonly string[]).includes(shape)
-}
-
-function inkShape(ctx: CanvasRenderingContext2D, shape: PlaceShape, x: number, y: number, w: number, grow: number): void {
-  const p = w / PLACE_WIDTH
-  const [x0, y0] = [x - w / 2, y - (p * PLACE_HEIGHT) / 2]
-  for (const r of placeRuns(shape)) ctx.fillRect(x0 + r.x * p - grow, y0 + r.y * p - grow, r.w * p + 2 * grow, p + 2 * grow)
 }
 
 /**

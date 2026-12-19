@@ -1,3 +1,4 @@
+import { portrait } from '../wildlife.ts'
 import { define, Cut, gold, ink, instance, paper, sea, tile, banner, title, cap } from '../kit.ts'
 
 export default define('prop.bench', (press, variant) => {
@@ -24,7 +25,7 @@ export default define('prop.bench', (press, variant) => {
       m.surface = tile.leaflet
       m.box(paper, 0, 0.02, 0, 0.31, 0.042, 0.172)
       m.quad(paper, [-0.155, 0, 0.102], [0.155, 0, 0.102], [0.171, -0.34, 0.115], [-0.11, -0.34, 0.115])
-      m.label(banner, 0.015, -0.162, 0.119, 0.221, 0.318, true)
+      m.label(m.night ? portrait(variant) : banner, 0.015, -0.162, 0.119, 0.221, 0.318, true)
       m.beam(ink, [-0.12, 0.044, 0.063], [-0.21, 0.096, -0.072], 0.017)
       m.beam(ink, [0.12, 0.044, 0.063], [0.069, 0.074, -0.084], 0.015)
     })

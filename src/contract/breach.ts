@@ -284,6 +284,13 @@ export interface Hit {
    * every hit (member's or yours, died or not). Optional only because saves from before it lack it.
    */
   readonly by?: ActorId | 'headline'
+  /**
+   * Round sixteen (stranger P: "the cross on his portrait came some seconds after the die sound"; "the death sound came
+   * 17 s before the man appeared"): on a man's scene, the tick both are down (the hit's tick and `guardSaves`'
+   * `downInSeconds`). He is lost to you from the hit (`withYou`), but seen dead, his face crossed and his death heard,
+   * only from this tick. Absent on a hit that was not a man's scene, and in saves from before it.
+   */
+  readonly downAt?: Tick
 }
 
 /**
@@ -336,12 +343,16 @@ export interface OpeningState {
   readonly pair: { readonly large: SceneAnimal; readonly small: SceneAnimal } | null
   /** Deaths in the opening so far. Each restarts it at the grab, costs no member and is not on the ending card (R51). */
   readonly deaths: number
-  /** R100: use has been let go since the door was shut, so the next press is a new one. Absent: not yet. */
-  readonly useLetGo?: boolean
   /** Round ten (the brief's step 5): `sinceCut` when you first reached the door this try, where its prompt shows. Absent: not yet. */
   readonly doorAt?: number
   /** Round ten (OPENING.stillSeconds): when you first moved after the grab, seconds since the cut. */
   readonly movedAt?: number
+  /**
+   * Round sixteen (R139 for the opening's catch; night-local-6: six catches "with nothing ever seen"): seconds the raptor
+   * has stood in your frame without a break, to now. It catches you only after `STRIKE_WARNING.framedSeconds` of it.
+   * Absent: not in your frame.
+   */
+  readonly raptorFramed?: number
   /** The feel lane (OPENING.stillSeconds): when you first pressed a key this try (a look is not a key), seconds since the cut. */
   readonly keyAt?: number
 }
@@ -407,6 +418,13 @@ export interface BreachState extends BreachSnapshot {
    * (R131). Absent: none pulled.
    */
   readonly pulls?: readonly { readonly job: RelayId; readonly packs: number }[]
+  /**
+   * Round sixteen (stranger P: "the arrow flips left, right, behind at a barrier and fence for four minutes"): the
+   * lead's place (`leadPlaceOf`) and the point of the way it last aimed at, held while the way past it is no more
+   * than `JOB.leadHoldMetres` longer than the best way, so the lead does not flip between two ways round an obstacle.
+   * Absent: no lead yet.
+   */
+  readonly leadHeld?: { readonly place: string; readonly via: Vec2 }
   /**
    * 05 rule 3 (the owner, 2026-12-19: "yes you can take a hit yourself."; two states and no bar, his side's reading):
    * you are hurt since tick `at`, by `by`: the next hit that lands brings a man's scene, or with no man left ends the
@@ -574,6 +592,8 @@ export type BreachEvent =
   | { readonly kind: 'relayAlreadyOn'; readonly relay: RelayId }
   /** R95(d): use pressed inside a lit station, whose rack you emptied coming in (it refills each time you come in, r83). */
   | { readonly kind: 'rackEmpty'; readonly station: SiteCell }
+  /** R151: the opening is over and the dead man's rifle is in your hands with `rounds`, the map with it; no key was asked. */
+  | { readonly kind: 'armed'; readonly rounds: number }
   | { readonly kind: 'rollCall'; readonly lines: readonly string[] }
   | { readonly kind: 'headlineCall'; readonly from: Vec2 }
   /**

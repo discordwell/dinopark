@@ -35,7 +35,7 @@ for (const look of ['builder', 'breach'] as const)
         for (const clip of asset.clips.length ? asset.clips : ['']) {
           asset.setPose(clip, 0)
           const parts = meshes(asset.root)
-          expect(parts).toHaveLength(draws)
+          expect(parts).toHaveLength(look === 'breach' && clip === 'heliFar' ? 1 : draws)
           let triangles = 0
           for (const { geometry, material } of parts) {
             expect(material).toBe(lookStock(look).stock)
@@ -101,7 +101,7 @@ for (const look of ['builder', 'breach'] as const)
       heli.dispose()
     })
 
-    it('keeps the landing site clear and lifts both skids off the H', () => {
+    it('keeps the landing site clear and lifts both skids off the disc', () => {
       const strongpoint = make('building.strongpoint'),
         heli = make('vehicle.helicopter')
       const h = STRONGPOINT_DECK_HEIGHT

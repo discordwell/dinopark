@@ -1,3 +1,4 @@
+import { relayPanel } from '../wayout.ts'
 import { withHold } from '../power.ts'
 import { eventPower, relayLens } from '../fixtures.ts'
 import { define, Cut, arc, blue, gold, ink, switchPose, paper, red, sea, stripe, tile } from '../kit.ts'
@@ -121,43 +122,27 @@ export default define('marker.relay', (press) => {
 }, clip => [[...relayLens, clip === 'on' ? -eventPower.relay : eventPower.relay,
   clip === 'on' ? 'live' : clip === 'hold' ? 'holding' : 'fault']])
 
-// The tall, open fork carries four diamond faces. Keep the centre black
-// between the two fault lights. The bottom half closes first under load.
+// A swivel just above the cabinet puts the circuit on the sightline
+// even at eight metres. The old optic is now just a red or white pilot.
 function semaphore(m: Cut) {
   m.surface = tile.leaflet
-  for (const s of [-1, 1]) {
-    m.beam(sea, [0, 3.6, 0], [s*.86, 7.83, 0], .24)
-    m.beam(gold, [s*.86, 7.83, 0], [0, 8.46, 0], .19)
-    m.beam(ink, [0, 3.76, s*.06], [0, 8.17, s*.64], .14)
-  }
-  m.box(ink, 0, 9.51, 0, 1.42, 2.82, 1.42)
+  m.beam(ink, [0,3.5,0], [0,4.05,0], .14)
+  m.beam(ink, [0,6.37,0], [0,9.76,0], .14)
+  for (const s of [-1,1]) m.beam(sea, [s*.93,2.73,-.45], [0,4,0], .136)
   const root = m.finish(false)
-  const lower: [number, number][] = []
   const asset = switchPose('dead', 'on', on => {
     const a = new Cut(m.press)
-    for (let j = 0; j < 4; j++) a.at([0, 9.51, 0], Math.PI*j/2, () => {
-      a.surface = tile.enamel
-      a.quad('#060d13', [-1.19,0,.94], [0,-1.69,.94], [1.19,0,.94], [0,1.69,.94])
-      a.surface = on ? tile.lit : tile.stop
-      for (const v of [-1, 1]) {
-        const start = a.vertexCount
-        for (const s of [-1, 1])
-          a.quad(paper, [0,1.58*v,.97], [s*1.13,0,.97], [s*.84,0,.97], [0,1.19*v,.97])
-        if (!on && v < 0) lower.push([start, a.vertexCount])
-      }
-      if (on) a.panel(paper, 0, 0, .98, 1.34, .25)
-      else {
-        a.panel(paper, 0, -.34, .98, .39, .32)
-        a.surface = tile.alarm
-        a.panel(paper, 0, .34, .98, .39, .32)
-      }
-    })
+    relayPanel(a, on, 5.22)
+    a.surface = on ? tile.lit : tile.stop
+    a.box(paper, 0, 9.76, 0, .34, .32, .34)
+    a.surface = tile.lens
+    a.panel(on ? '#ffe496' : '#ed4034', 0, 3.84, .14, 1.42, .12)
     return a
   }, {root, cast: false})
   const paint = (root.children[0] as typeof root).geometry.getAttribute('paint')
   return withHold(asset, share => {
-    for (const [start,end] of lower)
-      for (let i = start; i < end; i++) paint.setW(i, share ? tile.lit : tile.stop)
+    for (let i = paint.count-6; i < paint.count; i++)
+      paint.setY(i, 64/255 + .7 * share)
     paint.needsUpdate = true
   })
 }

@@ -43,6 +43,7 @@ import { INSTANCED } from '../render/instanced.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createArming, createHeldOverWorld } from './held.ts'
+import { createFlight } from './flight.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 
@@ -158,6 +159,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // Round eleven (R121, R122): the first rifle comes up into the frame and is worked (held.ts).
   const arming = createArming((key, y) => heldY.set(key, y))
   const pairing = createPairing()
+  // Look round twenty-two (R152): the helicopter flies in once the last job is pulled (flight.ts).
+  const flight = createFlight()
   const held = createEntityLayer(eyeGroup, {
     prepare: (root, asset) => {
       prepare?.(root, asset)
@@ -240,7 +243,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // A look tool (tools/look/shot-share.ts) may draw the frame without your hands, rifle and muzzle flash, to count
       // what of an animal they cover; play never sets it.
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
-      const entities = heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds)
+      const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds)
       for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       eyeGroup.visible = !unheld
       actors.begin(view, time)

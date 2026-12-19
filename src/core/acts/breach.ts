@@ -3,6 +3,7 @@
  * the rifle and flares, stations, relays, the detail as lives, reloads, the strongpoint and the
  * ending. The animals and the headline come from `stepAnimals` (unit `breach-animals`).
  */
+import { leadOf, leadPlaceOf } from '../breach/lead.ts'
 import type { ActorId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Actor, ActorAttention, BreachSnapshot, BreachState, FirstPersonInput, Flare, Noise, NoiseKind, PlayerState } from '../../contract/breach.ts'
@@ -251,6 +252,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     b = held
   }
 
+  // ---- round sixteen: the lead holds the place it names and the way it chose round an obstacle (leadOf)
+  const lead = leadOf(level, b)
+  if (lead !== null) b = { ...b, leadHeld: { place: leadPlaceOf(lead), via: lead.toward } }
+
   return { ok: true, state: { ...act, breach: b }, events }
 }
 
@@ -317,7 +322,8 @@ function nearestOfRefuge(level: BreachLevel, cell: SiteCell, at: Vec2): Vec2 {
  * with you where you picked the map up. R30: the door's grace starts now.
  */
 function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState {
-  events.push({ kind: 'rollCall', lines: level.rollCall })
+  // R151: the rifle rises into your hands with its rounds, and the map with it, no key asked: `armed` says so to the screen.
+  events.push({ kind: 'armed', rounds: level.start.rounds }, { kind: 'rollCall', lines: level.rollCall })
   // Stranger F (round ten, both parks: "just after taking the map, the view pointed at the sky"): the look
   // you took the map with is kept, pitch too; the cut's level look snapped a player looking down at it upward.
   const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, pitch: b.player.pitch, sprintLeft: b.player.sprintLeft }
