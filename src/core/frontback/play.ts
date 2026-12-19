@@ -10,7 +10,7 @@ import { mendedReading } from './hand.ts'
 import { TURNS, W, newFbPark, xOf, type FbPark } from './park.ts'
 import { nightAhead, pickUpCuts } from './iceAge.ts'
 import { morningAfter, type NightReport } from './morning.ts'
-import { PLAYER, PLAYERS, fitsAnywhere, newMemo, sensibleClick, unlockedSpecies, type PlayerName } from './players.ts'
+import { PLAYER, PLAYERS, TOUCH, fitsAnywhere, newMemo, sensibleClick, unlockedSpecies, type PlayerName } from './players.ts'
 
 /** Clicks one build phase may take before the day is opened anyway. */
 const MAX_CLICKS_PER_PHASE = 40
@@ -109,7 +109,16 @@ export function playGame(
       if (!out.ok) { refused++; break }
       onClick?.(park, action, out.park)
       clicks.push(action.type)
+      const before = park
       park = out.park
+      // R150: what he does with his animals beyond the rules; not a click of the phase's count.
+      for (const touch of TOUCH[player](before, action, park)) {
+        const done = act(park, touch)
+        if (!done.ok) continue
+        onClick?.(park, touch, done.park)
+        clicks.push(touch.type)
+        park = done.park
+      }
       if (nightAhead(park) && !morning()) break
     }
     if (nightAhead(park)) break

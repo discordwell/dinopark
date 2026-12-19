@@ -4,7 +4,7 @@
  * is used (by the test page at load, by the tests and the tools) at the moment this build cuts to the
  * night, so no copy of one can go stale.
  */
-import { LATE_PARK } from '../data/frontBack.ts'
+import { ATTENTION, LATE_PARK, REFERENCE_ATTENTION, type AttentionAct } from '../data/frontBack.ts'
 import { freeGrounds, groundSize, layGround } from '../frontback/grounds.ts'
 import { nextPart, stakeCorners } from '../frontback/iceAge.ts'
 import { W, type FbPark } from '../frontback/park.ts'
@@ -19,7 +19,7 @@ import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
 // cells against a median of 94). Since core round nine each is a late park (`latePark`): two raptor grounds
 // on land its player left free (`node tools/core-owned.ts --where` prints what each owns and where).
 export const REFERENCE_PARKS = {
-  compact: "The optimiser's park on seed 4 at the IPO's cut, as a late park: ten pens and two raptor grounds, the Raptor Safari's 12 and the hunting ground's 10; 32 of its raptors loose at night and the tyrannosaur; the old night's tour is the shortest of the three.",
+  compact: "The optimiser's park on seed 4 at the IPO's cut, as a late park: nine pens and two raptor grounds, the Raptor Safari's 12 and the hunting ground's 10; 30 of its raptors loose at night and the tyrannosaur; the old night's tour is the shortest of the three.",
   sprawling: "The careful player's park on seed 33 at the IPO's cut, as a late park: twelve pens, most hunters behind moats, and two raptor grounds of 12 and 10; 26 raptors loose, no large animal; the band's walk is the longest of the three, 2.0 km.",
   exposed: "The optimiser's park on seed 16 at the IPO's cut, as a late park: thirteen pens, four raptor pens on wire, and two raptor grounds of 12 and 10, one beside the walk; 32 raptors loose, and the stake already past (B is the way).",
 } as const
@@ -64,8 +64,22 @@ export function latePark(park: FbPark): FbPark {
   return { ...out, cashM: park.cashM }
 }
 
-/** The reference park at the cut, as a late park (`latePark`). */
+/**
+ * R150: the park with REFERENCE_ATTENTION's counts added to its first pen of the named species, so its night has a
+ * leader the player cared for (attention.ts `leaderOf`).
+ */
+export function attended(park: FbPark, name: ReferenceParkName): FbPark {
+  const { species, acts } = REFERENCE_ATTENTION[name]
+  const pen = park.pens.find((p) => p.species === species)
+  if (!pen) throw new Error(`attended: no ${species} in ${name}`)
+  const was = park.attention[pen.id] ?? { named: 0, painted: 0, moved: 0, looked: 0, tower: 0 }
+  const now = { ...was }
+  for (const k of Object.keys(ATTENTION) as AttentionAct[]) now[k] += acts[k] ?? 0
+  return { ...park, attention: { ...park.attention, [pen.id]: now } }
+}
+
+/** The reference park at the cut, as a late park (`latePark`), with its player's attention (`attended`). */
 export function referencePark(name: ReferenceParkName): { readonly seed: number; readonly park: FbPark } {
   const { player, seed } = REFERENCE_PLAYERS[name]
-  return { seed, park: latePark(parkAtTheCut(seed, player)) }
+  return { seed, park: attended(latePark(parkAtTheCut(seed, player)), name) }
 }

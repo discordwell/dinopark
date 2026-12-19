@@ -939,6 +939,32 @@ function careful(park: FbPark, memo: Memo): Action | null {
 
 export const PLAYER: Readonly<Record<PlayerName, (park: FbPark, memo: Memo) => Action | null>> = { follower, optimiser, careful }
 
+/**
+ * R150: what each player does with his animals beyond the rules, after a click of his (playGame applies it): acts
+ * that count only as attention (park.attention), so his night's big one is the animal he cared for. The follower
+ * opens each new animal's card and paints his first animal a coat each round; the careful player names each hunter
+ * he places; the optimiser does nothing that pays nothing (FB_PLAYERS.coats, carefulNames).
+ */
+export const TOUCH: Readonly<Record<PlayerName, (before: FbPark, action: Action, after: FbPark) => readonly Action[]>> = {
+  follower: (before, action, after) => {
+    if (action.type !== 'pen') return []
+    const placed = after.pens.find((p) => !before.pens.some((q) => q.id === p.id))
+    const out: Action[] = placed ? [{ type: 'look', id: placed.id }] : []
+    const first = after.pens[0]
+    const coat = FB_PLAYERS.coats[Math.min(after.round, FB_PLAYERS.coats.length - 1)]!
+    if (first && first.coat !== coat) out.push({ type: 'paint', id: first.id, coat })
+    return out
+  },
+  careful: (before, action, after) => {
+    if (action.type !== 'pen' || !FB_SPECIES[action.species].tags.includes('hunter')) return []
+    const placed = after.pens.find((p) => !before.pens.some((q) => q.id === p.id))
+    if (!placed) return []
+    const named = after.pens.filter((p) => p.named).length
+    return [{ type: 'rename', id: placed.id, name: FB_PLAYERS.carefulNames[named % FB_PLAYERS.carefulNames.length]! }]
+  },
+  optimiser: () => [],
+}
+
 /** R136 (3): the follower who pays for no mend, which waits for the keeper yards' turns. */
 export const thriftyFollower = (park: FbPark, memo: Memo): Action | null => follower(park, memo, false)
 

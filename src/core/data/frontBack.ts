@@ -399,6 +399,32 @@ export const ANIMAL_NAMES: readonly string[] = [
 /** Longest name the gate sign takes: art/signs draws up to eight characters (coordinator, 07:08Z). A longer name is refused with the code 'name'. [art] */
 export const NAME_MAX = 8
 
+/**
+ * R150, attention by day: what each thing the player does with an exhibit animal counts toward its place at the top
+ * of the park (attention.ts `attentionOrder`), which the night reads (ParkState.leader). The owner, 2026-12-19: "We
+ * care about what you spent time on. Because if you spent forever painting a dinosaur, then that painted dinosaur
+ * should show up a lot." It changes no rule of the day and shows nowhere. One line a weight. [core's weights, guess]
+ */
+export const ATTENTION = {
+  named: 3,
+  painted: 2,
+  moved: 1,
+  looked: 0.5,
+  tower: 2,
+} as const
+export type AttentionAct = keyof typeof ATTENTION
+
+/**
+ * R150: what the test parks' players did with one of their animals, written into each park (referenceParks.ts) on
+ * top of the scripted player's own acts, so each night's leader is an animal the player cared for and not simply
+ * the largest: the first pen of `species` gets these counts. [core's choice, round eleven]
+ */
+export const REFERENCE_ATTENTION: Readonly<Record<'compact' | 'sprawling' | 'exposed', { readonly species: SpeciesId; readonly acts: Readonly<Partial<Record<AttentionAct, number>>> }>> = {
+  compact: { species: 'stegosaurus', acts: { named: 1, painted: 6, looked: 4 } },
+  sprawling: { species: 'triceratops', acts: { named: 1, painted: 3, looked: 5 } },
+  exposed: { species: 'dilophosaurus', acts: { named: 1, painted: 2, looked: 6 } },
+}
+
 /** What the advisor names (players.ts `advice`): a rule the screen shows, so it is part of the rules' stamp. */
 export const ADVISOR = {
   /**
@@ -461,6 +487,14 @@ export const FB_PLAYERS = {
   carefulLandReserveM: 20,
   /** What the optimiser and the careful player count a cell of ground as worth, $M. [guess] */
   landM: 0.5,
+  /**
+   * R150: what the players do with their animals beyond the rules (players.ts TOUCH), so each night's leader is his
+   * own: the follower opens the card of every animal he places and paints his first one a coat each round (these,
+   * in order); the careful player names every hunter he places (these, in turn); the optimiser does neither.
+   * [core's guess at their characters]
+   */
+  coats: ['sand', 'rust', 'moss', 'slate', 'ochre', 'ash'],
+  carefulNames: ['Warden', 'Sentry', 'Tracker', 'Ranger', 'Marshal', 'Keeper'],
   /**
    * The share of placing clicks a person slips on (a turn or one cell wrong), for the cliff measured
    * on players that err as people do (tools/core-table.ts --slips people). Not measured on people:

@@ -83,7 +83,10 @@ describe('core round nine, ask 7: the night has only the park\'s own hostiles', 
     const act: BuildAct = { version: 1, act: 'build', seed: 1 as Seed, park: { ...parkStateOf(park), grounds: groundsOf(park) }, risk: newRisk(), round: 'seriesA' }
     const night = cutAt(act).act
     const pack = night.level.packs.find((p) => p.cause.kind === 'ground')!
-    const two = night.breach.actors.filter((a) => a.pack === pack.id).slice(0, 2).map((a) => a.id)
+    // Two raptors from the first ground's home, from one pack or two (core round eleven: compact as R148 left it
+    // stands its ground's raptors one to a pack).
+    const home = new Set(night.level.packs.filter((p) => JSON.stringify(p.cause) === JSON.stringify(pack.cause)).map((p) => p.id))
+    const two = night.breach.actors.filter((a) => a.pack !== null && a.pack !== undefined && home.has(a.pack)).slice(0, 2).map((a) => a.id)
     const actors = night.breach.actors.map((a) => (two.includes(a.id) ? { ...a, mode: 'dead' as const } : a))
     const card = endingCard({ ...night, breach: { ...night.breach, actors } })
     expect(card.killed).toEqual([{ cause: pack.cause, count: 2 }])
