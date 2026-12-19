@@ -302,6 +302,12 @@ export const SMALL = {
  */
 export const WOUND = {
   runSeconds: 3,
+  /**
+   * Actors' ask, 2026-12-19 16:42Z (the drawing held the wounded one buckled where the round met it while the rules already
+   * ran it, so it slid about 2 m to catch up): the wounded one stands this long before its run, Astra's `struck` clip of
+   * 14 frames. Its mate runs at once. Undo: 0.
+   */
+  staggerSeconds: 0.47,
   keepMetres: 16,
   keepHurtMetres: 24,
   keepDegrees: 20,
@@ -313,4 +319,55 @@ export const WOUND = {
   risesWhileHurt: false,
   witnessesTurn: true,
   witnessMetres: 48,
+  /**
+   * R162 (1), 2026-12-19: a round that kills a pair hunter (in its leap, or a second round on a wounded one) ends its pair's
+   * caution: its mate does not run or follow; it goes where you see it, stands a second in your frame (STRIKE_WARNING's
+   * `framedSeconds`) and cries, shows R81's warning and comes, whatever the rifle holds. Undo: false (the mate runs).
+   */
+  mateAvenges: true,
+  /**
+   * lane/pack's ruling, 2026-12-19 (the coordinator asked it of the numbers): a kill in the leap, where you only defended
+   * yourself, is not avenged; its mate runs as before. Measured (docs/design/round-6/pack-table.md, R162's table): avenged,
+   * the leap brought the mate on the first-timer 0.27 times a night and on the slow player 0.47, all of it on players who
+   * chose no kill, for 0.07 and 0.16 more hurts a night; not avenged, the mate comes only after a kill you chose (a second
+   * round), so what a kill costs reads as yours. Undo: true (R162 (1) as written).
+   */
+  avengesLeap: false,
+  /**
+   * R162 (2), 2026-12-19: a follower has teeth only where it was seen or heard: it may rise only if it stood in your frame
+   * (R139's `inFrame`) within `seenMetres`, or its pair made a sound (ran, began to follow, cried), in the last `seenSeconds`;
+   * otherwise it keeps walking to its place at the frame's edge until it is seen there. 5 s: longer than R139's 3 s
+   * window, so a follower in view as the last round went need not show itself again; short enough that one last seen
+   * before you turned and walked on must come round into the frame first. `seenMetres`: the farthest a follower keeps
+   * (`keepHurtMetres`) and a metre; look draws the eyes to read at 16 to 24 m.
+   */
+  seenSeconds: 5,
+  seenMetres: 25,
+  /**
+   * A follower already in your frame stands where it is while it is within this of its distance (`keepMetres`, the wounded
+   * `keepHurtMetres`), so you can turn your sight onto it; out of the frame or the distance, it walks to its place again.
+   * Found in the browser: without it a follower kept 20 degrees off your look however you turned, and could not be aimed at.
+   */
+  keepSlackMetres: 3,
+} as const
+
+/**
+ * Round twenty (look's 14:57Z; stranger U's hurt #1, docs/play/first-half-u/frames/297.jpg: "a dilophosaur half behind a
+ * lamp post, no red glow"; R139: what the player does not see does not count): an animal whose centre a post hides from
+ * your eye is not in your frame (src/core/breach/cover.ts). `postMetres`: the post's shaft as drawn
+ * (src/assets/looks/brochure/assets/prop.lamp.ts, 0.123 m at the shaft's foot), the half-width of the line it hides.
+ */
+export const COVER = {
+  postMetres: 0.12,
+} as const
+
+/**
+ * Round twenty (07 section 12: "The three with the most count lead; the first is 05's big one, the other two patrol between
+ * their pens and the jobs"): a patrolling leader walks its beat (LevelAnimal.patrol) at LARGE.wanderSpeed, one point of
+ * it each `legSeconds`, standing there when it arrives early, and wanders its own ground near each as it would. [guess]
+ */
+export const LEADER_PATROL = {
+  legSeconds: 75,
+  /** The jobs on its beat besides its pen: the nearest ones. */
+  jobs: 2,
 } as const

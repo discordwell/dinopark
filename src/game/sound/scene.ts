@@ -60,6 +60,11 @@ export interface HeardAnimal {
    * is heard now and then where it stands (follow.ts), never as coming.
    */
   readonly following?: true
+  /**
+   * Sound thirteen, a far wound (PACK_WOUND.flight): running from you, its pair turned by your round (`Actor.turned.phase`
+   * 'run'): its feet heard far, even, or on its limp when it is the one hurt (gait.ts).
+   */
+  readonly fleeing?: true
 }
 
 /** The parts of the day's and the night's beds, for the sounds page to hear one alone (`solo`); the game never sets it. */
@@ -237,7 +242,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
-    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view) } : {}),
+    // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
+    ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),
   }
 }
 
@@ -329,6 +335,8 @@ function actorHeard(a: Actor, attention: ActorAttention | undefined, tick: numbe
     ...(a.damaged ? { limping: true as const } : {}),
     // Sound twelve, the second fight (lane/pack 13:19Z): it follows exactly while its pair keeps its distance.
     ...(a.turned?.phase === 'keep' ? { following: true as const } : {}),
+    // Sound thirteen: and runs from you, the pair your round turned.
+    ...(a.turned?.phase === 'run' ? { fleeing: true as const } : {}),
   }
 }
 

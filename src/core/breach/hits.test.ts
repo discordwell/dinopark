@@ -12,9 +12,9 @@ import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type H
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { LARGE } from '../data/animals.ts'
-import { SAVE, YOU_HURT } from '../data/breach.ts'
+import { SAVE, SCENE_HOLD, YOU_HURT } from '../data/breach.ts'
 import { GUARD_SCENE } from '../data/look.ts'
-import { GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, stunDownAt } from '../guardScene.ts'
+import { GUARD_SCENE_LONGEST, guardDown, guardSceneOf, guardSceneSeconds, saveDownAt, stunDownAt } from '../guardScene.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { actorId, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
@@ -23,7 +23,7 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
 import { playOpening } from '../../testing/opening.ts'
 import { stepAnimals } from './animals/step.ts'
-import { landingNow, mend, resolveHits, seenDown } from './hits.ts'
+import { followScene, landingNow, mend, resolveHits, seenDown } from './hits.ts'
 import { startBreach } from './start.ts'
 
 const park = buildPark(PLANS.THRILL_SEEKER)
@@ -122,6 +122,34 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     expect(stepAnimals(level, { ...input, spell: { by: actorId(5), pack: packId(0), until: tickOf(b.tick + 10) } }).hits).toEqual([])
   })
 
+  // Round twenty (actors' 14:38Z, their frames save-sprawling-0/038 and 046: a second dilophosaurus of the pack stood
+  // warning 1 to 2 m off on your right through the man's scene, reading as the next hit): while it plays the striker's
+  // pack stands off, out of the middle of your look, facing him; after it, it comes on.
+  it('round twenty: through a man\'s scene the striker\'s pack stands off, out of the middle of your look, facing him', () => {
+    const b = corridorBreachState(level)
+    const yaw = b.player.yaw
+    const ahead = { x: b.player.at.x - Math.sin(yaw) * 1.5, z: b.player.at.z - Math.cos(yaw) * 1.5 }
+    const man = { x: b.player.at.x - Math.sin(yaw) * 5 + Math.cos(yaw) * -1, z: b.player.at.z - Math.cos(yaw) * 5 - Math.sin(yaw) * -1 }
+    const second: Actor = { ...raptor(b), at: ahead, mode: 'crouch', timer: 0.05, framed: { seconds: 2, at: b.tick } }
+    const hostile = { state: 'hostile' as const, seconds: 30, by: 'shot' as const, noticed: 0 }
+    let input = { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [second], attention: [hostile, hostile], headline: b.headline, walkedCells: 0, doorGrace: false, lit: false, shielded: true, scene: { man, pack: packId(0) } }
+    for (let i = 0; i < ticks(1.5); i++) {
+      const r = stepAnimals(level, { ...input, tick: tickOf(b.tick + i) })
+      expect(r.hits).toEqual([])
+      input = { ...input, actors: r.actors as Actor[], attention: r.attention as typeof input.attention }
+    }
+    const a = input.actors[0]!
+    expect(['stalk', 'alert']).toContain(a.mode)
+    expect(distance(a.at, b.player.at)).toBeGreaterThanOrEqual(SCENE_HOLD.standMetres - 0.05)
+    const bearing = Math.atan2(Math.cos(yaw) * (a.at.x - b.player.at.x) - Math.sin(yaw) * (a.at.z - b.player.at.z), -Math.sin(yaw) * (a.at.x - b.player.at.x) - Math.cos(yaw) * (a.at.z - b.player.at.z))
+    expect(Math.abs(bearing)).toBeGreaterThanOrEqual((SCENE_HOLD.middleDegrees * Math.PI) / 180 - 0.01)
+    expect(a.facing).toBeCloseTo(Math.atan2(-(man.x - a.at.x), -(man.z - a.at.z)), 6)
+    // A hunter of another pack far off is left alone.
+    const far: Actor = { ...raptor(b), pack: packId(7), at: { x: b.player.at.x + 20, z: b.player.at.z }, mode: 'stalk', timer: 0 }
+    const r = stepAnimals(level, { ...input, actors: [far] })
+    expect(r.actors[0]!.facing).not.toBeCloseTo(Math.atan2(-(man.x - far.at.x), -(man.z - far.at.z)), 3)
+  })
+
   it('hurt: a man steps in, the raptor dies with him where the scene lays it, and you are well', () => {
     const base = corridorBreachState(level)
     const b: BreachState = { ...base, actors: [raptor(base)], hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
@@ -147,11 +175,40 @@ describe('05 rule 3, the state machine: well, hurt, a man\'s scene, well', () =>
     const hit = r.state.hits.at(-1)
     expect(hit).toMatchObject({ takenBy: memberId(0), died: true, by: actorId(0) })
     expect(save.at).toEqual(hit?.fell?.at)
-    // Both bodies stay: the raptor beyond him from you, on him until his scene ends, then down.
+    // Both bodies stay, where the scene leaves them (round twenty, actors' 13:58Z (1): saveDownAt): on him until his
+    // scene ends, then down.
     const body = r.state.actors[0]!
     expect(body.busy).toEqual({ seconds: save.sceneSeconds, dies: true })
-    expect(distance(body.at, b.player.at)).toBeGreaterThan(distance(save.at, b.player.at))
-    expect(distance(body.at, save.at)).toBeLessThanOrEqual(SAVE.raptorBody.beyond + SAVE.raptorBody.aside + 1e-6)
+    if (scene.kind !== 'pack') throw new Error('a raptor plays a pack scene')
+    const laid = saveDownAt(scene, b.player.at, b.player.yaw)
+    expect(hit?.fell).toEqual({ at: laid.man.at, yaw: laid.man.facing })
+    expect(hit?.scene).toEqual({ clip: scene.clip, mirror: scene.mirror, hunter: 'animal.velociraptor' })
+    expect(body.at).toEqual(laid.animal.at)
+    expect(body.facing).toBe(laid.animal.facing)
+  })
+
+  // Round twenty (actors' 13:58Z (1), lane/actors framed.ts: the rules laid him 4.0 to 8.8 m from where his scene left
+  // him, so a page drawing the night without the scene moved both): the scene follows your eye for
+  // GUARD_SCENE.followSeconds, and so does where the rules lay him and the raptor; after it, they stay put.
+  it('round twenty: he and the raptor lie where the scene leaves them, laid from your eye as it follows, then fixed', () => {
+    const base = corridorBreachState(level)
+    const b: BreachState = { ...base, actors: [raptor(base)], hurt: { at: tickOf(0), by: actorId(0) }, withYou: [memberId(0), memberId(2)] }
+    const r = resolveHits(b, level, [raptorHit(b)])
+    const hit = r.state.hits.at(-1)!
+    const scene = { kind: 'pack' as const, fits: true, ...hit.scene! }
+    const follow = ticks(GUARD_SCENE.followSeconds)
+    // You turn and step during the follow: at its last tick he is laid from where you stand and look then.
+    const turned = { ...r.state.player, at: { x: r.state.player.at.x + 0.4, z: r.state.player.at.z }, yaw: r.state.player.yaw + 0.5 }
+    const at = followScene({ ...r.state, tick: tickOf(b.tick + follow), player: turned })
+    const laid = saveDownAt(scene, turned.at, turned.yaw)
+    expect(at.hits.at(-1)!.fell).toEqual({ at: laid.man.at, yaw: laid.man.facing })
+    expect(at.actors[0]!.at).toEqual(laid.animal.at)
+    // After it, turning moves nothing.
+    const later = { ...turned, yaw: turned.yaw + 1 }
+    const after = followScene({ ...at, tick: tickOf(b.tick + follow + 1), player: later })
+    expect(after).toEqual({ ...at, tick: tickOf(b.tick + follow + 1), player: later })
+    // In the night itself, the hit's tick to the end of the scene: Hit.fell is what the scene drew at followSeconds.
+    expect(distance(laid.man.at, turned.at)).toBeLessThan(9)
   })
 
   // Round sixteen (stranger P, docs/play/breach-p: "the cross on his portrait came some seconds after the die sound";

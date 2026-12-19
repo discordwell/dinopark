@@ -143,6 +143,9 @@ export interface Band {
   /** Round nineteen, step 3: the raptors awake within `carryM` of the walk the jobs ask, which the rounds follow. */
   readonly fights: number
   readonly racks: ReadonlyMap<number, number>
+  /** R164: the rounds and racks under the second fight (`BAND_05.woundRoundsPerFight`, lane/pack); today's fight reads the two above. */
+  readonly woundRounds: number
+  readonly woundRacks: ReadonlyMap<number, number>
   /** The big one's pen, or null. */
   readonly bigOne: number | null
   /** The pacing gap the packs along the way fitted at, seconds (05's added raptors, or the park's own: R149). */
@@ -457,44 +460,53 @@ export function bandOf(site: BandSite, seed: number): Band {
   // Round nineteen, step 3 (B.roundsFrom 'fights'): the raptors awake beside the walk the jobs ask, not the park's.
   const fromWalk = (n: number): number => Math.min(...chosen.cells.map((c) => metres(c, n)))
   const fights = packs.filter((p) => !p.held && fromWalk(p.node) <= B.carryM).reduce((s, p) => s + p.size, 0)
-  const total = B.roundsFrom === 'fights' ? Math.max(B.rifleStart, Math.round(B.roundsPerFight * fights)) : Math.max(B.minRounds, Math.round(B.roundsPerRaptor * inPlay))
-  const racked = stations.filter((s) => cheb(s.node, start) >= B.rackFromDoorCells)
-  const shareOf = (s: BandStation): number => (s.armoury ? B.armouryShares : 1)
-  const along = (n: number): number => chosen.cells.reduce((best, c, i) => (cheb(c, n) < cheb(chosen.cells[best]!, n) ? i : best), 0)
-  const byWalk = (xs: readonly BandStation[]): BandStation[] => [...xs].sort((a, b) => along(a.node) - along(b.node))
-  /** Round nineteen, step 3: the `racksMost` stations nearest the walk, spread along it. */
-  const fewest = (xs: readonly BandStation[]): BandStation[] => {
-    if (B.roundsFrom !== 'fights' || xs.length <= B.racksMost) return [...xs]
-    const near = [...xs].sort((a, b) => fromWalk(a.node) - fromWalk(b.node) || a.node - b.node).slice(0, Math.max(B.racksMost, xs.filter((x) => fromWalk(x.node) <= B.carryM).length))
-    const walked = byWalk(near)
-    return Array.from({ length: B.racksMost }, (_, i) => walked[Math.floor(((i + 0.5) * walked.length) / B.racksMost)]!)
+  /**
+   * Edited by pack, 2026-12-19 (gameplay's yes, 17:09Z). R164 (the coordinator's): the racks are sized by the fight, `roundsPerFight` for today's and
+   * `woundRoundsPerFight` for the second (lane/pack, behind the test door), on the same holders by the same rule.
+   */
+  const placed = (perFight: number): { racks: Map<number, number>; rounds: number } => {
+    const total = B.roundsFrom === 'fights' ? Math.max(B.rifleStart, Math.round(perFight * fights)) : Math.max(B.minRounds, Math.round(B.roundsPerRaptor * inPlay))
+    const racked = stations.filter((s) => cheb(s.node, start) >= B.rackFromDoorCells)
+    const shareOf = (s: BandStation): number => (s.armoury ? B.armouryShares : 1)
+    const along = (n: number): number => chosen.cells.reduce((best, c, i) => (cheb(c, n) < cheb(chosen.cells[best]!, n) ? i : best), 0)
+    const byWalk = (xs: readonly BandStation[]): BandStation[] => [...xs].sort((a, b) => along(a.node) - along(b.node))
+    /** Round nineteen, step 3: the `racksMost` stations nearest the walk, spread along it. */
+    const fewest = (xs: readonly BandStation[]): BandStation[] => {
+      if (B.roundsFrom !== 'fights' || xs.length <= B.racksMost) return [...xs]
+      const near = [...xs].sort((a, b) => fromWalk(a.node) - fromWalk(b.node) || a.node - b.node).slice(0, Math.max(B.racksMost, xs.filter((x) => fromWalk(x.node) <= B.carryM).length))
+      const walked = byWalk(near)
+      return Array.from({ length: B.racksMost }, (_, i) => walked[Math.floor(((i + 0.5) * walked.length) / B.racksMost)]!)
+    }
+    const holders = fewest(racked.length ? racked : stations)
+    const shares = holders.reduce((s, x) => s + shareOf(x), 0)
+    let left = total - B.rifleStart
+    const racks = new Map(stations.map((s) => [s.node, 0]))
+    for (const s of holders) {
+      const n = Math.round(((total - B.rifleStart) * shareOf(s)) / shares)
+      racks.set(s.node, Math.min(n, left))
+      left -= racks.get(s.node)!
+    }
+    if (left > 0 && holders.length) racks.set(holders[0]!.node, racks.get(holders[0]!.node)! + left)
+    // No rack gives more than the rifle holds (section 9 item 14): what is over goes on to the next rack
+    // along the walk (after the last, the first), then to the stations by the door; past those it is not placed.
+    let over = 0
+    for (const s of [...byWalk(holders), ...byWalk(holders), ...byWalk(stations.filter((x) => !holders.includes(x)))]) {
+      const n = racks.get(s.node)! + over
+      racks.set(s.node, Math.min(n, B.rifleHolds))
+      over = n - racks.get(s.node)!
+    }
+    const rounds = total - over
+    return { racks, rounds }
   }
-  const holders = fewest(racked.length ? racked : stations)
-  const shares = holders.reduce((s, x) => s + shareOf(x), 0)
-  let left = total - B.rifleStart
-  const racks = new Map(stations.map((s) => [s.node, 0]))
-  for (const s of holders) {
-    const n = Math.round(((total - B.rifleStart) * shareOf(s)) / shares)
-    racks.set(s.node, Math.min(n, left))
-    left -= racks.get(s.node)!
-  }
-  if (left > 0 && holders.length) racks.set(holders[0]!.node, racks.get(holders[0]!.node)! + left)
-  // No rack gives more than the rifle holds (section 9 item 14): what is over goes on to the next rack
-  // along the walk (after the last, the first), then to the stations by the door; past those it is not placed.
-  let over = 0
-  for (const s of [...byWalk(holders), ...byWalk(holders), ...byWalk(stations.filter((x) => !holders.includes(x)))]) {
-    const n = racks.get(s.node)! + over
-    racks.set(s.node, Math.min(n, B.rifleHolds))
-    over = n - racks.get(s.node)!
-  }
-  const rounds = total - over
+  const { racks, rounds } = placed(B.roundsPerFight)
+  const second = placed(B.woundRoundsPerFight)
 
   const posted = postedFrom(stations, (n) => seconds(start, n), site.culled, site.inRoom)
 
   return {
     jobs, k: chosen.k, tourM: chosen.tour, tour: chosen.cells, own, middle, served,
     packs: packs.map(({ node, size, kind, held, pen, ground, nearM }) => ({ node, size, kind, held, pen, ground, nearM })), larges,
-    rounds, fights, racks, bigOne: bigOne?.id ?? null, gapS, men: ROSTER - site.culled, posted,
+    rounds, fights, racks, woundRacks: second.racks, woundRounds: second.rounds, bigOne: bigOne?.id ?? null, gapS, men: ROSTER - site.culled, posted,
   }
 }
 

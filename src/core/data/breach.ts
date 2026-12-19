@@ -52,6 +52,13 @@ export const AMMO = {
 export const HELI_BOARD = { seconds: 4 } as const
 
 /**
+ * Round twenty (stranger W lost 391 s circling the way out, which was up a stair the pointer never reached; look's 16:45Z
+ * ask): the lead home ends at the foot of the shelter's flight, this many metres in from the shelter's middle toward its
+ * door (building.strongpoint.ts stair(): the first tread at 7.01 m, the door's face at 9.8 m). Undo: lead to the middle.
+ */
+export const SHELTER_STAIR = { footMetres: 7.6 } as const
+
+/**
  * Round nineteen (the coordinator after stranger T: "a station handed back four rounds each time T walked past it, five
  * times, with nothing seen or heard"): a rack gives its rounds when you ask at it (use), once, and not as you walk in. You
  * ask within PLAYER.useRangeMetres of its locker, which stands `besideMetres` out from the station's left side (look's
@@ -139,6 +146,18 @@ export const YOU_HURT = {
   mendQuietFromMinded: true,
   /** A pack hunter that hurt you springs back this far and comes again (stalk, a new window). [guess] */
   recoilMetres: 4,
+} as const
+
+/**
+ * Round twenty (actors' 14:38Z; their frames .audit/r15/frames/save-sprawling-0/038.png: "a second dilophosaurus of the
+ * pack stands warning 1 to 2 m off on your right for the whole of the man's scene, reading as the next hit, not as his
+ * rescue"): while a man's scene plays, the striker's pack and any hunter within `nearMetres` of you stand off: at
+ * `standMetres` or more, out of the middle of your look (`middleDegrees` either side), not striking, facing the man.
+ */
+export const SCENE_HOLD = {
+  nearMetres: 6,
+  standMetres: 4,
+  middleDegrees: 15,
 } as const
 
 /**
@@ -290,6 +309,13 @@ export const GROUND = {
 } as const
 
 /**
+ * Round twenty (07 section 11: the airstrip overrun): the first zone's pairs that wait round the plane stand where the
+ * door's pair would on the way back from the shelter (DOOR.pair), each this many cells of the walk further out than the
+ * one before. [guess]
+ */
+export const PLANE_NIGHT = { walkCellsApart: 2 } as const
+
+/**
  * R30: the door is not a killing floor. No pack begins within `clearCells` of the door (straight line,
  * cell centre to cell centre, as R22 measures), and at the opening and on every restart there none
  * hunts you until you leave the door's cell or `graceSeconds` pass.
@@ -342,9 +368,12 @@ export const JOB = {
    * 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. Round sixteen
    * (stranger P: "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the
    * job"; at 4, with racks giving 2 or 3, the first-timer was led from rack to rack for 3 to 11 minutes a night):
-   * only once the rifle is dry. Mine, reversible; undo: 4. [guess]
+   * only once the rifle is dry. Round twenty (the brief's step 2: "a careful player on a thin island is led to a rack before
+   * the rifle is dry"; the rounds table: the skilled player on the thin island ended at 0 rounds on 5 nights of 10 with
+   * both its racks never visited): at the last round, so the rack comes before the rifle is dry; a rack now keeps what the
+   * rifle has no room for, so one visit is enough and nobody is led from rack to rack. Mine, reversible; undo: 0. [guess]
    */
-  leadRackAtRounds: 0,
+  leadRackAtRounds: 1,
   /**
    * Round sixteen (stranger P: "the arrow flips left, right, behind at a barrier and fence for four minutes"): the
    * lead keeps the rack it named, and the turn of the way it aimed at, until the other is shorter by this many metres

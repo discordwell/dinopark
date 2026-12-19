@@ -590,6 +590,12 @@ export const BAND_05 = {
    */
   roundsFrom: 'fights' as 'fights' | 'raptors',
   roundsPerFight: 1.2,
+  /**
+   * R164 (the coordinator's, 2026-12-19, from lane/pack's table): the second fight's racks (behind the test door's
+   * &fight=wound), placed as today's by `roundsPerFight`: a first-timer who wounds fires 10.7 rounds a night where today's
+   * fight takes 17.6, so 1.2 x 10.7 / 17.6. Added by lane/pack. Undo: 1.2 (one number for both fights).
+   */
+  woundRoundsPerFight: 0.75,
   racksMost: 4,
   rifleStart: 6,
   /** The rifle holds this many, and no rack gives more (05 section 9 item 14). [guess], from A */
