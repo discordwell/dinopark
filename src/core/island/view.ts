@@ -13,6 +13,7 @@ import { BEDS, ISLAND_BRIDGE, ISLAND_MAP, LETTERS, type IslandTerrain, type Lett
 import { islandAct, priceOfAct } from './acts.ts'
 import { letterDate, endMonth } from './month.ts'
 import type { Island, IslandAct, IslandCut, IslandRefusal, LetterOutcome, MonthReport, ZoneIndex } from './state.ts'
+import { islandThreat } from './threat.ts'
 import { isOurs, oursOf } from './zones.ts'
 
 /** A click the screen can make, or why it cannot now, with its price before the click (07 section 21). */
@@ -24,6 +25,8 @@ export interface PenView {
   readonly heads: number
   readonly name: string
   readonly fromZoo: boolean
+  /** The zoo's coat (R150), carried from its crate; absent: as it came. */
+  readonly coat?: string
 }
 
 /** One square of the 8 by 6 map. */
@@ -37,7 +40,7 @@ export interface ZoneView {
   readonly fromTown: number
   /** What taking it costs, $M (rule 2), shown on hover whether or not it can be taken now. */
   readonly priceM: number
-  /** The click `{ do: 'take', zone }` now: its price, or why not ('ours', 'town', 'not-next-to-ours', 'cash'). */
+  /** The click `{ do: 'take', zone }` now: its price, or why not ('ours', 'not-next-to-ours', 'cash'; the town: 'cash' while short of its price, else 'town'). */
   readonly take: Offer
   /** Ours: its pens, in the order they were dropped; empty for wild land and the town. */
   readonly pens: readonly PenView[]
@@ -55,6 +58,8 @@ export interface LandingView {
   /** Beds in resorts over the island, and the seats the airstrip (or the runway) lands a month (rule 7). */
   readonly beds: number
   readonly seats: number
+  /** The beds were full at the last month's end (guests in beds reached them): the resort's line and button come then (07 section 2). */
+  readonly bedsFull: boolean
 }
 
 /** A crate of the zoo's by the plane, and what it opens as: a pen of this animal, these heads, this name. */
@@ -97,6 +102,8 @@ export interface IslandView {
   /** The clock's month (the zoo's months before the move counted), for the screen that wants the year's calendar. */
   readonly clockMonth: number
   readonly cashM: number
+  /** The top bar's threat meter, 0 to 1 (threat.ts; it decides nothing). */
+  readonly threat: number
   readonly map: { readonly w: number; readonly h: number }
   /** Every zone, row by row: index = y * map.w + x. */
   readonly zones: readonly ZoneView[]
@@ -133,7 +140,7 @@ const offerOf = (island: Island, a: IslandAct): Offer => {
 export function islandView(island: Island): IslandView {
   const last = island.history[island.history.length - 1]
   const sent = new Map((last?.sent ?? []).map((s) => [s.zone, s.guests]))
-  const ours = oursOf(island)
+  const beds = oursOf(island).reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
   const zones: ZoneView[] = island.zones.map((z, zone) => ({
     zone,
     x: z.x,
@@ -143,7 +150,7 @@ export function islandView(island: Island): IslandView {
     fromTown: z.fromTown,
     priceM: z.priceM,
     take: offerOf(island, { do: 'take', zone }),
-    pens: isOurs(z) ? z.pens.map((p) => ({ species: p.species, heads: p.heads, name: p.name, fromZoo: p.fromZoo })) : [],
+    pens: isOurs(z) ? z.pens.map((p) => ({ species: p.species, heads: p.heads, name: p.name, fromZoo: p.fromZoo, ...(p.coat ? { coat: p.coat } : {}) })) : [],
     resorts: isOurs(z) ? z.buildings.resorts : 0,
     guests: sent.get(zone) ?? 0,
   }))
@@ -152,7 +159,7 @@ export function islandView(island: Island): IslandView {
     c.heads > 0
       ? [{
           crate, species: c.species, heads: c.heads, name: c.name, stars: c.stars,
-          opensAs: { species: c.species, heads: c.heads, name: c.name, fromZoo: true },
+          opensAs: { species: c.species, heads: c.heads, name: c.name, fromZoo: true, ...(c.coat ? { coat: c.coat } : {}) },
           drop: oursAt.map((zone) => ({ zone, offer: offerOf(island, { do: 'pen', zone, crate }) })),
         }]
       : [])
@@ -162,13 +169,15 @@ export function islandView(island: Island): IslandView {
     month: island.month,
     clockMonth: island.lease.movedMonth + island.month,
     cashM: island.cashM,
+    threat: islandThreat(island),
     map: { w: ISLAND_MAP.w, h: ISLAND_MAP.h },
     zones,
     town: island.town,
     landing: {
       zone: island.landing, airstrip: true, control: true, runway: island.runway,
-      beds: ours.reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort,
+      beds,
       seats: island.runway ? BEDS.runwaySeats : BEDS.airstripSeats,
+      bedsFull: beds > 0 && (last?.filled ?? 0) >= beds,
     },
     crates,
     letter,

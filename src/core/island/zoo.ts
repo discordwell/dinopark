@@ -38,6 +38,7 @@ export function cratesOf(park: FbPark): Crate[] {
     name: p.pen.name,
     stars: p.stars,
     attention: p.stars * ISLAND_ATTENTION.crateStar + attentionOf(park.attention[p.pen.id]) * ISLAND_ATTENTION.zooPoint,
+    ...(p.pen.coat ? { coat: p.pen.coat } : {}),
   }))
 }
 

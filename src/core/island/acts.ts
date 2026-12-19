@@ -26,7 +26,10 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
   const z = island.zones[a.zone]
   if (!z) return no
   if (a.do === 'take') {
-    if (z.land !== 'wild') return { ok: false, refusal: { code: z.land === 'ours' ? 'ours' : 'town' } }
+    if (z.land === 'ours') return { ok: false, refusal: { code: 'ours' } }
+    // 07 section 21, frame 1: a click on the town says what it costs ("NEED $604M"), however far it is; with the
+    // money it is still not for the day (07 section 4: the town is for after the morning).
+    if (z.land === 'town') return { ok: false, refusal: z.priceM > island.cashM ? { code: 'cash', priceM: z.priceM, cashM: island.cashM } : { code: 'town' } }
     return touchesOurs(island, z) ? price(z.priceM) : { ok: false, refusal: { code: 'not-next-to-ours' } }
   }
   if (a.do === 'ice') return island.ice.asked !== null && island.ice.zone === null && z.land === 'wild' ? price(z.priceM) : no
@@ -118,7 +121,7 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     case 'plant': z!.fields.push({ planted: d.month }); break
     case 'pen': {
       const c = d.crates[a.crate]!
-      z!.pens.push({ species: c.species, heads: c.heads, name: c.name, attention: c.attention + 1, fromZoo: true })
+      z!.pens.push({ species: c.species, heads: c.heads, name: c.name, attention: c.attention + 1, fromZoo: true, ...(c.coat ? { coat: c.coat } : {}) })
       c.heads = 0
       break
     }

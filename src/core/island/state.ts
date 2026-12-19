@@ -43,6 +43,8 @@ export interface Pen {
   /** Units of attention on this animal (rule 15), the zoo's count carried in its crate included. */
   readonly attention: number
   readonly fromZoo: boolean
+  /** The zoo's coat, carried from its crate; absent: as it came. */
+  readonly coat?: string
 }
 
 /** A field of plants, planted in `planted` (months from the landing); it feeds once FIELD.months have passed. */
@@ -107,6 +109,8 @@ export interface Crate {
   readonly attention: number
   /** Its pen's stars at the zoo, 0 to 3. */
   readonly stars: number
+  /** The coat the player painted it at the zoo (FbPen.coat, R150); absent: as it came. */
+  readonly coat?: string
 }
 
 /** What a letter came to: met by its date, met in the bridge's two months, or missed. */

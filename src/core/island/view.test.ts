@@ -31,7 +31,10 @@ describe("the island's first screen (07 step 7)", () => {
     expect(v.zones[v.landing.zone]!.resorts).toBe(1)
     expect([v.landing.beds, v.landing.seats, v.landing.runway]).toEqual([40, 150, false])
     expect(v.zones[v.landing.zone]!.take).toEqual({ ok: false, refusal: { code: 'ours' } })
-    expect(v.zones[v.town]!.take).toEqual({ ok: false, refusal: { code: 'town' } })
+    // The town says its price however far it is (07 section 21, frame 1: "NEED $604M"); with the money, not by day.
+    expect(v.zones[v.town]!.take).toEqual({ ok: false, refusal: { code: 'cash', priceM: 604, cashM: v.cashM } })
+    expect(islandView({ ...island, cashM: 700 }).zones[v.town]!.take).toEqual({ ok: false, refusal: { code: 'town' } })
+    expect([v.threat, v.landing.bedsFull]).toEqual([0, false])
     const L = v.zones[v.landing.zone]!
     for (const z of v.zones.filter((x) => x.land === 'wild')) {
       if (cheb(z, L) > 1) expect(z.take).toEqual({ ok: false, refusal: { code: 'not-next-to-ours' } })
@@ -52,6 +55,8 @@ describe("the island's first screen (07 step 7)", () => {
     expect(after.crates.map((c) => c.crate)).toEqual([0])
     expect(after.zones[v.landing.zone]!.pens).toEqual([{ species: 'velociraptor', heads: 6, name: 'Fang', fromZoo: true }])
     expect(after.cashM).toBe(v.cashM - 1)
+    // Six raptors behind wire, unwatched: the meter reads as the zoo's does (an unwatched raptor pen behind wire, 3 of 5).
+    expect(after.threat).toBeCloseTo(3 / 5)
     // A crate dropped on land not ours is refused, and nothing changes.
     const wild = v.zones.find((z) => z.land === 'wild')!.zone
     expect(islandClick(r.island, { do: 'pen', zone: wild, crate: 0 })).toEqual({ ok: false, refusal: { code: 'not-ours' } })
