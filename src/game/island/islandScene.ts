@@ -191,7 +191,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   let batch: { root: Group; dispose(): void } | null = null
   let shadow: { mesh: Object3D; dispose(): void } | null = null
   let worldKey = ''
-  const rebuild = (placed: readonly Placed[]): void => {
+  const rebuild = (placed: readonly Placed[], far: boolean): void => {
     const keep = new Set<string>()
     const copies = placed.map((p) => {
       const k = sourceKey(p)
@@ -222,10 +222,11 @@ export function createIslandScene(stage: Stage): IslandScene {
       shadow.dispose()
     }
     const b = batchCopies(copies)
-    const sh = shadowPass([b.root])
     batch = b
-    shadow = sh
-    root.add(b.root, sh.mesh)
+    root.add(b.root)
+    // Zoomed in, art's stencil shadows are left out (ISLAND_LOOK.closeShadows).
+    shadow = far || ISLAND_LOOK.closeShadows ? shadowPass([b.root]) : null
+    if (shadow) root.add(shadow.mesh)
     dirty = true
   }
 
@@ -307,7 +308,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       const key = `${far}:${far ? '' : `${mx},${my}`}:${f.zones.map((z) => (z.land === "town" ? "t" : "") + z.resorts).join("")}:${f.bedsFull}:${pens}:${f.crates.length}`
       if (key !== worldKey) {
         worldKey = key
-        rebuild(piecesOf(f, far, near))
+        rebuild(piecesOf(f, far, near), far)
       }
       syncCrates(f, far)
       syncOpening(f, seconds)
