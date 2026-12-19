@@ -8,8 +8,8 @@ import { ISLAND_BRIDGE, LETTERS } from '../data/island.ts'
 import { followOnScreen } from '../testing/islandScreen.ts'
 import { cheb } from './map.ts'
 import { islandStart } from './start.ts'
-import type { ZooAtTheMove } from './state.ts'
-import { islandClick, islandView } from './view.ts'
+import type { Island, ZooAtTheMove } from './state.ts'
+import { islandClick, islandView, type IslandClick } from './view.ts'
 
 const ZOO: ZooAtTheMove = {
   cashM: 60,
@@ -90,4 +90,122 @@ describe("the island's first screen (07 step 7)", () => {
     const met = Array.from({ length: 20 }, (_, i) => followOnScreen(i + 1)).filter((r) => r.councilMet !== null && r.councilMet <= LETTERS[0]!.by)
     expect(met.length).toBeGreaterThanOrEqual(15)
   }, 120_000)
+})
+
+describe('open land on the screen (07 step 8, section 21)', () => {
+  const RICH: ZooAtTheMove = { cashM: 400, crates: [], leaseMonth: 7, movedMonth: 7 }
+  const play = (island: Island, ...clicks: IslandClick[]): Island =>
+    clicks.reduce((at, c) => {
+      const r = islandClick(at, c)
+      if (!r.ok) throw new Error(`${JSON.stringify(c)}: ${r.refusal.code}`)
+      return r.island
+    }, island)
+  // Island 2: the landing is zone 33; zone 24 (grass) touches it, so its resort is in reach; zone 16 touches 24 only.
+  const GRASS = 24
+  const open = (island: Island, zone: number) => islandView(island).zones[zone]!.open!
+
+  it("the switch shows each setting's price and pay a month before the click, and the click and the month's end bring what it showed", () => {
+    let island = play(islandStart(2, RICH), { do: 'take', zone: GRASS })
+    const empty = open(island, GRASS).switch
+    expect(empty.map((s) => [s.setting, s.lit, s.offer, s.builds, s.payM])).toEqual([
+      ['locked', true, { ok: false, refusal: { code: 'same' } }, [], 0],
+      ['tours', false, { ok: true, priceM: 4 }, ['track'], 0],
+      ['roam', false, { ok: true, priceM: 1 }, [], 0],
+      ['hunt', false, { ok: true, priceM: 1 }, [], 0],
+    ])
+    island = play(island, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 })
+    const tours = open(island, GRASS).switch[1]!
+    // 07 section 2, minute 8.7: a dozen gallimimus on grass and the Tours pay turns to "+$4M a month".
+    expect(Math.round(tours.payM)).toBe(4)
+    expect(tours.rating).toBe(2)
+    const set = play(island, tours.offer.ok ? { do: 'set', zone: GRASS, to: 'tours' } : { do: 'endMonth' })
+    expect(open(set, GRASS).setting).toBe('tours')
+    const end = islandClick(set, { do: 'endMonth' })
+    if (!end.ok) throw new Error(end.refusal.code)
+    expect(end.month!.zones.find((z) => z.zone === GRASS)!.takingsM).toBeCloseTo(tours.payM)
+    expect(end.month!.filled).toBe(tours.guests)
+    // A zone with no resort in reach: Tours builds the track and a resort (07 section 21, frame 4: $16M).
+    const far = play(island, { do: 'take', zone: 16 })
+    expect(open(far, 16).switch[1]!.builds).toEqual(['track', 'resort'])
+    expect(open(far, 16).switch[1]!.offer).toEqual({ ok: true, priceM: 16 })
+    // Short of the money, the switch still shows the pay, and says why it cannot be clicked.
+    const poor = { ...far, cashM: 2 }
+    expect(open(poor, 16).switch[1]!.offer).toEqual({ ok: false, refusal: { code: 'cash', priceM: 16, cashM: 2 } })
+  })
+
+  it('stocks from the animal bar by the lot, loose or penned, one herd and one pack a zone', () => {
+    const island = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 })
+    const v = islandView(island)
+    expect(v.animals.map((a) => [a.kind, a.heads, a.priceM]).slice(0, 1)).toEqual([['gallimimus', 12, 12]])
+    expect(v.animals.find((a) => a.kind === 'velociraptor')!.priceM).toBe(12)
+    const steg = v.animals.find((a) => a.kind === 'stegosaurus')!
+    expect(steg.drop.map((d) => d.zone)).toEqual([GRASS, v.landing.zone])
+    expect(steg.drop.find((d) => d.zone === GRASS)!.loose.offer).toEqual({ ok: false, refusal: { code: 'other-kind' } })
+    const pen = steg.drop.find((d) => d.zone === GRASS)!.pen
+    expect(pen.offer).toEqual({ ok: true, priceM: 17 })
+    expect(open(play(island, pen.click), GRASS).sign!.prey!.n).toBe(12)
+    expect(islandView(play(island, pen.click)).zones[GRASS]!.pens.map((p) => [p.species, p.heads])).toEqual([['stegosaurus', 4]])
+  })
+
+  it('draws the sign: heads in rows sharing four, "+N" past them, arrows, red heads, and the keep from the first red head', () => {
+    let island = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'set', zone: GRASS, to: 'tours' },
+      { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 50 }, { do: 'pack', zone: GRASS, kind: 'velociraptor', n: 30 })
+    const sign = open(island, GRASS).sign!
+    expect(sign.prey!.rows.map((r) => r.heads)).toEqual([12, 12])
+    expect(sign.prey!.more).toBe(50 - 24)
+    expect(sign.pack!.rows.map((r) => r.heads)).toEqual([12, 12])
+    expect(sign.pack!.more).toBe(30 - 24)
+    expect(sign.pack!.red).toBeGreaterThan(0)
+    expect(sign.pack!.rows.reduce((s, r) => s + r.red, 0)).toBe(Math.min(sign.pack!.red, 24))
+    // Thirty raptors eat thirty of fifty and breed on what they ate: the prey arrow points down, the pack's up.
+    expect([sign.prey!.arrow, sign.pack!.arrow]).toEqual(['down', 'up'])
+    // Born: floor(0.5 x 50 x (1 - 50/80)) = 9; eaten 30; fed 30, young 15.
+    expect([sign.prey!.next, sign.pack!.next]).toEqual([50 + 9 - 30, 30 + 15])
+    expect(sign.keep).toMatchObject({ n: null, suggested: 8, off: null })
+    island = play(island, sign.keep!.suggest.click)
+    expect(open(island, GRASS).sign!.keep).toMatchObject({ n: 8 })
+    expect(open(island, GRASS).sign!.keep!.off!.click).toEqual({ do: 'keep', zone: GRASS, n: null })
+    expect(open(island, GRASS).sign!.keep!.minus!.click).toEqual({ do: 'keep', zone: GRASS, n: 7 })
+    // A sign with no red head and no keep shows no keep.
+    const calm = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'set', zone: GRASS, to: 'tours' }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 })
+    expect(open(calm, GRASS).sign!.keep).toBeNull()
+  })
+
+  it('shows the chip at the end of the first month the zone held animals, its card, and each piece with its price and what it adds now', () => {
+    let island = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'set', zone: GRASS, to: 'tours' }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 })
+    expect(open(island, GRASS).chip).toBeNull()
+    island = play(island, { do: 'endMonth' })
+    const o = open(island, GRASS)
+    expect(o.chip).toEqual({ rating: 2, band: 'under', parts: [{ part: 'base', points: 2 }] })
+    const piece = (what: string) => o.build.find((b) => b.what === what)!
+    expect([piece('station').adds, piece('station').offer, piece('station').lit]).toEqual([3, { ok: true, priceM: 8 }, true])
+    expect([piece('fence').adds, piece('guestShelter').adds, piece('moat').lit]).toEqual([2, 1, false])
+    island = play(island, { do: 'build', zone: GRASS, what: 'station' })
+    const after = open(island, GRASS)
+    expect(after.chip!.rating).toBe(5)
+    expect(after.build.find((b) => b.what === 'station')!.adds).toBe(1)
+    expect(after.build.find((b) => b.what === 'station')!.lit).toBe(false)
+  })
+
+  it('plants fields and says when they feed; lights the stable on Roam and says when guests ride; ticks "Can be hunted" in a hunt zone', () => {
+    let island = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'plant', zone: GRASS })
+    expect(open(island, GRASS).fields).toEqual([{ planted: 0, ripe: false, feedsFrom: 2 }])
+    island = play(island, { do: 'plant', zone: GRASS })
+    expect(open(island, GRASS).plant).toEqual({ ok: false, refusal: { code: 'most' } })
+    island = play(island, { do: 'endMonth' }, { do: 'endMonth' })
+    expect(open(island, GRASS).fields.map((f) => f.ripe)).toEqual([true, true])
+    expect(open(island, GRASS).build.find((b) => b.what === 'stable')!.offer).toEqual({ ok: false, refusal: { code: 'needs-roam' } })
+    island = play(island, { do: 'set', zone: GRASS, to: 'roam' }, { do: 'herd', zone: GRASS, kind: 'triceratops', n: 4 })
+    expect(open(island, GRASS).build.find((b) => b.what === 'stable')!.lit).toBe(true)
+    expect(open(island, GRASS).riding).toBe(false)
+    island = play(island, { do: 'build', zone: GRASS, what: 'stable' })
+    expect(open(island, GRASS).riding).toBe(true)
+    expect(open(island, GRASS).tick).toEqual([])
+    island = play(island, { do: 'set', zone: GRASS, to: 'hunt' })
+    const tick = open(island, GRASS).tick
+    expect(tick.map((t) => t.species)).toContain('tyrannosaurus')
+    expect(tick.find((t) => t.species === 'triceratops')!.offer).toEqual({ ok: true, priceM: 5 })
+    island = play(island, { do: 'single', zone: GRASS, species: 'triceratops' })
+    expect(open(island, GRASS).singles).toEqual(['triceratops'])
+  })
 })

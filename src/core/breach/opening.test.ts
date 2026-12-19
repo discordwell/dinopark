@@ -466,7 +466,30 @@ describe('R71: the dome is a room, and a second try is easier than the first', (
     }
     expect(dropAt(caught(0))).toBeCloseTo(RAPTOR_AT, 1)
     expect(dropAt(caught(1))).toBeCloseTo(RAPTOR_AT + OPENING.dropLaterPerCatchSeconds, 1)
-    expect(dropAt(caught(2))).toBeCloseTo(RAPTOR_AT + 2 * OPENING.dropLaterPerCatchSeconds, 1)
-    expect(dropAt(caught(3))).toBeCloseTo(RAPTOR_AT + 3 * OPENING.dropLaterPerCatchSeconds, 1)
+  })
+
+  // Round eighteen (the coordinator: "four catches of the same scene before the fifth try lets them out is too many: two
+  // at most"): after OPENING.catchesMost catches the raptor waits for you at the door, and you shut the door on it.
+  test('after the second catch the raptor drops only once you reach the door, and never catches you', () => {
+    expect(OPENING.catchesMost).toBe(2)
+    let act = caught(OPENING.catchesMost)
+    for (let i = 0; i < 30 * TICK_HZ; i++) {
+      // Standing in the dome facing the tunnel, the longest any try waited before: nothing drops.
+      act = step(act, { ...IDLE_INPUT, crouch: true }).act
+      expect(act.breach.opening?.raptor ?? null).toBeNull()
+    }
+    // Walk to the door, then stand there without E, turned round to face what comes: it comes, and does not catch.
+    let dropped = false
+    for (let i = 0; i < 60 * TICK_HZ && act.breach.opening?.beat !== 'outside'; i++) {
+      const o = act.breach.opening!
+      const p = act.breach.player
+      const atDoor = o.doorAt !== undefined
+      const input = atDoor ? { ...IDLE_INPUT, ...(o.raptor ? { yawDelta: yawTo(p.at, o.raptor.at) - p.yaw } : {}), use: i % (20 * TICK_HZ) > 15 * TICK_HZ } : { ...IDLE_INPUT, moveZ: 1, sprint: true }
+      act = step(act, input).act
+      if (act.breach.opening?.raptor) dropped = true
+      expect(act.breach.opening?.deaths).toBe(OPENING.catchesMost)
+    }
+    expect(dropped).toBe(true)
+    expect(act.breach.opening?.beat).toBe('outside')
   })
 })

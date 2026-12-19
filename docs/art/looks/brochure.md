@@ -213,6 +213,50 @@ Use one `batchCopies` for still pieces and one for movers, each with a `shadowPa
 
 **Actors.** Use `stageStun` with `animal.velociraptor` only for the large threat. Ordinary pack saves keep `stageSave`. The extra track is `raptorStun`, separate from the four core keys in `stunTracks`. Copy its clearance [7.3, 3.4, 7, 0, 2.9] and final [right .63, ahead 5.84, yaw −1.45] to the simulation. Swap sides and negate yaw when mirrored. Use the same shot clock as the apex with `thrown` and `stunFall` for 3.15 s from −.50, shots at 0 and .80, collar contact at 1.36 and rest at 2.65. Fit `stunHold` (2.50 s) to the stun duration, then `stunRise` (3.80 s). Hand back at `hurtWalk` (1.053 s, .90 m/s) or `hurtRun` (.6006 s, 4.20 m/s). For mirrored triceratops use the helper's new throw and stain at 3.81 right, 7.96 ahead. This clears the rear sight inside the old swept box. The animal's own final mark is unchanged.
 
+### Animals that answer
+
+[Play and step the rigs](../../../look-answers.html) · [Review both passes](brochure/answers/review.md) · [Motion checks](../../../src/assets/looks/brochure/answers.test.ts) · [Paint and paper checks](../../../src/assets/looks/brochure/coats.test.ts)
+
+#### Actors
+
+These are ordinary live encounters. [Guard saves](#the-guard-who-saves-you), stun, recovery with `hurtWalk` and `hurtRun`, death and the player's own .38 s hand reaction keep their existing clocks and take priority. The animal clips add three names to the contract, `watch`, `limp` and `limpRun`. The hands already use the name `flinch`. No new asset keys.
+
+Call `animal.setPose(clip, elapsedSeconds)`. All four clips leave the root fixed at grade with +Z forward. The table gives `clipLength(clip)` in seconds at normal playback. A dash means the rig lacks that clip.
+
+| Breach rig | `flinch` once | `watch` loop | `limp` loop | `limpRun` loop |
+|---|---:|---:|---:|---:|
+| `animal.triceratops` | 0.400 | — | 1.144 | — |
+| `animal.stegosaurus` | 0.400 | — | 1.176 | — |
+| `animal.diplodocus` | 0.400 | — | 1.880 | — |
+| `animal.apex` | 0.400 | — | 1.320 | — |
+| `animal.velociraptor` | — | 4.800 | 0.760 | 0.360 |
+| `animal.dilophosaurus` | — | 5.600 | 0.960 | 0.520 |
+
+**A round lands at frame 0.** Key the struck animal and shot tick once per nonfatal round. Include `headline` when hit as well as `actor:…` in [hitRead](../../../src/game/fp/actors.ts). Prefer the actual target key when available. A lingering muzzle and blood pair must never restart the clock. Trigger one positional hurt cry at the hit, skipping past cues on restore. The kit supplies the pose only. At 30 Hz the chest is fully back on frame 3 (.08–.13 s peak) and the animal stands again on frame 12. For a rig offering `flinch`, play it through .40 s in the living branch of `hits.place`. Skip the fraction of `stunned` and the extra `HIT_READ.knockMetres` push. The breast already recoils over planted feet. Head lift and a late tail flick carry the shock on either flank, so the same pose works from both sides.
+
+Let the head turn to the shooter as the animal recovers. Set yaw **after** posing and before reading the eyes. In the current draw order `watchYou` precedes `hits.place`, which rewrites the pose. Preserve pitch and roll. Split yaw across `neck` and `head` on the plant-eaters, and use `skull` on the apex. Keep the ordinary heading and collision root.
+
+**Waiting pack.** Give the member holding back `watch` on a continuous clock plus a stable per-key offset in seconds. Include it in the standing transitions in `riseAndSettle`. The eyes track across the approach, the head cocks and one foot sets out and comes back at 56–83% of the cycle. The root stays put. Staggering phases keeps the pack from lunging in unison. Keep the real warning, strike and leap on their own cues. Count watching and moving hunters in the existing `NIGHT_BODY` treatment and retain `farShapes` beyond 24 m.
+
+**Wounded retreat.** When the rules send a wounded animal away, face along its path. Move the root in world space. Use `limp` at 1.50 m/s for all six, or `limpRun` at 5.25 m/s for the raptor and 4.50 m/s for the dilophosaurus. These are stride calibrations from `LARGE.wanderSpeed` and `SPECIES[species].breach.speedWorld * SAVE.damagedPace` in this checkout, which has no `GAIT` table. For another speed, advance clip seconds by ground metres travelled divided by (uniform scale × calibration). Preserve the fraction through the stride when switching gaits. The −X hind foot lands at phase zero, the hip gives at 12%, and the sound leg carries the long step. Keep the same weak side through the escape. No new hit cue on a loop.
+
+#### Coats and letters
+
+Import [`setCoat(animal: AssetInstance, coat?: Coat | null): void`](../../../src/assets/looks/brochure/coats.ts), `coatInk` and type `Coat` from the [kit](../../../src/assets/looks/brochure/index.ts). The six keys are `sand`, `rust`, `moss`, `slate`, `ochre` and `ash`. Use `coatInk` for swatches. An omitted or null coat restores the original. Check that the saved string is one of the six names before applying it.
+
+```ts
+const name = pen.coat
+setCoat(animal, name && Object.hasOwn(coatInk, name) ? (name as Coat) : null)
+```
+
+Use the coat parameter on a fresh instance in place of the day vertex recolouring. Apply on creation, repaint, restore and any change of variant or look, before batching. Carry the pen ID and coat to its own loose animal or headline so another pen of that species keeps its own hide. Include coat in the `batchCopies` key and regroup on change. Each `batchPack` needs a single coat. Keep independently deforming rigs separate as before.
+
+The parameter leaves the variant free for the distant pen pose (81) and the day-only mammoth (0/1 and 81/82). The unused U coordinate on these cuts selects the tin. The shader picks dark, body and pale values from the original markings, preserving RGB, surface IDs, eye pins, teeth, red warning surfaces and the prone finish in V. Paint returns more light in a lamp pool at 20 m. Unlit ground stays black and the distant silhouette stays colourless.
+
+For a note below the number use [`stationery(party, 'tall')`](../../../src/assets/looks/brochure/ui/letters.ts) at **352 × 232** for founders, welfare, investors, ministry, tourism or underwriters. In `fbScreen.ts` give the SVG the entire card and remove the 144 px crop and plain foot. Keep the seal at (13,9), 62 × 62, count row at (27,114) and date at (253,95), 76 × 59. The rule at y = 165 clears the tilted date. Start live note text at (27,174), width 300, 13 px bold Arial on a 16 px pitch. Set `white-space: normal` and drop the old `.note.slip` placement. The investors’ current note uses all three lines. The fold and coloured corner move down with the foot. Keep the default or `false` for 352 × 174 and `true` for the 586 × 52 strip. All text and numbers in the proof are overlays.
+
+**Cost.** Against `6a87b742` the fourteen procedural clips add **10,610 bytes of rig source**, **3,197 bytes compressed** with Python `gzip.compress` at level 9 across `answers.ts`, `herbivores.ts`, `runners.ts`, `assets/animal.apex.ts` and `assets/animal.diplodocus.ts` concatenated in that order. Including the contract, coats and letters, the changed runtime sources together add 13,797 bytes, 4,237 compressed in path order. These are source deltas. No animation buffers, new attributes, texture bytes, triangles, stencil geometry or extra calls per animal. [Measured limits](#measured-limits) still hold at seven draws per native rig and one for the distant day pose. Different coats in a shared herd can split a batch.
+
 ### The guard who saves you
 
 [Play or step the saves](../../../look-guard.html) · [Two photographic passes](brochure/guard/review.md) · [Tracks and placement](../../../src/assets/looks/brochure/save.ts) · [Checks](../../../src/assets/looks/brochure/save.test.ts)

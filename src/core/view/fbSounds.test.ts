@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import type { Seed } from '../../contract/ids.ts'
-import { ICE_AGE } from '../data/frontBack.ts'
+import { ICE_AGE, LAND } from '../data/frontBack.ts'
 import { DAY_VOICES } from '../data/sound.ts'
 import { nightOf, nightReportOf } from '../frontback/night.ts'
 import { PLAYER, newMemo, stakeClick, type PlayerName } from '../frontback/players.ts'
@@ -10,6 +10,19 @@ import { flowAct, flowAnswer, flowMorning, flowRead, flowRunDay, flowStart, flow
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { xOf, yOf } from '../frontback/park.ts'
 import { fbHandSounds, fbSoundsFor, type FbHand } from './sounds.ts'
+
+/** Every cue the follower's flow sounds from the first letter to the cut on `seed`. */
+function heardCues(seed: number): SoundCue[] {
+  let f = flowStart(seed)
+  const cues: SoundCue[] = []
+  for (let moves = 0; moves < 20_000 && f.beat.kind !== 'end'; moves++) {
+    const next = followerMove(f)
+    if (!next) break
+    cues.push(...fbSoundsFor(f, next))
+    f = next
+  }
+  return cues
+}
 
 /** Every cue the flow sounds from the first letter to the cut, as `player` plays it on `seed`. */
 function heard(seed: number, player: PlayerName = 'follower', answer: 'stun' | 'lethal' = 'stun'): { sounds: SoundName[]; end: Flow } {
@@ -72,6 +85,35 @@ describe('the builder of 04 heard (round five; stranger I: "The builder made no 
       f = next
     }
     expect(f.beat.kind).toBe('end')
+  })
+})
+
+// Sound nine (R148; the builder's event names, 09:40Z): the zoo's new moments were voiced in round eight and played by nothing.
+describe("the zoo's tower and land heard", () => {
+  /** The follower's flow on `seed` at the first build beat of `round` or later. */
+  const buildingIn = (seed: number, round: number): Flow => {
+    let f = flowStart(seed)
+    for (let i = 0; i < 20_000 && !(f.beat.kind === 'build' && f.park.round >= round); i++) f = followerMove(f) ?? flowRead(f)
+    expect(f.beat.kind).toBe('build')
+    return f
+  }
+
+  it('rings a themed tower where its pen stands, three bells for the first tier', () => {
+    // The coordinator, 2026-12-19: the follower's parks changed with core thirteen (the advisor names a plot, and the
+    // follower buys it), so the first seed whose follower raises a tower is looked for and not assumed to be seed 1.
+    const tower = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => heardCues(seed).filter((c) => c.sound === 'build.tower')).find((cues) => cues.length > 0)
+    expect(tower, 'no follower on seeds 1 to 8 raised a tower').toBeDefined()
+    expect(tower![0]!.count).toBe(3)
+    expect(tower![0]!.at).not.toBeNull()
+  })
+
+  it('stamps a plot of land bought, once a plot', () => {
+    const f = buildingIn(1, LAND.plots[0]!.round)
+    const rich = { ...f, park: { ...f.park, cashM: 500 } }
+    const one = flowAct(rich, { type: 'land' })!
+    expect(fbSoundsFor(rich, one).map((c) => c.sound)).toContain('park.plot')
+    const two = flowAct({ ...one, park: { ...one.park, round: LAND.plots[1]!.round } }, { type: 'land' })!
+    expect(fbSoundsFor(one, two).filter((c) => c.sound === 'park.plot')).toHaveLength(1)
   })
 })
 

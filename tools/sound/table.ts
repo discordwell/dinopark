@@ -9,7 +9,7 @@
 //   node tools/sound/table.ts day [match] round five: the first half's sounds (src/soundpage/day.ts) into
 //                                         docs/proof/sound/day.json, day.md and day/<row>.png; `day cues` is
 //                                         every cue without the beds, its pairs and loudness ladder printed, nothing written
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { NIGHT_PROOF } from '../../src/core/data/sound.ts'
 import { BED_SECONDS, DAY_SOUNDS } from '../../src/soundpage/day.ts'
@@ -108,12 +108,19 @@ export function confusable(a: Reading, b: Reading): boolean {
 /** A row that is one sound, not the night's ground (`bed`) or two at once (`mask`). */
 const isCue = (r: Row): boolean => r.sound !== 'bed' && r.sound !== 'mask' && Number.isFinite(r.reading.max)
 
+/**
+ * Two rows of one sound: the same cue (an animal's hiss and its roused hiss), or two held rows that tell the player the
+ * same thing (sound nine: the way out and a stunned animal at two distances; a man's save in each of its three stagings,
+ * which all say "one of yours saved you, and died with it"), so being taken for each other costs the player nothing.
+ */
+const sameSound = (a: Pick<Row, 'sound' | 'tells'>, b: Pick<Row, 'sound' | 'tells'>): boolean => (a.sound === b.sound && a.sound !== 'held') || (a.sound === 'held' && b.sound === 'held' && a.tells === b.tells)
+
 /** The rows a person could confuse, each pair once, nearest first. Beds are the ground, not a sound, and a row is never confused with another of the same sound. */
 export function confusedPairs(rows: readonly Row[]): { readonly a: string; readonly b: string; readonly band: number; readonly shape: number }[] {
   const cues = rows.filter((r) => isCue(r))
   const out: { a: string; b: string; band: number; shape: number }[] = []
   cues.forEach((a, i) => cues.slice(i + 1).forEach((b) => {
-    if (a.sound === b.sound && a.sound !== 'held') return
+    if (sameSound(a, b)) return
     if (confusable(a.reading, b.reading)) out.push({ a: a.id, b: b.id, band: bandDistance(a.reading, b.reading), shape: shapeDistance(a.reading, b.reading) })
   }))
   return out.sort((x, y) => x.band + x.shape - y.band - y.shape)
@@ -121,7 +128,7 @@ export function confusedPairs(rows: readonly Row[]): { readonly a: string; reado
 
 /** Each row's nearest other row (by colour plus shape), for the table: how far it stands from being taken for another. */
 export function nearest(rows: readonly Row[], r: Row): { readonly id: string; readonly band: number; readonly shape: number } | null {
-  const others = rows.filter((o) => o !== r && isCue(o) && (o.sound !== r.sound || o.sound === 'held'))
+  const others = rows.filter((o) => o !== r && isCue(o) && !sameSound(o, r))
   if (!isCue(r) || !others.length) return null
   const d = (o: Row) => bandDistance(r.reading, o.reading) + shapeDistance(r.reading, o.reading)
   const o = others.reduce((best, x) => (d(x) < d(best) ? x : best))
@@ -162,7 +169,7 @@ export function markdown(rows: readonly Row[], half: 'night' | 'day' = 'night'):
     '',
     `### Pairs a person could confuse (${pairs.length})`,
     '',
-    `Two rows whose third-octave profiles differ by less than ${NIGHT_PROOF.confuse.bandDb} dB on average (colour) and whose loudness every 20 ms from their starts differs by less than ${NIGHT_PROOF.confuse.shapeDb} dB on average (shape) over the 20 ms steps where either is within ${NIGHT_PROOF.confuse.bodyDb} dB of its loudest (the sound, not the night's reverb after it), both floored at ${NIGHT_PROOF.confuse.floorDb} dB under their loudest. Rows of the same sound (an animal's hiss and its roused hiss) are not compared.`,
+    `Two rows whose third-octave profiles differ by less than ${NIGHT_PROOF.confuse.bandDb} dB on average (colour) and whose loudness every 20 ms from their starts differs by less than ${NIGHT_PROOF.confuse.shapeDb} dB on average (shape) over the 20 ms steps where either is within ${NIGHT_PROOF.confuse.bodyDb} dB of its loudest (the sound, not the night's reverb after it), both floored at ${NIGHT_PROOF.confuse.floorDb} dB under their loudest. Rows of the same sound (an animal's hiss and its roused hiss; held rows that tell the same thing, as one sound at two distances) are not compared.`,
     '',
     ...(pairs.length ? pairs.map((p) => `- \`${p.a}\` and \`${p.b}\`: colour ${f(p.band)} dB, shape ${f(p.shape)} dB apart`) : ['- none']),
     '',
@@ -206,4 +213,12 @@ if (import.meta.main) {
     else writeFileSync(join(root, '.audit/s5/day-table.md'), markdown(rows, 'day'))
   }
   if (!match || match === 'cues') console.log(markdown(rows, half).split('### ').slice(1).map((s) => `### ${s}`).join('\n'))
+  // Sound nine: the rows matched, each against the others and against the measured table's rows (its .json), nearest first.
+  else {
+    const table = (JSON.parse(readFileSync(join(root, `docs/proof/sound/${half}.json`), 'utf8')) as Row[]).filter((r) => !rows.some((m) => m.id === r.id))
+    for (const r of rows) {
+      const n = nearest([...rows, ...table], r)
+      if (n) console.log(`${r.id.padEnd(34)} nearest ${n.id} colour ${f(n.band)} + shape ${f(n.shape)}${n.band < NIGHT_PROOF.confuse.bandDb && n.shape < NIGHT_PROOF.confuse.shapeDb ? '  CONFUSABLE' : ''}`)
+    }
+  }
 }
