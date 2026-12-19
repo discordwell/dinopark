@@ -265,21 +265,25 @@ function roundsAt(level: BreachLevel, b: BreachState, cell: SiteCell): number {
     .reduce((sum, a) => sum + a.rounds, 0)
 }
 
-/** The tour's next goal: the first relay still off, in tour order; then the strongpoint. */
-function tourGoal(level: BreachLevel, b: BreachState): Goal {
+/**
+ * The tour's next goal: the first relay still off, in tour order; then the strongpoint. `stranded` (a dry rifle
+ * and no rack left to fill it) passes over a job a pack guards for one nobody does, while the door's slack allows
+ * (05 rule 7: K of M). Found in round fifteen: with the rounds counted to the raptors, wander seed 3's follower
+ * missed its way dry and backed off the guard of its first job and stepped on again for 220 minutes.
+ */
+function tourGoal(level: BreachLevel, b: BreachState, stranded: boolean): Goal {
   // R90: the way out is open once the relays it needs are on.
   const strongpoint = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint } as const
   if (doorOpen(level, b.relaysOn)) return strongpoint
   const needed = doorRelaysOf(level)
-  for (const w of level.tour.waypoints) {
-    if (!('relay' in w) || b.relaysOn[w.relay] || !needed.includes(w.relay)) continue
-    const relay = level.relays.find((r) => r.id === w.relay)
-    if (relay) return { at: relay.box, why: 'relay', cell: relay.cell }
-  }
-  // Relays the way out needs that the tour does not list, if any.
-  const off = level.relays.find((r) => !b.relaysOn[r.id] && needed.includes(r.id))
-  if (off) return { at: off.box, why: 'relay', cell: off.cell }
-  return strongpoint
+  const toursOrder = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
+  // Relays the way out needs that the tour does not list come last.
+  const off = [...toursOrder, ...level.relays.map((r) => r.id).filter((id) => !toursOrder.includes(id))]
+    .filter((id) => !b.relaysOn[id] && needed.includes(id))
+    .flatMap((id) => level.relays.filter((r) => r.id === id))
+  const guarded = (cell: SiteCell): boolean => b.actors.some((a) => a.mode === 'feeding' && a.rounds > 0 && !small(a) && guardsJob(level, a, cell))
+  const relay = (stranded ? off.find((r) => !guarded(r.cell)) : undefined) ?? off[0]
+  return relay ? { at: relay.box, why: 'relay', cell: relay.cell } : strongpoint
 }
 
 /** Fodder coming at you within the rifle's reach (r81). */
@@ -519,7 +523,9 @@ export function nextBreachStep(
   const lit = level.stations.filter((s) => !refugeDark(level, b.relaysOn, s.cell)).map((s) => s.cell)
   // R121: rounds only where a rack is still full (the strongpoint keeps none).
   const lockers = lit.filter((c) => rackAt(level, b, c) > 0)
-  const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b)
+  // A dry rifle and no rack left to fill it: nothing it backs off from will be fought later.
+  const stranded = b.rounds === 0 && lockers.length === 0
+  const goal = b.phase === 'contain' ? null : seen !== null ? screenGoal(seen.goal) : tourGoal(level, b, stranded)
   // R59: a player who sneaks walks round the hunters' feeding grounds (keeping the tunnels open to it).
   const sneaking = b.reloads >= p.sneaksAfterDeaths
   const here = cellOfWorld(b.player.at, level.cellWorldMetres)
@@ -609,7 +615,9 @@ export function nextBreachStep(
   // by the shelter's door rose as you stepped toward it and settled as you backed off, for 45 minutes. With the door
   // open, home is the way out of their sight: walk in.
   const home = goal.why === 'strongpoint' && doorOpen(level, b.relaysOn)
-  if (warner && !atRelay && !home) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
+  // Stranded, it walks on past a warning: backing off only brings it back to the same pack (round fifteen: sprawling's
+  // way past a raptor stalking it from beside the way, and wander seed 3's job guard, each for the whole night).
+  if (warner && !atRelay && !home && !stranded) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.

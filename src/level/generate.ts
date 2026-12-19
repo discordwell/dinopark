@@ -436,7 +436,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     culled: culled.length,
     inRoom: ctx.inRoom !== null,
   })
-  const band = bandOf(bandSite, seed, held)
+  const band = bandOf(bandSite, seed)
   const penCentre = (pen: PenId | null): { x: number; z: number } | null => {
     const cells = ctx.pens.find((p) => p.id === pen)
     if (!cells) return null
