@@ -21,7 +21,7 @@ import { lookStock, worldLights, lampSlots, lightGLSL, fogGLSL, nightDefaults, t
 import { assetLights } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LampView } from '../../contract/view.ts'
-import { CLOSED_CENTER, DRESSING, HAND_LAMP, MUZZLE_FLASH, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
+import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, MUZZLE_FLASH, NIGHT_PRINT, REFLECTIVE, WET_GROUND } from '../../core/data/look.ts'
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 import type { HandLamp } from './marks.ts'
@@ -89,7 +89,14 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   clones.add(hidden)
   const ownStock = new Set<T.Material | undefined>([shop.stock, shop.shadow])
 
+  // Look round twenty-four (HELD_LIGHT): the held pieces draw with the look's own stock lit by the nearest few lamps, its
+  // uniforms shared with the stock's.
+  const heldStock = shop.stock.clone()
+  heldStock.uniforms = shop.stock.uniforms
+  heldStock.defines = { ...shop.stock.defines, LOOK_HELD: HELD_LIGHT.lamps }
+  clones.add(heldStock)
   const patch = (material: T.Material, asset: string): T.Material => {
+    if (material === shop.stock && asset.startsWith('fp.') && HELD_LIGHT.lamps < lampSlots) return heldStock
     if (ownStock.has(material)) return material
     // A stand-in's glow in the air or pool on the ground, drawn by adding light: the look's lamp model
     // lights the surfaces and the far lights (points.ts) show the lamp, so it goes (R57: no glow halo).
@@ -162,6 +169,8 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
       lights.push(...near)
       lights.length = Math.min(lights.length, lampSlots)
+      // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
+      lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
       shop.setLights({ ...P.lighting, ...flashLight(interior ? 0 : flash), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
     },
     dispose() {
