@@ -120,7 +120,8 @@ export const faceGLSL = `
       // A nearly edge-on return has only the strip under the eave.
       // A second white shield here can resolve as a detached pin light.
       if(facing<.48 && row<7.) x=${left+width+4}.;
-      if(metres>65.) x+=${width*2}.;
+      // The shield loses its cross before the two panes lose their divider.
+      if(metres>118. || (metres>65. && row<5.)) x+=${width*2}.;
     }
     return texture2D(sheet,vec2(x,512.-y-mod(row,6.))/512.);
   }
