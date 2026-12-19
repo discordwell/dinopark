@@ -1,7 +1,7 @@
 /**
  * 05 rules 8 and 11 (05 step 7): the big one hears horns from the second socket and comes, calling; it searches
  * where the horn was, then goes home; a station is safe; seeing you it charges; three hits turn it home, otherwise
- * a man steps in and it feeds on him. The siren sends it to the shelter's door and wakes the sleeping packs near
+ * its hit hurts you, or (hurt) a man steps in and his shot stuns it (05 rule 3, Addendum 15). The siren sends it to the shelter's door and wakes the sleeping packs near
  * the way home, two at most. On the hand-built corridor (src/testing/levels.ts), its T. rex the big one.
  */
 import { describe, expect, it } from 'vitest'
@@ -107,15 +107,30 @@ describe('05 rule 8: the charge', () => {
     expect(bigOneHears(level, r.headline, tickOf(20 + BIG_ONE.restSeconds * TICK_HZ), job, 4, false).events).toHaveLength(1)
   })
 
-  it('reaching you, a hit lands (a man steps in) and it feeds BIG_ONE.feedSeconds where it stands', () => {
+  // 05 rule 3, Addendum 15 (the owner, 2026-12-19: "yes you can take a hit yourself." and "Larger threats are stunned and
+  // damaged but not killed."): its hit on you well hurts and it goes home to rest; on you hurt a man steps in (strikeEnd
+  // 'member') and breach-core lays it down stunned (hits.test.ts).
+  it('reaching you, a hit lands and it goes home to rest where it struck: \'hurt\' on you well, \'member\' on you hurt', () => {
     const striking: HeadlineState = { ...home, phase: 'striking', hits: 2, at: corridorPoint(9, 10) }
-    const r = run(level, striking, standing, 10 * TICK_HZ)
-    expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
-    expect(r.hits).toHaveLength(1)
-    const fed = r.results.findIndex((x) => x.hits.length > 0)
-    expect(r.results[fed]!.events).toContainEqual({ kind: 'strikeEnd', why: 'member' })
-    expect(r.results[fed]!.headline).toMatchObject({ phase: 'away', until: fed + BIG_ONE.feedSeconds * TICK_HZ })
-    expect(r.headline.at).toEqual(r.results[fed]!.headline.at)
+    for (const [landing, why] of [['hurts', 'hurt'], ['saves', 'member']] as const) {
+      const r = run(level, striking, standing, 10 * TICK_HZ, () => ({ landing }))
+      expect(r.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
+      expect(r.hits).toHaveLength(1)
+      const fed = r.results.findIndex((x) => x.hits.length > 0)
+      expect(r.results[fed]!.events).toContainEqual({ kind: 'strikeEnd', why })
+      expect(r.results[fed]!.headline).toMatchObject({ phase: 'away', until: fed + BIG_ONE.restSeconds * TICK_HZ })
+      expect(r.headline.at).toEqual(r.results[fed]!.headline.at)
+    }
+  })
+
+  it('Addendum 15: a big one under the spell of its hurting hit lands nothing; damaged, two hits turn it', () => {
+    const striking: HeadlineState = { ...home, phase: 'striking', hits: 2, at: corridorPoint(9, 10) }
+    const spelled = run(level, striking, standing, 2 * TICK_HZ, () => ({ spell: { by: 'headline', pack: null, until: tickOf(10 ** 6) } }))
+    expect(spelled.hits).toEqual([])
+    const damaged: HeadlineState = { ...home, phase: 'striking', hits: 0, damaged: true, at: corridorPoint(8, 5) }
+    const shots = new Set([0, 10])
+    const r = run(level, damaged, standing, 11, (t) => (shots.has(t) ? { shotBigOne: true } : {}))
+    expect(r.events).toContainEqual({ kind: 'strikeEnd', why: 'turned' })
   })
 
   it('05 rule 2: the rifle kills nothing larger: a round that hits it at home brings it on', () => {
