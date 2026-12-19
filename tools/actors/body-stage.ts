@@ -1,12 +1,12 @@
-// Usage: node tools/actors/body-stage.ts <out dir> [--parks compact,sprawling,exposed] [--metres 15,25,40] [--kinds velociraptor,dilophosaurus] [--poses face,side,coming] [--after 30]
+// Usage: node tools/actors/body-stage.ts <out dir> [--parks compact,sprawling,exposed] [--metres 15,25,40] [--kinds velociraptor,dilophosaurus] [--poses face,cross,coming] [--after 30]
 // Round ten, step 2 ("a raptor that can be seen where it stands, 15 to 40 m, at night"; feel: "a raptor hit at 18 m in the
 // dark is almost invisible; only a pale splash at the sight shows"): plays each reference park's night `after` seconds past
 // the map as the first-timer walks it, takes one living animal of each kind and stands it on lit ground (beside a lamp that
 // is on) and on dark ground (no lamp on within 12 m, off the water), and
 // stands the player at each distance from it on open ground with a clear line (no sight-blocking collider, nothing taller
 // than 0.3 m near the line), eye level, looking at it. Each spot is written in each pose: `face`, risen and warning you
-// (05 rule 4, as a pack a horn calls stands), `side`, the same turned side on, and `coming`, stalking at you (the low
-// body feel's shot met at 18 m). Every other living animal is moved where it cannot be drawn (out past the night's far
+// (05 rule 4, as a pack a horn calls stands; a warning one is drawn facing you whatever its heading), `cross`, walking
+// across your line side on (R135's crossing raptor), and `coming`, stalking at you (the low body feel's shot met at 18 m). Every other living animal is moved where it cannot be drawn (out past the night's far
 // shapes), so the frames' masks hold the one. Writes body-<park>-<kind>-<lit|dark>-<pose>-<metres>m.json for
 // body-frames.ts.
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -37,7 +37,7 @@ const parks = (flag('--parks') ?? 'compact,sprawling,exposed').split(',') as ('c
 const metres = (flag('--metres') ?? '15,25,40').split(',').map(Number)
 const kinds = (flag('--kinds') ?? 'velociraptor,dilophosaurus').split(',')
 const after = Number(flag('--after') ?? 30)
-const poses = (flag('--poses') ?? 'face,side,coming').split(',')
+const poses = (flag('--poses') ?? 'face,cross,coming').split(',')
 mkdirSync(outDir, { recursive: true })
 
 type Vec = { x: number; z: number }
@@ -47,6 +47,8 @@ const yawToward = (from: Vec, to: Vec): number => Math.atan2(-(to.x - from.x), -
 const RISEN: ActorAttention = { state: 'warning', seconds: 0, by: 'sight', noticed: HUNTER_SIGHT.warnSeconds + 1, warned: 1 }
 /** Stalking at you (eyes-stage.ts `coming`). */
 const COMING: ActorAttention = { state: 'hostile', seconds: HUNTER_SIGHT.hostileForSeconds, by: 'sight', noticed: HUNTER_SIGHT.hostileSeconds }
+/** Walking about, paying you no mind. */
+const CROSSING: ActorAttention = { state: 'ignoring', seconds: 0, by: null, noticed: 0 }
 /** Lit: a spot this far from a lamp that is on. Dark: none on within `DARK_METRES`, and no water within `DRY_METRES`. */
 const LIT_METRES = 3
 const DARK_METRES = 12
@@ -138,14 +140,14 @@ for (const park of parks) {
       const { spot } = found
       for (const [d, at] of found.at) {
         for (const pose of poses) {
-          const yaw = yawToward(spot, at) + (pose === 'side' ? Math.PI / 2 : 0)
+          const yaw = yawToward(spot, at) + (pose === 'cross' ? Math.PI / 2 : 0)
           const attention = [...b.attention]
           // The rest are stood past the far shapes' reach (FAR_SHAPES.toMetres), where nothing of them is drawn.
           const away = FAR_SHAPES.toMetres * 3
           const actors: Actor[] = b.actors.map((a, i) => {
             if (a.id === animal.id) {
-              attention[a.id] = pose === 'coming' ? COMING : RISEN
-              return { ...a, at: { ...a.at, x: spot.x, z: spot.z }, mode: pose === 'coming' ? 'stalk' : 'feeding', timer: 0, facing: yaw }
+              attention[a.id] = pose === 'coming' ? COMING : pose === 'cross' ? CROSSING : RISEN
+              return { ...a, at: { ...a.at, x: spot.x, z: spot.z }, mode: pose === 'coming' ? 'stalk' : pose === 'cross' ? 'wander' : 'feeding', timer: 0, facing: yaw }
             }
             return a.mode === 'dead' ? a : { ...a, at: { ...a.at, x: at.x + away + i * 4, z: at.z + away } }
           })
