@@ -24,6 +24,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { levelNav } from '../../level/geometry.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import { BIG_ONE } from '../data/animals.ts'
 
 /**
  * Each first half (seed to the IPO bell) and each night after it is played once and shared by every
@@ -195,7 +196,9 @@ describe('R27: the breach profiles', () => {
     const door = cellCentreWorld(tunnel.labDoor, m)
     const at = levelNavNear(act.level, { x: door.x + m, z: door.z })
     const b = act.breach
-    act = { ...act, breach: { ...b, armed: true, rounds: 24, flares: 0, player: { ...b.player, at }, headline: { ...b.headline, phase: 'striking', at: { x: at.x + 3 * m, z: at.z }, unseenFor: 0, lure: null } } }
+    // 05 rule 8 (round fourteen): the strike is the big one's charge, so the T. rex is made the big one, and the player
+    // holds fewer rounds than turn it (BIG_ONE.hitsToTurn).
+    act = { ...act, level: { ...act.level, bigOne: { pen: act.level.headline.pen, species: act.level.headline.species } }, breach: { ...b, armed: true, rounds: BIG_ONE.hitsToTurn - 1, flares: 0, player: { ...b.player, at }, headline: { ...b.headline, phase: 'striking', at: { x: at.x + 3 * m, z: at.z }, unseenFor: 0, lure: null } } }
     let under = false
     for (let i = 0; i < 20 * TICK_HZ && !under && act.act === 'breach'; i++) {
       const next = advanceGame(act, { act: 'breach', input: nextBreachInput(act, 0.7) })
