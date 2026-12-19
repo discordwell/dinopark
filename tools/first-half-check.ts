@@ -292,7 +292,7 @@ async function clickWhereDrawn(page: Page, url: (file: string) => string): Promi
  */
 async function islandDay(page: Page, run: Flow): Promise<void> {
   log('5. The zoo, the move, the island')
-  await page.waitForFunction(() => window.__move !== undefined, undefined, { timeout: 60_000 })
+  await page.waitForFunction(() => window.__move !== undefined, undefined, { timeout: 120_000, polling: 200 })
   const left = zooLeft(run.park)
   const mv = await page.evaluate(() => ({ fb: window.__fb === undefined, letter: [...document.querySelectorAll<HTMLElement>('.fb-letter')].every((e) => e.offsetParent === null), cashM: window.__move!.state().park.cashM, pens: window.__move!.park().pens.map((p) => ({ name: p.name, species: p.species, coat: p.coat ?? null })) }))
   check(mv.fb && mv.letter, "Series B's verdict, put away, takes the builder off: the Ministry's letter never opens")
@@ -324,7 +324,7 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   check(last.includes(MOVE_WORDS.endCarried(landing.cashM, run.park.pens.length, moved.month)) && last.split('$').length === 2, `the last card says the one sum the island lands with (core's zooAtTheMove, ${sum}), once: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
   await read(page, 'the move: the last card')
   await shot(page, 'm-last')
-  // The island draws on the page's own frames.
+  // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)
   await page.evaluate(() => void (window.requestAnimationFrame = (window as unknown as { __frames: typeof requestAnimationFrame }).__frames))
   const clicked = Date.now()
   await page.locator('button[data-act="island"]').click()
@@ -367,9 +367,9 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   await shot(page, 'i-council')
   const month = await page.evaluate(() => window.__island!.state().month)
   await page.reload()
-  await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined || document.querySelector('.card.first') !== null, undefined, { timeout: 60_000 })
+  await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined || document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
   if (await page.locator('.card.first').count()) await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 60_000 })
+  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 120_000, polling: 200 })
   const again = await page.evaluate(() => window.__island!.state().month)
   check(again === month, `a reload on the island opens the island (month ${again}, was ${month})`)
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
