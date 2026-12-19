@@ -195,7 +195,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
 
       // Round fifteen (05 section 2): the shelter's door, a socket filled for each job pulled.
       // Look round twenty: as the night begins again the door shows large with the sockets it keeps (sockets.ts `kept`).
-      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line, pulse)
+      const door = sockets.frame(hud.jobs, frameSeconds, line === WAKE_LINES.again && lastLine !== line, pulse, hud.hold)
       lastLine = line
       show(el.door, door !== null)
       // Round seventeen (stranger K's first change): large for a while after a socket fills, so the pull is seen to fill it.
