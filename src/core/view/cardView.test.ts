@@ -166,11 +166,11 @@ describe('the ending card (r94, r87)', () => {
     } as typeof ending.card
     const v = cardView({ ...ending, card })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
-    expect(v.deaths).toEqual(['Reyes died: the headline.', '2 more died where you did not see.'])
+    expect(v.deaths).toEqual(['Reyes died: the headline.', '2 more died out of view.'])
     const lost = ['Okafor died at the control room.', 'Marsh died at the control room.', 'Reyes died at the station.']
     const night = cardView({ ...ending, card }, true, lost)
     if (night.card !== 'ending') throw new Error(`got the ${night.card} card`)
-    expect(night.deaths).toEqual(['Reyes died at the station.', '2 more died where you did not see.'])
+    expect(night.deaths).toEqual(['Reyes died at the station.', '2 more died out of view.'])
   })
 
   test('r94: an escape shows the IPO valuation', () => {

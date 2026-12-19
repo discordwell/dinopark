@@ -61,10 +61,8 @@ export function nightGlimpse(view: FirstPersonView, at: number, line: string | n
   if (hud.flares > 0) mark('flare.count')
   if (hud.crosshair) mark('sight')
   if (hud.hold !== null) mark('hold.bar')
-  for (const cap of view.keycaps ?? []) {
-    if (cap.near) mark('keycap.empty')
-    else for (const key of cap.keys) mark(`keycap:${key}`)
-  }
+  // Look round twenty-two (e884cb63): the empty keycap is gone; a key shows only where it works.
+  for (const cap of view.keycaps ?? []) for (const key of cap.keys) mark(`keycap:${key}`)
   if (hud.jobs) {
     // Look round twenty: the corner's door shows only the sockets it needs (no spare slots).
     mark('door')

@@ -118,7 +118,7 @@ function unseenDead(card: EndingCard): string[] {
   return card.fates.filter((f) => (f.fate === 'died' || f.fate === 'culled') && f.shown === false).map((f) => f.name)
 }
 
-const unseenLine = (n: number): string[] => (n === 0 ? [] : [n === 1 ? 'One more died where you did not see.' : `${n} more died where you did not see.`])
+const unseenLine = (n: number): string[] => (n === 0 ? [] : [n === 1 ? 'One more died out of view.' : `${n} more died out of view.`])
 
 const speciesOf = (park: ParkState, pen: number): string => {
   const found = park.pens.find((p) => p.id === pen)

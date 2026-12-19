@@ -71,7 +71,7 @@ describe('the test door', () => {
     // R137 (stranger L: "I do not know what 'the cull' is"; Okafor and Abara never found): the card names each
     // where they stood, in the words the morning's map gives them.
     const named = lostLines(morning).filter((line) => !unseen.some((name) => line.startsWith(`${name} `)))
-    expect(card.deaths).toEqual(unseen.length === 0 ? named : [...named, unseen.length === 1 ? 'One more died where you did not see.' : `${unseen.length} more died where you did not see.`])
+    expect(card.deaths).toEqual(unseen.length === 0 ? named : [...named, unseen.length === 1 ? 'One more died out of view.' : `${unseen.length} more died out of view.`])
     expect(card.deaths.join(' ')).not.toMatch(/cull/)
     for (const line of named) expect(line).toMatch(/ died at the (station|control room|shelter|keeper yard)\.$/)
     // The night with no morning (B before the cut) keeps gameplay's card whole.
