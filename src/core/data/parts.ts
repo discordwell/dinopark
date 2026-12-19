@@ -68,7 +68,7 @@ export const PARTS: Readonly<Record<PartKind, PartDef>> = {
     kind: 'station', name: 'Security station', cost: { per: 'each', costM: 10 }, upkeepPerYearM: 1, footprint: { w: 1, h: 1 },
     assets: ['station.security', 'station.ammo', 'prop.sign.regulation'],
     builderMeaning: 'Required within 500 m of the walk; its team answers console breaches.',
-    breachMeaning: 'Refill to 24 rounds and a flare, a save, and where scattered members wait.',
+    breachMeaning: 'Refill to 24 rounds, a save, and where scattered members wait.',
     rules: [36, 37, 83],
   },
   serviceRoad: {

@@ -45,22 +45,33 @@ export const FODDER = {
   standoffSeconds: 60,
   standoffCooldownSeconds: 30,
   /**
-   * R125 (2026-12-18, "what jumps at you is seen jumping"): the first of a pack to leap first stands in
-   * your view `showSeconds` (within `stalkMetres` of you, in your line of look's `viewDegrees` either
-   * side, nothing between), then crouches. It comes round to `showMetres` in front of you, `showDegrees`
-   * to the left of your line of look (the rifle and the flare hand fill the frame's bottom middle and
-   * right), its pack fanned `COMPANION.fanDegrees` apart from there; out of your view it circles at its
-   * speed, `circleDegrees` of arc at a time and no farther out than `circleMetres`; inside it, at
-   * `showSpeed`, a walk. Once one has stood that long the rest may come from anywhere (the flank).
+   * R125 (2026-12-18, "what jumps at you is seen jumping"), R154 (2026-12-19, an animal earns the frame before it
+   * strikes): of a hunting pack one at a time is its striker; it stands in your view `showSeconds` (within
+   * `stalkMetres` of you, in R139's frame, nothing between), then crouches. It comes round to `showMetres` in front of
+   * you, `showDegrees` to the left of your line of look (the rifle fills the frame's bottom middle and right; inside
+   * the frame's 26 degrees either side); out of your view it circles at its speed, `circleDegrees` of arc at a time
+   * and no farther out than `circleMetres`, and overtakes you if you walk away; inside it, at `showSpeed` more than
+   * your own pace, a walk. Farther than `circleMetres` it does not come at you across your frame: it keeps to its edge
+   * (`edgeDegrees`), as do the others. The rest of the pack close to `closeMetres` round you, wherever they are, and wait their
+   * turn; once one has crouched, leapt or fallen, the rest come in company, each to its own place in your frame (fanned
+   * `COMPANION.fanDegrees` apart, `frameMarginDegrees` inside its edge), and crouch as soon as they stand in your view. Undo of R154's part:
+   * `showDegrees` 25, `viewDegrees` 35, the pack fanned from the spot, and the flank (once one had leapt the rest leapt
+   * from anywhere), as at bd493c72.
    */
-  /** 05 rule 2, section 7: the first of a pack's window is this much longer (was 2, R125's own). */
+  /** 05 rule 2, section 7: the striker's window is this much longer (was 2, R125's own). */
   showSeconds: 1.5,
   showMetres: 6.5,
-  showDegrees: 25,
-  viewDegrees: 35,
+  showDegrees: 15,
   circleDegrees: 50,
   circleMetres: 14,
   showSpeed: 3.5,
+  closeMetres: 9,
+  /** R154: farther than `circleMetres`, a hunter keeps at least this far off your look (outside the frame's 26 degrees, at the screen's edge). */
+  edgeDegrees: 45,
+  /** R154: a striker's place in front of you keeps this far inside the frame's edge (R139's frame: `NIGHT_PRINT.fovDegrees` / 2). */
+  frameMarginDegrees: 4,
+  /** What the tools (night-rows, sound's unseen.ts) count as in view, degrees either side of your look; no rule reads it since R154. */
+  viewDegrees: 35,
 } as const
 
 /**
@@ -143,6 +154,11 @@ export const BIG_ONE = {
   hearMetres: 200,
   searchSeconds: 45,
   hitsToTurn: 3,
+  /**
+   * R154: charging and come up on you out of your frame, it runs on to this far ahead of you along your look and comes
+   * from there, rather than stand at your back until you turn. Undo: 0 (it stood over you roaring, as at bd493c72).
+   */
+  cutInMetres: 4,
   restSeconds: 60,
   doorWaitSeconds: 50,
   sirenWokenSeconds: 300,
@@ -163,7 +179,6 @@ export const TRUCE = {
     /** 05 rule 5, section 7's table: a shot is heard 48 m off (2 cells; 3 as built). [sim] */
     shot: { cells: 2, seconds: 30 },
     sprint: { cells: 1.5, seconds: 20 },
-    flare: { cells: 3, seconds: 30 },
     relay: { cells: 3, seconds: 45 },
   },
   /**
@@ -255,7 +270,7 @@ export const HUNTER_SIGHT = {
 
 /**
  * R72 (2026-12-17): the small ones never hunt you for noise. "even the tiny ones that would normally
- * ignore you": compies and gallimimus are never made hostile by a shot, a sprint, a flare or a relay.
+ * ignore you": compies and gallimimus are never made hostile by a shot, a sprint or a relay.
  * Every small one within a loud act's reach that is not already hostile scatters from it: it runs
  * straight away from where the act was for `scatterSeconds`, then goes back to its food. They turn on
  * you only when the truce breaks through the companion (R55, R62).
@@ -265,10 +280,3 @@ export const SMALL = {
   scatterSeconds: 4,
 } as const
 
-/** r82, R17 [contract J for the burn and lure range] */
-export const FLARE = {
-  burnSeconds: 15,
-  lureCells: 4,
-  /** R17: a flare thrown in a strike draws the headline to it this long; then the strike ends or the hunt resumes. */
-  lureSeconds: 20,
-} as const

@@ -685,11 +685,13 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     }),
     detail: { injured: [...ctx.injured], culled, inRoom: ctx.inRoom, scattered, cuts: cutsOf(culled, ctx.inRoom) },
     rollCall,
-    start: { rounds: AMMO.doorRifle.rounds, flares: AMMO.startFlares },
+    start: { rounds: AMMO.doorRifle.rounds },
     held05: held,
     estimate: { minutes: estimateMinutes(tourCells, packs.length, relays.length), tourCells, packs: packs.length, relays: relays.length },
     coverage: { publicCells: publicCells.size, touredPublicCells: touredPublic, share: publicCells.size === 0 ? 0 : touredPublic / publicCells.size },
-    ending: { containOffered: park.ipo.pastContainLine, headlineGate: gateInside(park, headlinePen).inside },
+    // R153 (the coordinator, 2026-12-19 08:46Z, (B)): contain takes a shell, and none is built; until it is, contain is not
+    // offered on any park. Undo: `park.ipo.pastContainLine`, as before.
+    ending: { containOffered: false, headlineGate: gateInside(park, headlinePen).inside },
     // Look's ask of 2026-12-18 01:06Z: a relay's case is solid where it stands.
     geometry: {
       ...geometry,

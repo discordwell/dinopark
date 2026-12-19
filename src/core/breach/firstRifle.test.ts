@@ -19,7 +19,7 @@ const m = lit.cellWorldMetres
 function enter(level: BreachLevel) {
   const start = corridorBreachState(level)
   const doorstep = { ...corridorPoint(10, 10), x: corridorPoint(10, 10).x - m / 2 - 0.05 }
-  const b: BreachState = { ...start, armed: false, rounds: 0, flares: 0, withYou: [], waiting: [], party: [], player: { ...start.player, at: doorstep, yaw: -Math.PI / 2 } }
+  const b: BreachState = { ...start, armed: false, rounds: 0, withYou: [], waiting: [], party: [], player: { ...start.player, at: doorstep, yaw: -Math.PI / 2 } }
   const act: BreachAct = { version: 1, seed: seedOf(1), act: 'breach', park: buildPark(PLANS.THRILL_SEEKER), risk: riskOf(PLANS.THRILL_SEEKER), level, breach: b }
   const next = advanceBreach(act, { ...IDLE_INPUT, moveZ: 1 })
   if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
@@ -27,24 +27,24 @@ function enter(level: BreachLevel) {
 }
 
 describe('05 rule 10: every station is lit (R60\'s dark stations and R74\'s power chain are gone)', () => {
-  test('a station a level marks dark, or waiting for a relay, gives the rifle, rounds and its flare all the same', () => {
+  test('a station a level marks dark, or waiting for a relay, gives the rifle and rounds all the same', () => {
     for (const level of [
       { ...lit, stations: lit.stations.map((s) => ({ ...s, waiting: [], dark: true })) },
       { ...lit, stations: lit.stations.map((s) => ({ ...s, waiting: [], poweredBy: relayId(0) })) },
     ]) {
       const { breach, events } = enter(level)
       expect(events.map((e) => e.kind)).toEqual(['refilled'])
-      expect([breach.armed, breach.rounds > 0, breach.flares]).toEqual([true, true, 1])
+      expect([breach.armed, breach.rounds > 0]).toEqual([true, true])
     }
   })
 
   // R116 (2026-12-18): a station gives the rifle, the refills and the save, not people.
   // 05 rule 3 (2026-12-18) takes the save away: a station gives the rifle and the refills.
-  test('a staffed station gives the rifle, rounds and its flare, and does not save; R116: no member', () => {
+  test('a staffed station gives the rifle and rounds, and does not save; R116: no member', () => {
     const { breach, events } = enter(lit)
     expect(events.map((e) => e.kind)).toEqual(['refilled'])
     expect(breach.save.at).toBe('door')
-    expect([breach.armed, breach.rounds > 0, breach.flares, breach.withYou.length]).toEqual([true, true, 1, 0])
+    expect([breach.armed, breach.rounds > 0, breach.withYou.length]).toEqual([true, true, 0])
   })
 })
 
@@ -70,6 +70,6 @@ describe('R39: a command center you did not sit in', () => {
     const { breach, events } = enter(centered)
     expect(breach.player.inside).toBe(cell(10, 10))
     expect(events.map((e) => e.kind)).toEqual(['stationDead'])
-    expect([breach.armed, breach.rounds, breach.flares, breach.withYou.length]).toEqual([false, 0, 0, 0])
+    expect([breach.armed, breach.rounds, breach.withYou.length]).toEqual([false, 0, 0])
   })
 })

@@ -8,10 +8,10 @@ import { IDLE_INPUT, type Actor, type ActorAttention, type AnimalTickInput, type
 import type { BreachAct, GameEvent, GameState } from '../../contract/game.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import type { Collider } from '../geom/shapes.ts'
-import { FLARE, FODDER, HEADLINE } from '../data/animals.ts'
+import { FODDER, HEADLINE } from '../data/animals.ts'
 import { AMMO, DOOR, GROUND, JOB, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { cellCentreWorld, cellOfWorld, flareId, memberId, packId, seedOf, tickOf } from '../ids.ts'
+import { cellCentreWorld, cellOfWorld, memberId, packId, seedOf, tickOf } from '../ids.ts'
 import { distance } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
@@ -36,11 +36,9 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
     player,
     shotFrom: null,
     shotHit: null,
-    flareThrown: null,
     noises: [],
     actors: [],
     headline: startHeadline(level),
-    activeFlares: [],
     walkedCells: 0,
     doorGrace: false,
     lit: false,
@@ -50,14 +48,14 @@ function input(over: Partial<AnimalTickInput>): AnimalTickInput {
   }
 }
 
-/** Steps `ticks` ticks of the animals from `start`, threading actors, the headline and flares. */
+/** Steps `ticks` ticks of the animals from `start`, threading actors and the headline. */
 function run(lvl: BreachLevel, start: Partial<AnimalTickInput>, ticks: number, each: (t: number) => Partial<AnimalTickInput> = () => ({})) {
   const results: AnimalTickResult[] = []
   let i = input(start)
   for (let t = 0; t < ticks; t++) {
-    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), flareThrown: t === 0 ? i.flareThrown : null, noises: t === 0 ? i.noises : [] })
+    const r = stepAnimals(lvl, { ...i, tick: tickOf(t), ...each(t), noises: t === 0 ? i.noises : [] })
     results.push(r)
-    i = { ...i, actors: r.actors, headline: r.headline, activeFlares: r.activeFlares }
+    i = { ...i, actors: r.actors, headline: r.headline }
   }
   return { results, actors: i.actors, headline: i.headline, events: results.flatMap((r) => r.events), hits: results.flatMap((r) => r.hits) }
 }
@@ -67,55 +65,14 @@ const bigLevel: BreachLevel = { ...level, bigOne: { pen: level.headline.pen, spe
 
 /** The big one charging from four cells north of `p` (05 rule 8). */
 function strikingAt(_lvl: BreachLevel, p: PlayerState): HeadlineState {
-  return { phase: 'striking', hits: 0, at: { x: p.at.x, z: p.at.z - 4 * m }, facing: 0, unseenFor: 0, lure: null }
+  return { phase: 'striking', hits: 0, at: { x: p.at.x, z: p.at.z - 4 * m }, facing: 0, unseenFor: 0 }
 }
 
-describe('R17: the flare buys time; it does not end a strike', () => {
-  const p = at(8, 10)
-
-  it('a flare thrown in a strike draws the headline to it for 20 seconds, and then it hunts you again', () => {
-    const striking = strikingAt(bigLevel, p)
-    const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
-    const lured = run(bigLevel, { player: p, headline: striking, flareThrown: flare, activeFlares: [] }, FLARE.lureSeconds * TICK_HZ - 1)
-    expect(lured.events.some((e) => e.kind === 'strikeEnd')).toBe(false)
-    expect(lured.hits).toEqual([])
-    expect(lured.headline.phase).toBe('striking')
-    expect(lured.headline.lure?.secondsLeft).toBeGreaterThan(0)
-    // In the open you never break its sight, so when the 20 seconds are up the hunt resumes.
-    const after = run(bigLevel, { player: p, headline: lured.headline }, 30 * TICK_HZ)
-    // 05 rule 3, Addendum 15: you are well, so its hit hurts you and it goes home.
-    expect(after.events.find((e) => e.kind === 'strikeEnd')).toEqual({ kind: 'strikeEnd', why: 'hurt' })
-    expect(after.hits[0]).toEqual({ by: 'headline', at: expect.any(Object), cause: { kind: 'headline' }, large: true })
-  })
-
-  it('out of its sight for 5 seconds when the 20 seconds are up, the strike ends then, not before', () => {
-    // Walls on every side hide you and keep the big one out.
-    const wall: Collider = { id: 'w', shape: { kind: 'box', min: { x: p.at.x + 1, z: 0 }, max: { x: p.at.x + 2, z: 20 * m } }, blocksMove: true, blocksSight: true }
-    const west: Collider = { id: 'v', shape: { kind: 'box', min: { x: p.at.x - 2, z: 0 }, max: { x: p.at.x - 1, z: 20 * m } }, blocksMove: true, blocksSight: true }
-    const north: Collider = { id: 'n', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z - 2 }, max: { x: p.at.x + 2, z: p.at.z - 1 } }, blocksMove: true, blocksSight: true }
-    const south: Collider = { id: 's', shape: { kind: 'box', min: { x: p.at.x - 2, z: p.at.z + 1 }, max: { x: p.at.x + 2, z: p.at.z + 2 } }, blocksMove: true, blocksSight: true }
-    const lvl: BreachLevel = { ...bigLevel, geometry: { ...bigLevel.geometry, colliders: [wall, west, north, south] } }
-    const striking = strikingAt(lvl, p)
-    const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
-    const r = run(lvl, { player: p, headline: striking, flareThrown: flare }, FLARE.lureSeconds * TICK_HZ + 2)
-    const ended = r.results.findIndex((x) => x.events.some((e) => e.kind === 'strikeEnd'))
-    expect(r.results[ended]?.events).toContainEqual({ kind: 'strikeEnd', why: 'lostSight' })
-    expect(ended).toBeGreaterThanOrEqual(FLARE.lureSeconds * TICK_HZ - 2)
-    expect(r.headline).toMatchObject({ phase: 'called', lure: null })
-  })
-
-  it('a station still ends a lured strike at once (r91)', () => {
-    const striking = strikingAt(bigLevel, p)
-    const flare = { id: flareId(0), at: corridorPoint(14, 10), secondsLeft: FLARE.burnSeconds }
-    const lured = run(bigLevel, { player: p, headline: striking, flareThrown: flare }, 2 * TICK_HZ)
-    const safe = stepAnimals(bigLevel, input({ headline: lured.headline, player: { ...p, inside: cell(10, 10) } }))
-    expect(safe.events).toContainEqual({ kind: 'strikeEnd', why: 'station' })
-  })
-
+describe("R121: a station's rack", () => {
   const park = buildPark(PLANS.THRILL_SEEKER)
   const risk = riskOf(PLANS.THRILL_SEEKER)
   const actOf = (breach: BreachState): BreachAct => ({ version: 1, seed: seedOf(1), act: 'breach', park, risk, level, breach })
-  const quiet = (): BreachState => ({ ...startBreach(park, risk, level), actors: [], phase: 'crossing', opening: null, armed: true, rounds: 12, flares: 1 })
+  const quiet = (): BreachState => ({ ...startBreach(park, risk, level), actors: [], phase: 'crossing', opening: null, armed: true, rounds: 12 })
   const enter = (b: BreachState): BreachState => {
     // From just west of the station, walk east into it.
     let state: GameState = actOf({ ...b, player: { ...b.player, at: corridorPoint(9, 10), yaw: -Math.PI / 2, inside: null } })
@@ -125,14 +82,11 @@ describe('R17: the flare buys time; it does not end a strike', () => {
   }
 
   // Amended round nine (R121, 2026-12-18): rounds no longer refill every visit; the rack gives once.
-  it('you carry one flare: a station gives one the first time you come in without one, and never again; its rack gives what it holds once', () => {
-    const empty = { ...quiet(), flares: 0, rounds: 3 }
-    const first = enter(empty)
-    expect(first.flares).toBe(1)
+  it('its rack gives what it holds once', () => {
+    const first = enter({ ...quiet(), rounds: 3 })
     expect(first.rounds).toBe(AMMO.doorRifle.holds)
     // R121: the fixture's rack holds a rifle's load; the first visit drew all but the 3 you came with.
-    const second = enter({ ...first, flares: 0, rounds: 3 })
-    expect(second.flares).toBe(0)
+    const second = enter({ ...first, rounds: 3 })
     expect(second.rounds).toBe(6)
     expect(enter({ ...second, rounds: 3 }).rounds).toBe(3)
   })
@@ -159,11 +113,6 @@ describe('R17: the flare buys time; it does not end a strike', () => {
     expect(enterIn({ ...topped, rounds: 0 }).rounds).toBe(7)
   })
 
-  it('a station keeps its flare while you still carry one', () => {
-    const carrying = enter(quiet())
-    expect(carrying.flares).toBe(1)
-    expect(enter({ ...carrying, flares: 0 }).flares).toBe(1)
-  })
 })
 
 // 05 rules 6 and 7 (step 5), over R19, R28, R61, R87, R90, R95(a) and R115's holds: one kind of job, a short
