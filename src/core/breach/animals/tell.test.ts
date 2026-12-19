@@ -34,18 +34,22 @@ function night(yaw: number, seconds: number, crouched: boolean, from = 0, framed
 
 const firstTick = (rs: readonly AnimalTickResult[], f: (r: AnimalTickResult) => boolean): number => rs.findIndex(f)
 
-/** Raptor 0's bearing off your look, degrees, in each tick's result; you stand at `at` facing `yaw`. */
-const offLook = (r: AnimalTickResult, yaw: number): number => {
-  const a = r.actors[0]!
+/** Raptor `id`'s bearing off your look, degrees, in a tick's result; you stand at `at` facing `yaw`. */
+const offLook = (r: AnimalTickResult, yaw: number, id = 0): number => {
+  const a = r.actors[id]!
   const toward = Math.atan2(-(a.at.x - at.x), -(a.at.z - at.z))
   return (Math.abs(Math.atan2(Math.sin(toward - yaw), Math.cos(toward - yaw))) * 180) / Math.PI
 }
 
-/** Every tick of the second before the first hit had raptor 0 inside the frame's half width of your look. */
+/**
+ * Every tick of the second before the first hit had its striker inside the frame's half width of your look. R154: the
+ * striker is the pack's one that was seen, not always the raptor that was behind you.
+ */
 function hitSeen(rs: readonly AnimalTickResult[], yaw: number): boolean {
   const hit = firstTick(rs, (r) => r.hits.length > 0)
-  if (hit < TICK_HZ) return false
-  return rs.slice(hit - TICK_HZ, hit).every((r) => offLook(r, yaw) <= NIGHT_PRINT.fovDegrees / 2 + 1e-6)
+  const by = rs[hit]?.hits[0]?.by
+  if (hit < TICK_HZ || typeof by !== 'number') return false
+  return rs.slice(hit - TICK_HZ, hit).every((r) => offLook(r, yaw, by) <= NIGHT_PRINT.fovDegrees / 2 + 1e-6)
 }
 
 describe('R139: a warning before every hit', () => {
