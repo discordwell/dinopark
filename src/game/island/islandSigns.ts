@@ -20,33 +20,43 @@ export type ZoneMode = 'compact' | 'open' | 'selected'
 /** What the switch's hover previews: the chip's number in that setting, dashed. */
 export interface Preview { readonly setting: Setting; readonly rating: number }
 
-const shownOf = (c: SignCount): number => c.rows.reduce((s, r) => s + r.heads, 0)
-/** The rules' count as art's sign takes it: the heads in its rows (the rest are the "+N"), the arrow's direction, the red heads. */
-const countOf = (c: SignCount | null, red = 0, only?: number): Count | null =>
-  c && { kind: c.kind, n: only ?? shownOf(c), delta: c.next - c.n, red: Math.min(red, only ?? shownOf(c)) }
+/**
+ * The heads art's sign shows of each kind: six to a row, four rows, each kind kept a row or two (art's sign() folds them
+ * so: "Four rows total, reserving room for each kind, then +N"). The rules' own rows are twelve to a row (core's
+ * SIGN.perRow); the brief asks for the heads in sixes as art draws them, so the "+N" here counts the heads past art's rows
+ * (asked of core in asks/core.md, 2026-12-19). Drawing only: the counts are the rules'.
+ */
+export function signShown(prey: number, pack: number): { prey: number; pack: number; more: number } {
+  const p = Math.ceil(prey / 6)
+  const r = Math.ceil(pack / 6)
+  const a = Math.min(p, 4 - Math.min(r, 2))
+  const b = Math.min(r, 4 - a)
+  const shown = { prey: Math.min(prey, a * 6), pack: Math.min(pack, b * 6) }
+  return { ...shown, more: prey - shown.prey + pack - shown.pack }
+}
+const countOf = (c: SignCount | null, shown: number, red = 0): Count | null => c && { kind: c.kind, n: shown, delta: c.next - c.n, red: Math.min(red, shown) }
 
 const part = (p: SignPart, k: number, ox: number, oy: number): string =>
   `<div class="part" style="left:${(ox + p.x * k).toFixed(1)}px;top:${(oy + p.y * k).toFixed(1)}px;width:${(p.w * k).toFixed(1)}px;height:${(p.h * k).toFixed(1)}px">${p.art}</div>`
 
-/** The "+N": the heads past the sign's rows (core's `more`), where art puts its own tag. */
-const more = (s: SignView, k: number, ox: number, oy: number): string => {
-  const n = (s.prey?.more ?? 0) + (s.pack?.more ?? 0)
-  if (n <= 0) return ''
-  return `<div class="more" style="left:${(ox + 19.5 * k).toFixed(1)}px;top:${(oy - 14 * k).toFixed(1)}px;font-size:${(8 * k).toFixed(1)}px">+${n}</div>`
-}
+/** The "+N": the heads past the sign's rows, where art puts its own tag. */
+const more = (n: number, k: number, ox: number, oy: number): string =>
+  n <= 0 ? '' : `<div class="more" style="left:${(ox + 19.5 * k).toFixed(1)}px;top:${(oy - 14 * k).toFixed(1)}px;font-size:${(8 * k).toFixed(1)}px">+${n}</div>`
 
 /** The sign and chip: whole, or on the map only a head and its arrow for each kind, red when any head is (what must be read from far). */
 function signHtml(z: ZoneView, k: number, ox: number, oy: number, compact: boolean, preview: Preview | null): string {
   const o = z.open!
   const s = o.sign
   const chip = preview ? preview.rating : o.chip?.rating
+  const shown = signShown(s?.prey?.n ?? 0, s?.pack?.n ?? 0)
+  const one = (n: number) => (compact ? Math.min(n, 1) : n)
   const parts = sign(
-    s ? countOf(s.prey, 0, compact ? 1 : undefined) : null,
-    s ? countOf(s.pack, s.pack?.red ?? 0, compact ? 1 : undefined) : null,
+    s ? countOf(s.prey, one(shown.prey)) : null,
+    s ? countOf(s.pack, one(shown.pack), s.pack?.red ?? 0) : null,
     chip,
     preview !== null,
   )
-  return parts.map((p) => part(p, k, ox, oy)).join('') + (s && !compact ? more(s, k, ox, oy) : '')
+  return parts.map((p) => part(p, k, ox, oy)).join('') + (compact ? '' : more(shown.more, k, ox, oy))
 }
 
 /** The sign's accessible words: the exact counts and next month's (art: "Expose exact totals and forecasts in the accessible label"). */

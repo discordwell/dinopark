@@ -20,6 +20,7 @@ import type { Island } from '../src/core/island/state.ts'
 import { islandClick, islandView, type IslandClick, type IslandView } from '../src/core/island/view.ts'
 import type { IslandHooks } from '../src/game/island/islandScreen.ts'
 import { landingZoo } from '../src/game/island/islandStart.ts'
+import { signShown } from '../src/game/island/islandSigns.ts'
 import { ISLAND_LINES, islandMoney, switchPay, switchPrice } from '../src/game/island/islandWords.ts'
 import { driveBuild } from './drive.ts'
 
@@ -160,11 +161,11 @@ const shownOn = (page: Page): Promise<Shown | null> => page.evaluate(() => {
   return { prey, pack, red, more, chip, keep, sw }
 })
 
-/** What the rules say the selected zone shows. */
+/** What the rules say the selected zone shows, its heads as art's sign lays them (six to a row, four rows, then "+N"). */
 function ruled(v: IslandView, zone: number): Shown {
   const o = v.zones[zone]!.open!
   const s = o.sign
-  const rows = (c: { rows: readonly { heads: number }[] } | null | undefined) => (c ? c.rows.reduce((n, r) => n + r.heads, 0) : 0)
+  const shown = signShown(s?.prey?.n ?? 0, s?.pack?.n ?? 0)
   const sw: Shown['sw'] = {}
   for (const x of o.switch) {
     sw[x.setting] = {
@@ -174,10 +175,10 @@ function ruled(v: IslandView, zone: number): Shown {
     }
   }
   return {
-    prey: rows(s?.prey),
-    pack: rows(s?.pack),
-    red: Math.min(s?.pack?.red ?? 0, rows(s?.pack)),
-    more: (s?.prey?.more ?? 0) + (s?.pack?.more ?? 0),
+    prey: shown.prey,
+    pack: shown.pack,
+    red: Math.min(s?.pack?.red ?? 0, shown.pack),
+    more: shown.more,
     chip: o.chip?.rating ?? null,
     keep: s?.keep ? (s.keep.n === null ? 'off' : String(s.keep.n)) : null,
     sw,
