@@ -102,9 +102,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // close warning as its tell (VOICES.near), so it is heard as telling you off, not as coming to kill.
     case 'windup':
       return [cue('animal.near', ground(event.at), WINDUP[event.attack])]
-    // Gameplay, round seventeen (2026-12-19), for exhaustiveness: sound's own ask (08:12Z); sound gives it its grunt.
+    // Gameplay, round seventeen (2026-12-19), sound's own ask (08:12Z): a large animal's swing or stamp wound up and you were
+    // out of reach: sound nine hears it settle and turn away where it stands (VOICES.settle), the end of its warning.
     case 'backedOff':
-      return []
+      return [cue('animal.settle', ground(event.at))]
     // Gameplay, round eighteen (2026-12-19), for exhaustiveness: a large animal struck; sound's cry on `shot` with a hit plays it.
     case 'flinch':
       return []
@@ -355,6 +356,8 @@ function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
     if (!was) cues.push(cue('build.pen', penMiddle(p)))
     else if (was.corner !== p.corner || was.turn !== p.turn) cues.push(cue('build.move', penMiddle(p)))
     else if (was.fence !== p.fence) cues.push(cue('ui.place', penMiddle(p)))
+    // Sound nine (R148; the builder, 09:40Z): its platform made a themed tower, or the tower's second tier, its bells by the tier.
+    if (was && p.tower && was.tower !== p.tower) cues.push({ ...cue('build.tower', penMiddle(p)), count: p.tower })
   }
   const buildings = new Map(before.buildings.map((b) => [b.id, b]))
   for (const b of after.buildings) {
@@ -369,6 +372,8 @@ function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
   cues.push(...mendedSounds(before, after))
   const plots = new Set(before.plots.map((p) => p.id))
   for (const p of after.plots) if (!plots.has(p.id)) cues.push(cue('build.stake', squareMiddle(p.corner, p.side)))
+  // Sound nine (R148; the builder, 09:40Z): a plot of land bought.
+  if (after.bought > before.bought) cues.push(cue('park.plot'))
   // A sale: money in.
   const sold = before.pens.filter((p) => !after.pens.some((q) => q.id === p.id)).length + before.buildings.filter((b) => !after.buildings.some((c) => c.id === b.id)).length
   if (sold > 0) cues.push(cue('ui.cash', null, 0.6))

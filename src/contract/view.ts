@@ -90,10 +90,18 @@ export type SoundName =
   // a step that goes nowhere. Sound eight (gameplay's `blocked`, against water or solid): at the water's edge, a wade.
   | 'step.bump' | 'step.bump.water'
   // Sound eight (R148, the zoo, then the island; the builder's round nineteen): the zoo's new moments, in the first half's
-  // bright manner: a platform made a themed tower (count: its tier, 3 or 5), a plot bought, the threat meter up a step
-  // (it lies, so it is mild), the calendar's month, and each card of the move.
-  | 'build.tower' | 'park.plot' | 'park.threat' | 'park.month'
+  // bright manner: a platform made a themed tower (count: its tier, 3 or 5), a plot bought, the calendar's month, and each
+  // card of the move. The threat meter never sounds (the builder's brief; the coordinator, 2026-12-19T08:46Z).
+  | 'build.tower' | 'park.plot' | 'park.month'
+  // Sound nine (gameplay's `backedOff`, asked 08:12Z): a large animal whose swing or stamp missed you lets you be: it settles.
+  | 'animal.settle'
   | 'move.good' | 'move.bad' | 'move.clock' | 'move.lobby' | 'move.lease' | 'move.island'
+  // Sound ten (07 sections 2 and 21, the island's first screen, behind the test door): money going out ("the coin
+  // sound"), a crate opening into a pen (its animal's voice from inside), a resort built. A zone taken is `park.plot`, a
+  // refusal `ui.refuse`, a letter met `verdict.met`, the month `park.month`: the day's own.
+  | 'island.coin' | 'island.crate' | 'build.resort'
+  // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
+  | 'move.seal'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -408,6 +416,12 @@ export interface FirstPersonView {
    * landed on. Absent: none hit.
    */
   readonly struck?: readonly string[]
+  /**
+   * Lane/actors round fourteen (R150: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a
+   * lot"): the coat the player painted each animal by day (core's coat names, FB_PLAYERS.coats), by entity key, so it wears
+   * it at night. Absent: none painted.
+   */
+  readonly coats?: { readonly [key: string]: string }
   /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the

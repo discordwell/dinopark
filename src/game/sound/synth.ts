@@ -21,6 +21,8 @@ export interface Strike {
   readonly count?: number
   /** Round four: how near, 1 within the near law's reach to 0 at its far end (the big one's call). */
   readonly near?: number
+  /** Sound nine: a large animal stunned once walking home to rest, hurt (HeardAnimal.limping): its steps drag. */
+  readonly limp?: boolean
 }
 
 /** A seeded random number generator (mulberry32): the same seed rolls the same sounds. */

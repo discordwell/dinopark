@@ -1,18 +1,45 @@
 /**
  * Unit `shell`. Sound eight, R152 (the owner's side: "the way out is heard and seen before any card"; night-local-6: "I
- * never saw or heard a helicopter"): the helicopter over the shelter from the frame every door relay is on, as the view
- * stands it on the deck. A held sound where the shelter is (WAY_OUT_SOUND.law), so it is heard from the shelter's side
- * and grows as you walk home; over its first `arriveSeconds` it comes in from far off, quiet and dull to whole.
+ * never saw or heard a helicopter"): the helicopter from the frame every door relay is on. Sound nine: it is heard where
+ * the screen flies it (src/game/fp/flight.ts, look's HELI_FLIGHT): from `from` metres out on its line in and `up` metres
+ * higher, down to the pad over `seconds`, slowing as (1 - k)^2. A held sound moved along that path every frame, by its
+ * own law (WAY_OUT_SOUND.law) over the whole distance, height included: far off it is faint and dull by distance alone.
+ * Sound ten (look twenty-three's line in, chosen from where you stand and face): the place at each second is flight.ts's
+ * heliAt, the one the screen draws, so the ear holds no copy of the flight's geometry.
  */
 import { WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
+import { approachFrom, heliAt, type padOf } from '../fp/flight.ts'
 import type { HeldStart } from './feeding.ts'
 import { type Ear, held, type Held, heldHeard } from './held.ts'
 import { filter, gain, noise, osc, type Strike, tremolo } from './synth.ts'
 
+/** Where the helicopter lands (the pad on the shelter's deck) and its heading there: flight.ts's padOf. */
+export type Flight = ReturnType<typeof padOf>
+
+/**
+ * Sound ten: the helicopter as heard, `seconds` into its flight: its line in chosen as the screen chooses it, from where
+ * `ear` stands and faces the first frame the flight is heard (flight.ts approachFrom), or with no ear the landing
+ * heading's line, as the screen flies it with no eye; its place at each second flight.ts's heliAt.
+ */
+export function heardFlight(flight: Flight, ear: Ear | null): (seconds: number) => { readonly x: number; readonly y: number; readonly z: number } {
+  const out = ear ? approachFrom(flight.pad, { at: { x: ear.x, y: 0, z: ear.z }, yaw: ear.yaw }) : { x: -Math.sin(flight.landed), z: -Math.cos(flight.landed) }
+  return (seconds) => heliAt(flight.pad, out, seconds).at
+}
+
+/** The point on the ground on the helicopter's bearing from `ear` as far off as the helicopter is, its height counted. */
+function heard(at: Vec2, up: number, ear: Ear | null): Vec2 {
+  if (!ear) return at
+  const [dx, dz] = [at.x - ear.x, at.z - ear.z]
+  const ground = Math.hypot(dx, dz)
+  if (ground < 1e-6) return { x: ear.x, z: ear.z - up }
+  const stretch = Math.hypot(ground, up) / ground
+  return { x: ear.x + dx * stretch, z: ear.z + dz * stretch }
+}
+
 export interface WayOut {
-  /** Where the way out waits (absent until every door relay is on), heard by `ear`. */
-  update(at: Vec2 | undefined, ear: Ear | null, now: number): HeldStart[]
+  /** The way out's flight (absent until every door relay is on), heard by `ear`. */
+  update(flight: Flight | undefined, ear: Ear | null, now: number): HeldStart[]
   stop(now: number): HeldStart[]
 }
 
@@ -21,37 +48,32 @@ const FOREVER = 3600
 
 export function createWayOut(ctx: BaseAudioContext, into: AudioNode, reverb: AudioNode, rng: () => number): WayOut {
   const W = WAY_OUT_SOUND
-  let rotor: Held | null = null
+  let rotor: { readonly sound: Held; readonly since: number; readonly path: ReturnType<typeof heardFlight> } | null = null
   return {
-    update(at, ear, now) {
-      if (!at) return rotor ? this.stop(now) : []
-      if (rotor) {
-        rotor.move(at, ear, now)
-        return []
+    update(flight, ear, now) {
+      if (!flight) return rotor ? this.stop(now) : []
+      const first = rotor === null
+      if (!rotor) {
+        const sound = held(ctx, into, reverb, W.law, W.level, now, W.inSeconds)
+        const s: Strike = { ctx, out: sound.input, t: now, rng }
+        // The blades: a band of air chopped at the blade rate.
+        const chop = tremolo(s, W.bladeHz, W.chop, FOREVER)
+        noise(s, now, FOREVER).connect(filter(ctx, 'bandpass', W.bandHz, W.q)).connect(chop).connect(sound.input)
+        // The engine under it and its turbine over it.
+        osc(s, 'sine', W.rumbleHz, now, FOREVER).connect(gain(ctx, W.rumble)).connect(sound.input)
+        osc(s, 'sine', W.whineHz, now, FOREVER).connect(gain(ctx, W.whine)).connect(sound.input)
+        rotor = { sound, since: now, path: heardFlight(flight, ear) }
       }
-      rotor = held(ctx, into, reverb, W.law, W.level, now, W.inSeconds)
-      const s: Strike = { ctx, out: rotor.input, t: now, rng }
-      // Arriving: from far off, quiet and dull, to whole and bright.
-      const near = gain(ctx, W.farShare)
-      near.gain.setValueAtTime(W.farShare, now)
-      near.gain.exponentialRampToValueAtTime(1, now + W.arriveSeconds)
-      const dull = filter(ctx, 'lowpass', W.lowPassHz[0])
-      dull.frequency.setValueAtTime(W.lowPassHz[0], now)
-      dull.frequency.exponentialRampToValueAtTime(W.lowPassHz[1], now + W.arriveSeconds)
-      dull.connect(near).connect(rotor.input)
-      // The blades: a band of air chopped at the blade rate.
-      const chop = tremolo({ ...s, out: dull }, W.bladeHz, W.chop, FOREVER)
-      noise(s, now, FOREVER).connect(filter(ctx, 'bandpass', W.bandHz, W.q)).connect(chop).connect(dull)
-      // The engine under it and its turbine over it.
-      osc(s, 'sine', W.rumbleHz, now, FOREVER).connect(gain(ctx, W.rumble)).connect(dull)
-      osc(s, 'sine', W.whineHz, now, FOREVER).connect(gain(ctx, W.whine)).connect(dull)
-      const h = heldHeard(W.law, at, ear)
-      rotor.move(at, ear, now)
-      return [{ key: 'way.out', gain: h.gain, pan: h.pan }]
+      const h = rotor.path(now - rotor.since)
+      const at = heard(h, h.y - flight.pad.y, ear)
+      rotor.sound.move(at, ear, now)
+      if (!first) return []
+      const was = heldHeard(W.law, at, ear)
+      return [{ key: 'way.out', gain: was.gain, pan: was.pan }]
     },
     stop(now) {
       if (!rotor) return []
-      rotor.stop(now, 1)
+      rotor.sound.stop(now, 1)
       rotor = null
       return [{ key: 'way.out:stop', gain: 0, pan: 0 }]
     },

@@ -23,7 +23,7 @@ describe('a large animal resting after its blow or its stun', () => {
   const clip = (b: BreachAct) => breachView(b, []).entities.find((e) => e.key === `actor:${trike.id}`)?.clip
 
   it('walks home hurt when a stun hurt it, and walks unhurt after its own blow', () => {
-    expect(clip(resting({ x: home.x + 20, z: home.z }, true))).toBe('hurtWalk')
+    expect(clip(resting({ x: home.x + 20, z: home.z }, true))).toBe('limp')
     expect(clip(resting({ x: home.x + 20, z: home.z }, false))).toBe('walk')
   })
 

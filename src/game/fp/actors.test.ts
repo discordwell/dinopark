@@ -242,10 +242,104 @@ describe('the night animals', () => {
     expect(at(-18.6, 0.5)[0]).toBe('walk')
   })
 
+  // Round fourteen, step 4 (R150, the owner: "if you spent forever painting a dinosaur, then that painted dinosaur should show up a lot").
+  it('dresses an animal the player painted in its coat at night, and no other of its kind', () => {
+    const actors = createActors()
+    const painted = animal('actor:5', 'animal.velociraptor', 0, 20, Math.PI, 'idle')
+    const plain = animal('actor:6', 'animal.velociraptor', 2, 20, Math.PI, 'idle')
+    const codes = (a: AssetInstance) => {
+      const out = new Set<number>()
+      a.root.traverse((o) => (o as Mesh).isMesh && out.add(((o as Mesh).geometry.getAttribute('uv')?.getX(0) ?? -1)))
+      return [...out].sort().join()
+    }
+    actors.begin({ ...view([]), entities: [painted, plain], coats: { 'actor:5': 'rust', 'actor:6': 'no such tin' } }, 3)
+    const a = place(actors, painted)
+    const b = place(actors, plain)
+    expect(codes(a)).not.toBe(codes(b))
+    // Unpainted (a reload before the paint): its own hide again.
+    actors.begin({ ...view([]), entities: [painted, plain] }, 4)
+    actors.placed(painted, a)
+    expect(codes(a)).toBe(codes(b))
+  })
+
+  // Round fourteen, step 3 (art/answers, "Wounded retreat"; the owner: "They'll retreat quickly.").
+  it('steps a hurt animal in Astra\'s limp by the ground it covers, a hunter at its hurt pace in its limping run', () => {
+    const go = (asset: AssetName, metresPerSecond: number) => {
+      const actors = createActors()
+      const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
+      made.push(a)
+      const poses: [string, number][] = []
+      const setPose = a.setPose.bind(a)
+      a.setPose = (clip, t) => (poses.push([clip, t]), setPose(clip, t))
+      const out: [string, number][] = []
+      for (let i = 0; i < 4; i++) {
+        const seconds = 10 + i / 30
+        const e = { ...animal('actor:4', asset, 0, 40 + metresPerSecond * (i / 30), 0, 'limp'), clipTime: seconds }
+        actors.begin({ ...view([]), entities: [e] }, seconds)
+        poses.length = 0
+        actors.placed(e, a)
+        out.push(poses.find(([c]) => c === 'limp' || c === 'limpRun')!)
+      }
+      return { out, a }
+    }
+    // A triceratops walking home at the large animals' wander: its limp at the pace it was cut for.
+    const tri = go('animal.triceratops', 1.5)
+    expect(tri.out.at(-1)![0]).toBe('limp')
+    expect(tri.out[3]![1] - tri.out[2]![1]).toBeCloseTo(1 / 30, 4)
+    // A raptor going at its hurt pace (7 m/s at 0.75): the limping run, at the pace it was cut for.
+    const raptor = go('animal.velociraptor', 5.25)
+    expect(raptor.out.at(-1)![0]).toBe('limpRun')
+    expect(raptor.out[3]![1] - raptor.out[2]![1]).toBeCloseTo(1 / 30, 4)
+    // Slower, the same raptor limps.
+    expect(go('animal.velociraptor', 1.5).out.at(-1)![0]).toBe('limp')
+  })
+
+  // Round fourteen, step 2 (round thirteen's own report: "Waiting pack hunters now stand still in idle: better than treading on
+  // the spot, but they do not look as if they are thinking").
+  it('stands a holding pack in Astra\'s watch, no two at one place in it, each head on you; a compy keeps its idle', () => {
+    const actors = createActors()
+    actors.begin({ ...view([]) }, 50)
+    const posed = (key: string, asset: AssetName, x: number, z: number, facing: number) => {
+      const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
+      made.push(a)
+      const poses: [string, number][] = []
+      const setPose = a.setPose.bind(a)
+      a.setPose = (clip, t) => (poses.push([clip, t]), setPose(clip, t))
+      const e = animal(key, asset, x, z, facing, 'idle')
+      a.root.position.set(x, 0, z)
+      a.root.rotation.set(0, facing, 0)
+      a.setPose('idle', e.clipTime)
+      actors.placed(e, a)
+      return { a, last: poses.at(-1)! }
+    }
+    // Three of a pack holding 14 m off (past NOTICE's turn), each turned 40 degrees off you.
+    const toYou = Math.atan2(0 - 0, 0 - 14)
+    const pack = [11, 12, 13].map((id, i) => posed(`actor:${id}`, 'animal.velociraptor', i - 1, 14, toYou + 0.7))
+    const length = pack[0]!.a.clipLength('watch')
+    for (const { last } of pack) expect(last[0]).toBe('watch')
+    const phases = pack.map(({ last }) => (last[1] % length) / length)
+    for (let i = 0; i < phases.length; i++)
+      for (let j = i + 1; j < phases.length; j++) {
+        const apart = Math.abs(phases[i]! - phases[j]!)
+        expect(Math.min(apart, 1 - apart)).toBeGreaterThan(0.15)
+      }
+    // Its head is turned toward you, past its body's heading.
+    for (const { a } of pack) {
+      a.root.updateMatrixWorld(true)
+      const skull = a.root.getObjectByName('skull')!
+      const d = skull.getWorldDirection(new Vector3())
+      const at = skull.getWorldPosition(new Vector3())
+      const off = Math.atan2(Math.sin(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)), Math.cos(Math.atan2(d.x, d.z) - Math.atan2(-at.x, -at.z)))
+      expect(Math.abs(off) * (180 / Math.PI)).toBeLessThan(40 - 20)
+    }
+    expect(posed('actor:20', 'animal.compy', 0, 6, toYou).last[0]).toBe('idle')
+  })
+
   // Round thirteen (stranger S, breach-s compact 633, frame 120: a triceratops shot "showed nothing", "so I could not tell
   // whether to fight it or run"): the blood was matched within 3 m of an animal's middle, and a large one's hide is 4 m
   // from it; the big one had no blood at all. The view names what the round hit.
-  it('answers a round on a large animal or the big one: a flash, a flinch, and its head turned to you', () => {
+  // Round fourteen (art/answers, Astra's flinch; the brief: "a person at 30 m must be able to say 'I hurt it and it did not fall'").
+  it('answers a round on a large animal or the big one: a flash, a recoil on its feet, then its head turned to you', () => {
     for (const [key, asset] of [['actor:3', 'animal.triceratops'], ['headline', 'animal.apex']] as const) {
       const actors = createActors()
       const toYou = Math.atan2(-3, 10)
@@ -255,6 +349,10 @@ describe('the night animals', () => {
         let all = true
         a.root.traverse((o) => (o as Mesh).isMesh && (all &&= ((o as Mesh).material as MeshBasicMaterial).color?.getHex?.() === HIT_READ.colour))
         return all
+      }
+      const headAt = (a: AssetInstance) => {
+        a.root.updateMatrixWorld(true)
+        return (a.root.getObjectByName('head') ?? a.root.getObjectByName('skull'))!.getWorldPosition(new Vector3())
       }
       const head = (a: AssetInstance) => {
         const h = (a.root.getObjectByName('head') ?? a.root.getObjectByName('skull'))!
@@ -267,21 +365,26 @@ describe('the night animals', () => {
       const frame = (seconds: number, hit = false) => actors.begin({ ...view([]), entities: [big], ...(hit ? { struck: [key] } : {}) }, seconds)
       frame(0)
       const before = place(actors, big)
-      const [top, off] = [new Box3().setFromObject(before.root).max.y, head(before)]
+      const off = head(before)
       expect(flashed(before)).toBe(false)
       frame(0.1, true)
       const hit = place(actors, big)
       expect(flashed(hit), key).toBe(true)
-      frame(0.1 + HIT_READ.largeFlinchSeconds / 2)
-      const flinching = place(actors, big)
-      expect(new Box3().setFromObject(flinching.root).max.y, key).toBeLessThan(top - 0.2)
-      // Past the flinch it charges on, its head still on you.
-      frame(0.1 + HIT_READ.largeFlinchSeconds + 0.3)
-      const after = place(actors, big)
-      expect(new Box3().setFromObject(after.root).max.y, key).toBeGreaterThan(top - 0.05)
-      expect(head(after), key).toBeLessThan(off - 20)
+      const struckAt = headAt(hit)
+      const length = hit.clipLength('flinch')
+      // At its peak the head is thrown back along its own line and up, its feet where they were: it did not fall.
+      frame(0.1 + 0.11)
+      const peak = place(actors, big)
+      const back = headAt(peak).sub(struckAt)
+      expect(-(back.x * Math.sin(big.facing) + back.z * Math.cos(big.facing)), key).toBeGreaterThan(0.05)
+      expect(back.y, key).toBeGreaterThan(-0.05)
+      expect([peak.root.position.x, peak.root.position.z], key).toEqual([big.at.x, big.at.z])
+      // Its head stays its own through the flinch, and comes round to you after it.
+      expect(Math.abs(head(peak) - off), key).toBeLessThan(15)
+      frame(0.1 + length + 0.3)
+      expect(head(place(actors, big)), key).toBeLessThan(off - 20)
       // And back to its own heading once the look is over.
-      frame(0.1 + HIT_READ.lookSeconds + 0.1)
+      frame(0.1 + length + HIT_READ.lookSeconds + 0.1)
       expect(head(place(actors, big)), key).toBeCloseTo(off, 3)
     }
   })

@@ -400,7 +400,8 @@ describe('the breach world', () => {
     const tri = (mode: 'wander' | 'charge', damaged: boolean): Actor => ({ id: actorId(0), kind: 'triceratops', at: at(12, 10), facing: 0, mode, timer: 0, rounds: 0, pack: null, pen: null, cause: null, ...(damaged ? { damaged: true as const } : {}) })
     const clip = (a: Actor) => keyed(breachView(withBreach({ actors: [a] }), []), 'actor:0')?.clip
     expect([clip(tri('wander', false)), clip(tri('charge', false))]).toEqual(['walk', 'charge'])
-    expect([clip(tri('wander', true)), clip(tri('charge', true))]).toEqual(['hurtWalk', 'hurtRun'])
+    // Round fourteen, step 3: Astra's limp (art/answers) where it walks; a large animal has no limping run, so its hurt run stays.
+    expect([clip(tri('wander', true)), clip(tri('charge', true))]).toEqual(['limp', 'hurtRun'])
   })
 
   test('R123: a later hit inside a life\'s scene never restarts or ends it; the next scene is the next lethal hit after it', () => {

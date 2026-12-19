@@ -62,6 +62,8 @@ export interface LevelAnimal {
   readonly cause: Cause
   /** The pen's site cells, so the runtime never has to find a pen from the grid (two pens may touch). */
   readonly cells: readonly SiteCell[]
+  /** R150: the coat its pen's animal was painted by day (PenState.coat); absent: as it came. */
+  readonly coat?: string
 }
 
 export interface LevelPack {
