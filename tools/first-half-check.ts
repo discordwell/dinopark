@@ -539,9 +539,10 @@ await driveBuild(3600, async (page, url) => {
   if (!saved?.ok) throw new Error('the page kept no builder run at its cut')
   const atCut = flowReplay(saved.run)
   // A rename also marks the pen as named by the player (core, round five): that mark is part of the name.
-  const unnamed = (p: FbPark): FbPark => ({ ...p, pens: p.pens.map(({ named: _named, ...pen }) => ({ ...pen, name: '' })) })
+  // R150: so does the attention a card opened or a name given counts (the page's clicks open cards the Node run does not).
+  const unnamed = (p: FbPark): FbPark => ({ ...p, attention: {}, pens: p.pens.map(({ named: _named, ...pen }) => ({ ...pen, name: '' })) })
   const typed = (_k: string, v: unknown): unknown => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)
-  check(atCut.beat.kind === 'end' && JSON.stringify(unnamed(atCut.park), typed) === JSON.stringify(unnamed(run.park), typed), 'the run the page kept at its cut is the run played in Node, names aside')
+  check(atCut.beat.kind === 'end' && JSON.stringify(unnamed(atCut.park), typed) === JSON.stringify(unnamed(run.park), typed), 'the run the page kept at its cut is the run played in Node, names and attention aside')
   const night = nightOf(atCut.park, SEED as Seed).act
   const ended = endNight(night, atCut.park)
   const morning = flowMorning(atCut, nightReportOf(atCut.park, night.level, ended.card))
