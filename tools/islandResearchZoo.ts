@@ -8,7 +8,7 @@ interface ResearchPen { species: string; heads: number; name: string; stars: num
 interface ResearchPark { end3: { cashM: number; takingsM: number; upkeepM: number; pens: ResearchPen[] } }
 
 export function zooSourceResearch(player: IslandPlayer, seed: number): ZooSource {
-  const name = ['firstTimer', 'neglect', 'noSafari', 'painter', 'idle'].includes(player) ? `follower-${seed}` : `${player}-${seed}`
+  const name = ['firstTimer', 'neglect', 'noSafari', 'painter', 'idle', 'shown'].includes(player) ? `follower-${seed}` : `${player}-${seed}`
   const park = JSON.parse(readFileSync(new URL(`../docs/design/round-5/research/parks/${name}.json`, import.meta.url), 'utf8')) as ResearchPark
   const e3 = park.end3
   return (movedMonth, lobbied) => ({

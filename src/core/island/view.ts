@@ -19,8 +19,8 @@ import {
   isHunterKind, killOfKind, type HunterKind, type IslandTerrain, type LetterId, type PreyKind, type Setting,
 } from '../data/island.ts'
 import { cutReading } from './cut.ts'
-import { farDrawOf } from './guests.ts'
-import { islandAct, onCoast, priceOfAct } from './acts.ts'
+import { farDrawOf, ridden } from './guests.ts'
+import { islandAct, onCoast, priceOfAct, roamRaisesStable } from './acts.ts'
 import { fieldRipe, forecast, keepOf, redOf, signMonth, starvesIn, suggestedKeep } from './herd.ts'
 import { letterDate, letterStalled, endMonth } from './month.ts'
 import { ratingOf, ratingParts, type RatingPart } from './rating.ts'
@@ -57,6 +57,8 @@ export interface SettingView {
   readonly offer: Offer
   /** What the click raises (the hover's "Builds a track", "... and a resort"); none for the lit setting. */
   readonly builds: readonly ('track' | 'resort')[]
+  /** The click raises the stable too (core seventeen, ISLAND_RIDING.raisesStable: Roam on a herd that can be ridden), its price in the offer and its riders in the pay. */
+  readonly stable: boolean
   /** What the zone would take at the next month's end in this setting, nothing else done: the switch's "+$4M a month". */
   readonly payM: number
   /** The top bar's guests in beds at that month's end (the hover's preview). */
@@ -226,7 +228,7 @@ export interface LandingView {
   readonly bedsFull: boolean
   /** More guests wanted to come last month than the seats land: the build bar lights the runway (07 section 2, minute 37). */
   readonly seatsFull: boolean
-  /** The click `{ do: 'runway' }`: its price, or why not ('not-allowed' once built). */
+  /** The click `{ do: 'runway' }`: its price, or why not ('most' once built; 'night' while the night is ahead). */
   readonly buildRunway: Offer
 }
 
@@ -273,7 +275,8 @@ export interface LetterView {
  * investors', met or missed) rings the last bell, which is the cut (month.ts bellRung), so the bar goes from the
  * investors' letter straight to the night. Beside the letter, what the rules ask next within it: the Ice Age's ground
  * once its letter has come, else the T. rex the investors' guests ask for on the drive, else nothing. After the morning
- * (07 step 11) the day runs on: a letter still open, else the mammoths until they land, else the town.
+ * (07 step 11) the day runs on with every letter closed (a letter open at the cut is closed by the night, R166 (4),
+ * morning.ts): the mammoths until they land, then the town.
  */
 export type TopBar =
   | { readonly kind: 'letter'; readonly letter: LetterView; readonly next: 'ice' | 'rex' | null }
@@ -398,7 +401,7 @@ function tried(island: Island, a: IslandAct): Island | null {
 /** Beds in resorts over the island (rule 7: pooled). */
 const bedsOf = (island: Island): number => oursOf(island).reduce((s, z) => s + z.buildings.resorts, 0) * BEDS.resort
 
-type Next = { readonly payM: number; readonly guests: number; readonly wanted: number; readonly beds: number }
+export type Next = { readonly payM: number; readonly guests: number; readonly wanted: number; readonly beds: number }
 /** The month's end played on a copy: what the zone would take, the guests in beds, the guests who would come, and the beds. */
 function nextMonth(island: Island, zone: ZoneIndex): Next {
   if (nightAhead(island)) return { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
@@ -450,21 +453,37 @@ const SECURITY_PIECES: readonly BuildWhat[] = ['station', 'fence', 'moat', 'armo
 const LIT_UNDER_BAND: readonly BuildWhat[] = ['station', 'fence', 'guestShelter', 'guestEscape']
 const BAR: readonly BuildWhat[] = [...SECURITY_PIECES, 'resort', 'track', 'stable', 'restaurant']
 
+/** What the current month's end would bring with nothing more done (the lit setting's numbers), or null while the night is ahead. */
+function baseOf(island: Island, zone: ZoneIndex, report: MonthReport | null): Next | null {
+  return report && { payM: report.zones.find((r) => r.zone === zone)?.takingsM ?? 0, guests: report.filled, wanted: report.wanted, beds: bedsOf(island) }
+}
+
+/**
+ * A zone of ours's switch (07 rule 4, section 21 frames 2, 4 and 6): Locked, Tours, Roam and Hunt, each with its price
+ * now and what its hover shows, the click made on a copy and the month's end played on it. `base` is the lit setting's
+ * (the month's end as things stand); a scripted player reading the switch passes none and it is played here.
+ */
+export function switchOf(island: Island, zone: ZoneIndex, base: Next | null = nightAhead(island) ? null : baseOf(island, zone, endMonth(island).report)): readonly SettingView[] {
+  const z = island.zones[zone]
+  if (!z || !isOurs(z)) return []
+  const rating = ratingOf(island, z)
+  return SETTINGS.map((to): SettingView => {
+    if (to === z.use.setting) return { setting: to, lit: true, offer: { ok: false, refusal: { code: 'same' } }, builds: [], stable: false, payM: base?.payM ?? 0, guests: base?.guests ?? 0, wanted: base?.wanted ?? 0, beds: base?.beds ?? bedsOf(island), rating }
+    const after = tried(island, { do: 'set', zone, to })
+    const track = z.use.setting !== 'locked' && z.use.track
+    const builds: ('track' | 'resort')[] = [...(to === 'tours' && !track ? ['track' as const] : []), ...(to !== 'locked' && !resortNear(island, z) ? ['resort' as const] : [])]
+    const next = after ? nextMonth(after, zone) : { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
+    const az = after?.zones[zone]
+    return { setting: to, lit: false, offer: offerOf(island, { do: 'set', zone, to }), builds, stable: roamRaisesStable(z, to), ...next, rating: az && isOurs(az) && after ? ratingOf(after, az) : rating }
+  })
+}
+
 function openOf(island: Island, z: OurZone, zone: ZoneIndex, base: Next | null, bedsFull: boolean): OpenView {
   const history = island.history
   const mine = (h: (typeof history)[number] | undefined): ZoneMonth | null => h?.zones.find((x) => x.zone === zone) ?? null
   const lastMonth = mine(history[history.length - 1])
   const before = mine(history[history.length - 2])
   const rating = ratingOf(island, z)
-  const switchOf = (to: Setting): SettingView => {
-    if (to === z.use.setting) return { setting: to, lit: true, offer: { ok: false, refusal: { code: 'same' } }, builds: [], payM: base?.payM ?? 0, guests: base?.guests ?? 0, wanted: base?.wanted ?? 0, beds: base?.beds ?? bedsOf(island), rating }
-    const after = tried(island, { do: 'set', zone, to })
-    const track = z.use.setting !== 'locked' && z.use.track
-    const builds: ('track' | 'resort')[] = [...(to === 'tours' && !track ? ['track' as const] : []), ...(to !== 'locked' && !resortNear(island, z) ? ['resort' as const] : [])]
-    const next = after ? nextMonth(after, zone) : { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
-    const az = after?.zones[zone]
-    return { setting: to, lit: false, offer: offerOf(island, { do: 'set', zone, to }), builds, ...next, rating: az && isOurs(az) && after ? ratingOf(after, az) : rating }
-  }
   const held = history.some((h) => mine(h)?.holds)
   const chip: ChipView | null = held ? { rating, band: rating < SECURITY.bandLow ? 'under' : rating > SECURITY.bandHigh ? 'over' : 'in', parts: ratingParts(island, z) } : null
   const cutLast = !!lastMonth && lastMonth.moved + lastMonth.served + lastMonth.sold > 0
@@ -488,14 +507,14 @@ function openOf(island: Island, z: OurZone, zone: ZoneIndex, base: Next | null, 
   const waitsForRaptors = !!z.herd && !large && !z.pack && z.use.setting === 'tours'
   return {
     setting: z.use.setting,
-    switch: SETTINGS.map(switchOf),
+    switch: switchOf(island, zone, base),
     sign: signOf(island, z, zone, keepShown),
     fields: z.fields.map((f) => ({ planted: f.planted, ripe: fieldRipe(f, island.month), feedsFrom: f.planted + FIELD.months })),
     plant: offerOf(island, { do: 'plant', zone }),
     plantLit: z.fields.length < FIELD.most && (z.crashes > 0 || preyDown || (ISLAND_LIGHTS.fieldWhilePreyDoubles && waitsForRaptors)),
     chip,
     build,
-    riding: z.use.setting === 'roam' && z.buildings.stable && large && (z.herd?.n ?? 0) >= FEES.rideHeads,
+    riding: ridden(z),
     singles: z.use.setting === 'hunt' ? z.use.singles : [],
     tick: z.use.setting === 'hunt' ? SINGLE_KINDS.map((species) => ({ species, offer: offerOf(island, { do: 'single', zone, species }) })) : [],
     lastMonth,
@@ -526,7 +545,7 @@ export function islandView(island: Island): IslandView {
     resorts: isOurs(z) ? z.buildings.resorts : 0,
     built: isOurs(z) ? { ...z.buildings, track: z.use.setting !== 'locked' && z.use.track } : null,
     guests: sent.get(zone) ?? 0,
-    open: isOurs(z) ? openOf(island, z, zone, base && { payM: base.zones.find((r) => r.zone === zone)?.takingsM ?? 0, guests: base.filled, wanted: base.wanted, beds }, bedsFull) : null,
+    open: isOurs(z) ? openOf(island, z, zone, baseOf(island, zone, base), bedsFull) : null,
   }))
   const oursAt = island.zones.flatMap((z, i) => (isOurs(z) ? [i] : []))
   const crates: CrateView[] = island.crates.flatMap((c, crate) =>
@@ -643,7 +662,7 @@ function hunterOf(island: Island): HunterView | null {
 /** One click: refused (nothing changed) when it cannot be made; the month's end returns its report. */
 export function islandClick(island: Island, click: IslandClick): ClickOutcome {
   if (click.do === 'endMonth') {
-    if (nightAhead(island)) return { ok: false, refusal: { code: 'not-allowed' } }
+    if (nightAhead(island)) return { ok: false, refusal: { code: 'night' } }
     const end = endMonth(island)
     return { ok: true, island: end.island, priceM: 0, month: end.report }
   }

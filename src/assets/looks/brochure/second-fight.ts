@@ -18,6 +18,7 @@ interface Foot {
 }
 export interface PackPose {
   pivot?: number
+  roll?: number
   centre: V
   chest: V
   skull: V

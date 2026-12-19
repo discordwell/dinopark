@@ -2,7 +2,7 @@
  * Guests (07 rules 6 and 7): sightseers a month from each zone, by its animals, its land, its distance from the town
  * and its rating; pens draw three quarters of the same animals loose; day visitors at pens near the town.
  */
-import { HUNTER, ISLAND_MAMMOTHS, PREY, SIGHTSEERS, TERRAIN, ZOO_STAR_SHARE, drawOfKind } from '../data/island.ts'
+import { FEES, HUNTER, ISLAND_MAMMOTHS, ISLAND_RIDING, PREY, SIGHTSEERS, TERRAIN, ZOO_STAR_SHARE, drawOfKind } from '../data/island.ts'
 import { comfortOf } from './rating.ts'
 import type { Island, OurZone } from './state.ts'
 import { zoneIndexOf } from './zones.ts'
@@ -12,6 +12,10 @@ export const farDrawOf = (fromTown: number): number => SIGHTSEERS.farDraw[Math.m
 
 /** A zone with a resort and SIGHTSEERS.zooPens pens or more: its small zoo draws more. */
 export const isSmallZoo = (z: OurZone): boolean => z.buildings.resorts > 0 && z.pens.length >= SIGHTSEERS.zooPens
+
+/** Guests ride: a roam zone with a stable and FEES.rideHeads or more large plant-eaters (07 rule 7, section 5). */
+export const ridden = (z: Pick<OurZone, 'use' | 'buildings' | 'herd'>): boolean =>
+  z.use.setting === 'roam' && z.buildings.stable && !!z.herd && PREY[z.herd.kind].large && z.herd.n >= FEES.rideHeads
 
 export interface Draw {
   /** Sightseers the zone sends to the beds, the rating's share and the small zoo's bonus applied. */
@@ -42,7 +46,8 @@ export function drawOf(island: Pick<Island, 'readings' | 'crates' | 'month' | 'i
   const penned = z.pens.reduce((s, p) => s + (whole(p, island.month) ? drawOfKind(p.species) * p.heads : 0), 0) + mammothsIn(island, z) * ISLAND_MAMMOTHS.draw
   const pens = penFactorOf(island, z) * SIGHTSEERS.penView * penned
   let loose = 0
-  const herd = z.herd ? PREY[z.herd.kind].draw * Math.min(M, z.herd.n) : 0
+  // Core seventeen (ISLAND_RIDING.draw): where guests ride, riders come for the large plant-eaters.
+  const herd = z.herd ? PREY[z.herd.kind].draw * Math.min(M, z.herd.n) * (ridden(z) ? ISLAND_RIDING.draw : 1) : 0
   const pack = z.pack ? HUNTER[z.pack.kind].draw * Math.min(M, z.pack.n) : 0
   if (z.use.setting === 'tours' && z.use.track) loose = V * (herd + pack)
   if (z.use.setting === 'roam') loose = V * (herd + SIGHTSEERS.roamHunterShare * pack)
