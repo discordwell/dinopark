@@ -80,6 +80,8 @@ export interface StakeTile {
   readonly affordable: boolean
   /** Nothing is staked yet: the project has just opened, and its letter's sentence is the advisor's. */
   readonly first: boolean
+  /** No next part fits beside the staked ground: the tile is shut and the advisor says why. */
+  readonly noRoom: boolean
 }
 
 /** The click a held thing makes at `corner`. */
@@ -90,15 +92,16 @@ export function heldAction(held: Held, corner: number, turn: Turn): Action {
 }
 
 /**
- * The project's tile, from the core's own view of it. None once the bell has rung: the core refuses every
- * part then ('over'), and the tile in hand refused each click with no word (stranger L, after the float;
- * 04 9: "never refused a click without the reason on screen"). R138 stakes the rest after the last card
- * once the core plays it, and the tile comes back with it.
+ * The project's tile, from the core's own view of it: before the cut, and after it to the last part (R138:
+ * the Ice Age goes on in the morning and the open park). `noRoom`: a part is asked and none fits beside the
+ * staked ground (core, round eight: exposed after the bell); the tile is shut and says why (stranger L: the
+ * Mammoth ground "refused without a word"; 04 9: "never refused a click without the reason on screen").
  */
 export function stakeTile(park: FbPark): StakeTile | null {
   const p = iceAge(park)
-  if (!p.open || p.next === null || p.nightAhead || park.over) return null
-  return { side: p.next, priceM: ICE_AGE.stakeM, affordable: ICE_AGE.stakeM <= park.cashM + 1e-9, first: p.staked === 0 }
+  if (!p.open || p.next === null || p.nightAhead) return null
+  const noRoom = p.corners.length === 0
+  return { side: p.next, priceM: ICE_AGE.stakeM, affordable: !noRoom && ICE_AGE.stakeM <= park.cashM + 1e-9, first: p.staked === 0, noRoom }
 }
 
 /**

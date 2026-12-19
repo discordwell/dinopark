@@ -185,6 +185,36 @@ export const LOST_LINE = (name: string, place: string): string => `${name} died 
 /** A broken pen's mark on its card: what the hammer on its board says. */
 export const BROKEN_LABEL = 'Broken in the night'
 
+/**
+ * R138: the open park's strip, after the last card: the Ice Age the night cut into (what is left to mark
+ * out, then the day the mammoths land), and once they have landed the guests a day and the park's best day.
+ * The number is the strip's own mark; these are its few words.
+ */
+export const OPEN_STRIP = {
+  title: 'The Ice Age',
+  left: (n: number): string => `Mark out ${n} more ${n === 1 ? 'part' : 'parts'} of their ground.`,
+  lands: 'The mammoths land at the end of day',
+  partsLeft: 'PARTS LEFT',
+  landsDay: 'LANDS DAY',
+  /** Every part staked, and no next part fits beside the ground (core, round eight: exposed after the bell). */
+  noRoom: 'No room beside their ground: free a cell next to it.',
+  landedTitle: 'Your park',
+  landedSays: 'The mammoths are in.',
+  best: 'BEST DAY',
+} as const
+
+/** R138 (2): the mammoths' name on their sign. */
+export const HERD_NAME = 'Mammoths'
+
+/** R138 (2): the one card when the mammoths land. */
+export const LANDED_CARD = { title: 'The mammoths have landed', says: 'On the ground you marked out, a pen like any other.', button: 'Back to the park' } as const
+
+/** R138 (1): an open park's day's line: no number to meet. */
+export const OPEN_DAY = (r: Pick<DayReport, 'day' | 'guests'>): string => `Day ${r.day}: ${r.guests} guests.`
+
+/** R138: the advisor's line when no next part of the Ice Age fits beside the staked ground (core, round eight). */
+export const STAKE_NO_ROOM = 'No room beside the mammoths’ ground. Move what stands next to it.'
+
 /** The last card, after the bell on a park whose night is behind it (round fourteen, step 3). */
 export const LAST_CARD = { title: 'The float is done', says: 'The park is yours to build on.', button: 'Back to the park' } as const
 /**
