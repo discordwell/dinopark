@@ -8,7 +8,7 @@ import { describe, expect, test } from 'vitest'
 import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { FODDER, HUNTER_SIGHT } from '../data/animals.ts'
+import { FODDER, HUNTER_SIGHT, STRIKE_WARNING } from '../data/animals.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { COMPANION } from '../data/breach.ts'
 import { cellCentreWorld, memberId, packId, seedOf, tickOf } from '../ids.ts'
@@ -75,7 +75,8 @@ describe('R108: you do not see the detail', () => {
     let k = 0
     const actors = b.actors.map((x) => (x.kind === 'compy' ? { ...x, at: { x: p.x + 4 * Math.cos(2.1 * k), z: p.z + 4 * Math.sin(2.1 * k++) }, mode: 'crouch' as const, timer: 0.1 } : x))
     const attention = b.attention.map((x, id) => (b.actors[id]?.kind === 'compy' ? { ...x, state: 'hostile' as const, seconds: 30, by: 'shot' as const } : x))
-    const r = play({ ...act, breach: { ...b, actors, attention } }, 1)
+    // R139: they crouch behind you unseen, so they tell, and leap a tell's time later.
+    const r = play({ ...act, breach: { ...b, actors, attention } }, 1 + STRIKE_WARNING.tellSeconds)
     expect(r.events.filter((e) => e.kind === 'leap').length).toBeGreaterThanOrEqual(3)
     expect(r.act.breach.hits).toHaveLength(1)
     expect(r.act.breach.hits[0]?.takenBy).toBe(memberId(0))
@@ -149,7 +150,8 @@ describe('05 rule 3: a man for a raptor', () => {
     const a = opened()
     const p = a.breach.player.at
     // Far down the walk, the rifle spent, a rack drawn, a relay on, every man gone; a raptor mid-leap at you.
-    const raptor = { ...spawnActors(base)[0]!, kind: 'velociraptor' as const, at: { x: p.x + 60 + 1, z: p.z }, mode: 'leap' as const, timer: 0.5, facing: Math.PI / 2 }
+    // R139: it was in your frame a second before it leapt.
+    const raptor = { ...spawnActors(base)[0]!, kind: 'velociraptor' as const, at: { x: p.x + 60 + 1, z: p.z }, mode: 'leap' as const, timer: 0.5, facing: Math.PI / 2, framed: { seconds: 1, at: tickOf(a.breach.tick + 3000) } }
     const away = { ...a.breach.player, at: { x: p.x + 60, z: p.z } }
     const actors = a.breach.actors.map((x, i) => (i === 0 ? raptor : x))
     const breach: BreachState = { ...a.breach, tick: tickOf(a.breach.tick + 3000), player: away, rounds: 0, withYou: [], dead: [memberId(0)], waiting: [], relaysOn: [true], racksTaken: [cell(10, 10)], actors, attention: actors.map((_, i) => (i === 0 ? HOSTILE : IGNORING)), doorSince: null }

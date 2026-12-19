@@ -9,8 +9,8 @@ import type { SiteCell } from '../contract/ids.ts'
 import type { FenceTier, OperationsEvent, PublicPark, RiskRecord } from '../contract/park.ts'
 import { findPath } from '../core/geom/nav.ts'
 import { forward } from '../core/geom/vec2.ts'
-import { BAND, LEVEL, STRONGPOINT } from '../core/data/level.ts'
-import { ALL_05 } from '../core/data/held.ts'
+import { BAND_05 } from '../core/data/frontBack.ts'
+import { ALL_05, HELD_05 } from '../core/data/held.ts'
 import { HEADLINE, HUNTER_SIGHT, LARGE } from '../core/data/animals.ts'
 import { isBoltHole } from '../core/ratings/funding.ts'
 import { cellX, cellY, memberId, penId, riskActIndex, seedOf } from '../core/ids.ts'
@@ -20,7 +20,7 @@ import { neighbours, penCells } from '../core/park/footprint.ts'
 import { createRng } from '../core/rng.ts'
 import { pending } from '../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../testing/parks.ts'
-import { biteOf, capRelays, drawLevel, generateBreachLevel, generateWithDraws } from './generate.ts'
+import { biteOf, drawLevel, generateBreachLevel, generateWithBand, generateWithDraws } from './generate.ts'
 import { BITE, OPENING } from '../core/data/opening.ts'
 import { SPECIES_IDS } from '../core/data/species.ts'
 import { buildingDoor, cellCentre, levelNav, spawnOf } from './geometry.ts'
@@ -114,84 +114,48 @@ describe('the level is playable', () => {
     // Five fixture parks (the twist-aware one joined for the scripted players) at about 1 s each.
   }, 30_000)
 
-  test('R18: strike distances from 10 to 18; member rolls in [0, 1)', () => {
+  test('member rolls in [0, 1) (05 step 7: the strike distances are gone)', () => {
     each((_, park, risk) => {
       const level = generateBreachLevel(park, risk, seeds[2] ?? seedOf(3))
-      expect(level.strikeDistances).toHaveLength(HEADLINE.strikeDraws)
-      for (const d of level.strikeDistances) expect(d >= 10 && d <= 18 && Number.isInteger(d)).toBe(true)
       for (const r of level.memberRolls) expect(r >= 0 && r < 1).toBe(true)
     })
   })
 
-  // R20: the tour is the park. Every moment on the walk holds a relay (one per cell). R99 (2026-12-18)
-  // amends the rest: the tour stops once at each exhibit, at its exhibit relay, as a way through the
-  // park and not a loop round every moment, and what it shows is measured by the pens and buildings in
-  // sight (src/level/walkThrough.test.ts); the share of public cells it walks or passes is reported, and
-  // the 70% floor holds only where every moment is an exhibit's.
-  // Round eight (04 section 7, BAND): the errands are relays at moments, the exhibits' first, and the
-  // band adds or drops them; a moment it leaves out holds no relay (R20's every moment is withdrawn
-  // with the ordered tour, R112).
-  test('R20, round eight: every relay but the lead stands at a moment of the walk, one per cell, and the tour calls at each once', () => {
+  // 05 rule 12 (05 step 8) replaces R20's relay at every moment and round eight's errands: the jobs are the
+  // band's, one a place (a pen's front or back gate, the lab's door, a station's door), the first the place
+  // nearest the door; the tour calls at each once. The share of public cells it walks or passes is reported.
+  test('05 rule 12: the jobs are the band\'s, the first nearest the door, and the tour calls at each once', () => {
     each((name, park, risk) => {
-      const level = generateBreachLevel(park, risk, seeds[0] ?? seedOf(1))
-      // R29: a glass tunnel's moment stands at its mouth, the walk cell after the tunnel's last.
-      const mouth = (last: SiteCell | undefined): SiteCell | undefined => park.walk[park.walk.indexOf(last as SiteCell) + 1]
-      const momentCells = new Set(park.views.map((v) => (v.kind === 'glass' ? mouth(v.cells.at(-1)) : v.cells[0])))
-      // R95(a): and one more, the lead relay, at no moment.
-      const moments = level.relays.filter((r) => r.kind !== 'lead')
-      for (const r of moments) expect(momentCells.has(r.cell), name).toBe(true)
-      expect(new Set(moments.map((r) => r.cell)).size, name).toBe(moments.length)
-      expect(moments.length).toBeLessThanOrEqual(LEVEL.relays.max)
-      expect(level.relays.length - moments.length, name).toBe(1)
-      // Each exhibit's best moment is its `exhibit` relay: one per exhibit with a moment.
-      const exhibits = level.relays.filter((r) => r.kind === 'exhibit')
-      expect(new Set(exhibits.map((r) => r.pen)).size).toBe(exhibits.length)
+      const { level, band } = generateWithBand(park, risk, seeds[0] ?? seedOf(1))
+      const byCell = (a: number, b: number): number => a - b
+      expect(level.relays.map((r) => r.cell as number).sort(byCell), name).toEqual(band.jobs.map((j) => j.node).sort(byCell))
+      expect(level.relays.filter((r) => r.kind === 'lead').map((r) => r.cell), name).toEqual([band.jobs[0]?.node])
+      for (const r of level.relays) if (r.kind !== 'lead') expect(r.kind, `${name}: relay ${r.id}`).toBe(r.pen === null ? 'moment' : 'exhibit')
       const publicCells = new Set([...park.walk, ...park.views.flatMap((v) => v.cells)])
       const near = new Set(level.tour.cells.flatMap((c) => [c, ...neighbours(c)]).filter((c) => publicCells.has(c)))
       expect(level.coverage).toEqual({ publicCells: publicCells.size, touredPublicCells: near.size, share: near.size / publicCells.size })
       const toured = level.tour.waypoints.flatMap((w) => ('relay' in w ? [w.relay] : []))
       for (const r of level.relays) expect(toured.filter((id) => id === r.id), `${name}: relay ${r.id}`).toHaveLength(1)
-      if (moments.every((r) => r.kind === 'exhibit')) expect(level.coverage.share, name).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     })
-  })
-
-  test('R20: over ten, the lowest-thrill moment of an exhibit that keeps another goes first', () => {
-    const m = (pen: number, thrill: number, order: number) => ({ pen: penId(pen), thrill, order })
-    const moments = [m(0, 5, 0), m(1, 1, 1), m(0, 2, 2), m(2, 9, 3), m(0, 2, 4), m(1, 3, 5)]
-    // Pen 1's 1 is lowest, and pen 1 keeps its 3; then pen 0's later 2.
-    expect(capRelays(moments, 4)).toEqual([m(0, 5, 0), m(0, 2, 2), m(2, 9, 3), m(1, 3, 5)])
-    // With one moment left to each exhibit, nothing more goes.
-    expect(capRelays(moments, 2)).toEqual([m(0, 5, 0), m(2, 9, 3), m(1, 3, 5)])
   })
 
   // The referee's section 4 measures walking over open ground (cost 1), so tours cut across the park;
   // R20 counts a public cell covered when the tour walks it or passes beside it.
-  test('the linear park: five relays, a tour of about 27 cells, coverage at least 70% (section 4, R20)', () => {
+  test('the linear park: a dilophosaurus headline, its alpha', () => {
     const linear = parks.find((p) => p.name === 'linear')
     if (!linear) throw new Error('no linear fixture')
     const level = generateBreachLevel(linear.park, linear.risk, seeds[0] ?? seedOf(1))
-    // Round eight (BAND): four errands, the band's pick of its five moments (three exhibits and the T. rex deck's second).
-    expect(level.relays.filter((r) => r.kind !== 'lead')).toHaveLength(4)
-    // "a 27-cell tour" is [D, hand]; from the bunker's cell by step 9's rules it was 29. R52 puts every
-    // survivor at a station, so the tour now also calls at the stations it used to pass by: 31. R95(a)
-    // starts it at the lead relay and the station it wakes, the west one, the first at least the first
-    // rifle's walk from the door (R74), and the tour comes back east from there: 53. R99: its legs
-    // follow the walk and it calls at the exhibits' relays only: 47. Round seven: the lead relay is never
-    // in a station's cell (it was held from inside the refuge): 51. Round eight: the band adds the
-    // moment at (15,14) to pull the walk toward its middle: 55.
-    expect(level.estimate.tourCells).toBe(55)
-    expect(level.coverage.share).toBeGreaterThanOrEqual(LEVEL.coverageTarget)
     expect(level.headline.species).toBe('dilophosaurus')
     expect(level.headline.alpha).toBe(true)
   })
 
-  test('the sprawling park: a T. rex culls three, and its four exhibits hold one relay each', () => {
+  test('the sprawling park: a T. rex culls three, and the lead job comes first', () => {
     const sprawling = parks.find((p) => p.name === 'sprawling')
     if (!sprawling) throw new Error('no sprawling fixture')
     const level = generateBreachLevel(sprawling.park, sprawling.risk, seeds[0] ?? seedOf(1))
     expect(level.headline.species).toBe('tyrannosaurus')
     expect(level.detail.culled).toHaveLength(3)
-    expect(level.relays.map((r) => r.kind)).toEqual(['lead', 'exhibit', 'exhibit', 'exhibit', 'exhibit'])
+    expect(level.relays[0]?.kind).toBe('lead')
   })
 })
 
@@ -201,7 +165,6 @@ describe("section 9's level", () => {
   const injected = {
     ties: [],
     cull: [memberId(3), memberId(4), memberId(5)],
-    strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
     memberRolls: [0.81, 0.12],
   }
   const level = (): BreachLevel => generateWithDraws(thrill, risk, seedOf(941131843), injected)
@@ -228,69 +191,31 @@ describe("section 9's level", () => {
     for (const name of ['Okafor', 'Dana', 'Reyes', 'Marsh', 'Abara', 'Lindqvist']) expect(text).toContain(name)
   })
 
-  // Section 9: six relays (R20: every moment), the west station after relay (12,11), 11 packs ($720M: four crowd
-  // packs). R29: the glass relay stands at the tunnel's mouth, (21,12), where the walk leaves it going east.
-  // R95(a): the lead relay first, ahead of the map's spot (the fifth stranger: within 30 degrees of the
-  // way out), at the door cell's far corner, 8.7 m from the pair (never in the dark station's cell south
-  // of it, where it was held from inside the refuge; RELAY_PAD.pairClearMetres), and the west station it wakes next.
-  // R99: the tour then calls at the three exhibits' relays only, once each.
-  // Round eight (BAND): the band keeps the three exhibits and adds the T. rex deck (15,14), the moment
-  // that lengthens the walk most; the other moments hold no relay. Every relay is now on the tour.
-  // Round nine (R122, 2026-12-18): the exhibit at (13,11) stands within BAND.firstLegClearMetres of the walk
-  // from the lead relay to the west station, the first rifle's, so it holds no relay: three errands.
-  // Held decision 8 on (05 rule 1: the rifle is at the door, so R129 (5)'s clear first way is gone): R60's
-  // dilophosaurus pack feeds three steps out on the leg after the west station, at (10,11); the spread
-  // compy pack at (13,11); four packs at the T. rex deck. Three raptor packs from the lab, under the truce,
-  // beside the errands, and the door's pair (two raptors, 36 m down the walk and 12 m aside, by (15,10)).
-  test('05 rule 1: with the rifle at the door, the packs of section 9 stand where the first way no longer moves them, and the door\'s pair feeds', () => {
-    const l = generateWithDraws(thrillPark, thrillRisk, seed, section9, ALL_05)
-    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 4, 5])
-    // 05 step 5: a pull counts 3 s in the quiet stretches (no 45 s hold), so the spread compy pack feeds at (13,11).
-    expect(l.packs.filter((p) => p.cell === cell(13, 11)).map((p) => p.species)).toEqual(['compy'])
-    expect(l.packs.filter((p) => p.cell === cell(10, 11)).map((p) => p.species)).toEqual(['dilophosaurus'])
-    expect(l.packs.filter((p) => p.species === 'velociraptor' && p.truce).map((p) => p.cell)).toEqual([cell(13, 13), cell(17, 14), cell(19, 11)])
-    expect(l.packs.filter((p) => p.at !== undefined).map((p) => [p.species, p.count, p.cell])).toEqual([['velociraptor', 2, cell(15, 10)]])
-    expect(l.packs).toHaveLength(15)
-    expect(l.start.rounds).toBe(AMMO.doorRifle.rounds)
-  })
-
-  test('relays in tour order, the west station after the lead, packs by r78 and r79 (round nine: three errands, none on the way to the rifle)', () => {
-    const l = level()
-    const inOrder = l.tour.waypoints.flatMap((w) => ('relay' in w ? l.relays.filter((r) => r.id === w.relay) : []))
-    expect(inOrder.map((r) => r.cell)).toEqual([cell(14, 9), cell(15, 12), cell(15, 14), cell(21, 12)])
-    expect(inOrder.map((r) => r.kind)).toEqual(['lead', 'exhibit', 'moment', 'exhibit'])
-    expect(l.relays.filter((r) => r.kind !== 'lead')).toHaveLength(3)
-    expect(l.firstRifle).toBe(cell(9, 8))
-    // R30: the relays within 4 cells of the door, (13,11), (15,12) and (12,11), keep no pack of their
-    // own; theirs wait at the relays beyond them. R89: the crowd's second pack and a compy pack fed with
-    // others at the T. rex deck (15,14) spread to the tour's longest stretches with no life in sight,
-    // (13,11) and (15,11), inside the door's 4 cells but beyond its 2 (DOOR.feedingClearCells). R60, R74,
-    // R95: the west station (9,8) waits for the lead relay's power, and the dilophosaurus pack feeds on
-    // the way through it, out of the lead's earshot, round eight at (9,9), three steps out (BAND.sentrySteps,
-    // R113 (a): met inside two minutes). No pack feeds at the lead. In relay order: the lead, then the
-    // four errands; the moments the band left out keep no relay, so their packs feed at the errands.
-    // R113 (c), R117: a raptor pack from the lab, under the truce, beside each of the four errands no
-    // hunter heard (the lab's compies at (21,12) scatter and never come). Round nine: with no relay at
-    // (13,11), the second spread compy pack feeds at (11,11), and three errands bring three raptor packs.
-    // Round eleven (R129 (5), 2026-12-18: nobody waits on the way to the first rifle): the dilophosaurus
-    // pack leaves the way from the door to the west station for the leg after it, to the first errand
-    // (15,12); that leg runs back beside the first way, so it feeds beside the errand, at (15,13). Within
-    // earshot of it, (15,12) and (15,14) are no longer deaf: one raptor pack, beside (21,12). The spread
-    // compy packs feed at (13,11) and (9,9) (05 step 5: a pull counts 3 s in the quiet stretches). (Held decision 8 off; 05's level is the test after this.)
-    expect(l.relays.map((r) => l.packs.filter((p) => p.cell === r.cell).length)).toEqual([0, 0, 3, 5])
-    expect(l.packs.filter((p) => p.cell === cell(13, 11) || p.cell === cell(9, 9)).map((p) => p.species)).toEqual(['compy', 'compy'])
-    expect(l.packs.filter((p) => p.cell === cell(15, 13)).map((p) => p.species)).toEqual(['dilophosaurus'])
-    expect(l.packs.filter((p) => p.species === 'velociraptor').map((p) => p.cell)).toEqual([cell(19, 11)])
-    // The tour calls at the west station, the first rifle's, after the lead relay (05 rule 10: it waits for no power).
-    expect(l.tour.waypoints.slice(0, 3)).toEqual([{ relay: inOrder[0]?.id }, { station: cell(9, 8) }, { relay: inOrder[1]?.id }])
-    expect(l.packs).toHaveLength(12)
-    // Step 9: "the visitor center's cells are blocked and do not count": 34 public cells.
-    expect(l.coverage.publicCells).toBe(34)
-    // R20: 25 of the 34 lie on the tour or beside it (24 when R99 had the tour round every moment, 23 at
-    // R99's exhibits only; round eight's band adds the T. rex deck).
-    expect(l.coverage.touredPublicCells).toBe(25)
-    expect(l.strikeDistances.slice(0, 4)).toEqual([12, 15, 17, 11])
-    expect(l.ending.containOffered).toBe(false)
+  // 05 rule 12 on section 9's park: the raptors in play are the band's, the rounds its count, the rifle's six at
+  // the door with held decision 8 on and on the first rifle's rack with it off; and then (R129 (5)) no hunter
+  // feeds within its sight of the way from the door through the lead job to that station.
+  test('05 rule 12: the band\'s raptors and rounds, the rifle at the door or at the first rifle\'s station', () => {
+    for (const held of [HELD_05, ALL_05]) {
+      const { level: l, band } = generateWithBand(thrill, risk, seedOf(941131843), held)
+      // The door's pair, with the rifle at the door, is the last pack the generator places.
+      const pair = held.rifleAtDoor ? l.packs.at(-1) : undefined
+      const raptors = l.packs.filter((p) => p.species !== 'compy' && p !== pair)
+      expect(raptors.reduce((n, p) => n + p.count, 0)).toBe(band.served)
+      expect(l.stations.reduce((n, x) => n + x.rounds, 0) + l.start.rounds).toBe(band.rounds)
+      if (held.rifleAtDoor) {
+        expect(l.firstRifle).toBeUndefined()
+        expect(l.start.rounds).toBe(AMMO.doorRifle.rounds)
+        expect([pair?.species, pair?.count, pair?.at !== undefined]).toEqual(['velociraptor', DOOR.pair.count, true])
+        continue
+      }
+      expect(l.firstRifle).toBeDefined()
+      expect(l.tour.waypoints[1]).toEqual({ station: l.firstRifle })
+      const way = l.tour.cells.slice(0, l.tour.cells.indexOf(l.firstRifle as SiteCell) + 1).map((c) => cellCentre(l, c))
+      for (const p of raptors) {
+        const at = cellCentre(l, p.cell)
+        expect(Math.min(...way.map((w) => Math.hypot(w.x - at.x, w.z - at.z))), `pack ${p.id}`).toBeGreaterThanOrEqual(HUNTER_SIGHT.litMetres)
+      }
+    }
   })
 })
 
@@ -303,7 +228,7 @@ const sprawlingRisk = riskOf(PLANS.SPRAWLING)
 const thrillPark = buildPark(PLANS.THRILL_SEEKER)
 const thrillRisk = riskOf(PLANS.THRILL_SEEKER)
 const seed = seedOf(941131843)
-const section9 = { ties: [], cull: [memberId(3), memberId(4), memberId(5)], strikeDistances: [12, 15, 17, 11], memberRolls: [0.81, 0.12] }
+const section9 = { ties: [], cull: [memberId(3), memberId(4), memberId(5)], memberRolls: [0.81, 0.12] }
 
 const withTier = (park: PublicPark, pen: number, tier: FenceTier): PublicPark => ({
   ...park,
@@ -351,11 +276,11 @@ describe('the animals (r61, r68 to r72)', () => {
     expect(findPath(levelNav(l), l.spawn.at, cellCentre(l, gate))).not.toBeNull()
   })
 
-  test('r61: a dilophosaurus headline is its alpha, and the rest of its pen is out as its pack', () => {
+  // 05 rule 12: a loose hunter headline's pen comes out as its packs less the one the alpha leads in.
+  test('r61: a dilophosaurus headline is its alpha, and its pen of one pack puts no other out', () => {
     const l = generateBreachLevel(linear, linearRisk, seed)
     expect(l.headline).toMatchObject({ species: 'dilophosaurus', alpha: true, strength: 1 })
-    expect(l.packs.filter((p) => p.species === 'dilophosaurus')).toHaveLength(1)
-    expect(l.packs.find((p) => p.species === 'dilophosaurus')?.cause).toEqual({ kind: 'headline' })
+    expect(l.packs.filter((p) => p.species === 'dilophosaurus')).toHaveLength(0)
   })
 
   test('r70: a loose large animal holds every walkable cell within 5 cells of its pen; the headline holds none', () => {
@@ -451,16 +376,16 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
         for (const r of level.relays) expect(inPen.has(r.cell), `${name}: relay ${r.id} at ${cellX(r.cell)},${cellY(r.cell)}`).toBe(false)
       }
     })
-    // The thrill-seeker's T. rex glass runs (16,12) to (20,12) west to east; the walk leaves it at (21,12).
-    const l = generateWithDraws(thrillPark, thrillRisk, seed, section9)
+    // The thrill-seeker's T. rex glass runs (16,12) to (20,12) west to east; the walk leaves it at (21,12). 05 rule 12
+    // reads that pen's front there, the place a job at its front stands.
     const glass = thrillPark.views.find((v) => v.kind === 'glass')
-    expect(l.relays.find((r) => r.view === glass?.id)?.cell).toBe(cell(21, 12))
-    // Its three packs (the T. rex's crowd packs and the hunting pack) wait there, outside the pen.
-    expect(l.packs.filter((p) => p.cell === cell(21, 12)).length).toBeGreaterThan(0)
+    const { site } = generateWithBand(thrillPark, thrillRisk, seed)
+    expect(site.pens.find((p) => p.id === glass?.pen)?.front).toBe(cell(21, 12))
   })
 
   // R30 (coordinator, 2026-12-17): the door is not a killing floor.
-  test('R30: no pack begins within 4 cells of the door; a pack whose relay is that close waits at a relay beyond them', () => {
+  // 05 rule 12 over R30 for the raptors: the band places none on the door's cell or beside it.
+  test('R30: no compy pack begins within 4 cells of the door, and no raptor pack beside it', () => {
     each((name, park, risk) => {
       for (const s of seeds) {
         const level = generateBreachLevel(park, risk, s)
@@ -469,16 +394,11 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
         // R89 over R30 (round seven): the compies spread along the route may feed nearer, never within
         // DOOR.feedingClearCells; they do not hunt (R72).
         const spread = (p: (typeof level.packs)[number]): boolean => p.species === 'compy' && p.cause.kind === 'feeding'
-        // 05 rule 1: but the door's pair, which feeds just past the door (its own test below).
-        const pair = (p: (typeof level.packs)[number]): boolean => p.at !== undefined
-        for (const p of level.packs.filter((x) => !pair(x))) expect(cells(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBeGreaterThan(spread(p) ? DOOR.feedingClearCells : DOOR.clearCells)
-        // Every pack still waits at a relay, but R60's one hunter pack on the way to the first rifle and
-        // the compies R89 spreads along the route (the crowd's after the first, and any fed with others).
-        // Round eight (BAND, R113 (c)): and the raptors woken from the lab beside the errands, in their horns' carry.
-        const woken = (p: (typeof level.packs)[number]): boolean => p.species === 'velociraptor' && p.cause.kind === 'feeding' && p.cause.site === 'lab' && p.at === undefined
-        for (const p of level.packs.filter(woken)) expect(level.relays.some((r) => r.kind !== 'lead' && Math.hypot(cellX(r.cell) - cellX(p.cell), cellY(r.cell) - cellY(p.cell)) <= BAND.raptorCells[1]), name).toBe(true)
-        const atRelay = level.packs.filter((p) => spread(p) || woken(p) || pair(p) || level.relays.some((r) => r.cell === p.cell))
-        expect(level.packs.length - atRelay.length, name).toBeLessThanOrEqual(1)
+        // (Held decision 8 off: no door's pair.)
+        const pair = (_p: (typeof level.packs)[number]): boolean => false
+        for (const p of level.packs.filter((x) => !pair(x) && x.species === 'compy')) expect(cells(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBeGreaterThan(spread(p) ? DOOR.feedingClearCells : DOOR.clearCells)
+        const cheb = (c: SiteCell): number => Math.max(Math.abs(cellX(c) - cellX(level.door)), Math.abs(cellY(c) - cellY(level.door)))
+        for (const p of level.packs.filter((x) => !pair(x) && x.species !== 'compy')) expect(cheb(p.cell), `${name}: pack ${p.id} at ${cellX(p.cell)},${cellY(p.cell)}`).toBeGreaterThan(1)
       }
     })
   })
@@ -488,10 +408,12 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
   test('05 rule 1: the door\'s pair feeds beside the walk just past the door, seen upright and not crouched', () => {
     each((name, park, risk) => {
       for (const s of seeds) {
-        // Held decision 8 off: no pair.
-        expect(generateBreachLevel(park, risk, s).packs.filter((p) => p.at !== undefined), name).toEqual([])
+        // Held decision 8 off: no pair, every raptor is the band's.
+        const off = generateWithBand(park, risk, s)
+        expect(off.level.packs.filter((p) => p.species !== 'compy').reduce((n, p) => n + p.count, 0), name).toBe(off.band.served)
         const level = generateBreachLevel(park, risk, s, ALL_05)
-        const pairs = level.packs.filter((p) => p.at !== undefined)
+        // The pair is the last pack the generator places.
+        const pairs = level.packs.slice(-1)
         expect(pairs.map((p) => [p.species, p.count]), name).toEqual([['velociraptor', DOOR.pair.count]])
         const at = pairs[0]?.at as { x: number; z: number }
         const walk = level.tour.cells.map((c) => cellCentre(level, c))
@@ -576,7 +498,8 @@ describe('the park as a level (r73 to r79, R7, R11)', () => {
 })
 
 describe('R90: the relays the way out needs', () => {
-  test('at most six, every one a relay of the level: the lead relay and the errands (R129 (4); round eight had the errands, R99 the exhibits\'), in the tour\'s order', () => {
+  // 05 rule 7: the board is the band's M jobs, the lead first, in the tour's order.
+  test('at most the band\'s most jobs, every one a relay of the level, the lead first, in the tour\'s order', () => {
     for (const { name, park, risk } of parks) {
       for (const seed of [1, 2]) {
         const level = generateBreachLevel(park, risk, seedOf(seed))
@@ -585,7 +508,7 @@ describe('R90: the relays the way out needs', () => {
         // R99: the exhibits' relays, in the tour's order, as many as the door has lamps.
         // Round eight (BAND, R114): every errand. R129 (4): and the lead relay first: every relay that
         // takes a hold is a numbered job, so there are no more of them than the board's lamps.
-        expect(toured.length, name).toBeLessThanOrEqual(STRONGPOINT.doorRelaysMax)
+        expect(toured.length, name).toBeLessThanOrEqual(BAND_05.jobs[1])
         expect(needed, name).toEqual(toured)
         expect(level.relays[needed[0] as number]?.kind, name).toBe('lead')
         expect(new Set(needed).size, name).toBe(needed.length)
@@ -632,25 +555,6 @@ describe('R60: the first rifle is not at the door', () => {
     expect(own[0]?.dark).toBe(false)
   })
 
-  test('one loose hunter pack feeds on the walk to the first rifle, clear of the door', () => {
-    each((name, park, risk) => {
-      for (const s of seeds) {
-        const l = generateBreachLevel(park, risk, s)
-        // R89: the compies spread along the tour are off the relays too.
-        // Round eight: the band's raptors from the lab stand off the relays by design (BAND.raptorCells).
-        const off = l.packs.filter((p) => !l.relays.some((r) => r.cell === p.cell) && !(p.cause.kind === 'feeding' && (p.species === 'compy' || p.cause.site === 'lab')))
-        expect(off.length, name).toBeLessThanOrEqual(1)
-        for (const p of off) {
-          // R89: it looks, and lets you pass.
-          expect(p.truce, name).toBe(true)
-          expect(['velociraptor', 'dilophosaurus'], name).toContain(p.species)
-          expect(['path', 'glass', 'gate'], `${name}: ${cellX(p.cell)},${cellY(p.cell)}`).toContain(l.grid[p.cell])
-          const d = Math.hypot(cellX(p.cell) - cellX(l.door), cellY(p.cell) - cellY(l.door))
-          expect(d, name).toBeGreaterThan(DOOR.clearCells)
-        }
-      }
-    })
-  })
 })
 
 describe('R39: the command centers you did not sit in (the builder lane\'s ask of 2026-12-17 10:22Z)', () => {
@@ -676,7 +580,7 @@ describe('R39: the command centers you did not sit in (the builder lane\'s ask o
  */
 describe('R129 (6): the row of faces starts whole', () => {
   it("names each culled member once: the room's at the grab, the rest one at a time in the outside beat", () => {
-    const level = generateWithDraws(buildPark(PLANS.THRILL_SEEKER), riskOf(PLANS.THRILL_SEEKER), seedOf(941131843), { ties: [], cull: [memberId(3), memberId(4), memberId(5)], strikeDistances: [12], memberRolls: [0.5] })
+    const level = generateWithDraws(buildPark(PLANS.THRILL_SEEKER), riskOf(PLANS.THRILL_SEEKER), seedOf(941131843), { ties: [], cull: [memberId(3), memberId(4), memberId(5)], memberRolls: [0.5] })
     const cuts = level.detail.cuts ?? []
     expect(cuts.map((c) => c.member).sort()).toEqual([...level.detail.culled].sort())
     expect(cuts.filter((c) => c.beat === 'grab')).toEqual(level.detail.inRoom === null ? [] : [{ member: level.detail.inRoom, beat: 'grab', seconds: 0 }])

@@ -52,7 +52,6 @@ export function corridorLevel(): BreachLevel {
     relays: [{ id: relayId(0), cell: cell(12, 10), view: viewId(0), pen: headlinePen, kind: 'exhibit', box: cellCentreWorld(cell(12, 10), m), lamps: tour }],
     tour: { waypoints: [{ station }, { relay: relayId(0) }], cells: tour },
     packs: [{ id: packId(0), cell: cell(12, 10), species: 'compy', behaviour: 'feeding', strength: 1, count: 3, cause: { kind: 'feeding', site: 'lab', view: null } }],
-    strikeDistances: [12, 15, 17, 11, 16, 14, 10, 18, 13, 15, 10, 18],
     memberRolls: [0.81, 0.12],
     stations: [{ cell: station, waiting: [memberId(2)], dark: false, rounds: AMMO.stationRounds }],
     detail: {
@@ -134,7 +133,7 @@ export function corridorBreachState(level: BreachLevel = corridorLevel()): Breac
     flaredStations: [],
     racksTaken: [],
     racksLeft: [],
-    headline: { strikeIndex: 0, walkedCells: 0, phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0, lure: null },
+    headline: { phase: 'away', at: corridorPoint(10, 5), facing: 0, unseenFor: 0, lure: null },
     actors: [],
     attention: [],
     activeFlares: [],

@@ -10,8 +10,8 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders, levelNav } from '../../level/geometry.ts'
-import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
-import { HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
+import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
+import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
 import { SPECIES } from '../data/species.ts'
 import { BOT, BREACH_PROFILES, SCREEN_PLAYER, SCREEN_PROFILES, type BreachProfile } from '../data/bot.ts'
@@ -21,6 +21,7 @@ import type { NavGrid } from '../geom/nav.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
 import { spineOf } from '../breach/shot.ts'
+import { bigOneBody } from '../breach/animals/spawn.ts'
 import { penCells } from '../park/footprint.ts'
 import { createRng } from '../rng.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
@@ -238,6 +239,17 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
 const small = (a: Actor): boolean => (SMALL.kinds as readonly string[]).includes(a.kind)
 
 const packCell = (level: BreachLevel, actor: Actor): SiteCell | null => (actor.pack === null ? null : (level.packs.find((p) => p.id === actor.pack)?.cell ?? null))
+
+/**
+ * 05 rules 6 and 12: a pack guards a job when it is in the job's earshot, as its red lamp says (packsInEarshot):
+ * the band's guard feeds beside the way, not on the job's cell. (Found in round fourteen: twist-aware seed 1's
+ * cut on day 2 left the skilled player backing off its lab job's guard and coming back for 55 minutes,
+ * as it took a pack off the job's cell for no guard of it.)
+ */
+const guardsJob = (level: BreachLevel, actor: Actor, cell: SiteCell): boolean => {
+  const job = level.relays.find((r) => r.cell === cell)
+  return actor.pack !== null && job !== undefined && distance(actor.at, job.box) <= JOB.earshotMetres + 1e-9
+}
 
 /**
  * Rounds still needed to clear the packs feeding at a cell (r81), and (R54) every other pack a shot
@@ -536,6 +548,13 @@ export function nextBreachStep(
   if (reacting) {
     // The headline's strike (r91): a flare buys 20 seconds (R17); run for a station or a tunnel.
     if (striking) {
+      // 05 rule 8: three hits turn the big one home; with the rounds for them, it stands and shoots.
+      const toTurn = BIG_ONE.hitsToTurn - (b.headline.hits ?? 0)
+      const inLine = lineOfSight(levelColliders(level), b.player.at, b.headline.at)
+      if (level.bigOne !== undefined && b.rounds >= toTurn && inLine && b.headline.lure === null) {
+        const nearer = b.rounds > toTurn ? target(level, b, false) : null
+        return out(nearer && distance(nearer.at, b.player.at) < distance(b.headline.at, b.player.at) ? shoot(act, nearer, skill, p) : shoot(act, bigOneBody(level.bigOne, b.headline), skill, p))
+      }
       if (b.flares > 0 && b.headline.lure === null) return out({ ...IDLE_INPUT, flare: true })
       // While the flare holds the headline, or whenever fodder coming at you is nearer than the
       // headline, the fodder is the nearer death: running past a stalking pack to a refuge feeds it
@@ -557,7 +576,9 @@ export function nextBreachStep(
   const search = searchedNear(b)
   // R115: armed, a hold is a stand: the horn it sounded calls the pack to it, and it holds and fights there.
   const standing = search !== null && b.rounds > 0 && goal !== null && goal.why === 'relay' && distance(search, goal.at) < 1 && (relayInReach(level, b)?.cell === goal.cell || atBox(level, b, goal.cell, goal.at))
-  if (search !== null && !standing) {
+  // 05 rule 11: after the siren the packs it woke wait beside the way home; every profile takes the way (found in
+  // round fourteen: follower seed 3's day-5 cut sat out their five minutes in a station by the shelter).
+  if (search !== null && !standing && !doorOpen(level, b.relaysOn)) {
     if (b.player.inside !== null) return out(IDLE_INPUT)
     const refuge = nearestRefuge(level, b, stations, p, false)
     if (refuge && distance(b.player.at, refuge.at) <= BOT.refugeCells * level.cellWorldMetres) return out(walkTo(level, b, refuge, false, p))
@@ -595,8 +616,12 @@ export function nextBreachStep(
   // 1's skilled player backed off a pack watching relay (15,14) from the next cell, came back when
   // the warning ran down, and did so for 100 minutes).
   const warner = sneaking ? warnedBy(b) : null
-  const atRelay = goal.why === 'relay' && b.rounds > 0 && warner !== null && (packCell(level, warner) === goal.cell || distance(b.player.at, goal.at) <= BOT.standAtRelayMetres)
-  if (warner && !atRelay) return out(backOff(level, b, warner.at))
+  const atRelay = goal.why === 'relay' && b.rounds > 0 && warner !== null && (guardsJob(level, warner, goal.cell) || distance(b.player.at, goal.at) <= BOT.standAtRelayMetres)
+  // Round fourteen (sprawling night 1, the skilled player): 05 rule 4's "back off and it settles" turned that into a
+  // dance, a step back settling a raptor feeding by its way and the step on raising it, for 49 minutes. Armed, a
+  // player that opens fire meets one in reach with the rifle instead.
+  const meets = warner !== null && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths && distance(warner.at, b.player.at) <= BOT.openFireCells * level.cellWorldMetres && lineOfSight(levelColliders(level), b.player.at, warner.at)
+  if (warner && !atRelay) return out(meets ? shoot(act, warner, skill, p) : backOff(level, b, warner.at))
 
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
@@ -716,7 +741,7 @@ function guardOf(level: BreachLevel, b: BreachState, relay: SiteCell): Actor | n
   let best: { actor: Actor; d: number } | null = null
   for (const actor of b.actors) {
     // R72: small ones scatter from the noise and come back to their food: there is nothing to clear.
-    if (actor.mode !== 'feeding' || actor.rounds <= 0 || small(actor) || packCell(level, actor) !== relay) continue
+    if (actor.mode !== 'feeding' || actor.rounds <= 0 || small(actor) || !guardsJob(level, actor, relay)) continue
     const d = distance(b.player.at, actor.at)
     if (d > reach || !lineOfSight(colliders, b.player.at, actor.at)) continue
     if (best === null || d < best.d) best = { actor, d }

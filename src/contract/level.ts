@@ -127,7 +127,6 @@ export interface LevelDraws {
   readonly ties: readonly number[]
   /** r63: who the cull takes, in this order of preference; the cull takes the first it may (never the companion). */
   readonly cull: readonly MemberId[]
-  readonly strikeDistances: readonly number[]
   readonly memberRolls: readonly number[]
 }
 
@@ -166,13 +165,19 @@ export interface BreachLevel {
    */
   readonly strongpointStep: SiteCell
   /**
-   * R90: the relays the way out needs, at most `STRONGPOINT.doorRelaysMax`: the strongpoint's door has a
-   * lamp for each and opens when all of them are on. Absent (a level from before R90): every relay.
+   * 05 rule 7: the M jobs on the board (the band's, 5 to 7: BAND_05.jobs), in the tour's order; the shelter's door
+   * opens at K of them, K = M - JOB.leftOver. Absent (a level from before R90): every relay.
    */
   readonly doorRelays?: readonly RelayId[]
   readonly lab: SiteCell
   /** r61: for a dilophosaurus or velociraptor headline, its pack's alpha breaks in. */
   readonly headline: { readonly pen: PenId; readonly species: SpeciesId; readonly alpha: boolean; readonly strength: 1 | 2 | 3 }
+  /**
+   * 05 rule 8: the big one, the band's (`Band.bigOne`): the headline if it is a large animal and no moat holds it,
+   * otherwise the strongest large animal out; it has no actor of its own (`BreachState.headline` is it). Absent:
+   * the night has none.
+   */
+  readonly bigOne?: { readonly pen: PenId; readonly species: SpeciesId }
   readonly animals: readonly LevelAnimal[]
   /** r70: every walkable cell within 5 cells of a loose large animal's pen. */
   readonly territories: readonly { readonly pen: PenId; readonly cells: readonly SiteCell[] }[]
@@ -181,8 +186,6 @@ export interface BreachLevel {
   /** The order the generator expects, and every cell it walks. */
   readonly tour: { readonly waypoints: readonly TourWaypoint[]; readonly cells: readonly SiteCell[] }
   readonly packs: readonly LevelPack[]
-  /** r89: cells of walking before each strike, drawn in order; the runtime uses them in turn. */
-  readonly strikeDistances: readonly number[]
   /**
    * r84: the member-death rolls in [0, 1), in the order members take hits; the n-th member hit of
    * the breach uses entry n (cycling). Section 10 keeps a stream in the snapshot instead; drawing

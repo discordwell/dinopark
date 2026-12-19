@@ -137,7 +137,8 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     save: { at: 'door', snapshot: cut },
     phase: 'crossing',
     holding: null,
-    headline: { ...cut.headline, phase: 'away', walkedCells: 0, unseenFor: 0, lure: null, strikeIndex: b.headline.strikeIndex },
+    // 05 rule 8: the big one is home again; after the siren it stays deaf to horns there.
+    headline: b.headline.siren === true ? { ...cut.headline, siren: true } : cut.headline,
     party: [],
     trail: [],
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
@@ -146,10 +147,3 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
 }
 
 
-/**
- * R91's feeding is gone (05 step 4): nothing is fed by your death, and no tick writes `fed`. Read only while
- * src/game/sound/scene.ts still asks (sound lane, asked 2026-12-18); it goes when that stops.
- */
-export function fedAt(state: BreachState): ReadonlySet<ActorId | 'headline'> {
-  return new Set((state.fed ?? []).filter((f) => f.untilTick > state.tick).flatMap((f) => f.by))
-}

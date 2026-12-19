@@ -178,15 +178,18 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'pairLooks':
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
-    case 'fed':
-      // R91: what killed you twice is heard feeding where it is for as long as it eats: the sound
-      // engine hears it from the scene (src/game/sound/feeding.ts), not as a cue (sound lane).
-      return []
     case 'rollCall':
       return [cue('radio.rollCall')]
     // Round four (05 rule 8): the big one's call, by its own law, so its loudness and its chest say how far.
     case 'headlineCall':
+    // Edited by the gameplay lane, 2026-12-19 (05 step 7, told sound in asks/sound.md): the rules now say the big
+    // one's call as `bigOneCalls`, the event sound asked for at 20:00Z; `headlineCall` is no longer sent.
+    case 'bigOneCalls':
       return [cue('big.call', ground(event.from))]
+    // Edited by the gameplay lane, 2026-12-19 (R139, told sound in asks/sound.md): the striker's tell, sent; sound's
+    // own voice for it (its 01:10Z proposal) replaces this silence.
+    case 'tell':
+      return []
     // Round three: the strike is its roar from where it comes; the sting that came with it came with nothing to
     // see (proof, the fifth night) and is gone (sound lane).
     case 'strikeStart':
