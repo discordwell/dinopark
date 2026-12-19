@@ -95,8 +95,9 @@ function beds(island: Island, out: IslandAct[]): void {
 
 function iceClicks(island: Island, out: IslandAct[]): void {
   if (island.ice.asked !== null && island.ice.zone === null) {
+    // On high land (rule 14): the cheapest wild high zone, else a high zone of ours (sim.mjs took any wild zone then).
     const wild = island.zones.filter((z): z is WildZone => z.land === 'wild')
-    const z = best(wild.filter((x) => x.terrain === 'high'), (x) => -x.priceM) ?? best(wild, (x) => -x.priceM)
+    const z = best(wild.filter((x) => x.terrain === 'high'), (x) => -x.priceM) ?? oursOf(island).find((x) => x.terrain === 'high') ?? null
     if (z) out.push({ do: 'ice', zone: at(z) })
   }
   for (let i = 0; i < 3; i++) out.push({ do: 'stake' })

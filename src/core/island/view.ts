@@ -15,14 +15,15 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import {
-  ANIMAL_BAR, BEDS, FEES, FIELD, ISLAND_BRIDGE, ISLAND_MAP, LETTERS, PREY, SECURITY, SETTINGS, SIGN, SINGLE_KINDS, isHunterKind,
-  type HunterKind, type IslandTerrain, type LetterId, type PreyKind, type Setting,
+  ANIMAL_BAR, BEDS, FEES, FIELD, HUNT, ISLAND_BRIDGE, ISLAND_ICE, ISLAND_MAP, KEEP, LETTERS, PREY, SECURITY, SETTINGS, SIGN, SINGLE_KINDS,
+  isHunterKind, killOfKind, type HunterKind, type IslandTerrain, type LetterId, type PreyKind, type Setting,
 } from '../data/island.ts'
+import { cutReading } from './cut.ts'
 import { islandAct, priceOfAct } from './acts.ts'
 import { fieldRipe, forecast, keepOf, redOf, signMonth, starvesIn, suggestedKeep } from './herd.ts'
 import { letterDate, endMonth } from './month.ts'
 import { ratingOf, ratingParts, type RatingPart } from './rating.ts'
-import type { Island, IslandAct, IslandCut, IslandRefusal, LetterOutcome, MonthReport, OurZone, ZoneIndex, ZoneMonth } from './state.ts'
+import type { Island, IslandAct, IslandCut, IslandMorning, IslandRefusal, LetterOutcome, MonthReport, OurZone, ZoneIndex, ZoneMonth } from './state.ts'
 import { islandThreat } from './threat.ts'
 import { isOurs, oursOf, resortNear } from './zones.ts'
 
@@ -151,6 +152,11 @@ export interface OpenView {
   readonly singles: readonly SpeciesId[]
   /** In a hunt zone, the tick for each kind that can have one: free for an animal already ours, else its egg price; empty elsewhere. */
   readonly tick: readonly { readonly species: SpeciesId; readonly offer: Offer }[]
+  /**
+   * A hunt zone's hunters (rule 13, step 10): how many they shoot at most a month (more for each step of the hunter's
+   * quest), what a kill of its pack pays, and last month's shots and kill money; null outside a hunt zone.
+   */
+  readonly hunt: { readonly most: number; readonly killM: number; readonly shot: number; readonly killsM: number } | null
   /** The zone's last month's end (the herd's step, the cut, the guests, the crash), or null before its first. */
   readonly lastMonth: ZoneMonth | null
   /** Its guests last month less the month before's: the "−12" over its sign (0 before two months). */
@@ -267,19 +273,65 @@ export interface IslandView {
   readonly bridge: BridgeView
   /** How each letter so far came out, oldest first. */
   readonly decided: readonly LetterOutcome[]
-  /** Set once the day has ended (step 10's Ice Age, or the last letter's bell). */
-  readonly cut: IslandCut | null
+  /** Set once the day has ended (the Ice Age's Nth part, or the last letter's bell), with who the day counted most. */
+  readonly cut: CutView | null
+  /** The Ice Age (rule 14), from its letter on; null before. N is not here: nothing on screen shows it. */
+  readonly ice: IceView | null
+  /** The hunter (rule 12, section 8), from the month he comes; null before (and for a player who runs a safari, always). */
+  readonly hunter: HunterView | null
+  /** The restaurants (rule 8, step 10): heads above a keep served, after the hunt zones and before the sale. */
+  readonly kitchen: KitchenView
+  /** The investors' guests ask for a T. rex on the drive (07 section 8): their letter is open, no hunter came, none is on the island. */
+  readonly rexAsked: boolean
+  /** The morning after the night, once it has come; the strip shut until `stripOpens` after a run for the town. */
+  readonly morning: (IslandMorning & { readonly stripShut: boolean }) | null
 }
 
-/** A click on the island's screen: every act of the day but the Ice Age's (07 step 10), and the month's end. */
+/** The Ice Age on the screen: its letter's month, the high zones it can be marked on, the parts so far of seven, the stake. */
+export interface IceView {
+  readonly asked: number
+  /** The marked zone, or null until it is marked. */
+  readonly zone: ZoneIndex | null
+  /** Parts so far, the marking the first, of `of` (ISLAND_ICE.parts). */
+  readonly parts: number
+  readonly of: number
+  /** Stakes left this month (ISLAND_ICE.partsAMonth a month). */
+  readonly stakesLeft: number
+  /** Each high zone, with the marking's offer (its land's price where wild, free where ours; 'most' once one is marked). */
+  readonly mark: readonly { readonly zone: ZoneIndex; readonly offer: Offer }[]
+  /** The next part: `{ do: 'stake' }`. */
+  readonly stake: Button
+}
+
+/** The hunter's quest (07 section 8): his ladder, the step he is on and what he wants next. */
+export interface HunterView {
+  readonly came: number
+  readonly step: number
+  /** What he asks for now and what it pays on top of the kill, or null once all four are paid. */
+  readonly wants: { readonly species: SpeciesId; readonly payM: number; readonly killM: number } | null
+  readonly ladder: readonly { readonly species: SpeciesId; readonly payM: number; readonly paid: boolean }[]
+}
+
+/** The restaurants: how many stand, the heads they serve a month together, and last month's served and takings. */
+export interface KitchenView { readonly restaurants: number; readonly covers: number; readonly served: number; readonly takeM: number }
+
+/** The cut, with the three the day counted most (rule 17): the first leads. Nothing of it is shown in words (07 section 12). */
+export interface CutView extends IslandCut {
+  readonly leaders: readonly { readonly species: SpeciesId; readonly name: string; readonly zone: ZoneIndex; readonly attention: number; readonly eldestOf: 'herd' | 'pack' | null }[]
+}
+
+/** A click on the island's screen: every act of the day, the Ice Age's marking and stakes included (07 step 10), and the month's end. */
 export type IslandClick =
-  | Exclude<IslandAct, { readonly do: 'ice' } | { readonly do: 'stake' }>
+  | IslandAct
   /** The month runs out: its end is played (07 section 6's step, the guests, the letter, the bridge). */
   | { readonly do: 'endMonth' }
 
 export type ClickOutcome =
   | { readonly ok: true; readonly island: Island; readonly priceM: number; readonly month: MonthReport | null }
   | { readonly ok: false; readonly refusal: IslandRefusal }
+
+/** The day is cut and its night not yet played: nothing is clicked until the morning. */
+const nightAhead = (island: Island): boolean => island.cut !== null && island.morning === null
 
 const offerOf = (island: Island, a: IslandAct): Offer => {
   const p = priceOfAct(island, a)
@@ -302,7 +354,7 @@ const bedsOf = (island: Island): number => oursOf(island).reduce((s, z) => s + z
 type Next = { readonly payM: number; readonly guests: number; readonly wanted: number; readonly beds: number }
 /** The month's end played on a copy: what the zone would take, the guests in beds, the guests who would come, and the beds. */
 function nextMonth(island: Island, zone: ZoneIndex): Next {
-  if (island.cut) return { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
+  if (nightAhead(island)) return { payM: 0, guests: 0, wanted: 0, beds: bedsOf(island) }
   const r = endMonth(island).report
   return { payM: r.zones.find((z) => z.zone === zone)?.takingsM ?? 0, guests: r.filled, wanted: r.wanted, beds: bedsOf(island) }
 }
@@ -399,6 +451,9 @@ function openOf(island: Island, z: OurZone, zone: ZoneIndex, base: Next | null, 
     tick: z.use.setting === 'hunt' ? SINGLE_KINDS.map((species) => ({ species, offer: offerOf(island, { do: 'single', zone, species }) })) : [],
     lastMonth,
     guestsChange: lastMonth && before ? lastMonth.guests - before.guests : 0,
+    hunt: z.use.setting === 'hunt'
+      ? { most: HUNT.most + HUNT.perStep * island.quest.step, killM: z.pack ? killOfKind(z.pack.kind) : 0, shot: lastMonth?.shot ?? 0, killsM: lastMonth?.killsM ?? 0 }
+      : null,
   }
 }
 
@@ -408,7 +463,7 @@ export function islandView(island: Island): IslandView {
   const beds = bedsOf(island)
   const seats = island.runway ? BEDS.runwaySeats : BEDS.airstripSeats
   const bedsFull = beds > 0 && (last?.filled ?? 0) >= beds
-  const base = island.cut ? null : endMonth(island).report
+  const base = nightAhead(island) ? null : endMonth(island).report
   const zones: ZoneView[] = island.zones.map((z, zone) => ({
     zone,
     x: z.x,
@@ -471,14 +526,50 @@ export function islandView(island: Island): IslandView {
       ahead: L !== undefined && !island.letters.bridged && island.letters.by === letterDate(island, island.letters.open),
     },
     decided: island.letters.decided,
-    cut: island.cut,
+    cut: island.cut ? { ...island.cut, leaders: cutReading(island).leaders.map((e) => ({ species: e.species, name: e.name, zone: e.zone, attention: e.attention, eldestOf: e.eldestOf })) } : null,
+    ice: iceOf(island),
+    hunter: hunterOf(island),
+    kitchen: {
+      restaurants: oursOf(island).filter((z) => z.buildings.restaurant).length,
+      covers: KEEP.restaurantCovers * oursOf(island).filter((z) => z.buildings.restaurant).length,
+      served: last?.zones.reduce((s, z) => s + z.served, 0) ?? 0,
+      takeM: last?.kitchenM ?? 0,
+    },
+    rexAsked: L?.id === 'investors' && island.quest.comes === null && !island.zones.some((z) => isOurs(z) && (z.pens.some((p) => p.species === 'tyrannosaurus') || z.pack?.kind === 'tyrannosaurus')),
+    morning: island.morning ? { ...island.morning, stripShut: island.month < island.morning.stripOpens } : null,
+  }
+}
+
+function iceOf(island: Island): IceView | null {
+  const ice = island.ice
+  if (ice.asked === null) return null
+  return {
+    asked: ice.asked,
+    zone: ice.zone,
+    parts: ice.parts,
+    of: ISLAND_ICE.parts,
+    stakesLeft: Math.max(0, ISLAND_ICE.partsAMonth - ice.stakedThisMonth),
+    mark: island.zones.flatMap((z, zone) => (z.terrain === 'high' ? [{ zone, offer: offerOf(island, { do: 'ice', zone }) }] : [])),
+    stake: button(island, { do: 'stake' }),
+  }
+}
+
+function hunterOf(island: Island): HunterView | null {
+  const q = island.quest
+  if (q.comes === null) return null
+  const want = HUNT.quest[q.step]
+  return {
+    came: q.comes,
+    step: q.step,
+    wants: want ? { species: want.kind, payM: want.payM, killM: killOfKind(want.kind) } : null,
+    ladder: HUNT.quest.map((s, i) => ({ species: s.kind, payM: s.payM, paid: i < q.step })),
   }
 }
 
 /** One click: refused (nothing changed) when it cannot be made; the month's end returns its report. */
 export function islandClick(island: Island, click: IslandClick): ClickOutcome {
   if (click.do === 'endMonth') {
-    if (island.cut) return { ok: false, refusal: { code: 'not-allowed' } }
+    if (nightAhead(island)) return { ok: false, refusal: { code: 'not-allowed' } }
     const end = endMonth(island)
     return { ok: true, island: end.island, priceM: 0, month: end.report }
   }

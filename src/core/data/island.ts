@@ -338,6 +338,8 @@ export const ISLAND_NIGHT = {
   /** Zones across and down the night's site (07 step 2: "2 by 2 zones of 360 by 240 m, the 720 by 480 m site"). [owner] */
   across: 2,
   down: 2,
+  /** Rule 19: a run for the town shuts the strip this many months from the morning. [guess, D's] */
+  townShutMonths: 2,
 } as const
 
 /**

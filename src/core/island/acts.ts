@@ -22,9 +22,11 @@ const price = (priceM: number): Priced => ({ ok: true, priceM })
 
 /** What the act would cost now, or why it cannot be done (cash aside). */
 export function priceOfAct(island: Island, a: IslandAct): Priced {
-  if (island.cut) return no
+  // Nothing is built between the cut and the morning (the night is ahead).
+  if (island.cut && island.morning === null) return no
   if (a.do === 'runway') return island.runway ? no : price(BUILD.runway.priceM)
-  if (a.do === 'stake') return island.ice.asked !== null && island.ice.zone !== null ? price(ISLAND_ICE.stakeM) : no
+  // Rule 14: a part staked on the marked zone, at most ISLAND_ICE.partsAMonth a month (the marking is the first part).
+  if (a.do === 'stake') return island.ice.asked === null || island.ice.zone === null ? why('not-asked') : island.ice.stakedThisMonth >= ISLAND_ICE.partsAMonth ? why('most') : price(ISLAND_ICE.stakeM)
   const z = island.zones[a.zone]
   if (!z) return no
   if (a.do === 'take') {
@@ -34,7 +36,14 @@ export function priceOfAct(island: Island, a: IslandAct): Priced {
     if (z.land === 'town') return { ok: false, refusal: z.priceM > island.cashM ? { code: 'cash', priceM: z.priceM, cashM: island.cashM } : { code: 'town' } }
     return touchesOurs(island, z) ? price(z.priceM) : { ok: false, refusal: { code: 'not-next-to-ours' } }
   }
-  if (a.do === 'ice') return island.ice.asked !== null && island.ice.zone === null && z.land === 'wild' ? price(z.priceM) : no
+  // Rule 14: the Ice Age's zone is marked out on high land: a wild one is bought with the marking and stays wild; one of
+  // ours is marked as it stands.
+  if (a.do === 'ice') {
+    if (island.ice.asked === null) return why('not-asked')
+    if (island.ice.zone !== null) return why('most')
+    if (z.terrain !== 'high' || z.land === 'town') return why('not-high')
+    return price(z.land === 'wild' ? z.priceM : 0)
+  }
   if (!isOurs(z)) return { ok: false, refusal: { code: 'not-ours' } }
   const b = z.buildings
   switch (a.do) {
@@ -156,7 +165,7 @@ export function islandAct(island: Island, a: IslandAct): ActOutcome {
     }
     case 'paint': z!.pens[a.pen]!.attention++; break
     case 'ice': if (d.ice.asked !== null) { d.ice.zone = a.zone; d.ice.parts++ } break
-    case 'stake': if (d.ice.asked !== null) d.ice.parts++; break
+    case 'stake': if (d.ice.asked !== null) { d.ice.parts++; d.ice.stakedThisMonth++ } break
   }
   for (const o of d.zones) if (isOurs(o)) o.pens = o.pens.filter((pn) => pn.heads > 0)
   d.cashM -= p.priceM
