@@ -1035,6 +1035,10 @@ const shot: Voice = (s) => rifleOf(s, VOICES.shot)
 const memberRifle: Voice = (s) => {
   const v = SAVE_SOUND.rifle
   rifleOf(s, v)
+  const ring = noise(s, s.t, v.ring.seconds)
+  const re = envelope(s.ctx)
+  strike(re.gain, s.t, v.ring.gain, 0.002, v.ring.seconds)
+  ring.connect(filter(s.ctx, 'bandpass', v.ring.hz, v.ring.q)).connect(gain(s.ctx, 6)).connect(re).connect(s.out)
   v.lever.clacks.forEach((at, i) => tick(later(s, v.lever.at + at), v.lever.hz[i] ?? v.lever.hz[0], v.lever.seconds, v.lever.gain, v.lever.q))
 }
 

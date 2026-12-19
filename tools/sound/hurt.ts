@@ -115,14 +115,16 @@ await withRenderer(async (render) => {
 
   if (all || what.has('scene')) {
     for (const [member, kind] of [[0, 'velociraptor'], [1, 'velociraptor'], [2, 'velociraptor'], [0, 'triceratops']] as const) {
-      const ch = await run(saveScene(member, kind))
+      const rendered = await render({ timeline: saveScene(member, kind), sampleRate: RATE, seed: 1 })
+      const ch = rendered.floats
+      console.log(`  played: ${rendered.rendered.played.filter((p) => p.t >= 1.9).map((p) => `${f(p.t - 2, 2)} ${p.key}`).join(', ')}`)
       const frame = Math.round(0.01 * RATE)
       const e: number[] = []
       for (let s = 0; s + frame <= ch[0]!.length; s += frame) e.push(energy(ch, s / RATE, (s + frame) / RATE))
       const onsets: number[] = []
       for (let i = 5; i < e.length; i++) {
         const before = Math.max(...e.slice(i - 5, i))
-        if (e[i]! - before > 9 && e[i]! > -60 && (onsets.length === 0 || i * 0.01 - onsets[onsets.length - 1]! > 0.08)) onsets.push(i * 0.01)
+        if (e[i]! - before > 6 && e[i]! > -60 && (onsets.length === 0 || i * 0.01 - onsets[onsets.length - 1]! > 0.08)) onsets.push(i * 0.01)
       }
       const name = kind === 'triceratops' ? 'large' : SAVE_SOUND.order[member]
       const b = kind === 'triceratops' ? SAVE_SOUND.large : SAVE_SOUND.pack[SAVE_SOUND.order[member]]

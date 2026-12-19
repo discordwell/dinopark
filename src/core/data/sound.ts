@@ -365,7 +365,7 @@ export const HURT = {
    * the teeth (`groan`). No bone, no ring, no world dropping away: those are your death's (VOICES.playerDie).
    */
   blow: {
-    level: 0.5,
+    level: 0.4,
     rakeHz: [3600, 1100], rakeSeconds: 0.17, rakeQ: 1.6, tinesHz: 38, rake: 1.3,
     thudHz: 68, thudSeconds: 0.24, thud: 1.1,
     gaspAt: 0.14, gaspSeconds: 0.24, gaspHz: [800, 1500], gaspQ: 2.4, gasp: 1,
@@ -374,16 +374,16 @@ export const HURT = {
   /**
    * Your breath while hurt, at you, for as long as you are (the scene's `hurt`): ragged, each cycle a little
    * different (`cycle` seconds, `inShare` of it in), the out-breath catching now and then on a voiced hitch
-   * (`hitch`). It sits low and dark (`formants`, everything above `lowpassHz` cut) so the night's hisses
+   * (`hitch`). It sits low and dark (`formants`, everything above `lowpassHz` cut, `lowpasses` deep) so the night's hisses
    * (VOICES.hiss 3.4 kHz), a pack's chitter (2.6 kHz clicks) and claws on the ground (3.8 kHz) stay clear of it,
    * and between breaths there is a rest (`restSeconds`) for feet to be heard in. It starts `startSeconds`
    * after the blow, under it, and comes up over `inSeconds`.
    */
   breath: {
-    level: 0.22, startSeconds: 0.9, inSeconds: 1.2,
+    level: 0.3, startSeconds: 0.9, inSeconds: 1.2,
     cycle: [1.15, 1.6], inShare: 0.42, restSeconds: [0.15, 0.45],
-    formants: [360, 760, 1250], formantQ: 2.4, lowpassHz: 1500, inLift: 1.18,
-    hitch: { chance: 0.35, hz: 118, seconds: 0.11, formants: [480, 900], q: 5, gain: 0.9 },
+    formants: [300, 620, 950], formantQ: 2.4, lowpassHz: 1000, lowpasses: 2, inLift: 1.12,
+    hitch: { chance: 0.35, hz: 118, seconds: 0.11, formants: [400, 750], q: 5, gain: 0.9 },
   },
   /** The breath steps aside whenever an animal near you warns, calls, tells, chitters or charges: your ears are for them now. */
   duck: { to: 0.2, downSeconds: 0.03, holdSeconds: 1.4, backSeconds: 1 },
@@ -432,15 +432,17 @@ export const SAVE_SOUND = {
   /** His boots coming in, `steps` of them from his shot to the leap, along his run from where he fired. */
   steps: 4,
   /**
-   * His rifle: not yours. Yours is at your ear, with a crack and a park's echo; his is heavier and rounder from where
-   * he stands (`bodyHz`, `boomHz` lower, `crackHz` lower and longer), and he works its lever after each shot
-   * (`lever`: two clacks, `at` seconds after), which yours never does: a rifle that is not yours, from a side.
+   * His rifle: not yours. Yours is at your ear, a deep body and the park's long echo after it; his is a carbine from
+   * where he stands, sharp and higher (`crackHz`, `bodyHz` up, the body short), its barrel ringing (`ring`), the park
+   * barely answering (short `echoes`, a short `roll`) so the scene after it is heard, and he works its lever after each
+   * shot (`lever`: two clacks, `at` seconds after), which yours never does: a rifle that is not yours, from a side.
    */
   rifle: {
     level: 0.62, volume: 1,
-    crackSeconds: 0.026, crackHz: 1900, bodyHz: 78, toHz: 36, bodySeconds: 0.36, body: 0.9, boomHz: 300,
-    echoes: [[0.19, 0.3, 2200], [0.44, 0.2, 1300], [0.8, 0.12, 800]], rollSeconds: 2.2, rollHz: 140, roll: 0.35,
-    lever: { at: 0.3, clacks: [0, 0.11], hz: [1650, 1150], q: 6, seconds: 0.03, gain: 0.7 },
+    crackSeconds: 0.012, crackHz: 5200, bodyHz: 150, toHz: 70, bodySeconds: 0.16, body: 0.55, boomHz: 900,
+    echoes: [[0.14, 0.22, 2400], [0.33, 0.1, 1200]], rollSeconds: 0.8, rollHz: 300, roll: 0.15,
+    lever: { at: 0.24, clacks: [0, 0.1], hz: [1850, 1250], q: 6, seconds: 0.035, gain: 1.6 },
+    ring: { hz: 2950, q: 30, seconds: 0.35, gain: 0.5 },
   },
   /** One boot coming in fast on the night's ground: a heel's thud and the gravel, and his kit rattling on him. */
   boot: { level: 0.42, thudHz: 95, thudSeconds: 0.08, thud: 1, gritHz: 1800, gritQ: 1.4, gritSeconds: 0.07, grit: 0.8, kitHz: 2900, kit: 0.3 },
@@ -468,7 +470,7 @@ export const STUN_SOUND = {
   fall: { level: 1, thud: 1.6, groanAt: 0.15 },
   breath: { level: 0.55, cycleSeconds: 2.5, inShare: 0.4, formants: [180, 420], q: 2, rumbleHz: 42, rumble: 0.5 },
   stir: { seconds: 7, fastest: 0.5, louder: 2.2, snorts: 3, snortHz: 900, snortQ: 2, snort: 1.4, drag: 0.8 },
-  rise: { seconds: 3.8, level: 1.6, groans: [0, 1.5], groanSeconds: 1.2, groanCents: [-300, 200], feet: [1.1, 2.4, 3.2], foot: 1.2, callAt: 3.3 },
+  rise: { seconds: 3.8, level: 3.2, groans: [0, 1.5], groanSeconds: 1.2, groanCents: [-300, 200], feet: [1.1, 2.4, 3.2], foot: 1.2, callAt: 3.3 },
 } as const
 
 /**

@@ -47,7 +47,9 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
         fade.gain.setValueAtTime(0, now)
         fade.gain.setValueAtTime(0, start)
         fade.gain.linearRampToValueAtTime(B.level, start + B.inSeconds)
-        fade.connect(filter(ctx, 'lowpass', B.lowpassHz, 0.6)).connect(aside).connect(into)
+        let dark: AudioNode = fade
+        for (let i = 0; i < B.lowpasses; i++) dark = dark.connect(filter(ctx, 'lowpass', B.lowpassHz, 0.6))
+        dark.connect(aside).connect(into)
         on = { fade, aside, next: start, inward: true }
         started.push({ key: 'player.hurt:breath', gain: B.level, pan: 0 })
       }
