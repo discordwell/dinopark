@@ -11,6 +11,8 @@ import { between, seeded } from './synth.ts'
 export interface Follow {
   /** The animals following now: the chuckles due from `now` to `until`, each once. */
   update(following: readonly HeardAnimal[], now: number, until: number): { readonly animal: HeardAnimal; readonly t: number }[]
+  /** Sound twelve: a chuckle heard from a cue (packFollows) at `t`, which the followers' own take turns with. */
+  heard(t: number): void
   stop(): void
 }
 
@@ -53,6 +55,9 @@ export function createFollow(): Follow {
       }
       for (const key of clocks.keys()) if (!keep.has(key)) clocks.delete(key)
       return due
+    },
+    heard(t) {
+      said.push(t)
     },
     stop() {
       clocks.clear()
