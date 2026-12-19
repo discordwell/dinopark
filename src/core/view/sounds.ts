@@ -469,7 +469,12 @@ export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
     const answer = a.answers.get(b.waiting.pen)
     cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
   }
-  if (b.kind === 'day' && a.kind !== 'day') cues.push(cue('ui.cash', null, 0.8), ...starSounds(before.park, after.park), ...mendedSounds(before.park, after.park))
+  // Sound fourteen (stranger Y, whole-y: "ui.cash plays at a day's end with no money change I could follow"): the till
+  // only when the day's end brought money in; money gone out (a stun's cost over the takings) is the coin counted off.
+  if (b.kind === 'day' && a.kind !== 'day') {
+    const net = after.park.cashM - before.park.cashM
+    cues.push(...(net > 0 ? [cue('ui.cash', null, 0.8)] : net < 0 ? [cue('island.coin', null, 0.8)] : []), ...starSounds(before.park, after.park), ...mendedSounds(before.park, after.park))
+  }
   // R138 (2): the mammoths land at a day's end; heard with their card (the 'landed' beat), on their ground.
   if (a.kind === 'landed' && b.kind !== 'landed') cues.push(...landedSounds(after.park))
   // The cards: a verdict's phrase, a new letter, the last card; a card put away.
