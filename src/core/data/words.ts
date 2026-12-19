@@ -735,7 +735,7 @@ export const ISLAND_WORDS_JUDGED: readonly string[] = `
   prey first dozen grass'll double few raptors gets rating most comfortable between red faster breed set i'll sell any
   above lets ride ones four hunters pay shoot sleep half starved ate bred plant takes adds point too many guns
   wanted done again
-  he'll start smaller him drive ask t rex menu serves six ground restaurant hunted
+  he'll start smaller him drive ask t rex menu serves six ground restaurant hunted plants feed
   man sure lot mount these ol heads my lodge
 `.split(/\s+/).filter((w) => w.length > 0)
 

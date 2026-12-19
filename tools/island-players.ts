@@ -83,7 +83,15 @@ export async function playersOnScreen(page: Page, url: (file: string) => string,
     try {
       await b.click({ timeout: 2000 })
     } catch {
-      missed.push(sel)
+      // What stands over it, or why it cannot be pressed, so the screen's fault is named.
+      const why = await b.evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        if (r.width === 0) return 'not drawn'
+        if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) return `off the window at ${r.left.toFixed(0)},${r.top.toFixed(0)}`
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        return top && top !== e && !e.contains(top) ? `under ${top.tagName.toLowerCase()}.${top.getAttribute('class') ?? ''}${top.closest('[class]') && top.closest('[class]') !== top ? ` in .${top.closest('[class]')!.getAttribute('class')}` : ''}` : 'unsteady'
+      })
+      missed.push(`${sel} (${why})`)
       return false
     }
     await glided()

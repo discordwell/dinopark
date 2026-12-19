@@ -105,7 +105,10 @@ export const HOVER = {
 export const BUY_AGAIN = 'Click again to buy'
 /** The guests who wanted to come against the beds there are (R161 (3)): why the count stopped where it did. */
 /** Guests are people: the rules' wanted can carry a fraction (39.501), shown whole. */
-export const guestsAgainstBeds = (wanted: number, beds: number): string => `${Math.round(wanted)} wanted, ${beds} beds`
+export const guestsAgainstBeds = (wanted: number, beds: number): string => `${wanted} wanted, ${beds} beds`
+/** What a wild zone adds, beside its price (ZoneView.take.adds): the mark for the small prey its plants feed, and its view's draw. */
+export const FEEDS_TITLE = 'Small prey its plants feed'
+export const viewWord = (view: number): string => `View ×${view}`
 
 /** The refusals, as the hand's tickets say them (07 section 15: built). A click the rules simply ignore says nothing. */
 export const REFUSAL = (r: IslandRefusal): string | null =>

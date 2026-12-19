@@ -10,7 +10,6 @@ import { SECURITY, type Setting } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import type { ChipView, SignCount, SignView, ZoneView } from '../../core/island/view.ts'
 import { esc } from '../builder/panels.ts'
-import { signShown } from './islandSignFold.ts'
 import { SETTING_WORD, switchPay, switchPrice } from './islandWords.ts'
 
 /** Art's frames: a zone 170 px wide on the map (0.4 px a metre), 849 px in the selected frame (2 px a metre). */
@@ -28,7 +27,9 @@ export type Preview =
   | { readonly setting: Setting; readonly rating: number; readonly sign: SignView | null }
   | { readonly keep: SignView }
 
-const countOf = (c: SignCount | null, shown: number, red = 0): Count | null => c && { kind: c.kind, n: shown, delta: c.next - c.n, red: Math.min(red, shown) }
+/** The heads a kind shows in its rows on the sign (the rules' rows: SIGN.perRow a row, sharing SIGN.rows). */
+const inRows = (c: SignCount | null): number => (c ? c.rows.reduce((a, r) => a + r.heads, 0) : 0)
+const countOf = (c: SignCount | null, red = 0): Count | null => c && { kind: c.kind, n: inRows(c), delta: c.next - c.n, red: Math.min(red, inRows(c)) }
 
 const part = (p: SignPart, k: number, ox: number, oy: number): string =>
   `<div class="part" style="left:${(ox + p.x * k).toFixed(1)}px;top:${(oy + p.y * k).toFixed(1)}px;width:${(p.w * k).toFixed(1)}px;height:${(p.h * k).toFixed(1)}px">${p.art}</div>`
@@ -64,15 +65,14 @@ function signHtml(z: ZoneView, k: number, ox: number, oy: number, preview: Previ
   const o = z.open!
   const s = preview && 'keep' in preview ? preview.keep : preview?.sign ?? o.sign
   const chip = preview && 'setting' in preview ? preview.rating : o.chip?.rating
-  const shown = signShown(s?.prey?.n ?? 0, s?.pack?.n ?? 0)
   const parts = sign(
-    s ? countOf(s.prey, shown.prey) : null,
-    s ? countOf(s.pack, shown.pack, s.pack?.red ?? 0) : null,
+    s ? countOf(s.prey) : null,
+    s ? countOf(s.pack, s.pack?.red ?? 0) : null,
     chip,
     preview !== null && 'setting' in preview,
   )
   const dashed = preview !== null && ('keep' in preview || preview.sign !== null)
-  return `<div class="parts${dashed ? ' preview' : ''}">` + parts.map((p) => part(p, k, ox, oy)).join('') + more(shown.more, k, ox, oy) + '</div>' +
+  return `<div class="parts${dashed ? ' preview' : ''}">` + parts.map((p) => part(p, k, ox, oy)).join('') + more((s?.prey?.more ?? 0) + (s?.pack?.more ?? 0), k, ox, oy) + '</div>' +
     (chip === undefined ? '' : bandUnder(chip, k, ox, oy, preview !== null && 'setting' in preview))
 }
 

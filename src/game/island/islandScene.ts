@@ -23,7 +23,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import type { IslandView as RulesView, ZoneView } from '../../core/island/view.ts'
+import type { IslandView as RulesView, ZoneBuilt, ZoneView } from '../../core/island/view.ts'
 import { isHunterKind, PREY, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 
 /** A zone's size in metres: 15 by 10 cells (07 rule 1). */
@@ -40,21 +40,6 @@ export const inZone = (zx: number, zy: number, x: number, z: number): Vec2 => {
   return { x: c.x + x, z: c.z + z }
 }
 
-/** What stands built on a zone of ours (STAND-IN: read from the island's state until the rules' view carries it; asks/core.md). */
-export interface ZoneBuilt {
-  readonly track: boolean
-  readonly stations: number
-  readonly fence: boolean
-  readonly moat: boolean
-  readonly armoury: boolean
-  readonly restaurant: boolean
-  readonly stable: boolean
-  readonly guestShelter: boolean
-  readonly guestEscape: boolean
-}
-
-/** What the scene draws: the rules' own view, and what stands built on each zone (null: not ours). */
-export interface IslandLook { readonly view: RulesView; readonly built: readonly (ZoneBuilt | null)[] }
 
 /** What the camera shows: the ground point at the view's middle and half its height in metres. */
 export interface IslandView { readonly centre: Vec2; readonly half: number }
@@ -66,7 +51,7 @@ export interface IslandScene {
    * Draws the frame `seconds` after the last, from where the camera stands; true when the picture was drawn again. While
    * `timed`, a drawn frame is waited out (a pixel read back), so the time after it is when the picture is there.
    */
-  frame(look: IslandLook, seconds: number, timed?: boolean): boolean
+  frame(view: RulesView, seconds: number, timed?: boolean): boolean
   /** The camera's view that shows the whole island, or one zone, on a window `aspect` wide for its height. */
   outView(aspect: number): IslandView
   inView(zx: number, zy: number, aspect: number): IslandView
@@ -197,8 +182,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   interface Mover { readonly key: string; readonly species: SpeciesId; readonly coat: Coat | null; readonly far: boolean; readonly x: number; readonly z: number; readonly r: number; readonly scale: number; readonly phase: number }
   let movers: Mover[] = []
   /** What the island holds, as pieces: everything but the crates, which open, so are drawn on their own, and the movers. */
-  const piecesOf = (look: IslandLook, far: boolean, near: (z: ZoneView) => boolean): Placed[] => {
-    const v = look.view
+  const piecesOf = (v: RulesView, far: boolean, near: (z: ZoneView) => boolean): Placed[] => {
     const out: Placed[] = []
     movers = []
     const put = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y = 0.036, turn = 0, scale = 1): void =>
@@ -240,7 +224,7 @@ export function createIslandScene(stage: Stage): IslandScene {
         const coat = p.coat && Object.hasOwn(coatInk, p.coat) ? (p.coat as Coat) : null
         movers.push({ key: `${z.zone}:${i}:${p.species}:${coat}:${far}`, species: p.species, coat, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s, phase: i * 1.7 + z.zone })
       })
-      const built = look.built[z.zone]
+      const built = z.built
       if (z.open && built && !landing) openPieces(z, built, v.month, local, clear)
       else if (z.open && built && landing) herdPieces(z, v.month, local, [...clear])
       local('ground', { terrain: z.terrain, zone: z.zone, clear }, 0, 0, 0)
@@ -323,7 +307,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   let batch: { root: Group; dispose(): void } | null = null
   let shadow: { mesh: Object3D; dispose(): void } | null = null
   let worldKey = ''
-  let lastLook: IslandLook | null = null
+  let lastView: RulesView | null = null
   let lastWhere = ''
   const rebuild = (placed: readonly Placed[], far: boolean): void => {
     const keep = new Set<string>()
@@ -483,7 +467,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   let built = 0
   return {
     look: place,
-    frame(look, seconds, timed = false) {
+    frame(view, seconds, timed = false) {
       clock += seconds
       const far = half > ISLAND_LOOK.farHalf
       // Close, only the zones round the one in the view's middle are built (art: "cull whole offscreen zones").
@@ -494,10 +478,10 @@ export function createIslandScene(stage: Stage): IslandScene {
       const near = (z: ZoneView): boolean => Math.abs(z.x - mx) <= r && Math.abs(z.y - my) <= r
       const key = `${far}:${far ? '' : `${mx},${my}`}`
       const b0 = performance.now()
-      if (look !== lastLook || key !== lastWhere) {
-        lastLook = look
+      if (view !== lastView || key !== lastWhere) {
+        lastView = view
         lastWhere = key
-        const placed = piecesOf(look, far, near)
+        const placed = piecesOf(view, far, near)
         const placedKey = placed.map(sourceKey).join('|')
         if (placedKey !== worldKey) {
           worldKey = placedKey
@@ -505,8 +489,8 @@ export function createIslandScene(stage: Stage): IslandScene {
         }
         syncMovers()
       }
-      syncCrates(look.view, far)
-      syncOpening(look.view, seconds)
+      syncCrates(view, far)
+      syncOpening(view, seconds)
       walk(seconds)
       built = performance.now() - b0
       still += seconds
