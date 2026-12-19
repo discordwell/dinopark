@@ -221,18 +221,25 @@ export const VOICES = {
    * pack it calls, `JOB.callGapSeconds` (4 s) apart, so a player with eyes shut counts the packs coming. Each
    * blast starts `afterSeconds` after its tick, so the first is heard after the lever's clunk home (job.done),
    * and the pack it called answers `answerSeconds` after its blast begins, from where it is, once the blast
-   * has stopped. A horn that calls nothing is `none`: the motor spins up, coughs and dies, `noneDb` under a
-   * blast, short: nothing coming. (Stranger J: the relay's horn at 2.5 was the loudest sound of the night on
-   * the first instant of every hold, and by the fourth only meant "here comes death".)
+   * has stopped. A horn that calls nothing is not heard (sound eight). (Stranger J: the relay's horn at 2.5 was the
+   * loudest sound of the night on the first instant of every hold, and by the fourth only meant "here comes death".)
    */
-  jobHorn: { level: 0.32, blastSeconds: 0.95, afterSeconds: 0.45, answerSeconds: 1.15, spinSeconds: 0.3, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.18, none: { seconds: 0.45, peakHz: 150, noneDb: -14, cough: 0.06 } },
+  jobHorn: { level: 0.32, blastSeconds: 0.95, afterSeconds: 0.45, answerSeconds: 1.15, spinSeconds: 0.3, hz: [233, 277], fromHz: 120, formantHz: 1100, formantQ: 1.4, drive: 3, tailSeconds: 0.18 },
   /**
    * 05 rule 6, round four: a job done, its socket filled: the lever's ratchet going over (`ratchets`),
    * home with a heavy clunk, and far off (unplaced, mostly room) a great iron bolt dropping into a socket
    * on the shelter's door, a low ring that says the door counted it. Round six: each socket's bolt rings
    * `boltStepCents` higher than the last (`jobPulled.done`), so the door is heard filling.
+   * Sound eight (stranger P, tools/sound/relay.ts): the low ring sat in the 63 Hz octave, a laptop played it 11 dB
+   * over the bed, and its colour was 2.3 dB from a triceratops charging. The bolt is now a latch snapping shut
+   * (`latch`) and an iron bar struck twice, rising (`ring`: a bar's partials, `partials` times its note), up where a
+   * laptop plays and where no animal's voice has a ring: done, said by a thing and not a throat.
    */
-  jobDone: { level: 0.2, boltStepCents: 200, ratchets: [0, 0.07, 0.13, 0.18], ratchetHz: 2100, clunkAt: 0.24, clunkHz: 110, toHz: 55, clunkSeconds: 0.25, clunk: 1, bodyHz: 420, body: 6, boltAt: 0.75, boltHz: [196, 294, 466], boltSeconds: 2.2, bolt: 0.5, boltWet: 3 },
+  jobDone: {
+    level: 0.2, boltStepCents: 200, ratchets: [0, 0.07, 0.13, 0.18], ratchetHz: 2100, clunkAt: 0.24, clunkHz: 110, toHz: 55, clunkSeconds: 0.25, clunk: 1, bodyHz: 420, body: 6,
+    latch: { at: 0.62, hz: 2600, q: 2.5, seconds: 0.03, gain: 1.4 },
+    ring: { at: [0.66, 0.9], hz: [587, 880], partials: [1, 2.76, 5.4], partialGain: [1, 0.4, 0.15], seconds: 1.6, gain: 0.6, lowPassHz: 5000 },
+  },
   /**
    * 05 rule 8, round four: the big one's call, in its own voice, says how far it is (`BIG_CALL` the law).
    * It calls twice: its call, then `again` (`afterSeconds` scaled by its size), a fourth lower and softer,
@@ -350,7 +357,18 @@ export const VOICES = {
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   /** The radio: a squelch, then a voice too garbled to make out. */
   radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
-  rollCall: { seconds: 1.1, beepHz: 1750, beepSeconds: 0.09 },
+  /**
+   * Sound eight (stranger P: "radio.rollCall at the door carried no words I could hear"; the night has no voice that
+   * explains): the roll call without words. The base's call tone (`beep`), then each man with you keys his radio twice
+   * (`key`: a squelch burst at his own pitch, `gap` apart), `answerGap` after the last, so the answers count the men
+   * the portraits show. Where any does not answer (`count` 0): the call tone again `silenceAfter` later and the
+   * channel left open (`open`), hiss and nothing in it, until it clicks off.
+   */
+  rollCall: {
+    beepHz: 1750, beepSeconds: 0.09, beep: 0.4, firstAnswer: 0.5, answerGap: 0.45, silenceAfter: 0.5,
+    key: { hz: [2300, 1800, 2700, 1550, 2050, 2500, 1650], q: 1.8, seconds: 0.1, gap: 0.15, gain: 0.9, click: 0.5, clickHz: 3400 },
+    open: { at: 0.25, seconds: 1.5, hz: 1600, q: 0.9, gain: 0.3 },
+  },
   /** The headline's strike begins: a low swell of sour tones and a hit under it. */
   strike: { level: 0.54, seconds: 2.2, hz: [55, 58.3, 82.4, 87.3], swellSeconds: 0.25, hitHz: 40 },
   /** The ending card. */
@@ -644,7 +662,7 @@ export const PACK_VOICE = {
  * Round six (05 rule 6, a job is a 3 s pull): let go early, the lever's pawl drops into its rack (`letGo`:
  * one dry click and the lever's slack thudding back, a low knock falling to `slackFall` of its pitch over
  * `slackSeconds`) as the motor runs down, so the pull is heard kept and stopped. Pulled home, the motor
- * stops dead in `caughtSeconds` and job.done's ratchet and clunk say it.
+ * stops dead in `homeSeconds` and job.done's ratchet and clunk say it.
  */
 export const HOLD = {
   level: 0.55,
@@ -662,7 +680,7 @@ export const HOLD = {
   downSeconds: 0.45,
   downShare: 0.35,
   inSeconds: 0.08,
-  caughtSeconds: 0.03,
+  homeSeconds: 0.03,
   letGo: { pawlHz: 900, pawlQ: 4, pawl: 0.9, slackHz: 140, slackFall: 0.5, slackSeconds: 0.22, slack: 0.7 },
 } as const
 

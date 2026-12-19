@@ -46,7 +46,7 @@ const start = settle + NIGHT_PROOF.startSeconds
 const pulled = start + JOB.pullSeconds
 const nightAt = job(0).slices[0]!
 /** The door: the roll call over the night's bed, at you. */
-const door = (count: number | undefined): Timeline => ({ seconds: settle + 6, slices: [{ t: 0, scene: { ...nightAt.scene, hold: undefined } as SoundScene, listener: EAR }], cues: [{ t: start, cue: { sound: 'radio.rollCall', at: null, volume: 1, ...(count === undefined ? {} : { count }) } }] })
+const door = (count: number): Timeline => ({ seconds: settle + 6, slices: [{ t: 0, scene: { ...nightAt.scene, hold: undefined } as SoundScene, listener: EAR }], cues: [{ t: start, cue: { sound: 'radio.rollCall', at: null, volume: 1, count } }] })
 
 interface Part {
   readonly name: string
@@ -58,9 +58,8 @@ interface Part {
 const parts: Part[] = [
   { name: 'relay.hold', tells: 'Keep holding: it is working', tape: holdOnly(later(job(0), settle)), from: start, to: pulled },
   { name: 'job.done', tells: 'Done: the door counted it', tape: cuesOnly(later(job(0), settle), (c) => c.sound === 'job.done'), from: pulled, to: pulled + 3 },
-  { name: 'job.horn:0', tells: '(nothing came)', tape: cuesOnly(later(job(0), settle), (c) => c.sound === 'job.horn'), from: pulled, to: pulled + 2 },
   { name: 'job.horn:1', tells: 'It called a pack. Get ready', tape: cuesOnly(later(job(1), settle), (c) => c.sound === 'job.horn'), from: pulled, to: pulled + 2 },
-  ...[undefined, 3, 0].map((count) => ({ name: `radio.rollCall${count === undefined ? '' : `:${count}`}`, tells: 'Who is with you', tape: door(count), from: start, to: start + 4 })),
+  ...[3, 0].map((count) => ({ name: `radio.rollCall:${count}`, tells: count ? `${count} with you` : 'one not answering', tape: door(count), from: start, to: start + 3 })),
 ]
 
 /** The most a part stands over the bed in any 400 ms (every 100 ms), dB: its energy against the bed's in the same window. */

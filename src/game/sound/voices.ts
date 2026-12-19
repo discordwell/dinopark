@@ -522,25 +522,10 @@ function hornBlast(s: Strike, seconds: number): void {
   }
 }
 
-/** A horn that calls nothing: the motor spins up, coughs and dies before it finds its note. */
-function hornNone(s: Strike): void {
-  const v = VOICES.jobHorn
-  const n = v.none
-  const out = into(s, 10 ** (n.noneDb / 20))
-  const o = osc(s, 'sawtooth', v.fromHz, s.t, n.seconds)
-  o.frequency.setValueAtTime(v.fromHz * 0.7, s.t)
-  o.frequency.exponentialRampToValueAtTime(n.peakHz, s.t + n.seconds * 0.6)
-  o.frequency.exponentialRampToValueAtTime(v.fromHz * 0.5, s.t + n.seconds)
-  const e = envelope(s.ctx)
-  swell(e.gain, s.t, 1, n.seconds * 0.4, n.seconds, n.seconds * 0.5)
-  o.connect(shaper(s.ctx, v.drive)).connect(filter(s.ctx, 'lowpass', v.formantHz)).connect(e).connect(out.out)
-  tick(later(out, n.seconds * 0.55), v.formantHz * 0.6, n.cough, 1.5, 1.5)
-}
+/** 05 rule 6: one blast of the job's horn, calling one pack (round six: the rules sound each). */
+const jobHorn: Voice = (s) => hornBlast(s, VOICES.jobHorn.blastSeconds)
 
-/** 05 rule 6: one blast of the job's horn, calling one pack (round six: the rules sound each); 0, a horn that calls nothing. */
-const jobHorn: Voice = (s) => (s.count === 0 ? hornNone(s) : hornBlast(s, VOICES.jobHorn.blastSeconds))
-
-/** 05 rule 6, round four: a job done: the lever ratcheting over and home, and far off the shelter door's bolt dropping into its socket. */
+/** 05 rule 6, round four: a job done: the lever ratcheting over and home, and the bolt's latch shutting and its iron ringing twice, rising (sound eight). */
 const jobDone: Voice = (s) => {
   const v = VOICES.jobDone
   v.ratchets.forEach((at, i) => tick(later(s, at), v.ratchetHz * (1 - i * 0.06), 0.015, 0.7, 6))
@@ -554,19 +539,20 @@ const jobDone: Voice = (s) => {
   const be = envelope(s.ctx)
   strike(be.gain, t, v.body, 0.001, 0.1)
   b.connect(filter(s.ctx, 'bandpass', v.bodyHz, 1.5)).connect(be).connect(s.out)
-  // The bolt far off: low iron partials, soft at the start, through the dark.
-  const far = filter(s.ctx, 'lowpass', 900)
-  far.connect(s.out)
-  const bt = s.t + v.boltAt
-  // Round six: each socket's bolt a step higher than the last.
+  // Sound eight: the latch snapping shut and the iron bar struck twice, rising; round six: each socket a step higher.
+  tick(later(s, v.latch.at), v.latch.hz, v.latch.seconds, v.latch.gain, v.latch.q)
   const step = 2 ** ((Math.max(0, (s.count ?? 1) - 1) * v.boltStepCents) / 1200)
-  for (const [i, hz] of v.boltHz.entries()) {
-    const o = osc(s, 'triangle', hz * step, bt, v.boltSeconds)
-    const e = envelope(s.ctx)
-    strike(e.gain, bt, v.bolt / (i + 1), 0.015, v.boltSeconds)
-    o.connect(e).connect(far)
-  }
-  tick(later(s, v.boltAt), 600, 0.05, v.bolt * v.boltWet, 2)
+  const ring = filter(s.ctx, 'lowpass', v.ring.lowPassHz)
+  ring.connect(s.out)
+  v.ring.at.forEach((at, n) => {
+    const bt = s.t + at
+    v.ring.partials.forEach((k, i) => {
+      const o = osc(s, 'sine', v.ring.hz[n]! * step * k, bt, v.ring.seconds / (1 + i))
+      const e = envelope(s.ctx)
+      strike(e.gain, bt, v.ring.gain * v.ring.partialGain[i]!, 0.002, v.ring.seconds / (1 + i))
+      o.connect(e).connect(ring)
+    })
+  })
 }
 
 /**
@@ -1265,13 +1251,40 @@ function radioVoice(s: Strike, seconds: number): void {
 
 const radio: Voice = (s) => radioVoice(s, VOICES.radio.seconds * (0.7 + s.rng() * 0.6))
 
+/** A burst of the radio's band: noise through it at `hz`, struck and gone in `seconds`. */
+function squelch(s: Strike, hz: number, q: number, seconds: number, peak: number): void {
+  const n = noise(s, s.t, seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, peak, 0.004, seconds, seconds * 0.3)
+  n.connect(filter(s.ctx, 'bandpass', hz, q)).connect(filter(s.ctx, 'highpass', VOICES.radio.bandLowHz)).connect(e).connect(s.out)
+}
+
+/**
+ * Sound eight: the roll call without words: the call tone, then each man with you (`count`) keying his radio twice at his
+ * own pitch, one after another. `count` 0: no answer, the channel left open with nothing in it.
+ */
 const rollCall: Voice = (s) => {
   const v = VOICES.rollCall
   const beep = osc(s, 'sine', v.beepHz, s.t, v.beepSeconds)
   const e = envelope(s.ctx)
-  swell(e.gain, s.t, 0.4, 0.005, v.beepSeconds, 0.01)
+  swell(e.gain, s.t, v.beep, 0.005, v.beepSeconds, 0.01)
   beep.connect(e).connect(s.out)
-  radioVoice(later(s, v.beepSeconds + 0.05), v.seconds)
+  const answers = s.count ?? 1
+  if (answers === 0) {
+    const o = later(s, v.open.at)
+    tick(o, v.key.clickHz, 0.01, v.key.click, 2)
+    squelch(o, v.open.hz, v.open.q, v.open.seconds, v.open.gain)
+    tick(later(o, v.open.seconds), v.key.clickHz, 0.01, v.key.click, 2)
+    return
+  }
+  for (let i = 0; i < answers; i++) {
+    const hz = v.key.hz[i % v.key.hz.length]!
+    for (let k = 0; k < 2; k++) {
+      const t = later(s, v.firstAnswer + i * v.answerGap + k * v.key.gap)
+      tick(t, v.key.clickHz, 0.008, v.key.click, 2)
+      squelch(t, hz, v.key.q, v.key.seconds, v.key.gain)
+    }
+  }
 }
 
 const sting: Voice = (s) => {

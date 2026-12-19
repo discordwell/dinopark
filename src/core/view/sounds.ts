@@ -33,6 +33,13 @@ export interface BreachHearing {
   readonly barredStep?: SiteCell
 }
 
+/**
+ * Sound eight: the roll call's lines as the level words them (src/level/generate.ts rollCallLines): a man with you, and
+ * one taken or not answering. Injured men are not on the island and are not called. Until the event carries the counts
+ * (asked of gameplay), sound.test.ts holds these to a generated level's lines.
+ */
+export const ROLL_CALL = { answered: /, with you[.,]/, silent: /, (no answer|taken in [^.]*)\.$/ } as const
+
 /** The cues one event starts; most start one, some none. */
 function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
   const where = (p: Vec2 | null | undefined): Vec3 | null => (p ? ground(p) : null)
@@ -150,10 +157,12 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'relayOn':
       return [cue('relay.breaker', where(hearing?.relayAt?.(event.relay)))]
     // 05 rules 6 and 7 (round six): a job pulled home: the lever's ratchet over and its clunk, and far off the shelter
-    // door's bolt for the socket it filled, a step higher each socket (`done`). A horn that calls nothing coughs and dies
-    // after the clunk; one that calls packs is heard blast by blast (`noise`).
+    // door's bolt for the socket it filled, a step higher each socket (`done`). A horn that calls packs is heard blast by
+    // blast (`noise`). Sound eight (stranger P: "job.horn:0 ... I never heard a horn"): one that calls nothing is not
+    // heard at all; its cough sat 1.3 dB over the night's bed through a laptop (tools/sound/relay.ts), and silence after
+    // the clunk says the same: nothing is coming.
     case 'jobPulled':
-      return [{ ...cue('job.done', where(event.at)), count: event.done }, ...(event.packs === 0 ? [{ ...cue('job.horn', where(event.at)), count: 0, after: VOICES.jobHorn.afterSeconds }] : [])]
+      return [{ ...cue('job.done', where(event.at)), count: event.done }]
     // 05 rule 11 (round six): the last socket sounds the siren from the shelter: go home.
     case 'lastSocket':
       return [cue('night.siren', where(event.at))]
@@ -178,8 +187,14 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'pairLooks':
       // R89: the large one looks at you, and nothing is heard: the silence is the look (sound lane).
       return []
-    case 'rollCall':
-      return [cue('radio.rollCall')]
+    // Sound eight (stranger P: "radio.rollCall at the door carried no words I could hear"): the roll call without words.
+    // Each man with you keys his radio in turn (the count); any who do not answer leave the channel open after them.
+    case 'rollCall': {
+      const answered = event.lines.filter((line) => ROLL_CALL.answered.test(line)).length
+      const silent = event.lines.filter((line) => ROLL_CALL.silent.test(line)).length
+      const R = VOICES.rollCall
+      return [{ ...cue('radio.rollCall'), count: answered }, ...(silent > 0 ? [{ ...cue('radio.rollCall'), count: 0, after: R.firstAnswer + answered * R.answerGap + R.silenceAfter }] : [])]
+    }
     // Round four (05 rule 8): the big one's call, by its own law, so its loudness and its chest say how far.
     case 'headlineCall':
     // Edited by the gameplay lane, 2026-12-19 (05 step 7, told sound in asks/sound.md): the rules now say the big
