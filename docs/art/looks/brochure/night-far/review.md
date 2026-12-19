@@ -1,0 +1,21 @@
+# The night from far
+
+[Proof page](../../../../../look-night-far.html) · [Look lane handoff](../../brochure.md#the-night-from-far) · [Before](control.csv) · [First pass](first.csv) · [Final](final.csv)
+
+I looked at every exposure without its caption, changed the art and photographed the same 26 views again. This is my reading of staged views. No new player took the walk. **C** covers the caption, **B** cycles passes, arrows step and a click opens the 1280 × 800 print.
+
+| What I could pick out | What I changed on the second pass |
+|---|---|
+| In [the old field](control/wide.png) I had no bearing. The [first 250 m counter](first/station-250.png) could still be a lamp. | Kept one dark row below the amber roof and made the shield solid at the smallest size. I would head for the [warm doorway](final/station-250.png). The [100 m panes](final/station-100.png) separate, the [40 m pool](final/station-40.png) reaches beyond both walls and the [door](final/station-7.png) keeps the shield. The bright backing now clears in time to count [eight rounds](final/station-20.png). |
+| The [cold H](final/pair-100.png) is the shelter from either [side](final/rear-100.png), even among [eleven counters](final/wide.png). The first [40 m wall](first/shelter-40.png) gave no way in. | Lifted the H onto the [lintel](final/shelter-40.png) on approach and cut a doorway between the lamps. Set the sill behind the board to uncover the [cropped spares](first/door-2.png). I count four, two and zero red sockets at [0](final/door-0.png), [2](final/door-2.png) and [4](final/door-4.png) pulled. Two grey slots stay put. |
+| The broad [old heliconia](control/heliconia-red-20.png) best matches the [shot near 04](../../../../play/breach-k/x-203-palm-frond-shot.jpg). The frame alone cannot identify the seed. Rosette 0 also had ground-level palm leaves. | Recut both families as folded cups with their widest leaves rooted, then closed the gaps at their peaks. At 20 m I pick the raised head and tail on the right beside [heliconia](final/heliconia-red-20.png), left beside [rosette](final/rosette-white-20.png). The tall areca carries its crown well above 2 m. |
+
+**Limit.** The 34 m plane removes both plants at 40 m. The actual [red](final/heliconia-red-40.png) and [white](final/rosette-white-40.png) prints retain the game's far raptor. Separate 40 m studies double fog distances and far plane to show both shapes at the same angular size. See heliconia in [red](final/heliconia-red-40-study.png) and [white](final/heliconia-white-40-study.png), rosette in [red](final/rosette-red-40-study.png) and [white](final/rosette-white-40-study.png). At the very edges of the field the sight blur still softens the smallest stations. The change to detailed geometry at 26 and 36 m remains visible.
+
+## Measurement
+
+[Camera and placement](../../../../../src/lookspage/night-far/photo.ts) use the 52° eye, 10–34 m fog, stock lights, sky, sight and RGB555 print at 288 × 180 enlarged nearest. Distances are horizontal to base centres. Plant pairs use maximum understorey scale 1.1 and equal ±8 lamps. No HUD, bearing marks or beams in any pass. The wide view includes the paving, plants, hands, rifle and final print draw. **4,152 triangles / 15 calls → 3,520 / 25**. Ten additional calls bring back clipped stations. Each far station uses 10 triangles and the shelter 40. Only projected walls and their local pool extend past the cut. Scenery culled at 34 m cannot occlude them.
+
+Run `node src/lookspage/night-far/shots.ts test` for one serial set in `/tmp/night-far`. Append exposure keys to select frames. Use `final` to publish. The same camera ran with assets from `da962ed1` for control and `1e607368` for first.
+
+**Cut.** This checkout lacks `tools/cut-freeze.ts`. With `node src/lookspage/night-far/shots.ts timer`, seven fresh Chromium pages timed the first uncached `lookStock('breach')` around `printShop` after import. Median **33.1 ms before, 17.2 ms after the grass change alone, 10.0 ms on the final kit**. The 128² canvas read took 18.7 ms median before and occurred zero times after. Timings vary on shared SwiftShader. This isolated timer excludes the loaded game's 0.92 s stall. Direct scanline cuts keep the grass bands and tufts, with crisp texel edges and alpha free for ground labels.

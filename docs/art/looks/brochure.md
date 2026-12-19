@@ -17,6 +17,36 @@ Give the tyrant a short crest, wide dark bars, an ochre flank and a pale throat.
 
 ## What the game must supply
 
+### The night from far
+
+[Proof page](../../../look-night-far.html) · [Photographs, costs and cut timing](brochure/night-far/review.md) · [Model ranges](../../../src/assets/looks/brochure/frontage.ts) · [Door variants](../../../src/assets/looks/brochure/jobs.ts)
+
+For [05](../../design/05-night-core.md), this section takes priority over older directions for window marks, the rescue sweep, distance limits, lamp masks and horizontal sockets. The game's station is `station.security`. The breach uses the existing names, sizes, base pivots and collision. Leave the builder as it is.
+
+**Look lane**
+
+* In `src/core/data/look.ts` raise `MOVING_REACH['station.security']` from **60 to 320** metres. In `src/game/fp/fpScreen.ts` keep both buildings moving, separate and at scale 1 with local +Z out. The strongpoint already passes `hideFarMoving`. Keep the meshes' draw hooks and `frustumCulled = false`. A 34 m still batch or a clone without the hooks loses the far walls. Keep `NIGHT_PRINT.far` and `drawMetres` at 34.
+* In the inputs to `marks.set`, suppress `staffed` (e.g. add it to `ONE_LEAD.unmarked`), keep `rescue` suppressed and omit `deckLamps`. Omit the old `doorLamps` for these boards. Its existing ≥1024 guard works when given the updated entities. Keep the route V and other marks. Leave `movingLights`, the nearest 16 spills, post lamps and all fixture tuples intact. The station's three lights include warm light over the open door. A second white window covers the brass.
+* For every station keep `staffed` at t = 0 and the [rack variants below](#the-nights-core), **100 + n** through n = 0 after pickup. Use the same single service pad. Preserve the current yaw and clear path to local X −1.87. No extra ground mesh, trip point or light. A spent rack still offers a lit place.
+* In the breach frame take `view.hud.jobs` when present. Its done jobs are in pull order. On initial entry, changes and restore use the following variant for `building:strongpoint` before `moving.sync` and before gathering marks. The existing `shelterVariant` is equivalent for the original ten shapes. Its fallback to old lamp bits loses a lever or compy. Keep the rules' clip and collision, `closed` until K pulled, then `open` with the same filled board. Rebuild the instance when its variant changes.
+
+```ts
+import { socketVariant } from '../../assets/looks/brochure/index.ts'
+
+const jobs = view.hud.jobs
+if (jobs && jobs.sockets >= 1 && jobs.sockets <= 6) {
+  const filled = jobs.jobs.filter(j => j.done)
+  const variant = socketVariant(Array.from({ length: jobs.sockets }, (_, i) => filled[i]?.shape ?? null))
+  // Use { ...entity, variant } for the shelter. Keep the order and repeated shapes.
+}
+```
+
+**One board per variant.** Pass only the K required entries. The fixed right jamb starts at local X 2.88, centred at Y 2.02, glass at Z 9.997. Its two columns use the corner's `SOCKETS` and `placeRuns`. Four jobs out of six give four red sockets turning ivory with blue silhouettes and two hollow grey slots from `JOB.leftOver`. The cap lights at completion. Transient flash and fresh-job outline stay on screen. For M = K + 2 the extra slots are automatic. Legacy base-11 numbers keep their leading 1, IDs 1–10, 0 empty and +1024. A board containing lever (11) or compy (12) uses the same sequence in base 13 plus 4,000,000. No new asset names or clips.
+
+**What survives the fog.** The normal 10–34 m fog and 34 m plane erase even a bright window. At more than 26 m from a station centre or 36 m from the shelter centre the existing shell switches its single draw to four painted walls. The station takes 10 triangles including a pool at grade, the clipped shelter and its offset cab take 40. The walls keep perspective and depth testing. Beyond roughly 33 m the shader fits depth into the last part of the frustum, so nearer scenery still hides them. The light passes through the horizon tint, vignette and night print. It fades from 255 to 304 m, with submission ending past 320 m. At the smallest size the station rounds its projected edges to keep a dark row under the roof. The pool fades by 80 m and hands back to local lights by 18 m. No higher sky mark, additional texture or lamp slot. In the [eleven-station field](brochure/night-far/final/wide.png) the complete print costs **4,152 triangles / 15 calls before and 3,520 / 25 after**.
+
+**Ground.** Retain the seeded placements and scales of both low plants. All night heliconias and rosettes use rooted cups. The tall areca keeps its high fronds. The 128 × 128 meadow now writes bottom-up RGBA directly with the same spare alpha for `setGround`. Keep the first breach stock request at the cut. No pre-render or canvas read is needed.
+
 ### The night's core
 
 [Both passes](../../../look-night-core.html) · [Review and costs](brochure/night-core/review.md) · [Kit exports](../../../src/assets/looks/brochure/index.ts) · [Poses and placement](../../../src/lookspage/night-core/photo.ts) · [Checks](../../../src/assets/looks/brochure/night-core.test.ts)
@@ -45,7 +75,7 @@ The base is 1.4 × .9 m, height 2.2 m. Face local +Z down the approach so the ga
 
 **Grip and keys.** The .31 × .214 m flat lit face centres on `[0, 1.52 − .78 × share, .439]`. For a game-drawn E use `leverGrip(share)` in case space, 4 mm proud of the face. For the physical plate place `prop.keycap` at that point plus `[0, −.104, .009]`, same yaw. Apply the slide once. Show E only within reach while usable, remove on completion. The key has a base pivot, +Z out, no clip or collision. **0 E, 1 M, 2 SHIFT, 3 W**. The plate is .208 m high and .026 m deep, .218 m across or .76 m for Shift. On other objects set the base .013 m out from the surface, .104 m below the required centre. Use at arm's reach on the door, map, stock or tunnel wall as needed.
 
-**Window.** `station.security` has its original base pivot, +Z out. Always use `staffed` at 0, including after taking the rack. Keep the three staffed fixtures and the single service pad. The far white pair now fades from 30 to 16 m so the upper shelf shows through at 20 m. Keep the opening at X −1.87 clear. The rack sits inside the room at X .85, facing through Z 2.016. Omit the old rifle offer, locker in the sightline, power feed and waiting silhouette. The game handles the cut-off man separately.
+**Window.** `station.security` has its original base pivot, +Z out. Always use `staffed` at 0, including after taking the rack. Keep the three staffed fixtures and the single service pad. The [lit walls](#the-night-from-far) carry the window beyond the room. The warm backing clears by 20 m so the upper shelf shows through. Keep the opening at X −1.87 clear. The rack sits inside the room at X .85, facing through Z 2.016. Omit the old rifle offer, locker in the sightline, power feed and waiting silhouette. The game handles the cut-off man separately.
 
 | Window | Variant for n rifle rounds, 0–16 | At n = 0 |
 |---|---:|---:|
@@ -56,7 +86,7 @@ The base is 1.4 × .9 m, height 2.2 m. Face local +Z down the approach so the ga
 
 Fill left to right, lower eight first. At pickup set n to zero even if the rifle couldn't hold the surplus. Keep it zero on subsequent visits. The armoury top shelf shows the next issue only. The game tracks the remaining shells and grants one per visit, one carried at a time. Select the corresponding top shelf independently of n. For the sight row call `rifleRound(ctx, x, y, live)` for each of twelve places, 5 × 13 pixels each. True gives pointed brass, false a hollow spent case. `heavyShell(ctx, x, y)` gives one blunt red 9 × 13 shell when carried. Both use integer top left in the native print. The proof groups rifle rounds in fours to match the shelf.
 
-**Door and corner.** Give `building.strongpoint` its existing base pivot with +Z out, the same draw hooks, roof, rescue mark, fixtures and passage. Pass `socketVariant(slots)` with **K** entries (1–6), a `JobShape` per completed job in pull order then `null` for every remaining hole. Preserve duplicates and save the order. Use `closed` at 0 until all K fill, then `open` at 0 with the same full array. Change collision on the same tick. Omit the old `doorLamps` overlay. The sockets stay on the fixed right jamb at Y 1.8, Z 9.997, starting at X 2.7 with pitch `min(.92, 4.7 / K)`. For the HUD call `socket(ctx, slots[i], x, y, 18)` at each integer top left, left to right, 19 px apart. Hollow red means needed, ivory with blue ink means collected.
+**Door and corner.** Use the [two-column board and pull order](#the-night-from-far) on the fixed jamb. Keep the same jobs for the corner and held map. Hollow red means needed, ivory with blue ink means collected, hollow grey means spare.
 
 **Paper.** In `jobShapes` order the ten IDs are 1 gallimimus, 2 stegosaurus, 3 triceratops, 4 diplodocus, 5 dilophosaurus, 6 velociraptor, 7 tyrannosaurus, 8 station, 9 lab, 10 yard. The helper starts at 1, appends each ID in base 11 (0 empty), then adds 1024 to leave old masks intact. Both gates use the pen's species. On the held plan paint all **M** jobs at their actual places with `jobInk(ctx, shape, centreX, centreY, 16, done)` in 192 × 122 sheet pixels. The pale outline separates ink from paths. Set done per job ID, so pulling one gate crosses only that gate. Keep centres clear of folds and separate adjacent marks. See the [worked sheet](../../../src/lookspage/night-core/paper.ts). Mount `fp.map` 0 at the eye with Y +.10, run `idle` from 0 to .5 s and hold there. Replace the named `face` material with the live nearest-filtered plan. The map has its own hands.
 
@@ -266,7 +296,7 @@ const clipTime = clip === 'hold' ? share : 0
 
 **Renderer.** Collect the posed mast tuple once for marks even outside the geometry cut. Keep its fifth field (`fault`, `holding`, `live`) through `marks.ts`. The stock prints the diamond. Treat `holding` like `fault` for a lead that still targets this relay. In `brief.ts` pulse the near lantern for both `dead` and `hold` in the existing first .625 s of each 1.25 s cycle. Use the matching tag on this spill. In `night.ts` include only the `on` mast in ordinary moving spill. Keep the box, reset flash and lamp changes on the actual restoration tick. The station inlet has a lock and no interaction. Only the breaker carries lightning.
 
-**Strongpoint.** Keep the existing doorway yaw (+Z out), circuit mask and `rescue` mark. Keep the moving shell unbatched with both draw hooks through 108 m from its centre. Exempt it from any 34 m entity cutoff. The camera far plane stays at 34 m. Beyond 50 m horizontally the shell submits only the fascia in its usual draw. Tile 58 projects this illuminated strip at real perspective just inside far depth, fading at 70–92 m. Ordinary foreground still covers it. On the deck the hook selects only the roof. From local +X follow the arrows left, from −X right, from −Z either way. Keep the route around both rear corners clear.
+**Strongpoint.** Use [the current lit shelter](#the-night-from-far) for the doorway, board, hooks and reach. On the deck the hook selects only the roof. From local +X follow the arrows left, from −X right, from −Z either way. Keep the route around both rear corners clear.
 
 **Stations.** In `stationLook` take the first living waiting member index 0–5 and the actual availability of a loan rifle. Keep `staffed` for a powered room with either. Add the offset below to the index, reselecting the asset when it changes. For a rifle alone keep the room's last duty portrait (fallback 0). Today the rules couple the two, so ordinary arrivals and pickups can keep the existing offsets. The extra cuts handle a split if it occurs. Drive the real actor, pickup and save independently of the painted silhouettes.
 
@@ -538,9 +568,11 @@ These are breach placements at scale 1. Keep every builder variant as it is. The
 * **Cable.** In the renderer import `feedCable` and `Cut` from the brochure kit. The unpowered inlet ends at local [3.425, .379, 2.46] toward +X on the slab. Pass `feedCable(cut, points)` an ordered list of world [x,y,z] bends from that transformed endpoint, down off the step to Y .09, along the paved feed and back to the relay shoe [1.2, .085, .32] in the platform frame. The helper lays 14 cm black cable with pale collars into an existing cut. Include a bend around the platform upright. The sample lead in the photographs runs east. The level chooses the actual path. Remove this unpowered branch with the inlet on shift change. Keep the lamp circuit below.
 * **Other command centers.** Add one keyed `building.bunker` per `park.otherCenters` at its original building centre. Point **−Z** toward the approach. Use `closed` until the player opens the door, then **`open`** while the passage is in use. Match the gap |X| < 1.7 m at Z −6.82, floor Y .2. Both intact clips use one near-only `shelter` mark. Treat the room as a dark refuge. Keep the occupied center on the existing opening set, then `breached` with the split red arch. Never add the opening tunnel, console or command signal to the other centers.
 * **Guest rail.** In `dressLevel`, on a dry crossing toward a loose gate or a crowd route, split the rail run at the crossing and replace just one 8 m bay with `fence.light` variant **2**. Leave its neighbours at 0 or scarf 1. Keep local −Z on the walk side and an unobstructed strip |X| < 1 m through the bay in navigation and collision. Do not point it into water, a held fence, a platform leg or a parked jeep. Avoid stretching the break over several bays. For instanced scenery use a distinct key when changing a bay in place.
-* **Flowers.** Keep the original scale and seeded draws. `plant.heliconia` 0–2 and 3–5 now share the same three low night clumps. Rosette 0 keeps its small fronds. Variants 1–3 have folded blades and low cups. This removes the solitary red crown even where the forest meets a pool of light.
+* **Flowers.** Keep the original scale and seeded draws. `plant.heliconia` 0–2 and 3–5 now share the same three low night clumps. All four rosettes have folded blades and low cups. This removes the solitary red crown even where the forest meets a pool of light.
 
 ### Finding the way at night
+
+The station and strongpoint marks here document the earlier test. For 05 use [the lit walls and gate](#the-night-from-far).
 
 [Review and complete prints](brochure/night/review.md) · [Turn](brochure/night/turn-after.png) · [Range card](brochure/night/lights-after.png) · [Mark recipes](../../../src/assets/looks/brochure/signals.ts) · [Proof renderer](../../../src/lookspage/night/signs.ts)
 
@@ -922,7 +954,7 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `building.bunker` | 2586 | 2090 | 1/1 | 72 |
 | `building.yard` | 3390 | 3692 | 1/1 | 84 |
 | `building.lab` | 2958 | 2975 | 1/1 | 192 |
-| `building.strongpoint` | 2856 | 2448 | 1/1 | 60 |
+| `building.strongpoint` | 2856 | 2292 | 1/1 | 60 |
 | `building.visitor-center` | 5692 | 5998 | 1/1 | 166 |
 | `fence.broken` | 252 | 229 | 1/1 | 10 |
 | `fence.electric` | 261 | 253 | 2/2 | 14 |
@@ -973,9 +1005,9 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `person.guest` | 268 | 268 | 5/5 | 32 |
 | `person.keeper` | 1178 | 1180 | 7/7 | 64 |
 | `plant.areca` | 426 | 426 | 1/1 | 426 |
-| `plant.heliconia` | 43 | 398 | 1/1 | 7 |
+| `plant.heliconia` | 43 | 392 | 1/1 | 7 |
 | `plant.meadow` | 212 | 224 | 1/1 | 0 |
-| `plant.rosette` | 60 | 60 | 1/1 | 8 |
+| `plant.rosette` | 60 | 56 | 1/1 | 8 |
 | `plant.sea-almond` | 482 | 476 | 1/1 | 26 |
 | `platform.deck` | 2219 | 2008 | 1/1 | 132 |
 | `platform.viewing` | 3118 | 2815 | 1/1 | 144 |
@@ -1010,8 +1042,8 @@ Run `LOOK_COSTS=1 pnpm exec vitest run tools/look-cost.test.ts --reporter=verbos
 | `prop.wreath` | 769 | 769 | 1/1 | 26 |
 | `relay.box` | 336 | 270 | 2/2 | 14 |
 | `station.ammo` | 914 | 914 | 1/1 | 12 |
-| `station.security` | 1234 | 855 | 1/1 | 24 |
-| `station.security` certified | 1132 | 963 | 1/1 | 24 |
+| `station.security` | 1234 | 849 | 1/1 | 24 |
+| `station.security` certified | 1132 | 945 | 1/1 | 24 |
 | `tunnel.glass` | 518 | 506 | 1/1 | 36 |
 | `tunnel.keeper` | 726 | 696 | 1/1 | 12 |
 | `tunnel.keeper.hatch` | 1096 | 1096 | 3/3 | 18 |
@@ -1027,7 +1059,7 @@ The exhibit row covers all 252 seeds of all eight unreserved surveys. Run `node 
 
 In the [new day comparison](brochure/day-pens/review.md) the staffed seed-1 builder at 273 m goes from **430,399 triangles in 327 calls to 419,600 in 303**. The separate six-pen frame goes from 289,931 in 300 to 271,419 in 264. Both revised frames meet the 420,000 and 313 limits. Both include the moving crowd and the stencil passes. The [original exhibit study](brochure/exhibits/frames.md) predates this renderer. The road row includes all masks through 15 and the court at 16. The occupied ring costs two triangles and one transparent call without a texture.
 
-The strongpoint row includes the six-lamp maximum measured separately with variant 405. The default two-lamp instance uses 2,408 triangles. The broken span row includes numbered 105. The unnumbered fallback uses 209. Numbered gate 105 uses 560 open and 520 shut. The [door comparison](brochure/doors/frames.md) lists the new variants.
+The strongpoint row includes the six-lamp maximum measured separately with variant 405. The default two-lamp instance uses 2,252 triangles. The six filled sockets use 2,288 with the stair open. These totals include the alternative wall ranges. The new rack maxima are 720 and 848 for security and armoury. The broken span row includes numbered 105. The unnumbered fallback uses 209. Numbered gate 105 uses 560 open and 520 shut. The [door comparison](brochure/doors/frames.md) lists the new variants.
 
 The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,200 stencil triangles. One lab, a walking velociraptor, twenty phased compys and five joined river cells (2, 10, 10, 10, 8) also have regression ceilings. The river groups the three masks into three draws and uses 616 triangles in either look. Coast counts use the 30 × 20 gate-10 survey from `land.test.ts`. Variant zero uses the 12 × 8 catalogue island at 24,224 day triangles. Only the day plan and paper submit the coast. The night column is the isolated catalogue mesh. `LOOK_COSTS=1 pnpm vitest run src/assets/looks/brochure/land.test.ts --silent=false` also checks all three ridge profiles with and without cuts (216 triangles and 20 projected), and the tiered trees (68 triangles and 22 projected).
 
