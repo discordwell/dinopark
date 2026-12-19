@@ -406,7 +406,7 @@ await driveBuild(3600, async (page, url) => {
         // A bridge and a near miss (A DAY LATE) keep the round: the park has not moved on.
         const late = p === 'verdict' && (await page.locator('.fb-letter .stamp.late').count()) > 0
         // Stranger R: the IPO's number met before its bell is stamped that day (fbFlow's Verdict.early); its round goes on.
-        const early = p === 'verdict' && !late && round === CUT_AFTER_ROUND && (await page.locator('.fb-letter strong').first().innerText()) === LETTER[ROUNDS[round]!.partyId].from
+        const early = p === 'verdict' && !late && round === CUT_AFTER_ROUND && (await page.locator('.fb-letter strong').first().innerText()) === LETTER[ROUNDS[round]!.partyId].from && (await page.evaluate(() => window.__fb!.park().day < window.__fb!.park().deadline))
         const bridge = (p === 'verdict' && (await page.locator('.fb-letter .stamp.bridge').count()) > 0) || late || early
         const of = p === 'verdict' && !bridge ? `r${round - 1}` : label
         const text = await read(page, `${of}: the ${p}`)
