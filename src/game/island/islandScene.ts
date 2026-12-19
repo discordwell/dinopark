@@ -69,10 +69,9 @@ export interface IslandScene {
   look(view: IslandView, settled: IslandView): void
   /**
    * Mends the picture for `look` `seconds` after the last frame, and puts it on the canvas when it holds something new;
-   * true when it did. While `timed`, the frame's drawing is waited out (a pixel read back), so the time after it is when
-   * the picture is there.
+   * true when it did. Its drawing is waited out (a pixel read back), so the time after it is when the picture is there.
    */
-  frame(look: IslandLook, seconds: number, timed?: boolean): boolean
+  frame(look: IslandLook, seconds: number): boolean
   /** The camera's view that shows the whole island, or one zone, on a window `aspect` wide for its height. */
   outView(aspect: number): IslandView
   inView(zx: number, zy: number, aspect: number): IslandView
@@ -563,7 +562,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       settled = s
       stand(camera, v)
     },
-    frame(look, seconds, timed = false) {
+    frame(look, seconds) {
       clock += seconds
       renderer.getDrawingBufferSize(size)
       if (target.width !== size.x || target.height !== size.y) {
@@ -598,6 +597,9 @@ export function createIslandScene(stage: Stage): IslandScene {
         let r = queue.shift()!
         while (queue.length > 0 && area(union(r, queue[0]!)) <= budget) r = union(r, queue.shift()!)
         draw(r)
+        // Waited out here: GL left to run behind the page piles up under the compositor's own frames on a machine
+        // without a graphics card (w2: a zoom's picture came in 4 to 6 s queued, 1.5 s waited out strip by strip).
+        waitOut()
       } else if (quiet > R.quietFrames && !gliding && ahead(look)) quiet = 0
       let showed = false
       if (queue.length === 0 && fresh && sameView(drawn, view)) {
@@ -605,7 +607,7 @@ export function createIslandScene(stage: Stage): IslandScene {
         showed = true
       }
       follow()
-      if (showed && timed) waitOut()
+      if (showed) waitOut()
       return showed
     },
     outView(aspect) {

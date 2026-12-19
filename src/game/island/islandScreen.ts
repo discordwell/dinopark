@@ -59,7 +59,7 @@ export interface IslandHooks {
   inMonth(): number
   /**
    * From now on every frame is kept: when it ended (performance.now), how long its work took, and whether it put a new
-   * picture of the island on the canvas, waited out (a pixel read back). Measuring only (tools/island-latency.ts).
+   * picture of the island on the canvas. Measuring only (tools/island-latency.ts).
    */
   timeDraws(): { at: number; ms: number; drew: boolean }[]
   /** What a frame of the island costs to draw where the view stands (islandScene's cost). */
@@ -544,7 +544,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (!headless) seconds(s)
     lookNow()
     const t0 = performance.now()
-    const drew = scene.frame(lookOf(frame), s, draws !== null)
+    const drew = scene.frame(lookOf(frame), s)
     draw()
     draws?.push({ at: performance.now(), ms: performance.now() - t0, drew })
     player?.play(cues.splice(0), null, QUIET)
