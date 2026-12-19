@@ -87,6 +87,13 @@ export function helpLine(state: GameState, _ui: ScreenUi, controls: Controls = '
       return ''
     }
     case 'ending':
-      return "That was your run: read your fate, then press 'Play again'."
+      return `That was your run: read your fate, then press '${NIGHT_OVER}'.`
   }
 }
+
+/**
+ * The ending card's button when no morning follows (a test door's B before the park's own cut, a dev page's
+ * night): the page is loaded again on the park as it was saved. Not "Play again" (round sixteen, step 5: the
+ * site serves one game, whose night always has its morning; this button only leaves a night that had none).
+ */
+export const NIGHT_OVER = 'Back to the park'

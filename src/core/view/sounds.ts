@@ -3,7 +3,7 @@ import type { GameEvent } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { WARNING } from '../data/look.ts'
-import { DAY_VOICES } from '../data/sound.ts'
+import { DAY_VOICES, VOICES } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -26,7 +26,10 @@ export interface BreachHearing {
   readonly armed: boolean
   /** R87: where a relay's box stands, so its horn is heard from there. */
   readonly relayAt?: (id: RelayId) => Vec2 | null
-  /** Round sixteen: the packs a job's horn at `at` calls, the same count its lever's lenses show (jobs.ts leverLenses, the rules' packsInEarshot). */
+  /**
+   * Round sixteen (look): the packs a job's horn at `at` would call, as its lever's lenses show. Round six (sound):
+   * no longer read, since the rules sound the horn one blast a pack; look's view still passes it (asks/look.md).
+   */
   readonly hornCalls?: (at: Vec2) => number
   /**
    * Round fourteen (stranger J: "I heard station.save each time I passed a spot by the H, and never saw a station
@@ -77,8 +80,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'dryFire':
       return [cue('rifle.dry')]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane).
-    case 'actorDown':
-      return [cue('animal.die', where(hearing?.actorAt(event.actor)))]
+    case 'actorDown': {
+      const at = where(hearing?.actorAt(event.actor))
+      if (event.by !== 'member') return [cue('animal.die', at)]
+      return [cue('rifle.shot', at, VOICES.memberShot.volume), { ...cue('animal.die', at), after: VOICES.memberShot.dieAfterSeconds }]
+    }
     // R81: the chitter is a pack that has turned on you, heard where it is.
     // Round four: the pack turning and the leap no quieter than an animal dying (docs/proof/sound/night.md).
     case 'packAlerted':
@@ -113,20 +119,18 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     // the truce (R54, R59): a hiss as an animal turns to you, a call as it comes. While it shadows
     // you it hisses again, and the companion's break is a run of calls: firstPersonView.ts truceMoments.
+    // Round six (05 rule 6): a pack a horn's blast calls answers it from the scene (engine.ts), whether it was awake or
+    // not, so its warning here would be a second answer.
     case 'attention':
+      if (event.state === 'warning' && event.by === 'relay') return []
       if (event.state === 'warning') return [cue('animal.hiss', ground(event.at), WARNING.hissVolume)]
       if (event.state === 'hostile' && event.by !== 'companion') return [cue('animal.call', ground(event.at), 1)]
       return []
-    // R115 (gameplay 07:50Z): the relay's horn sounds the tick its hold begins, from its box. Round four (05 rule 6,
-    // stranger J's finding 21): it is the job's horn, one blast for each pack in its earshot, so a horn that calls
-    // nothing sounds like nothing coming; no longer the night's loudest sound (a shot is). Round sixteen (sound's
-    // 22:02Z): the count is now the view's, jobs.ts's leverLenses (`hearing.hornCalls`; round seventeen: the rules' packsInEarshot), the lenses lit on the lever;
-    // the engine counts from the scene only when a cue carries none.
-    case 'noise': {
-      if (event.noise.kind !== 'relay') return []
-      const horn = cue('job.horn', ground(event.noise.at))
-      return [hearing?.hornCalls ? { ...horn, count: hearing.hornCalls(event.noise.at) } : horn]
-    }
+    // 05 rule 6 (round six, gameplay thirteen): a 'relay' noise is one blast of a pulled job's horn, calling one pack;
+    // the rules sound one a pack, JOB.callGapSeconds apart, so the blasts heard are the packs coming. Each is heard
+    // after the lever's clunk home (VOICES.jobHorn.afterSeconds); a horn that calls nothing is jobPulled's.
+    case 'noise':
+      return event.noise.kind === 'relay' ? [{ ...cue('job.horn', ground(event.noise.at)), count: 1, after: VOICES.jobHorn.afterSeconds }] : []
     // R77, R123: the member who steps in front of you is heard where they step: his boots skidding in and his shout (round four).
     case 'steppedIn':
       return [cue('member.step', ground(event.at))]
@@ -143,23 +147,26 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'saved':
       return event.at === hearing?.barredStep ? [] : [cue('door.open', atCell(event.at), 0.5), cue('station.save', atCell(event.at))]
     // Round eleven (R121, R122): rounds from a rack are heard going into the rifle, the first rifle as well. Round four
-    // (05 rule 10): one click and ping a round, then the bolt; until the event says how many it gave, as many as the rifle holds.
+    // (05 rule 10): one click and ping a round, then the bolt. Round six: as many as were taken (`taken`), not the rifle's load.
     case 'refilled':
-      return [{ ...cue('rack.take'), count: event.rounds }]
+      return [{ ...cue('rack.take'), count: event.taken ?? event.rounds }]
     case 'holdProgress':
       return []
     // R101, R115: a relay comes on at the end of its hold: its breaker thrown home and its lamps' hum, at the box,
     // the lead relay (no horn) as every other (sound lane, round three).
     case 'relayOn':
       return [cue('relay.breaker', where(hearing?.relayAt?.(event.relay)))]
-    // Gameplay thirteen (05 step 5), the two lines that keep this switch whole: `jobPulled` replaces `relayOn`
-    // and plays what it played; `lastSocket` comes with `doorOpen`. The sound lane maps both (asks/sound.md).
+    // 05 rules 6 and 7 (round six): a job pulled home: the lever's ratchet over and its clunk, and far off the shelter
+    // door's bolt for the socket it filled, a step higher each socket (`done`). A horn that calls nothing coughs and dies
+    // after the clunk; one that calls packs is heard blast by blast (`noise`).
     case 'jobPulled':
-      return [cue('relay.breaker', where(event.at))]
+      return [{ ...cue('job.done', where(event.at)), count: event.done }, ...(event.packs === 0 ? [{ ...cue('job.horn', where(event.at)), count: 0, after: VOICES.jobHorn.afterSeconds }] : [])]
+    // 05 rule 11 (round six): the last socket sounds the siren from the shelter: go home.
     case 'lastSocket':
-      return []
+      return [cue('night.siren', where(event.at))]
+    // 05 rule 7: the shelter's door opens with the last socket, far off: the siren and the socket's bolt say it, not a door at your hand.
     case 'doorOpen':
-      return [cue('door.open')]
+      return []
     case 'doorBarred':
       // R90: a locked door tried: the bar jumps in its brackets and holds, at your hand (sound lane).
       return [cue('door.barred')]
@@ -248,6 +255,8 @@ function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
     } else if (was.corner !== b.corner || was.turn !== b.turn) cues.push(cue('build.move', buildingMiddle(b)))
     else if (!was.armoury && b.armoury) cues.push(cue('build.armoury', buildingMiddle(b)))
   }
+  // R136 (round six): a pen that leaves `broken` is mended, paid for now or in its turn at a day's end.
+  cues.push(...mendedSounds(before, after))
   const plots = new Set(before.plots.map((p) => p.id))
   for (const p of after.plots) if (!plots.has(p.id)) cues.push(cue('build.stake', squareMiddle(p.corner, p.side)))
   // A sale: money in.
@@ -257,6 +266,25 @@ function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
   const cells = laid(after.pathParent) + laid(after.laneParent) - laid(before.pathParent) - laid(before.laneParent)
   if (cells > 0 && cues.length > 0) cues.push({ ...cue('build.path', cues[0]!.at), count: 1 + cells / DAY_VOICES.path.cells })
   return cues
+}
+
+/** R136 (round six): the pens mended between `before` and `after`, where each stands, one after another a beat apart (the first few). */
+function mendedSounds(before: FbPark, after: FbPark): SoundCue[] {
+  const still = new Set(after.broken)
+  return before.broken
+    .filter((id) => !still.has(id))
+    .flatMap((id) => after.pens.filter((p) => p.id === id))
+    .slice(0, DAY_VOICES.mendMost)
+    .map((p, i) => ({ ...cue('build.mend', penMiddle(p)), ...(i > 0 ? { after: i * DAY_VOICES.mendGapSeconds } : {}) }))
+}
+
+/** R138 (2), round six: the mammoths, landed, in the middle of their ground. */
+function landedSounds(park: FbPark): SoundCue[] {
+  const herd = park.herd
+  if (!herd || herd.cells.length === 0) return []
+  const x = herd.cells.reduce((n, c) => n + xOf(c), 0) / herd.cells.length
+  const z = herd.cells.reduce((n, c) => n + yOf(c), 0) / herd.cells.length
+  return [cue('park.mammoths', { x: (x + 0.5) * CELL_WORLD_METRES, y: 0, z: (z + 0.5) * CELL_WORLD_METRES })]
 }
 
 /** Stars won or lost by the pens that already stood, as one bright cue and one falling one. */
@@ -301,12 +329,14 @@ export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
     const answer = a.answers.get(b.waiting.pen)
     cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
   }
-  if (b.kind === 'day' && a.kind !== 'day') cues.push(cue('ui.cash', null, 0.8), ...starSounds(before.park, after.park))
+  if (b.kind === 'day' && a.kind !== 'day') cues.push(cue('ui.cash', null, 0.8), ...starSounds(before.park, after.park), ...mendedSounds(before.park, after.park))
+  // R138 (2): the mammoths land at a day's end; heard with their card (the 'landed' beat), on their ground.
+  if (a.kind === 'landed' && b.kind !== 'landed') cues.push(...landedSounds(after.park))
   // The cards: a verdict's phrase, a new letter, the last card; a card put away.
   if (a.kind === 'verdict' && b.kind !== 'verdict') cues.push(cue(a.stamp === 'met' && a.late ? 'verdict.metLate' : VERDICT[a.stamp]))
   if (a.kind === 'letter' && b.kind !== 'letter') cues.push(cue('ui.letter'))
   if (a.kind === 'last' && b.kind !== 'last') cues.push(cue('verdict.last'))
-  if (a.kind === 'build' && (b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last')) cues.push(cue('ui.card'))
+  if (a.kind === 'build' && (b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last' || b.kind === 'landed')) cues.push(cue('ui.card'))
   return cues
 }
 
@@ -322,12 +352,16 @@ export interface FbHand {
   readonly inspecting: number | null
   /** The advisor's line. */
   readonly line: string
+  /** R137 (round six): one of the lost's cards open, from their sign on the map. */
+  readonly lost?: boolean
 }
 
 /**
  * Round five: the hand and the advisor between frames: a card picked, the hand turned, the hand crossing
  * from ground it would take to ground it would not (and back), a card opened, the advisor saying something
- * new. `acted`: a click was taken this frame (its own sound says it; the hand emptied by it is not a put-down).
+ * new. `acted`: a click was taken this frame (its own sound says it; the hand emptied by it is not a put-down,
+ * and the advisor's next line after it is read, not bloop-announced: round six's morning tape had the bloop
+ * 0.45 s after every act, a tic; it stays for the lines that come by themselves, a day's end, a card).
  */
 export function fbHandSounds(before: FbHand, after: FbHand, acted: boolean): SoundCue[] {
   const cues: SoundCue[] = []
@@ -336,6 +370,7 @@ export function fbHandSounds(before: FbHand, after: FbHand, acted: boolean): Sou
   if (after.held !== null && after.held === before.held && after.turn !== before.turn) cues.push(cue('ui.turn'))
   if (after.held !== null && after.held === before.held && after.hover !== null && before.hover !== null && after.ok !== null && before.ok !== null && after.ok !== before.ok) cues.push(cue(after.ok ? 'hand.ok' : 'hand.no'))
   if (after.inspecting !== null && after.inspecting !== before.inspecting) cues.push(cue('ui.click'))
-  if (after.line !== before.line && after.line !== '') cues.push(cue('advisor.say'))
+  if (after.lost && !before.lost) cues.push(cue('ui.lost'))
+  if (after.line !== before.line && after.line !== '' && !acted) cues.push(cue('advisor.say'))
   return cues
 }

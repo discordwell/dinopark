@@ -6,7 +6,7 @@
  * regulation, alarms) and labels pinned to the ground.
  */
 import { labelsShown } from './groundLabels.ts'
-import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
+import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Light, type Material, type Object3D } from 'three'
 import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, shadowPass, spaceSigns, stationReach } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -111,7 +111,34 @@ export interface TopDownScene {
   animalAt(pen: PenPlan): { x: number; z: number }
   /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
   metresPerPixel(): number
+  /**
+   * Each gate board as the last frame drew it: where it stands on the ground and its face's box on the page
+   * in CSS pixels, grown with the view and lifted clear of its neighbours (art/morning2's planPrint and
+   * spaceSigns), so a click target can cover the board a player sees.
+   */
+  boards(): readonly DrawnBoard[]
   dispose(): void
+}
+
+export interface DrawnBoard {
+  readonly x: number
+  readonly z: number
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+}
+
+/** A board's face in its own frame: every vertex but the straps' feet, which hang down to the ground as it is lifted. */
+const faces = new WeakMap<BufferGeometry, Box3>()
+function faceBox(g: BufferGeometry): Box3 {
+  let box = faces.get(g)
+  if (box) return box
+  box = new Box3()
+  const p = g.getAttribute('position'), v = new Vector3()
+  for (let i = 0; i < p.count; i++) if (p.getY(i) >= PLAN_LOOK.boardFeetBelow) box.expandByPoint(v.fromBufferAttribute(p, i))
+  faces.set(g, box)
+  return box
 }
 
 const LIGHT = PLAN_LOOK.light
@@ -372,6 +399,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   let ways: { key: string; batch: ReturnType<typeof batchWays> } | null = null
+  /** The gate boards of the last frame, as spaceSigns seated them. */
+  let drawn: readonly Object3D[] = []
   let room = 0
 
   /** The frame's extra object, while it is shown. */
@@ -485,11 +514,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
       // art/morning2: the gate boards and scene banners seated clear of one another at this zoom.
-      spaceSigns(
-        [...stillRoot.children, ...movingRoot.children].filter((o) => o.name === 'prop.sign.gate' || o.name === 'prop.sign.scene'),
-        half,
-        stage.renderer.domElement.clientHeight || stage.renderer.domElement.height,
-      )
+      const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => o.name === 'prop.sign.gate' || o.name === 'prop.sign.scene')
+      spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
+      drawn = signs.filter((o) => o.name === 'prop.sign.gate')
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
       else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))
@@ -504,6 +531,31 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     toScreen,
     animalAt(pen) {
       return fedAt.get(pen.animal) ?? roam(pen, time)
+    },
+    boards() {
+      // The board's own draw hook, run once here and undone, gives the matrix it is drawn with this frame.
+      const rect = stage.renderer.domElement.getBoundingClientRect()
+      const out: DrawnBoard[] = []
+      for (const o of drawn) {
+        const mesh = o as Mesh
+        if (!mesh.isMesh || !o.parent) continue
+        const at = o.getWorldPosition(new Vector3())
+        const saved = mesh.matrixWorld.clone()
+        mesh.onBeforeRender(stage.renderer, stage.scene, camera, mesh.geometry, mesh.material as Material, null as never)
+        const world = new Matrix4().copy(mesh.matrixWorld)
+        mesh.matrixWorld.copy(saved)
+        const box = faceBox(mesh.geometry)
+        if (box.isEmpty()) continue
+        let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity
+        const v = new Vector3()
+        for (let k = 0; k < 8; k++) {
+          v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(world).project(camera)
+          const x = rect.left + ((v.x + 1) / 2) * rect.width, y = rect.top + ((1 - v.y) / 2) * rect.height
+          l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y)
+        }
+        out.push({ x: at.x, z: at.z, left: l, top: t, width: r - l, height: b - t })
+      }
+      return out
     },
     metresPerPixel() {
       return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)

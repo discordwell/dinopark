@@ -18,6 +18,7 @@ import { nightOf } from '../core/frontback/night.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import { nightReportOf } from '../core/frontback/night.ts'
 import { flowMorning, flowReplay, type FbRun, type Flow } from '../core/view/fbFlow.ts'
+import { lostLines } from '../core/view/fbView.ts'
 import { whereBuilt } from '../core/view/fbWords.ts'
 import { firstBuilderScreen, firstScreen } from './app/continue.ts'
 import type { FbGame, FbHooks, FbOptions } from './app/fbGame.ts'
@@ -140,6 +141,7 @@ if (!headless) {
  */
 function playNight(start: GameState, saving: Saving | undefined, cutByClick = false, morning?: MorningHook): App {
   const app = createApp(stage, { headless, start, saving, cutByClick, morning })
+  performance.mark('night:app')
   window.__dino = app.hooks
   nightApp = { app, saving }
   if (saving && !saving.works) tellNoSave()
@@ -200,7 +202,7 @@ try {
         ended(level, card) {
           morning = flowMorning(cut, nightReportOf(cut.park, level, card))
           if (morning && save) builderSaving?.save({ seed: morning.seed, steps: morning.steps })
-          return morning !== null
+          return morning && lostLines(morning.park)
         },
         go() {
           if (!morning) return
@@ -219,13 +221,18 @@ try {
       // The verdict's click is the cut, as the IPO card's was: it holds the mouse, and the night starts
       // at once. Asked first, while the click's gesture lasts: making the night takes a while.
       if (byClick && !headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+      // The cut's beats, marked for tools/cut-freeze.ts (round sixteen: the page stood still while the night was made).
+      performance.mark('cut')
       game?.dispose()
       game = null
       window.__fb = undefined
+      performance.mark('cut:builder-gone')
       const act = door ? door.cut(cut.park, cut.seed, atDoor) : nightOf(cut.park, cut.seed as Seed).act
+      performance.mark('cut:level')
       // The builder's save stays as it was at the cut (round fourteen): the night's own save comes first on a
       // reload, and the morning is written into the builder's run when the night ends. B's night saves nothing.
       playNight(act, nightSaving, byClick, morningAfterNight(cut, real))
+      performance.mark('cut:mounted')
       armN(cut)
     }
     /** Behind the test door, N ends the night on the page (testDoor's endNight): its card, and the morning after `cut`. */
