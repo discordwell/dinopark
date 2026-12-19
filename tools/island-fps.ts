@@ -79,7 +79,8 @@ async function playOn(page: Page): Promise<void> {
   }), ms)
   const measure = async (label: string): Promise<void> => {
     await page.waitForTimeout(1500)
-    const d = await draws(4000)
+    // Long enough to hold several of the walkers' steps, each one a picture of the island.
+    const d = await draws(15000)
     const nodes = await page.evaluate(() => document.querySelectorAll('*').length)
     const c = await page.evaluate(() => window.__island!.cost(5))
     console.log(`${label}: ${d.ticks.toFixed(1)} frames a second (${d.drawn.toFixed(1)} drew the island, ${d.drawMs.toFixed(0)} ms each; longest gap ${d.worst.toFixed(0)} ms); a drawn frame ${c.ms.toFixed(0)} ms, ${c.triangles} triangles, ${c.calls} calls; ${nodes} elements`)
