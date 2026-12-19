@@ -1,3 +1,7 @@
+import { breakdown, limpFoot } from './answers.ts'
+import { LARGE } from '../../../core/data/animals.ts'
+import { SAVE } from '../../../core/data/breach.ts'
+import { SPECIES } from '../../../core/data/species.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
 import { proneInk } from './living.ts'
@@ -534,7 +538,9 @@ export function runner(press: Press, d: Runner) {
     })
     restOnFloor(balance)
   }
-  if (!d.tiny) lengths.watch = d.sickle ? 4.8 : 5.6
+  if (!d.tiny) Object.assign(lengths, d.sickle
+    ? { watch: 4.8, limp: .76, limpRun: .36 }
+    : { watch: 5.6, limp: .96, limpRun: .52 })
 
   // Hear something off to one side, follow it, decide against going in.
   // Only the leading foot makes the false start. Plant it before the
@@ -576,9 +582,36 @@ export function runner(press: Press, d: Runner) {
     })
   }
 
+  function limp(u: number, fast: boolean) {
+    const { buckle, hitch, sway } = breakdown(u)
+    const species = d.sickle ? SPECIES.velociraptor : SPECIES.dilophosaurus
+    const speed = fast ? species.breach.speedWorld * SAVE.damagedPace : LARGE.wanderSpeed
+    const stride = speed * (fast ? lengths.limpRun! : lengths.limp!) / d.scale[2]
+    const y = d.hip - .067 - .136 * buckle + .043 * hitch
+    const pitch = .31 + .14 * buckle + (fast ? .064 : 0)
+    balance.position.set(0, 0, 0)
+    balance.rotation.z = 0
+    trunk.position.set(.082 * hitch, y, -.102)
+    trunk.rotation.set(pitch, -.105 * sway, .236 * buckle - .183 * hitch)
+    head.position.set(0, ...d.neck)
+    head.rotation.set(-pitch + .11 + .142 * buckle, .095 * sway, -.13 * hitch)
+    jaw.rotation.x = .18 + .14 * buckle
+    tail.rotation.set(-pitch - .26 + .24 * buckle, .19 + .43 * hitch, -.14 * sway)
+    display(false)
+    flap(.31 + .44 * buckle, -.36 * hitch, false)
+    legs((s, chain) => {
+      const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
+      const { weak, reach, lift } = limpFoot(u, s, stride, fast)
+      hip.position.set(s * .183 - (weak ? .085 * lift : 0), y + s * .183 * trunk.rotation.z, -.102)
+      knee(hip, knot, ankle, .47, .413, reach, hip.position.y - .2 - (weak ? .301 : .17) * lift,
+        (weak ? .57 : .18) * lift)
+    })
+  }
+
   const prone = press.night && !d.tiny ? proneInk(rig) : null
   const model = animalRig(root, lengths, (clip, t, shadow) => {
     prone?.(isSave(clip) && t >= lengths[clip]! - 0.28)
+    if (!d.tiny && (clip === 'limp' || clip === 'limpRun')) return limp(t / lengths[clip]!, clip === 'limpRun')
     if (clip === 'watch' && !d.tiny) return watchPack((t / lengths.watch!) % 1)
     if (d.sickle && (clip === 'stunFall' || clip === 'stunHold' || clip === 'stunRise' ||
       clip === 'hurtWalk' || clip === 'hurtRun'))

@@ -1,3 +1,4 @@
+import { breakdown } from '../answers.ts'
 import { define, animal, loft, ease, eyes, hide, sides, cream, gold, ink, mint, paper, tile, type Cut } from '../kit.ts'
 import * as T from 'three'
 
@@ -187,6 +188,19 @@ export default define('animal.diplodocus', (press) => {
     warn: 4.2,
     stamp: press.night,
     pose({ stun, clip, time, cycle, trunk, neck, tail, head, wave, phase, hit, alert, dazed, run, fall, eat }) {
+      if (clip === 'limp') {
+        // Sag out in front, with the last joints trailing the slump.
+        // Keep the long tail low and hooked around the good side.
+        const { hitch, buckle } = breakdown(cycle)
+        const end = crane(neck,
+          i => .41 - .16 * Math.min(i, 6) + .18 * Math.max(i - 6, 0) + .086 * hitch + .075 * buckle,
+          i => .24 * Math.sin(.52 * i) + .12 * wave)
+        head.position.copy(end)
+        head.rotation.set(.14 + .17 * buckle, -.23 + .12 * wave, -.16 * hitch)
+        whip(tail, i => -.28 + .046 * i + .125 * buckle,
+          i => (.049 + .043 * hitch) * i + .1 * Math.sin(phase - i * .32))
+        return
+      }
       if (stun) {
         // Take the weight off the near forefoot. Lay the long S out on
         // the far side of the man, keeping the muzzle clear of the eye.

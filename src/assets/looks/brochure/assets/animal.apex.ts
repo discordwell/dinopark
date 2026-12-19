@@ -1,4 +1,5 @@
-import { recoil, recoilSeconds } from '../answers.ts'
+import { LARGE } from '../../../../core/data/animals.ts'
+import { breakdown, limpFoot, recoil, recoilSeconds } from '../answers.ts'
 import {
   Cut,
   brick,
@@ -321,6 +322,7 @@ function tyrant(press: Press) {
     rise: riseSeconds,
     ...stunLengths(1.72, 1.07),
     flinch: recoilSeconds,
+    limp: 1.32,
   }
   // Keep the hip travel inside the listed breadth, independent of world scale.
   const rig = new T.Group()
@@ -381,7 +383,31 @@ function tyrant(press: Press) {
     })
     restOnFloor(rig)
   }
+  function limp(cycle: number) {
+    const { hitch, buckle, sway } = breakdown(cycle)
+    const height = 3.09 - .38 * buckle + .112 * hitch
+    const pitch = .46 + .085 * buckle
+    rig.position.y = rig.rotation.z = 0
+    trunk.rotation.set(pitch, .072 * sway, .155 * buckle - .117 * hitch)
+    trunk.position.set(0, 3.26, 0).applyQuaternion(trunk.quaternion).negate()
+    trunk.position.y += height
+    trunk.position.x += .26 * hitch
+    tail.rotation.set(-pitch - .39 + .13 * buckle, .21 + .29 * hitch, 0)
+    head.position.z = 2.78
+    head.rotation.set(-pitch + .33 + .108 * buckle, -.14 * sway, -.14 * hitch, 'XYZ')
+    jaw.rotation.x = .21 + .17 * buckle
+    display?.(false)
+    legs((s, chain) => {
+      const [hip, joint, ankle] = chain as [T.Group, T.Group, T.Group]
+      const { weak, reach, lift } = limpFoot(cycle, s, lengths.limp! * LARGE.wanderSpeed)
+      hip.position.set(s * .87 - (weak ? .23 * lift : 0), height + s * .87 * trunk.rotation.z, 0)
+      knee(hip, joint, ankle, 1.48, 1.05, reach, hip.position.y - .75 - (weak ? .86 : .37) * lift,
+        (weak ? .43 : .17) * lift, .72, -.78)
+    })
+  }
+
   const model = animalRig(root, lengths, (clip, t, shadow) => {
+    if (clip === 'limp') return limp(t / lengths.limp!)
     if (clip === 'stunFall') return buckle(Math.min(saveBeats.saveApex.down, Math.max(0, t) - windUp), 0, true)
     if (clip === 'stunHold') return buckle(saveBeats.saveApex.down, 0, true, breath(t))
     if (clip === 'stunRise') return buckle(saveBeats.saveApex.down, Math.max(0, Math.min(t, riseSeconds)), true)
