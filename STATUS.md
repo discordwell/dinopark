@@ -1,6 +1,6 @@
 # Status
 
-Written 2026-12-19T09:13Z by the coordinator on Boat. The top is fifteen lines; the long account is below the line.
+Written 2026-12-19T09:17Z by the coordinator on Boat. The top is fifteen lines; the long account is below the line.
 
 **Play:** https://dinopark.discordwell.com (the game from its first screen) and https://dinopark.discordwell.com/test/ (the night alone on three ready parks; the morning after by a link). Live: `e4608529`, published 2026-12-19T09:10Z.
 
@@ -13,7 +13,7 @@ Written 2026-12-19T09:13Z by the coordinator on Boat. The top is fifteen lines; 
 **Still not good:**
 - **The night was "Not yet" for all four who played it since the hit of your own** (three at full speed on your Mac, `docs/play/night-local-5` to `-7`; P on a worker), and for stranger Q. What they met is mended in the live build as far as scripts and my own look can tell (a scripted follower reaches the first job in 11 to 40 s; it was 41 to 110), and no person has played it yet. **The new fault is mine: the night has lost its teeth.** With "nothing bites unseen" as the only change to the animals, nobody is hurt and no man is lost in 60 scripted nights, and in the opening a player who never looks back is never caught. Ruled (R154): the rule stays and an animal gets itself in front of you before it strikes; the rules lane is on it now, then the flares' deletion (R153; contain waits for its shell). Also open: a skilled player ends with too many rounds; the arrow still swaps sides about three times a night after a pull; Q's missing arrow after the second job is not found.
 - A park that owns its night: R149 (the park's own raptors loose along your way) is live, but the test parks' nights read their grounds only from the rules round that ended at 09:00Z, which reaches the site with the next gate; until then those nights still add 05's raptors.
-- The first half can still shut a park for a long time (no stranger has met it since the 05:56Z mend); the advisor naming the sale that makes room (R146) is held back; the morning after is unplayed since it was answered.
+- The first half, played whole by a stranger from the plain address this morning (`docs/play/first-half-r/`, 57 minutes, the build of 08:00Z): 8 of 10 answers about what the game wanted were confident and right, and they would play the builder again. They missed the Tourist Board because its letter names a themed viewing tower that was nowhere on screen (the tower is in the next gate), found the armoury only by guessing, and read "-994" on a ghost as a number, not as a park about to shut. Nothing in the game gave the change away. After it they never left the opening: caught seven times in 249 s, none seen first; the opening for a hesitant player is in the rules lane's step now. R146's advisor sale is held back; the morning after is unplayed since it was answered.
 
 **Only your hands or ears can settle:** (1) whether the night sounds frightening (no agent can hear); (2) whether aiming and firing feel right in your own hand; (3) whether the change still surprises you, playing the plain address without reading further.
 
