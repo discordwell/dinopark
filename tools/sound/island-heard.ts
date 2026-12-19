@@ -3,8 +3,8 @@
 // core's playFollower to atTheMove, under fbSaving's ZOO_KEY), so the page opens on the saved run's Continue, a click,
 // and the move's first card (its brass band) is heard after a click as it is for a player who played the zoo. Then, by
 // clicks: every card of the move, the months to the island's name, the move, the island's button; on the island every
-// crate opened onto the landing, a zone of land bought (two clicks, R163), one setting switched, and the months run on by
-// the island's own clock until the council's letter is met. After each, what the page did beside the sounds it started
+// crate opened onto the landing, a zone of land bought (two clicks, R163), one setting switched, and ten minutes run on by
+// the island's own clock. After each, what the page did beside the sounds it started
 // (window.__heard, as the hand's op=heard reads it).
 //
 //   node tools/sound/island-heard.ts [seed 1]
@@ -83,13 +83,13 @@ try {
   await say('island: its button', 'the island on screen')
   const isle = () => page.evaluate(() => {
     const s = (window as unknown as Win).__island!.state()
-    return { month: s.month, cashM: Math.round(s.cashM * 10) / 10, ours: s.zones.filter((z) => z.land === 'ours').length, landing: s.landing, council: s.letters.decided.find((d) => d.id === 'council') ?? null }
+    return { month: s.month, cashM: Math.round(s.cashM * 10) / 10, ours: s.zones.filter((z) => z.land === 'ours').length, landing: s.landing, letters: s.letters.decided.map((d) => `${d.id} ${d.how} (month ${d.month})`) }
   })
   const clickZone = async (zone: number) => {
     const p = await page.evaluate((z) => (window as unknown as Win).__island!.zoneAt(z), zone)
     await page.mouse.move(p.x, p.y)
     await page.mouse.click(p.x, p.y)
-    await page.waitForTimeout(700)
+    await page.waitForTimeout(1200)
   }
   const first = await isle()
   for (let i = 0; i < 30; i++) {
@@ -97,7 +97,7 @@ try {
     if (!crate) break
     const name = (await crate.innerText()).trim()
     await crate.click()
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(1200)
     await say(`crate: ${name}`, 'held')
     await clickZone(first.landing)
     await say('  onto the landing', `month ${(await isle()).month}`)
@@ -118,23 +118,27 @@ try {
     if (after.ours > before.ours) break
   }
   // One setting switched, on the landing.
-  await clickZone(first.landing)
-  const set = await page.$('.il [data-set]')
-  if (set) {
+  // The landing selected (a second click on a selected zone lets it go), and a switch that is not already the zone's
+  // setting: a lit one takes no click (islandScreen's `if (!s.lit)`).
+  for (let i = 0; i < 2 && (await page.evaluate(() => (window as unknown as Win).__island!.selected())) !== first.landing; i++) await clickZone(first.landing)
+  await heard()
+  // A locator, not a handle: the island draws its panel again each frame, so a handle goes stale before the click.
+  const set = page.locator('.il [data-set]:not(.lit)').first()
+  if (await set.count()) {
     const name = await set.getAttribute('data-set')
-    await set.click()
+    await set.click({ timeout: 10_000 })
     await page.waitForTimeout(800)
     await say(`setting: ${name}`, `line ${JSON.stringify(await page.evaluate(() => (window as unknown as Win).__island!.line()))}`)
   } else await say('setting', 'no setting button on screen')
-  // The months, by the island's own clock, until the council's letter is met.
-  for (let q = 0; q < 6 * 4; q++) {
+  // Ten minutes of the island's own clock (ten months at ISLAND_LOOK.monthSeconds), a quarter month at a time.
+  for (let q = 0; q < (600 / ISLAND_LOOK.monthSeconds) * 4; q++) {
     const before = await isle()
     await page.evaluate((s) => (window as unknown as Win).__island!.seconds(s), ISLAND_LOOK.monthSeconds / 4)
     await page.waitForTimeout(400)
     const after = await isle()
-    if (after.month !== before.month || (after.council && !before.council)) await say(`clock: month ${after.month}`, `cash ${after.cashM}${after.council ? `, the council's letter ${after.council.how} (month ${after.council.month})` : ''}`)
+    const letters = after.letters.slice(before.letters.length)
+    if (after.month !== before.month || letters.length) await say(`clock: month ${after.month}`, `cash ${after.cashM}${letters.length ? `, letters ${letters.join('; ')}` : ''}`)
     else await heard().then((h) => h.length && console.log(`          (within the month) heard: ${h.join(', ')}`))
-    if (after.council) break
   }
 } finally {
   await browser.close()

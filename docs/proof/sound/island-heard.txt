@@ -1,0 +1,107 @@
+# The move and the island's first ten minutes, heard by their own clicks (sound thirteen, step 5)
+#
+#   node tools/sound/island-heard.ts 1     (lane/sound, main 12bbc8b5 merged; run 2026-12-19 18:3xZ)
+#
+# ?day=island&seed=1 opened on the zoo's run saved at the move (playFollower to atTheMove), so it opens on the saved
+# run's Continue as a player who played the zoo does. Each line is a click (or a quarter month of the island's clock)
+# and what the page did; under it, every sound it started (window.__heard). A crate's ui.pick is played at the press
+# (islandScreen's bottom bar) and handed to the engine on the next frame; the press zooms to the landing, and in this
+# headless browser (software WebGL) that frame came more than 1.2 s later for Fennel and Hazel, so their ui.pick is
+# printed on the next line. A frame on a real screen is a sixtieth of a second.
+#
+# Against move-heard.txt (r12, ?day=move, opened straight on the move): there the first card's band was never heard
+# ("opened ... heard: nothing"). Here the Continue is that click, and before f16b10f1 it started no sound either: the
+# page's sound woke only on a click after the move's player existed. Now `Continue -> heard: move.good`.
+#
+# Silent where a person would expect a sound:
+#   1. The island arriving (the island's button, 21 s): nothing. The move ends on ui.letter; the island opens on silence
+#      and stays in a 'quiet' scene (islandScreen's quiet(): no bed, no weather, no sea).
+#   2. The animals after their crates: each crate's animal is heard once, from inside, as it opens (island.crate), and
+#      never again. Ten months on, 7 animals in pens make no sound.
+#   3. Money coming in: cash rises 5.6M a month (20.3 -> 70.6) and only money going out has a voice (island.coin).
+#      The month itself is park.month and nothing else; ten months sound the same.
+#   4. The first click on a wild zone says ui.click and the island's selected() still reads null; the second buys it
+#      (park.plot). The sound is right for what the page did; whether the first click should select is the rules'.
+#   5. Nothing within any month (the "(within the month) heard:" line never printed in 40 quarter months): no guests,
+#      no keepers, no letters after the council's.
+#
+   1.3 s  opened                 the saved run's card: true
+          heard: NOTHING
+   3.6 s  Continue               the move's first card: "The good news is thatwe're now the top-rated dinosaur park i"
+          heard: move.good
+   4.9 s  move: read             month 0->0, card now "The bad news is that this is becauseDinoTopia is closing up "
+          heard: move.bad
+   6.2 s  move: read             month 0->0, card now "The park must shut down within a year."
+          heard: move.clock
+   7.5 s  move: read             month 0->0, card now ""
+          heard: advisor.say
+   8.8 s  move: lobby            month 0->0, card now ""
+          heard: move.lobby
+  10.2 s  move: month            month 0->1, card now ""
+          heard: park.month, advisor.say, advisor.say, move.seal
+  11.5 s  move: month            month 1->2, card now ""
+          heard: park.month
+  12.8 s  move: month            month 2->3, card now ""
+          heard: park.month
+  14.2 s  move: month            month 3->4, card now "now that you have a remote space, you can expand to the dino"
+          heard: park.month, move.lease, move.island
+  15.4 s  move: read             month 4->4, card now ""
+          heard: ui.card
+  16.8 s  move: move             month 4->4, card now "Moved in month 4 with $52.7M and 7 animals."
+          heard: ui.letter
+  19.4 s  island: its button     the island on screen
+          heard: NOTHING
+  20.6 s  crate: Bramble         held
+          heard: ui.pick, advisor.say
+  21.9 s    onto the landing     month 0
+          heard: island.crate
+  23.7 s  crate: Juniper         held
+          heard: ui.pick
+  24.9 s    onto the landing     month 0
+          heard: island.crate
+  27.1 s  crate: Tansy           held
+          heard: ui.pick
+  28.3 s    onto the landing     month 0
+          heard: island.crate
+  29.9 s  crate: Rook            held
+          heard: ui.pick
+  31.1 s    onto the landing     month 0
+          heard: island.crate
+  33.0 s  crate: Fennel          held
+          heard: NOTHING
+  34.3 s    onto the landing     month 0
+          heard: ui.pick, island.crate
+  36.3 s  crate: Basil           held
+          heard: ui.pick
+  37.7 s    onto the landing     month 0
+          heard: island.crate
+  39.3 s  crate: Hazel           held
+          heard: NOTHING
+  40.6 s    onto the landing     month 0
+          heard: ui.pick, island.crate
+  41.9 s  land: zone 17, first click selected null
+          heard: ui.click
+  43.7 s  land: zone 17, second click ours 1->2, cash 10.7->6.7
+          heard: park.plot, advisor.say
+  47.5 s  setting: tours         line "Each square's a zone. Far from town it's dirt cheap."
+          heard: island.coin
+  48.8 s  clock: month 1         cash 20.3, letters council first (month 0)
+          heard: park.month, verdict.met, advisor.say
+  50.5 s  clock: month 2         cash 25.9
+          heard: park.month
+  52.2 s  clock: month 3         cash 31.5
+          heard: park.month
+  53.9 s  clock: month 4         cash 37.1
+          heard: park.month
+  55.5 s  clock: month 5         cash 42.6
+          heard: park.month
+  57.2 s  clock: month 6         cash 48.2
+          heard: park.month
+  59.0 s  clock: month 7         cash 53.8
+          heard: park.month
+  60.6 s  clock: month 8         cash 59.4
+          heard: park.month
+  62.0 s  clock: month 9         cash 65
+          heard: park.month
+  63.7 s  clock: month 10        cash 70.6
+          heard: park.month
