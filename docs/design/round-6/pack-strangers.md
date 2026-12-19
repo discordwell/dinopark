@@ -75,8 +75,10 @@ What decides, pooled over the two strangers:
    half. The bots: under a tenth for the careful players (`node tools/pack-fight.ts --fights wound`, the table's
    `followers came in` over the pairs turned).
 3. **Men lost a night**, each fight, against 05's one to two on a first night; and nights lost, and whether each was a
-   stranded rifle (the bots' first-timer lost 0.23 nights a night under the second fight, every one empty with no rack
-   left).
+   stranded rifle (round four, with R167: the bots' first-timer lost 0.17 nights a night under the second fight, every
+   one empty with no rack left, against 0.03 under today's; men 0.87 against 1.10). And how often a pair gave the
+   stranger up at a station's door (the bots' first-timer: 0.87 a night, on 6 nights of 30), and what the stranger did
+   with that time (question 8).
 
 The racks are then set from 1 and 2 through island.mjs (07: "two people cannot tell 0.8 from 1.6 rounds a raptor").
 
