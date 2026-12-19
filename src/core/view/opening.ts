@@ -67,8 +67,12 @@ export const SET = {
   caughtSeconds: 0.9,
   /** A moment's sound may start within this many seconds of it (a slow frame may come late). */
   momentWindow: 0.6,
-  /** The raptor chitters this often while it is loose in the room or the tunnel. */
-  chitterSeconds: 1.1,
+  /**
+   * The raptor chitters while it is loose in the room or the tunnel, after each of these gaps in turn, round and round.
+   * Look round twenty-three (stranger R, first-half-r 09:01:15: "pack.chitter repeats about once a second (a pack of
+   * small animals chattering)"): one animal, heard now and then, not a metronome; it was every 1.1 s.
+   */
+  chitterGaps: [1.6, 2.7, 1.9, 3.4, 2.3],
 } as const
 
 /** Camera shakes: when (seconds on the cut's clock, or into `outside`), how hard (1 is the tear) and how long. */
@@ -350,8 +354,11 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   // (clawTear, grab, raptorDrop, doorSlam in src/core/view/sounds.ts); the bite is heard here, when the drawn jaws close.
   push('thump', SHAKES.thump.at, [cue('animal.charge', hole, 0.8)])
   if (o.raptor && o.doorShut < 1) {
-    const k = Math.floor((o.sinceCut - raptorAt(o.deaths)) / SET.chitterSeconds)
-    if (k >= 1) push(`chitter${k}`, raptorAt(o.deaths) + k * SET.chitterSeconds, [cue('pack.chitter', on(o.raptor.at, 1), 0.7)])
+    // Each chitter's moment on the cut's clock; `push` keeps the one just heard.
+    for (let k = 0, then = raptorAt(o.deaths); then <= o.sinceCut; k++) {
+      then += SET.chitterGaps[k % SET.chitterGaps.length]!
+      push(`chitter${k + 1}`, then, [cue('pack.chitter', on(o.raptor.at, 1), 0.7)])
+    }
   }
   if (o.doorShut > 0 && o.beat === 'door') push('door', o.sinceCut - o.doorShut * OPENING.doorShutSeconds, [cue('door.open', at(level, { u: 0, v: 0 }, 1), 0.7)])
   const outside = pairSeconds(o)

@@ -811,8 +811,12 @@ export interface ConsoleView {
 export type CardView =
   | { readonly card: 'demoDay'; readonly title: string; readonly lines: readonly string[]; readonly passed: boolean; readonly button: string }
   | { readonly card: 'ipo'; readonly title: string; readonly lines: readonly string[]; readonly gaps: readonly string[]; readonly outcome: 'public' | 'bridge' | 'sold'; readonly button: string }
-  /** `score` is null on the card of a night the morning after follows: nothing is sold or kept until the bell. */
-  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly score: string | null }
+  /**
+   * `score` is null on the card of a night the morning after follows: nothing is sold or kept until the bell. Look round
+   * twenty-three: `faces`, beside `deaths` line for line, the man each line names (his face from the night's row), null
+   * for the line that counts the dead out of view.
+   */
+  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
 
 /** The screens' own state, kept by the shell and never in GameState. */
 export interface ScreenUi {
