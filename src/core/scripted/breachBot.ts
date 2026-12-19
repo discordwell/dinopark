@@ -311,8 +311,7 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean): Actor | n
   for (const actor of b.actors) {
     if (actor.mode === 'dead' || actor.rounds <= 0) continue
     const d = distance(b.player.at, actor.at)
-    // R123: one busy with the member who stepped in comes on when it is done: shoot it while it is busy.
-    const hostile = comes(b, actor) || actor.busy?.dies === false
+    const hostile = comes(b, actor)
     if (d > (hostile ? range : reach)) continue
     if (!hostile && !(feeding && actor.mode === 'feeding')) continue
     if (!lineOfSight(colliders, b.player.at, actor.at)) continue
@@ -388,29 +387,30 @@ function contain(act: BreachAct, p: Profile): FirstPersonInput {
   const pen = act.park.pens.find((x) => x.id === level.headline.pen)
   const cells = new Set(pen ? penCells(pen) : [])
   const away = distance(b.player.at, gate.at)
+  const strongpoint: Goal = { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint }
   // r92: with nobody left to take the headline's blow, back to the strongpoint to choose again (found
   // in round five: thrill-seeker seed 59 lost its last member on the contain walk and was taken by the
   // gate on every reload for 200 minutes).
-  if (b.withYou.length === 0 && b.headline.lure === null) {
-    return walkTo(level, b, { at: cellCentreWorld(level.strongpoint, level.cellWorldMetres), why: 'strongpoint', cell: level.strongpoint }, true, p)
+  if (b.withYou.length === 0 && b.headline.lure === null) return walkTo(level, b, strongpoint, true, p)
+  const lured = b.activeFlares.some((f) => {
+    const cell = cellOfWorld(f.at, level.cellWorldMetres)
+    return cell !== null && cells.has(cell)
+  })
+  // With no flare in hand and none burning in the pen, the flare first: going to the gate empty-handed turned it back
+  // from every step toward a locker (found in round fifteen: wander seed 1's thrill-seeker had its hold broken and
+  // stood at the gate for 200 minutes). A flare is in a lit station's locker or the strongpoint's, the first time you
+  // come in (R17); a dark one has none (round five: thrill-seeker seed 59 went for a flare to the dark station by the
+  // gate, came out empty-handed and was taken on the contain walk for 200 minutes). With none left, back to choose.
+  if (!lured && b.flares === 0) {
+    const station = nearestRefuge(level, b, flareSources(level, b), p, false)
+    return walkTo(level, b, station ?? strongpoint, station === null, p)
   }
   if (away > PLAYER.useRangeMetres * BOT.useRangeShare) {
     // Round the pen, not across it where the headline waits, and run the last cells (r93: it strikes within 3).
     const sprint = away <= (HOLDS.containStrikeCells + 1) * level.cellWorldMetres
     return walkTo(level, b, gate, sprint, p, [...cells].filter((c) => c !== gateCell))
   }
-  const lured = b.activeFlares.some((f) => {
-    const cell = cellOfWorld(f.at, level.cellWorldMetres)
-    return cell !== null && cells.has(cell)
-  })
   if (!lured) {
-    if (b.flares === 0) {
-      // A flare is in a lit station's locker or the strongpoint's, the first time you come in (R17);
-      // a dark one has none (found in round five: thrill-seeker seed 59 went for a flare to the dark
-      // station by the gate, came out empty-handed and was taken on the contain walk for 200 minutes).
-      const station = nearestRefuge(level, b, flareSources(level, b), p, false)
-      return station ? walkTo(level, b, station, false, p) : IDLE_INPUT
-    }
     // Throw into the pen: face its middle.
     const mid = [...cells].map((c) => cellCentreWorld(c, level.cellWorldMetres))
     const centre = mid.length > 0 ? { x: mid.reduce((s, q) => s + q.x, 0) / mid.length, z: mid.reduce((s, q) => s + q.z, 0) / mid.length } : gate.at
@@ -623,6 +623,13 @@ export function nextBreachStep(
   // R27: a first-timer stops to read the map at every waypoint and after every fight; it holds the
   // map up to do it (R42), and the circle finds it after a few seconds.
   if (tick < pauseUntil && !threat) return out({ ...IDLE_INPUT, map: true })
+
+  // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
+  // when one is very near: it does not yet know a station mends).
+  if (b.hurt !== undefined && !threat && p.mendWithinSeconds > 0) {
+    const ward = nearestRefuge(level, b, lit.filter((c) => c !== level.strongpoint), p, false)
+    if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= p.mendWithinSeconds) return out(walkTo(level, b, ward, false, p, ...sneakRound(ward)))
+  }
 
   // Caution: refill before a relay whose packs need more rounds than you carry.
   const need = goal.why === 'relay' ? roundsAt(level, b, goal.cell) : 0

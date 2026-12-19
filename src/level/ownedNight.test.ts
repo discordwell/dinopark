@@ -1,0 +1,56 @@
+/**
+ * Core round nine's ask 7 (the owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs
+ * in your park"): on each test park, the late park whose grounds own its night, and night seeds 1 to 3, every hostile
+ * pack in the night's level has a home the park owns (a ground of hunters that is out, or a pen whose animal is out or
+ * is the headline) and no home sends more than it holds. With the grounds read, the band adds no raptor and no compy.
+ */
+import { describe, expect, it } from 'vitest'
+import type { BuildAct } from '../contract/game.ts'
+import type { Seed } from '../contract/ids.ts'
+import type { ParkGround } from '../contract/park.ts'
+import { BAND_05 } from '../core/data/frontBack.ts'
+import { SPECIES } from '../core/data/species.ts'
+import { groundsAtCut } from '../core/frontback/grounds.ts'
+import { parkStateOf } from '../core/frontback/night.ts'
+import type { FbPark } from '../core/frontback/park.ts'
+import { newRisk } from '../core/park/newPark.ts'
+import { cutAt } from '../core/testing/cut.ts'
+import { REFERENCE_PARK_NAMES, referencePark } from '../core/testing/referenceParks.ts'
+
+/** The night's grounds as the cut gives them (asked of core: `parkStateOf` to carry them, asks/core.md 2026-12-19T04:40Z). */
+const groundsOf = (park: FbPark): ParkGround[] =>
+  groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells as ParkGround['cells'], front: g.front as ParkGround['front'], back: (g.back >= 0 ? g.back : null) as ParkGround['back'], head: g.head, hunter: g.hunter, out: g.out === 'out' }))
+
+describe('core round nine, ask 7: the night has only the park\'s own hostiles', () => {
+  for (const name of REFERENCE_PARK_NAMES) {
+    it.each([1, 2, 3])(`the ${name} night, seed %i`, (seed) => {
+      const { park } = referencePark(name)
+      const grounds = groundsOf(park)
+      expect(grounds.some((g) => g.hunter && g.head > 0)).toBe(true)
+      const act: BuildAct = { version: 1, act: 'build', seed: seed as Seed, park: { ...parkStateOf(park), grounds }, risk: newRisk(), round: 'seriesA' }
+      const { act: night } = cutAt(act)
+      const { level } = night
+      const sent = new Map<string, number>()
+      for (const p of level.packs) {
+        const home = p.cause.kind === 'ground' ? `ground ${p.cause.ground}` : p.cause.kind === 'fence' || p.cause.kind === 'stun' ? `pen ${p.cause.pen}` : p.cause.kind === 'headline' ? `pen ${level.headline.pen}` : `none (${p.cause.kind})`
+        sent.set(home, (sent.get(home) ?? 0) + p.count)
+      }
+      for (const [home, count] of sent) {
+        expect(home.startsWith('none'), `${home}: ${count}`).toBe(false)
+        const [kind, idText] = home.split(' ') as [string, string]
+        const id = Number(idText)
+        if (kind === 'ground') {
+          const g = grounds.find((x) => x.id === id)
+          expect(g?.hunter && g.out, home).toBe(true)
+          expect(count, home).toBeLessThanOrEqual(g!.head)
+        } else {
+          const pen = night.park.pens.find((x) => x.id === id)
+          const animal = level.animals.find((a) => a.pen === id)
+          expect(animal !== undefined && animal.state !== 'held', home).toBe(true)
+          const role = SPECIES[pen!.species].breach.role
+          expect(count, home).toBeLessThanOrEqual((role.kind === 'fodder' ? role.packsWhenLoose : 0) * BAND_05.packMost)
+        }
+      }
+    }, 120_000)
+  }
+})

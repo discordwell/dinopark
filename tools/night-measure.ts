@@ -122,6 +122,9 @@ export interface NightRow {
   readonly lostNights: number
   readonly deaths: number
   readonly menLost: number
+  /** 05 rule 3, Addendum 15: hits that hurt you (well), and hurts mended before a second hit came. */
+  readonly hurts: number
+  readonly mends: number
   /** In hand as the player stepped into the shelter, before its refill; null when it never got there armed. */
   readonly roundsAtShelter: number | null
   readonly dry: number
@@ -167,6 +170,8 @@ export function nightReader(start: BreachAct, r139WindowSeconds: number = NIGHT_
   let roundsAtShelter: number | null = null
   let strikes = 0
   let lostNights = 0
+  let hurts = 0
+  let mends = 0
   let walkLit = 0
   let walkDark = 0
   let shotsDark = 0
@@ -272,7 +277,9 @@ export function nightReader(start: BreachAct, r139WindowSeconds: number = NIGHT_
           if (target?.mode === 'dead' && b.actors[e.hit]?.mode !== 'dead') kills++
         }
       }
-      if (e.kind === 'hit' && e.by !== 'headline') {
+      if (e.kind === 'hurt') hurts++
+      if (e.kind === 'mended') mends++
+      if ((e.kind === 'hit' || e.kind === 'hurt') && e.by !== 'headline') {
         const pack = nb.actors[e.by]?.pack
         if (pack !== null && pack !== undefined) fought.add(pack)
       }
@@ -367,6 +374,8 @@ export function nightReader(start: BreachAct, r139WindowSeconds: number = NIGHT_
       lostNights,
       deaths: card?.reloads ?? stuck?.reloads ?? 0,
       menLost: card ? card.fates.filter((f) => f.fate === 'died').length : (stuck?.dead ?? []).filter((d) => !level.detail.culled.includes(d)).length,
+      hurts,
+      mends,
       roundsAtShelter,
       dry,
       packsMet: met.size,
