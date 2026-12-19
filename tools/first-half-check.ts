@@ -345,7 +345,8 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
     same: (window as unknown as { __sameDocument?: boolean }).__sameDocument === true,
     gone: document.querySelector('.mv') === null && document.querySelector('.overlay') === null && window.__move === undefined,
     crates: window.__island!.state().crates.map((c) => ({ name: c.name, species: c.species, coat: c.coat ?? null })),
-    landing: window.__island!.frame().landing,
+    // The coordinator, 2026-12-19: the island's stand-in frame is gone (island two); the landing's zone is the rules' own.
+    landing: window.__island!.state().landing,
     cashM: window.__island!.state().cashM,
   }))
   check(Math.abs(at.cashM - landed.leftM) < 1e-6, `the island opens with what the last card said was left ($${at.cashM.toFixed(1)}M)`)

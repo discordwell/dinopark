@@ -82,8 +82,10 @@ function endingCard({ card, park }: EndingAct): CardView {
   }
 }
 
+// Round nineteen, step 5 (stranger T: "The word 'strongpoint' first appeared on the ending card"; look's 12:45Z
+// suggestion): the card names what the player saw, the helicopter's pad, never "strongpoint".
 const endedLine = (card: EndingCard): string =>
-  card.ending === 'contain' ? 'You drew the headline home and held the gate.' : 'You reached the strongpoint and the helicopter took you out.'
+  card.ending === 'contain' ? 'You drew the headline home and held the gate.' : "You reached the helicopter's pad and it took you out."
 
 /**
  * The builder's (round fifteen): the card of a night the morning after follows. Nothing is sold or kept
@@ -93,36 +95,32 @@ const endedLine = (card: EndingCard): string =>
 function nightCard({ card }: EndingAct, lost: readonly string[]): CardView {
   // R137: the dead in the morning's words, where each stood, as the map's sign for them says it ("the cull" was
   // the notes' word: stranger L "do not know what the cull is", and never found the two it named on the map).
-  const unseen = unseenDead(card)
-  const named = lost.filter((line) => !unseen.some((name) => line.startsWith(`${name} `)))
-  const counted = unseenLine(lost.length - named.length)
-  const faces = [...named.map((line) => card.fates.find((f) => line.startsWith(`${f.name} `))?.member ?? null), ...counted.map(() => null)]
-  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: [...named, ...counted], faces, score: null }
+  const shown = shownDead(card)
+  const named = lost.flatMap((line) => {
+    const f = shown.find((d) => line.startsWith(`${d.name} `))
+    return f === undefined ? [] : [{ line, member: f.member }]
+  })
+  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], deaths: named.map((n) => n.line), faces: named.map((n) => n.member), score: null }
 }
 
 function deathLines(card: EndingCard, park: ParkState): { deaths: string[]; faces: (MemberId | null)[] } {
-  const unseen = unseenDead(card)
-  const named = card.fates.flatMap((f) => {
-    if (unseen.includes(f.name)) return []
-    if (f.fate === 'culled') return [{ line: `${f.name} died in the cull.`, member: f.member }]
-    if (f.fate !== 'died') return []
+  const named = shownDead(card).flatMap((f) => {
+    // R160: the claw's man, taken in your frame in the control room.
+    if (f.fate === 'culled') return [{ line: `${f.name} was taken by the claw.`, member: f.member }]
     const hit = card.hits.find((h) => h.died && h.takenBy === f.member)
     return [{ line: hit ? `${f.name} died: ${causeText(hit.cause, park)}.` : `${f.name} died.`, member: f.member }]
   })
-  const counted = unseenLine(unseen.length)
-  return { deaths: [...named.map((n) => n.line), ...counted], faces: [...named.map((n) => n.member), ...counted.map(() => null)] }
+  return { deaths: named.map((n) => n.line), faces: named.map((n) => n.member) }
 }
 
 /**
- * Look round twenty-two (gameplay's Addendum 21 (g); local-5: "Okafor and Marsh 'died at the control room'. I saw nothing
- * of this."): the card names only the dead whose fall the night showed (`shown`; a fate without it, as before the rule,
- * is named) and counts the rest in one line.
+ * R160 (2026-12-19, "a face crosses only for a man who died in the frame"; stranger T's card named two men at places T
+ * never stood): the card names only the dead whose fall the night showed (`shown`; a fate without it, from before the
+ * rule, is named) and counts no one "out of view": what the cut cost is the morning's to say (NightReport.cut).
  */
-function unseenDead(card: EndingCard): string[] {
-  return card.fates.filter((f) => (f.fate === 'died' || f.fate === 'culled') && f.shown === false).map((f) => f.name)
+function shownDead(card: EndingCard): EndingCard['fates'] {
+  return card.fates.filter((f) => (f.fate === 'died' || f.fate === 'culled') && f.shown !== false)
 }
-
-const unseenLine = (n: number): string[] => (n === 0 ? [] : [n === 1 ? 'One more died out of view.' : `${n} more died out of view.`])
 
 const speciesOf = (park: ParkState, pen: number): string => {
   const found = park.pens.find((p) => p.id === pen)

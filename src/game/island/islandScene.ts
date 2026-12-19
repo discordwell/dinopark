@@ -2,20 +2,29 @@
  * The island in three.js, in the game's fixed dimetric view (R38's angle, gfx/rigs/iso.ts): art/island's pieces
  * (src/assets/looks/brochure/island, loaded with this screen and nowhere else) placed as its brochure.md says: the sea and
  * its coast, the 8 by 6 zones' ground, the town, the landing (the airstrip, the plane, the control room, the resorts), the
- * zoo's crates by the plane and the pens opened in our zones. Drawn only: every number it is given is the core's
- * (islandFrame.ts). Zoomed out it frames the whole island in the pieces' map cuts; zoomed in, one zone in their close cuts.
+ * zoo's crates by the plane, the pens opened in our zones, and each zone of ours' setting, buildings, fields and loose
+ * animals. Drawn only: everything it is given is the rules' own view (core's islandView). Zoomed out it frames the whole island in the pieces' map cuts; zoomed in, one zone in their close cuts.
+ *
+ * On w2's software GL a picture costs 100 to 800 ms, so the canvas is drawn again only when the picture changed, a zone
+ * taken changes nothing here (its edge is the page's), and zoomed in art's stencil shadows are left out
+ * (ISLAND_LOOK.closeShadows). Tried and dropped in round two, each measured slower on w2 (tools/island-latency.ts): a
+ * kept picture mended by rectangles in a render target (a new view's first draw 4 to 5 s), per-zone batches made ahead
+ * (4 to 27 s), and a glide answered by the canvas's last picture scaled with CSS while nothing is drawn (the draw at its
+ * end 4 to 5 s, against 0.6 to 1.2 s drawn frame by frame).
  */
 import { Color, Group, Vector3, type Object3D, type OrthographicCamera } from 'three'
 import { batchCopies, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { islandPiece, penSide, zoneCentre, type IslandPiece, type IslandVariant, type Reserve } from '../../assets/looks/brochure/island/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { ISLAND_MAP } from '../../core/data/island.ts'
 import { ISLAND_LOOK } from '../../core/data/islandLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Bounds, Vec2 } from '../../core/geom/vec2.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import type { IslandFrame, ZoneFrame } from './islandFrame.ts'
+import type { IslandView as RulesView, ZoneView } from '../../core/island/view.ts'
+import { isHunterKind, PREY, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 
 /** A zone's size in metres: 15 by 10 cells (07 rule 1). */
 export const ZONE_W = ISLAND_MAP.zoneCells.w * M
@@ -29,14 +38,33 @@ export const inZone = (zx: number, zy: number, x: number, z: number): Vec2 => {
   return { x: c.x + x, z: c.z + z }
 }
 
+/** What stands built on a zone of ours (STAND-IN: read from the island's state until the rules' view carries it; asks/core.md). */
+export interface ZoneBuilt {
+  readonly track: boolean
+  readonly stations: number
+  readonly fence: boolean
+  readonly moat: boolean
+  readonly armoury: boolean
+  readonly restaurant: boolean
+  readonly stable: boolean
+  readonly guestShelter: boolean
+  readonly guestEscape: boolean
+}
+
+/** What the scene draws: the rules' own view, and what stands built on each zone (null: not ours). */
+export interface IslandLook { readonly view: RulesView; readonly built: readonly (ZoneBuilt | null)[] }
+
 /** What the camera shows: the ground point at the view's middle and half its height in metres. */
 export interface IslandView { readonly centre: Vec2; readonly half: number }
 
 export interface IslandScene {
   /** Stands the camera at `view`: what toScreen and groundAt read from then on. */
   look(view: IslandView): void
-  /** Draws the frame `seconds` after the last, from where the camera stands. */
-  frame(f: IslandFrame, seconds: number): void
+  /**
+   * Draws the frame `seconds` after the last, from where the camera stands; true when the picture was drawn again. While
+   * `timed`, a drawn frame is waited out (a pixel read back), so the time after it is when the picture is there.
+   */
+  frame(look: IslandLook, seconds: number, timed?: boolean): boolean
   /** The camera's view that shows the whole island, or one zone, on a window `aspect` wide for its height. */
   outView(aspect: number): IslandView
   inView(zx: number, zy: number, aspect: number): IslandView
@@ -47,6 +75,8 @@ export interface IslandScene {
    * in milliseconds a frame, with the last frame's triangles and draw calls; `without` leaves the shadows out to see their share.
    */
   cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
+  /** Milliseconds the last frame spent making and batching the pieces, apart from drawing them (measuring only). */
+  buildMs(): number
   dispose(): void
 }
 
@@ -81,6 +111,18 @@ const penLocal = (landing: boolean, slot: number): readonly [number, number] => 
 export function penPlace(zone: { readonly x: number; readonly y: number }, landing: boolean, slot: number): Vec2 {
   const [x, z] = penLocal(landing, slot)
   return inZone(zone.x, zone.y, x, z)
+}
+
+/** A small seeded random (mulberry32): the same herd scatter for the same zone and month. */
+const rng = (seed: number) => {
+  let a = seed >>> 0
+  return (): number => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
 }
 
 /** One piece in the world: what it is, its cut, and where it stands. */
@@ -136,49 +178,117 @@ export function createIslandScene(stage: Stage): IslandScene {
     half: isoPictureCamera(b, aspect, margin).top,
   })
 
-  /** What the island holds, as pieces: everything but the crates, which open, so are drawn on their own. */
-  const piecesOf = (f: IslandFrame, far: boolean, near: (z: ZoneFrame) => boolean): Placed[] => {
+  /** An animal that walks: a pen's, round a small loop in its pen. */
+  interface Mover { readonly key: string; readonly species: SpeciesId; readonly far: boolean; readonly x: number; readonly z: number; readonly r: number; readonly scale: number; readonly phase: number }
+  let movers: Mover[] = []
+  /** What the island holds, as pieces: everything but the crates, which open, so are drawn on their own, and the movers. */
+  const piecesOf = (look: IslandLook, far: boolean, near: (z: ZoneView) => boolean): Placed[] => {
+    const v = look.view
     const out: Placed[] = []
+    movers = []
     const put = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y = 0.036, turn = 0, scale = 1): void =>
       void out.push({ name, variant: { far, ...variant }, x, z, y, turn, scale })
     put('sea', {}, ISLAND_BOUNDS.max.x / 2, ISLAND_BOUNDS.max.z / 2, -0.04)
     const s = ISLAND_LOOK.penScale
-    for (const z of f.zones) {
+    for (const z of v.zones) {
       if (!far && !near(z)) continue
       const c = zoneCentre(z.x, z.y)
       const clear: Reserve[] = []
       const local = (name: IslandPiece, variant: IslandVariant, x: number, zz: number, y?: number, turn?: number, scale?: number): void =>
         put(name, variant, c.x + x, c.z + zz, y, turn, scale)
-      const landing = z.index === f.landing
+      const landing = z.zone === v.landing.zone
       if (z.land === 'town') {
         clear.push([0, 0, ISLAND_LOOK.townClear[0], ISLAND_LOOK.townClear[1]])
         local('town', {}, 0, 0)
       }
       if (landing) {
         clear.push(...L.clear)
-        local('airstrip', {}, L.strip.x, L.strip.z)
+        local(v.landing.runway ? 'runway' : 'airstrip', {}, L.strip.x, L.strip.z)
         local('control', {}, L.control.x, L.control.z)
-        local('plane', {}, L.plane.x, L.plane.z, L.plane.lift, L.plane.turn)
-        const rows = Math.ceil(f.crates.length / L.crates.perRow)
+        local('plane', { runway: v.landing.runway }, L.plane.x, L.plane.z, L.plane.lift, L.plane.turn)
+        const rows = Math.ceil(v.crates.length / L.crates.perRow)
         const rowMid = L.crates.x + ((L.crates.perRow - 1) * L.crates.step) / 2
         for (let r = 1; r < rows; r++) clear.push([rowMid, L.crates.z + r * L.crates.rowStep, L.crates.perRow * L.crates.step, L.crates.rowStep])
       }
       for (let i = 0; i < z.resorts; i++) {
         const [x, zz] = resortLocal(landing, i)
         clear.push([x, zz, ISLAND_LOOK.resortClear[0], ISLAND_LOOK.resortClear[1]])
-        local('resort', { full: f.bedsFull }, x, zz)
+        local('resort', { full: v.landing.bedsFull }, x, zz)
       }
-      for (const p of f.pens) {
-        if (p.zone !== z.index) continue
-        const [x, zz] = penLocal(landing, p.pen)
+      z.pens.forEach((p, i) => {
+        const [x, zz] = penLocal(landing, i)
         const n = penSide(p.species) * s
         clear.push([x, zz + 4 * s, n + 3 * s + ISLAND_LOOK.penClearMargin, n + 12 * s + ISLAND_LOOK.penClearMargin])
         local('pen', { species: p.species, terrain: z.terrain }, x, zz, 0.32, 0, s)
-        local('animal', { species: p.species }, x, zz + 0.16 * n, 0.36, -1, s)
-      }
-      local('ground', { terrain: z.terrain, zone: z.index, clear }, 0, 0, 0)
+        // The pen's animal walks its pen (R163 (6): "the animals in their pens at the least"): a mover, not a still piece.
+        movers.push({ key: `${z.zone}:${i}:${p.species}:${far}`, species: p.species, far, x: c.x + x, z: c.z + zz + 0.16 * n, r: n * ISLAND_LOOK.penWalk, scale: s, phase: i * 1.7 + z.zone })
+      })
+      const built = look.built[z.zone]
+      if (z.open && built && !landing) openPieces(z, built, v.month, local, clear)
+      else if (z.open && built && landing) herdPieces(z, v.month, local)
+      local('ground', { terrain: z.terrain, zone: z.zone, clear }, 0, 0, 0)
     }
     return out
+  }
+
+  type Local = (name: IslandPiece, variant: IslandVariant, x: number, z: number, y?: number, turn?: number, scale?: number) => void
+  const O = ISLAND_LOOK.open
+  /** A zone of ours' setting, its buildings and fields, as art lays them (brochure.md, "Settings and facilities"), repacked so all fit. */
+  const openPieces = (z: ZoneView, b: ZoneBuilt, month: number, local: Local, clear: Reserve[]): void => {
+    const o = z.open!
+    const at = (name: IslandPiece, spot: readonly [number, number, number?], variant: IslandVariant = {}, w = 40, d = 40): void => {
+      clear.push([spot[0], spot[1], w, d])
+      local(name, variant, spot[0], spot[1], undefined, spot[2] ?? 0)
+    }
+    if (o.setting === 'tours' || b.track) {
+      clear.push([0, 0, 300, 165])
+      local('track', {}, 0, 0)
+    }
+    if (o.setting === 'locked') local('locked', {}, 0, 0)
+    if (o.setting === 'roam') local('roam', {}, 0, 0)
+    if (o.setting === 'tours') at('shed', O.shed)
+    if (o.setting === 'hunt') {
+      at('lodge', O.lodge)
+      at('fuel', O.fuel)
+    }
+    for (let i = 0; i < b.stations; i++) at('station', O.stations[i]!)
+    if (b.armoury) at('armoury', O.armoury)
+    if (b.guestShelter) at('guestShelter', O.guestShelter)
+    if (b.guestEscape) at('guestEscape', O.guestEscape, {}, 50, 60)
+    if (b.stable) at('stable', O.stable, {}, 66, 50)
+    if (b.restaurant) at('restaurant', O.restaurant, {}, 50, 44)
+    if (b.moat) local('moat', {}, O.moat[0], O.moat[1])
+    if (b.fence) local('fence', {}, O.fence[0], O.fence[1])
+    o.fields.forEach((f, i) => at('field', O.fields[i]!, { grown: f.ripe }, 85, 57))
+    herdPieces(z, month, local)
+  }
+
+  /**
+   * The herd and the pack loose on their zone, scattered as art says ("break the columns every six, stagger the next row,
+   * vary heading"), a few dozen at most (the sign carries the count); they are scattered afresh each month.
+   */
+  const herdPieces = (z: ZoneView, month: number, local: Local): void => {
+    const sign = z.open?.sign
+    if (!sign) return
+    const H = ISLAND_LOOK.herd
+    const groups: { kind: PreyKind | HunterKind; n: number; at: readonly [number, number] }[] = []
+    if (sign.prey) groups.push({ kind: sign.prey.kind, n: sign.prey.n, at: H.prey })
+    if (sign.pack) groups.push({ kind: sign.pack.kind, n: sign.pack.n, at: H.pack })
+    groups.forEach((g, k) => {
+      const large = isHunterKind(g.kind) ? g.kind === 'tyrannosaurus' : PREY[g.kind].large
+      const gap = large ? H.gapLarge : H.gapSmall
+      const r = rng(z.zone * 977 + month * 131 + k * 17)
+      const ox = g.at[0] + (r() - 0.5) * H.drift
+      const oz = g.at[1] + (r() - 0.5) * H.drift
+      const n = Math.min(g.n, H.most)
+      for (let i = 0; i < n; i++) {
+        const col = i % H.perRow
+        const row = Math.floor(i / H.perRow)
+        const x = ox + (col - (H.perRow - 1) / 2) * gap + (row % 2) * gap * 0.5 + (r() - 0.5) * gap * 0.4
+        const zz = oz + row * gap * 0.8 + (r() - 0.5) * gap * 0.3
+        local('animal', { species: g.kind }, x, zz, 0.1, r() * Math.PI * 2)
+      }
+    })
   }
 
   // The pieces are made once each and kept while the island holds them (art: "Keep the sources"); one batch draws them.
@@ -187,7 +297,9 @@ export function createIslandScene(stage: Stage): IslandScene {
   let batch: { root: Group; dispose(): void } | null = null
   let shadow: { mesh: Object3D; dispose(): void } | null = null
   let worldKey = ''
-  const rebuild = (placed: readonly Placed[]): void => {
+  let lastLook: IslandLook | null = null
+  let lastWhere = ''
+  const rebuild = (placed: readonly Placed[], far: boolean): void => {
     const keep = new Set<string>()
     const copies = placed.map((p) => {
       const k = sourceKey(p)
@@ -218,10 +330,62 @@ export function createIslandScene(stage: Stage): IslandScene {
       shadow.dispose()
     }
     const b = batchCopies(copies)
-    const sh = shadowPass([b.root])
     batch = b
-    shadow = sh
-    root.add(b.root, sh.mesh)
+    root.add(b.root)
+    // Zoomed in, art's stencil shadows are left out (ISLAND_LOOK.closeShadows).
+    shadow = far || ISLAND_LOOK.closeShadows ? shadowPass([b.root]) : null
+    if (shadow) root.add(shadow.mesh)
+    dirty = true
+  }
+
+  // The pens' animals, each its own instance (art's walk), in one batch moved together a few times a second.
+  const moving = new Map<string, AssetInstance>()
+  let moverBatch: { root: Group; update(): void; dispose(): void } | null = null
+  let moverKey = ''
+  let walkClock = 0
+  let sinceStep = 0
+  const syncMovers = (): void => {
+    const key = movers.map((m) => m.key).join('|')
+    if (key === moverKey) return
+    moverKey = key
+    const keep = new Set(movers.map((m) => m.key))
+    for (const [k, a] of moving) {
+      if (keep.has(k)) continue
+      a.dispose()
+      moving.delete(k)
+    }
+    for (const m of movers) {
+      if (moving.has(m.key)) continue
+      const a = islandPiece('animal', { species: m.species, far: m.far })
+      if (m.scale !== 1) a.root.scale.multiplyScalar(m.scale)
+      moving.set(m.key, a)
+    }
+    if (moverBatch) {
+      root.remove(moverBatch.root)
+      moverBatch.dispose()
+    }
+    place1()
+    moverBatch = movers.length ? batchCopies(movers.map((m) => ({ key: `animal:${m.species}:${m.far}`, asset: moving.get(m.key)! }))) : null
+    if (moverBatch) root.add(moverBatch.root)
+    dirty = true
+  }
+  /** Each walker where it is at the walk's clock: round its loop, facing the way it goes, its legs on art's walk. */
+  const place1 = (): void => {
+    for (const m of movers) {
+      const a = moving.get(m.key)!
+      const t = walkClock / ISLAND_LOOK.penLapSeconds * Math.PI * 2 + m.phase
+      a.root.position.set(m.x + Math.cos(t) * m.r, 0.36, m.z + Math.sin(t) * m.r * 0.6)
+      a.root.rotation.y = Math.atan2(-Math.sin(t), Math.cos(t) * 0.6)
+      a.setPose('walk', walkClock + m.phase)
+    }
+  }
+  const walk = (seconds: number): void => {
+    walkClock += seconds
+    sinceStep += seconds
+    if (!moverBatch || sinceStep < ISLAND_LOOK.walkStepSeconds) return
+    sinceStep = 0
+    place1()
+    moverBatch.update()
     dirty = true
   }
 
@@ -230,8 +394,8 @@ export function createIslandScene(stage: Stage): IslandScene {
   root.add(crates)
   let crateKey = ''
   const crateAssets: AssetInstance[] = []
-  const syncCrates = (f: IslandFrame, far: boolean): void => {
-    const key = `${far}:${f.crates.map((c) => c.index).join(',')}`
+  const syncCrates = (v: RulesView, far: boolean): void => {
+    const key = `${far}:${v.crates.map((c) => c.crate).join(',')}`
     if (key === crateKey) return
     crateKey = key
     dirty = true
@@ -239,8 +403,8 @@ export function createIslandScene(stage: Stage): IslandScene {
       crates.remove(a.root)
       a.dispose()
     }
-    const p = landingPlaces(f.zones[f.landing]!)
-    f.crates.forEach((c, i) => {
+    const p = landingPlaces(v.zones[v.landing.zone]!)
+    v.crates.forEach((c, i) => {
       const a = islandPiece('crate', far ? {} : { name: c.name })
       a.setPose('closed', 0)
       const at = p.crate(i)
@@ -254,19 +418,20 @@ export function createIslandScene(stage: Stage): IslandScene {
   const opening: { asset: AssetInstance; t: number }[] = []
   const knownPens = new Set<string>()
   let seenPens = false
-  const syncOpening = (f: IslandFrame, seconds: number): void => {
-    for (const p of f.pens) {
-      const k = `${p.zone}:${p.pen}`
-      if (knownPens.has(k)) continue
+  const syncOpening = (v: RulesView, seconds: number): void => {
+    for (const z of v.zones) z.pens.forEach((p, i) => {
+      const k = `${z.zone}:${i}`
+      if (knownPens.has(k)) return
       knownPens.add(k)
-      if (!seenPens) continue
-      const at = penPlace(f.zones[p.zone]!, p.zone === f.landing, p.pen)
+      if (!seenPens) return
+      const at = penPlace(z, z.zone === v.landing.zone, i)
       const a = islandPiece('crate', { name: p.name })
       a.setPose('open', 0)
       a.root.position.set(at.x, 1.1, at.z)
+      a.root.scale.multiplyScalar(ISLAND_LOOK.openingScale)
       root.add(a.root)
       opening.push({ asset: a, t: 0 })
-    }
+    })
     seenPens = true
     if (opening.length > 0) dirty = true
     for (let i = opening.length - 1; i >= 0; i--) {
@@ -280,11 +445,18 @@ export function createIslandScene(stage: Stage): IslandScene {
     }
   }
 
+  const px = new Uint8Array(4)
+  const waitOut = (): void => {
+    const gl = stage.renderer.getContext()
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+  }
+
   let clock = 0
   let still = 0
+  let built = 0
   return {
     look: place,
-    frame(f, seconds) {
+    frame(look, seconds, timed = false) {
       clock += seconds
       const far = half > ISLAND_LOOK.farHalf
       // Close, only the zones round the one in the view's middle are built (art: "cull whole offscreen zones").
@@ -292,22 +464,33 @@ export function createIslandScene(stage: Stage): IslandScene {
       const mx = mid ? Math.floor(mid.x / ZONE_W) : 0
       const my = mid ? Math.floor(mid.z / ZONE_D) : 0
       const r = ISLAND_LOOK.closeReach
-      const near = (z: ZoneFrame): boolean => Math.abs(z.x - mx) <= r && Math.abs(z.y - my) <= r
-      const pens = f.pens.map((p) => `${p.zone}.${p.pen}`).join(',')
-      const key = `${far}:${far ? '' : `${mx},${my}`}:${f.zones.map((z) => z.land.charAt(0) + z.resorts).join('')}:${f.bedsFull}:${pens}:${f.crates.length}`
-      if (key !== worldKey) {
-        worldKey = key
-        rebuild(piecesOf(f, far, near))
+      const near = (z: ZoneView): boolean => Math.abs(z.x - mx) <= r && Math.abs(z.y - my) <= r
+      const key = `${far}:${far ? '' : `${mx},${my}`}`
+      const b0 = performance.now()
+      if (look !== lastLook || key !== lastWhere) {
+        lastLook = look
+        lastWhere = key
+        const placed = piecesOf(look, far, near)
+        const placedKey = placed.map(sourceKey).join('|')
+        if (placedKey !== worldKey) {
+          worldKey = placedKey
+          rebuild(placed, far)
+        }
+        syncMovers()
       }
-      syncCrates(f, far)
-      syncOpening(f, seconds)
+      syncCrates(look.view, far)
+      syncOpening(look.view, seconds)
+      walk(seconds)
+      built = performance.now() - b0
       still += seconds
       const sea = ISLAND_LOOK.seaRedrawSeconds
-      if (!dirty && !(sea > 0 && still >= sea)) return
+      if (!dirty && !(sea > 0 && still >= sea)) return false
       dirty = false
       still = 0
       stock.setLights({ sun: [...ISLAND_LOOK.sun], time: clock })
       stage.render()
+      if (timed) waitOut()
+      return true
     },
     outView(aspect) {
       const v = fit(ISLAND_BOUNDS, aspect, ISLAND_LOOK.outMargin)
@@ -321,20 +504,20 @@ export function createIslandScene(stage: Stage): IslandScene {
       const hidden: Object3D[] = []
       if (without === 'shadow' && shadow) hidden.push(shadow.mesh)
       for (const o of hidden) o.visible = false
-      const gl = stage.renderer.getContext()
-      const px = new Uint8Array(4)
       const t0 = performance.now()
       for (let i = 0; i < n; i++) {
         stage.render()
-        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+        waitOut()
       }
       const ms = (performance.now() - t0) / n
       for (const o of hidden) o.visible = true
       dirty = true
       return { ms, triangles: stage.renderer.info.render.triangles, calls: stage.renderer.info.render.calls }
     },
+    buildMs: () => built,
     dispose() {
-      for (const a of [...sources.values(), ...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
+      moverBatch?.dispose()
+      for (const a of [...sources.values(), ...moving.values(), ...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
       batch?.dispose()
       shadow?.dispose()
       stage.scene.remove(root)

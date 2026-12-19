@@ -143,7 +143,8 @@ describe('the ending card (r94, r87)', () => {
       },
     })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
-    expect(v.deaths).toEqual(['Okafor died: the headline.', 'Reyes died in the cull.'])
+    // R160: a cull death named on the card is the claw's man, taken in your frame.
+    expect(v.deaths).toEqual(['Okafor died: the headline.', 'Reyes was taken by the claw.'])
     expect(v.score).toContain('0%')
     // 05 section 6: the fates of the living are deleted.
     expect([...v.lines, ...v.deaths].join(' ')).not.toContain('Dana')
@@ -152,8 +153,9 @@ describe('the ending card (r94, r87)', () => {
   })
 
   // Look round twenty-two (gameplay's Addendum 21 (g); local-5: "Okafor and Marsh 'died at the control room'. I saw nothing
-  // of this."): only a fall the night showed is named; the rest are a count.
-  test('names only the dead whose fall was shown and counts the rest, on both cards', () => {
+  // of this."): only a fall the night showed is named. R160 (stranger T: "One more died out of view."): the rest are not
+  // counted either; what the cut cost is the morning's to say.
+  test('names only the dead whose fall was shown and counts no one out of view, on both cards', () => {
     const card = {
       ...ending.card,
       fates: [
@@ -166,14 +168,14 @@ describe('the ending card (r94, r87)', () => {
     } as typeof ending.card
     const v = cardView({ ...ending, card })
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
-    expect(v.deaths).toEqual(['Reyes died: the headline.', '2 more died out of view.'])
+    expect(v.deaths).toEqual(['Reyes died: the headline.'])
     const lost = ['Okafor died at the control room.', 'Marsh died at the control room.', 'Reyes died at the station.']
     const night = cardView({ ...ending, card }, true, lost)
     if (night.card !== 'ending') throw new Error(`got the ${night.card} card`)
-    expect(night.deaths).toEqual(['Reyes died at the station.', '2 more died out of view.'])
-    // Look round twenty-three: each named line has its man's face beside it; the count has none.
-    expect(v.faces).toEqual([memberId(2), null])
-    expect(night.faces).toEqual([memberId(2), null])
+    expect(night.deaths).toEqual(['Reyes died at the station.'])
+    // Look round twenty-three: each named line has its man's face beside it.
+    expect(v.faces).toEqual([memberId(2)])
+    expect(night.faces).toEqual([memberId(2)])
   })
 
   test('r94: an escape shows the IPO valuation', () => {
