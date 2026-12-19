@@ -887,7 +887,7 @@ Its table, as printed:
   one safari: ratings with most guests; most $ less build                    inside 3-7                              guests 4-6; money 4-6; at 0: 35% of the guests
   letters met by the date: council-Board-investors (open at the cut counts)  follower 12-16 of 20 each (core seventeen)  19..20-11..18-20 | 19..20-16..19-20 | 20-0-20 | 19..20-18..20-13..17 | 17..20-14..18-20 | 20-0-20
   hunter: seeds he came; his steps paid                                      the no-safari player meets him (core seventeen)  0; 0 | 0; 0 | 0; 0 | 0; 0 | 0; 0 | 20; 4
-  cut: month [range]; by part/bell                                           months 12-24; by part (core seventeen)  15..17 [13..14-19] 20/0 | 13 [12-14..16] 20/0 | 15 [15-15] 20/0 | 13..14.5 [12-22] 13..17/3..7 | 15..16 [13..14-19] 20/0 | 19 [19-19] 20/0
+  cut: month [range]; by part/bell                                           months 12-24; by part (core seventeen)  15..16.5 [13..14-19] 18..20/0..2 | 13 [12-14..16] 20/0 | 15 [15-15] 20/0 | 13..14.5 [12-22] 13..17/3..7 | 15..16 [13..14-19] 20/0 | 19 [19-19] 20/0
   -- the night as a tour
   zones built; K of M; seeds a part fewer; % attention route/wake            repairs where the time went (core seventeen)  5..6; 3/4..5; 9; 59/20 | 5; 3/4; 4; 63/20 | 4; 2/3; 1; 63/22 | 5; 3/4; 8; 49/25 | 4..5; 2..3/3..4; 3; 57/24 | 6; 3/5; 17; 51/19
   leader's zone on both routes (forced by rule 16); top zone on sk route     20/20; most                             20/20; 20/20 | 20/20; 19/20 | 20/20; 19/20 | 20/20; 18/20 | 20/20; 17/20 | 20/20; 20/20
@@ -899,7 +899,7 @@ Its table, as printed:
   -- the animals at the cut
   raptors wild + penned                                                      20-34 (core seventeen)                  23..25+6 | 18+6 | 17+6 | 11..13+6 | 22..23+6 | 8+6
   seeds with 20-34 raptors                                                   18/20 (neglect: say) (core seventeen)   11..18/20 | 19..20/20 | 14..19/20 | 1..4/20 | 16..20/20 | 1..2/20
-  leader: commonest (seeds); a zoo animal; an eldest                         the most-tended lead (core seventeen)   veloc 20; 3..20; 0..17 | veloc 19..20; 20; 0 | veloc 20; 19..20; 0..1 | veloc 15..20; 15..20; 0..5 | veloc 15..20; 6..20; 0..14 | veloc 16..20; 0..1; 19..20
+  leader: commonest (seeds); a zoo animal; an eldest                         the most-tended lead (core seventeen)   veloc 20; 3..20; 0..17 | veloc 19..20; 20; 0 | veloc 20; 19..20; 0..1 | veloc 14..20; 15..20; 0..5 | veloc 15..20; 6..20; 0..14 | veloc 16..20; 0..1; 19..20
   pens at night held/den/out                                                 all three seen (core seventeen)         0/2..3/5..6 | 0/2/6 | 3..4/0/2..3 | 0/2/6..7 | 0/2..3/5..6 | 0/2/5
   -- the two fights: ft rounds left/men/lost of 100; sk rounds left/men
   05: one hit one raptor, racks 1.6 a raptor                                 ft 0-3 left, 1-2 men, 20; sk 4-, 0-1    0/3.1/24; 6.4/0 | 0/3.5/29; 6.4/0 | 2.1/0.3/0; 8.3/0 | 0.8/0.4/1; 8.3/0 | 0/1.8/9; 6.9/0 | 0/0.4/1; 10.1/0
@@ -992,6 +992,10 @@ first-timer's cut (17.5 against 15 to 16) and raptors (16 against 22 to 23, core
 packs starved (20 of 20 against 17 to 19), the no-safari player's K of M (2/5 against 3/5), the neglecter's longest
 stretch with no click (4 months against 0 to 3). The leader's and the rating's ranges are wide because today's zoo and the research's land different
 pens: the follower's zoo animal leads on 3 to 20 seeds of 20.
+Riding (ISLAND_RIDING, core seventeen step 2: Roam raises the stable with it, riders draw half as much again) moved two
+rows, measured again over the five sets: the follower's cut by part/bell 20/0 became 18..20/0..2 (on two seeds of the
+research zoo the bell came before the last part, the stable's price spent) and its month 15..17 became 15..16.5; the
+neglecter's commonest leader 15..20 became 14..20. Undo ISLAND_RIDING and the two rows go back.
 
 **What the simulation made me change.**
 - The Tourist Board's ask rose from A's 95 to 100: with the landing standing and the switch raising the resort, beds

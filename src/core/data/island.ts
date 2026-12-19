@@ -133,7 +133,8 @@ export const BUILD: Readonly<Record<IslandBuilding, { readonly priceM: number; r
  * Core seventeen, step 2 ("one right answer"; stranger X set ten zones of ten to Tours "because Tours wins on every
  * number shown"): riding as the switch shows it. Roam is for riding (his "They want to, like, tame and ride dinos";
  * "Tame and ride does have a building, a dinosaur stable!"), and as built it was the setting with nothing to show: the
- * stable could be built only once the zone was Roam, and riders paid a fee but drew no one. [mine: measured,
+ * stable could be built only once the zone was Roam, and riders paid a fee but drew no one. On, the player who takes
+ * the best number shown sets two settings or more on 20 seeds of 20 (6 undone). [mine: measured,
  * tools/island-settings.ts; the coordinator rules on it]
  *   raisesStable: setting Roam on a zone whose herd can be ridden (FEES.rideHeads large plant-eaters or more) raises
  *     the stable with it, at its price, as Tours raises its track, so the switch shows the riders before the click.
@@ -141,7 +142,7 @@ export const BUILD: Readonly<Record<IslandBuilding, { readonly priceM: number; r
  *     come for them). [guess]
  * Undo: { raisesStable: false, draw: 1 } (the stable a piece of the build bar only, riding a fee only).
  */
-export const ISLAND_RIDING = { raisesStable: false, draw: 1 } as const
+export const ISLAND_RIDING = { raisesStable: true, draw: 1.5 } as const
 
 /**
  * Core seventeen, step 3 ("money that buys nothing"; stranger X ended the day with $301M): an egg's price rises with the
