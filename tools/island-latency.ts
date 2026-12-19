@@ -61,7 +61,7 @@ await driveBuild(60 * 10, async (page, url) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const all: Took[] = []
   for (let run = 0; run < runs; run++) {
-    await page.goto(url(`?island=1&seed=${seed}${process.argv.includes('--nofollow') ? '&nofollow=1' : ''}${process.argv.includes('--noresolve') ? '&noresolve=1' : ''}${process.argv.includes('--nosamples') ? '&nosamples=1' : ''}`))
+    await page.goto(url(`?island=1&seed=${seed}${process.argv.includes('--nofollow') ? '&nofollow=1' : ''}${process.argv.includes('--noresolve') ? '&noresolve=1' : ''}${process.argv.slice(2).filter((a) => a.startsWith('--no')).map((a) => `&${a.slice(2)}=1`).join('')}`))
     await page.waitForFunction(() => window.__island !== undefined, null, { timeout: 120_000 })
     await page.evaluate(() => {
       window.__island!.timeDraws()

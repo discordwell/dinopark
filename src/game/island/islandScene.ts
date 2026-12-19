@@ -437,6 +437,7 @@ export function createIslandScene(stage: Stage): IslandScene {
   const warmScene = new Scene()
   const warm = (id: string, placed: readonly Placed[]): boolean => {
     putPatch(id, placed)
+    if (location.search.includes('nowarm')) return true
     const p = patches.get(id)!
     const cam = createIsoCamera()
     cam.far = 20000
@@ -613,7 +614,7 @@ export function createIslandScene(stage: Stage): IslandScene {
         lap('drawWait')
         ;((P as unknown as { log?: string[] }).log ??= []).push(`${Math.round(area(r) / 1000)}k:${Math.round(performance.now() - tw)}:${[...patches.values()].filter((p) => patchesShown.has(p.id) && meets(rectOf(p.box), r)).length}`)
         P.draws = (P.draws ?? 0) + 1
-      } else if (quiet > R.quietFrames && ahead(look)) { quiet = 0; lap('ahead'); P.aheads = (P.aheads ?? 0) + 1 }
+      } else if (quiet > R.quietFrames && !location.search.includes('noahead') && ahead(look)) { quiet = 0; lap('ahead'); P.aheads = (P.aheads ?? 0) + 1 }
       let showed = false
       if (queue.length === 0 && fresh && sameView(drawn, view)) {
         show()
