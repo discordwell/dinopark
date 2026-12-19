@@ -94,7 +94,7 @@ export interface IslandHooks {
    * encodeIsland) put on the screen as a reload would open it, and a click the screen offers no button for made through
    * the screen's own click path, as a press would make it. True when the rules took it.
    */
-  load(text: string): boolean
+  load(text: string, asMorning?: boolean): boolean
   act(c: Exclude<IslandClick, { do: 'endMonth' }>): boolean
   dispose(): void
 }
@@ -312,7 +312,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
    * The morning after (step 4): what the night cost, each loss on the zone it happened to, shown until the first month's
    * end; the strip drawn shut while the rules shut it.
    */
-  const morning = start.island && start.morning ? start.morning : null
+  let morning = start.island && start.morning ? start.morning : null
   let morningLeft = morning && morning.lost.length > 0 ? 1 : 0
   let held: Held = null
   /** The crate last taken from the bar and where its button stood (its middle, px): the next crate comes to stand there. */
@@ -444,11 +444,13 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     }
     refused = { zone, left: ISLAND_LOOK.ticketSeconds }
   }
+  /** The day is cut and its night not yet played (the rules' cut with no morning): nothing more is done on the island. */
+  const dayOver = (): boolean => board.cut !== null && board.morning === null
   /** The rules' cut: the screen's last frame stands, its bars put away, and the island is handed over once (step 4). */
   let cutHanded = false
   const save = (): void => {
     start.onSave?.(island)
-    if (board.cut && !cutHanded) {
+    if (dayOver() && !cutHanded) {
       cutHanded = true
       held = null
       select(null)
@@ -801,7 +803,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // Before the player's first click that does something, the month stands still (R163 (3)); the lines still come.
     if (!started) return passed(s)
     inMonth = runClock(inMonth, s, ISLAND_LOOK.monthSeconds, passed, () => {
-      if (island.cut) return false
+      if (dayOver()) return false
       monthEnds()
       return true
     })
@@ -981,7 +983,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
   /** The Ice Age's ground (07 rule 14): taken in hand to a high zone until marked, then each part staked from the bar. */
   const iceShown = (): string => {
     const ice = board.ice
-    if (!ice || board.cut) return ''
+    if (!ice || dayOver()) return ''
     if (ice.zone === null) return `<button class="${held?.kind === 'ice' ? 'on' : ''}" data-ice="mark"><span class="ic">${mammothIcon}</span>${esc(ICE_WORD)}</button>`
     const o = ice.stake.offer
     const short = !o.ok ? ' short' : ''
@@ -993,8 +995,8 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const key = `${selected}:${held?.kind ?? ''}:${held?.kind === 'piece' ? held.what : ''}:${version}`
     if (key === buildKey) return
     buildKey = key
-    const extra = board.cut ? [] : [...ticksShown(), iceShown()].filter((x) => x !== '')
-    buildEl.hidden = board.cut !== null || (shown.length === 0 && extra.length === 0)
+    const extra = dayOver() ? [] : [...ticksShown(), iceShown()].filter((x) => x !== '')
+    buildEl.hidden = dayOver() || (shown.length === 0 && extra.length === 0)
     buildEl.innerHTML = extra.join('') + shown.map((p) => {
       const price = priceOf(p.offer)
       const on = held?.kind === 'piece' && held.what === p.what ? ' on' : ''
@@ -1015,7 +1017,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // the row moves so the next crate stands where the opened one was, under the pointer that goes back for it (stranger
     // V: "the crate bar re-centres under the pointer"; round three, step 1 (h)).
     cratesEl.innerHTML = board.crates.map((c) => `<button data-crate="${c.crate}" class="${held?.kind === 'crate' && held.crate === c.crate ? 'on' : ''}"><span class="ic">${headIcon(c.species)}</span>${esc(c.name)}</button>`).join('')
-    cratesEl.hidden = board.crates.length === 0 || board.cut !== null
+    cratesEl.hidden = board.crates.length === 0 || dayOver()
     const t = crateTaken
     if (!t || board.crates.some((c) => c.crate === t.crate) || board.crates.length === 0) return
     const next = board.crates.find((c) => c.crate > t.crate) ?? board.crates[board.crates.length - 1]!
@@ -1037,7 +1039,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     const key = `${version}:${held?.kind === 'lot' ? held.animal : ''}:${rexOffered}`
     if (key === lotKey) return
     lotKey = key
-    lotsEl.hidden = board.cut !== null
+    lotsEl.hidden = dayOver()
     lotsEl.innerHTML = lots.map((a) => {
       const on = held?.kind === 'lot' && held.animal === a.kind ? ' on' : ''
       const short = a.priceM > board.cashM ? ' short' : ''
@@ -1266,11 +1268,14 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     inMonth: () => inMonth,
     timeDraws: () => (draws ??= []),
     cost: (n, without) => scene.cost(n, without),
-    load(text) {
+    load(text, asMorning = false) {
       const d = decodeIsland(text)
       if (!d.ok) return false
       island = d.island
       board = islandView(island)
+      morning = asMorning ? board.morning : null
+      morningLeft = morning && morning.lost.length > 0 ? 1 : 0
+      morningKey = '-'
       look = lookOf(board, island)
       version++
       started = true

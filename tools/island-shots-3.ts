@@ -10,7 +10,10 @@ import type { Page } from 'playwright'
 import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
 import type { IslandHooks } from '../src/game/island/islandScreen.ts'
 import { encodeIsland } from '../src/core/island/save.ts'
+import { islandMorningAfter } from '../src/core/island/morning.ts'
+import { islandNight } from '../src/core/island/night.ts'
 import { islandStart } from '../src/core/island/start.ts'
+import { islandGameAtTheCut } from '../src/core/testing/islands.ts'
 import { landingZoo } from '../src/game/island/islandStart.ts'
 import { driveBuild, root } from './drive.ts'
 
@@ -168,5 +171,21 @@ await driveBuild(60 * 15, async (page, url) => {
       await shot('1a-tourist-board-date')
       break
     }
+  }
+
+  // Step 4: the morning after, both ways. The follower's island at the cut, its night laid (core's islandNight), a night
+  // that took two of a pack and one penned animal, then the rules' morning after the plane and after the town.
+  const g = islandGameAtTheCut(1, 'follower')
+  const night = islandNight(g.island)
+  const pack = night.placed.find((p) => p.from === 'pack')
+  const pen = night.placed.find((p) => p.from === 'pen')
+  const dead = [...(pack ? [{ home: pack.id, count: 2 }] : []), ...(pen ? [{ home: pen.id, count: 1 }] : [])]
+  const report = { ending: 'escape' as const, broken: [], dead, fallen: [{ name: 'Ruiz', building: -1 }] }
+  for (const way of ['plane', 'town'] as const) {
+    const after = islandMorningAfter(g.island, night, way === 'plane' ? { ...report, ending: 'contain' } : report, way)
+    await page.evaluate((t) => window.__island!.load(t, true), encodeIsland(after, 0))
+    await settle()
+    await away()
+    await shot(`4-morning-${way}`)
   }
 })
