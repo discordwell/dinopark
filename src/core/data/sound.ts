@@ -265,6 +265,14 @@ export const PACK_FLEE = { level: 0.5, squeals: [[0, 0.18], [0.14, 0.24]], fromH
  */
 export const PACK_CRY = { level: 0.9, hz: 430, formants: [1000, 2400], q: 5, riseCents: 700, riseSeconds: 0.55, holdSeconds: 0.35, breakCents: -900, breakSeconds: 0.4, rasp: 31, raspDepth: 0.6, cry: 2.2, barksAt: 1.45 } as const
 
+/**
+ * Sound twelve, the second fight's events heard (src/core/view/sounds.ts), on the drawn beats (actors 15:18Z, lane/actors
+ * 94c55e99 TURNED_READ; copied until it reaches main): a wounded pack hunter flashes `woundCryAfter` and its cry lands on the
+ * buckle; the mate's keen starts `cryAfter` after packCries, as it rears from the body. The hiss of a rise's warning
+ * answers the rise once its clicks have quickened (PACK_RISE.seconds).
+ */
+export const PACK_HEARD = { woundCryAfter: 0.12, cryAfter: 0.7 } as const
+
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
 export const WINDUP = { charge: 0.55, swing: 0.4, stamp: 0.4 } as const
 

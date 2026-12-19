@@ -30,7 +30,16 @@ function sliceAt(timeline: Timeline, t: number): Timeline['slices'][number] {
 
 /** An engine stepped through `timeline`: `step(t)` tells it the scene at `t` and starts the cues due before `t + SLICE`, clock time `start + t`. */
 /** What the engine played, and when: each cue as it was played (`animal.hiss:clack`), each held sound as it started or stopped. */
-export type Played = { readonly t: number; readonly key: string }[]
+export type Played = {
+  readonly t: number
+  readonly key: string
+  /** Sound twelve: how it was heard (engine.ts Heard), for a cue or a held sound that says. */
+  readonly gain?: number
+  readonly pan?: number
+  readonly ahead?: number
+  readonly metres?: number
+  readonly who?: string
+}[]
 
 function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start: number): { step: (t: number) => void; engine: Engine; played: Played } {
   const engine = createEngine(ctx, ctx.destination, seed)
@@ -38,12 +47,12 @@ function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start:
   let next = 0
   const step = (t: number): void => {
     const { scene, listener } = sliceAt(timeline, t)
-    for (const h of engine.update(scene, listener, start + t)) played.push({ t, key: h.key })
+    for (const h of engine.update(scene, listener, start + t)) played.push({ t: h.at === undefined ? t : h.at - start, key: h.key, gain: h.gain, pan: h.pan, ...(h.metres === undefined ? {} : { metres: h.metres }), ...(h.who === undefined ? {} : { who: h.who }) })
     while (next < timeline.cues.length && timeline.cues[next]!.t < t + SLICE) {
       const { t: at, cue } = timeline.cues[next]!
       const then = sliceAt(timeline, at)
       const heard = engine.cue(cue, then.scene, then.listener, start + Math.max(t, at))
-      if (heard) played.push({ t: Math.max(t, at), key: heard.as ? `${cue.sound}:${heard.as}` : cue.sound })
+      if (heard) played.push({ t: Math.max(t, at) + (cue.after ?? 0), key: heard.as ? `${cue.sound}:${heard.as}` : cue.sound, gain: heard.gain, pan: heard.pan, ahead: heard.ahead, metres: heard.metres })
       next++
     }
   }
