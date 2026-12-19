@@ -10,6 +10,7 @@ import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { JOB, PLAYER, RACK } from '../data/breach.ts'
+import { MAP_LIE } from '../data/mapNight.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { relayBoxGap } from '../../level/pads.ts'
@@ -33,7 +34,8 @@ export function boardNumberOf(level: BreachLevel, relay: RelayId): number | null
 
 /** 05 rule 7: K, the sockets on the shelter's door: M less `JOB.leftOver`, at least one. */
 export function socketsOf(level: BreachLevel): number {
-  return Math.max(1, doorRelaysOf(level).length - JOB.leftOver)
+  // lane/way (R178 (4)): under the map's night, the sensors the town's gate waits for: all but MAP_LIE.leftOver of the jobs.
+  return Math.max(1, doorRelaysOf(level).length - (level.way === undefined ? JOB.leftOver : MAP_LIE.leftOver))
 }
 
 /** 05 rule 7: the sockets filled: the jobs pulled. */
@@ -43,6 +45,8 @@ export function socketsDone(level: BreachLevel, relaysOn: readonly boolean[]): n
 
 /** 05 rule 7: the shelter's door is open once K jobs are pulled, any K. */
 export function doorOpen(level: BreachLevel, relaysOn: readonly boolean[]): boolean {
+  // lane/way (R178): under the map's night the shelter is the airstrip's, and its door never opens; the way out is the town's gate.
+  if (level.way !== undefined) return false
   return socketsDone(level, relaysOn) >= socketsOf(level)
 }
 
