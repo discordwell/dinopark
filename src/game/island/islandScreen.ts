@@ -833,7 +833,6 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     last = now
     // Headless, the page's clock is the hooks' alone, the scene's animations (a crate opening) with it.
     const s = headless ? hookSeconds : wall
-    hookSeconds = 0
     if (!headless) seconds(s)
     lookNow()
     draw()
@@ -846,6 +845,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       return
     }
     const t0 = performance.now()
+    hookSeconds = 0
     const drew = scene.frame(look, s, draws !== null)
     if (drew) pictureMs = performance.now() - t0
     draws?.push({ at: performance.now(), ms: performance.now() - t0, drew, buildMs: scene.buildMs() })
