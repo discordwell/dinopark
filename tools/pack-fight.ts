@@ -10,8 +10,10 @@ import type { ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { TICK_HZ } from '../src/core/data/scale.ts'
 import { STRIKE_WARNING, TRUCE } from '../src/core/data/animals.ts'
 import { withFight } from '../src/core/breach/animals/pack.ts'
+import type { GameState } from '../src/contract/game.ts'
 import { playNight } from './night-measure.ts'
 import { doorNight } from './night-lead.ts'
+import { rowsOf, type Played } from './pack-played.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => {
@@ -24,13 +26,15 @@ const parks = flag('--parks', 'compact,sprawling,exposed').split(',') as Referen
 const [s0, s1] = flag('--seeds', '1-10').split('-').map(Number) as [number, number]
 const check = args.includes('--check')
 
-export function packNight(park: ReferenceParkName, seed: number, who: BreachProfile, fight: 'today' | Fight) {
+export function packNight(park: ReferenceParkName, seed: number, who: BreachProfile, fight: 'today' | Fight, states?: GameState[]) {
   const door = doorNight(park, seed)
   const start = fight === 'today' ? door : withFight(door, fight)
   let hurts = 0
   let men = 0
   let deaths = 0
   let fired = 0
+  let hits = 0
+  let emptyTicks = 0
   let dry = 0
   let lowest = Infinity
   let kills = 0
@@ -54,10 +58,13 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   const { final, ticks } = playNight(start, who, (t) => {
     if (t.before.act !== 'breach') return
     const b = t.before.breach
+    states?.push(t.after)
     if (b.opening === null) lowest = Math.min(lowest, b.rounds)
+    if (b.opening === null && b.armed && b.rounds === 0) emptyTicks++
     const sec = (b.tick as number) / TICK_HZ
     for (const e of t.events) {
       if (e.kind === 'shot') fired++
+      if (e.kind === 'shot' && e.hit !== null) hits++
       if (e.kind === 'dryFire') dry++
       if (e.kind === 'actorDown' && e.by !== 'member') {
         const a = b.actors[e.actor]
@@ -106,12 +113,20 @@ export function packNight(park: ReferenceParkName, seed: number, who: BreachProf
   })
   return {
     fight, park, seed, who,
-    hurts, men, deaths, fired, dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, cries, cryAfter, landedByTurned, avengerLanded,
+    hurts, men, deaths, fired, hits, emptySeconds: Math.round(emptyTicks / TICK_HZ), dry, lowest: lowest === Infinity ? null : lowest, kills, leapKills, finishKills, wounds, runs, rises, cameIn, comes, cries, cryAfter, landedByTurned, avengerLanded,
     minutes: Math.round(ticks / TICK_HZ / 6) / 10,
     ended: final.act === 'ending' ? final.card.ending : 'none',
     lostNights: final.act === 'breach' ? (final.breach.lostNights?.length ?? 0) : null,
     bad,
   }
+}
+
+/** A night as tools/pack-played.ts reads it (a row a tick) beside this file's own counts of it. */
+export function botPlayed(park: ReferenceParkName, seed: number, who: BreachProfile, fight: 'today' | Fight): { played: Played; fought: ReturnType<typeof packNight>; states: GameState[] } {
+  const start = doorNight(park, seed)
+  const states: GameState[] = [fight === 'today' ? start : withFight(start, fight)]
+  const fought = packNight(park, seed, who, fight, states)
+  return { played: { fight, level: start.level, rows: rowsOf(states) }, fought, states }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
