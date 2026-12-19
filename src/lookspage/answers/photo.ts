@@ -3,11 +3,13 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { lookStock, worldLights } from '../../assets/looks/brochure/index.ts'
 import { NIGHT_PRINT as P } from '../../core/data/look.ts'
+import { farShapes } from '../../game/fp/actors.ts'
 import { createNightPrint } from '../../game/scene/print.ts'
 import { studies, fractions } from './views.ts'
 
 const renderer = new T.WebGLRenderer({ preserveDrawingBuffer: true, stencil: true })
 const print = createNightPrint(renderer)
+const shapes = farShapes()
 const stock = lookStock('breach')
 const camera = new T.PerspectiveCamera(P.fovDegrees, 16 / 9, P.near, P.far)
 const scene = new T.Scene()
@@ -18,15 +20,17 @@ function put(name: AssetName, x = 0, y = 0, z = 0, variant = 0) {
   scene.add(a.root)
   return a
 }
+const backlight = put('prop.lamp', 0, 0, -4.8)
+backlight.setPose('on', 0)
 put('ground.park', 0, -.02)
 for (const z of [0, 24]) put('ground.path', 0, 0, z, 5)
 for (const s of [-1, 1]) {
   put('plant.areca', 10 * s, 0, -4)
   put('plant.heliconia', 8 * s, 0, -1)
-  put('fence.wire', 4 * s, 0, -8)
+
 }
 const lamps = [-1, 1].map(s => {
-  const lamp = put('prop.lamp', 4.7 * s, 0, 3.4)
+  const lamp = put('prop.lamp', 5.8 * s, 0, 3.4)
   lamp.setPose('on', 0)
   return lamp.root
 })
@@ -52,11 +56,23 @@ export function stage(index: number, metres: number) {
   camera.position.set(0, 1.65, metres)
   const aim = long ? clip === 'flinch' ? 5 : 2.8 : beast === 'apex' ? 3 : beast === 'velociraptor' ? .8 : 1.8
   camera.lookAt(0, aim, 0)
-  animal.root.rotation.y = rear ? Math.PI - .21 : clip === 'watch' ? .77 : Math.PI / 2
+  // The last 10 m of a long tail would pass through a camera directly
+  // behind the hip. Keep a little of the flank in that view.
+  animal.root.rotation.y = rear ? Math.PI + (long ? .39 : .17) : clip === 'watch' ? .85 : Math.PI / 2
+  shapes.place({ key: beast, asset: `animal.${beast}`, at: animal.root.position,
+    facing: animal.root.rotation.y, scale: 1, clip, clipTime: 0, length: null, tint: 'none' },
+    animal, camera.position, true)
+  for (const lamp of lamps) {
+    const wide = long && !rear
+    lamp.position.x = Math.sign(lamp.position.x) * (wide ? 9 : beast === 'apex' ? 6.5 : 4.6)
+    lamp.position.z = wide ? 4.2 : 3.8
+  }
+  backlight.root.visible = long && !rear
+  const lights = [...lamps, ...(backlight.root.visible ? [backlight.root] : [])].flatMap(l => worldLights(l))
   const duration = animal.clipLength(clip)
   function draw(t: number) {
     animal.setPose(clip, t)
-    stock.setLights({ lamps: lamps.flatMap(l => worldLights(l)), time: 8,
+    stock.setLights({ lamps: lights, time: 8,
       viewport: [width, P.rows], ...P.lighting })
     print.render(scene, camera)
   }

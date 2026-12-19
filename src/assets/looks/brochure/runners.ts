@@ -559,13 +559,13 @@ export function runner(press: Press, d: Runner) {
     const turn = (d.sickle ? 1 : -1) * (search - .88 * check)
     const y = d.hip + .044 * Math.sin(2 * a) + .063 * cock - .118 * load - .095 * lunge
     const z = -.102 - .085 * load + .35 * lunge
-    const pitch = -.14 - .16 * cock + .13 * check - .12 * load + .39 * throwHead
+    const pitch = -.17 - .26 * cock + .19 * check - .18 * load + .49 * throwHead
     balance.position.set(0, 0, 0)
     balance.rotation.z = 0
     trunk.position.set(.072 * shift, y, z)
     trunk.rotation.set(pitch, .19 * turn, -.105 * shift)
     tail.rotation.set(-pitch + .13 * Math.sin(2 * a - .6) + .28 * lunge,
-      .42 * turn + .37 * Math.sin(a - .4) - .22 * lunge, 0)
+      .58 * turn + .5 * Math.sin(a - .4) - .43 * lunge, 0)
     head.position.set(0, ...d.neck)
     head.rotation.set(-pitch - .05 - .09 * cock + .08 * throwHead, .66 * turn,
       (d.sickle ? -.49 : .4) * cock + .17 * check)
@@ -588,17 +588,17 @@ export function runner(press: Press, d: Runner) {
     const speed = fast ? species.breach.speedWorld * SAVE.damagedPace : LARGE.wanderSpeed
     const stride = speed * (fast ? lengths.limpRun! : lengths.limp!) / d.scale[2]
     const y = d.hip - .067 - .136 * buckle + .043 * hitch
-    const pitch = .31 + .14 * buckle + (fast ? .064 : 0)
+    const pitch = .31 + .14 * buckle - .158 * hitch + (fast ? .064 : 0)
     balance.position.set(0, 0, 0)
     balance.rotation.z = 0
-    trunk.position.set(.082 * hitch, y, -.102)
+    trunk.position.set(.107 * hitch - .055 * buckle, y, -.102)
     trunk.rotation.set(pitch, -.105 * sway, .236 * buckle - .183 * hitch)
     head.position.set(0, ...d.neck)
     head.rotation.set(-pitch + .11 + .142 * buckle, .095 * sway, -.13 * hitch)
     jaw.rotation.x = .18 + .14 * buckle
-    tail.rotation.set(-pitch - .26 + .24 * buckle, .19 + .43 * hitch, -.14 * sway)
+    tail.rotation.set(-pitch - .48 + .42 * buckle, .09 + .88 * hitch, -.14 * sway)
     display(false)
-    flap(.31 + .44 * buckle, -.36 * hitch, false)
+    flap(.31 + .53 * buckle, -.51 * hitch, false)
     legs((s, chain) => {
       const [hip, knot, ankle] = chain as [T.Group, T.Group, T.Group]
       const { weak, reach, lift } = limpFoot(u, s, stride, fast)

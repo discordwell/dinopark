@@ -1,4 +1,4 @@
-import { breakdown } from '../answers.ts'
+import { breakdown, recoil } from '../answers.ts'
 import { define, animal, loft, ease, eyes, hide, sides, cream, gold, ink, mint, paper, tile, type Cut } from '../kit.ts'
 import * as T from 'three'
 
@@ -197,8 +197,8 @@ export default define('animal.diplodocus', (press) => {
           i => .24 * Math.sin(.52 * i) + .12 * wave)
         head.position.copy(end)
         head.rotation.set(.14 + .17 * buckle, -.23 + .12 * wave, -.16 * hitch)
-        whip(tail, i => -.28 + .046 * i + .125 * buckle,
-          i => (.049 + .043 * hitch) * i + .1 * Math.sin(phase - i * .32))
+        whip(tail, i => -.18 + .052 * i - .19 * buckle,
+          i => (.026 + .079 * hitch) * i + .1 * Math.sin(phase - i * .32))
         return
       }
       if (stun) {
@@ -282,6 +282,9 @@ export default define('animal.diplodocus', (press) => {
         )
         return
       }
+      // The shock reaches the root of the neck first. Curl the last
+      // joints back down as the breast rises to keep the chin in view.
+      const shock = clip === 'flinch' ? recoil(time) : null
       const stretch = clip === 'charge' ? 0.95 : run ? 0.53 : hit
       const low = eat + stretch + fall * 0.72 + dazed * 0.66
       const free = 1 - eat
@@ -294,6 +297,7 @@ export default define('animal.diplodocus', (press) => {
       const end = crane(
         neck,
         (i) =>
+          (shock ? (i < 6 ? .13 : -.46) * shock.lash : 0) +
           browse[i]! * (1 - low) +
           feed[i]! * low +
           tuck * (i < 3 ? 0.31 : i >= 7 ? -0.4 : 0) +

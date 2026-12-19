@@ -22,15 +22,15 @@ export function recoilHerd(
   const { kick, lash } = recoil(t)
   const long = species === 'animal.diplodocus'
   const plates = species === 'animal.stegosaurus'
-  trunk.position.z -= .125 * height * kick
+  trunk.position.z -= .151 * height * kick
   trunk.rotation.x -= (long ? .075 : .125) * kick
-  neck.rotation.x -= (long ? .19 : plates ? .45 : .27) * kick
+  neck.rotation.x -= (long ? .13 : plates ? .52 : .33) * kick
   head.rotation.x -= (long ? .22 : .17) * kick
-  tail.rotation.x += (plates ? .63 : long ? .19 : .38) * lash
+  tail.rotation.x += (plates ? .81 : long ? .28 : .51) * lash
 }
 
 // Minus X touches down on the beat and sheds the load early. Settle
-// heavily on the sound side, hitch the bad knee up and let the paw hang.
+// heavily on the sound side, hitch the bad knee up and let the toes hang.
 // These speeds are for retreat. The old guard recovery is independent.
 export function breakdown(cycle: number) {
   const a = cycle * tau
@@ -55,10 +55,10 @@ export function limpHerd(
   const { buckle, hitch, sway } = breakdown(cycle)
   const long = species === 'animal.diplodocus'
   const plates = species === 'animal.stegosaurus'
-  trunk.position.set(h * (.069 * hitch - .049 * buckle), h * (.938 - .107 * buckle + .024 * hitch), 0)
-  trunk.rotation.set(.028 + .05 * buckle, -.056 * sway, .13 * buckle - .125 * hitch)
+  trunk.position.set(h * (.112 * hitch - .083 * buckle), h * (.938 - .107 * buckle + .024 * hitch), 0)
+  trunk.rotation.set(.028 + .05 * buckle, -.056 * sway, .174 * buckle - .151 * hitch)
   if (long) return // The two flexible spines follow the hip in the species cut.
-  neck.rotation.set(plates ? .115 - .12 * buckle : .21 - .027 * buckle, .11 * sway, 0)
+  neck.rotation.set(plates ? .127 - .05 * buckle - .14 * hitch : .21 - .052 * buckle - .165 * hitch, .11 * sway, 0)
   head.rotation.set(plates ? .075 : .09, .06 * sway, -.143 * hitch)
-  tail.rotation.set((plates ? -.07 : -.17) + .27 * buckle - .12 * hitch, .19 + .28 * hitch, .09 * sway)
+  tail.rotation.set((plates ? -.07 : -.17) + .27 * buckle - .12 * hitch, .12 + .65 * hitch, .17 * sway)
 }
