@@ -6,7 +6,9 @@ import { describe, expect, test } from 'vitest'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../contract/level.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { DRESSING } from '../data/look.ts'
+import { PLAYER } from '../data/breach.ts'
+import { DRESSING, SITE_EDGE } from '../data/look.ts'
+import { relayBoxGap } from '../../level/pads.ts'
 import { SITE } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { corridorLevel } from '../../testing/levels.ts'
@@ -64,7 +66,7 @@ describe('the dressed level', () => {
   })
 
   test('guest rails stand only where the walk faces a pen', () => {
-    const rails = dressed.filter((e) => e.asset === 'fence.light')
+    const rails = dressed.filter((e) => e.key.startsWith('rail:'))
     expect(rails.length).toBeGreaterThan(0)
     for (const r of rails) {
       // North of the walk, beside the cells that face the pen.
@@ -72,6 +74,44 @@ describe('the dressed level', () => {
       expect(r.at.x).toBeGreaterThanOrEqual(8 * m)
       expect(r.at.x).toBeLessThanOrEqual(13 * m)
     }
+  })
+
+  // Round nineteen: after a pull the player stood inside a guest rail (drawing only, no collider) between the walk
+  // and the lever, its top lit red by the lever's lantern as a ribbed slab across the bottom of the frame.
+  test('a lever stands in an opening of the guest rail: no rail runs within its reach', () => {
+    const railRun = (e: EntityView) => {
+      const [ux, uz] = [Math.abs(Math.cos(e.facing)), Math.abs(Math.sin(e.facing))]
+      const half = (e.length ?? 0) / 2
+      return Array.from({ length: 41 }, (_, k) => -half + (2 * half * k) / 40).map((d) => ({ x: e.at.x + ux * d, z: e.at.z + uz * d }))
+    }
+    // A lever in the north-west corner of walk cell 9, toward the pen, where the rails run.
+    const box = { x: 9 * m + 4.5, z: 10 * m + 4.5 }
+    const lever = { ...level.relays[0]!, cell: cell(9, 10), box, facing: Math.PI }
+    const inReach = (e: EntityView) => railRun(e).some((p) => relayBoxGap(lever, p) <= PLAYER.relayReachMetres)
+    const without = dressLevel({ ...level, relays: [] }, park).filter((e) => e.asset === 'fence.light')
+    expect(without.filter(inReach).length).toBeGreaterThan(0)
+    const rails = dressLevel({ ...level, relays: [lever] }, park).filter((e) => e.asset === 'fence.light')
+    expect(rails.filter(inReach)).toEqual([])
+    // The rest of the rail stands.
+    expect(rails.length).toBeGreaterThan(without.length - without.filter(inReach).length - 1)
+  })
+})
+
+// Round nineteen (stranger M, exposed p2-365: ran in place into the lake 30 s with no sign of being blocked): water
+// blocks its whole cell, so a rail stands on the bank at the cell's edge wherever open ground meets it.
+describe('the water\'s bank', () => {
+  test('a rail stands on open ground along each edge it shares with water, where the water stops you', () => {
+    const lake = cell(3, 3)
+    const terrain = park.terrain.map((t, i) => (i === lake ? 'water' : t))
+    const ground = level.grid.map((k, i) => (i === lake ? 'blocked' : i === cell(4, 3) ? 'open' : k))
+    const rails = dressLevel({ ...level, grid: ground }, { ...park, terrain }).filter((e) => e.key.startsWith(`bankRail:${lake}:`))
+    const east = rails.find((e) => e.key === `bankRail:${lake}:east`)
+    expect(east?.asset).toBe(SITE_EDGE.asset)
+    // On the land side of the water's edge, a hand's breadth off it, along the edge.
+    expect(east!.at.x - 4 * m).toBeGreaterThan(0)
+    expect(east!.at.x - 4 * m).toBeLessThan(0.5)
+    expect(east!.at.z).toBeCloseTo(3.5 * m)
+    expect(east!.length).toBe(m)
   })
 })
 
