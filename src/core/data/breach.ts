@@ -368,9 +368,12 @@ export const JOB = {
    * 05 rule 6: the lead turns to the nearest rack with rounds once the rifle holds this many or fewer. Round sixteen
    * (stranger P: "the arrow took me to a rack when I was low, so maybe it points at whatever I need most, not at the
    * job"; at 4, with racks giving 2 or 3, the first-timer was led from rack to rack for 3 to 11 minutes a night):
-   * only once the rifle is dry. Mine, reversible; undo: 4. [guess]
+   * only once the rifle is dry. Round twenty (the brief's step 2: "a careful player on a thin island is led to a rack before
+   * the rifle is dry"; the rounds table: the skilled player on the thin island ended at 0 rounds on 5 nights of 10 with
+   * both its racks never visited): at the last round, so the rack comes before the rifle is dry; a rack now keeps what the
+   * rifle has no room for, so one visit is enough and nobody is led from rack to rack. Mine, reversible; undo: 0. [guess]
    */
-  leadRackAtRounds: 0,
+  leadRackAtRounds: 1,
   /**
    * Round sixteen (stranger P: "the arrow flips left, right, behind at a barrier and fence for four minutes"): the
    * lead keeps the rack it named, and the turn of the way it aimed at, until the other is shorter by this many metres

@@ -44,9 +44,11 @@ describe('05 rule 6: what the lead points to', () => {
       const pulled = (...ids: RelayId[]): Partial<BreachState> => ({ relaysOn: b.relaysOn.map((on, id) => on || ids.includes(id as RelayId)), pulls: ids.map((job) => ({ job, packs: 0 })) })
       expect(leadOf(level, { ...b, ...pulled(order[2]!) })?.job, name).toBe(order[3] ?? order[0])
       expect(leadOf(level, { ...b, ...pulled(order[order.length - 1]!) })?.job, name).toBe(order[0])
-      // Round sixteen (stranger P was led from rack to rack at 4 rounds and fewer): a rack only with the rifle dry.
+      // Round sixteen (stranger P was led from rack to rack at 4 rounds and fewer): a rack only with the rifle low. Round
+      // twenty (a careful player on a thin island ended dry with its racks never seen): at its last round, before it is dry.
       expect(leadOf(level, { ...b, rounds: 0 })?.kind, name).toBe('rack')
-      for (const rounds of [1, 2, 3, 4]) expect(leadOf(level, { ...b, rounds })?.kind, `${name} at ${rounds}`).toBe('job')
+      expect(leadOf(level, { ...b, rounds: 1 })?.kind, name).toBe('rack')
+      for (const rounds of [2, 3, 4]) expect(leadOf(level, { ...b, rounds })?.kind, `${name} at ${rounds}`).toBe('job')
       // Every rack drawn: the jobs again.
       expect(leadOf(level, { ...b, rounds: 0, racksTaken: level.stations.map((s) => s.cell) })?.kind, name).toBe('job')
       // The door open: home.
