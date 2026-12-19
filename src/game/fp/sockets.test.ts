@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { JobsView } from '../../contract/view.ts'
 import { SOCKETS, SOCKET_FLY, SOCKET_PAIR } from '../../core/data/look.ts'
-import { beaconAt, createPairing, createSockets, doorPicture, socketMiddle } from './sockets.ts'
+import { createPairing, createSockets, doorPicture, lampMiddle } from './sockets.ts'
 import { flySvg } from './hud.ts'
 
-const lit = (svg: string) => svg.split(`fill="${SOCKETS.lit}"`).length - 1
-const empty = (svg: string) => svg.split(`fill="${SOCKETS.empty}"`).length - 1
+// The kit's sign (art/wayout): a lamp's bezel is amber once lit, red until then; the one just lit sits on white.
+const lit = (svg: string) => svg.split('fill="#ffe496"').length - 1
+const empty = (svg: string) => svg.split('fill="#fa3820"').length - 1
+const freshMark = '#ffffff'
+const edgeLit = (svg: string) => svg.includes('stroke="#ffe496"')
 const jobs = (done: readonly boolean[], sockets = done.length): JobsView => ({ sockets, jobs: done.map((d, i) => ({ shape: i % 2 ? 'lab' : 'triceratops', done: d })) })
 
 describe('the shelter door\'s sockets (05 section 2)', () => {
-  it('draws K sockets, a job pulled filling the next with its shape, no words', () => {
-    const door = doorPicture(5, ['lab', 'triceratops'])
+  it('draws K lamps, a job pulled lighting the next, no words', () => {
+    const door = doorPicture(5, 2)
     expect(lit(door.svg)).toBe(2)
     expect(empty(door.svg)).toBe(3)
     expect(door.svg).not.toMatch(/<text/)
@@ -26,8 +29,8 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     // Look round twenty-two: it fills as the shape lands (SOCKET_FLY).
     const one = sockets.frame(jobs([false, false, true]), SOCKET_FLY.seconds)!
     expect(lit(one.svg)).toBe(1)
-    expect(one.svg).toContain('#ff1506')
-    expect(sockets.frame(jobs([false, false, true]), 3)!.svg).not.toContain('#ff1506')
+    expect(one.svg).toContain(freshMark)
+    expect(sockets.frame(jobs([false, false, true]), 3)!.svg).not.toContain(freshMark)
     sockets.frame(jobs([true, false, true]), 0.1)
     const two = sockets.frame(jobs([true, false, true]), SOCKET_FLY.seconds)!
     expect(lit(two.svg)).toBe(2)
@@ -40,11 +43,11 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
   it('stands from the door with its sockets empty and no H', () => {
     const door = createSockets(3).frame(jobs([false, false, false, false], 3), 0.1)!
     expect(empty(door.svg)).toBe(3)
-    expect(door.svg).not.toContain(`fill="${SOCKETS.h}"`)
+    expect(door.svg).not.toMatch(/<text/)
   })
 
   it('a door first seen mid-night marks no socket as just filled', () => {
-    expect(createSockets(3).frame(jobs([true, false, true]), 0.1)!.svg).not.toContain('#ff1506')
+    expect(createSockets(3).frame(jobs([true, false, true]), 0.1)!.svg).not.toContain(freshMark)
   })
 
   it('shows more ink than sockets as K sockets only', () => {
@@ -53,36 +56,26 @@ describe('the shelter door\'s sockets (05 section 2)', () => {
     expect(lit(door.svg) + empty(door.svg)).toBe(5)
   })
 
-  it('the last socket sounds the siren: the beacon flashes, then stays lit; dark before', () => {
-    const siren = (svg: string) => svg.includes(`fill="${SOCKETS.siren}"`)
+  // Look round twenty-two (art/wayout): the siren picture is gone; the sign's edge lights amber with its last lamp.
+  it('lights the sign\'s edge as the last lamp lands, dark before, out when the night begins again', () => {
     const sockets = createSockets(3)
-    expect(siren(sockets.frame(jobs([true, false]), 0.1)!.svg)).toBe(false)
-    // Look round twenty-two: dark while the last shape flies, sounding as it lands.
-    expect(siren(sockets.frame(jobs([true, true]), 0.1)!.svg)).toBe(false)
-    expect(siren(sockets.frame(jobs([true, true]), SOCKET_FLY.seconds)!.svg)).toBe(true)
-    expect(siren(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg)).toBe(false)
-    expect(siren(sockets.frame(jobs([true, true]), SOCKETS.sirenSeconds)!.svg)).toBe(true)
-    expect(siren(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg)).toBe(true)
-    // A night begun again puts it out.
-    expect(siren(sockets.frame(jobs([true, false]), 0.1)!.svg)).toBe(false)
-    expect(beaconAt(Infinity)).toBe('lit')
+    expect(edgeLit(sockets.frame(jobs([true, false]), 0.1)!.svg)).toBe(false)
+    expect(edgeLit(sockets.frame(jobs([true, true]), 0.1)!.svg)).toBe(false)
+    expect(edgeLit(sockets.frame(jobs([true, true]), SOCKET_FLY.seconds)!.svg)).toBe(true)
+    expect(edgeLit(sockets.frame(jobs([true, false]), 0.1)!.svg)).toBe(false)
   })
 
-  it('a door first seen with every socket filled shows the siren lit, not flashing', () => {
-    const sockets = createSockets(3)
-    expect(sockets.frame(jobs([true, true]), 0.1)!.svg).toContain(`fill="${SOCKETS.siren}"`)
-    expect(sockets.frame(jobs([true, true]), SOCKETS.blinkSeconds)!.svg).toContain(`fill="${SOCKETS.siren}"`)
+  it('a sign first seen with every lamp lit has its edge lit', () => {
+    expect(edgeLit(createSockets(3).frame(jobs([true, true]), 0.1)!.svg)).toBe(true)
   })
 
   // Look round seventeen (05 rule 7, K of M; stranger K's first change: "When the player lights the first relay, they
   // see the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for").
   // Look round twenty (stranger O: "the two grey squares under the H card" never changed and nothing said what they were).
   it('draws only the K sockets the door needs, no grey slot for the jobs it does not', () => {
-    const spare = (svg: string) => svg.split(`fill="${SOCKETS.spare}"`).length - 1
     const door = createSockets(3).frame(jobs([true, false, false, false, false, false], 4), 0.1)!
     expect(lit(door.svg)).toBe(1)
     expect(empty(door.svg)).toBe(3)
-    expect(spare(door.svg)).toBe(0)
   })
 
   // Look round twenty (stranger O read "the night begins again" as the work lost, though the pulls are kept).
@@ -136,11 +129,15 @@ describe('the jobs and the sockets paired', () => {
   it('does not play once a socket is filled', () => {
     expect(createPairing()(SOCKET_PAIR.from + 0.5 * SOCKET_PAIR.step, jobs([true, false, false], 3))).toBeNull()
   })
-  it('lights and rings the paired empty socket on the door', () => {
-    const plain = doorPicture(4, [])
-    const paired = doorPicture(4, [], null, 'unsounded', 0, 2)
-    expect(empty(paired.svg)).toBe(empty(plain.svg) - 1)
-    expect(paired.svg).toContain(`stroke="${SOCKETS.fresh}"`)
+  it('rings the paired unlit lamp on the sign', () => {
+    const plain = doorPicture(4, 0)
+    const paired = doorPicture(4, 0, null, 2)
+    expect(empty(paired.svg)).toBe(empty(plain.svg))
+    const ring = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"[^>]*stroke="([^"]+)"/.exec(paired.svg.slice(plain.svg.length - 6))!
+    expect(ring[4]).toBe(SOCKETS.fresh)
+    const m = lampMiddle(2)
+    expect(Number(ring[1]) + Number(ring[3]) / 2).toBeCloseTo(m.x)
+    expect(Number(ring[2]) + Number(ring[3]) / 2).toBeCloseTo(m.y)
     expect(plain.svg).not.toContain(`stroke="${SOCKETS.fresh}"`)
   })
 })
@@ -148,11 +145,11 @@ describe('the jobs and the sockets paired', () => {
 // Look round twenty-two (R152: "a job done is seen to fill a socket"): the job's shape flies from the frame's middle to
 // its socket and fills it as it lands.
 describe('a job done flying to its socket', () => {
-  it('keeps the socket empty while the shape is on its way, then fills it', () => {
+  it('keeps the lamp unlit while it is on its way, then lights it', () => {
     const sockets = createSockets(3)
     sockets.frame(jobs([false, false, false]), 0.1)
     const leaving = sockets.frame(jobs([true, false, false]), 0.01)!
-    expect(leaving.flying).toMatchObject({ shape: 'triceratops', ...socketMiddle(3, 0) })
+    expect(leaving.flying).toMatchObject(lampMiddle(0))
     expect(lit(leaving.svg)).toBe(0)
     const half = sockets.frame(jobs([true, false, false]), SOCKET_FLY.seconds / 2)!
     expect(half.flying!.k).toBeGreaterThan(leaving.flying!.k)
@@ -160,11 +157,11 @@ describe('a job done flying to its socket', () => {
     expect(landed.flying).toBeUndefined()
     expect(lit(landed.svg)).toBe(1)
   })
-  it('leaves from the frame\'s middle and lands on its socket in the corner', () => {
+  it('leaves from the frame\'s middle and lands on its lamp in the corner', () => {
     const at = (svg: string) => [Number(/left:(-?\d+)px/.exec(svg)![1]), Number(/top:(-?\d+)px/.exec(svg)![1])]
-    const door = doorPicture(4, [])
-    const m = socketMiddle(4, 1)
-    expect(at(flySvg({ shape: 'lab', k: 0, ...m }, door.width, 8, 4, 1280, 720))).toEqual([640, 360])
-    expect(at(flySvg({ shape: 'lab', k: 1, ...m }, door.width, 8, 4, 1280, 720))).toEqual([Math.round(1280 - 16 - door.width * 8 + m.x * 8), Math.round(16 + m.y * 8)])
+    const door = doorPicture(4, 0)
+    const m = lampMiddle(1)
+    expect(at(flySvg({ k: 0, ...m }, door.width, 8, 4, 1280, 720))).toEqual([640, 360])
+    expect(at(flySvg({ k: 1, ...m }, door.width, 8, 4, 1280, 720))).toEqual([Math.round(1280 - 16 - door.width * 8 + m.x * 8), Math.round(16 + m.y * 8)])
   })
 })

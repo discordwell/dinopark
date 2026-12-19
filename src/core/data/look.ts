@@ -473,23 +473,20 @@ export const KEYCAP_HAND = { u: 0.27, v: 0.4 } as const
  */
 export const JOB_LAMPS = { earshotMetres: 48 } as const
 export const SOCKETS = {
-  socket: 13, gap: 2, columns: 2, frame: 3, header: 9,
-  door: '#26302d', edge: '#4a5a55', empty: '#3a0d0a', emptyGlow: '#8a1a10', lit: '#f2efe6', shape: '#1b2b6b', h: '#c9d2cf', fresh: '#ff1506',
   /**
-   * The siren as a picture (05 section 7.11: the last socket sounds it): a beacon `beacon` print pixels wide on the
-   * door's top, dark until every socket is filled; then it flashes (`blinkSeconds` on, as long off, with its rays) for
-   * `sirenSeconds`, and stays lit: the way home is awake. A door first seen with every socket filled shows it lit.
+   * Look round twenty-two (art/wayout): the corner is the kit's way-out sign (`wayOutPicture`), whose lamp `i` stands at
+   * (`lamp.x` + `lamp.step` i, `lamp.y`), `lamp.size` print pixels a side; a lamp paired with its job on the map is ringed
+   * in `fresh`, `ring` print pixels out (SOCKET_PAIR).
    */
-  beacon: 9, beaconTall: 4, sirenSeconds: 6, blinkSeconds: 0.25, beaconDark: '#3a1410', siren: '#ff2a14', sirenRay: '#ff6a3a', sirenHot: '#ffe0c0',
+  lamp: { x: 28, step: 14, y: 5, size: 12 },
+  ring: 1.5,
+  fresh: '#ff1506',
   /**
-   * Look round seventeen (05 rule 7, K of M; stranger K's first change: "When the player lights the first relay, they see
-   * the H gate's lamp board with that lamp turning white, so they know in minute one what the six are for"): a job the
-   * door does not need is a hollow grey slot (`spare`) after its K sockets, and for BREACH_HUD.boardSeconds after a job
-   * fills a socket the door is drawn `bigScale` times its size, never taller than `bigHeight` of the frame: its bottom
-   * stays above the frame's middle, below which the lead's arrow runs down the right side for a place behind you (step
-   * 3's frame of sprawling's last socket: the door at 2.5 covered the right edge, and the lead home with it).
+   * Look round seventeen (stranger K's first change: "When the player lights the first relay, they see the H gate's lamp
+   * board with that lamp turning white, so they know in minute one what the six are for"): for BREACH_HUD.boardSeconds
+   * after a job lights a lamp the sign is drawn `bigScale` times its size, never taller than `bigHeight` of the frame.
    */
-  spare: '#5c6663', bigScale: 2.5, bigHeight: 0.46,
+  bigScale: 2.5, bigHeight: 0.46,
 } as const
 
 /**
@@ -520,7 +517,12 @@ export const SOCKET_FLY = { seconds: 0.7, print: 26 } as const
  */
 export const AGAIN_FILL = { from: 0.8, step: 0.45 } as const
 
-export const WAY_OUT_SIGN = { socket: 3, gap: 1, beacon: 3, height: 34, aside: 12, hz: 1.2 } as const
+/**
+ * Look round twenty-two (R152): the way-out sign beside the lead's arrow home, the kit's helicopter (`wayOutPicture`) on
+ * its plate `plate` print pixels (its 24 by 18 and a pixel round), and until the helicopter flies (art/wayout's heliFar,
+ * not yet in the world) its lights `height` metres over the shelter, `aside` metres east, the red blinking at `hz`.
+ */
+export const WAY_OUT_SIGN = { plate: [26, 20], height: 34, aside: 12, hz: 1.2 } as const
 
 /**
  * R119 (2026-12-18, the coordinator's ruling for the owner): through the red beat, and only then, one line of
@@ -651,8 +653,6 @@ export const MAP_FACE = {
    */
   routeLine: 1,
   routeHalo: 0.5,
-  /** Round eleven: a done errand crossed out, the X's arms reaching this share of its ring's radius from its centre. */
-  crossOut: 1.4,
   /** R95(d): what a refused press waits for pulses once when the map is next up: a ring growing `pulseGrow` notes past a blot over `pulseSeconds`. */
   pulseSeconds: 1.2,
   /** R126 (b): the line inked from a dead station asked at to the relay that wakes it, dashes and gaps this many notes long. */
@@ -665,14 +665,15 @@ export const MAP_FACE = {
   /** Two jobs' shapes stand at least `shapeApart` of a shape's width apart on the paper, stepping aside if nearer. */
   shapeApart: 1.4,
   /**
-   * Round seventeen: the shelter is its door with its sockets (mapFace.ts shelterDoor), `doorShapes` of a job's shape
+   * Round seventeen: the shelter is its door with its sockets (now the kit's way-out ink, mapFace.ts), `doorShapes` of a job's shape
    * wide. Round eighteen (round seventeen's finding: about 10 px sockets at playing size, "the first socket filling reads
-   * only if you look for it"): 1.3 became 2.2, and a filled socket carries its job's shape `doorShapeFill` of its width.
+   * only if you look for it"): 1.3 became 2.2.
    * Round nineteen (stranger M: the larger door "covers the east of the island"): 1.4. The corner's door, large for a
    * while after each socket fills (SOCKETS.bigScale), is where a filling is seen; the map's says where the door is.
    */
   doorShapes: 1.4,
-  doorShapeFill: 0.8,
+  /** Look round twenty-two (art/wayout): the kit's way-out ink with its halo is 30 by 24 of its 24 wide (wayOutInk). */
+  wayOutHalo: [1.25, 1],
   /**
    * Look round twenty (stranger O: the door "covers the place I stand and the line I was meant to follow"): the door
    * stands aside until you and the next job are `doorKeep` of a job's shape clear of it (mapFace.ts doorAside), and the

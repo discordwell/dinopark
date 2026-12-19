@@ -24,13 +24,12 @@
  */
 import type { FirstPersonView, GuardScene, HudView } from '../../contract/view.ts'
 import { AGAIN_FILL, STRIKE_MARK, BRASS, BREACH_HUD, EYES, HURT_EDGE, KEYCAP, NIGHT_PRINT, RELAY_LOOK, SOCKETS, SOCKET_FLY, WAKE_LINES } from '../../core/data/look.ts'
-import { PLACE_HEIGHT, PLACE_WIDTH, placeSvg } from '../../assets/firstperson/places.ts'
 import type { DoorPicture } from './sockets.ts'
 import { brassRow } from './brass.ts'
 import { armRise } from './held.ts'
 import { hurtSvg } from './hurt.ts'
 import { guardDown } from '../../core/guardScene.ts'
-import { createSockets } from './sockets.ts'
+import { createSockets, lampSvg } from './sockets.ts'
 import { keycapAt, keycapSvg } from './keycaps.ts'
 import { sightSvg } from './sight.ts'
 import { youFace } from './you.ts'
@@ -272,18 +271,17 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
  * right edge's lower half, where the lead's arrow runs for a place behind you, is never under it.
  */
 /**
- * Look round twenty-two (SOCKET_FLY): the flying shape as an svg placed in the frame (`fw` by `fh` page pixels, `px` a
- * print pixel): from the frame's middle, SOCKET_FLY.print print pixels a side, to its socket in the door (top right,
- * DOOR_INSET page pixels in, `doorWidth` door pixels wide at `doorPx` page pixels each), a socket's size there.
+ * Look round twenty-two (SOCKET_FLY): the flying lamp as an svg placed in the frame (`fw` by `fh` page pixels, `px` a
+ * print pixel): from the frame's middle, SOCKET_FLY.print print pixels a side, to its lamp on the sign (top right,
+ * DOOR_INSET page pixels in, `doorWidth` sign pixels wide at `doorPx` page pixels each), a lamp's size there.
  */
 export function flySvg(flying: NonNullable<DoorPicture['flying']>, doorWidth: number, doorPx: number, px: number, fw: number, fh: number): string {
-  const s = SOCKETS.socket
+  const lamp = lampSvg(true)
   const { k } = flying
   const [toX, toY] = [fw - DOOR_INSET - doorWidth * doorPx + flying.x * doorPx, DOOR_INSET + flying.y * doorPx]
   const [x, y] = [fw / 2 + (toX - fw / 2) * k, fh / 2 + (toY - fh / 2) * k]
-  const size = SOCKET_FLY.print * px + (s * doorPx - SOCKET_FLY.print * px) * k
-  const body = `<rect x="0" y="0" width="${s}" height="${s}" fill="${SOCKETS.lit}"/>${placeSvg(flying.shape, (s - PLACE_WIDTH) / 2, (s - PLACE_HEIGHT) / 2, 1, SOCKETS.shape)}`
-  return `<svg viewBox="0 0 ${s} ${s}" width="${Math.round(size)}" height="${Math.round(size)}" shape-rendering="crispEdges" style="left:${Math.round(x)}px;top:${Math.round(y)}px">${body}</svg>`
+  const size = SOCKET_FLY.print * px + (lamp.width * doorPx - SOCKET_FLY.print * px) * k
+  return lamp.svg.replace('<svg ', `<svg width="${Math.round(size)}" height="${Math.round(size)}" style="left:${Math.round(x)}px;top:${Math.round(y)}px" `)
 }
 
 /** The door's inset from the frame's top right corner in page pixels (the .door rule). */

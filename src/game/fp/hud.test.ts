@@ -187,7 +187,7 @@ describe('the shelter\'s door shown large', () => {
       const px = height / NIGHT_PRINT.rows
       // The reference parks: six jobs, four sockets; the cut park: four jobs, two sockets.
       for (const [k, m] of [[4, 6], [2, 4]] as const) {
-        const door = doorPicture(k, [], null, 'unsounded', m - k)
+        const door = doorPicture(k, 0)
         const big = doorPixels({ ...door, big: true }, px, height)
         expect(big).toBeGreaterThan(px * 1.2)
         // The door's top is 16 px down; the compass's behind half is below the middle (y < 0 in device coordinates).
