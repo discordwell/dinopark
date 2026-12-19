@@ -993,7 +993,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     if (key === buildKey) return
     buildKey = key
     const extra = board.cut ? [] : [...ticksShown(), iceShown()].filter((x) => x !== '')
-    buildEl.hidden = shown.length === 0 && extra.length === 0
+    buildEl.hidden = board.cut !== null || (shown.length === 0 && extra.length === 0)
     buildEl.innerHTML = extra.join('') + shown.map((p) => {
       const price = priceOf(p.offer)
       const on = held?.kind === 'piece' && held.what === p.what ? ' on' : ''
