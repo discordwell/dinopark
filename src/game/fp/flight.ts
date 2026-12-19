@@ -38,6 +38,31 @@ export function approachFrom(pad: { readonly x: number; readonly z: number }, ey
   return { x: dx / d, z: dz / d }
 }
 
+type Point = { readonly x: number; readonly y: number; readonly z: number }
+
+/**
+ * Where the helicopter the view stands at `heli` lands, for a shelter turned by `turn` (the view's building facing):
+ * HELI_FLIGHT.pad on the deck, turned with the building, and the heading it lands with. Sound ten: the way out's rotor
+ * (src/game/sound/wayOut.ts) reads this and heliAt, so what is heard is the flight that is drawn.
+ */
+export function padOf(heli: Point, turn: number): { readonly pad: Point; readonly landed: number } {
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  const [px, pz] = HELI_FLIGHT.pad
+  // As three turns an object by `facing` about Y.
+  return { pad: { x: heli.x + px * cos + pz * sin, y: heli.y, z: heli.z - px * sin + pz * cos }, landed: turn + HELI_FLIGHT.yaw }
+}
+
+/**
+ * Where the helicopter is `seconds` into its flight down to `pad` along the unit step `out` (approachFrom): HELI_FLIGHT.from
+ * metres out and `up` higher at 0, slowing as (1 - k)^2 to the pad at `seconds`; `off` is how far it still is from the pad.
+ */
+export function heliAt(pad: Point, out: { readonly x: number; readonly z: number }, seconds: number): { readonly at: Point; readonly k: number; readonly off: number } {
+  const k = Math.max(0, Math.min(1, seconds / HELI_FLIGHT.seconds))
+  const left = (1 - k) * (1 - k)
+  const back = HELI_FLIGHT.from * left
+  return { at: { x: pad.x + out.x * back, y: pad.y + HELI_FLIGHT.up * left, z: pad.z + out.z * back }, k, off: Math.hypot(back, HELI_FLIGHT.up * left) }
+}
+
 export function createFlight(): (entities: readonly EntityView[], frameSeconds: number, eye: Eye) => readonly EntityView[] {
   let since: number | null = null
   let first = true
@@ -51,12 +76,7 @@ export function createFlight(): (entities: readonly EntityView[], frameSeconds: 
       return entities
     }
     const shelter = entities.find((e) => e.asset === 'building.strongpoint')
-    const turn = shelter?.facing ?? 0
-    const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
-    const [px, pz] = HELI_FLIGHT.pad
-    // As three turns an object by `facing` about Y.
-    const pad = { x: heli.at.x + px * cos + pz * sin, y: heli.at.y, z: heli.at.z - px * sin + pz * cos }
-    const landed = turn + HELI_FLIGHT.yaw
+    const { pad, landed } = padOf(heli.at, shelter?.facing ?? 0)
     if (heli.clip !== 'idle') {
       since = null
       return entities.map((e) => (e === heli ? { ...e, at: pad, facing: landed } : e))
@@ -65,12 +85,8 @@ export function createFlight(): (entities: readonly EntityView[], frameSeconds: 
       since = wasFirst ? Infinity : 0
       out = approachFrom(pad, eye)
     } else since += frameSeconds
-    const k = Math.min(1, since / HELI_FLIGHT.seconds)
-    const left = (1 - k) * (1 - k)
-    const back = HELI_FLIGHT.from * left
     const step = out ?? { x: -Math.sin(landed), z: -Math.cos(landed) }
-    const at = { x: pad.x + step.x * back, y: pad.y + HELI_FLIGHT.up * left, z: pad.z + step.z * back }
-    const off = Math.hypot(back, HELI_FLIGHT.up * left)
+    const { at, k, off } = heliAt(pad, step, since)
     const far = off > HELI_FLIGHT.near
     const clip = k >= 1 ? 'heliWait' : far ? 'heliFar' : 'heliNear'
     // Nose first along the line in (its facing turns +z to (sin, cos)), then round to the landing heading over the near part.

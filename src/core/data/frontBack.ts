@@ -419,10 +419,11 @@ export type AttentionAct = keyof typeof ATTENTION
  * top of the scripted player's own acts, so each night's leader is an animal the player cared for and not simply
  * the largest: the first pen of `species` gets these counts. [core's choice, round eleven]
  */
-export const REFERENCE_ATTENTION: Readonly<Record<'compact' | 'sprawling' | 'exposed', { readonly species: SpeciesId; readonly acts: Readonly<Partial<Record<AttentionAct, number>>> }>> = {
-  compact: { species: 'stegosaurus', acts: { named: 1, painted: 6, looked: 4 } },
-  sprawling: { species: 'triceratops', acts: { named: 1, painted: 3, looked: 5 } },
-  exposed: { species: 'dilophosaurus', acts: { named: 1, painted: 2, looked: 6 } },
+export const REFERENCE_ATTENTION: Readonly<Record<'compact' | 'sprawling' | 'exposed', { readonly species: SpeciesId; readonly acts: Readonly<Partial<Record<AttentionAct, number>>>; readonly coat: string }>> = {
+  // coat: the one it was painted (FB_PLAYERS.coats), so every test night has a painted animal (actors' ask, 12:13Z). [guess]
+  compact: { species: 'stegosaurus', acts: { named: 1, painted: 6, looked: 4 }, coat: 'moss' },
+  sprawling: { species: 'triceratops', acts: { named: 1, painted: 3, looked: 5 }, coat: 'rust' },
+  exposed: { species: 'dilophosaurus', acts: { named: 1, painted: 2, looked: 6 }, coat: 'ochre' },
 }
 
 /** What the advisor names (players.ts `advice`): a rule the screen shows, so it is part of the rules' stamp. */

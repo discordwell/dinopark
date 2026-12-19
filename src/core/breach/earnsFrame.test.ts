@@ -121,3 +121,36 @@ describe('R154 in the opening: the raptor comes round into the frame of one who 
     expect(toTheDoor(true)).toEqual({ caught: false, seen: false, out: true })
   })
 })
+
+// Round eighteen, step 6 (round seventeen's own line: a pack's others hanging at the edge "can read as cowardly rather
+// than clever"): while one comes for you, the others waiting at the edge show themselves inside the frame for a moment
+// and drop back out of it (FODDER.peek), so a player sees the pack it faces. (With FODDER.peek.forSeconds 0 none comes in:
+// the edge, 45 degrees, is outside the frame's half width.)
+describe("round eighteen: a pack's waiting others show themselves and drop back", () => {
+  it('a waiting raptor comes into the frame while the striker readies, without crouching', () => {
+    const base = corridorLevel()
+    const level: BreachLevel = { ...base, packs: base.packs.map((p) => ({ ...p, species: 'velociraptor' as const })) }
+    const eye = corridorPoint(6, 14)
+    const player: PlayerState = { ...corridorBreachState(level).player, at: eye, yaw: EAST }
+    // At the frame's edge already, 10 m off, as round seventeen left a pack's others.
+    let actors: readonly Actor[] = spawnActors(level).map((a, k) => {
+      const yaw = EAST + ((k % 2 === 0 ? 1 : -1) * (50 + 5 * k) * Math.PI) / 180
+      return { ...a, at: add(eye, scale(forward(yaw), 10)), mode: 'stalk' as const, timer: 0 }
+    })
+    let i: AnimalTickInput = { tick: tickOf(0), player, shotFrom: null, shotHit: null, noises: [], actors, attention: actors.map(() => HOSTILE), headline: startHeadline(level), walkedCells: 0, doorGrace: false, lit: false }
+    const inFrame = new Map<number, boolean[]>()
+    const crouched = new Set<number>()
+    // Until the first of them crouches: from then the pack comes in company (R154), each into the frame.
+    for (let t = 0; t < 20 * TICK_HZ && crouched.size === 0; t++) {
+      const r = stepAnimals(level, { ...i, tick: tickOf(t), player, from: player.at })
+      for (const a of r.actors) {
+        if (a.mode === 'crouch' || a.mode === 'leap') crouched.add(a.id as number)
+        inFrame.set(a.id as number, [...(inFrame.get(a.id as number) ?? []), a.mode === 'stalk' && offLook(eye, player.yaw, a.at) <= HALF_FRAME])
+      }
+      actors = r.actors
+      i = { ...i, actors, attention: r.attention.map(() => HOSTILE), headline: r.headline }
+    }
+    const peeked = [...inFrame].filter(([id, seen]) => !crouched.has(id) && seen.includes(true))
+    expect(peeked.length, JSON.stringify([...crouched]) + JSON.stringify([...inFrame].map(([id, s]) => [id, s.length, s.indexOf(true), s.filter(Boolean).length]))).toBeGreaterThan(0)
+  })
+})
