@@ -37,6 +37,8 @@ export const MOVE_WORDS = {
   landing: (priceM: number, leftM: number): string => `The landing costs $${priceM.toFixed(1)}M (the first land, the airstrip, the control room and a resort), leaving $${leftM.toFixed(1)}M.`,
   toIsland: 'To the island',
   /** The first screen's Continue card for a run saved at the move (the island day). */
+  /** The same card for a run saved on the island (round twenty-two: a reload opens the island). */
+  whereIsland: (month: number): string => `The island, month ${month}.`,
   whereMove: (animals: number): string => `The move, with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
 } as const
 

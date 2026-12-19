@@ -16,6 +16,7 @@ import { parkAtRound } from '../../core/frontback/play.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import type { IslandHooks } from '../island/islandScreen.ts'
+import type { Island } from '../../core/island/state.ts'
 import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
@@ -34,6 +35,8 @@ export interface MoveStart {
   readonly headless?: boolean
   /** Hears the island's screen once the move's last click has opened it. */
   readonly onIsland?: (island: IslandHooks) => void
+  /** The island's screen's own save call (IslandStart.onSave): after each click the rules take and each month's end. */
+  readonly onSave?: (island: Island) => void
 }
 
 const CSS = `
@@ -189,7 +192,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const [{ openIsland }, { zooFromMove }] = await Promise.all([import('../island/islandScreen.ts'), import('../island/islandStart.ts')])
     if (island) return
     dispose()
-    island = openIsland(stage, { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts') }, start.headless ?? false)
+    island = openIsland(stage, { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts'), onSave: start.onSave }, start.headless ?? false)
     start.onIsland?.(island)
   }
 

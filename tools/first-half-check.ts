@@ -379,15 +379,19 @@ async function islandDay(page: Page, run: Flow): Promise<void> {
   }
   check(council?.how === 'first' && council.month <= 4, `the island council's letter met by its date (month ${council?.month}, ${council?.how})`)
   await shot(page, 'i-council')
+  // Round twenty-two: the island the save holds opens on a reload (IslandStart.island), as it stood.
+  const held = (): Promise<string> => page.evaluate(() => { const i = window.__island!.state(); return JSON.stringify({ month: i.month, cashM: i.cashM, zones: i.zones, crates: i.crates }) })
+  const before = await held()
   const month = await page.evaluate(() => window.__island!.state().month)
   await page.reload()
   await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined || document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
-  if (await page.locator('.card.first').count()) await page.getByRole('button', { name: 'Continue' }).click()
+  const offered = (await page.locator('.card.first').count()) ? await page.locator('.card.first').innerText() : ''
+  check(offered.includes(MOVE_WORDS.whereIsland(month)), `the Continue card names the island: ${JSON.stringify(offered.replace(/\s+/g, ' '))}`)
+  await page.getByRole('button', { name: 'Continue' }).click()
   await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined, undefined, { timeout: 120_000, polling: 200 })
-  // Until the island's screen takes a saved island (asks/island.md, 12:59Z: IslandStart.island), a reload opens the move.
   check(await page.evaluate(() => window.__move === undefined), 'a reload on the island opens the island, not the move again')
-  const again = await page.evaluate(() => window.__island!.state().month)
-  check(again === month, `a reload on the island opens the island (month ${again}, was ${month})`)
+  check((await held()) === before, `a reload on the island opens the island as it stood (month ${month}, its zones, cash and crates)`)
+  await shot(page, 'i-reloaded')
   writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
   log('all checks passed')
 }
