@@ -471,8 +471,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const clear = Math.max(1, rect.height - high)
       const fit = openingIso(ground, (rect.width - covered) / clear, { x: W / 2, z: D / 2 })
       // The fit is for a picture the clear room's height: the window's own view is taller by the room kept above it.
-      const fitStep = high > 0 ? stepFor(halfHeight(fit.step) * (rect.height / clear)) : fit.step
-      const step = whole ? Math.min(PLAN_LOOK.zoomSteps.length - 1, fitStep + PLAN_LOOK.openingNearer) : fitStep
+      const base = whole ? Math.min(PLAN_LOOK.zoomSteps.length - 1, fit.step + PLAN_LOOK.openingNearer) : fit.step
+      const step = high > 0 ? stepFor(halfHeight(base) * (rect.height / clear)) : base
       const aside = (covered * halfHeight(step)) / Math.max(1, rect.height)
       // The image moves down half the room kept above: the target moves up the ground, foreshortened by the pitch.
       const up = (high * halfHeight(step)) / Math.max(1, rect.height) / Math.sin((PLAN_LOOK.iso.pitchDegrees * Math.PI) / 180)

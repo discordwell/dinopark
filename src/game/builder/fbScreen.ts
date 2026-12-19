@@ -1603,7 +1603,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         // Round twenty-three: a page over the watched zoo (the move's chat) keeps the window's left for itself.
         roomTop: host.room ? host.room().top : 0,
         paletteRight: host.room ? host.room().left : pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right - overlay.getBoundingClientRect().left),
-        whole: m.morning,
+        // Round twenty-four: the watched zoo (the move's) is fitted whole in the room beside and below the page over it, so no sign is under that page.
+        whole: m.morning || host.room !== undefined,
         meadow: fbMeadow(m.park),
         dressed: true,
         pointing: hand === null && m.phase.kind === 'build' && m.held !== null,
