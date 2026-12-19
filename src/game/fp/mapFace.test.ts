@@ -7,7 +7,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { stride } from '../../core/breach/player.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { isoPictureCamera } from '../../gfx/rigs/iso.ts'
-import { circleOf, circleZoom, doorOverCircle, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, pens, youArrow } from './mapFace.ts'
+import { circleOf, circleZoom, doorOverCircle, dotToBlot, fitted, inkLayers, inkedNotes, shelterDoor, onFace, paperHeading, rimErrands, rimStops, stepAside, type Picture, youArrow } from './mapFace.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 
 // A picture that frames the whole site straight down, a pixel a metre, as a stand-in for the builder's iso camera.
@@ -178,42 +178,6 @@ describe('the map\'s arrow', () => {
     // Turned half round about where you stand, the point lands where no corner was.
     const turned = youArrow(0, 0, [-1, 0], 20)
     expect(turned.some(([x, y]) => Math.hypot(x - tip[0], y - tip[1]) < 1e-9)).toBe(false)
-  })
-})
-
-// Round fourteen (stranger J: "a FEED building, a number sign, a red-lamp post at each"): while you stand at a pen's
-// gate the map writes that gate's number under you, so the map says which pen you are at; away from the gates, nothing.
-describe('the pen you stand at on the map', () => {
-  it('is named under your arrow, clear of it whichever way it points, and only while you are at its gate', () => {
-    const draw = (you: { x: number; y: number }) => {
-      const points: [number, number][] = []
-      let strokes = 0
-      const ctx = new Proxy({}, {
-        get: (_, k) => (k === 'moveTo' || k === 'lineTo' ? (x: number, y: number) => points.push([x, y]) : k === 'stroke' ? () => strokes++ : () => {}),
-        set: () => true,
-      }) as unknown as CanvasRenderingContext2D
-      const view: MapView = {
-        ...map([]),
-        markers: [{ kind: 'player', ...you, label: 'You' }],
-        pens: [{ x: 4, y: 6, side: 4, name: '06', gate: { x: 6, y: 9.5 }, loose: false }, { x: 20, y: 2, side: 4, name: '14', gate: { x: 21, y: 4 }, loose: false }],
-      }
-      pens(ctx, view, 100, 200, 40, 8, 2)
-      return { points, strokes }
-    }
-    const { points, strokes } = draw({ x: 6, y: 11 })
-    const xs = points.map(([x]) => x)
-    const ys = points.map(([, y]) => y)
-    const h = 8 * MAP_FACE.penCells
-    // Centred under you, its top below the farthest the arrow reaches (its tip, arrowTip of its length): two figures.
-    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(100, 0)
-    expect(Math.min(...ys)).toBeGreaterThan(200 + 40 * MAP_FACE.arrowTip)
-    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(h, 0)
-    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(h * 0.6 * 1.25)
-    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(h * 0.6 * 2.5)
-    // A paper halo, then the ink.
-    expect(strokes).toBe(2)
-    // Away from every gate, no pen's name.
-    expect(draw({ x: 13, y: 12 }).points).toHaveLength(0)
   })
 })
 

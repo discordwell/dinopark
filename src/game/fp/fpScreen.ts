@@ -7,13 +7,13 @@
 import * as T from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.ts'
-import { HANDS, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
+import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { createFirstPersonRig } from '../../gfx/rigs/firstPerson.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { landForms } from '../../assets/looks/brochure/land.ts'
-import { worldLights } from '../../assets/looks/brochure/index.ts'
+import { flinchHeld, worldLights } from '../../assets/looks/brochure/index.ts'
 import { assetLights } from '../../assets/registry.ts'
 import { fpLengths, releaseTime } from '../../assets/firstperson/pose.ts'
 import { createEntityLayer } from '../render/entities.ts'
@@ -194,6 +194,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let lastHitAgo: number | null = null
+  let hurtSince: number | null = null
 
   return {
     draw(live, frameSeconds) {
@@ -202,6 +203,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // The owner, 2026-12-19 (Addendum 14, "Game should not cut to each guard"): nothing turns your look to a man who
       // falls for you; the view is the rules' eye and the mouse's alone.
       const view = dying.view
+      // Round nineteen (05 rule 3, art/stun): the hit that hurt you flinches the held pieces for HURT_HELD.flinchSeconds
+      // on the frame clock (the kit's flinchHeld on the group under the eye, identity from then on); a page opened on a
+      // hurt already old does not flinch, and a man's scene never hurts you.
+      hurtSince = view.hurt ? (hurtSince ?? time - view.hurt.seconds) : null
+      flinchHeld(eyeGroup, Math.min(HURT_HELD.flinchSeconds, hurtSince === null ? Infinity : time - hurtSince))
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }

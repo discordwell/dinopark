@@ -9,6 +9,9 @@ import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
 import { ICE_AGE } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from './referenceParks.ts'
+import { BAND_05, LATE_PARK } from '../data/frontBack.ts'
+import { bandOf, ownsItsNight, siteOf } from '../frontback/band.ts'
+import { cutOf } from '../frontback/cut.ts'
 
 // Round ten kept the parks as files and a rules change left them unloadable on the live test page twice.
 it('keeps no copy of a reference park for the site to serve: the page builds each from its own rules', () => {
@@ -16,6 +19,39 @@ it('keeps no copy of a reference park for the site to serve: the page builds eac
 })
 
 describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
+  // The owner, 2026-12-19: "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park."
+  // Until core round nine the band served these parks 20 to 22 raptors, every one added (guards and the
+  // walk's), with all the park's own asleep.
+  it("is a late park: its raptors live on open ground, and the night's band holds no hostile the park does not own", () => {
+    const cut = cutOf(referencePark(name).park)
+    const site = siteOf(cut)
+    const grounds = cut.grounds.filter((g) => g.hunter)
+    expect(grounds.map((g) => [g.use, g.species, g.head])).toEqual(LATE_PARK.map((g) => [g.use, g.species, g.head]))
+    expect(grounds.reduce((n, g) => n + g.head, 0)).toBeGreaterThanOrEqual(20)
+    expect(ownsItsNight(site)).toBe(true)
+    for (const seed of [1, 2, 3]) {
+      const b = bandOf(site, seed)
+      const from = new Map<number, number>()
+      for (const p of b.packs) {
+        const home = p.ground ?? p.pen
+        expect(home).not.toBeNull()
+        from.set(home!, (from.get(home!) ?? 0) + p.size)
+      }
+      for (const [home, n] of from) {
+        const pen = cut.pens.find((p) => p.id === home)
+        const ground = cut.grounds.find((g) => g.id === home)
+        // A pen's packs come out two to a pack at most; a ground's are its head.
+        if (pen) expect(pen.hunter && (pen.out === 'out' || pen.id === cut.headline) && n <= pen.packs * BAND_05.packMost).toBe(true)
+        else expect(ground !== undefined && ground.hunter && ground.out === 'out' && n <= ground.head).toBe(true)
+      }
+      for (const l of b.larges) expect(cut.pens.find((p) => p.id === l.pen)?.large).toBe(true)
+      if (b.bigOne !== null) expect(cut.pens.find((p) => p.id === b.bigOne)).toBeDefined()
+      expect(b.gapS).toBeNull()
+      // Every raptor on its grounds is in the night: under the amount nothing sleeps.
+      expect(b.packs.filter((p) => p.ground !== null).reduce((n, p) => n + p.size, 0)).toBe(grounds.reduce((n, g) => n + g.head, 0))
+    }
+  })
+
   // The test page builds the park the same way at load, from the same rules.
   it('is its scripted player\'s park in the new rules when the cut round is read, a walk the old night accepts', () => {
     const { park } = referencePark(name)

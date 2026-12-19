@@ -9,12 +9,12 @@ import {
   FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS,
   type FenceKind, type PartyId, type SectionId, type Tag,
 } from '../data/frontBack.ts'
-import { REFUSAL_CODES, stakeCorners, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
+import { REFUSAL_CODES, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
 import { reading, preview, type Preview } from './hand.ts'
 import type { Attack, FbPark, Turn } from './park.ts'
-import { landsOn, nextPart, nightAhead } from './iceAge.ts'
+import { landsOn, nextPart, nightAhead, projectClosed, stakeCorners } from './iceAge.ts'
 import { advise, type Need } from './players.ts'
-import { mendPriceM, mendTurns, type Lack } from './rules.ts'
+import { brokenThing, mendPriceM, mendTurns, type Lack } from './rules.ts'
 
 // ------------------------------------------------------------------ the gate sign
 
@@ -59,9 +59,9 @@ export interface MendRow {
   readonly need: 'path' | 'bowl' | null
 }
 
-/** One row per id in `park.broken`, in that order (by id). Empty when nothing is broken. */
+/** One row per id in `park.broken`, in that order (by id): a pen's, or a ground's broken fence (`pen` is then the ground's id). Empty when nothing is broken. */
 export function mendOrder(park: FbPark): MendRow[] {
-  return mendTurns(park, reading(park)).map((t) => ({ ...t, priceM: mendPriceM(park.pens.find((p) => p.id === t.pen)!) }))
+  return mendTurns(park, reading(park)).map((t) => ({ ...t, priceM: mendPriceM(brokenThing(park, t.pen)!) }))
 }
 
 // ------------------------------------------------------------------ the palette and the hand
@@ -215,11 +215,14 @@ export interface IceAgeView {
    */
   readonly landsOn: number | null
   readonly landed: boolean
+  /** R142 (2): closed with the parts staked (no next part fits after the cut): the herd is one mammoth a part. */
+  readonly closed: boolean
 }
 
 export function iceAge(park: FbPark): IceAgeView {
   return {
     open: park.project, parts: ICE_AGE.parts, staked: park.plots.length, next: nextPart(park), corners: stakeCorners(park),
     nightAhead: nightAhead(park), attack: park.attack, landsOn: landsOn(park), landed: park.herd !== null,
+    closed: projectClosed(park),
   }
 }
