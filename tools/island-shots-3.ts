@@ -172,7 +172,7 @@ await driveBuild(60 * 15, async (page, url) => {
   const dead = [...(pack ? [{ home: pack.id, count: 2 }] : []), ...(pen ? [{ home: pen.id, count: 1 }] : [])]
   const report = { ending: 'escape' as const, broken: [], dead, fallen: [{ name: 'Ruiz', building: -1 }] }
   for (const way of ['plane', 'town'] as const) {
-    const after = islandMorningAfter(g.island, night, way === 'plane' ? { ...report, ending: 'contain' } : report, way)
+    const after = islandMorningAfter(g.island, night, way === 'plane' ? { ...report, ending: 'contain', way } : { ...report, way })
     await page.evaluate((t) => window.__island!.load(t, true), encodeIsland(after, 0))
     await settle()
     await away()
