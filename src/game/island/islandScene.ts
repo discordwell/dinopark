@@ -74,6 +74,8 @@ export interface IslandScene {
    * in milliseconds a frame, with the last frame's triangles and draw calls; `without` leaves the shadows out to see their share.
    */
   cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
+  /** Milliseconds the last frame spent making and batching the pieces, apart from drawing them (measuring only). */
+  buildMs(): number
   dispose(): void
 }
 
@@ -394,6 +396,7 @@ export function createIslandScene(stage: Stage): IslandScene {
 
   let clock = 0
   let still = 0
+  let built = 0
   return {
     look: place,
     frame(look, seconds, timed = false) {
@@ -406,6 +409,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       const r = ISLAND_LOOK.closeReach
       const near = (z: ZoneView): boolean => Math.abs(z.x - mx) <= r && Math.abs(z.y - my) <= r
       const key = `${far}:${far ? '' : `${mx},${my}`}`
+      const b0 = performance.now()
       if (look !== lastLook || key !== lastWhere) {
         lastLook = look
         lastWhere = key
@@ -418,6 +422,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       }
       syncCrates(look.view, far)
       syncOpening(look.view, seconds)
+      built = performance.now() - b0
       still += seconds
       const sea = ISLAND_LOOK.seaRedrawSeconds
       if (!dirty && !(sea > 0 && still >= sea)) return false
@@ -450,6 +455,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       dirty = true
       return { ms, triangles: stage.renderer.info.render.triangles, calls: stage.renderer.info.render.calls }
     },
+    buildMs: () => built,
     dispose() {
       for (const a of [...sources.values(), ...crateAssets, ...opening.map((o) => o.asset)]) a.dispose()
       batch?.dispose()

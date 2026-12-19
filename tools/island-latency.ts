@@ -42,7 +42,7 @@ async function timed(page: Page, change: string, act: () => Promise<void>): Prom
   const after = r.draws.filter((d) => d.at >= r.t0)
   if (!Number.isFinite(r.t0) || after.length === 0) throw new Error(`${change}: no event or no frame after it`)
   const drew = after.filter((d) => d.drew)
-  if (process.argv.includes('--frames')) console.log(`${change}: ${after.filter((d) => d.ms > 30).map((d) => `${(d.at - r.t0).toFixed(0)}: ${d.ms.toFixed(0)} ms`).join('; ')}`)
+  if (process.argv.includes('--frames')) console.log(`${change}: ${after.filter((d) => d.ms > 30).map((d) => `${(d.at - r.t0).toFixed(0)}: ${d.ms.toFixed(0)} ms (pieces ${d.buildMs.toFixed(0)})`).join('; ')}`)
   return {
     change,
     answered: after[0]!.at - r.t0,

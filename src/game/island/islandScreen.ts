@@ -71,7 +71,7 @@ export interface IslandHooks {
    * From now on each frame that draws the island again is waited out and kept: when it was there (performance.now) and
    * how long the frame's work took, the costly part of answering a click. Measuring only (tools/island-latency.ts).
    */
-  timeDraws(): { at: number; ms: number; drew: boolean }[]
+  timeDraws(): { at: number; ms: number; drew: boolean; buildMs: number }[]
   /** What a frame of the island costs to draw where the view stands (islandScene's cost). */
   cost(n: number, without?: 'shadow'): { ms: number; triangles: number; calls: number }
   dispose(): void
@@ -464,6 +464,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
       return g.x >= b.min.x && g.x < b.max.x && g.z >= b.min.z && g.z < b.max.z
     })
     if (z) zoomTo(z.zone)
+    answer()
   }
   addEventListener('wheel', onWheel, { passive: false })
   const onKey = (e: KeyboardEvent): void => {
@@ -821,7 +822,7 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     for (const f of effects) if (f.rise) f.el.style.marginTop = `${-((f.total - f.left) / f.total) * 40}px`
   }
 
-  let draws: { at: number; ms: number; drew: boolean }[] | null = null
+  let draws: { at: number; ms: number; drew: boolean; buildMs: number }[] | null = null
   let last = performance.now()
   let alive = true
   const quiet = (): SoundScene => ({ kind: 'quiet', space: 'day', animals: heardCrate ? [{ at: heardCrate.at, kind: heardCrate.kind, hunts: false }] : [] })
@@ -836,13 +837,13 @@ export function openIsland(stage: Stage, start: IslandStart, headless = false): 
     // same frame by something cheap"); on w2 a picture of the island can take a second.
     if (answerFirst) {
       answerFirst = false
-      draws?.push({ at: performance.now(), ms: 0, drew: false })
+      draws?.push({ at: performance.now(), ms: 0, drew: false, buildMs: 0 })
       requestAnimationFrame(tick)
       return
     }
     const t0 = performance.now()
     const drew = scene.frame(look, s, draws !== null)
-    draws?.push({ at: performance.now(), ms: performance.now() - t0, drew })
+    draws?.push({ at: performance.now(), ms: performance.now() - t0, drew, buildMs: scene.buildMs() })
     player?.play(cues.splice(0), null, quiet())
     heardCrate = null
     requestAnimationFrame(tick)
