@@ -30,30 +30,18 @@ function mapInHand(cut: BreachAct): BreachAct {
   return act
 }
 
+// 05 rule 1 (over R122; the owner, 2026-12-19: "Agreed with giving you the rifle early"): the hand that takes the
+// map takes the rifle, so the screen's first lead is the first job's, never a station for a first rifle.
 function firstStops(cut: BreachAct): void {
   const act = mapInHand(cut)
-  const level = act.level
+  expect(act.breach.armed).toBe(true)
   const first = leadOf(act, breachView(act, []))
   if (first === null) throw new Error('the screen leads nowhere with the map in hand')
-  const station = level.firstRifle
-  if (station === undefined) throw new Error('the level names no first rifle')
-  if (first.kind === 'station') {
-    expect(first.cell).toBe(station)
-    expect(stationState(level, act.breach.relaysOn, station)).toBe('staffed')
-    return
-  }
-  // 05 rule 7 (round thirteen): the lead relay, 05's first job, quiet; every station is staffed, so the next is the rifle's.
   expect(first.kind).toBe('beacon')
-  const relay = level.relays.find((r) => first.key === `beacon:${r.id}`)
-  expect(relay?.kind).toBe('lead')
-  const on = act.breach.relaysOn.map((x, i) => x || i === relay!.id)
-  expect(stationState(level, on, station)).toBe('staffed')
-  const then: BreachAct = { ...act, breach: { ...act.breach, relaysOn: on } }
-  const next = leadOf(then, breachView(then, []))
-  expect(next).toMatchObject({ kind: 'station', cell: station })
+  expect(act.level.relays.find((r) => first.key === `beacon:${r.id}`)).toBeDefined()
 }
 
-describe("the first stops on the screen's lead arm the player", () => {
+describe("with the map in hand the player is armed and the screen leads to a job", () => {
   for (const name of REFERENCE_PARK_NAMES) it(`the ${name} night`, () => firstStops(cutAt(buildReferencePark(name)).act), 120_000)
   it.each([1, 30, 60])('a new-rules park at the end of the game (follower seed %i)', (seed) => {
     firstStops(nightOf(parkAtRound(seed, 'follower', 6), seed as Seed).act)

@@ -116,9 +116,9 @@ export function prune(draft: Draft): void {
     if (front >= 0) climb(keepPath, draft.pathParent, front)
     if (back >= 0) climb(keepLane, draft.laneParent, back)
   }
-  if (draft.herd) {
-    if (draft.herd.front >= 0) climb(keepPath, draft.pathParent, draft.herd.front)
-    if (draft.herd.back >= 0) climb(keepLane, draft.laneParent, draft.herd.back)
+  for (const g of [...(draft.herd ? [draft.herd] : []), ...draft.grounds]) {
+    if (g.front >= 0) climb(keepPath, draft.pathParent, g.front)
+    if (g.back >= 0) climb(keepLane, draft.laneParent, g.back)
   }
   for (const b of draft.buildings) {
     const door = doorOf(b)
