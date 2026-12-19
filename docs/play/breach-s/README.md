@@ -197,3 +197,58 @@ Each finding was met once or more. None was counted while I was reading. Aiming 
 - Which end of my map marker is the front.
 - Empty hands on M (exposed 271).
 - Where the exposed rounds and flare came from.
+
+## Against breach-q and night-local-5, 6 and 7 (written after the verdict and asks)
+
+I read these four only after everything above was committed and filed. Their builds differ from mine in places: their top-right panel shows an "H" and animals, and mine shows a helicopter and bolts. So some of their findings could not happen on my night.
+
+**breach-q**
+1. No chevron for the third job: **not met**. I never reached a third job.
+2. The arrow circles numbered posts: **met, in kind**. It circled the bolt board three times in exposed and the security station in compact. I never saw numbered posts.
+3. Chevrons hidden behind the HUD: **not met**. Every mark I found sat clear of the portraits and the panel.
+4. My own hands hide the raptor: **not met**. My misses were raptors stepping aside during my calls (fps 12 to 24). The flare hand sat beside the raptor at exposed 292 (175) but not over it.
+5. The tell is the only warning, and it is short: **met the opposite** for the warning. Hiss, steps and the red edge glow came seconds before every seen attack. Tell to bite was about 2 s, as Q says.
+6. I could not die: **met**. Five hurts, guards stepped in twice when I was hurt again, and I never died.
+7. Deaths reach the portraits late: **met, shorter**. Mine came about 1.5 s after the sounds, not 10 to 30 s.
+8. Things happen with nothing said: **met**. Rounds and a flare came from a rack I never saw, F did nothing with no flare, and mending was silent.
+9. The same fight every time: **met for raptors**. The triceratops charge (119) was the one different fight.
+10. Hits land low-left: **not met**. I never looked for where the death shape fell.
+11. Corners trap: **met, in kind**. Compact's red barriers and white pillar (062). I didn't play sprawling.
+12. A bite without its frame: **met once**. At exposed 85 (147), no red ring was drawn in the frame after the hit.
+13. Frame rate under 15: **met**. Compact 11.5 to 13.7, and exposed 10.5 at the cut.
+
+**night-local-5**
+- The arrow switches sides and leads in circles: **met**.
+- The map chevron moves between looks: **not met**.
+- The red flare light looks like the danger glow: **not met**. I never mixed them up.
+- Fence wires look like beams: **not met**.
+- "CAUGHT" never says by what: **met**.
+- Dead teammates alive again after a death: **not met**. I never died.
+- The view jumps back after a turn: **met**, and like them I put it down to the tool's click.
+- Teammates die where I can't see: **met**.
+- The relay box's chevrons are unexplained: **met**.
+- The "relay.hold:caught" sound is unexplained: **met**.
+
+**night-local-6**
+- CAUGHT six times with nothing seen: **met the opposite**. I saw the raptor in 133 before the catch.
+- E does nothing at the SECURITY kiosk or the door: **met**. In compact, E did nothing at the booth, and walking into the station took rounds by itself.
+- Hurt by something never seen: **met** (compact 302).
+- The W prompt points away from the way out: **met**. Mine sat over the raptor, with the way out behind me.
+- The flare's light looks like the danger glow: **not met**.
+- The guiding arrow takes several forms: **met**. I saw the top arrow and an arrow painted on a gate (164).
+- A blank key box over the dead woman: **not met**. E by the body gave me the map.
+
+**night-local-7**
+- One second of sprint, then a walk: **met**. In compact (223) running fell back to walking after about 3 s.
+- CAUGHT with nothing seen first: **met the opposite**.
+- The arrow hidden under the gun when the target is ahead: **not met**. My arrow sits at the top edge.
+- E at a relay works only at the booth's square: **met**. E did nothing at the back of the cabinet in compact (112).
+- A chevron over a supply rack: **not met**. Rounds were shown by a badge on the arrow instead.
+- The map marker's facing does not match the view: **met**. I couldn't square my marker with my turns.
+- The ending names deaths I didn't see, and the helicopter never showed: **not reached**.
+- The H panel shows animals: **met the opposite**. My panel shows bolts.
+
+**Three of my findings none of them had**
+1. Shooting the triceratops showed no reaction: no cry, no flinch (compact 633, frame 120). I could not tell whether to fight it or run.
+2. The map shows five bolts while the panel shows four in compact and three in exposed.
+3. Three red slashes at the bottom of the screen came twice with a raptor at my back (compact 276, 371), and nothing explained them.
