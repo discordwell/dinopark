@@ -109,14 +109,14 @@ function pennant(m: Cut, stars: number) {
 // Hang a works plate on the surviving strap. The eye costs a third
 // star, but only the path and bowl can keep the crew away.
 function worksPlate(m: Cut, animal: Resident, name: string, need: Stars, days?: number) {
-  const crew = need >= 2
+  const crew = need >= 2 || !!days
   const shift = need === 3 ? 1.18 : 0
   m.at([shift, 0, 0], 0, () => {
     m.panel(ink, -0.55, 1.8, 0, 6.97, 3.55)
     m.panel(red, -0.55, 1.83, 0.03, 6.58, 3.13)
-    m.panel(paper, 0.33, 2.61, 0.06, 4.85, 1.5)
-    lettering(m, name, 0.42, 2.61, 0.08, Math.min(4.44, name.length * 1.04), 1.1, ink)
-    profile(m, animal, -1.12, 1.05, 0.08, 0.054, 0.058, paper)
+    m.panel(paper, 0.49, 2.61, 0.06, 4.52, 1.5)
+    lettering(m, name, 0.54, 2.61, 0.08, Math.min(4.09, name.length * 1.04), 1.1, ink)
+    profile(m, animal, -0.95, 1.05, 0.08, 0.046, 0.058, paper)
     for (const x of [0.14, 1.19, 2.24]) {
       m.at([x, 1.05, 0.09], 0, () => {
         stamp(m, star, paper, 0.52, 0)
@@ -136,18 +136,18 @@ function worksPlate(m: Cut, animal: Resident, name: string, need: Stars, days?: 
           ], col, 1, 0)
         })
       }
-      m.at([-2.89, 1.78, 0.23], 0, () => lettering(m, String(days), 0, 0, 0, 1.84, 2.14, ink), 1, 0.23)
+      m.at([-2.83, 1.89, 0.23], 0, () => lettering(m, String(days), 0, 0, 0, 1.68, 2.06, ink), 1, 0.23)
     } else {
       for (const [i, col] of [ink, paper, crew ? gold : red].entries())
         round(m, col, -3.81, 1.87, 0.13 + 0.03 * i, 1.87 - 0.17 * i)
     }
-    if (crew || days) {
-      m.at([days ? -4.55 : -3.81, 1.87, 0.23], 0, () => {
+    if (crew) {
+      m.at([days ? -4.64 : -3.81, 1.87, 0.23], 0, () => {
         m.panel(ink, 0, -0.31, 0, 0.52, 2.03)
         m.panel(ink, -0.23, 0.72, 0, 1.53, 0.7)
         m.quad(ink, [0.46, 1.07, 0], [1.02, 0.63, 0], [1.23, 0.15, 0], [0.45, 0.38, 0])
         m.panel(gold, -0.65, 0.72, 0.01, 0.12, 0.73)
-      }, days ? 0.71 : 1, -0.49)
+      }, days ? 0.65 : 1, -0.49)
     } else {
       for (const s of [-1, 1])
         m.at([-3.81, 1.87, 0.24 + s * 0.02], 0, () => {

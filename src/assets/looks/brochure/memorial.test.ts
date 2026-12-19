@@ -17,7 +17,11 @@ it('seats the detail in report order and keeps long surnames intact', () => {
       for (const n of ROSTER) if (!prefix.includes(n)) permutations([...prefix, n])
   }
   permutations([])
-  expect(readMemorial(memorialSign(['Évelyn']))).toEqual(['EVELYN'])
+  const line = ['Évelyn', 'Lindqvist', 'Ruiz', 'O’Neil']
+  const v = memorialSign(line)
+  expect(readMemorial(v)).toEqual(['EVELYN', 'LINDQVIST', 'RUIZ', "O'NEIL"])
+  expect(memorialSign(line.slice().reverse())).not.toBe(v)
+  expect(memorialSign([...line])).toBe(v)
 })
 
 it('puts a live board on the mast and extends just the foot in a crowd', () => {

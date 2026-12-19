@@ -43,7 +43,8 @@ it('carries three map prints out through either near fence in the same batch', (
     const batch = batchWays(root)
     const merged = root.children.at(-1) as Mesh
     const p = merged.geometry.getAttribute('position')
-    const stride = (p.count - original.count) / 3
+    const arrow = 6 * 3
+    const stride = (p.count - original.count - arrow) / 3
     expect(stride).toBeGreaterThan(0)
     expect(p.count / 3).toBeLessThan(240)
     const screenX = (i: number) => (p.getX(i) - p.getZ(i)) * Math.SQRT1_2
@@ -54,6 +55,8 @@ it('carries three map prints out through either near fence in the same batch', (
       if (step < 2) expect(distance).toBeLessThan(0)
       else expect(distance).toBeGreaterThan(0)
     }
+    const point = p.count - 2
+    expect(side * (screenX(point) - screenX(point - 1))).toBeGreaterThan(0)
     batch.dispose()
     expect(mat.root.visible).toBe(true)
     mat.dispose()

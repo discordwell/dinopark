@@ -34,13 +34,24 @@ export default define('prop.sign.memorial', (press, variant) => {
     const p = (x: number, y: number): V => [loop + s * x, y, 0.14]
     m.quad(paper, p(0.72, 2.16), p(0.29, 2.27), p(-0.99, 0.88), p(-0.63, 0.55))
   }
-  const step = (width - 3.1) / cols
+  // Keep the lettering on a common measure. Give the longer column
+  // more space and leave a gutter, even when both lines are full.
+  const start = left + 2.7
+  const span = width - 3.08
+  const gutter = 0.46
+  const a = Math.max(names[0]!.length, names[2]?.length ?? 0)
+  const b = Math.max(names[1]?.length ?? 0, names[3]?.length ?? 0)
+  const first = (span - gutter) * a / (a + b)
+  if (cols === 2) m.panel('#ab967d', start + first + gutter / 2, height / 2, 0.1, 0.09, 2.42)
   for (const [i, name] of names.entries()) {
-    const x = left + 2.72 + step * (i % cols + 0.5)
+    const right = i % 2 === 1
+    const w = cols === 1 ? span : right ? span - first - gutter : first
+    const x = start + (cols === 2 && right ? first + gutter : 0) + w / 2
     const y = height / 2 + ((rows - 1) / 2 - Math.floor(i / cols)) * 1.53
-    lettering(m, name, x, y, 0.12, Math.min(step - 0.18, name.length * 1.05), rows === 2 ? 1.2 : 1.52)
+    const pitch = cols === 1 ? 1.05 : Math.min(0.8, (span - gutter) / (a + b))
+    lettering(m, name, x, y, 0.12, Math.min(w, name.length * pitch), rows === 2 ? 1.2 : 1.52)
   }
   const sign = m.finish(false)
-  if (!press.night) planPrint(sign, width / 2, supports, false, false, height)
+  if (!press.night) planPrint(sign, width / 2, supports, false, false, { top: height, max: cols === 2 ? 7.4 : 5.2 })
   return instance(sign, { idle: 1 })
 })

@@ -52,8 +52,10 @@ function ribbon(m: Cut, a: Point, b: Point, bad: boolean, unit: number) {
   const dx = b.x - a.x,
     dz = b.z - a.z,
     dy = (b.y ?? 0) - (a.y ?? 0)
+  // Hang the lost star just below its deck pin, clear of the current
+  // rating. Shorten the dashes too, or a deep run cuts across the star.
   const right = (dx - dz) * Math.SQRT1_2,
-    up = dy * Math.sqrt(0.75) - (dx + dz) * Math.SQRT1_2 * 0.5
+    up = dy * Math.sqrt(0.75) - (dx + dz) * Math.SQRT1_2 * 0.5 - (bad ? 9 * unit : 0)
   const depth = (dx + dz) * Math.sqrt(0.375) + dy * 0.5
   const run = Math.hypot(right, up) / unit
   if (!run) return
@@ -63,9 +65,10 @@ function ribbon(m: Cut, a: Point, b: Point, bad: boolean, unit: number) {
     () => {
       const col = bad ? red : '#ffd32d',
         edge = bad ? '#fff8df' : '#6a4120'
-      const count = bad ? Math.max(1, Math.round(run / 17)) : 1,
-        step = run / count
-      for (let i = 0; i < count; i++) {
+      const line = bad ? Math.max(0, run - 15.5) : run
+      const count = bad ? Math.max(1, Math.round(line / 17)) : 1,
+        step = line / count
+      for (let i = 0; line > 0 && i < count; i++) {
         const x = step * (i + 0.5),
           w = step * (bad ? 0.64 : 1)
         const l = x - w / 2,
@@ -88,8 +91,8 @@ function ribbon(m: Cut, a: Point, b: Point, bad: boolean, unit: number) {
             round(m, ink, 0, 0, 0.08, 14)
             stamp(m, star, '#ffca28', 13, 0.16)
             m.at([0, 0, 0.24], 0, () => {
-              m.panel(ink, 0, 0, 0, 5.6, 30)
-              m.panel(red, 0, 0, 0.08, 3.6, 30)
+              m.panel(ink, 0, 0, 0, 5.2, 30)
+              m.panel(red, 0, 0, 0.08, 3.8, 30)
             }, 1, PI / 4)
           } else {
             round(m, edge, 0, 0, 0, 6.4)
@@ -154,7 +157,10 @@ function ticket(m: Cut, copy: string, trim: string, stars?: Stars, side = 0, uni
         1,
         PI / 4,
       )
-    lettering(m, text, left / 2, 18.5, 0.12, w, 13, paper)
+    if (unit && text.startsWith('-')) {
+      m.panel(paper, (left - w) / 2 + 5.5, 18.5, 0.12, 8, 2.6)
+      lettering(m, text.slice(1), left / 2 + 5.5, 18.5, 0.12, w - 11, 14, paper)
+    } else lettering(m, text, left / 2, 18.5, 0.12, w, unit ? 14 : 13, paper)
   })
 }
 
