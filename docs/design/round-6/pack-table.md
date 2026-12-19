@@ -204,6 +204,99 @@ The first-timer now stands against the owner's one or two men for a first night 
 
 One night of 120 among the careful bots, and 2 of 30 for the finisher, ran to the 60-minute cap stranded (skilled sprawling 8; finisher compact 3 and 9): the rifle empty, no rack left, three jobs done, the player at a station's door; a pair rises and comes each time it steps out, and it steps back in. The bot never walks for the exit; a person would have to run for it with followers in tow, which the second fight makes the whole of the night's end. It is the stranded player's, and now the racks' (0.75): it is the case the strangers' nights will show.
 
+Round four (below) built R167 for it; the three nights now end, and one of the three (finisher compact 9) turned out to be a bot turning on the spot with a rack still left, not a door.
+
 ## What the bots cannot say
 
 How often a person's round meets (the bots hit 0.51 of their shots as first-timers, 0.93 as skilled), and how many turned pairs come back to a person who walks on: the first-timer's followers came in 57 times over 182 runs (0.31 a run, counting a pair each time it came), the slow player's 13 over 173 (0.08). That is the strangers' to answer (docs/design/round-6/pack-strangers.md, tools/pack-played.ts).
+
+# Round four: R167 built, the table again (lane/pack, round nine)
+
+R167: a following pair refused by a station's door twice running gives the player up for `WOUND.givesUpSeconds`; a bot
+empty with no rack left runs for its next job or the way out; a night that does not end fails `--check`. Built at
+lane/pack 49d32d50 (main a792922c merged):
+
+- **The door.** A coming in (`Turned.phase` 'in') that finds the player inside a station is marked `shut`; when the hunt
+  lets it go, a shut coming in adds one to `Turned.refused`, any other sets it back to 0. At `WOUND.refusedComings` (2)
+  the pair is `quit`: it stands where it is facing you, its eyes on you (the 'look' glint), as long as a rise shows its
+  warning (`TRUCE.warnBeforeAttackSeconds`, 3 s); then `gone`: it turns from you, its attention at rest so no glint is
+  made, and walks back to its pack's food. `givesUpSeconds` after the door refused it, it is a follower (`keep`) again
+  and rises only as any follower may (R162 (2)). A mate crying for a kill never counts a refusal. Event `packGivesUp`.
+  First built so that it stood until it had been a second in your frame; at 60 s that stood the whole time at the door
+  of a bot that stayed inside and rose there again the moment it followed (sprawling 9, the first-timer, to the cap), so
+  it now goes after its 3 s whether seen or not (test: "goes though you stay inside and never look at it").
+- **The bot.** Under the second fight, stranded (empty, no rack with a round on it): no stops to read the map, a sprint
+  whenever its sprint time is whole, and every profile takes a near station's door when a pair comes (the first-timer
+  otherwise learns doors only by dying, R27; the opening has taught it one). Followed and dry with a rack left, it now
+  goes for the rack: on compact 9 the finisher turned each tick between the rack (while it saw a follower) and its job
+  (while it did not), to the cap.
+- **The check.** `tools/pack-fight.ts --check` fails a night that ends at the cap; the row carries `givesUp`, and
+  `tools/pack-played.ts` counts the pairs that gave a person up.
+
+## How long a pair gives you up
+
+R167: set from the walk between a station and the next job or the way out, starting near 45 s. Measured two ways, at
+the walking pace (`walkSecondsTo`, 3 m/s):
+
+- From every station of the 30 door nights to its nearest job: a quarter within 14 s, half 38, three quarters 59, nine
+  in ten 65; to the way out, half 125 (330 stations).
+- From where a pair actually gave the bot up to its next job not yet done or the way out, whichever is nearer (37
+  give-ups, the first-timer's and the finisher's 30 nights each): a quarter 35 s, half 62, three quarters 67, nine in
+  ten 101. 45 s covers 15 of the 37, 60 s 17, 90 s 30.
+
+The first-timer, 30 nights each, the second fight (`node tools/pack-fight.ts --fights wound --who firstTimer --check`
+at each value, at ae89eb11 with the value changed; the 90 row is the same 30 nights as at 49d32d50):
+
+| givesUpSeconds | nights lost | men | hurts | give-ups a night | followers came in (empty) |
+|---|---|---|---|---|---|
+| before R167 (46530ea1) | 0.23 | 0.90 | 1.33 | 0 | 1.90 |
+| 45 | 0.23 | 0.90 | 1.47 | 1.13 | 3.67 |
+| 60 | 0.20 | 0.90 | 1.40 | 1.00 | 3.67 |
+| 90 | 0.17 | 0.87 | 1.27 | 0.87 | 3.00 |
+
+So 90 s: it covers nine walks in ten of the ones that mattered, and it is the best of the three for the first-timer.
+The empty rifle does not cost nothing (hurts 1.27, over R167's one a night), so the time is not shortened. The slow
+player never gave a pair cause to give up (0 give-ups in 30 nights) and is unchanged.
+
+## The table at 49d32d50
+
+Five bots by two fights by 30 nights (the three test parks by seeds 1 to 10), `node tools/pack-fight.ts --fights <fight>
+--who <bot> --parks <park> --check` on dinopark-w4, then `node tools/pack-table.ts`. `--check` passed on all 300
+nights: every night ended. Today's fight is unchanged from round three to the hundredth (its rows are the same nights).
+
+| fight | bot | park | nights | hurts | men | deaths | fired | dry | lowest (median; at 0) | kills (leap / 2nd round) | wounds | minutes | ended | mate cried | mate came / landed | followers came in (empty / hit) | landed by turned |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| today | finisher | all | 30 | 2.00 | 1.10 | 0.03 | 16.97 | 0.43 | 0; 18 | 9.03 (0.53 / 0.00) | 0.00 | 15.44 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | firstTimer | all | 30 | 2.00 | 1.10 | 0.03 | 16.97 | 0.43 | 0; 18 | 9.03 (0.53 / 0.00) | 0.00 | 15.44 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | holder | all | 30 | 2.00 | 1.10 | 0.03 | 16.97 | 0.43 | 0; 18 | 9.03 (0.53 / 0.00) | 0.00 | 15.44 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 7.80 | 0.00 | 4; 0 | 7.50 (0.00 / 0.00) | 0.00 | 13.93 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| today | slow | all | 30 | 2.70 | 1.17 | 0.00 | 15.50 | 0.37 | 0; 18 | 8.77 (0.33 / 0.00) | 0.00 | 14.71 | 30 | 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
+| wound | finisher | all | 30 | 5.57 | 4.20 | 0.80 | 21.93 | 0.43 | 0; 30 | 5.70 (0.17 / 5.53) | 6.97 | 21.51 | 30 | 3.20 | 2.37 / 1.07 | 3.37 / 0.00 | 6.60 |
+| wound | firstTimer | all | 30 | 1.27 | 0.87 | 0.17 | 10.17 | 0.10 | 3; 9 | 0.13 (0.07 / 0.07) | 5.13 | 16.62 | 30 | 0.07 | 0.03 / 0.07 | 3.00 / 0.00 | 1.60 |
+| wound | holder | all | 30 | 1.27 | 0.87 | 0.17 | 10.17 | 0.10 | 3; 9 | 0.13 (0.07 / 0.07) | 5.13 | 16.62 | 30 | 0.07 | 0.03 / 0.07 | 3.00 / 0.00 | 1.60 |
+| wound | skilled | all | 30 | 0.00 | 0.00 | 0.00 | 4.33 | 0.00 | 5; 1 | 0.20 (0.00 / 0.20) | 3.83 | 16.27 | 30 | 0.17 | 0.17 / 0.00 | 0.20 / 0.00 | 0.00 |
+| wound | slow | all | 30 | 1.23 | 0.33 | 0.10 | 9.17 | 0.00 | 4; 3 | 0.33 (0.23 / 0.03) | 4.70 | 15.53 | 30 | 0.03 | 0.03 / 0.03 | 0.47 / 0.00 | 0.73 |
+
+Before and after R167, the second fight (before: lane/pack 46530ea1, round three's main, the same 30 nights a bot):
+
+- **First-timer**: nights lost 0.23 to 0.17 (7 to 5), men 0.90 to 0.87, hurts 1.33 to 1.27; followers came in on the
+  empty rifle 1.90 to 3.00 a night (a pair turned away at a door comes again later), pairs gave it up 0.87 a night on 6 nights of 30.
+  Against today's fight (nights lost 0.03, men 1.10, hurts 2.00), R167's "near today's fight, under 0.10" is **not
+  met**: 0.17.
+- **Slow**: nights lost 0.10 and 0.10, men 0.33 and 0.33, hurts 1.23 and 1.23: untouched.
+- **Skilled**: never hurt either way; its one never-ending night (sprawling 8) now ends in 16.8 minutes, with 3
+  give-ups.
+- **Finisher**: nights lost 0.77 to 0.80, men 4.33 to 4.20, hurts 5.77 to 5.57; its two nights at the cap end.
+- **Nights that never end**: 3 of 150 before (skilled sprawling 8, finisher compact 3 and 9), none after, under either fight.
+
+## Why the first-timer still loses five nights
+
+All five are stranded (empty, no rack left anywhere) and end with a follower coming in the open, not at a door. Two
+(compact 5, exposed 1) never reach a door: the bot is caught 95 and 34 s after it ran dry, and no pair gave it up. The
+other three (compact 7, sprawling 1 and 9) are the door working and then not being enough: 4, 7 and 6 give-ups, the
+rifle empty for 220, 259 and 270 s, and then several pairs (sprawling 9: six pairs turned by the first-timer's own
+wounds, each pair a witness) all come back as followers within seconds of each other, catch it between stations and
+rise together. The door buys minutes; a player who has turned six pairs and has no round left anywhere has no way to
+the end that R167 provides. Under today's fight the same player loses 1 night in 30. What is left to rule, for the
+coordinator: the many turned pairs (R162's witnesses: every pair awake within 48 m turns on a wound), or the racks.
+R167 adds no round anywhere and this round moved none.
