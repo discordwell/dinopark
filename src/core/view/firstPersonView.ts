@@ -15,7 +15,7 @@ import { gateInside, levelNav, type Door } from '../../level/geometry.ts'
 import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, HudView, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, Vec3 } from '../../contract/view.ts'
 import { AMMO, COMPANION, HOLDS, JOB, PLAYER } from '../data/breach.ts'
-import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WAY, WITNESS, LEAD_AIM } from '../data/look.ts'
+import { CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WAY, WITNESS } from '../data/look.ts'
 import { FLARE, FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -31,6 +31,7 @@ import { meadowOf, parkEntities, penNumber } from './parkPlan.ts'
 import { bannerPosts, dressLevel, lampSpot, pavedLayout } from './dressing.ts'
 import { openingFrame, openingScenery, standsOnTheSet } from './opening.ts'
 import { leadOf } from '../breach/lead.ts'
+import { relayBoxGap } from '../../level/pads.ts'
 import { clearLine, fieldTo, nextPoint } from '../breach/way.ts'
 import { soundsFor } from './sounds.ts'
 import { guardSceneOf } from '../guardScene.ts'
@@ -891,8 +892,13 @@ function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const rules = leadOf(level, b)
   if (rules === null) return []
   const eye = b.player.at
-  const lead = { ...rules, toward: aimAlong(level, rules.at, eye, rules.toward) }
-  const clear = Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6 || Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres
+  const lead = rules
+  // Look round twenty-one (stranger P asks for the V "from twenty metres"; at 20.5 and 22.7 m from compact's jobs it never
+  // showed): the rules' straight walk ends at the last open nav cell before a lever, a step or three off the box itself,
+  // so it never equalled the place. The place is a straight walk away when that walk ends within the lever's reach.
+  const job = lead.kind === 'job' ? level.relays.find((r) => r.id === lead.job) : undefined
+  const walked = job ? relayBoxGap(job, lead.toward) <= PLAYER.relayReachMetres : Math.hypot(lead.toward.x - lead.at.x, lead.toward.z - lead.at.z) < 1e-6
+  const clear = walked || Math.hypot(eye.x - lead.at.x, eye.z - lead.at.z) <= WAY.nearMetres
   if (lead.kind === 'job') {
     const here = relayInReach(level, b)?.id === lead.job
     return [{ kind: 'relay', why: 'route', at: lead.at, here, toward: lead.toward, clear, ...(lead.job === undefined ? {} : { relay: lead.job }) }]
@@ -907,24 +913,6 @@ function leadsOf(act: BreachAct): readonly LeadPlace[] {
   const door = { x: sp.x + dir.x * half, z: sp.z + dir.z * half }
   const here = b.player.inside === level.strongpoint || Math.hypot(eye.x - door.x, eye.z - door.z) <= PLAYER.useRangeMetres
   return [{ kind: 'goal', why: 'route', at: door, here, toward: clear ? door : lead.toward, clear }]
-}
-
-/**
- * Look round twenty (LEAD_AIM): the farthest point of the rules' way to `place` that is a straight walk from `from`, at
- * most LEAD_AIM.metres off, following the rules' own turns (nextPoint over the lead's field) on from `first`.
- */
-export function aimAlong(level: BreachLevel, place: Vec2, from: Vec2, first: Vec2): Vec2 {
-  const field = fieldTo(level, place, JOB.leadOffWalkCost)
-  const nav = levelNav(level)
-  let aim = first
-  for (let i = 0; i < LEAD_AIM.steps; i++) {
-    if (Math.hypot(aim.x - place.x, aim.z - place.z) < 1e-6) break
-    const next = nextPoint(level, field, aim, place)
-    if (Math.hypot(next.x - aim.x, next.z - aim.z) < 1e-6) break
-    if (Math.hypot(next.x - from.x, next.z - from.z) > LEAD_AIM.metres || !clearLine(nav, from, next)) break
-    aim = next
-  }
-  return aim
 }
 
 const warmed = new WeakMap<BreachLevel, number>()
