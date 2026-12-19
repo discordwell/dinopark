@@ -434,6 +434,32 @@ const charge: Voice = (s, kind) => {
   breath.connect(filter(s.ctx, 'bandpass', v.breathHz, 1.5)).connect(be).connect(s.out)
 }
 
+const near: Voice = (s, kind) => {
+  const v = VOICES.near
+  const low = 1.3 - sizeOf(kind) * 0.5
+  for (const [at, seconds, g] of v.snorts) {
+    const t = s.t + at
+    const n = noise(s, t, seconds)
+    const e = envelope(s.ctx)
+    swell(e.gain, t, g, seconds * 0.15, seconds, seconds * 0.6)
+    n.connect(filter(s.ctx, 'bandpass', v.snortHz * low, v.snortQ)).connect(e).connect(s.out)
+  }
+  const sc = v.scrape
+  footfallOf(into({ ...s, t: s.t + sc.at }, sc.foot), kind ?? 'velociraptor')
+  const n = noise(s, s.t + sc.at, sc.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t + sc.at, sc.gain, 0.01, sc.seconds, sc.seconds * 0.7)
+  n.connect(filter(s.ctx, 'bandpass', sc.hz, sc.q)).connect(e).connect(s.out)
+  const gr = v.growl
+  const t = s.t + gr.at
+  const o = osc(s, 'sawtooth', gr.hz * low, t, gr.seconds)
+  o.frequency.exponentialRampToValueAtTime(gr.toHz * low, t + gr.seconds)
+  const rattle = tremolo({ ...s, t }, gr.rattleHz, gr.rattle, gr.seconds)
+  const ge = envelope(s.ctx)
+  swell(ge.gain, t, gr.gain, gr.seconds * 0.7, gr.seconds, gr.seconds * 0.25)
+  o.connect(filter(s.ctx, 'lowpass', gr.cutHz, 1)).connect(rattle).connect(ge).connect(s.out)
+}
+
 const roar: Voice = (s, kind) => {
   callOf(into(s, VOICES.roarLevel), kind ?? 'tyrannosaurus', ANGRY)
 }
@@ -511,13 +537,8 @@ function hornNone(s: Strike): void {
   tick(later(out, n.seconds * 0.55), v.formantHz * 0.6, n.cough, 1.5, 1.5)
 }
 
-/** 05 rule 6, round four: the job's horn calling the packs in earshot, one blast a pack, each louder. */
-const jobHorn: Voice = (s) => {
-  const v = VOICES.jobHorn
-  const n = Math.min(v.most, Math.max(0, Math.round(s.count ?? 0)))
-  if (n === 0) return hornNone(s)
-  for (let i = 0; i < n; i++) hornBlast(later(into(s, 10 ** ((v.louder * i) / 20)), i * (v.blastSeconds + v.gapSeconds)), v.blastSeconds)
-}
+/** 05 rule 6: one blast of the job's horn, calling one pack (round six: the rules sound each); 0, a horn that calls nothing. */
+const jobHorn: Voice = (s) => (s.count === 0 ? hornNone(s) : hornBlast(s, VOICES.jobHorn.blastSeconds))
 
 /** 05 rule 6, round four: a job done: the lever ratcheting over and home, and far off the shelter door's bolt dropping into its socket. */
 const jobDone: Voice = (s) => {
@@ -537,8 +558,10 @@ const jobDone: Voice = (s) => {
   const far = filter(s.ctx, 'lowpass', 900)
   far.connect(s.out)
   const bt = s.t + v.boltAt
+  // Round six: each socket's bolt a step higher than the last.
+  const step = 2 ** ((Math.max(0, (s.count ?? 1) - 1) * v.boltStepCents) / 1200)
   for (const [i, hz] of v.boltHz.entries()) {
-    const o = osc(s, 'triangle', hz, bt, v.boltSeconds)
+    const o = osc(s, 'triangle', hz * step, bt, v.boltSeconds)
     const e = envelope(s.ctx)
     strike(e.gain, bt, v.bolt / (i + 1), 0.015, v.boltSeconds)
     o.connect(e).connect(far)
@@ -1248,6 +1271,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),
   'animal.die': (s, kind) => die(into(s, VOICES.die.level), kind),
   'animal.charge': (s, kind) => charge(into(s, VOICES.charge.level), kind),
+  'animal.near': (s, kind) => near(into(s, VOICES.near.level), kind),
   'animal.hiss': (s, kind) => {
     warningOf(s, kind)
   },
@@ -1268,6 +1292,11 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'build.pen': (s, kind) => {
     DAY_VOICE['build.pen'](s)
     if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.pen.callAt }, DAY_VOICES.pen.call * DAY_VOICES.pen.level), kind)
+  },
+  // Round six (R136): a pen mended, and its animal back in it.
+  'build.mend': (s, kind) => {
+    DAY_VOICE['build.mend'](s)
+    if (kind) callOf(into({ ...s, t: s.t + DAY_VOICES.mend.callAt }, DAY_VOICES.mend.call * DAY_VOICES.mend.level), kind)
   },
 }
 
