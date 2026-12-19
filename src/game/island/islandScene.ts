@@ -603,7 +603,7 @@ export function createIslandScene(stage: Stage): IslandScene {
       // While the view glides, the old picture is scaled along and nothing is drawn: the glide is the answer, and drawing
       // under it holds back the page's frames.
       const gliding = !sameView(view, settled)
-      if (queue.length > 0 && !gliding) {
+      if (queue.length > 0 && (!gliding || location.search.includes('glidedraw'))) {
         // As much as one strip's area at a time: a whole new picture spreads over several frames.
         const budget = area(screen()) / (far ? R.stripsFar : R.stripsClose) + 1
         let r = queue.shift()!
