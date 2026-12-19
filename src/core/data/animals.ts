@@ -313,4 +313,22 @@ export const WOUND = {
   risesWhileHurt: false,
   witnessesTurn: true,
   witnessMetres: 48,
+  /**
+   * R162 (1), 2026-12-19: a round that kills a pair hunter (in its leap, or a second round on a wounded one) ends its pair's
+   * caution: its mate does not run or follow; it goes where you see it, stands a second in your frame (STRIKE_WARNING's
+   * `framedSeconds`) and cries, shows R81's warning and comes, whatever the rifle holds. Undo: false (the mate runs).
+   */
+  mateAvenges: true,
+  /** Whether a kill in the leap (you only defended yourself) is avenged too, as R162 (1) says; see pack-table.md for the measure. */
+  avengesLeap: true,
+  /**
+   * R162 (2), 2026-12-19: a follower has teeth only where it was seen or heard: it may rise only if it stood in your frame
+   * (R139's `inFrame`) within `seenMetres`, or its pair made a sound (ran, began to follow, cried), in the last `seenSeconds`;
+   * otherwise it keeps walking to its place at the frame's edge until it is seen there. 5 s: longer than R139's 3 s
+   * window, so a follower in view as the last round went need not show itself again; short enough that one last seen
+   * before you turned and walked on must come round into the frame first. `seenMetres`: the farthest a follower keeps
+   * (`keepHurtMetres`) and a metre; look draws the eyes to read at 16 to 24 m.
+   */
+  seenSeconds: 5,
+  seenMetres: 25,
 } as const
