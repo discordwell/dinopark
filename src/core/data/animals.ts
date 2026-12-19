@@ -53,7 +53,7 @@ export const FODDER = {
    * and no farther out than `circleMetres`, and overtakes you if you walk away; inside it, at `showSpeed` more than
    * your own pace, a walk. Farther than `circleMetres` it does not come at you across your frame: it keeps to its edge
    * (`edgeDegrees`), as do the others. The rest of the pack close to `closeMetres` round you, wherever they are, and wait their
-   * turn; once one has leapt, the rest come in company, each to its own place in your frame (fanned
+   * turn; once one has crouched, leapt or fallen, the rest come in company, each to its own place in your frame (fanned
    * `COMPANION.fanDegrees` apart, `frameMarginDegrees` inside its edge), and crouch as soon as they stand in your view. Undo of R154's part:
    * `showDegrees` 25, `viewDegrees` 35, the pack fanned from the spot, and the flank (once one had leapt the rest leapt
    * from anywhere), as at bd493c72.

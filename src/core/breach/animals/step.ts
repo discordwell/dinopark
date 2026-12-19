@@ -51,7 +51,10 @@ interface Tick {
   readonly search: ReadonlyMap<ActorId, Vec2>
   /** R123: a member stepped in a moment ago: nothing lands on you. */
   readonly shielded: boolean
-  /** R125, round eleven: the packs one of which, having stood in your view `FODDER.showSeconds`, has leapt (Actor.struck): their next striker crouches as soon as it stands in your view. */
+  /**
+   * R125, round eleven, R154: the packs in company: one of them has crouched or leapt (Actor.struck), having stood in your
+   * view `FODDER.showSeconds`, or has fallen. Every one of such a pack is a striker and crouches as soon as it stands in your view.
+   */
   readonly shownPacks: ReadonlySet<PackId>
   /** R154: each hunting pack's striker this tick, the one that shows itself; the rest close round you (`strikersOf`). */
   readonly strikers: ReadonlyMap<PackId, ActorId>
