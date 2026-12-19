@@ -311,6 +311,14 @@ describe('the breach world', () => {
     expect(hurt.intercept).toBeUndefined()
   })
 
+  // Addendum 15 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed"): risen, it goes on hurt.
+  test('a large animal a man\'s shot stunned walks and runs in Astra\'s hurt gaits after; a whole one in its own', () => {
+    const tri = (mode: 'wander' | 'charge', damaged: boolean): Actor => ({ id: actorId(0), kind: 'triceratops', at: at(12, 10), facing: 0, mode, timer: 0, rounds: 0, pack: null, pen: null, cause: null, ...(damaged ? { damaged: true as const } : {}) })
+    const clip = (a: Actor) => keyed(breachView(withBreach({ actors: [a] }), []), 'actor:0')?.clip
+    expect([clip(tri('wander', false)), clip(tri('charge', false))]).toEqual(['walk', 'charge'])
+    expect([clip(tri('wander', true)), clip(tri('charge', true))]).toEqual(['hurtWalk', 'hurtRun'])
+  })
+
   test('R123: a later hit inside a life\'s scene never restarts or ends it; the next scene is the next lethal hit after it', () => {
     const p = act.breach.player
     const hit = (s: number, member: number, died: boolean) => ({ tick: tickOf(s * 30), cause: { kind: 'headline' as const }, takenBy: memberId(member), died, by: actorId(member), ...(died ? { fell: { at: { x: p.at.x + member, z: p.at.z - 3 }, yaw: 0 } } : {}) })
