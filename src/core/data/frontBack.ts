@@ -252,6 +252,25 @@ export const ROUNDS: readonly FbRound[] = [
   { name: 'IPO', partyId: 'underwriters', party: 'The underwriters', adds: 'The largest parcel', grantM: 45, guests: 1500, days: 3, maxX: 29 },
 ]
 
+/**
+ * R148, the two plots. The owner, 2026-12-19 (Zoo, then island): "While in the zoo stage you will be able to buy two
+ * nearby plots of land to expand onto; this will give you a crack at designing parallel areas." Each plot is
+ * `columns` more columns beside the park's land, bought for `priceM`, offered from its round's letter while the zoo
+ * lasts (rounds before `offeredUntil`), the first before the second; what is bought stays the park's, so every
+ * round's parcel from then on runs that many columns further (to the site's edge).
+ * Core round eleven tried selling the land Series A and Series B hand over instead (their columns held back until
+ * bought): first deadlines fell in both rounds (seeds 1-100, follower/optimiser/careful, Series A 94/99/98 to
+ * 86/93/95, Series B 61/100/86 to 41/98/33), so as the brief said, the rounds keep their land and the plots are
+ * extra land beside it. [his side's guess: rounds 2 and 3 each offer one; columns and prices guess, core round eleven]
+ */
+export const LAND = {
+  plots: [
+    { round: 1, columns: 3, priceM: 6 },
+    { round: 2, columns: 3, priceM: 8 },
+  ],
+  offeredUntil: 3,
+} as const satisfies { plots: readonly { round: number; columns: number; priceM: number }[]; offeredUntil: number }
+
 /** 04 5: a missed deadline gives a bridge: more days, less money in the next round. [draft E] */
 export const BRIDGE = {
   days: 2, loanM: 10, nextGrantShare: 0.8, secondMissGrantShare: 0.5,
@@ -420,6 +439,8 @@ export const ADVISOR = {
    * guests. [measured, round eleven: at 0 the follower spent the money of animals on towers that added 20 guests]
    */
   towerFirst: 1,
+  /** R148: with the round's demand met, he names the plot on offer when the cash pays it and this much more. [guess] */
+  landSpareM: 10,
 } as const
 
 /**
@@ -432,6 +453,12 @@ export const FB_PLAYERS = {
   carefulMinRatio: 4,
   /** Past the demand, the careful player keeps this much cash. [guess] */
   carefulReserveM: 4,
+  /**
+   * R148: past the demand, he buys a plot only with this much left after it, so the next round's animals are not
+   * spent on land. [measured, core round eleven: at his 4 he bought plot 1 at Series A's end and missed Series B
+   * in 4 games of 100]
+   */
+  carefulLandReserveM: 20,
   /** What the optimiser and the careful player count a cell of ground as worth, $M. [guess] */
   landM: 0.5,
   /**

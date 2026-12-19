@@ -183,7 +183,7 @@ export const sectionsInForce = (park: FbPark): SectionId[] =>
 
 export const LACKS: readonly Exclude<Lack, null>[] = ['path', 'bowl', 'eye']
 /** Every need's kind, for the screen's test that its table has a line for each (R118 (1)); a record, so a new kind cannot be left out. */
-const NEED_KIND_SET: Readonly<Record<Need['kind'], true>> = { section: true, bowl: true, path: true, animal: true, 'no-room': true, save: true, eye: true, mend: true, open: true, tower: true }
+const NEED_KIND_SET: Readonly<Record<Need['kind'], true>> = { section: true, bowl: true, path: true, animal: true, 'no-room': true, save: true, eye: true, mend: true, open: true, tower: true, land: true }
 export const NEED_KINDS = Object.keys(NEED_KIND_SET) as Need['kind'][]
 export { REFUSAL_CODES }
 export type { Refusal, Need, Lack }

@@ -41,6 +41,7 @@ const word = (park: FbPark, n: Need): string => {
     case 'save': return `save ${n.species}`
     case 'open': return 'open'
     case 'tower': return `tower ${pen(n.pen)} ${n.tag} ${n.tier}`
+    case 'land': return `land ${n.plot}`
   }
 }
 
