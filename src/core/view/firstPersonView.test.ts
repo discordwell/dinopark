@@ -3,6 +3,7 @@
  * on the hand-built corridor level. Pending until the unit lands: flip LIVE.
  */
 import { describe, expect } from 'vitest'
+import { GUARD_SCENE_LONGEST } from '../guardScene.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import { assetSpec, isAssetName } from '../../contract/asset-names.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
@@ -352,9 +353,9 @@ describe('the breach world', () => {
     const hit = (s: number, member: number, died: boolean) => ({ tick: tickOf(s * 30), cause: { kind: 'headline' as const }, takenBy: memberId(member), died, by: actorId(member), ...(died ? { fell: { at: { x: p.at.x + member, z: p.at.z - 3 }, yaw: 0 } } : {}) })
     const hits = [hit(10, 1, true), hit(10.1, 2, true), hit(10.3, 3, false)]
     const at = (s: number) => breachView(withBreach({ tick: tickOf(Math.round(s * 30)), hits, withYou: [], party: [], dead: [memberId(1), memberId(2)] }), []).intercept
-    for (const s of [10.1, 10.3, 11, 10 + WITNESS.holdUntilSeconds]) expect(at(s)).toMatchObject({ member: 'member:1', by: 'actor:1', seconds: expect.closeTo(s - 10, 5) })
-    // Member 1's scene ends with the eye's turn back; member 2's, whose hit came inside it, is not played late.
-    expect(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1)).toBeUndefined()
+    for (const s of [10.1, 10.3, 11, 10 + GUARD_SCENE_LONGEST - 0.1]) expect(at(s)).toMatchObject({ member: 'member:1', by: 'actor:1', seconds: expect.closeTo(s - 10, 5) })
+    // Member 1's scene ends with the longest scene's clock (round twelve: the rules' too); member 2's, whose hit came inside it, is not played late.
+    expect(at(10 + GUARD_SCENE_LONGEST + 0.1)).toBeUndefined()
   })
 
   // Found on the built page (sprawling, screen player, 732 s): the headline's strike ends the tick a member
@@ -368,7 +369,7 @@ describe('the breach world', () => {
     expect(drawn).toMatchObject({ at: { x: expect.closeTo(p.at.x), z: expect.closeTo(p.at.z + 2.5) }, clip: 'attack' })
     // Facing him (+Z from it).
     expect(Math.cos(drawn!.facing)).toBeCloseTo(1)
-    expect(keyed(at(10 + WITNESS.holdUntilSeconds + WITNESS.outSeconds + 0.1), 'headline')).toBeUndefined()
+    expect(keyed(at(10 + GUARD_SCENE_LONGEST + 0.1), 'headline')).toBeUndefined()
   })
 
   // lane/actors round one, found playing: the guard who died for you vanished 1.6 s after, at the end of the
