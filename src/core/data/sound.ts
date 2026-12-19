@@ -187,11 +187,12 @@ export const VOICES = {
   /**
    * R55, R59: the warning the owner wrote, breath through the teeth. A hiss rises for most of its
    * length with a reptile's rattle in its throat and is cut off, not faded: the sound to fear. The
-   * band sits higher the smaller the animal (`bandHz` at size 1, `smallHz` more at size 0). Sound seven: 2 dB under
-   * round six's 0.27, so the night's most repeated sound (4542 in six bot nights) is no longer over a man's scene at
-   * 10 m, and a pack 24 m off still warns 11 LU over the night (docs/proof/sound/night.md, margin rows).
+   * band sits higher the smaller the animal (`bandHz` at size 1, `smallHz` more at size 0). Sound seven: 3 dB under
+   * round six's 0.27 (2 dB left the found hiss 3.2 LU over player.die), so the night's most repeated sound (4542 in six
+   * bot nights) is no longer over a man dying, and a pack 24 m off still warns about 11 LU over the night
+   * (docs/proof/sound/night.md, margin rows).
    */
-  hiss: { level: 0.215, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
+  hiss: { level: 0.19, seconds: 0.9, riseShare: 0.82, bandHz: 3400, smallHz: 2400, sweepHz: 1300, bandQ: 1.6, air: 0.55, airHz: 7500, throatHz: 900, throatQ: 4, rattleHz: 31, throat: 0.45, cutSeconds: 0.03 },
   /** R81: a pack that has turned: fast dry clicks and squeals, a few animals at once, not one tone. */
   chitter: { level: 0.6, seconds: 0.9, voices: 3, clicksPerSecond: [14, 22], clickSeconds: 0.012, clickHz: 2600, clickQ: 4, squeals: 2, squealHz: 1900, squealSeconds: 0.08 },
   /**
@@ -465,7 +466,8 @@ export const SAVE_SOUND = {
  * body knocking against what is there (`knock`), your kit jolted on you (`kit`). Not a footstep, which only walking makes.
  */
 export const BUMP = {
-  level: 0.35,
+  /** Sound seven: 0.35 put it 6.9 LU over a man dying (the night table); a bump is at your feet, not news. */
+  level: 0.15,
   scuff: { hz: 1500, q: 1.1, seconds: 0.12, gain: 1 },
   knock: { at: 0.03, hz: 130, toHz: 70, seconds: 0.14, gain: 1 },
   kit: { at: 0.05, hz: [2700, 3400], gain: 0.5 },
