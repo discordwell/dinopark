@@ -13,7 +13,7 @@
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
- * ends the night as contained, one of the detail at a station lost (endNight): the ending card, and its
+ * ends the night as escaped, one of the detail at a station lost (endNight): the ending card, and its
  * button the morning after when the night came from a cut (round fourteen, step 4). The player's own save
  * is never written by a test: a reference park is never saved, and B's night saves nothing, so a reload
  * brings back the run as it was before it.
@@ -52,9 +52,11 @@ export interface TestDoor {
 }
 
 /**
- * The night ended now as the door ends it (N): contained, as the strongpoint's hold would, with the first
- * of the detail waiting at a station lost, so the morning names one at a station. The card is the night's
- * own (gameplay's endingCard); nothing else of the night changes.
+ * The night ended now as the door ends it (N): escaped, as the helicopter at the strongpoint ends it, with the
+ * first of the detail waiting at a station lost, so the morning names one at a station. The card is the night's
+ * own (gameplay's endingCard); nothing else of the night changes. Round twenty: it was contained, and contain is
+ * not offered on any park since R153 (level.ending.containOffered), so N ended the night in a way no player can;
+ * the morning after is the same for both (morning.ts). Undo: kind 'contain'.
  */
 export function endNight(act: BreachAct, park?: FbPark): EndingAct {
   const gone = new Set([...act.breach.dead, ...act.level.detail.culled])
@@ -63,12 +65,12 @@ export function endNight(act: BreachAct, park?: FbPark): EndingAct {
   const own = (cell: number): boolean => park?.buildings.some((b) => b.kind === 'station' && squareCells(b.corner, BUILDING_SIDE)!.includes(cell)) ?? false
   const waiting = (m: { id: number }, at: (cell: number) => boolean): boolean => !gone.has(m.id as never) && act.level.stations.some((s) => s.waiting.includes(m.id as never) && at(s.cell))
   const lost = act.park.detail.find((m) => waiting(m, own)) ?? act.park.detail.find((m) => waiting(m, () => true))
-  const ended: BreachAct = { ...act, breach: { ...act.breach, phase: 'ended', holding: null, dead: lost ? [...act.breach.dead, lost.id] : act.breach.dead, ending: { kind: 'contain', sharePercent: 0 } } }
+  const ended: BreachAct = { ...act, breach: { ...act.breach, phase: 'ended', holding: null, dead: lost ? [...act.breach.dead, lost.id] : act.breach.dead, ending: { kind: 'escape', sharePercent: 0 } } }
   return { version: act.version, seed: act.seed, act: 'ending', park: act.park, risk: act.risk, card: endingCard(ended) }
 }
 
 const ARMED = 'Test door: B starts the attack on this park (Shift+B: at the door).'
-const NIGHT_ARMED = 'Test door: N ends the night here, contained, and its card leads to the morning.'
+const NIGHT_ARMED = 'Test door: N ends the night here, escaped by the helicopter, and its card leads to the morning.'
 /** How long a test door line stays up. */
 const NOTE_MS = 12_000
 

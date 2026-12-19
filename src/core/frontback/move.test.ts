@@ -30,6 +30,11 @@ describe('the move: his lines', () => {
     expect(MOVE_LINES.resorts.text).toContain('unfortuantely')
   })
 
+  it('keeps his sentence about the regulatory clock as his note to us, never shown (R156)', () => {
+    expect(MOVE_LINES.clock.show).toBe('note')
+    expect(Object.entries(MOVE_LINES).filter(([, l]) => l.show === 'note').map(([id]) => id)).toEqual(['clock'])
+  })
+
   it(`says ${DINOTOPIA} from one constant`, () => {
     const files: string[] = []
     const walk = (dir: string): void => {
@@ -44,12 +49,16 @@ describe('the move: his lines', () => {
     expect(quoted.map((f) => f.replace(/.*\/src\//, 'src/'))).toEqual(['src/core/data/theMove.ts'])
   })
 
-  it('is reached by no file of the core but its own test: the game\'s flow goes on from round 3 to round 4', () => {
+  // The island (src/core/island, 07) is what comes after the move and reads the zoo's month from it; it is held off the
+  // plain address by its own test (island/plainAddress.test.ts), so the six rounds' flow is the rest of the core.
+  it('is reached by no file of the core but its own test and the island after it: the game\'s flow goes on from round 3 to round 4', () => {
     const dir = new URL('../', import.meta.url).pathname
+    const island = new URL('../island/', import.meta.url).pathname.replace(/\/$/, '')
     const users: string[] = []
     const walk = (d: string): void => {
       for (const f of readdirSync(d)) {
         const p = join(d, f)
+        if (p === island) continue
         if (statSync(p).isDirectory()) walk(p)
         else if (/\.ts$/.test(f) && !f.endsWith('.test.ts') && /from '\.\/move\.ts'|frontback\/move\.ts'/.test(readFileSync(p, 'utf8'))) users.push(f)
       }
